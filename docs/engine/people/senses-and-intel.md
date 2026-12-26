@@ -114,17 +114,41 @@ cast; a dog always does.
 - A per-agent tracking override (WP-TRACK2): the Rig's agent panel (Skills: *Tracking (its own…)*) sets, per source and
   for casting, auto or 0 .. 1; kept in the agent file as `tracking: { scent, tracks, … }` (`ai/agents.js`
   `normalizeTracking`), carried to the man spawned from it (a guard, a squad's man) and read over his tree's.
+- **Ordered from outside** (WP-TRACK2 follow-up, 2026-12-26): three ways to set a man on someone's signs, all through
+  `ai/tracker.js` `startTrack(sim, e, { target, run })`, which takes them up at the nearest of the target's signs he
+  reads within 60 m (`trackFrom`; `tracking.json` `order.seek`):
+  - **the scene**: the Enemies object's *Tracking* fields: whom (`trackWho`: `player`, or a person's, dog's or animal's
+    name), after how many seconds (`trackAfter`) and at a run (`trackRun`). Each guard carries `trackSpec`; after the
+    delay `sceneTrackStep` sets him on; with none of the target's signs near yet he looks again every 5 s
+    (`order.retry`); a name nobody has drops the order.
+  - **the assistant**: `trackOrder { who, whom, run, off }` (the world group: [the assistant](../editor/assistant.md)).
+  - **the editor**: the outliner's menu of a person in the running world, *🐾 Track…*: you, then the nearest people,
+    dogs and named beasts, at a walk or a run; *✋ Call off* while he tracks (`editor/trackMenu.js`).
+- **A dog's or an animal's own tracking** (the Rig's agent panel, as a man's) goes with the beast spawned from its agent:
+  at a man's heel (`ai/agents.js` `companionSpec`, `sim/companions.js`), as a squad's dog or animal (`trackOwn` on
+  `models/dog.js` and `models/animal.js`) and in a group (`models/agentGroup.js`). A dog's nose then reads scent by its
+  own `scent` (over its tracking skill), and casts no more with `cast: 0`; a beast's by its own `scent` over its
+  species' nose (`knows`, `trailPrey`).
+- **The big cats track beasts too**: besides the people, a hunting cat takes the beasts of its prey kinds (deer, boar,
+  goat, sheep, horse, cattle: `tracking.json` `beasts.prey.kinds`, each by how much it would rather have it; a man 1;
+  it takes the least distance ÷ that) when it senses one or its scent lies under its nose (`preyOf`, `preyWant`). The
+  hunted kinds lay a scent like a man's while a hunting cat is in the world (`scentBeasts`); a beast's signs are nobody's
+  side, so only one after it follows them. It follows a lost beast's crumbs as a man's; the herd runs when it sees the
+  cat charging within its fleeing distance × 1.3 (`sim/animalLife.js` `wildThreat`; the stalk goes unseen); its bite
+  takes the species' bite a second off the beast's health and a beast pulled down is its kill (`animalCaught`). The men
+  near do not shoot to save a deer.
 
 **Files:** `src/sim/tracking.js`, `src/sim/groundSigns.js`, `src/ai/tracker.js`, `src/files/rules/tracking.json`,
-`test/tracking.test.js`, `test/trackingNext.test.js`.
+`src/editor/trackMenu.js`, `test/tracking.test.js`, `test/trackingNext.test.js`, `test/trackingOrdered.test.js`.
 
 **Not yet:**
 
 - A scout or hunter archetype of its own (the horse archer stands in): an archetype needs its own outfit file and
   sculpt.
-- The tracking order is given by code (`orderTrack`): no scene field, assistant tool or editor button for it yet.
-- A dog's or an animal's tracking override is kept in its agent file but not yet given to the beast spawned from it.
-- Bent grass has no drawing of its own beyond the trodden grass; the big cats track people only (not deer or cattle).
+- Bent grass has no drawing of its own beyond the trodden grass.
+- The scene's order is on the Enemies object only (a squad's men follow their team's tracker; a group's men have no
+  Tracking fields); the big cats hunt the beasts of their prey kinds alone, not a pack of them, and a herd does not
+  smell a cat coming.
 
 ## Peeking
 

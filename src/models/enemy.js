@@ -65,6 +65,10 @@ export default {
     water: { value: 1, min: 0, max: 4, step: 0.5, label: 'Water (litres)', group: LO },
     fitness: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Fitness (0.5 a regular soldier)', group: LO },
     ...PATROL_PARAMS,
+    // (a tracking order from the scene, WP-TRACK2: ai/tracker.js sceneTrackStep; they need Tracking in their tree or their own)
+    trackWho: { value: '', label: 'Tracking: whom they track (player, or a person’s, dog’s or animal’s name; empty: no one)', group: 'Tracking' },
+    trackAfter: { value: 20, min: 0, max: 600, step: 5, label: 'Tracking: after (s from the start; then when his signs are near)', group: 'Tracking' },
+    trackRun: { value: false, label: 'Tracking: at a run', group: 'Tracking' },
     // an agent as designed in the Rig (ai/agents.js agentToMan: his name, what he is deployed as, tree,
     // gear, looks, body, clips his way): each of them is he (Edit world's "From the Rig")
     agent: { value: null, list: true, label: 'As designed in the Rig (an agent of the library)' },
@@ -80,11 +84,17 @@ export default {
     for (let k = 0; k < p.count; k++) {
       const a = rng() * Math.PI * 2;
       const r = rng() * p.spread;
-      enemies.push({ p: [Math.cos(a) * r, p.level, Math.sin(a) * r], area, routeStart: drawn ? -1 : k, key: p.key && k === 0 ? 'dungeon' : undefined, recoil: p.recoil ?? 1, fireMode: p.fireMode && p.fireMode !== 'weapon' ? p.fireMode : undefined, loadout: weaponOf(p.weapon, k), skill: p.skill && p.skill !== 'mixed' ? p.skill : undefined, sightRange: p.sightRange !== 22 ? p.sightRange : undefined, fov: p.fov, hearing: p.hearing, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false, forceScale: p.force ?? 1, ...(p.loadout === 'custom' ? { kit: guardKit(p, weaponOf(p.weapon, k) ?? 'rifle'), fitness: p.fitness ?? 0.5 } : {}), ...agentFields(p.agent) });
+      enemies.push({ p: [Math.cos(a) * r, p.level, Math.sin(a) * r], area, routeStart: drawn ? -1 : k, key: p.key && k === 0 ? 'dungeon' : undefined, recoil: p.recoil ?? 1, fireMode: p.fireMode && p.fireMode !== 'weapon' ? p.fireMode : undefined, loadout: weaponOf(p.weapon, k), skill: p.skill && p.skill !== 'mixed' ? p.skill : undefined, sightRange: p.sightRange !== 22 ? p.sightRange : undefined, fov: p.fov, hearing: p.hearing, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false, forceScale: p.force ?? 1, ...trackSpecOf(p), ...(p.loadout === 'custom' ? { kit: guardKit(p, weaponOf(p.weapon, k) ?? 'rifle'), fitness: p.fitness ?? 0.5 } : {}), ...agentFields(p.agent) });
     }
     return { prims: [], enemies };
   },
 };
+
+/** The scene's tracking order for them (trackWho: whom; none: nothing): { trackSpec: { who, after, run } }. */
+export function trackSpecOf(p) {
+  const who = typeof p.trackWho === 'string' ? p.trackWho.trim() : '';
+  return who ? { trackSpec: { who, after: Math.max(0, +p.trackAfter || 0), run: !!p.trackRun } } : {};
+}
 
 /** A guard's own fields from an agent (agentToMan's man), over the model's: none without one. */
 function agentFields(m) {

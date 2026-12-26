@@ -123,11 +123,13 @@ export function companionSpec(c, lib = []) {
   if (!A) return null;
   if (A.kind === 'dog') {
     const D = A.dog;
-    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}) };
+    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A) };
   }
   const N = A.animal;
-  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}) };
+  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A) };
 }
+/** An agent's own tracking override as the beast or man spawned from it carries it ({ tracking } or nothing: WP-TRACK2). */
+export const trackOwn = (A) => (A?.tracking ? { tracking: { ...A.tracking } } : {});
 /** The sources an agent's own tracking may set (the tracking core's, and cast: casting round for a lost trail). */
 export const TRACK_KEYS = [...TRACKING.sources, 'cast'];
 /** An agent's own tracking ({ source: 0..1 }, only the sources known; numbers clamped), or null: none set. */
@@ -342,8 +344,8 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
-  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
-  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
+  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
   const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);

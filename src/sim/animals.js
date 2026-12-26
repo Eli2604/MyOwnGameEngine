@@ -16,7 +16,7 @@ import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
-import { airReach, trackStep, readSigns, scentTick, TRACKING } from './tracking.js';
+import { airReach, trackStep, readSigns, scentTick, signSkill, TRACKING } from './tracking.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -763,16 +763,19 @@ function huntThink(sim, a, S, dt) {
   }
   if (!m) {
     // (one it senses within BEAST.pick m, or one whose scent lies under its nose: it does not know where the rest are,
-    // FEAT-338 WP-TRACK2; looked for five times a second)
+    // FEAT-338 WP-TRACK2; looked for five times a second. A man or a beast it hunts (BEAST.prey): the least distance ÷
+    // how much it would rather have it)
     if (now - (a.pickT ?? -1e9) < BEAST.think && now >= (a.pickT ?? -1e9)) return false;
     a.pickT = now;
-    let best = null;
-    for (const p of people(sim)) {
+    let best = null, smelt = null;
+    for (const p of preyOf(sim, a)) {
       if ((a.spared?.get(preyKey(p)) ?? -1) > now || inDeepWater(sim, p)) continue; // (one it gave up on a while; a man swimming)
       const d = Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]);
-      if (d >= BEAST.pick || (best && d >= best.d)) continue;
-      const how = knows(sim, a, S, p, d) ? 'sense' : onScent(sim, a, S, p) ? 'scent' : null;
-      if (how) best = { m: p, d, how };
+      const k = d / preyWant(p);
+      if (d >= BEAST.pick || (best && k >= best.k)) continue;
+      smelt ??= scentUnder(sim, a, S);
+      const how = knows(sim, a, S, p, d) ? 'sense' : smelt.has(p) || (p.isPlayer && smelt.has('player')) ? 'scent' : null;
+      if (how) best = { m: p, d, k, how };
     }
     if (!best) return false;
     m = a.prey = best.m;
@@ -808,8 +811,8 @@ function huntThink(sim, a, S, dt) {
     startScare(sim, a, S, a.threat, m);
     return scaredStep(sim, a, S, dt) || true;
   }
-  // (seen coming: charging, or close; the men near drive it off)
-  if (a.huntPhase === 'charge' || a.huntPhase === 'bite' || dist < 12) defendAgainst(sim, a, m);
+  // (seen coming: charging, or close; the men near drive it off: a man it is after, not a beast)
+  if (!m.species && (a.huntPhase === 'charge' || a.huntPhase === 'bite' || dist < 12)) defendAgainst(sim, a, m);
   if (a.huntPhase === 'bite') {
     if (dist > 2.4 * size) a.huntPhase = 'charge';
     else return biteStep(sim, a, S, m, dir, dt);
@@ -862,6 +865,25 @@ export const preyKey = (m) => (m.isPlayer ? 'player' : m);
 
 /** A big cat's hunt by scent (tracking.json beasts). */
 const BEAST = TRACKING.beasts;
+const PREY = BEAST.prey;
+
+/**
+ * Whom a big cat may hunt (FEAT-338, WP-TRACK2): the people, and the beasts of the kinds it hunts (PREY.kinds: alive, on
+ * the ground, not ridden: a ridden horse's rider is the one; not another's companion at heel; not itself).
+ */
+export function preyOf(sim, a) {
+  const out = people(sim);
+  for (const b of sim.world.animals ?? []) if (b !== a && PREY.kinds[b.species] && !b.dead && !b.rider && !b.drive && !b.aloft && !b.dormant) out.push(b);
+  return out;
+}
+/** How much a big cat would rather have it (PREY: a man's, a beast's by its kind). */
+export const preyWant = (m) => (m.species ? PREY.kinds[m.species] ?? 0 : PREY.man) || 1e-6;
+/** Whose scent lies under its nose now (one look for all of them: a Set of makers; you 'player'). */
+function scentUnder(sim, a, S) {
+  const out = new Set();
+  for (const g of readSigns(sim, a, { sources: ['scent'], nose: S.nose, ignore: () => false })) out.add(g.who?.isPlayer ? 'player' : g.who);
+  return out;
+}
 
 /**
  * Does a big cat sense him now: hears him close (BEAST.hear m × its hearing), smells him in the air (the tracking core's
@@ -871,7 +893,7 @@ export function knows(sim, a, S, m, d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p
   if (d < BEAST.hear * (S.hear ?? 1)) return true;
   const w = sim.world;
   const air = w.scentAir ? { gust: w.scentAir.gust, t: w.time ?? 0 } : null;
-  if (d < Math.min(1, S.nose ?? 0.5) * airReach(a, m, windOf(sim), air)) return true;
+  if (d < signSkill(a, 'scent', { nose: S.nose ?? 0.5 }) * airReach(a, m, windOf(sim), air)) return true;
   return d < S.sight && !!sim.ai?.sees?.([a.p[0], a.p[1] + S.shoulder * 1.1, a.p[2]], [m.p[0], m.p[1] + 1.2, m.p[2]], S.sight);
 }
 /** Is his scent on the ground under its nose (fresh enough for its species' nose: the dogs' crumbs, sim/tracking.js)? */
@@ -1098,6 +1120,16 @@ function biteStep(sim, a, S, m, dir, dt) {
       a.biteT = now + 0.7;
       (w.playerHits ??= []).push({ zone: simRandom() < 0.4 ? 'head' : 'torso', time: now, from: a.p.slice(), weapon: 'bite' });
       w.playerBitten = now + 1; // (held: player/walk.js slows you; not w.playerHeld, a dragon's jaws)
+    }
+  } else if (m.species) {
+    // (a beast, FEAT-338 WP-TRACK2: its bite off its health; down, its kill)
+    m.health = (m.health ?? 50) - (S.bite ?? 30) * dt;
+    m.hurtT = now;
+    m.hurtFrom = a.p.slice();
+    m.heldByAnimal = a;
+    if (m.health <= 0 && !m.dead) {
+      Object.assign(m, { dead: true, health: 0, anim: 'lie', speed: 0, heldByAnimal: null });
+      (w.events ??= []).push({ type: 'animalCaught', pos: m.p.slice(), time: now, name: a.species, prey: m.species });
     }
   } else {
     if (sim.ai?.damage) sim.ai.damage(m, (S.bite ?? 30) * dt);

@@ -212,7 +212,7 @@ export default {
       const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * Math.min(range * 0.35, S.kind === 'bird' ? 1 + n * 0.25 : S.herdR ? S.herdR * (0.6 + 0.08 * n) : Infinity);
       const coat = p.coat && p.coat !== 'auto' && S.coats.includes(p.coat) ? p.coat : S.coats[k === 0 ? 0 : Math.floor(R() * S.coats.length)];
       const size = (p.size ?? 1) * (0.92 + 0.16 * R());
-      const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', hunger: (p.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R(), ...(p.groom && k === 0 ? { groom: p.groom } : {}), ...(p.body && S.kind === 'ungulate' ? { meshId: String(p.body) } : {}) };
+      const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', hunger: (p.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R(), ...(p.groom && k === 0 ? { groom: p.groom } : {}), ...(p.body && S.kind === 'ungulate' ? { meshId: String(p.body) } : {}), ...(p.trackOwn && typeof p.trackOwn === 'object' ? { tracking: { ...p.trackOwn } } : {}) };
       if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
       // (a soaring bird set down on purpose stays perched a minute or two before it goes up: sim/animals.js)
       else if (S.soars && p.aloft === 'no') an.landed = 60 + 60 * R();

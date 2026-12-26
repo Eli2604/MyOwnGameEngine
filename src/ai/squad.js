@@ -2130,7 +2130,8 @@ export class SquadAI {
       }
       if (this.host.ownMove?.(m)) continue;
       m.squadInit ??= (kit(m), m.yaw = Math.atan2(this.threat[0] - m.p[0], this.threat[2] - m.p[2]), m.arrived = true, m.grenades = m.kitGiven ? m.kit.frag : 2, m.coverCell = -1, m.track = [], true);
-      m.track ??= [];
+      // (his way behind him, an array; a tracker's state, sim/tracking.js m.track, kept on it: WP-TRACK2)
+      if (!Array.isArray(m.track)) m.track = Object.assign([], m.track);
       kit(m);
       this.dodge(m);
       this.move(m, dt);

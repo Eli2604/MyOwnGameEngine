@@ -851,3 +851,30 @@ test('setWipers (FEAT-356): a car\'s wipers set by name or id, the one driven by
   assert.ok(TOOL_GROUPS.world.tools.includes('setWipers'));
   for (const q of ['turn the wipers on fast on the blue car', 'set the van\'s wiper to intermittent']) assert.ok(pickToolGroups(q).includes('world'), q);
 });
+
+test('trackOrder (FEAT-338, WP-TRACK2): a person set on another\'s signs, on the nearest he reads; called off; one who reads none refused', async () => {
+  const { ed, api } = await makeApi();
+  const { presetTree } = await import('../src/ai/skills.js');
+  const quarry = { name: 'Bob', p: [20, 0, 5], side: 'blue', health: 100 };
+  const scout = { name: 'Ann', p: [0, 0, 5], side: 'red', health: 100, skills: presetTree('horseArcher', 'elite') };
+  const monk = { name: 'Kai', p: [1, 0, 5], side: 'red', health: 100, skills: presetTree('kungfu', 'elite') };
+  // (Bob's blood drops along x from 6 to 18: the nearest to Ann at x 6)
+  const decals = Array.from({ length: 13 }, (_, k) => ({ kind: 'blood', p: [6 + k, 0, 5], n: [0, 1, 0], t: 100 + k, who: quarry }));
+  ed.ctx.sim = { world: { time: 120, enemies: [scout, monk, quarry], decals }, ai: { player: { p: [50, 0, 50] } } };
+  let r = await api.call('trackOrder', { who: 'ann', whom: 'bob', run: true });
+  assert.ok(!r.error, r.error);
+  assert.equal(r.whom, 'Bob');
+  assert.deepEqual(r.from, [6, 0, 5]);
+  assert.equal(scout.trackOrder.target, quarry);
+  assert.equal(scout.trackOrder.run, true);
+  r = await api.call('trackOrder', { who: 'Ann', off: true });
+  assert.ok(r.off && !scout.trackOrder);
+  r = await api.call('trackOrder', { who: 'Ann' });
+  assert.equal(r.whom, 'player', 'none named: you');
+  assert.equal(r.from, null, 'none of your signs near');
+  assert.match((await api.call('trackOrder', { who: 'Kai', whom: 'Bob' })).error, /reads no signs/);
+  assert.match((await api.call('trackOrder', { who: 'Ann', whom: 'Nobody' })).error, /No one called/);
+  assert.match((await api.call('trackOrder', { who: 'Ann', whom: 'Ann' })).error, /himself/);
+  assert.ok(TOOL_GROUPS.world.tools.includes('trackOrder'));
+  for (const q of ['have Ann track him down', 'give the scout a tracking order']) assert.ok(pickToolGroups(q).includes('world'), q);
+});
