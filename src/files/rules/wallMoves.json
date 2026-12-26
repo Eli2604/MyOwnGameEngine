@@ -1,0 +1,55 @@
+{
+ "format": "fireSim.wallMoves",
+ "version": 1,
+ "note": "FEAT-27: the parkour wall moves (ai/wallMoves.js) as links of the squads' route grid (ai/wallLinks.js, ai/squad.js), walls that are not straight, and the hands and feet solved onto the wall (operator/rig.js fitWall).",
+ "links": {
+  "_": "Found in the voxels when the grid is built (lazily: only when a member who knows a wall move routes; again after each rebuild of the grid). From each cell to each of `dirs` ways (4: along the grid; 8: the diagonals too): the first cell ahead that is not a plain step `ahead` m or less away; a wall run or a cat leap when that is within `near` m, a tic-tac when it is `tic[0]`..`tic[1]` m. Each planned at `speed` m/s by the ablest man (`plannedBy`); a link ends on a cell he can stand on, within `endY` m of its height. Wall tops higher than a jump climb's ground (to `topMax` m over the ground round them) are cells to stand on for the tic-tac.",
+  "kinds": ["wallRun", "catLeap", "ticTac"],
+  "dirs": 8,
+  "ahead": 3.0,
+  "near": 0.6,
+  "tic": [1.2, 2.9],
+  "speed": 5.0,
+  "plannedBy": { "skill": "elite", "fitness": 1 },
+  "endY": 0.35,
+  "topMax": 3.3
+ },
+ "cost": {
+  "_": "What a link costs a man in metres of running (as ai/parkour.js costOf): its time at `pace` m/s, `effort` m, and (1 - his odds) × `risk` m (a fall is dear). Below `minOdds` he does not take it (he goes round). His odds are the plan's for his own skill (ai/wallMoves.js wallSkill), kept per link by skill.",
+  "pace": 3.4,
+  "effort": 1.0,
+  "risk": 12,
+  "minOdds": 0.6
+ },
+ "flip": {
+  "_": "The wall flip as an evade (ai/wallMoves.js pickWallFlip; ai/squad.js dodge): a man running at a wall (at least WALL.wallFlip.minSpeed) with the danger ahead of him (the way out more than `back` the way he came, as a cosine) flips off it, at odds `minOdds` or better; then not again for `cool` s.",
+  "back": 0.3,
+  "minOdds": 0.5,
+  "cool": 2.5
+ },
+ "curve": {
+  "_": "A wall that is not straight (ai/wallMoves.js wallFace): its face sampled every `step` m along the run; from one sample to the next it may come nearer or go further by `bend` m at most (else the wall ends there), and no further from his line than `reach` m. The run's root keeps BODY off the face it found; his heading turns with the face.",
+  "step": 0.2,
+  "bend": 0.1,
+  "reach": 1.6
+ },
+ "contacts": {
+  "_": "Hands and feet on the wall (ai/wallMoves.js wallContacts; operator/rig.js fitWall solves the limb onto each with the two-bone IK). Phases (u, 0..1 of the move): [in, held from, held to, out], the clips' contact phases (operator/rig.js WALL_CLIPS: the flip's two steps, the hang on the edge) set to when the move's root path (wallRoot) has him at the wall; a hold ends before the limb could no longer reach it (the climb-up: the hands let go as he stands). The wall run: its steps on the wall `stepLen` m apart, the first foot the one by the wall, each set down at its step's middle `footUp` m over the root and `footAhead` m ahead of it and held for `stance` of the step (the leg reaches it the while), the near hand brushing the wall `handUp` m up at weight `handW`. The flip: the two steps on the wall ahead (feet `flipUp` m up). The tic-tac: the foot on the wall beside him, the hands on the ledge's edge, the feet on its face `hangFeet` m under it. The cat leap: the hands on the edge, the feet on the face. The ankle sits `ankle` m off the surface, the wrist `wrist` m.",
+  "stepLen": 1.15,
+  "stance": 0.7,
+  "footUp": 0.3,
+  "footAhead": 0,
+  "handUp": 1.35,
+  "handW": 0.6,
+  "ankle": 0.08,
+  "wrist": 0.05,
+  "flipUp": [0.7, 1.2],
+  "wallFlip": { "footR": [0.29, 0.31, 0.33, 0.35], "footL": [0.4, 0.42, 0.46, 0.5] },
+  "ticTac": { "side": [0.2, 0.25, 0.33, 0.38], "hands": [0.44, 0.56, 0.68, 0.74], "feet": [0.5, 0.56, 0.6, 0.66] },
+  "catLeap": { "hands": [0.46, 0.56, 0.7, 0.76], "feet": [0.44, 0.48, 0.58, 0.64] },
+  "hangFeet": 1.05,
+  "edgeIn": 0.04,
+  "handApart": 0.2,
+  "footApart": 0.12
+ }
+}

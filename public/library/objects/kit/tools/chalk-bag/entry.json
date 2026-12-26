@@ -14,12 +14,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 3980
+   "size": 3044
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 3048
+   "size": 2600
   }
  ],
  "main": "object.glb",
@@ -279,7 +279,7 @@
    {
     "file": "lod1.glb",
     "triangles": 22,
-    "vertices": 28,
+    "vertices": 42,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -311,5 +311,7 @@
    },
    "tags": []
   }
- ]
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
 }

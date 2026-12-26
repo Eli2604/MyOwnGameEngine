@@ -14,7 +14,17 @@
  *              duration s, then wakes; under 1 it slows him (h.tipSlow: 1 − 0.6 × level)
  *   poison     after onset s, dose × 100 health over duration s (sim.ai.damage, in 5-point bites)
  *   paralytic  after onset, slowed to 1 − 0.8 × dose (h.tipSlow) for duration s
+ *   slowed     (FEAT-240) his walk and run × h.tipSlow (ai/enemies.js, ai/squad.js, player/walk.js: tipPace), and
+ *              now and then a stumble (h.stumbleUntil: his step × TIP.stumblePace a moment; an event 'stumble'), the
+ *              more often the more it has taken (TIP.stumbleRate × (1 − slow) a second; ai/blowpipe.js TIP, its rig file's tip.*)
  *   none       a prick
+ *
+ * The player darted (FEAT-240): sim.ai.player is made again each frame, so his tips are kept on the world's
+ * w.playerDart (playerBody: { kg, tips, tipSlow, asleep, healthOwed }); player/darted.js reads it (his pace, the fade to
+ * black while asleep and back, the HUD's line; a poison's bites taken from his health).
+ *
+ * Where a dart is (render/darts.js draws them): in flight w.darts; stuck w.dartsDone (d.stuck: where it stopped; d.hit:
+ * { at, who, off (from his feet), time }, d.dir its heading).
  *
  *   blowDart(sim, from, v, o)   a dart from `from` at v (m/s) (o: { by, munition }) → the dart
  *   stepDarts(sim, dt)          their flight; a hit: applyTip, an event; spent on the ground or a wall
@@ -22,12 +32,15 @@
  *   applyTip(h, tip, now)       a tip into a man (h.tips; h.darted the time)
  *   tipState(h, now)            { sedation, asleep, slow, poisonRate (health/s) }
  *   stepTips(sim, h, dt, now)   the effect applied to him this frame
+ *   tipPace(h, now)             his pace's share now (the tip's slow, a stumble)
+ *   playerBody(w)               the player's darted state (w.playerDart)
  *
  * Pure but for the sim's world it is given.
  */
 import { stepProjectile } from './projectiles.js';
 import { emitSound } from '../ai/perception.js';
-import { dartMunition, PIPE } from '../ai/blowpipe.js';
+import { dartMunition, PIPE, TIP } from '../ai/blowpipe.js';
+import { simRandom } from './rng.js';
 
 /** The man's body for a dart: a column of this radius from his feet to this height. */
 export const BODY = { r: 0.25, h: 1.8 };
@@ -51,7 +64,8 @@ export function blowDart(sim, from, v, o = {}) {
 export function hitBody(a, b, h) {
   const p = h.p;
   if (!p) return null;
-  const n = 8;
+  // (sampled finer than his body is wide: a long step, the simulation's coarse one, does not pass through him)
+  const n = Math.max(8, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (BODY.r * 0.5)));
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t;
@@ -86,8 +100,10 @@ export function stepDarts(sim, dt) {
     }
     if (who) {
       d.gone = true;
-      d.hit = { at: hit, who, time: now, speed: Math.hypot(...d.v) };
-      applyTip(who, d.munition.tip, now);
+      const pl = who === sim.ai?.player;
+      d.dir = unit(d.v);
+      d.hit = { at: hit, who: pl ? 'player' : who, off: [hit[0] - who.p[0], hit[1] - who.p[1], hit[2] - who.p[2]], time: now, speed: Math.hypot(...d.v) };
+      applyTip(pl ? playerBody(w) : who, d.munition.tip, now);
       who.lastHitT = now;
       emitSound(w, { pos: hit, loudness_dB: PRICK_DB, kind: 'dart', source: d.by });
       (w.events ??= []).push({ type: 'dart', pos: hit, time: now, by: d.by?.unit ?? null, effect: d.munition.tip?.effect ?? 'none' });
@@ -99,6 +115,7 @@ export function stepDarts(sim, dt) {
     if (d.p[1] <= 0 || solid || d.age > 6) {
       d.gone = true;
       d.stuck = d.p.slice();
+      d.dir = unit(d.v);
     }
   }
   w.darts = L.filter((d) => !d.gone);
@@ -106,7 +123,16 @@ export function stepDarts(sim, dt) {
   w.dartsDone = (w.dartsDone ?? []).concat(L.filter((d) => d.gone)).slice(-16);
 }
 
+const unit = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
 /* ------------------------------------------------------------------ the tip */
+/** The player's darted state on the world (his own object is made again each frame): { player, kg, tips, tipSlow, asleep, healthOwed }. */
+export const playerBody = (w) => (w.playerDart ??= { player: true, kg: 80, p: [0, 0, 0] });
+/** His pace's share at time now: the tip's slow, and a stumble's (TIP.stumblePace) while it lasts. */
+export const tipPace = (h, now) => (h?.tipSlow ?? 1) * ((h?.stumbleUntil ?? -Infinity) > now ? TIP.stumblePace : 1);
 /** A tip into man h at time now. */
 export function applyTip(h, tip, now) {
   if (!h) return;
@@ -156,18 +182,29 @@ export function stepTips(sim, h, dt, now) {
     h.wokeAt = now;
   }
   h.tipSlow = S.slow;
+  h.sedation = S.sedation;
+  // (slowed: a stumble now and then as he goes, the more often the more it has taken)
+  if (!S.asleep && S.slow < 1 && (h.moving || h.player) && (h.stumbleUntil ?? -Infinity) <= now && simRandom() < TIP.stumbleRate * (1 - S.slow) * dt) {
+    h.stumbleUntil = now + TIP.stumbleFor;
+    if (sim.world) (sim.world.events ??= []).push({ type: 'stumble', pos: (h.p ?? [0, 0, 0]).slice(), time: now, name: h.player ? 'you' : h.name ?? 'a man', cause: 'dart' });
+  }
   if (S.poisonRate > 0) {
     h.poisonOwed = (h.poisonOwed ?? 0) + S.poisonRate * dt;
+    h.poisoned = true;
     if (h.poisonOwed >= 5) {
       const bite = Math.floor(h.poisonOwed);
       h.poisonOwed -= bite;
-      if (sim.ai?.damage && h !== sim.ai.player) sim.ai.damage(h, bite);
+      // (the player's health is his own: player/darted.js takes it)
+      if (h.player) h.healthOwed = (h.healthOwed ?? 0) + bite;
+      else if (sim.ai?.damage && h !== sim.ai.player) sim.ai.damage(h, bite);
       else h.health = (h.health ?? 100) - bite;
     }
-  }
+  } else h.poisoned = false;
   if (spent(h, now)) {
     h.tips = null;
     h.tipSlow = 1;
+    h.sedation = 0;
+    h.poisoned = false;
   }
 }
 
@@ -176,4 +213,10 @@ export function stepAllTips(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   for (const h of w.enemies ?? []) if (h.tips) stepTips(sim, h, dt, now);
+  // (the player's: kept on the world, where he is now)
+  const P = w.playerDart;
+  if (P?.tips) {
+    if (sim.ai?.player?.p) P.p = sim.ai.player.p.slice();
+    stepTips(sim, P, dt, now);
+  }
 }

@@ -15,6 +15,8 @@ export const F_HIDDEN = 64; // drawn as a mesh (a wall torch), not as a voxel
 /** world.tmax holds the hottest a surface has been in steps of this many °C (0..1020 °C in a byte) */
 export const TMAX_STEP = 4;
 export const F_BROKEN = 32; // has broken away once (a fallen branch, a dropped tile): does not break again
+/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: models/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
+export const F_GROUND = 128;
 
 /**
  * The world is a regular voxel grid of size nx*ny*nz with cell size h (metres).
@@ -72,6 +74,9 @@ export class World {
     // thin parts' real geometry for heat exchange (setThin): null until some voxel has it
     this.thinArea = null; // Float32Array(3N): real face area over h², per x-, y-, z-face (1 = a full face)
     this.thinContact = null; // Float32Array(N): contact conductance at its faces against other solids, W/m²K (0 = none)
+    // a stud wall's skin cell where the gap has no voxel of its own: the share of the cell that is its stud's wood
+    // (models/meshVoxels.js layStuds; read by sim/failure.js studWork, sim/wounds.js layerAlong): null until one has it
+    this.stud = null;
 
     this.solids = new Int32Array(1024);
     this.solidCount = 0;
@@ -216,7 +221,7 @@ export class World {
 
   /**
    * Place a voxel of material `id`. Options: moisture, temp, color [r,g,b] 0..1,
-   * owner, anchored, liquid, variation (0..1 colour noise).
+   * owner, anchored, liquid, variation (0..1 colour noise), ground (laid as ground: F_GROUND).
    */
   setVoxel(i, id, o = {}) {
     const m = MATERIALS[id];
@@ -227,6 +232,8 @@ export class World {
     this.tmax[i] = Math.min(255, Math.max(0, this.temp[i] / TMAX_STEP));
     this.wetSkin[i] = 1;
     this.dens[i] = o.density ?? 1;
+    if (o.stud > 0) (this.stud ??= new Float32Array(this.N))[i] = o.stud;
+    else if (this.stud) this.stud[i] = 0;
     this.skinMelt[i] = 0;
     this.coat[i] = 0;
     this.vesselTag[i] = o.vesselTag ?? 0;
@@ -241,7 +248,7 @@ export class World {
     this.melt[i] = liquid ? 1 : 0;
     this.char[i] = 0;
     this.hrr[i] = 0;
-    this.flags[i] = (liquid ? F_LIQUID : 0) | (o.anchored ? F_ANCHOR : 0) | (o.hidden ? F_HIDDEN : 0);
+    this.flags[i] = (liquid ? F_LIQUID : 0) | (o.anchored ? F_ANCHOR : 0) | (o.hidden ? F_HIDDEN : 0) | (o.ground ? F_GROUND : 0);
     this.owner[i] = o.owner ?? -1;
     const col = o.color ?? m.color;
     const v = o.variation ?? (m.name === 'glass' ? 0.01 : 0.08); // glass is not mottled
@@ -321,6 +328,8 @@ export class World {
     this.pickupTag[i] = 0;
     this.doorTag[i] = 0;
     if (this.finish) this.finish[i] = 0;
+    if (this.stud) this.stud[i] = 0;
+    if (this.torn) this.torn[i] = 0; // (a sheet's torn edge round a hole, sim/crush.js: drawn by render/thinVoxels.js)
     this.listDirty = true;
     this.structureDirty = true;
     this.geomVersion++;
@@ -339,6 +348,7 @@ export class World {
     this.skin[j] = this.skin[i];
     this.wetSkin[j] = this.wetSkin[i];
     this.dens[j] = this.dens[i];
+    if (this.stud) (this.stud[j] = this.stud[i]), (this.stud[i] = 0);
     this.skinMelt[j] = this.skinMelt[i];
     this.coat[j] = this.coat[i];
     this.vesselTag[j] = this.vesselTag[i];
