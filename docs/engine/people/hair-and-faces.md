@@ -543,8 +543,8 @@ strands' editor edits their guides.
 
 **Left**: the figure's own motion (walking, running) does not swing the hair (the chains follow his head and chest, not
 the world); the hair above the nape stays on the head bone; the colliders are capsules and cylinders (in the crease where
-the arm meets the torso a chain can be wedged up to ~1 cm into one); the overlay of the strands' editor still draws the
-guides on the head bone; the tied styles' looks need the user's eye (the knot's coil, the plait's crossing).
+the arm meets the torso a chain can be wedged up to ~1 cm into one); the tied styles' looks need the user's eye (the knot's
+coil, the plait's crossing). (The strands' editor's overlay now rides the chains too: WP-HAIRSTRAND2 below.)
 
 **Files:** `src/operator/hairChains.js`, `src/operator/hairStrands.js` (`tiedWalk`, `braidAxis`, the chains),
 `src/operator/hairCards.js` (the clump cards' skin), `src/operator/hairGroom.js` (`chainBind`, `chainRig`, `chainStep`,
@@ -617,9 +617,8 @@ colours plus instanced octahedron handles a few pixels across. Both use unlit ba
 **Bench shots**: none change; nothing is edited unless the user does it. `faces.html?hair=long&dist=0.9&yaw=150` with
 🧵 Strands: the guides over the back of the head. Drag one down: its lock hangs lower; round or ribbon on a clump.
 
-**Left**: mirrored edits (a symmetry for the strands, as the brushes have); short hair has no guides to edit (its
-cards come from the brushes); the overlay draws every guide on the head bone (long hair hanging over a turned neck is
-drawn as if the neck were straight); the emotions' overlay (FEAT-375) is a package of its own.
+**Left**: mirrored edits, short hair's guides and the overlay on the neck were done by WP-HAIRSTRAND2 (below); the
+emotions' overlay (FEAT-375) is a package of its own.
 
 **Files:** `src/sim/hairGuideEdits.js`, `src/files/rules/hairGuideEdit.json`, `src/sim/groom.js`,
 `src/operator/hairStrands.js`, `src/operator/hairCards.js`, `src/operator/hairGroom.js` (`guideSet`, `setGuides`, the
@@ -627,6 +626,67 @@ keys), `src/operator/hairGuideOverlay.js`, `src/rig/strandEditTab.js`, `src/rig/
 `src/rig/sculptPanel.js`, `faces.html`. **Tests:** test/hairStrandEdit.test.js (the edits cleaned and matched, dragged
 and lengthened, every other guide as grown, the strands and the clump cards following, the overlay's pick, drag and
 undo, the Groom tab's strands).
+
+### The strands' overlay on the neck, mirrored edits, short hair's guides (WP-HAIRSTRAND2)
+
+FEAT-374's rest (round 233).
+
+**The overlay skinned as the cards are** (`HairGuideOverlay.skin`, each `follow`): it was one group on the head bone, so
+long hair over a turned neck was drawn as if the neck were straight, off the hair. Now each guide point is skinned on the
+CPU with the cards' own weights (`hairChains.js`):
+- above the nape: `heightSkin` (head, neck, chest by height);
+- below it, where the card mesh drawn now hangs on chains (the clump or strand mesh whose skeleton is his bones and the
+  links, `geometry.userData.chains`): `chainSkin` on those links;
+- otherwise by height on his own skeleton.
+
+The weights are worked out again only when the guides or the rig change (`skinKey`). The bones' matrices are read once a
+frame: three's own, the bone's world times its bind's inverse. The line's points and the handles are written in world space,
+so the group stays where the scene is. This runs only while the overlay is shown: a figure nobody edits does nothing more a
+frame (no shader or skeleton changes; clothFigure's per-frame test unchanged).
+- A drag takes the pointer's step back to the bind by the picked point's own blended skinning (`pointMatrix`): a point
+  low on the chains moves in its links' frame, one on the crown in the head's.
+- The roots' facing test (`frontOnly`) still uses the head's turn (the roots are on the scalp).
+
+**Mirrored edits** (`sim/hairGuideEdits.js` `mirrorOf`, `mirrorClump`, `mirrorDir`; `hairGuideEdit.json` `mirror`):
+with the editor's **⇋ Mirror** switch on (`overlay.setMirror`, off at first: `mirror.on`), every edit is made on the
+picked clump and on its partners across the head's middle too.
+- A guide's partner is the one whose root is nearest its own mirrored in the head's frame (head-local x negated; the
+  head's own frame, not the figure's, which is turned in the bind) within `mirror.match` (20 mm). A guide within
+  `mirror.centre` (4 mm) of the middle has none.
+- Moves and pulls are mirrored (x the other way). Thickness, cross-section, a step longer or shorter and reset apply to
+  the partners as they are. The partners are drawn in the clump's colour and kept when facing away.
+- The Groom tab's 🧵 Strands and faces.html share the switch (`rig/strandEditTab.js`).
+
+**Short hair's guides** (`operator/hairBuild.js` `shortGuideArrays`, `guideField`; `hairGuideEdit.json` `short`):
+a style that does not hang as strands (short, beard: drawn as shells, plus cards where brushed past 6 cm) now has guides.
+- `HairRig.guideSet` grows `short.count` (260) of them on the scalp of the head he wears (ICT or sculpted), seeded as
+  the strands are. Each has `short.segs` (4) steps along the shells' own way (the style's comb leaned by the brushes',
+  standing out by 1 - lie) and is as long as the shells (`SHELL_MAX`, 3 cm, at most).
+- Their edits are kept in `groom.guides` like any others and found again by their roots.
+- The shells and the brushed cards read them (`guideField`): within `short.reach` (30 mm) of an edited root, weighed
+  by a smooth bump, the hair is longer by k, denser by w (1 at most), and combed towards the moved tip (`short.comb`).
+  Short hair lengthened past 6 cm grows cards there.
+- For those styles the edits go into the shells' cache key (`resolveGroom` `shapeKey`). For the styles that hang as
+  strands they still move the guides alone and leave the shells' key as it was.
+- Cross-section does nothing on short hair (no cards round its guides).
+
+**Faces.html**: `&strands=1` opens the 🧵 Strands panel when his hair is made, `&mirror=1` turns its mirror on and
+`&strandPick=N` picks guide N (`lab.strands.open({ mirror, pick })`).
+
+**Bench shots**: none change (the overlay is the editor's). For the lead:
+`faces.html?quality=high&head=ict&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9&strands=1` shows the lines on the hair
+over the turned neck. `faces.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40`
+shows the picked guide and its mirrored partners. `&hair=short&strands=1` shows short hair's guides.
+
+**Left**:
+- The roots' facing test is by the head alone.
+- A drag while the chains swing (close up, 'dyn') takes the links' pose at the press.
+- Short hair's shells stop at 3 cm (longer only where cards grow, past 6 cm).
+- The looks need the lead's shots and the user's eye.
+
+**Files:** `src/operator/hairGuideOverlay.js`, `src/sim/hairGuideEdits.js`, `src/operator/hairBuild.js`,
+`src/operator/hairGroom.js` (`guideSet`), `src/sim/groom.js` (`resolveGroom`), `src/rig/strandEditTab.js`,
+`src/files/rules/hairGuideEdit.json`, `faces.html`. **Tests:** test/hairStrand2.test.js.
 
 ## Faces that move
 
