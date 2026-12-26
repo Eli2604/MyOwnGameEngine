@@ -98,6 +98,8 @@
   "margin": 30,
   "settingsNote": "FEAT-247 (6), (9): a city's own settings (its place's `city` in the scene: flowNear, m, where its cars become flow, within flowNearRange; buses: { every (min), first, last (hh:mm) }, its buses' hours), set in the editor's ⛰ Terrain › City life and by the assistant's setCityLife; busTimetable: what a timetable switched on starts from",
   "flowNearRange": [40, 800],
-  "busTimetable": { "every": 60, "first": "06:00", "last": "23:00" }
+  "busTimetable": { "every": 60, "first": "06:00", "last": "23:00" },
+  "getInNote": "FEAT-328 (WP-PORTGETIN): a resident near the camera going to his car within the world cars' reach (world/life/life.js LIFE.physR) gets in by the world's car, step by step (sim/occupants.js boardSequence): startAt, m: with this much of his walk to the car left he goes round it to its door himself; on arriving in reach he gets out the same (exitSequence). keepParked: at most this many of these cars kept as the world's while they stand or pull in and out of their bays within the world cars' reach (+10 m), the nearest; further off, or more, back to the traffic (world/transport/routes/traffic.js syncPhysics). catchUp, m/s: such a car eased onto the lane model's way into or out of its bay this much faster than that way goes (where it stopped is up to a metre off it), not snapped there.",
+  "getIn": { "startAt": 6, "keepParked": 3, "catchUp": 1.5 }
  }
 }
