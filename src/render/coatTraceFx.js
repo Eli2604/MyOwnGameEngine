@@ -19,7 +19,8 @@ import { traceQuality } from './traceFx.js';
  *  - the hoofed beasts' hide (render/beasts.js: shared by every one of a kind): its rest vertices the coat's points, their
  *    texels one attribute of the kind's shared geometry (the same for each of them: the layout is made the same way),
  *    and a near one its own copy of the hide's material while it has a map (its own uCt, uCtOn);
- *  - the feathers (render/feathers.js): each card its texel (by its root): its own wet;
+ *  - the feathers (render/feathers.js cardTrace): each card its texel (by its root): its own wet, mud, sand, snow and
+ *    stain (WP-FEATHERS);
  *  - the apes' and monkeys' coat (render/apes.js coatMaterial: their skin and hair shells, shared by every one of a
  *    kind): its points one level's rest skin (the first one mapped of its kind: the same layout for each of them),
  *    each level's skin and hair its texels by the nearest cell, and a near one its own copy of the coat while it

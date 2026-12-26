@@ -174,6 +174,21 @@
         "down": 0
       }
     },
+    "trace": {
+      "about": "WP-FEATHERS (FEAT-197): a bird’s feather cards read its coat’s trace map per card (render/feathers.js cardTrace; the same channels as the fur’s, render/furGroom.js COAT_COLOUR): mudClot how much its mud clots the barbs as wet does (wet at least mudClot × mud); stainDry how much a stain darkens as it dries (× 1 − stainDry × dry); stainMul and stainCover its stain over the card’s colour (mix(c × stain × stainMul, stain, stainCover) by its amount); mudK the mud’s cover × its amount, mudWet its colour wet, mudDry caked dry, flaking in patches below flakeWet wet (flakeKeep of it held, the rest by the barb’s hash); sand its grains’ colour, sandK their share × its amount, sandCover how much a grain covers.",
+      "mudClot": 0.7,
+      "stainDry": 0.5,
+      "stainMul": 2.6,
+      "stainCover": 0.45,
+      "mudK": 1.4,
+      "mudWet": [0.16, 0.11, 0.07],
+      "mudDry": [0.44, 0.36, 0.26],
+      "flakeWet": 0.2,
+      "flakeKeep": 0.65,
+      "sand": [0.74, 0.66, 0.5],
+      "sandK": 0.7,
+      "sandCover": 0.85
+    },
     "grass": {
       "about": "WP-FEATHERS2: a bird on the ground no longer hidden by grass taller than it is: the close grass’s blades (render/grassFur.js) parted and laid down round the nearest count birds of at most maxLength m within near m of the eye, over reach × its length (fully inside inner of that), by press (the blades’ bend, as a man pushing through).",
       "maxLength": 0.5,

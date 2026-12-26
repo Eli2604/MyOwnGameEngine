@@ -163,8 +163,13 @@ the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the
   (`updateCreatureFur`). The hoofed beasts' hide (render/beasts.js, one material and geometry a kind): its rest
   vertices the coat's points, their texels one attribute of the kind's geometry (the same for each of them), and a
   near one its own copy of the material while it has a map (`coatWeather(shell, 'uCtOn.x')` turns the kind's one
-  value off, `coatLook` draws the map). A bird's feather cards (render/feathers.js) each take the wet of the texel
-  under their root.
+  value off, `coatLook` draws the map). A bird's feather cards (render/feathers.js `cardTrace`) each take the texel
+  under their root, the fur's channels (WP-FEATHERS, 2026-12-26): its wet (the mud clotting it as wet does), mud (dark
+  wet, pale and caked dry, flaking in patches), sand's grains, its stain in its colour (darker as it dries) and the snow
+  lying there, in one more instanced attribute (`aTrace`: mud, sand, snow, the stain packed in one float, `packStain`);
+  the numbers in rules coats.json `feathers.trace`. Off the map a card takes the bird's own one value (its wet, its
+  snow; its mud and stains only by a map). Mud on one wing shows on that wing's cards only, snow on its back
+  (test/featherTrace.test.js).
 - **Who gets one** (`CoatTraceFx`, run from render/bodyWeatherFx.js with the creatures' weather): the same tiers as
   the men's (`traceTiers`: the quality's near distance and count), 48 texels a side (64 at high and up);
   `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off.

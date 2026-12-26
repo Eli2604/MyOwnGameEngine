@@ -6,7 +6,7 @@ import { patchShader } from './shaderPatch.js';
 import { windAt } from '../sim/wind.js';
 import { chillOf } from '../sim/bodyWeather.js';
 import { FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, CREATURE_WX } from './furShade.js';
-import { normalizeTracts, tractsFor, featherCoat, featherOcclusion, occlusionTable, occlusionAt, TRACT_DEFAULTS, hexLinear, featherAmbient, rootCover, featherJitter, FEATHER_AO, FEATHER_JITTER, FEATHER_IRI } from '../sim/featherCoat.js';
+import { normalizeTracts, tractsFor, featherCoat, featherOcclusion, occlusionTable, occlusionAt, TRACT_DEFAULTS, hexLinear, featherAmbient, rootCover, featherJitter, FEATHER_AO, FEATHER_JITTER, FEATHER_IRI, FEATHER_TRACE } from '../sim/featherCoat.js';
 import { featherTractsOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 
 /**
@@ -674,6 +674,47 @@ function baseColours(pl, card) {
   }
 }
 
+/* ───────────────────────── what the coat's map leaves on a card (WP-FEATHERS, FEAT-197) ───────────────────────── */
+
+/**
+ * A stain packed in one float (exact in a float32: 23 bits): its colour as it shows (linear, darker as it dries:
+ * × 1 − stainDry × dry; each channel √ in 5 bits) and its amount (8 bits). col: sRGB 0..1 (the map's C). → a float.
+ */
+export function packStain(col, amount, dry = 0) {
+  if (!(amount > 0)) return 0;
+  const k = 1 - FEATHER_TRACE.stainDry * clamp01(dry);
+  const q = (v) => Math.round(Math.sqrt(clamp01(clamp01(v) ** 2.2 * k)) * 31);
+  return ((q(col[0]) * 32 + q(col[1])) * 32 + q(col[2])) * 256 + Math.round(clamp01(amount) * 255);
+}
+/** The shader's unpacking, as a number (the tests): → { col (linear), amount }. */
+export function unpackStain(v) {
+  const a = v % 256, rgb = Math.round((v - a) / 256);
+  const q = (x) => (x / 31) ** 2;
+  return { col: [q(Math.floor(rgb / 1024)), q(Math.floor((rgb % 1024) / 32)), q(rgb % 32)], amount: a / 255 };
+}
+
+/**
+ * A card's wet and its trace (aState.x, aTrace) from its coat's map close up (map: a SurfaceTrace, t its texel; the
+ * same channels as the fur's, render/furGroom.js COAT_VERTEX: wet with the liquid on it, the mud clotting it as wet
+ * does, mud, sand, snow lying, the stain), else the bird's one value (one: { wet, snow }; its mud and stains are
+ * drawn only by a map). out: [wet, mud, sand, snow, stain packed] (written). → out.
+ */
+export function cardTrace(map, t, one, out = new Array(5)) {
+  if (map && t >= 0) {
+    const M = map.M[t];
+    out[0] = Math.max(Math.min(1, map.W[t] + map.F[t] * 1.5), FEATHER_TRACE.mudClot * M);
+    out[1] = clamp01(M);
+    out[2] = clamp01(map.Sd[t]);
+    out[3] = clamp01(map.Sn[t]);
+    out[4] = packStain([map.C[t * 3], map.C[t * 3 + 1], map.C[t * 3 + 2]], map.St[t], map.Ag[t]);
+    return out;
+  }
+  out[0] = one?.wet ?? 0;
+  out[1] = out[2] = out[4] = 0;
+  out[3] = clamp01(one?.snow ?? 0);
+  return out;
+}
+
 /* ───────────────────────── the feathers drawn ───────────────────────── */
 
 /** A card: x across (-½..½), along -z from its root (0..1), 4 × 5 quads (its vane arched across, bent along). */
@@ -703,17 +744,27 @@ function cardGeometry() {
 /*
  * The feather's shader, shared by its colour and its shadow (GLSL). Per card: aTop (rgb, kind), aUnder (rgb,
  * bars), aTip (rgb, mode × 2 + gloss), aMisc (notch, tipAt, hue × 16 + iri, seed), aState (wet, ruffle, the
- * barbs drawn 0..1, split), aMore (rim, light through it, the darkening by the layers over it, shell 0..1).
+ * barbs drawn 0..1, split), aMore (rim, light through it, the darkening by the layers over it, shell 0..1), aTrace
+ * (its coat's map there, FEAT-197: mud, sand, snow, the stain packed: cardTrace) unpacked into vTrace (mud, sand,
+ * snow, the stain's amount) and vStain (its colour, linear).
  */
-const VERT_DECL = `attribute vec4 aTop, aUnder, aTip, aMisc, aState, aMore;
+const VERT_DECL = `attribute vec4 aTop, aUnder, aTip, aMisc, aState, aMore, aTrace;
 uniform float uTime, uFeatherTilt;
 varying vec2 vCu;
-varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore;
+varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore, vTrace;
+varying vec3 vStain;
 varying float vWr;
 // (its vane arched across, x, and bent down along, y: by its kind)
 vec2 featherCamber(float k) { return k > 5.5 ? vec2(0.0) : k > 4.5 ? vec2(0.2, 0.08) : k > 3.5 ? vec2(0.08, 0.03) : k > 2.5 ? vec2(0.14, 0.05) : vec2(0.1, 0.05); }`;
 /** In begin_vertex: the arch and the bend, a contour feather's lift and flutter, wet narrower and drooping. */
 const VERT_BEGIN = `vCu = uv; vTop = aTop; vUnder = aUnder; vTip = aTip; vMisc = aMisc; vState = aState; vMore = aMore;
+{
+  // (the stain unpacked: render/feathers.js packStain, its colour's channels √ in 5 bits, its amount in 8)
+  float tA = mod(aTrace.w, 256.0), tC = floor((aTrace.w - tA) / 256.0 + 0.5);
+  vec3 tQ = vec3(floor(tC / 1024.0), floor(mod(tC, 1024.0) / 32.0), mod(tC, 32.0)) / 31.0;
+  vStain = tQ * tQ;
+  vTrace = vec4(aTrace.xyz, tA / 255.0);
+}
 {
   float fk = floor(aTop.w + 0.5);
   mat3 fim = mat3(instanceMatrix);
@@ -834,8 +885,12 @@ float furWetL = 0.0; // (a strand's own wet: furShade.js FUR_FRAG_COLOUR reads i
 float furSnowL = 0.0; // (its own snow, the same)
 float furOut = 1.0;
 vec3 fFilm;
-float fTransK, fIriK, fRimK;`;
+float fTransK, fIriK, fRimK;
+varying vec4 vTrace;
+varying vec3 vStain;`;
 
+const TR = FEATHER_TRACE;
+const glv = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
 /** After color_fragment: the feather's colours, its rachis and barbs, light through it, its film; wet and snow (render/furShade.js). */
 const FRAG_COLOUR = `{
   float an, tf, dk;
@@ -862,6 +917,19 @@ const FRAG_COLOUR = `{
   // the barbs: far, faint streaks; close, each a strand rounded across, the vane darker between them
   float prof = 1.0 - pow(abs(tf - 0.5) * 2.0, 2.0);
   c *= mix(0.9 + 0.1 * smoothstep(0.0, 0.35, tf), 0.76 + 0.3 * prof, dk);
+  // (its coat's map there, FEAT-197 (render/feathers.js cardTrace, rules coats.json feathers.trace; the fur's way,
+  // render/furGroom.js COAT_COLOUR): the stain in its colour, mud (dark and clotted wet, pale and caked dry, flaking in
+  // patches), sand's grains; its snow lying is the fur's chunk's below)
+  if (vTrace.w > 0.0) c = mix(c, mix(c * vStain * ${TR.stainMul.toFixed(3)}, vStain, ${TR.stainCover.toFixed(3)}), clamp(vTrace.w, 0.0, 1.0));
+  if (vTrace.x > 0.0) {
+    float tPatch = fH1(sd * 91.0 + floor(s * 9.0) * 7.0 + floor(vCu.x * 4.0) * 3.0);
+    vec3 tMc = mix(${glv(TR.mudWet)}, ${glv(TR.mudDry)} * (0.8 + 0.3 * tPatch), clamp(1.0 - wet * 2.0, 0.0, 1.0));
+    c = mix(c, tMc, clamp(vTrace.x * ${TR.mudK.toFixed(3)}, 0.0, 1.0) * (wet < ${TR.flakeWet.toFixed(3)} ? ${TR.flakeKeep.toFixed(3)} + ${(1 - TR.flakeKeep).toFixed(3)} * step(0.18, tPatch) : 1.0));
+  }
+  if (vTrace.y > 0.0) {
+    float tGrain = fH1(sd * 53.0 + floor(s * 40.0) * 13.0 + floor(vCu.x * 16.0) * 5.0);
+    c = mix(c, ${glv(TR.sand)} * (0.8 + 0.4 * tGrain), step(1.0 - vTrace.y * ${TR.sandK.toFixed(3)}, tGrain) * ${TR.sandCover.toFixed(3)});
+  }
   // (under the feathers over it, FEAT-334 and WP-FEATHERS2: its ambient by its depth in the stack and the wing's fold
   // now, and the contact shade at its root under the one in front, its edge scalloped by that one's round tip:
   // sim/featherCoat.js featherAmbient, contactShade; aMore.z packed, render/feathers.js packOcclusion)
@@ -882,7 +950,8 @@ const FRAG_COLOUR = `{
   // the barb's way (the anisotropic highlight's, render/furShade.js), along the rachis on it, a down's strand radial
   vFurTan = kind > 5.5 ? normalize(vFAx * a + vFAl * (s + 0.05)) : normalize(mix(normalize(sign(a + 1e-4) * vFAx + vFAl * 1.1 * (1.0 + 0.4 * an)), vFAl, shaft));
   vFurUp = transformDirectionByInverseViewMatrix(normalize(vNormal), viewMatrix).y;
-  uFurWx = vec2(wet, clamp(uCoatWx.y, 0.0, 1.0));
+  // (its snow: its map's there close up, else the bird's own one value: render/feathers.js cardTrace)
+  uFurWx = vec2(wet, clamp(vTrace.z, 0.0, 1.0));
   uFurKK = vec4(70.0, 0.06 + 0.12 * gloss + 0.12 * fIriK, 0.1, 0.3);
   furOut = 1.0 - 0.5 * shaft;
   diffuseColor.rgb = c;
@@ -978,6 +1047,7 @@ const RUF = [0.25, 0.25, 0.25, 0.6, 0.25, 1, 1];
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4(), _v = new THREE.Vector3();
 const _rr = new THREE.Matrix4(), _ctInv = new THREE.Matrix4();
+const _tr = new Array(5);
 /** The ray of a wing's hand nearest a card at x along it (render/animals.js birdBones: w.rayX, each ray's place along the hand). */
 const nearestRay = (w, x) => w.rayX.reduce((best, rx, i) => (Math.abs(rx - x) < Math.abs(w.rayX[best] - x) ? i : best), 0);
 const _wind = {};
@@ -1028,7 +1098,7 @@ export class FeatherRenderer {
     const pool = (n, name) => {
       const geo = this.geo.clone();
       const at = (k) => geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
-      for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState', 'aMore']) at(k);
+      for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState', 'aMore', 'aTrace']) at(k);
       const mesh = new THREE.InstancedMesh(geo, this.material, n);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
@@ -1143,6 +1213,7 @@ export class FeatherRenderer {
     const cap = this.mesh.userData.cap, capS = this.shellMesh.userData.cap;
     const S = this.mesh.geometry.attributes.aState.array, SS = this.shellMesh.geometry.attributes.aState.array;
     const MO = this.mesh.geometry.attributes.aMore.array, MOS = this.shellMesh.geometry.attributes.aMore.array;
+    const TRA = this.mesh.geometry.attributes.aTrace.array, TRS = this.shellMesh.geometry.attributes.aTrace.array;
     const M = this.mesh.instanceMatrix.array, MS = this.shellMesh.instanceMatrix.array;
     let off = 0, so = 0, nCards = 0, nShells = 0, nNear = 0, done = 0;
     for (let k = 0; k < pick.length; k++) {
@@ -1164,17 +1235,24 @@ export class FeatherRenderer {
       const st = F.feather;
       const fr = this.frames(F);
       const split = st.split ?? 0;
-      // (close up its coat's own map, render/coatTraceFx.js (FEAT-197): each card its texel by its root, its own wet)
+      // (close up its coat's own map, render/coatTraceFx.js (FEAT-197): each card its texel by its root, its own wet,
+      // mud, sand, snow and stain (cardTrace); else the bird's one value: its wet (eased), its own snow)
       const CT = F.coatTrace?.map ?? null;
       if (CT && lay.ctMap !== CT) (lay.ctMap = CT), (lay.ctT = new Int32Array(n).fill(-1));
       if (CT) _ctInv.copy(F.root.matrixWorld).invert();
       const fo = clamp01(st.fold ?? 1);
-      const state = (o, c, A = S, i = -1, MA = MO) => {
+      const one = { wet: st.wet, snow: a.wx?.snow ?? CREATURE_WX.value.y };
+      const state = (o, c, A = S, i = -1, MA = MO, TA = TRA) => {
         // (its darkening by the layers over it, spread to folded: FEAT-334; and how much of it from its root lies under
         // the one in front, its contact shade's: packed, cover × 100 whole + the darkening, WP-FEATHERS2 packOcclusion)
         if (i >= 0 && lay.occ) MA[o * 4 + 2] = packOcclusion(lerp(lay.occ.spread[i], lay.occ.folded[i], fo), lay.occ.cover[i]);
         const t = CT && i >= 0 ? lay.ctT[i] : -1;
-        A[o * 4] = t >= 0 ? Math.min(1, CT.W[t] + CT.F[t] * 1.5) : st.wet;
+        cardTrace(t >= 0 ? CT : null, t, one, _tr);
+        A[o * 4] = _tr[0];
+        TA[o * 4] = _tr[1];
+        TA[o * 4 + 1] = _tr[2];
+        TA[o * 4 + 2] = _tr[3];
+        TA[o * 4 + 3] = _tr[4];
         A[o * 4 + 1] = st.ruffle * RUF[c.kind];
         A[o * 4 + 2] = det;
         A[o * 4 + 3] = split;
@@ -1193,7 +1271,7 @@ export class FeatherRenderer {
           const c = lay.cards[i];
           _m.fromArray(M, (off + i) * 16).multiply(_t.makeTranslation(0, (SHELL_H * F.L * sh) / shells / c.len, 0));
           _m.toArray(MS, o * 16);
-          state(o++, c, SS, i, MOS);
+          state(o++, c, SS, i, MOS, TRS);
         }
       so = o;
       off += n;
@@ -1209,6 +1287,7 @@ export class FeatherRenderer {
         m.instanceMatrix.needsUpdate = true;
         m.geometry.attributes.aState.needsUpdate = true;
         m.geometry.attributes.aMore.needsUpdate = true;
+        m.geometry.attributes.aTrace.needsUpdate = true;
       }
       m.visible = n > 0;
     }
