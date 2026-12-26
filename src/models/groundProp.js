@@ -14,6 +14,32 @@ import { PROP_KINDS, PROP_RIGS, propGround } from '../sim/groundProps.js';
  *   coat     the horse's coat
  */
 const HORSE = SPECIES.horse;
+/**
+ * A prop's spec for the world (built.groundProps: sim/groundProps.js groundPropsToWorld): kind, cargo (kg; < 0 or none:
+ * its rig file's), round (a cart: its horse's round, m across its middle; 0: it stands in its shafts), coat (the horse's),
+ * scale (a world's own prop of another size than its rig's). Also what a world's own cart or crate is when it moves
+ * (models/villageProp.js a cart, models/crate.js; FEAT-246).
+ */
+export function groundPropSpec(kind, p = {}) {
+  kind = PROP_KINDS.includes(kind) ? kind : 'cart';
+  const g = { kind, p: [0, 0, 0], yaw: 0, ...(p.cargo >= 0 ? { cargo: p.cargo } : {}), ...(p.scale > 0 && p.scale !== 1 ? { scale: p.scale } : {}) };
+  if (kind === 'cart') {
+    const T = propGround(PROP_RIGS.cart).T;
+    const R = Math.max(0, p.round ?? 16) / 2;
+    // (the horse on its round, at its first point, facing along it; the cart behind it in its shafts)
+    const route = R > 0 ? Array.from({ length: 16 }, (_, k) => [R * Math.cos((k / 16) * Math.PI * 2), R * Math.sin((k / 16) * Math.PI * 2)]) : null;
+    const hx = R, back = (T.hitchCart ?? 1.45) - (T.hitchHorse ?? 0);
+    g.p = [hx, 0, -back];
+    g.horse = {
+      species: 'horse', p: [hx, 0, 0], yaw: 0, coat: HORSE?.coats?.includes(p.coat) ? p.coat : HORSE?.coats?.[0] ?? 'bay', size: 1, range: R + 6,
+      health: Math.round(10 + (HORSE?.kg ?? 500) * 1.5), kg: HORSE?.kg ?? 500, seed: 0.5, hunger: 0.5,
+      ...(route ? { drive: { route: route.slice(1).concat([route[0]]), speed: T.drive ?? 1.3 } } : {}),
+    };
+  }
+  return g;
+}
+/** What a moving prop's object builds: no voxels, the prop for the world, its drawing (render/props.js 'groundProp'). */
+export const groundPropBuilt = (g) => ({ prims: [], groundProps: [g], props: [{ type: 'groundProp', p: [0, 0, 0] }] });
 export default {
   label: 'Cart, ball or crate (moves, leaves traces)',
   params: {
@@ -23,21 +49,6 @@ export default {
     coat: { value: 'bay', options: HORSE?.coats ?? ['bay'], label: 'A cart: the horse’s coat' },
   },
   build(p) {
-    const kind = PROP_KINDS.includes(p.what) ? p.what : 'cart';
-    const g = { kind, p: [0, 0, 0], yaw: 0, ...(p.cargo >= 0 ? { cargo: p.cargo } : {}) };
-    if (kind === 'cart') {
-      const T = propGround(PROP_RIGS.cart).T;
-      const R = Math.max(0, p.round ?? 16) / 2;
-      // (the horse on its round, at its first point, facing along it; the cart behind it in its shafts)
-      const route = R > 0 ? Array.from({ length: 16 }, (_, k) => [R * Math.cos((k / 16) * Math.PI * 2), R * Math.sin((k / 16) * Math.PI * 2)]) : null;
-      const hx = R, back = (T.hitchCart ?? 1.45) - (T.hitchHorse ?? 0);
-      g.p = [hx, 0, -back];
-      g.horse = {
-        species: 'horse', p: [hx, 0, 0], yaw: 0, coat: HORSE?.coats?.includes(p.coat) ? p.coat : HORSE?.coats?.[0] ?? 'bay', size: 1, range: R + 6,
-        health: Math.round(10 + (HORSE?.kg ?? 500) * 1.5), kg: HORSE?.kg ?? 500, seed: 0.5, hunger: 0.5,
-        ...(route ? { drive: { route: route.slice(1).concat([route[0]]), speed: T.drive ?? 1.3 } } : {}),
-      };
-    }
-    return { prims: [], groundProps: [g], props: [{ type: 'groundProp', p: [0, 0, 0] }] };
+    return groundPropBuilt(groundPropSpec(p.what, p));
   },
 };

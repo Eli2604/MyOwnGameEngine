@@ -588,6 +588,9 @@ export const CHECKS = {
     { wp: 'WP-TRACE', title: 'Hoof prints with and without a rider', link: '/?scenario=winterMorning',
       steps: ['Boot prints as before (slightly shallower on settled snow).', 'A horse with a rider leaves deeper prints than one without.'],
       answer: 'Is the rider\'s horse deeper?', state: 'waiting' },
+    { wp: 'WP-PROPTRACE', title: 'The pet yard\'s cart, ball and crate move and leave their traces', link: '/?scenario=petYard&walk=1',
+      steps: ['A bay horse walks the farm cart round (8 m) through the mud patch: the cart follows in its shafts, its wheels turning; two ruts in the mud, the hoof prints between.', 'Walk into the football by the mud: it rolls on ahead; **E** kicks it into the mud: its trail.', 'Walk into the new crate by it (0.8 m): you push it, its drag band behind it; **E** takes hold and drags it, **E** lets go.', 'The two crates the cats sleep on stay where they are.'],
+      answer: 'Do the cart, the ball and the crate move right and leave their marks, at the right size?', state: 'waiting' },
   ],
   'FEAT-259': [
     { wp: 'WP-FILM2', title: 'The driver\'s trail in the snow', link: '/?scenario=winterMorning',
