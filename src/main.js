@@ -38,6 +38,7 @@ import { initSnow } from './sim/snow.js';
 import { skyFolder } from './skyGui.js';
 import { dayOfDate, clockAt, hhmm as hhmmOf } from './sim/sky.js';
 import { PATCH } from './sim/patches.js';
+import { warmWorld as benchWarmWorld, warmPatches } from './sim/benchWarm.js';
 import { lod } from './render/lod.js';
 import { levelOf, presetOf, AUTO_BEST, LIVE } from './render/quality.js';
 import { areaBoxes, areaAt, borderCrossing, shiftPoint, carryCar, areaSchedule, areasToDrop, worldBytes, gapTo, nearSteps } from './sim/areas.js';
@@ -3029,14 +3030,21 @@ if (sceneFileQuery(qs)) {
 window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
 // ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
 // render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
-// (warmDetail: the detail patches round the shot's camera woken and warmed with the world held, one frame's work a call: a
-// lit fire's fine logs and flames, not its coarse pile; true once none is still warming: sim/patches.js warming, WP-FIREFIX)
-const warmDetail = () => {
+// (warmWorld: the world run on, the page's loop holding it, `sec` of its time, at most `ms` a call: a fire lit at the start
+// with flames, so its light; warmDetail: the detail patches round the shot's camera woken and warmed, at most `ms` a call:
+// a lit fire's fine logs and flames, not its coarse pile; each true once done: sim/benchWarm.js, WP-FIREFIX, WP-FIREFIX2)
+const benchDetail = () => {
   const P = sim?.patches;
-  if (!P || !state.detail) return true;
-  P.enabled = true;
+  if (!P) return null;
+  P.enabled = state.detail;
   P.reach = lod.bias;
-  P.update(view.cameraLocal(), PATCH.work);
-  return P.warming().length === 0;
+  return P;
 };
-if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor, warmDetail });
+const warmWorld = (sec, ms) => (benchDetail(), benchWarmWorld(sim, sec, { ms, cam: view.cameraLocal() }));
+const warmDetail = (ms = 0) => {
+  const P = benchDetail();
+  return !P || !state.detail || warmPatches(P, view.cameraLocal(), { ms });
+};
+// (what the shot was taken with: the world's time, the patches shown and warming, the fire's light; window.lookBench.detail)
+const benchInfo = () => ({ worldTime: sim?.world?.time ?? null, shown: sim?.patches?.shown().map((p) => p.type) ?? [], warming: sim?.patches?.warming().map((p) => p.type) ?? [], fireLight: view.fireLight?.intensity ?? null });
+if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor, warmWorld, warmDetail, benchInfo });

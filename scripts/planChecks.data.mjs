@@ -1689,6 +1689,9 @@ export const CHECKS = {
     { wp: 'WP-FIREFIX', title: 'The hall\'s fire as flames on the bench, not a dark hood', link: '/?bench=feast-fire&tier=high',
       steps: ['The bench\'s feast-fire at tier=high (then ultra and medium): wait for window.lookBench.ready.', 'The fireplace shows its logs (a teepee of six) and flames over them; no dark grey hood with an orange rim over the logs. The fire\'s light on the bricks and the floor as before.', 'In play, walking up to the fire from the hall (/?scenario=feast): the coarse pile shows for about a second as you come within 8 m, then the logs and flames.'],
       answer: 'Does the bench\'s fire now show logs and flames, nothing dark over them?', state: 'waiting' },
+    { wp: 'WP-FIREFIX2', title: 'The hall\'s fire burning and lighting the firebox on the bench', link: '/?bench=feast-fire&tier=high',
+      steps: ['The bench\'s feast-fire at tier=high: wait for window.lookBench.ready (it runs the hall 12 s of its own time first, then warms the fire\'s detail).', 'In the console, window.lookBench.detail: worldTime about 12, shown lists campfire, warming is empty, fireLight above 0; no worldWarming or detailWarming.', 'The fireplace shows its six logs and flames over them; the bricks of the firebox lit orange by the fire, as in the first shot; no brown or grey hood over the logs.'],
+      answer: 'Is the fire burning with logs and flames, and the firebox lit orange?', state: 'waiting' },
   ],
   'FEAT-346': [
     { wp: 'WP-AAALOOK1', title: 'Feet on the ground, re-aimed at the team', link: '/?bench=teaser-feet&tier=high',

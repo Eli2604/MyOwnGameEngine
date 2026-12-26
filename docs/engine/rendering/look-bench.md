@@ -98,6 +98,32 @@ field). Not a render regression: the hold (WP-BENCH, 2026-12-24) and the patch's
 TAA, probe and tone work, and the shot has looked so since WP-TONE added it (2026-12-25). In play the patch is shown
 about a second after the camera comes within 8 m.
 
+### The world run on before the shot (worldSec)
+
+A scene shot may give `worldSec` (lookBench.json; feast-fire: 12). Before the patches are warmed, with the page's loop
+still holding the world, main.js `warmWorld` runs it on that many seconds of its own time, one fixed step at a time
+(sim/benchWarm.js `warmWorld`; the patches round the camera follow it, as in play). Both it and `warmDetail` work at most
+`settle.stepMs` a frame (lookBench.json, 100 ms), not one step or one update a frame, so a slow frame does not cut them
+short. Not done in time: `window.lookBench.worldWarming` / `detailWarming`. Once ready, `window.lookBench.detail` says what
+was shot: `{ worldTime, shown, warming, fireLight }` (the patches by type, the fire light's intensity).
+
+Why (WP-FIREFIX2, round 200): after WP-FIREFIX the lead's shot still had the hood (its outline the same as before, so the
+coarse pile, not the patch's logs) and the fire's light on the firebox was gone. Two things:
+
+- The world was shot as the loading left it. The bench holds it at its first check (every 250 ms) after the loading
+  screen lifts and the scene is ready, so how many steps it has run by then depends on the machine. A pile lit at the start (`ignite: true`) has burning voxels but no flames in
+  the air until the world has run for a while, and the fire's light (render/view.js `updateFireLight`) is made from the
+  coarse flame field: at world time 0 it is 0 (the node test measures it). With a busy machine and the script's software
+  renderer, the world had hardly run: no light, the bricks grey. The earlier shot had its light only because that run
+  got more steps in.
+- `warmDetail` did one patch update a frame for at most `detailSec` (20 s). The fire needs ~9 updates; with frames of
+  more than 2 s that ran out, and the coarse pile was shot.
+
+The patches never change the coarse fire: it stays the scene's fire, its heat, smoke and light. There is no crossfade: when
+a patch is shown, its coarse voxels are hidden in the same update and its renderer's group is drawn
+(render/patches.js). test/benchFireWarm.test.js covers both sides: the light at 0 at the start and on after the run-on,
+and the patch's meshes, flames and coarse-flame skip box through `PatchRenderer` in node.
+
 On a bench page (`?bench=`) the temporal AA ([temporal-aa.md](temporal-aa.md#the-look-bench)) starts its history again
 at any change of the view and holds it after one jitter cycle (8 or 16 frames, fewer than `settle.frames`): the
 shot is the plain average of that cycle, the same however long the page waits. The Rig's stage has its own renderer
