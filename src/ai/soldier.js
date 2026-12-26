@@ -22,6 +22,7 @@ import { FOCUS } from '../sim/focus.js';
 import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
 import { PIPE, pipeTimes, prefersBlowpipe } from './blowpipe.js';
+import { XBOW, xbowCycle } from './crossbow.js';
 import { rideSpread } from './riding.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
@@ -496,11 +497,12 @@ function swordFight(sq, m, h, d, dt) {
     }
     return true;
   }
-  // (the Agent tab's kit, PLAN3 EV) a crossbow or a bow: loosed at him from where he stands (reloaded between)
+  // (the Agent tab's kit, PLAN3 EV) a crossbow or a bow: loosed at him from where he stands (reloaded between; a
+  // crossbow spanned and a bolt laid between its shots, its rig file's draw.every at least: ai/crossbow.js)
   const prim = m.kit?.primary;
   if ((prim === 'crossbow' || (prim === 'bow' && knows(m, 'shootBow'))) && d > 4 && !m.formation) {
     m.path = null;
-    if (t >= (m.loosedAt ?? -99) + (prim === 'crossbow' ? 6 : 2.5)) {
+    if (t >= (m.loosedAt ?? -99) + (prim === 'crossbow' ? Math.max(XBOW.every, xbowCycle()) : 2.5)) {
       m.loosedAt = t;
       sq.setAnim(m, prim === 'crossbow' ? 'aim' : 'shootBow', 0.8);
       sq.host.loose?.(m, h, prim === 'crossbow' ? 'bolt' : 'arrow');

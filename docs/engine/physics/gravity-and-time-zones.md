@@ -54,7 +54,19 @@ or (`radial: 'in' | 'out'`: the well and the push) towards or away from its midd
   whose drops land outside its basin keeps throwing. A pond in a weightless or lifting zone gives up its top
   water as globes (`w.globes`) that drift slowly and wobble, kept in their bay (no higher than 3 m over their
   water, turned back at the inner side of their zone's edge), and fall where the pull comes back;
-- sand lifts at less wind and flies further in light gravity; snow settles only where it is pulled down.
+- sand lifts at less wind and flies further in light gravity; snow settles only where it is pulled down;
+- **as modelled things, not voxels** (sim/zoneModelled.js, FEAT-261; its numbers in
+  [files/rules/gravityZones.json](../../../src/files/rules/gravityZones.json)): a loose thing (`w.loose`: the
+  library's loose crate or drum, drawn from its file by render/loose.js) where the pull differs from the plain
+  one by more than `loose.freeAt` is made a rigid body of its shape at once (weightless: a slow drift up and a
+  tumble), so it floats, settles slowly or slides off to the low side; a voxel knocked loose in a zone (a
+  crater's ejecta, a falling piece: `w.debris`) and a debris chunk of up to `fragments.chunkVoxels` voxels flying
+  in one are rigid hull fragments (`launchFragment`, drawn as lumps of their material: render/debris.js), not
+  cubes drifting and landing back in the grid as voxels; a garden fountain's basin keeps its water's surface
+  across the pull (`J.tilt`, eased over `basin.ease` s; level weightless, where its globes lift out): its round
+  sheet (render/waterSurface.js `basinsOf`, `basinSheet`) tilted between its bed and its brim. The fountain's
+  stone basin and bronze nozzle are drawn from the library's `props/city/garden-fountain` over their hidden voxels
+  (render/fountainJets.js).
 
 Bullets are rays: their drop over a fight's ranges is centimetres, so a gravity zone does not bend them (a
 time zone does slow them).
@@ -94,7 +106,9 @@ rounds; the drops (each with a short streak along its way, so a jet's arc reads 
 
 - `gravityLab`: weightless, the moon, sideways, in a light air; a guard floating off and tumbling, a fountain
   and a brazier in each bay: the jet hanging as a cloud of drops and the basin's water drifting as globes
-  weightless, the flame a ball; slow and short on the moon; leaning off the pull sideways.
+  weightless, the flame a ball; slow and short on the moon; leaning off the pull sideways. Its crates are the
+  library's loose crates (a row of two and one on top, `looseProps`) moved by the pull, a concrete wall closes the
+  sideways bay's low side; test/gravityModelled.test.js checks nothing movable in it is drawn as voxels.
 - `timeLab`: each bubble sunk round its props (test/timeZones.test.js checks the rate at each): a stasis
   coming on at 6 s, a fountain's jet arcing in from outside and hung at the top of its arc, a fire frozen
   burning; a slow bubble with a fire at a crawl, a rifle firing across its deep core (rate 0.004) where its
@@ -120,7 +134,11 @@ rate or pull up per step.
 - Something half in (a man's arm reaching in) takes the rate of his middle.
 - From inside, the world outside does not race (the camera is not in the zone's time).
 - The voxel water and the falling voxels of a collapse keep the plain gravity; tear gas's own settling and the
-  rain keep the world's.
+  rain keep the world's. A basin's tilted surface is drawn: the voxel water under it stays level (one water that
+  moves with big bodies and the pull is WP-SPLASH's, FEAT-265); a pond that is not a fountain's basin is drawn level.
+- Still drawn as voxels in the gravity lab: the trees (their trunks and branches; their leaves are cards, what they
+  shed flies as litter), the braziers (static, from their file's voxels), the floor (flat concrete), the bay wall. A
+  fountain's basin broken by a blast is still drawn whole from its file.
 
 ## History
 

@@ -6,6 +6,7 @@ import { AGENT_PRESETS, normalizeAgent } from '../src/ai/agents.js';
 import { GROUP_PRESETS, ensureGroups, loadGroups, saveGroups, groupObject } from '../src/ai/groups.js';
 import { previewWorld, stepGroup } from '../src/ai/groupBehaviour.js';
 import { VoxelGridCollider } from '../src/physics/voxelCollider.js';
+import { figureDressing } from '../src/operator/dressing.js';
 
 // The 👥 Groups stage's preview (src/editor/groups/stage.js): every preset drawn by the world's own renderers
 // in its little world (ai/groupBehaviour.js previewWorld) without throwing, frame after frame, the men
@@ -63,8 +64,12 @@ test('every preset previews: drawn frame after frame, played, with a threat, wit
       drawGroupMembers(R, W, 1 / 30, cam);
     }
     if (W.enemies.length) {
-      const shown = W.enemies.filter((e) => R.men.pool.of(e)?.group.visible).length;
-      assert.ok(shown > 0, `${id}: the men as figures`);
+      // (a man's figure: shown, or his stand-in while his garments' drapes are still coming from their worker, which
+      // in node they never do: FEAT-313, operator/dressing.js dressGate, docs/engine/people/city-and-crowds.md "Shown once dressed")
+      // (the pool builds a few a frame, the nearest first: render/figurePool.js)
+      const figs = W.enemies.map((e) => R.men.pool.of(e)).filter(Boolean);
+      assert.ok(figs.length > 0, `${id}: the men as figures`);
+      assert.ok(figs.every((f) => f.group.visible || figureDressing(f).length > 0), `${id}: each shown, or his stand-in while he is dressed`);
     }
   }
   assert.ok(scene.children.length > 0);

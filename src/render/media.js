@@ -76,6 +76,8 @@ uniform vec3 uHazeMin, uHazeMax;
 uniform vec2 uHazeDir;
 uniform float uHazeU, uHazeHs, uHazeTop, uHazeStorm;
 uniform vec3 uHazeCol;
+// (the ray's slant through the sheet, |rd.y|: set once a pixel in main; hazeAt's extinction × it, FEAT-344)
+float gHazeSlant;
 // the light
 uniform vec3 uSunDir, uSunCol, uSkyCol;
 uniform float uShadowOn;
@@ -189,7 +191,11 @@ vec3 spots(vec3 p) {
   }
   return L * 0.0796; // (1/4π: an even phase)
 }
-// the haze's extinction at p (as its layers had it: streaks along the wind, gusts, thinning with height)
+// the haze's extinction at p (as its layers had it: streaks along the wind, gusts, thinning with height). × the ray's
+// slant (FEAT-344): the sheet is a hand high and its density was tuned on its layers, which a ray crosses once each
+// whatever its slant (their opacity the sheet's depth straight through); marched as a volume along a grazing look it
+// took that depth / sin of the look's angle (×10..15 over a beach seen from a few metres up) and drew a flat opaque
+// slab over the sand and the land behind it, dithered where the march's few steps caught its edge
 float hazeAt(vec3 p) {
   vec2 uv = (p.xz - uHazeBox.xy) / (uHazeBox.zw - uHazeBox.xy);
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
@@ -205,7 +211,7 @@ float hazeAt(vec3 p) {
   float gust = 0.6 + 0.8 * gfN(vec3(along * 0.06, across * 0.1, 0.0));
   float dist = distance(uCamL, p);
   float near = smoothstep(0.4, 2.0, dist) * (1.0 - smoothstep(45.0, 70.0, dist));
-  return t.r * exp(-hab / uHazeHs) * streak * gust * mix(18.0, 12.0, uHazeStorm) * near;
+  return t.r * exp(-hab / uHazeHs) * streak * gust * mix(18.0, 12.0, uHazeStorm) * near * gHazeSlant;
 }
 // one step of the march at p, dt long: the media's extinction summed, their light scattered toward the eye
 void stepAt(vec3 p, float dt, float hg, inout vec3 Ls, inout float T) {
@@ -279,6 +285,7 @@ void main() {
   float L = length(rd);
   rd /= max(L, 1e-4);
   if (d >= 0.999999) L = uFar;
+  gHazeSlant = abs(rd.y);
   // the media's spans along the ray: the banks' hull, the dust's box, the smoke's box; merged where
   // they overlap, marched in order, the steps shared by their lengths (a dust plume near is not
   // stepped over for a bank 300 m long behind it)

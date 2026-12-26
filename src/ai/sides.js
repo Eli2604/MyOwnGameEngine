@@ -10,8 +10,12 @@
  *    'green' is a third side, against both. Teams of different sides fight each other.
  *  - 'beast' a dragon: everybody's enemy.
  *  - 'target' the rig stage's targets: shot at by anyone.
- * Two things are hostile when their sides differ (nobody is hostile to 'neutral').
+ * Two things are hostile when their sides differ (nobody is hostile to 'neutral') and the factions file
+ * (src/files/rules/factions.json, ai/factions.js relationOf) does not make them allies or neutral: by default
+ * every two sides are at war; a story's action { relation: { a: 'blue', b: 'green', is: 'allied' } } changes it.
  */
+import { relationOf } from './factions.js';
+
 export const PLAYER_SIDE = 'blue';
 
 /** The side of a soldier, a helicopter, a dragon, a contact ({ side }) or the player ({ isPlayer }). */
@@ -26,7 +30,7 @@ export function sideOf(x) {
 export function hostile(a, b) {
   const A = typeof a === 'string' ? a : sideOf(a);
   const B = typeof b === 'string' ? b : sideOf(b);
-  return A !== B && A !== 'neutral' && B !== 'neutral';
+  return A !== B && A !== 'neutral' && B !== 'neutral' && relationOf(A, B) === 'hostile';
 }
 
 /**

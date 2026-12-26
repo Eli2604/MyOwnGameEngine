@@ -3,7 +3,9 @@
 Waves slamming into a sea stack, a breakwater, a quay or a ship's side, running up it and bursting into spray
 that billows on the wind; boats meeting the waves with their own waterline, green water aboard, bow spray and
 slamming; a man in the surf. The sea's waves themselves are in [the sea and the shore](sea-and-shore.md); wakes
-and splashes of bodies moving through water in [the water engine](water-engine.md#moving-through-water).
+and splashes of bodies moving through water in [the water engine](water-engine.md#moving-through-water); the air
+blowing hard over the water (a rotor's or a dragon's wash, a gust: ripples, cat's paws, spray) in
+[wing beats and the air over water](../physics/impacts-and-quakes.md#wing-beats-stir-the-air-feat-364).
 
 Files: `src/sim/waveSpray.js`, `src/sim/hullSpray.js`, `src/render/waveSpray.js`, `src/sim/buoyancy.js`,
 `src/sim/boats.js`, `src/sim/wading.js`. Showcase: `?scenario=seaSpray`.
@@ -114,7 +116,9 @@ by the same render/waveSpray.js).
   (physics/simPhysics.js chunks: a crate, a barrel, a plank), near the eye: the same.
 - *The weather*: the waves are the weather's (`seaWaves`, worked out again whenever the wind or the chop changes:
   set the wind in the Weather panel and the sea, the static faces' spray and the boats' all follow it), the
-  spray goes downwind with the air, the whitecaps by the wind.
+  spray goes downwind with the air, the whitecaps by the wind. In a harbour, behind a breakwater, in a basin
+  closed to the wind they are lower and shorter, and so their impacts, the surge and the spray:
+  [sheltered water](sea-and-shore.md#sheltered-water) (FEAT-46).
 
 ### What it does, measured
 

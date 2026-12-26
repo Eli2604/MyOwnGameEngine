@@ -45,8 +45,10 @@ import { isPlace } from '../models/composite.js';
 import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
 import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
-import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
+import { PATH_STRUCTURES, BANK_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
 import { placeStation, stationPanel } from './transitTools.js';
+import { cityBakeRows } from './cityBakeTools.js';
+import { cityLifeRows } from './cityLifeRows.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -60,9 +62,12 @@ import { natureAction } from '../sim/nature.js';
 import { relaySeaSpawns } from '../sim/seaLife.js';
 import { el } from '../ui/dom.js';
 import { SeaRouteTool } from './seaRouteTool.js';
+import { SurfaceBrush } from './surfaceBrush.js';
+import { SURFACE_TOOLS, OBJECT_TOOLS } from '../models/surfacePaint.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 import { askConfirm, notify } from '../ui/dialogs.js';
+import { ROAD_KINDS, SCALE_MAX, keptTraffic, kindScale } from '../world/transport/routes/flowSpec.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -90,18 +95,19 @@ export const TOOLS = [
   ['seaRoute', '⛴ Sea route', 'Click the points of a boats\' route over the water (snapped off the shallows for the vessel\'s draught; red: land or too shallow), Enter lays it (Esc: drop it): a voyage sails it by its name'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
   ['dune', '🏜 Dunes', 'Paint the Dunes scene’s dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand)'],
-  ['ivy', '🌿 Ivy', 'Paint climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; where the ground is a steep cliff the ivy makes a climbable rock face there'],
   ['lava', '🌋 Lava stream', 'Paint a stream of molten lava along a line: a channel dug to the depth, filled with lava, its bed and banks'],
   ['snow', '❄ Snow field', 'A snow-covered area (brush): paints snow on the ground'],
   ['avalanche', '❄ Avalanche slope', 'A snow-covered slope with an avalanche (lawine) potential'],
   ['swarm', '🦋 Swarm', 'Paint a region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water): its density and species mix; they come near the eye, posed in the GPU'],
+  ['walkstart', '📍 Walk-in start', 'Click a floor (the ground, a floor indoors, a deck, under the cut-away a gallery underground): the walk-through starts there, facing the way the camera looks'],
 ];
-const PREVIEW = { swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, ivy: 0x3f7d2a, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d, railway: 0x9a8a6a, seaRoute: 0x4dff7a };
+const PREVIEW = { boulders: 0xb0a898, walkstart: 0x4dff7a, swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, ivy: 0x3f7d2a, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d, railway: 0x9a8a6a, seaRoute: 0x4dff7a };
 
 /** The tools grouped under the panel's Brushes and Polyline menus: [key]. */
 const POLYLINE = new Set(['road', 'river', 'route', 'railway', 'station', 'seaRoute']);
 export const TOOL_GROUPS = [
-  ['brushes', 'Brushes', TOOLS.filter(([k]) => !POLYLINE.has(k)).map(([k]) => k)],
+  ['brushes', 'Brushes', TOOLS.filter(([k]) => !POLYLINE.has(k) && !OBJECT_TOOLS.has(k) && k !== 'walkstart').map(([k]) => k)],
+  // (🌿 Ivy and 🪨 Boulders are not here: coatings of an object, painted in 📦 Objects › Materials › Coatings, FEAT-309)
   ['polyline', 'Polyline', TOOLS.filter(([k]) => POLYLINE.has(k)).map(([k]) => k)],
 ];
 
@@ -270,6 +276,8 @@ export class TerrainMode {
     this.routeLine = line(0xff9a3d);
     // (the ⛴ Sea route tool: its line, checked as it is drawn, and the routes kept; editor/seaRouteTool.js)
     this.sea = new SeaRouteTool(this, { groundSampler, waterSampler });
+    // (the brushes on whatever surface the cursor is on, the cut-away and the 📍 walk-in start: editor/surfaceBrush.js, FEAT-263/264)
+    this.surf = new SurfaceBrush(this);
     this.flowSegs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: 0.95 }));
     this.flowSegs.renderOrder = 8;
     cullDynamic(this.flowSegs, { pad: 1 });
@@ -341,6 +349,7 @@ export class TerrainMode {
     this.group.visible = true;
     this.ensure();
     this.fit();
+    this.surf.enter();
     this.refresh();
     // the patrols and routes drawn in the world, on the ground being edited (editor/patrolPanel.js)
     this.ed.patrol?.draw?.();
@@ -356,6 +365,7 @@ export class TerrainMode {
       c.update();
     }
     this.stroke = this.drag = null;
+    this.surf.leave();
     this.roadPts = [];
     this.lavaPts = [];
     this.riverPts = [];
@@ -598,6 +608,8 @@ export class TerrainMode {
     if (!this.on() || e.target !== this.cv || e.button !== 0 || e.altKey) return;
     e.stopImmediatePropagation();
     e.preventDefault();
+    // (a brush off the terrain's open ground, an object brush, the walk-in start: on the surface under the pointer)
+    if (this.surf.down(e)) return;
     const T = this.cur();
     if (!T) return;
     const q = this.terrainPoint(e, T);
@@ -624,6 +636,7 @@ export class TerrainMode {
   move(e) {
     if (!this.on()) return;
     if (this.drag) return void this.drag.move(e);
+    if (this.surf.move(e)) return;
     const T = this.cur();
     if (!T) return;
     const q = e.target === this.cv || this.stroke ? this.terrainPoint(e, T) : null;
@@ -643,6 +656,7 @@ export class TerrainMode {
       e.stopImmediatePropagation();
       return void this.drag.up(e);
     }
+    if (this.surf.up(e)) return void e.stopImmediatePropagation();
     if (!this.stroke) {
       if (e.target === this.cv && !e.altKey) e.stopImmediatePropagation(); // (no Play tool's click here)
       return;
@@ -813,7 +827,8 @@ export class TerrainMode {
     this.refresh();
   }
   /**
-   * A kept water path laid again (its channel dug and its banks shaped to its fields now, FEAT-235 W1):
+   * A kept water path laid again (its channel dug and its banks shaped to its fields now, FEAT-235 W1; the old channel
+   * filled first where the new one does not run, W4):
    * next its new fields (normalizeRiver), k its place in the list. One undo step.
    */
   relayRiver(k, next) {
@@ -822,8 +837,10 @@ export class TerrainMode {
     const ed = this.ed;
     const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
     const D = layerFor(T.p);
+    // (its old channel filled where the new one does not run: FEAT-235 W4)
+    const was = D.rivers[k];
     D.rivers[k] = next;
-    applyStroke(D, { ...next, tool: 'river', base: T.p.base ?? 1 }, ground);
+    applyStroke(D, { ...next, tool: 'river', base: T.p.base ?? 1, ...(was ? { was } : {}) }, ground);
     ed.snapshot();
     const old = { ...T.ob.params };
     T.ob.params.layer = encodeLayer(D);
@@ -1030,7 +1047,7 @@ export class TerrainMode {
         if (!moved || !to) return void this.refresh();
         const points = r.points.map((P, n) => (n === h.n ? to : P.slice()));
         this.relayRiver(k, normalizeRiver({ ...r, points }, k));
-        this.hint(`Waypoint ${h.n + 1} moved: the path laid again along it (the old channel stays dug: smooth or fill it with the brushes).`);
+        this.hint(`Waypoint ${h.n + 1} moved: the path laid again along it, its old channel filled.`);
       },
     };
     this.refresh();
@@ -1236,10 +1253,19 @@ export class TerrainMode {
     if (this.tool === 'river' && t !== 'river') { this.riverPts = []; this.drawFlow(this.cur()); }
     if ((this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') && t !== this.tool) this.lavaPts = [];
     this.tool = t;
+    // (the 📍 walk-in start's pin cursor, FEAT-308: editor/surfaceBrush.js)
+    this.surf?.pinCursor?.(t === 'walkstart');
     this.refresh();
   }
   hint(t) {
     if (this.hintEl) this.hintEl.textContent = t ?? '';
+  }
+  /** A tool's label ('🌋 Lava stream') and its preview colour. */
+  toolLabel(t) {
+    return TOOLS.find(([k]) => k === t)?.[1] ?? t;
+  }
+  previewColor(t) {
+    return t === 'paint' ? new THREE.Color(...surfaceColor(this.brush.surface)).getHex() : PREVIEW[t] ?? 0xffffff;
   }
 
   /* ---------------- the panel ---------------- */
@@ -1264,6 +1290,9 @@ export class TerrainMode {
       P.append(
         el('select', { title: 'The terrain you edit', onchange: (e) => ((this.k = +e.target.value), (ed.sel = this.k), (ed.terrain.area = -1), this.fit(), this.refresh()) }, ...terrains.map((t) => el('option', { value: t.k, selected: t.k === this.k }, `${t.node.params?.name ?? 'Terrain'} #${t.k + 1} (${t.node.params?.width ?? 30} × ${t.node.params?.depth ?? 30} m)`))),
       );
+    // the ✂ cut-away (a section view: a place underground or indoors, its floors under the roof seen and painted) and
+    // the 📍 walk-in start, at the top where they are looked for (FEAT-308)
+    P.append(this.surf.panelRow());
     if (!T) {
       const busy = !!this.taking;
       const built = this.codeGround();
@@ -1273,26 +1302,36 @@ export class TerrainMode {
       );
       this.progressEl = el('p', { class: 'hint' }, this.taking?.line ?? '');
       P.append(this.progressEl);
-      return;
+      // (no terrain: the brushes paint on the surface under the cursor all the same, FEAT-264: editor/surfaceBrush.js)
+      P.append(el('p', { class: 'muted small' }, 'Or paint right here: the brushes go on the surface under the cursor (a floor, under the ✂ cut-away a floor under a roof, a deck, a wall). 🌿 Ivy and 🪨 Boulders: right-click an object › 🌿 Ivy / 🪨 Boulders (painted on it in 📦 Objects).'));
+      if (this.tool !== 'walkstart' && !SURFACE_TOOLS.has(this.tool)) this.tool = 'paint';
     }
-    if (T.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
+    if (T?.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
+    // (a placed city or airport made into the scene's own objects, FEAT-269: editor/cityBakeTools.js)
+    P.append(...cityBakeRows(this));
+    // (the place's city's own settings: its cars as flow beyond, its buses' hours, FEAT-247: editor/cityLifeRows.js)
+    P.append(...cityLifeRows(this));
     // the view (Top, Tilt 3D, Fit and Wind are in the top bar's View menu)
-    P.append(
-      el('div', { class: 'row' }, el('button', { class: this.topo.on ? 'on' : '', title: 'A topographic map over the ground: contour lines, the ground by height or by what it is, the trees (M)', onclick: () => ((this.topo.on = !this.topo.on), this.refresh()) }, '🗺 Map'), el('button', { class: this.run.on ? 'on' : '', title: 'Run the weather here at its speed: the trees sway, the rain falls, the snow builds, the ground gets wet', onclick: () => this.runWeather(!this.run.on) }, this.run.on ? '⏸ Weather' : '▶ Weather')),
-      el('p', { class: 'muted small' }, 'Wheel: zoom · right drag: pan · [ ]: brush size · 1–0: tools · Ctrl+Z: undo · Top, Tilt 3D, Fit and Wind: the ▦ View menu (V, F, W)'),
-    );
+    if (T)
+      P.append(
+        el('div', { class: 'row' }, el('button', { class: this.topo.on ? 'on' : '', title: 'A topographic map over the ground: contour lines, the ground by height or by what it is, the trees (M)', onclick: () => ((this.topo.on = !this.topo.on), this.refresh()) }, '🗺 Map'), el('button', { class: this.run.on ? 'on' : '', title: 'Run the weather here at its speed: the trees sway, the rain falls, the snow builds, the ground gets wet', onclick: () => this.runWeather(!this.run.on) }, this.run.on ? '⏸ Weather' : '▶ Weather')),
+        el('p', { class: 'muted small' }, 'Wheel: zoom · right drag: pan · [ ]: brush size · 1–0: tools · Ctrl+Z: undo · Top, Tilt 3D, Fit and Wind: the ▦ View menu (V, F, W)'),
+      );
     // the tools, under the Brushes and Polyline menus
     const num = (k) => (TOOLS.findIndex(([q]) => q === k) + 1) % 10;
     P.append(
       el(
         'div',
         { class: 'toolgroups' },
-        ...TOOL_GROUPS.map(([g, label, keys]) => {
+        ...TOOL_GROUPS.map(([g, label, keys0]) => {
+          // (no terrain: only the brushes that paint on a surface)
+          const keys = T ? keys0 : keys0.filter((k) => SURFACE_TOOLS.has(k));
+          if (!keys.length) return '';
           const on = keys.includes(this.tool);
           return el(
             'details',
             { class: 'toolgroup', open: on },
-            el('summary', {}, `${label}`, el('span', { class: 'muted small' }, on ? ` · ${TOOLS.find(([k]) => k === this.tool)?.[1] ?? ''}` : ` (${keys.length})`)),
+            el('summary', { title: g === 'objects' ? 'Brushes for an object: paint on a wall, a ruin, a rock, a building' : '' }, `${label}`, el('span', { class: 'muted small' }, on ? ` · ${TOOLS.find(([k]) => k === this.tool)?.[1] ?? ''}` : ` (${keys.length})`)),
             el('div', { class: 'tools' }, ...keys.map((k) => { const [, l, t] = TOOLS.find(([q]) => q === k); return el('button', { class: this.tool === k ? 'on' : '', title: `${t} (${num(k)})`, onclick: () => this.setTool(k) }, l); })),
           );
         }),
@@ -1311,8 +1350,14 @@ export class TerrainMode {
       ed.rebuild();
     };
     const b = this.brush;
-    const redraw = () => this.drawRing(T);
-    if (this.tool === 'areas') {
+    const redraw = () => T && this.drawRing(T);
+    if (this.tool === 'walkstart') {
+      this.hint('📍 The pointer is a pin: click a floor and the walk-through starts there, facing the way the camera looks (a roof over a place underground: the floor under it; a wall: at its foot). Saved with the scene.');
+    } else if (!T && this.tool === 'lava') {
+      gui.add(this.lava, 'width', 0.5, 20, 0.1).name('Width (m)');
+      gui.add(this.lava, 'depth', 0.2, 6, 0.05).name('Depth (m)');
+      this.hint('🌋 Drag along the floor: a channel dug to the depth and filled with molten lava, its banks basalt.');
+    } else if (this.tool === 'areas') {
       ed.terrain.folder(gui, T.ob, change);
       this.hint('Click an area to pick it · drag its centre, its blue handles to size it, the green one to turn it · Shift+click: a corner on a polygon’s edge, Ctrl+click a corner: away · Del · Ctrl+D');
     } else if (this.tool === 'road') {
@@ -1398,7 +1443,7 @@ export class TerrainMode {
           wf.add(SV, 'type', Object.fromEntries(Object.entries(PATH_STRUCTURES).map(([k, d]) => [d.label, k]))).name('Structure');
           wf.add({ add: () => this.addPathStructure(SV.type) }, 'add').name('+ Structure at this waypoint');
           const on = (ed.ctx.scene?.objects ?? []).filter((o) => o.onPath?.path === cur.id);
-          if (on.length) wf.add({ n: on.map((o) => `${PATH_STRUCTURES[o.type]?.label ?? o.type} at ${o.onPath.s} m`).join(' · ') }, 'n').name('On this path').disable();
+          if (on.length) wf.add({ n: on.map((o) => `${PATH_STRUCTURES[o.type]?.label ?? BANK_STRUCTURES[o.type]?.label ?? o.type} at ${o.onPath.s} m`).join(' · ') }, 'n').name('On this path').disable();
           const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} waypoints · ${(pathFlow(cur, D0.water) * 1000).toFixed(0)} l/s · ${speeds.map((v) => v.toFixed(2)).join(' → ')} m/s`);
           rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove path (keep the water)');
           P.append(info);
@@ -1414,7 +1459,7 @@ export class TerrainMode {
       gui.add(this.lava, 'depth', 0.2, 6, 0.05).name('Depth (m)');
       gui.add(this.lava, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)');
       gui.add({ lay: () => this.layLava() }, 'lay').name('Lay the lava stream (Enter)');
-      this.hint('Click the points of the lava stream · Enter or double click lays it · Backspace: its last point · Esc: drop it');
+      this.hint('Click the points of the lava stream · Enter or double click lays it · Backspace: its last point · Esc: drop it · off the terrain (a floor, under a roof): drag along it');
     } else if (this.tool === 'seaRoute') {
       this.sea.panel(gui, T, P);
     } else if (this.tool === 'route' || this.tool === 'railway') {
@@ -1450,6 +1495,15 @@ export class TerrainMode {
           uf.add(view, 'surface', ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'snow', 'water']).name('Surface').onChange((v) => this.setRouteProp('surface', v));
           if (cur.kind === 'river') uf.add(view, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)').onFinishChange((v) => this.setRouteProp('depth', v));
           if (cur.kind === 'air') uf.add({ altitude: cur.altitude }, 'altitude', 30, 13000, 10).name('Cruising height (m)').onFinishChange((v) => this.setRouteProp('altitude', v));
+          // (a road's traffic, WP-TRAFFIC2: every road has the defaults unless it says none; its density × the curve,
+          // 0: none; the 🚆 Routing pane has the same slider: world/transport/routes/roadTrafficHook.js)
+          if (ROAD_KINDS.has(cur.kind)) {
+            const raw = cur.traffic;
+            const tv = { on: !(raw === false || raw?.on === false), scale: raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : raw == null ? kindScale(cur.kind) : 1 };
+            const keep = (patch) => this.setRouteProp('traffic', keptTraffic({ ...(raw && typeof raw === 'object' ? raw : {}), ...patch }));
+            uf.add(tv, 'on').name('Traffic (off: none)').onChange((v) => keep({ on: !!v }));
+            uf.add(tv, 'scale', 0, SCALE_MAX, 0.05).name('Traffic density (× the day’s curve, 0: none)').onFinishChange((v) => keep({ scale: v }));
+          }
           uf.add(view, 'lanes', ROUTE_LIMITS.lanes[0], ROUTE_LIMITS.lanes[1], 1).name('Lanes (1: one way)').onFinishChange((v) => this.setRouteProp('lanes', v));
           uf.add(view, 'height', ROUTE_LIMITS.height[0], ROUTE_LIMITS.height[1], 0.5).name('Height (m: bridge / underground)').onFinishChange((v) => this.setRouteProp('height', v));
           uf.add(view, 'station', ROUTE_STATIONS).name('Station').onChange((v) => this.setRouteProp('station', v));
@@ -1532,6 +1586,8 @@ export class TerrainMode {
         this.hint('Each stroke plants these (trees none and nothing else: clears the planting, the areas’ too)');
       } else this.hint(TOOLS.find(([k]) => k === this.tool)?.[2] ?? '');
     }
+    // (no terrain: the surface's brushes only; the map, the wind, the water and the ground are a terrain's)
+    if (!T) return void (P.scrollTop = scroll);
     this.mapFolder(gui);
     this.windFolder(gui);
     viewOptionsChanged('scene');

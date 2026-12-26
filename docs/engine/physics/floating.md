@@ -172,7 +172,18 @@ The same hull and physics, driven differently (`sim/boats.js`, the model's *kind
 - **Canoe**: paddled, a stroke on the side that turns it.
 
 Drawn: the sail cambered as it fills and flogging as it luffs, the boom swinging, the outboard turning with
-the tiller (tilted up when off), its wash; the paddle; the oars.
+the tiller (tilted up when off), its wash; the paddle; the oars. The hull (`render/rowBoatMesh.js`
+`hullShellGeometry`) is the shape it floats by, drawn once outside and once inside; the stripe and the rubbing
+strake are a band down each side (FEAT-276: they were one sheet across the boat).
+
+**Their library objects** (`ships/boats/rowboat`, `motorboat`, `sailing-dinghy`, `canoe`; FEAT-276) are made
+from this very boat by `tools/authoring/makeBoatFiles.mjs` (its numbers in `tools/authoring/boatFiles.json`):
+each kind's preset built by `buildRowBoatMesh`, its hull a closed solid (`closedHullGeometry`: the planking
+outside and its inside the hull material's thickness in, the gunwale's top, the transom), its stripe, strake,
+floorboards, thwarts, rowlocks and its own fittings each a piece in the world's materials (the motor boat also a
+small cuddy cabin and windscreen), its levels of detail the same at fewer stations. `test/boatHulls.test.js`
+holds each hull one closed piece of its model's length, beam and depth. (Before, they were baked by a builder
+that drew each station's section as a flat sheet: a dozen loose slivers, no hull.)
 
 ### Boat sounds (audio/boatSound.js, audio/boatVoices.js)
 
@@ -266,7 +277,7 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
 - **Ragdolls in a moving frame** (sim/bodyRagdoll.js `makeFrameWorld({ boxes })`, `standingRagdoll`,
   `stepFrameWorld(S, dt, R)` (gravity turned into the frame by its rotation R), `settleFrameBody`;
   `snatchMan`, `releaseMan`, `stepSnatched`: a man held to a moving point by a ball joint). A ship's deck
-  (src/vehicles/core/deckRagdoll.js) and the kraken's arm.
+  (src/vehicles/core/aboard.js) and the kraken's arm.
 - **The engine imports no ship**: world steps are registered from outside (sim/worldSteps.js
   `onWorldStep(slot, name, fn)`, `runWorldSteps`; the slots 'ships' and 'yards'), a flung body's fall on a
   frame (sim/flung.js `frameFalls`), the kraken's prey (sim/kraken.js `PREY`: her shape and what its blows
@@ -283,18 +294,54 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
   man seated at its oars or tiller is steered to the seas (a scene's `crew` boatmen are loads: they brace and
   bail, nobody steers). The rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free
   surface.
-- In the page the boats still differ from node: the moored launch in seaSpray swamps at wind 20 (5.5 m³
-  aboard, 65° by 57 s) where node on the same drawn ocean keeps it near 19°; the motor launch rolls to 38° at
-  wind 12 against 23–27° in node, and takes green water near the breakwater within its first seconds (hull
-  spray on the view's clock, or the 0.02–0.1 s frame steps).
+- The drawn sea is not sheltered (render/ocean.js and its shader: the open sea's waves in a harbour's lee): the
+  boats there ride lower waves than are drawn round them (FEAT-49). In the page the sea stands still while the
+  world is held (it is on the world's clock) and runs ×40 at ×40.
 - A boat's restamp: the hot gas and flames over it stay where they were as it moves (the fire makes new ones
   where it is); each restamp makes the world rebuild its list of solids.
 - The ship's hulls are not yet bodies in the shared PhysicsWorld and the links between ships (grapnels,
   fouled) are not joints (their laws are the engine's; ENG-135); shipFire.js's combustion is not yet the
   engine's (ENG-136).
 
+## The page and node on the same sea (FEAT-49)
+
+In the page the boats float on the sea drawn (render/view.js `world.waveAt`: render/ocean.js heightAt), and now
+at the world's own time (`world.time`; the sea drawn at it too, `ocean.update(world.time)`; `world.waveTime`
+the same clock for the hull spray, the wave impacts, the frigate). Before, it was the view's clock, set once a
+frame after the frame's steps (fixed 1/60 s steps, several a frame: sim.tick): the steps of a frame found the
+waves held still and the next frame's first one found them jumped a frame on. A boat's damping is its motion
+through the water (stepBody reads the water's rise and roll under it from one step to the next), so each jump
+read as the sea racing past it at Δη/(1/60 s): at 10 frames a second the moored launch in seaSpray at wind 20
+had 5.5 m³ aboard within 10 s and lay over at 50–130° (on its clock: under 0.1 m³, 4–37°, as node). And the
+drawn sea is the open sea's (no shelter in render/ocean.js): a boat on it is floated on it lowered by the
+shelter where it lies (sim/seaShelter.js), as on the weather's waves. test/seaBoatsPage.test.js.
+
 ## History
 
 [PLAN3 BF](../../plans/history/plan3-ba-bz.md#phase-bf--open-boats-afloat-stability-the-water-aboard-buoyancy-tanks) ·
 [PLAN3 CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides) ·
 [PLAN3 GN](../../plans/history/plan3-ga-gq.md#phase-gn--the-ship-on-the-engine-shipengine)
+
+## Moored fore and aft
+
+A rowing boat with `mooredAft` is tied at its stern as well as its bow (physics/boatCore.js), so it lies along the stage
+instead of swinging round (the fantasy's boats, FEAT-277). An island's sea has its own fetch (the scene's weather
+`fetch`, km): the fantasy's 10 km, its boats no longer heaving on the open sea's waves.
+
+## The camera through the sea's surface
+
+The orbit camera goes through the surface the way it is moved: zoomed or orbited down it goes under the water, up it comes
+out; standing still it is kept on the side it is on, off the moving wave (render/seaEye.js, FEAT-282).
+
+## No sea inside the hull (FEAT-320)
+
+A boat dipping on the waves no longer shows the sea inside its hull: every water's surface is cut away inside the nearest
+hulls by their own shape (sim/hullMask.js, the `hull.half(x, y)` they float by), the same for every boat and ship; the sea
+shows inside only where it is let in (holed or green water: up to the water aboard's level; swamped or sunk: all of it).
+See the water engine's [no sea inside an open hull](../weather/water-engine.md#no-sea-inside-an-open-hull-feat-320).
+
+## A ship's boats and men when she goes down (FEAT-312)
+
+An abandoned ship's boats are hoisted out of her booms (or torn free as the sea reaches them) and then float as bodies of
+this model on the waves (sim/shipWreck.js, numbers in src/files/rules/shipWreck.json); the dead in the water float face
+down by their own buoyancy on the waves. See the [kraken's wreck](../creatures/sea-creatures.md#the-ships-part-is-her-own).

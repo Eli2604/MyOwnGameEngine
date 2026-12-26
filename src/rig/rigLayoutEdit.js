@@ -11,6 +11,9 @@
  *   spotOf(L, word)                           a point named by a word: a named item, or a side (bow, stern, port,
  *                                             starboard, front, back, left, right, north, south, east, west, top)
  *   layoutSummary(L)                          a compact summary (the assistant's read)
+ *   seatSegments(pose)                        a seat point's seated person as limbs [{ name, a, b, r }] in the point's
+ *                                             frame (FEAT-381: drawn on the stage so a seat can be placed; the body and
+ *                                             poses in src/files/rules/rigLayout.json seat)
  *
  * Its own frame: x forward (a vehicle's head, a ship's bow), y up, z right (starboard); north is −z, south +z, east
  * +x, west −x (the world's, before the thing is turned). A part's own +z faces out of the side it is put on.
@@ -18,6 +21,7 @@
 import { rigRef, rigFileOfItem, RIG_FILE_NAMES, rigFile } from './rigFiles.js';
 import { loadRigEvents } from './rigEvents.js';
 import { layoutOf, readParts, layoutParts, layoutPoints, layoutBoxes, layoutSpaces, checkLayout } from './rigLayout.js';
+import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -38,6 +42,46 @@ export const POINT_TYPES = {
   lookout: { icon: '👁', fields: ['range'] },
   axle: { icon: '⚙', fields: ['radius', 'physics'] },
 };
+
+/** The seat's poses (rigLayout.json seat.poses): { id: label }. */
+export const SEAT_POSES = Object.fromEntries(Object.entries(NAV.seat.poses).map(([k, v]) => [k, v.label]));
+/**
+ * FEAT-381: a seat point's person, seated in its pose (sit when none, or one not known), as limbs from a to b (m) of
+ * radius r in the point's frame: the hips at the point, facing +x (forward), y up, z to the right. Pure.
+ */
+export function seatSegments(pose = 'sit') {
+  const B = NAV.seat.body, P = NAV.seat.poses[pose] ?? NAV.seat.poses.sit;
+  const D = Math.PI / 180;
+  const add = (a, d, len) => [a[0] + d[0] * len, a[1] + d[1] * len, a[2] + d[2] * len].map(r3);
+  const out = [];
+  const seg = (name, a, b, r) => out.push({ name, a: a.map(r3), b: b.map(r3), r });
+  const half = (P.legsApart ?? B.hipWidth) / 2;
+  const th = (P.thigh ?? 0) * D, sh = (P.shin ?? 0) * D;
+  for (const [side, z] of [['L', -half], ['R', half]]) {
+    const hip = [0, 0, z];
+    const knee = add(hip, [Math.cos(th), Math.sin(th), 0], B.thigh);
+    const ankle = add(knee, [Math.sin(sh), -Math.cos(sh), 0], B.shin);
+    seg(`thigh${side}`, hip, knee, B.limb * 1.25);
+    seg(`shin${side}`, knee, ankle, B.limb);
+    seg(`foot${side}`, ankle, add(ankle, [1, 0, 0], B.foot), B.limb * 0.8);
+  }
+  const lean = (P.lean ?? 0) * D;
+  const up = [-Math.sin(lean), Math.cos(lean), 0];
+  const chest = add([0, 0, 0], up, B.torso);
+  seg('torso', [0, 0, 0], chest, B.trunk);
+  const neck = add(chest, up, B.neck);
+  seg('neck', chest, neck, B.limb * 0.8);
+  const head = add(neck, up, B.head);
+  seg('head', head, head, B.head);
+  const arm = (P.arm ?? 0) * D, fore = arm + (P.foreArm ?? 0) * D;
+  for (const [side, z] of [['L', -B.shoulderWidth / 2], ['R', B.shoulderWidth / 2]]) {
+    const sh0 = [chest[0], chest[1] - B.trunk * 0.4, z];
+    const elbow = add(sh0, [Math.sin(arm), -Math.cos(arm), 0], B.upperArm);
+    seg(`upperArm${side}`, sh0, elbow, B.limb);
+    seg(`foreArm${side}`, elbow, add(elbow, [Math.sin(fore), -Math.cos(fore), 0], B.foreArm), B.limb * 0.85);
+  }
+  return out;
+}
 
 /** A layout to edit (a rig's, or the layout itself), copied; {} when none. */
 const copyOf = (L) => clone(layoutOf(L)) ?? {};

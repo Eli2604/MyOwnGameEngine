@@ -6,6 +6,8 @@ import { patchShader } from './shaderPatch.js';
 import { windAt } from '../sim/wind.js';
 import { chillOf } from '../sim/bodyWeather.js';
 import { FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, CREATURE_WX } from './furShade.js';
+import { normalizeTracts, tractsFor, featherCoat, featherOcclusion, occlusionTable, occlusionAt, TRACT_DEFAULTS, hexLinear, featherAmbient, rootCover, featherJitter, FEATHER_AO, FEATHER_JITTER, FEATHER_IRI } from '../sim/featherCoat.js';
+import { featherTractsOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 
 /**
  * Feathers on the birds (PLAN3 FK): one ladder a bird by its distance and the tier
@@ -240,7 +242,9 @@ export function maleOf(a) {
 /* ───────────────────────── the layout ───────────────────────── */
 
 /** How many of each a bird carries (by its build): primaries, secondaries, tertials, tail feathers. */
-export function featherCounts(sp) {
+export function featherCounts(sp, T = null) {
+  // (its entry's feather tracts, FEAT-334: sim/featherCoat.js; the tertials the build's)
+  if (T) return { p: T.primaries.count, s: T.secondaries.count, t: 3, r: T.tail.count };
   if (sp === 'eagle' || sp === 'buzzard') return { p: 10, s: 14, t: 3, r: 12 };
   if (sp === 'songbird' || sp === 'swallow' || sp === 'starling') return { p: 9, s: 9, t: 3, r: 12 };
   if (sp === 'chicken') return { p: 10, s: 12, t: 3, r: 14 };
@@ -255,10 +259,11 @@ export function featherCounts(sp) {
  * head's and the neck's contour feathers.
  * Each card: { kind, bone ('arm', 'hand', 'tail', 'body', 'head', 'neck'), sgn (its wing's side), x, y, z
  * (its root), yaw (spread), yawFold, pitch, roll (π: under the wing, its top facing down), len, wid, k
- * (0..1: where in its row), region ('body', 'head', 'neck'), nrm, up, front (a contour feather's) }.
+ * (0..1: where in its row), region ('body', 'head', 'neck'), nrm, up, front (a contour feather's), dir0 (a neck feather's
+ * way, neckFeather) }. geo: { neckAt (the neck in the body's frame, m), headAt (the head's centre in the neck's) } (neckOf).
  */
-export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
-  const n = featherCounts(sp);
+export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = null, geo = {}) {
+  const n = featherCounts(sp, T);
   const cards = [];
   const aLen = half * 0.42, hLen = half * 0.58;
   const armC = B.arm * L, handC = B.hand * L, tip = B.tipK;
@@ -348,7 +353,7 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
     cards.push({ kind: KIND.tail, bone: 'tail', sgn: 1, x: a * TW * 0.35, y: 0.0015 * L * (n.r / 2 - Math.abs(i - (n.r - 1) / 2)), z: 0.02 * L, yaw: -a * fan, yawFold: -a * fan * 0.3, pitch: 0, len: TL * 1.04 * fork, wid: (TW * 0.35 / n.r) * 3.2, k, outer });
   }
   // the contour feathers: rows over the egg of the body (its top, flanks and belly), each pointing back
-  const rows = Math.round(3 + 5 * contour), around = Math.round(6 + 10 * contour);
+  const rows = Math.round(3 + 5 * contour), around = Math.max(3, Math.round((6 + 10 * contour) * (T ? (T.back.count + T.breast.count) / (8 * 16) : 1)));
   const rx = 0.11 * L, ry = 0.105 * L, rz = 0.27 * L;
   if (contour > 0)
     for (let j = 0; j < rows; j++) {
@@ -391,18 +396,212 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
         cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.5 * hr, wid: 0.42 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
       }
     }
-    // the neck: two rings between the head and the breast (the neck's frame), pointing back and out
+    // the neck: two rings between the head and the breast (the neck's frame), each feather laid back down the neck to
+    // the body's shoulder (WP-FEATHERS2, the crown's stray feathers: the rings' top ones rose from inside the head's egg
+    // and, flared up and back, stood out through the back of the crown; now none is rooted inside the head, its root
+    // moved back along its way to the egg's surface, under the crown's rear row, and its way follows the nape down
+    // to the back, not up)
     const nAround = Math.round(7 + 3 * contour);
+    const nk = neckOf(L, hr, geo);
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < nAround; i++) {
         const ph = ((i + j * 0.5) / nAround) * TAU;
         const r = (0.075 - 0.012 * j) * L;
-        const x = Math.cos(ph) * r, y = Math.sin(ph) * r * 0.95 + 0.02 * L * j, z = 0.03 * L * j;
-        const nrm = new THREE.Vector3(Math.cos(ph), Math.sin(ph), 0.1).normalize();
-        cards.push({ kind: KIND.contour, bone: 'neck', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.085 * L, wid: 0.06 * L, k: j, up: nrm.y, front: 0.8, region: 'neck' });
+        const f = neckFeather([Math.cos(ph) * r, Math.sin(ph) * r * 0.95 + 0.02 * L * j, 0.03 * L * j], ph, 0.085 * L, nk);
+        if (!f) continue;
+        cards.push({ kind: KIND.contour, bone: 'neck', sgn: 1, x: f.root[0], y: f.root[1], z: f.root[2], nrm: f.nrm, dir0: f.dir, len: f.len, wid: 0.06 * L, k: j, up: f.nrm[1], front: 0.8, region: 'neck' });
       }
   }
+  for (const c of cards) c.tract = tractOfCard(c);
+  if (T) scaleToTracts(cards, T, L);
   return cards;
+}
+
+/**
+ * Where the head and the body lie in the neck's frame (render/animals.js: the head's centre poseBird's head.position
+ * (0, 0.05, 0.05) × L, its egg hr × 0.95, 1, 1.15; the neck at geo.neckAt in the body's frame, its figure's, about
+ * (0, 0.06, 0.2) × L; the body's egg rx, ry, rz 0.11, 0.105, 0.27 × L).
+ */
+export function neckOf(L, hr, geo = {}) {
+  const at = geo.neckAt ?? [0, 0.06 * L, 0.2 * L];
+  const h = geo.headAt ?? [0, 0.05 * L, 0.05 * L];
+  return { head: h, hR: [hr * 0.95, hr, hr * 1.15], body: [-at[0], -at[1], -at[2]], bR: [0.11 * L, 0.105 * L, 0.27 * L] };
+}
+/** Where p lies in an egg (centre c, radii R): 1 on its surface. */
+const eggR = (p, c, R) => Math.hypot((p[0] - c[0]) / R[0], (p[1] - c[1]) / R[1], (p[2] - c[2]) / R[2]);
+/**
+ * A neck feather (WP-FEATHERS2): from its place on the ring p (the neck's frame) at angle ph round it, len long: its way
+ * laid down the neck to the body's egg (to the body's surface about 0.8 × len behind it), its root moved back along it
+ * out of the head's egg (to 1.04 of it: under the crown's rear row), shortened by as much; none if under half is left.
+ * → { root, dir, nrm, len } or null.
+ */
+export function neckFeather(p, ph, len, nk) {
+  const { head, hR, body, bR } = nk;
+  // (the body's surface at the same angle round, ~0.8 × len behind the ring: its way down the nape, the sides, the throat)
+  const zn = Math.max(-0.95, Math.min(0.95, (p[2] - 0.8 * len - body[2]) / bR[2]));
+  const s = Math.sqrt(1 - zn * zn);
+  const tg = [body[0] + Math.cos(ph) * s * bR[0], body[1] + Math.sin(ph) * s * bR[1], body[2] + zn * bR[2]];
+  let d = [tg[0] - p[0], tg[1] - p[1], tg[2] - p[2]];
+  let dl = Math.hypot(...d);
+  if (dl < 1e-9 || d[2] / dl > -0.3) (d = [0, 0, -1]), (dl = 1);
+  d = d.map((v) => v / dl);
+  // (out of the head's egg along it: |p + t d − c| / R = 1.04)
+  let t = 0;
+  const E = 1.04;
+  if (eggR(p, head, hR) < E) {
+    const q = [0, 1, 2].map((k) => (p[k] - head[k]) / hR[k]), v = [0, 1, 2].map((k) => d[k] / hR[k]);
+    const a = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], b = 2 * (q[0] * v[0] + q[1] * v[1] + q[2] * v[2]), c = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - E * E;
+    t = (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
+  }
+  if (len - t < 0.5 * len) return null;
+  // (its face: out from the neck, square to its way)
+  const rad = [Math.cos(ph), Math.sin(ph), 0];
+  const rd = rad[0] * d[0] + rad[1] * d[1];
+  let n = [rad[0] - rd * d[0], rad[1] - rd * d[1], -rd * d[2]];
+  const nl = Math.hypot(...n) || 1;
+  n = n.map((v) => v / nl);
+  return { root: [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t], dir: d, nrm: n, len: len - t };
+}
+
+/**
+ * The feather tract a card is of (sim/featherCoat.js FEATHER_TRACTS; FEAT-334): its kind, a body feather by its side
+ * (the back above, the breast below); the head's and the neck's, the down and the tertials none (no tract's numbers:
+ * as they were).
+ */
+export function tractOfCard(c) {
+  switch (c.kind) {
+    case KIND.primary:
+      return 'primaries';
+    case KIND.secondary:
+      return 'secondaries';
+    case KIND.covert:
+      return 'coverts';
+    case KIND.tail:
+      return 'tail';
+    case KIND.contour:
+      return c.region === 'body' ? ((c.up ?? 0) >= 0 ? 'back' : 'breast') : null;
+    default:
+      return null;
+  }
+}
+
+/** Each tract's cards to its entry's mean length and width (× the bird's length L), their shapes kept. */
+function scaleToTracts(cards, T, L) {
+  const by = {};
+  for (const c of cards) if (c.tract && !c.under && !c.small) (by[c.tract] ??= []).push(c);
+  for (const [t, list] of Object.entries(by)) {
+    const ml = list.reduce((a, c) => a + c.len, 0) / list.length, mw = list.reduce((a, c) => a + c.wid, 0) / list.length;
+    const kl = (T[t].len * L) / ml, kw = (T[t].width * L) / mw;
+    for (const c of cards) if (c.tract === t) (c.len *= kl), (c.wid *= kw);
+  }
+}
+
+/**
+ * A card's place in the stack (WP-FEATHERS2; rules coats.json feathers.layers, ao, jitter, iridescence by it): its tract,
+ * or tertials, small (the lesser, median and marginal coverts), under (the underwing's), head, neck, down.
+ */
+export function cardKey(c) {
+  if (c.kind === KIND.down) return 'down';
+  if (c.region === 'head' || c.region === 'neck') return c.region;
+  if (c.under) return 'under';
+  if (c.small) return 'small';
+  if (c.kind === KIND.tertial) return 'tertials';
+  return c.tract ?? 'back';
+}
+
+/**
+ * Each card's darkening by the layers over it (FEAT-334; WP-FEATHERS2: sim/featherCoat.js featherAmbient), spread and
+ * folded: its ambient by its depth in the stack (the top's none, the down under all of it), and on the wing and the
+ * tail the cover of the coat by the same tracts posed both ways (each card matched to its feather there: its tract,
+ * side, bone, row, place along its row). The body's rows each alike (no bands: their roots' shade is the contact's,
+ * the shader's); cover: how much of each from its root lies under the one in front (featherCoat.js rootCover).
+ * → { spread: Float32Array, folded: Float32Array, cover: Float32Array }.
+ */
+export function cardOcclusion(cards, T, L, half) {
+  const tables = [0, 1].map((fold) => {
+    const F = featherCoat(T, { L, half }, { fold });
+    return occlusionTable(F, featherOcclusion(F));
+  });
+  const out = { spread: new Float32Array(cards.length), folded: new Float32Array(cards.length), cover: new Float32Array(cards.length) };
+  cards.forEach((c, i) => {
+    const key = cardKey(c);
+    out.cover[i] = rootCover(key);
+    // (a tertial lies with the greater coverts over the secondaries; the small coverts on top of them, none over them)
+    const tract = key === 'tertials' ? 'coverts' : key;
+    const wing = c.bone === 'arm' || c.bone === 'hand' || c.bone === 'tail';
+    // (the body's: the back's over the breast's blended round the flank by its up, no line along its side)
+    if (key === 'back' || key === 'breast') {
+      const u = clamp01(((c.up ?? 0) + 0.4) / 0.8);
+      return void (out.spread[i] = out.folded[i] = lerp(featherAmbient('breast'), featherAmbient('back'), u * u * (3 - 2 * u)));
+    }
+    if (!wing || key === 'under' || key === 'small' || key === 'down') return void (out.spread[i] = out.folded[i] = featherAmbient(key));
+    const q = { tract, side: c.bone === 'tail' ? 0 : Math.sign(c.sgn), bone: c.bone === 'tail' ? null : c.bone, row: 0, k: c.k };
+    out.spread[i] = featherAmbient(key, occlusionAt(tables[0], q));
+    out.folded[i] = featherAmbient(key, occlusionAt(tables[1], q));
+  });
+  return out;
+}
+
+/** A card's darkening (0..0.99) and its root's cover (0..1) in one number (aMore.z): cover × 100 whole + the darkening. */
+export const packOcclusion = (occ, cover) => Math.round(clamp01(cover) * 100) + Math.min(0.99, Math.max(0, occ));
+/** The shader's reading of it (FRAG_COLOUR): { occ, cover }. */
+export const unpackOcclusion = (v) => ({ cover: Math.floor(v) / 100, occ: v - Math.floor(v) });
+
+/**
+ * Each feather its own (WP-FEATHERS2; sim/featherCoat.js featherJitter, the ranges in rules coats.json feathers.jitter):
+ * its length (its width half as much), lift and yaw (a wing's or the tail's in its pitch and spread, folded half; a body
+ * feather's lift and lean kept for its matrix: jLift, jYaw), shade (× its colours). seed: the bird's. In place.
+ */
+export function jitterCards(cards, seed = 0) {
+  cards.forEach((c, i) => {
+    const j = featherJitter(cardKey(c), seed, i);
+    c.len *= 1 + j.len;
+    c.wid *= 1 + 0.5 * j.len;
+    c.shade = 1 + j.shade;
+    if (BODY_BONES.has(c.bone)) (c.jLift = j.lift), (c.jYaw = j.yaw);
+    else {
+      const s = c.bone === 'tail' ? 1 : -Math.sign(c.sgn || 1);
+      c.pitch = (c.pitch ?? 0) + j.lift * (c.under ? -1 : 1);
+      c.yaw += s * j.yaw;
+      c.yawFold += 0.5 * s * j.yaw;
+    }
+  });
+  return cards;
+}
+
+/** A bird's tracts when its entry has none: its build's counts (featherCounts), the rest the defaults. */
+export function defaultTracts(sp) {
+  const n = featherCounts(sp);
+  return { primaries: { count: n.p }, secondaries: { count: n.s }, tail: { count: n.r }, coverts: { count: TRACT_DEFAULTS.coverts.count } };
+}
+
+/** Which of the plumage's colours (plumageOf's feathers) a tract's colour is: its entry's colour stands for it. */
+export const TRACT_PLUMAGE = { back: 'back', breast: 'breast', coverts: 'covert', primaries: 'flight', secondaries: 'flight', tail: 'tail' };
+/** The bars a tract's cards have by the plumage (plumageOf's bars: the flight feathers', the tail's fewer, the breast's half). */
+export const tractBarsOf = (P, tract) => (tract === 'primaries' || tract === 'secondaries' ? P.bars : tract === 'tail' ? (P.bars ? Math.round(P.bars * 0.8) : 0) : tract === 'breast' ? (P.bars ? Math.round(P.bars * 0.5) : 0) : 0);
+
+/**
+ * Each tract's tint: its entry's colour over the plumage's own (the male's summer dress, the entry's as written) per
+ * channel, so a hen's, a winter dress and each card's shade within the tract keep theirs. → { tract: [r, g, b] }.
+ */
+function tractTints(T, plDefault) {
+  const P = plDefault.feathers;
+  const out = {};
+  for (const [t, key] of Object.entries(TRACT_PLUMAGE)) {
+    const c = hexLinear(T[t]?.colour);
+    const d = P[key];
+    out[t] = c && d ? c.map((x, i) => (d[i] > 0.004 ? Math.min(4, x / d[i]) : 1)) : [1, 1, 1];
+  }
+  return out;
+}
+/** A card's colours by its tract: tinted by the entry's colour, its bars the entry's (not under the wing). */
+function tractColour(c, T, tint) {
+  const t = c.tract;
+  if (!t || c.under) return;
+  const k = tint[t];
+  const K = c.col;
+  for (const f of ['top', 'under', 'tip']) K[f] = K[f].map((x, i) => x * k[i]);
+  K.bars = T[t].bars;
 }
 
 /**
@@ -414,10 +613,12 @@ export function cardColours(pl, card) {
   const K = baseColours(pl, card);
   const P = pl.feathers;
   // iridescence: the whole bird's (a starling's, a crow's, a swallow's), the neck's (a pigeon's: the neck,
-  // the nape and the breast's top), the tail's (a cock's sickles); little under the wing, none on the down
+  // the nape and the breast's top), the tail's (a cock's sickles); where on the bird a film shows (WP-FEATHERS2, rules
+  // coats.json feathers.iridescence.where: most on the head, the neck, the back and the coverts, little under the wing,
+  // none on the down)
   let iri = P.iri ?? 0, hue = P.iriHue ?? 0.6;
+  iri *= FEATHER_IRI.where[cardKey(card)] ?? 1;
   if (card.kind === KIND.down) iri = 0;
-  else if (card.under) iri *= 0.3;
   if (card.kind === KIND.tail && P.tailIri) iri = Math.max(iri, P.tailIri);
   const neck = card.region === 'neck' || (card.region === 'body' && (card.front ?? 0) > 0.45 && (card.up ?? 0) > -0.35) || (card.region === 'head' && (card.front ?? 0) < -0.3);
   if (neck && P.neckIri) (iri = Math.max(iri * 0.5, P.neckIri)), (hue = P.neckHue ?? hue);
@@ -502,10 +703,10 @@ function cardGeometry() {
 /*
  * The feather's shader, shared by its colour and its shadow (GLSL). Per card: aTop (rgb, kind), aUnder (rgb,
  * bars), aTip (rgb, mode × 2 + gloss), aMisc (notch, tipAt, hue × 16 + iri, seed), aState (wet, ruffle, the
- * barbs drawn 0..1, split), aMore (rim, light through it, -, shell 0..1).
+ * barbs drawn 0..1, split), aMore (rim, light through it, the darkening by the layers over it, shell 0..1).
  */
 const VERT_DECL = `attribute vec4 aTop, aUnder, aTip, aMisc, aState, aMore;
-uniform float uTime;
+uniform float uTime, uFeatherTilt;
 varying vec2 vCu;
 varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore;
 varying float vWr;
@@ -532,12 +733,16 @@ const VERT_NORMAL = `{
   float nwr = length(nim[0]) / max(1e-6, length(nim[1]));
   vec2 ncb = featherCamber(nk);
   objectNormal = normalize(vec3(8.0 * ncb.x * nwr * position.x, 1.0, 2.0 * ncb.y * position.z));
+  // (each vane tilted a little its own way, by its seed: no two catch the light alike, WP-FEATHERS2; rules coats.json
+  // feathers.jitter.tilt)
+  objectNormal = normalize(objectNormal + uFeatherTilt * vec3(fract(aMisc.w * 53.17) * 2.0 - 1.0, 0.0, fract(aMisc.w * 97.31) * 2.0 - 1.0));
 }`;
 /** The view's own axes of the card (the colour's: the barbs' direction for the highlight). */
 const VERT_AXES = `vFAx = normalize((modelViewMatrix * (instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0))).xyz);
 vFAl = normalize((modelViewMatrix * (instanceMatrix * vec4(0.0, 0.0, -1.0, 0.0))).xyz);`;
 
 const FRAG_DECL = `uniform float uTime;
+uniform vec4 uFeatherAO, uFeatherIri;
 varying vec2 vCu;
 varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore;
 varying float vWr;
@@ -626,6 +831,7 @@ vec3 vFurTan;
 float vFurUp;
 float furGloss = 1.0;
 float furWetL = 0.0; // (a strand's own wet: furShade.js FUR_FRAG_COLOUR reads it; feathers take the coat's)
+float furSnowL = 0.0; // (its own snow, the same)
 float furOut = 1.0;
 vec3 fFilm;
 float fTransK, fIriK, fRimK;`;
@@ -656,8 +862,13 @@ const FRAG_COLOUR = `{
   // the barbs: far, faint streaks; close, each a strand rounded across, the vane darker between them
   float prof = 1.0 - pow(abs(tf - 0.5) * 2.0, 2.0);
   c *= mix(0.9 + 0.1 * smoothstep(0.0, 0.35, tf), 0.76 + 0.3 * prof, dk);
-  // (each feather a little its own: no two alike)
-  c *= 0.92 + 0.16 * fH1(sd * 91.7 + 3.1);
+  // (under the feathers over it, FEAT-334 and WP-FEATHERS2: its ambient by its depth in the stack and the wing's fold
+  // now, and the contact shade at its root under the one in front, its edge scalloped by that one's round tip:
+  // sim/featherCoat.js featherAmbient, contactShade; aMore.z packed, render/feathers.js packOcclusion)
+  float occA = fract(vMore.z), cov = floor(vMore.z + 0.001) / 100.0;
+  float cline = cov * (uFeatherAO.z + uFeatherAO.w * a * a);
+  float cshade = cov > 0.0 ? uFeatherAO.x * (1.0 - smoothstep(cline - uFeatherAO.y, cline + uFeatherAO.y * 0.5, s)) : 0.0;
+  c *= (1.0 - occA) * (1.0 - cshade);
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
   // light through it (thin vanes glow against the sun; dark, melanin-laden feathers far less; the shaft none)
   fTransK = vMore.y * (1.0 - 0.85 * shaft) * (0.2 + 0.8 * smoothstep(0.015, 0.25, lum)) * (1.0 - 0.5 * wet);
@@ -666,7 +877,7 @@ const FRAG_COLOUR = `{
   float ct = abs(dot(normalize(vNormal), fV));
   fFilm = 0.5 + 0.5 * cos(6.2832 * (ct * 1.4 + floor(vMisc.z) / 16.0 + vec3(0.0, 0.33, 0.67)));
   fIriK = fract(vMisc.z) * (1.0 - shaft) * (1.0 - 0.5 * wet);
-  c = mix(c, c * 0.65 + fFilm * 0.04, fIriK * 0.5);
+  c = mix(c, c * 0.65 + fFilm * 0.04, fIriK * uFeatherIri.w);
   fRimK = vMore.x;
   // the barb's way (the anisotropic highlight's, render/furShade.js), along the rachis on it, a down's strand radial
   vFurTan = kind > 5.5 ? normalize(vFAx * a + vFAl * (s + 0.05)) : normalize(mix(normalize(sign(a + 1e-4) * vFAx + vFAl * 1.1 * (1.0 + 0.4 * an)), vFAl, shaft));
@@ -692,10 +903,15 @@ const FRAG_LIGHT = `
     if (fIriK > 0.01) {
       vec3 tH = normalize(tL + tV);
       float nh = clamp(dot(normal, tH), 0.0, 1.0);
-      reflectedLight.directSpecular += directionalLights[ti].color * fFilm * fIriK * (0.22 * pow(nh, 6.0) + 0.05) * clamp(dot(normal, tL), 0.0, 1.0);
+      reflectedLight.directSpecular += directionalLights[ti].color * fFilm * fIriK * (uFeatherIri.x * pow(nh, 6.0) + uFeatherIri.y) * clamp(dot(normal, tL), 0.0, 1.0);
     }
   }
 }
+#endif
+#if defined( RE_IndirectDiffuse )
+// the film's sheen in the sky's and the ambient's light (WP-FEATHERS2: at dusk and in the shade, where the sun's alone
+// shows none; rules coats.json feathers.iridescence sky)
+if (fIriK > 0.01) reflectedLight.indirectSpecular += irradiance * RECIPROCAL_PI * fFilm * fIriK * uFeatherIri.z;
 #endif
 {
   // a small bird: a faint rim of the sky's light round it (read against the grass)
@@ -714,12 +930,12 @@ function cardMaterial(U) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BEGIN}\n${VERT_AXES}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}\n${FRAG_COLOUR_DECL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOUR}\n${FUR_FRAG_COLOUR}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOUR}\n${FUR_FRAG_COLOUR}\n#ifdef VEL_OUT\nvelReactive = VEL_R_FEATHER; // (the TAA's reactive mask: less history on a card's thin strands, render/velocity.js)\n#endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(0.78 - 0.4 * fract(vTip.w / 2.0) * 2.0, 0.28, vState.x);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FUR_FRAG_LIGHT}\n${FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'feather-card-v2';
+  m.customProgramCacheKey = () => 'feather-card-v4';
   return m;
 }
 
@@ -741,6 +957,17 @@ if (vMore.w > 0.0) discard;
 }
 /** The feathers' shader chunks (for the tests: what each material is patched with). */
 export const FEATHER_GLSL = { VERT_DECL, VERT_BEGIN, VERT_NORMAL, FRAG_DECL, FRAG_COLOUR, FRAG_LIGHT };
+
+/** The feathers' shared uniforms: the time; the vanes' tilt, the occlusion's contact shade, the film's strengths (rules coats.json feathers). */
+export function featherUniforms() {
+  const C = FEATHER_AO.contact, I = FEATHER_IRI;
+  return {
+    uTime: { value: 0 },
+    uFeatherTilt: { value: FEATHER_JITTER.tilt },
+    uFeatherAO: { value: new THREE.Vector4(C.k, C.soft, C.scallop[0], C.scallop[1]) },
+    uFeatherIri: { value: new THREE.Vector4(I.spec, I.base, I.sky, I.darken) },
+  };
+}
 
 /** Cards a bird at most (a big one at the full contour, with its small feathers: coverts, the head's, the neck's). */
 export const MAX_CARDS = 400;
@@ -770,7 +997,7 @@ export class FeatherRenderer {
     this.parent = parent;
     this.tier = 'medium';
     this.T = FEATHER_DRAW.medium;
-    this.U = { uTime: { value: 0 } };
+    this.U = featherUniforms();
     this.geo = cardGeometry();
     this.material = cardMaterial(this.U);
     this.depth = cardDepthMaterial(this.U);
@@ -779,6 +1006,8 @@ export class FeatherRenderer {
     this.slots = []; // each card bird in its place in the pools: { F, off, so, key, shells }
     this.stats = { birds: 0, cards: 0, shells: 0, near: 0, shaded: 0, ms: 0 };
     this.alloc(featherCap(this.T));
+    // (the birds' feather tracts from their library entries, FEAT-334: read once; till then the builds' own)
+    loadSpeciesPresets().catch(() => {});
   }
   /** The tier (render/quality.js TIER_SECTIONS.feathers). */
   setTier(name) {
@@ -821,15 +1050,25 @@ export class FeatherRenderer {
 
   /** The cards and plumage of a bird F (built once for the tier's contour and small feathers, kept on it). */
   cardsOf(F, a) {
-    const key = `${this.T.contour}|${this.T.head ? 1 : 0}`;
+    // (its tracts from its library entry once they are read, FEAT-334; till then the build's own)
+    const raw = featherTractsOf(F.species);
+    const key = `${this.T.contour}|${this.T.head ? 1 : 0}|${raw ? 't' : '-'}`;
     if (F.featherCards && F.featherCards.key === key) return F.featherCards;
-    const cards = featherLayout(F.species, F.B, F.L, F.half, this.T.contour, !!this.T.head).slice(0, MAX_CARDS);
+    const T = tractsFor(normalizeTracts(raw ?? defaultTracts(F.species)), F.coat);
+    const geo = F.neck?.position ? { neckAt: F.neck.position.toArray() } : {};
+    const cards = featherLayout(F.species, F.B, F.L, F.half, this.T.contour, !!this.T.head, raw ? T : null, geo).slice(0, MAX_CARDS);
+    // (each its own: its lift, yaw, length and shade by the bird's seed, WP-FEATHERS2)
+    jitterCards(cards, a?.seed ?? 0.37);
     const pl = F.plumage ?? plumageOf(F.species, F.coat, F.pl ?? {}, { male: maleOf(a) });
-    for (const c of cards) c.col = cardColours(pl, c);
+    const tint = raw ? tractTints(T, plumageOf(F.species, F.coat, F.pl ?? {}, { male: true, winter: 0 })) : null;
+    for (const c of cards) {
+      c.col = cardColours(pl, c);
+      if (tint) tractColour(c, T, tint);
+    }
     // (the shells: over the body's, the head's and the neck's feathers and the down)
     const shell = [];
     cards.forEach((c, i) => (c.kind === KIND.contour || c.kind === KIND.down) && shell.push(i));
-    F.featherCards = { cards, key, contour: this.T.contour, shell };
+    F.featherCards = { cards, key, contour: this.T.contour, shell, occ: cardOcclusion(cards, T, F.L, F.half) };
     return F.featherCards;
   }
 
@@ -841,15 +1080,18 @@ export class FeatherRenderer {
     let A = arrays(G);
     const put = (o, c, i, shell) => {
       const K = c.col;
-      A.top.set([K.top[0], K.top[1], K.top[2], c.kind], o * 4);
-      A.under.set([K.under[0], K.under[1], K.under[2], K.bars ?? 0], o * 4);
+      // (each feather a little its own shade, by its seed within its tract's range: jitterCards)
+      const h = c.shade ?? 1;
+      A.top.set([K.top[0] * h, K.top[1] * h, K.top[2] * h, c.kind], o * 4);
+      A.under.set([K.under[0] * h, K.under[1] * h, K.under[2] * h, K.bars ?? 0], o * 4);
       // (mode × 2 + gloss: the fringe, a spot; the sheen)
-      A.tip.set([K.tip[0], K.tip[1], K.tip[2], (K.mode ?? 0) * 2 + Math.min(0.99, K.gloss ?? 0)], o * 4);
+      A.tip.set([K.tip[0] * h, K.tip[1] * h, K.tip[2] * h, (K.mode ?? 0) * 2 + Math.min(0.99, K.gloss ?? 0)], o * 4);
       // (the film: its hue × 16 + how much)
       A.misc.set([c.notch ?? 0, K.tipAt ?? 0.8, Math.floor((K.hue ?? 0) * 16) + Math.min(0.99, K.iri ?? 0), Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1], o * 4);
       A.more.set([rim, K.trans ?? 0.5, 0, shell], o * 4);
     };
     lay.cards.forEach((c, i) => put(off + i, c, i, 0));
+    // (the darkening by the layers over each: written each frame by its fold, update)
     for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aMore']) G.attributes[k].needsUpdate = true;
     if (!shells) return;
     A = arrays(GS);
@@ -900,6 +1142,7 @@ export class FeatherRenderer {
     for (const e of birds) if (!keep.has(e.F)) this.fx(e.F, 1, e.F.feather);
     const cap = this.mesh.userData.cap, capS = this.shellMesh.userData.cap;
     const S = this.mesh.geometry.attributes.aState.array, SS = this.shellMesh.geometry.attributes.aState.array;
+    const MO = this.mesh.geometry.attributes.aMore.array, MOS = this.shellMesh.geometry.attributes.aMore.array;
     const M = this.mesh.instanceMatrix.array, MS = this.shellMesh.instanceMatrix.array;
     let off = 0, so = 0, nCards = 0, nShells = 0, nNear = 0, done = 0;
     for (let k = 0; k < pick.length; k++) {
@@ -925,7 +1168,11 @@ export class FeatherRenderer {
       const CT = F.coatTrace?.map ?? null;
       if (CT && lay.ctMap !== CT) (lay.ctMap = CT), (lay.ctT = new Int32Array(n).fill(-1));
       if (CT) _ctInv.copy(F.root.matrixWorld).invert();
-      const state = (o, c, A = S, i = -1) => {
+      const fo = clamp01(st.fold ?? 1);
+      const state = (o, c, A = S, i = -1, MA = MO) => {
+        // (its darkening by the layers over it, spread to folded: FEAT-334; and how much of it from its root lies under
+        // the one in front, its contact shade's: packed, cover × 100 whole + the darkening, WP-FEATHERS2 packOcclusion)
+        if (i >= 0 && lay.occ) MA[o * 4 + 2] = packOcclusion(lerp(lay.occ.spread[i], lay.occ.folded[i], fo), lay.occ.cover[i]);
         const t = CT && i >= 0 ? lay.ctT[i] : -1;
         A[o * 4] = t >= 0 ? Math.min(1, CT.W[t] + CT.F[t] * 1.5) : st.wet;
         A[o * 4 + 1] = st.ruffle * RUF[c.kind];
@@ -946,7 +1193,7 @@ export class FeatherRenderer {
           const c = lay.cards[i];
           _m.fromArray(M, (off + i) * 16).multiply(_t.makeTranslation(0, (SHELL_H * F.L * sh) / shells / c.len, 0));
           _m.toArray(MS, o * 16);
-          state(o++, c, SS, i);
+          state(o++, c, SS, i, MOS);
         }
       so = o;
       off += n;
@@ -961,6 +1208,7 @@ export class FeatherRenderer {
       if (n > 0) {
         m.instanceMatrix.needsUpdate = true;
         m.geometry.attributes.aState.needsUpdate = true;
+        m.geometry.attributes.aMore.needsUpdate = true;
       }
       m.visible = n > 0;
     }
@@ -1068,7 +1316,9 @@ export class FeatherRenderer {
       _p.set(c.x * grow, c.y * grow, c.z * grow);
       if (!c.q0) {
         _n.fromArray(c.nrm);
-        _z.set(0, 0, 1).addScaledVector(_n, -_n.z);
+        // (its way back along the body; a neck feather's its own, down the nape: neckFeather)
+        if (c.dir0) _z.set(-c.dir0[0], -c.dir0[1], -c.dir0[2]).addScaledVector(_n, c.dir0[0] * _n.x + c.dir0[1] * _n.y + c.dir0[2] * _n.z);
+        else _z.set(0, 0, 1).addScaledVector(_n, -_n.z);
         if (_z.lengthSq() < 1e-6) _z.set(0, 1, 0);
         _z.normalize();
         _a.crossVectors(_n, _z).normalize();
@@ -1081,11 +1331,11 @@ export class FeatherRenderer {
       const down = c.kind === KIND.down;
       const wk = st.windK ?? 0;
       const under = wk > 0.01 ? Math.max(0, -((st.wdx ?? 0) * c.tipDir[0] + (st.wdz ?? 0) * c.tipDir[2])) : 0;
-      const lean = wk > 0.01 ? -((st.wdx ?? 0) * c.sideDir[0] + (st.wdz ?? 0) * c.sideDir[2]) * 0.6 * wk : 0;
+      const lean = (wk > 0.01 ? -((st.wdx ?? 0) * c.sideDir[0] + (st.wdz ?? 0) * c.sideDir[2]) * 0.6 * wk : 0) + (c.jYaw ?? 0);
       const kickR = Math.max(0, st.ruffle - 0.7 * wk);
       const rnd = 0.5 + 0.5 * Math.sin(c.k * 17 + c.x * 300 + c.y * 170);
       const small = c.bone === 'body' ? 1 : 0.3;
-      const lift = down ? 0.9 : small * (0.06 + 0.3 * st.fluff + 0.35 * kickR * rnd + wk * (0.06 + 0.6 * under) * (0.6 + 0.4 * rnd) * (1 - 0.6 * st.wet)) - 0.08 * st.wet;
+      const lift = down ? 0.9 : small * (0.06 + 0.3 * st.fluff + 0.35 * kickR * rnd + wk * (0.06 + 0.6 * under) * (0.6 + 0.4 * rnd) * (1 - 0.6 * st.wet)) - 0.08 * st.wet + (c.jLift ?? 0);
       _q.setFromAxisAngle(_x1, lift).premultiply(_q2.setFromAxisAngle(_y1, lean)).premultiply(c.q0);
       const show = down ? Math.min(1, 0.6 * st.ruffle + 0.3 * st.fluff + 0.4 * wk * under) * (1 - 0.6 * st.wet) : 1;
       if (show <= 0.05) return false;

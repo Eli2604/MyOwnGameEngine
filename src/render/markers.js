@@ -4,6 +4,7 @@ import { groundAt } from '../ai/dragon.js';
 import { mat } from './materials.js';
 import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 import { HELI_WEAPONS } from './heliMesh.js';
+import { DartRenderer } from './darts.js';
 
 /**
  * What flies that is a library object already (WP-L: one object for one kind of thing): a rocket is the helicopter's
@@ -33,6 +34,8 @@ export class MarkerRenderer {
     this.grenades.count = 0;
     cullDynamic(this.grenades);
     scene.add(this.grenades);
+    // a blowpipe's darts, in flight and stuck: the library's dart (render/darts.js, FEAT-240)
+    this.darts = new DartRenderer(scene);
     // arrows (shaft + fletching as one thin box) and rockets
     const ag = new THREE.BoxGeometry(0.02, 0.02, 0.8);
     this.arrows = new THREE.InstancedMesh(ag, mat('wood', { color: 0x6b4a2b, rough: 0.8, maps: false }), 64);
@@ -108,7 +111,7 @@ export class MarkerRenderer {
     const s = Math.max(0.15, Math.min(1.2, Math.hypot(...world.size) * 0.025));
     this.scale = s;
     for (const mk of markers) {
-      const color = mk.kind === 'start' ? '#ff6a2a' : mk.kind === 'walk' ? '#3ad27a' : '#ffd23a';
+      const color = mk.kind === 'start' ? '#ff6a2a' : mk.kind === 'walk' ? '#3ad27a' : mk.kind === 'deploy' ? '#4da3ff' : '#ffd23a'; // (deploy: the deploy point, FEAT-380)
       const obj = new THREE.Group();
       const mat = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
       const cone = new THREE.Mesh(new THREE.ConeGeometry(s * 0.25, s * 0.6, 16), mat);
@@ -120,7 +123,7 @@ export class MarkerRenderer {
       const lbl = this.label(mk.label, color);
       lbl.scale.set(s * 3, s * 0.56, 1);
       obj.add(cone, ring, lbl);
-      if (mk.kind === 'walk') {
+      if (mk.kind === 'walk' || mk.kind === 'deploy') {
         // an arrow on the floor: the way you will be facing
         const arrow = new THREE.Mesh(new THREE.ConeGeometry(s * 0.18, s * 0.6, 3), mat.clone());
         arrow.rotation.set(0, 0, -Math.PI / 2); // along +x
@@ -242,6 +245,7 @@ export class MarkerRenderer {
       }
     }
     this.grenades.count = ng;
+    this.darts.update(world);
     // the wires at the doors, until they go off
     let nc = 0, nw = 0;
     for (const t of world?.traps ?? []) {

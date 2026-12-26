@@ -155,7 +155,7 @@ Now in [The sea battle](vehicles/sea-battle.md#the-sea-battle).
 
 Now in [The sea battle](vehicles/sea-battle.md#tactics).
 
-#### The fallen: ragdolls on her deck (src/vehicles/core/deckRagdoll.js)
+#### The fallen: ragdolls on her deck (src/vehicles/core/aboard.js)
 
 Now in [The sea battle](vehicles/sea-battle.md#the-fallen-ragdolls-on-her-deck).
 

@@ -71,6 +71,22 @@ for a while: the headless films (src/intro/introStage.js, src/office/officeStage
 Math.random and the simulation's from one seeded generator, so the films play as before.
 `randomState()` / `setRandomState(s)` save and restore it.
 
+Until main.js seeds it, the stream starts from `Math.random` (a node test that does not call `seed`
+gets a different stream each run: a test whose outcome hangs on how a fight or a school goes calls
+`seed(n)` first, as test/swords.test.js's knight and test/seaLife.test.js's school do since WP-FIX8:
+unseeded, the knight made no cut in 2 of 20 streams and the school did not scatter in 6 of 20). A draw that decides how a scene goes and is made in its
+simulation's step takes the simulation's own `sim.rand()` (seeded, kept with the simulation), with
+`simRandom()` only when there is no simulation: the frigates' jitter (vehicles/ship/frigateWorld.js).
+A number that only needs to differ thing by thing takes no stream at all: a frigate's first lookout
+in a fight (ai/commanders/battle.js `stepBattle`, `lookPhase(seed, index)`: `hash01` of her seed and
+her index in `world.frigates`). ENG-139: drawn from simRandom, the boarding in
+test/frigateTactics.test.js failed about one run in three; drawn from `sim.rand()`, the one draw moved
+everything the kraken drew after it (test/krakenForces.test.js's golden: drag → lurk, no submerge);
+from the ship's own seeded `rnd` both ships got the same phase. The phase decides how the first pass
+goes: over a 4 × 4 grid of the two ships' phases the seaBattle scene's first pass gave 2 to 14 hits in
+720 s (fewer than 4 when the British first looks at about 0.6 of a sweep and the Spaniard sooner: one pass, the
+ships draw apart past `battle.open` and take minutes to close again).
+
 Not yet on the simulation's stream: the player's own code in walk/ (a shot's spread, the jet's and
 the car's controls: it runs per frame, not per step) and the rig's stages (rig/).
 
@@ -160,12 +176,15 @@ world, on **one grid** with the walker's **profile**; it follows its way by **on
 | `pathTo(w, profile, from, to, opts)` | `{ pts, partial, cost, nodes, version, ms }` or null: on the walk layers (8 neighbours, a step no higher than `step`, no deeper than `drop`, its headroom, its body clear of solids at its radius (`bodyBlocked`), not across a corner; water over `wade` swum (dear) or no way; a shut door by `doors`; links by `climb`) or the drive layer for a vehicle (below); string-pulled (a straight line where every column on it is as cheap as its ends; not across a link); not there: as near as it got (`partial`). opts: `maxNodes` (20 000), `cost(x, y, z)` (an extra: heat, smoke), `radius`, `cache` (by profile, cells and version; 512 kept), `smooth`, `gates`, `avoid`, `replan` (the last result: kept while the world's version and the goal's cell are the same). |
 | `addLink(w, a, b, { kind, cost, both })` | a way the grid does not see (a ladder, a rope, a window, a climb), taken by the profiles whose `climb` has its kind. |
 | `driveGrid(w)`, `planPath(G, a, b, o)`, `refreshNav`, `wadeDepth`, `GATE_COST` | the drive layer (ai/carDriver.js re-exports them as `navGrid` …): 1 m cells (2 voxels on a fine world), the lowest surface with 1.9 m of headroom (a bridge's deck, not the gully; turf from the floor up), drivable or not, road or not, the distance to the nearest undrivable, the water on it, the gates; what broke off and lies there is driven over. `planPath` by the vehicle's `wade`, `width` (1.6 m) and `offroad`. |
-| `walkLattice(from, to, o)` | the fine lattice a man plans on near him (0.4 m through his start, so every start finds a 1 m doorway; any number of floors): the guards' `EnemyAI.path` (their floor, body, water, heat, smoke and plants as hooks), and by it the film script's walks and the patrols. |
+| `walkLattice(from, to, o)` | the fine lattice a man plans on near him (0.4 m through his start, so every start finds a 1 m doorway; any number of floors): the guards' `EnemyAI.path` (their floor, body, water, heat, smoke and plants as hooks), and by it the film script's walks and the patrols; its hook `cross` looks along each step for a thin wall between two points' probes (a one-voxel plasterboard on a fine grid: [FEAT-363 stage 4](physics/destruction.md#one-failure-rule-sheets-and-voxels-simfailurejs)). |
 | `steerAlong(a, path, o)` | one step along a path for any kind: its next point (on once within `reach` or seeing past a corner), bent round the others near (sim/bodies.js `avoidOthers`, the world's `w.bodyGrid` or `o.others`) by the profile's radius; `{ ux, uz, slow, target, arrived }`. |
 | `routeStep(sim, a, goal, s, o)` | a walker round what is in its way: its way by its profile (every 2 s), a step along it by `steerAlong` (the dogs, the animals). |
 
 Who searches what (EE): the guards (`walkLattice`), the squad (its grid round the team with its
-parkour links and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
+parkour links (vaults, climbs, drops; rock lanes; and, for a man whose own tree has them, the wall
+moves: a wall run over a gap, a tic-tac up to a ledge, a cat leap, ai/wallLinks.js, FEAT-27: see
+[the wall moves on the squads' routes](people/climbing-parkour-ropes.md#the-wall-moves-on-the-squads-routes-walls-that-are-not-straight-hands-and-feet-on-the-wall-feat-27))
+and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
 people and the traffic (world/gen/city/streets.js `pedRoute`, `fleeField`, `carRoute` on `search`), a building's
 rooms (world/gen/city/indoor.js), the monkeys' trees (sim/monkeys.js, was an O(n²) scan), the climbing gym's
 way-points (sim/climbGym.js `nodePath`), the dogs and the animals (`routeStep`: a dog's, a mouse's,

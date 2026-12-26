@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 211972
+   "size": 104944
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 129896
+   "size": 68144
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 50740
+   "size": 26928
   }
  ],
  "main": "object.glb",
@@ -3357,7 +3357,7 @@
    {
     "file": "lod1.glb",
     "triangles": 2056,
-    "vertices": 1757,
+    "vertices": 3111,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -3370,7 +3370,7 @@
    {
     "file": "lod2.glb",
     "triangles": 596,
-    "vertices": 647,
+    "vertices": 1288,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -3538,5 +3538,137 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.440Z",
- "notes": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (creatures/animals/dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS)."
+ "notes": "The Labrador at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. Its own shape (its drop ears); the world draws it from the dogs’ figure (creatures/animals/dog-shepherd/figure.glb, its labrador variant: render/dogs.js), its coat its look (models/dog.js BREEDS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2,
+ "species": "dog",
+ "coats": {
+  "labrador": {
+   "label": "Dog — Labrador (black)",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#454545",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.0054,
+      "dens": 1,
+      "clump": 0.04,
+      "curl": 0,
+      "lie": 0.85,
+      "root": "#494949",
+      "tip": "#454545",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#454545",
+      "tip": "#424242",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3f3f3f",
+      "tip": "#414141",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0045,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#3f3f3f",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3f3f3f",
+      "tip": "#3f3f3f",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0108,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#505050",
+      "tip": "#505050",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "coat",
+   "harness",
+   "blanket"
+  ],
+  "bags": [
+   "pack",
+   "pouches"
+  ]
+ },
+ "groomFlow": {
+  "trunk": [
+   0,
+   -0.35,
+   -1
+  ],
+  "leg": [
+   0,
+   -1,
+   -0.15
+  ],
+  "head": [
+   0,
+   0.3,
+   -1
+  ],
+  "muzzle": [
+   0,
+   0.2,
+   -1
+  ],
+  "mane": [
+   0,
+   -1,
+   -0.3
+  ],
+  "pale": [
+   0,
+   -0.4,
+   -1
+  ],
+  "tail": [
+   0,
+   -0.3,
+   -1
+  ]
+ }
 }

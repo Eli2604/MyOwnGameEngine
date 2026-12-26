@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 40228
+   "size": 21252
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 19192
+   "size": 10836
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 8868
+   "size": 5672
   }
  ],
  "main": "object.glb",
@@ -1118,7 +1118,7 @@
    {
     "file": "lod1.glb",
     "triangles": 480,
-    "vertices": 259,
+    "vertices": 484,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1131,7 +1131,7 @@
    {
     "file": "lod2.glb",
     "triangles": 144,
-    "vertices": 88,
+    "vertices": 222,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1166,5 +1166,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.937Z",
- "notes": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js)."
+ "notes": "A tea cup on its saucer (models/teaCup.js) as the world draws it (render/tea.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

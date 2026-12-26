@@ -1,10 +1,13 @@
 import { CUSTOM } from '../ai/customReg.js';
+import { NECK_TURN } from '../sim/neckTurn.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import { outfitFor } from '../ai/agents.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
+import { benchPlayDraw } from './benchPlayDraw.js';
+import { stepWorldBenchPlays } from '../rig/benchPlayWorld.js';
 import * as THREE from 'three';
 import { drawsFrom, objectModel } from './objectFiles.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -32,9 +35,9 @@ import { RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { showHeld } from './closeCombat.js';
-import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
+import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, CROWD_FOOT_X, figureLook, seedOf } from './crowdFigures.js';
+import { astrideOn } from '../sim/mounts.js';
 import { teamLooks } from '../ai/friendlyFire.js';
-import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 import { pointBones } from '../sim/bodyRagdoll.js';
 import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
 import { ClimbRouteView } from './climbRoute.js';
@@ -44,6 +47,9 @@ import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
+import { dressGate, undressed } from '../operator/dressing.js';
+import { groundProbeOf } from '../operator/groundIK.js';
+import { liveTouch } from '../sim/handContacts.js';
 import { mat, matUnique } from './materials.js';
 
 /**
@@ -99,6 +105,8 @@ export const peopleState = (e) => {
 export function splitFar(list, dist, fullOnes) {
   const full = [];
   const far = [];
+  // (everyone of this frame known first: the cut-offs over all of them, FEAT-262)
+  if (dist) people.plan('enemies', list.map(dist));
   for (const e of list) {
     const st = peopleState(e);
     if (!dist) {
@@ -199,27 +207,72 @@ export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] &&
  * standing at the door, 1 seated: his hips on the cushion) and how far his back leans against the
  * seat back (rad: a man upright in a car seat is taller than its roof is high), or null. Getting
  * in (sim/occupants.js stepBoarding): standing while he walks up and opens the door, down into the
- * seat over the duck at the door (SIT_DUCK of the sit), then seated as he goes in and pulls it
- * shut. (Before, these figures stood in the seat: their head out through the roof.)
+ * seat as his hips go down onto it (step by step: sim/carEntry.js, e.carIK.sit; by the clip's plain
+ * tracks: over the first third of his way in), then seated as he pulls the door shut; getting out the
+ * same backwards. (Before, these figures stood in the seat: their head out through the roof.)
  */
 export const CAR_LEAN = 0.3;
+/**
+ * His hand on a car door's handle while he gets in or out (sim/occupants.js doorHand, FEAT-260): the
+ * figure's IK pose (operator/rig.js setIKPose) with that hand on the handle where the door has swung
+ * it, by its weight over the clip's own reach (the clip's hand goes there roughly; this puts it on
+ * it, and keeps it on it as the door turns). null: no hand on a door.
+ */
+export function doorIK(e, out = null) {
+  const H = e?.doorHand;
+  if (!H || !(H.w > 1e-3) || e.dead || !H.p) return null;
+  const v = out?.hands?.[H.hand] ?? new THREE.Vector3();
+  v.set(H.p[0], H.p[1], H.p[2]);
+  // (reach: leaning out to it when his arm alone does not get there: operator/rig.js reachFor)
+  return { hands: { [H.hand]: v }, w: { hands: Math.min(1, H.w), feet: 0, seat: 0 }, reach: true };
+}
+/**
+ * Getting into or out of a shaped car step by step (sim/carEntry.js, e.carIK from sim/boarding.js, FEAT-328):
+ * the figure's IK pose with his hip joints' middle (seat), his ankles (feet, the knees their way), his hands
+ * on the car's points (the handle where the door has swung it, the door frame, the wheel), his back bent by
+ * its lean (under the door frame), each by its weight over the clip's own. null: not getting in or out so.
+ */
+export function carEntryIK(e, out = null) {
+  const K = e?.carIK;
+  if (!K || e.dead || !K.hips) return null;
+  const o = out ?? { hands: { L: null, R: null }, feet: { L: null, R: null }, knee: { L: null, R: null }, seat: null, w: {}, reach: true };
+  const v = (prev, p) => (p ? (prev ?? new THREE.Vector3()).set(p[0], p[1], p[2]) : null);
+  o.seat = v(o.seat, K.hips);
+  for (const s of ['L', 'R']) {
+    o.hands[s] = v(o.hands[s], K.hands[s]);
+    o.feet[s] = v(o.feet[s], K.feet[s]);
+    o.knee[s] = K.kneeDir?.[s] ? v(o.knee[s], K.kneeDir[s]).normalize() : null;
+  }
+  o.lean = K.lean;
+  o.w = { hands: K.w.hands, feet: K.w.feet, seat: K.w.seat };
+  o.reach = !!K.reach;
+  return o;
+}
+/** A belayer's hands where they hold the rope (sim/climbGym.js belayHands: e.belayHands { L, R, w }): the figure's IK pose. */
+export function belayIK(e, out) {
+  const H = e?.belayHands;
+  if (!H?.L || !H?.R) return null;
+  out.hands.L.set(H.L[0], H.L[1], H.L[2]);
+  out.hands.R.set(H.R[0], H.R[1], H.R[2]);
+  out.w.hands = H.w ?? 1;
+  return out;
+}
 export function carRest(e) {
   if (!e || e.dead || e.held || e.ejected || e.body) return null;
-  const B = e.boarding;
-  if (B && !e.inCar) {
-    if (B.phase !== 'sit') return null;
-    const u = (B.t - BOARD.reach - BOARD.open) / (BOARD.sit * SIT_DUCK);
-    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-    return { k, lean: CAR_LEAN * k };
+  // (step by step, FEAT-328: how far down into the seat his hips are)
+  if (e.carIK && (e.boarding || e.alighting)) {
+    // (they have no IK: down into the sit by the time his hips are half way down, before they come in under the roof)
+    const u = Math.min(1, e.carIK.sit / 0.5), k = u * u * (3 - 2 * u);
+    return k > 0 ? { k, lean: CAR_LEAN * k } : null;
   }
-  const A = e.alighting;
-  if (A) {
-    // getting out (sim/occupants.js exitSequence): seated while the door opens, then up onto his
-    // feet over the middle of the way out
-    if (A.phase === 'open') return { k: 1, lean: CAR_LEAN };
-    if (A.phase !== 'out') return null;
-    const u = 1 - ((A.t - (A.t0 ?? 0)) / ALIGHT.out - 0.3) / 0.5;
-    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  // (by the clip's plain tracks, a car with no door of its body: down into the sit over the first third of
+  // his way in from the door (ducking at it), up out of it over the last third of his way out: sim/boarding.js R.sit)
+  const B = e.boarding, A = e.alighting;
+  const R = B && !e.inCar ? B.run : A ? A.run : null;
+  if ((B && !e.inCar) || A) {
+    const w = R?.sit;
+    if (!(w > 0)) return null;
+    const u = Math.min(1, w / 0.3), k = u * u * (3 - 2 * u);
     return { k, lean: CAR_LEAN * k };
   }
   if (e.anim === 'tankHatch') return null; // (a tank commander standing in his hatch)
@@ -254,6 +307,38 @@ export function bikeStandIn(e) {
   };
 }
 const _bv = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3();
+
+/**
+ * His figure's IK pose astride a saddle (FEAT-321): S, sim/mounts.js astrideOn (the world's frame, which is the
+ * figure's parent's): his hip joints' middle onto its seat, his feet into its stirrups, his knees bent out round its
+ * barrel; his hands left to the clip (the reins, a lance, a sword, a bow). One object kept on the figure.
+ */
+export function mountIK(f, S) {
+  const P = (f.mountIKPose ??= { seat: new THREE.Vector3(), hands: { L: null, R: null }, feet: { L: new THREE.Vector3(), R: new THREE.Vector3() }, knee: { L: new THREE.Vector3(), R: new THREE.Vector3() }, w: { seat: 1, feet: 1, hands: 0 }, reach: false });
+  const parent = f.group?.parent ?? null;
+  if (parent) parent.updateMatrixWorld();
+  const put = (v, p) => (v.set(p[0], p[1], p[2]), parent ? parent.localToWorld(v) : v);
+  put(P.seat, S.hips);
+  for (const s of ['L', 'R']) {
+    put(P.feet[s], S.feet[s]);
+    P.knee[s].set(S.knee[s][0], S.knee[s][1], S.knee[s][2]);
+    if (parent) P.knee[s].transformDirection(parent.matrixWorld);
+  }
+  return P;
+}
+/**
+ * A man astride a saddle as the figures that are not the sculpted one draw him (the far crowd's stand-in, the plain
+ * guard): his hips on it, his legs apart down either side to its stirrups, not seated with them through its body.
+ * { hip (his hip joints' middle in the world), hipY (that over his root), quat (turned with it), thigh (rad), splay
+ * (m: his feet out from where they stand) } or null (no saddle: standing in a howdah).
+ */
+export function mountStandIn(e) {
+  if (!e?.mount || e.dead) return null;
+  const S = astrideOn(e.mount);
+  if (!S) return null;
+  const y = e.mount.yaw ?? 0;
+  return { hip: S.hips, hipY: S.hips[1] - e.p[1], quat: [0, Math.sin(y / 2), 0, Math.cos(y / 2)], thigh: S.thigh, splay: Math.max(0, S.across - CROWD_FOOT_X) };
+}
 
 /**
  * The plain figure posed as a ragdoll the sim has (sim/bodyRagdoll.js m.body.bones: each part's
@@ -365,6 +450,8 @@ function lodBefore(f, e, k) {
     for (const m of f.lodHidden) m.visible = true;
     f.lodHidden.clear();
   }
+  // (the nearest: matched to how he moves, his feet held where they are down: operator/motionMatch.js, FEAT-340)
+  f.motionNear = lv === 0;
   const shadow = lv < 3;
   if (f.lodShadow !== shadow) {
     f.lodShadow = shadow;
@@ -397,6 +484,7 @@ export function resetFigure(f) {
   f.rideIK = f.rodeOn = f.offBike = f.rideEase = null;
   f.lodDt = 0;
   f.group.visible = true;
+  undressed(f);
   f.play?.('idle', { restart: true, fade: 0 });
   return f;
 }
@@ -450,6 +538,16 @@ const C = {
   metal: 0x808589,
   gun: 0x222427,
 };
+
+const SCULPTED = new WeakMap();
+/** His own (or his side's) looks over his sculpt's clothes and groom: one object per dress and looks (a figure's looks change only when they do). */
+function sculptedOver(D, own) {
+  const c = SCULPTED.get(D);
+  if (c && c.own === own) return c.looks;
+  const looks = { ...D.looks, ...(own ?? {}), cloth: D.looks.cloth, groom: own?.groom ?? D.looks.groom };
+  SCULPTED.set(D, { own, looks });
+  return looks;
+}
 
 export class EnemyRenderer {
   constructor(scene, flames) {
@@ -668,7 +766,7 @@ export class EnemyRenderer {
         },
       });
       // the dead go limp: ragdolls (physics/ragdoll.js) on the world's voxels, drawn only (the sim keeps its own body)
-      this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world), substeps: 3 });
+      this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world, { floors: true }), substeps: 3 });
       this.opWorld = world;
       cursor(this, 'enemies', { from: 'now' }).reset(eventsOf(world));
       this.physics = new PhysicsWorld({
@@ -684,16 +782,26 @@ export class EnemyRenderer {
     // and so are the people of a city or a crowd beyond FIGURE_FAR (their figures given back)
     const cam = lod.cam;
     const dist = cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null;
-    const { full, far } = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
+    // (a rider whose mount is not drawn (its body's file still coming, hidden): not drawn either, not riding the air;
+    // render/animals.js a.drawn, FEAT-278)
+    const split = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
+    const unmounted = (e) => !(e.mount && !e.dead && e.mount.drawn === false);
+    const full = split.full.filter(unmounted), far = split.far.filter(unmounted);
     // (the bare body's assets not loaded yet: those who wear it wait, drawn as the far crowd is)
     const bareA = full.some((e) => e.body === 'bare') ? bareAssets() : null;
     const notYet = bareA ? [] : full.filter((e) => e.body === 'bare');
     const { waiting } = this.pool.assign(notYet.length ? full.filter((e) => e.body !== 'bare') : full, dist);
     waiting.push(...notYet);
+    // (a figure shown only once dressed: his garments, his kit's objects, his hair in; till then his stand-in, FEAT-313)
+    const wall = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
     list.forEach((e, k) => {
       const f = this.pool.of(e);
       if (!f) return;
       this.driveOperator(f, e, world, time, dt, k);
+      if (f.group.visible && dressGate(f, wall)) {
+        f.group.visible = false;
+        waiting.push(e);
+      }
       // the mud on him (sim/mud.js): boots, legs, body, how wet (when the weather on him is not yet
       // stepped: then his masks are its, render/bodyWeatherFx.js, the mud by the ground's surface among them)
       const u = f.mat?.userData.uMud;
@@ -702,6 +810,9 @@ export class EnemyRenderer {
         (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }
     });
+    // (FEAT-316: a Rig bench clip played on a placed object, rig/benchPlayWorld.js: on by dt, its objects drawn in their hands)
+    if (world.benchPlays?.length) stepWorldBenchPlays(world, dt);
+    this.benchDraw?.sweep();
     this.standIns(far.length ? waiting.concat(far) : waiting, time);
     // the climbers' planned routes and their ghosts (🧗 Routes: render/climbRoute.js)
     if (climbRouteView.on || this.routes) (this.routes ??= new ClimbRouteView(this.scene)).update(world, (e) => this.pool.of(e));
@@ -875,7 +986,13 @@ export class EnemyRenderer {
         continue;
       }
       // in a car's seat or getting into it: sitting, leaning back against the seat back
-      // (on a horse, in a howdah: seated, far off)
+      // astride a saddle: his hips on it, his legs apart down either side to its stirrups (FEAT-321: seated, his legs went
+      // together through the horse); in a howdah: seated in it
+      const ms = mountStandIn(e);
+      if (ms) {
+        C.add(ms.hip[0], ms.hip[1], ms.hip[2], yw, look, { astride: ms.thigh, splay: ms.splay, quat: ms.quat, pivot: CROWD_FIG.hip, seed });
+        continue;
+      }
       if (e.mount && !e.dead) {
         C.add(e.p[0], e.p[1] + 0.05, e.p[2], yw, look, { sit: 1, lean: 0.05, seed });
         continue;
@@ -901,13 +1018,21 @@ export class EnemyRenderer {
     const g = f.group;
     // a vault, climb or drop under way: its feet fitted to the obstacle's height (operator/rig.js fitParkour)
     f.pkFit = e.trav && !e.trav.roll && e.trav.geo ? e.trav : null;
+    // a wall move under way (a course's runner, a squad's man on a wall link): his hands and feet on the wall (operator/rig.js fitWall)
+    f.wallFit = e.wallMove ?? null;
+    // the ground under his feet (a slope, a step, a kerb: operator/groundIK.js, AAA-23; near only, by his level of detail)
+    f.groundProbe = groundProbeOf(world);
+    // what his hands are on (a bar top, a door he pushes open: sim/handContacts.js; his hands reach it: operator/handReach.js)
+    f.handTouch = liveTouch(e, world.time ?? time);
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
     // (no looks, outfit or archetype of his own and no soldier: dressed as the scene casts him, render/people.js dressOf)
     const D = dressOf(e, world);
     const cast = D.source === 'civilian' || D.source === 'seaman' ? D : null;
-    const looks = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    const own = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    // (a soldier without clothes of his own: built from scratch, his sculpt's clothes by patterns under his own or his side's looks, render/people.js dressOf)
+    const looks = !cast && D.source === 'soldier' && D.looks?.cloth && !own?.cloth ? sculptedOver(D, own) : own;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
       // (his face his own: seeded by who he is, garment.js faceOf)
@@ -978,6 +1103,8 @@ export class EnemyRenderer {
     else if (e.moving && f.slope > 0.3) name = 'stairsUp';
     else if (e.moving && f.slope < -1.0) name = 'slide';
     else if (e.moving && f.slope < -0.3) name = 'stairsDown';
+    // (FEAT-360: stepping round on the spot to face what he looks at past his reach: sim/neckTurn.js stepRound)
+    else if (e.stepTurn && f.A?.clips?.walk) name = 'walk';
     else if (e.moving) name = e.state === 'flee' || e.state === 'retreat' || e.urgent ? 'run' : e.state === 'investigate' ? 'aimWalk' : PACE[e.pace]?.anim ?? 'walk';
     else name = e.state === 'investigate' ? 'aim' : e.holdStance ?? 'idle'; // (a drawn patrol's pace and stops: ai/patrol.js)
     // on a rock face (ai/climbAI.js): a still body under the IK that puts his hands and feet on the holds
@@ -1024,6 +1151,10 @@ export class EnemyRenderer {
       if (f.shown !== name) f.play(name, { fade: 0.2 });
       f.setPhase(null);
       f.setAim(null);
+      // astride a saddle (FEAT-321): his hips over it, his feet in its stirrups either side, his knees out round its
+      // barrel, by the mount's rig (sim/mounts.js astrideOn), whatever his body and clip
+      const S = astrideOn(e.mount);
+      f.rideIK = S ? mountIK(f, S) : null;
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase, and his hips, hands and feet put on its saddle, grips,
@@ -1087,7 +1218,8 @@ export class EnemyRenderer {
     if (e.fightPair && !sq && !MOVING[f.shown]) f.setSpeed(1);
     else if (MOVING[f.state] && !sq) {
       const moving = sq ? e.moving : sp > 0.05 || e.moving;
-      f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : 0.001);
+      // (FEAT-360: stepping round on the spot: the walk's steps, slow)
+      f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : e.stepTurn && !sq ? 0.6 : 0.001);
     }
     // (afloat: the arms and legs drift slowly, as in water but slower: nothing to push against)
     if (e.zoneFloat && !sq && !e.dead && f.shown === 'treadWater') f.setSpeed(0.55);
@@ -1101,6 +1233,11 @@ export class EnemyRenderer {
       f.setLoadout(kit);
       f.outfitShown = null;
     }
+    // a shot off his crossbow's string (ai/soldier.js m.loosedAt): it snaps forward and is spanned again
+    // (operator/crossbowRig.js); one before the figure was made is not shown
+    const seen = f.loosedSeen;
+    f.loosedSeen = e.loosedAt ?? null;
+    if (seen !== undefined && e.loosedAt != null && seen !== e.loosedAt) f.loose?.();
     // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
     // (one's own: a city's resident in his clothes' colour, e.outfit)
     const outfitKey = cast ? cast.outfit : e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : '');
@@ -1140,6 +1277,17 @@ export class EnemyRenderer {
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
     // on a bike: his hips, hands and feet on its saddle, grips and pegs or pedals (render/riderIK.js)
     // (near the camera his grips and his feet's edges too: CLIMB_NEAR; further, the limbs on the holds only)
+    // at a car's door: his hand on its handle (sim/occupants.js doorHand, FEAT-260)
+    // a belayer's hands on the rope (sim/climbGym.js belayHands, FEAT-306)
+    if (!f.rideIK && e.belayHands && !e.onRock) f.rideIK = belayIK(e, (f.belayIKPose ??= { hands: { L: new THREE.Vector3(), R: new THREE.Vector3() }, w: { hands: 1, feet: 0, seat: 0 }, reach: false }));
+    if (!f.rideIK && e.carIK) {
+      const P = carEntryIK(e, f.carIKPose);
+      if (P) f.rideIK = f.carIKPose = P;
+    }
+    if (!f.rideIK && e.doorHand) {
+      const P = doorIK(e, f.doorIKPose);
+      if (P) f.rideIK = f.doorIKPose = P;
+    }
     if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, !lod.cam || Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) < CLIMB_NEAR) : f.rideIK ?? null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
@@ -1154,7 +1302,8 @@ export class EnemyRenderer {
     if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
-    if (f.faceLevel === 2 && f.face.eyes && !e.dead && !hid) {
+    // (FEAT-355: from the rung the head turns at, neckTurn.json look.level: the near rung's head and neck too, bones only; the eyes close up)
+    if (f.faceLevel >= NECK_TURN.look.level && (f.faceLevel < 2 || f.face.eyes) && !e.dead && !hid) {
       // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)
       const at = attendOf(e, lod.cam, f.face.speaking);
       f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);
@@ -1164,6 +1313,8 @@ export class EnemyRenderer {
       f.lodDt = 0;
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
+    // (FEAT-316: a Rig bench clip he plays on a placed object: his clip at its time, the object in his hands, render/benchPlayDraw.js)
+    if (e.benchPlay) (this.benchDraw ??= benchPlayDraw(this.scene)).figure(f, e);
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)
     // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js; a climber
     // come off the rock, limp as he falls and lies where he landed, ai/climbAI.js m.limp)
@@ -1269,6 +1420,19 @@ export class EnemyRenderer {
       // wheel or his lap, turned with the car)
       // astride a motorcycle or a bicycle (tilted with it: tiltAboard above): the hips on the saddle,
       // the knees bent forward either side of it, the feet back down to the pegs or pedals, the hands to the bars
+      // astride a saddle (FEAT-321): the hips on it, the legs apart down either side of the horse to its stirrups
+      const ms = mountStandIn(e);
+      if (ms) {
+        const out = 0.22 + Math.atan2(ms.splay, CROWD_FIG.hip); // (his legs about as long as the far figure's)
+        for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
+          leg.upper.rotation.set(-ms.thigh, 0, -out * s);
+          leg.lower.rotation.set(CROWD_ASTRIDE.knee * ms.thigh * 0.5, 0, 0);
+          leg.foot.rotation.set(0, 0, 0);
+        }
+        f.hips.position.y = ms.hipY;
+        f.torch.visible = false;
+        return;
+      }
       const bk = bikeStandIn(e);
       if (bk) {
         for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
@@ -1437,5 +1601,6 @@ export function climbIK(P, near = true) {
       if (G && P.hands[s]) handDir[s] = { palm: v(G.palm), fingers: v(G.fingers) };
       if (Fo && P.feet[s]) footDir[s] = { toe: v(Fo.toe), sole: v(Fo.sole) };
     }
-  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow, handDir, footDir };
+  // (limits: each limb bent about its own hinge, the joints within the human range: operator/jointLimits.js, FEAT-267)
+  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow, handDir, footDir, limits: true, wall: P.wall ? { p: v(P.wall), n: out.clone().normalize() } : null };
 }

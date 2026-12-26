@@ -10,6 +10,7 @@ import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { stopEngine } from './carPhysics.js';
 import { tuned } from '../rig/rigTuning.js';
+import { munitionsOf, flightSpec } from '../rig/munitions.js';
 
 /**
  * A tank gun's rounds (PLAN2 I; the 120 mm smoothbore of the Leopard 2 class, sim/tankDynamics.js),
@@ -47,10 +48,11 @@ import { tuned } from '../rig/rigTuning.js';
  *   ballisticSolution(R, dy, kind)          the same with the round's drag counted (what the fire
  *                                           control lays by): { el, tof }
  */
-export const ROUNDS = {
-  he: { label: '120 mm HE', v0: 1050, k: 1.1e-4, E: 1e7, life: 8 },
-  apfsds: { label: '120 mm APFSDS', v0: 1700, k: 3.5e-5, pen: 0.65, life: 6 },
-};
+/**
+ * Its rounds: the munitions of tank.rig.json (FEAT-206 WP-MUN), flown by rig/munitions.js flightSpec: { label, v0, k (1/m:
+ * the lumped drag), he? (J: an HE round's burst), pen? (m of steel armour: its energy budget), life (s) }.
+ */
+export const ROUNDS = Object.fromEntries(Object.entries(munitionsOf('tank#tank')).map(([k, m]) => [k, flightSpec(m)]));
 /** How far a broken structure's voxels can hang off the nearest intact one of its foot (m). */
 export const SPAN = 1.6;
 const G = 9.81;
@@ -367,15 +369,15 @@ function detonate(sim, ctx, g, p, d, n, i, ground) {
     cost[k] = t1 - t0;
     t0 = t1;
   };
-  const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.E) : 0;
+  const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.he) : 0;
   tick('breakOut');
-  blast(sim, at, S.E, { name: S.label, owner: g.owner });
+  blast(sim, at, S.he, { name: S.label, owner: g.owner });
   // (its flash: the burst lights what is round it, not the whole range white: render/view.js)
   const ev = w.events?.findLast((e) => e.type === 'explosion');
   if (ev?.type === 'explosion') ev.flashPower = 0.1;
   tick('explode');
   fragBlast(ctx, at, 14, 60, { owner: g.owner });
-  shockwave(sim, w, at, S.E, ground ? 9 : 6, {});
+  shockwave(sim, w, at, S.he, ground ? 9 : 6, {});
   chips(sim, at, n, m || MAT.soil, ground ? 30 : 40, ground ? 9 : 14);
   tick('fragments, dust, chips');
   impactRec(w, { p, n, kind: 'he', mat: m || MAT.soil, id: g.id, ground, broken });

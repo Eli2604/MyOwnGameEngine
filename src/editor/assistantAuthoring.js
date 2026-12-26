@@ -554,6 +554,7 @@ export const authoringPlans = {
   },
   async keyClip(a, T) {
     const { normalizeClip } = await import('../ai/customAnims.js');
+    const CK = await import('../rig/clipKeys.js');
     const lib = T.clips;
     const c = lib.clips[a.clip] ?? Object.values(lib.clips).find((q) => q.name === a.clip || q.label === a.clip);
     if (!c) throw new Error(`No clip of your own "${a.clip}" (makeClip makes one; listClips lists them).`);
@@ -568,16 +569,33 @@ export const authoringPlans = {
       if (!BONES.includes(a.bone)) throw new Error(`bone: one of ${BONES.join(', ')}`);
       return (c.bones[a.bone] ??= { amp: 1, keys: [] });
     };
-    let what;
+    let what, clamped = null;
     switch (a.op) {
       case 'setKey': {
         const B = boneOf();
         if (!Array.isArray(a.rot) || a.rot.length !== 3) throw new Error('rot: [x°, y°, z°] over the base pose.');
-        const k = [u(a.t), ...a.rot.map((d) => d * DEG)];
+        // (FEAT-7: the turn within the joint's limits, rig/clipKeys.js)
+        const { rot, over } = CK.clampRot(a.rot, CK.CLIP_LIMITS[a.bone]);
+        const k = [u(a.t), ...rot.map((d) => d * DEG)];
         const j = near(B.keys, k[0]);
         j >= 0 ? (B.keys[j] = k) : B.keys.push(k);
         if (a.amp !== undefined) B.amp = a.amp;
-        what = `${a.bone} at ${a.t} s: ${a.rot.join('°, ')}°`;
+        what = `${a.bone} at ${a.t} s: ${rot.join('°, ')}°${over.length ? ` (clamped to its limits: ${over.map((o) => `${o.axis} ${o.from}° → ${o.to}°`).join(', ')})` : ''}`;
+        break;
+      }
+      case 'setKeys': {
+        // (FEAT-7: a pose sequence at once, from a description the model turned into keys: unknown bones refused,
+        // turns clamped to the joints' limits; one undo step)
+        const R = CK.checkKeys(a.keys, { length: L });
+        for (const q of R.keys) {
+          const B = (c.bones[q.bone] ??= { amp: 1, keys: [] });
+          const k = [q.u, ...q.rot.map((d) => d * DEG)];
+          const j = near(B.keys, k[0]);
+          j >= 0 ? (B.keys[j] = k) : B.keys.push(k);
+        }
+        const bones = [...new Set(R.keys.map((q) => q.bone))];
+        what = `${R.keys.length} keys on ${bones.join(', ')}${R.clamped.length ? `; clamped to the joints' limits: ${R.clamped.map((o) => `${o.bone} ${o.axis} at ${o.t} s ${o.from}° → ${o.to}°`).join('; ')}` : ''}`;
+        clamped = R.clamped;
         break;
       }
       case 'deleteKey':
@@ -652,7 +670,7 @@ export const authoringPlans = {
     const n = normalizeClip(c);
     if (a.op === 'addEvent' && n.events.length !== c.events.length) throw new Error('That event is not one a clip takes (type: sound, hit, release, footstep).');
     lib.clips[c.id] = n;
-    return { summary: `Clip ${c.label ?? c.id}: ${what}`, result: { clipId: c.id } };
+    return { summary: `Clip ${c.label ?? c.id}: ${what}`, result: { clipId: c.id, ...(clamped?.length ? { clamped } : {}) } };
   },
   async editGroup(a, T) {
     const G = await import('../ai/groups.js');
@@ -670,6 +688,12 @@ export const authoringPlans = {
     for (const k of ['kind', 'side', 'unit', 'notes']) if (a[k] !== undefined) (next[k] = a[k]), did.push(`${k} ${a[k]}`);
     if (a.kind && !G.GROUP_KINDS[a.kind]) throw new Error(`kind: one of ${Object.keys(G.GROUP_KINDS).join(', ')}`);
     if (a.side && !G.SIDES[a.side]) throw new Error(`side: one of ${Object.keys(G.SIDES).join(', ')}`);
+    // (its faction, FEAT-268: it sets its side; a side given alone sets its faction back to the side's)
+    if (a.faction !== undefined) {
+      if (!G.isFaction(a.faction)) throw new Error(`faction: one of neutral, ${(await import('../ai/factions.js')).FACTION_IDS.join(', ')} (listFactions; setFactions adds one).`);
+      next.faction = a.faction;
+      did.push(`faction ${a.faction}`);
+    } else if (a.side !== undefined) delete next.faction;
     const agents = ensureLibrary(this.o.storage);
     const missing = (a.addMembers ?? []).filter((m) => m.agent && !agents.some((q) => q.name === m.agent)).map((m) => m.agent);
     if (missing.length) throw new Error(`No agent ${missing.join(', ')} in the library (newAgent).`);
@@ -702,7 +726,7 @@ export const authoringPlans = {
       if (a.behaviour.route) next.behaviour.route = a.behaviour.route.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1], wait: p[2] ?? 0, ...(p[2] ? { post: true } : {}) } : p));
       did.push(`behaviour ${Object.keys(a.behaviour).join(', ')}`);
     }
-    if (!did.length) throw new Error('Nothing to change: rename, kind, side, unit, notes, addMembers, removeMembers, counts, formation, behaviour.');
+    if (!did.length) throw new Error('Nothing to change: rename, kind, side, faction, unit, notes, addMembers, removeMembers, counts, formation, behaviour.');
     if (!next.members.length) throw new Error('A group keeps one member at least (deleteGroup takes it away).');
     T.lib[i] = G.normalizeGroup(next);
     return { summary: `The group “${g.name}”: ${did.join('; ')} → ${G.describeGroup(T.lib[i], agents)}`, result: { group: T.lib[i].name } };

@@ -27,7 +27,7 @@
  * pickLibrary / mergeLibrary).
  */
 import { toSceneFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from './sceneFile.js';
-import { bakeScene, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
+import { bakeSceneFile, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
 import { liftPlaces } from '../models/composite.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
 import { ensureGroups, saveGroups } from '../ai/groups.js';
@@ -35,9 +35,10 @@ import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
 import { readProjectFile, findExample, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, SCENES_DIR, exampleUrls, movedExampleUrl, PROJECT_FILE } from './project.js';
+import { freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, sceneThumbnail, PROJECT_SCENE } from './project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
-import { fail, askConfirm, notify } from '../ui/dialogs.js';
+import { fail, askConfirm, askText, notify } from '../ui/dialogs.js';
 
 
 const START_LABEL = { environment: 'Played as a place', movie: 'Its movie played', edit: 'Opened to edit' };
@@ -59,6 +60,10 @@ async function walkDir(dir, prefix = '', depth = 0, out = []) {
 }
 /** A file written into a folder handle (made if it is not there). */
 async function writeInto(dir, name, data) {
+  // (a path inside it, sounds/x.ogg: its folders made, FEAT-9)
+  const parts = String(name).split('/');
+  for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+  name = parts.at(-1);
   const h = await dir.getFileHandle(name, { create: true });
   const w = await h.createWritable();
   await w.write(data);
@@ -71,7 +76,7 @@ const KEEP = 6; // bakes kept (the oldest out first)
 // (in this browser's IndexedDB, ui/store.js: in memory where it has none)
 const bakes = () => openDb(DB, ['bakes']);
 const bakesDo = (fn) => bakes().then(fn).catch(() => null);
-/** A bake kept in this browser by its start place's key (sim/bake.js bakeKey): its container bytes, or null. */
+/** A bake kept in this browser by its start place's key (sim/bake.js bakeKey): its file's bytes (each place packed; an older one unpacked), or null. */
 export const keptBake = (key) => bakesDo((db) => db.get('bakes', key)).then((v) => (v?.bytes ? new Uint8Array(v.bytes) : null));
 async function keepBake(key, bytes) {
   const all = (await bakesDo((db) => db.all('bakes'))) ?? [];
@@ -155,6 +160,8 @@ export class SceneFiles {
   }
   /** Has it changed since it was opened or saved (its text compared, not only the flag)? */
   isDirty() {
+    // (a project's other scenes changed, added, renamed or deleted and not saved yet, FEAT-9)
+    if (this.cur.pending?.size || this.cur.removed?.size) return true;
     if (!this.dirty) return false;
     try {
       return this.text() !== this.savedText;
@@ -217,6 +224,7 @@ export class SceneFiles {
     );
     if (this.C.scene?.zones) m.append(item('Bake every place', () => this.bake('all'), '', `Every place of this world (${Object.keys(this.C.scene.zones).length}): slower to bake, larger`));
     if (this.bakeBytes) m.append(item('Save bake as…', () => this.saveBake(), '', 'The bake as a .bake file, beside the scene file'));
+    if (this.cur.project) this.scenesMenu(m, item);
     const st = this.cur.start;
     m.append(el('h4', {}, 'Starts as'));
     for (const as of START_MODES) {
@@ -302,6 +310,8 @@ export class SceneFiles {
       // its own library beside the scene (library.json): with the scene file's, the folder's first
       const lib = P.project.library && P.files.has(P.project.library) ? readLibraryFile(await P.files.get(P.project.library).text()) : null;
       if (lib) read.library = { ...(read.library ?? {}), ...lib };
+      // (its clips' sounds: files beside it, sounds/…, back to what the clips play from; an older project's data URLs as they are, FEAT-9)
+      if (read.library) read.library = await soundsFromFiles(read.library, async (p) => (P.files.has(p) ? P.files.get(p).arrayBuffer() : null));
       if (P.project.models && P.files.has(P.project.models)) await this.importModels(await P.files.get(P.project.models).text());
       const bf = P.project.bake && P.files.get(P.project.bake);
       const bake = bf ? await readBakeFile(new Uint8Array(await bf.arrayBuffer())).catch(() => null) : null;
@@ -431,11 +441,14 @@ export class SceneFiles {
     const t0 = performance.now();
     const x = await this.resolveExample(id);
     const [read, project] = await Promise.all([this.fetchExample(id), this.fetchExampleProject(x)]);
-    // (a bake made by scripts/scenes.mjs bake, served in its project's folder (a variant's: its base's): optional)
+    // (a bake made by scripts/scenes.mjs bake, served in its project's folder (a variant's: its base's): asked
+    // for only when the index lists it, so a project without one leaves the console clean, FEAT-296)
     let bake = null;
     try {
       const bid = read.base ?? x.project.id;
-      const r = await this.fetchExampleFile(bid, `${bid}.bake`);
+      const listed = read.base ? (await this.resolveExample(bid)).project.bake : x.project.bake;
+      const r = listed ? await this.fetchExampleFile(bid, listed) : null;
+      if (!r) throw new Error('no bake listed');
       if (r.ok && /octet|bake/.test(r.headers.get('content-type') ?? 'octet')) bake = await readBakeFile(new Uint8Array(await r.arrayBuffer()));
     } catch {
       bake = null;
@@ -453,7 +466,8 @@ export class SceneFiles {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
     const moved = movedExampleUrl(url);
-    const r = await this.fetchFirst(moved ? [url, moved] : [url]);
+    // (an old address: where it is now first, so it does not 404 on the way, FEAT-296)
+    const r = await this.fetchFirst(moved ? [moved, url] : [url]);
     if (!r.ok) throw new Error(`${r.status}`);
     const read = readSceneFile(await r.text());
     await this.openRead(read, { name: decodeURIComponent(url.split('/').pop()), example: true, id: read.id, as, walk, t0 });
@@ -482,10 +496,15 @@ export class SceneFiles {
       const key = this.startKey(scene);
       raw = key ? await keptBake(key).catch(() => null) : null;
       if (raw && !isBake(raw)) raw = null;
+      // (its places packed: the start place unpacked, the rest as the page comes near them, ENG-20)
+      bake = raw ? await readBakeFile(raw, { want: [key] }).catch(() => null) : null;
+      if (!bake) raw = null;
     }
     this.setBake(raw, bake);
     const key = example ? read.base ?? id : null;
-    this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, start: { ...read.start } };
+    // (a project's scene switched to keeps the project's unsaved scenes and their titles, FEAT-9)
+    const keep = project && this.cur.project === project ? { pending: this.cur.pending, removed: this.cur.removed, titles: this.cur.titles } : {};
+    this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, start: { ...read.start }, pending: keep.pending ?? new Map(), removed: keep.removed ?? new Set(), titles: { ...(keep.titles ?? {}), ...(name && read.name ? { [name]: read.name } : {}) } };
     const start = { ...read.start, ...(as && START_MODES.includes(as) ? { as } : {}), ...(walk ? { walk: true } : {}) };
     const tb = performance.now();
     this.opening = true; // (the editor's open: not a scene opened another way, editor.js open)
@@ -540,18 +559,54 @@ export class SceneFiles {
   async saveProject(dir, { fresh = false } = {}) {
     try {
       const file = this.fileOf();
-      const own = !fresh && this.cur.project && !this.cur.example;
-      const sceneName = own && /\.scene\.json$/i.test(this.cur.name ?? '') ? this.cur.name : sceneFileName(file.name);
+      const P0 = this.cur.project;
+      const own = !fresh && P0 && !this.cur.example;
+      // (its scenes kept: a project of its own, or an example with scenes added to it; else a project of this one scene, FEAT-9)
+      const keepScenes = !!P0 && (own || (!this.cur.example && P0.scenes?.length > 1) || this.cur.pending?.size > 0);
+      const sceneName = (own || keepScenes) && /\.scene\.json$/i.test(this.cur.name ?? '') ? this.cur.name : sceneFileName(file.name);
       const base = own
-        ? this.cur.project
-        : { id: projectSlug(dir.name ?? file.name), title: this.cur.project && !this.cur.example ? this.cur.project.title : file.name, description: file.description, category: this.cur.project?.category };
-      const project = toProjectFile({ ...base, start: { scene: sceneName, as: this.cur.start.as, walk: this.cur.start.walk }, scenes: own ? base.scenes : [sceneName] });
+        ? P0
+        : { id: projectSlug(dir.name ?? file.name), title: P0 && !this.cur.example ? P0.title : file.name, description: file.description, category: P0?.category };
+      const scenes = keepScenes ? (P0.scenes ?? []).filter((s) => !this.cur.removed?.has(s)) : [sceneName];
+      if (!scenes.includes(sceneName)) scenes.push(sceneName);
+      const startScene = keepScenes && scenes.includes(P0.start?.scene) ? P0.start.scene : sceneName;
+      const start = startScene === sceneName ? { scene: sceneName, as: this.cur.start.as, walk: this.cur.start.walk } : { ...P0.start };
+      const project = toProjectFile({ ...base, scenes, start });
+      // a clip's imported audio: sound files beside it (sounds/…), not data URLs in the library (an older project's migrated here)
+      const shared = {};
+      const sounds = [];
+      const cut = (lib) => {
+        const r = soundsToFiles(lib, shared);
+        sounds.push(...r.files);
+        return r.library;
+      };
+      if (file.library) file.library = cut(file.library);
+      // its other scenes: those changed or added since (and, into a new folder, every one of them)
+      const others = [];
+      for (const s of scenes) {
+        if (s === sceneName) continue;
+        let text = this.cur.pending?.get(s) ?? null;
+        if (text == null && !own) text = await this.ownText(s);
+        if (text == null) continue;
+        const d = JSON.parse(text);
+        if (d.library) d.library = cut(await soundsFromFiles(d.library, (p) => this.ownBytes(p)));
+        others.push([s, sceneFileText(d)]);
+      }
       const models = await this.modelsOf(file.scene);
       const bake = this.bakeBytes ? { name: this.bakeName(sceneName), bytes: await bakeFile(this.bakeBytes) } : null;
-      const out = projectFolderFiles({ project, scene: { name: sceneName, file }, sceneText: sceneFileText(file), models, bake });
+      // its picture: the editor's view as it is (a rendered picture), else the plan drawn from the scene when it has none
+      const pic = await this.viewPicture().catch(() => null);
+      const thumbnail = pic
+        ? { name: startScene === sceneName ? 'thumbnail.png' : `${sceneIdOf(sceneName)}.thumb.png`, data: pic }
+        : !project.thumbnail
+        ? { name: 'thumbnail.svg', data: sceneThumbnail(this.C.scene) }
+        : null;
+      const out = projectFolderFiles({ project, scene: { name: sceneName, file }, sceneText: sceneFileText(file), models, bake, thumbnail, sounds, others, keepStart: true });
       for (const [name, data] of out) await writeInto(dir, name, data);
+      // (the scenes deleted or renamed away: their files gone from its folder)
+      if (own && dir.removeEntry) for (const r of this.cur.removed ?? []) if (!scenes.includes(r)) await dir.removeEntry(r).catch(() => {});
       const saved = readProjectFile(out[0][1]);
-      this.cur = { ...this.cur, name: sceneName, handle: null, dir, project: saved, files: null, example: false };
+      this.cur = { ...this.cur, name: sceneName, handle: null, dir, project: saved, files: null, example: false, pending: new Map(), removed: new Set() };
       this.markSaved();
       this.ed.versions?.keep?.(this.ed.versionKey(), this.ed.state(), { note: `saved to ${dir.name ?? 'its folder'}` }).catch?.(() => {});
       this.toast(`Saved: ${dir.name ? `${dir.name}/` : ''}${sceneName} (${out.length} files)`);
@@ -560,6 +615,217 @@ export class SceneFiles {
       fail(`Could not save the project: ${e.message}`);
       return false;
     }
+  }
+
+  /* ------------------------------------------------------------ a project's scenes (FEAT-9) */
+  /**
+   * A file of the open project (a path inside its folder): an unsaved scene's text kept here, the folder
+   * read (its files, or its handle walked), else an example's served file. → { text(), arrayBuffer() } or null.
+   */
+  async ownFile(path) {
+    const pend = this.cur.pending?.get(path);
+    if (pend != null) return { text: async () => pend, arrayBuffer: async () => new TextEncoder().encode(pend).buffer };
+    const f = this.cur.files?.get?.(path);
+    if (f) return f;
+    if (this.cur.dir) {
+      try {
+        let d = this.cur.dir;
+        const parts = path.split('/');
+        for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+        const h = await d.getFileHandle(parts.at(-1));
+        if (h.getFile) return await h.getFile();
+      } catch {
+        // (not in its folder)
+      }
+    }
+    if (this.cur.example && this.cur.project?.id) {
+      const r = await this.fetchExampleFile(this.cur.project.id, path).catch(() => null);
+      if (r?.ok) return r;
+    }
+    return null;
+  }
+  async ownText(path) {
+    const f = await this.ownFile(path);
+    return f ? f.text() : null;
+  }
+  async ownBytes(path) {
+    const f = await this.ownFile(path);
+    return f ? new Uint8Array(await f.arrayBuffer()) : null;
+  }
+
+  /**
+   * The editor's view as a picture for the project (its thumbnail, FEAT-9): the world's canvas, cropped to
+   * 320 × 200, as PNG bytes; null where there is no view to take (node, the Rig's stage up, no 2D canvas).
+   */
+  async viewPicture({ w = 320, h = 200 } = {}) {
+    const cv = this.C.view?.renderer?.domElement;
+    if (!cv?.width || !cv?.height || typeof document === 'undefined' || this.ed.mode === 'rig') return null;
+    // (after the next frame is drawn: its drawing buffer is still there in the same task)
+    await new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : r()));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext?.('2d');
+    if (!g?.drawImage || !c.toBlob) return null;
+    const k = Math.max(w / cv.width, h / cv.height), sw = w / k, sh = h / k;
+    g.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, 0, 0, w, h);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  }
+
+  /** The Scenes section of the File menu: the project's scenes (open one), add, duplicate, rename, delete. */
+  scenesMenu(m, item) {
+    const P = this.cur.project;
+    m.append(el('h4', {}, `Scenes · ${P.title}`));
+    for (const s of P.scenes) {
+      const on = s === this.cur.name;
+      const title = this.cur.titles?.[s] ?? sceneIdOf(s);
+      const mark = `${this.cur.pending?.has(s) ? ' •' : ''}${P.start?.scene === s ? ' (start)' : ''}`;
+      m.append(item(`${on ? '● ' : '○ '}${title}${mark}`, () => !on && this.openProjectScene(s), on ? 'on' : '', on ? 'The scene open' : `Open ${s} (this one's changes kept till Save)`));
+    }
+    m.append(
+      item('+ Add scene…', async () => this.addScene(await askText('The new scene’s name:', 'New scene')), '', 'An empty piece of ground, a new scene file of this project (written on Save)'),
+      item('Duplicate this scene', () => this.duplicateScene(), '', 'A copy of this scene as it is now, a new scene file of this project'),
+      item('Rename this scene…', async () => this.renameScene(this.cur.name, await askText('Rename the scene to:', this.C.scene?.name ?? sceneIdOf(this.cur.name))), '', 'Its name and its file’s'),
+    );
+    if (P.scenes.length > 1) m.append(item('Delete this scene', async () => (await askConfirm(`Delete “${this.C.scene?.name ?? this.cur.name}” from the project? (its file goes on Save)`)) && this.deleteScene(this.cur.name), '', 'Out of the project (its file deleted on Save)'));
+  }
+
+  /** The scene open, as its file's text, kept with the project till Save (switching scenes does not lose it). */
+  stash() {
+    if (!this.cur.project || !this.cur.name) return;
+    if (this.isDirtyScene()) this.cur.pending.set(this.cur.name, sceneFileText(this.fileOf()));
+  }
+  /** The scene open changed since opened or saved (its own text, not the project's other scenes). */
+  isDirtyScene() {
+    if (!this.dirty) return false;
+    try {
+      return this.text() !== this.savedText;
+    } catch {
+      return true;
+    }
+  }
+
+  /** One of the project's scenes opened (by its file name): the one open kept with the project first. → the scene, or null. */
+  async openProjectScene(name, { as = 'edit' } = {}) {
+    const P = this.cur.project;
+    if (!P?.scenes.includes(name)) return null;
+    this.stash();
+    try {
+      const text = await this.ownText(name);
+      if (text == null) throw new Error('its file is not in the project');
+      const read = readSceneFile(text);
+      if (read.library) read.library = await soundsFromFiles(read.library, (p) => this.ownBytes(p));
+      const pending = this.cur.pending.has(name);
+      await this.openRead(read, { name, dir: this.cur.dir, project: P, files: this.cur.files, example: this.cur.example, id: sceneIdOf(name), as });
+      if (pending) this.dirty = true;
+      return this.C.scene;
+    } catch (e) {
+      fail(`Could not open ${name}: ${e.message}`);
+      return null;
+    }
+  }
+
+  /** A new scene put in the project (an empty piece of ground, named title) and opened. → its file name, or null. */
+  async addScene(title) {
+    if (!this.cur.project || !title) return null;
+    this.stash();
+    const name = freeSceneName(this.cur.project, title);
+    this.opening = true;
+    try {
+      this.ed.newScene();
+    } finally {
+      this.opening = false;
+    }
+    if (this.C.scene) this.C.scene.name = String(title);
+    const project = addProjectScene(this.cur.project, name);
+    const text = sceneFileText(toSceneFile(this.C.scene, { weather: this.C.weather?.(), id: sceneIdOf(name), start: { as: 'edit' } }));
+    this.cur = { ...this.cur, project, name, handle: null, id: sceneIdOf(name), start: { as: 'edit', walk: false }, titles: { ...this.cur.titles, [name]: String(title) } };
+    this.cur.pending.set(name, text);
+    this.setBake(null);
+    this.markSaved();
+    return name;
+  }
+
+  /** The scene open copied as a new scene of the project ("<name> copy") and opened. → its file name, or null. */
+  async duplicateScene(title = `${this.C.scene?.name ?? 'Scene'} copy`) {
+    if (!this.cur.project) return null;
+    const name = freeSceneName(this.cur.project, title);
+    const file = this.fileOf();
+    file.id = sceneIdOf(name);
+    file.name = String(title);
+    if (file.scene) file.scene.name = String(title);
+    this.stash();
+    this.cur.project = addProjectScene(this.cur.project, name);
+    this.cur.pending.set(name, sceneFileText(file));
+    this.cur.titles = { ...this.cur.titles, [name]: String(title) };
+    await this.openProjectScene(name, { as: 'edit' });
+    return name;
+  }
+
+  /** A scene of the project renamed (its name and its file's: the old file goes on Save). → its new file name, or null. */
+  async renameScene(from, title) {
+    const P = this.cur.project;
+    if (!P || !title || !P.scenes.includes(from)) return null;
+    const to = sceneIdOf(from) === projectSlug(title) ? from : freeSceneName(P, title);
+    const open = from === this.cur.name;
+    let file;
+    if (open) {
+      if (this.C.scene) this.C.scene.name = String(title);
+      file = this.fileOf();
+    } else {
+      const text = await this.ownText(from);
+      if (text == null) return null;
+      file = JSON.parse(text);
+    }
+    file.id = sceneIdOf(to);
+    file.name = String(title);
+    if (file.scene) file.scene.name = String(title);
+    this.cur.project = renameProjectScene(P, from, to);
+    this.cur.pending.delete(from);
+    if (to !== from) this.cur.removed.add(from);
+    this.cur.removed.delete(to);
+    this.cur.pending.set(to, sceneFileText(file));
+    const { [from]: _, ...titles } = this.cur.titles ?? {};
+    this.cur.titles = { ...titles, [to]: String(title) };
+    if (open) this.cur = { ...this.cur, name: to, id: sceneIdOf(to) };
+    return to;
+  }
+
+  /** A scene taken out of the project (its file deleted on Save); the one open: the project's start opened. → whether it was. */
+  async deleteScene(name) {
+    const P = this.cur.project;
+    if (!P?.scenes.includes(name) || P.scenes.length < 2) return false;
+    this.cur.project = removeProjectScene(P, name);
+    this.cur.pending.delete(name);
+    this.cur.removed.add(name);
+    if (name === this.cur.name) {
+      this.dirty = false; // (nothing of it to keep)
+      await this.openProjectScene(this.cur.project.start.scene, { as: 'edit' });
+    }
+    return true;
+  }
+
+  /**
+   * A scene list's choices (the game menu's, the story's scene field): the open project's scenes first
+   * (`@<id>`: a project of one's own, or one with scenes added), then others ([[key, name]]).
+   */
+  sceneChoices(others = []) {
+    const P = this.cur.project;
+    const own = P && (!this.cur.example || P.scenes.length > 1 || this.cur.pending?.size) ? projectSceneChoices(P, this.cur.titles) : [];
+    return withProjectScenes(own.map(([k, t]) => [k, `${P.title} › ${t}`]), others);
+  }
+  /** The open scene's key in such a list (`@<id>` when it is one of the project's own there), or null. */
+  sceneKey() {
+    const P = this.cur.project;
+    if (!P || !this.cur.name || !(!this.cur.example || P.scenes.length > 1)) return null;
+    return `${PROJECT_SCENE}${sceneIdOf(this.cur.name)}`;
+  }
+  /** A list's key opened when it names one of the open project's scenes (`@<id>`). → the promise of it, or null (not one). */
+  openSceneKey(key, o = {}) {
+    const name = projectSceneOfKey(this.cur.project, key);
+    if (!name) return null;
+    return name === this.cur.name ? Promise.resolve(this.C.scene) : this.openProjectScene(name, { as: 'environment', ...o });
   }
 
   /** The model library's entries the scene places, as a model library file (their files inside), or null. */
@@ -638,7 +904,8 @@ export class SceneFiles {
     const t0 = performance.now();
     let raw;
     try {
-      raw = bakeScene(file.scene, { places, voxelScale: C.state?.voxelScale ?? 1, id: file.id ?? file.name });
+      // (each place packed as it is built: every place of a large world is never held unpacked whole, ENG-20)
+      raw = await bakeSceneFile(file.scene, { places, voxelScale: C.state?.voxelScale ?? 1, id: file.id ?? file.name });
     } catch (e) {
       this.ed.setHint?.(null);
       fail(`Could not bake: ${e.message}`);
@@ -646,11 +913,11 @@ export class SceneFiles {
     }
     const ms = Math.round(performance.now() - t0);
     this.ed.setHint?.(null);
-    const b = readBake(raw);
-    this.setBake(raw, b);
     const key = this.startKey(file.scene);
+    const b = await readBakeFile(raw, { want: [key] });
+    this.setBake(raw, b);
     if (key) await keepBake(key, raw).catch(() => {});
-    this.toast(`Baked in ${(ms / 1000).toFixed(1)} s (${(raw.length / 1e6).toFixed(0)} MB): opened again, it starts from it`);
+    this.toast(`Baked in ${(ms / 1000).toFixed(1)} s (${(raw.length / 1e6).toFixed(1)} MB): opened again, it starts from it`);
     return { ms, bytes: raw.length, places: b.meta.places.length };
   }
 

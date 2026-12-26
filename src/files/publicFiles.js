@@ -1,9 +1,12 @@
 /**
  * A file of the site's public/ folder read as JSON, the same in the page, a module worker and node (WP-O: one reader
- * for the files the code reads at start, by an index in their folder: the rig files, rig/rigFiles.js; the agent kit
- * presets, ai/kitPresets.js). In node (tests, scripts) from the disk; in the page fetched next to it.
+ * for the files the code reads at start, by an index in their folder: the rig files, rig/rigFiles.js; the agents' and
+ * groups' examples, files/exampleItems.js). In node (tests, scripts) from the disk; in the page fetched next to it.
  *
  *   readPublicJson('examples/rigs/index.json')   → its JSON (throws with the reason)
+ *   readPublicBytes(path)                        → its bytes (Uint8Array; throws with the reason)
+ *   readNodeText(url)                            node only: a file's text from the disk (files/figureSculpt.js: the
+ *                                                operator/ sources it hashes); a page fetches instead
  *   servedBase(href)                             where the page is served from, for a module worker's address
  *
  * Pure: no three.js, no DOM.
@@ -27,4 +30,21 @@ export async function readPublicJson(path) {
   const r = await fetch(new URL(path, pageBase()));
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
+}
+
+/** A file of public/ (its path there) read as bytes (a Uint8Array): from the disk in node, else fetched next to the page. */
+export async function readPublicBytes(path) {
+  if (isNode) {
+    const fs = process.getBuiltinModule('node:fs');
+    return new Uint8Array(fs.readFileSync(new URL(`../../public/${path}`, import.meta.url)));
+  }
+  const r = await fetch(new URL(path, pageBase()));
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+/** Node only (behind isNode): a file's text from the disk by its file: URL (throws with the reason). */
+export function readNodeText(url) {
+  if (!isNode) throw new Error('readNodeText: node only');
+  return process.getBuiltinModule('node:fs').readFileSync(url, 'utf8');
 }

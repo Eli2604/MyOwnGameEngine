@@ -145,6 +145,12 @@ press (the lips shut whatever the jaw); `mouthRollUpper`, `mouthRollLower` → e
 the tip, and MediaPipe never outputs `tongueOut`, so a captured video leaves the tongue down; a tool with tongue weights
 (Audio2Face) would need its own mapping onto up, out and back. Close up only (the face's level 2, within faceNear).
 
+**On the ICT head** (FEAT-337): the visemes are rows of one table, `src/files/rules/faceLife.json` (`visemes`: each its
+mouth channels as above and the ICT shapes those channels do not reach: the lower lip down on the open vowels, the
+lips' shrug on m, b, p and sh, the dimples on ee and s, the jaw forward on s, th, sh), crossfaded between the two the
+mouth is between; a captured face's ARKit weights go to the ICT shapes by name (`ictWeightsFromArkit`). See
+[the face's life on its shapes](people/hair-and-faces.md#the-faces-life-on-its-53-shapes).
+
 **Procedural teeth.** One tooth per slot along a parabolic dental arch, each a tapered rounded prism or a lathe of its
 class's profile (incisor, canine, premolar, molar; fang, tusk, peg), its root in the gum: the idea creatures' teeth already
 use (render/creatureSculpt.js). The AAA look: an enamel shader with a translucent biting edge, a little subsurface and a

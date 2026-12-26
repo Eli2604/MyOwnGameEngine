@@ -20,18 +20,23 @@
  *   arrival(ctx, t, { descent, holdS, goArounds, approachAt })   descent, holding?, approach, go-arounds?, landing:
  *                                      { legs, t, stop (where the roll ends), touchdown }
  *   taxiIn(ctx, t, from, gate)   from the end of the landing roll to the gate: { legs, t }
- *   planFlight(flight, aircraft, opts)  { legs, arriveAt, takeoff, touchdown }
+ *   planFlight(flight, aircraft, opts)  { legs, arriveAt, takeoff, touchdown } (opts.endOf: ctx.endOf)
  *   poseAt(plan, t)              { phase, pos: [x, y, z], heading (atan2(dz, dx), as the routes'), pitch, speed, ground }
  *
  * ctx = { A (air/aircraft.js aircraftOf), from, to (air/layout.js airportLayout), route: [[x, z], …] (the air route's
- *         points between them), cruiseAlt (m), rules (src/files/rules/airports.json) }
+ *         points between them), cruiseAlt (m), rules (src/files/rules/airports.json),
+ *         endOf (optional: AP → { id, way }, the runway end the airport has in use, the wind's: air/windRunway.js;
+ *         none, or null for an airport: each flight takes off toward its way and lands from it) }
+ * A take-off into the wind away from its way turns out to its side after 2 km; an arrival from ahead of the end in use
+ * flies a downwind leg beside the runway to the fix; one whose end changed while it flew rounds to the new fix (the
+ * phase 'circuit').
  */
 import { shortestPath } from './taxiPath.js';
 import { polylineLength, pointAtDistance } from './polyline.js';
 import { verticalProfile } from './profile.js';
 import { holdingCircle } from './holding.js';
 
-export const PHASES = ['pushback', 'taxiOut', 'hold', 'lineUp', 'takeoff', 'climb', 'cruise', 'descent', 'holding', 'approach', 'goAround', 'landing', 'taxiIn', 'arrived'];
+export const PHASES = ['pushback', 'taxiOut', 'hold', 'lineUp', 'takeoff', 'climb', 'cruise', 'descent', 'circuit', 'holding', 'approach', 'goAround', 'landing', 'taxiIn', 'arrived'];
 export const GROUND = new Set(['gate', 'pushback', 'taxiOut', 'hold', 'lineUp', 'takeoff', 'landing', 'taxiIn', 'arrived']);
 
 const P3 = (xz, y) => [xz[0], y, xz[1]];
@@ -79,8 +84,16 @@ function use(rw, way) {
   const exits = rw.exits.map((e) => ({ node: e.node, u: way > 0 ? e.u : rw.length - e.u })).sort((a, b) => a.u - b.u);
   return { rw, id: rw.id, way, from, to, dir, hold: way > 0 ? rw.ends.start : rw.ends.end, exits };
 }
-/** The take-off: the runway and way that point most toward `target` ([x, z]). */
-function takeoffUse(AP, target) {
+/** The end the airport has in use (the wind's choice, ctx.endOf: air/windRunway.js), or null (each flight its own way). */
+function activeUse(ctx, AP) {
+  const e = ctx?.endOf?.(AP);
+  const rw = e && AP.runways.find((r) => r.id === e.id);
+  return rw ? use(rw, e.way) : null;
+}
+/** The take-off: the end in use, else the runway and way that point most toward `target` ([x, z]). */
+function takeoffUse(AP, target, ctx = null) {
+  const on = activeUse(ctx, AP);
+  if (on) return on;
   let best = null, score = -Infinity;
   for (const rw of AP.runways) for (const way of [1, -1]) {
     const U = use(rw, way);
@@ -90,8 +103,10 @@ function takeoffUse(AP, target) {
   if (!best) throw new Error(`${AP.name ?? AP.id}: no runway`);
   return best;
 }
-/** The landing: the runway and way whose approach comes from the side of `from` ([x, z]). */
-function landingUse(AP, from) {
+/** The landing: the end in use, else the runway and way whose approach comes from the side of `from` ([x, z]). */
+function landingUse(AP, from, ctx = null) {
+  const on = activeUse(ctx, AP);
+  if (on) return on;
   let best = null, score = -Infinity;
   for (const rw of AP.runways) for (const way of [1, -1]) {
     const U = use(rw, way);
@@ -113,7 +128,7 @@ export function approachFix(ctx) {
   const { to, rules } = ctx;
   const inFrom = ctx.route?.length ? ctx.route[ctx.route.length - 1] : ctx.from.place;
   if (ctx.A.vtol) return { use: null, fix: null, inFrom };
-  const U = landingUse(to, inFrom);
+  const U = landingUse(to, inFrom, ctx);
   const fix = add(U.from, U.dir, -rules.approach.fixDistance);
   return { use: U, fix: P3(fix, to.elev + rules.approach.fixHeight), inFrom };
 }
@@ -124,7 +139,7 @@ export function departureGround(ctx, gateId, t) {
   const g = gateOf(from, gateId);
   const target = ctx.route?.length ? ctx.route[0] : ctx.to.place;
   if (A.vtol) return { legs: [], t, use: null, gate: g, target };
-  const U = takeoffUse(from, target);
+  const U = takeoffUse(from, target, ctx);
   const legs = [];
   const at = P3(g.at, from.elev), back = P3(g.pushTo, from.elev);
   legs.push(legAt('pushback', t, [at, back], A.pushback, { reverse: true }));
@@ -166,8 +181,19 @@ export function departureAir(ctx, U, t, holdS = 0, gate = null) {
   const end = A.vtol ? (ctx.gateTo ?? to.gates[0]).at : [AF.fix[0], AF.fix[2]];
   const y1 = A.vtol ? to.elev + A.departAlt : AF.fix[1];
   const xz = [liftoff];
-  if (!A.vtol) xz.push(add(liftoff, dir, 2000));
+  if (!A.vtol) {
+    xz.push(add(liftoff, dir, 2000));
+    // (off into the wind, away from its way: a climbing turn out to the side its way is on, then round to it)
+    const next = ctx.route?.[0] ?? end;
+    const to2 = sub(next, liftoff);
+    if (dot(dir, to2) < 0) {
+      const right = [-dir[1], dir[0]];
+      const side = Math.sign(dot(right, to2)) || 1;
+      xz.push(add(add(liftoff, dir, 4000), right, side * 2500), add(liftoff, right, side * 4500));
+    }
+  }
   for (const p of ctx.route ?? []) xz.push(p);
+  if (!A.vtol) xz.push(...downwind(AF.use, xz[xz.length - 1], ctx.rules));
   xz.push(end);
   const flat = join(xz.map((p) => [p[0], 0, p[1]]));
   const total = polylineLength(flat);
@@ -196,6 +222,20 @@ export function departureAir(ctx, U, t, holdS = 0, gate = null) {
   legs.push(climb, cruise);
   const descent = { points: cut(prof.dTop, total), dur: flatLen(prof.dTop, total) / descSpeed };
   return { legs, t: cruise.t1, descent, takeoff, liftoff, fix: AF, top: prof.top };
+}
+
+/**
+ * Coming in from ahead of the runway end in use (the wind's end, the other way from its way): a downwind leg beside
+ * the runway, 4 km out on the side it comes from, and round to the approach fix ([[x, z], …]; none when it comes from
+ * behind the fix's side).
+ */
+function downwind(U, from, rules) {
+  if (!U || !from) return [];
+  const rel = sub(from, U.from);
+  if (dot(U.dir, rel) <= 0) return [];
+  const right = [-U.dir[1], U.dir[0]];
+  const side = Math.sign(dot(right, rel)) || 1;
+  return [add(add(U.from, U.dir, U.rw.length + 3000), right, side * 4000), add(add(U.from, U.dir, -rules.approach.fixDistance), right, side * 4000)];
 }
 
 /** A go-around from the approach's decision point: climb out over the runway, a circuit to the right, back to the fix. */
@@ -230,13 +270,20 @@ export function arrival(ctx, t, { descent, holdS = 0, goArounds = 0, approachAt 
   // (a short hold: the descent flown slower; a longer one: a holding circle at the fix)
   if (holdS > 0 && holdS <= 0.3 * dDur) dDur += holdS;
   legs.push(legFor('descent', t, descent.points, dDur));
-  const fixP = descent.points[descent.points.length - 1];
-  const dirIn = (() => {
+  let fixP = descent.points[descent.points.length - 1];
+  let dirIn = (() => {
     const p = descent.points, n = p.length;
     const dx = p[n - 1][0] - p[n - 2][0], dz = p[n - 1][2] - p[n - 2][2];
     const l = Math.hypot(dx, dz) || 1;
     return [dx / l, dz / l];
   })();
+  if (!A.vtol && AF.use && Math.hypot(AF.fix[0] - fixP[0], AF.fix[2] - fixP[2]) > 50) {
+    // (the runway's end changed with the wind since it took off: round beside the field to the other end's fix)
+    const way = [fixP.slice(), ...downwind(AF.use, [fixP[0], fixP[2]], rules).map((p) => P3(p, fixP[1])), AF.fix.slice()];
+    legs.push(legAt('circuit', last().t1, way, A.approach * 1.3));
+    fixP = AF.fix.slice();
+    dirIn = AF.use.dir.slice();
+  }
   const circle = (dur) => {
     const r = Math.max(800, Math.min(6000, (A.approach * 1.3 * dur) / (2 * Math.PI)));
     legs.push(legFor('holding', last().t1, holdingCircle(fixP, dirIn, r, 24), dur));
@@ -308,7 +355,7 @@ export function taxiIn(ctx, t, landing, gateId) {
  * route ([[x, z], …]), cruiseAlt }; opts = { takeoffHold, landingHold, goArounds, rules }.
  */
 export function planFlight(flight, A, opts = {}) {
-  const ctx = { A, from: flight.from, to: flight.to, route: flight.route ?? [], cruiseAlt: flight.cruiseAlt ?? 900, rules: opts.rules ?? flight.rules, gateTo: gateOf(flight.to, flight.gateTo) };
+  const ctx = { A, from: flight.from, to: flight.to, route: flight.route ?? [], cruiseAlt: flight.cruiseAlt ?? 900, rules: opts.rules ?? flight.rules, gateTo: gateOf(flight.to, flight.gateTo), endOf: opts.endOf ?? null };
   const G = departureGround(ctx, flight.gateFrom, flight.depart ?? 0);
   const D = departureAir(ctx, G.use, G.t, opts.takeoffHold ?? 0, G.gate);
   const R = arrival(ctx, D.t, { descent: D.descent, holdS: opts.landingHold ?? 0, goArounds: opts.goArounds ?? 0 });

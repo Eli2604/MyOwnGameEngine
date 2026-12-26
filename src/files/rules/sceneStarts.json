@@ -1,0 +1,9 @@
+{
+ "format": "fireSim.sceneStarts",
+ "version": 1,
+ "note": "FEAT-380 (WP-SCENEBAR): the scene's three starts dropped in the screen from Edit world's sub navigation (sim/sceneStarts.js, editor/sceneStartsBar.js): a fire at start, the deploy point, the walk-in start. Lengths in metres.",
+ "fire": {
+  "radiusVoxels": 2,
+  "minRadius": 0.25
+ }
+}

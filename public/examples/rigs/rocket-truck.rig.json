@@ -28,6 +28,28 @@
       "emptied": {"kind": "iron", "draw": {"color": "#3c3e38", "rough": 0.6, "dirt": 0.3, "wear": 0.25}},
       "paint": {"kind": "paint", "color": "#5e6448"},
       "anchors": {"flash": [3.3,0.42,0]},
+      "munitions": {
+        "rocket": {
+          "label": "122 mm rocket",
+          "kind": "rocket",
+          "calibre": 0.122,
+          "mass": 66,
+          "length": 2.87,
+          "v0": 30,
+          "motor": {
+            "accel": 60,
+            "burn": 3
+          },
+          "warhead": {
+            "type": "he",
+            "fuse": "impact"
+          },
+          "game": {
+            "he": 1200000
+          },
+          "note": "Out of the pod at v0, its motor for motor.burn s (sim/explosions.js: a rocket's thrust, motor.accel m/s²), its warhead game.he (J). sim/launchers.js reads it (flightSpec)."
+        }
+      },
       "tuning": {
         "pod.rockets": {
           "value": 6,
@@ -57,12 +79,6 @@
           "unit": "s",
           "min": 0,
           "note": "A new pod"
-        },
-        "pod.muzzle": {
-          "value": 30,
-          "unit": "m/s",
-          "min": 0,
-          "note": "A rocket out of the pod (its motor after)"
         }
       },
       "animations": [],
