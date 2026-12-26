@@ -2,8 +2,10 @@
  * What a person wears and how his head looks, as the Rig shows them (FEAT-273): references to where each is made,
  * never edited twice. His garments and kit are 📦 library objects (made and changed in Objects: their cloth, colour,
  * pattern), chosen and fitted on him in Gear & loadout; his face, hair, beard, skin and age are made on the head (its
- * preset, the 😀 Face, the ✂ Groom). His older looks (ai/agents.js LOOKS: a clothing colour, a period garment, chains,
- * a rope; src/files/rules/rigLayout.json looks.wears) are kept and still drawn, shown here as they are.
+ * preset, the 😀 Face, the ✂ Groom). His older looks still in his looks (ai/agents.js LOOKS: a period garment, forearm
+ * tattoos; src/files/rules/rigLayout.json looks.wears) are kept and still drawn, shown here as they are. (FEAT-273
+ * WP-OLDLOOKS: the clothing colour over the uniform, the chains and the rope are garments and kit now, ai/oldLooks.js:
+ * listed with the rest of his garments and kit.)
  * Pure: no three.js, no DOM.
  *
  *   wearsOf(agent)  → [{ label, object (a library id, or null), old (a key of his older looks, or null), value }]
@@ -16,7 +18,7 @@
  */
 import { LOOKS } from '../ai/agents.js';
 import { ARCHETYPES } from '../ai/archetypes.js';
-import { normalizeGear, KIT_OBJECTS, KIT_GARMENTS, HEADGEAR, FACEGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR, ACCESSORIES } from '../ai/agentKit.js';
+import { normalizeGear, KIT_OBJECTS, KIT_GARMENTS, TOOLS, HEADGEAR, FACEGEAR, ARMOUR_LAYERS, OVER, FOOTWEAR, ACCESSORIES } from '../ai/agentKit.js';
 import { RIG_NAV } from './rigWorkbench.js';
 import { yearsOf } from '../sim/ageYears.js';
 import { PERSON_RULES, personOf, personOfLooks, personOn } from '../sim/personLooks.js';
@@ -36,13 +38,14 @@ export function wearsOf(A) {
   if (G.over) add(lab(OVER, G.over), ((G.armour ?? []).includes('breastplate') ? KIT_GARMENTS.overPlate : KIT_GARMENTS.over)[G.over]);
   if (G.feet && G.feet !== 'auto') add(lab(FOOTWEAR, G.feet), KIT_OBJECTS.feet[G.feet]?.object);
   for (const a of G.acc ?? []) add(lab(ACCESSORIES, a), KIT_OBJECTS.acc[a]?.object);
+  // (his tools, each its kit object: kit/tools/<id>; the rope coil slung across his chest, FEAT-273)
+  for (const x of G.tools ?? []) add(`${lab(TOOLS, x.id)}${x.at === 'hand' ? ' (in his hand)' : ''}`, `kit/tools/${x.id}`);
   for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, w.object);
   for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, w.object);
   // (his older looks' clothing, still drawn: shown, and taken off here; changed by choosing garments)
   const L = A?.looks ?? {};
-  if ((L.outfitAmount ?? 0) > 0) out.push({ label: `${LOOKS.outfit.label}: ${L.outfit ?? LOOKS.outfit.value}, ${Math.round(L.outfitAmount * 100)}%`, object: null, old: 'outfitAmount', value: L.outfit });
   if (L.garment && L.garment !== 'none') out.push({ label: `Period garment: ${L.garment}${L.garmentColour ? `, ${L.garmentColour}` : ''}`, object: null, old: 'garment', value: L.garment });
-  for (const k of ['chains', 'ropes', 'tattoos']) if (L[k] === true) out.push({ label: LOOKS[k].label, object: null, old: k, value: true });
+  for (const k of ['tattoos']) if (L[k] === true) out.push({ label: LOOKS[k].label, object: null, old: k, value: true });
   return out;
 }
 
@@ -92,11 +95,10 @@ export function pickPerson(looks, value) {
   return { ...L, person: P.variant, sex: P.sex, skin: B.skin, hair: B.hair, hairColour: B.hairColour, beard: B.beard, age: B.age };
 }
 
-/** His looks with one of the older ones taken off (back to its default: no period garment, no chains, the camouflage). */
+/** His looks with one of the older ones taken off (back to its default: no period garment, no tattoos). */
 export function oldLooksOff(looks, key) {
   const L = { ...(looks ?? {}) };
-  if (key === 'outfitAmount') L.outfitAmount = 0;
-  else if (key === 'garment') L.garment = 'none';
+  if (key === 'garment') L.garment = 'none';
   else if (key in LOOKS) L[key] = LOOKS[key].value;
   return L;
 }

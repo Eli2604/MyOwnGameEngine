@@ -576,7 +576,9 @@ function agentPicture(A, w, h) {
     return `<ellipse cx="80" cy="60" rx="34" ry="14" fill="${c}"/><circle cx="118" cy="46" r="11" fill="${c}"/><rect x="54" y="66" width="6" height="20" fill="${c}"/><rect x="98" y="66" width="6" height="20" fill="${c}"/><path d="M46 56 L28 44" stroke="${c}" stroke-width="5"/>`;
   }
   const skin = SKIN[L.skin] ?? SKIN.medium;
-  const cloth = L.outfitAmount > 0.2 ? col(L.outfit, '#5b6347') : '#5b6347';
+  // (his clothes' colour: the outermost of his garments by patterns over his trunk, FEAT-273; none: the camouflage's)
+  const top = (Array.isArray(L.cloth?.g) ? L.cloth.g : []).filter((g) => g?.col && !/trousers|cargo|breeches|shorts|skirt|boots|shoes|gloves|hat|cap|scarf|kerchief|belt/i.test(g.t ?? '')).at(-1);
+  const cloth = col(top?.col, '#5b6347');
   const hair = L.hair === 'none' ? null : col(L.hairColour, '#3a2a1c');
   const tall = Math.max(0.85, Math.min(1.15, a.body?.height ?? 1));
   const y0 = h - 6 - 80 * tall;

@@ -6839,11 +6839,11 @@ export class OperatorFigure {
     sec.quaternion.copy(this.A.slungQ);
   }
   /**
-   * His looks as designed in the Rig (ai/agents.js LOOKS): his clothing's colour over the camouflage
-   * (and how much), his skin's tone, his hair (short, long, a ponytail, a beard) and its colour,
-   * tattoos on his forearms, chains across his chest, a rope coiled over his shoulder. null: none.
-   * The clothing's colour only when it is asked for (outfitAmount > 0): else what he is deployed
-   * as keeps its own (a knight's tabard: setOutfit), so call it after setOutfit.
+   * His looks as designed in the Rig (ai/agents.js LOOKS): his clothes by patterns, his skin's tone, his hair (short,
+   * long, a ponytail, a beard) and its colour, tattoos on his forearms. null: none. (FEAT-273 WP-OLDLOOKS: his older
+   * clothing colour, chains and rope are garments and kit now, ai/oldLooks.js: drawn as those.) A side's colour over the
+   * camouflage (ai/friendlyFire.js teamLooks: team, teamAmount) only when it is given: else what he is deployed as keeps
+   * its own (a knight's tabard: setOutfit), so call it after setOutfit.
    */
   /**
    * His face as sculpted (sim/faceSculpt.js, his looks' `face`; the woman's head when his body is the
@@ -7041,7 +7041,7 @@ export class OperatorFigure {
       const v = parseInt(m[1], 16);
       return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     };
-    if (U.uCloth) U.uCloth.value = L?.outfitAmount > 0 ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
+    if (U.uCloth) U.uCloth.value = L?.teamAmount > 0 ? [...hex(L.team, [0.36, 0.39, 0.28]), L.teamAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
     this.looks = L ?? null;
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
@@ -7106,25 +7106,6 @@ export class OperatorFigure {
         b.bind(this.skel, BIND_I);
         this.looksParts.push(b);
       }
-    }
-    if (L.chains) {
-      // a chain from the left shoulder to the right hip: links, each turned to the last
-      const steel = mat('steel', { color: 0x9a9c9e, rough: 0.35 });
-      const link = new THREE.TorusGeometry(0.014, 0.0035, 6, 10);
-      const a = new THREE.Vector3(0.15, 0.17, 0.13), b = new THREE.Vector3(-0.13, -0.3, 0.14);
-      for (let k = 0; k <= 22; k++) {
-        const m = add('chest', new THREE.Mesh(link, steel));
-        m.position.lerpVectors(a, b, k / 22);
-        m.position.z += 0.02 * Math.sin((Math.PI * k) / 22);
-        m.rotation.set(Math.PI / 2, 0, 0.6 + (k % 2) * Math.PI / 2);
-      }
-    }
-    if (L.ropes) {
-      const rope = mat('rope', { color: 0x8a6f45 });
-      const coil = add('chest', new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 8, 40), rope));
-      coil.position.set(-0.02, -0.02, 0.0);
-      coil.rotation.set(0.15, 0.2, 0.75);
-      coil.scale.set(1, 1.15, 1);
     }
     return this;
   }
@@ -8873,9 +8854,9 @@ export class OperatorFigure {
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
     const u = this.mat?.userData?.uCloth;
-    // (its own cloth kept: his looks' clothing colour, when he has none, gives this back)
+    // (its own cloth kept: his side's colour, when he has none, gives this back)
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
-    if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
+    if (u) u.value = this.looks?.teamAmount > 0 ? u.value : this.outfitCloth.slice();
     // (what it wears, by its file; the soldier as he was)
     const D = id === 'soldier' ? { cloth: null, gear: null, props: null } : outfitDress(o);
     this.outfitDressed = D;

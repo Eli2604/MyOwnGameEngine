@@ -17,7 +17,15 @@
     "primary": "longsword",
     "armour": "plates",
     "helmet": false,
-    "sidearm": "none"
+    "sidearm": "none",
+    "gear": {
+     "armour": [
+      "mail",
+      "breastplate",
+      "plateArms",
+      "plateLegs"
+     ]
+    }
    },
    "skills": [
     "guard",
@@ -45,8 +53,6 @@
     "horse"
    ],
    "looks": {
-    "outfit": "#8a1c1c",
-    "outfitAmount": 0.7,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -55,8 +61,6 @@
     "beard": "full",
     "age": 0.45,
     "tattoos": false,
-    "chains": true,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {

@@ -48,8 +48,6 @@
    },
    "skills": null,
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -58,8 +56,6 @@
     "beard": "full",
     "age": 0.45,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {

@@ -187,9 +187,11 @@ texts in src/files/rules/rigLayout.json `text`):
 - **Wears**: what he is deployed as wears, then each piece of his kit (headgear, face gear, armour, the cloth over it,
   footwear, accessories, the objects and garments worn) with **📦 Open in Objects** (its cloth, colour and pattern are
   the 📦 object's: in the editor `selectObject`); **🎒 Choose in Gear & loadout** to choose and fit them. His older
-  looks' clothing (`LOOKS`' clothing colour over the camouflage, a period garment, chains, a rope, the forearms'
-  tattoos: rigLayout.json `looks.wears`) is kept and still drawn as before (render/enemies.js `setLooks`, `outfitFor`),
-  shown here with **✕ Take off** (`oldLooksOff`): no longer edited as loose fields.
+  looks' clothing still in his looks (a period garment, the forearms' tattoos: rigLayout.json `looks.wears`) is kept and
+  still drawn as before (render/enemies.js `setLooks`, `outfitFor`), shown here with **✕ Take off** (`oldLooksOff`):
+  no longer edited as loose fields. The clothing colour over the camouflage, the chains and the rope are garments and kit
+  now ([the older looks as garments and kit](../people/clothes-and-kit.md#the-older-looks-as-garments-and-kit-wp-oldlooks)),
+  listed with the rest (the mail, the rope coil each with its 📦 object; his tools too, `kit/tools/<id>`).
 - **Head**: his head preset, face, hair, hair colour, beard, skin, age and groom as set (rigLayout.json `looks.head`),
   with **😀 Face…** (the sculpt mode's Face tab: the head preset, the face, and now **Skin and age**; its Preview row
   shows each expression, among them FEAT-347's **sad**, **crying** (the tears run and fall), **embarrassed** (blushing),

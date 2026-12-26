@@ -373,7 +373,7 @@ const HTML = `
   </div>
   <div class="tabs" role="tablist" data-id="tabs">
     <button type="button" role="tab" data-tab="agent" title="The agent picked in 🦴 Rig ▾: its name, kind, notes; autosaved to the library; the squad designer">Agent</button>
-    <button type="button" role="tab" data-tab="looks" title="Clothing (colour, camouflage, period garments), hair and beard, skin and age, tattoos, chains, ropes: shown on him as they are set">Looks</button>
+    <button type="button" role="tab" data-tab="looks" title="Clothing (his garments, period garments), hair and beard, skin and age, tattoos: shown on him as they are set">Looks</button>
     <button type="button" role="tab" data-tab="body" title="His skeleton's proportions (his height), the x-ray and echo of his anatomy, 🗿 Sculpt…">Body</button>
     <button type="button" role="tab" data-tab="skills" title="His skill tree and what he is deployed as">Skills</button>
     <button type="button" role="tab" data-tab="gear" title="What he carries (the loadout and its weight), the weapon in hand, armour, lights, senses, recoil; the gear that comes off">Gear &amp; loadout</button>

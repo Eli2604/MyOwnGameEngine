@@ -453,8 +453,6 @@
      "knife"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#2b3550",
      "skin": "medium",
@@ -462,9 +460,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.5,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -492,8 +488,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#d8d2c0",
      "skin": "medium",
@@ -501,9 +495,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.2,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -530,8 +522,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#9a8a6a",
      "skin": "medium",
@@ -539,9 +529,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.35,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -567,8 +555,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#4a3a2a",
      "skin": "medium",
@@ -576,9 +562,7 @@
      "hairColour": "#3a2a1c",
      "beard": "full",
      "age": 0.6,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -605,8 +589,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#6a5a40",
      "skin": "medium",
@@ -614,9 +596,7 @@
      "hairColour": "#3a2a1c",
      "beard": "full",
      "age": 0.55,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -641,8 +621,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#c8c0a8",
      "skin": "medium",
@@ -650,9 +628,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,

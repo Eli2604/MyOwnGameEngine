@@ -195,8 +195,6 @@
      "car"
     ],
     "looks": {
-     "outfit": "#6a4f3a",
-     "outfitAmount": 1,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "dark",
@@ -205,8 +203,6 @@
      "beard": "stubble",
      "age": 0.3,
      "tattoos": false,
-     "chains": false,
-     "ropes": false,
      "groom": {
       "v": 1,
       "regions": {

@@ -144,21 +144,24 @@ function standIn() {
   });
 }
 
-test('looks on the figure: hair, chains, a rope coil on its bones; skin, tattoos, clothing colour in the shader; an outfit kept', () => {
+test('looks on the figure: hair on its bones; skin, tattoos, a side\'s colour in the shader; an outfit kept; no chains or rope drawn from his looks (FEAT-273: his kit)', () => {
   const f = standIn();
   const L = normalizeAgent({ looks: { hair: 'ponytail', chains: true, ropes: true, tattoos: true, skin: 'dark', outfit: '#ff0000', outfitAmount: 0.5 } }).looks;
   f.setLooks(L);
   const on = (bone) => f.looksParts.filter((m) => m.parent === f.bones[bone]).length;
   assert.ok(on('head') >= 1, 'the ponytail on his head (the hair itself is the sculpt’s, coloured: no cap)');
-  assert.ok(on('chest') > 20, 'the chain’s links and the rope across his chest');
+  assert.equal(on('chest'), 0, 'no chain’s links nor rope coil from his looks: they are his kit’s mail and rope now');
   assert.equal(f.mat.userData.uTattoo.value, 1);
   assert.equal(f.mat.userData.uSkin.value[3], 1, 'his skin’s tone');
-  assert.deepEqual(f.mat.userData.uCloth.value, [1, 0, 0, 0.5], 'his clothing colour');
-  // deployed as a knight after: his looks' colour stays over the tabard (asked for)
+  assert.equal(f.mat.userData.uCloth.value[3], 0, 'his older clothing colour gone: no colour over the camouflage');
+  // a side's colour over the camouflage (ai/friendlyFire.js teamLooks)
+  f.setLooks({ ...L, team: '#ff0000', teamAmount: 0.5 });
+  assert.deepEqual(f.mat.userData.uCloth.value, [1, 0, 0, 0.5], 'his side\'s colour');
+  // deployed as a knight after: the side's colour stays over the tabard (given)
   f.setOutfit(ARCHETYPES.knight.outfit);
   assert.deepEqual(f.mat.userData.uCloth.value, [1, 0, 0, 0.5]);
-  // no colour of his own (0): the knight's tabard shows
-  f.setLooks({ ...L, outfitAmount: 0 });
+  // none of a side: the knight's tabard shows
+  f.setLooks(L);
   assert.equal(f.mat.userData.uCloth.value[3], ARCHETYPES.knight.outfit.mix ?? 1);
   assert.notDeepEqual(f.mat.userData.uCloth.value.slice(0, 3), [1, 0, 0]);
   // none: all of it off again

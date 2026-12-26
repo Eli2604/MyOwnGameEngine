@@ -925,6 +925,9 @@ export const CHECKS = {
 
   // ---- the Rig (WP-RIGUI, WP-RIG2)
   'FEAT-273': [
+    { wp: 'WP-OLDLOOKS', title: 'The knight in mail, the rifleman with his rope coil, the civilians in their own clothes', link: '/?mode=groups&group=sniper-team',
+      steps: ['The page as linked (the sniper team): the rifleman has a rope coil slung across his chest (the 📦 Rope coil), where the old brown ring was; nothing else on him changed.', 'The Rig (`/rig.html`), the Agent tab, pick the Knight: under his tabard the mail (its sleeves and skirt at his arms and thighs), his breastplate, plate arms and legs and great helm as before; no chain of links across his chest; Looks › Wears lists Mail with 📦 Open in Objects.', 'Pick the Civilian, then Jonas: in the clothes they wore (the brown T-shirt and jeans; the blue shirt), no other colour on them, close and from afar.'],
+      answer: 'Do the knight\'s mail and the rifleman\'s coil look right on them (what would you change: the mail showing under the tabard, the coil\'s place), and did any civilian change colour?', state: 'waiting' },
     { wp: 'WP-RIGUI', title: 'Reset after hits', link: '/?mode=rig',
       steps: ['A soldier: Hit it › 💥 the head, then the chest; then **↺ Reset hits and splats**: whole, helmet on, bars full. The same after a 💦 Throw of wine.', 'After 🫠 Go limp; a shell on a car or the tank; the dragon\'s blood; a dog\'s pose.'],
       answer: 'Does the reset clean all?', state: 'passed', date: '2026-12-24',

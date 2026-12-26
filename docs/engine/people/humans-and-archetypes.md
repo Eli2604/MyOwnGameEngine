@@ -178,7 +178,8 @@ and boarding.
 
 A human's tabs:
 - **Agent**: the agent picked (name, kind, notes; autosaved to the library), its kit, the squad designer.
-- **Looks**: clothing (colour, camouflage, period garments), hair and beard, skin and age, tattoos, chains, ropes.
+- **Looks**: clothing (his garments by patterns, period garments), hair and beard, skin and age, tattoos (the older
+  clothing colour, chains and rope are garments and kit now: [clothes-and-kit.md](clothes-and-kit.md#the-older-looks-as-garments-and-kit-wp-oldlooks)).
 - **Body**: the skeleton's proportions, the body design, the x-ray and echo of his anatomy, 🗿 Sculpt…
   ([body.md](body.md), [anatomy.md](anatomy.md)).
 - **Skills**: his skill tree and *Deployed as* ([skills-and-gear.md](skills-and-gear.md)).

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { normalizeAgent, putAgent, agentToMan, squadFromAgents, loadLibrary, saveLibrary } from '../src/ai/agents.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 
-const knight = { name: 'Knight', kind: 'human', archetype: 'knight', kit: { primary: 'longsword', armour: 'plates' }, skills: ['kendo1'], looks: { outfit: '#8a1c1c', outfitAmount: 0.8, hair: 'beard', chains: true } };
+const knight = { name: 'Knight', kind: 'human', archetype: 'knight', kit: { primary: 'longsword', armour: 'plates' }, skills: ['kendo1'], looks: { hair: 'beard' } };
 const rex = { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } };
 
 test('an agent: its name, kind, looks (the rest the defaults), kept in a library', () => {

@@ -1035,7 +1035,7 @@ export class EnemyRenderer {
     f.groundProbe = groundProbeOf(world);
     // what his hands are on (a bar top, a door he pushes open: sim/handContacts.js; his hands reach it: operator/handReach.js)
     f.handTouch = liveTouch(e, world.time ?? time);
-    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
+    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
     // (no looks, outfit or archetype of his own and no soldier: dressed as the scene casts him, render/people.js dressOf)
