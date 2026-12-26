@@ -612,11 +612,13 @@ export class HairRig {
    * (WP-HAIR3) A card mesh bound to the skeleton its geometry's skin wants: his own, or his bones and the chains its hair that
    * hangs is skinned to (geometry.userData.chains, hairChains.js chainRest): one rig of chain bones a chain set (the strands'
    * and the clump cards' are the same guides, so the same chains), its bones under his person group, set each frame by chainStep.
-   * Every card mesh has as many bones (his and sim.chains × sim.links; a geometry without chains a rig whose links stay still
-   * and weigh nothing), so the head he wears swapping a geometry never changes the skinning's size.
+   * A geometry without chains stays on his own skeleton: no rig, no bones, nothing a frame (a figure without hair that hangs
+   * costs what it did). Only a mesh already on chains whose geometry loses them (the head he wears swapped) gets a rig whose
+   * links stay still and weigh nothing, so its skinning's size never changes.
    */
   chainBind(m) {
-    const skel = this.chainRig(m?.geometry?.userData?.chains ?? null)?.skel ?? this.fig.skel;
+    const ch = m?.geometry?.userData?.chains ?? null;
+    const skel = ch || m.skeleton !== this.fig.skel ? (this.chainRig(ch)?.skel ?? this.fig.skel) : this.fig.skel;
     if (m.skeleton !== skel) m.bind(skel, IDENT);
   }
   chainRig(ch) {
@@ -668,13 +670,15 @@ export class HairRig {
   /**
    * (WP-HAIR3) Each frame: the chains of the card meshes drawn now stepped (hairChains.js HairChainSim) by his head's pose and
    * the colliders, by the level of detail (sim.modes: inertia close up, the pose and the colliders further, the pose alone
-   * far), their bones set. Nothing when none is drawn.
+   * far), their bones set. Nothing when none is drawn (no bone read, no collider built or moved).
    */
   chainStep(dt, mode) {
     if (!this.chainRigs?.size) return;
-    const drawn = new Set();
-    for (const m of [this.clump, this.cards]) if (m && m.visible && m.skeleton !== this.fig.skel) drawn.add(m.skeleton);
-    if (!drawn.size) return;
+    let drawn = null;
+    for (const m of [this.clump, this.cards])
+      if (m && m.visible && m.skeleton !== this.fig.skel)
+        for (const R of this.chainRigs.values()) if (R.sim && R.skel === m.skeleton) (drawn ??= new Set()).add(R.skel);
+    if (!drawn) return;
     const md = CHAIN_SIM.modes[mode] ?? 'settle';
     // (far off, every so many frames: sim.every)
     this.chainDt = (this.chainDt ?? 0) + dt;

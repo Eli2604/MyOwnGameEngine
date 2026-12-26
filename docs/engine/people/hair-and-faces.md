@@ -494,8 +494,10 @@ links down to the lowest tip of the style's guides.
 - **The skin** (`chainSkin`): above the nape as before (head, neck, chest by height); below it at most four links: the
   two chains either side of the vertex's angle round the neck, the two links either side of its height, the head's share
   fading in over `sim.band` under the nape. The links' bones follow the figure's own in a skeleton of their own (his bones
-  first, then chains × links): every card mesh has as many bones (a geometry without chains gets links that stay still and
-  weigh nothing), so the head he wears swapping its geometry never changes the skinning's size; no shader changes.
+  first, then chains × links): a card mesh without chains (short hair, a bun, an updo) stays on his own skeleton and costs
+  nothing a frame (no bones, no colliders read or moved: the chains' colliders are built only when chains step); a mesh
+  already on chains whose geometry loses them keeps its bone count with links that stay still and weigh nothing; no
+  shader changes. Long hair's chains cost about 0.04-0.05 ms a frame close up (node, test/clothFigure's walking man).
 - **Each frame** (`HairRig.chainStep`, `HairChainSim.step`): the head's turn is taken against his chest; each link turned
   with the chest and by shares of the head's twist about the chest's vertical (`sim.twist`, root to tip) and of the rest of
   its swing (`sim.follow`); each root rides the head; the lower points drawn towards where his chest carries their rest
