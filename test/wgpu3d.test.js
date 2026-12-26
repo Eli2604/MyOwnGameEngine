@@ -11,6 +11,7 @@ import * as W from 'three/webgpu';
 import { GPU_RULES, uniformBuffersPerStage } from '../src/render/gpuPath.js';
 import { nodeMaterialFor, portOf } from '../src/render/tslMaterials.js';
 import { PBR_GLSL_HELD, withRoof } from '../src/render/tslPbr.js';
+import { pbrLayerRows } from '../src/render/tslLook.js';
 import { material as pbrMaterial, pbrContext, PBR_GLSL, PBR_ROOF_GLSL, PBR_UNIFORMS, pbrMacro } from '../src/render/pbr.js';
 import { HEIGHT_BLEND } from '../src/render/groundBlend.js';
 import { WorldSurface } from '../src/render/worldSurface.js';
@@ -97,7 +98,11 @@ test('the voxel surface on WebGPU: the height blend, the weathering by the top l
   assert.ok(taps(t.fs) <= 63, `terrain taps: ${taps(t.fs)}`);
   for (const st of ['vertex', 'fragment']) assert.ok(t.buffers[st] <= GPU_RULES.limits.uniformBuffersPerStage, `${st}: ${t.buffers[st]}`);
   const nodes = t.nodes;
-  assert.ok(nodes.some((n) => n.array === PBR_UNIFORMS.uPbrHB.value), 'the layers\' heights (uPbrHB)');
+  // (the layers' heights, uPbrHB, in their packed rows' z with the tile, the hex tiling and the decals: WP-GPUWORLD2)
+  const rows = pbrLayerRows();
+  assert.ok(nodes.includes(rows), 'the layers\' packed rows');
+  rows.update({});
+  assert.deepEqual(rows.array.map((r) => r.z), PBR_UNIFORMS.uPbrHB.value, 'the layers\' heights (uPbrHB)');
 });
 
 test('withRoof: wraps a lit material\'s light model', () => {
