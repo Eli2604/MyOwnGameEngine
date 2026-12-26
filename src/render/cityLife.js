@@ -9,6 +9,7 @@ import { people, LEVEL } from './people.js';
 import { SHUTTER, shutterDown } from '../world/life/riot.js';
 import { carFamily, carFamilies, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 import { mat } from './materials.js';
+import { InstanceMotion, ownGeometry, VEL_INST_DEFINE } from './velocity.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
 import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 
@@ -88,22 +89,30 @@ export class CityLifeRenderer {
     const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1 });
     const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
     const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
+    // (the instanced bodies: the same, with their last poses by car, packed anew each frame: render/velocity.js
+    // InstanceMotion, WP-TAA4; the physics cars' own meshes take the plain ones)
+    const inst = (m) => mat(m.userData.matSrc.kind, { ...m.userData.matSrc.opts, instMotion: true });
+    const bodyMats = [inst(paint), inst(glass), inst(detail)];
     this.bodies = {};
-    // (their shapes from the families' files, render/carBodies.js: once read; main.js reads them before a scene opens)
+    // (their shapes from the families' files, render/carBodies.js: once read; main.js reads them before a scene opens;
+    // each mesh's geometry its own over the family's, for its own last poses' attribute)
     const shapes = (fam) => {
       const G = carFamily(fam);
-      if (G) this.bodies[fam].meshes.forEach((m, k) => (m.geometry = G[['paint', 'glass', 'detail'][k]]));
+      const B = this.bodies[fam];
+      if (G) B.meshes.forEach((m, k) => (m.geometry = B.motion.attach(ownGeometry(G[['paint', 'glass', 'detail'][k]]))));
       return !!G;
     };
     for (const fam of Object.keys(FAMILY_SIZE)) {
       const cap = fam === 'sedan' ? MAX_C : fam === 'van' ? 160 : 96;
-      this.bodies[fam] = { n: 0, cap, meshes: [0, 1, 2].map((k) => new THREE.InstancedMesh(new THREE.BufferGeometry(), [paint, glass, detail][k], cap)) };
+      const motion = new InstanceMotion(cap);
+      this.bodies[fam] = { n: 0, cap, motion, meshes: [0, 1, 2].map((k) => new THREE.InstancedMesh(motion.attach(new THREE.BufferGeometry()), bodyMats[k], cap)) };
       this.bodies[fam].meshes[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
       if (!shapes(fam)) carFamilies().then(() => shapes(fam));
     }
     this.bodyMeshes = Object.values(this.bodies).flatMap((b) => b.meshes);
     this.famMats = { paint, glass, detail };
-    this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
+    this.beaconMotion = new InstanceMotion(64);
+    this.beacons = new THREE.InstancedMesh(this.beaconMotion.attach(new THREE.BoxGeometry(0.9, 0.15, 0.3)), Object.assign(new THREE.MeshBasicMaterial(), { defines: { [VEL_INST_DEFINE]: '' } }), 64);
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0x1d4fb8, rough: 0.45 }), 128);
     this.lamps = SIGNAL_LIGHTS.map(() => new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 512));
@@ -186,21 +195,22 @@ export class CityLifeRenderer {
       const L = r.trip?.legs[r.trip.li];
       const moving = WALKS[r.anim] && !r.waiting;
       // (sitting far off as near: on his bench, not stood up on it when the camera draws back, FEAT-292)
-      P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id), pose: !L && SITS.has(r.anim) ? 'sit' : undefined });
+      P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { id: r, speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id), pose: !L && SITS.has(r.anim) ? 'sit' : undefined });
     }
     // the city's other people far off (officers on foot, a riot's crowd: src/world/life/crowd.js)
     for (const a of city.agents ?? []) {
       if (a.near || a.inCar || a.gone || P.n >= this.maxPeople) continue;
       const down = a.dead || a.downed || a.anim === 'downed';
       const moving = WALKS[a.act?.anim ?? a.anim];
-      P.add(a.p[0], a.p[1], a.p[2], a.yaw, this.lookOf(a), { speed: moving ? a.speed ?? 1.4 : 0, run: a.anim === 'run', down, seed: seedOf(a.id) });
+      P.add(a.p[0], a.p[1], a.p[2], a.yaw, this.lookOf(a), { id: a, speed: moving ? a.speed ?? 1.4 : 0, run: a.anim === 'run', down, seed: seedOf(a.id) });
     }
     P.end(this.world.time ?? t);
     people.count(this.countAs, LEVEL.CROWD, P.n); // (the city's far people, counted with everyone's: render/people.js)
     // the cars
     const y0 = city.S.y;
     let c0 = 0, b = 0, bn = 0;
-    for (const B of Object.values(this.bodies)) B.n = 0;
+    for (const B of Object.values(this.bodies)) (B.n = 0), B.motion.begin();
+    this.beaconMotion.begin();
     const flash = Math.floor((this.world.time ?? 0) * 3) % 2;
     const live = new Set();
     for (const c of city.cars) {
@@ -219,6 +229,7 @@ export class CityLifeRenderer {
       if (B.n >= B.cap) continue;
       const [L0, W0, H0] = FAMILY_SIZE[fam];
       for (const m of B.meshes) this.put(m, B.n, c.x, y0, c.z, yaw, L / L0, H / H0, W / W0);
+      B.motion.put(B.n, c, c.x, y0, c.z, yaw);
       B.meshes[0].setColorAt(B.n, this._c.set(c.burning ? '#1a1612' : c.color));
       B.n++;
       c0++;
@@ -232,14 +243,19 @@ export class CityLifeRenderer {
       // the light bar: on a call flashing (blue; red and blue with the siren on), dark on patrol
       if ((c.emergency && (c.state === 'drive' || c.state === 'scene') || c.kind === 'police' || c.kind === 'van') && b < 64) {
         this.put(this.beacons, b, c.x + fx * off, y0 + H + 0.07, c.z + fz * off, yaw, 1, 1, 1);
+        this.beaconMotion.put(b, c, c.x + fx * off, y0 + H + 0.07, c.z + fz * off, yaw);
         const on = c.emergency && (c.state === 'drive' || c.state === 'scene');
         const col = !on ? 0x182040 : c.kind === 'fire' ? (flash ? 0xff2020 : 0xffffff) : c.siren ? (flash ? 0xff2020 : 0x2050ff) : flash ? 0x2050ff : 0x0a1030;
         this.beacons.setColorAt(b, this._c.set(col));
         b++;
       }
     }
-    for (const B of Object.values(this.bodies)) for (const m of B.meshes) m.count = B.n;
+    for (const B of Object.values(this.bodies)) {
+      for (const m of B.meshes) m.count = B.n;
+      B.motion.end(B.n);
+    }
     this.beacons.count = b;
+    this.beaconMotion.end(b);
     this.bands.count = bn;
     // the passengers in the buses: their heads at the windows, in seats along each side
     let hn = 0;

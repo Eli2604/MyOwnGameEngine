@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, EYE } from './culling.js';
+import { InstanceMotion, VEL_INST_DEFINE, prevTime } from './velocity.js';
 import { outfitDress } from '../people/kit/outfits.js';
 
 /**
@@ -22,7 +23,11 @@ import { outfitDress } from '../people/kit/outfits.js';
  *    the legs stepping up under him.
  *
  *   const C = new CrowdFigures(1500); parent.add(C.mesh);
- *   C.begin(); C.add(x, y, z, yaw, look, { speed, run, down, scale, seed }); C.end(time);
+ *   C.begin(); C.add(x, y, z, yaw, look, { id, speed, run, down, scale, seed }); C.end(time);
+ *
+ * Their motion for the TAA (WP-TAA4, docs/engine/rendering/temporal-aa.md): the instances are packed anew each frame
+ * (and sorted into the eye's view), so each one's last pose is kept by who he is (o.id, else his seed: render/velocity.js
+ * InstanceMotion) and the walk's swing is run a second time at the last frame's clock (uTimePrev).
  *
  * The seaman's (new CrowdFigures(n, { kind: 'sailor' }): render/frigateCrew.js): the same walk and
  * poses on a figure cut as a 1780s seaman: a loose shirt (its sleeves rolled: the forearms bare),
@@ -285,8 +290,13 @@ export class CrowdFigures {
     geo.setAttribute('iHead', this.head);
     geo.setAttribute('iSkin', this.skin);
     geo.setAttribute('iWalk', this.walk);
+    // (each one's last pose by who he is: the slots are packed anew each frame; WP-TAA4)
+    this.motion = new InstanceMotion(max);
+    this.motion.attach(geo);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+    mat.defines = { ...mat.defines, [VEL_INST_DEFINE]: '' };
     this.uTime = { value: 0 };
+    this.uTimePrev = prevTime(this.uTime);
     patchShader(mat, 'crowdFigures:195', (sh) => this.patch(sh, true));
     mat.customProgramCacheKey = () => 'crowdFigures:' + this.kind;
     // (the shadow: the same walk, the shields folded away as in the figure)
@@ -329,16 +339,18 @@ export class CrowdFigures {
   /** The vertex shader's walk (lit: the colours by zone too, the normals turned with the limbs). */
   patch(sh, lit) {
     sh.uniforms.uTime = this.uTime;
+    sh.uniforms.uTimePrev = this.uTimePrev;
     const sailor = this.kind === 'sailor';
     let v = sh.vertexShader.replace('#include <common>', `#include <common>\n${CROWD_GLSL}`);
-    if (lit) v = v.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvec2 cSw = crowdSwing();\nif (position.y < ${CROWD_ASTRIDE.kneeY.toFixed(2)}) objectNormal = crowdRot(crowdKnee()) * objectNormal;\nobjectNormal = crowdRot(cSw.x) * objectNormal;`);
-    v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${lit ? '' : 'vec2 cSw = crowdSwing();'}\n${CROWD_POSE}`);
+    if (lit) v = v.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvec2 cSw = crowdSwing(uTime);\nif (position.y < ${CROWD_ASTRIDE.kneeY.toFixed(2)}) objectNormal = crowdRot(crowdKnee(uTime)) * objectNormal;\nobjectNormal = crowdRot(cSw.x) * objectNormal;`);
+    v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${CROWD_POSE_PREV}\n${lit ? '' : 'vec2 cSw = crowdSwing(uTime);'}\nfloat cKn = crowdKnee(uTime);\n${CROWD_POSE}\n#ifdef VEL_ON\nvelBase = transformed;\n#endif`);
     if (lit) v = v.replace('#include <color_vertex>', `#include <color_vertex>\n${sailor ? SAILOR_COLOR : CROWD_COLOR}`);
     sh.vertexShader = v;
   }
 
   begin() {
     this.n = 0;
+    this.motion.begin();
     // (the overridden walk and run, when ai/crowdGait.js is loaded: it registers itself)
     this.gait = CROWD_GAIT.get?.() ?? null;
   }
@@ -382,6 +394,8 @@ export class CrowdFigures {
     }
     this._m.compose(this._p.set(x, y + (down ? 0.12 : 0), z), this._q, this._s.set(sc, sc, sc));
     this.mesh.setMatrixAt(k, this._m);
+    // (where he was last frame, by who he is; his yaw the turn about y unless his whole turn is a body's: quat)
+    this.motion.put(k, o.id ?? o.seed ?? null, this._p.x, this._p.y, this._p.z, o.quat ? NaN : yaw);
     const c = this.mesh.instanceColor.array, L = this.legs.array, H = this.head.array, S = this.skin.array, W = this.walk.array;
     for (let i = 0; i < 3; i++) {
       c[k * 3 + i] = look.cloth[i];
@@ -423,7 +437,7 @@ export class CrowdFigures {
     if (!EYE.ok || n < 4) return n;
     const M = this.mesh.instanceMatrix.array, W = this.mesh.matrixWorld.elements, F = EYE.frustum, S = this._sp;
     const sc = Math.hypot(W[0], W[1], W[2]) || 1;
-    const lists = [[M, 16], [this.mesh.instanceColor.array, 3], [this.legs.array, 3], [this.head.array, 3], [this.skin.array, 3], [this.walk.array, 4], [this.extra.array, 3]];
+    const lists = [[M, 16], [this.mesh.instanceColor.array, 3], [this.legs.array, 3], [this.head.array, 3], [this.skin.array, 3], [this.walk.array, 4], [this.extra.array, 3], [this.motion.attr.array, 4]];
     const seen = (k) => {
       const x = M[k * 16 + 12], y = M[k * 16 + 13], z = M[k * 16 + 14];
       S.center.set(W[0] * x + W[4] * y + W[8] * z + W[12], W[1] * x + W[5] * y + W[9] * z + W[13], W[2] * x + W[6] * y + W[10] * z + W[14]);
@@ -458,6 +472,7 @@ export class CrowdFigures {
     this.mesh.instanceMatrix.needsUpdate = true;
     for (const a of [this.mesh.instanceColor, this.legs, this.head, this.skin, this.walk]) a.needsUpdate = true;
     this.extra.needsUpdate = true;
+    this.motion.end(this.n);
   }
 
   /**
@@ -517,11 +532,12 @@ export function seedOf(id) {
 const CROWD_GLSL = `attribute float aPart; attribute float aZone; attribute vec3 iLegs; attribute vec3 iHead; attribute vec3 iSkin; attribute vec4 iWalk; attribute vec3 iExtra;
 float crowdFlag(float b) { return mod(floor(iWalk.w / b), 2.0); }
 uniform float uTime;
-// the swing of a part (the legs about the hips, the arms against them about the shoulders), its pivot's height
-vec2 crowdSwing() {
+uniform float uTimePrev;
+// the swing of a part (the legs about the hips, the arms against them about the shoulders), its pivot's height, at time t
+vec2 crowdSwing(float t) {
   // astride a bike (the flag 512): the thighs forward by iWalk.z, pedalling in turn at iWalk.y; the arms to the bars
   if (mod(floor(iWalk.w / 512.0), 2.0) > 0.5) {
-    float p = iWalk.y < 0.0 ? 0.0 : ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y);
+    float p = iWalk.y < 0.0 ? 0.0 : ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + t * iWalk.y);
     if (aPart > 0.5 && aPart < 1.5) return vec2(-iWalk.z + p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 1.5 && aPart < 2.5) return vec2(-iWalk.z - p, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_ASTRIDE.arms).toFixed(2)}, ${CROWD_FIG.shoulder.toFixed(2)});
@@ -534,7 +550,7 @@ vec2 crowdSwing() {
     if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_FIG_SIT.arms).toFixed(2)} * iWalk.z, ${CROWD_FIG.shoulder.toFixed(2)});
     return vec2(0.0);
   }
-  float s = iWalk.z * sin(iWalk.x + uTime * iWalk.y);
+  float s = iWalk.z * sin(iWalk.x + t * iWalk.y);
   // climbing: the arms up to the holds over his head, reaching in turn; the legs stepping under him
   if (mod(floor(iWalk.w / 8.0), 2.0) > 0.5) {
     if (aPart > 0.5 && aPart < 1.5) return vec2(-0.25 - max(s, 0.0), ${CROWD_FIG.hip.toFixed(2)});
@@ -552,15 +568,14 @@ vec2 crowdSwing() {
 float crowdSaddle(float u) { return u * (2.0 - u); }
 mat3 crowdRot(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 // astride: the knee's bend back (below it), by the thighs' angle and against the pedalling (astrideLeg)
-float crowdKnee() {
+float crowdKnee(float t) {
   if (mod(floor(iWalk.w / 512.0), 2.0) < 0.5 || aPart < 0.5 || aPart > 2.5) return 0.0;
   float sd = aPart < 1.5 ? 1.0 : -1.0;
-  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - (iWalk.y < 0.0 ? 0.0 : 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + uTime * iWalk.y));
+  return ${CROWD_ASTRIDE.knee.toFixed(2)} * iWalk.z - (iWalk.y < 0.0 ? 0.0 : 1.6 * sd * ${CROWD_ASTRIDE.pedal.toFixed(2)} * sin(iWalk.x + t * iWalk.y));
 }`;
 // (what the look has not folded away: the shield, the hats, the coat's skirts; a hood: the head's cover
 // larger, down over the nape)
-const CROWD_POSE = `float cKn = crowdKnee();
-if (cKn != 0.0 || (crowdFlag(512.0) > 0.5 && aPart > 0.5 && aPart < 2.5)) {
+const CROWD_POSE = `if (cKn != 0.0 || (crowdFlag(512.0) > 0.5 && aPart > 0.5 && aPart < 2.5)) {
   // (astride: the leg out to its side, more towards the foot; the shin bent back about the knee)
   // (on a saddle, iWalk.y its splay negated: all of it by the knee, the thighs round the horse's barrel)
   transformed.x += sign(transformed.x) * (iWalk.y < 0.0 ? -iWalk.y * crowdSaddle(clamp((${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${(CROWD_FIG.hip - CROWD_ASTRIDE.kneeY).toFixed(2)}, 0.0, 1.0)) : ${CROWD_ASTRIDE.splay.toFixed(2)} * max(0.0, ${CROWD_FIG.hip.toFixed(2)} - transformed.y) / ${CROWD_FIG.hip.toFixed(2)});
@@ -577,6 +592,17 @@ if (aPart > 9.5 && crowdFlag(1024.0) < 0.5) transformed *= 0.0;
 transformed.y -= cSw.y;
 transformed = crowdRot(cSw.x) * transformed;
 transformed.y += cSw.y;`;
+// (the velocity's: the same pose at the last frame's clock into velPrev, the rest as it was; WP-TAA4)
+const CROWD_POSE_PREV = `#ifdef VEL_ON
+{
+  vec3 cNow = transformed;
+  vec2 cSw = crowdSwing(uTimePrev);
+  float cKn = crowdKnee(uTimePrev);
+${CROWD_POSE}
+  velPrev = transformed;
+  transformed = cNow;
+}
+#endif`;
 // the plain one: the calves his trousers, or white stockings; the seaman's: bare (his skin), or
 // stockings and black shoes; the waistcoat or the kerchief its own colour; the eyes dark
 const SAILOR_COLOR = `float cBare = crowdFlag(16.0);

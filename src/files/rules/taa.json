@@ -24,6 +24,11 @@
     "_": "The motion of their own (WP-TAA3, render/velocity.js): a rigid object's last pose (prevObject, its matrixWorld at its first draw of the last frame: a car, a boat, a door, a wheel) and a CPU-written sheet's last positions (velPrevPositions: the cloths, the sails). maxStep: m an object or a vertex may move in one frame and still be a motion (more: laid out anew, a teleport, a pooled mesh reused: standing still; a jet at 300 m/s moves 5 m a frame at 60 fps).",
     "maxStep": 8
   },
+  "instances": {
+    "_": "Instances packed anew each frame by their owner (WP-TAA4, render/velocity.js InstanceMotion: the city's traffic, the road traffic, the transit's buses and travellers' cars, the crowds' figures): each one's last pose kept by its owner's id. maxStep: m one may move in a frame and still be a motion; maxTurn: rad it may turn about y in a frame (more: laid out anew, standing still).",
+    "maxStep": 8,
+    "maxTurn": 1.2
+  },
   "reset": {
     "_": "The history thrown away (a cut): the camera moved more than move m or turned more than turn radians in one frame, the tier or the size changed, the page asked (view.taa.reset(): the look bench before its frames).",
     "move": 4,

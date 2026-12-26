@@ -55,6 +55,14 @@ async function families() {
   mm.updateMorphTargets();
   out.push(['standard, morphed', mm]);
   out.push(['standard, instanced', new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshPhysicalMaterial(), 3)]);
+  // (WP-TAA4: instances packed anew each frame, their last poses by their owner: the crowds' figures, the city's cars)
+  const { CrowdFigures } = await import('../src/render/crowdFigures.js');
+  out.push(['the crowds (re-packed)', new CrowdFigures(4).mesh]);
+  const { mat } = await import('../src/render/materials.js');
+  const { InstanceMotion } = await import('../src/render/velocity.js');
+  const car = new THREE.InstancedMesh(new InstanceMotion(3).attach(new THREE.BoxGeometry()), mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1, instMotion: true }), 3);
+  car.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(9), 3);
+  out.push(['the city traffic (re-packed)', car]);
   // (WP-TAA3: the sea, its waves at the last frame's clock; a sheet whose positions the CPU writes, its last frame's kept)
   const { Ocean } = await import('../src/render/ocean.js');
   out.push(['the sea', new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, 2), new Ocean().makeMaterial())]);
@@ -84,11 +92,18 @@ async function compileAll(hook) {
 }
 
 const count = (s, re) => (s.match(re) ?? []).length;
+/** The vertex attributes' slots the active text declares (a mat4 four; three's `attribute` is GLSL 3's `in`). */
+const attributeSlots = (va) => {
+  let n = 0;
+  for (const m of va.matchAll(/(?:^|;)\s*(?:attribute|in)\s+(?:highp\s+|mediump\s+|lowp\s+)?(float|int|uint|vec[234]|ivec[234]|uvec[234]|mat4|mat3)\s+\w+\s*(?=;)/gm)) n += m[1] === 'mat4' ? 4 : m[1] === 'mat3' ? 3 : 1;
+  return n;
+};
 
 test('every family\'s programs with the hook: each new declaration once, one main, two outputs, the varyings well inside the GPU\'s', async () => {
   const progs = await compileAll(true);
   let n = 0;
   let lit = 0;
+  let slotsMax = 0;
   for (const [label, list] of progs) {
     for (const { v, f } of list) {
       n++;
@@ -102,6 +117,12 @@ test('every family\'s programs with the hook: each new declaration once, one mai
       assert.equal(count(va, /uniform float velPrevPosOn;/g), 1, `${name}: velPrevPosOn`);
       const inst = /#define USE_INSTANCING\b/.test(va) || /#define USE_BATCHING\b/.test(va);
       assert.equal(count(va, /\bin vec3 velPrevPos;/g), inst ? 0 : 1, `${name}: velPrevPos`);
+      // (WP-TAA4: an instance's last pose by its owner, only where the material asks; the attributes inside the 16)
+      const repacked = label.endsWith('(re-packed)') && /#define USE_INSTANCING\b/.test(va);
+      assert.equal(count(va, /\bin vec4 velInstPrev;/g), repacked ? 1 : 0, `${name}: velInstPrev`);
+      if (repacked) assert.ok(/velP\.xyz = velIO \+/.test(va), `${name}: its last pose in its motion`);
+      if (repacked) slotsMax = Math.max(slotsMax, attributeSlots(va));
+      assert.ok(attributeSlots(va) <= 16, `${name}: ${attributeSlots(va)} attribute slots (16 at most)`);
       if (label !== 'a ShaderMaterial' && !/uTimePrev/.test(v)) assert.equal(/velP = velObjPrev \* velP;/.test(va), !/#define USE_SKINNING\b/.test(va), `${name}: the last pose in its motion (not skinned: in its bones)`);
       // (a ShaderMaterial of its own, without three's chunks: no motion of its own, zeros)
       const own = label === 'a ShaderMaterial';
@@ -125,9 +146,12 @@ test('every family\'s programs with the hook: each new declaration once, one mai
       assert.ok(rows <= 24, `${name}: ${rows} varying rows (D3D11 has 30)`);
     }
   }
+  // (the crowds' figure: its colours and walk, three's position, normal, uv (declared, not read: not active), instance
+  // matrix and colour, the last pose: 16 declared, 15 active)
+  assert.ok(slotsMax >= 15 && slotsMax <= 16, `the re-packed programs' attributes counted: ${slotsMax}`);
   assert.ok(n >= 10, `${n} programs`);
   assert.ok(lit >= 3, `${lit} programs lit by three's physical lighting carry the SSR's roughness`);
-  for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial', 'the sea', 'a cloth (CPU positions)']) assert.ok(progs.get(k)?.length, `${k} compiled`);
+  for (const k of ['bark', 'bark (batched)', 'fine grass', 'the figure (skinned)', 'standard, skinned', 'standard, morphed', 'standard, instanced', 'a ShaderMaterial', 'the sea', 'a cloth (CPU positions)', 'the crowds (re-packed)', 'the city traffic (re-packed)']) assert.ok(progs.get(k)?.length, `${k} compiled`);
   // (the sea: the open sea's waves at the last frame's clock set velPrev after the displacement)
   const sea = progs.get('the sea').map((p) => preprocess(p.v)).find((t) => /oWavesAt\(/.test(t));
   assert.ok(sea && /velPrev = transformed - vec3\(oDm\.x, -oDm\.z, oDm\.y\);/.test(sea), 'the sea writes its waves\' motion');

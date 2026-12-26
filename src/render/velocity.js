@@ -55,6 +55,8 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *   prevObject(matrixWorld)     (WP-TAA3) an object's last pose in this frame's object space (velObjPrev, set at its
  *                               modelMatrix bind: a car, a boat, a door, a wheel); velocityStill(o) none (round the camera)
  *   velPrevPositions(mesh)      (WP-TAA3) a CPU-written sheet's last frame's positions kept (velPrevPos: a cloth, a sail)
+ *   new InstanceMotion(cap)     (WP-TAA4) instances re-packed each frame (the city's traffic, the crowds): each one's last
+ *                               pose by its owner's id, one instanced attribute (velInstPrev) read under VEL_INST_PREV
  *   materialWrites(on)          (WP-SSR) the third output, the surface's roughness and metalness (MAT_DECL below), drawn
  *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out
  */
@@ -117,6 +119,15 @@ export const VEL_CHUNKS = {
 		#endif
 		#ifdef USE_INSTANCING
 			velP = instanceMatrix * velP;
+			#ifdef VEL_INST_PREV
+				// (an instance re-packed each frame, its slot not the same one from frame to frame: where its owner had it
+				// last frame, by its own id (InstanceMotion): the turn about the mesh's y through its origin, then the step)
+				{
+					vec3 velIO = instanceMatrix[3].xyz, velID = velP.xyz - velIO;
+					float velIC = cos( velInstPrev.w ), velIS = sin( velInstPrev.w );
+					velP.xyz = velIO + vec3( velIC * velID.x + velIS * velID.z, velID.y, velIC * velID.z - velIS * velID.x ) + velInstPrev.xyz;
+				}
+			#endif
 		#endif
 		// (the object's own pose last frame in this frame's object space: a car, a door, a wheel; prevObject. Not on a
 		// skinned one: last frame's bones are in the world, its whole motion is in them already)
@@ -179,6 +190,10 @@ export function velocityVertex(src) {
     'uniform float velPrevPosOn;',
     '#if !defined( USE_INSTANCING ) && !defined( USE_BATCHING )',
     'in vec3 velPrevPos;',
+    '#endif',
+    // (WP-TAA4: an instance's last pose by its owner, only on the materials that ask: VEL_INST_PREV)
+    '#if defined( USE_INSTANCING ) && defined( VEL_INST_PREV )',
+    'in vec4 velInstPrev;',
     '#endif',
     '',
   ].join('\n');
@@ -429,6 +444,124 @@ function keepPositions(e) {
     e.moved = false;
     prev.needsUpdate = true;
   }
+}
+
+// ---- instances re-packed each frame (the city's traffic, the crowds): each one's last pose by its id (WP-TAA4) ----
+
+/** The define a material asks for its instances' last poses by (render/materials.js mat's instMotion option). */
+export const VEL_INST_DEFINE = 'VEL_INST_PREV';
+/** The re-packed instances' rules (taa.json instances). */
+export const VEL_INST = RULES.instances;
+const wrapTurn = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+
+/**
+ * An instanced mesh's (or several meshes' with the same slots: a car's paint, glass and detail) instances packed anew
+ * each frame by their owner, so slot k is not the same vehicle or person from frame to frame: each one's pose kept by
+ * its owner's id, and its last frame's written beside its slot in one instanced attribute (velInstPrev: x, y, z the step
+ * from where it is to where it was, in the mesh's space; w the turn about the mesh's y from its yaw now to its yaw then),
+ * read by the velocity's project chunk where the material has VEL_INST_PREV (VEL_INST_DEFINE). None (zeros) for an
+ * instance not put last frame (new, or with no id), one moved past taa.json instances.maxStep or turned past maxTurn
+ * (laid out anew), and for every slot when the owner skipped a frame. Its owner:
+ *
+ *   const IM = new InstanceMotion(cap); IM.attach(mesh.geometry)    (a geometry of the mesh's own: ownGeometry)
+ *   IM.begin(); IM.put(slot, id, x, y, z, yaw) …; IM.end(count)       (each frame, as the instances are written)
+ *   IM.swap(i, j)                                                     (two slots swapped after: a sort)
+ *
+ * The frame is the velocity's (velocityFrame): a second packing in the same frame keeps the last frame's poses.
+ */
+export class InstanceMotion {
+  constructor(cap) {
+    this.cap = cap;
+    this.attr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.attr.name = 'velInstPrev';
+    this.cur = new Map(); // id → Float64Array [x, y, z, yaw] this frame
+    this.prev = new Map(); // … last frame
+    this.pool = [];
+    this.frame = null;
+  }
+
+  /** The attribute on a geometry (the mesh's own: the slots are this owner's). → geometry */
+  attach(geometry) {
+    geometry.setAttribute('velInstPrev', this.attr);
+    return geometry;
+  }
+
+  /** A new packing at the velocity's frame `at`: this frame's poses become the last ones (none if a frame was skipped). */
+  begin(at = frame) {
+    if (at === this.frame) {
+      this.release(this.cur);
+      return;
+    }
+    const keep = this.frame != null && at === this.frame + 1;
+    this.release(this.prev);
+    if (keep) [this.prev, this.cur] = [this.cur, this.prev];
+    else this.release(this.cur);
+    this.frame = at;
+  }
+
+  release(M) {
+    for (const e of M.values()) this.pool.push(e);
+    M.clear();
+  }
+
+  /** Instance `slot` is `id`'s (any key: an object, a number; null: none), at (x, y, z) facing yaw (rad about y; NaN: not known, no turn). */
+  put(slot, id, x, y, z, yaw = NaN) {
+    if (slot < 0 || slot >= this.cap) return;
+    const a = this.attr.array, o = slot * 4;
+    a[o] = a[o + 1] = a[o + 2] = a[o + 3] = 0;
+    if (id == null) return;
+    let e = this.cur.get(id);
+    if (!e) this.cur.set(id, (e = this.pool.pop() ?? new Float64Array(4)));
+    (e[0] = x), (e[1] = y), (e[2] = z), (e[3] = yaw);
+    const p = this.prev.get(id);
+    if (!p) return;
+    const dx = p[0] - x, dy = p[1] - y, dz = p[2] - z;
+    if (dx * dx + dy * dy + dz * dz > VEL_INST.maxStep * VEL_INST.maxStep) return;
+    const turn = Number.isFinite(p[3]) && Number.isFinite(yaw) ? wrapTurn(p[3] - yaw) : 0;
+    if (Math.abs(turn) > VEL_INST.maxTurn) return;
+    (a[o] = dx), (a[o + 1] = dy), (a[o + 2] = dz), (a[o + 3] = turn);
+  }
+
+  /** Slots i and j swapped (the owner's sort after the packing). */
+  swap(i, j) {
+    const a = this.attr.array;
+    for (let c = 0; c < 4; c++) {
+      const t = a[i * 4 + c];
+      a[i * 4 + c] = a[j * 4 + c];
+      a[j * 4 + c] = t;
+    }
+  }
+
+  /** The packing done: the first `count` slots uploaded. */
+  end(count = this.cap) {
+    this.attr.clearUpdateRanges?.();
+    if (count > 0) this.attr.addUpdateRange?.(0, Math.min(count, this.cap) * 4);
+    this.attr.needsUpdate = true;
+  }
+
+  /** (the tests) slot k's step and turn */
+  at(k) {
+    return Array.from(this.attr.array.subarray(k * 4, k * 4 + 4));
+  }
+}
+
+/**
+ * A geometry of a mesh's own over a shared one (a car family's, read once and drawn by several owners): the same
+ * attributes and index (the same buffers on the GPU), so an owner's instanced attribute (velInstPrev) is set on its own
+ * and not on every owner's. → the new geometry
+ */
+export function ownGeometry(g) {
+  const o = new THREE.BufferGeometry();
+  if (!g) return o;
+  if (g.index) o.setIndex(g.index);
+  for (const [n, a] of Object.entries(g.attributes)) if (n !== 'velInstPrev') o.setAttribute(n, a);
+  for (const gr of g.groups) o.addGroup(gr.start, gr.count, gr.materialIndex);
+  o.drawRange = { ...g.drawRange };
+  if (g.boundingBox) o.boundingBox = g.boundingBox.clone();
+  if (g.boundingSphere) o.boundingSphere = g.boundingSphere.clone();
+  o.name = g.name;
+  o.userData.ownOf = g;
+  return o;
 }
 
 /** (the tests: the frame counter) */
