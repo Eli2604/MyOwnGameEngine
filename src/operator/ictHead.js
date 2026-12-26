@@ -59,7 +59,7 @@ const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet
  * skinFade, the lengths down the neck over which it turns to the body's frame and its skin to the neck bone; ownKeep (s) a
  * figure's own moving face kept after the close rung; nearCopy 1: the near rung wears a shared still copy.
  */
-export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025 }, { group: 'head' });
+export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025, neckOwn: 0, neckOwnFade: 0.02, neckOwnFront: 0.005, neckOwnFrontZ: 0.03, seamKeep: 0.5, seamKeepFade: 0.4, seamKeepFront: 0.03, seamKeepFrontFade: 0.03 }, { group: 'head' });
 /** The jaw line's height (head-local y) at head-local z: jawBack behind jawZ0, jawFront ahead of jawZ1, a line between. */
 export const jawLine = (z, H = HEAD) => H.jawBack + (H.jawFront - H.jawBack) * clamp((z - H.jawZ0) / (H.jawZ1 - H.jawZ0));
 
@@ -350,6 +350,39 @@ export function ictShapeValues(face, ctx = {}) {
     if (v) V[k] = v;
   }
   return V;
+}
+/**
+ * The neck below the jaw line the default head's (FEAT-291, WP-PERSONFIX): a person's place in the identity space (his head
+ * preset, face.ident, the sliders' modes) moves the neck too (its radius at the foot from 4.7 to 17 cm), and the neck's fit
+ * to the body (fitNeckToBody: its cover of the bare body's own neck within head.coverMax, the rim, the slope) was tuned on
+ * the default man's: a person's thinner neck left the bare body's own neck uncovered in front and behind (the body's skin
+ * over the head's to 1.536 m on the armoury's heavy knights), a broader one drifted from it as he nodded. His skin's
+ * vertices H (head-local, as the identity left them: c his coefficients) go from his own shape at head.neckOwn below the
+ * jaw line (head.neckOwnFront more in front, over head.neckOwnFrontZ forward of the neck's middle) to the default head's
+ * (ictCoeffs with no face, his ctx: a woman's sliders in) head.neckOwnFade further down:
+ * the body he is drawn with sets the neck's foot. The region moves (the neck's muscles, the Adam's apple: ictHeadShape) go
+ * on after. → how many moved.
+ */
+export function ictNeckToDefault(D, H, c, ctx = {}) {
+  const R = ictCoeffs(D, null, ctx);
+  let same = true;
+  for (let m = 0; m < R.length && same; m++) same = Math.abs(R[m] - c[m]) < 1e-6;
+  if (same) return 0;
+  const k = Array.from(R, (v) => v.toFixed(4)).join(',');
+  D.neckRefs ??= new Map();
+  let Hr = D.neckRefs.get(k);
+  if (!Hr) D.neckRefs.set(k, (Hr = ictShape(D, R).slice(0, skinEndOf(D) * 3)));
+  const se = skinEndOf(D), fade = Math.max(1e-4, HEAD.neckOwnFade), zf = Math.max(1e-4, HEAD.neckOwnFrontZ);
+  let moved = 0;
+  for (let i = 0; i < se; i++) {
+    // (his own kept head.neckOwnFront further down in front: the throat under his chin, where his collar and kerchief lie)
+    const lo = HEAD.neckOwn + HEAD.neckOwnFront * sm01(Hr[i * 3 + 2] / zf);
+    const t = sm01((jawLine(Hr[i * 3 + 2]) - Hr[i * 3 + 1] - lo) / fade);
+    if (t <= 0) continue;
+    for (let q = 0; q < 3; q++) H[i * 3 + q] += t * (Hr[i * 3 + q] - H[i * 3 + q]);
+    moved++;
+  }
+  return moved;
 }
 /** A short key of ictShapeValues ('' none): the rest head's cache. */
 export function ictShapeKey(face, ctx = {}) {
@@ -790,6 +823,12 @@ export function seamSkin(P, skinEnd, SI, SW, body, prof = null, headBone = -1) {
     if (best < 0) continue;
     let own = 0;
     for (let k = 0; k < 4; k++) if (SI[i * 4 + k] === headBone) own += SW[i * 4 + k];
+    // (FEAT-291: at the sides and behind only a share as the chin's, near whole, kept (head.seamKeep): a head's 0.1-0.4 down
+    // the side of his neck, 3 cm under the jaw line, kept where the bare body's own neck has none, and the two parted 1.4 cm
+    // as he turned; in front (past head.seamKeepFront, over head.seamKeepFrontFade) all of it: the throat under the chin,
+    // his kerchief's knot skinned to it)
+    const wf = 1 - sm01((z - HEAD.seamKeepFront) / Math.max(1e-4, HEAD.seamKeepFrontFade));
+    own += wf * (sm01((own - HEAD.seamKeep) / Math.max(1e-4, HEAD.seamKeepFade)) - own);
     const b = (1 - sm01((y - topAt(x, z)) / band)) * (1 - own);
     if (b <= 0) continue;
     w.clear();
@@ -895,6 +934,8 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
   let R = RESTS.get(key);
   if (!R) {
     const n = D.n, H = ictShape(D, c);
+    // (FEAT-291: the neck below the jaw the default head's, the body's fit tuned on it)
+    if (bodyPos) ictNeckToDefault(D, H, c, ctx);
     ictHeadShape(D, H, face, ctx);
     // (FEAT-350: mascara: the lash cards wider and a little longer, src/files/rules/makeup.json mascara)
     const mk = mascaraOf(face), lc = mk > 0 ? D.parts.find((p) => p.name === 'lashCards') : null;

@@ -115,6 +115,7 @@ export function headJewelParts(entry, looksMetal = null, head = null) {
       _m.decompose(m.position, m.quaternion, m.scale);
       m.castShadow = false;
       m.name = 'jewel';
+      m.userData.point = pn;
       if (S && S.i >= 0) m.userData.follow = { i: S.i, at: F.at.slice() };
       out.push({ bone: 'headFrame', mesh: m, object: id });
     }

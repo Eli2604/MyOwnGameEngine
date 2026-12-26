@@ -380,6 +380,9 @@ export const CHECKS = {
     { wp: 'WP-PERSON2', title: 'Every figure a person by default, and picking one in the Rig', link: '/rig.html',
       steps: ['The Rig: the Agent tab, Looks, Head: the Person picker (by his name, none, or one of the 48 with its sex, hair, skin, age and marks) and 🎲 Another person. Pick a woman: her face, hair and body on the figure; pick None: the agent\'s own looks.', 'A scene with people (`/?scenario=portCity&quality=high`, the armoury): every figure a different face; soldiers a man or a woman; no woman\'s face on a man\'s body.', 'faces.html `&person=0`: the bench\'s single man as before.'],
       answer: 'Is every figure a different person, and does the picker set the one you choose?', state: 'waiting' },
+    { wp: 'WP-PERSONFIX', title: 'The neck seam and the jewellery with every figure a person', link: '/?scenario=armoury',
+      steps: ['The armoury as linked: walk up to the knights (the heavy men) and look at the back and the front of their necks as they turn their heads: no line or band of a second skin above the collar, no step where the head meets the body.', 'The same at `/?scenario=climbGym` (the climbers in their tops, a woman among them) and `/faces.html?quality=high&who=0&n=4&dist=1.2`: the throat and the nape as before, no seam.', 'The sniper team (`/?mode=groups&group=sniper-team`): no chain or bracelet showing through the smock or the sleeves, no ring through the gloves; a figure in an open shirt still wears his chain.', 'Hands with a longer finger: `/faces.html?hands=open&dist=0.6&quality=high`: each nail on its fingertip, polish (where he has it) on the nail only.'],
+      answer: 'Is the neck seamless on the heavy men and the women as they turn their heads, is no jewellery showing through clothes, and are the nails on the fingertips?', state: 'waiting' },
   ],
 
   // ---- real hair and beards, whole hands (WP-HAIR); once each also on `quality=ultra`

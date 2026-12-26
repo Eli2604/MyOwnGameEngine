@@ -29,6 +29,8 @@ const { rigFile } = await import('../src/rig/rigFiles.js');
 
 const DIGITS = rigFile('human').rigs.human.digits;
 const { SC } = await import('../src/operator/sculpt.js');
+const { nailsOf, NAILS } = await import('../src/operator/handSculpt.js');
+const { normalizeHands, fingerOf } = await import('../src/sim/handShape.js');
 // (his hands at the game level's spacing, the faces page's; the rest of him at the low one, quick)
 rig.LOD.low.handsBare = rig.LOD.game.handsBare;
 const A = await rig.loadSailorAssets({ lod: 'low', sync: true });
@@ -40,8 +42,9 @@ function figure(pose) {
   fig.autoDetail = false;
   stripKit(fig, A);
   fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-  // (WP-PERSON2: the sculpt's own hands, not a person's by his seed: person false)
-  fig.setLooks({ skin: 'light', hair: 'short', seed: 7, person: false });
+  // (his seed's person, WP-PERSON2: seed 7's index fingers 1.06 × as long, sim/handShape.js crowdHands; WP-PERSONFIX runs
+  // these with it again)
+  fig.setLooks({ skin: 'light', hair: 'short', seed: 7 });
   fig.play('idle', { fade: 0 });
   if (pose) fig.handPose = { L: pose, R: pose };
   for (let i = 0; i < 60; i++) (fig.update(1 / 60), fig.group.updateMatrixWorld(true));
@@ -318,18 +321,23 @@ test('the near rung: the baked fist the same (worst 1 % under ×3, none over ×1
 // by the plane halving its bend, blended across it (figureDetail.js fineSkin, digitSkin.band), a vertex past a segment's
 // end the next one's. The fingers: flatter on the palm's side with pads, knuckles and creases on the back, the nail set
 // into the tip, the webs (sculpt.js sdFinger, FS).
-/** The figure-space frame of a bare digit's segment or nail (sculpt.js HANDS[i].bare: rifle-local). */
-const FR = SC.P.R, figP = (p) => [0, 1, 2].map((k) => FR.o[k] + FR.x[k] * p[0] + FR.y[k] * p[1] + FR.z[k] * p[2]), figD = (v) => [0, 1, 2].map((k) => FR.x[k] * v[0] + FR.y[k] * v[1] + FR.z[k] * v[2]);
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+// (WP-PERSONFIX, FEAT-291: with his person's hands the nail is read where his shaped mesh has it, handSculpt.js nailsOf:
+// carried out along a longer finger as its flesh and its bones are; at the sculpt's frame a 1.06 × index finger's nail
+// read over its last joint, 15 of its 20 vertices on the last bone)
 test('the nails face out and stay on their own last bone (no black nail): each nail plate\'s normals out of the finger\'s back, wholly the last bone\'s at the close rung', () => {
   people.force = RUNG.CLOSE;
   try {
     const fig = figure('open');
+    const h = normalizeHands(fig.looks?.hands);
+    assert.ok(fingerOf(h, 'indexR').len > 1.03, `seed 7's person: a longer index finger (${fingerOf(h, 'indexR').len})`);
+    const NF = nailsOf(h);
+    assert.ok(NF !== NAILS, 'his nails carried along his fingers');
     const m = fig.lod.filter((x) => x[1] === 'person' && x[0].isSkinnedMesh)[3][0], g = m.geometry;
     const names = m.skeleton.bones.map((b) => b.name), pos = g.attributes.position.array, nrm = g.attributes.normal.array, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array;
     SC.HANDS.forEach((Hd, hi) => Hd.bare.digits.forEach((dg) => {
-      const id = dg.role + (hi ? 'L' : 'R'), N = dg.nail, o = figP(N.F.o), X = figD(N.F.x), Y = figD(N.F.y), Z = figD(N.F.z), bone = DIGITS[id].joints.at(-1).name;
+      const id = dg.role + (hi ? 'L' : 'R'), F = NF.find((x) => x.id === id), N = { hx: F.hx, hy: F.hy }, o = F.o, X = F.X, Y = F.Y, Z = F.Z, bone = DIGITS[id].joints.at(-1).name;
       let n = 0, out = 0, own = 0;
       for (let i = 0; i < pos.length / 3; i++) {
         const q = [pos[i * 3] - o[0], pos[i * 3 + 1] - o[1], pos[i * 3 + 2] - o[2]];

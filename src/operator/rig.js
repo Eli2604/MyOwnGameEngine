@@ -103,7 +103,7 @@ import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
-import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
+import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
@@ -8268,6 +8268,8 @@ export class OperatorFigure {
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
+    // (FEAT-291: a piece under his clothes or kit not drawn: operator/kitGear.js jewelsUnder)
+    if (this.jewels) jewelsUnder(this);
     // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
     kitLadder(this);
   }
