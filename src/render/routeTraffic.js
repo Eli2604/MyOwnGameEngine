@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { objectFile, wantObjectFile } from './objectFiles.js';
 import { mat } from './materials.js';
+import { InstanceMotion } from './velocity.js';
 import { worldRouteNet } from '../models/routeNet.js';
 import { routeGroundY } from './routeProps.js';
 import { attachRoadTraffic, vehiclePose } from '../world/transport/routes/flow.js';
@@ -16,6 +17,9 @@ import { trafficKinds } from '../world/transport/routes/flowSpec.js';
  *
  * The renderer also makes the world's traffic for its net (attachRoadTraffic: once a net; none when no road has
  * traffic) and tells it where the camera is (its LOD's focus).
+ *
+ * Each kind's slots are packed anew each frame: each vehicle's last pose kept by its id for the TAA (render/velocity.js
+ * InstanceMotion, the material's instMotion; WP-TAA4).
  *
  *   const R = new RouteTrafficRenderer(root);  R.update(world, camLocal);  R.dispose()
  */
@@ -71,7 +75,7 @@ export class RouteTrafficRenderer {
     this.far = far;
     this.meshes = new Map(); // kind → InstancedMesh
     // (the library's, render/materials.js: shared; the colour per car in the instances)
-    this.material = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25 });
+    this.material = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, instMotion: true });
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._p = new THREE.Vector3();
@@ -90,7 +94,9 @@ export class RouteTrafficRenderer {
       return null;
     }
     const G = kindGeometry(K) ?? new THREE.BoxGeometry(K.len, K.h, K.w).translate(0, K.h / 2, 0);
-    const M = new THREE.InstancedMesh(G, this.material, this.cap);
+    const motion = new InstanceMotion(this.cap);
+    const M = new THREE.InstancedMesh(motion.attach(G), this.material, this.cap);
+    M.userData.motion = motion;
     M.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3).fill(1), 3);
     M.count = 0;
     M.castShadow = true;
@@ -111,7 +117,7 @@ export class RouteTrafficRenderer {
     }
     this.group.visible = true;
     if (cam) T.focus = [cam[0], cam[2]];
-    for (const M of this.meshes.values()) M.count = 0;
+    for (const M of this.meshes.values()) (M.count = 0), M.userData.motion.begin();
     const base = net.baseY ?? 0;
     const far2 = this.far * this.far;
     const P = this._pose;
@@ -127,12 +133,14 @@ export class RouteTrafficRenderer {
       this._q.setFromAxisAngle(this._up, P.yaw);
       this._m.compose(this._p, this._q, this._s);
       M.setMatrixAt(M.count, this._m);
+      M.userData.motion.put(M.count, c.id, P.x, y, P.z, P.yaw);
       M.setColorAt(M.count, this._c.set(COLOURS[(c.id * 7) % COLOURS.length]));
       M.count++;
     }
     for (const M of this.meshes.values()) {
       M.instanceMatrix.needsUpdate = true;
       if (M.instanceColor) M.instanceColor.needsUpdate = true;
+      M.userData.motion.end(M.count);
     }
   }
 

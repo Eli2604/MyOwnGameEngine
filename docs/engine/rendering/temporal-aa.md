@@ -90,6 +90,40 @@ the waves' `uTime`; `oWavesAt`, the displacement alone) set `velPrev` after the 
 reactive value still takes most of its history; its mesh is laid out round the camera (`alwaysDrawn`: no motion from
 its matrix).
 
+### Instances packed anew each frame: the traffic, the crowds (WP-TAA4)
+
+The city's far cars (render/cityLife.js: each family's paint, glass and detail, the light bars), the road traffic
+(render/routeTraffic.js: one instanced mesh a kind), the transit's buses and an airport's travellers' cars
+(render/transit.js) and the crowds' figures (render/crowdFigures.js: every owner of one, the city's, a neighbour's, the
+enemies' far ones, the frigate's and the submarine's crews) are instanced meshes whose slots their owner writes anew each
+frame (and the crowds sorts into the eye's view after): slot k is not the same vehicle or person from frame to frame,
+so no previous instance matrix can be kept by the slot. Their owner keeps each one's pose by its own id instead
+(`InstanceMotion`, render/velocity.js: a car object, a vehicle's id, a person; a crowd figure's `o.id`, else its seed)
+and writes, beside the slot, where that one was last frame: one instanced attribute, `velInstPrev` (vec4: x, y, z the
+step from where it is to where it was in the mesh's space, w its turn about the mesh's y from its yaw now to its yaw
+then). The project chunk reads it after the instance matrix (the turn about the instance's origin, then the step),
+before `velObjPrev` (a ship's crew moves with the ship too), only where the material has `VEL_INST_PREV`
+(`VEL_INST_DEFINE`): render/materials.js `mat(kind, { instMotion: true })` for the cars (a material of its own beside
+the plain one, the physics cars' meshes keep the plain ones), the define set on the crowds' own material and the light
+bars'. Declared `#if defined( USE_INSTANCING ) && defined( VEL_INST_PREV )` only: no program of its own, no other
+instanced program carries the attribute (the crowds' figure is at 16 declared, 15 active: uv is declared, not read).
+
+None (zeros: standing still, the clip's as before) for one not put last frame (new, or with no id), one moved past
+taa.json `instances.maxStep` m or turned past `maxTurn` rad in a frame (laid out anew), and for every slot when the
+owner skipped a frame (the velocity's frame: `velocityFrame`); a second packing in one frame keeps the last frame's.
+A car family's geometry is shared by every owner (the city's, a neighbour's, the transit's): each mesh draws a
+geometry of its own over it (`ownGeometry`: the same buffers), so the attribute is its owner's alone.
+
+**The crowds' gait** (crowdFigures.js): the walk's swing, the pedalling, the climb and the knee are functions of the
+time (`crowdSwing(t)`, `crowdKnee(t)`); under VEL_ON the pose is run a second time at the last frame's clock
+(`uTimePrev`, `prevTime` of its `uTime`) into `velPrev`, then as it was (`velBase` the pose now: nothing after it is a
+false motion). Lit normals by the pose now only.
+
+test/taaInstances.test.js: a re-packed slot carries its own one's step and turn (`InstanceMotion`, through the
+crowds' sort into the eye's view, the city's cars re-ordered), a new one none, a jump, a turn, a skipped frame none; the
+shader's previous point from the step equals the last instance matrix's; the gait at `uTimePrev`. test/taaPrograms:
+the crowds' and the cars' programs declare `velInstPrev` once, no other program does, the attributes within 16.
+
 The programs are checked as the GPU gets them (test/taaPrograms.test.js): three's own WebGLRenderer on a WebGL 2
 stand-in that records `shaderSource` (test/helpers/glStandIn.mjs, with a preprocessor for the `#if`s), every family
 (the bark, batched or not, the grass tufts, the fine grass, the sheep's and cow's fur, the figure and the ICT head
@@ -114,6 +148,8 @@ The moving programs:
 | rigid objects moving on their own (cars, boats, the frigate, doors, wheels; a whole instanced mesh moving) | `velObjPrev`: the object's last pose (`prevObject`), set at its modelMatrix bind (WP-TAA3) |
 | the hanging cloths, flags, banners, the frigate's sails (CPU-written) | `velPrevPos`: each vertex's position at the last main draw (`velPrevPositions`, WP-TAA3) |
 | the sea's open-sea waves | the Gerstner waves at the last frame's clock (`oWavesAt`, `uTimePrev`), WP-TAA3; blended, so reactive too |
+| instances packed anew each frame (the city's far cars and light bars, the road traffic, the transit's buses and travellers' cars, the crowds' figures) | `velInstPrev`: each one's last pose by its owner's id (`InstanceMotion`), under `VEL_INST_PREV` (WP-TAA4) |
+| the crowds' gait | the swing at the last frame's clock (`crowdSwing(uTimePrev)`), WP-TAA4 |
 | hair, fur and feather cards | reactive (`velReactive = VEL_R_HAIR` / `VEL_R_FEATHER`), their motion from the skinning |
 | water (the sea, inland water), glass, smoke | blended: reactive by the blend rule (`reactive.blend` × alpha) |
 | what is laid out round the camera (the sea's mesh, the grass's patches, the sky, the weather) | no motion from its matrix (`alwaysDrawn` → `velocityStill`) |
@@ -207,17 +243,17 @@ tried), the reactive mask, RCAS (gpuPath.json `postLeft`).
 
 ## Left
 
-- Instances re-laid out each frame carry no previous matrix: the city's traffic (render/cityLife.js bodies,
-  render/routeTraffic.js: one instanced mesh per kind, its slots packed anew each frame), the crowds' figures
-  (render/crowdFigures.js: sorted into the eye's view each frame), the frigate's balls and boats as they fly. Their
-  slot is not the same vehicle or person from frame to frame, so only their owner can say where each was: a
-  per-instance last position written by the owner by its id (one more instanced attribute, under a define on those
-  materials only) is the next step. They read as standing still (the clip keeps them from ghosting).
-- The crowds' gait (not a baked animation texture, as this page said before: a closed-form swing by `uTime` in
-  crowdFigures.js's shader): the limbs could be run at `uTimePrev` like the trees' wind once their root motion is
-  known; until then the limbs read as still.
+- Instances re-packed each frame still standing still (WP-TAA4 did the traffic and the crowds): the police cars'
+  bands and the bus passengers' heads (render/cityLife.js `bands`, `heads`: shared library materials of their own),
+  the transit's plain bodies far off (render/transit.js `body`, `band`), the frigate's balls and boats as they fly.
+  The same `InstanceMotion` and `instMotion` would do them.
+- The crowds' rotation other than about y (a body's whole turn, `quat`: a ragdoll, a rider) and a change of scale:
+  only the step; a figure with no id or seed of its own (a crowd owner that passes neither) has none.
+- The crowds' figure declares 16 vertex attributes (15 active): one more would need one packed into another.
 - Inland water (render/smallWater.js): no vertex motion at all (its ripples are the normals' pattern carried along
   the flow in the fragment); blended and reactive. The flow could be written as its motion; not done.
 - Dithered LOD fades: none in the engine yet; `VEL_R_FADE` is there for them.
 - The figures' and creatures' motion is in their bones; the kraken's detached-bind arm moving as a whole is not.
 - Not seen on a GPU yet (WP-TAA3): a moving car, boat or the frigate's sails with the TAA on should no longer smear.
+- Not seen on a GPU yet (WP-TAA4): the city's far traffic and the walking crowds with the TAA on should leave no
+  faint trail.

@@ -7,6 +7,7 @@ import { carFamily, carFamilies, FAMILY_SIZE } from './carBodies.js';
 import { buildTrain } from './railTrain.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
 import { mat } from './materials.js';
+import { InstanceMotion, ownGeometry } from './velocity.js';
 import { kindGeometry } from './routeTraffic.js';
 import { objectFile, objectModel, wantObjectFile } from './objectFiles.js';
 import { tuningOf } from '../rig/rigTuning.js';
@@ -246,11 +247,14 @@ export class TransitRenderer {
       if (!this.asked) (this.asked = true), carFamilies().catch(() => {});
       return null;
     }
-    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1 });
-    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
-    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
+    // (instanced, packed anew each frame: each one's last pose by its id, render/velocity.js InstanceMotion; WP-TAA4)
+    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1, instMotion: true });
+    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1, instMotion: true });
+    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15, instMotion: true });
+    const motion = new InstanceMotion(BUS_CAP);
     const meshes = [[G.paint, paint], [G.glass, glass], [G.detail, detail]].map(([g, m]) => {
-      const M = new THREE.InstancedMesh(g, m, BUS_CAP);
+      const M = new THREE.InstancedMesh(motion.attach(ownGeometry(g)), m, BUS_CAP);
+      M.userData.motion = motion;
       M.castShadow = true;
       M.frustumCulled = false;
       M.count = 0;
@@ -269,11 +273,14 @@ export class TransitRenderer {
       if (!this.asked) (this.asked = true), carFamilies().catch(() => {});
       return null;
     }
-    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1 });
-    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
-    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
+    // (instanced, packed anew each frame: each one's last pose by its id, render/velocity.js InstanceMotion; WP-TAA4)
+    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1, instMotion: true });
+    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1, instMotion: true });
+    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15, instMotion: true });
+    const motion = new InstanceMotion(CAR_CAP);
     const meshes = [[G.paint, paint], [G.glass, glass], [G.detail, detail]].map(([g, m]) => {
-      const M = new THREE.InstancedMesh(g, m, CAR_CAP);
+      const M = new THREE.InstancedMesh(motion.attach(ownGeometry(g)), m, CAR_CAP);
+      M.userData.motion = motion;
       M.castShadow = true;
       M.frustumCulled = false;
       M.count = 0;
@@ -290,10 +297,13 @@ export class TransitRenderer {
     const M = list.length || this.sedan ? this.sedans() : null;
     if (!M) return;
     let n = 0;
+    const IM = M[0].userData.motion;
+    IM.begin();
     for (const c of list) {
       this.q.setFromAxisAngle(this.up, -c.heading);
       this.m4.compose(this.p.set(c.x, c.y, c.z), this.q, this.s.set(1, 1, 1));
       for (const m of M) m.setMatrixAt(n, this.m4);
+      IM.put(n, c.id, c.x, c.y, c.z, -c.heading);
       M[0].setColorAt(n, this.c.setHex(CAR_COLOURS[[...String(c.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % CAR_COLOURS.length]));
       n++;
     }
@@ -302,6 +312,7 @@ export class TransitRenderer {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    IM.end(n);
   }
 
   /** The trains no longer in the service taken away (their materials and geometry the library's: shared). */
@@ -388,12 +399,15 @@ export class TransitRenderer {
     if (!M) return;
     const [L0, W0, H0] = FAMILY_SIZE.bus;
     let n = 0;
+    const IM = M[0].userData.motion;
+    IM.begin();
     for (const v of list) {
       const K = VEHICLE_KINDS[v.kind] ?? VEHICLE_KINDS.bus;
       const y = this.yAt(K.mode, v.x, v.z);
       this.q.setFromAxisAngle(this.up, -v.heading);
       this.m4.compose(this.p.set(v.x, y, v.z), this.q, this.s.set(K.length / L0, (HEIGHT[v.kind] ?? H0) / H0, (WIDTH[v.kind] ?? W0) / W0));
       for (const m of M) m.setMatrixAt(n, this.m4);
+      IM.put(n, v.id, v.x, y, v.z, -v.heading);
       M[0].setColorAt(n, this.c.setHex(colour(v.line)));
       n++;
     }
@@ -402,6 +416,7 @@ export class TransitRenderer {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    IM.end(n);
   }
 
   drawPlain(V, colour) {
