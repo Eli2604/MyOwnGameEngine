@@ -14,7 +14,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, neckBlush, vec4s } from './tslFace.js';
+import { faceSurface, faceRows, neckBlush, vec4s } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
 import { bumpNormal, curvNode, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
@@ -474,10 +474,13 @@ export function figureSurface(m = null) {
   const hit = refF('userData.U.hit.value');
   const FP = figureProcedural({ vId, vG, vObj, vUV });
   // (WP-WGPU3E: the body's weather by region, its stains and extras, the tattoos' boxes and the trace chart, one array, one
-  // buffer; the figure's own material only: its stand-in's GLSL has neither the weather's masks nor the tattoos by picture)
+  // buffer; the figure's own material only: its stand-in's GLSL has neither the weather's masks nor the tattoos by picture.
+  // WP-WGPU3F: the ICT head's material too (the same program on WebGL: shader.js makeOperatorHeadMaterial), its face's three
+  // arrays first in the same one array, tslFace.js faceRows)
   const FU0 = m?.userData?.U;
-  const full = !!FU0?.uWx && !m.userData.head && patchesOf(m).includes('shader:39');
-  const WX = full ? weatherRows([['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16]]) : null;
+  const headM = !!m?.userData?.head;
+  const full = !!FU0?.uWx && patchesOf(m).includes('shader:39');
+  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16]]) : null;
   const skinK = FP.skin, tone = FP.tone;
   const pre = [[property('vec3', 'tsl_proc'), FP.run()]];
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
@@ -486,13 +489,23 @@ export function figureSurface(m = null) {
   let col = FP.color, sr = FP.rough, metal = FP.metal, h = FP.h, em = FP.em, rh = null;
   if (FU && m.userData.head) {
     // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
-    const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV });
+    const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV, W: WX });
     pre.push([property('vec3', 'tsl_face'), F.run()]);
     col = F.color;
     sr = F.rough;
     metal = F.metal;
     h = h.add(F.h);
     em = em.add(F.em);
+    // (WP-WGPU3F: a wet face, skinShader.js wxSurf's wet skin under the weather's masks (uSkM.y): darker, glossier, sweat's sheen,
+    // the beads and rivulets (render/tslBody.js wetSkinNode, as on the body's material: before the rest of wxSurf, in after()))
+    if (WX && FU.uSkM) {
+      const W = WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx));
+      const on = skinK.mul(select(U('uSkM').y.greaterThan(0.5), float(1), float(0)));
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      col = mix(col, Wt.color, on);
+      sr = mix(sr, Wt.rough, on);
+      h = h.add(Wt.h.mul(on));
+    }
   } else {
     if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK });
     // (WP-GPUMARKS2: the neck's creases as the head turns, operator/neckShade.js: render/tslBody.js neckCreaseNode)

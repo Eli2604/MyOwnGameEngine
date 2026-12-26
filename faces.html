@@ -56,6 +56,10 @@
               pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
   &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
+  &snow=0..1&rime=0..1&tattoo=<spot>[&tattooDesign=<design>&tattooScale=0.3..2.5]   (WP-WGPU3F) snow on his head and neck,
+              rime on his beard and brows (the body's weather, sim/bodyWeather.js: faceLab.snow(v), faceLab.rime(v)); a tattoo by
+              picture at a spot of the Agent tab's marks (ai/agentKit.js MARK_SPOTS: neck the nearest the face; faceLab.tattoo(at,
+              design, scale)): to compare the ICT head's weather and tattoos with `&stagegpu=webgpu` and without
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
@@ -356,6 +360,15 @@ const dryWet = (dt) => {
   lab.figs.forEach((f, i) => ((wetNow.v = dryHead(wetSt[i], dt * WET_TEST.speed.start)), applyBodyWeather(f, wetSt[i])));
 };
 if (qs.has('wet')) lab.wet(num('wet', 0.9));
+// (WP-WGPU3F: the ICT head's weather and tattoos to compare on both paths: snow on the head and neck (the regions 0, 1: their
+// snow channel), rime on the beard and brows (the weather's frost), a tattoo by picture at one of the marks' spots)
+const weatherOn = (fn) => lab.figs.forEach((f, i) => (fn(wetSt[i]), (wetSt[i].version = (wetSt[i].version ?? 0) + 1), applyBodyWeather(f, wetSt[i], true)));
+lab.snow = (v) => weatherOn((st) => { for (const r of [0, 1]) st.m[r * 4 + 2] = Math.max(0, Math.min(1, +v || 0)); });
+lab.rime = (v) => weatherOn((st) => (st.frost = Math.max(0, Math.min(1, +v || 0))));
+lab.tattoo = (at = 'neck', design = 'rose', scale = 1.6) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), marks: at ? [{ at, design, scale }] : null }));
+if (qs.has('snow')) lab.snow(num('snow', 0.8));
+if (qs.has('rime')) lab.rime(num('rime', 0.8));
+if (qs.has('tattoo')) lab.tattoo(qs.get('tattoo') || 'neck', qs.get('tattooDesign') || 'rose', num('tattooScale', 1.6));
 // (FEAT-379 stage 2: body hair and wet skin, render/bodyWetLab.js on the same weathers)
 const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
 lab.bodyWet = (o) => bodyWet.set(o);
