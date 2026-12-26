@@ -217,6 +217,9 @@ test('a walk from the street through the station, over the footbridge, into a st
     }
   assert.ok(at, 'a unit standing at platform 2');
   for (const u of svc.units) (u.mode = 'timetable'), (u.force = 'timetable'), (u.delay = 0);
+  // (the world's clock moved with it: Port City's runs (its scene file, since round 33), and stepRail puts the service back on the
+  // world's time when the two are more than 10 minutes apart)
+  if (sim.weather?.clock === 'running' && Number.isFinite(sim.weather.time)) sim.weather.time += (at - svc.t) / 3600;
   svc.t = at;
   stepRail(sim, 0.01);
   const unit = svc.units.find((u) => svc.routes[u.route].depStation === 'central-2' && u.phase === 'dwell');

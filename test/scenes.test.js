@@ -33,6 +33,12 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.heaters.some((h) => h.kind === 'candle' && h.light), 'a candle in a coarse scene is its flame');
       continue;
     }
+    if (type === 'groundProp') {
+      // a cart, a ball or a crate that moves over the ground (sim/groundProps.js, FEAT-258): a thing of the world, its cart's horse an animal
+      assert.equal(world.groundProps?.length, 1, 'a ground prop');
+      assert.equal(world.animals.filter((a) => a.hitch).length, 1, 'its horse in its shafts');
+      continue;
+    }
     if (type === 'spiderWeb') {
       // threads, not voxels: a web hung from what is round it (sim/webs.js)
       assert.equal(world.webs.length, 1, 'a spider web is a web, not voxels');

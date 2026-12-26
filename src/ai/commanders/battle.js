@@ -5,7 +5,7 @@ import { Pilot, headToWind } from './sailingMaster.js';
 import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './naval.js';
 import { piratical } from '../nations.js';
 import { getUnderWay } from '../../vehicles/ship/frigateWorld.js';
-import { simRandom } from '../../sim/rng.js';
+import { hash01 } from '../../sim/rng.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
@@ -94,6 +94,11 @@ export function springTo(F, want, dt) {
   s.impulse(bow, [-zW[0] * f, 0, -zW[2] * f]);
   s.impulse(stern, [zW[0] * f, 0, zW[2] * f]);
   return e;
+}
+
+/** Her lookouts' first sweep's phase (0..1): from her seed and her index among the ships, no state. */
+export function lookPhase(seed = 1, index = -1) {
+  return hash01(Math.floor(seed * 104729), index + 1, 0x6c6f6f6b);
 }
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -193,7 +198,9 @@ function lookout(sim, F) {
 
 /** The battle's step for one ship (after her ship's and her crew's). */
 export function stepBattle(sim, F, dt) {
-  F._look = (F._look ?? simRandom() * BATTLE.lookEvery) - dt;
+  // (her first look's phase from her own seed and her place among the ships, drawing on no stream: the
+  // same every run whether or not a game seeds simRandom, and nothing drawn after it moved; ship by ship apart)
+  F._look = (F._look ?? lookPhase(F.pr?.params?.seed, sim.world.frigates?.indexOf(F) ?? -1) * BATTLE.lookEvery) - dt;
   if (F._look <= 0) {
     F._look = BATTLE.lookEvery;
     if (!F.struck) lookout(sim, F);
@@ -322,11 +329,13 @@ export function shotThroughRigs(sim, F) {
   const w = sim.world;
   for (const b of F.ship.balls) {
     const a = b._pp ?? b.p;
+    // (laid for his rig: chain and bar shot, a slit through his canvas, not a hole: src/vehicles/ship/sails.js shotThroughSail)
+    b.kind ??= F.battle?.aim === 'rig' ? 'chain' : 'round';
     for (const G of w.frigates ?? []) {
       if (G === F || G.damage?.sunk) continue;
       const o = G.ship.body;
       if (Math.hypot(b.p[0] - o.X, b.p[2] - o.Z) > 45 && Math.hypot(a[0] - o.X, a[2] - o.Z) > 45) continue;
-      const r = rigStruck(sim, G, G.ship.toShip(a), G.ship.toShip(b.p));
+      const r = rigStruck(sim, G, G.ship.toShip(a), G.ship.toShip(b.p), b);
       if (r) b._rigHit = (b._rigHit ?? 0) + 1;
     }
     b._pp = b.p.slice();

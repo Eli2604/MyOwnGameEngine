@@ -27,6 +27,8 @@ const b64 = (u8) => {
 export async function saveToProject(store, id, { fetch: F = globalThis.fetch, endpoint = PROJECT_LIBRARY.endpoint } = {}) {
   const entry = await store.get(id);
   if (!entry) throw new Error(`No object "${id}" in the 📦 Objects library.`);
+  // (FEAT-369: an asset imported local-only, its licence forbids redistributing it, stays on this machine)
+  if (entry.design?.localOnly) throw new Error(`${entry.name}: local-only (its licence, ${entry.design.license ?? '?'}, does not allow redistribution): not saved to the project.`);
   const files = (await store.files(id)).map((f) => ({ name: f.name, data: b64(f.data) }));
   if (!files.length) throw new Error(`${entry.name}: its files are not in this browser (nothing to save).`);
   let r;

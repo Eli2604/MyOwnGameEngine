@@ -9,6 +9,7 @@
       "object": "kit/weapons/hand-axe",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.016, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the haft"},
       "tuning": {
         "group": {
           "value": "Axes",
@@ -48,6 +49,7 @@
       "object": "kit/weapons/battle-axe",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.018, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the haft"},
       "tuning": {
         "group": {
           "value": "Axes",
@@ -69,6 +71,7 @@
       "object": "kit/weapons/war-axe",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "grip": {"radius": 0.018, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the long haft"},
       "tuning": {
         "group": {
           "value": "Axes",

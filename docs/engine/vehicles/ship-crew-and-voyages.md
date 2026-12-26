@@ -5,7 +5,7 @@ frigates sailing routes from harbour to harbour with their crews going ashore, a
 docks that mends a damaged ship. The ship itself: [frigate.md](frigate.md); fighting:
 [sea-battle.md](sea-battle.md).
 
-Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js, src/vehicles/ship/machine.js,
+Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js (on src/vehicles/core/stations.js), src/vehicles/ship/machine.js,
 src/ai/crews/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/world/transport/sea/route.js, src/world/transport/sea/ (voyages.js,
 ships.js; story/crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
 src/story/yardTalk.js, render/shipyardDrawing.js.
@@ -26,6 +26,11 @@ clips). **Aloft** (`aloftRoute`): from the deck onto the rail, up the lower ratl
 shrouds to the top's rim, up the topmast ratlines, onto the crosstrees and up the topgallant shrouds, as
 high as the yard's footrope is now, then out along the footrope to his place; a yard's points are in its
 own frame (`onYard`), so the men on it go round with its brace. Coming down is the way up reversed.
+On the ratlines (`ratlinePose`, FEAT-241) his hands and feet are on the rungs as drawn (`ratlineAt`: the straight rung
+between each pair of neighbouring shrouds, from the set's first rung `y0` every `spacing` up), moved two at a time,
+his hands on the shrouds over the top rung; his left on his left (he faces in: out × up), and the drawing's IK bends
+his elbows and knees out to his own sides (render/frigateCrew.js `climbLeft`). Its numbers: the frigate's rig
+file, `crew.climbLimbs` (the rungs his hands reach above his feet, the spread, the offsets).
 
 **Everything is in the ship's frame** (x forward, y up, z to port; `ship.toWorld` / `toShip`): places,
 paths and poses, so they ride with her as she heaves, rolls and sails. The drawing is a group under hers.
@@ -59,8 +64,11 @@ sponger, loader, tackle, boy), `brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yar
 when idle. The orders are data (crew.js `CREW_ORDERS`, ai/orders.js) with priorities: a task claims men
 through `crew.pick` (a sail's topmen by role, its gang tailing on), and a higher order takes men off a
 lower one as its `preempt` rules allow: the fire party (priority 80, src/vehicles/ship/fire.js) after 3 s off
-anything below 60, after 10 s below 80; the task gives them up (`onPreempt`: a sail's gang refilled when
-they come back, a gun's crew doubling up, the boy reassigned) and the set rises only as fast as those left
+anything below 60, after 10 s below 80; the brace (priority 45) at once off anything below 61, the guns too
+(bracing is the crew's first job: at quarters every free hand is at the guns, and a brace order waited behind them,
+the yards braced for the old wind, FEAT-241); the task gives them up (`onPreempt`: a sail's gang refilled when
+they come back, a gun's crew doubling up, the boy reassigned; a man called off his gun to another task goes back
+to it when that is done, `GunCrew.manUp`, a powder boy to his guns) and the set rises only as fast as those left
 haul. Standing orders (`when`: start, underWay, atAnchor, fire, leaks, quarters) are posted each second;
 `carpenter` sends her carpenters to the lowest leak (`ship.repairHands`).
 
@@ -173,8 +181,14 @@ from it. A boat drawn before the files are in gets them as they come; the scene 
 firstWeekday }`, the schedules of the one route and service model: [routes, stations and services](../world/transport.md))
 leaves its first stop at its times by the clock and keeps to them as the trains do (`keepToTime`: early, it waits for its
 time; late, it leaves at once); its crew stays aboard at the stops (no camp, no tavern), a stop's `stay` its dwell there.
-A voyage with none goes round as below. A ferry line drawn in the Terrain editor (a sea route with its piers and a line)
-runs on the model's own service (`world/transport/service.js`).
+A voyage with none goes round as below. A boat line drawn in the Terrain editor (a sea route with its piers and a line
+whose vehicle is a `boat`; a ferry line is sailed by the 40 m ferry afloat, run by the service: FEAT-250 WP-FERRY,
+[routes, stations and services](../world/transport.md))
+is sailed by boats of these voyages (WP-TR2, `world/transport/routes/ferryVoyages.js`: two for a there-and-back line, one
+at each end, a motor launch by the ferry rig's `launch.*`): their timetable's `ends` (both ends) are where they keep to
+it, its `group` (the line) shares its departures among them (each slot at a stop taken by one boat), its
+`firstWeekday` absent the calendar's for the world's year; the service shows them in their place
+([routes, stations and services](../world/transport.md#its-users-the-railway-the-voyages-the-citys-bus)).
 
 Boats go from harbour to harbour with a crew: the crew goes ashore at each stop and makes camp or goes to
 the tavern ([People and AI: voyages](../people/city-and-crowds.md#voyages-crews-ashore)), then they come back, board
@@ -407,7 +421,7 @@ Tests: test/shipyard.test.js.
   outfit is a few simple pieces over the body, no cloth. Soldiers of a squad in a boat and you are still the
   soldier's and the firefighter's figure.
 - The boats afloat (no running up a beach, open boats in a gale: going over ahull, no way against a gale,
-  bailing and the sea anchor not drawn, the flat floor, the page against node): see
+  bailing and the sea anchor not drawn, the flat floor, the drawn sea unsheltered): see
   [Floating: Limits](../physics/floating.md#limits). With her people at it a launch lies to a sea anchor
   head to the seas, bracing and bailing, and rides a gale out.
 - Shipyard: the men keep out of each other's way but are not the voxel walkers (no A* over the voxels, not

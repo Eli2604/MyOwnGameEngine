@@ -1,0 +1,9 @@
+{
+ "format": "fireSim.homeSetups",
+ "version": 1,
+ "about": "A group's home set up round its rally point (FEAT-251): each file a layout of library objects relative to the rally point, with the rules that fit it to the ground and the routine the group keeps there (src/models/homeSetups.js reads them; the Terrain editor's area panel and the assistant's setHomeSetup pick one). Add a set-up (a hunters' lodge, a bandits' hideout) by adding its file here.",
+ "items": [
+  { "id": "campfire", "file": "campfire.setup.json" },
+  { "id": "military-camp", "file": "military-camp.setup.json" }
+ ]
+}

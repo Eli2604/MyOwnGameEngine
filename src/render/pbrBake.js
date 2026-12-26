@@ -525,12 +525,13 @@ Surf surf(vec2 uv) {
   return s;
 }
 #elif LAYER == 23
-// the water's edge: wet mud and pebbles, water standing in the hollows
+// the water's edge: wet mud and pebbles, water standing in the hollows (their edges soft: AAA-6, cut at one level of
+// the noise they were hard blotches of mirror, a pond's bed seen through its water as a camouflage of sky and mud)
 Surf surf(vec2 uv) {
   float f = fbm(uv, vec2(5.0), 5);
   vec3 p = vor(uv * 28.0, vec2(28.0), 1.0);
   float peb = step(0.55, p.y) * (1.0 - smoothstep(0.18, 0.38, p.z));
-  float pool = smoothstep(0.44, 0.4, f);
+  float pool = smoothstep(0.46, 0.32, f);
   Surf s;
   s.h = max(0.35 * f + 0.4 * peb * (1.0 - smoothstep(0.0, 0.38, p.z)) + 0.2, 0.3);
   vec3 a = uBase * (0.6 + 0.5 * f);

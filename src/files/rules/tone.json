@@ -1,0 +1,11 @@
+{
+ "about": "The tone curve (FEAT-371, WP-TONE; src/render/toneCurve.js, docs/engine/rendering/lighting-and-frame.md): the curve that maps the frame's linear HDR to the screen. default: the one used where nothing else chooses (the URL's ?tone=, a film look's tone, Graphics › Tone curve). curves: three r187's constant (three) and the exposure factor (exposure) that brings mid-grey (midGrey, linear) out where the reference curve puts it at exposure 1, so a curve changes the highlights and the colours, not the picture's brightness; worked out by toneCurve.js midGreyFactor, checked by test/toneCurve.test.js.",
+ "default": "aces",
+ "reference": "aces",
+ "midGrey": 0.18,
+ "curves": {
+  "aces": { "label": "ACES filmic", "three": "ACESFilmicToneMapping", "exposure": 1 },
+  "agx": { "label": "AgX", "three": "AgXToneMapping", "exposure": 0.9916 },
+  "neutral": { "label": "PBR Neutral (Khronos)", "three": "NeutralToneMapping", "exposure": 1.4061 }
+ }
+}

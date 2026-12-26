@@ -64,8 +64,8 @@ function worn(fig, id) {
   for (const m of meshes) (boxOf(m.geometry.attributes.position.array, B), (tris += m.geometry.index.count / 3));
   return { g, meshes, B, tris };
 }
-/** What the code drew before (operator/clothFigure.js drapedPiece: its drape, off its armour). */
-const oldDrape = (k, thick = 0) => drapeGarment(kitClothPattern(k), { off: (k === 'hood' ? 0.012 : 0.016) + thick, h: 0.03, steps: 60 });
+/** What the code drew before (operator/clothFigure.js drapedPiece: its drape, off its armour; as draped before FEAT-353's welded seams). */
+const oldDrape = (k, thick = 0) => drapeGarment(kitClothPattern(k), { off: (k === 'hood' ? 0.012 : 0.016) + thick, h: 0.03, steps: 60, weld: false });
 
 test('the cloth over the armour and the hood: library garments, hung where the code draped them', () => {
   clearGarmentFits();
@@ -124,7 +124,7 @@ test('over his armour: as the code draped it off the armour (its thickness, the 
     wearKitGear(fig, { gear: { over: k, armour } });
     // (over a breastplate: the one draped over it)
     const W = worn(fig, (breast ? KIT_GARMENTS.overPlate : KIT_GARMENTS.over)[k]);
-    const D = drapeGarment(kitClothPattern(k), { off: 0.016 + thick, extra: breast ? BREAST : undefined, h: 0.03, steps: 60 });
+    const D = drapeGarment(kitClothPattern(k), { off: 0.016 + thick, extra: breast ? BREAST : undefined, h: 0.03, steps: 60, weld: false });
     const B0 = boxOf(D.pos);
     let dev = 0;
     for (let s = 0; s < 2; s++) for (let a = 0; a < 3; a++) dev = Math.max(dev, Math.abs(W.B[s][a] - B0[s][a]));

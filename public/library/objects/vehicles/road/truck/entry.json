@@ -14,17 +14,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 251456
+   "size": 138244
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 203696
+   "size": 112736
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 155040
+   "size": 86796
   }
  ],
  "main": "object.glb",
@@ -3169,7 +3169,7 @@
    {
     "file": "lod1.glb",
     "triangles": 4924,
-    "vertices": 2834,
+    "vertices": 3861,
     "method": "hand",
     "params": {},
     "from": 0,
@@ -3180,7 +3180,7 @@
    {
     "file": "lod2.glb",
     "triangles": 3276,
-    "vertices": 2010,
+    "vertices": 3059,
     "method": "hand",
     "params": {},
     "from": 1,
@@ -3377,5 +3377,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T14:19:10.611Z"
+ "savedAt": "2026-12-17T14:19:10.611Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

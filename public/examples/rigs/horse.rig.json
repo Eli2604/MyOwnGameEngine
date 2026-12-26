@@ -7,6 +7,13 @@
       "id": "horse",
       "label": "Horse: mount, ride, dismount",
       "object": "creatures/animals/horse",
+      "tuning": {
+        "seat.hips": { "value": [0, 1.69, 0.2], "unit": "m (across, up, ahead at size 1)", "note": "A rider's hip joints' middle over the saddle (FEAT-321: sim/mounts.js astrideOn; his figure's hips put there, render/enemies.js)" },
+        "seat.stirrup": { "value": [0.4, 0.64, 0.3], "unit": "m (across, under his hips, ahead)", "note": "The left stirrup (the right mirrored): his foot in it, down the horse's side by its girth, clear of its barrel (the ragdoll's capsules); across and ahead at size 1, by the horse's size; its height under his hip joints his leg's (the leathers are his), whatever the horse's size" },
+        "seat.knee": { "value": [1, 0.1, 0.4], "unit": "direction (out, up, ahead)", "note": "His knee's way from the hip to the stirrup: out round the barrel and a little ahead (the leg's IK)" },
+        "seat.thigh": { "value": 0.5, "unit": "rad", "min": 0, "max": 1.5, "step": 0.05, "note": "The stand-ins' thighs forward astride (the far crowd's and the plain figure's: render/crowdFigures.js astride)" },
+        "seat.clear": { "value": 0.05, "unit": "m", "min": 0, "max": 0.2, "step": 0.005, "note": "The least gap between a rider's knee, shin and foot and the horse's body (its ragdoll's capsules): the tests' (test/rideAstride.test.js)" }
+      },
       "animations": [
         { "id": "anim-horse-mount", "name": "Agent mounts the horse", "target": "agent", "clip": "mountHorse", "length": 1.2, "loop": false, "speed": 1 },
         { "id": "anim-horse-ride", "name": "Agent rides", "target": "agent", "clip": "rideHorse", "length": 1.0, "loop": true, "speed": 1 },
@@ -55,6 +62,54 @@
           "foreR": { "upper": "foreRUp", "lower": "foreRLo", "root": [-0.2, 1.1, 0.6], "knee": [-0.2, 0.56, 0.62], "end": [-0.2, 0.05, 0.6] },
           "hindL": { "upper": "hindLUp", "lower": "hindLLo", "root": [0.2, 1.15, -0.62], "knee": [0.2, 0.58, -0.72], "end": [0.2, 0.05, -0.68] },
           "hindR": { "upper": "hindRUp", "lower": "hindRLo", "root": [-0.2, 1.15, -0.62], "knee": [-0.2, 0.58, -0.72], "end": [-0.2, 0.05, -0.68] }
+        }
+      },
+      "ground": {
+        "note": "FEAT-246: its hooves on the ground (sim/contactImage.js): each a part of the contact image when it is within the band of the surface, its share of its weight (and its rider's, what is hitched to it) over the hoof; placed by its gait (across, along: m from its middle, its left +; the walk's phases as rigs/animals.rig.json hoofed has them) where no bone is posed. print: a hoof's.",
+        "band": 0.06,
+        "gait": {
+          "stride": 1.7,
+          "duty": 0.65,
+          "phases": {
+            "LH": 0,
+            "LF": 0.25,
+            "RH": 0.5,
+            "RF": 0.75
+          }
+        },
+        "contacts": {
+          "hoofLF": {
+            "limb": "LF",
+            "across": 0.17,
+            "along": 0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofRF": {
+            "limb": "RF",
+            "across": -0.17,
+            "along": 0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofLH": {
+            "limb": "LH",
+            "across": 0.17,
+            "along": -0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          },
+          "hoofRH": {
+            "limb": "RH",
+            "across": -0.17,
+            "along": -0.62,
+            "shape": "disc",
+            "size": [0.065],
+            "print": "hoof"
+          }
         }
       }
     }

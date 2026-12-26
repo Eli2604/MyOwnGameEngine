@@ -1,0 +1,182 @@
+{
+ "next": "https://api.sketchfab.com/v3/search?count=3&cursor=3&downloadable=true&license=cc0&q=chair&type=models",
+ "previous": null,
+ "results": [
+  {
+   "uid": "9c7f1f712edc4b3196e8dcca39a9a537",
+   "name": "Side Chair",
+   "viewerUrl": "https://sketchfab.com/3d-models/none-9c7f1f712edc4b3196e8dcca39a9a537",
+   "isDownloadable": true,
+   "faceCount": 100142,
+   "license": {
+    "uid": "7c23a1ba438d4306920229c12afcb5f9",
+    "label": "CC0 Public Domain"
+   },
+   "user": {
+    "username": "Smithsonian",
+    "displayName": "The Smithsonian Institution",
+    "profileUrl": "https://sketchfab.com/Smithsonian"
+   },
+   "thumbnails": {
+    "images": [
+     {
+      "url": "https://media.sketchfab.com/models/9c7f1f712edc4b3196e8dcca39a9a537/thumbnails/756cb17b97b14d7ebc139ab730e6abc8/802d14d504be4c8cbf2f76fd0958b26a.jpeg",
+      "width": 64,
+      "height": 36
+     },
+     {
+      "url": "https://media.sketchfab.com/models/9c7f1f712edc4b3196e8dcca39a9a537/thumbnails/756cb17b97b14d7ebc139ab730e6abc8/c68845534ff64e14ac2b50fdb303be57.jpeg",
+      "width": 256,
+      "height": 144
+     },
+     {
+      "url": "https://media.sketchfab.com/models/9c7f1f712edc4b3196e8dcca39a9a537/thumbnails/756cb17b97b14d7ebc139ab730e6abc8/2dddfd4cc59547a8bcc5ab75c47ada1d.jpeg",
+      "width": 720,
+      "height": 405
+     }
+    ]
+   },
+   "archives": {
+    "glb": {
+     "textureCount": 3,
+     "size": 26705512,
+     "type": "glb",
+     "textureMaxResolution": 4096,
+     "faceCount": 100142,
+     "vertexCount": 93809
+    },
+    "gltf": {
+     "textureCount": 3,
+     "size": 24176810,
+     "type": "gltf",
+     "textureMaxResolution": 4096,
+     "faceCount": 100142,
+     "vertexCount": 93809
+    },
+    "source": {
+     "textureCount": null,
+     "size": 52286340,
+     "type": "source",
+     "textureMaxResolution": null,
+     "faceCount": null,
+     "vertexCount": null
+    },
+    "usdz": {
+     "textureCount": null,
+     "size": 10048059,
+     "type": "usdz",
+     "textureMaxResolution": null,
+     "faceCount": null,
+     "vertexCount": null
+    }
+   }
+  },
+  {
+   "uid": "40688b848b6044f6af306ecdf2b8b105",
+   "name": "Chair (England) 1750-60",
+   "viewerUrl": "https://sketchfab.com/3d-models/none-40688b848b6044f6af306ecdf2b8b105",
+   "isDownloadable": true,
+   "faceCount": 150000,
+   "license": {
+    "uid": "7c23a1ba438d4306920229c12afcb5f9",
+    "label": "CC0 Public Domain"
+   },
+   "user": {
+    "username": "Smithsonian",
+    "displayName": "The Smithsonian Institution",
+    "profileUrl": "https://sketchfab.com/Smithsonian"
+   },
+   "thumbnails": {
+    "images": [
+     {
+      "url": "https://media.sketchfab.com/models/40688b848b6044f6af306ecdf2b8b105/thumbnails/df3a1f5165134aa5a7988339b68191ce/239cd2f73dfe444b849bafbe6fcd0faf.jpeg",
+      "width": 64,
+      "height": 36
+     },
+     {
+      "url": "https://media.sketchfab.com/models/40688b848b6044f6af306ecdf2b8b105/thumbnails/df3a1f5165134aa5a7988339b68191ce/e8f7a74ad30d403bbc5e43b2d2a7c5e0.jpeg",
+      "width": 256,
+      "height": 144
+     },
+     {
+      "url": "https://media.sketchfab.com/models/40688b848b6044f6af306ecdf2b8b105/thumbnails/df3a1f5165134aa5a7988339b68191ce/2a61599b5c3241dc8ef7f265a537e50a.jpeg",
+      "width": 720,
+      "height": 405
+     }
+    ]
+   },
+   "archives": {
+    "glb": {
+     "textureCount": 2,
+     "size": 21029288,
+     "type": "glb",
+     "textureMaxResolution": 4096,
+     "faceCount": 150000,
+     "vertexCount": 96263
+    },
+    "gltf": {
+     "textureCount": 2,
+     "size": 18800199,
+     "type": "gltf",
+     "textureMaxResolution": 4096,
+     "faceCount": 150000,
+     "vertexCount": 96263
+    },
+    "source": {
+     "textureCount": null,
+     "size": 22109116,
+     "type": "source",
+     "textureMaxResolution": null,
+     "faceCount": null,
+     "vertexCount": null
+    },
+    "usdz": {
+     "textureCount": null,
+     "size": 4960456,
+     "type": "usdz",
+     "textureMaxResolution": null,
+     "faceCount": null,
+     "vertexCount": null
+    }
+   }
+  },
+  {
+   "uid": "0000000000000000000000000000ccby",
+   "name": "A CC-BY model (hand-made)",
+   "viewerUrl": "https://sketchfab.com/3d-models/x",
+   "isDownloadable": true,
+   "license": {
+    "label": "CC Attribution"
+   },
+   "user": {
+    "username": "someone",
+    "displayName": "Someone"
+   },
+   "thumbnails": {
+    "images": []
+   },
+   "archives": {
+    "glb": {}
+   }
+  },
+  {
+   "uid": "00000000000000000000000000000ncx",
+   "name": "An NC model (hand-made)",
+   "viewerUrl": "https://sketchfab.com/3d-models/y",
+   "isDownloadable": true,
+   "license": {
+    "label": "CC Attribution-NonCommercial"
+   },
+   "user": {
+    "username": "other",
+    "displayName": "Other"
+   },
+   "thumbnails": {
+    "images": []
+   },
+   "archives": {
+    "gltf": {}
+   }
+  }
+ ]
+}

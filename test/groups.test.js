@@ -72,7 +72,8 @@ test('the presets: fourteen (the palm grove, FEAT-181, of rigged objects), each 
   assert.equal(GROUP_PRESETS.length, 14);
   const names = GROUP_PRESETS.map((g) => g.name);
   assert.equal(new Set(names).size, 14);
-  assert.deepEqual([...new Set(GROUP_PRESETS.map((g) => g.kind))].sort(), Object.keys(GROUP_KINDS).sort(), 'squads, patrols, crews, flocks, herds, packs, schools, troops, cohorts, horse');
+  // (a fleet, FEAT-193, is a group of groups and vessels, no men of its own: test/fleets.test.js)
+  assert.deepEqual([...new Set(GROUP_PRESETS.map((g) => g.kind))].sort(), Object.keys(GROUP_KINDS).filter((k) => GROUP_KINDS[k].members !== 'groups').sort(), 'squads, patrols, crews, flocks, herds, packs, schools, troops, cohorts, horse');
   const sig = GROUP_PRESETS.map((g) => JSON.stringify({ ...normalizeGroup(g), id: 0, name: 0, notes: 0 }));
   assert.equal(new Set(sig).size, 14, 'no two alike');
   for (const g of GROUP_PRESETS) assert.ok(memberList(g, agents).length >= 2, `${g.name}: its members`);

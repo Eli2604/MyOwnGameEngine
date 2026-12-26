@@ -63,8 +63,18 @@ crest and spills over it; a lock's keeper fills and empties its chamber between 
 current along a reach is the flow through it, so v = Q / A and `flowAt` carry it. The stations' levels and the
 water voxels follow a layer at a time. A river's columns are marked (`w.riverCols`): the run-off's stranded-water
 pass (sim/openWater.js) leaves a shallow race's water alone, and the air's view of voxels sliding down a race is
-brought up to date with the air (5 times a second), not every step. Details and formulas:
+brought up to date with the air (5 times a second), not every step. A reach's level is its volume's; its surface
+is not flat while water runs through it (WP-W5, `reachProfile`): it falls along the reach by the slope the flow
+needs (Manning), and a gate let go sends a wave down the reach below it at √(g·y) + v, the water let in standing
+behind its front until the front reaches the reach's foot; still water lies level. Details and formulas:
 [a path's reaches](water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
+
+The assistant (FEAT-235 W4, editor/assistantWater.js) lays a path (`layWaterPath`), puts the structures on it
+(`putOnPath`) and works them (`operateWater`): in Play a gate's `release` or `shutNow` and a lock keeper's
+`cycle` are set on the running world, and the reaches answer at the next river tick
+([terrain tools › from the assistant](../editor/terrain-tools.md#water-paths-from-the-assistant)). A path laid
+again (a waypoint moved, the same name from the assistant) has its old channel filled first, so the old bed holds
+no water.
 
 ### One current for everything
 
@@ -92,6 +102,11 @@ race). Heavy loose things lying still on the bed count too (`onBed`). Round each
 
 With a 1.2 m rock in a 4 m stream running 1 m/s (test/waterPaths.test.js): 1.76 m/s beside it, −0.2 m/s right
 behind it, 0.35 m/s 2.5 m behind it, 0.86 m/s 5 m behind it.
+
+A rock **under the surface** (WP-W5) bends the stream by the share of the depth it takes (from a third of it; a
+lower bump is the bed's roughness): its parting, its fast sides and its slack lee are a piercing rock's times that
+share, and the water over it runs faster (1 / (1 − f/2), at most 1.5 ×). White water over it is that share of a
+piercing rock's (the numbers: src/files/rules/waterPaths.json `obstacles`).
 
 White water shows on the surface where the stream meets a rock and for a few radii below it (`r.foam`, the
 ribbon's foam in render/waterworks.js).
@@ -121,6 +136,15 @@ or barrel a standing cylinder, a log or a body a lying one):
   stays. A 400 kg crate in a 0.3 m stream grounds and stays, while an empty one floats on. The same 400 kg crate
   floats in 1.2 m of water. Its mass and the depth decide.
 - **Let go over open water** (placed or dropped there), it comes down onto the water.
+- **Knocks against the others** (WP-W5, `knockLoose`): each thing a disc on the water, a log or a body a capsule
+  along its length. Where two overlap they are pushed apart by their masses (the light one moves more) and their
+  closing speed along the line between them is taken away, a fifth of it given back (waterPaths.json `loose`). A
+  log drifting onto a crate shoves it aside; a raft of crates jostles down the stream without passing through each
+  other.
+- **A loose log** (WP-W5): *+ Add: Crates, drums or logs (loose)*, What: log. The library's
+  nature/trees/dead-log (render/loose.js), 0.56 m across and 2.8 m long, its wood 550 kg/m³ (waterPaths.json
+  `log`): it floats a little over half under, turns with the placement, and in a stream drifts and swings to lie
+  along it.
 
 The cost (test/waterPaths.test.js): one 36 m river (73 stations), two rocks and ten crates take 0.15–0.35 ms a
 step together. A look for rocks takes 0.15 ms once a second.
@@ -268,8 +292,62 @@ floor, elevation, strength }`, `drips [{ x, y, z, to, rate }]`, `streams [{ a, x
 Tiers: render/quality.js `cenote` (0..3: what hangs, the pours, the drops; render/cenote.js `CENOTE_TIERS`).
 Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
 
+## The voxel water's own flow (FEAT-26)
+
+Stage 1 of [FEAT-26](../../plans/PLAN.md#feat-26). The voxel water (ponds, a flooded room, water from a breach;
+sim/simulation.js `structure`: a cellular liquid, a cell a step by chance) has a velocity of its own, on its columns
+(sim/voxelFlow.js; numbers src/files/rules/voxelFlow.json):
+
+- **The columns.** Each step after `structure`, the free water voxels (liquid water, not falling, not in a vessel) are
+  gathered into columns from the step's list of movers: a column's water is its top run of voxels, its depth their fill
+  × h, its bed the lowest one's floor. A dry column beside a wet one has its floor (the first solid down).
+- **The faces.** Between two columns a discharge per metre q (m²/s), the local inertial form of the shallow-water
+  equations as the sheet's (sim/runoff.js): driven by the surfaces' difference less a dead band of one voxel (a level
+  pond's one-voxel steps drive nothing), slowed by Manning's n (0.03), no faster than twice the shallow wave speed,
+  through the layers open on both sides; only a wet column gives. Within the dead band what is left of q dies away over
+  `bandDamp` s. Sub-stepped by the waves' stability limit (0.7·h/√(g·d), at most 8 a step). All faces' discharges are
+  worked out from the columns as they stand, then carried (a sweep that moved water as it went would carry it along
+  its own direction).
+- **The voxels moved.** What a face has carried moves as whole voxels: the giving column's top voxel to the first free
+  cell of the other up to its height (`w.moveVoxel`, the solids' list kept in step). The water is moved, never made or
+  lost. A column that gets water joins the field in the same step, and the water that crossed carries its momentum to
+  the next face the same way: a breach floods with a front (the test channel's metre-deep reservoir: ~1.7 m/s over the
+  first three seconds against ~0.7 m/s for the cellular water alone). No room on the other side though its water is
+  lower (a hull, a wall): the face is shut. A covered column (a solid right over its water: a car's or a boat's hull, a
+  roof) has no head across its faces: its water is under the pressure of the water round it.
+- **The velocity.** Each wet column's discharge (the mean of its faces each way), over the depth, across the column and
+  its eight neighbours, capped: `voxelFlowAt(w, x, z)`. It is the one current's (sim/stirrers.js `waterStirAt`): the
+  buoyancy's drag (physics/forces.js `buoyancy` flow: crates, debris, a box), the men wading and swimming
+  (sim/wading.js), boats, blood and bubbles read it; a body asleep where the water runs is woken (the rigid bodies'
+  world and every world sim/waterBody.js `waterForces` serves). The drawn flow (render/smallWater.js `smallWaterFlow`,
+  the voxel water's `aIWF` per corner) reads it off the water paths.
+- **A parked car** standing in it (sim/waterForce.js `carsInWater`, every 0.25 s; the sheet's too): `carWater` lifts it
+  by its hull's volume under the water, cell by cell over its footprint (3 × 2): its sealed lower body from its floor
+  (0.2 m) to its sills (0.7 m) at 85 %, its cabin over the sills at 60 % with its air let out over ~150 s while the water
+  stands over the sills; the water's drag against bobbing and the current's (read round its hull, 0.4 m out: the water
+  under it is covered) on its side or end. Its tyres bear what the springs carry (physics/carCore.js), and its hold at
+  rest (sim/carPhysics.js) holds only as far as that load's grip outlasts the slope, the wind and the water's push: a
+  car in a metre of water floats off and goes with the current; in 40 cm it stays parked.
+- **Asleep while still**: no face driven, no flow over 3 cm/s, it sleeps 0.5 s between looks at its voxels (a level
+  pond: a look and back to sleep).
+
+**Costs** (node, h 0.25): the test channel's flood (~600 wet columns, 4 sub-steps) ~0.7–0.9 ms a step; a basin of
+~3000 wet columns breached ~2.5–3.5 ms a step while it runs; a level pond 40 × 40 m a metre deep (100 k water voxels)
+~3 ms a look every 0.5 s (~1.2 ms a step on average at the 0.2 s step), nothing between looks; more than 60 000 wet
+columns: not run (the water stays cellular). test/voxelFlow.test.js: the face law, the breach's front against the
+cellular water, the water's voxels and fill unchanged over 60 steps, a floating box carried off (not without the
+flow), a car floated off in a metre and parked in 40 cm, the costs.
+
+**Left for later stages**: turbines, and a wheel's work driving something (millstones, saws); hydrostatic pressure on
+a dam's or a hull's voxels; voxel tubs (containers as voxels, their hollow's lift counted); the sheet's beams (the
+sheet is 2.5-D: a beam over a column is its floor); and of this stage: the flow is per column (no flow under a
+covered column; water under a lifted hull refilled by the cellular spread), the water is moved in whole voxels (a film a
+voxel deep stands, settled by the cellular spread), the column flow and the sheet are still two models at the bank.
+
 ## Limits
 
+- The voxel water's flow is per column ([its own flow](#the-voxel-waters-own-flow-feat-26)): a breach floods with a front,
+  not a 3-D flow.
 - The run-off's sheet and the ponds' voxels are two models joined at the bank (a pond rises a voxel layer at a
   time, its surface spreading by the voxels' own slow random walk; the sheet over the banks is handed back to
   the run-off every 2 s).
@@ -280,9 +358,100 @@ Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sin
   loose objects, trees or agents as one mass (the sheet's current reaches people, loose bodies and cars only by
   its drag, and a car only where the water stands over its sills), and it does not rip a tree out of the
   ground (the trees are voxels the sheet runs past) (FEAT-197).
-- Water paths (FEAT-235 W1): the flow round what stands in a stream is a formula (potential flow past a disc
-  and an empirical wake), not the voxel water moving. Its voxels hold their level as before. The obstacles
-  are clumps that pierce the surface. A submerged rock does not deflect the surface current, though it does
-  take its share of the section's area. Loose things in the stream do not collide with each other. A log or
-  a body as a loose thing (`kind: 'log'`, `'body'`) has its hull in `hullOf`, but the library has no loose log
-  yet and render/loose.js draws none.
+- Water paths (FEAT-235 W1, WP-W5): the flow round what stands in a stream is a formula (potential flow past a
+  disc and an empirical wake, scaled by the share of the depth a rock under the surface takes), not the voxel
+  water moving. A reach's slope and its wave are its surface's shape over its level (the volume one number per
+  reach), not a wave equation: no reflection at its foot, no wave from a weir's spill or a lock's paddles. Loose
+  things knock against each other in the stream only (not afloat in a whirlpool, not on land), as discs and
+  capsules, without spin from the knock.
+
+## The water works' gate and sheet
+
+The sluice gate's leaf swings in the water: the water it carries and its drag, the levels it feels smoothed (the
+`gate` block of props/water/sluice-gate). The ground's sheet of water is stepped 15 times a second while it runs and drawn
+at each step (src/files/rules/waterSheet.json), 4 when still (FEAT-298).
+
+## The water wheels drawn
+
+A water wheel (props/water/water-wheel, and the mill's, buildings/mill) is drawn as its model, turning at the
+simulation's angle (render/waterworks.js): two felloes with an iron band inside each, the arms from the hub, the paddles
+across between them and, on an overshot wheel, the shrouds and the sole board that close them into buckets, with the
+water in each; the axle through the hub (the layout's hidden axle, its size). Its shapes come from the placement's
+radius, width, paddles and paddle depth and the entry's `wheel` block (the felloe, band, arm, hub, board sizes, the
+segments near and far, the looks: kinds of the material library), laid by models/waterWorks.js `wheelShapes`. The wheel
+has no voxels of its own: the water's push on it is the mill's (sim/river.js, sim/waterForce.js); its piers, axle and
+flume are hidden voxels (simulated, collided with) drawn as their boxes (FEAT-298). Further off fewer segments and no
+bands; far off nothing (render/lod.js `WHEEL_LOD`). test/waterWheelDrawn.test.js (FEAT-324).
+
+## Where the water works' water comes from
+
+Every water in the waterWorks scene is a thing you can see and edit (FEAT-325):
+
+| Water | Where it comes from | Edited in |
+|---|---|---|
+| The head race (450 l/s) | A spring at its west end: a water path of the terrain, kind race, stone | Terrain › Polyline › 〰 River |
+| The undershot wheel | The head race's current at its axle (sim/river.js) | the wheel: Add › Water › Water wheel; its race in 〰 River |
+| The wheel leat (35 l/s) | A spring at its west end: a stone channel on its bank, its level at the overshot wheel's flume | Terrain › Polyline › 〰 River |
+| The overshot wheel's flume | The leat's water at its head, up to the wheel's own `flow` (its `flumeLength` puts its head at the leat's end) | the wheel |
+| The pond feed race (1.6 m³/s) | A spring at its west end: a timber race on the bank west of the pond (a terrain of its own) | Terrain › Polyline › 〰 River |
+| The pond | Only its flume: the feed race's water carried over its back wall, up to the flume's flow (1600 l/s); shut while the flushing gate is open | Add › Water › Flume |
+| The pump, the pipes | Their own flow (a spout: flow, speed, from, until) | Add › Water › Spout |
+| The hoses | Their own flow (a hose jet: flow, speed, from, until) | Add › Water › Hose jet |
+| The cistern by the pumps (1.1 m of water) | Its pipe from a spring (20 l/s) and a water path ending at its back wall, if any | Add › Water › Cistern |
+| The water butt by the cistern | The cistern's flume (40 l/s at most, what the outlet passes by its head) | Add › Water › Flume |
+
+A **flume** (props/water/flume, models/waterWorks.js `flume`) is a timber trough on trestles: its head (x = 0) at the
+end of a water path, its lip `length` m on, its floor `height` m up. It takes the water of the path whose last station
+is within 1.5 m of its head and 1.2 m of its height (sim/waterForce.js `pathEndingAt`), up to its own flow
+(`spoutFlow`); at no path's end it pours its own flow. An overshot wheel's flume does the same from its head. A feed
+whose lip is over a pond with a flushing gate is shut while the gate is open (`feedGate`). The sluice's `refill` (a
+stream into its pond from nothing visible) is still read for old scenes; the waterWorks scene's is 0.
+test/waterSources.test.js: the pond gains water only from its flume, what the race brings up to the flume's flow; the
+wheels take theirs from the head race and the leat.
+
+A **cistern** (props/water/cistern, models/waterWorks.js `cistern`, sim/cisterns.js; FEAT-325) is a stone tank on a
+plinth whose water is the shallow-water sheet's over its floor (laid to its `depth` at its first step), drawn as the
+sheet's water: its level is what it holds. A flume whose head is within its entry's `reach` (1.5 m) of its outlet (the
+timber stub through its front wall, +x) and `rise` (1.2 m) of its height takes its water from it (`cisternAt`, before
+`pathEndingAt`): the outlet passes Q = cd·A·√(2·g·(d − sill)) (`outletFlow`; cd 0.62, A 0.06 m², the entry's `cistern`
+block), the flume carries that up to its own flow, and what it carries is taken out of the sheet over the floor
+(`drawFrom`, never below the sill): it empties, its flow falling with its head, dry at the sill. It is refilled by its
+pipe (`refill`, l/s) and by a water path ending at its inlet (its back wall's top), poured over its floor. Its keeper
+(`keeper`, `low`, `high`) shuts the outlet when its water is down to low and opens it again at high: the waterWorks
+scene's runs its flume into a water butt for about two and a half minutes, stops, fills again for about two, and goes
+again. test/cisterns.test.js.
+
+The **linings** of the paths (stone, timber) are drawn as a mesh of their own (render/pathLinings.js `PathLinings`,
+made with the waterworks' renderer, render/waterworks.js; FEAT-325): along the path's stations (sim/river.js's, in the
+world) its bed at the bed, its walls up to the water's level plus the bank height, its copings out over
+`coping` (0.57) of the bank band (the share the terrain paints as masonry or planking), and a skirt from each
+coping's edge `skirt.out` m out and down to `skirt.sink` m under the ground there (the first solid not drawn apart:
+the smooth ground beside it). A closed end (a spring's) has a wall across the water and the coping round it; an end
+at a flume's head is open. Its voxels (the terrain's own in its band and `margin` past it, from `below` layers under
+the bed up: the ashlar or oak and the earth under them, never water, never another object's) are drawn apart:
+`world.drawnApart`, a mask the render alone reads (render/worldSurface.js, render/voxels.js leave them out); the
+simulation, the sheet's water, the physics and the snow keep them as they are (F_HIDDEN, which they read, is not
+used). Materials: render/materials.js `stone` and `wood` (the lining's colour, uv in metres). Numbers:
+src/files/rules/waterPaths.json `lining`. Left: an open end's round cap (a half width past the last station) is still
+the voxels; with the water not seen through (the lowest tiers) the voxel water's sides show along the walls.
+test/pathLinings.test.js.
+
+## The one small-water shader
+
+FEAT-335 (the AAA roadmap's [A11](../../plans/history/AAA-plan.md)). Ponds, streams, rivers, canals and the races
+(voxel water, render/waterSurface.js `InlandWaterRenderer`) and the ground's sheet of water (puddles, the water
+works' pond, run-off, floods: render/rainPuddles.js) draw their surface with one shader (render/smallWater.js): the
+patch `smallWater` (`useSmallWater`) brings `SMALL_WATER_GLSL` in, and both call `swFlow`: ripples carried along the
+water's flow (two layers half a period apart, so the pattern never stretches), rougher and with streaks of foam the
+faster it runs, over the optics of render/waterOptics.js (refraction through it to the bed, absorption and scattering
+by its depth, the Fresnel mirror, the sun's glint). The sea keeps its own (render/ocean.js).
+
+The voxel water's flow (`aIWF`, per corner of its columns) comes from the water paths (`smallWaterFlow`): along the
+nearest station's direction within its channel, at the simulation's speed there, or its kind's before it has run
+(stream 0.4, race 0.8, channel 0.6, canal 0.1 m/s), slower towards the banks; none on still water (a pond, a basin, a
+path with no source, below a shut gate). The sheet's flow is its own (sim/runoff.js). Numbers: src/files/rules/horizon.json
+`smallWater`. test/horizon.test.js: the waterWorks scene's four paths drawn with their flow along them, the river bank's
+and the terrain water's ponds still, the sheet and the voxel water the same shader.
+
+The waterfall's sheet and the river's streaks over it (render/waterworks.js) are drawn over the water as before, and a
+whirlpool's funnel (render/stirrers.js); a cenote's pool is the sea's (it is under the sea's level).

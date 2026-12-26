@@ -1,0 +1,61 @@
+{
+ "id": "creatures/humans/human",
+ "name": "Human (the bare body an agent is built on)",
+ "tags": [
+  "human",
+  "person",
+  "figure",
+  "creature"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Creatures",
+ "design": {
+  "from": "figure"
+ },
+ "rev": 0,
+ "about": "A person (WP-KITS, FEAT-274): the bare body of operator/rig.js (render/bareFigure.js), its body and head an agent's own (public/examples/agents/). An agent is this creature with an outfit (`outfits`: the ones it can wear, each a kit/outfits/ entry) or garments of his own, his gear (ai/agentKit.js) and his head. Data only, no model.",
+ "outfits": [
+  "kit/outfits/seaman",
+  "kit/outfits/soldier",
+  "kit/outfits/civilian",
+  "kit/outfits/knight",
+  "kit/outfits/king",
+  "kit/outfits/magician",
+  "kit/outfits/kungfu",
+  "kit/outfits/samurai",
+  "kit/outfits/ninja",
+  "kit/outfits/legionary",
+  "kit/outfits/phalangite",
+  "kit/outfits/horse-archer",
+  "kit/outfits/police",
+  "kit/outfits/riot-police",
+  "kit/outfits/rioter",
+  "kit/outfits/pirate",
+  "kit/outfits/period",
+  "kit/outfits/gentleman",
+  "kit/outfits/royal",
+  "kit/outfits/jester"
+ ]
+}

@@ -13,17 +13,17 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10840
+   "size": 6916
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 7656
+   "size": 5352
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 4676
+   "size": 3856
   }
  ],
  "main": "object.glb",
@@ -997,7 +997,7 @@
    {
     "file": "lod1.glb",
     "triangles": 120,
-    "vertices": 73,
+    "vertices": 160,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -1010,7 +1010,7 @@
    {
     "file": "lod2.glb",
     "triangles": 36,
-    "vertices": 27,
+    "vertices": 78,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -1045,5 +1045,7 @@
    "tags": []
   }
  ],
- "notes": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js)."
+ "notes": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

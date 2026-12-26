@@ -1,0 +1,36 @@
+{
+  "_": "FEAT-343 (the AAA roadmap's A4): voxel irradiance probes. A grid of probes over the world's box (render/probeGI.js), each traced against the voxels in a worker (render/probeGI.worker.js, render/probeTrace.js): sky, sun and one bounce off the voxels' colour; kept as L1 spherical harmonics in one 3D texture that every lit material reads through three's light-probe-grid hook (one shared chunk: render/probeGI.js installProbeGI). The probes scale the old ambient (the hemisphere, the sky's image-based light) by how much of the open sky's light reaches there, coloured by the bounce; the sky's specular by the probe's visibility. Docs: docs/engine/rendering/probe-gi.md.",
+  "tiers": {
+    "_": "per tier (render/quality.js TIER_SECTIONS.probeGI): on (off: the old flat ambient, nothing traced, nothing read but one header fetch); spacing m between probes (made coarser until the grid has at most maxProbes); rays a probe (a Fibonacci sphere); reach m a ray marches before it counts as open sky; sunReach m the bounce's shadow ray to the sun; budget probes traced a frame (one batch in flight in the worker); weighted: the eight probes round a pixel fetched one by one, weighted by trilinear × facing × inside-a-solid (no leaks through walls; else three's hardware trilinear, three fetches); specOcc: how much the sky's reflection is cut by the probe's visibility (0..1).",
+    "ultra": { "on": true, "spacing": 1.5, "maxProbes": 65536, "rays": 96, "reach": 56, "sunReach": 32, "budget": 256, "weighted": true, "specOcc": 1 },
+    "high": { "on": true, "spacing": 2, "maxProbes": 32768, "rays": 64, "reach": 40, "sunReach": 24, "budget": 128, "weighted": true, "specOcc": 0.8 },
+    "medium": { "on": true, "spacing": 3, "maxProbes": 16384, "rays": 48, "reach": 32, "sunReach": 20, "budget": 64, "weighted": false, "specOcc": 0.6 },
+    "low": { "on": true, "spacing": 4, "maxProbes": 8192, "rays": 32, "reach": 24, "sunReach": 16, "budget": 32, "weighted": false, "specOcc": 0.5 },
+    "lowest": { "on": false, "spacing": 8, "maxProbes": 0, "rays": 0, "reach": 0, "sunReach": 0, "budget": 0, "weighted": false, "specOcc": 0 }
+  },
+  "trace": {
+    "_": "the grid the rays march (render/probeTrace.js buildTraceGrid): a cell of at least one voxel, at most spacing / div, grown until there are at most maxCells; a cell's opacity Σ(voxels × their see-through weight) / (voxels a side)² (a wall one voxel thick across the cell closes it), its colour the voxels' average. seeThrough: the stuffs light passes partly through (a voxel's weight; the rest 1). openUnder: the sky a surface's bounce sees where something stands over it (its column's top above it). invalid: a probe whose own cell is this opaque is inside a solid (flagged, skipped by the lookup, filled from its neighbours for the hardware path). stop: the ray's transmittance at which it ends.",
+    "div": 4,
+    "maxCells": 2000000,
+    "seeThrough": { "leaves": 0.35, "water": 0.12, "glass": 0.1, "ice": 0.6, "seagrass": 0.3 },
+    "openUnder": 0.3,
+    "invalid": 0.5,
+    "stop": 0.03
+  },
+  "update": {
+    "_": "when the probes are traced again: the sun moved past sunStepDeg, or its light against the sky's changed by more than envStep (a share); the voxels changed (the world's geomVersion), looked at most every rebuildS s, the trace grid built a slice of sliceSolids voxels a frame, the probes within dirtyReach m of a changed cell (all of them past dirtyAll changed cells); the texture sent to the GPU at most every uploadMs ms. The nearest dirty probes to the camera first.",
+    "sunStepDeg": 3,
+    "envStep": 0.15,
+    "rebuildS": 1,
+    "sliceSolids": 100000,
+    "dirtyReach": 8,
+    "dirtyAll": 60000,
+    "uploadMs": 100
+  },
+  "look": {
+    "_": "the shader (render/probeGI.js PROBE_GI_PARS): the old ambient × clamp(E_probe(n) / E_openSky(n), factor[0], factor[1]), mixed in by strength; the sample point offset along the normal by normalOffset × the probe spacing; faded to the old ambient over a cell outside the grid's box.",
+    "factor": [0.12, 2.5],
+    "strength": 1,
+    "normalOffset": 0.5
+  }
+}

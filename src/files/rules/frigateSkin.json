@@ -1,0 +1,9 @@
+{
+  "_": "AAA-13 (1) (WP-HULL): the frigate's lower hull, one smooth lofted skin (render/frigateHull.js lowerHull) from her keel up through her lowest strakes to top m (a strake seam: the main wale's foot), in place of a plank part per strake whose set-in edges stepped her bottom's edge where a trough bared it. Lofted on her frames (stations every stations.step m, every stations.ends m within stations.endLength m of the transom and the stem), the strakes' girth seams kept as rows, rows across each strake; the planking lines in its normals only (no step in its surface): at each seam the rows seam.half m (at most seam.share of the strake's width) either side of it smooth and the rows a third of that from it leaned seam.tilt (a tangent's share) towards the seam's line, as a plank's rounded edge; cut into parts (to char and burn away with their voxels) of panel.strakes strakes by panel.length m along her, staggered band to band, each tinted by tint [brightness, warmth] (small: the skin reads as one).",
+  "top": 0.55,
+  "rows": 3,
+  "stations": { "step": 0.6, "ends": 0.3, "endLength": 3 },
+  "seam": { "half": 0.02, "share": 0.2, "tilt": 0.45 },
+  "panel": { "strakes": 2, "length": 3.1 },
+  "tint": [0.025, 0.01]
+}
