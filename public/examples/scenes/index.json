@@ -1989,6 +1989,21 @@
    "bytes": 3514
   },
   {
+   "id": "campHome",
+   "title": "A group at home: a camp, a campfire and a herd, each keeping to its place",
+   "category": "Other examples",
+   "thumbnail": "campHome/thumbnail.svg",
+   "scene": "campHome.scene.json",
+   "scenes": [
+    "campHome.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A summer evening in a quiet valley, the clock running (a minute of the day every second). Three groups each keep to a place drawn on the ground (FEAT-232): a squad at home in its military camp…",
+   "bytes": 19714
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",

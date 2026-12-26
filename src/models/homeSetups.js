@@ -14,17 +14,20 @@
  *           frame), turned (°), or left out (off)
  *
  * A set-up file: { id, name, fit: { maxSlope, clear, tries, step }, routine: { sleep, meals, evening, fire,
- * sentries, wake }, items: [{ role, object (a library object id, or null: only spots), at [x, z] | polar
- * [°, r] | ring { r, n, from °, span ° }, face 'centre' | 'out' | 'none', turn, radius (its footprint, m),
- * parts [{ object, at, turn }] (more library objects with it, in its frame), sit { height, spots [[x, z]] },
- * beds [[x, z, °]], post [x, z] (a sentry's spot, looking along its +z), fire [x, z] }] }. Angles: 0° is the
+ * sentries, nightWatch, alarm, quiet, wake, fireCare (sim/homeCamp.js: the fire fed and doused) }, items: [{ role,
+ * object (a library object id, or null: only spots), at [x, z] | polar [°, r] | ring { r, n, from °, span ° }, face
+ * 'centre' | 'out' | 'none', turn, radius (its footprint, m), parts [{ object, at, turn }] (more library objects with
+ * it, in its frame), sit { height, spots [[x, z]], foot (m in front of it: where he stands up) }, beds [[x, z, °]], door { out [x, z], in [x, z] } (a tent's: the
+ * way in to its beds), post [x, z] (a sentry's spot, looking along its +z), fire [x, z] }] }. Angles: 0° is the
  * set-up's +z, as an object's turn (its +z then points that way).
  *
  * When the world is built (models/voxelizer.js buildScene): expandSetups puts each area's pieces in the scene
  * as library objects (`imported`, y 'auto': on the ground) fitted to it: a piece whose footprint is too steep,
  * in water, off the terrain or on a tree, a boulder, another object or a piece already placed is moved (round
  * the rally point, then in or out) until it fits, or left out; linkCamps then gathers the spots (the fire,
- * the seats, the beds, the posts) in world coordinates as world.homeCamps, which sim/homeCamp.js runs.
+ * the seats, the beds, the posts) in world coordinates as world.homeCamps, which sim/homeCamp.js runs. A tent's
+ * `door` ({ out: [x, z], in: [x, z] }: a spot outside its door and one just inside, in its frame) goes with each of
+ * its beds: the way in (sim/homeCamp.js: by the paths to the spot outside, then straight in).
  *
  * Pure: no three.js, no DOM.
  */
@@ -120,7 +123,7 @@ export function turnXZ(x, z, t) {
 
 /**
  * A set-up's pieces where its file puts them, in its own frame (the rally point at 0, 0; before the
- * fit): [{ key ('i.j'), i, j, role, object, x, z, yaw (°), radius, parts, sit, beds, post, fire }].
+ * fit): [{ key ('i.j'), i, j, role, object, x, z, yaw (°), radius, parts, sit, beds, door, post, fire }].
  */
 export function setupPieces(preset) {
   const out = [];
@@ -132,7 +135,7 @@ export function setupPieces(preset) {
       at = Array.from({ length: Math.max(1, n) }, (_, j) => polar(from + j * step, r));
     } else if (Array.isArray(it.polar)) at = [polar(it.polar[0], it.polar[1])];
     else at = [Array.isArray(it.at) ? it.at.slice(0, 2) : [0, 0]];
-    at.forEach(([x, z], j) => out.push({ key: `${i}.${j}`, i, j, role: it.role ?? 'piece', object: it.object ?? null, x, z, yaw: 0, face: it.face ?? 'none', turn: it.turn ?? 0, radius: it.radius ?? 1, parts: it.parts ?? [], sit: it.sit ?? null, beds: it.beds ?? null, post: it.post ?? null, fire: it.fire ?? null }));
+    at.forEach(([x, z], j) => out.push({ key: `${i}.${j}`, i, j, role: it.role ?? 'piece', object: it.object ?? null, x, z, yaw: 0, face: it.face ?? 'none', turn: it.turn ?? 0, radius: it.radius ?? 1, parts: it.parts ?? [], sit: it.sit ?? null, beds: it.beds ?? null, door: it.door ?? null, post: it.post ?? null, fire: it.fire ?? null }));
   });
   return out;
 }
@@ -274,7 +277,7 @@ export function expandSetups(objects = [], h = 0.25, { size = [60, 14, 60], S = 
         const [tx, tz] = toTerrain(P.x, P.z);
         const [wx, wz] = toWorld(tx, tz);
         const yaw = r2(P.yaw + turnAll);
-        const meta = { camp: ref, area: a.name ?? '', preset: preset.id, key: P.key, role: P.role, rally: [r2(rx), r2(rz)], radius: P.radius, ...(P.sit ? { sit: P.sit } : {}), ...(P.beds ? { beds: P.beds } : {}), ...(P.post ? { post: P.post } : {}), ...(P.fire ? { fire: P.fire } : {}) };
+        const meta = { camp: ref, area: a.name ?? '', preset: preset.id, key: P.key, role: P.role, rally: [r2(rx), r2(rz)], radius: P.radius, ...(P.sit ? { sit: P.sit } : {}), ...(P.beds ? { beds: P.beds } : {}), ...(P.door ? { door: P.door } : {}), ...(P.post ? { post: P.post } : {}), ...(P.fire ? { fire: P.fire } : {}) };
         if (P.object) records.push({ type: 'imported', params: { id: P.object }, x: r2(wx), z: r2(wz), y: 'auto', rotation: yaw, generated: true, ignite: false, setup: meta });
         // (spots only, no object: a marker the world keeps for its spots, not built)
         else records.push({ type: 'place', spotsOnly: true, x: r2(wx), z: r2(wz), y: 'auto', rotation: yaw, generated: true, setup: meta, params: {} });
@@ -296,15 +299,15 @@ export function expandSetups(objects = [], h = 0.25, { size = [60, 14, 60], S = 
 /**
  * The camps of a built world (world.objectTree's set-up pieces, where the voxelizer put them: world.origins;
  * the spots-only pieces at the ground's height there, groundY(x, z)): world.homeCamps = [{ ref, preset,
- * routine, rally [x, y, z], fire [x, y, z] | null, seats [{ p, yaw }], beds [{ p, yaw, tent }], posts
- * [{ p, yaw }] }], yaw the men's (radians: facing (sin, cos)).
+ * routine, rally [x, y, z], fire [x, y, z] | null, woodpile [x, y, z] | null, seats [{ p, yaw }], beds [{ p, yaw,
+ * tent, door: { out, in } (a tent's: [x, y, z] each) }], posts [{ p, yaw }] }], yaw the men's (radians: facing (sin, cos)).
  */
 export function linkCamps(world, spots = [], groundY = null, S = HOME_SETUPS) {
   const camps = new Map();
   const campOf = (m) => {
     if (!camps.has(m.camp)) {
       const P = S[m.preset];
-      camps.set(m.camp, { ref: m.camp, areaName: m.area ?? '', preset: m.preset, name: P?.name ?? m.preset, routine: { ...ROUTINE_DEFAULTS, ...(P?.routine ?? {}) }, rally: [m.rally[0], null, m.rally[1]], fire: null, seats: [], beds: [], posts: [] });
+      camps.set(m.camp, { ref: m.camp, areaName: m.area ?? '', preset: m.preset, name: P?.name ?? m.preset, routine: { ...ROUTINE_DEFAULTS, ...(P?.routine ?? {}) }, rally: [m.rally[0], null, m.rally[1]], fire: null, woodpile: null, seats: [], beds: [], posts: [] });
     }
     return camps.get(m.camp);
   };
@@ -316,8 +319,11 @@ export function linkCamps(world, spots = [], groundY = null, S = HOME_SETUPS) {
     const yawOf = (deg = 0) => Math.atan2(R[2] * Math.cos(deg * DEG) + R[0] * Math.sin(deg * DEG), R[8] * Math.cos(deg * DEG) + R[6] * Math.sin(deg * DEG));
     if (m.fire) C.fire = at(m.fire[0], m.fire[1]);
     if (m.role === 'fire' && C.rally[1] == null) C.rally[1] = o[1];
-    for (const s of m.sit?.spots ?? []) C.seats.push({ p: at(s[0], s[1], m.sit.height ?? 0.5), yaw: yawOf(0), height: m.sit.height ?? 0.5 });
-    for (const b of m.beds ?? []) C.beds.push({ p: at(b[0], b[1]), yaw: yawOf(b[2] ?? 0), tent: m.role === 'tent' });
+    // (a seat's foot: where he stands in front of it, sitting down and getting up: sit.foot m ahead of it)
+    for (const s of m.sit?.spots ?? []) C.seats.push({ p: at(s[0], s[1], m.sit.height ?? 0.5), yaw: yawOf(0), height: m.sit.height ?? 0.5, ...(m.sit.foot ? { foot: at(s[0], s[1] + m.sit.foot) } : {}) });
+    if (m.role === 'woodpile' && !C.woodpile) C.woodpile = at(0, 0);
+    const door = m.door?.out && m.door?.in ? { out: at(m.door.out[0], m.door.out[1]), in: at(m.door.in[0], m.door.in[1]) } : null;
+    for (const b of m.beds ?? []) C.beds.push({ p: at(b[0], b[1]), yaw: yawOf(b[2] ?? 0), tent: m.role === 'tent', ...(door ? { door } : {}) });
     if (m.post) C.posts.push({ p: at(m.post[0], m.post[1]), yaw: yawOf(0) });
   };
   (world.objectTree ?? []).forEach((e, k) => {
