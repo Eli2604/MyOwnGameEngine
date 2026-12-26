@@ -56,10 +56,44 @@ a program that reads the previous bones (only VEL_ON skinned ones), `prevBones(b
 of its own (three's layout and size), holding the bones as they were at the first such bind of the last frame (not
 bound last frame: this frame's, no motion), disposed with the bone texture.
 
+### Motion of their own: rigid objects, CPU-written sheets, the sea (WP-TAA3)
+
+**Rigid objects** (a car, a boat, the frigate, a door, a wheel, a rotor: anything whose `matrixWorld` moves): one
+mechanism for every object, no program and no material of its own. Every hooked vertex program declares
+`uniform highp mat4 velObjPrev`, the object's pose last frame in this frame's object space (M⁻¹ · M_prev), and the
+project chunk's previous point goes through it (`velP = velObjPrev * velP`, after the instance or batch matrix, so a
+whole instanced mesh moving, a ship's cannon balls and boats, is in it too). It is set per object where three binds
+the object's `modelMatrix` (the same `setValue` wrap as the previous bones: `bindPrevBones`), from
+`prevObject(matrixWorld)`: the pose kept on the matrix itself at its first bind of the last frame, moved on at the
+first bind of a frame; three's uniform cache uploads it only when it changes (the identity for every still object).
+The identity (no motion of its own) when the object was not drawn last frame, did not move, moved more than
+taa.json `rigid.maxStep` m in one frame (laid out anew: a teleport, a pooled mesh reused), or is flagged still:
+`velocityStill(o)`, which render/culling.js `alwaysDrawn` calls for everything laid out round the camera (the sea's
+mesh, the grass's patches, the sky's dome, the weather, the stars): their matrix moving is not their surface moving.
+Not on skinned programs: last frame's bones are in the world, the figure's whole motion is in them already
+(`#ifndef USE_SKINNING`; the kraken's one detached-bind arm moving as a whole is the exception, left).
+
+**Positions written on the CPU** (the hanging cloths, flags and banners: render/hangingCloth.js; the frigate's sails:
+render/frigate.js): `velPrevPositions(mesh)` keeps the vertices' positions at the last main draw in an attribute of
+their own (`velPrevPos`), moved on in `velocityTimes()` (just before the main draw): a sheet written since then
+(its position attribute's version moved) takes what it had, one not written takes its own (no motion); a geometry
+grown or replaced gets a new one (no motion that frame). Every plain hooked vertex program (not instanced, not
+batched: their vertices are every instance's) declares `in vec3 velPrevPos` and `uniform float velPrevPosOn`;
+begin_vertex takes it as `velPrev` only where the object's uniform says so (set at the same bind, true only while
+its geometry has the attribute: a vertex never reads one that is not there) and the vertex moved less than
+`rigid.maxStep` (a vertex laid out anew, a LOD's change, reads as still). No program of its own; the attribute is
+read from a constant (disabled) elsewhere.
+
+**The sea** (render/ocean.js): its open-sea Gerstner waves at the last frame's clock (`uTimePrev`, `prevTime` of
+the waves' `uTime`; `oWavesAt`, the displacement alone) set `velPrev` after the displacement, by their share of it
+(the shore's wave, the swash, a cenote's calm, the swells and the wakes as standing still). The sea is blended, so its
+reactive value still takes most of its history; its mesh is laid out round the camera (`alwaysDrawn`: no motion from
+its matrix).
+
 The programs are checked as the GPU gets them (test/taaPrograms.test.js): three's own WebGLRenderer on a WebGL 2
 stand-in that records `shaderSource` (test/helpers/glStandIn.mjs, with a preprocessor for the `#if`s), every family
 (the bark, batched or not, the grass tufts, the fine grass, the sheep's and cow's fur, the figure and the ICT head
-skinned, three's standard skinned, morphed and instanced, a ShaderMaterial): each new declaration once, one main and
+skinned, three's standard skinned, morphed and instanced, the sea, a CPU-written sheet, a ShaderMaterial): each new declaration once, one main and
 one wrap, the two outputs, the varyings well inside D3D11's 30; and without the hook, nothing of it in the text. The
 same text compiled and linked with Khronos' glslang (ES 3.00) by hand for WP-TAA2: no error the hook brings.
 test/taaIctHead.test.js draws the Rig's figure with his skinned ICT head through three's renderer on the stand-in
@@ -77,8 +111,12 @@ The moving programs:
 | trees (bark and leaf cards), the grass tufts | `withPrevTime(block)`: the wind block run a second time with `#define uTime uTimePrev` into `vVelPrev` (render/trees.js) |
 | the fine grass (render/grassFur.js) | the wind's part of the bend at the previous time, the blade rebuilt from it |
 | particles (render/particles.js) | each particle's closed-form position at the previous time |
+| rigid objects moving on their own (cars, boats, the frigate, doors, wheels; a whole instanced mesh moving) | `velObjPrev`: the object's last pose (`prevObject`), set at its modelMatrix bind (WP-TAA3) |
+| the hanging cloths, flags, banners, the frigate's sails (CPU-written) | `velPrevPos`: each vertex's position at the last main draw (`velPrevPositions`, WP-TAA3) |
+| the sea's open-sea waves | the Gerstner waves at the last frame's clock (`oWavesAt`, `uTimePrev`), WP-TAA3; blended, so reactive too |
 | hair, fur and feather cards | reactive (`velReactive = VEL_R_HAIR` / `VEL_R_FEATHER`), their motion from the skinning |
 | water (the sea, inland water), glass, smoke | blended: reactive by the blend rule (`reactive.blend` × alpha) |
+| what is laid out round the camera (the sea's mesh, the grass's patches, the sky, the weather) | no motion from its matrix (`alwaysDrawn` → `velocityStill`) |
 | the camera's own motion, static geometry | the motion pass, from the depth: this frame's unjittered inverse view-projection, last frame's view-projection |
 
 `prevTime(u)` gives a patch its time's previous value (`velocityTimes()` just before the main draw).
@@ -169,10 +207,17 @@ tried), the reactive mask, RCAS (gpuPath.json `postLeft`).
 
 ## Left
 
-- Rigid objects moving on their own (a car, a boat, a door) carry no previous matrix (three uploads material uniforms
-  per material, not per object): read as standing still, the clip keeps them from ghosting. The figures' and
-  creatures' motion is in their bones.
-- The sea's Gerstner waves, inland water and the CPU-simulated cloth (the hanging cloth, the sails, the draped
-  garments) have no motion of their own: the water is blended (reactive), the cloth reads as still.
-- The crowds' baked animation textures (render/animTextures.js): no previous frame.
+- Instances re-laid out each frame carry no previous matrix: the city's traffic (render/cityLife.js bodies,
+  render/routeTraffic.js: one instanced mesh per kind, its slots packed anew each frame), the crowds' figures
+  (render/crowdFigures.js: sorted into the eye's view each frame), the frigate's balls and boats as they fly. Their
+  slot is not the same vehicle or person from frame to frame, so only their owner can say where each was: a
+  per-instance last position written by the owner by its id (one more instanced attribute, under a define on those
+  materials only) is the next step. They read as standing still (the clip keeps them from ghosting).
+- The crowds' gait (not a baked animation texture, as this page said before: a closed-form swing by `uTime` in
+  crowdFigures.js's shader): the limbs could be run at `uTimePrev` like the trees' wind once their root motion is
+  known; until then the limbs read as still.
+- Inland water (render/smallWater.js): no vertex motion at all (its ripples are the normals' pattern carried along
+  the flow in the fragment); blended and reactive. The flow could be written as its motion; not done.
 - Dithered LOD fades: none in the engine yet; `VEL_R_FADE` is there for them.
+- The figures' and creatures' motion is in their bones; the kraken's detached-bind arm moving as a whole is not.
+- Not seen on a GPU yet (WP-TAA3): a moving car, boat or the frigate's sails with the TAA on should no longer smear.
