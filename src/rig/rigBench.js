@@ -48,12 +48,15 @@ import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollLines } from './ragdollView.js';
 import { rigFileOfItem } from './rigFiles.js';
+import { newRigWash, stepRigWash } from './rigWash.js';
 import { ViewForces, ViewLod, labelSprite, forceLabel, rungByDistance } from './benchOverlays.js';
 import { people, peopleTier, RUNG } from '../render/people.js';
 import { faceView } from '../operator/faceAnim.js';
 
 const WEATHER_WIND = { clear: 3, breeze: 6, windy: 11, rain: 7, storm: 18, snow: 5 }; // m/s at wind 1
 const FX_COLOURS = { bleed: ['#8a0d0d', false], leak: ['#141210', false], fuel: ['#c9a227', false], fire: ['#ffa040', true], smoke: ['#5d5852', false], break: ['#8d8a83', false] };
+// (the wing wash's puffs, rig/rigWash.js: carried by the wash, slowed by the air; a leaf falls back, dust and snow hang; life s, size m, drag 1/s, gravity's share)
+const WASH_FX = { dust: { life: 2.4, size: 0.5, drag: 1.2, g: 0, grow: 2.2 }, snow: { life: 1.8, size: 0.4, drag: 1.4, g: 0.05, grow: 1.8 }, leaf: { life: 2.6, size: 0.07, drag: 1.8, g: 0.35, grow: 0 }, spray: { life: 1.2, size: 0.35, drag: 1.6, g: 0.3, grow: 1.5 } };
 
 /** A burst of sprites (blood, oil, fire, smoke, debris): the engine's puffs as the vehicles' (rig/vehicles.js). */
 class Burst {
@@ -79,6 +82,18 @@ class Burst {
     });
     this.next = 0;
   }
+  /** A wash puff (rig/rigWash.js): at p, carried at v (m/s), its colour. */
+  emitWash(p, v, kind, k = 1, color = null) {
+    const W = WASH_FX[kind] ?? WASH_FX.dust;
+    const s = this.list[this.next];
+    this.next = (this.next + 1) % this.list.length;
+    s.position.copy(p);
+    s.userData.v.copy(v);
+    Object.assign(s.userData, { t: 0, life: W.life, kind: 'wash', size: W.size * k, fall: false, drag: W.drag, g: W.g, grow: W.grow });
+    s.material.color.set(color ?? FX_COLOURS.smoke[0]);
+    s.material.blending = THREE.NormalBlending;
+    s.visible = true;
+  }
   emit(p, kind, k = 1) {
     const [col, add] = FX_COLOURS[kind] ?? FX_COLOURS.smoke;
     const s = this.list[this.next];
@@ -102,14 +117,18 @@ class Burst {
         continue;
       }
       if (u.fall) u.v.y -= 9.81 * dt;
+      if (u.kind === 'wash') {
+        u.v.multiplyScalar(Math.exp(-u.drag * dt));
+        u.v.y -= 9.81 * u.g * dt;
+      }
       s.position.addScaledVector(u.v, dt);
       if (s.position.y < 0.01) {
         s.position.y = 0.01;
         u.v.set(0, 0, 0);
       }
       const k = u.t / u.life;
-      s.scale.setScalar(u.size * (u.kind === 'smoke' ? 0.6 + 2 * k : 1 - 0.4 * k));
-      s.material.opacity = (u.kind === 'fire' ? 0.95 : 0.85) * (1 - k);
+      s.scale.setScalar(u.size * (u.kind === 'smoke' ? 0.6 + 2 * k : u.kind === 'wash' ? (u.grow ? 0.6 + u.grow * k : 1) : 1 - 0.4 * k));
+      s.material.opacity = (u.kind === 'fire' ? 0.95 : u.kind === 'wash' ? 0.55 : 0.85) * (1 - k);
     }
   }
   clear() {
@@ -1020,6 +1039,37 @@ export class RigBench {
     B.material.emissive.set(O.state === 'torn' ? '#3a0000' : O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
   }
 
+  /* ---------------- the wing wash on the stage (FEAT-364, WP-WASH3) ---------------- */
+  /**
+   * A flyer flying in its environment pushes the stage's ground (rig/rigWash.js: the world's wash): View › Ground's
+   * soil (or the stage's dust) puffed up and blown out along the ground, spray off the sea; none in the air or in
+   * space, none limp or still (dt 0), nothing at all for what does not fly.
+   */
+  stepWash(dt) {
+    const Y = this.T?.flyer;
+    if (!Y || !(dt > 0) || this.limp || this.T?.noEnv) {
+      if (this.wash) this.wash.src = null;
+      return;
+    }
+    const out = stepRigWash((this.wash ??= newRigWash()), { flyer: Y, env: this.env, soil: this.view.ground ? this.groundSet?.soil : null, dt });
+    if (!out.puffs.length) return;
+    const r = this.root();
+    if (!r) return;
+    r.updateMatrixWorld(true);
+    const P = new THREE.Vector3(), Q = new THREE.Vector3();
+    for (const f of out.puffs) {
+      // (its own simulation's place to the stage's: the root's frame, its velocity turned and scaled with it)
+      r.localToWorld(P.set(f.p[0], f.p[1], f.p[2]));
+      r.localToWorld(Q.set(f.p[0] + f.v[0], f.p[1] + f.v[1], f.p[2] + f.v[2])).sub(P);
+      this.fx.emitWash(P, Q, f.kind, f.k, f.color);
+    }
+  }
+  /** The wash on the stage now, for the readout and the tests: { on, U (m/s at the ground), what, alt } or null. */
+  washState() {
+    const S = this.wash?.src;
+    return S ? { on: true, U: +this.wash.U.toFixed(2), what: this.wash.what, alt: +S.alt.toFixed(2) } : null;
+  }
+
   /* ---------------- View › Ground (FEAT-246) ---------------- */
   /** The soil under it and its depth (rig/rigWorkbench.js normalizeGround): the bed made fresh. */
   setGround(g) {
@@ -1052,6 +1102,7 @@ export class RigBench {
       L.world.step(Math.min(dt, 1 / 20));
       this.T.limpApply?.(L.rd.bones(), Math.min(1, L.t / 0.3));
     } else this.stepEnv(dt);
+    this.stepWash(dt);
     // (the walks over all its meshes, hiding them and boxing them, four times a second: a tank has hundreds)
     this.slow = (this.slow ?? 0) - dt;
     const slow = this.slow <= 0;

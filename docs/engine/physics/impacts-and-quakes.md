@@ -178,10 +178,40 @@ sweep's early way out in a calm keeps the wash's cells drawn blowing). At most 2
 a cold still plateau, dry sand on its west half and 30 cm of powder snow on its east, a dragon taking off from the
 sand at once, landing on the snow (~7 s), resting, and flying back (~50–60 s). test/wingAir.test.js.
 
-**Left**: a bird's wake behind it in cruise (a trailing vortex pair) is not modelled, only its downwash; the
-weather's drift sweep (sim/snowDrift.js) still by the weather's one wind (the wash's snow goes its own way beside
+**The trailing vortices in cruise** (sim/wingVortex.js, WP-WASH3; the numbers in src/files/rules/wingVortex.json):
+a flyer cruising (faster than 4 m/s: a dragon or phoenix in the air, a bird flapping, gliding or soaring) sheds two
+counter-rotating vortices from its wingtips, rolled up b0 = (π/4) span apart, with the circulation
+Γ0 = m g / (ρ V b0) (Kutta-Joukowski): the dragon at 20 m/s ~140 m²/s, an eagle ~1.7, a gull ~0.7, a pigeon ~0.4,
+a songbird or a starling under the 0.3 m²/s floor (none). Between them the air goes down, outside them up. The pair
+sinks under its own induction at w0 = Γ0 / (2π b0) (the dragon's ~2.6 m/s), each line a Lamb-Oseen vortex
+(v = Γ / 2πr · (1 − e^(−r²/rc²)), rc = 5 % of the span, at least half an air cell in the grid); the circulation
+decays as e^(−t / 2.5 t0) (t0 = b0 / w0), dropped past 5 t0 (at most 40 s) or under 0.1 m²/s. Near the ground its
+mirror images slow the sinking and spread the pair apart (point vortices with their images); the weather's wind
+carries it. **As segments**: each cruising flyer sheds one pair every 0.2 s (V · 0.2 s long, triangular weights so
+the pieces join), at most 96 alive in the world (the oldest dropped), from at most 8 flyers (the strongest trails):
+nothing at all while nothing cruises. **Felt by the air grid as the downwash is**: written into the awake cells each
+air step after the wings' wash (sim/air.js → `stirVortexAir`; at most 30 000 cells looked at a step, the newest
+segments first), so the grid's smoke and gas swirl with it; `airAt` adds it on read wherever a segment is not written
+in (cells asleep, outside the grid, over the budget, the air on the GPU), so the dust (sim/groundDust.js), the sand
+(sim/sand.js) and everything reading the air feel it too; and its footprints within 1.5 b0 of the ground (at most 6)
+are washes for the snow drift (sim/snowDrift.js `washDrift`, type `'vortex'`). ~0.8 µs an `airAt` call with a
+dragon's trail about; ~2–3 ms a CPU air step with every cell awake. test/wingVortex.test.js.
+
+**On the Rig's stage** (rig/rigWash.js, WP-WASH3; the rules' `rig` block): a flyer on the stage (the dragon, the
+phoenix: their rig/flyerEnv.js adapters, now with their `span()`) flying in the workbench's environment pushes the
+stage's ground as in the world, by the same source (sim/wingWash.js `washSource`, its weight by the environment's
+gravity, its air's density) and the same wall jet (sim/shake.js `washAirAt`): View › Ground's soil (else the stage's
+dust) puffed up and blown out along the ground (dust and sand a cloud, powder snow, grass its leaves; mud and wet
+ground nothing, rain wets it), spray off the sea past 8 m/s. Only on land, on the sea or in a custom environment
+with gravity and air (none in the air, none in space), only while it flies (not limp, not frozen); nothing is done
+for what does not fly. rig/rigBench.js `stepWash` draws the puffs in its sprite burst (`emitWash`), `washState()`
+for a readout. The helicopter's rotor is not a wing (no `span`): no wash on the stage.
+
+**Left**: the weather's drift sweep (sim/snowDrift.js) still by the weather's one wind (the wash's snow goes its own way beside
 it); the sand (sim/sand.js) already reads `airAt`; the patches' ripples are drawn, not a wave field (no waves that
-run on after the air has gone); with the air on the GPU the grid's smoke does not feel the wings (read-side only).
+run on after the air has gone); with the air on the GPU the grid's smoke does not feel the wings nor their
+trailing vortices (read-side only); a trail's vortices do not rebound off the ground nor link up (Crow
+instability); a bird stand-in on the Rig's stage (an animal of the library) has no flyer adapter, so no wash there.
 
 ## Earthquakes and meteor strikes (sim/quake.js, sim/meteors.js)
 

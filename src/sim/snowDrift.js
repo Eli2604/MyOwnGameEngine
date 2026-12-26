@@ -2,6 +2,7 @@ import { windShelter } from './windShelter.js';
 import { carWinter, groundSnowNear } from './carWinter.js';
 import { windHeading } from './wind.js';
 import { airAt } from './airAt.js';
+import { vortexSpots } from './wingVortexAir.js';
 import WASH from '../files/rules/wingWash.json' with { type: 'json' };
 
 /**
@@ -359,7 +360,9 @@ export function stepSnowDrift(sim, dt, D = {}) {
 export function washDrift(sim, t, Ts) {
   const w = sim.world;
   const S = w.snow;
-  const src = w.shake?.src;
+  // (the washes of the field, and the footprints of the flyers' trailing vortices near the ground: sim/wingVortex.js)
+  const spots = w.vortex?.segs.length ? vortexSpots(w) : null;
+  const src = spots?.length ? [...(w.shake?.src ?? []), ...spots] : w.shake?.src;
   const out = [];
   if (!S?.depth || !src?.length || !(t > 0) || Ts >= 0.5) return out;
   const R = WASH.snow;
@@ -418,7 +421,7 @@ export function washDrift(sim, t, Ts) {
   const seen = new Set();
   for (const s of src) {
     const Aw = s.air;
-    if (!Aw || (Aw.type !== 'rotor' && Aw.type !== 'wing') || !(Aw.R > 0)) continue;
+    if (!Aw || (Aw.type !== 'rotor' && Aw.type !== 'wing' && Aw.type !== 'vortex') || !(Aw.R > 0)) continue;
     const reach = Math.min(5 * Aw.R, R.reach);
     const x0 = Math.max(0, Math.floor((s.p[0] - reach) / cw)), x1 = Math.min(nx - 1, Math.floor((s.p[0] + reach) / cw));
     const z0 = Math.max(0, Math.floor((s.p[2] - reach) / cw)), z1 = Math.min(nz - 1, Math.floor((s.p[2] + reach) / cw));
