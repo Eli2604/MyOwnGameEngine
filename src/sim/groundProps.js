@@ -71,24 +71,32 @@ export function propGround(ref) {
 }
 
 let SEQ = 0;
-/** A prop put into the world: kind (or its rig ref), p (its middle on the ground), yaw, cargo (kg; else its rig's), hitch (a cart: its horse's key). */
+/**
+ * A prop put into the world: kind (or its rig ref), p (its middle on the ground), yaw, cargo (kg; else its rig's), hitch
+ * (a cart: its horse's key), scale (a world's own prop of another size than its rig's: a scene's crate of 0.8 m on the
+ * rig's 0.6 m; its parts on the ground, its side and its own mass by it — the mass by its volume —, drawn so; FEAT-246).
+ */
 export function addGroundProp(w, o = {}) {
   const kind = o.kind ?? PROP_KINDS.find((k) => PROP_RIGS[k] === o.ref);
   const ref = o.ref ?? PROP_RIGS[kind];
   if (!ref || !kind) throw new Error(`No ground prop “${o.kind ?? o.ref}” (${PROP_KINDS.join(', ')})`);
   const P = propGround(ref);
+  // (a ball keeps its rig's: its radius is its body's, its soft shell's)
+  const s = kind !== 'ball' && o.scale > 0 ? o.scale : 1;
+  const sized = (q) => (s === 1 ? q : { ...q, across: q.across * s, along: q.along * s, ...(q.r != null ? { r: q.r * s } : {}), ...(q.W != null ? { W: q.W * s, L: q.L * s } : {}) });
   const pr = {
     id: o.id ?? `${kind}-${++SEQ}`, kind, ref, object: P.object, p: (o.p ?? [0, 0, 0]).slice(), yaw: o.yaw ?? 0, v: [0, 0], y: 0, vy: 0,
-    cargo: o.cargo ?? null, hitch: o.hitch ?? null, heldBy: null, owner: o.owner ?? -1,
-    parts: P.parts.map((q) => ({ ...q, touch: true })), stats: { steps: 0, stamps: 0, kicks: 0, pushed: 0, dragged: 0 }, settled: false,
+    cargo: o.cargo ?? null, hitch: o.hitch ?? null, heldBy: null, owner: o.owner ?? -1, ...(s !== 1 ? { scale: s } : {}),
+    parts: P.parts.map((q) => ({ ...sized(q), touch: true })), stats: { steps: 0, stamps: 0, kicks: 0, pushed: 0, dragged: 0 }, settled: false,
   };
   (w.groundProps ??= []).push(pr);
   return pr;
 }
-/** Its mass now (kg): its rig's, and its cargo. */
+/** Its mass now (kg): its rig's (by its volume when it is scaled), and its cargo. */
 export const propMass = (pr) => {
   const P = propGround(pr.ref);
-  return P.mass + (pr.kind === 'ball' ? 0 : pr.cargo ?? P.cargo ?? 0);
+  const s = pr.scale ?? 1;
+  return P.mass * s * s * s + (pr.kind === 'ball' ? 0 : pr.cargo ?? P.cargo ?? 0);
 };
 
 /** The nearest prop of a kind (any: null) within maxD m of p, or null. */
@@ -450,7 +458,7 @@ function stepCrate(sim, pr, dt, now) {
   const w = sim.world;
   const T = propGround(pr.ref).T;
   const p0 = [pr.p[0], pr.p[2]];
-  const half = T.half ?? 0.3;
+  const half = (T.half ?? 0.3) * (pr.scale ?? 1);
   const S0 = surface(w, pr.p[0], pr.p[2], pr.p[1]);
   const mu = pr.parts[0]?.mu ?? S0?.muSlide ?? 0.4;
   const friction = (S0?.muSlide ?? mu) * propMass(pr) * G;
@@ -567,7 +575,7 @@ export function groundPropsToWorld(world, list, toWorld, rot, owner) {
   for (const g of list ?? []) {
     const p = toWorld(...g.p);
     const key = g.horse ? `hitch-${owner}-${++SEQ}` : null;
-    addGroundProp(world, { kind: g.kind, p, yaw: (g.yaw ?? 0) + rot, cargo: g.cargo ?? null, hitch: key, owner });
+    addGroundProp(world, { kind: g.kind, p, yaw: (g.yaw ?? 0) + rot, cargo: g.cargo ?? null, hitch: key, owner, scale: g.scale });
     if (g.horse) {
       const H = g.horse;
       const hp = toWorld(...H.p);

@@ -127,6 +127,8 @@ class PropDrawing {
       return;
     }
     this.outer.position.set(gp.p[0], y, gp.p[2]);
+    // (a world's own prop of another size than its rig's: a scene's crate; sim/groundProps.js addGroundProp scale)
+    this.outer.scale.setScalar(gp.scale ?? 1);
     this.outer.rotation.y = gp.yaw + (this.P.model.yaw ?? 0) * D2R;
     // a cart's wheels turned as it goes: forward (along its shafts) turns them back over their tops
     const S = this.draw.spin;

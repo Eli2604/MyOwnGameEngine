@@ -183,6 +183,16 @@ drag band, his boots deeper by the friction pushed through them (`groundLoadOf`)
 `round` m); drawn by render/groundProps.js from the library object (the cart's wheels turning, the ball rolling).
 Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a crate too heavy).
 
+**The world's own carts and crates as these props** (FEAT-246, WP-PROPTRACE, 2026-12-26): a scene's village cart
+(models/villageProp.js `kind` cart) with `moves` 'hitched' is the cart prop on its own object (props/village/cart, the
+rig's), hitched to a horse walking a round of `round` m across its place (0: the horse stands in its shafts); a scene's
+wooden crate (models/crate.js) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
+base, its side where a man pushes it and its own mass by its volume — the rig's base its side —, drawn at that scale;
+`cargo` what is in it, −1 the rig's). Both then have no voxels (a moving crate neither burns nor breaks); without
+`moves` they are voxels as before. models/groundProp.js `groundPropSpec` builds the prop for all three. Example:
+**petYard** (the farm cart round the mud patch, its ruts and the horse's prints; a football by the mud; a crate of
+0.8 m with 100 kg in it to push; its two crates the cats sleep on stay voxels). test/propTraces.test.js.
+
 **Scenes of things moving together** (sim/traceRigs.js, **public/library/ground/traces.json**; the cart, the ball and
 the crate their rig files' masses and parts): `horseCart` (a horse
 pulling a cart with 250 kg in it: the hooves' prints, the cart's two ruts, the snow between the wheels untouched),
@@ -261,8 +271,10 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
   height. Fresh snow falling over it hides it under the new surface; it is not taken out of the list until it weathers.
 - sim/trails.js (the grass blades' lean, read by the guards) is still written by the people and you only, per frame,
   not through the stamp; the beasts' and the wheels' passing does not lean the blades.
-- The contact image (FEAT-246): a cart, a ball and a crate leave traces in the scenes of ground/traces.json and in
-  the Rig; the world's own carts, balls and crates (props) do not move over the ground yet, so they press nothing there.
+- The contact image (FEAT-246): a scene's village cart and wooden crate move (and leave traces) only with `moves` set
+  (petYard, tracesYard); the others stay voxels and press nothing. The village's stacked crates (villageProp crate), the
+  docks' hand cart and the loose crates (looseProps) are not props. A moving crate has no voxels: it does not burn or
+  break, and a cat does not sleep on it.
   The vehicles' tyres and tracks keep their own strip press. The scenes' motion is kinematic (no physics pulls the
   cart). Snow on settled snow (180 kg/m³) takes nothing from a part under ~8 kPa (a ball, a crate): only fresh powder.
 

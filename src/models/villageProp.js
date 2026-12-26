@@ -25,8 +25,14 @@
  * by the assistant (setParams): a count, the barrels' lids, the cart's load, the stall's stripes, the logs left on the
  * woodpile, the fence's length, a tint; laid out by the file's layout (`when` on a parameter, repeats along the
  * length). Frame: origin at the middle of the footprint on the ground.
+ *
+ * A cart that moves (`moves` 'hitched', FEAT-246): hitched to a horse that walks it round a circle `round` m across the
+ * placement's middle (0: the horse stands in its shafts), its load on its wheels, its ruts and the horse's hoof prints in
+ * the ground (sim/groundProps.js, the rig ground-props#cart on this same file's object, props/village/cart; models/
+ * groundProp.js groundPropSpec): no voxels then, drawn where the sim has it (render/groundProps.js).
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';
+import { groundPropSpec, groundPropBuilt } from './groundProp.js';
 
 export const PROP_KINDS = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'cobbles', 'hive', 'dung'];
 
@@ -89,11 +95,15 @@ export default {
     tint: TINT,
     pts: { value: [[-2, 0], [2, 0]], label: 'Cobbles: the way (points x, z)' },
     half: { value: 1, min: 0.3, max: 3, step: 0.05, label: 'Cobbles: half the width (m)' },
+    moves: { value: 'no', options: ['no', 'hitched'], label: 'A cart: moves (hitched: a horse walks it round; its ruts)' },
+    round: { value: 12, min: 0, max: 80, step: 1, label: 'A cart hitched: the horse’s round (m across; 0: it stands)' },
   },
   build(p, { h }) {
     const kind = p.kind;
     // (drawn in code, no voxels: the cobbles along their way; the landing stage's drawing, models/fantasyIsland.js)
     if (kind === 'cobbles') return { prims: [], props: [{ type: 'village', kind, params: { ...p, layout: { pts: p.pts ?? [[-2, 0], [2, 0]], half: p.half ?? 1 } }, p: [0, 0, 0] }] };
+    // (a cart hitched to a horse: a prop of the world that moves, FEAT-246)
+    if (kind === 'cart' && p.moves === 'hitched') return groundPropBuilt(groundPropSpec('cart', { round: p.round }));
     const file = VILLAGE_PROP_FILES[kind];
     if (!file) return { prims: [], props: [{ type: 'village', kind, params: { ...p, layout: {} }, p: [0, 0, 0] }] };
     const ctx = propCtx(kind, p);
