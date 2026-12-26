@@ -438,8 +438,6 @@
           "car"
          ],
          "looks": {
-          "outfit": "#6a4f3a",
-          "outfitAmount": 1,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "light",
@@ -448,8 +446,6 @@
           "beard": "clean",
           "age": 0.32,
           "tattoos": false,
-          "chains": false,
-          "ropes": false,
           "groom": {
            "v": 1,
            "regions": {
@@ -878,8 +874,6 @@
           "car"
          ],
          "looks": {
-          "outfit": "#6a4f3a",
-          "outfitAmount": 1,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "medium",
@@ -888,8 +882,6 @@
           "beard": "stubble",
           "age": 0.45,
           "tattoos": false,
-          "chains": false,
-          "ropes": false,
           "groom": {
            "v": 1,
            "regions": {
@@ -1311,8 +1303,6 @@
           "car"
          ],
          "looks": {
-          "outfit": "#6a4f3a",
-          "outfitAmount": 1,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "tan",
@@ -1321,8 +1311,6 @@
           "beard": "clean",
           "age": 0.25,
           "tattoos": false,
-          "chains": false,
-          "ropes": false,
           "groom": {
            "v": 1,
            "regions": {
@@ -1739,8 +1727,6 @@
           "car"
          ],
          "looks": {
-          "outfit": "#6a4f3a",
-          "outfitAmount": 1,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "dark",
@@ -1749,8 +1735,6 @@
           "beard": "full",
           "age": 0.38,
           "tattoos": false,
-          "chains": false,
-          "ropes": false,
           "groom": {
            "v": 1,
            "regions": {
@@ -2135,8 +2119,6 @@
          "kit": null,
          "skills": null,
          "looks": {
-          "outfit": "#5b6347",
-          "outfitAmount": 0,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "medium",
@@ -2144,9 +2126,7 @@
           "hairColour": "#3a2a1c",
           "beard": "stubble",
           "age": 0.3,
-          "tattoos": false,
-          "chains": false,
-          "ropes": false
+          "tattoos": false
          },
          "body": null,
          "dog": {
@@ -2283,8 +2263,6 @@
           "car"
          ],
          "looks": {
-          "outfit": "#6a4f3a",
-          "outfitAmount": 1,
           "garment": "none",
           "garmentColour": "#d9d4c4",
           "skin": "dark",
@@ -2293,8 +2271,6 @@
           "beard": "stubble",
           "age": 0.3,
           "tattoos": false,
-          "chains": false,
-          "ropes": false,
           "groom": {
            "v": 1,
            "regions": {

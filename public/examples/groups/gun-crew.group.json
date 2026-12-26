@@ -255,8 +255,6 @@
      "knife"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#2b3550",
      "skin": "medium",
@@ -264,9 +262,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.5,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -293,8 +289,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#9a8a6a",
      "skin": "medium",
@@ -302,9 +296,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.35,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,
@@ -329,8 +321,6 @@
      "swim"
     ],
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "period",
      "garmentColour": "#c8c0a8",
      "skin": "medium",
@@ -338,9 +328,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0,
-     "tattoos": false,
-     "chains": false,
-     "ropes": false
+     "tattoos": false
     },
     "body": null,
     "dog": null,

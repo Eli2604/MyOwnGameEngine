@@ -65,7 +65,7 @@
   "looks": {
     "_": "A person's looks (ai/agents.js LOOKS) by where they are made: on the head (the head preset, the 😀 Face, the ✂ Groom) or what he wears (garments: 📦 Objects, chosen in Gear & loadout). An agent's old values are kept and still drawn; the Rig only shows them.",
     "head": ["hair", "hairColour", "beard", "skin", "age"],
-    "wears": ["outfit", "outfitAmount", "garment", "garmentColour", "chains", "ropes", "tattoos"]
+    "wears": ["garment", "garmentColour", "tattoos"]
   },
   "testPhysics": {
     "_": "The Rig's Test physics (FEAT-315, rig/testPhysics.js): its tools, and how a gesture on the stage becomes one. A click on it (moved less than dragPx) acts at the zone under the cursor with the strength click; a drag from it aims (its direction, along the camera's view plane) and sets the strength (fullPx of drag is full). push.max m/s at full; hit.min..max × the force's blow; splat: the amount from amountMin to amountMax, thrown from 'from' m off the point against the drag.",

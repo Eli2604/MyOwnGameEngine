@@ -14,6 +14,7 @@ import { normalizeVoice } from '../audio/voice.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
+import { fromOldLooks } from './oldLooks.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
@@ -21,8 +22,8 @@ import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
  * (a knight, a sniper, a handler); the kind it is (a human; a dog; an animal: a cat, a big cat, a
  * bird, a snake...; a vehicle: a car, an SUV, a tank, a motorbike); a human's skill tree (ai/skills.js)
  * and who he is deployed as (ai/archetypes.js), his role and experience; his gear (ai/loadout.js
- * kit: the weapons, the kit); his clothing and looks (clothing and its colour, skin, hair, tattoos,
- * chains, ropes; a dog's breed and size, an animal's coat, a vehicle's paint); a human's body (sim/body.js:
+ * kit: the weapons, the kit, his mail and rope coil among it); his clothing and looks (his garments by patterns, a
+ * period garment, skin, hair, tattoos; a dog's breed and size, an animal's coat, a vehicle's paint); a human's body (sim/body.js:
  * his skeleton's proportions, so his height; the anatomy his hits meet follows it). Its animations follow
  * from the kind, the skills and the gear (editor/animations.js); how a human plays them, his own
  * way, is his `anim` (the Rig's animation editor: { clip: adjustment }, operator/animAdjust.js),
@@ -34,9 +35,9 @@ import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
  * carries its men's definitions in its params (models/squad.js men: each one as designed), its
  * dogs, animals and vehicles as objects of its own (its children), so the scene stands on its own.
  */
+// (FEAT-273 WP-OLDLOOKS: the older clothing colour over the camouflage, the chains and the rope are garments and kit now:
+// ai/oldLooks.js turns an old file's into them as it is read)
 export const LOOKS = {
-  outfit: { value: '#5b6347', label: 'Clothing colour (over the camouflage)' },
-  outfitAmount: { value: 0, min: 0, max: 1, step: 0.05, label: 'How much of it (0: the camouflage)' },
   // the period garments drawn on the body (operator/garment.js DRAWN): in place of what he is deployed as wears
   garment: { value: 'none', options: ['none', 'sailor', 'period', 'gentleman', 'pirate'], label: 'Period garment (drawn on the body; none: what he is deployed as wears)' },
   garmentColour: { value: '#d9d4c4', label: "Garment colour (the shirt, a gentleman's coat)" },
@@ -49,15 +50,12 @@ export const LOOKS = {
   // (FEAT-360: on the adult line, sim/ageYears.js: 0 at 18 years, 1 at 85; below 0 a child, above 1 up to 150 years)
   age: { value: 0.3, min: +AGE_MIN.toFixed(3), max: +AGE_MAX.toFixed(3), step: 0.05, label: 'Age (0 at 18 years, 1 at 85: grey, lined; shown in years, 0 to 150)' },
   tattoos: { value: false, label: 'Tattoos (the forearms)' },
-  chains: { value: false, label: 'Chains (across the chest)' },
-  ropes: { value: false, label: 'Ropes (a coil over the shoulder)' },
 };
 /** The Looks section's groups (rig/agentPanel.js), in its order. */
 export const LOOK_GROUPS = [
-  ['Clothing', ['outfit', 'outfitAmount', 'garment', 'garmentColour']],
+  ['Clothing', ['garment', 'garmentColour']],
   ['Hair', ['hair', 'hairColour', 'beard']],
   ['Skin and face', ['skin', 'age', 'tattoos']],
-  ['Extras', ['chains', 'ropes']],
 ];
 /** A dog's and an animal's markings (kept with it; the world draws its breed's or species' coat). */
 export const MARKINGS = ['none', 'white chest', 'white socks', 'blaze', 'patches'];
@@ -140,6 +138,8 @@ export function normalizeTracking(t) {
   return Object.keys(o).length ? o : null;
 }
 export function normalizeAgent(a = {}) {
+  // (his older looks turned into garments and kit first, FEAT-273: ai/oldLooks.js)
+  a = fromOldLooks(a ?? {});
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
   o.notes = String(o.notes ?? '').slice(0, 500);

@@ -21,7 +21,28 @@ test('the group presets, the ships\' crews and their seamen, the example stories
   const brace = frigate.behaviour.orders.find((o) => o.id === 'brace');
   assert.deepEqual(brace.preempt, [{ after: 0, below: 61 }], 'the brace first (WP-FILM1)');
   delete brace.preempt;
-  now.crews['ship-frigate-crew'] = createHash('sha256').update(JSON.stringify(frigate)).digest('hex').slice(0, 16);
+  // (and FEAT-273, WP-OLDLOOKS, docs/engine/people/clothes-and-kit.md: the older clothing colour, chains and rope are no
+  // longer looks, so a normalized agent has no outfit, outfitAmount, chains or ropes; with those defaults put back where
+  // ai/agents.js LOOKS had them, every crew and ship's agent is as it was)
+  const OLD = { outfit: '#5b6347', outfitAmount: 0, chains: false, ropes: false };
+  const withOld = (v) => {
+    if (Array.isArray(v)) return v.map(withOld);
+    if (!v || typeof v !== 'object') return v;
+    const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, withOld(x)]));
+    if (!o.looks || typeof o.looks !== 'object' || !('tattoos' in o.looks)) return o;
+    const L = { outfit: OLD.outfit, outfitAmount: OLD.outfitAmount };
+    let past = false;
+    for (const [k, x] of Object.entries(o.looks)) {
+      L[k] = x;
+      if (k === 'tattoos') (L.chains = OLD.chains), (L.ropes = OLD.ropes), (past = true);
+    }
+    return { ...o, looks: past ? L : o.looks };
+  };
+  const h = (v) => createHash('sha256').update(JSON.stringify(withOld(v))).digest('hex').slice(0, 16);
+  const { normalizeAgent } = await import('../src/ai/agents.js');
+  const { SHIP_AGENTS } = await import('../src/ai/crews/crewGroups.js');
+  for (const g of SHIP_CREW_GROUPS) now.crews[g.id] = h(g.id === 'ship-frigate-crew' ? frigate : JSON.parse(JSON.stringify(normalizeGroup(g))));
+  for (const a of SHIP_AGENTS) now.shipAgents[a.id ?? a.name] = h(JSON.parse(JSON.stringify(normalizeAgent(a))));
   for (const k of Object.keys(FIXTURE)) assert.deepEqual(now[k], FIXTURE[k], k);
 });
 

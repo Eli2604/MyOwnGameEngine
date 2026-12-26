@@ -62,20 +62,23 @@ test('FEAT-273: every example agent loads and looks the same in its data (its ol
     const H = Object.fromEntries(headOf(A).map((r) => [r.key, r.value]));
     // (FEAT-355: his age in years, sim/ageYears.js)
     for (const k of RIG_NAV.looks.head) assert.equal(H[k], k === 'age' && typeof a.looks[k] === 'number' ? yearsOf(a.looks[k]) + ' years' : typeof a.looks[k] === 'number' ? a.looks[k].toFixed(2) : String(a.looks[k] ?? LOOKS[k].value), `${n}: ${k}`);
-    // (his older clothing looks shown, not lost)
+    // (his older clothing looks shown, not lost; FEAT-273 WP-OLDLOOKS: the clothing colour, chains and rope are garments and kit now)
     const W = wearsOf(A);
-    if ((a.looks.outfitAmount ?? 0) > 0) assert.ok(W.some((w) => w.old === 'outfitAmount'), `${n}: his clothing colour shown`);
-    for (const k of ['chains', 'ropes', 'tattoos']) if (a.looks[k]) assert.ok(W.some((w) => w.old === k), `${n}: ${k}`);
+    for (const k of ['tattoos']) if (a.looks[k]) assert.ok(W.some((w) => w.old === k), `${n}: ${k}`);
+    for (const k of ['outfit', 'outfitAmount', 'chains', 'ropes']) assert.ok(!(k in a.looks) && !(k in A.looks), `${n}: no looks.${k} left`);
   }
+  // (the knight's chains his mail, the rifleman's rope a coil: each its library object, listed with his kit)
+  const objsOf = (n) => wearsOf(normalizeAgent(byName(n))).map((w) => w.object);
+  assert.ok(objsOf('knight').includes('kit/armour/mail'), 'the knight\'s mail');
+  assert.ok(objsOf('rifleman').includes('kit/tools/rope'), 'the rifleman\'s rope coil');
   // (the crusader's kit: each piece a 📦 library object that is there)
   const W = wearsOf(normalizeAgent(byName('crusader')));
   const objs = W.filter((w) => w.object).map((w) => w.object);
   assert.ok(objs.includes('kit/headgear/great-helm') && objs.includes('kit/armour/mail') && objs.includes('kit/garments/surcoat-over-plate') && objs.includes('kit/garments/belt'), objs.join(', '));
   for (const id of objs) assert.ok(fs.existsSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url)), `${id} in the library`);
   // (taken off: back to its default)
-  assert.equal(oldLooksOff({ chains: true }, 'chains').chains, false);
+  assert.equal(oldLooksOff({ tattoos: true }, 'tattoos').tattoos, false);
   assert.equal(oldLooksOff({ garment: 'pirate' }, 'garment').garment, 'none');
-  assert.equal(oldLooksOff({ outfitAmount: 1 }, 'outfitAmount').outfitAmount, 0);
 });
 
 test('FEAT-273: the Rig’s Looks of a person: references with 📦 Open in Objects, 😀 Face…, ✂ Groom…; his older looks taken off; no loose looks fields', () => {
@@ -106,14 +109,16 @@ test('FEAT-273: the Rig’s Looks of a person: references with 📦 Open in Obje
   assert.equal(calls.face, 1);
   assert.equal(calls.groom, 1);
   for (const k of Object.keys(LOOKS)) assert.equal(looks.querySelector(`[data-look="${k}"]`), null, k);
-  // (the knight's chains, from his older looks: shown, and off)
-  ui.show(byName('knight'));
-  const off = looks.querySelector('[data-id="takeOff-chains"]');
+  // (a knight with forearm tattoos, from his older looks: shown, and off; FEAT-273 WP-OLDLOOKS: his chains are his mail now)
+  const K = byName('knight');
+  ui.show({ ...K, looks: { ...K.looks, tattoos: true } });
+  assert.equal(looks.querySelector('[data-id="takeOff-chains"]'), null, 'no chains: his mail, listed with his kit');
+  const off = looks.querySelector('[data-id="takeOff-tattoos"]');
   assert.ok(off);
   off.click();
-  assert.equal(ui.agent().looks.chains, false);
-  assert.equal(calls.looks.at(-1).chains, false, 'off him at once');
-  assert.equal(looks.querySelector('[data-id="takeOff-chains"]'), null);
+  assert.equal(ui.agent().looks.tattoos, false);
+  assert.equal(calls.looks.at(-1).tattoos, false, 'off him at once');
+  assert.equal(looks.querySelector('[data-id="takeOff-tattoos"]'), null);
   for (const x of [el, looks, bodyEl, skills, gear]) x.remove();
 });
 

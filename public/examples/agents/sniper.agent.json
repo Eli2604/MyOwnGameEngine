@@ -47,8 +47,6 @@
     "ghillie"
    ],
    "looks": {
-    "outfit": "#4d5a2e",
-    "outfitAmount": 0.45,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -57,8 +55,6 @@
     "beard": "full",
     "age": 0.4,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {

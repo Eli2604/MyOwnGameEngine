@@ -71,8 +71,6 @@
     "offroad"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -81,8 +79,6 @@
     "beard": "stubble",
     "age": 0.25,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -397,8 +393,6 @@
     "ghillie"
    ],
    "looks": {
-    "outfit": "#4d5a2e",
-    "outfitAmount": 0.45,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -407,8 +401,6 @@
     "beard": "full",
     "age": 0.4,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -699,7 +691,15 @@
     "primary": "longsword",
     "armour": "plates",
     "helmet": false,
-    "sidearm": "none"
+    "sidearm": "none",
+    "gear": {
+     "armour": [
+      "mail",
+      "breastplate",
+      "plateArms",
+      "plateLegs"
+     ]
+    }
    },
    "skills": [
     "guard",
@@ -727,8 +727,6 @@
     "horse"
    ],
    "looks": {
-    "outfit": "#8a1c1c",
-    "outfitAmount": 0.7,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -737,8 +735,6 @@
     "beard": "full",
     "age": 0.45,
     "tattoos": false,
-    "chains": true,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -1050,8 +1046,6 @@
     "knife"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "tan",
@@ -1060,8 +1054,6 @@
     "beard": "clean",
     "age": 0.35,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -1378,8 +1370,6 @@
     "medic"
    ],
    "looks": {
-    "outfit": "#c8c8c0",
-    "outfitAmount": 0.15,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -1388,8 +1378,6 @@
     "beard": "clean",
     "age": 0.2,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -1800,8 +1788,6 @@
     "shootWhileRiding"
    ],
    "looks": {
-    "outfit": "#3d4630",
-    "outfitAmount": 0.65,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -1810,8 +1796,6 @@
     "beard": "clean",
     "age": 0.75,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -2205,8 +2189,6 @@
     "car"
    ],
    "looks": {
-    "outfit": "#6a4f3a",
-    "outfitAmount": 1,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "dark",
@@ -2215,8 +2197,6 @@
     "beard": "stubble",
     "age": 0.3,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -2414,8 +2394,6 @@
     "longJump"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -2424,8 +2402,6 @@
     "beard": "clean",
     "age": 0.3,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -2736,8 +2712,6 @@
     "longJump"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "tan",
@@ -2746,8 +2720,6 @@
     "beard": "full",
     "age": 0.4,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -3066,8 +3038,6 @@
     "knife"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "tan",
@@ -3076,8 +3046,6 @@
     "beard": "full",
     "age": 0.35,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -3344,12 +3312,18 @@
    "skill": "regular",
    "rank": "PVT",
    "kit": {
-    "primary": "rifle"
+    "primary": "rifle",
+    "gear": {
+     "tools": [
+      {
+       "id": "rope",
+       "at": "belt"
+      }
+     ]
+    }
    },
    "skills": null,
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -3357,9 +3331,7 @@
     "hairColour": "#3a2a1c",
     "beard": "stubble",
     "age": 0.3,
-    "tattoos": false,
-    "chains": false,
-    "ropes": true
+    "tattoos": false
    },
    "body": null,
    "dog": null,
@@ -3430,8 +3402,6 @@
     "horse"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -3440,8 +3410,6 @@
     "beard": "full",
     "age": 0.45,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -3783,8 +3751,6 @@
     "horse"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "light",
@@ -3793,8 +3759,6 @@
     "beard": "full",
     "age": 0.45,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -4114,8 +4078,6 @@
     "knife"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "tan",
@@ -4124,8 +4086,6 @@
     "beard": "clean",
     "age": 0.35,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -4484,8 +4444,6 @@
     "shootWhileRiding"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "dark",
@@ -4494,8 +4452,6 @@
     "beard": "stubble",
     "age": 0.3,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -4750,8 +4706,6 @@
     "shootWhileRiding"
    ],
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "dark",
@@ -4760,8 +4714,6 @@
     "beard": "stubble",
     "age": 0.3,
     "tattoos": false,
-    "chains": false,
-    "ropes": false,
     "groom": {
      "v": 1,
      "regions": {
@@ -4933,8 +4885,6 @@
    "kit": null,
    "skills": null,
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -4942,9 +4892,7 @@
     "hairColour": "#3a2a1c",
     "beard": "stubble",
     "age": 0.3,
-    "tattoos": false,
-    "chains": false,
-    "ropes": false
+    "tattoos": false
    },
    "body": null,
    "dog": {
@@ -4975,8 +4923,6 @@
    "kit": null,
    "skills": null,
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -4984,9 +4930,7 @@
     "hairColour": "#3a2a1c",
     "beard": "stubble",
     "age": 0.3,
-    "tattoos": false,
-    "chains": false,
-    "ropes": false
+    "tattoos": false
    },
    "body": null,
    "dog": null,
@@ -5015,8 +4959,6 @@
    "kit": null,
    "skills": null,
    "looks": {
-    "outfit": "#5b6347",
-    "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "medium",
@@ -5024,9 +4966,7 @@
     "hairColour": "#3a2a1c",
     "beard": "stubble",
     "age": 0.3,
-    "tattoos": false,
-    "chains": false,
-    "ropes": false
+    "tattoos": false
    },
    "body": null,
    "dog": null,

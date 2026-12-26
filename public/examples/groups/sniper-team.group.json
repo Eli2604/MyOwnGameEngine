@@ -209,8 +209,6 @@
      "ghillie"
     ],
     "looks": {
-     "outfit": "#4d5a2e",
-     "outfitAmount": 0.45,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "light",
@@ -219,8 +217,6 @@
      "beard": "full",
      "age": 0.4,
      "tattoos": false,
-     "chains": false,
-     "ropes": false,
      "groom": {
       "v": 1,
       "regions": {
@@ -508,12 +504,18 @@
     "skill": "regular",
     "rank": "PVT",
     "kit": {
-     "primary": "rifle"
+     "primary": "rifle",
+     "gear": {
+      "tools": [
+       {
+        "id": "rope",
+        "at": "belt"
+       }
+      ]
+     }
     },
     "skills": null,
     "looks": {
-     "outfit": "#5b6347",
-     "outfitAmount": 0,
      "garment": "none",
      "garmentColour": "#d9d4c4",
      "skin": "medium",
@@ -521,9 +523,7 @@
      "hairColour": "#3a2a1c",
      "beard": "stubble",
      "age": 0.3,
-     "tattoos": false,
-     "chains": false,
-     "ropes": true
+     "tattoos": false
     },
     "body": null,
     "dog": null,

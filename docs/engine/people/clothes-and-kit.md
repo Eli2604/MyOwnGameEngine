@@ -568,6 +568,39 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
 - So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
   scene files and the world's man.
 
+### The older looks as garments and kit (WP-OLDLOOKS)
+
+FEAT-273, round 223. The older clothing looks of an agent were fields of his looks drawn by code of their own: a colour
+over the soldier's camouflage (`looks.outfit`, `outfitAmount`: the shader's `uCloth`), chains across his chest
+(`looks.chains`: 23 torus links on his chest bone) and a rope coil over his shoulder (`looks.ropes`: one torus). They
+are real garments and objects now, and the fields and that code are gone:
+- **A clothing colour** → a shirt and trousers by patterns in that colour (`looks.cloth`: the templates `shirt` and
+  `trousers`, the library's kit/garments/shirt and trousers), when the colour was asked for at `outfit.min` (0.5) or
+  more on a man deployed as a soldier with no clothes by patterns of his own. Below that, on another archetype (a
+  knight's tabard keeps its colours) or over clothes of his own it is dropped: his garments say his colours. Every
+  example that had one (the civilian, Jonas, Ines, Lena, Ravi, Tom, the medic, the officer, the sniper, the knight;
+  their groups and the rescue team's scene) already wore its own garments, the colour only tinting the painted body
+  under them, so their figures are unchanged.
+- **The chains** → the kit's mail (`kit.gear.armour` `'mail'`, kit/armour/mail: the hauberk in his metal with its
+  rings, its coif left off under a helm), added to his own armour layers, or, when he has none of his own, to what his
+  outfit wears (people/kit/outfits.js `outfitEntry`: the knight's breastplate, plate arms and legs), since his own
+  layers stand in for his outfit's. The knight: mail, breastplate, plate arms, plate legs. It weighs and protects as
+  the kit's mail does (ai/agentKit.js `ARMOUR_LAYERS.mail`).
+- **The rope** → a rope coil worn as kit (`kit.gear.tools` `{ id: 'rope', at: 'belt' }`, kit/tools/rope: slung across
+  his chest, operator/kitGear.js; he carries a coil, `m.ropes`). The rifleman, and the sniper team's.
+- **The move** (ai/oldLooks.js `fromOldLooks`; its rules src/files/rules/oldLooks.json): ai/agents.js `normalizeAgent`
+  reads every agent through it first, so an old file or a library entry in the browser loads in its new clothes; the
+  example agents, groups and scenes were moved by it (and the agents' fixture, test/fixtures/agentPresetsMoved.json).
+- **What stays**: the shader's `uCloth` for an outfit's own cloth and a side's colour over the camouflage
+  (ai/friendlyFire.js `teamLooks`: `team`, `teamAmount`, no longer `outfit`); the period garment and the forearms'
+  tattoos (`looks.garment`, `looks.tattoos`) are still older looks, shown in the Rig with ✕ Take off. The Rig's list of
+  what he wears names his tools with their objects (rig/rigReferences.js `wearsOf`); the Open dialog's picture of an
+  agent takes his outermost garment's colour (editor/libraryFiles.js).
+- **Tests**: test/oldLooks.test.js (the move's cases; no example file carrying the old fields; no code reading them; the
+  knight's mail over his plate, the rifleman's coil, the objects there); test/rigLooksMoved.test.js, rigOverlay,
+  rigAgents, agents, friendlyFire, agentPresetsMoved brought to it; the fit tests (figureOnePiece, kitFix, kitFix2,
+  garmentJoins, clothFigure, armouryDress, outfitFiles) as before.
+
 ### What it does
 
 ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables of ai/agentKit.js.

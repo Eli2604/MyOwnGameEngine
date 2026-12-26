@@ -7,7 +7,7 @@ import { MATERIALS } from '../sim/materials.js';
  * looked the same; you could shoot the blue).
  *
  *  - TEAM: each side's colour over the camouflage of its men's uniforms (render/enemies.js: the
- *    figure's uCloth, unless the man has looks of his own: ai/agents.js LOOKS), blue a blue-grey,
+ *    figure's uCloth by teamLooks' team and teamAmount, unless the man has looks of his own), blue a blue-grey,
  *    red a rust brown, green an olive; teamLooks(m) is what the renderer gives the figure.
  *  - Friendly fire off (the default; a scene's or the world's friendlyFire: true turns it on):
  *    your rifle does not fire while one of your own side (a blue soldier) is in your line of fire
@@ -22,7 +22,7 @@ export const TEAM = { blue: '#3f5f86', red: '#8a4a32', green: '#5d6b35' };
 export const TEAM_AMOUNT = 0.45;
 
 // (one object per side: the renderer sets a figure's looks again only when the object changes)
-const TEAM_LOOKS = Object.fromEntries(Object.entries(TEAM).map(([s, c]) => [s, Object.freeze({ outfit: c, outfitAmount: TEAM_AMOUNT, team: true })]));
+const TEAM_LOOKS = Object.fromEntries(Object.entries(TEAM).map(([s, c]) => [s, Object.freeze({ team: c, teamAmount: TEAM_AMOUNT })]));
 export function teamLooks(m) {
   if (m?.looks) return m.looks;
   return TEAM_LOOKS[sideOf(m)] ?? null;
