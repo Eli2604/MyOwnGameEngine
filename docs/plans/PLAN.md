@@ -3045,6 +3045,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **226 · WP-STUDS3 · a wall's studs carried and drawn far** ([FEAT-363](#feat-363); P0 · S): a lifted rigid lump put back in the grid keeps its cells' stud share (sim/movingBody.js), and the far chunks drawn thin where the wall is thin. **Started 2026-12-26.**
 - **227 · WP-WGPU3A · feathers and fur shells on WebGPU** ([FEAT-332](#feat-332); P1 · M): AAA A15 stage 3: the feathers' cards (with WP-FEATHERS' per-card traces) and the fur shells ported to TSL, matching WebGL. **Started 2026-12-26.**
 - **228 · WP-WGPU3B · the sea's shore on WebGPU** ([FEAT-332](#feat-332); P1 · M): AAA A15 stage 3: the shore wave, swash, foam and mirror (oceanShore.js, waterSurface.js) in one TSL port, matching WebGL. **Started 2026-12-26.**
+- **229 · WP-WGPU3D · the PBR weathering, macro and roofs on WebGPU** ([FEAT-332](#feat-332); P1 · M): AAA A15 stage 3: the PBR sets' weathering (dirt, moss, wet, snow), the macro variation against tiling and the roofs' surface ported to TSL, matching WebGL. **Started 2026-12-26.**
 
 ## How a round runs
 
