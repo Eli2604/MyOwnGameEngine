@@ -425,6 +425,7 @@ export function hairCardNode(m, n) {
   const thick = property('float', 'tsl_hcThick');
   const depthP = property('float', 'tsl_hcDepth');
   const gloss = property('float', 'tsl_hcGloss');
+  const specK = property('float', 'tsl_hcSpecK');
   const out = vCard.y;
   n.alphaToCoverage = false;
   n.transparent = false;
@@ -454,6 +455,8 @@ export function hairCardNode(m, n) {
     let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
     depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
     sid.assign(select(fly, vId, T.w));
+    // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2)
+    specK.assign(select(fly, clamp(vLay.w, 0.0, 1.0), float(1)));
     // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha
     const sa = smoothstep(solid.y, solid.z, a);
     a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
@@ -501,7 +504,7 @@ export function hairCardNode(m, n) {
       const cosL = sqrt(max(0.0, float(1).sub(sinL.mul(sinL))));
       const lit = clamp(dot(Nn, L).mul(0.5).add(0.5), 0.0, 1.0);
       const sh = exp(thick.negate().mul(float(1).sub(self.z.mul(lit))));
-      const sp = Lc.mul(sh).mul(cosL).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
+      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
       reflectedLight.directSpecular.addAssign(sp.mul(max(out, 0.3).mul(0.65).add(0.35)));
       const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25));
       const lam = abs(dot(Nn, L)).mul(1 / Math.PI);

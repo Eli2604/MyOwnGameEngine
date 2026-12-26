@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
 import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules, ictBeardMask, beardEdge, lipDistance } from '../src/operator/hairStrands.js';
-import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
+import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, browDensity, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
 import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa, cardWetPeak } from '../src/operator/hairCardMaterial.js';
 import { wetGloss } from '../src/render/furShade.js';
 import { BEARD_STYLES } from '../src/sim/groom.js';
 import { strandStyle } from '../src/operator/hairStrands.js';
-import { browMask, toHead } from '../src/operator/hairBuild.js';
+import { browMask, browY, toHead } from '../src/operator/hairBuild.js';
 import { resolveGroom } from '../src/sim/groom.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';
 
@@ -261,6 +261,88 @@ test('the brows as cards on the ICT head: in the arch, both sides, laid out alon
   assert.equal(hx(c1), want1);
   assert.equal(browTint({ face: {} }), null);
   assert.deepEqual(browTint({ face: { brows: '#ff8000' } }).map((x) => Math.round(x * 255)), [255, 128, 0]);
+});
+
+// WP-BROWFIX2 (FEAT-291): the lead's shot at ultra, 0.35 m: each brow's inner end cut square (the roots by whole triangles in
+// the mask; the painted band a hard step), the two brows two colours (a highlight along every hair of one brow, none on the
+// other), heavy and spiky at the ends (straight hairs off a curving brow ridge and temple, random roots clumping).
+test('the brows at ultra: soft at the inner end, the two sides alike (roots, normals, colour), spaced, none standing off the skin', () => {
+  const BR = CARD_RULES.brows, count = CARD_RULES.levels[MAX_LEVEL].brows;
+  const r = browCardArrays(H, P, N, I, se, G, count, { seed: 5 });
+  const pos = r.attrs.position[0], nrm = r.attrs.normal[0], c0 = r.attrs.aRoot[0], per = r.userData.perCard / 6, pv = (per + 1) * 2;
+  const side = { L: { roots: [], n: [0, 0, 0], col: [0, 0, 0] }, R: { roots: [], n: [0, 0, 0], col: [0, 0, 0] } };
+  for (let c = 0; c < r.userData.cards; c++) {
+    const v0 = c * pv, h0 = toHead(pos[v0 * 3], pos[v0 * 3 + 1], pos[v0 * 3 + 2]), S = side[h0[0] > 0 ? 'L' : 'R'];
+    S.roots.push(h0);
+    // (the normal head-local: the figure's frame is the head's, turned)
+    const nh = toHead(pos[v0 * 3] + nrm[v0 * 3], pos[v0 * 3 + 1] + nrm[v0 * 3 + 1], pos[v0 * 3 + 2] + nrm[v0 * 3 + 2]).map((x, k) => x - h0[k]);
+    for (let k = 0; k < 3; k++) (S.n[k] += nh[k]), (S.col[k] += c0[v0 * 3 + k]);
+    // every root where the soft density has brows (on the skin: the root lifted brows.lift along its normal)
+    const hs = h0.map((x, k) => x - nh[k] * BR.lift);
+    assert.ok(browDensity(hs) > 0.003, `root ${c} outside the brows (density ${browDensity(hs).toFixed(4)})`);
+  }
+  assert.equal(side.L.roots.length, count);
+  assert.equal(side.R.roots.length, count);
+  // the two sides mirrored: the mean normal (x mirrored), the colour, the roots' spread along the brow
+  const mn = (S) => S.n.map((x) => x / S.roots.length);
+  const nL = mn(side.L), nR = mn(side.R);
+  assert.ok(Math.abs(nL[0] + nR[0]) < 0.06 && Math.abs(nL[1] - nR[1]) < 0.06 && Math.abs(nL[2] - nR[2]) < 0.06, `mirrored normals ${nL.map((x) => x.toFixed(2))} / ${nR.map((x) => x.toFixed(2))}`);
+  assert.deepEqual(side.L.col.map((x) => Math.round(x / count)), side.R.col.map((x) => Math.round(x / count)), 'one colour both sides');
+  const bins = (S) => {
+    const b = new Array(14).fill(0);
+    for (const h of S.roots) b[Math.min(13, Math.floor(Math.abs(h[0]) * 250))]++;
+    return b;
+  };
+  const bL = bins(side.L), bR = bins(side.R);
+  for (let i = 0; i < 14; i++) assert.ok(Math.abs(bL[i] - bR[i]) <= Math.max(8, 0.3 * Math.max(bL[i], bR[i])), `the sides' roots at ${i * 4}..${i * 4 + 4} mm: ${bL[i]} / ${bR[i]}`);
+  // no hard cut at the inner end: the roots' count by mm from the inner end rises over several mm, not at once
+  for (const S of [side.L, side.R]) {
+    const ax = S.roots.map((h) => Math.abs(h[0])).sort((a, b) => a - b), x0 = ax[0];
+    const by = (a, b) => ax.filter((x) => x >= x0 + a && x < x0 + b).length;
+    const first = by(0, 0.002), plateau = by(0.012, 0.022) / 5;
+    assert.ok(first < 0.6 * plateau, `the inner end ramps: ${first} roots in its first 2 mm, ${plateau.toFixed(1)} a 2 mm further along`);
+  }
+  // the density soft along the brow's line: no step between samples 0.25 mm apart
+  let prev = null, worst = 0;
+  for (let x = 0.004; x < 0.065; x += 0.00025) {
+    const d = browDensity([x, browY(x), 0.1]);
+    if (prev !== null) worst = Math.max(worst, Math.abs(d - prev));
+    prev = d;
+  }
+  assert.ok(worst < 0.08, `a soft density along the brow (worst step ${worst.toFixed(3)})`);
+  // spaced: no two roots of a side within 0.3 mm (brows.gap × their spacing, ~0.6 mm at ultra; random roots clumped, some 0.01 mm apart)
+  for (const S of [side.L, side.R]) {
+    let m = Infinity;
+    for (let i = 0; i < S.roots.length; i++) for (let j = i + 1; j < S.roots.length; j++) m = Math.min(m, Math.hypot(...S.roots[i].map((x, k) => x - S.roots[j][k])));
+    assert.ok(m > 0.0003, `roots apart (nearest ${(m * 1000).toFixed(2)} mm)`);
+  }
+  // none stands off the skin: every vertex within lift + rise of the skin under it (its nearest skin vertex's plane)
+  const sk = [];
+  for (let i = 0; i < se; i++) if (browDensity([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]) > 0 || Math.abs(Math.abs(H[i * 3]) - 0.035) < 0.035 && Math.abs(H[i * 3 + 1] - 0.043) < 0.02 && H[i * 3 + 2] > 0.03) sk.push(i);
+  let high = 0;
+  for (let v = 0; v < pos.length / 3; v++) {
+    const q = toHead(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+    let bi = -1, bd = Infinity;
+    for (const i of sk) {
+      const d = (q[0] - H[i * 3]) ** 2 + (q[1] - H[i * 3 + 1]) ** 2 + (q[2] - H[i * 3 + 2]) ** 2;
+      if (d < bd) (bd = d), (bi = i);
+    }
+    const nh = toHead(P[bi * 3] + N[bi * 3], P[bi * 3 + 1] + N[bi * 3 + 1], P[bi * 3 + 2] + N[bi * 3 + 2]).map((x, k) => x - H[bi * 3 + k]);
+    const ht = q.reduce((s, x, k) => s + (x - H[bi * 3 + k]) * nh[k], 0);
+    high = Math.max(high, ht);
+  }
+  assert.ok(high < BR.lift + BR.rise + 0.0003, `the highest hair ${(high * 1000).toFixed(2)} mm over the skin (lift + rise ${((BR.lift + BR.rise) * 1000).toFixed(2)})`);
+  // a brow hair's share of the highlights (aLay.w), less than a flyaway's: the shaders scale both lobes by it
+  assert.ok(BROW_LAY[3] > 0 && BROW_LAY[3] < 1 && BROW_LAY[3] === BR.spec);
+  const lay = r.attrs.aLay[0];
+  for (let i = 0; i < lay.length; i += 4) if (Math.abs(lay[i + 3] - BR.spec) > 1e-6) assert.fail('the brows\' highlight share');
+  assert.match(HAIR_CARD_COLOUR, /hcSpecK = clamp\(vLay\.w/);
+  assert.match(HAIR_CARD_LIGHT, /hcSpecK \*/);
+  assert.match(readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8'), /specK\.assign\(select\(fly, clamp\(vLay\.w/);
+  // the painted band under them fades in at the inner end (was a hard step: a square block)
+  const gsrc = readFileSync(new URL('../src/operator/garment.js', import.meta.url), 'utf8');
+  assert.ok(!/float brow=step\(/.test(gsrc), 'no hard step at the painted brow\'s inner end');
+  assert.match(gsrc, /float brow=smoothstep\(\$\{f\(BP\.inner\[0\]\)\}/);
 });
 
 test('the material: one, the library\'s; two lobes shifted along the strand, the self-shadow, the alpha by coverage or a dither', () => {
