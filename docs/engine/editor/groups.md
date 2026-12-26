@@ -141,8 +141,9 @@ build.
 **The set-ups are files** (public/library/setups/: `index.json` lists them, one `<id>.setup.json` each; read by
 src/models/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
 { r, n, from, span }; `face` centre / out / none; a footprint `radius`; `parts` more objects in its frame), the spots
-the group uses (`sit` on a log, `beds` in a tent or on the ground, `post` a sentry's, `fire`), the fit's numbers
-(`maxSlope`, `clear`, `tries`, `step`) and the routine's hours. A hunters' lodge or a bandits' hideout is another file.
+the group uses (`sit` on a log, its `foot` the spot in front of it he sits down from and gets up to, `beds` in a tent or on the ground, a tent's `door` { out, in }: a spot outside its
+door and one just inside, `post` a sentry's, `fire`), the fit's numbers (`maxSlope`, `clear`, `tries`, `step`), the
+routine's hours and its fire's care (`routine.fireCare`, below). A hunters' lodge or a bandits' hideout is another file.
 
 - **Campfire**: the fire (Wood pile (fire)), three dead logs round it to sit on, a woodpile; five sleeping spots on
   the ground round the fire; no sentries.
@@ -163,6 +164,36 @@ place as before. The fire is lit at its hours (real fire in its kindling). Meanw
 them (`actTask 'home'`); a loud noise near (a shot, a blast), the player seen by a sentry, or one of them in action
 and the whole camp is up: every man back to the AI for two minutes.
 
+**Into a tent through its door** (WP-CAMP2): a bed in a tent is reached by the guards' paths to the spot outside the
+tent's door (the paths go round its canvas walls, which are voxels they keep out of), then straight in through the
+door to the spot inside it and on to the bed. Getting up (the morning, a fire to see to, an alarm) he goes out the
+same way first, running when the camp is up, and only then does the AI have him. The crew tent's door is its closed
+flap at the +x end, the command tent's its open end.
+
+**The sentries' eyes** (WP-CAMP2): a sentry at his post and the night watch by the fire notice the player with
+their own perception, the guards' senses (ai/perception.js `perceive` with `senses(e, 'guard')`, as the guard AI's
+`spots`): their field of view (nothing behind them), the light where the player is (the fire, the lamps, the dark
+of the night; a light carried shows him), smoke, glass and walls on the line, and noticing over a moment (sooner
+close and moving). Capped by the file's `routine.wake.sight` (m). Noticed: the camp is up.
+
+**The fire looked after** (WP-CAMP2; the set-up's `routine.fireCare`, numbers in the file): looked at every
+`check` s (5).
+
+- **Fed**: while it should burn (its hours) and its pit (the cells of fuel within `pit` m of the fire's spot as the
+  world was built) holds less than `feedBelow` (0.5) of its fuel, one man goes: the night watch, else one of those
+  round the fire, else one not at a post. He walks to the wood pile (`pileGap` m in front of it), takes an armful
+  (`fetch` s), kneels at the fire (`ring` m from it, `kneel` s) and feeds it: its burnt-out cells (air, ash,
+  charcoal) laid again as the wood they were, `feedShare` (0.35) of the pit at most. The event `campfireFed`.
+- **Doused**: when its hours are over and the camp breaks up for the day or goes to sleep, one man (the night
+  watch at night) kneels at it and pours `douseLitres` (12) of water on it every `douseEvery` s (2.2: the
+  voyages' `pour`, the steam and the wet as any douse) until nothing burns or smoulders and it is cooler than
+  `outBelow` °C (120), after `douses` pours (2) at least. The event `campfireOut`.
+
+The example **campHome** (SC3; File › Open › Examples) shows it: a squad at home in its military camp, two guards at
+their campfire, a flock of sheep on the meadow, each keeping to its place; a summer evening with the clock running,
+so the camp goes from the evening round the fire to bed (through the tents' doors), the night watch and the fire
+doused within a couple of minutes.
+
 **The night watch and the alarm** (FEAT-247 (10); the set-up's `routine`): at night `nightWatch` men (1 in the
 campfire and the military camp) keep the watch sitting by the fire (warming their hands), besides the sentries; the
 others sleep. An alarm keeps the camp up for `alarm` s (120); once it has been quiet for `quiet` s (90) the camp
@@ -171,10 +202,9 @@ goes back to its routine (the event `campQuiet`).
 The assistant: `setHomeSetup { place, setup, x, z, turn, tweaks }` (the rally point in world metres), and
 `placeGroup { home, setup }`.
 
-**Left** (FEAT-251): no example scene uses it yet; the men walk to a tent's bed and are put on it near its door (the
-tent's walls stop the path); a sentry's look-out is a cone and a clear line to the player, not the guards' full
-perception; the fire is lit but not tended or doused; an area of a terrain taken over from a generated scene
-(a heightmap) gets no set-up.
+**Left** (FEAT-251): the pieces cannot be dragged in the view (tweaks are typed in the area panel); an area of a
+terrain taken over from a generated scene (a heightmap) gets no set-up; the man feeding the fire carries no log in
+his hands (no hand prop for it), and the water is poured from no bucket.
 
 ## The module: stage and panels
 

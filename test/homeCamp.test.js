@@ -7,7 +7,14 @@ import { buildScene } from '../src/models/voxelizer.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { newArea } from '../src/models/terrain.js';
 import { HOME_SETUPS, setupOptions, setupId, normalizeSetup, setupPieces, layoutSetup, expandSetups, tweaksToText, textToTweaks } from '../src/models/homeSetups.js';
-import { campPhase, campDuties, inHours, fireHour, stepHomeCamps, namesCamp } from '../src/sim/homeCamp.js';
+import { campPhase, campDuties, inHours, fireHour, stepHomeCamps, namesCamp, looksOut, tenderOf, pitOf, fuelLeft } from '../src/sim/homeCamp.js';
+import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { readFileSync } from 'node:fs';
+
+// (the set-ups' library objects in the library, as the page has them: the tents' canvas walls are voxels the paths keep out of)
+const LIB = new Set();
+for (const S of Object.values(HOME_SETUPS)) for (const it of S.items) for (const id of [it.object, ...(it.parts ?? []).map((q) => q.object)].filter(Boolean)) LIB.add(id);
+registerEntries([...LIB].map((id) => normalizeEntry(JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8')))));
 
 const HOME = (setup, over = {}) => newArea({ id: 'area-home', name: 'Home', shape: 'rectangle', x: 0, z: 0, width: 36, depth: 36, height: 0, slope: 0, surface: 'keep', setup, ...over });
 const terrain = (areas, over = {}) => ({ type: 'terrain', params: { name: 'Ground', width: 56, depth: 56, base: 0.5, surface: 'soil', areas }, x: 30, z: 30, ...over });
@@ -152,7 +159,12 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   const C = sim.world.homeCamps[0];
   const men = sim.world.enemies.filter((e) => namesCamp(e, C));
   assert.equal(men.length, 4);
-  for (let k = 0; k < 400; k++) stepHomeCamps(sim, 0.1);
+  // (each man's way, step by step: the sleeper's through his tent's door)
+  const track = new Map(men.map((e) => [e, []]));
+  for (let k = 0; k < 400; k++) {
+    stepHomeCamps(sim, 0.1);
+    for (const e of men) track.get(e).push(e.p.slice());
+  }
   assert.equal(C.phase, 'sleep');
   assert.ok(men.every((e) => e.actTask === 'home'), 'the AI leaves them');
   const posts = men.filter((e) => e.homeTask.task === 'post');
@@ -165,13 +177,37 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   for (const e of sleepers) {
     assert.ok(e.homeTask.at, `${e.name} at his bed`);
     assert.equal(e.anim, 'sleep');
-    assert.ok(C.beds.some((b) => Math.hypot(b.p[0] - e.p[0], b.p[2] - e.p[2]) < 0.05));
+    const bed = C.beds.find((b) => Math.hypot(b.p[0] - e.p[0], b.p[2] - e.p[2]) < 0.05);
+    assert.ok(bed);
+    // (WP-CAMP2: in through the door: past the spot outside it, then the one inside it, then the bed; never into the tent elsewhere)
+    assert.ok(bed.door, 'a tent bed knows its door');
+    const T = track.get(e);
+    const first = (q, r) => T.findIndex((p) => Math.hypot(p[0] - q[0], p[2] - q[2]) < r);
+    const out = first(bed.door.out, 0.5), inn = first(bed.door.in, 0.2), at = first(bed.p, 0.05);
+    assert.ok(out >= 0 && inn > out && at > inn, `out ${out}, in ${inn}, bed ${at}`);
+    // (inside the tent: past the door's inside spot along the tent's length, within its width; only after the door)
+    const L = Math.hypot(bed.door.in[0] - bed.door.out[0], bed.door.in[2] - bed.door.out[2]);
+    const u = [(bed.door.in[0] - bed.door.out[0]) / L, (bed.door.in[2] - bed.door.out[2]) / L];
+    const inside = T.findIndex((p) => {
+      const dx = p[0] - bed.door.out[0], dz = p[2] - bed.door.out[2];
+      const along = dx * u[0] + dz * u[1], side = Math.abs(-dx * u[1] + dz * u[0]);
+      return along > L + 0.05 && along < L + 4.5 && side < 1.5;
+    });
+    assert.ok(inside > out, `not through the wall (inside at ${inside}, the door at ${out})`);
+    assert.ok(e.inTent, 'in his tent');
   }
   for (const e of posts) if (e.homeTask.at) assert.ok(C.posts.some((b) => Math.hypot(b.p[0] - e.p[0], b.p[2] - e.p[2]) < 0.05));
   // a shot near: everyone let go to the AI
   sim.world.noises.push({ p: C.rally.slice(), loud: 300, dB: 150, time: sim.world.time, kind: 'gunshot', source: null });
   stepHomeCamps(sim, 0.1);
-  assert.ok(men.every((e) => e.actTask !== 'home'), 'up');
+  assert.ok(men.filter((e) => !e.inTent).every((e) => e.actTask !== 'home'), 'up');
+  // (the sleeper out of his tent first, running, the way he came: then the AI has him)
+  for (let k = 0; k < 60 && men.some((e) => e.actTask === 'home'); k++) stepHomeCamps(sim, 0.1);
+  assert.ok(men.every((e) => e.actTask !== 'home'), 'up, all of them');
+  for (const e of sleepers) {
+    assert.ok(!e.inTent);
+    assert.ok(C.beds.some((b) => b.door && Math.hypot(b.door.out[0] - e.p[0], b.door.out[2] - e.p[2]) < 0.2), 'out by the door');
+  }
   assert.ok(sim.world.events.some((ev) => ev.type === 'campAlarm'));
   // (FEAT-247 (10): up for the alarm's time, then back to its routine once it has been quiet for the quiet spell: the file's)
   const R = C.routine;
@@ -187,6 +223,126 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   }
   assert.ok(back != null && back >= R.alarm - 0.2 && back >= R.quiet - 0.2, `back to its routine after ${back?.toFixed(1)} s`);
   assert.ok(sim.world.events.some((ev) => ev.type === 'campQuiet'));
+});
+
+test('from the evening round the fire to bed: up off the log to its foot, round to the tent\'s door and in; to bed and up again in the morning', () => {
+  seed(17);
+  const sim = createSimulation({ world: SIZE, weather: { windSpeed: 0, time: 20 }, noFire: true, objects: [terrain([HOME({ preset: 'military-camp' })]), { type: 'campPatrol', params: { count: 4, homeArea: 'Home' }, x: 30, z: 30, y: 'auto' }] });
+  const C = sim.world.homeCamps[0];
+  const men = sim.world.enemies.filter((e) => namesCamp(e, C));
+  for (let k = 0; k < 600; k++) stepHomeCamps(sim, 0.1);
+  const sitters = men.filter((e) => e.homeTask?.task === 'sit' && e.homeTask.at);
+  assert.ok(sitters.length >= 1, 'sitting round the fire');
+  for (const e of sitters) assert.ok(e.offSeat?.foot, 'on a log, its foot known');
+  // the night: up off the log (to its foot), then to bed through the door
+  sim.weather.time = 23;
+  for (let k = 0; k < 900; k++) stepHomeCamps(sim, 0.1);
+  const sleepers = men.filter((e) => e.homeTask?.task === 'sleep');
+  assert.ok(sleepers.length >= 1);
+  for (const e of sleepers) {
+    assert.ok(e.homeTask.at && e.anim === 'sleep' && e.inTent, `${e.name} in bed`);
+    assert.ok(!e.offSeat);
+  }
+  // the morning (a meal): out of the tents through the doors and onto the logs
+  sim.weather.time = 7.2;
+  for (let k = 0; k < 900; k++) stepHomeCamps(sim, 0.1);
+  assert.equal(C.phase, 'meal');
+  for (const e of sleepers) {
+    assert.ok(!e.inTent, 'out of his tent');
+    assert.equal(e.homeTask?.task, 'eat');
+  }
+  assert.ok(men.filter((e) => e.homeTask?.task === 'eat').every((e) => e.homeTask.at && e.anim === 'eatSit'), 'eating on the logs');
+});
+
+test('a sentry looks out by his own senses (the guards\'): in front of him over a moment, not behind him, not past his look-out, hardly in the dark; seen, the camp is up', () => {
+  seed(11);
+  const sim = createSimulation({ world: SIZE, weather: { windSpeed: 0, time: 15 }, noFire: true, objects: [terrain([HOME({ preset: 'military-camp' })]), { type: 'campPatrol', params: { count: 3, homeArea: 'Home' }, x: 30, z: 30, y: 'auto' }] });
+  const C = sim.world.homeCamps[0];
+  const men = sim.world.enemies.filter((e) => namesCamp(e, C));
+  for (let k = 0; k < 500 && !men.some((e) => e.homeTask?.task === 'post' && e.homeTask.at); k++) stepHomeCamps(sim, 0.1);
+  const s = men.find((e) => e.homeTask?.task === 'post' && e.homeTask.at);
+  assert.ok(s, 'a sentry at his post');
+  const R = C.routine;
+  const fwd = [Math.sin(s.yaw), Math.cos(s.yaw)];
+  const at = (d, side = 0) => ({ p: [s.p[0] + fwd[0] * d + fwd[1] * side, s.p[1], s.p[2] + fwd[1] * d - fwd[0] * side], isPlayer: true, key: 'player' });
+  const watchFor = (pl, secs) => {
+    s.aware?.clear();
+    for (let t = 0; t < secs; t += 0.1) if (looksOut(sim, s, pl, 0.1, R)) return t;
+    return null;
+  };
+  // in front, 12 m off, by day: not at a glance, within a couple of seconds
+  s.aware?.clear();
+  assert.equal(looksOut(sim, s, at(12), 0.02, R), false, 'not at once');
+  const t = watchFor(at(12), 4);
+  assert.ok(t != null && t > 0, `noticed in front after ${t?.toFixed(1)} s`);
+  // close in front: sooner
+  assert.ok(watchFor(at(4), 4) <= t, 'sooner close');
+  // behind him (out of his field of view): never; past his look-out (routine.wake.sight): never
+  assert.equal(watchFor(at(-6), 4), null, 'not behind him');
+  assert.equal(watchFor(at(R.wake.sight + 4), 6), null, 'not past his look-out');
+  // in the dark (a moonless night, no light near): not at 12 m in the same time
+  sim.world.skyLight = 0.004;
+  assert.equal(watchFor(at(12), 4), null, 'not in the dark');
+  sim.world.skyLight = 1;
+  // the player in front of him: the camp is up
+  sim.ai.player = at(8);
+  s.aware?.clear();
+  for (let k = 0; k < 60 && !C.up; k++) stepHomeCamps(sim, 0.1);
+  assert.ok(C.up, 'the camp is up');
+  assert.ok(sim.world.events.some((ev) => ev.type === 'campAlarm' && /player seen/.test(ev.name)));
+});
+
+test('the fire tended (fed from the wood pile) while it should burn, doused when the camp sleeps: by the set-up file\'s numbers', async () => {
+  const { F_BURNING } = await import('../src/sim/world.js');
+  const { fireAt } = await import('../src/world/transport/sea/ashore.js');
+  seed(13);
+  const sim = createSimulation({ world: SIZE, weather: { windSpeed: 0, time: 20 }, noFire: true, objects: [terrain([HOME({ preset: 'campfire' })]), { type: 'campPatrol', params: { count: 3, homeArea: 'Home' }, x: 30, z: 30, y: 'auto' }] });
+  const w = sim.world;
+  const C = w.homeCamps[0];
+  const fc = C.routine.fireCare;
+  assert.ok(fc && fc.feedBelow > 0 && fc.feedShare > 0 && fc.douseLitres > 0 && fc.douses >= 1, 'the numbers are the file\'s');
+  assert.ok(C.woodpile, 'the wood pile\'s spot');
+  const men = w.enemies.filter((e) => namesCamp(e, C));
+  const P = pitOf(w, C);
+  assert.ok(P.cells.length >= 3, `the pit's fuel (${P.cells.length} cells)`);
+  assert.equal(fuelLeft(w, C), 1);
+  // burnt down: three logs in four gone, the rest burning
+  P.cells.forEach((i, k) => (k % 4 ? w.clearVoxel(i) : (w.flags[i] |= F_BURNING)));
+  const low = fuelLeft(w, C);
+  assert.ok(low < fc.feedBelow);
+  let tender = null, nearPile = Infinity;
+  for (let k = 0; k < 1200 && !w.events.some((ev) => ev.type === 'campfireFed'); k++) {
+    stepHomeCamps(sim, 0.1);
+    tender ??= men.find((e) => e.homeTask?.task === 'tend');
+    if (tender) nearPile = Math.min(nearPile, Math.hypot(tender.p[0] - C.woodpile[0], tender.p[2] - C.woodpile[2]));
+  }
+  assert.ok(tender, 'a man sent to tend it');
+  assert.ok(w.events.some((ev) => ev.type === 'campfireFed'), 'fed');
+  assert.ok(nearPile < fc.pileGap + 0.6, `to the wood pile first (${nearPile.toFixed(2)} m)`);
+  assert.ok(fuelLeft(w, C) > low, `more fuel in it (${low.toFixed(2)} → ${fuelLeft(w, C).toFixed(2)})`);
+  assert.ok(fuelLeft(w, C) - low <= fc.feedShare + 1 / P.cells.length + 0.01, 'an armful, not the whole pile');
+  assert.ok(Math.hypot(tender.p[0] - C.fire[0], tender.p[2] - C.fire[2]) < fc.ring + 0.6, 'fed at the fire');
+  // the hours over, the camp asleep: doused by the night watch till it is out
+  sim.weather.time = 23.5;
+  for (const i of P.cells) if (w.mat[i]) w.flags[i] |= F_BURNING;
+  assert.ok(fireAt(w, C.fire).burning > 0);
+  let douser = null;
+  for (let k = 0; k < 1200 && !w.events.some((ev) => ev.type === 'campfireOut'); k++) {
+    stepHomeCamps(sim, 0.1);
+    douser ??= men.find((e) => e.homeTask?.task === 'tend');
+  }
+  assert.equal(C.phase, 'sleep');
+  assert.ok(w.events.some((ev) => ev.type === 'campfireOut'), 'doused');
+  assert.equal(fireAt(w, C.fire).burning, 0, 'out');
+  // the job done: back to their routine, nobody tending; the one who doused it the night watch
+  stepHomeCamps(sim, 0.1);
+  assert.ok(!men.some((e) => e.homeTask?.task === 'tend'));
+  assert.equal(douser?.homeTask?.task, 'watch', 'the night watch doused it');
+  // (who tends it: the night watch, else one round the fire, else one not at a post)
+  assert.equal(tenderOf(new Map([[0, { task: 'post' }], [1, { task: 'sleep' }], [2, { task: 'watch' }]]), 3), 2);
+  assert.equal(tenderOf(new Map([[0, { task: 'post' }], [1, { task: 'eat' }]]), 2), 1);
+  assert.equal(tenderOf(new Map([[0, { task: 'post' }]]), 2), 1);
+  assert.equal(tenderOf(new Map([[0, { task: 'post' }]]), 1), null);
 });
 
 test('set on a scene (the assistant\'s setHomeSetup): by the place\'s name, the rally point from the world, none takes it away', async () => {

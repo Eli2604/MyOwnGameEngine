@@ -590,6 +590,12 @@ export const CHECKS = {
     { wp: 'WP-CAMP', title: 'The assistant sets it up', link: '/?mode=edit',
       steps: ['"set up the place Home as a campfire" (`setHomeSetup`): the folder shows Campfire, one undo step.'],
       answer: 'Does it work?', state: 'waiting' },
+    { wp: 'WP-CAMP2', title: 'The camp lived in: to bed through the tents\' doors', link: '/?project=campHome',
+      steps: ['Opens at 21:30, the clock running (a minute a second): the squad on the logs round the lit fire talking and drinking, two sentries at the sandbag posts, the guards at their fire, the sheep on the meadow.', 'At 22:00 the men get up and walk round their tents to the door end and in to their beds (never through the canvas); one sits by the fire on the night watch.', 'At 23:00 a man kneels at each fire and pours water on it till it is out (steam, then dark).'],
+      answer: 'Do they go in through the doors, and is the fire doused?', state: 'waiting' },
+    { wp: 'WP-CAMP2', title: 'The sentry\'s eyes and the fire fed', link: '/?project=campHome',
+      steps: ['Walk (the walk start) up to a sentry from behind him: he does not see you; come round in front of him: after a moment the camp is up, the men out of their tents running.', 'Again after dark away from the fire: he sees you later or not at all; close to the fire or with a light on: sooner.', 'Before 22:00, when a fire burns low, a man goes to the wood pile, kneels there, then kneels at the fire and it burns up again.'],
+      answer: 'Does the sentry see as a man would, and is the fire tended?', state: 'waiting' },
   ],
 
   // ---- ground traces (WP-TRACE, WP-TRACE2)
