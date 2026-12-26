@@ -224,11 +224,20 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
 - **Edges**: alpha to coverage where the target has samples (the editor stage's 4× MSAA HDR target on high and ultra
   since WP-SKIN, an antialiased canvas: `cardMsaa`, checked before each draw), else a still dither (interleaved gradient
   noise) against the alpha. TAA (FEAT-339) is not needed for it; its reactive mask can be added later.
-- **Brow cards** (`browCardArrays`, on the ICT head): 70 (high) or 110 (ultra) a side, rooted in the brows' arch on the
+- **Brow cards** (`browCardArrays`, on the ICT head): 240 (high) or 340 (ultra) a side (WP-BROWFIX; were 70 and 110), rooted in the brows' arch on the
   ICT head's own skin (`browMask`), laid up at the inner end, out along the brow and down at its tail, 6–9.5 mm, tilted
   off the skin and curving back to it; each vertex hung on the skin vertex nearest its root (anchor + offset, as
   MakeHuman's are) and skinned as it, so they follow his identity and his brows' shapes. Drawn at the close rung on high
-  and ultra over the painted band (the band stays as their roots' shade).
+  and ultra over the painted band (the band stays as their roots' shade). **WP-BROWFIX** (FEAT-291, round 186): each card
+  is one hair, 0.45 mm wide at the root tapering to 0.2 mm (`brows.width`), drawn with the flyaways' single-strand branch
+  (`aLay` z 2: one strand down the card's middle, soft across, its tip fading) on the outer layer (`aLay` x 1: no hair's
+  self-shadow or darkened root on a sparse layer over the skin; `BROW_LAY`). Before, each card took a slot of the strand
+  atlas: a lock of 64 strands squeezed into a card ~1 mm wide (3 px at half a metre), whose alpha the mip boost made
+  solid, shaded as the inside of a head of hair (self-shadow, dark roots, the R lobe's white glints). The lead's shot
+  showed grey-blue blocky flakes. Their colour is the groom's brows (his hair's, the root 15 % darker, grey with age),
+  or his face's own brow colour (`looks.face.brows`, `browTint`) where set: the painted band and the shells use the
+  same colour. One brow system is drawn: the cards; the moved shells leave the brows out (`ictShellDrop`); MakeHuman's
+  CC0 brows (`mhBrowsLashes.js`) only with faces.html `brows=mh`, which takes the groom's brows away (dens 0).
 - **One material**: the material library's `organic` (`matUnique`, patched as `hairCards:card`): no hand-made lit
   material (test/materials.test.js's budget unchanged). The wind, the weather and the trace map (`traceFig.js` binds it)
   as on the old cards.
@@ -238,15 +247,15 @@ shells' reach, none painted; numbers for Ines's long hair, 371 guides, 14 segmen
 
 | Tier | Level | Cards a guide | Cards | Triangles | Brows | Fine strands over them | Draws (close) |
 |---|---|---|---|---|---|---|---|
-| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 110 a side | 35 % (910 cards) | shells, cards, strands, brows |
-| high | 2 | 2 | 742 + the cap | 23.4 k | 70 a side | none | shells, cards, brows |
+| ultra | 3 | 3 | 1113 + the cap | 33.8 k (cap 2.7 k) | 340 a side | 35 % (910 cards) | shells, cards, strands, brows |
+| high | 2 | 2 | 742 + the cap | 23.4 k | 240 a side | none | shells, cards, brows |
 | medium | 1 | 1 (× 1.45 wide) | 371 + the cap | 13 k | none | none | shells, cards (2) |
 | low, lowest | 0 | — | the hair as before (painted, long hair's eighth of fine cards) | | | | |
 
 The far rungs keep the cheap shell: past the strands' reach (hairNear) high and ultra draw level 1; past the shells'
 reach the painted scalp and long hair's silhouette cards. **Cost** (node): the cards and cap 50–110 ms to build the first
 time a head and a look meet (curly, 22 segments: 110 ms), 2.9–6.4 MB of attributes; the brows 12 ms and 1760 vertices
-for 110 a side; per pixel one atlas fetch and two Gaussians a light.
+for 110 a side (WP-BROWFIX's 340 a side: 5440 vertices, 4 k triangles); per pixel one atlas fetch and two Gaussians a light.
 
 **Bench** (rig-face, rig-garment, every tier): ultra and high should show full, opaque hair with layers and a sheen that
 slides along the strands (R) and a warmer one under it (TRT), darker inside, no scalp showing through, brows as hairs;

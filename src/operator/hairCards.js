@@ -1,5 +1,5 @@
 import RULES from '../files/rules/hairCards.json' with { type: 'json' };
-import { groomAt } from '../sim/groom.js';
+import { groomAt, hexRGB } from '../sim/groom.js';
 import { lcg } from '../sim/rng.js';
 import { guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
@@ -21,7 +21,10 @@ import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistanc
  *    and a per-strand id (its shade), `slots` pictures side by side.
  *  - **Brow cards** on the ICT head (browCardArrays): short cards rooted in the brows' arch (hairBuild.js browMask, on
  *    the ICT head's own skin), each hung on the skin vertex nearest its root (an anchor and an offset, so the brows
- *    follow the face's shapes as MakeHuman's do: operator/mhBrowsLashes.js).
+ *    follow the face's shapes as MakeHuman's do: operator/mhBrowsLashes.js). WP-BROWFIX (FEAT-291): each card one hair
+ *    (aLay.z 2, the flyaways' single strand down a thin card, soft across and fading at its tip; layer 1: no hair's
+ *    self-shadow on a sparse layer over the skin), not a slot of the atlas: a lock of 64 strands squeezed into a card a
+ *    millimetre wide drew opaque, grey, shaded flakes. browTint: his face's own brow colour over the groom's.
  *
  *   cardLevel(tierLevel, mode)              → the level drawn (0 none) for figureLadder.hairCards and hairLod's mode
  *   levelRules(level)                       → the level's row of the rules (null for 0)
@@ -31,6 +34,7 @@ import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistanc
  *   bakeStrandAtlas(A)                      → { w, h, slots, firstCurly, data (RGBA8: alpha, depth, root-tip, id) }
  *   pixelCover(px, x, hw)                   → how much of pixel px a strand [x - hw, x + hw] covers
  *   browCardArrays(H, P, N, I, skinEnd, G)  → { attrs, index, anchor, offset, userData } or null
+ *   browTint(looks)                         → his face's brow colour (looks.face.brows, sRGB 0..1) or null (the groom's)
  *   beardCardArrays(H, P, N, I, skinEnd, G, o) → the beard's cards and strands, each hung on its root's triangle (FEAT-357)
  *   beardFollow(B, P, pos, nrm, side)       → (writes) the beard's cards on the head as drawn now
  *   beardFlow(h, jaw)                       → the face's flow at a head-local point (down, outward at the jaw)
@@ -484,6 +488,7 @@ export function atlasCoverage(T, n = 8) {
  * tilted a little off the skin, each a few segments curving back to it. P N the head's rest positions and normals
  * (figure space), I its index, skinEnd its skin's end; G the groom (its brows' colour). → the card arrays and, per vertex,
  * the anchor (the skin vertex it hangs on) and its offset from it (figure space, bind): drawn at P_now[anchor] + offset.
+ * Each card a single hair (aLay [1, slot, 2, 1]: the outer layer, one strand; WP-BROWFIX), brows.width wide.
  */
 export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X = null } = {}) {
   const BR = RULES.brows, R = G?.regions?.brows;
@@ -546,7 +551,8 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
       const fp = fromHead(q), wd = BR.width[0] + (BR.width[1] - BR.width[0]) * tt;
       const sF = fromHeadDir(sd).map((x) => x * wd);
       for (let e = 0; e < 2; e++) {
-        const vi = W.vert(fp, nF, sF, [tt, e, id, 0], [0.7, slot, 0, 1], [[0, 1]], root, tipC);
+        // (one hair down the card, the outer layer: BROW_LAY)
+        const vi = W.vert(fp, nF, sF, [tt, e, id, 0], [BROW_LAY[0], slot, BROW_LAY[2], BROW_LAY[3]], [[0, 1]], root, tipC);
         anchor[vi] = near;
         for (let m = 0; m < 3; m++) offset[vi * 3 + m] = fp[m] - P0[m];
       }
@@ -558,6 +564,13 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     }
   }
   return { attrs: W.done(), index: W.idx.subarray(0, W.i), anchor, offset, userData: { cards: n, perCard: segs * 6, capIndex: 0, byLevel: { 1: W.i, 2: W.i, 3: W.i } } };
+}
+
+/** (WP-BROWFIX) A brow card's aLay but its slot: the outer layer (no hair's self-shadow), a single strand (the shader's z 2), opaque. */
+export const BROW_LAY = Object.freeze([1, 0, 2, 1]);
+/** His face's own brow colour (sim/faceSculpt.js FACE_COLOURS brows: looks.face.brows '#rrggbb'), sRGB 0..1; null: the groom's (his hair's). */
+export function browTint(looks) {
+  return hexRGB(looks?.face?.brows);
 }
 
 /* ---------- the beard (FEAT-357, WP-BEARD) ---------- */

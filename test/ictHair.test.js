@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { faceView } from '../src/operator/faceAnim.js';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, radialMap, LASH, SKULL } from '../src/operator/ictHead.js';
 import { SC } from '../src/operator/sculpt.js';
+import HAIR_CARDS from '../src/files/rules/hairCards.json' with { type: 'json' };
+const BROWS_ULTRA = HAIR_CARDS.levels[4].brows;
 
 // FEAT-254 (WP-HEADP): the ICT head's lashes (cards on its lash strips, moving with the lids) and the hair, brows and
 // beard grown on the sculpted head moved onto its skull.
@@ -134,7 +136,7 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     assert.equal(k.geometry.drawRange.count, k.geometry.userData.byLevel[4], 'every card a guide');
     assert.ok(St.cap && St.clump === k.geometry.userData.cards + k.geometry.userData.fly.reduce((x, y) => x + y, 0), 'the scalp\'s cap under them, the flyaways over');
     assert.ok(c.geometry.drawRange.count < c.geometry.index.count * 0.5, 'a share of the fine strands');
-    assert.ok(f.hair.browCards?.mesh.visible && St.brows === 220, `the brow cards (${St.brows})`);
+    assert.ok(f.hair.browCards?.mesh.visible && St.brows === BROWS_ULTRA * 2, `the brow cards (${St.brows})`);
     await f.setHeadModel('sculpted');
     f.update(1 / 60);
     assert.equal(f.hair.cards.geometry, f.hair.cards.userData.src);
