@@ -5,7 +5,8 @@ The scene `portCity` (public/examples/scenes/portCity/; `?scenario=harbour`, `hi
 world of places side by side along a flat North Sea coast (models/portCoast.js: the sea at y 6, the polder 4 m above it,
 the sea to the south), all neighbours (group `port`), walked and driven across as
 [areas side by side](places-and-zones.md#areas-side-by-side). The city's people and traffic are in
-[people-and-ai.md](../people/city-and-crowds.md#the-citys-life-residents-and-traffic); the trains that run in
+[people-and-ai.md](../people/city-and-crowds.md#the-citys-life-residents-and-traffic) (near the camera its residents
+get into and out of their cars step by step, the car handed over to the world while near: FEAT-328, WP-PORTGETIN); the trains that run in
 [vehicles.md](../vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate).
 Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city).
 

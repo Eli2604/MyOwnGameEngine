@@ -69,6 +69,19 @@ while `world.city` is there.
   - The nearest cars (within 70 m, at most 4, clock at real time) are world cars (`sim/cars.js`
     dynamics, `ai/carDriver.js` driving along the lane's points at the lane model's speed); the rest
     move on their lanes.
+  - **Into and out of their cars** (FEAT-328, WP-PORTGETIN): a resident who is a person of the world, walking to his
+    parked car within those 70 m (the clock at real time, the city's own place), has it handed over to the world where
+    it stands (`traffic.js handOver`: its world car, parked, its size its kind's) when his walk to it has
+    `city.getIn.startAt` (6 m, src/files/rules/traffic.json) left, and gets in by sim/occupants.js `boardSequence`:
+    round it to its door, the handle, the door, one leg, the seat, the other leg, the door shut
+    ([into a car step by step](../editor/rig.md#into-a-car-step-by-step-feat-328)). Seated, the traffic drives it
+    (`setOff`): its world car put on the lane model's way out of its bay, then under the world's dynamics, he at its
+    wheel in sight. Arrived within reach, the same car on the way into its bay (eased onto it at `catchUp`, 1.5 m/s over
+    that way, where it stopped is up to a metre off it), he gets out by `exitSequence` and walks on from where he
+    stands. Such a car stays the world's while it stands or pulls in and out of its bay within 80 m (the nearest
+    `keepParked`, 3), and is the traffic's again further off. A resident at the wheel of any world car is seen in it
+    (seated by `setDriver`), of a traffic car out of sight. Far, or the clock fast, he is put in and out of it at once
+    as before; a trip given up while he gets in takes him out of its seat and lets the car go (test/portGetIn.test.js).
   - Far cars, people and lights are instances (`render/cityLife.js`); far people are the instanced
     low-poly human in their clothes, walking in its vertex shader (`render/crowdFigures.js`; see
     [Performance and rendering](../rendering/people-drawn.md#full-figures-within-a-budget-the-far-crowd-instanced)).

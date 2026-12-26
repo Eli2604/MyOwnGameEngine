@@ -699,6 +699,17 @@ export const CHECKS = {
       steps: ['Walk to a parked car and press E at it.', 'Your view follows your head: at the handle, the door swung open, a step in, down onto the seat ducking under the roof\'s edge, the door pulled shut.'],
       answer: 'Does the view go in under the roof, not through it?', state: 'waiting',
       note: 'Port City\'s residents still appear in and out of their cars without getting in (their cars are the traffic\'s, not the world\'s, until near): not part of this check.' },
+    { wp: 'WP-PORTGETIN', title: 'Port City: a resident gets into his parked car', link: '/?scenario=portCity&place=park',
+      steps: ['At real time (no fast clock), keep the camera within ~60 m of a street with parked cars round 07:30–08:30 or 16:30–18:00, when people drive to and from work; or watch the car parks by the blocks of flats.',
+              'Someone walks up to a parked car: about 6 m from it he goes round it to its door himself (not through it).',
+              'His hand on the handle swings the door open; a step in, one leg over the sill, down onto the seat, the other leg, the door pulled shut; then the car backs or pulls out of its bay with him at the wheel, in sight.',
+              'Follow it a while: within ~70 m of the camera it is the same car (no swap to a different body or colour); further off it is the traffic\'s again.'],
+      answer: 'Does he get in step by step, the car standing still in its bay, and does it drive off without a pop or a swap?', state: 'waiting' },
+    { wp: 'WP-PORTGETIN', title: 'Port City: a resident gets out at the end of his drive; a van\'s sliding door', link: '/?scenario=portCity&place=park',
+      steps: ['Watch a car parking near the camera (it eases onto its way into the bay, no jump of a metre as it starts).',
+              'Parked, he pushes the door open from inside, the outer leg out, stands, the other leg out, steps clear and pushes the door shut; then he walks off from where he stands (no jump to the bay\'s middle).',
+              'A van\'s rear sliding door (Port City\'s residents drive cars and SUVs only: wherever someone gets into a van\'s rear seat): seated, he pulls the sliding door forward as far as his hand goes and lets go; it runs the last ~0.3 m on its own and latches (not stopping open, not snapping shut).'],
+      answer: 'Does he get out step by step and walk on, and does the sliding door\'s last run look like a real one (too fast, too slow)?', state: 'waiting' },
   ],
 
   // ---- Port City and the airport baked (WP-CITY), the region (WP-REGION, WP-REGION2)

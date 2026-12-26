@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newCar } from '../src/sim/cars.js';
 import { seatDoor, doorPoint, doorOpenness } from '../src/sim/carDoors.js';
 import { carShapeOf, lerpKeys } from '../src/sim/carShape.js';
-import { entryPlan, sampleEntry, frameTop, entryNumbers, shoulderAt, phasedClip, headAt } from '../src/sim/carEntry.js';
+import { entryPlan, sampleEntry, frameTop, entryNumbers, shoulderAt, phasedClip, headAt, slideRun } from '../src/sim/carEntry.js';
 import { partClip, phaseAt } from '../src/rig/rigParts.js';
 import { rigKindOf } from '../src/sim/boarding.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -130,8 +130,10 @@ test('getting in, every car family, both sides, drivers and passengers: each pha
     for (const sd of ['L', 'R']) assert.ok(dist(l2.feet[sd], P.F.S[sd]) < 0.03, `${K.id}: his ${sd} foot in`);
     assert.ok(dist(l2.hips, P.H.S) < 0.03, `${K.id}: his hips in the seat`);
     // (5) the door pulled shut by the inside handle, then the hands to the wheel or his lap, his root the seat's
-    const cl = end('close');
-    assert.ok(cl.door < 0.01, `${K.id}: the door shut (${cl.door.toFixed(2)})`);
+    // (a sliding door: pulled as far as his hand reaches seated, then its own run on to the latch: WP-PORTGETIN)
+    const cl = end('close'), run = slideRun(P);
+    if (run) assert.ok(Math.abs(cl.door - P.uHold) < (2 * run.v) / 60 / D.open + 0.005 && frames.at(-1).door < 1e-6, `${K.id}: let go at ${P.uHold.toFixed(2)} and latched by its own run`);
+    else assert.ok(cl.door < 0.01, `${K.id}: the door shut (${cl.door.toFixed(2)})`);
     const last = frames.at(-1);
     assert.ok(last.w.hands < 0.01 && dist(last.root, P.seatRoot) < 0.01 && Math.abs(last.heading) < 1e-6, `${K.id}: seated, the figure\'s own seated clip`);
     assert.ok(dist(start.root, [P.A[0], 0, P.A[2]]) < 0.02, `${K.id}: he starts where the walk up brings him`);

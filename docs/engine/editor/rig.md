@@ -917,7 +917,10 @@ outside handle), `release`. He takes the seat when the door is shut (`seatAt`), 
 open. The phases' times are the clips'; the reach and body numbers are `defaults.carEntry` (a rig's `entry` over them:
 the van opens its doors less): how far the door is opened, where he stands, his stride, the sill's clearance, his hips
 on the seat's edge, the duck under the frame, the hands' places. The door is opened no further than his hand reaches
-its inside handle seated; a sliding door his hand holds while it is in reach, the rest of its run its own. A vehicle
+its inside handle seated; a sliding door his hand holds while it is in reach, and the rest of its run (forward past
+him, out of his reach) is its own as a real one's (WP-PORTGETIN, `sim/carEntry.js slideRun`): his pull ends at the speed
+that carries it on, slowing by `defaults.carEntry.slideRun.drag` (1.5 m/s²) to the latch at `slideRun.latch` (0.5 m/s),
+latched by the clip's end (the van's rear doors: let go at 0.23 of their run at ~1.07 m/s, 0.38 s on their own). A vehicle
 without a door of a shaped body (the SUV of parts, a tank's crew by the car's clip) plays the clips' plain tracks
 (`@door`, `person`, `hand`, `poses`) over the same phases. test/carEntry.test.js holds each phase's hand, feet and hips
 against the handle, sill, footwell and seat for every family, side and seat, the door following the hand, the planted

@@ -5,7 +5,9 @@ import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } 
 import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
 import { timetableBus, busTimetableOf } from '../transport/routes/cityBus.js';
-import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from '../transport/routes/traffic.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver, handOver, letGo, setOff, GET_IN } from '../transport/routes/traffic.js';
+import { boardSequence, exitSequence } from '../../sim/occupants.js';
+import { leaveCar } from '../../sim/cars.js';
 import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { F_BURNING } from '../../sim/world.js';
@@ -928,6 +930,10 @@ function resync(city, r, t) {
 /** A trip given up (a flight from danger, the clock set): the bay kept for its car let go. */
 function dropTrip(r) {
   for (const L of r.trip?.legs ?? []) {
+    // (getting into the world's car, given up: out of it again, the car the traffic's, its bay as it was)
+    const wasIn = L.kind === 'drive' && L.phase === 'getIn';
+    if (L.kind === 'drive' && L.phase) endHandOver(r, L);
+    if (wasIn) L.started = false;
     if (L.kind === 'drive' && !L.started && L.slot.car === L.car) L.slot.car = null;
     if (L.kind === 'bus') L.bus.riders?.delete(r);
   }
@@ -959,7 +965,13 @@ function beginLeg(city, r, t) {
     L.mi = 0;
     return;
   }
-  // the drive: the car to its bay near where he is going (he is in it; the traffic has it)
+  // near the camera, his car within the world cars' reach: in by the world's car, step by step (FEAT-328)
+  if (!L.started && getIn(city, r, L)) return;
+  startDrive(city, r, L, t);
+}
+
+/** The drive: the car to its bay near where he is going (he is in it; the traffic has it, or the world's dynamics near). */
+function startDrive(city, r, L, t, seated = null) {
   const c = L.car;
   L.started = true;
   r.inCar = c;
@@ -967,11 +979,141 @@ function beginLeg(city, r, t) {
   driveCar(city, c, L.slot, {
     onArrive: (car, tt) => {
       if (r.trip?.legs[r.trip.li] !== L) return;
+      // (there, near the camera, in the world's car: out of it step by step, FEAT-328)
+      if (getOut(city, r, L)) return;
+      // (not stepped out of: out of its seat at once, as before)
+      const P = car.phys;
+      if (P && r.rec && P.seats.some((s) => s.who === r.rec)) {
+        leaveCar(P, r.rec);
+        if (r.rec.inCar === P) r.rec.inCar = null;
+        if (car.driver === r.rec) car.driver = null;
+      }
       r.inCar = null;
       r.trip.li++;
       if (r.trip.li < r.trip.legs.length) beginLeg(city, r, tt);
     },
   });
+  // (the world's car he got into: on its way, he at its wheel)
+  if (c.phys) setOff(city, c, seated);
+}
+
+/*
+ * Into and out of his car by the world's (FEAT-328, WP-PORTGETIN). The traffic's cars are not the world's until
+ * near, and a resident used to be put in his car (and out of it) at once. Now, near the camera (a person of the
+ * world) with his car within the world cars' reach, the car is handed over to the world where it stands
+ * (traffic.js handOver) and he gets in by sim/occupants.js boardSequence: round it to its door, the handle, the
+ * door, one leg, the seat, the other leg, the door shut (sim/carEntry.js). Then the traffic drives it (its world car
+ * under the world's dynamics, kept while it pulls out near); arrived near, he gets out the same (exitSequence) and
+ * walks on from where he stands; far off it is the traffic's again (syncPhysics).
+ */
+function canHand(city, r, c) {
+  const sim = city.sim, e = r.rec;
+  if (!e || e.dead || !r.near || !sim?.world || city.view || city.opts.physics === false || (city.rate ?? 1) > 1.5) return false;
+  if (c.thief || c.dead || !(c.state === 'parked' || c.phys)) return false;
+  const F = focusOf(city, sim);
+  return !!F && hyp(c.x - F[0], c.z - F[2]) < (city.opts.physR ?? LIFE.physR);
+}
+function getIn(city, r, L) {
+  const c = L.car;
+  if (!canHand(city, r, c) || c.state !== 'parked') return false;
+  const P = handOver(city, city.sim, c, 'in');
+  if (!P) return false;
+  if (!boardSequence(P, r.rec, 'drive')) {
+    letGo(c);
+    return false;
+  }
+  L.phase = 'getIn';
+  L.rec = r.rec;
+  L.started = true;
+  r.inCar = c;
+  r.log.push(`${clockText(city.t)} gets into his car`);
+  return true;
+}
+function getOut(city, r, L) {
+  const c = L.car, P = c.phys, e = r.rec;
+  if (!P || !e || c.driver !== e || !P.seats.some((s) => s.who === e) || !canHand(city, r, c)) return false;
+  handOver(city, city.sim, c, 'out');
+  P.running = false;
+  P.mode = 'P';
+  if (!exitSequence(P, e)) {
+    letGo(c);
+    return false;
+  }
+  L.phase = 'getOut';
+  L.rec = e;
+  c.driver = null;
+  r.log.push(`${clockText(city.t)} gets out of his car`);
+  return true;
+}
+/** A get-in or -out given up or over: he out of its seat if he is still in it (not driving), the car let go. */
+function endHandOver(r, L) {
+  const e = L.rec, P = L.car.phys;
+  if (e && P) {
+    const B = e.boarding;
+    if (B?.car === P) {
+      if (P.seats[B.seat]?.coming === e) P.seats[B.seat].coming = null;
+      e.boarding = null;
+    }
+    if (e.alighting?.car === P) e.alighting = null;
+    if (P.seats.some((s) => s.who === e)) leaveCar(P, e);
+    if (e.inCar === P) e.inCar = null;
+    e.doorHand = e.carIK = null;
+    if (P.doorOpen) for (const k of Object.keys(P.doorOpen)) P.doorOpen[k] = 0;
+  }
+  letGo(L.car);
+  L.phase = null;
+  L.rec = null;
+}
+/** Getting in: sim/occupants.js has him till he is seated with the door shut; then off (or, given up, into it at once as before). */
+function stepGetIn(city, r, T, L, t) {
+  const e = L.rec, P = L.car.phys;
+  if (e && P && r.rec === e && !e.dead && e.boarding?.car === P) {
+    r.inside = false;
+    return;
+  }
+  const seated = !!(e && P && r.rec === e && !e.dead && P.seats.some((s) => s.who === e));
+  if (seated) {
+    L.phase = null;
+    L.rec = null;
+  } else endHandOver(r, L);
+  startDrive(city, r, L, t, seated ? e : null);
+}
+/** Getting out: sim/occupants.js has him till he stands by the shut door; then he walks on from there. */
+function stepGetOut(city, r, T, L, t) {
+  const e = L.rec;
+  if (e && r.rec === e && !e.dead && e.alighting) {
+    r.inside = false;
+    return;
+  }
+  endHandOver(r, L);
+  r.inCar = null;
+  T.li++;
+  if (T.li >= T.legs.length) return;
+  beginLeg(city, r, t);
+  const N = T.legs[T.li];
+  if (e && r.rec === e && (N.kind === 'walk' || N.kind === 'run')) fromHere(N, e.p);
+}
+/** A walk begun from p (where he stands), on to its first point: no jump to it. */
+function fromHere(L, p) {
+  const d = hyp(L.x[0] - p[0], L.y[0] - p[1], L.z[0] - p[2]);
+  if (!(d > 1e-3)) return;
+  const n = L.x.length;
+  const grow = (A, v0) => {
+    const B = new Float64Array(n + 1);
+    B[0] = v0;
+    B.set(A, 1);
+    return B;
+  };
+  L.x = grow(L.x, p[0]);
+  L.y = grow(L.y, p[1]);
+  L.z = grow(L.z, p[2]);
+  L.cum = grow(L.cum.map((c) => c + d), 0);
+  L.len += d;
+  for (const m of L.marks) {
+    m.i += 1;
+    m.s += d;
+  }
+  L.outs = L.outs.map(([a, b]) => [a === 0 ? 0 : a + d, b + d]);
 }
 
 /**
@@ -1050,6 +1192,8 @@ function stepResident(city, r, t, dtc) {
   }
   if (L.kind === 'bus') return stepBus(city, r, T, L, t);
   if (L.kind === 'drive') {
+    if (L.phase === 'getIn') return stepGetIn(city, r, T, L, t);
+    if (L.phase === 'getOut') return stepGetOut(city, r, T, L, t);
     // (in the car: where it is; the car's arrival moves him on: beginLeg's onArrive)
     r.p[0] = L.car.x;
     r.p[1] = city.S.y + 0.1;
@@ -1072,6 +1216,13 @@ function stepResident(city, r, t, dtc) {
       r.log.push(`${clockText(t)} door ${m.dir} ${city.layout.buildings[m.bi]?.id ?? m.bi}`);
       if (r.near) openDoor(city, r, L, m);
     }
+  }
+  // (near his car, near the camera: round it to its door himself, and in by the world's car: FEAT-328)
+  const N = T.legs[T.li + 1];
+  if (r.near && N?.kind === 'drive' && !N.started && L.len - L.s < GET_IN.startAt && canHand(city, r, N.car) && N.car.state === 'parked') {
+    T.li++;
+    beginLeg(city, r, t);
+    return;
   }
   if (L.s >= L.len - 1e-6) {
     T.li++;
@@ -1468,12 +1619,24 @@ export function posNow(city, r, t = city.t) {
     return r.p;
   }
   if (L.kind === 'drive') {
+    // (getting in or out by the world's car: where sim/occupants.js has him, FEAT-328)
+    const e = r.rec;
+    if (L.phase && e && e === L.rec) {
+      r.p[0] = e.p[0];
+      r.p[1] = e.p[1];
+      r.p[2] = e.p[2];
+      r.yaw = e.yaw;
+      r.anim = e.anim;
+      r.inside = false;
+      return r.p;
+    }
     r.p[0] = L.car.x;
     r.p[1] = city.S.y + 0.1;
     r.p[2] = L.car.z;
     r.yaw = L.car.yaw + Math.PI / 2;
     r.anim = 'carDrive';
-    r.inside = true;
+    // (at the wheel of a world car: seen in it; of the traffic's: out of sight)
+    r.inside = !L.car.phys;
     return r.p;
   }
   if (L.kind === 'bus') {
@@ -1569,9 +1732,20 @@ function updateRecs(city, sim, t) {
   for (const r of city.residents) {
     const e = r.rec;
     if (!e || e.dead) continue;
+    // (getting into or out of a world car: sim/occupants.js moves him, FEAT-328)
+    if (e.boarding || e.alighting) continue;
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
-    if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
+    if (L?.kind === 'drive' && !L.phase) {
+      // at the wheel of the world's car: seated in it (sim/cars.js placeAboard), the car kept for him to get out of
+      // near; in a car of the traffic: out of sight in it
+      if (L.car.phys) {
+        if (L.car.driver !== e) setDriver(L.car, e);
+        L.car.handed = true;
+        e.anim = 'carDrive';
+      } else toFar(city, r, t, w);
+      continue;
+    }
     // a car thief at the wheel of the stolen car (src/world/life/police.js): he drives it, seated in it
     const sc = r.ctl === 'driving' ? r.drivingCar : null;
     if (sc?.phys) {
