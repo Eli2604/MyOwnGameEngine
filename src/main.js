@@ -1578,6 +1578,7 @@ function updateHud(dt) {
     const md = document.body.dataset.mode;
     if (md && md !== 'play') minimap.el.hidden = true;
     else {
+      if (!minimap.editor) minimap.editor = editor;
       const cp = view.camera.position, tg = view.controls?.target;
       minimap.update(sim.world, { x: cp.x, z: cp.z, yaw: tg ? Math.atan2(tg.x - cp.x, tg.z - cp.z) : 0 });
     }

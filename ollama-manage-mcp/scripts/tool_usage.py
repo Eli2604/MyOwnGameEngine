@@ -28,6 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from db import data_dir, db_path  # noqa: E402
 
 CHARS_PER_TOKEN = 4  # a rough rule for code and English
+IMAGE_TOKENS = 1600  # what a picture read back costs the agent (~1280x720), not its base64's length
+LARGE_READ_CHARS = 20000
 
 # (category, test on the call) in order; the first that matches wins.
 BASH_KINDS = [
@@ -73,6 +75,24 @@ def categorize(name: str, inp: dict) -> str:
     return name.lower()
 
 
+def result_size(body) -> tuple[int, int]:
+    """(characters of text, pictures) in a tool result: a picture counts as IMAGE_TOKENS, not by
+    its base64 (a 1280x720 PNG is ~1 MB of base64 but ~1600 tokens to the model)."""
+    if isinstance(body, str):
+        return len(body), 0
+    if isinstance(body, list):
+        chars = images = 0
+        for b in body:
+            if isinstance(b, dict) and b.get("type") == "image":
+                images += 1
+            elif isinstance(b, dict) and b.get("type") == "text":
+                chars += len(b.get("text") or "")
+            else:
+                chars += len(json.dumps(b))
+        return chars, images
+    return len(json.dumps(body or "")), 0
+
+
 def transcripts(root: Path, since: datetime | None):
     for p in root.rglob("*.jsonl"):
         if since and datetime.fromtimestamp(p.stat().st_mtime, timezone.utc) < since:
@@ -83,11 +103,12 @@ def transcripts(root: Path, since: datetime | None):
 def scan(root: Path, since: datetime | None) -> dict:
     cats: dict[str, dict] = defaultdict(lambda: {"calls": 0, "out_tokens": 0, "result_chars": 0})
     seen_msgs: set[str] = set()
+    large: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # path -> [reads, chars]
     totals = {"files": 0, "assistant_messages": 0, "output_tokens": 0,
               "input_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
     for path in transcripts(root, since):
         totals["files"] += 1
-        pending: dict[str, str] = {}  # tool_use id -> category
+        pending: dict[str, tuple[str, str]] = {}  # tool_use id -> (category, file path)
         with path.open(encoding="utf-8", errors="replace") as f:
             for line in f:
                 try:
@@ -111,7 +132,7 @@ def scan(root: Path, since: datetime | None) -> dict:
                         totals["cache_write_tokens"] += usage.get("cache_creation_input_tokens") or 0
                     for c in uses:
                         cat = categorize(c.get("name", ""), c.get("input") or {})
-                        pending[c.get("id")] = cat
+                        pending[c.get("id")] = (cat, str((c.get("input") or {}).get("file_path", "")))
                         cats[cat]["calls"] += 1
                         # the call's own text, as tokens: the part of the output spent on it
                         cats[cat]["out_tokens"] += len(json.dumps(c.get("input") or {})) // CHARS_PER_TOKEN
@@ -119,18 +140,27 @@ def scan(root: Path, since: datetime | None) -> dict:
                     for c in content:
                         if c.get("type") != "tool_result":
                             continue
-                        cat = pending.pop(c.get("tool_use_id"), None)
-                        if cat is None:
+                        got = pending.pop(c.get("tool_use_id"), None)
+                        if got is None:
                             continue
-                        body = c.get("content")
-                        size = len(body) if isinstance(body, str) else len(json.dumps(body or ""))
-                        if cat == "read" and size > 20000:
+                        cat, fpath = got
+                        chars, images = result_size(c.get("content"))
+                        size = chars + images * IMAGE_TOKENS * CHARS_PER_TOKEN
+                        if cat == "read" and images:
+                            cats["read: image"]["calls"] += 1
+                            cats["read: image"]["result_chars"] += size
+                            cats["read"]["calls"] -= 1
+                        elif cat == "read" and size > LARGE_READ_CHARS:
                             cats["read: large file"]["calls"] += 1
                             cats["read: large file"]["result_chars"] += size
                             cats["read"]["calls"] -= 1
+                            large[fpath][0] += 1
+                            large[fpath][1] += size
                         else:
                             cats[cat]["result_chars"] += size
-    return {"totals": totals, "categories": dict(cats)}
+    top = sorted(large.items(), key=lambda kv: -kv[1][1])[:15]
+    return {"totals": totals, "categories": dict(cats),
+            "large_files": [{"path": p, "reads": n, "tokens": ch // CHARS_PER_TOKEN} for p, (n, ch) in top]}
 
 
 def local_totals(since: datetime | None) -> dict:
@@ -174,6 +204,11 @@ def markdown(rep: dict) -> str:
         for c, v in sorted(cand, key=lambda kv: -(kv[1]["out_tokens"] + kv[1]["result_chars"] // CHARS_PER_TOKEN)):
             out.append(f"- **{c}**: {v['calls']} calls, ~{v['out_tokens'] + v['result_chars'] // CHARS_PER_TOKEN:,} "
                        f"tokens: {CANDIDATES[c]}.")
+    if rep.get("large_files"):
+        out += ["", "## Large files read whole (digest them instead)", "",
+                "| File | Reads | Tokens returned (≈) |", "|---|---:|---:|"]
+        for x in rep["large_files"]:
+            out.append(f"| {x['path']} | {x['reads']} | {x['tokens']:,} |")
     return "\n".join(out) + "\n"
 
 

@@ -7,6 +7,7 @@
  * an arrow.
  */
 import { worldRouteNet, minimapModel } from '../models/routeNet.js';
+import { openContextMenu } from './contextMenu.js';
 
 const COLOURS = { highway: '#e6dfd0', street: '#a9a498', avenue: '#e6dfd0', rail: '#c79a4b', path: '#9a8f78', canal: '#4db8ff', roundabout: '#e6dfd0' };
 const SHOWCASE_COLOURS = { busStop: '#3a8ee0', trainStation: '#e0503a', streetlight: '#ffec96', sign: '#f0f0f0', billboard: '#ff9a4a', bench: '#b98a5a', fountain: '#4db8ff', statue: '#d8c9a3', flag: '#e0503a', kiosk: '#c79a4b', arch: '#ffd27a', planter: '#69c06b', bin: '#9a9a9a' };
@@ -29,6 +30,36 @@ export class RouteMinimap {
     this.cv.style.height = `${size}px`;
     this.el.append(this.cv);
     parent.append(this.el);
+    this.cv.addEventListener('contextmenu', (ev) => this.onContextMenu(ev));
+  }
+
+  onContextMenu(ev) {
+    ev.preventDefault();
+    const ed = this.editor;
+    if (!ed?.assistantApi || !this.model || !this.net) return;
+    const rect = this.cv.getBoundingClientRect();
+    const k = 2;
+    const cx = (ev.clientX - rect.left) * k;
+    const cy = (ev.clientY - rect.top) * k;
+    // find the nearest waypoint marker on the minimap
+    const wps = (this.model.markers ?? []).filter((m) => m.type === 'waypoint');
+    let best = null, bestD = 10 * 10;
+    for (const m of wps) {
+      const d = (m.x * k - cx) ** 2 + (m.y * k - cy) ** 2;
+      if (d < bestD) { bestD = d; best = m; }
+    }
+    if (!best) return;
+    const idx = wps.indexOf(best);
+    const wp = (this.net.waypoints ?? [])[idx];
+    if (!wp) return;
+    openContextMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      title: 'Waypoint',
+      items: [{ label: '📦 Bake waypoint props', action: async () => {
+        try { await ed.assistantApi.call('waypointProps', { x: wp.x, z: wp.z, apply: true }); } catch (e) { console.warn('bake waypoint props', e); }
+      } }],
+    });
   }
 
   /** Draw the world's network, with the view's pose { x, z, yaw } (radians, the way it looks). */

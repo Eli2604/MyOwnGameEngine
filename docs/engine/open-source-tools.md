@@ -30,6 +30,10 @@ splat bundle) fit best in one of two ways:
 | [Kimodo](#kimodo) | Code Apache-2.0; weights NVIDIA terms | No (separate GPU/CPU tool) | Text- and constraint-driven humanoid/robot motion for clips | Already planned in [local-3d-generation.md](local-3d-generation.md) |
 | [AI Motion Studio](#ai-motion-studio-checked-2026-12-25) | MIT toolkit (GitHub: NOASSERTION); its 38 tools each their own | No (shell scripts for coding agents + Python/CUDA tools) | Not a motion tool: an agent workflow for videos. Its catalogue holds three tools worth taking: Manifold (booleans in the browser), whisper.cpp (lip-sync timing), FFmpeg (MP4 export) | Take those three as separate items; do not install the toolkit |
 | [RayEngine](rendering/rayengine-reference.md) | Apache-2.0 | No (C++, DX12/Vulkan/Metal, hardware ray tracing) | Path-traced reference pictures of the look bench's shots, to calibrate GI, shadows and sky | Check it runs on the user's GPU, then a local CLI helper (FEAT-331) |
+| [Three.js Grassworks](#threejs-grassworks) | Proprietary (paid) | No (WebGPU only) | Dense, terrain-aware GPU grass with wind and LOD | Do not integrate; build our own grass; reference only |
+| [wobble-fx](#wobble-fx) | MIT | Yes (Three.js, WebGL2) | Water surface shader: waves, foam, reflections, stylised looks | Vendor snippets into our water renderer (MIT) |
+| [Granularity](#granularity) | GPL-3.0 | No (Windows, NVIDIA/AMD) | Granular physics: sand, cloth, soft bodies, destruction | External tool only; never vendor (GPL) |
+| [Google GNM](#google-gnm) | Apache-2.0 | No (Python + JAX/PyTorch) | Parametric human head and body model, plus face prediction | Local tool server candidate for head generation |
 
 ---
 
@@ -289,6 +293,121 @@ a separate local tool server (upstream Python needs ~17 GB VRAM; kimodo.cpp runs
 port 8094, loopback only) and an editor adapter that turns root translation and joint rotations into our
 clip format, retargets the skeleton and goes through the library/clip interface. Pick a checkpoint whose
 licence matches the use.
+
+## Grass, water, granular physics and parametric humans (checked 2026-12-27)
+
+### Three.js Grassworks
+
+**What it is.** [grassworks.techredux.co](https://grassworks.techredux.co/) (proprietary, paid): a
+dense, terrain-aware grass system for three.js and WebGPU, built on TSL (Three.js Shading Language). It
+needs `WebGPURenderer`; `WebGLRenderer` is not supported. It gives blade and billboard grass, terrain
+capture, tile management, LOD, wind, and a terrain painter. Version 1.3.0 targets three.js 0.185.0.
+
+**What it could bring.** A ready-made, high-density grass field with wind and LOD, if we ever move to
+WebGPU.
+
+**Fit and recommendation.** Do not integrate. Two reasons:
+- **Renderer mismatch.** The engine renders with `THREE.WebGLRenderer` today (see the AAA plan, A15
+  WebGPU/TSL is still open). Grassworks needs `WebGPURenderer`, so it cannot run in our page as it is.
+- **Licence.** It is a paid product, not open source; shipping it would break the "free and open" stance
+  and decision D2 (small permissive files only).
+
+**What to do instead (add the feature ourselves).** Our ground and vegetation already draws grass
+(`engine/world/terrain-and-vegetation.md`, `docs/engine/rendering/`): instanced blades, wind, and the
+quality tiers. Keep that path and improve it:
+- Add a wind-driven deformation channel to our grass shader (bend by wind gusts, trampling).
+- Add LOD levels to grass (blade count and distance), tied to the quality tier.
+- Add terrain-aware placement (grass maps / density maps) so grass avoids paths, water and buildings.
+- Revisit Grassworks only after the WebGPU migration (A15) is done and measured; treat it as a reference
+  for the wind and tile model, not as a dependency.
+
+### wobble-fx
+
+**What it is.** [dxu/wobble-fx](https://github.com/dxu/wobble-fx) (MIT): a set of interactive Three.js
+labs that take a game effect apart, layer by layer. The first lab, **realistic water**, builds a forest
+pond from a flat blue surface up through transparency, reflections, waves, foam and spray; a second lab,
+**stylized water**, runs nine looks (realistic, cel-shaded, ukiyo-e, pixelated, bioluminescent,
+synthwave, lava, ice, swamp) from one water shader and one wave simulation. Plain JavaScript and GLSL,
+no build step; works on `WebGLRenderer`.
+
+**What it could bring.** Better water surface look for our water (reflections, foam, spray, stylised
+variants), plus a clear, readable shader we can study and adapt. It is MIT, so snippets can be vendored
+under `src/vendor/` with the licence beside them (decision D2).
+
+**Fit and recommendation.** Integrate as shader snippets, not as a library. Our water is a voxel
+simulation (rivers, floods, the sea, waves: `engine/weather-sky-water.md`); wobble-fx is a surface
+shader. The two are different jobs, and the shader should read our simulation's height and flow, not
+replace it.
+- **Take (MIT, vendored snippets):** the wave math shared by GPU and CPU (so a ball and spray read the
+  water height without waiting on the GPU), the reflection/refraction setup, foam from breaking waves,
+  and the stylised-look switches (a look is just a list of settings).
+- **Leave:** the demo scenery, the 111 MiB of scanned assets and textures, and the tour/breakdown UI.
+- **First step:** a small pass in our water renderer that adds foam and reflection using wobble-fx's
+  approach, driven by our water height grid. Priority P3 (polish; our water already works).
+
+### Granularity
+
+**What it is.** [msa206/Granularity](https://github.com/msa206/Granularity) (GPL-3.0-only, with a
+limited linking permission for the Windows app and worker): a free, open-source particle simulator for
+Windows that runs on NVIDIA or AMD GPUs. It simulates sand, cloth, soft bodies and destruction with
+real-time interaction, has a timeline, exports to Blender, and ships a Blender add-on (Blender 4.5 LTS /
+5.2, Windows). It is a desktop app, not a browser library.
+
+**What it could bring.** High-quality granular physics (sand piles, cloth catch, wall shatter, mud,
+jelly) as baked animations or meshes, for scenes that need that look.
+
+**Fit and recommendation.** External tool only, never vendored. Reasons:
+- **Licence.** GPL-3.0 keeps it out of our repository (positioning.md already says GPL tools stay
+  outside). Its linking permission covers its own app and worker, not our code.
+- **Platform.** Windows desktop with a current GPU driver; not a browser module and no WASM build.
+- **Overlap.** We already simulate sand, cloth, tearing and destruction in the voxel world
+  (`engine/physics-and-sound.md`, `src/sim/cloth.js`, `src/sim/clothCut.js`). Granularity is a better
+  *offline* granular solver, not a runtime one.
+
+**How to use it (file in, like Gaea).**
+1. Simulate in Granularity, export to Blender (its built-in export) or to GLB/STL.
+2. Import the result into 📦 Objects as a baked animation or mesh, placed with `placeObject`.
+3. For a live granular effect in the world, keep using our own sim; use Granularity only for offline
+   shots and renders.
+- Priority P3. No code change; documentation only.
+
+### Google GNM
+
+**What it is.** [google/GNM](https://github.com/google/GNM) (Apache-2.0): an open ecosystem of
+parametric human models and a perception stack, starting with **GNM Head** — a statistical 3D model
+of the human head (17,821 vertices, 253 identity components, 383 expression components, plus eyeballs,
+teeth, gums and tongue), with **GNM Body** (preview: full body, head and hands) and **GNM Head
+Prediction** (monocular image/video to head parameters, with landmark regression and a fitter). Python
+3.12+, JAX/PyTorch/TensorFlow/NumPy backends; weights on Hugging Face. Apache-2.0, free for commercial
+use.
+
+**What it could bring.** A ready-made, high-fidelity parametric head (identity + expression + pose) with
+OpenXR blendshapes, and a photo/video to head pipeline. That could feed our people pipeline (faces,
+lip sync, FEAT-213 head playback) with a realistic base head and expression basis, instead of sculpting
+from scratch.
+
+**Fit and recommendation.** Candidate, not yet. It is a Python/JAX stack that needs a GPU and runs
+outside the browser, so it fits our **local tool server** pattern (like TRELLIS.2 and Kimodo), not a
+vendored module. Our people pipeline is already deep (body design, face sculpt, groom, garments, rig,
+lip sync: `engine/people/README.md`, `engine/people/hair-and-faces.md`), so GNM is an *input source*,
+not a replacement.
+- **How it would integrate (if we take it):**
+  1. A loopback-only local service (upstream Python, or a smaller port) that takes an image or a set
+     of identity/expression parameters and returns a GLB head (mesh + blendshapes).
+  2. An adapter in `src/objects/generate.js` / the Objects panel that imports the returned head as a
+     library object, with its blendshapes mapped to our morph targets (`src/objects/headFace.js`).
+  3. Use GNM's expression basis as a reference for our face rig and lip-sync visemes (FEAT-213), not as
+     a runtime dependency.
+- **Limits:** GNM Head is head only (body is a preview); weights and the perception stack are large;
+  running the fitter needs a GPU. The engine must still work with no GNM installed (fallback to our
+  sculpted heads).
+- Priority P2 for a head-generation backend (after TRELLIS.2 is stable); P3 for replacing our face
+  basis. Open question: whether GNM's head topology matches our rig/attachment points; check before
+  committing.
+
+**In one line:** Grassworks is a reference for later (WebGPU). wobble-fx's water shader is worth
+vendoring in snippets. Granularity stays outside as a GPL desktop tool. GNM is a candidate head source
+through a local service.
 
 ## Tools seen in recent posts (checked 2026-12-18)
 

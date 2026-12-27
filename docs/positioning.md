@@ -234,6 +234,24 @@ never ship them or their content.**
 agent. FreeCAD is where a precise part can be modelled. Both end at a file; the world they feed lives
 here.
 
+## Next to the open-source effect, physics and human tools: Grassworks, wobble-fx, Granularity and GNM
+
+Written 2026-12-27. Four more tools, each strong at one thing we also do: Grassworks at dense grass,
+wobble-fx at water surfaces, Granularity at granular physics, GNM at parametric human heads. The stance
+is the same as with Blender, Gaea and Pascal: **we take their output in or send ours to them, never
+compete with them head-on, and never ship them or their content.**
+
+| | What it is | Where it is strongest | Our stance |
+|---|---|---|---|
+| **Three.js Grassworks** (proprietary, paid; WebGPU only) | Dense, terrain-aware grass for three.js with wind and LOD | The grass field: tile management, a terrain painter, blade and billboard grass | **We build our own.** Renderer mismatch (WebGL today) and the paid licence keep it out; reference for wind and tiles after the WebGPU migration |
+| **wobble-fx** (MIT; browser, WebGL2) | Interactive Three.js labs: a realistic pond and nine stylised water looks from one shader | The water surface: reflections, foam, spray, stylised looks | **Take shader snippets in.** MIT, vendored under `src/vendor/`; our voxel water stays the source of height and flow |
+| **Granularity** (GPL-3.0; Windows, NVIDIA/AMD) | Free GPU particle simulator: sand, cloth, soft bodies, destruction, timeline, Blender export | Granular physics offline: piles, cloth catch, wall shatter, mud, jelly | **External tool, files in.** GPL keeps it out of the repo; use it for baked shots and renders |
+| **Google GNM** (Apache-2.0; Python + JAX/PyTorch) | Parametric human head and body model plus a photo/video to head pipeline | The parametric head: identity, expression, pose, eyes, teeth, tongue | **Candidate head source, via a local service.** Apache-2.0; head only today; not a replacement for our people pipeline |
+
+**In one line:** Grassworks is a reference for later. wobble-fx's water shader is worth vendoring in
+snippets. Granularity stays outside as a GPL desktop tool. GNM is a candidate head source through a
+local service.
+
 ## Next to the specialist simulators: traffic, city builders, strategy, flight
 
 Written 2026-12-23, because the new plans (FEAT-236, FEAT-237, FEAT-238) reach into fields that have their own
