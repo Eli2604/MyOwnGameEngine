@@ -1737,7 +1737,20 @@ figure's space; the moving head's shapes move them as before, the jaw the lower 
 
 What 1 means (degrees, millimetres) is in `src/files/rules/teethVary.json` `slot`. A head with all its teeth as they grow
 shares the plain rest head; the moves are in its key (and the face's: `ictFaceKey`), so a set read later builds it again.
-The sculpted head and its close-up teeth (operator/faceTeeth.js) are unchanged (the figure's baked parts too).
+**The sculpted head's close-up teeth** (WP-TEETH3, round 241; operator/faceTeeth.js) turned, shifted along the arch and out
+of it, tipped and longer or shorter the same way: the set's slots' `turn`, `along`, `out` (× the rules' `slot`) and his
+face's own (`teethUniforms`'s `over.moves`: sim/teethVary.js `toothMoves(face, ctx, null)`, his seed's crooked and uneven
+teeth and `teethEach`; operator/rig.js `applyFace` passes them). Along moves the tooth's middle on the arch (`cx`), tilt and
+len its frame and crown; turn and out ride in the slot's first uniform number over its state and class (state + 8 × class +
+64 × (turn's byte + 256 × out's byte), each a signed byte of ± `sculpt.turnMax` rad and `sculpt.outMax` m: 0 as before, so
+a plain set's uniforms are exactly what they were). The vertex shader reads them back (`teethP`: the tooth's base moved out
+of the arch, its frame turned about the upright axis); no uniform added. The baked parts are rebaked (only their code key
+changes).
+
+**The painted strip's missing teeth** (WP-TEETH3): the ICT head's teeth are painted on the strip's ten slots a row, and its
+three molars each side used to share the end slot (0, 9) with the second premolar, so one missing premolar darkened four
+teeth. Now each molar lies a band past the ten (ictHead.js `ictAttributes`): it takes the end slot's shade but not its
+missing or gold (garment.js: `ow`), so a missing tooth darkens only itself.
 
 **Dental braces** (`looks.face.braces`: a style of the rules' `braces.styles`: steel, gold, clear ceramic brackets on a
 steel wire): a bracket on the front of each present tooth from the first molars to the first molars (sim/teethVary.js
@@ -1748,15 +1761,22 @@ follows the skin); drawn only on his own moving ICT head (the close rung) where 
 
 **Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
 **Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
-its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back**, **↺ This tooth**. A crowd's people by
+its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back** (the front 20; a molar's missing is its
+set's), **↺ This tooth**. WP-TEETH3: any of the 32 picked from the list or **by a click on it in his open mouth** (the Rig's
+😀 Face tab with no brush or drag armed; rig/headBrush.js `toothPickOf`: a ray onto his ICT head as drawn, the hit triangle's
+tooth, sim/teethVary.js `toothOfTriangle`; facePanel.js `pickTooth`). The assistant: `listLooks` names the braces' styles
+and a tooth's own moves and the teeth presets (`face.braces`, `face.teethVary`). A crowd's people by
 chance and age (personLooks.json `teeth`: crooked and uneven teeth worse as they age, braces for the young, missing teeth more
 often older; sim/teethVary.js `drawTeeth`). faces.html: `lab.teethLook({ preset, braces, crooked, uneven, each })`; the
 query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `braces` (steel, gold, clear), `crooked`,
-`uneven`, `tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…`.
+`uneven`, `tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…`, `missing=<strip 0..19>,…`; a click on a tooth picks it
+(`faceLab.pickTooth(x, y)`, the corner says which).
 
 **Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
-`src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `faces.html`.
-**Tests:** test/mouth.test.js, test/teethSet.test.js.
+`src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `faces.html`,
+`src/operator/faceTeeth.js`, `src/operator/garment.js`, `src/rig/headBrush.js`, `src/rig/sculptPanel.js`,
+`src/editor/assistantStudio.js`.
+**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js.
 
 ### Emotions edited: new emotions, the face's points dragged (FEAT-375)
 

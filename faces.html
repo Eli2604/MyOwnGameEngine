@@ -21,6 +21,9 @@
     &teethClose=1|0   the teeth close up (FEAT-233 T2: a mesh a tooth and the gums) forced on (1) or off (0: the painted
               strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
+    &tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…&missing=<strip 0..19>,…&crooked=0..1   (FEAT-376) a tooth's own moves (each
+              -1..1), the missing teeth; the ICT head's and (WP-TEETH3) the sculpted head's close-up teeth (&head=sculpted&teethClose=1).
+              A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
@@ -88,7 +91,8 @@ import { clayUniform } from './src/operator/shader.js';
 import { editorStage, prepareEditorStage } from './src/render/stage.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
-import { loadIctHead } from './src/operator/ictHead.js';
+import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
+import { toothPickOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
@@ -261,14 +265,20 @@ const frame = () => {
 {
   const el = renderer.domElement;
   let drag = null;
-  el.addEventListener('pointerdown', (e) => ((drag = { x: e.clientX, y: e.clientY }), el.setPointerCapture(e.pointerId)));
+  let down = null;
+  el.addEventListener('pointerdown', (e) => ((drag = { x: e.clientX, y: e.clientY }), (down = { x: e.clientX, y: e.clientY }), el.setPointerCapture(e.pointerId)));
   el.addEventListener('pointermove', (e) => {
     if (!drag) return;
     orbit.yaw -= (e.clientX - drag.x) * 0.35;
     orbit.pitch = Math.max(-70, Math.min(70, orbit.pitch + (e.clientY - drag.y) * 0.25));
     drag = { x: e.clientX, y: e.clientY };
   });
-  el.addEventListener('pointerup', () => (drag = null));
+  // (FEAT-376, WP-TEETH3: a click (not a drag) on a tooth in his open mouth picks it: lab.pickTooth)
+  el.addEventListener('pointerup', (e) => {
+    drag = null;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) lab.pickTooth(e.clientX, e.clientY);
+    down = null;
+  });
   el.addEventListener('wheel', (e) => (e.preventDefault(), (orbit.dist = Math.max(0.25, Math.min(8, orbit.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))))), { passive: false });
   el.addEventListener('dblclick', () => Object.assign(orbit, view0));
 }
@@ -459,8 +469,9 @@ if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('col
 if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
 if (qs.get('lick') === '1') lab.lick();
 // (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
-// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } } }); the query's teethPreset, braces,
-// crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…)
+// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } }, missing: [strip 0..19] }); the query's
+// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…; on the sculpted head's
+// close-up teeth too (WP-TEETH3: &head=sculpted&teethClose=1))
 lab.teethLook = async (o = {}) => {
   for (const f of lab.figs) {
     let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
@@ -468,19 +479,40 @@ lab.teethLook = async (o = {}) => {
     if (o.crooked !== undefined) face.teethCrooked = o.crooked;
     if (o.uneven !== undefined) face.teethUneven = o.uneven;
     if (o.each) face.teethEach = { ...(face.teethEach ?? {}), ...o.each };
+    if (o.missing) face.missing = o.missing;
     if (face.teeth) await loadTeethSet(face.teeth).catch(() => {});
     f.looks = { ...(f.looks ?? {}), face };
     f.applyFace();
   }
 };
-if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth')) {
+// (FEAT-376, WP-TEETH3: the tooth under a screen point (css px) picked: his ICT head's tooth in the open mouth → { slot (the teeth
+// set's 0..31, each row from his right, the upper first), who } shown in the corner, or null; &missing=<strip 0..19>,… his
+// missing teeth (the strip's: 0 and 9 a premolar, the molars behind it not darkened with it))
+const toothSay = document.createElement('div');
+toothSay.style.cssText = 'position:fixed;right:8px;top:40px;background:#000a;padding:4px 8px;border-radius:4px;display:none';
+document.body.append(toothSay);
+lab.pickTooth = (x, y) => {
+  const r = renderer.domElement.getBoundingClientRect();
+  const R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  let best = null;
+  lab.figs.forEach((f, k) => {
+    const p = toothPickOf(f, R.ray, ictHeadReady());
+    if (p && (!best || p.dist < best.dist)) best = { ...p, who: k };
+  });
+  lab.toothPicked = best ? { slot: best.slot, who: best.who } : null;
+  toothSay.style.display = 'block';
+  toothSay.textContent = best ? `🦷 ${best.slot < 16 ? 'Upper' : 'Lower'} ${(best.slot % 16) + 1} of 16 (his right first; slot ${best.slot})` : '🦷 No tooth there (open his mouth: &jaw=0.8)';
+  return lab.toothPicked;
+};
+if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth') || qs.has('missing')) {
   const each = {};
   for (const s of (qs.get('tooth') ?? '').split(';').filter(Boolean)) {
     const [i, v] = s.split(':');
     const n = (v ?? '').split(',').map(Number);
     each[+i] = Object.fromEntries(EACH_KEYS.map((k, j) => [k, n[j] || 0]));
   }
-  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined });
+  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined, missing: qs.has('missing') ? qs.get('missing').split(',').map(Number).filter((k) => Number.isInteger(k) && k >= 0 && k < 20) : undefined });
 }
 const jwS = document.createElement('select');
 jwS.dataset.id = 'faceJewel';

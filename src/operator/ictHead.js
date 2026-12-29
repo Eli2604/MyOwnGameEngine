@@ -871,7 +871,12 @@ export function ictAttributes(D, H) {
       }
     }
   }
-  for (const t of D.teeth) for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot - 5 + 0.5) / 4.5);
+  // (FEAT-376, WP-TEETH3: a molar a band past the strip's end, its slot's shade but not its missing or gold: the strip's slot 0 and 9
+  // a premolar's; a missing one darkened only that tooth, not the three molars behind it too)
+  D.teeth.forEach((t, q) => {
+    const j = q % 16, past = j < 3 || j > 12 ? (t.slot >= 5 ? 1 : -1) : 0;
+    for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot + past - 5 + 0.5) / 4.5);
+  });
   const T = ictTongue(D);
   for (let j = 0; j < T.idx.length; j++) if (T.m[j] > 0.5) (uv[T.idx[j] * 2] = T.u[j]), (uv[T.idx[j] * 2 + 1] = 3 + T.v[j]);
   return { id, uv, ao };

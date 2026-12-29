@@ -22,7 +22,7 @@ import { faceTest } from './faceTest.js';
 import { headTab } from './headSculpt.js';
 import { headClothOf } from '../operator/headClothFig.js';
 import { ictHeadReady, ictCoeffs } from '../operator/ictHead.js';
-import { headPointOf, onHead } from './headBrush.js';
+import { headPointOf, onHead, toothPickOf } from './headBrush.js';
 import { dragTurn, dragNeck } from '../sim/neckTurn.js';
 import { brushFace, MAKEUP } from '../sim/faceMakeup.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
@@ -365,6 +365,15 @@ export function openSculpt(env) {
     }
     if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
+    // (FEAT-376, WP-TEETH3: the Face tab's tooth picked by a click on it in his open mouth, its own moves then shown: rig/headBrush.js)
+    if (state.tab === 'face' && !state.faceBrush?.tool && !state.headDrag) {
+      const tp = toothPickOf(fig, R, ictHeadReady());
+      if (tp && faceT.pickTooth(tp.slot)) {
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+        return;
+      }
+    }
     // (FEAT-355: the Face tab's head dragged (a turn, or up and down: the neck's length) or its brush clicked on his head)
     if ((state.tab === 'face' || state.tab === 'head') && (state.headDrag || state.faceBrush) && faceDown(ev, R)) {
       ev.stopImmediatePropagation();
