@@ -457,6 +457,8 @@ function lift(w, c) {
   w.temp[c] = w.ambient;
   w.skin[c] = w.ambient;
   for (const [f] of OPTIONAL) if (w[f]) w[f][c] = 0;
+  // (a two-skin cell's whole thickness, world.wallSpan: not carried, a lump turns; its cells drawn as their fill, WP-STUDS4)
+  if (w.wallSpan) w.wallSpan[c] = 0;
 }
 
 /** The world cells of its envelope at a pose (opts.inside over the box opts.bounds), with fn(cell). */
