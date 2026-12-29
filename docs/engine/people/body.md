@@ -774,9 +774,24 @@ sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid 
   sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
   uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
 
-One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05), shared by every figure with those hands,
-at most `cache.budget` (24) at once: past it a figure keeps the sculpt's. A design takes ~130 ms in node the first time
-(the main thread). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
+- **Gloves over them** (WP-HANDS3): the soldier's gloved hands (and a `gloves` shell, drawn as them: operator/
+  clothFigure.js) are shaped for his hands as the bare ones are (`glovedHands`: a hands' mesh with the glove's id 4):
+  moved along each digit by its length, round its bones by its thickness, taken over the knuckle (a thick-fingered,
+  big-knuckled design shows through the leather; the bare flesh keeps its knuckle), out along the normals by the hand's
+  fat (a wider palm); each fingertip carried out along its last bone where the glove's own room past the bone's end is
+  short of the flesh there and his long nails with a clearance (hands.json `glove`: knuckle, fleshPast, nailClear,
+  stretchFrom), so nothing pokes through; no nail plates on a glove. His digit bones are shaped with the gloves as with
+  bare hands (figureDetail.js `detailStep` shapes them by the design of the mesh he wears: `handsMesh` → `h`).
+
+One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05) and hands' mesh (bare or gloves), shared by
+every figure with those hands, at most `cache.budget` (24) at once, those being made counted: past it the least recently
+worn one not worn for `cache.idleMs` (2 s) is let go (its own buffers freed, those it shares with the sculpt's kept) for
+the new design; none such, the figure keeps the sculpt's hands and the sculpt's bones with them (mesh and bones always
+agree) until one is (`handCacheInfo()`, `HAND_COST.refused`, `evicted`). A design takes ~130 ms the first time: where
+there are workers it is made in one (operator/handShape.worker.js, one of the page's pool, ui/workers.js kind `hands`;
+the figure wears the sculpt's hands meanwhile), else on the page's thread (node, the tests); both run the same arrays
+(operator/handShapeBuild.js `shapeHandArrays`: the moved positions and the long nails' plates; handSculpt.js assembles
+the geometry over the sculpt's buffers). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
 four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
 
 **Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both

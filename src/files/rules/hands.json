@@ -91,8 +91,16 @@
     }
   },
   "cache": {
-    "_": "shaped hand meshes kept at once (shared by every figure of the same hands); past it a figure keeps the sculpt's",
-    "budget": 24
+    "_": "shaped hand meshes (bare or gloved) kept at once, shared by every figure of the same hands; those being made in a worker count. Past it the least recently worn one not worn for idleMs is let go (its own buffers freed) for a new design; none such: the figure keeps the sculpt's hands and bones until one is",
+    "budget": 24,
+    "idleMs": 2000
+  },
+  "glove": {
+    "_": "a glove over the sculpted hands (WP-HANDS3; the soldier's gloved hands, a gloves shell): moved along each digit as the bare flesh is (its length, its thickness, the hand's fat), its thickness taken over the knuckle (knuckle: the first bone's t where it fades in, from .. to; the bare flesh keeps its knuckle), its fingertips out past the finger's flesh (fleshPast: the bare tip past the bone's end, × the last bone) and its nails (nailClear m) when the glove's own room there is short, stretched from stretchFrom along the last bone",
+    "knuckle": [-0.3, 0.05],
+    "fleshPast": 0.04,
+    "nailClear": 0.0015,
+    "stretchFrom": 0.35
   },
   "plain": {
     "_": "a bare nail (no polish): the bed over the skin's own tone, the free edge, its roughness",

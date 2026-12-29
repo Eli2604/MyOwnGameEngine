@@ -53,7 +53,7 @@ import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
  *    (operator/traceFig.js, FEAT-197): the wet, mud, sand and stains where they touched (a stain soaked in
  *    and spread along the weave, darker dry), the cling and the live cloth's weight by its wet; at middle
  *    distance a stain as its region's tint (uWxS).
- *  - **Gloves**: his gloved hands (the soldier's), not a mesh of their own.
+ *  - **Gloves**: his gloved hands (the soldier's), not a mesh of their own (shaped for his sculpted hands: operator/handSculpt.js, WP-HANDS3).
  *  - **Pulled at** (the Rig's ✋ Pull the cloth: setPull, grab, drag, letGo): every garment live close
  *    up (all but its pinned edges and the shoes), a vertex held by the mouse and the cloth round it
  *    following, tethered to his skin; let go, it falls back.

@@ -43,7 +43,7 @@ import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 import { tuned } from '../rig/rigTuning.js';
 import { heldGripRadius, gunGrip } from './heldItems.js';
-import { handState, shapedRig, clearPalm, handsMesh, bareHands } from './handSculpt.js';
+import { handState, shapedRig, clearPalm, handsMesh } from './handSculpt.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -700,7 +700,10 @@ export function detailStep(fig, dt) {
   // (FEAT-378: his hands sculpted, operator/handSculpt.js: the digit bones of his fingers, his hands' mesh, the nails' polish)
   const st = handState(fig);
   const R0 = fig.detailRig ?? humanDetailRig();
-  const R = shapedRig(R0, bareHands(fig) ? st.h : null);
+  // (his bones shaped by the design of the hands' mesh he will wear: bare or gloves (WP-HANDS3); the sculpt's while his
+  // design's mesh is being made in the worker or past the cache's budget, so mesh and bones always agree)
+  const H = handsMesh(fig, fig.dd, st, R0, { apply: false });
+  const R = shapedRig(R0, H?.h ?? null);
   if (!R || !fig.bones || !fig.skel) return;
   let S = fig.dd;
   if (!S || S.R !== R) {
@@ -708,7 +711,7 @@ export function detailStep(fig, dt) {
     S = fig.dd = setup(fig, R);
   }
   if (fig.body !== S.fitFor && S.bones) fit(fig, S);
-  handsMesh(fig, S, st, R0);
+  if (H?.want && H.m.geometry !== H.want) H.m.geometry = H.want;
   const rung = !fig.detail ? RUNG.FIGURE : fig.rung ?? RUNG.NEAR;
   const on = onAt(S, rung, caps());
   if (!on.digits.length && !on.whole.length && !on.muscles.length && !S.attached && !S.wholeOn && !S.musLive) return;
