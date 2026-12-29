@@ -40,6 +40,8 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   studShareAt(w, i)            the share of voxel i that is a stud's wood (0: none)
  *   studWork(w, i)               J to break the stud's wood in voxel i (the rule's voxel work for its volume)
  *   isStudVoxel(w, i)            is voxel i a stud's own, in the gap (world.studVoxel): never a sheet (WP-STUDS2)
+ *   wallSpanCode(a, lo, hi), wallSpanOf(code), wallSpanTurned(code, R)   a stud wall's two skins in one cell: its whole
+ *                                thickness kept with the cell (world.wallSpan; drawn, not read by the rule; WP-STUDS4)
  *   cellMass(w, i)               kg of voxel i: its material over its fill and a stud's wood in it (world.stud)
  *   studDensity()                kg/m³ of a stud's wood
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
@@ -116,6 +118,43 @@ export const studShareAt = (w, i) => w.stud?.[i] ?? 0;
 export const studWork = (w, i) => voxelWork(failureOf(STUD.material), w.h ?? 1, studShareAt(w, i));
 /** Is voxel i a stud's own (the gap's cell at a stud, world.studVoxel: models/meshVoxels.js layStuds)? Never a sheet. */
 export const isStudVoxel = (w, i) => !!w.studVoxel?.[i];
+
+/**
+ * A stud wall with both skins in one cell (WP-STUDS4; every stud wall at 25 cm: a 15-20 cm partition in a 25 cm cell)
+ * keeps the wall's whole thickness with the cell (world.wallSpan, models/meshVoxels.js claimGrid): its axis across
+ * (0 x, 1 y, 2 z) and its two skins' outer faces from the cell's low side in WALL_SPAN_STEPS-ths of the cell, so it is
+ * drawn from one outer face to the other (render/thinVoxels.js thinCell, thinCode), the gap hidden. The rule does not
+ * read it: the cell's fill is both skins already. One number a cell: 0 none, else 1 + axis + 3 · (lo + 33 · hi).
+ */
+export const WALL_SPAN_STEPS = 32;
+/** The code of a wall span across axis a from lo to hi (shares of the cell from its low side); 0 when it is no span. */
+export function wallSpanCode(a, lo, hi) {
+  const L = Math.max(0, Math.floor(lo * WALL_SPAN_STEPS + 1e-6));
+  const H = Math.min(WALL_SPAN_STEPS, Math.max(L + 1, Math.ceil(hi * WALL_SPAN_STEPS - 1e-6)));
+  if (!(a >= 0 && a <= 2) || L >= WALL_SPAN_STEPS) return 0;
+  return 1 + a + 3 * (L + (WALL_SPAN_STEPS + 1) * H);
+}
+/** A wall span's { a, lo, hi } (shares of the cell from its low side), or null (code 0). */
+export function wallSpanOf(code) {
+  if (!code) return null;
+  const c = code - 1, q = (c / 3) | 0;
+  return { a: c % 3, lo: (q % (WALL_SPAN_STEPS + 1)) / WALL_SPAN_STEPS, hi: ((q / (WALL_SPAN_STEPS + 1)) | 0) / WALL_SPAN_STEPS };
+}
+/**
+ * A wall span laid in its file's frame put in the world's (R: the voxelizer's rotation, row-major, local = Rᵀ · world):
+ * its axis the world axis the local one turns onto, its faces swapped when it turns onto the negative way; 0 when the
+ * turn is not a quarter turn (no world axis is it).
+ */
+export function wallSpanTurned(code, R) {
+  if (!code || !R) return code;
+  const sp = wallSpanOf(code);
+  for (let b = 0; b < 3; b++) {
+    const c = R[3 * b + sp.a];
+    if (Math.abs(c) < 1 - 1e-6) continue;
+    return c > 0 ? wallSpanCode(b, sp.lo, sp.hi) : wallSpanCode(b, 1 - sp.hi, 1 - sp.lo);
+  }
+  return 0;
+}
 const STUD_RHO = MATERIALS.find((x) => x?.name === STUD.material)?.density ?? 500;
 /** The density (kg/m³) of a stud's wood (failure.json studWall.stud.material's). */
 export const studDensity = () => STUD_RHO;

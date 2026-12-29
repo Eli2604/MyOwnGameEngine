@@ -5,6 +5,7 @@ import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './
 import { layerVegetation } from './terrainLayer.js';
 import { boulderField } from './terrainCharacter.js';
 import { MAT, materialId } from '../sim/materials.js';
+import { wallSpanTurned } from '../sim/failure.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
 import { feastToWorld } from '../sim/feast.js';
@@ -62,6 +63,8 @@ import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
  *  densityAt  (x, y, z) → its density there, in its own frame (a part from a file's mesh: models/meshVoxels.js)
  *  studAt     (x, y, z) → the share of the voxel there that is a stud's wood (a stud wall's skin: world.stud)
  *  studVoxel  true: its voxels are a stud's own in a wall's gap (world.studVoxel: never a sheet, WP-STUDS2)
+ *  wallSpanAt (x, y, z) → a stud wall's two skins in the voxel there: its whole thickness (sim/failure.js wallSpanCode, in
+ *             its own frame, turned into the world's: world.wallSpan; 0 none; WP-STUDS4)
  */
 
 const EPS = 1e-6;
@@ -1017,6 +1020,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
             density: p.densityAt ? p.densityAt(lx, ly, lz) : p.density,
             ...(p.studAt ? { stud: p.studAt(lx, ly, lz) } : {}),
             ...(p.studVoxel ? { studVoxel: true } : {}),
+            ...(p.wallSpanAt ? { wallSpan: wallSpanTurned(p.wallSpanAt(lx, ly, lz), R) } : {}),
             group,
             paint: p.paint,
             owner: ownerIndex,

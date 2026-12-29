@@ -198,9 +198,23 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
     (`thinFace` clamps at 0; it fell back to a whole cube's face before, fine chunks too). A 10 cm stud wall's skins
     far off are drawn from their outer faces to their coarse cells' middles (two 20 cm cubes before); a one-voxel sheet
     in the middle of a coarse cell's half from the middle to its face. Test: test/studs3.test.js.
-  - *Left*: a stud wall in one cell (every stud wall at 25 cm, the city's) is one 25 mm slab in the cell's middle on
-    both paths, not two skins 20 cm apart (one vertex a cell; the instanced voxels one slab a cell): to be drawn at the
-    wall's whole thickness (its skins' outer faces) or as two instances (render/voxels.js).
+  - *A stud wall in one cell drawn at its whole thickness* (WP-STUDS4; sim/failure.js `wallSpanCode`, `wallSpanOf`,
+    `wallSpanTurned`; `world.wallSpan`). On a 25 cm grid (every stud wall at 25 cm, the city's: a 15-20 cm partition)
+    both skins fall in one cell, whose fill is their 25 mm together; it was drawn as one 25 mm slab in the cell's
+    middle on both paths. Now, when a stud partition is voxelized (models/meshVoxels.js `claimGrid`), a cell that two
+    of its thin spans across x or z fall in keeps the wall's whole thickness: its axis and the two skins' outer faces
+    from the cell's low side in 32nds (one Uint16 a cell, `1 + axis + 3 · (lo + 33 · hi)`; the prim's `wallSpanAt`,
+    turned into the world's frame by models/voxelizer.js: a quarter turn swaps x and z and the faces, any other turn
+    keeps none). render/thinVoxels.js `thinCell` draws such a cell from one outer face to the other (the instanced
+    voxels, render/voxels.js), `thinCode` gives it as a span code (`THIN_SPAN`; the fine chunks' samples are 16 bits
+    now), which the far chunks' `coarseThinCell` folds in as it folds its own spans. The gap is hidden (nothing in it
+    is drawn: on a 25 cm grid it has no voxel). The rule does not read it (both skins are the cell's fill already);
+    `setVoxel`, `clearVoxel` and `moveVoxel` keep it with its voxel; a lifted lump does not carry it (a lump turns)
+    and its cells are drawn as their fill. A single skin is drawn as before. Test: test/studs4.test.js.
+  - *A stud voxel standing alone* (WP-STUDS4): a stud's own voxel in the gap with as many twins across x as across z
+    (a column of them: none either way) is drawn thin across the axis its neighbours are not solid on, the wall's
+    (the skins lie across the gap from it, the gap's empty cells along the wall): its 45 mm along the wall, not across
+    it (`thinCell` broke the tie toward x before).
 - **Wet plasterboard** (WP-STUDS; failure.json `wet`, sim/failure.js `wetShare`, `cellShare`): a material that goes
   soft soaked (sim/materials.js `wetFail`: plasterboard 0.45 kg/kg, ceiling tiles 0.35) keeps a share of its strength
   falling in a line from its own moisture (plasterboard 0.2) to `wet.least` 0.4 at `wetFail`; past it it sags and falls

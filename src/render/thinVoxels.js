@@ -1,6 +1,6 @@
-import { FAILURE } from '../sim/failure.js';
+import { FAILURE, wallSpanOf } from '../sim/failure.js';
 import { MATERIALS } from '../sim/materials.js';
-import { THIN_STEPS } from './mesher.js';
+import { THIN_STEPS, THIN_SPAN, SPAN_STEPS } from './mesher.js';
 
 /**
  * A thin voxel drawn at its thickness (FEAT-363 stage 3; docs/engine/physics/destruction.md). A sheet of the one failure
@@ -27,6 +27,14 @@ import { THIN_STEPS } from './mesher.js';
  * something under it (a rug on a floor, tiles on their boards, a flake lying, the boards over a joist) a cube as before,
  * no gap shown under it. A block filled at a share of its mass (a kitchen unit's 0.3) has its own kind round it every
  * way: a cube still.
+ *
+ * A stud wall with both skins in one cell (world.wallSpan, sim/failure.js wallSpanCode; WP-STUDS4: every stud wall at
+ * 25 cm, the city's) is drawn at the wall's whole thickness, from one skin's outer face to the other's, the gap hidden
+ * (not one 25 mm slab in the middle of the cell): thinCell's slab that span across the wall, thinCode a span code
+ * (render/mesher.js THIN_SPAN) the far chunks' coarseThinCell reads as it reads its own. A single skin as before.
+ * A stud's own voxel in the gap (world.studVoxel) standing alone (as many twins across x as across z: a column of
+ * them) is thin along the wall, not across it: across the axis on which its neighbours are not solid (the skins lie
+ * on the wall's other axis, the gap's empty cells along it).
  */
 const S = FAILURE.sheet;
 const REACH = 2;
@@ -83,7 +91,14 @@ const TCODE = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false };
  * 27ths of the cell (THIN_STEPS), the torn edge left out.
  */
 export function thinCode(w, i) {
-  if (!w.dens || !sheetAt(w, i) || !thinCell(w, i, TCODE)) return 0;
+  if (!w.dens || !sheetAt(w, i)) return 0;
+  // (a stud wall's two skins in one cell: its whole thickness as a span code, the coarse chunks' form; WP-STUDS4)
+  const sp = w.wallSpan?.[i] ? wallSpanOf(w.wallSpan[i]) : null;
+  if (sp) {
+    const L = Math.max(0, Math.floor(sp.lo * SPAN_STEPS + 1e-6)), H = Math.min(SPAN_STEPS, Math.max(L + 1, Math.ceil(sp.hi * SPAN_STEPS - 1e-6)));
+    return L === 0 && H === SPAN_STEPS ? 0 : THIN_SPAN + sp.a + 3 * (L + (SPAN_STEPS + 1) * H);
+  }
+  if (!thinCell(w, i, TCODE)) return 0;
   const a = TCODE.axis, t = TCODE.s[a];
   const side = TCODE.o[a] > 1e-6 ? 1 : TCODE.o[a] < -1e-6 ? -1 : 0;
   const q = Math.max(1, Math.min(THIN_STEPS, Math.round(t * THIN_STEPS)));
@@ -95,16 +110,28 @@ export function thinCell(w, i, out = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, tor
   const { nx, ny, nz } = w;
   const x = i % nx, r = (i - x) / nx, y = r % ny, z = (r - y) / ny;
   const step = [1, nx, nx * ny], at = [x, y, z], n = [nx, ny, nz];
-  // (how much of its own sheet lies along each axis, two cells either way)
+  // (a stud wall's two skins in one cell: across the wall from one outer face to the other, the gap hidden; WP-STUDS4)
+  const sp = w.wallSpan?.[i] ? wallSpanOf(w.wallSpan[i]) : null;
   let best = -1, bestN = Infinity;
-  for (const a of [1, 0, 2]) {
-    let c = 0;
-    for (let k = 1; k <= REACH; k++) {
-      if (at[a] + k < n[a] && twin(w, i, i + k * step[a])) c++;
-      if (at[a] - k >= 0 && twin(w, i, i - k * step[a])) c++;
+  if (sp) (best = sp.a), (bestN = 0);
+  // (how much of its own sheet lies along each axis, two cells either way)
+  else {
+    const cnt = [0, 0, 0];
+    for (const a of [1, 0, 2]) {
+      let c = 0;
+      for (let k = 1; k <= REACH; k++) {
+        if (at[a] + k < n[a] && twin(w, i, i + k * step[a])) c++;
+        if (at[a] - k >= 0 && twin(w, i, i - k * step[a])) c++;
+      }
+      cnt[a] = c;
+      // (ties to the up axis first: a lone flake lies flat; then x before z)
+      if (c < bestN) (bestN = c), (best = a);
     }
-    // (ties to the up axis first: a lone flake lies flat; then x before z)
-    if (c < bestN) (bestN = c), (best = a);
+    // (a stud's own voxel, x and z tied: thin along the wall, across the axis its neighbours are not solid on; WP-STUDS4)
+    if (best === 0 && cnt[2] === cnt[0] && w.studVoxel?.[i]) {
+      const solidOn = (a) => (at[a] > 0 && w.mat[i - step[a]] ? 1 : 0) + (at[a] + 1 < n[a] && w.mat[i + step[a]] ? 1 : 0);
+      if (solidOn(2) < solidOn(0)) best = 2;
+    }
   }
   if (bestN > 1) return null;
   // (level: drawn thin only with nothing under it, at its cell's top where it is walked on)
@@ -116,15 +143,21 @@ export function thinCell(w, i, out = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, tor
   out.o[0] = out.o[1] = out.o[2] = 0;
   out.axis = a;
   out.s[a] = t;
-  // across it: away from its twin, against what it lies on, else in the middle
-  const lo = at[a] > 0 ? i - step[a] : -1, hi = at[a] + 1 < n[a] ? i + step[a] : -1;
-  const tLo = twin(w, i, lo), tHi = twin(w, i, hi);
-  const sLo = lo >= 0 && !!w.mat[lo], sHi = hi >= 0 && !!w.mat[hi];
-  let side = 0;
-  if (a === 1) side = 1;
-  else if (tLo !== tHi) side = tLo ? 1 : -1;
-  else if (sLo !== sHi) side = sLo ? -1 : 1;
-  out.o[a] = side * (1 - t) / 2;
+  if (sp) {
+    // (its two skins' outer faces: the slab between them)
+    out.s[a] = Math.max(t, sp.hi - sp.lo);
+    out.o[a] = (sp.lo + sp.hi) / 2 - 0.5;
+  } else {
+    // across it: away from its twin, against what it lies on, else in the middle
+    const lo = at[a] > 0 ? i - step[a] : -1, hi = at[a] + 1 < n[a] ? i + step[a] : -1;
+    const tLo = twin(w, i, lo), tHi = twin(w, i, hi);
+    const sLo = lo >= 0 && !!w.mat[lo], sHi = hi >= 0 && !!w.mat[hi];
+    let side = 0;
+    if (a === 1) side = 1;
+    else if (tLo !== tHi) side = tLo ? 1 : -1;
+    else if (sLo !== sHi) side = sLo ? -1 : 1;
+    out.o[a] = side * (1 - t) / 2;
+  }
   // round a hole punched in it: its edge torn (the cells on the hole's side drawn short of it, by a ragged share)
   out.torn = !!w.torn?.[i];
   if (out.torn)

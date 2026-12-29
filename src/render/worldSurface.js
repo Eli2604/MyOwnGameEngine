@@ -694,7 +694,8 @@ export class WorldSurface {
     if (s === 1) {
       const data = new w.mat.constructor(n[0] * n[1] * n[2]);
       // (its thin samples, a sheet drawn at its thickness: render/thinVoxels.js thinCode; WP-STUDS2)
-      const thin = new Uint8Array(data.length);
+      // (16 bits: a stud wall's two skins in one cell a span code, render/mesher.js THIN_SPAN; WP-STUDS4)
+      const thin = new Uint16Array(data.length);
       yield* this.gatherFineSteps(data, o, n, thin);
       return { box, step: s, h: w.h, sub: { o, n, data, thin }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
     }
@@ -705,7 +706,7 @@ export class WorldSurface {
     const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
     const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
     // (and the fine samples' slabs, made one per coarse sample in the worker: render/mesher.js coarseThin; WP-STUDS3)
-    const thin = w.dens ? new Uint8Array(fine.length) : null;
+    const thin = w.dens ? new Uint16Array(fine.length) : null;
     const nThin = yield* this.gatherFineSteps(fine, fo, fn, thin);
     return { box, step: s, h: w.h, sub: { o, n, data: fine, fine: fn, ...(nThin ? { thin } : {}) }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
   }

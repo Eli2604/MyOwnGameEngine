@@ -2227,6 +2227,9 @@ export const CHECKS = {
     { wp: 'WP-STUDS3', title: 'A knocked-loose piece of stud wall keeps its studs', link: '/?scenario=breakThrough',
       steps: ['Drive the car into a stud partition hard enough that a lump of it falls loose and comes to rest.', 'Drive into the fallen lump: its stud part holds like wood (splinters), its bare skin like plasterboard.'],
       answer: 'Does the fallen lump break as wall with studs, not as bare plasterboard?', state: 'waiting' },
+    { wp: 'WP-STUDS4', title: 'The city\'s inner walls as thick as they are, near and far', link: '/?scenario=city',
+      steps: ['Both surfaces in turn (Game menu › Surface: Smooth, then Cubes). Break an outer wall of a building (a car, or a grenade) and look in: its inner stud walls stand 15-20 cm thick, not a 25 mm card in the middle of a 25 cm block; their two faces flat, no gap between the skins showing.', 'Walk back until the building is over 60 m off (the smooth surface\'s coarse chunks): the inner walls still about that thick, no jump where far turns near.', 'Punch a hole in one inner wall: the hole\'s cells go, the wall round it stays its thickness.'],
+      answer: 'Do the inner walls look as thick as real partitions, near and far (what would you change: thicker, the hole\'s edge)?', state: 'waiting' },
   ],
   'FEAT-361': [
     { wp: 'WP-KITFIX', title: 'Each outfit dressed as itself: the pirate, the seaman, the gentleman, the villager', link: '/faces.html?quality=high&head=ict&dist=2.2&outfit=pirate',
