@@ -2546,6 +2546,12 @@ export const CHECKS = {
     { wp: 'WP-MOUTH', title: 'Dental braces following the teeth', link: '/faces.html?quality=high&head=ict&dist=0.32&cy=-0.03&jaw=0.45&teethPreset=braces',
       steps: ['A steel bracket on the front of each tooth from the first molars forward and a wire through them, upper and lower.', 'Press shout and speak a line: the lower brackets move with the lower teeth, none floats off a tooth; with the mouth shut they are behind the lips (or push them only a little).', '&braces=clear: white ceramic brackets on a steel wire; &braces=gold.'],
       answer: 'Do the braces sit on the teeth and move with them?', state: 'waiting' },
+    { wp: 'WP-TEETH3', title: 'The sculpted head\'s close-up teeth turned, shifted and missing', link: '/faces.html?quality=high&head=sculpted&teethClose=1&dist=0.32&cy=-0.03&jaw=0.6&tooth=8:1,0,0.6,0,0.4&missing=3',
+      steps: ['The old sculpted head, mouth open: his left upper central incisor (slot 8) turned, standing out of the row and a little longer; the tooth beside the other front one (strip 3) gone, a dark gap.', '&crooked=1&uneven=1: every tooth a little turned and of a different length, the front ones most, as the realistic head\'s (&head=ict).', '&teethPreset=crowded: the crowded set\'s turned front teeth on the sculpted head too.'],
+      answer: 'Do the sculpted head\'s teeth turn and shift as the realistic head\'s do, none through the lips or gums?', state: 'waiting' },
+    { wp: 'WP-TEETH3', title: 'A missing tooth darkens only itself; a tooth picked by a click', link: '/faces.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10',
+      steps: ['The realistic head, mouth open, turned: the back premolar on his right of each row gone; the molars behind it white as the rest (they used to go dark with it).', 'Click a front tooth in his open mouth: the corner says which (Upper 8 of 16 …); click the lips: no tooth.', 'In the Rig\'s 😀 Face tab with the mouth open (a preview expression, or say a line and pause): click a tooth; the 🦷 Teeth group opens with it picked under A tooth of his own; turn it: that tooth moves.'],
+      answer: 'Is only the missing tooth dark, and does a click pick the tooth you clicked?', state: 'waiting' },
   ],
   'FEAT-370': [
     { wp: 'WP-CAUSTICS', title: 'The net of light on a shallow bed at noon', link: '/?scenario=riverBank&quality=high',

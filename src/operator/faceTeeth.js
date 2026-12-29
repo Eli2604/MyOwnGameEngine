@@ -22,6 +22,12 @@
  *    and a fang pointed; a premolar's and a molar's top dipped; a tusk a cone, curved out), its axis down (upper) or up
  *    (lower) leant out by its class and tilt; its length by class × len × (worn); broken: its tip cut on a slant (chip);
  *    a stump to the gum.
+ *  - (FEAT-376, WP-TEETH3) Each tooth turned about its upright axis, shifted along the arch or out of it, tipped, longer or shorter, as
+ *    the ICT head's (sim/teethVary.js): the set's slots' turn, along, out (× src/files/rules/teethVary.json slot) and the face's
+ *    own (over.moves: teethVary.js toothMoves(face, ctx, null): his seed's crooked and uneven teeth, face.teethEach). Along
+ *    moves its middle on the arch (cx), tilt and len its frame and crown; turn and out packed in TE's first number over the state
+ *    and class (st + 8 × class + 64 × (turn's byte + 256 × out's byte), each a signed byte of ± teethVary.json sculpt.turnMax rad,
+ *    outMax m: all 0 as before).
  *
  *   TC                               the measures
  *   teethLayout(set)                 → { rows: [{ hw, D, zc, K, xEnd }], slots: [{ cx, W, B, L, tilt, cls, … }] }
@@ -34,6 +40,7 @@
  */
 import { TEETH_CLASSES, TEETH_STATES, HUMAN_ROW, STRIP_SLOTS } from '../models/teethSet.js';
 import { teethShadeRgb } from '../sim/headShape.js';
+import { TEETH_VARY } from '../sim/teethVary.js';
 
 export const TC = {
   // the mouth's line (faceRig.js FC.MY), each row's gum line over it (upper, lower), the upper front teeth's front. The upper
@@ -99,6 +106,16 @@ const sstep = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+const RAD = Math.PI / 180;
+// (FEAT-376: a slot's turn and out as signed bytes of TE's first number, over its state and class; a tooth's tilt (-1..1) is TILT rad)
+const TV = TEETH_VARY.slot, TSC = TEETH_VARY.sculpt, TILT = 0.45;
+const byteOf = (v) => (Math.round(clamp(v, -1, 1) * 127) + 256) % 256;
+const unbyte = (q) => (q > 127.5 ? q - 256 : q) / 127;
+/** A slot's turn (rad) and out (m) from TE's first number (teethUniforms packs them). */
+export function toothTurnOut(e) {
+  const hi = Math.floor(e / 64 + 1e-6);
+  return [unbyte(hi % 256) * TSC.turnMax, unbyte(Math.floor(hi / 256)) * TSC.outMax];
+}
 const rgb24 = (hex) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? parseInt(hex.slice(1), 16) : null);
 
 /** A human's set (teethSet.js's human-adult, as resolved): the teeth drawn while a face names none, or its set is not read yet. */
@@ -137,7 +154,7 @@ const widthOf = (cls, j, r) => (cls === 0 && (j === 6 || j === 9) ? LATERAL[r] :
  * xEnd its last tooth's outer edge) and each slot's place: cx (its middle's x), W (half its width; 0: missing, folded),
  * B (half its thickness), L (its crown's length), tilt, cls (its class's index).
  */
-export function teethLayout(set0 = null) {
+export function teethLayout(set0 = null, moves = null) {
   const set = set0 ?? HUMAN_TEETH;
   const A = { ...HUMAN_TEETH.arch, ...(set.arch ?? {}) };
   const gap = clamp(set.gap ?? 0, 0, 1) * TC.GAP, wear = clamp(set.wear ?? 0, 0, 1);
@@ -156,13 +173,17 @@ export function teethLayout(set0 = null) {
         const j = side > 0 ? 8 + q : 7 - q, k = r * 16 + j, S = set.slots?.[k] ?? HUMAN_TEETH.slots[k];
         const cls = CLS[S.class] ?? CLS[HUMAN_ROW[j]], size = S.size ?? 1;
         const w = widthOf(cls, j, r) * size * K;
-        const cx = side * ar.at(s + w / 2);
+        // (FEAT-376: the set's turn, along, out and the face's own moves, sim/teethVary.js; along: its middle on along the arch)
+        const m = moves?.[k];
+        const along = clamp(S.along ?? 0, -1, 1) * TV.along + (m?.along ?? 0);
+        const cx = side * ar.at(s + w / 2 + along);
         s += w + gap * K;
         xEnd = Math.max(xEnd, Math.abs(cx) + w / 2);
         let W = w / 2, L = CL[cls][r] * (S.len ?? 1) * (0.85 + 0.15 * size) * (1 - 0.12 * wear);
+        if (m?.len) L *= m.len;
         if (S.state === 'stump') (L = 0.0016), (W *= 0.92);
         if (S.state === 'missing') W = 0;
-        slots[k] = { k, row: r, j, cx, W, B: (w / 2) * THK[cls][r], L, tilt: clamp(S.tilt ?? 0, -1, 1), cls, state: S.state ?? 'present' };
+        slots[k] = { k, row: r, j, cx, W, B: (w / 2) * THK[cls][r], L, tilt: clamp(S.tilt ?? 0, -1, 1) + (m?.tilt ?? 0) / TILT, turn: clamp(S.turn ?? 0, -1, 1) * TV.turn * RAD + (m?.turn ?? 0), out: clamp(S.out ?? 0, -1, 1) * TV.out + (m?.out ?? 0), cls, state: S.state ?? 'present' };
       }
     }
     return { hw, D, zc, K, xEnd };
@@ -176,7 +197,8 @@ export function teethLayout(set0 = null) {
  * (state + 8 × class, its colour 0xrrggbb, B, filling + chip × 0.99: teethSet.js packTeethState's r, g and a), then the
  * arch's (hw, D, zc, xEnd of the upper row; hw, D, zc and the fade of the lower), the set's (wear, the gum's colour,
  * recede, the lower xEnd), the gum's thickness (front, back); TP a slot each (cx, W, L, tilt). The fade (TE[TEETH_SHOW])
- * is kept as it was. → { TE, TP }.
+ * is kept as it was. over.moves (FEAT-376: sim/teethVary.js toothMoves(face, ctx, null), by slot): the face's own turn, along,
+ * out, tilt and len over the set's. → { TE, TP }.
  */
 export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.NTE * 4), TP = new Float32Array(TC.NTP * 4)) {
   let set = set0 ?? HUMAN_TEETH;
@@ -185,7 +207,7 @@ export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.N
   const show = TE[TEETH_SHOW];
   TE.fill(0, 0, TONGUE_TE);
   TP.fill(0);
-  const Ly = teethLayout(set);
+  const Ly = teethLayout(set, Array.isArray(over?.moves) ? over.moves : null);
   let shade = rgb24(set.shade) ?? rgb24(HUMAN_TEETH.shade);
   if (Number.isFinite(over?.shade)) {
     // (the slider's: bleached .. natural .. stained, FEAT-349 sim/headShape.js, mixed as the strip mixes them: linear)
@@ -193,7 +215,7 @@ export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.N
   }
   for (const s of set.slots) {
     const L = Ly.slots[s.i], o = s.i * 4;
-    TE[o] = (STI[s.state] ?? 0) + 8 * L.cls;
+    TE[o] = (STI[s.state] ?? 0) + 8 * L.cls + 64 * (byteOf(L.turn / TSC.turnMax) + 256 * byteOf(L.out / TSC.outMax));
     TE[o + 1] = rgb24(s.colour) ?? (s.state === 'gold' ? GOLD : shade);
     TE[o + 2] = L.B;
     TE[o + 3] = (FILL[s.filling] ?? 0) + clamp(s.chip ?? 0, 0, 1) * 0.99;
@@ -283,7 +305,7 @@ export function teethPartPoint(ux, uy, TE, TP, out = [0, 0, 0]) {
   }
   const k = Math.floor((uy - 8) * 0.5 + 1e-4), t = uy - 8 - 2 * k, o = k * 4;
   const cx = TP[o], W = TP[o + 1], L = TP[o + 2], tilt = TP[o + 3];
-  const c = Math.floor(TE[o] / 8 + 1e-4), B = TE[o + 2], fr = TE[o + 3] - Math.floor(TE[o + 3] + 1e-4), ch = fr > 0 ? fr / 0.99 : 0;
+  const c = Math.floor((TE[o] % 64) / 8 + 1e-4), B = TE[o + 2], fr = TE[o + 3] - Math.floor(TE[o + 3] + 1e-4), ch = fr > 0 ? fr / 0.99 : 0;
   const A = archAt(cx, hw, D, zc, _A);
   if (!(W > 0)) {
     out[0] = cx;
@@ -291,7 +313,14 @@ export function teethPartPoint(ux, uy, TE, TP, out = [0, 0, 0]) {
     out[2] = A.z;
     return out;
   }
-  const th = c === 5 ? 0 : procOf(c, r) + 0.45 * tilt, ct = Math.cos(th), st = Math.sin(th);
+  // (FEAT-376: out of the arch, then turned about its upright axis: its frame turned, as sim/teethVary.js applyToothMoves)
+  const [tu, ou] = toothTurnOut(TE[o]);
+  const bx = cx + A.nx * ou, bz = A.z + A.nz * ou;
+  if (tu) {
+    const cu = Math.cos(tu), su = Math.sin(tu), tx = A.tx, tz = A.tz, nx = A.nx, nz = A.nz;
+    (A.tx = tx * cu - tz * su), (A.tz = tx * su + tz * cu), (A.nx = nx * cu - nz * su), (A.nz = nx * su + nz * cu);
+  }
+  const th = c === 5 ? 0 : procOf(c, r) + TILT * tilt, ct = Math.cos(th), st = Math.sin(th);
   // (its axis: down or up, leant out by th; its "out" turned with it. A tusk's out mostly forward: its own curve)
   if (c === 5) {
     const sx = A.nx * (TC.TUSK_S[0] + TC.TUSK_S[1] * tilt), kn = 1 / Math.hypot(sx, A.nz);
@@ -300,9 +329,9 @@ export function teethPartPoint(ux, uy, TE, TP, out = [0, 0, 0]) {
   const ev = [st * A.nx, ct * V, st * A.nz], en = [ct * A.nx, -st * V, ct * A.nz];
   const cap = ux > 5.25, ph = cap ? 0 : (ux - 4) * Math.PI * 2;
   toothLocal(c, W, B, L, ch, TC.SINK + rec * TC.RECEDE, t, ph, cap, _l);
-  out[0] = cx + A.tx * _l[0] + en[0] * _l[1] + ev[0] * _l[2];
+  out[0] = bx + A.tx * _l[0] + en[0] * _l[1] + ev[0] * _l[2];
   out[1] = yg + en[1] * _l[1] + ev[1] * _l[2];
-  out[2] = A.z + A.tz * _l[0] + en[2] * _l[1] + ev[2] * _l[2];
+  out[2] = bz + A.tz * _l[0] + en[2] * _l[1] + ev[2] * _l[2];
   return out;
 }
 
@@ -442,14 +471,16 @@ vec3 teethP(float ux,float uy){
   float n=${[0,1,2,3].map((i)=>`ci==${i}?${g(TC.GUM_B[i])}*Bg+${g(TC.GUM_N[i])}`).join(':')}:${g(TC.GUM_B[4])}*Bg+${g(TC.GUM_N[4])};float v=(${[0,1,2,3].map((i)=>`ci==${i}?${g(TC.GUM_V[i])}`).join(':')}:${g(TC.GUM_V[4])})-rec*${g(TC.RECEDE)};
   return vec3(x+m*kt*n,yg+V*v,zc-D*x*x/(hw*hw)+kt*n);}
  int k=int((uy-8.)*.5+1e-4);float t=uy-8.-2.*float(k);vec4 P=uTP[k],E=uTE[k];
- float cx=P.x,W=P.y,L=P.z;int c=int(E.x/8.+1e-4);float fr=E.w-floor(E.w+1e-4),ch=fr>0.?fr/.99:0.;
+ float cx=P.x,W=P.y,L=P.z;int c=int(mod(E.x,64.)/8.+1e-4);float fr=E.w-floor(E.w+1e-4),ch=fr>0.?fr/.99:0.;
  float m=2.*D*cx/(hw*hw),kt=inversesqrt(1.+m*m);vec3 Tg=vec3(kt,0.,-m*kt),N=vec3(m*kt,0.,kt);float z=zc-D*cx*cx/(hw*hw);
  if(W<=0.)return vec3(cx,yg,z);
+ float hi=floor(E.x/64.+1e-6),qt=mod(hi,256.),qo=floor(hi/256.);qt-=qt>127.5?256.:0.;qo-=qo>127.5?256.:0.;
+ float tu=qt*${g(TSC.turnMax / 127)},ou=qo*${g(TSC.outMax / 127)};vec3 bs=vec3(cx,yg,z)+N*ou;if(tu!=0.){float cu=cos(tu),su=sin(tu);Tg=vec3(Tg.x*cu-Tg.z*su,0.,Tg.x*su+Tg.z*cu);N=vec3(N.x*cu-N.z*su,0.,N.x*su+N.z*cu);}
  if(c==5){vec2 q=normalize(vec2(N.x*(${g(TC.TUSK_S[0])}+${g(TC.TUSK_S[1])}*P.w),N.z));N=vec3(q.x,0.,q.y);Tg=vec3(q.y,0.,-q.x);}
- float th=c==5?0.:(r>.5?(${tbl(PROC, 1)}):(${tbl(PROC, 0)}))+.45*P.w,ct=cos(th),st=sin(th);
+ float th=c==5?0.:(r>.5?(${tbl(PROC, 1)}):(${tbl(PROC, 0)}))+${g(TILT)}*P.w,ct=cos(th),st=sin(th);
  vec3 ev=vec3(st*N.x,ct*V,st*N.z),en=vec3(ct*N.x,-st*V,ct*N.z);bool cap=ux>5.25;
  vec3 l=toothL(c,W,E.z,L,ch,${g(TC.SINK)}+rec*${g(TC.RECEDE)},t,cap?0.:(ux-4.)*6.2831853,cap);
- return vec3(cx,yg,z)+Tg*l.x+en*l.y+ev*l.z;}
+ return bs+Tg*l.x+en*l.y+ev*l.z;}
 vec3 teethN(float ux,float uy,vec3 p){
  bool gum=ux<3.5;float r=teethRow(uy);int k=int((uy-8.)*.5+1e-4);float kb=8.+2.*float(k);
  if(ux>5.25){vec3 d=p-teethP(ux,uy-.25);return dot(d,d)<1e-30?vec3(0.,0.,1.):normalize(d);}
@@ -481,7 +512,7 @@ export const TEETH_FRAG_SURF = `{float td=fract(52.9829189*fract(dot(gl_FragCoor
  sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
  if(vUV.x<3.5){float ci=vUV.x-2.,s=vUV.y-80.-(vUV.y>83.5?5.:1.);
   sc=lin(rgb24(uTE[34].y))*(.92+.08*sin(s*90.+ci*7.))*mix(1.,.5,smoothstep(.4,.95,abs(s)))*mix(1.12,.9,abs(ci-.5)*2.);sr=.3;sSSS=1.;sEm=sc*.08;}
- else{int k=int((vUV.y-8.)*.5+1e-4);float t=clamp(vUV.y-8.-2.*float(k),0.,1.);vec4 E=uTE[k];int st=int(mod(E.x+.5,8.));int c=int(E.x/8.+1e-4);
+ else{int k=int((vUV.y-8.)*.5+1e-4);float t=clamp(vUV.y-8.-2.*float(k),0.,1.);vec4 E=uTE[k];int st=int(mod(E.x+.5,8.));int c=int(mod(E.x,64.)/8.+1e-4);
   float fl=floor(E.w+1e-4),fr=E.w-fl,ch=fr>0.?fr/.99:0.,wr=uTE[34].x;float j=float(k<16?k:k-16),back=smoothstep(2.5,7.,abs(j-7.5));
   vec3 tc=lin(rgb24(E.y));
   tc=mix(tc*vec3(.9,.82,.66),tc,smoothstep(.05,.45,t));

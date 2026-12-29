@@ -97,6 +97,7 @@ import { NeckBend } from './neckBend.js';
 import { figureSkinCloth } from './headClothFig.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
+import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
@@ -6867,10 +6868,11 @@ export class OperatorFigure {
     const HSU = this.mat?.userData?.garment?.uHS;
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
-    // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it; no set, or
+    // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it (FEAT-376: his
+    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves); no set, or
     // not read yet: a human's; operator/faceTeeth.js)
     const G = this.mat?.userData?.garment;
-    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null }, G.uTE.value, G.uTP.value);
+    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its

@@ -8,8 +8,11 @@
  *   restPointOf(H, a, b, c, w)   → [x, y, z] the rest head's point at barycentric w on triangle a, b, c (null: not a number)
  *   headPointOf(fig, ray)        → { p (head-local, at rest), world (THREE.Vector3), dist } on his ICT head, or null
  *   onHead(fig, ray, reach)      → is the ray on his head (the ICT head, else within reach m of his head bone)?
+ *   toothPickOf(fig, ray, D)     → { slot, world, dist } the tooth under the ray (FEAT-376: the Face tab's and faces.html's
+ *                                  tooth picked by a click in his open mouth), or null
  */
 import * as THREE from 'three';
+import { toothOfTriangle } from '../sim/teethVary.js';
 
 /** The rest head's point at barycentric weights w on triangle a, b, c (H: xyz). */
 export function restPointOf(H, a, b, c, w) {
@@ -27,11 +30,11 @@ function ictOf(fig) {
   if (!m?.visible || !fig.ictOn || !R?.H) return null;
   return { m, H: R.H };
 }
-/** The ray (THREE.Ray, world) onto his ICT head: its place at rest. */
-export function headPointOf(fig, ray) {
+/** The ray onto his ICT head as drawn now: { hit, I } or null. */
+function hitOf(fig, ray) {
   const I = ictOf(fig);
   if (!I || !ray) return null;
-  const { m, H } = I;
+  const { m } = I;
   m.updateMatrixWorld(true);
   // (his head as it is now: the bounds skinned again, a turn or a clip moves it)
   m.computeBoundingSphere?.();
@@ -39,7 +42,24 @@ export function headPointOf(fig, ray) {
   _rc.near = 0;
   _rc.far = Infinity;
   const hit = _rc.intersectObject(m, false)[0];
-  if (!hit?.face) return null;
+  return hit?.face ? { hit, I } : null;
+}
+/**
+ * (FEAT-376, WP-TEETH3) The tooth under the ray: his ICT head hit on a tooth (in the open mouth; the lips in front of it hide
+ * it) → { slot (the teeth set's 0..31, each row from his right), world } or null. D: the head's data (its teeth's ranges).
+ */
+export function toothPickOf(fig, ray, D = fig?.ictHead?.D) {
+  const R = D ? hitOf(fig, ray) : null;
+  if (!R) return null;
+  const { a, b, c } = R.hit.face;
+  const slot = toothOfTriangle(D, a, b, c);
+  return slot >= 0 ? { slot, world: R.hit.point.clone(), dist: R.hit.distance } : null;
+}
+/** The ray (THREE.Ray, world) onto his ICT head: its place at rest. */
+export function headPointOf(fig, ray) {
+  const R = hitOf(fig, ray);
+  if (!R) return null;
+  const { hit } = R, { m, H } = R.I;
   const { a, b, c } = hit.face;
   for (const [i, v] of [[a, _A], [b, _B], [c, _C]]) m.localToWorld(m.getVertexPosition(i, v));
   _tri.set(_A, _B, _C).getBarycoord(hit.point, _w);

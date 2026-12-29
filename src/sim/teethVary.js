@@ -22,6 +22,9 @@
  *   toothFrame(D, H, t)              → { c, tip, root, gum, up, along, out, row, gone } of ICT tooth t in H
  *   braceAnchors(D, H)               → [{ t, row, i (its vertex), at, n, x }] a bracket's place on each present tooth
  *   bracesOf(face)                   → the style's key, or null
+ *   toothOfVertex(D, v)              (WP-TEETH3) the set's slot (0..31) of an ICT head vertex in a tooth, else -1
+ *   toothOfTriangle(D, a, b, c)      the slot a hit triangle is on (two of its corners a tooth's, else the first that is), else
+ *                                    -1: a tooth picked by a click on the head (rig/headBrush.js toothPickOf)
  */
 import TEETH_VARY from '../files/rules/teethVary.json' with { type: 'json' };
 
@@ -277,6 +280,20 @@ export function braceAnchors(D, H) {
     out.push({ t, slot: i, row: i < 16 ? 0 : 1, i: bi, at, n: [nx, 0, nz], x: [nz, 0, -nx] });
   }
   return out;
+}
+
+/** (FEAT-376, WP-TEETH3) The set's slot (0..31) of an ICT head vertex v when it is a tooth's (D.teeth's ranges), else -1. */
+export function toothOfVertex(D, v) {
+  const T = teethOf(D);
+  for (let t = 0; t < T.length; t++) if (v >= T[t].s && v < T[t].s + T[t].c) return ictSlot(t);
+  return -1;
+}
+/** The slot a hit triangle a, b, c (vertex indices) is on: two corners a tooth's, else the first that is; -1 none (the lips, gums, tongue). */
+export function toothOfTriangle(D, a, b, c) {
+  const S = [a, b, c].map((v) => toothOfVertex(D, v));
+  if (S[0] >= 0 && (S[0] === S[1] || S[0] === S[2])) return S[0];
+  if (S[1] >= 0 && S[1] === S[2]) return S[1];
+  return S.find((k) => k >= 0) ?? -1;
 }
 
 /** The strip's teeth (sim/faceSculpt.js: 10 a row, his right first) at the front of each row (the incisors), the rest further back. */

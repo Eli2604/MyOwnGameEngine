@@ -22,7 +22,8 @@ import { STRIP_SLOTS } from '../models/teethSet.js';
  *    and missing teeth cleared), shade, size, gaps, and each tooth missing or not (two rows of ten; the set's
  *    shown until one is toggled). FEAT-376: presets (straight, crowded, gap-toothed, missing front tooth, braces), braces (a
  *    style), crooked and uneven by his seed, and each tooth picked and turned, shifted along the arch or out of it, tipped,
- *    longer or shorter (sim/teethVary.js: on the ICT head). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
+ *    longer or shorter (sim/teethVary.js: on the ICT head; WP-TEETH3 the sculpted head's close-up teeth too, any of the 32
+ *    picked from the list or by a click on it in his open mouth: pickTooth). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
  *    the weather chaps them (sim/lipCracks.js).
  *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
  *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head; FEAT-349 the brow ridge,
@@ -56,8 +57,9 @@ export function faceTab(env) {
   const turn = [0, 0, 0];
   // (FEAT-350: the next mark placed by hand: its kind, where on his face (head-local m: across, up) and size)
   const markAt = { k: 'wart', x: 0.02, y: -0.03, s: 0.5 };
-  // (FEAT-376: the tooth picked for its own moves: the strip's 0..19, his right first)
-  const toothAt = { k: 4 };
+  // (FEAT-376: the tooth picked for its own moves: the teeth set's slot 0..31 (each row from his right, the upper first); WP-TEETH3
+  // all 32 (a molar too), picked from the list or by a click on the tooth in his open mouth (pickTooth: rig/sculptPanel.js))
+  const toothAt = { i: STRIP_SLOTS[4] };
   // (FEAT-355: the head dragged ('turn', 'lift') and the brush on his head: its tool, strength, a mark's size; what it last did)
   const drag = { mode: null };
   const brush = { tool: null, strength: 1, size: MAKEUP.brush.size, said: '' };
@@ -133,20 +135,21 @@ export function faceTab(env) {
     br.addEventListener('change', () => set({ ...(face ?? {}), braces: br.value || undefined }, true, true));
     const pick = el('select');
     pick.dataset.id = 'faceToothPick';
-    for (let k = 0; k < 20; k++) pick.add(new Option(`${k < 10 ? 'Upper' : 'Lower'} ${(k % 10) + 1} (his right first)`, String(k)));
-    pick.value = String(toothAt.k);
-    pick.addEventListener('change', () => ((toothAt.k = +pick.value), draw()));
-    const i = STRIP_SLOTS[toothAt.k], own = face?.teethEach?.[i] ?? {};
+    for (let s = 0; s < 32; s++) pick.add(new Option(`${s < 16 ? 'Upper' : 'Lower'} ${(s % 16) + 1} of 16 (his right first)`, String(s)));
+    pick.value = String(toothAt.i);
+    pick.addEventListener('change', () => ((toothAt.i = +pick.value), draw()));
+    // (its strip tooth for missing: the front 20; a molar's missing its teeth set's)
+    const i = toothAt.i, sk = STRIP_SLOTS.indexOf(i), own = face?.teethEach?.[i] ?? {};
     const LBL = { turn: 'Turned', along: 'Along the arch (away from the middle +)', out: 'Out (+) or in (-)', tilt: 'Tipped (its tip out +)', len: 'Shorter .. longer' };
     const each = EACH_KEYS.map((q) => rangeRow(LBL[q], { value: own[q] ?? 0, min: -1, max: 1, step: 0.05, show: (v) => (v > 0 ? '+' : '') + v.toFixed(2), rowId: 'tooth-' + q, commit: true }, (v, done) => {
       const E = { ...(face?.teethEach ?? {}) };
       E[i] = { ...(E[i] ?? {}), [q]: v };
       set({ ...(face ?? {}), teethEach: E }, done);
     }));
-    const miss = new Set(faceTeeth(face).missing), gone = miss.has(toothAt.k);
+    const miss = new Set(faceTeeth(face).missing), gone = miss.has(sk);
     wrap.append(el('div', { className: 'lab', textContent: 'Presets' }), pr, el('label', { className: 'sl ag' }, el('span', { textContent: 'Braces' }), br),
-      el('div', { className: 'lab', textContent: 'A tooth of his own (the realistic head)' }), el('label', { className: 'sl ag' }, el('span', { textContent: 'Tooth' }), pick), ...each,
-      el('div', { className: 'row' }, btn(gone ? '▮ Put it back' : '· Missing', () => (gone ? miss.delete(toothAt.k) : miss.add(toothAt.k), set({ ...(face ?? {}), missing: [...miss] }, true, true)), 'This tooth missing or there', gone, 'toothMissing'),
+      el('div', { className: 'lab', textContent: 'A tooth of his own (click one in his open mouth, or the list)' }), el('label', { className: 'sl ag' }, el('span', { textContent: 'Tooth' }), pick), ...each,
+      el('div', { className: 'row' }, ...(sk >= 0 ? [btn(gone ? '▮ Put it back' : '· Missing', () => (gone ? miss.delete(sk) : miss.add(sk), set({ ...(face ?? {}), missing: [...miss] }, true, true)), 'This tooth missing or there', gone, 'toothMissing')] : []),
         btn('↺ This tooth', () => {
           const E = { ...(face?.teethEach ?? {}) };
           delete E[i];
@@ -355,6 +358,17 @@ export function faceTab(env) {
     },
     /** A face set from outside (a test, a capture): shown and saved. */
     set: (f) => set(f, true, true),
+    /** (FEAT-376, WP-TEETH3) a tooth picked (the teeth set's slot 0..31: a click on it in his mouth): its own moves shown, the teeth group open. */
+    pickTooth(slot) {
+      if (!(Number.isInteger(slot) && slot >= 0 && slot < 32)) return false;
+      toothAt.i = slot;
+      open.add('teeth');
+      draw();
+      return true;
+    },
+    get tooth() {
+      return toothAt.i;
+    },
     /** (FEAT-355) a brush's dab on his head: shown at once, saved (and the tab drawn again) when done; what it did said. */
     paint(f, done = true, said = '') {
       brush.said = said;
