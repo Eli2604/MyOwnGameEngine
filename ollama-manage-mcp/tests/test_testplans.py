@@ -267,7 +267,7 @@ class TestWriteBack(PlanBase):
 
     def check_kept(self, newline: str):
         original = fixture_text().replace("\n", newline)
-        path = self.write_plan("WP-STUDS4", original, newline)
+        path = self.write_plan("WP-STUDS4", fixture_text(), newline)
         plan = testplans.parse_plan(path)
         self.assertEqual(plan.newline, newline)
         rows = [testplans.result_row(r) for r in self.results_rows()]
