@@ -4,6 +4,7 @@ import {
   Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
+  vertexColor,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { patchesOf } from './shaderPatch.js';
@@ -281,14 +282,17 @@ function pbrTap(T, uv, gx, gy, li) {
  * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
  * → { a, h, r, m, n } nodes. The large-scale variation (pbrMacroVary, by the tier's uPbrMacro) over the baked layer, as
  * WebGL's (render/tslPbr.js, WP-WGPU3D); the parallax occlusion on paths and paving is not ported (gpuPath.json).
+ * wn: the normal the projections are weighted by where not n (WebGL's pbrWN: the voxel surface's face normal where its
+ * smoothed normal leans far off it), also the large-scale variation's plane, as WebGL's.
  */
-export function pbrLookup(ctx, L, p, n, scale = float(1)) {
+export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
   const T = tablesOf(ctx);
   const li = int(L.add(0.5)).toVar();
   const its = float(1).div(T.rows.element(li).x.mul(scale)).toVar();
   const q = p.mul(its).toVar();
   const dqx = dFdx(p).mul(its).toVar(), dqy = dFdy(p).mul(its).toVar();
-  let w = abs(n);
+  const wN = wn ?? n;
+  let w = abs(wN);
   w = w.mul(w);
   w = w.mul(w);
   w = w.div(w.x.add(w.y).add(w.z)).toVar();
@@ -314,7 +318,7 @@ export function pbrLookup(ctx, L, p, n, scale = float(1)) {
   A = A.toVar();
   B = B.toVar();
   // (the large scale over the baked layer only: WebGL's lookup returns the mean colour unvaried until the layer is in)
-  const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, n, q, dqx, dqy, scale);
+  const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, wN, q, dqx, dqy, scale);
   return {
     a: mix(baseR.xyz, V.a, ready).toVar(),
     h: mix(float(0.5), A.w, ready).toVar(),
@@ -384,6 +388,12 @@ export function terrainSurface(ctx) {
   const on = refF('userData.surfaceU.uPbrOn.value');
   const p = positionWorld;
   const nw = normalize(normalWorldGeometry);
+  // (the projections by the face where the smooth normal leans far off it: WebGL's pbrWN in pbrMain, as on what is left
+  // of a terrace's riser, which the top projection stretched into streaks; WP-GPUWORLD3)
+  const gN0 = cross(dFdx(p), dFdy(p)).toVar();
+  const gl = length(gN0);
+  const gN = gN0.div(max(gl, 1e-30)).mul(select(dot(gN0, nw).lessThan(0), float(-1), float(1))).toVar();
+  const wn = select(gl.greaterThan(1e-12), normalize(mix(nw, gN, smoothstep(0.92, 0.7, dot(gN, nw)))), nw).toVar();
   // (each layer once: a corner of the same layer adds its weight to the first)
   const eq = (a, b) => abs(a.sub(b)).lessThan(0.5);
   const lw = vec3(
@@ -397,7 +407,7 @@ export function terrainSurface(ctx) {
   const glass = isGlass(ids.x).or(isGlass(ids.y)).or(isGlass(ids.z)).toVar();
   const K = [];
   ['x', 'y', 'z'].forEach((c) => {
-    const s = pbrLookup(ctx, ids[c], p, nw);
+    const s = pbrLookup(ctx, ids[c], p, nw, float(1), wn);
     T = s.T;
     const k = pbrHeightK(lw[c], s.h, s.li, glass, s.T).toVar();
     K.push(k);
@@ -423,7 +433,11 @@ export function terrainSurface(ctx) {
   // on what stands up and the settled cover where no live patch lies (stage 2), then the wet: the order of WebGL's pbrMain
   let sv = pbrWeather({ color: a, rough: r, metal: mt, h, n }, T, liTop, p, nw, misc.x, misc.y, float(1), float(1));
   sv = pbrDecal(sv, liTop, p, nw, misc.y, float(1));
-  sv = settleCover(sv, p, nw, float(1), true);
+  // (the settled layer's colour as it is, not tinted by the voxel's: the vertex colour multiplies the albedo after this,
+  // so the cover goes on the albedo × it and is divided by it again, as WebGL's pbrMain)
+  const vc = max(vertexColor().rgb, vec3(0.05)).toVar();
+  sv = settleCover({ ...sv, color: sv.color.mul(vc) }, p, nw, float(1), true);
+  sv = { ...sv, color: sv.color.div(vc) };
   a = sv.color;
   r = sv.rough;
   mt = sv.metal;
@@ -749,7 +763,9 @@ export function installNodeMaterials(renderer, env = {}) {
       n = nodeMaterialFor(m, env);
     } catch (e) {
       STATS.errors++;
-      if (STATS.errors <= 5) console.warn(`tslMaterials: ${m.name || m.type} (${P.via}) fell back to three's node material:`, e?.message ?? e);
+      // (an error, not a warning: a port that fails is drawn as three's own, the voxel surface white × its vertex colour with
+      // the roughness 1, as the harbour's quay looked, and that read as a look fault, not a failure: WP-GPUWORLD3)
+      if (STATS.errors <= 5) console.error(`tslMaterials: ${m.name || m.type} (${P.via}) fell back to three's node material:`, e?.stack ?? e?.message ?? e);
       n = null;
     }
     // (three's own conversion: the probes on its light as on every lit WebGL program, and the clouds' shadow where patched)

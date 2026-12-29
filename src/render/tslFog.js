@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   Fn, Loop, float, vec2, vec3, vec4, uniform, uniformArray, screenUV, screenCoordinate, getViewPosition, cameraProjectionMatrixInverse,
   cameraWorldMatrix, cameraPosition, exp, exp2, pow, max, min, clamp, mix, dot, length, normalize, fract, smoothstep, select,
+  uint, floatBitsToUint,
 } from 'three/tsl';
 import { VFOG_RULES, VFOG_TERMS, VFOG_MAX_LAMPS, weatherMedium } from './froxelFog.js';
 import { SO_RULES } from './specularOcclusion.js';
@@ -18,7 +19,8 @@ import { SO_RULES } from './specularOcclusion.js';
  *              (no shafts, no carve: gpuPath.json postLeft), no froxel grid (a compute pass's work)
  *   fogUniforms()  the uniforms it reads; setFogUniforms(U, o) fills them from render/froxelFog.js setScene's inputs
  *   soNode(NdotV, ao, rough, metal, strength)  the factor the frame is multiplied by: Lagarde's specular occlusion on the
- *              specular share (the AO three's GTAONode's)
+ *              specular share (the AO three's GTAONode's); in [0, 1] whatever its inputs (it only darkens)
+ *   finiteOr(x, d)  x where it is a number, d where it is a NaN or an Inf (by its bits)
  */
 
 export function fogUniforms() {
@@ -151,12 +153,30 @@ export function fogMarchNode(color, depth, U, { steps = 16, lights = 4 } = {}) {
 /** Lagarde's specular occlusion (specularOcclusion.js lagardeSO) as a node. */
 export const lagardeNode = (NdotV, ao, rough) => clamp(pow(max(NdotV, 0).add(ao), exp2(rough.mul(-16).sub(1))).sub(1).add(ao), 0, 1);
 
-/** The frame's factor: 1 on the diffuse share, Lagarde's so on the specular share (as specularOcclusion.js soBlend with the AO's diffuse left out). */
+const EXP_BITS = 0x7f800000;
+/**
+ * x where it is a number, else d (a NaN or an Inf, tested by the float's bits: WGSL, like D3D's compiler, may take a float
+ * to be never NaN and fold x != x away; and a clamp of a NaN is whatever the GPU's min and max make of it).
+ */
+export const finiteOr = (x, d) => select(floatBitsToUint(float(x)).bitAnd(uint(EXP_BITS)).equal(uint(EXP_BITS)), float(d), float(x));
+
+/**
+ * The frame's factor: 1 on the diffuse share, Lagarde's so on the specular share (as specularOcclusion.js soBlend with the
+ * AO's diffuse left out). It only darkens (WP-GPUWORLD3): its inputs made safe first (the AO, the roughness, the
+ * metalness in 0..1, N·V in 0..1, a NaN in any of them the factor's neutral input) and the factor clamped to [0, 1], a
+ * NaN 1; the frame × a NaN, or a factor over 1, made the harbour's sparkles (the TAA's history keeps a bad pixel).
+ */
 export function soNode(NdotV, ao, rough, metal, strength) {
   const f0 = SO_RULES.f0;
-  const F = float(f0).add(float(1 - f0).mul(pow(float(1).sub(clamp(NdotV, 0, 1)), 5)));
-  const one = float(1).sub(rough);
+  const nv = clamp(finiteOr(NdotV, 1), 0, 1);
+  const a = clamp(finiteOr(ao, 1), 0, 1);
+  const r = clamp(finiteOr(rough, 1), 0, 1);
+  const m = clamp(finiteOr(metal, 0), 0, 1);
+  const k = clamp(finiteOr(strength, 0), 0, 1);
+  const F = float(f0).add(float(1 - f0).mul(pow(float(1).sub(nv), 5)));
+  const one = float(1).sub(r);
   const diel = F.mul(one).mul(one);
-  const share = diel.add(float(1).sub(diel).mul(clamp(metal, 0, 1)));
-  return mix(float(1), lagardeNode(NdotV, ao, rough), share.mul(strength));
+  const share = clamp(diel.add(float(1).sub(diel).mul(m)), 0, 1);
+  const f = mix(float(1), lagardeNode(nv, a, r), share.mul(k));
+  return clamp(finiteOr(f, 1), 0, 1);
 }

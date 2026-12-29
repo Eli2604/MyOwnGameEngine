@@ -560,9 +560,26 @@ and after the layers are in) in node with test/helpers/wgslEval.mjs, a one-lane 
 
 For bisecting a look only the higher tiers break, `?gpuPost=` (nodePost.js `postDebug`, WP-GPUWORLD3): comma-separated,
 `-taa`, `-ssr`, `-so`, `-vfog`, `-bloom`, `-firefly`, `-grade` turn that effect off whatever the tier; `show:output`,
-`show:normal`, `show:metalrough`, `show:velocity`, `show:ssr`, `show:ao` draw that input as the frame (untoned), and
+`show:normal`, `show:metalrough`, `show:velocity`, `show:ssr`, `show:ao`, `show:so` (the specular occlusion's factor) draw that input as the frame (untoned), and
 `show:albedo` or `show:rm` add one output to the scene pass with each material's albedo, or its roughness (r) and
 metalness (g). E.g. `/?scenario=harbour&gpu=webgpu&gpuPost=-ssr`, `…&gpuPost=show:albedo`.
+
+The specular occlusion only darkens (WP-GPUWORLD3: the harbour's sparkles were gone with `?gpuPost=-so`): tslFog.js
+`soNode` makes its inputs safe (the GTAO's occlusion, the roughness and the metalness in 0..1, N·V in 0..1; a NaN or an
+Inf, tested by its bits with `finiteOr`, the neutral value) and clamps the factor to [0, 1], a NaN 1. The node post takes
+the view ray by the scene camera's own inverse projection (a uniform of `camera.projectionMatrixInverse`, as three's GTAO
+and SSR do: its graph is drawn on a quad whose camera `cameraProjectionMatrixInverse` would be), the normal unit, and
+guards the frame before it is multiplied (a sun peak over the half-float target is +Inf, and Inf × a factor of 0 NaN)
+and again before the TAA, whose history feeds itself: one NaN or Inf pixel there stays and spreads frame on frame, the
+guard after it too late for the history.
+
+The voxel surface (tslMaterials.js `terrainSurface`) follows WebGL's pbrMain in two more places (WP-GPUWORLD3): the
+projections weighted by the face's own normal where the smoothed one leans far off it (WebGL's `pbrWN`, from
+`cross(dFdx(p), dFdy(p))`: pbrLookup's `wn`, also the large-scale variation's plane), which kept the top projection from
+stretching into streaks on what is left of a riser; and the settled cover put on the albedo × the vertex colour and
+divided by it again, its colour not tinted by the voxel's. A port that throws in nodeMaterialFor is drawn as three's
+own conversion and now logs a console error (it was a warning): the voxel surface drawn so is white × its vertex colour
+with the roughness 1, which reads as a look fault, not a failure; `nodeMaterialStats()` counts them.
 
 Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
 when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by

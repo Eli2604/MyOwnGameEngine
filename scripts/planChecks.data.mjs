@@ -77,7 +77,7 @@ export const CHECKS = {
   ],
   'FEAT-332': [
     { wp: 'WP-GPUWORLD3', title: 'The harbour on WebGPU: no red haze of sparks, the scene as on WebGL', link: '/?scenario=harbour&gpu=webgpu',
-      steps: ['The page as linked, beside the same link without `&gpu=webgpu` in a second tab.', 'The whole view drawn as the WebGL tab: no dark red haze, no bright coloured sparks along the edges; a glint on wet ground or metal may show as a small white point.', 'Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.'],
+      steps: ['The page as linked, beside the same link without `&gpu=webgpu` in a second tab.', 'The whole view drawn as the WebGL tab: no dark red haze, no bright coloured sparks along the edges; a glint on wet ground or metal may show as a small white point.', 'The quay grey paving as on WebGL, not white; the console: no `tslMaterials: … fell back to three\'s node material` error (if there is one, copy it).', 'Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.'],
       answer: 'Does each WebGPU view look like its WebGL tab (if sparks or haze stay: on which surface, and do they move with the camera)?', state: 'waiting',
       note: 'The lead\'s headless Edge shots first (Radeon 780M), WebGPU against WebGL.' },
     { wp: 'WP-GPUWORLD2', title: 'The harbour on WebGPU: the quay grey paving and the sea green-blue, as on WebGL', link: '/?scenario=harbour&gpu=webgpu',

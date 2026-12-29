@@ -14,6 +14,8 @@ import * as W from 'three/webgpu';
 import { uniform, vec4 } from 'three/tsl';
 import { transpile } from './helpers/wgslEval.mjs';
 import { guardSafe, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
+import { soNode, finiteOr } from '../src/render/tslFog.js';
+import { lagardeSO, specShare } from '../src/render/specularOcclusion.js';
 import { fireflySafe, FIREFLY_CAP } from '../src/render/post.js';
 import { nodeMaterialFor, tablesOf } from '../src/render/tslMaterials.js';
 import { material as pbrMaterial, pbrContext, PBR_LAYERS } from '../src/render/pbr.js';
@@ -239,4 +241,57 @@ test('the harbour\'s quay and a PBR set lit at the first frame (no layer in) and
   } finally {
     rdy.fill(0);
   }
+});
+
+// WP-GPUWORLD3, second pass (the lead's bisect: ?gpuPost=-so a clean frame, so the sparkles the specular occlusion's): the
+// factor the frame is multiplied by only darkens, whatever comes in (a NaN, an Inf, a value out of range from the GTAO, the
+// 8-bit normal or the depth), and is WebGL's (specularOcclusion.js) where its inputs are sound.
+test('the specular occlusion\'s factor in [0, 1] whatever its inputs, WebGL\'s where they are sound', () => {
+  const u = uniform(new THREE.Vector3());
+  const u2 = uniform(new THREE.Vector2());
+  const n = new W.NodeMaterial();
+  n.fragmentNode = vec4(soNode(u.x, u.y, u.z, u2.x, u2.y), finiteOr(u.x, 7), 0, 1);
+  const built = compile(n, new THREE.BoxGeometry(), false);
+  assert.match(built.b.fragmentShader, /bitcast<u32>/, 'a NaN tested by its bits');
+  const odd = [NaN, Infinity, -Infinity, -3, 0, 0.5, 1, 4, 1e30];
+  for (const nv of odd) for (const ao of odd) for (const r of [NaN, -1, 0, 0.4, 1, 2]) for (const m of [NaN, 0, 1, 3]) for (const k of [NaN, 0, 1, 2]) {
+    u.value.set(nv, ao, r);
+    u2.value.set(m, k);
+    const f = evaluate(built, {}).out.color[0];
+    assert.ok(Number.isFinite(f) && f >= 0 && f <= 1, `N·V ${nv}, ao ${ao}, rough ${r}, metal ${m}, strength ${k}: ${f}`);
+  }
+  // (sound inputs: as WebGL's, the AO's diffuse left out: mix(1, lagarde, share × strength))
+  for (const [nv, ao, r, m, k] of [[0.5, 0.6, 0.3, 1, 1], [0.9, 0.2, 0.1, 0, 1], [0.1, 0.05, 0.05, 1, 0.5], [1, 1, 1, 0, 1]]) {
+    u.value.set(nv, ao, r);
+    u2.value.set(m, k);
+    const want = 1 + (lagardeSO(nv, ao, r) - 1) * specShare(nv, r, m) * k;
+    const f = evaluate(built, {}).out.color[0];
+    assert.ok(Math.abs(f - want) < 1e-4, `${[nv, ao, r, m, k]}: ${f} against WebGL's ${want}`);
+  }
+  // finiteOr: the number itself, the default for a NaN or an Inf
+  for (const [x, want] of [[0.25, 0.25], [NaN, 7], [Infinity, 7], [-Infinity, 7], [-2, -2]]) {
+    u.value.set(x, 0, 0);
+    assert.equal(evaluate(built, {}).out.color[1], want, `finiteOr(${x})`);
+  }
+});
+
+test('the node post\'s specular occlusion: the scene camera\'s projection, the frame safe before the factor and before the TAA', () => {
+  const src = readFileSync(new URL('../src/render/nodePost.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.match(src, /uniform\(this\.camera\.projectionMatrixInverse\)/, 'the view ray by the scene camera (not the quad\'s cameraProjectionMatrixInverse)');
+  assert.doesNotMatch(src, /cameraProjectionMatrixInverse/, 'the quad\'s camera not read');
+  assert.match(src, /base = vec4\(guardSafe\(base\.rgb, null\)\.mul\(f\), base\.a\)/, 'the frame safe before it is multiplied (Inf × 0)');
+  assert.match(src, /if \(o\.taa\) base = vec4\(guardSafe\(base\.rgb, null\), base\.a\);\s*let c = o\.taa \? traa\(/, 'the TAA\'s input safe (its history keeps a bad pixel)');
+  assert.ok(POST_DEBUG.show.includes('so'), '?gpuPost=show:so draws the factor');
+  assert.equal(postDebug('?gpuPost=show:so').show, 'so');
+});
+
+test('the voxel surface as WebGL\'s pbrMain: the projections by the face (pbrWN), the settled cover against the vertex colour', () => {
+  const src = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const body = src.slice(src.indexOf('export function terrainSurface'), src.indexOf('/* ---', src.indexOf('export function terrainSurface')));
+  assert.match(body, /cross\(dFdx\(p\), dFdy\(p\)\)/, 'the face\'s normal from the derivatives');
+  assert.match(body, /smoothstep\(0\.92, 0\.7, dot\(gN, nw\)\)/, 'WebGL\'s lean');
+  assert.match(body, /pbrLookup\(ctx, ids\[c\], p, nw, float\(1\), wn\)/, 'the lookups weighted by it');
+  assert.match(body, /settleCover\(\{ \.\.\.sv, color: sv\.color\.mul\(vc\) \}/, 'the cover on the albedo × the vertex colour');
+  assert.match(body, /color: sv\.color\.div\(vc\)/, 'and divided by it again');
+  assert.match(src, /console\.error\(\`tslMaterials: .* fell back to three's node material/, 'a port that fails an error, not a warning');
 });
