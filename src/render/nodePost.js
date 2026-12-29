@@ -1,5 +1,5 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
+import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -34,7 +34,11 @@ import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
  *             scene pass's MRT outputs), blended over the colour before the TAA, at ssr.json webgpu's resolutionScale;
  *             where the tier's ssr is on and the TAA is (stochastic: its GGX rays resolved by TRAA). The water's mask
  *             (WebGL's SSR_SKIP) is not on this path: the node reflects the water's surface too
- *   guard     the firefly guard's cap (post.js FIREFLY_CAP: the luminance a pixel keeps, its hue kept)
+ *   guard     the firefly guard (post.js FIREFLY's guardSafe, ported whole by WP-GPUWORLD3: guardSafe below): a channel
+ *             that is not a number makes the pixel black, +Inf and anything over gpuPath.json post.guardMax the largest,
+ *             then (where the tier has the guard) its luminance capped at FIREFLY_CAP, its hue kept; the "safe" part on
+ *             every tier, before the bloom (one NaN or Inf through the bloom's smallest mips spread over the whole frame:
+ *             the harbour's sparkling red haze, the half-float scene target's overflow of a glossy metal's sun peak)
  *   bloom     three's BloomNode over the part above the threshold (post.js softBloom's soft knee and BLOOM_CLAMP,
  *             worked out here: the node is given what is over, threshold 0); strength and radius: gpuPath.json post
  *   output    tone mapping (the renderer's curve: ACES filmic, AgX or PBR Neutral, render/toneCurve.js; its exposure) and
@@ -57,6 +61,31 @@ export function passPlan(o) {
   if (o.ssr || o.so) names.push('normal', 'metalrough');
   const samples = o.taa || o.ssr || o.so || o.vfog ? 0 : null;
   return { names, samples, key: `${names.join(',')}|${samples}` };
+}
+
+const EXP_BITS = 0x7f800000, FRAC_BITS = 0x007fffff;
+/**
+ * post.js FIREFLY's guardSafe in TSL (WP-GPUWORLD3): c a vec3 node; cap the luminance kept (null: not capped). Tested by
+ * the bits, as the GLSL (WGSL, like D3D's compiler, may take a float to be never NaN and fold c != c away): a NaN channel
+ * makes the pixel black; +Inf, -Inf and the rest clamped to [0, gpuPath.json post.guardMax]; then the luminance capped.
+ */
+export function guardSafe(c, cap = FIREFLY_CAP) {
+  const EXP = uint(EXP_BITS), FRAC = uint(FRAC_BITS), ZERO = uint(0);
+  const top = float(RULES.post.guardMax);
+  const ch = ['x', 'y', 'z'].map((k) => {
+    const b = floatBitsToUint(c[k]);
+    const special = b.bitAnd(EXP).equal(EXP);
+    return { special, nan: special.and(b.bitAnd(FRAC).notEqual(ZERO)) };
+  });
+  const nan = ch[0].nan.or(ch[1].nan).or(ch[2].nan);
+  // (+Inf the largest, -Inf none: the clamp alone would leave a NaN where the compiler folds it)
+  const sp = vec3(...ch.map((q, i) => select(q.special.and(c[['x', 'y', 'z'][i]].greaterThan(0)), float(1), float(0))));
+  let o = mix(clamp(c, vec3(0), vec3(top)), vec3(top), sp);
+  if (cap != null) {
+    const l = luminance(o);
+    o = select(l.greaterThan(cap), o.mul(float(cap).div(max(l, 1e-4))), o);
+  }
+  return select(nan, vec3(0), o);
 }
 
 export const GRADE_DEFAULTS ={ contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };
@@ -180,10 +209,9 @@ export class NodePost {
       base = this.fogNode;
     }
     let c = o.taa ? traa(base, S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : base.rgb;
-    if (o.firefly) {
-      const l = luminance(c);
-      c = c.mul(min(float(1), float(FIREFLY_CAP).div(max(l, 1e-4))));
-    }
+    // the guard: not a number black, +Inf the largest, the luminance capped where the tier has it (post.js FIREFLY's
+    // guardSafe; the bare cap before made an Inf channel NaN, Inf × 0, and the bloom spread it over the frame: WP-GPUWORLD3)
+    c = guardSafe(c, o.firefly ? FIREFLY_CAP : null);
     if (o.bloom) {
       // the bright pass as post.js softBloom: the soft knee over the threshold, each pixel's share clamped
       const B = RULES.post.bloom;

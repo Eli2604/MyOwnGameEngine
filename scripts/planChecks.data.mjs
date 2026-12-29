@@ -76,6 +76,10 @@ export const CHECKS = {
       answer: 'Does each close-up show its own agent (looks and kit) at the framing it says, and do coats and shore show the wolves and the sand-meets-rock edge? If a wolf has wandered out of the coats shot, where was it?', state: 'waiting' },
   ],
   'FEAT-332': [
+    { wp: 'WP-GPUWORLD3', title: 'The harbour on WebGPU: no red haze of sparks, the scene as on WebGL', link: '/?scenario=harbour&gpu=webgpu',
+      steps: ['The page as linked, beside the same link without `&gpu=webgpu` in a second tab.', 'The whole view drawn as the WebGL tab: no dark red haze, no bright coloured sparks along the edges; a glint on wet ground or metal may show as a small white point.', 'Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.'],
+      answer: 'Does each WebGPU view look like its WebGL tab (if sparks or haze stay: on which surface, and do they move with the camera)?', state: 'waiting',
+      note: 'The lead\'s headless Edge shots first (Radeon 780M), WebGPU against WebGL.' },
     { wp: 'WP-GPUWORLD2', title: 'The harbour on WebGPU: the quay grey paving and the sea green-blue, as on WebGL', link: '/?scenario=harbour&gpu=webgpu',
       steps: ['The page as linked, beside the same link without `&gpu=webgpu` in a second tab.', 'The quay: grey worn concrete paving with its joints and stains, not white; the far ground lit and textured; the water green-blue, not white.', 'The console: no `skipped MeshStandardMaterial` (uniform buffers) message.'],
       answer: 'Do the quay, the ground and the water look like the WebGL tab (if not: what is still white or blotched, and where)?', state: 'waiting',

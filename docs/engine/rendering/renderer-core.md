@@ -548,6 +548,16 @@ three's TRAANode where the tier has TAA (the scene pass's velocity as its second
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
 
+The firefly guard is WebGL's whole (render/post.js FIREFLY `guardSafe`, ported as nodePost.js `guardSafe` by
+WP-GPUWORLD3): by the bits (WGSL, like D3D's compiler, may fold a `c != c` NaN test away), a NaN channel makes the
+pixel black, +Inf and anything over gpuPath.json `post.guardMax` (WebGL's 6.0e4, under the half-float target's 65504)
+the largest, then the luminance capped at FIREFLY_CAP where the tier has the guard; the safe part on every tier,
+before the bloom. Before it only the cap was ported, `c × min(1, cap / luminance)`: an Inf channel (a glossy metal's sun
+peak over the half-float scene target's largest, once the harbour's voxel surface was lit) became Inf × 0 = NaN, and
+the bloom's smallest mips spread it over the frame: the whole view a dark red haze with sparkles on every edge.
+test/webgpuGuard.test.js evaluates the guard's WGSL and the voxel surface's and a PBR set's lit fragments (first frame
+and after the layers are in) in node with test/helpers/wgslEval.mjs, a one-lane WGSL interpreter.
+
 Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
 when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
 `outputNode` or `colorNode`, never `fragmentNode` (three leaves a fragmentNode out of the MRT: the particles and the

@@ -22,7 +22,9 @@
   },
   "post": {
     "_": "The node post-processing's numbers where they are not the WebGL chain's own (render/post.js): the bloom's (UnrealBloom's strength, radius, threshold in the WebGL chain), the firefly cap is post.js FIREFLY_CAP.",
-    "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 }
+    "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 },
+    "guardMax": 60000,
+    "guardMax_": "the firefly guard's largest value (post.js FIREFLY guardSafe's 6.0e4, held to its text by test/webgpuGuard.test.js): +Inf and what is over it end here, under the half-float target's 65504"
   },
   "sea": {
     "_": "The sea on the WebGPU path (WP-WGPU3B, FEAT-332 stage 3): ocean.js's patch is ported whole but what notPorted lists (render/tslShore.js; its numbers are the WebGL patch's own and the rules' it reads: seaCoast.json, seaState.js SWASH_RUN, waterOptics.js). mirror: the scene mirrored at the water's level drawn on this path too (render/waterMirror.js: the oblique near plane in WebGPU's 0..1 depth, the sun's shadow map kept from the frame), the sea's port reading it; false: the sky's colour mirrored, as the setting's 'sky'.",
@@ -87,7 +89,7 @@
     { "what": "the volumetric fog's shadow map (no light shafts, no carve) and its froxel grid (AAA-24, WP-FOG)", "reason": "the sun's shadow map is a WebGL depth texture; this path marches each pixel in the node post (render/tslFog.js); the grid wants a compute pass" },
     { "what": "GTAO's diffuse darkening (its specular occlusion is on, AAA-24)", "reason": "three's GTAONode runs on high and ultra for the specular occlusion only; the frame × the AO all over waits for the look to be compared with WebGL's" },
     { "what": "the media pass (fog banks, dust, the air grid's smoke)", "reason": "a GLSL march (render/media.js)" },
-    { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap is ported; the neighbour test reads four taps of the scene pass, kept for stage 2" },
+    { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap and guardSafe are ported (render/nodePost.js guardSafe, WP-GPUWORLD3); the neighbour test reads four taps of the scene pass, kept for stage 2" },
     { "what": "SMAA", "reason": "FXAA's node is used for both 'smaa' and 'fxaa' on this path" },
     { "what": "TAAU (the upscale of medium and low) and the reactive mask", "reason": "TAA is three's TRAANode here (FEAT-339), at the chain's own resolution: the WebGL path's own resolve (render/taa.js: the upscale, the reactive mask, RCAS) is GLSL; three's TAAUNode (r187) to be tried in stage 2" },
     { "what": "the senses pass, the cinema's lens and looks (cinePost, filmStylePass), the volume renderer, the water's mirror and the reflection probes", "reason": "WebGL render targets drawn with GLSL passes; switched off on the WebGPU path" }
