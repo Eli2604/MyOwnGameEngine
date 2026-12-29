@@ -1918,10 +1918,29 @@ In the Rig, the sculpt mode (rig/sculptPanel.js) holds him in a close-up, so on 
 turns and expressions) and its **🙂 Head** tab (Stiffness, 🫨 Shake: `headClothOf(fig)`) his own update steps it every
 frame; the Head tab no longer runs a loop of its own.
 
+**Pulled in the Rig, kept off the teeth** (WP-HEADCLOTH3; rig/skinPull.js, sim/headCloth.js `teethKeepOut`, `setKeepOut`):
+
+- **The pull in the Rig**: shift-drag on a figure's face (whatever tool is on), or a plain drag with **✋ Pull the cloth**
+  on where none of his garments is nearer the mouse, grabs his skin there and draws it on a plane facing the camera; let
+  go, it springs back. It is taken in the window's capture phase, before the view's orbit and the Rig's own clicks, so a
+  pull's events never reach them (the orbit is off while it pulls) and every other event reaches them as before: the
+  right-click's Hit it menu, the workbench's aim, the stage's picks. His face is held close up (`faceCloseUp`: his own
+  moving ICT head, stepped every frame, past the budget) from the grab until the skin has settled after it is let go (at
+  most `pull.rig.settle`, 3 s), then put back as it was; a figure off the close rung when grabbed is grabbed when his own
+  head comes (at most `pull.rig.wait`, 1 s). Nobody pulling, it costs three listeners that return at once. The query
+  `skinPull=x,y,z,dx,dy,dz` holds the first figure's head-local point pulled by that much (the bench's shot), as
+  faces.html's; `window.__rigSkinPull: { pullAt(fig, p, d), letGo(), state() }`.
+- **Off the teeth**: the lips' and cheeks' nodes (at least `teeth.minLoose` loose, the preset's `teeth`) are kept out of
+  an upright elliptic cylinder whose front half wraps the dental arch, read off his own head's teeth (their head-local
+  points: the middle at the last molars and mid-height, the half-axes the arch's half width, half height and depth, padded
+  by `teeth.pad`; `teeth.fallback` for a mesh without teeth). Each substep a node inside is put back out along the arch's
+  radius, never deeper in than it sits at rest (so nothing moves at rest), its speed into the teeth taken off: a lip pulled
+  in stops in front of them, and does not pass them as it springs back. A few dozen nodes, in the step that runs anyway.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
-close rung's cost); the sculpted head none; no pull with the mouse in the Rig (the head editor's); the dog's head a preset of its own, not
-the dogs' figure (render/dogs.js); no collision of the skin with itself or the teeth (a lip pulled hard may pass the
-other); on WebGPU the dog's coat is drawn as the apes' are.
+close rung's cost); the sculpted head none; the dog's head a preset of its own, not
+the dogs' figure (render/dogs.js); no collision of the skin with itself (a lip pulled hard may pass the other); the
+teeth's keep-out is the rest head's (the jaw opened by the face's shapes moves the lower teeth, not the cylinder); on WebGPU the dog's coat is drawn as the apes' are.
 
 **Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
 `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `faces.html`,

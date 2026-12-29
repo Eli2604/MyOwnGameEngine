@@ -26,6 +26,9 @@
  *   bindSkin(nodes, pos, n, P, keep) → { idx, nodes (4 a vertex), w (4) } the vertices' nodes
  *   skinOffsets(B, off, out)         → each bound vertex's offset (head-local m, 3 a vertex in B.idx's order)
  *   shakeAt(t, S)                    the shake's angle (rad) at t s into it (0 after it)
+ *   teethKeepOut(pos, s, c, T)       → { c, r } the teeth's keep-out (WP-HEADCLOTH3): an upright elliptic cylinder round the
+ *                                    dental arch from the teeth's head-local points [s, s + c) (T: a preset's teeth rules)
+ *   setKeepOut(C, K, T)              the nodes near it (the lips', the cheeks') kept out of it: never deeper in than at rest
  *
  * Pure: no three.js.
  */
@@ -176,6 +179,7 @@ export function stepHeadCloth(C, M, dt) {
   const steps = Math.max(1, Math.min(40, Math.ceil(Math.min(dt, 0.1) / S.substep)));
   const h = Math.min(dt, 0.1) / steps, inv = 1 / Math.min(dt, 0.1);
   const ks = S.stretch * C.stiffness, P = C.pull, F = (C._F ??= new Float32Array(n * 3));
+  const I = C.keep?.nodes.length ? inv3(M, C._IK ??= new Float64Array(9)) : null;
   for (let s = 1; s <= steps; s++) {
     const t = s / steps;
     F.fill(0);
@@ -217,10 +221,75 @@ export function stepHeadCloth(C, M, dt) {
         x[o] = an0 + dx * f, x[o + 1] = an1 + dy * f, x[o + 2] = an2 + dz * f;
       }
     }
+    // (WP-HEADCLOTH3: the lips and cheeks kept off the teeth)
+    if (I) keepOut(C, M, I);
   }
   C.M.set(M);
   C.t += dt;
   return C;
+}
+
+/**
+ * The teeth's keep-out (WP-HEADCLOTH3) from their head-local points [s, s + c) of pos: an upright elliptic cylinder whose
+ * front half wraps the dental arch: its middle at the teeth's back (the last molars' z) and their mid-height, its half-axes
+ * the arch's half width (x), half height (y) and depth (z), each padded by T.pad (m: the enamel's thickness under the lip's
+ * inner skin). None (null) without points. → { c: [x, y, z], r: [x, y, z] }.
+ */
+export function teethKeepOut(pos, s, c, T) {
+  if (!pos || !(c > 0)) return null;
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = s; i < s + c; i++) for (let k = 0; k < 3; k++) {
+    const v = pos[i * 3 + k];
+    if (v < mn[k]) mn[k] = v;
+    if (v > mx[k]) mx[k] = v;
+  }
+  const p = T?.pad ?? [0, 0, 0];
+  return { c: [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, mn[2]], r: [(mx[0] - mn[0]) / 2 + p[0], (mx[1] - mn[1]) / 2 + p[1], mx[2] - mn[2] + p[2]] };
+}
+
+/**
+ * The nodes kept off the teeth (WP-HEADCLOTH3): K the keep-out (teethKeepOut's, head-local; null: none), T a preset's teeth
+ * rules: the nodes at least T.minLoose loose (the lips', the cheeks': the skull's tight skin is never pulled in) whose rest
+ * is within the cylinder's height and within (1 + T.reach) of its radius, each never deeper in than at rest (q, its squared
+ * elliptic radius in x and z, at least min(1, its rest's)). stepHeadCloth puts them back out each substep: a few dozen
+ * nodes, nothing else.
+ */
+export function setKeepOut(C, K, T = {}) {
+  C.keep = null;
+  if (!K) return C;
+  const r = C.rest, nodes = [], q = [], reach = (1 + (T.reach ?? 0.5)) ** 2, minL = T.minLoose ?? 0;
+  for (let i = 0; i < C.n; i++) {
+    if (C.loose[i] < minL) continue;
+    const x = r[i * 3], y = r[i * 3 + 1], z = r[i * 3 + 2];
+    if (Math.abs(y - K.c[1]) > K.r[1] || z < K.c[2]) continue;
+    const qq = ((x - K.c[0]) / K.r[0]) ** 2 + ((z - K.c[2]) / K.r[2]) ** 2;
+    if (qq > reach) continue;
+    nodes.push(i), q.push(Math.min(1, qq));
+  }
+  C.keep = { c: K.c.slice(), r: K.r.slice(), nodes: Int32Array.from(nodes), q: Float32Array.from(q), pushed: 0 };
+  return C;
+}
+
+/** (stepHeadCloth's) the keep-out's nodes put back out of the teeth (head-local, through M's inverse I and back by M). */
+function keepOut(C, M, I) {
+  const K = C.keep, x = C.x, v = C.v, A = C.A, r = C.rest, c = K.c, R = K.r;
+  for (let q = 0; q < K.nodes.length; q++) {
+    const i = K.nodes[q], o = i * 3;
+    const dx = x[o] - A[o], dy = x[o + 1] - A[o + 1], dz = x[o + 2] - A[o + 2];
+    // (where it is now in the head's frame: its rest + its offset)
+    const px = r[o] + I[0] * dx + I[3] * dy + I[6] * dz, py = r[o + 1] + I[1] * dx + I[4] * dy + I[7] * dz, pz = r[o + 2] + I[2] * dx + I[5] * dy + I[8] * dz;
+    if (Math.abs(py - c[1]) > R[1] || pz < c[2]) continue;
+    const ex = (px - c[0]) / R[0], ez = (pz - c[2]) / R[2], qq = ex * ex + ez * ez;
+    if (qq >= K.q[q] || qq < 1e-8) continue;
+    const f = Math.sqrt(K.q[q] / qq) - 1, ux = (px - c[0]) * f, uz = (pz - c[2]) * f;
+    // (the push in the world: M's columns)
+    const wx = M[0] * ux + M[8] * uz, wy = M[1] * ux + M[9] * uz, wz = M[2] * ux + M[10] * uz;
+    x[o] += wx, x[o + 1] += wy, x[o + 2] += wz;
+    // (its speed into the teeth taken off)
+    const l = Math.hypot(wx, wy, wz) || 1, nx = wx / l, ny = wy / l, nz = wz / l, vn = v[o] * nx + v[o + 1] * ny + v[o + 2] * nz;
+    if (vn < 0) (v[o] -= vn * nx), (v[o + 1] -= vn * ny), (v[o + 2] -= vn * nz);
+    K.pushed++;
+  }
 }
 
 /** M's 3×3 inverse (column-major 9) for the offsets back into the head's frame. */
