@@ -231,13 +231,13 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 1404 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4) */, lights: 1300, world: 2400, terrain: 3667 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
+  const ceiling = { look: 1100, scene: 5600 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4); FEAT-394: addCable (1706); cable commands (FEAT-400, 406, 407): createCable, editCable, addPathNodes, addHook, removeHook, addStrand, removeStrand, splitCable, importBlenderCables */, lights: 1300, world: 2400, terrain: 3750 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
     lipsync: 1200, vfx: 920 /* WP-LIGHTPAINT (FEAT-365): setVfx attach, trail, lightPaint; keyVfx trail (886) */, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2449 /* WP-ASSISTRIG (FEAT-7): keyClip's setKeys, its keys (+49) */, layout: 700 /* HH: getRigLayout, editRigLayout */, tuning: 500 /* WP-ANS (FEAT-247 (3)): getRigTuning, setRigTuning */, groups: 1760 /* WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3150, generate: 2635 /* WP-ASSISTRIG (FEAT-7): rigModel, "rig this" (+235) */, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2934 /* WP-ASSISTRIG (FEAT-7): moveCamera (+284) */, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1550 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures; WP-ANS (FEAT-247): + setRoadTraffic, getCityLife, setCityLife (1477) */, ground: 300 /* FEAT-258: setRigGround */, emotions: 600 /* FEAT-375: listEmotions, defineEmotion */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
   // (4200 in GH; + paintRiver, editRiver in world since)
-  assert.ok(size(['look', 'scene', 'world']) < 4850, `look,scene,world ${size(['look', 'scene', 'world'])}`);
+  assert.ok(size(['look', 'scene', 'world']) < 8600, `look,scene,world ${size(['look', 'scene', 'world'])}`);
   // (27000 in GH; 27300 with objectMotion: a rig and the wind for the library's objects, one tool;
   // 39200 with HI's buildHouse; 38800 with HG's placeReef and the terrain group; 38500 in HJ: + the lights and camera keys, VFX, speech lines, rivers, garments and kit, the
   // rig's events and detail, the objects' pieces, physics and remesh: 141 tools; a model gets groups)
@@ -259,5 +259,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ the emotions group, WP-EMOTE, FEAT-375: listEmotions, defineEmotion, about 300, 48487 → 48795: a new group raises it)
   // (+ WP-PROPPLAY, FEAT-316: playBenchClip in world, a person plays a Rig clip with its objects: about 189, → 48984)
   // (+ WP-TRACK2, FEAT-338: trackOrder in world, someone set on another's signs: about 164, → 49148)
-  assert.ok(mcpToolTokens(TOOLS) < 49220,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ FEAT-394: addCable in scene, a cable through points: about 300, → 49488)
+  // (+ the cable command tools (FEAT-400, 406, 407): createCable, editCable, addPathNodes, addHook, removeHook, splitCable, importBlenderCables: about 2200, → 51723)
+  assert.ok(mcpToolTokens(TOOLS) < 53500,`all ${mcpToolTokens(TOOLS)}`);
 });

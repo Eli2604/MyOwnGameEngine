@@ -70,7 +70,7 @@
     "trail": { "spacing": 0.005, "turn": 0.3, "width": 0.0013, "dry": 45, "shine": 0.05, "dark": 0.1 },
     "drip": { "below": -0.06, "hang": 0.55, "cliff": 2.5, "hangT": [0.4, 1.6], "maxVol": 1.8, "size": 0.0045 },
     "bead": { "r": 0.0017, "height": 0.0007 },
-    "surface": { "x": [-0.08, 0.08], "y": [-0.13, 0.06], "cell": 0.003 }
+    "surface": { "x": [-0.08, 0.08], "y": [-0.13, 0.09], "cell": 0.003 }
   },
   "browPaint": {
     "_": "WP-BROWFIX2 (FEAT-291): the painted brows on the skin (garment.js skinSurf, under the ICT head's brow cards): inner [from, full] (|x| head-local m, plus the gap's 4 mm × browGap) where the band fades in at the brow's inner end; was a hard step at 11 mm, a square block at each brow's head under its hairs.",

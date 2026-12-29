@@ -9,7 +9,7 @@ import { CREDITS, licenceFiles, licenceName, gatherCredits, renderCredits } from
 const ROOT = new URL('../', import.meta.url);
 const text = readFileSync(new URL(CREDITS, ROOT), 'utf8');
 const C = gatherCredits();
-const PERMISSIVE = /^(CC0( 1\.0)?|MIT|Apache-2\.0|BSD|ISC|public domain)$/;
+const PERMISSIVE = /^(CC0( 1\.0)?|MIT|Apache-2\.0|BSD|ISC|public domain|CC BY 4\.0)$/;
 
 test('CREDITS.md lists every licence file found in the repo', () => {
   const files = licenceFiles();

@@ -47,6 +47,11 @@ export const CLOTH_MATERIALS = {
   denim: { label: 'Denim', stretch: 0.95, bend: 0.42, weight: 0.45, friction: 0.65, rough: 0.88, sheen: 0.3, thick: 1.2 },
   silk: { label: 'Silk', stretch: 0.86, bend: 0.03, weight: 0.07, friction: 0.2, rough: 0.35, sheen: 1, thick: 0.3 },
   nylon: { label: 'Nylon', stretch: 0.9, bend: 0.1, weight: 0.1, friction: 0.25, rough: 0.45, sheen: 0.7, thick: 0.5 },
+  // (FEAT-408: the cloths that are not a plain weave. Glitter: a sequinned or metal-fleck cloth, hard and quick to
+  // catch the light; faux fur: a pile (hair, fuzzles) that is thick and holds its shape, its pile drawn by its fabric
+  // (operator/clothFigure.js FABRICS) and not yet as hair cards; see-through is the sheer cloths' open, below.)
+  glitter: { label: 'Glitter (sequins)', stretch: 0.94, bend: 0.2, weight: 0.18, friction: 0.45, rough: 0.18, sheen: 1, thick: 0.4 },
+  fauxFur: { label: 'Faux fur (hair, fuzzles)', stretch: 0.78, bend: 0.24, weight: 0.55, friction: 0.85, rough: 0.95, sheen: 0.9, thick: 6 },
 };
 // the sheer cloths (AAA-4: voile, organza, chiffon, gauze; src/files/rules/garments.json sheer.cloths): open, the share of
 // light through the weave (operator/clothFigure.js clothMaterial draws them see-through; their skin is not cut under them)
@@ -285,6 +290,17 @@ export const CLOTH_TEMPLATES = {
   },
   boots: { label: 'Boots (a shell)', mat: 'leather', col: '#2a2420', layer: 2, shell: 'feet', h: 0.24 },
   gloves: { label: 'Gloves (a shell)', mat: 'leather', col: '#2a2826', layer: 2, shell: 'hands', h: 0.04 },
+  // (FEAT-408: a fur trim worn on its own, so faux fur can be trim, not only a whole garment)
+  cuffTrim: { label: 'Cuff trim (faux fur)', mat: 'fauxFur', col: '#b9a88e', layer: 4,
+    make: () => ({ panels: [cuff('L', 0.48, { w: 0.18, h: 0.12 }), cuff('R', 0.48, { w: 0.18, h: 0.12 })], seams: [S('cuffL', 'seamA', 'cuffL', 'seamB'), S('cuffR', 'seamA', 'cuffR', 'seamB')] }) },
+  hoodTrim: { label: 'Hood trim (faux fur)', mat: 'fauxFur', col: '#b9a88e', layer: 4,
+    make: () => ({
+      panels: [
+        P('trimF', 'head', 0, -0.04, [[-0.14, 0, 0.1], [0.14, 0, 0], [0.14, 0.08, 0], [-0.14, 0.08, 0]], ['top', 'sideL', 'bottom', 'sideR'], { span: Math.PI }),
+        P('trimB', 'head', Math.PI, -0.04, [[-0.14, 0, 0.1], [0.14, 0, 0], [0.14, 0.08, 0], [-0.14, 0.08, 0]], ['top', 'sideR', 'bottom', 'sideL'], { span: Math.PI }),
+      ],
+      seams: [S('trimF', 'sideL', 'trimB', 'sideL'), S('trimF', 'sideR', 'trimB', 'sideR')],
+    }) },
 };
 export const CLOTH_TEMPLATE_KEYS = Object.keys(CLOTH_TEMPLATES);
 

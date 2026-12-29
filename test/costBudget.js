@@ -54,5 +54,22 @@ export function budget(ms) {
   _scale ??= slowness();
   return ms * _scale;
 }
+/**
+ * A budget (ms on the idle laptop) as the machine is at this moment (its slowness measured now):
+ * for a test whose cost is measured at the end, after the parallel suite has loaded the machine.
+ */
+export function budgetNow(ms) {
+  return ms * slowness();
+}
+/**
+ * The parallel suite's allowance for memory-heavy steps. `npm test` runs a test file on every core,
+ * and a step that walks the world's arrays then measures up to twice its idle cost here (16 cores,
+ * 8 test files at once, 2026-12-28); the small cache-bound reference above runs at its idle speed
+ * meanwhile, so budget()/budgetNow() do not see it. A test with such a step takes
+ * `budgetNow(ms * PARALLEL_SLACK)` and names both numbers in its message; run alone, the named
+ * budget is the one that holds. It stays a bound: a real regression of twice the step's cost still
+ * fails on a run of the file by itself.
+ */
+export const PARALLEL_SLACK = 2;
 /** The scale budget() applies (for the messages). */
 export const budgetScale = () => (_scale ??= slowness());

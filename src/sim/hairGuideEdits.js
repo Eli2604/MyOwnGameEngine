@@ -1,4 +1,7 @@
 import RULES from '../files/rules/hairGuideEdit.json' with { type: 'json' };
+const hexRe = /^#?([0-9a-f]{6})$/i;
+function hexRGB(h) { const m = hexRe.exec(String(h ?? '')); if (!m) return null; const v = parseInt(m[1], 16); return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; }
+function rgbHex(c) { return '#' + c.map((x) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0')).join(''); }
 
 /**
  * Hair strands edited by hand (FEAT-374, WP-HAIRSTRAND): a groom's guide strands (the locks' guides that operator/hairStrands.js
@@ -48,13 +51,15 @@ function cleanEdit(e) {
   if (fin(e.k) && Math.abs(e.k - 1) > 1e-3) o.k = round(clamp(e.k, RULES.len[0], RULES.len[1]), 3);
   if (fin(e.w) && Math.abs(e.w - 1) > 1e-3) o.w = round(clamp(e.w, RULES.width[0], RULES.width[1]), 3);
   if (typeof e.x === 'string' && e.x !== 'flat' && RULES.sections[e.x]) o.x = e.x;
+  const col = typeof e.c === 'string' ? e.c : (typeof e.colour === 'string' ? e.colour : null);
+  if (col) { const rgb = hexRGB(col); if (rgb) o.c = rgbHex(rgb); }
   if (Array.isArray(e.off)) {
     const M = RULES.offMax;
     const off = e.off.map((p, i) => (i === 0 || !vec3(p) ? [0, 0, 0] : p.map((x) => round(clamp(x, -M, M)))));
     while (off.length && off.at(-1).every((x) => x === 0)) off.pop();
     if (off.length) o.off = off;
   }
-  return o.k || o.w || o.x || o.off ? o : null;
+  return o.k || o.w || o.x || o.off || o.c ? o : null;
 }
 /** The edits cleaned: numbers in range and rounded, the empty ones dropped; two at one root: the later kept. null: none. */
 export function normalizeGuideEdits(list) {
@@ -125,6 +130,7 @@ export function applyGuideEdits(guides, edits, collide = null) {
     L.len = L.rawLen * k;
     if (e.w) L.wK = e.w;
     if (e.x) L.section = e.x;
+    if (e.c) { const rgb = hexRGB(e.c); if (rgb) { L.root = rgb.slice(); L.tip = rgb.slice(); } }
     L.edit = ei;
   }
   return M.size;

@@ -532,7 +532,7 @@ export class AssistantApi {
       const types = ks.filter((t) => MODELS[t] && hit(t)).map((t) => (seen.add(t), { type: t, label: MODELS[t].label }));
       if (types.length) groups.push({ group: g, types });
     }
-    const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
+    const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && t !== 'cable' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
     if (other.length) groups.push({ group: 'Other', types: other });
     // (the 📦 Objects library's: placeObject { object: name })
     const objects = libraryEntries().filter((E) => E.shape && words.every((w) => `${E.name} ${(E.tags ?? []).join(' ')}`.toLowerCase().includes(w))).map((E) => ({ object: E.name, id: E.id, source: E.source }));

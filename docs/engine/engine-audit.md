@@ -42,6 +42,8 @@ several times); **P4** tidy-up. Effort: **S** a day or two, **M** a week, **L** 
 | 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S — **done (EH)**: ui/store.js |
 | 25 | [Collisions](#25-collisions-what-breaks-what-is-marked-p2-m) | ~15 places deciding breakage and marks | P2 | M — **done (FD)**: sim/contact.js |
 
+| 26 | [Frigate rigging and masts on common physics](#26-frigate-rigging-and-masts-on-common-physics-p1-l) | frigate uses its own rigging and mast logic; ropes are static shapes, masts break by custom numbers | P1 | L — **open**: frigate rigging on sim/lines.js, masts on sim/failure.js |
+
 Stragglers of the four earlier merges: [below](#stragglers-of-dt-du-dv-dx). Stability hazards found on the way:
 [below](#stability-hazards) (all fixed).
 
@@ -460,6 +462,38 @@ rest as decals); the rigid world's impacts go through it (`contactOutcome`), and
 
 **Left.** The bullets, the hail, the vehicles' crashes and the people's blows keep their own rules (the map of what was
 left and why is in physics-and-sound.md).
+
+## 26. Frigate rigging and masts on common physics (P1, L)
+
+**Found.** The frigate (`src/vehicles/ship/`) does not use the common rope/cable or physics systems:
+- Her standing and running rigging (shrouds, stays, sheets, braces, halyards, etc.) is defined as static line segments in
+  `src/vehicles/ship/frigateLayout.js` (`buildRigging`) and drawn with catenary sag by `sagLine` in
+  `src/vehicles/ship/rigging.js`. These are static shapes in the ship's frame, not dynamic lines of `sim/lines.js`.
+  `sim/lines.js` is used only near the camera (overload/parting via `haulLine`/`pullLine`) and for the sails' cloth nets.
+- Her masts break by custom logic in `src/vehicles/ship/parts.js` (`mastLoads`, `dropMast`, `PARTS.mastM`, `PARTS.topM`,
+  `PARTS.mastT`) with hardcoded strength values. This does not use the common failure rule (`sim/failure.js`) or common
+  physics (rigid bodies, contacts, `sim/contact.js`).
+- Her ropes are not editor cable objects (`src/models/cable*.js`); they are ship-specific data.
+
+**Geometry (checked).** The rigging endpoints are hooked at real positions: mast hounds, tops, crosstrees and yards
+(`from`), hull chainplates/deadeyes at the channels (`to`), and deck pin rails / fife rails (via `running()`). Standing
+rigging terminates at chainplates and mast hounds; running rigging terminates at pin rails. So the attachment points are
+sound; only the simulation of the lines and masts is ship-specific.
+
+**Now.** Nothing merged yet; the frigate keeps her own rigging and mast logic. (Audit §14 already lists "the frigate's
+rigging lines … are static shapes in her frame" as left.)
+
+**Left / to do.**
+1. Move the frigate's standing and running rigging onto `sim/lines.js` dynamic lines (they already use it near the
+   camera for overload), so tension, breaking, cutting and sag come from one solver. Touches `rigging.js`, `parts.js`,
+   `frigateSim.js` and `render/frigate.js`.
+2. Replace `mastLoads`/`dropMast` and `PARTS.mastM`/`topM`/`mastT` with the common failure rule (`sim/failure.js`) for
+   wood, so a mast shears when its bending load exceeds the material's tensile strength. Touches `parts.js`.
+3. Verify in the editor: open `?project=frigate`, check that shrouds/stays terminate at hull chainplates and mast
+   hounds, and that a mast breaks under overload.
+
+**Priority note.** High priority (P1): the frigate is a flagship scene; her rigging and masts should share the engine's
+one line simulation and one failure rule so fixes reach her. Effort L (a phase of its own).
 
 ## Stragglers of DT, DU, DV, DX
 

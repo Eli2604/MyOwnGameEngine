@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { h as el, slider } from '../ui/dom.js';
 import { HairGuideOverlay } from '../operator/hairGuideOverlay.js';
 import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits } from '../sim/hairGuideEdits.js';
+import { rgbHex } from '../sim/groom.js';
 
 /**
  * The strands' editor (FEAT-374, WP-HAIRSTRAND): his hair's guide strands drawn as an overlay on his head
@@ -117,6 +118,10 @@ export function strandEditTab(env) {
     for (const k of GUIDE_SECTIONS) sec.add(new Option(GUIDE_EDIT.sections[k].label ?? k, k, false, k === I.x));
     sec.addEventListener('change', () => ov.setSection(sec.value));
     box.append(el('label', { className: 'sl ag', title: 'The picked clump\'s cross-section: flat (the cards along the head), round (crossed cards), ribbon (a wider band twisting along it)' }, el('span', { textContent: 'Cross-section' }), sec));
+    const colIn = el('input', { type: 'color', value: I.c ?? (I.root ? rgbHex(I.root) : '#3b2a1a') });
+    colIn.dataset.id = 'strandColour';
+    colIn.addEventListener('change', () => (ov.setColour(colIn.value), draw()));
+    box.append(el('label', { className: 'sl ag', title: 'The picked clump\'s colour (root and tip)' }, el('span', { textContent: 'Colour' }), colIn));
     box.append(el('div', { className: 'row' },
       btn('＋ Longer', () => ov.lengthen(1.2), 'The picked clump a fifth longer', false, 'strandLonger'),
       btn('－ Shorter', () => ov.lengthen(1 / 1.2), 'The picked clump a sixth shorter', false, 'strandShorter'),
@@ -131,8 +136,31 @@ export function strandEditTab(env) {
 
 /** The face lab's strands panel: a 🧵 Strands button on its bar, the panel below it, the pointer's picks on the canvas. */
 export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
-  const panel = el('div', { style: 'position:fixed;right:8px;top:48px;width:280px;background:#202327ee;border:1px solid #444;border-radius:6px;padding:8px;display:none;color:#ddd;font:12px system-ui' });
+  const panel = el('div', { style: 'position:fixed;right:8px;top:50%;transform:translateY(-50%);width:280px;background:#202327ee;border:1px solid #444;border-radius:6px;padding:8px;display:none;color:#ddd;font:12px system-ui' });
   panel.dataset.id = 'strandPanel';
+  const strandHandle = el('div', { style: 'cursor:move;padding:2px 4px;margin:-8px -8px 6px -8px;background:#2a2e33;border-bottom:1px solid #444;border-radius:6px 6px 0 0;user-select:none;font-weight:bold;display:flex;justify-content:space-between;align-items:center' });
+  const strandTitle = el('span', { textContent: 'Strands' });
+  const strandClose = el('button', { textContent: '×', style: 'border:none;background:transparent;color:#ddd;cursor:pointer;font-size:16px;line-height:1' });
+  strandClose.addEventListener('click', () => { panel.style.display = 'none'; tab.setOn(false); });
+  strandHandle.append(strandTitle, strandClose);
+  panel.append(strandHandle);
+  let strandDragging = false, strandOff = { x: 0, y: 0 };
+  strandHandle.addEventListener('mousedown', (e) => {
+    strandDragging = true;
+    const r = panel.getBoundingClientRect();
+    strandOff.x = e.clientX - r.left;
+    strandOff.y = e.clientY - r.top;
+    panel.style.transform = 'none';
+    panel.style.left = r.left + 'px';
+    panel.style.top = r.top + 'px';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!strandDragging) return;
+    panel.style.left = (e.clientX - strandOff.x) + 'px';
+    panel.style.top = (e.clientY - strandOff.y) + 'px';
+  });
+  document.addEventListener('mouseup', () => (strandDragging = false));
   const box = el('div');
   const tab = strandEditTab({ fig, scene, camera, viewH: () => canvas.clientHeight || innerHeight });
   const groom = () => fig.hair?.looks?.groom ?? fig.looks?.groom ?? null;

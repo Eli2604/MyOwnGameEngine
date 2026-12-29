@@ -247,7 +247,7 @@ export class TearSim {
     const pull = Math.hypot(tx, ty, g[2] - gn * n[2]);
     const tr = this.nearTrail(d);
     const pin = Dr.pin * (tr ? 0.5 : 1);
-    if (pull * d.vol < pin) {
+    if (pull * d.vol < pin + 1e-4) {
       d.state = 'stuck';
       return;
     }
@@ -451,3 +451,60 @@ export const TEAR_GLSL = `float tw=0.;
   for(int j=0;j<${TEARS.beads};j++){if(j>=nB)break;vec4 q=uTD[${1 + TEARS.nodes}+j];float rb=q.w;float db=length(h-q.xyz);
    if(db<rb){float u=db/rb;sh+=${f(TB.height / TB.r)}*rb*sqrt(1.-u*u);sr=mix(sr,.03,1.-u*u);sc*=1.-.12*(1.-u);tw=max(tw,1.);}}
  }`;
+
+/* ---------- sweat on the forehead (distinct beads, reusing the tear heightfield) ---------- */
+
+export const SWEAT = { ...TEARS, well: { ...TEARS.well, at: [[0, 0.075], [0.035, 0.068], [-0.035, 0.068]], weights: [0.4, 0.3, 0.3] }, drop: { ...TEARS.drop, pin: 0.05, speed: TEARS.drop.speed * 4 }, trail: { ...TEARS.trail, dry: 15 } };
+export const SWEAT_SLOTS = TEAR_SLOTS;
+export class SweatSim extends TearSim {
+  constructor(F, seed = 1, T = SWEAT) { super(F, seed, T); }
+}
+export const SWEAT_GLSL = TEAR_GLSL.replace(/uTD/g, 'uSD');
+
+/** (rig.js updateFace, his face's level 2) his forehead sweat stepped: the sim made with his head's heightfield while he sweats, gravity taken into the head's frame, uSD written; drips queued on fig.sweatOut. */
+export function sweatStep(fig, dt) {
+  const U = fig.mat?.userData?.garment?.uSD?.value ?? fig.mat?.userData?.garment?.uTD?.value;
+  if (!U) return false;
+  const sweat = fig.sweat ?? fig.face?.sweat ?? 0;
+  let S = fig.sweatSim;
+  if (!S) {
+    if (sweat < 0.05) return false;
+    const F = heightfieldOf(fig);
+    if (!F) return false;
+    S = fig.sweatSim = new SweatSim(F, fig.face?.seed ?? 1);
+  }
+  const M = headSkin(fig, _m);
+  let g = [0, -1, 0];
+  if (M) {
+    M.decompose(_p, _q, _s);
+    _v.set(0, -1, 0).applyQuaternion(_q.invert());
+    g = [_v.dot(_s.fromArray(HF.x)), _v.dot(_s.fromArray(HF.y)), _v.dot(_s.fromArray(HF.z))];
+  }
+  S.step(dt, sweat, g);
+  S.pack(U);
+  if (S.drips.length) {
+    const Q = (fig.sweatOut ??= []);
+    for (const d of S.drips) if (M && Q.length < 16) Q.push({ p: headToWorld(M, d.p, new THREE.Vector3()).toArray(), size: TEARS.drip.size * Math.cbrt(d.vol) });
+    S.drips.length = 0;
+  }
+  if (!S.active && sweat < 0.05) fig.sweatSim = null;
+  return true;
+}
+/** (rig.js, below the close rung) no sweat drawn by the sim. */
+export function clearSweat(fig) {
+  const U = fig.mat?.userData?.garment?.uSD?.value ?? fig.mat?.userData?.garment?.uTD?.value;
+  if (U && U[0] !== 0) (U[0] = 0), (U[1] = 0);
+}
+/** His queued sweat drips (sweatOut) as falling drops. */
+export function drainSweat(fig, drips, parent, y0 = 0) {
+  const Q = fig?.sweatOut;
+  if (!Q?.length) return 0;
+  const n = Q.length;
+  for (const d of Q) {
+    _v.fromArray(d.p);
+    parent?.worldToLocal?.(_v);
+    drips.spawn([_v.x, _v.y, _v.z], [0, -0.05, 0], y0, d.size, 1.4, 0.55);
+  }
+  Q.length = 0;
+  return n;
+}

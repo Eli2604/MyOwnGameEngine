@@ -252,6 +252,52 @@ compete with them head-on, and never ship them or their content.**
 snippets. Granularity stays outside as a GPL desktop tool. GNM is a candidate head source through a
 local service.
 
+## Next to the browser tree generator, the GPU physics engine and the Blender add-ons: ProcThreeTree, Newton and the rest
+
+Written 2026-12-28. Twelve more tools: one browser module we can vendor (ProcThreeTree), one GPU physics engine (Newton), one Unreal fluid system (FluidNinja LIVE-2), and nine paid or GPL Blender add-ons (X Muscle System, Auto-Rig Pro, Scatter, GrassBlade, FLIP Fluids, RBDLab, Spyderfy, Simply Cloth, Fluent Materializer). The stance is unchanged: **we take their output in or send ours to them, never compete with them head-on, and never ship them or their code or content.**
+
+| | What it is | Where it is strongest | Our stance |
+|---|---|---|---|
+| **ProcThreeTree** (MIT; browser, WebGL2) | Procedural trees, shrubs, grasses, flowers and rocks from a recipe, with wind, skinned instances, LOD and impostors | Vegetation in the browser: a species, a seed, a wind-driven tree | **Vendor the module.** MIT, runs on the renderer we already use; add a "generate tree" action to Objects and terrain. Priority P2 |
+| **Newton** (Apache-2.0; Python + NVIDIA Warp/CUDA) | GPU physics engine for robotics: rigid bodies, joints, cloth, soft bodies, granular media, many solvers behind one scene | High-fidelity offline physics | **Reference, possible local tool.** Needs an NVIDIA GPU; our voxel sim stays ours. Bake physics to GLB or animation via a loopback service. Priority P3 |
+| **FluidNinja LIVE-2** (paid on Fab; free non-commercial community; Unreal) | Real-time fluid VFX: 2D sim driving 3D water, fog, smoke, fire, sand, snow | Surface-aligned fluid effects with large-area LOD | **Reference only.** Unreal/Niagara runtime; take the design ideas (surface alignment, LOD regions) into our water and weather code |
+| **Auto-Rig Pro** (GPL; Blender) | Auto-rig humanoid and non-humanoid characters, facial rig, retargeting, engine export | Rigging speed and retargeting | **Feature, not integration.** Auto bone placement, facial rig and retarget in our Rig. Priority P2 |
+| **Scatter (Geo-Scatter)** (GPL; Blender) | Terrain-aware instance scattering with masks, LOD and physics settle | Scattering at scale | **Feature.** A scatter tool in the terrain editor. Priority P2 |
+| **RBDLab** (GPL; Blender) | Fracture, destruction, debris, dust, smoke, metal deformation, cloth | Destruction scenes | **Feature.** Fracture, debris and dust in our destruction. Priority P2 |
+| **Simply Cloth Studio** (MIT; Blender) | Pattern sewing, draping, pins, curve patterns | Garment patterns | **Feature.** Pattern sewing (cut and sew) in our garments. Priority P2 |
+| **X Muscle System** (GPL; Blender) | Physics-based muscles, fat and bones driving skin | Muscle and tissue deformation | **Feature, later.** A tissue/jiggle layer in people. Priority P3 |
+| **GrassBlade** (GPL; Blender) | Grass, weed, field and meadow asset library | Photoreal grass assets | **Reference.** Our grass stays our own. Priority P3 |
+| **FLIP Fluids** (GPL add-on; MIT engine) | Liquid simulation (FLIP/APIC, whitewater, viscosity) | Liquid effects offline | **Reference.** MIT engine can inform our water solver; add-on stays outside. Priority P3 |
+| **Spyderfy** (GPL; Blender) | Boid swarms of birds and insects | Ambient swarms | **Feature, later.** A boid swarm system for creatures. Priority P3 |
+| **Fluent Materializer** (GPL; Blender) | Procedural material layers, edge wear, bake | Material authoring | **Feature, later.** A procedural material layer stack with bake. Priority P3 |
+
+**In one line:** ProcThreeTree is the one to vendor. Newton is a possible local physics tool. The Blender add-ons stay outside and set the bar for our own rigging, scattering, destruction, garments and the rest.
+
+## Next to ComfyUI: the AI workflow engine
+
+Written 2026-12-28. ComfyUI is a different kind of tool from the ones above: not a 3D editor or a
+physics solver, but a **graph-based factory for AI assets** (images, video, audio, 3D). It combines
+many open-source models (Stable Diffusion, FLUX and others) behind one node graph the user owns and
+runs, locally or in the cloud. Its licence is GPL-3.0.
+
+| | What it is | Where it is strongest | Our stance |
+|---|---|---|---|
+| **This engine** | A live, simulated world you build, play and direct, in the browser, with an AI assistant that edits it | Simulation, game systems, people, the assistant over MCP | — |
+| **ComfyUI** (GPL-3.0; Python + GPU) | A node graph that runs generative AI models and saves the result: images, video, audio, 3D | Owning the whole pipeline: model choice, parameters, steps, output format, custom nodes | **External tool, files in.** GPL keeps it out of the repo; use its API as an optional local service to generate assets, then import them. The engine works with no ComfyUI installed |
+
+**What it does.** You connect nodes into a workflow: load a model, encode a prompt, sample, edit,
+upscale, save. The same workflow runs on a laptop, on Comfy Cloud, or behind an API. It runs
+open-weight models on consumer GPUs (from about 4 GB of VRAM) and hosted models through Partner
+Nodes. It exposes an API and MCP, and supports custom nodes, so an agent can drive it.
+
+**How it meets us.** ComfyUI makes assets; our engine uses assets. A user can build a graph that
+textures a prop, generates a height map, or turns an image into a 3D model, run it locally, and
+import the result into 📦 Objects or the material library. It is a second generator beside TRELLIS.2,
+not a replacement for our simulation, rendering or assistant.
+
+**In one line:** ComfyUI is an AI asset factory that runs next to the editor; we take its files in,
+never its code.
+
 ## Next to the specialist simulators: traffic, city builders, strategy, flight
 
 Written 2026-12-23, because the new plans (FEAT-236, FEAT-237, FEAT-238) reach into fields that have their own

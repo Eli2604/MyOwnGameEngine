@@ -41,6 +41,7 @@ import { renameObjectIds } from '../objects/libraryIds.js';
 import { playsFilm } from '../cinema/filmKinds.js';
 import { citiesSaved } from '../models/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
+import { normalizeCableNodesInScene } from '../models/cableData.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -88,6 +89,8 @@ export function startOf(file) {
  */
 export function toSceneFile(scene, opts = {}) {
   const s = clone({ ...scene, ...(opts.weather ? { weather: opts.weather } : {}) });
+  // (cables saved in their canonical form: path nodes, hooks, strands and params)
+  normalizeCableNodesInScene(s);
   // (what the page added as it ran: not the scene's)
   delete s.voxelScale;
   if (s.zones) delete s.zone;
@@ -156,6 +159,8 @@ export function readSceneFile(text) {
   if (d.base) {
     if (typeof d.base !== 'string') throw new Error('A variant names its base by id');
   } else if (!isSceneDesc(d.scene)) throw new Error('Not a scene file (no world and objects, nor places)');
+  // (cables as files in the world are read in their canonical form: path nodes, hooks, strands)
+  if (d.scene) normalizeCableNodesInScene(d.scene);
   return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
 }
 

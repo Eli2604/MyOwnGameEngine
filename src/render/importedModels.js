@@ -91,6 +91,23 @@ export function loadImportedModel(id, level = 0) {
   return (async () => {
     const e = getEntry(id) ?? (await S.get(id));
     if (!e) throw new Error(`model ${id} is not in the library`);
+    // (a generated tree: built live from the vendored module so its wind can move it, FEAT-214)
+    if (e.design?.tree) {
+      const key = `${id}:${e.rev ?? 0}:tree:${JSON.stringify(e.transform ?? {})}`;
+      if (!cache.has(key))
+        cache.set(
+          key,
+          (async () => {
+            const { generateTreeGroup, registerTreeWind } = await import('../objects/treeGen.js');
+            const tree = await generateTreeGroup(e.design.tree);
+            registerTreeWind(tree);
+            return placedModel(tree, e);
+          })(),
+        );
+      const p = cache.get(key);
+      p.catch(() => cache.delete(key));
+      return p;
+    }
     // (one look of a shared figure: an old breed's or species' id, FEAT-200: built from the figure in its variant)
     const variant = objectVariant(id);
     if (variant && VARIANT_PICKS[e.id]) {

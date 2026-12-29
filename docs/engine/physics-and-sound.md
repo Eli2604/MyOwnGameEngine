@@ -20,6 +20,7 @@ the physics, the scene's sound and the voices. The vehicles themselves are in [V
 | [physics/rigid-bodies.md](physics/rigid-bodies.md) | Rigid bodies |
 | [physics/gravity-and-time-zones.md](physics/gravity-and-time-zones.md) | Gravity and time zones |
 | [physics/lines-cloth-and-soft-bodies.md](physics/lines-cloth-and-soft-bodies.md) | Lines, cloth and soft bodies |
+| [physics/cables.md](physics/cables.md) | Cables: one data model, the editor and the assistant (FEAT-394 to FEAT-407) |
 | [physics/rig-forces.md](physics/rig-forces.md) | Forces from a rig's animation |
 | [sound/physics-sounds.md](sound/physics-sounds.md) | Sound from physics |
 | [sound/scene-and-voices.md](sound/scene-and-voices.md) | The scene's sound and the voices |

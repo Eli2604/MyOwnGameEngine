@@ -67,6 +67,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'nothing of its own');
       continue;
     }
+    if (type === 'cable') {
+      // a cable is a line of the line simulation, not voxels (models/cable.js, inert: true)
+      assert.equal(countOwned(world, 0), 0, 'a cable is a line, not voxels');
+      continue;
+    }
     if (type === 'agentGroup') {
       // (a group of the 👥 Groups library, models/agentGroup.js: its members, no voxels; with no group in it, nothing)
       assert.equal(countOwned(world, 0), 0, 'a group is its members, not voxels');

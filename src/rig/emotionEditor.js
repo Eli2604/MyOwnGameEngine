@@ -164,10 +164,6 @@ export function emotionEditor(env) {
   }
   function redraw() {
     if (!root) return;
-    const pick = h('select', { title: 'The emotion edited (shown on the face)' });
-    pick.dataset.id = 'emoPick';
-    for (const n of emotionNames()) pick.add(new Option(n + (isEdited(n) ? (isBuiltIn(n) ? ' (tweaked)' : ' (new)') : ''), n, false, n === state.name));
-    pick.addEventListener('change', () => select(pick.value));
     const name = h('input', { type: 'text', placeholder: 'new emotion', size: 12, title: 'A name for a new emotion: a letter, then letters and digits (e.g. smirk, awe)' });
     name.dataset.id = 'emoName';
     name.addEventListener('keydown', (ev) => ev.key === 'Enter' && create(name.value));
@@ -178,13 +174,13 @@ export function emotionEditor(env) {
     });
     const line = (...k) => h('div', { className: 'row' }, ...k);
     root.replaceChildren(
-      line(pick, name, btn('＋ New', () => create(name.value), 'A new emotion by this name, from the one edited (its pose, life and shapes)', false, 'emoNew')),
       line(
         btn('✥ Handles', () => show(), 'The face\'s control points drawn on his face: drag one (brows, lids, cheeks, mouth corners, upper lip, jaw)', state.shown, 'emoHandles'),
         btn('Pose', () => mode('pose'), 'A handle dragged moves the emotion edited (yellow handles)', state.mode === 'pose', 'emoModePose'),
         btn('Move points', () => mode('rest'), 'A handle dragged moves that part of his face at rest: his face\'s sliders (blue handles)', state.mode === 'rest', 'emoModeRest'),
       ),
       ...rows,
+      line(name, btn('＋ New', () => create(name.value), 'A new emotion by this name, from the one edited (its pose, life and shapes)', false, 'emoNew')),
       line(
         btn('↺ Revert', () => revert(), 'A built-in emotion back as faceLife.json has it; a new one taken away', false, 'emoRevert'),
         btn('⇩ Export', () => exportFile(), 'faceEmotions.json with the emotions made and tweaked here: put it in src/files/rules/ (kept in this browser till then)', false, 'emoExport'),

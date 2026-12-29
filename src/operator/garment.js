@@ -31,7 +31,7 @@ import { WRINKLE_GLSL, WRINKLES } from './faceWrinkles.js';
 // (FEAT-360: the age the wrinkles read goes on past 85 years: face.json wrinkles.age over, max)
 const FACE_AGE = WRINKLES.age;
 import { teethShadeGlsl, HS_N, sculptedShapeGlsl } from '../sim/headShape.js';
-import { TEAR_GLSL, TEAR_SLOTS } from './faceTears.js';
+import { TEAR_GLSL, TEAR_SLOTS, SWEAT_GLSL, SWEAT_SLOTS } from './faceTears.js';
 import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FACE, MK_SPOTS, MK_LASH_CARD, MK_CARD_WIDEN, MK_PAINTED_WIDEN, MK_LASH_ICT } from './faceMakeup.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
@@ -152,7 +152,7 @@ const v3 = (a) => glslVec(a, 6);
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
 // program of its own: every figure the same program, its values its own)
-const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR,uFE;uniform vec4 uFX[${FX_N}];uniform vec4 uHS[${HS_N}];uniform vec4 uTD[${TEAR_SLOTS}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
+const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR,uFE;uniform vec4 uFX[${FX_N}];uniform vec4 uHS[${HS_N}];uniform vec4 uTD[${TEAR_SLOTS}];uniform vec4 uSD[${SWEAT_SLOTS}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
 // (PLAN3 ET, operator/faceAnim.js FaceAnim L, M: uFL the nostrils' flare, the ears' twitch, tears, red eyes; uFM a blind
 // eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles; FEAT-233 T3: uFT the tongue (up, out) and the
 // lips' funnel and press, uFR the lips rolled in (upper, lower) and the tongue's side and flicker (FEAT-233 T9): faceRig.js;
@@ -195,6 +195,7 @@ export function mouthInside(hz, uvy, ao, E = 1) {
 export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM', 'uFT', 'uFR', 'uFE'];
 /** (FEAT-347) his tears close up: TEAR_SLOTS vec4s (operator/faceTears.js TearSim pack; each figure's material its own as uFX). */
 export const TEAR_UNIFORM = 'uTD';
+export const SWEAT_UNIFORM = 'uSD';
 
 export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}${NECK_VERT_DECL}`;
 /**
@@ -363,6 +364,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   float lw=exp(-sq((de-.0105)/.0018))*step(h.y,.017)*step(.06,h.z);float wt=uFL.z*max(tr*(1.-.6*smoothstep(.6,1.,ty)),lw);
   sc*=1.-.14*wt;sr=mix(sr,.05,wt);sh+=.00015*tr*uFL.z;}
  {${TEAR_GLSL}}
+ {${SWEAT_GLSL}}
  float bsc=h.x>0.?uFM.x:uFM.y;if(bsc>1.5){float lx=abs(ax-.031-.12*(h.y-.017));float sl=(1.-smoothstep(.0008,.0022,lx))*smoothstep(-.012,-.002,h.y)*(1.-smoothstep(.05,.06,h.y))*step(.05,h.z);
   sc=mix(sc,sc*vec3(1.15,.92,.9),sl*.8);sh+=.0004*sl;sr=mix(sr,.3,sl);}
  // (FEAT-350: the freckles' density, size and seed, operator/faceMakeup.js; then the pimples and warts)

@@ -14,6 +14,9 @@
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
 import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/light.js';
+import { pathLength } from '../models/cable.js';
+import { createCableNode, editCableNode, editCablesNodes, addPathNodesToCable, addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, splitCableNode, cableWorldPoints, blenderImportArgs } from '../models/cableCommands.js';
+import { resolveCableSources } from '../models/cableSources.js';
 import { normalizeWhen } from '../models/lightWhen.js';
 import { setKey, sortKeys } from '../cinema/keyframes.js';
 import { normalizeRiver, riverSpeed, riverArrows } from '../models/terrainLayer.js';
@@ -29,6 +32,15 @@ export const SCENE_TOOL_LIBRARY = { setVfx: 'vfx', keyVfx: 'vfx' };
 const r2 = (v) => Math.round(v * 100) / 100;
 const num = (v) => (Number.isFinite(+v) ? +v : undefined);
 const HEX = /^#[0-9a-f]{6}$/i;
+
+/** A box round world points [cx, cy, cz, sx, sy, sz] for a cable's ghost. */
+function cableGhost(pts, turn = 0) {
+  if (!pts?.length) return null;
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), zs = pts.map((q) => q[2]);
+  const lo = [Math.min(...xs), Math.min(...ys), Math.min(...zs)], hi = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+  const box = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2).concat([0, 1, 2].map((i) => Math.max(0.3, hi[i] - lo[i])));
+  return { box, turn };
+}
 
 function lightParams(a) {
   const M = MODELS.light;
@@ -116,6 +128,24 @@ export const sceneMethods = {
   },
 };
 
+/** Add a cable object to a scene copy (the createCable plan; addCable is its old name). */
+function planCreateCable(a, T, api) {
+  const h = T.scene.world?.h ?? api?.ed?.ctx?.scene?.world?.h ?? 0.25;
+  const node = createCableNode(a, h);
+  const S = T.scene;
+  (S.objects ??= []).push(node);
+  resolveCableSources(S, h);
+  const id = typeof api?.entries === 'function' ? api.entries(S).findIndex((e) => e.node === node) : S.objects.length - 1;
+  const worldPts = cableWorldPoints(node, h);
+  const len = node.cable.strands.reduce((sum, st) => sum + pathLength(st.path.map((q) => q.point)), 0);
+  return {
+    summary: `Add a cable${node.params.name && node.params.name !== 'Cable' ? ` “${node.params.name}”` : ''} (${node.params.kind}) through ${worldPts.length} points${node.cable.strands.length > 1 ? ` in ${node.cable.strands.length} strands` : ''}: ${len.toFixed(2)} m between them${node.params.slack ? ` + ${node.params.slack} m slack` : ''}${node.params.diameter ? `, ${(node.params.diameter * 1000).toFixed(1)} mm across` : ''}; pinned at each hook`,
+    ghost: cableGhost(worldPts, node.rotation ?? 0),
+    select: node,
+    result: { id, cable: { ...node.params, points: worldPts.length, strands: node.cable.strands.length, pathLength: r2(len) } },
+  };
+}
+
 export const scenePlans = {
   /* ---------------- rivers ---------------- */
   async paintRiver(a, T) {
@@ -160,7 +190,160 @@ export const scenePlans = {
     };
   },
 
-  /* ---------------- lights and cameras ---------------- */
+  /* ---------------- cables (models/cableCommands.js) ---------------- */
+  createCable(a, T) {
+    return planCreateCable(a, T, this);
+  },
+  // (the first assistant cable tool; kept as an alias of createCable)
+  addCable(a, T) {
+    return planCreateCable(a, T, this);
+  },
+  editCable(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const patch = {};
+    if (a.rename !== undefined) patch.rename = a.rename;
+    for (const k of ['kind', 'diameter', 'width', 'profile', 'material', 'slack', 'colour']) if (a[k] !== undefined) patch[k] = a[k];
+    if (a.strand !== undefined) patch.strand = a.strand;
+    if (a.clear) patch.clear = true;
+    const changed = editCableNode(node, patch);
+    const pts = cableWorldPoints(node, h);
+    return {
+      summary: `Edit cable${node.params.name ? ` “${node.params.name}”` : ''}: ${changed.join('; ')}`,
+      ghost: cableGhost(pts, node.rotation ?? 0),
+      select: node,
+      result: { id, cable: { ...node.params, strands: node.cable.strands.length, points: pts.length }, changed },
+    };
+  },
+  editCables(a, T) {
+    const S = T.scene;
+    const entries = typeof this.entries === 'function' ? this.entries(S) : (S.objects ?? []).map((node, id) => ({ node, id }));
+    const items = Array.isArray(a.ids) ? a.ids.map((i) => entries[i]).filter((e) => e?.node?.type === 'cable') : a.all ? entries.filter((e) => e.node?.type === 'cable') : [];
+    if (!items.length) throw new Error('Give ids (cable object ids) or all: true: no cable selected to edit.');
+    const h = S.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const patch = {};
+    for (const k of ['kind', 'diameter', 'width', 'profile', 'material', 'slack', 'colour']) if (a[k] !== undefined) patch[k] = a[k];
+    const changed = editCablesNodes(items.map((e) => e.node), patch);
+    const nodes = items.map((e) => e.node);
+    const pts = nodes.flatMap((n) => cableWorldPoints(n, h));
+    return {
+      summary: `Edit ${nodes.length} cables: ${changed.slice(0, 8).join('; ')}${changed.length > 8 ? `; … (${changed.length} changes)` : ''}`,
+      ghost: cableGhost(pts, nodes[0]?.rotation ?? 0),
+      select: nodes[0],
+      result: { ids: items.map((e) => e.id), cables: nodes.map((n, k) => ({ id: items[k].id, ...n.params })), changed },
+    };
+  },
+  addPathNodes(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const ptsIn = a.nodes ?? a.points;
+    const r = addPathNodesToCable(node, ptsIn, { strand: a.strand, hooks: a.hooks }, h);
+    resolveCableSources(T.scene, h);
+    const pts = cableWorldPoints(node, h);
+    return {
+      summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: added ${r.added} point${r.added === 1 ? '' : 's'} to strand ${r.strand + 1} (now ${r.path} points, ${pts.length} in the cable)`,
+      ghost: cableGhost(pts, node.rotation ?? 0),
+      select: node,
+      result: { id, ...r },
+    };
+  },
+  addHook(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const r = addCableHook(node, a, h);
+    const hk = r.hook;
+    const what = hk.type === 'load' ? `load hook ${hk.load} kg` : hk.type === 'object' ? `object hook (${hk.object})` : hk.type === 'free' ? 'free point' : `anchor hook${hk.strength ? ` (${hk.strength} N)` : ''}`;
+    return {
+      summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: ${what} at strand ${r.strand + 1} path node ${r.index}`,
+      ghost: cableGhost(cableWorldPoints(node, h), node.rotation ?? 0),
+      select: node,
+      result: { id, ...r },
+    };
+  },
+  removeHook(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const r = removeCableHook(node, a, h);
+    return {
+      summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: removed the ${r.removed.type} hook at strand ${r.strand + 1} path node ${r.index} (a plain anchor again)`,
+      ghost: cableGhost(cableWorldPoints(node, h), node.rotation ?? 0),
+      select: node,
+      result: { id, ...r },
+    };
+  },
+  addStrand(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const spec = {};
+    if (Array.isArray(a.strands)) spec.strands = a.strands;
+    else {
+      if (a.points || a.nodes || a.path) {
+        spec.points = a.points ?? a.nodes ?? a.path;
+        if (a.hooks) spec.hooks = a.hooks;
+      }
+      if (a.strand && typeof a.strand === 'object') Object.assign(spec, a.strand);
+    }
+    for (const k of ['strandName', 'rename', 'kind', 'diameter', 'width', 'profile', 'material', 'slack', 'colour', 'insert']) if (a[k] !== undefined) spec[k] = a[k];
+    // `name` finds the cable when no id is given; otherwise it names the new strand
+    if (a.id !== undefined && a.name !== undefined) spec.strandName = a.name;
+    else if (a.strandName !== undefined) spec.strandName = a.strandName;
+    const r = addStrandToCable(node, spec, {}, h);
+    resolveCableSources(T.scene, h);
+    const pts = cableWorldPoints(node, h);
+    return {
+      summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: added strand ${r.strand + 1} (${r.path ?? r.added} points; ${r.strands ?? r.strandsCount} strands now)`,
+      ghost: cableGhost(pts, node.rotation ?? 0),
+      select: node,
+      result: { id, ...r },
+    };
+  },
+  removeStrand(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const r = removeStrandFromCable(node, a.strand ?? a.index ?? a.id2, h);
+    resolveCableSources(T.scene, h);
+    const pts = cableWorldPoints(node, h);
+    return {
+      summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: removed strand ${r.strand + 1} (${r.strands} strands left)`,
+      ghost: cableGhost(pts, node.rotation ?? 0),
+      select: node,
+      result: { id, ...r },
+    };
+  },
+  splitCable(a, T) {
+    const { node } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const r = splitCableNode(node, { at: a.at, keepBundle: a.keepBundle });
+    const S = T.scene;
+    const arr = (S.objects ??= []);
+    const at = arr.indexOf(node);
+    if (at < 0) throw new Error('Split works on a cable of the scene’s top-level objects.');
+    if (r.keepOriginal) arr.push(...r.nodes);
+    else arr.splice(at, 1, ...r.nodes);
+    const ids = r.nodes.map((n) => (typeof this.entries === 'function' ? this.entries(S).findIndex((e) => e.node === n) : arr.indexOf(n)));
+    const pts = r.nodes.flatMap((n) => cableWorldPoints(n, h));
+    return {
+      summary: `Split cable${node.params.name ? ` “${node.params.name}”` : ''} into ${r.nodes.length} cables (${r.split === 'strands' ? 'one per strand' : `at path node ${a.at}`})${r.keepOriginal ? '; the original bundle is kept' : ''}`,
+      ghost: cableGhost(pts, r.nodes[0]?.rotation ?? 0),
+      select: r.nodes[0],
+      result: { ids, split: r.split, keepBundle: r.keepOriginal, cables: r.nodes.map((n, k) => ({ id: ids[k], name: n.params.name, kind: n.params.kind, strands: n.cable.strands.length, points: n.cable.strands[0].path.length })) },
+    };
+  },
+  importBlenderCables(a, T) {
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const list = blenderImportArgs(a);
+    const nodes = list.map((spec) => createCableNode(spec, h));
+    const S = T.scene;
+    (S.objects ??= []).push(...nodes);
+    const ids = nodes.map((n) => (typeof this.entries === 'function' ? this.entries(S).findIndex((e) => e.node === n) : S.objects.indexOf(n)));
+    const pts = nodes.flatMap((n) => cableWorldPoints(n, h));
+    return {
+      summary: `Imported ${nodes.length} cable${nodes.length === 1 ? '' : 's'} from Blender: ${nodes.map((n) => `${n.params.name} (${n.params.kind}, ${n.cable.strands.length} strand${n.cable.strands.length === 1 ? '' : 's'})`).join(', ')}`,
+      ghost: nodes.length ? cableGhost(pts, nodes[0].rotation ?? 0) : null,
+      select: nodes[0],
+      result: { ids, cables: nodes.map((n, k) => ({ id: ids[k], name: n.params.name, kind: n.params.kind, strands: n.cable.strands.length, points: n.cable.strands.reduce((q, st) => q + st.path.length, 0) })) },
+    };
+  },
   addLight(a, T) {
     if (num(a.x) === undefined || num(a.z) === undefined) throw new Error('addLight needs x and z (metres).');
     const { P, bad } = lightParams(a);

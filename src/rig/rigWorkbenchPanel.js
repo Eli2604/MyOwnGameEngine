@@ -357,14 +357,6 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('button', { onclick: () => this.openNewClip(false) }, 'Cancel')));
       return B;
     },
-    /** FEAT-314: 👣 Footprints: the traces it leaves (View › Ground) switched on from its clips, with why not. */
-    footprintsRow(it = this.curItem()) {
-      const no = this.groundWhyNot();
-      return el('label', { class: 'wbRow', 'data-id': 'wbFootprints', title: 'Its footprints and marks on a bed of soil under it as its clips play (View › Ground: the soil, its depth, the readout)' },
-        el('input', { type: 'checkbox', checked: !!it.view?.ground && !no, disabled: !!no, onchange: () => this.toggleView('ground') }),
-        el('span', {}, '👣 Footprints'),
-        el('span', { class: 'wbSmall' }, no ? `not here (${no})` : it.view?.ground ? 'on: the soil and its depth under View' : 'the traces it leaves in the ground as it moves'));
-    },
     /** Animations › motion capture (FEAT-171): a video of a person → a clip of its skeleton, in its animations. */
     async recordMocap(spec = {}) {
       const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
@@ -822,6 +814,84 @@ export function mountRigWorkbenchPanel(o = {}) {
     removeProp(id) {
       return this.propsChanged(removeBenchProp(this.curRig(), id), `✕ ${id} off the bench`);
     },
+    /** ＋ Add object: a dialog to search the 📦 library and pick one (grouped by its tags). */
+    openObjectPicker(objs = (o.libraryObjects?.() ?? [])) {
+      const list = (objs ?? []).slice();
+      if (!list.length) return this.fail('No library objects.'), null;
+      if (typeof document === 'undefined' || !document.body) return this.fail('No document.'), null;
+      const back = document.createElement('div');
+      back.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center';
+      const box = document.createElement('div');
+      box.style.cssText = 'width:min(480px,92vw);max-height:80vh;display:flex;flex-direction:column;background:#1f2228;color:#e8e8ea;border:1px solid #3a3f48;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:14px system-ui,sans-serif';
+      const head = document.createElement('div');
+      head.style.cssText = 'padding:12px;border-bottom:1px solid #3a3f48';
+      const title = document.createElement('div');
+      title.textContent = 'Add object';
+      title.style.cssText = 'font-weight:600;margin-bottom:8px';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'Search objects…';
+      input.style.cssText = 'width:100%;box-sizing:border-box;padding:7px 9px;border-radius:6px;border:1px solid #4a505c;background:#14161a;color:inherit;font:inherit';
+      head.append(title, input);
+      const body = document.createElement('div');
+      body.style.cssText = 'flex:1;overflow:auto;padding:8px 12px';
+      box.append(head, body);
+      back.append(box);
+      document.body.append(back);
+      const close = () => { back.remove(); document.removeEventListener('keydown', keyHandler, true); };
+      const keyHandler = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+      document.addEventListener('keydown', keyHandler, true);
+      back.addEventListener('pointerdown', (e) => { if (e.target === back) close(); });
+      const render = () => {
+        body.replaceChildren();
+        const q = input.value.trim().toLowerCase();
+        const filtered = list.filter((o) => {
+          if (!q) return true;
+          const name = String(o.name ?? o.id).toLowerCase();
+          const tags = (o.tags ?? []).map(String).join(' ').toLowerCase();
+          return name.includes(q) || String(o.id).toLowerCase().includes(q) || tags.includes(q);
+        });
+        const groups = new Map();
+        const untagged = [];
+        for (const o of filtered) {
+          const tags = (o.tags ?? []).map(String).filter(Boolean);
+          if (!tags.length) { untagged.push(o); continue; }
+          for (const t of tags) {
+            if (!groups.has(t)) groups.set(t, []);
+            groups.get(t).push(o);
+          }
+        }
+        const addGroup = (label, items) => {
+          if (!items.length) return;
+          const h = document.createElement('div');
+          h.textContent = label;
+          h.style.cssText = 'margin:10px 0 4px;color:#ff9a4a;font-weight:600;font-size:12px';
+          body.append(h);
+          for (const o of items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = o.name ?? o.id;
+            btn.style.cssText = 'display:block;width:100%;text-align:left;padding:6px 8px;margin:2px 0;border:1px solid #2a3037;border-radius:4px;background:#22272e;color:#eceae6;cursor:pointer';
+            btn.onmouseenter = () => { btn.style.borderColor = '#ff9a4a'; };
+            btn.onmouseleave = () => { btn.style.borderColor = '#2a3037'; };
+            btn.onclick = () => { this.addProp(o.id); close(); };
+            body.append(btn);
+          }
+        };
+        for (const tag of [...groups.keys()].sort()) addGroup(tag, groups.get(tag));
+        if (untagged.length) addGroup('Untagged', untagged);
+        if (!filtered.length) {
+          const p = document.createElement('p');
+          p.textContent = 'No objects match.';
+          p.style.cssText = 'color:#a9a6a0;font-size:12px';
+          body.append(p);
+        }
+      };
+      input.oninput = render;
+      render();
+      input.focus();
+      return back;
+    },
     /** Where it is put (no clip keyed): at [m], rot [deg]. */
     placeProp(id, patch) {
       try {
@@ -919,11 +989,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       const B = el('div', { 'data-id': 'wbProps', style: 'display:grid;gap:4px' });
       const list = this.benchProps();
       const objs = o.libraryObjects?.() ?? [];
-      const pick = el('select', { 'data-id': 'wbPropPick', title: 'A 📦 library object to animate with it (a crate to pick up…)' },
-        el('option', { value: '' }, '(a library object)'), ...objs.map((x) => el('option', { value: x.id, selected: x.id === this.propPick }, x.name ?? x.id)));
-      pick.onchange = (e) => (this.propPick = e.target.value);
-      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Objects with it'), pick,
-        el('button', { 'data-id': 'wbPropAdd', title: `Put it on the bench beside it (at most ${BP.max}); key it in the clip, grab and release it`, onclick: () => (this.propPick || pick.value) && this.addProp(this.propPick || pick.value) }, '＋ Add object')));
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Objects with it'),
+        el('button', { 'data-id': 'wbPropAdd', title: `Choose a 📦 library object to put on the bench beside it (at most ${BP.max}); key it in the clip, grab and release it`, onclick: () => this.openObjectPicker(objs) }, '＋ Add object')));
       if (!list.length) {
         B.append(el('p', { class: 'wbSmall' }, 'None: ＋ Add object puts a library object beside it (a crate), keyed in its clips with it (he picks it up).'));
         return B;
@@ -1719,8 +1786,6 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       // (FEAT-316: other objects on the bench, animated with it: a crate he picks up; WP-BENCHOBJ's block, mounted here)
       B.append(this.propsBlock());
-      // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
-      B.append(this.footprintsRow(it));
       return B;
     },
     /** FEAT-381: the left pane's ⚡ Events: what starts an animation. */

@@ -98,11 +98,10 @@ test('FEAT-314: Clips › ＋ New clip: blank, a copy of a clip, or recorded fro
   assert.equal(P.newClipOpen, false, 'closed once made');
 });
 
-test('FEAT-314: 👣 Footprints under the clips: the ground traces switched on there (View › Ground), why not where not', () => {
+test('FEAT-314: 👣 Footprints live under View (not the left pane): the ground traces switched on there (View › Ground), why not where not', () => {
   const { P, byAttr } = mount('human', 'human');
   P.openSection('animations');
-  const row = byAttr('data-id', 'wbFootprints');
-  assert.ok(row && /Footprints/.test(row.textContent));
+  assert.equal(byAttr('data-id', 'wbFootprints'), null, 'not in the Animations (View is its home)');
   assert.equal(!!P.curItem().view.ground, false);
   P.toggleView('ground');
   assert.equal(P.curItem().view.ground, true, 'View › Ground on');

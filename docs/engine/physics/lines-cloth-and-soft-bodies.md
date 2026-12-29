@@ -7,6 +7,8 @@ no three.js). Cloth can be cut, shot, torn and drawn aside; a tear widens under 
 Main files: `sim/lines.js`, `render/ropes.js`, `ai/ropeLines.js`, `sim/hangingCloth.js`,
 `models/clothWorks.js`, `render/hangingCloth.js`, `sim/clothCut.js`, `sim/clothDrape.js`,
 `sim/softBodies.js`, `render/softBodies.js`, `render/quality.js` (`lines`, `hangCloth`, `softBodies`).
+For cables placed in a scene: `models/cable.js`, `editor/cableTool.js` and the assistant's `addCable`;
+see [Cables: one data model, the editor and the assistant](cables.md).
 
 ## One line simulation: ropes, cables, chains and cloth
 
@@ -40,6 +42,11 @@ there, to 8 % at 1000 °C; `glow`), its look (render/ropes.js) and colour.
 | cord, clothesline, wireThin | paracord; a washing line; 2 mm steel wire | 4, 4, 2 mm | | 2.5, 1.5, 1.2 kN | | |
 
 Wire ropes also have `minR` (least radius over a sheave) and `kinkR`; a chain its link pitch.
+
+A **`cable` scene object** (FEAT-394) is a cable laid through points clicked on geometry: its
+kind, diameter, slack and colour are parameters, and its points sit in its own frame as pins. The
+shared cable data model and the editor and assistant API, with the mapping from FEAT-394 to
+FEAT-407, are in [Cables: one data model, the editor and the assistant](cables.md).
 
 - **What cuts what** (`CUTS`: a bite of damage on the segment, parted at 1): a blade parts a fibre rope at
   once, nicks a steel cable (0.04), does nothing to a chain; a cable cutter, a grinder, a torch take any
@@ -132,7 +139,8 @@ Hanging cloth has its own distances and budget (*By distance and budget* in
   jeans), folded over its line (`fold`: a sheet hanging both sides) and pegged to it (`pegs`: its points
   on the line's, the line loaded with its weight so it sags under the wash). models/clothesline.js gives
   its line and wash so; models/rope.js `span`: any kind of line between two posts (a chain across a road,
-  a steel cable).
+  a steel cable); models/cable.js: a cable through points on geometry (pinned at each point, its kind,
+  diameter and slack; see [Cables](cables.md)).
 - **Rounds and blasts**: sim/wounds.js `shoot` passes every shot through `roundThroughLines` (a rope's
   strands, a link, a hole in cloth); sim/blast.js `blast` calls `blastLines`.
 

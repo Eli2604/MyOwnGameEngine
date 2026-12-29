@@ -866,12 +866,12 @@ export class HairRig {
    */
   fitBeardCards(R, D, drawn) {
     const C = this.beardCards;
-    if (C?.mesh && (C.R !== R || C.drawn !== drawn)) {
+    if (C?.mesh && (C.R !== R || C.drawn !== drawn || C.Gkey !== (this.G?.key ?? null))) {
       C.mesh.parent?.remove(C.mesh);
       this.meshes = this.meshes.filter((x) => x !== C.mesh);
       C.mesh.geometry.dispose();
     }
-    if (C === null || C?.R !== R || C?.drawn !== drawn) this.beardCards = R && D && drawn ? { R, D, drawn, mesh: null } : null;
+    if (C === null || C?.R !== R || C?.drawn !== drawn || C?.Gkey !== (this.G?.key ?? null)) this.beardCards = R && D && drawn ? { R, D, drawn, mesh: null, Gkey: this.G?.key ?? null } : null;
   }
   ensureBeardCards() {
     const C = this.beardCards;
@@ -969,6 +969,7 @@ export class HairRig {
     this.beardCards = null;
     this.meshes = [];
     this.ictR = undefined;
+    this.ictGKey = undefined;
     this.shells = null;
     this.cards = null;
     this.clump = null;
@@ -1005,10 +1006,11 @@ export class HairRig {
     const f = this.fig, face = this.faceGeo();
     const R = this.ictRest();
     const drawn = R ? f.ictMesh?.geometry ?? null : null;
-    if (R === this.ictR && face === this.ictFace && drawn === this.ictDrawn) return;
+    if (R === this.ictR && face === this.ictFace && drawn === this.ictDrawn && this.ictGKey === (this.G?.key ?? null)) return;
     this.ictR = R;
     this.ictFace = face;
     this.ictDrawn = drawn;
+    this.ictGKey = this.G?.key ?? null;
     const D = R ? ictHeadReady() : null;
     for (const m of this.meshes) {
       if (m === this.beardIct || m === this.browCards?.mesh || m === this.beardCards?.mesh) continue;

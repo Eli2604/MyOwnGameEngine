@@ -755,7 +755,7 @@ export function mountRig(root, opts = {}) {
           propNow: (id) => propsStage?.now(id) ?? null,
           // (WP-BENCHOBJ: the gizmo on an object or a grip point, his own clips, his clip read for the grab: rig/benchPropsWire.js)
           ...propsWire.panelHooks(),
-          libraryObjects: () => libraryEntries().filter((e) => e?.id && !e.rig).map((e) => ({ id: e.id, name: e.name ?? e.id })).sort((a, b) => a.name.localeCompare(b.name)),
+          libraryObjects: () => libraryEntries().filter((e) => e?.id && !e.rig).map((e) => ({ id: e.id, name: e.name ?? e.id, tags: Array.isArray(e.tags) ? e.tags : [] })).sort((a, b) => a.name.localeCompare(b.name)),
           objectName: (id) => getEntry(id)?.name ?? null,
           objectShape: (id) => getEntry(id)?.shape ?? null,
           // (FEAT-203: 🫠 Go limp from its rig file's ragdoll; the ragdoll as edited here)
@@ -4716,6 +4716,8 @@ export function mountRig(root, opts = {}) {
     if (b && (b.getAttribute('aria-pressed') === 'true') !== VF.follow) b.click();
   }
   globalThis.__rigViewFit = () => ({ follow: VF.follow, chase: VF.chase, travel: VF.travel, max: controls.maxDistance, far: camera.far, fog: scene.fog ? [scene.fog.near, scene.fog.far] : null });
+  // (?rigDebug=1: the stage's camera and orbit controls, for the browser checks: a close-up on what the camera would hold off)
+  if (qs.get('rigDebug')) globalThis.__rigCam = { camera, controls };
   function viewFit(dt) {
     const root = bench?.T?.root?.();
     if (!root) return;

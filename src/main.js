@@ -116,6 +116,7 @@ import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.
 import { fileShapesSettled } from './render/fileShapes.js';
 import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
+import { updateTreeWinds } from './objects/treeGen.js';
 import { cetaceanLooksPending } from './render/cetaceans.js';
 import { notify, fail } from './ui/dialogs.js';
 import { namedPlace } from './world/namedPlace.js';
@@ -2062,6 +2063,7 @@ function frame(now) {
     }
   }
   lap('render (the view)');
+  updateTreeWinds(performance.now() / 1000);
   view.render(dt, sim);
   const perfEl = document.getElementById('perf');
   if (perfEl) {

@@ -161,5 +161,7 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       if (preset === 'dog' && dog) S.max = dog.update(dt);
       else for (const c of cloths) S.max = Math.max(S.max, c.update(dt));
     },
+    box,
+    headSelect: sel,
   };
 }

@@ -14,6 +14,8 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 | [assets/textures/leaves/LICENSE](../assets/textures/leaves/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All leaf pictures in this folder are composed from ambientCG leaf sets released under CC0 1.0 Universal (public domain dedication): |
 | [public/library/objects/anatomy/heads/ict-face/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/LICENSE.txt) | MIT | <https://github.com/USC-ICT/ICT-FaceKit> | The ICT Face Model Light (FaceXModel), from https://github.com/USC-ICT/ICT-FaceKit (commit da5f95a607f5e6b37755b38d3385d7f2853732e5), |
 | [public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt) | CC0 1.0 | <http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip> | MakeHuman's eyebrows, eyelashes, eyes and teeth, all CC0: |
+| [src/vendor/threejs-tree-gen/LICENSE](../src/vendor/threejs-tree-gen/LICENSE) | MIT | — | MIT License |
+| [src/vendor/threejs-tree-gen/src/studies/NOTICE.md](../src/vendor/threejs-tree-gen/src/studies/NOTICE.md) | CC BY 4.0 | <https://creativecommons.org/licenses/by/4.0/> | # Field reference data |
 
 ## Texture sets and HDRIs
 

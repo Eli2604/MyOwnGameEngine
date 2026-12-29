@@ -54,7 +54,7 @@ import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
-import { tearStep, clearTears } from './faceTears.js';
+import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
@@ -8097,6 +8097,8 @@ export class OperatorFigure {
     // (FEAT-347: his tears running down his face close up, operator/faceTears.js; further out the painted track)
     if (lv === 2) tearStep(this, dt);
     else clearTears(this);
+    if (lv === 2) sweatStep(this, dt);
+    else clearSweat(this);
     // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
     stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at

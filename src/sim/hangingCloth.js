@@ -41,8 +41,10 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
     let pts = L.points.map((p) => toWorld(...p));
     // (longer than its two ends are apart: laid in its catenary from the start)
     if (pts.length === 2 && L.length > Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]) * 1.0005) pts = catenaryPoints(pts[0], pts[1], L.length, 48);
-    const N = makeLine({ kind: L.kind, points: pts, length: L.length, name: L.name, owner });
-    for (const P of L.pins ?? []) setPin(N, P.s === 'end' ? N.length : P.s, toWorld(...P.at), { kind: P.kind ?? 'post', strength: P.strength ?? 0 });
+    const N = makeLine({ kind: L.kind, points: pts, length: L.length, name: L.name, owner, seg: L.seg, tail: L.tail, voxels: L.voxels, touch: L.touch, sub: L.sub, loads: L.loads });
+    for (const P of L.pins ?? []) setPin(N, P.s === 'end' ? N.length : P.s, toWorld(...P.at), { kind: P.kind ?? 'post', strength: P.strength ?? 0, voxel: !!P.voxel });
+    // (hooks kept on the net for render/ropes.js: a marker at each hook's place along the line)
+    if (L.hooks?.length) N.hooks = L.hooks.map((h) => ({ ...h }));
     if (L.id) byId.set(L.id, N);
     addNet(world, N);
   }
