@@ -11,6 +11,7 @@ from typing import Any
 import files
 import memory
 import ollama_api
+import testplans
 import worker
 from db import ActionError, db, db_path, dumps, loads, now
 
@@ -241,6 +242,7 @@ def stats(p: dict[str, Any]) -> dict[str, Any]:
                                             u.eval_duration_ms, u.created_at FROM turns u
                                             JOIN tasks t ON t.task_id=u.task_id {where}
                                             ORDER BY u.turn_id DESC LIMIT 10""", args)]
+        plan_runs = testplans.run_counts(conn, args[0] if args else None)
     all_ = total[0] if total else {"answers": 0, "tokens_generated": 0, "tokens_read": 0,
                                    "tokens_per_second": None, "busy_s": 0}
     not_read = max(((dg["c"] or 0) // CHARS_PER_TOKEN) - (dg["g"] or 0), 0)
@@ -250,7 +252,8 @@ def stats(p: dict[str, Any]) -> dict[str, Any]:
         saved["usd"] = round(saved["output_tokens"] / 1e6 * float(price_out)
                              + not_read / 1e6 * float(price_in), 2)
     return {"ok": True, "days": p.get("days"), "total": all_, "saved_estimate": saved,
-            "by_model": by_model, "by_kind": by_kind, "recent": recent}
+            "by_model": by_model, "by_kind": by_kind, "recent": recent,
+            "testplan_runs": plan_runs}
 
 
 def feedback(p: dict[str, Any]) -> dict[str, Any]:
