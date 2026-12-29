@@ -1,5 +1,5 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
+import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -59,8 +59,27 @@ export function passPlan(o) {
   const names = ['output'];
   if (o.taa) names.push('velocity');
   if (o.ssr || o.so) names.push('normal', 'metalrough');
+  // (?gpuPost=show:albedo or show:rm: each material's albedo, or its roughness and metalness, as one more output)
+  if (o.dbg) names.push('dbg');
   const samples = o.taa || o.ssr || o.so || o.vfog ? 0 : null;
   return { names, samples, key: `${names.join(',')}|${samples}` };
+}
+
+/** The bisecting switch's names (WP-GPUWORLD3): what `?gpuPost=` may turn off, and what it may show in place of the frame. */
+export const POST_DEBUG = { off: ['taa', 'ssr', 'so', 'vfog', 'bloom', 'firefly', 'grade'], show: ['output', 'normal', 'metalrough', 'velocity', 'ssr', 'ao', 'albedo', 'rm'] };
+/**
+ * `?gpuPost=` read (pure; WP-GPUWORLD3): comma-separated, `-ssr` turns that effect off whatever the tier, `show:normal`
+ * draws one of the scene pass's outputs (or the SSR's, the AO's) as the frame, untouched by the rest. For bisecting a
+ * look that only the higher tiers break, in one shot each. → { off: Set, show: string | null }.
+ */
+export function postDebug(search = '') {
+  const v = new URLSearchParams(search).get('gpuPost') ?? '';
+  const off = new Set(), out = { off, show: null };
+  for (const t of v.split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (t.startsWith('-') && POST_DEBUG.off.includes(t.slice(1))) off.add(t.slice(1));
+    else if (t.startsWith('show:') && POST_DEBUG.show.includes(t.slice(5))) out.show = t.slice(5);
+  }
+  return out;
 }
 
 const EXP_BITS = 0x7f800000, FRAC_BITS = 0x007fffff;
@@ -125,21 +144,23 @@ export class NodePost {
     this.vfogUserOff = false;
     this.vfogOn = false;
     this.soStrength = uniform(0);
+    this.debug = postDebug(globalThis.location?.search ?? '');
     this.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2 });
   }
 
   /** The chain for a tier's options (post.js configure's: bloom, aa, grade, firefly); built again only when they change. */
   configure(p) {
-    const taa = !!p.taa?.on && !p.taaOff;
+    const D = this.debug ?? postDebug();
+    const taa = !!p.taa?.on && !p.taaOff && !D.off.has('taa');
     // (WP-SSR: three's SSRNode where the tier has it and the TAA is on, as on the WebGL path: render/ssr.js ssrConfig)
-    const ssrOn = !!p.ssr?.on && taa && !p.ssrOff;
+    const ssrOn = !!p.ssr?.on && taa && !p.ssrOff && !D.off.has('ssr');
     // (AAA-24: the volumetric fog by the tier and the settings; the specular occlusion where the tier has it, with the TAA)
     this.lastConfig = p;
-    const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff });
+    const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff || D.off.has('vfog') });
     this.vfogOn = V.on;
-    const so = soConfig(p.specOcc, { ao: taa });
+    const so = soConfig(p.specOcc, { ao: taa && !D.off.has('so') });
     this.soStrength.value = so.strength;
-    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on };
+    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -154,6 +175,7 @@ export class NodePost {
     // (WP-SSR: the view normal and the metalness/roughness as two more outputs, 8 bits a channel, where the SSR is on)
     const outs = { output };
     if (o.taa) outs.velocity = velocity;
+    if (o.dbg) outs.dbg = o.dbg === 'albedo' ? vec4(diffuseColor.rgb, 1) : vec4(roughness, metalness, 0, 1);
     if (o.ssr || o.so) {
       outs.normal = directionToColor(normalView);
       outs.metalrough = vec2(metalness, roughness);
@@ -212,6 +234,20 @@ export class NodePost {
     // the guard: not a number black, +Inf the largest, the luminance capped where the tier has it (post.js FIREFLY's
     // guardSafe; the bare cap before made an Inf channel NaN, Inf × 0, and the bloom spread it over the frame: WP-GPUWORLD3)
     c = guardSafe(c, o.firefly ? FIREFLY_CAP : null);
+    // (?gpuPost=show:…: one of the inputs drawn as the frame, for bisecting: postDebug)
+    const show = this.debug?.show;
+    if (show) {
+      const has = (k) => passPlan(o).names.includes(k);
+      const pick =
+        show === 'output' ? base.rgb
+        : show === 'ssr' && this.ssrNode ? this.ssrNode.rgb
+        : show === 'ao' && this.aoNode ? vec3(this.aoNode.getTextureNode().r)
+        : show === 'velocity' && has('velocity') ? vec3(S.getTextureNode('velocity').xy.mul(50).add(0.5), 0)
+        : (show === 'normal' || show === 'metalrough') && has(show) ? vec3(S.getTextureNode(show).rgb)
+        : (show === 'albedo' || show === 'rm') && has('dbg') ? vec3(S.getTextureNode('dbg').rgb)
+        : null;
+      if (pick) return vec4(pick, 1);
+    }
     if (o.bloom) {
       // the bright pass as post.js softBloom: the soft knee over the threshold, each pixel's share clamped
       const B = RULES.post.bloom;

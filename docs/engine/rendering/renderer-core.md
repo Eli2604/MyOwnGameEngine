@@ -558,6 +558,12 @@ the bloom's smallest mips spread it over the frame: the whole view a dark red ha
 test/webgpuGuard.test.js evaluates the guard's WGSL and the voxel surface's and a PBR set's lit fragments (first frame
 and after the layers are in) in node with test/helpers/wgslEval.mjs, a one-lane WGSL interpreter.
 
+For bisecting a look only the higher tiers break, `?gpuPost=` (nodePost.js `postDebug`, WP-GPUWORLD3): comma-separated,
+`-taa`, `-ssr`, `-so`, `-vfog`, `-bloom`, `-firefly`, `-grade` turn that effect off whatever the tier; `show:output`,
+`show:normal`, `show:metalrough`, `show:velocity`, `show:ssr`, `show:ao` draw that input as the frame (untoned), and
+`show:albedo` or `show:rm` add one output to the scene pass with each material's albedo, or its roughness (r) and
+metalness (g). E.g. `/?scenario=harbour&gpu=webgpu&gpuPost=-ssr`, `…&gpuPost=show:albedo`.
+
 Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
 when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
 `outputNode` or `colorNode`, never `fragmentNode` (three leaves a fragmentNode out of the MRT: the particles and the

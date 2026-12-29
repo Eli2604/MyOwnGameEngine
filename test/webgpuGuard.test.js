@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import * as W from 'three/webgpu';
 import { uniform, vec4 } from 'three/tsl';
 import { transpile } from './helpers/wgslEval.mjs';
-import { guardSafe } from '../src/render/nodePost.js';
+import { guardSafe, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
 import { fireflySafe, FIREFLY_CAP } from '../src/render/post.js';
 import { nodeMaterialFor, tablesOf } from '../src/render/tslMaterials.js';
 import { material as pbrMaterial, pbrContext, PBR_LAYERS } from '../src/render/pbr.js';
@@ -163,6 +163,19 @@ test('the guard\'s numbers: WebGL\'s 6.0e4 in the rules, the chain guarding befo
   const src = readFileSync(new URL('../src/render/nodePost.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.match(src, /c = guardSafe\(c, o\.firefly \? FIREFLY_CAP : null\);[\s\S]*if \(o\.bloom\)/, 'the guard before the bloom, the safe part whatever the tier');
   assert.doesNotMatch(src, /float\(FIREFLY_CAP\)\.div\(max\(l, 1e-4\)\)/, 'the bare cap (Inf × 0) gone');
+});
+
+test('?gpuPost= for bisecting the higher tiers\' passes: effects off by name, one input shown as the frame', () => {
+  assert.deepEqual([...postDebug('?gpuPost=-ssr,-so').off].sort(), ['so', 'ssr']);
+  assert.equal(postDebug('?gpuPost=-taa,show:normal').show, 'normal');
+  assert.equal(postDebug('?gpuPost=-nothing,show:bogus').off.size, 0, 'unknown names ignored');
+  assert.equal(postDebug('?gpuPost=show:bogus').show, null);
+  assert.equal(postDebug('').show, null);
+  for (const k of ['taa', 'ssr', 'so', 'vfog', 'bloom']) assert.ok(POST_DEBUG.off.includes(k), k);
+  // (the albedo or roughness/metalness shown: one more output of the scene pass, a new pass for it)
+  assert.deepEqual(passPlan({ taa: true, dbg: 'albedo' }).names, ['output', 'velocity', 'dbg']);
+  assert.notEqual(passPlan({ taa: true, dbg: 'albedo' }).key, passPlan({ taa: true }).key);
+  assert.deepEqual(passPlan({ taa: true }).names, ['output', 'velocity'], 'unchanged without it');
 });
 
 test('the packed layer rows at the first frame and after their refill: every tile over 0, the mean colours in 0..1', () => {
