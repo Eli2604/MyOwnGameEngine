@@ -73,7 +73,7 @@ designer ([FEAT-152](plans/PLAN.md#feat-152)–[FEAT-155](plans/PLAN.md#feat-155
 - Game logic you write yourself: **the biggest gap** — visual scripting and a JavaScript API for game rules (FEAT-152,
   raised from FEAT-18).
 - Export and packaging: an installable web app first, then desktop (FEAT-153).
-- Multiplayer: none yet (FEAT-154).
+- Multiplayer: none yet (FEAT-154); PurrNet Cheetah evaluated and not adopted ([the evaluation](engine/net/cheetah-evaluation.md)).
 - A UI designer for a game's HUD and menus (FEAT-155).
 - Rendering features (real-time GI, lightmaps, GPU particles, a visual shader editor): through the AAA plan (A4 GI
   probes, A15 WebGPU/TSL) and FEAT-156.
