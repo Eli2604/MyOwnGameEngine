@@ -1,7 +1,8 @@
 """Ollama Manage MCP: one tool, `ollama_manage`, for local-model tasks and planner workflows.
 
 Modules: db.py (SQLite + migrations), ollama_api.py (HTTP client, options),
-worker.py (serial background worker), tasks.py (task actions), plans.py (plans/chunks).
+worker.py (serial background worker), tasks.py (task actions), plans.py (plans/chunks),
+testplans.py (runs a package's test plan, no model).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from fastmcp import FastMCP  # noqa: E402
 
 import plans  # noqa: E402
 import tasks  # noqa: E402
+import testplans  # noqa: E402
 import worker  # noqa: E402
 from db import ActionError, log  # noqa: E402
 
@@ -41,7 +43,7 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
                "the question about them, so the agent does not read them; waits up to 300 s"),
     "stats": (tasks.stats, [], ["days"],
               "what the local model did: tokens generated and read, speed (tokens/s), by model "
-              "and kind, and the tokens it saved the agents"),
+              "and kind, the tokens it saved the agents, and the test-plan runs"),
     "feedback": (tasks.feedback, ["task_id", "feedback"], OPTS[1:],
                  "append feedback to a finished task and run another iteration"),
     "status": (tasks.status, ["task_id"], [], "task state, last response, metrics"),
@@ -80,6 +82,14 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
     "chunk_review": (plans.chunk_review, ["chunk_id", "verdict"],
                      ["feedback", "result_summary", "reviewer"],
                      "accept (-> done) or reject with feedback (-> re-queued)"),
+    "testplan_list": (testplans.testplan_list, [], [],
+                      "the test plans in test-plans/ (name, worktree, sha, commands, results filled)"),
+    "testplan_run": (testplans.testplan_run, ["name"], ["only", "timeout_s", "dry_run"],
+                     "run a test plan's How to test commands (allowlisted, no shell, no model) in "
+                     "its worktree, one run at a time; writes its Results and Notes; only = command "
+                     "numbers (1-based), timeout_s per command (600), dry_run = list, run nothing"),
+    "testplan_result": (testplans.testplan_result, ["name"], [],
+                        "a test plan's Results as written, and its last run (runs nothing)"),
 }
 
 
@@ -167,6 +177,10 @@ def ollama_manage(
     lines: str | None = None,
     wait: float | None = None,
     days: float | None = None,
+    name: str | None = None,
+    only: list[int] | str | None = None,
+    timeout_s: float | None = None,
+    dry_run: bool | None = None,
 ) -> dict[str, Any]:
     """The sole Ollama orchestration tool. Call action="help" for every action and its fields.
 
@@ -199,11 +213,18 @@ def ollama_manage(
     Memory: before a task runs, a model that does not fit in free RAM is swapped for the first
             fitting one of OLLAMA_FALLBACK_MODELS (noted on the chunk; status shows the model
             used). status also returns `files`: the answer's `FILE: path` code blocks.
+    Test plans: testplan_list, testplan_run(name, [only, timeout_s, dry_run]), testplan_result(name):
+            runs a package's test plan (test-plans/WP-<NAME>.md) without a model: the How to
+            test commands on the allowlist (node --test test/..., node scripts/checkDocLinks.mjs,
+            planSync.mjs, scenes.mjs check, bakeFigureParts.mjs, git diff --stat, git log,
+            git status), no shell, in the plan's worktree; fills its Results table and Notes.
     Planner loop: plan_create -> plan_propose (or chunk_add) -> plan_accept -> chunk_next ->
             chunk_run -> status (poll) -> chunk_review -> plan_report.
 
-    Only calls Ollama's HTTP API and a local SQLite file, and (digest) reads files read-only.
-    It does NOT execute shell commands, write or edit files, or touch git.
+    Calls Ollama's HTTP API and a local SQLite file, and (digest) reads files read-only.
+    testplan_run alone runs programs: only the allowlisted test commands, without a shell, and
+    it writes only the Results section of the test plan it ran. Nothing else runs shell
+    commands, writes files or changes git.
     """
     worker.start()
     params = dict(locals())

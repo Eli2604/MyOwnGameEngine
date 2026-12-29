@@ -17,7 +17,7 @@ from typing import Any, Iterator
 
 log = logging.getLogger("ollama-manage")
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 _migrated: set[str] = set()
 _migrate_lock = threading.Lock()
 
@@ -175,6 +175,24 @@ V3_COLUMNS = {
 }
 
 
+# Version 4: test-plan runs (testplans.py: no model; the commands of a plan's How to test).
+V4_STATEMENTS = [
+    """CREATE TABLE IF NOT EXISTS testplan_runs (
+        run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        plan TEXT NOT NULL,
+        sha TEXT,
+        head TEXT,
+        worktree TEXT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        duration_s REAL,
+        results TEXT,
+        totals TEXT
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_testplan_runs_plan ON testplan_runs(plan, run_id)",
+]
+
+
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
 
@@ -195,6 +213,9 @@ def migrate(conn: sqlite3.Connection) -> None:
         _add_columns(conn, V2_COLUMNS)
     if version < 3:
         _add_columns(conn, V3_COLUMNS)
+    if version < 4:
+        for stmt in V4_STATEMENTS:
+            conn.execute(stmt)
     if version < SCHEMA_VERSION:
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         log.info("database migrated from schema v%s to v%s", version, SCHEMA_VERSION)
