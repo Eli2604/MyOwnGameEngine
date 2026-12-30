@@ -722,6 +722,8 @@ export function nodeMaterialFor(m, env = {}) {
     apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, curvNode()], [aoP, f.ao]] });
     // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js)
     withMouthLight(n);
+    // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
+    n.userData.skinSSS = true;
     const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
     // (WP-MOUTHGPU2: faces.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);

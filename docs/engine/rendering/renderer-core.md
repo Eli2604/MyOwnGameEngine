@@ -178,8 +178,8 @@ offers a reload.
   drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
   it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
   WebGPU pass), with the materials the uniform guard drew plain (`skipped <material> on <object>: N uniform buffers in
-  its fragment stage (the device allows 12); drawn plain`, below). Left: the skin's SSS pass (the node skin's wrapped
-  light) and the blueprint view (drawn plain).
+  its fragment stage (the device allows 12); drawn plain`, below). The skin's SSS is drawn on high and ultra (WP-SKIN8:
+  render/tslSkinSSS.js `StageNodeSSS`, when the canvas is the view's size). Left: the blueprint view (drawn plain).
 - *The uniform buffers a stage* (WP-GPUSWITCH3): WebGPU allows `maxUniformBuffersPerShaderStage` uniform buffers in a
   shader stage, 12 by default and on most adapters (gpuPath.json `limits`; `openRenderer` asks for the adapter's own).
   A material over it gets an invalid bind group layout, its pipeline is invalid, and the whole pass draws nothing:
@@ -317,10 +317,10 @@ same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 patches (the apes' and the hoofed beasts' coats, the birds' feathered panels, scales, the brows' and objects' grooms (the human groom's shells and lock cards, the dogs' and animals' fur shells and the feathers' cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
 the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
-parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's SSS pass and vertex shader (its procedural surface and pre-integrated skin are ported: below); the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
+parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's vertex shader (its procedural surface, pre-integrated skin and SSS are ported: below); the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
 wakes, rings, whirlpools and the scene seen through it; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
-only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
+only); the head's parts listed below; the particles' soft depth fade; the editor's stage's blueprint view.
 
 ### The PBR weathering, macro variation and roofs on WebGPU
 
@@ -537,8 +537,8 @@ read, the table bound, 12 uniform buffers a stage, 16 inter-stage variables: the
 shared by every layer). The body's fragment grew from ~131 k to ~169 k WGSL characters, the ICT head's from ~92 k to
 ~136 k. Left (gpuPath.json `notPorted`): the tendons and the age's blotches, a hand not sculpted, the body's scars and
 bruises, the neck's crease, the weather's masks on the clothes (`wxSurf`), the tattoos by picture, the lens's own
-reflection, the sculpted (non-ICT) heads' face on the body's material, the SSS mask and pass, and the vertex shader
-(the garments' thickness, the face's rig, the jiggle).
+reflection, the sculpted (non-ICT) heads' face on the body's material, and the vertex shader (the garments' thickness,
+the face's rig, the jiggle). The SSS mask and pass are drawn since WP-SKIN8 (below, **Post**).
 
 ### The garments' weave and weather on WebGPU
 
@@ -590,7 +590,9 @@ fragment stays 5 uniform buffers with the aerial fog; no attribute more (test/wg
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
 (`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
-three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)). Left
+three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)).
+On high and ultra the skin's separable SSS comes first, after the scene (WP-SKIN8, render/tslSkinSSS.js: the scene pass's
+`skinSpec` output, the figure's skin's specular and mask; [the SSS on WebGPU](../people/hair-and-faces.md#the-sss-on-webgpu-and-the-chests-seam-wp-skin8)). Left
 (gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).

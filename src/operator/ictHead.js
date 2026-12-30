@@ -43,6 +43,7 @@ import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
 import { bakeSkin, wrinkleFromShapes } from './skinA6.js';
+import { seamShade } from './skinSeam.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
 import { faceValue } from '../sim/faceSculpt.js';
@@ -1026,6 +1027,9 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse, and its thinness for the light
     // through the ears and nostrils (WP-SKIN7): operator/skinA6.js bakeSkin)
     g.setAttribute('aCurv', new THREE.BufferAttribute(bakeSkin(P, g.getAttribute('normal').array, D.idx, A.id), 2));
+    // (WP-SKIN8: the chest's seam: the neck's foot eased to the body's skin it goes into, its normals, curvature, thinness and
+    // occlusion, so the skin's light is one across the join: operator/skinSeam.js)
+    const seamShaded = bodyPos && bodySkin?.N ? seamShade(P, g.getAttribute('normal').array, g.getAttribute('aCurv').array, A.ao, skinEndOf(D), { pos: bodyPos, keep: bodyKeep, ...bodySkin }, { top: NECK_FOOT.top, prof: trunkProf, skinId: BODY_SKIN_ID }) : 0;
     const G = new Float32Array(n * 2);
     // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it);
     // aG.y the lips' outline traced on its mesh, each vertex's loops past their border: FEAT-373 WP-LIPS3, ictLipLoops)
@@ -1042,7 +1046,7 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     for (const [k, v] of Object.entries(g.attributes)) near.setAttribute(k, v);
     near.setIndex(new THREE.BufferAttribute((D.nearIdx ??= ictIndexWithout(D, ICT_NEAR_OUT)), 1));
     near.boundingSphere = g.boundingSphere;
-    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam };
+    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam, seamShaded };
     RESTS.set(key, R);
   }
   R.users++;

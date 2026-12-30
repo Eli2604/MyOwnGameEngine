@@ -11,6 +11,8 @@ import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
 import { vfogConfig } from './froxelFog.js';
 import { soConfig } from './specularOcclusion.js';
 import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
+// (WP-SKIN8: the skin's separable SSS on this path, its own module: render/tslSkinSSS.js)
+import { SSS_OUTPUT, sssTaps, withSkinOutput, skinSSSNode } from './tslSkinSSS.js';
 
 /**
  * The frame's post-processing on the WebGPU path (FEAT-332, AAA roadmap A15 stage 1): render/post.js's chain on three's
@@ -20,6 +22,8 @@ import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
  *             output (three's velocity node: the skinning's previous bones and each object's previous matrix); every
  *             material in it writes every output (WP-GPUWORLD: render/tslFx.js's ports by outputNode, the hidden stand-ins
  *             not drawn: tslMaterials.js), single-sampled where its depth is read (passPlan)
+ *   sss       (WP-SKIN8, AAA-2) the skin's separable SSS where the tier's figureLadder has a kernel (high, ultra):
+ *             render/tslSkinSSS.js, the scene's pass given the skin's specular and mask as one more output
  *   so        (AAA-24, WP-FOG) specular occlusion where the tier has it (volumetricFog.json specOcc; high, ultra) and the
  *             TAA is on: three's GTAONode over the scene's depth and view normal, the frame × Lagarde's so on its specular
  *             share (the metalness, a dielectric's Fresnel: render/tslFog.js soNode), the SSR's reflection with it; the
@@ -55,7 +59,9 @@ export function passPlan(o) {
   const names = ['output'];
   if (o.taa) names.push('velocity');
   if (o.ssr || o.so) names.push('normal', 'metalrough');
-  const samples = o.taa || o.ssr || o.so || o.vfog ? 0 : null;
+  // (WP-SKIN8: the skin's specular and mask for its SSS, render/tslSkinSSS.js; its depth read too)
+  if (o.sss) names.push(SSS_OUTPUT);
+  const samples = o.taa || o.ssr || o.so || o.vfog || o.sss ? 0 : null;
   return { names, samples, key: `${names.join(',')}|${samples}` };
 }
 
@@ -110,7 +116,7 @@ export class NodePost {
     this.vfogOn = V.on;
     const so = soConfig(p.specOcc, { ao: taa });
     this.soStrength.value = so.strength;
-    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on };
+    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -140,9 +146,13 @@ export class NodePost {
       this.scenePass = pass(this.scene, this.camera, plan.samples === null ? undefined : { samples: plan.samples });
       this.passKey = plan.key;
     }
-    this.scenePass.setMRT(Object.keys(outs).length > 1 ? mrt(outs) : null);
+    // (WP-SKIN8: the skin's output added where its SSS is on: render/tslSkinSSS.js withSkinOutput)
+    this.scenePass.setMRT(o.sss ? withSkinOutput(outs) : Object.keys(outs).length > 1 ? mrt(outs) : null);
     const S = this.scenePass;
     let base = S.getTextureNode('output');
+    // WP-SKIN8 (AAA-2): the skin's separable SSS first, after the scene and before anything else of the chain (as WebGL's)
+    this.sssCam ??= { camera: this.camera };
+    if (o.sss) base = skinSSSNode(base, S.getTextureNode('depth'), S.getTextureNode(SSS_OUTPUT), this.sssCam, o.sss, { texture: !!o.ssr });
     this.ssrNode = null;
     this.aoNode = null;
     if (o.ssr || o.so) for (const k of ['normal', 'metalrough']) S.getTexture(k).type = UnsignedByteType;

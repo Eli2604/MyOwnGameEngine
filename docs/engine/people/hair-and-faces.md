@@ -2328,7 +2328,8 @@ and ring); lowest the table alone, nearly as before.
   ceilings). Per frame: the blend on the down blur's skin pixels; per light a skin pixel a normalize, a dot and a pow.
 
 **Not done here:** the stand-in shown while the program compiles draws none of it; the WebGPU path
-(`render/tslMaterials.js`) has none of it; the transmission's look and the highlight's sharpness are not yet seen on the
+(`render/tslMaterials.js`) had none of it (since: the light, both lobes and the light through by WP-WGPU3C, render/tslSkin.js;
+the SSS by WP-SKIN8, below); the transmission's look and the highlight's sharpness are not yet seen on the
 bench (faces.html close-ups, an ear against a back light).
 
 **Files:** `src/operator/skinA6.js`, `src/render/skinSSS.js`, `src/files/rules/skin.json`, `test/skinA6.test.js`; touched
@@ -2339,6 +2340,48 @@ wrinkles' weights), `src/operator/rig.js` (`ictMeshOn`: the head's `uWrk`), `src
 
 **The eyes' own life** (FEAT-348: the pupil by the light and the focus, vergence, a lazy eye, tiredness, the iris by
 seed, the cornea's scene reflection, the inner corner): [eyes.md](eyes.md).
+
+### The SSS on WebGPU and the chest's seam (WP-SKIN8)
+
+AAA-2's last items (round 252, 2026-12-30). Its audit: the dual specular lobe was in on both paths (WebGL operator/skinA6.js
+`SPEC_A6`, FEAT-341; WebGPU render/tslSkin.js `skinDirect`, WP-WGPU3C: the skin's roughness × `specular.lobe0` 0.78 and ×
+`lobe1` 1.45, mixed 82/18; kept as tuned, not the 0.3/0.6 of the brief), and so was the light through the thin parts (WebGL
+`a6Tr`, WP-SKIN7; WebGPU `transmit`, the same `transmission` numbers and the same baked thinness, `aCurv.y`: the ears' helix and
+lobe, the nostrils' wings, the lids, the webs between the fingers). Left were the SSS on WebGPU and the chest's seam.
+
+- **The SSS on WebGPU** (`src/render/tslSkinSSS.js`): render/skinSSS.js's blur on three's node chain, its kernel
+  (`sssKernel`) and `skin.json sss` numbers, on the tiers whose `figureLadder.sss` has a kernel (high 17, ultra 25; none on
+  medium, low, lowest). The scene's pass gets one output more, `skinSpec` (half float, cleared to 0): the figure's node
+  material (render/tslMaterials.js sets `userData.skinSSS`) writes its specular light (three's `totalSpecular`, both lobes
+  and the indirect's) and its skin mask; every other material 0. Then three passes: *prep* (a tap a pixel: the colour less
+  the specular, at most `sss.clamp`, and the skin's depth, -1 off it), *across* into a target of its own and *down* inline,
+  each the kernel's taps only where the middle is skin, a neighbour off the skin or deeper than `sss.follow` giving the
+  middle's colour; out the blurred diffuse plus the specular, sharp (the highlight kept out of the blur, as WebGL's
+  WP-SKIN7). In the game view's chain (render/nodePost.js: after the scene, before the specular occlusion, the SSR, the fog
+  and the TAA; drawn into a target when the SSR follows, which samples it) and in the editor stage on WebGPU (render/stage.js
+  `skinSSSDraw`: faces.html, the Rig, the bench's rig shots; a `RenderPipeline` of its own, the scene pass, the blur, the
+  renderer's tone mapping; only while the canvas is the view's size, else drawn plain as before). Its cost: two half-float
+  targets the frame's size and one MRT output; a pixel off the skin three taps, a skin pixel 1 + 2 × the kernel. The
+  figure's own program gains no uniform and no texture (test/webgpuUniformLimit.test.js); each blur's fragment three
+  small uniforms. Not as WebGL: a hair card drawn over the skin writes 0 to `skinSpec` (no blend on that output), so a
+  half-covered pixel under a card's edge is left sharp; the NaN guard is a clamp (WGSL has no isnan).
+- **The chest's seam** (`src/operator/skinSeam.js` `seamShade`, `skin.json seam`): the ICT head's neck goes into the body at
+  the neck's foot. Both meshes' skin is drawn by the same function (garment.js `skinSurf`; the same tone, noise on the same
+  rest places, the same roughness), but each mesh baked its own inputs: the head's normals from its own triangles (the foot
+  upright where the chest slopes forward and the trapezius up), its curvature at its open edge (a boundary's curvature high:
+  the table's red brighter along the line) and one occlusion for the whole skin where the body's is baked. That drew a soft
+  line across the upper chest and shoulders. Now, where the head is built on a body (ictHead.js `ictRest`, after its
+  bake), each head skin vertex at or below the body's top there (by angle, as `seamSkin`: higher where the body goes on up
+  round the neck) takes the nearest body skin vertex's (aId 1) normal, curvature, thinness and occlusion, eased to none
+  `seam.band` (3 cm) above the top and whole within `seam.reach × seam.near` of the body, none at `reach` (3 cm); a body
+  normal facing away (`seam.facing`) not taken. The body gives them through rig.js `ictSpec` (`seamOf`: its normal, aCurv,
+  aAO). The expression shapes add their normals' deltas to these rest normals (`IctHead.mix`), so they hold as he talks;
+  both drawing paths read the same geometry. Once a head and body (the rest head is shared per identity and body).
+
+**Files:** `src/render/tslSkinSSS.js`, `src/operator/skinSeam.js`, `src/files/rules/skin.json` (`seam`), `test/skin8.test.js`;
+touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslMaterials.js` (the figure's `userData.skinSSS`),
+`src/render/stage.js` (`skinSSSDraw`, the WebGPU modules' load), `src/operator/ictHead.js` (`ictRest`), `src/operator/rig.js`
+(`ictSpec`, `seamOf`).
 
 ### Jewellery and the sitter
 

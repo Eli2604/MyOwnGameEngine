@@ -92,5 +92,15 @@
     "power": 3.0,
     "scale": 1.4,
     "tint": [1.0, 0.24, 0.1]
+  },
+  "seam": {
+    "_": "The chest's seam (WP-SKIN8, AAA-2; operator/skinSeam.js seamShade): the ICT head's neck eased into the body's skin where it goes into it, so the skin's light is one across the join: each head skin vertex at or below the body's top there takes the nearest body skin vertex's normal, curvature and thinness (aCurv) and occlusion (aAO), none band m above the top; whole within reach × near of the body, none at reach (m). normal, curv, ao: how much of each (0..1). facing: a body normal whose dot with the head's is below this is not taken (its inside, a fold).",
+    "band": 0.03,
+    "reach": 0.03,
+    "near": 0.35,
+    "facing": -0.2,
+    "normal": 1.0,
+    "curv": 1.0,
+    "ao": 1.0
   }
 }
