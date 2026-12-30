@@ -185,8 +185,8 @@ const slotOf = (r, curly) => (curly && CURLY_FROM < RULES.atlas.slots ? CURLY_FR
 /** Whether a style's cards are curly (its cards' curl at least curly.amp): the curly slots, the corkscrew. */
 export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp;
 
-/** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). */
-function shortTris(src, G) {
+/** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). WP-HAIRSTRANDS: the close rung's strands rooted on them too (operator/scalpStrands.js). */
+export function shortTris(src, G) {
   const ZS = src.zones ?? null, SR = RULES.short, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
   if (ZS ? !ZS.sys.some((Y) => Y.R.len >= SR.minLen) : !R || !(R.dens > 0) || !(R.len >= SR.minLen)) return null;
   const { P, I } = src, f = {}, tris = [];

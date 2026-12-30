@@ -17,7 +17,7 @@ const html = (on) => ({ isWebGLRenderer: true, getRenderTarget: () => null, getC
 test('the rules: blended after the opaque things, the cards before the shells; the cap\'s strands by pixels; TRT as dark as the hair', () => {
   const B = CARD_RULES.alpha.blend;
   assert.ok(B && B.order.cards >= 1 && B.order.shells > B.order.cards, 'cards after the skin, shells after the cards');
-  assert.deepEqual(HAIR_ORDER, { cards: B.order.cards, shells: B.order.shells });
+  assert.deepEqual(HAIR_ORDER, { strands: 0, cards: B.order.cards, shells: B.order.shells }); // (WP-HAIRSTRANDS: the opaque strands first)
   const F = CARD_RULES.cap.fine;
   assert.ok(F[0] >= 1 && F[1] > F[0], 'no strand of its own below a pixel or so');
   assert.equal(CARD_RULES.shade.trtTint, 1);

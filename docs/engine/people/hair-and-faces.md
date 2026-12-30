@@ -479,11 +479,81 @@ program is unchanged (only its draw state). Bench shots that change: every WebGL
 Rig's face test, the rig close-ups): softer edges, darker dark hair. **Tests:** test/scalpHair2.test.js. Limits:
 [known-limitations](../known-limitations.md) (the blended hair's order).
 
+**Strands from the guides, edges by MSAA** (WP-HAIRSTRANDS, round 386; [FEAT-463](../../plans/PLAN.md#feat-463) stage 1
+with [FEAT-289](../../plans/PLAN.md#feat-289); `src/operator/scalpStrands.js`, `hairCards.json strands`): what a reference
+web bust does (real instanced strands from guides, a hash cut along the strand resolved by 4× MSAA, no blending, no TAA, the
+skin dark under the hair), done for the close-up short hair. After WP-SCALPHAIR2 the crown's plates were gone but the
+silhouette and the hairline stayed a band of single-pixel speckle; a third try that faded the shells' cells to their mean gave
+flat shingles and a plastic helmet and was not merged.
+
+*Was there MSAA?* (the code, as it was):
+
+| Path | What draws the frame | Samples |
+|---|---|---|
+| WebGL2, low and medium | `render/stage.js:93` `new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })`, drawn straight to that canvas (`stage.js:341` `r.render(scene, camera)`) | the canvas's (antialias): yes |
+| WebGL2, high and ultra | the skin SSS's target (`render/skinSSS.js:238` `samples: 4`), then its output pass to the canvas | 4: yes |
+| WebGPU, low and medium | `render/gpuPath.js:105` `new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, … })` (`stage.js:632` passes `antialias: true`) | 4 on the canvas: yes |
+| WebGPU, high and ultra | the skin SSS's scene pass, `render/tslSkinSSS.js` `pass(scene, camera, { samples: 0 })` | **none** |
+
+So on WebGL2 (the lead's shots) the frame had MSAA: the speckle was not missing samples but what the hair asked of them. The
+cards' partial coverage through alpha to coverage, which D3D11 through ANGLE resolves over a fixed screen pattern
+(WP-AGESKIN3, WP-SCALPHAIR2), and per-pixel hashes (the cap's strands, the shells' cells) a pixel or so wide. Blending
+(WP-SCALPHAIR2) hid the pattern but not the per-pixel hashes at the edge. `hairCardMaterial.js cardMsaa` reads the samples
+right (the target's `samples`, else the context's `antialias`). human.html's view is drawn at `pixelRatio: 1` (human.html
+301): on a screen of higher density the browser scales it up (soft, not speckle). On WebGPU the close-ups on high and ultra
+had no MSAA at all: now `skin.json sss.stageSamples` (4) on both paths' SSS frames (WebGPU's depth texture is then
+multisampled; three reads it by `textureLoad`).
+
+*What is drawn now* at the close rung (within `strands.near`, 1.6 m of the reference view; the hair cards' levels 2-4, so
+medium too, whose groom is at shells there) for short hair on his ICT head (`HairRig.ensureScalpStrands`, `strandsWanted`):
+- **Strands** (`scalpStrandArrays`): each rooted on the scalp where short hair grows (`hairCards.js shortTris`,
+  area-weighted by the groom's density), following its nearest short guide (`hairBuild.js shortGuideArrays`, the strands'
+  editor's edits in them): the guide's shape from its own root, its tip pulled to the guide's line (`clump` ×
+  t^`clumpPow`: the strands round a guide a clump), as long as the groom is there (± `lenJitter`, shorter towards the
+  hairline by `short.edge`), waved sideways (`wave`), a share standing off (`stray`), a share darker (`dark`). Colours the
+  groom's root and tip, the roots darker (`shade.rootDark`), its value by its seed (`shade.cardVary`); the roots deep in the
+  self-shadow (`layer`). One ribbon a strand, turned 45° between the scalp and its side (alternating: seen face-on from
+  outside and at the silhouette), its lighting normal the outward one, its tangent cross(normal, side) along the strand.
+  Kept off the skull and over the cap (`lift` 1.5 mm over the cap's 1.2).
+- **Drawn opaque** (`hairCardMaterial.js` strand branch, aLay.z 3; `tslLook.js hairCardNode` the same by selects):
+  across the ribbon the alpha is 1, the tip thinned by a hash cut along the strand's own length (`tip`: from 0.6 of it, 28
+  cuts), never a screen-space dither; `strandDraw` draws it unblended and without alpha to coverage, so its edges are
+  the triangles' own, resolved by the frame's samples. Its width is floored to `minPx` (0.8) pixels of the reference view
+  each frame (`strandWidthK`, the material's `uCardW`): the samples always see a strand.
+- **Shadows**: by the cards' depth material (`render/cardShadows.js hairCardDepth`, a strand whole) and in the deep
+  opacity map (`hairDomCaster`); on WebGPU by the port's `castShadowPositionNode`.
+- **The scalp under it dark**: the cap (the scalp's own triangles lifted 1.2 mm, its opacity the groom's density inside the
+  hairline) darkened by `cover` (0.55) × that opacity, and its share of the highlights with it (`uHcStrand.w`, set only
+  while the strands are drawn): no pale scalp between the strands. In the hair material, not the skin's program (bodyFix is
+  at its limit): the skin past the cap (a forehead under a fringe) is darkened by the strands' shadows only.
+- **What it replaces there**: the short cards (the clump drawn to its cap only) and the scalp's shells (`shells[0]`; the
+  beard's own shells and cards stay). Further off, the cards and shells as before (detail by distance, no switch).
+- **The blend** (WP-SCALPHAIR2) is kept for what still has a partial coverage (the cap's hairline, the brows', beard's and body
+  hair's cards, the farther rungs' cards and shells): there it is the only way past ANGLE's pattern. It does not touch the
+  strands: they never blend and draw first (`HAIR_ORDER.strands` 0, before the cap's 1 and the shells' 2), the blended cap
+  depth-tested behind them.
+
+| Level | Strands (260 guides) | Triangles | Draws |
+|---|---|---|---|
+| medium (2) | 14 a guide: 3640 | 29 k | 1 + its shadow (the short cards' and shells' draws gone) |
+| high (3) | 22: 5720 | 46 k | the same, and the deep opacity map |
+| ultra (4) | 30: 7800 | 62 k | the same |
+
+Built on this thread the first time a head and a groom meet (~20-40 ms estimated: a nearest-guide search over 260 roots a
+strand), kept with the ICT rest head and between opens (figure cache 'hairIct', its sources with `scalpStrands.js`). Per
+pixel: the card's shading with one hash, no texture read. The programs: the hair card program's key changes (a line in its
+patch); not in test/fixtures/webglMaterials.json. **Tests:** test/hairStrandsClose.test.js. Limits:
+[known-limitations](../known-limitations.md) (long hair keeps its cards at the close rung; the skin past the cap).
+
+**Bench shots that change**: every close-up of short hair on the stage within 1.6 m (human.html `?dress=gym&dist=0.6`,
+`?age=75&dist=0.5`, the Rig's face test, rig-face): the crown and the hairline as strands over a dark cap, on WebGL2 and
+WebGPU, any tier from medium; on WebGPU high and ultra the whole close-up now antialiased (the SSS frame's MSAA).
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
 
-**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/hairGroom.js` (the level by
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/scalpStrands.js` (WP-HAIRSTRANDS), `src/operator/hairGroom.js` (the level by
 distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
 `src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
 the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.

@@ -98,6 +98,25 @@
     "edgeLen": 0.4,
     "edgeWidth": 0.55
   },
+  "strands": {
+    "_": "WP-HAIRSTRANDS (round 386, FEAT-463 stage 1 with FEAT-289; operator/scalpStrands.js scalpStrandArrays, operator/hairGroom.js HairRig): at the close rung short hair (a style that does not hang as strands) is drawn as real strands grown from the groom's short guides (hairBuild.js shortGuideArrays) in place of its short cards and its scalp shells, over the cap darkened by the hair's cover. Each strand is rooted on the scalp where short hair grows (area-weighted, as the short cards) and follows its nearest guide (a clump of the strands round it: clump, pulled to the guide's line by clump × t^clumpPow), its length the groom's there (± lenJitter, shorter towards the hairline by short.edge and short.edgeLen), waved sideways (wave.amp m × (curl + 0.5), wave.waves along it), a share standing off the head (stray.share, out m at the tip), a share darker (dark.share × dark.k: the reference's dark colour), its value by its seed (the shader's cardVary), root to tip in the groom's colours, the roots darker (shade.rootDark). A ribbon turned 45° between the scalp and its side (alternating), so it shows face-on from outside and at the silhouette; its lighting normal the outward one; drawn opaque: no coverage, no blending, its edges the geometry's resolved by the frame's MSAA samples (the stage's 4); its tip thinned by a hash cut along it (tip[0]: from this share of its length, tip[1] cuts along it), not a screen dither. width [root, tip] m, never under minPx pixels of the reference view (lod.js REF_PROJECTION, the strand material's uCardW each frame), so a strand is never thinner than the samples can see. levels: strands a guide by the hair cards' level (medium 2, high 3, ultra 4; low and lowest none), drawn within near m (the reference view's distance) wherever the hair cards' level has strands (medium's groom is at shells there: its level 2 counts), not in the painted reach; further, the cards and shells as before (the tier sets how many, the distance whether: no Graphics switch). lift: m off the skull (the skull field, never inside the skin): over the cap (cap.lift), so the roots are not under it. layer [root, tip]: the self-shadow's layer (aLay.x: the roots deep in the hair, dark). cover: the cap under the strands darkened by this × its cover (hairCardMaterial.js uHcStrand.w, the cap's opacity being the groom's density in the hairline): no pale scalp between the strands. order: the strands' renderOrder (opaque, before the blended cap). Cost (260 short guides): medium 3640 strands, high 5720, ultra 7800; 8 triangles a strand (4 segments): 29 k, 46 k, 62 k triangles, one draw and its shadow's; built once a head and groom on this thread (~20-40 ms) and kept with the ICT rest head.",
+    "levels": { "2": 14, "3": 22, "4": 30 },
+    "near": 1.6,
+    "width": [0.00011, 0.00004],
+    "minPx": 0.8,
+    "lift": 0.0015,
+    "len": 1,
+    "lenJitter": 0.25,
+    "clump": 0.55,
+    "clumpPow": 1.5,
+    "wave": { "amp": 0.0012, "waves": [1.2, 2.4] },
+    "stray": { "share": 0.035, "out": 0.004 },
+    "dark": { "share": 0.12, "k": 0.6 },
+    "layer": [0.15, 0.9],
+    "tip": [0.6, 28],
+    "cover": 0.55,
+    "order": 0
+  },
   "brows": {
     "len": [0.006, 0.0095],
     "width": [0.00045, 0.0002],

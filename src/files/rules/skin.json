@@ -81,7 +81,9 @@
     "follow": 0.008,
     "maxPx": 72,
     "clamp": 256,
-    "specMin": 0.001
+    "specMin": 0.001,
+    "_stageSamples": "WP-HAIRSTRANDS (round 386): the MSAA samples of the editor stage's frame when the SSS draws it (human.html, the Rig, the bench's rig close-ups on high and ultra): the scene's target on WebGL2 (render/skinSSS.js StageSkinSSS, 4 as before) and the scene's pass on WebGPU (render/tslSkinSSS.js StageNodeSSS: it was 0, so the WebGPU stage drew its close-ups without MSAA on high and ultra while its canvas had 4). The hair's strands rely on them for their edges (hairCards.json strands). 0: none.",
+    "stageSamples": 4
   },
   "transmission": {
     "_": "Light through the thin parts (WP-SKIN7: the ears, the nostrils' wings, the eyelids, the webs between the fingers) when backlit: each vertex's thickness baked from the mesh (operator/skinA6.js bakeThin: the nearest vertex behind it whose normal faces the other way, within a cone, at most thin[1] m away), its weight 1 at thin[0] m or less, 0 at thin[1] or more (aCurv.y). In the light (per direct light, on skin): weight × max(V·-(L + N·distortion), 0)^power × scale × tint, added to the diffuse's light (then the skin's albedo and the SSS colour it). The light is the shadowed one (a thin part's own shadow is within the shadow map's bias; the head's shadow keeps the lids and lips, thin over the eye and the mouth, from glowing with the sun behind him). Measured on the ICT head: of the ear's skin past 8 cm out, the helix and lobe (~14 %) thin, the concha (against the skull) not; the nostrils have no inside to measure, so little of the wings.",

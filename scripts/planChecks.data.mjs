@@ -514,6 +514,15 @@ export const CHECKS = {
         'Then `/human.html?age=75&dist=0.5`: the grey hair\'s edge soft grey, not a white salt-and-pepper band; the cards not a grainy dither.',
         'Then `&dist=0.3` (fine hairs at the hairline again, close up) and `&dist=2` (a smooth head of hair); `&quality=high` and `&quality=ultra`: the same, fuller; and the same links on WebGPU (its edge still dithered: say how it compares).'],
       answer: 'Is the close-up hair soft (no speckle or grain at the hairline, no pale flakes on the crown) on WebGL2? How does WebGPU compare?', state: 'waiting' },
+    // (WP-HAIRSTRANDS, round 386, FEAT-463 stage 1: the close-up short hair as strands from the guides over a darkened scalp, edges by MSAA)
+    { wp: 'WP-HAIRSTRANDS', title: 'Close-up short hair as real strands over a dark scalp, edges soft by MSAA', link: '/human.html?dress=gym&dist=0.6', also: ['FEAT-463'],
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head" (`faceLab.settled` true); in the console `faceLab.figure.hair.stats().strands` is a few thousand.',
+        'His short hair: many thin strands lying back from the crown in small clumps (a few dozen round each guide), each a little wavy, a few standing off; dark roots, the tips thinning; the scalp between them dark, not pale or shiny.',
+        'The silhouette over the forehead and the temples and the hairline: soft, thin strands against the background and the skin, no band of single-pixel speckle, no flat shingles, no plastic helmet.',
+        'The strands cast a shadow on the scalp and the forehead in the key light; turn him (`&yaw=60`, `&yaw=150`): the strands still read as strands at the side and the back.',
+        'Then `/human.html?age=75&dist=0.5` (grey) and `&quality=medium`, `&quality=high`, `&quality=ultra` (more strands each step); `&dist=2`: the cards and shells as before (no strands that far).',
+        'The same links on WebGPU (high and ultra now with MSAA there too): say how the edge compares.'],
+      answer: 'Does the close-up short hair read as real strands over a dark scalp, with a soft edge and no speckle, on WebGL2 and WebGPU? Where does it look wrong (too thick, too sparse, a seam at 1.6 m)?', state: 'waiting' },
   ],
   'FEAT-284': [
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/human.html?quality=high&dist=1',

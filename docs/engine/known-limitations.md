@@ -654,6 +654,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the anatomy overlays) is hidden behind its faint edges. An object that blends itself is drawn after the hair as before.
   A hair pixel half over the skin marks the skin's SSS mask (high, ultra) by its blended alpha, one or the other. With
   the TAA writing the velocity the edge is the moving dither as before; on WebGPU (no blend there) the still dither.
+- **The close rung's strands are short hair's** (WP-HAIRSTRANDS, round 386, hairCards.json `strands`): within 1.6 m (the
+  reference view's) short hair on the ICT head is drawn as strands from its guides; a style that hangs (long, a bob, curls, a
+  ponytail, the tied styles) keeps its cards, its fine strand cards and its cap there (their hanging guides would need chains
+  for strands and ~4 × the triangles). The step from cards to strands at 1.6 m is a switch, not a blend. Off the ICT head
+  (the sculpted far head) none. The strands are at least 0.8 pixels wide (`minPx`, so the samples see each one): wider than a real
+  hair (~0.07 mm), ~0.5 mm at 0.6 m and wider further out; they are fewer than a real scalp's (up to 7800 against ~100 000), the dark cap
+  filling between. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
+  cover term (the skin's program is at its size limit). Each strand is a flat ribbon at 45°: seen exactly along it, thinner.
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
 - **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the
