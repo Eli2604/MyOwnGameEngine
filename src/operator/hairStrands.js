@@ -63,10 +63,12 @@ export function scalpMask(h, L = RULES.hairline) {
  * The head's radius by direction from its middle (head-local): bins of azimuth and elevation, each the furthest of the
  * head's vertices in it, holes filled from their neighbours, then each bin the largest of its own and its neighbours' (the
  * field never inside the skin between two bins). H head-local positions, keep(i) the skin's. at(h) → the radius there.
+ * grow (WP-HAIRLINE): the neighbours a bin takes the largest of (1: as always; 0: none, the skin's own radius by direction,
+ * which the close rung's scalp strands lie on: the grown field stands 7-9 mm over the skin at the temples).
  */
 /** The ICT head's skull as the hair lies over it (its skin above collide.skullBelow, head-local y: the neck's flaring foot left to the body's capsules). */
 export const ictSkull = (H, skinEnd, C = RULES.collide) => skullField(H, (i) => i < skinEnd && H[i * 3 + 1] > C.skullBelow);
-export function skullField(H, keep, n = H.length / 3, nA = 64, nE = 32) {
+export function skullField(H, keep, n = H.length / 3, nA = 64, nE = 32, grow = 1) {
   let R = new Float32Array(nA * nE).fill(-1);
   const bin = (x, y, z, r) => {
     const a = Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA) % nA;
@@ -103,8 +105,8 @@ export function skullField(H, keep, n = H.length / 3, nA = 64, nE = 32) {
   for (let e = 0; e < nE; e++)
     for (let a = 0; a < nA; a++) {
       let m = R[e * nA + a];
-      for (let de = -1; de <= 1; de++)
-        for (let da = -1; da <= 1; da++) {
+      for (let de = -grow; de <= grow; de++)
+        for (let da = -grow; da <= grow; da++) {
           const ee = e + de;
           if (ee >= 0 && ee < nE) m = Math.max(m, R[ee * nA + ((a + da + nA) % nA)]);
         }

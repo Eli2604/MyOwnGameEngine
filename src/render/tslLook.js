@@ -17,7 +17,7 @@ const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
 const CARD_TRT_TINT = HAIR_CARDS.shade.trtTint ?? 0.5;
 const CAP_FINE = HAIR_CARDS.cap.fine ?? [1.5, 4];
 /** (WP-HAIRSTRANDS2, as hairCardMaterial.js CU) the cap under the close rung's strands: their own mass (hairCards.json strands.capUnder). */
-const CAP_UNDER = HAIR_CARDS.strands?.capUnder ?? { tip: 0, depth: 0, spec: HAIR_CARDS.cap.spec ?? 0.3, mid: 0.5, soft: 0.12, noise: 0, scale: [150, 410] };
+const CAP_UNDER = HAIR_CARDS.strands?.capUnder ?? { tip: 0, depth: 0, spec: HAIR_CARDS.cap.spec ?? 0.3, band: [-0.0025, 0.009], noise: [0, 0], scale: [110, 360], streak: { across: 700, along: 45, soft: 0.22, px: [1.5, 3] } };
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { causticDirect } from './tslCaustics.js';
 import { MAP_CELLS } from '../sim/clouds.js';
@@ -531,6 +531,8 @@ export function skinnedDirection(d) {
  * (strands.capUnder.tip), shaded as a strand capUnder.depth out, capUnder.spec of the highlights along its comb (its tangent
  * here from the screen's derivatives of the comb's stripes, square to them: the card's v is 0 all over the cap), its edge at
  * capUnder.mid ± a two-octave value noise on its own place (cN) over ± capUnder.soft. Still no new vertex output.
+ * WP-HAIRLINE (as hairCardMaterial.js): that edge by the metres inside the hairline (the cap's aCard.x, in vCard.y), two finer
+ * noises on it over capUnder.band, broken into streaks along the comb (capUnder.streak); no new vertex output.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
@@ -616,9 +618,17 @@ export function hairCardNode(m, n) {
     // (WP-HAIRSTRANDS2: under the strands, strandI.z 1, its edge uneven (cN, two octaves on its own place) and soft; its colour
     // towards the tip's, the strands' own mass)
     const CU = CAP_UNDER, on = strandI.z;
-    const en = cN(vCapP.mul(CU.scale[0])).mul(0.65).add(cN(vCapP.mul(CU.scale[1])).mul(0.35));
-    const te = en.sub(0.5).mul(CU.noise).add(CU.mid).add(hR.sub(0.5).mul(solid.w).mul(fine));
-    const capA = mix(smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0)), smoothstep(te.sub(CU.soft), te.add(CU.soft), clamp(vLay.w, 0.0, 1.0)), on);
+    // (WP-HAIRLINE, as hairCardMaterial.js: by the metres inside the hairline (the cap's aCard.x, vCard.y), two finer noises on it,
+    // over capUnder.band, broken into streaks along the comb (capUnder.streak), the plain ramp where a streak is under px pixels:
+    // through the sharpening and the still dither below it thins out in hair-like streaks, not along a line)
+    const ST = CU.streak ?? { across: 700, along: 45, soft: 0.22, px: [1.5, 3] };
+    const dn = vCard.y.add(cN(vCapP.mul(CU.scale[0])).sub(0.5).mul(2 * CU.noise[0])).add(cN(vCapP.mul(CU.scale[1])).sub(0.5).mul(2 * CU.noise[1]));
+    const ra = smoothstep(CU.band[0], CU.band[1], dn);
+    const xs = dot(vCapP, capS);
+    const st = cN(vCapP.mul(ST.along).add(capS.mul(xs.mul(ST.across - ST.along))));
+    const sf = smoothstep(ST.px[0], ST.px[1], float(1).div(max(fwidth(xs.mul(ST.across)), 1e-4)));
+    const te = mix(float(ST.soft), float(1 - ST.soft), st);
+    const capA = mix(smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0)), mix(ra, smoothstep(te.sub(ST.soft), te.add(ST.soft), ra), sf), on);
     const capC = p22(mix(vRoot, vTip, on.mul(CU.tip))).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
     // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
     const hcU = clamp(vCard.x, 0.03, 0.97);

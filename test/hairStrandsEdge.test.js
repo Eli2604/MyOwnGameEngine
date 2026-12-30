@@ -46,22 +46,22 @@ test('the rules: the cap under the strands their mass, a little darker, not blac
   assert.deepEqual(CU, C, 'the shader reads strands.capUnder');
   assert.ok(STRANDS.cover <= 0.3, `the cap's darkening under the strands small (${STRANDS.cover})`);
   assert.ok(C.tip > 0 && C.tip <= 1 && C.depth > 0 && C.depth <= 1 && C.spec > CARD_RULES.cap.spec && C.spec <= 1);
-  assert.ok(C.soft >= 0.12 && C.noise > 0 && C.mid > 0.3 && C.mid < 0.9 && C.scale[0] < C.scale[1]);
-  assert.ok(L.from < 0.3 && L.from > 0 && L.edge[0] < L.edge[1] && L.width > 0 && L.width < 1 && L.tries >= 1);
+  // (WP-HAIRLINE: the cap's edge and the strands' thinning in metres inside the hairline, test/hairStrandsLine.test.js)
+  assert.ok(C.band[0] < 0 && C.band[1] > C.band[0] && C.noise.every((x) => x > 0) && C.scale[0] < C.scale[1]);
+  assert.ok(L.from < 0.3 && L.from > 0 && L.band[0] < L.band[1] && L.width > 0 && L.width < 1 && L.tries >= 1);
 });
 
-test('the hairline thins out unevenly: the chance a root is kept rises with the mask and varies along the hairline', () => {
+test('the hairline thins out: the chance a root is kept rises with its distance into the hairline; the noise smooth', () => {
   const L = STRANDS.hairline;
-  assert.ok(hairlineKeep(0.05, [0, 0.1, 0.1], L) < 0.05 && hairlineKeep(0.99, [0, 0.1, 0.1], L) > 0.95);
-  let lo = 1, hi = 0;
+  // (WP-HAIRLINE: by the metres inside the hairline, operator/hairline.js hairlineDist; none in front of front)
+  assert.equal(hairlineKeep(L.front - 0.001, L), 0);
+  assert.ok(hairlineKeep(L.band[0], L) <= L.lone + 1e-9 && hairlineKeep(L.band[1], L) > 0.99);
+  assert.ok(hairlineKeep((L.band[0] + L.band[1]) / 2, L) > L.lone && hairlineKeep((L.band[0] + L.band[1]) / 2, L) < 1);
   for (let i = 0; i < 200; i++) {
     const h = [Math.sin(i) * 0.07, 0.08 + Math.cos(i * 1.7) * 0.02, 0.06 + (i / 200) * 0.03];
-    const k = hairlineKeep((L.edge[0] + L.edge[1]) / 2, h, L);
-    (lo = Math.min(lo, k)), (hi = Math.max(hi, k));
     const n = edgeNoise(h, L.scale);
     assert.ok(n >= 0 && n <= 1);
   }
-  assert.ok(hi - lo > 0.2, `uneven along the hairline (${lo.toFixed(2)}..${hi.toFixed(2)})`);
   // (smooth: a step of a tenth of a cell changes it little)
   const h = [0.031, 0.094, 0.062], d = 0.1 / L.scale;
   assert.ok(Math.abs(edgeNoise(h, L.scale) - edgeNoise([h[0] + d, h[1], h[2]], L.scale)) < 0.2);
@@ -93,7 +93,7 @@ test('the cap\'s aTip the groom\'s tip: under the strands it is drawn towards it
 test('the shader (WebGL and WebGPU): the cap under the strands (uHcStrand.z) their colour, lit, the light along it, its edge uneven and soft', () => {
   assert.match(HAIR_CARD_FRAG, /float hcVN\(vec3 p\)/);
   assert.match(HAIR_CARD_COLOUR, /float hcOn = uHcStrand\.z;/);
-  assert.match(HAIR_CARD_COLOUR, /hcA = mix\(hcA, smoothstep\(hcTe - /);
+  assert.match(HAIR_CARD_COLOUR, /hcA = mix\(hcA, mix\(hcRa, smoothstep\(hcTe - /);
   assert.match(HAIR_CARD_COLOUR, /pow\(mix\(vRoot, vTip, /);
   assert.match(HAIR_CARD_COLOUR, /hcDepth = [0-9.]+ \* hcOn;/);
   assert.match(HAIR_CARD_COLOUR, /hcSpecK = mix\(hcSpecK, [0-9.]+, hcOn\);/);

@@ -586,11 +586,53 @@ test/hairStrandsClose.test.js. **Bench shots that change:** human.html `?expr=fr
 `?age=75&dist=0.5`, `?dress=gym&dist=0.6`, on WebGL2 and WebGPU, medium to ultra: the short hair the hair's own colour with
 a sheen along it, grey evenly through it at 70, the hairline and temples soft and thinning; past 1.6 m unchanged.
 
+**The hairline in metres** (WP-HAIRLINE, round 409; [FEAT-463](../../plans/PLAN.md#feat-463); `hairCards.json strands`
+`hairline`, `capUnder`, `hug`; `operator/hairline.js`). The lead's shots after WP-HAIRSTRANDS2 (human.html
+`?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`, WebGL2's blended stage) still showed the hairline over the
+forehead and temples as a clean, hard-cut curve (no thinning band, no lone hairs, no skin through it), and a fringe of
+long straight strands standing out round the cap's outline at the temples and sides. The causes:
+- *The edge was ~1.3 mm wide.* The scalp mask goes from 0 to 1 over ±8 mm of height (`hairStyles.json hairline.soft`), the
+  cap's opacity is that mask through `cap.edge` (~5 mm), and the close cap's edge was that opacity again through
+  ± `capUnder.soft` round `capUnder.mid`: ~1.3 mm of height, interpolated between the ICT head's vertices ~6 mm apart at the
+  hairline. Its noise (± 0.175 of the opacity) moved it by ~0.5 mm. At 0.5 to 1 m (0.6 to 1.2 mm a pixel) a hard line along
+  the triangles; on the paths that sharpen the coverage (WebGPU's dither, WebGL's alpha to coverage) any ramp is cut at
+  `crisp.mid` anyway. Blending did take effect; there was nothing to blend.
+- *The strands stood on the skull field.* They were kept off `hairStrands.js skullField` (each bin the furthest vertex of it
+  and its neighbours'), which stands 7-9 mm over the skin at the temples and sides (1-3 mm on the crown): their roots were
+  pushed out there and their tips stood 9-11 mm over the skin, a sparse fringe floating outside the cap's outline (not the
+  strays, nor the cards: the short cards are not drawn at the close rung).
+
+Now:
+- `hairlineDist(h, m, o)`: metres inside the hairline (+ inside): the built-in line's height over the point divided by the
+  line's slope round the head (square to it at the temples' corner), a painted grow's own distance where lower (a bald patch,
+  round the ears), the temple corners moved back by age (`hairline.recede`: `mm` × smoothstep(`years`) round `az`; the
+  groom keeps the man's stored age, `resolveGroom`'s `age`), and a coarse value noise (± `hairline.noise` m at
+  `hairline.scale` cycles a metre: small peaks along it). The same for the cap's vertices and the strands' roots.
+- The cap's vertices carry it in `aCard.x` (the along-the-card slot the cap never used: no new vertex output). Under the
+  strands (`uHcStrand.z` 1) its coverage is smoothstep(`capUnder.band`, that + two finer noises, `capUnder.noise` m at
+  `capUnder.scale`), broken into streaks along its comb (`capUnder.streak`: a value noise squeezed across the comb, each
+  streak its own threshold within ± `soft`), faded to the plain ramp where a streak covers under `px` pixels (detail by
+  distance): on the blended stage it fades to the skin over ~12 mm, on the sharpened paths it thins out in short streaks
+  along the hair, not along a line. `hairCardMaterial.js` and `tslLook.js hairCardNode` alike.
+- The strands are rooted area-weighted over the triangles from the grow `hairline.from` (`shortTris`'s `flat`: not weighed by
+  the mask as well), none in front of `hairline.front`, each kept by `lone` + (1 − `lone`) × smoothstep(`band`, its distance
+  + a finer noise), shorter (× `len`) and finer (× `width`) towards `band[0]`: at ultra ~10 lone hairs in front, a ramp of
+  roots over ~8 mm (`scalpStrands.js hairlineKeep`, `hairlineIn`).
+- `hug`: each strand's points are held between the skin (the head's own radius by direction, `skullField(…, 0)` without
+  the neighbours' growth, less its error at the root, the root lifted along its normal over the cap) and `out` [at the band,
+  inside] m over it (+ `stray` m at a stray's tip): the tips ~3-5 mm over the skin, lying with the hair's flow close to the
+  head. `strands.lift` 1.5 → 1.8 mm (the roots ~0.5 mm over the cap, not pushed out to the skull field).
+Cost: the close cap's fragments three value noises (24 hashes, was two); building, one more radius field a head (one pass
+over its vertices). **Tests:** test/hairStrandsLine.test.js, test/hairStrandsClose.test.js (none far over the cap).
+**Bench shots that change:** human.html `?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`,
+`?expr=disgust&dist=0.5`, `?dress=gym&dist=0.6` on WebGL2 and WebGPU, medium to ultra: the hairline a band thinning out with
+a few lone hairs, the temples' strands on the head, the temple corners back a little at 75 and 90; past 1.6 m unchanged.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
 
-**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/scalpStrands.js` (WP-HAIRSTRANDS), `src/operator/hairGroom.js` (the level by
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/scalpStrands.js` (WP-HAIRSTRANDS), `src/operator/hairline.js` (WP-HAIRLINE), `src/operator/hairGroom.js` (the level by
 distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
 `src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
 the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.

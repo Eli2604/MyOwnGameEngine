@@ -205,14 +205,16 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   const guides = g?.guides ?? null, se = guides ? scalpEdits(guides) : null, fe = guides && se?.length !== guides.length ? guides.filter((e) => e.z) : null;
   const ek = se ? '|ge' + guideEditsKey(se) : '', faceEditKey = fe ? '|fe' + guideEditsKey(fe) : '', sz = hasZoneMask(g?.zones?.scalp) ? '|sz' + zonesKey(zoneMaskKey(g.zones.scalp)) : '', seedKey = groomKey(kind, ctx, null) + sz;
   const zones = g?.zones ?? null;
+  // (WP-HAIRLINE: a man's stored age, which his hairline's temple corners recede by: operator/hairline.js recedeOf; in groomKey already)
+  const age = kind === 'human' && Number.isFinite(ctx?.age) ? ctx.age : null;
   // (WP-HAIRSTRAND2: short hair's guides are drawn by its shells, operator/hairBuild.js guideField: their edits in the shells' key)
   const sk = kind === 'human' && !HAIR_RULES.styles[ctx?.hair] ? ek : '';
   if (doc) {
     const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size + sk;
-    return { kind, regions, doc, guides, zones, shapeKey, seedKey, faceEditKey, key: sk ? shapeKey : shapeKey + ek };
+    return { kind, regions, doc, guides, zones, shapeKey, seedKey, faceEditKey, age, key: sk ? shapeKey : shapeKey + ek };
   }
   const shapeKey = groomKey(kind, ctx, g) + sk;
-  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, zones, shapeKey, seedKey, faceEditKey, key: sk ? shapeKey : shapeKey + ek };
+  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, zones, shapeKey, seedKey, faceEditKey, age, key: sk ? shapeKey : shapeKey + ek };
 }
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {

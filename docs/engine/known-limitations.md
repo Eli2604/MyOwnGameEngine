@@ -799,6 +799,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   noise on WebGL2 and WebGPU alike, soft only where it is blended (WebGL2's stage); with alpha to coverage or WebGPU's
   still dither it is sharpened to the pixel, uneven but not soft. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
   cover term (the skin's program is at its size limit). Each strand is a flat ribbon at 45°: seen exactly along it, thinner.
+  WP-HAIRLINE: the close hairline is a distance in metres (operator/hairline.js), the built-in line's height over it divided by
+  its slope (not the true distance on the skin; at the temples' steep corner within ~10 %), a painted zone's own only through its
+  grow's ±8 mm ramp; on the blended stage it fades to the skin over ~12 mm, with alpha to coverage or WebGPU's still dither it
+  is sharpened into streaks along the comb (and, past ~1 m where a streak is under 1.5 pixels, into an uneven crisp line: no
+  soft fade there). The temple corners recede by age only at the close rung (the cards' and the shells' cap at 1.6 m and
+  further keep the mask's line: up to 6 mm of change at the step). The strands lie on the skin's radius by direction (64 × 32
+  bins, its error at each root taken off), within ~0.5 mm of the cap along a strand; the guides, the short cards and the
+  shells still lie on the skull field (several mm over the skin at the temples).
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
 - **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the
