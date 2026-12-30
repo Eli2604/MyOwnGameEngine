@@ -3396,6 +3396,14 @@ export const CHECKS = {
         'At 1.5 m (`/human.html?age=75&dist=1.5`) the fringe still looks like hair, not hard clumps.',
         'WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`): no worse than before.'],
       answer: 'Is the hairline clean now? Does the fringe look too clumpy or too thin anywhere?', state: 'waiting' },
+    // (WP-HAIRSOFT, round 363: the lead's shot after WP-AGESKIN3)
+    { wp: 'WP-HAIRSOFT', title: 'Short grey hair soft and see-through, the crow\'s feet fine and varied, at 75', link: '/human.html?age=75&dist=0.5',
+      steps: ['Grey short hair at 75 (`/human.html?age=75&dist=0.5`): soft strands you can partly see through, no hard white shards with jagged outlines; between the cards the hair\'s roots, not dark holes; the hairline still without a speckle of single pixels.',
+        'The default brown hair (`/human.html?dist=0.5`) the same: soft, no dark speckle at the hairline.',
+        'Beside the eye at 75: a few fine crow\'s feet lines fanning from the corner, of different lengths, a little curved, some broken; no row of even parallel strokes. Mostly shading, hardly any colour.',
+        '20 (`/human.html?age=20&dist=0.5`) and 45 (`/human.html?age=45&dist=0.5`): the crow\'s feet as before.',
+        'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
+      answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
   ],
   // ---- cables and ropes in the Objects editor, the frigate rigged with them (WP-OBJCABLE, round 348)
   'FEAT-450': [

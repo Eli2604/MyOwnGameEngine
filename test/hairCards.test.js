@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
 import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules, ictBeardMask, beardEdge, lipDistance } from '../src/operator/hairStrands.js';
-import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, browDensity, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
+import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, browDensity, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow, capOpen } from '../src/operator/hairCards.js';
 import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa, cardWetPeak } from '../src/operator/hairCardMaterial.js';
 import { wetGloss } from '../src/render/furShade.js';
 import { BEARD_STYLES } from '../src/sim/groom.js';
@@ -165,6 +165,15 @@ test('the cap covers the groom\'s scalp: every scalp triangle where hair grows, 
   const stubble = scalpCapArrays(src, resolveGroom('human', { hair: 'short', groom: { v: 1, regions: { scalp: { len: 0.004 } } } }, { v: 1, regions: { scalp: { len: 0.004 } } }), 'short');
   assert.ok(stubble && stubble.userData.cards === 0 && stubble.userData.capIndex > 0, 'stubble: the cap alone');
   assert.equal(scalpCapArrays(src, resolveGroom('human', { hair: 'none' }, null), 'none'), null, 'bald: none');
+  // (WP-HAIRSOFT, cap.open: under long hair the cap the innermost layer as before; under short hair a layer further out and
+  // drawn towards the tip's colour, so the gaps between short cards read as the roots, not dark holes)
+  assert.ok(capVerts.every((v) => lay[v * 4] === 0), 'long hair: the cap at layer 0');
+  const sLay = short.attrs.aLay[0], sCap = Array.from(new Set(Array.from(short.index.subarray(0, short.userData.capIndex))));
+  const O = CARD_RULES.cap.open;
+  assert.ok(sCap.every((v) => Math.abs(sLay[v * 4] - O.layer) < 1e-6), 'short hair (2.2 cm): the cap open, its layer cap.open.layer');
+  assert.equal(capOpen(O.len[0]), 1);
+  assert.equal(capOpen(O.len[1]), 0);
+  assert.ok(capOpen(0.45) === 0 && capOpen(0.022) === 1 && Math.abs(capOpen((O.len[0] + O.len[1]) / 2) - 0.5) < 1e-9);
 });
 
 test('the strand atlas: drawn from strands, covering most of a card at the root, thinning to the tips; depth, root-tip and ids', () => {

@@ -455,6 +455,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
+- **The old crow's feet do not branch** (WP-HAIRSOFT): their rays are fewer, finer, curve apart and each has its own length
+  and breaks, but a ray never forks into two; a fork would need a second crease call a pixel, and the figure's program has
+  no room for it (87 896 of 88 000 characters, inlined 161 763 of 162 000).
+- **A hair card's inside is partly covered again** (WP-HAIRSOFT, `alpha.edge.crisp.soft`): through alpha to coverage
+  the GPU dithers a partial coverage over a fixed pattern, so inside a card (over the hair or the cap behind it, little
+  contrast) a faint still grain can show; the faint edge (under alpha 0.1), the cap's hairline and the single strands stay
+  sharp, so the hairline's speckle does not come back. A larger `soft` is softer and grainier, a smaller one harder.
 - **The hair cards' sharpened coverage** (hairCards.json `alpha.edge.crisp`): a faint, even area of coverage (strands
   finer than a pixel, the atlas's coarse mips) is drawn wholly or not at all by `mid`, so a fringe far off reads as
   clumps with clean edges rather than a soft haze; the atlas's `mipBoost` keeps most of it in. On WebGPU (no alpha to

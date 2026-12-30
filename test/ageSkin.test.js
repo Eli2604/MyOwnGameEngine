@@ -318,7 +318,79 @@ test('WP-AGESKIN3: the hair cards\' coverage sharpened to its pixel before alpha
   // (the coverage's derivative outside the branches, before any discard; the sharpening with MSAA always, without it where no TAA)
   const iW = HAIR_CARD_COLOUR.indexOf('float hcAw = max(fwidth(hcA) *'), iD = HAIR_CARD_COLOUR.indexOf('discard;');
   assert.ok(iW > 0 && iW < iD, 'fwidth before the first discard');
-  assert.ok(HAIR_CARD_COLOUR.includes('if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / hcAw + 0.5, 0.0, 1.0);'));
+  assert.ok(HAIR_CARD_COLOUR.includes('if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / max(hcAw, uHcAlpha.z * step(vLay.z, 0.5)) + 0.5, 0.0, 1.0);'));
   assert.ok(HAIR_CARD_COLOUR.indexOf('hcA = clamp((hcA - uHcEdge.w)') < HAIR_CARD_COLOUR.indexOf('hcIgn(gl_FragCoord'), 'before the dither');
-  assert.match(read('src/render/tslLook.js'), /a = clamp\(a\.sub\(edge\.w\)\.div\(max\(fwidth\(a\)\.mul\(HAIR_CARDS\.alpha\.edge\.crisp\.px\), 1e-4\)\)\.add\(0\.5\), 0\.0, 1\.0\);/);
+  assert.match(read('src/render/tslLook.js'), /a = clamp\(a\.sub\(edge\.w\)\.div\(max\(max\(fwidth\(a\)\.mul\(HAIR_CARDS\.alpha\.edge\.crisp\.px\), 1e-4\), select\(cap\.or\(fly\), float\(0\), alphaI\.z\)\)\)\.add\(0\.5\), 0\.0, 1\.0\);/);
+});
+
+// WP-HAIRSOFT (the lead's shot after WP-AGESKIN3, human.html?age=75&dist=0.5): short grey hair hard opaque white shards with dark
+// gaps (the whole card sharpened at mid), and the crow's feet still a comb of short, parallel, evenly long strokes.
+test('WP-HAIRSOFT: a card\'s coverage ramp at least crisp.soft wide (its see-through inside kept), the cap and single strands as sharp', async () => {
+  const { hairCardMaterial } = await import('../src/operator/hairCardMaterial.js');
+  const K = JSON.parse(read('src/files/rules/hairCards.json')).alpha.edge.crisp;
+  assert.equal(hairCardMaterial().userData.hair.uHcAlpha.value.z, K.soft);
+  // (the shader's ramp in JS: a smooth inside, its alpha changing little across the pixel, partly covered; a faint edge empty)
+  const ramp = (a, fw, card = true) => Math.min(1, Math.max(0, (a - K.mid) / Math.max(fw * K.px, 1e-4, card ? K.soft : 0) + 0.5));
+  assert.ok(ramp(0.5, 0.02) > 0.3 && ramp(0.5, 0.02) < 0.95, `inside a card partly covered: ${ramp(0.5, 0.02)}`);
+  assert.ok(ramp(0.3, 0.02) > 0.2 && ramp(0.3, 0.02) < 0.8, 'under mid still some');
+  assert.equal(ramp(K.mid - K.soft / 2 - 0.01, 0.02), 0, 'a faint strand empty (no speckle)');
+  assert.equal(ramp(0.5, 0.02, false), 1, 'the cap and the flyaways: as sharp as before');
+  assert.ok(Math.abs(ramp(0.6, 1) - (0.6 - K.mid + 0.5)) < 1e-9, 'a resolved strand edge: the pixel\'s own ramp');
+});
+
+test('WP-HAIRSOFT: the old crow\'s feet fewer, finer, curving apart, each its own length; at kO 0 (20 and 45) as before', async () => {
+  const { wrinkleMasks, WRINKLES, WRINKLE_GLSL } = await import('../src/operator/faceWrinkles.js');
+  const F = WRINKLES.fan;
+  const rays = (r, kO, vary = 0) => {
+    const at = [];
+    let prev = 0, up = false;
+    for (let t = -0.7; t <= 0.7; t += 0.002) {
+      const m = wrinkleMasks([F.c[0] + r * Math.cos(t), F.c[1] + r * Math.sin(t), 0.06], {}, undefined, 0, kO, vary).crow;
+      if (m < prev && up && prev > 0.2) at.push(t);
+      up = m > prev;
+      prev = m;
+    }
+    return at;
+  };
+  const y0 = rays(0.016, 0), y1 = rays(0.016, 1);
+  assert.ok(y1.length < y0.length && y1.length >= 2, `fewer: ${y0.length} → ${y1.length}`);
+  // (curving apart: each ray at a larger angle further out (the nearest ray out there, by how much further from level); none
+  // of it at kO 0: straight rays as before)
+  const bend = (kO) => {
+    const n = rays(0.013, kO), f = rays(0.02, kO);
+    return Math.max(...n.filter((t) => Math.abs(t) > 0.3).map((t) => {
+      const g = f.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), Infinity);
+      return Math.abs(g) - Math.abs(t);
+    }));
+  };
+  assert.ok(bend(1) > 0.03, `the rays curve apart: ${bend(1).toFixed(3)}`);
+  assert.ok(Math.abs(bend(0)) < 0.01, `kO 0: straight rays as before (${bend(0).toFixed(3)})`);
+  // (finer: the share of the angle a ray covers smaller)
+  const width = (kO) => {
+    let on = 0, n = 0;
+    for (let t = -0.6; t <= 0.6; t += 0.002, n++) on += wrinkleMasks([F.c[0] + 0.016 * Math.cos(t), F.c[1] + 0.016 * Math.sin(t), 0.06], {}, undefined, 0, kO).crow > 0.5 ? 1 : 0;
+    return on / n;
+  };
+  assert.ok(width(1) < width(0) * 0.8, `finer: ${width(0).toFixed(3)} → ${width(1).toFixed(3)}`);
+  // (each its own length at the close rung: from 1.4 to 2 cm out one ray keeps most of its depth, the next fades out)
+  const peaks = (r) => {
+    const at = [];
+    let prev = 0, up = false, pt = 0;
+    for (let t = -1.3; t <= 0.7; t += 0.002) {
+      const m = wrinkleMasks([F.c[0] + r * Math.cos(t), F.c[1] + r * Math.sin(t), 0.06], {}, undefined, 0, 1, 1).crow;
+      if (m < prev && up && prev > 0.02) at.push([pt, prev]);
+      up = m > prev;
+      prev = m;
+      pt = t;
+    }
+    return at;
+  };
+  const p0 = peaks(0.014).filter(([, m]) => m > 0.3), p1 = peaks(0.02);
+  const kept = p0.map(([t, m]) => p1.reduce((b, x) => (Math.abs(x[0] - t) < Math.abs(b[0] - t) ? x : b), [Infinity, 0])[1] / m);
+  assert.ok(kept.length >= 3 && Math.max(...kept) - Math.min(...kept) > 0.3, `the rays' lengths differ: ${kept.map((k) => k.toFixed(2)).join(' ')}`);
+  // (the program: by kO, its room made from wc, wr and zF each once)
+  assert.match(WRINKLE_GLSL, /atan\(wq\.y,wq\.x\)\*[\d.]+\*\(1\.-kO\*\([\d.]+\+[\d.]+\*wr\)\)/);
+  assert.equal((WRINKLE_GLSL.match(/length\(wq\)/g) ?? []).length, 1);
+  assert.equal((WRINKLE_GLSL.match(/\*wc/g) ?? []).length, 1);
+  assert.match(read('src/render/tslFace.js'), /fold\(qC, kO\.mul\(FO\.sharp\)\.add\(WFA\.sharp\)\)/);
 });

@@ -48,6 +48,10 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    (or brown) hairline a still salt-and-pepper of single pixels. The coverage is sharpened to its own pixel first ((a − mid) /
  *    fwidth(a) + 0.5: 0 or 1 inside and between the strands, a one-pixel ramp across each strand's edge), with MSAA always
  *    and without it where there is no TAA (before the still dither: the dither then on the edges only).
+ *  - **Soft strands again** (WP-HAIRSOFT; crisp.soft): sharpened whole, a card's soft see-through inside (strands finer than a
+ *    pixel, the atlas's mips averaging them) went all in or all out at mid: hard white shards of short grey hair. A card's ramp is
+ *    now at least crisp.soft of alpha wide (a resolved strand's edge, its alpha changing faster, still the pixel's own), so its
+ *    inside stays partly covered and its faint edge (under mid − soft/2) still empty; the cap and the single strands as before.
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
  *
@@ -230,7 +234,10 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   // (WP-AGESKIN3: the coverage sharpened to its own pixel (crisp.mid, uHcEdge.w): 0 or 1 inside and between the strands, a
   // pixel's ramp across each strand's edge; with MSAA always (alpha to coverage's own dither is the GPU's, still on the screen:
   // the hairline's salt-and-pepper speckle), without it where there is no TAA to average the dither below)
-  if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / hcAw + 0.5, 0.0, 1.0);
+  // (WP-HAIRSOFT: a card's ramp at least crisp.soft wide (uHcAlpha.z): its own strands' resolved edges still the pixel's, the
+  // soft see-through inside a card (strands finer than a pixel, averaged) kept partly covered, not cut whole or empty at mid;
+  // the cap and the single strands (flyaways, brows) as sharp as before: their faint hairline is the speckle)
+  if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / max(hcAw, uHcAlpha.z * step(vLay.z, 0.5)) + 0.5, 0.0, 1.0);
   if (uHcMsaa < 0.5) {
     // (WP-AGESKIN2: without the TAA the coverage sharpened before the still dither: fewer lone pixels along the edge)
     if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);
@@ -340,7 +347,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     ...traceUniformValues(),
     uHairAtlas: { value: strandAtlasTexture() },
     uHcAtlas: { value: new THREE.Vector4(A.slots, A.w, A.h, R.alpha.mipBoost) },
-    uHcAlpha: { value: new THREE.Vector4(R.alpha.cut, R.alpha.tipFade, 0, 0) },
+    // (z: WP-HAIRSOFT's least ramp of a card's coverage, alpha.edge.crisp.soft)
+    uHcAlpha: { value: new THREE.Vector4(R.alpha.cut, R.alpha.tipFade, R.alpha.edge.crisp.soft, 0) },
     uHcMsaa: { value: 1 },
     uHcShade: { value: new THREE.Vector4(SH.shiftR, SH.shiftTRT, SH.betaR, SH.betaTRT) },
     uHcSpec: { value: new THREE.Vector4(SH.specR, SH.specTRT, SH.scatter, SH.diffuse) },
