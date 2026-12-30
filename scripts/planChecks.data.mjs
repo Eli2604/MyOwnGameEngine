@@ -3833,5 +3833,12 @@ export const CHECKS = {
         'No line ever over the eyes or the lids; the lines move with the skin, not painted over it as the face moves (`&expr=joy` then the Emotions buttons calm / joy).',
         'The same at `&age=30` (all of it shallower, at rest almost nothing) and on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch): the same lines in the same places.'],
       answer: 'Do the wrinkles come and go with the expression, in the right places and on the right side? Too strong, too weak, or missing anywhere (the nose\'s lines, the frown\'s)?', state: 'waiting' },
+    // (WP-FACEFOLDS2, round 400: the folds that read as skin, from the lead's shots)
+    { wp: 'WP-FACEFOLDS2', title: 'The expression\'s folds as skin: the nose\'s creases, the crow\'s feet without steps, a soft frown', link: '/human.html?expr=disgust&dist=0.5&age=70',
+      steps: ['Open the link on WebGL2 and wait till the info line says "ICT head": across the upper sides of the nose 2 to 4 short creases a side, curving down outwards, unevenly spaced, some deeper than others, fading at their ends; not a dense, even hatching over the whole bridge.',
+        'Look at the crow\'s feet on both sides (his right is the screen\'s left): fine rays on both, alike; no stair-stepped, blocky horizontal bands on either side.',
+        'Then `&expr=frown`: the two upright lines between the brows shorter, a little curved, deepest in their middle and fading at both ends; across the nose\'s root a few soft, short level creases, not one hard dark bar.',
+        'The same on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch), and at `&dist=1` (the lines fainter, never flickering).'],
+      answer: 'Do the nose\'s lines, the crow\'s feet and the frown read as skin now? Anything still looking stamped, blocky or drawn?', state: 'waiting' },
   ],
 };

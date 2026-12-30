@@ -132,7 +132,7 @@ test('the shaders: no pose of their own, uWrk per side (WebGL), the same in TSL 
   assert.ok(WRINKLE_GLSL.startsWith('{vec4 wS=h.x>0.?uWrk[0]:uWrk[1],wC=uWrk[2];'));
   assert.ok(!/uFB|uFG/.test(WRINKLE_GLSL), 'the pose worked out on the CPU');
   assert.match(WRINKLE_GLSL, /mix\(wS\.x,wC\.x,wMid\)/);
-  assert.match(WRINKLE_GLSL, /\+wS\.w\*pow\(\.5\+\.5\*cos\(/, 'the nose\'s lines by his side\'s nose wrinkler');
+  assert.match(WRINKLE_GLSL, /\+wS\.w\*wk\*e2\(/, 'the nose\'s lines by his side\'s nose wrinkler: creases of the one crease a pixel (WP-FACEFOLDS2)');
   assert.ok(SRC('operator/skinA6.js').includes('uniform vec4 uWrk[3];'));
   const T = SRC('render/tslFace.js');
   assert.match(T, /U4At\('uWrk', 0\), WKR = U4At\('uWrk', 1\), WKC = U4At\('uWrk', 2\)/);
@@ -143,4 +143,88 @@ test('the shaders: no pose of their own, uWrk per side (WebGL), the same in TSL 
   assert.match(Rg, /foldsOf\(this\.ictHead && this\.ictMesh\?\.geometry === this\.ictHead\.geometry \? this\.ictHead\.aus : poseAUs\(F\.B, F\.G, _au\), ictShown && R\.rung <= FOLD_RUNG, wk\)/);
   assert.match(SRC('operator/ictHead.js'), /foldAUs\(this\.weights, this\.D\.exprNames, this\.aus\)/);
   assert.match(SRC('operator/shader.js'), /U\.uWrk = \{ value: new Float32Array\(12\) \}/);
+});
+
+// WP-FACEFOLDS2 (round 400; the lead's shots, human.html?expr=disgust and expr=frown, age 70 at 0.5 m, WebGL2): the folds worked
+// but did not read as skin: the nose's lines a dense, even hatching; the crow's feet on his right stair-stepped, blocky bands;
+// the frown's "11" long, even, straight bars and a hard dark bar across the nose's top.
+/** The peaks of f along t (a crease's middle each). */
+const peaksOf = (f, t0, t1, dt, min = 0.3) => {
+  const at = [];
+  let prev = -9, up = false;
+  for (let t = t0; t <= t1; t += dt) {
+    const v = f(t);
+    if (v < prev && up && prev > min) at.push(t - dt);
+    up = v > prev;
+    prev = v;
+  }
+  return at;
+};
+
+test('WP-FACEFOLDS2: the nose\'s lines a few uneven creases, curving down outwards, each its own breaks', () => {
+  const NO = WRINKLES.nose;
+  const up = (x, vary = 0) => peaksOf((y) => wrinkleMasks([x, y, 0.105], {}, undefined, 0, 0, vary).nose, -0.005, 0.025, 0.00005);
+  const n = up(NO.c[0]);
+  assert.ok(n.length >= 2 && n.length <= 4, `2 to 4 creases a side: ${n.length}`);
+  // (curving down outwards: the same crease lower further out)
+  const inner = up(0.003), outer = up(0.009);
+  const near = (y, list) => list.reduce((b, v) => (Math.abs(v - y) < Math.abs(b - y) ? v : b), Infinity);
+  const drop = NO.bow * (0.009 ** 2 - 0.003 ** 2);
+  assert.ok(drop > 0.002 && inner.some((y) => Math.abs(near(y - drop, outer) - (y - drop)) < 0.0002), 'the same crease lower further out');
+  // (at the close and near rungs each crease its own breaks along it: its depth along |x| varies, crease to crease)
+  const along = (y0) => Array.from({ length: 10 }, (_, k) => {
+    const x = 0.002 + k * 0.001;
+    let m = 0;
+    for (let d = -0.0015; d <= 0.0015; d += 0.00005) m = Math.max(m, wrinkleMasks([x, y0 - NO.bow * x * x + d, 0.105], {}, undefined, 0, 0, 1).nose / Math.exp(-(((x - NO.c[0]) / NO.r[0]) ** 2 + ((y0 - NO.bow * x * x + d - NO.c[1]) / NO.r[1]) ** 2)));
+    return m;
+  });
+  const rows = [0, 1, 2].map((k) => along(WRINKLES.brows.procerus.y - (k + 4) / NO.freq));
+  assert.ok(rows.some((r) => Math.min(...r) < 0.5), 'a crease broken somewhere along it');
+  assert.notDeepEqual(rows[0].map((v) => v.toFixed(2)), rows[1].map((v) => v.toFixed(2)), 'each its own');
+  // (both sides alike, the warp by |x|)
+  for (const h of [[0.006, 0.01, 0.105], [0.004, 0.006, 0.105]]) assert.ok(Math.abs(wrinkleMasks(h, {}, undefined, 0, 0, 1).nose - wrinkleMasks([-h[0], h[1], h[2]], {}, undefined, 0, 0, 1).nose) < 1e-9);
+});
+
+test('WP-FACEFOLDS2: the frown\'s "11" deepest in the middle, fading to both ends, bowed; the procerus soft creases, not one bar', () => {
+  const R = WRINKLES.frown, ym = (R.y0 + R.y1) / 2;
+  const fr = (x, y) => wrinkleMasks([x, y, 0.1], {}).frown;
+  const col = (y) => Math.max(...Array.from({ length: 60 }, (_, k) => fr(0.003 + k * 0.0001, y)));
+  assert.ok(col(ym) > 0.95, 'full in the middle');
+  assert.ok(col(ym - R.len) < 0.45 && col(ym + R.len) < 0.45 && col(ym - 2 * R.len) < 0.05, 'fading to both ends');
+  // (bowed: the line's middle further out at its ends)
+  const xAt = (y) => {
+    let b = 0, bx = 0;
+    for (let x = 0.003; x < 0.009; x += 0.00002) if (fr(x, y) > b) [b, bx] = [fr(x, y), x];
+    return bx;
+  };
+  assert.ok(xAt(ym + 0.007) > xAt(ym) + 0.0004 && xAt(ym - 0.007) > xAt(ym) + 0.0004, 'curved');
+  // the procerus: more than one crease up the nose's root, soft (wide), none at the frown's foot
+  const PR = WRINKLES.brows.procerus;
+  const pr = peaksOf((y) => wrinkleMasks([0, y, 0.105], {}).proc, PR.y - 0.008, PR.y + 0.008, 0.00005);
+  assert.ok(pr.length >= 2, `creases: ${pr.length}`);
+  let wide = 0;
+  for (let y = PR.y - 0.0015; y <= PR.y + 0.0015; y += 0.00005) wide += wrinkleMasks([0, y, 0.105], {}).proc > 0.5 ? 0.00005 : 0;
+  assert.ok(wide > 0.0006, `soft: ${(wide * 1000).toFixed(2)} mm over half`);
+  assert.ok(wrinkleMasks([0.006, PR.y, 0.105], {}).proc < wrinkleMasks([0, PR.y, 0.105], {}).proc, 'short: fading out sideways');
+});
+
+test('WP-FACEFOLDS2: no crease thinner than its pixel (both paths), the crow\'s feet each side alike, one crease a pixel', async () => {
+  const { WRINKLE_FN } = await import('../src/operator/faceWrinkles.js');
+  const C = WRINKLES.crease;
+  assert.ok(C.aa[0] > 0 && C.aa[1] < C.aa[2] && C.aa[2] <= 1);
+  assert.ok(WRINKLE_FN.startsWith('float wkC(float q,float s,float x,float g){') && WRINKLE_FN.includes('g*=gFw;s=min(s,'), 'its power by its pixel');
+  assert.equal((WRINKLE_GLSL.match(/wkC\(/g) ?? []).length, 1);
+  assert.ok(!WRINKLE_GLSL.includes('aF(300.)'), 'the crow\'s feet\'s fixed fade gone: their own');
+  assert.match(WRINKLE_GLSL, /float wX=wU\?h\.x:ax,/, 'the warp by |x| off the forehead');
+  // (the crow's feet's masks the same each side at the close rung, old)
+  const F = WRINKLES.fan;
+  for (let t = -0.6; t <= 0.6; t += 0.1) {
+    const h = [F.c[0] + 0.016 * Math.cos(t), F.c[1] + 0.016 * Math.sin(t), 0.06];
+    assert.ok(Math.abs(wrinkleMasks(h, {}, undefined, 0, 1, 1).crow - wrinkleMasks([-h[0], h[1], h[2]], {}, undefined, 0, 1, 1).crow) < 1e-9);
+  }
+  const T = SRC('render/tslFace.js');
+  assert.match(T, /const s = min\(s0, float\(WK\.aa\[0\]\)\.div\(d\.mul\(d\)\.add\(1e-9\)\)\);/);
+  assert.match(T, /wva\.assign\(warp\(ax\)\)/);
+  assert.match(T, /const kN = fold\(qN,/);
+  assert.match(T, /exp\(sq\(h\.y\.sub\(ym\)\.div\(WR\.len\)\)\.negate\(\)\)/);
 });
