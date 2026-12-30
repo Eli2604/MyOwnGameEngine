@@ -6,6 +6,7 @@ import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { installVelocity, velocityFrame } from './velocity.js';
 import { applyShaderChecks } from './shaderChecks.js';
+import { shaderStatsOn, installShaderStats } from './shaderStats.js';
 import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
 import { seaEyeStep } from './seaEye.js';
@@ -321,6 +322,8 @@ export class View {
     applyShaderChecks(this.renderer);
     // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
     this.webgpu = isWebGPU(this.renderer);
+    // (?shaderStats=1: each program's name, sizes and compile time logged, render/shaderStats.js, WP-SHADERCOST; fire.shaderStats() the table)
+    this.shaderStats = !this.webgpu && shaderStatsOn() ? installShaderStats(this.renderer) : null;
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', auto: opts.gpu?.auto ?? null, owner: opts.gpu?.owner ?? 'play', label: '' };
     this.nodes = this.webgpu ? opts.nodes : null;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -575,6 +578,11 @@ export class View {
     // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
     this.enemies.precompileWait = parallelCompile(this.renderer) ? 90000 : 4000;
+    // (WP-SHADERCOST: the warm-up's figure kept till his programs are in, render/enemies.js holdWarm: a material without a program is done)
+    this.enemies.programReady = (m) => {
+      const p = this.renderer.properties?.get?.(m)?.currentProgram;
+      return !p || (p.isReady?.() ?? true);
+    };
     // what is drawn with a new material waits (a frame or more) while its program compiles in the
     // background, instead of the page standing still for it (render/asyncCompile.js): a plain
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js

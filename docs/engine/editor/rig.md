@@ -66,7 +66,8 @@ body, and unskinned for what hangs on a bone (his rifle, magazine, carbine, helm
   does, each program when first drawn, the page waiting (to compare).
 - **One figure program, not two.** The Rig's figures draw their rigid parts as rigid skinned meshes (operator/rigidSkin.js,
   `OperatorFigure(A, { rigidSkin: true })`): each part's skeleton is the mesh itself, so every vertex stays where it is in
-  its own frame wherever the part hangs or is thrown, and the parts share the body's skinned program (and his stand-in's,
+  its own frame wherever the part hangs or is thrown, and the parts share one skinned program (since WP-SHADERCOST his kit's own
+  small one, operator/shader.js `makeOperatorKitMaterial`: [the figure's programs](../rendering/renderer-core.md#the-figures-programs-what-they-cost-to-compile-wp-shadercost); his stand-in's,
   and the shadow pass's skinned depth program). Their weight on bone 1 is negative (2, -1: the same matrix twice), the mark
   the figure's vertex stage reads so his clothes' cover never cuts them. The world's figures are unchanged (their culling
   treats skinned meshes as the body).
@@ -75,7 +76,7 @@ body, and unskinned for what hangs on a bone (his rifle, magazine, carbine, helm
   not end the wait (three then reads the program's uniforms there, which wait the same): the background compile does.
 - **Counted without a GPU.** render/programVariants.js keys each mesh's program as three would (material kind, its own key
   and patches, skinned, morphs, vertex colours, side, the physical lobes it has on); test/rigPrograms.test.js keeps the
-  default soldier at the Rig's open under the rules' ceilings (`rig.maxFigurePrograms`, `rig.maxFigurePhysical`: one).
+  default soldier at the Rig's open under the rules' ceilings (`rig.maxFigurePrograms`, `rig.maxFigurePhysical`: two, his body's and his kit's).
   In a page, `__rigPrograms()` lists what the stage's scene asks for now.
 
 The physical lobes three compiles in only when above 0 (sheen, clearcoat, iridescence, transmission): the figure has sheen

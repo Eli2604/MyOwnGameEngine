@@ -160,7 +160,9 @@ void skinDetail(vec3 p){
  // scars: a pale, raised, glossier line (in relief at the ladder's close rung only: uSkM.z, PLAN3 ET); a bruise (its
  // width < 0: its radius, PLAN3 ET): a soft blotch, dark red-purple fresh, yellowing green as it ages (uScB.w), a little swollen
  float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;
- for(int i=0;i<4;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;
+ // (WP-SHADERCOST: bounded by uOpN (4, a uniform the compiler cannot count, shader.js), so D3D keeps it one loop, not
+ // four copies of its wounds and bruises with their noise)
+ for(int i=0;i<uOpN;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;
   float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);
   if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;
    vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));
