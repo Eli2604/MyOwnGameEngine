@@ -23,6 +23,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   material's opacity; where one does not, the skin steps from whole to hidden at anatomy.json xray.hideAt. The skin's
   SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
   checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
+- **No anatomy data for animals** (WP-ANATOMY2): BodyParts3D is one human body, and no permissive (CC0 or CC BY)
+  skeleton and muscle set for the game's dogs and animals is known. A creature's anatomy view (the Rig's stand-in, the
+  Objects editor's creature object) keeps its skin and the x-ray, which fade its own meshes the same way; its Muscles
+  and Skeleton boxes are off and its note says so (anatomy.json `species.noData`). Its Frame list frames it whole
+  only (its meshes' box: a creature has no rig bones named like a person's). See
+  [the anatomy view](people/anatomy-view.md#limits).
+- **The anatomy view's framing is by his bones** (WP-ANATOMY2): his crown, soles and fingers' ends are set from his
+  head, foot and hand joints at the blank person's offsets × his size (anatomy.json `frame`), not from his mesh, so tall
+  hair or a helmet's top can sit just above the whole-body frame (the margin, 8 %, covers most).
 
 - **A figure's first open in a browser builds as before** (WP-SCULPTCACHE): the curvature, skin weights and bare feet are
   kept in IndexedDB (`fire-figure`, `operator/figureCache.js`) only after they are built once; a private window, a

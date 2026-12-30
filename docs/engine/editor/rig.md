@@ -937,6 +937,7 @@ user asked:
 | Sub navigation, then the panes | 📦 Objects (Objects with it: the crate he picks up), ✏️ Clip (the clip editor), 〰 Flow (the flow of the moves: trails, onion, strobe), ⚡ Events (what starts an animation). Each is a pane of its own. |
 | Right pane, its head | 🤚 Physics: 🫠 Go limp, ✋ Pull the cloth, 🤏 Pull the skin, ➡ Apply force (⚛ Physics' ➡ Push tool chosen and its section opened). |
 | Right pane, under its tabs | 🎯 Hit damage: what the last hit on one of its zones did (Test physics' 💥, a zone's right-click Hit it), and a person's Damage on click with its read-out. |
+| Right pane, under 🎯 Hit damage | 🦴 Anatomy view (WP-ANATOMY2): a toggle on the selected agent, then Skin, Muscles, Skeleton, X-ray and Frame (the whole body or a region framed for any height); an animal's stand-in gets its skin and x-ray only. A group of its own (ui/anatomyGroup.js, `o.anatomyGroup`): [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects). |
 | Right pane, the tabs | The item, Skeleton & IK, Wears & looks (stage 2 moves Looks, Gear & loadout, Skeleton & IK and Tuning into a close-up of their region). |
 
 - **The panes** (rig/rigSubPanes.js): a button in the sub navigation opens one and lights while it is open; the button

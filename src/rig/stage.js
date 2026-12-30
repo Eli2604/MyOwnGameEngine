@@ -145,6 +145,7 @@ import { libraryId } from '../objects/libraryIds.js';
 import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
 import { ownBody, withHands } from '../sim/body.js';
 import { mountSkinPull } from './skinPull.js';
+import { anatomyGroup } from '../ui/anatomyGroup.js';
 
 /**
  * His looks on his figure (WP-PERSON2, FEAT-291): a person by default (sim/personLooks.js; his looks' person false: off), seeded
@@ -755,6 +756,8 @@ export function mountRig(root, opts = {}) {
           onZonePick: (z) => bench?.setHover?.(z),
           // (FEAT-170: one Rig UI: docked in the properties for every kind, its sections the only ones)
           dock: ED.gui.$children,
+          // (WP-ANATOMY2: the right pane's 🦴 Anatomy view on the selected agent: rigAnat, below)
+          anatomyGroup: () => rigAnat().el,
           onSection: (sec) => wbSection(sec),
           extraSections: () => (kind === 'human' || kind === 'squad' ? ownSections(sectionsFor(agentUI?.agent()?.kind ?? 'human')) : []),
           // (FEAT-171: an animation recorded from motion capture, a person's skeleton; keys and IK on a timeline)
@@ -1641,6 +1644,19 @@ export function mountRig(root, opts = {}) {
   ring.position.y = 0.02;
   ring.visible = false;
   scene.add(ring);
+  // (WP-ANATOMY2, FEAT-439 stage 2: the anatomy view on the selected agent, ui/anatomyGroup.js: a person his skeleton and
+  // muscles; an animal's stand-in its skin and x-ray only (no anatomy data for it yet); anything else none. Made on first
+  // use: the right pane's group, rig/rigWorkbenchPanel.js anatomyGroup)
+  let rigAnatomy = null;
+  const rigAnat = () => (rigAnatomy ??= anatomyGroup({
+    target: () => {
+      if (standIn) return standInAgent?.kind === 'vehicle' ? null : { group: standIn.root, label: standInName ?? 'this animal' };
+      if (!people() || !(kind === 'human' || kind === 'squad')) return null;
+      return selected?.fig ? { fig: selected.fig } : null;
+    },
+    camera: () => camera,
+    controls: () => controls,
+  }));
   function select(e) {
     selected = e;
     agentUI?.refreshBody?.();
@@ -5805,6 +5821,8 @@ export function mountRig(root, opts = {}) {
     }
     // (WP-RIGFIX5: the picked object's gizmo and ✕ kept on it)
     stageObj?.update();
+    // (WP-ANATOMY2: the anatomy view's layers on the selected agent, by the camera's distance)
+    rigAnatomy?.update();
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);
