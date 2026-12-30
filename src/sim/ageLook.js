@@ -20,7 +20,8 @@
  *                                  by the rules' body.stepYears so a crowd shares its bakes; base as given when it has its own
  *                                  skin age (aged already) or he is young. The same object for the same base and age (cached)
  *   browThinOf(a)                → the groomed brows' density factor (sim/groom.js)
- *   browAgeOf(a)                 → (WP-AGESKIN4) { len, stray, strayLen, strayTurn }: an old man's brows longer, a few long strays
+ *   browAgeOf(a)                 → (WP-AGESKIN4) { len, stray, strayLen, strayTurn }: an old man's brows longer, a few long strays;
+ *                                  (WP-BROWHAIRS) { grey, greyCol }: a share of them grey
  */
 import AGE_LOOK from '../files/rules/ageLook.json' with { type: 'json' };
 import { yearsOf, ageOf, AGE_MAX } from './ageYears.js';
@@ -74,7 +75,8 @@ export const browThinOf = (a, R = AGE_LOOK) => r3(1 - (R.brows?.thin ?? 0) * age
  */
 export function browAgeOf(a, R = AGE_LOOK) {
   const B = R.brows ?? {}, ko = ageAmounts(a, R).old;
-  return { len: r3(1 + (B.longer ?? 0) * ko), stray: r3((B.stray ?? 0) * ko), strayLen: B.strayLen ?? 1, strayTurn: B.strayTurn ?? 0 };
+  // (WP-BROWHAIRS: salt and pepper, a share of the hairs grey)
+  return { len: r3(1 + (B.longer ?? 0) * ko), stray: r3((B.stray ?? 0) * ko), strayLen: B.strayLen ?? 1, strayTurn: B.strayTurn ?? 0, grey: r3((B.grey ?? 0) * ko), greyCol: B.greyCol ?? null };
 }
 
 /**

@@ -97,6 +97,8 @@ export function groomBase(kind, ctx = {}, models = {}) {
     const BA = browAgeOf(L.age);
     R.brows = { ...F0, ...BROWS, dens: +(BROWS.dens * browThinOf(L.age)).toFixed(3), root: rgbHex(mixRGB(root, [0, 0, 0], 0.15)), tip: rgbHex(tip) };
     if (BA.stray > 0 || BA.len !== 1) Object.assign(R.brows, { len: +(BROWS.len * BA.len).toFixed(4), stray: BA.stray, strayLen: BA.strayLen, strayTurn: BA.strayTurn });
+    // (WP-BROWHAIRS: salt and pepper, a share of the hairs grey: ageLook.json brows.grey; none under 50 years)
+    if (BA.grey > 0 && BA.greyCol) Object.assign(R.brows, { grey: BA.grey, greyCol: BA.greyCol });
     R.beard = { ...F0, ...bs, root: rgbHex(mixRGB(root, [0, 0, 0], 0.08)), tip: rgbHex(mixRGB(tip, GREY, age * 0.3)) };
     R.body = { ...F0, ...BODY_HAIR, root: rgbHex(mixRGB(root, [0, 0, 0], 0.1)), tip: rgbHex(tip) };
     return R;

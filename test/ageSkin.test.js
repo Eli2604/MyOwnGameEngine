@@ -473,7 +473,8 @@ test('WP-AGESKIN4: the aged shape 0 to 55 years and rising past 75; the ICT head
 test('WP-AGESKIN4: the old lines deeper at rest; the skin evenly uneven, ruddier, darker under the eyes; the SSS lower; the brows untidier', async () => {
   const FACE = JSON.parse(fs.readFileSync(new URL('../src/files/rules/face.json', import.meta.url), 'utf8')).wrinkles;
   const SKIN = JSON.parse(fs.readFileSync(new URL('../src/files/rules/skin.json', import.meta.url), 'utf8'));
-  assert.ok(FACE.old.fore >= 0.9 && FACE.old.naso >= 0.9 && FACE.old.deeper >= 2.4);
+  // (WP-BROWHAIRS: the forehead's rest weight 1.18 → 0.7 with its folds wider and softer, face.json wrinkles.fore_b)
+  assert.ok(FACE.old.fore >= 0.6 && FACE.old.naso >= 0.9 && FACE.old.deeper >= 2.4);
   assert.ok(FACE.nose.sharp <= 3 && FACE.nose.freq <= 200 && FACE.nose.weight <= 0.6, 'the nose\'s lines softer (no stencil)');
   assert.ok(SKIN_LOOK.mottle.f >= 14 && SKIN_LOOK.mottle.k <= 0.4 && SKIN_LOOK.old.spots.f >= 60, 'finer and fainter: no blotches');
   assert.ok(SKIN_LOOK.face.red.age >= 1.2 && SKIN_LOOK.face.dark.old >= 0.45);
@@ -524,7 +525,8 @@ test('WP-AGESKIN5: 90 older than 75 (deeper furrows, darker under the eyes, the 
   assert.ok(kO(75) > 0.7 && kO(75) < 0.85 && kO(90) === 1, `${kO(75)} at 75, ${kO(90)} at 90`);
   // (75 about as before: the old weights × kO now as they were at kO 1 with WP-AGESKIN4's numbers)
   const O = WRINKLES.old;
-  for (const [k, was] of [['fore', 0.9], ['crow', 0.8], ['naso', 0.9], ['deeper', 2.4]]) assert.ok(Math.abs(O[k] * kO(75) - was) < was * 0.06, `${k} at 75: ${O[k] * kO(75)} (was ${was})`);
+  // (WP-BROWHAIRS: the forehead's 0.9 → 0.54 at 75, its folds wider and softer: face.json wrinkles.fore_b)
+  for (const [k, was] of [['fore', 0.54], ['crow', 0.8], ['naso', 0.9], ['deeper', 2.4]]) assert.ok(Math.abs(O[k] * kO(75) - was) < was * 0.06, `${k} at 75: ${O[k] * kO(75)} (was ${was})`);
   const D = SKIN_LOOK.face.dark, dk = (y) => D.age * kA(y) + D.old * kO(y);
   assert.ok(Math.abs(dk(75) - (0.3 * 0.85 + 0.45)) < 0.03, `under the eyes at 75 as before: ${dk(75)}`);
   assert.ok(dk(90) > dk(75) + 0.15, 'darker under the eyes at 90');

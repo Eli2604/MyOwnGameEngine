@@ -751,7 +751,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   fragment text and the figure's program has ~58 characters left (87 942 of 88 000). The old shape (headShape.json `aged`) is
   the ICT head's only (its rest, near and far rungs): the sculpted head, the fallback before the ICT head is read, keeps the
   younger shape (`"sculpted": false`). The folds' and marionette lines' grooves are as fine as the ICT mesh (a few mm); the
-  sharper crease on them is the wrinkles' shading. The brows' long strays are straight cards, not curling hairs.
+  sharper crease on them is the wrinkles' shading. The brows' long strays are straight cards, not curling hairs (WP-BROWHAIRS:
+  now wiry, curling to a side over their three segments, a coarse arc, not a kinked hair).
 - **The age spots are on every skin part alike** (WP-AGESKIN5): small, soft and of uneven depth, but not gathered on the
   sun-exposed temples, forehead, cheekbones and backs of the hands (the face's regions are not read for them), and they are
   one value noise cut by a band, not each its own irregular outline. They go with the pixel's size (none from ~2 m off) at
@@ -760,6 +761,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   162 000). **75 is a little different from before** (WP-AGESKIN5, the old ramp ending at 90 instead of 75): the skin's
   age at 75 is 0.78 (was 0.85), and what reads that age directly rather than the old ramp (the crepe and the dryness, the
   elbows' and knees' darkening, the oil's loss) is ~8 % less at 75; the crow's feet reach a little less far under the eye at 75.
+- **The brows by distance** (WP-BROWHAIRS): the hairs are the close rung's on high and ultra only (medium and lower, and the
+  near rung's shared head, keep the painted band, full strength); the faint band under the hairs is one colour mixed in (his
+  skin's base colour to the brows'), not the skin under each hair, so on a blotched or flushed patch it is a shade off. Where
+  his own brow cards are drawn the band's colour slots (`uFX[8].z`, `uFX[9]`) of his ICT head's material are the faint
+  shade, so the Rig's Face tab shows his chosen brow colour on the hairs (browTint) but not on that band while they are drawn.
+  WebGPU never painted the band (its hairs alone). The hair count follows the groom's brows' density by a share of a fixed
+  prefix (no new roots): an old man's brows are sparser all over, not thinned at the tail first. **The forehead's folds are
+  one symmetric profile** (c^sharp with its ridges): lit from above each roll's upper side is lit and its lower side shaded,
+  but the crease has no overhanging lip of its own (an asymmetric profile would need fragment text, and the program has ~52
+  characters left: 87 948 of 88 000, inlined 161 931 of 162 000). **The vellus hairs** in front of the hairline are the close
+  rung's strands (every 20th, so the scalp's strands are 5 % fewer there), pale by a fixed colour (not his skin's), on the
+  forehead and temples only; the cards' and shells' cap past 1.6 m keeps the mask's line (no feathering, no widow's peak:
+  up to 9 mm of change at the step).
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared

@@ -18,7 +18,8 @@ import { yearsOf } from '../sim/ageYears.js';
  *   HAIRLINE                          hairCards.json strands.hairline
  *   edgeNoise(h, k)                   → a smooth value noise in [0, 1] (head-local h, k cycles a metre)
  *   recedeOf(age, az, L)              → metres the hairline is moved back at the angle az round the head for a stored age
- *   hairlineDist(h, m, o)             → metres inside the hairline (< 0 in front of it) at head-local h with scalp grow m
+ *   peakOf(age, az, L)                → (WP-BROWHAIRS) metres the hairline's middle comes forward for a stored age (a widow's peak)
+ *   hairlineDist(h, m, o)           → metres inside the hairline (< 0 in front of it) at head-local h with scalp grow m
  */
 export const HAIRLINE = CARD_RULES.strands.hairline;
 const LINE = HAIR_RULES.hairline;
@@ -55,6 +56,17 @@ export function recedeOf(age, az, L = HAIRLINE) {
   return k > 0 ? R.mm * k * Math.exp(-(((az - R.az) / R.w) ** 2)) : 0;
 }
 
+/**
+ * (WP-BROWHAIRS, round 423) Metres the hairline's middle comes forward at az for a stored age: recede.peak.mm × the temple corners'
+ * own years' ramp × a bump round the front (az 0) of width recede.peak.w: as the corners go back the middle stays, a widow's peak.
+ */
+export function peakOf(age, az, L = HAIRLINE) {
+  const R = L?.recede, K = R?.peak, y = yearsOf(age);
+  if (!K || y == null) return 0;
+  const k = sstep(R.years[0], R.years[1], y);
+  return k > 0 ? K.mm * k * Math.exp(-((az / K.w) ** 2)) : 0;
+}
+
 /** sstep's inverse on [0, 1]: the t whose smoothstep is m. */
 const invS = (m) => 0.5 - Math.sin(Math.asin(clamp(1 - 2 * m, -1, 1)) / 3);
 
@@ -64,7 +76,7 @@ const invS = (m) => 0.5 - Math.sin(Math.asin(clamp(1 - 2 * m, -1, 1)) / 3);
  * coarse unevenness). The built-in line's height over it (hairStyles.json hairline.y by the angle round the head), divided by
  * the line's slope there (its distance square to the line, not straight down, at the temples' corner); where the grow is lower
  * than the line's own (a painted bald patch, round the ears) the grow's own distance (its ramp's inverse, ± hairline.soft) when
- * that is less; the temple corners moved back by age (recede); a coarse value noise (± hairline.noise m at hairline.scale
+ * that is less; the temple corners moved back by age (recede) and its middle forward (peakOf, WP-BROWHAIRS); a coarse value noise (± hairline.noise m at hairline.scale
  * cycles a metre): the line uneven along its length in small peaks, the same for the cap's vertices and the strands' roots.
  */
 export function hairlineDist(h, m, o = {}, L = HAIRLINE) {
@@ -76,7 +88,7 @@ export function hairlineDist(h, m, o = {}, L = HAIRLINE) {
     const ml = sstep(-LINE.soft, LINE.soft, dy);
     if (m < ml - 0.02) d = Math.min(d, LINE.soft * (2 * invS(m) - 1));
   }
-  d -= recedeOf(o.age, az, L);
+  d -= recedeOf(o.age, az, L) - peakOf(o.age, az, L);
   if (o.noise !== false && L?.noise > 0) d += (edgeNoise(h, L.scale) - 0.5) * 2 * L.noise;
   return d;
 }
