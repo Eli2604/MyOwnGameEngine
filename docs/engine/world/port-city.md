@@ -508,7 +508,10 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   `bodySolidAt`, `bodyFloorAt`, `bodyAt`).
 
 **The contract** (src/world/transport/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
-crossovers, order, floor }`; tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
+crossovers, order, bridge, cars, floor }`, the scene's (FEAT-205 (c), WP-LANDDATA: portCity.scene.json `railways.portLine`
+places the tracks, their points, speeds and links, the platforms, signals, crossings and crossovers; `scenes.mjs export`
+writes the copy the code reads at start, railLine.json, read by src/files/railLines.js, and `check` fails when it
+differs; nothing of the line is built at load: an edit of the line is an edit of the scene's `railways`); tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
 `B@city2 → B@railway → B@city`: `next`/`prev`; a train leaving one enters the next at s 0), their `points` (world, the
 rails' top, every 5 m), `length`, `speed` limits; stations one per platform (`track`, `at`, `from`/`to`, `stop`: where
 a head stops, `platformSide: 'left'`); `pointAt(track, s)` → `{ p, dir, grade }`; a car's pose

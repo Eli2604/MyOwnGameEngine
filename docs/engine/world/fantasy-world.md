@@ -8,6 +8,27 @@ This page covers the built places; the village's and the forest's life are in [p
 the frigate in [vehicles.md](../vehicles.md), the forest floor in
 [terrain and vegetation](terrain-and-vegetation.md#the-forest-floor).
 
+## The land as a heightmap
+
+The land's ground beyond a place's voxels is a file (FEAT-205 (c), WP-LANDDATA): the dragon isle's heights above the
+sea every 0.5 m over x −136…364, z −138…298 (1001 × 873 points; public/library/lands/dragonIsle.land.json, its
+heights in dragonIsle.heights.bin: whole centimetres as differences, deflated, 378 kB), read at start by
+`src/files/landMaps.js` (`landMap('dragonIsle')` → `height(x, z)`, bilinear between the points, −90 m outside).
+Three things sample it, none the height function any more:
+
+- **the sea** round the places (models/archipelago.js, `spec.lands`): the ocean floor and the land drawn round the
+  place you are in;
+- **the frigate's bed** off her place's grid (vehicles/ship/frigateWorld.js `landOf`, `landBed`, `landRock`: her
+  prop's `land` names the map);
+- **the voyages' depths** (world/transport/sea/voyages.js `sceneVoyages`: the scene's `voyageLand`).
+
+The places' own voxels are still laid from the height function (models/fantasyIsland.js `fantasyLand`, the island's
+`land`): the map is that function's ground sampled, made by `node tools/authoring/landMaps.mjs` (its box, cell, floor
+and step in tools/authoring/landMaps.json; `--check` says whether the files are as the function makes them). Run it
+after changing the land's function. On smooth ground the map is within a few millimetres of the function (99 % of
+points within 4 cm); at an upright face (the quay's wall, the castle's ditch, the sawpit) it leans over half a metre.
+A land with no map yet is drawn by its function (the Port city's coast, `LANDS.portCoast`: FEAT-269).
+
 ## The temple
 
 models/temple.js, scene `temple`: an object of objects ([models](models.md#objects-of-objects)). The temple's shell

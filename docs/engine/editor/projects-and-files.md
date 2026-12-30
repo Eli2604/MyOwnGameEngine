@@ -162,6 +162,12 @@ live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `pla
 `resolveKey` / `openKey` over a table), and the named weathers are a data file (`src/files/rules/weathers.json`, `WEATHERS`).
 There is no scene table in code any more.
 
+A scene's data the code reads at start, before the scene's file is open, is a copy beside it that `scenes.mjs export`
+writes from the scene and `check` compares (a project's JSON file with `"placesFrom"`): the Port city's coast.json (its
+places' frames and `lands.portCoast`, `"landFrom"`) and railLine.json (the railway's line as the scene places it,
+`railways.portLine`, `"railFrom"`: src/files/railLines.js; FEAT-205 (c)). A land of several places is a heightmap in the
+library (public/library/lands/, src/files/landMaps.js: [the Fantasy world's](../world/fantasy-world.md#the-land-as-a-heightmap)).
+
 ### Adding an example
 
 1. Write its project (`public/examples/scenes/<id>/`: project.json, the scene file, the thumbnail; or save it from the

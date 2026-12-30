@@ -404,14 +404,17 @@ export async function validateExamples({ root = DIR } = {}) {
  * project or scene file) that says `"placesFrom": "<its scene file>"` is that scene's, written by `export`, compared by
  * `check`, never edited: its `places` each zone's frame of that scene (a zone with an origin: { origin, size: its
  * world's, h: its voxel }), and with `"landFrom": "<a land>"` the rest of it that land's data, the scene's
- * `lands[<land>]` (the ground's levels, roads and kinds: WP-F205b). Kept for the code that reads it at start (the Port
- * city's coast.json: models/portCoast.js, which can not wait for the scene's 2 MB). The scene is the source (the editor
- * moves a place there; its land is the scene's `lands`); its own keys (format, kind, about, placesFrom, landFrom) stay.
+ * `lands[<land>]` (the ground's levels, roads and kinds: WP-F205b); with `"railFrom": "<a line>"` its `line` the scene's
+ * `railways[<line>]` (the railway's tracks, stations, signals, crossings and crossovers as placed in the scene:
+ * WP-LANDDATA, FEAT-205 (c)). Kept for the code that reads it at start (the Port city's coast.json: models/portCoast.js,
+ * and its railLine.json: files/railLines.js, which can not wait for the scene's 2 MB). The scene is the source (the
+ * editor moves a place there; its land is the scene's `lands`, its railway its `railways`); its own keys (format,
+ * kind, about, placesFrom, landFrom, railFrom) stay.
  */
 export const placeFramesOf = (scene) =>
   Object.fromEntries(Object.entries(scene?.zones ?? {}).filter(([, z]) => Array.isArray(z?.origin) && z.world?.size).map(([k, z]) => [k, { origin: z.origin.slice(), size: z.world.size.slice(), h: z.world.h ?? 1 }]));
-const HEAD = ['format', 'kind', 'about', 'placesFrom', 'landFrom'];
-/** The file's data from its scene: its own keys, the places' frames, its land's data (the scene's lands[landFrom]). */
+const HEAD = ['format', 'kind', 'about', 'placesFrom', 'landFrom', 'railFrom'];
+/** The file's data from its scene: its own keys, the places' frames, its land's data (the scene's lands[landFrom]), its line (railways[railFrom]). */
 export function derivedData(file, scene) {
   const out = Object.fromEntries(HEAD.filter((k) => file[k] !== undefined).map((k) => [k, file[k]]));
   out.places = placeFramesOf(scene);
@@ -419,6 +422,11 @@ export function derivedData(file, scene) {
     const land = scene?.lands?.[file.landFrom];
     if (!land) throw new Error(`no land "${file.landFrom}" in the scene's lands`);
     for (const [k, v] of Object.entries(land)) if (!HEAD.includes(k) && k !== 'places') out[k] = JSON.parse(JSON.stringify(v));
+  }
+  if (file.railFrom) {
+    const line = scene?.railways?.[file.railFrom];
+    if (!line) throw new Error(`no line "${file.railFrom}" in the scene's railways`);
+    out.line = JSON.parse(JSON.stringify(line));
   }
   return out;
 }
@@ -460,7 +468,7 @@ export async function placeFrameFiles({ root = DIR } = {}) {
 
 async function check({ drift: withDrift = true } = {}) {
   const { errors, n, items } = await validateExamples();
-  for (const F of await placeFrameFiles()) if (JSON.stringify(JSON.parse(F.text)) !== JSON.stringify(JSON.parse(F.want))) errors.push(`${F.file}: not as ${F.from} makes it (its places' frames, its land: node scripts/scenes.mjs export)`);
+  for (const F of await placeFrameFiles()) if (JSON.stringify(JSON.parse(F.text)) !== JSON.stringify(JSON.parse(F.want))) errors.push(`${F.file}: not as ${F.from} makes it (its places' frames, its land, its line: node scripts/scenes.mjs export)`);
   for (const l of errors) console.log(l);
   console.log(errors.length ? `${errors.length} wrong in the example files` : `all ${n} example projects and ${items} library examples read as they should`);
   process.exitCode = errors.length ? 1 : 0;
