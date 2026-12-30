@@ -21,7 +21,7 @@ import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHA
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
-import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
+import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
@@ -305,8 +305,8 @@ export const lodShadowTaps = (chunk) => chunk.replace(SHADOW_TAP, 'textureLod( s
  */
 function operatorKitVertex(sh) {
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;varying vec2 vG;varying vec2 vCurv;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;vSk=0.;vG=vec2(0.);vCurv=vec2(0.);');
+    .replace('#include <common>', '#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;varying vec2 vG;varying vec2 vCurv;varying vec4 vNk;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;vSk=0.;vG=vec2(0.);vCurv=vec2(${A6_CURV0},0.);vNk=vec4(0.);`);
 }
 /** s with the text from a (found once in s from `from` to `to`) up to b (the first after it) put as rep: a missing anchor throws (what it cuts has changed). */
 function cutSpan(s, a, b, rep, from = 0, to = s.length) {

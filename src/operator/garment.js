@@ -36,7 +36,8 @@ import { MK_DECL, MK_FN, MK_BLUSH, MK_EYES, MK_LIPS, MK_LIP_TEX, MK_FRECKLES_FAC
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 // (FEAT-351, WP-NECK2: the neck answering the head's turn, a few lines in this program: operator/neckShade.js)
-import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_GLSL } from './neckShade.js';
+// (WP-GPUNECKHAIR: the creases' smooth share at the vertex, vNk: NECK_VARYING, NECK_CREASE_VERT)
+import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_VERT, NECK_CREASE_GLSL, NECK_VARYING } from './neckShade.js';
 import { glslVec } from '../render/shaderPatch.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
@@ -200,7 +201,7 @@ export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace
 export const TEAR_UNIFORM = 'uTD';
 export const SWEAT_UNIFORM = 'uSD';
 
-export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}${NECK_VERT_DECL}`;
+export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${NECK_VARYING}${UNI}${HEAD}float sq(float x){return x*x;}${TEETH_VERT_DECL}${NECK_VERT_DECL}`;
 /**
  * After beginnormal_vertex: the face moved by its rig (faceRig.js FACE_VERT: the jaw, the lids, the
  * eyes' gaze, the brows and lips, by the pose uFA, uFB, uFG), then its own shape (uFace: jaw, nose,
@@ -238,10 +239,10 @@ if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1|
   float lim=(tt<1.?mix(.088,.062,tt):mix(.06,.042,tt-1.))*1.12;
   if(dr>lim)transformed.xz=c.xz+r.xz/dr*(lim+(dr-lim)*.2);}
  transformed+=normal*gd;}}
-if(fHead)transformed=fP;${NECK_TRAP_MOVE}`;
+if(fHead)transformed=fP;${NECK_TRAP_MOVE}${NECK_CREASE_VERT}`;
 
 // (FEAT-350: uMK his make-up and marks, operator/faceMakeup.js: the fragment's only)
-export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}${MK_DECL}`;
+export const GARMENT_FRAG_DECL = `varying vec2 vG;${NECK_VARYING}${UNI}${HEAD}${MK_DECL}`;
 /**
  * The fragment's functions (after the operator's helpers: lin, vn, fbm, and its surface's
  * globals sc, sr, sm, sh, sSheen, sEm): the skin, the face, a cloth, a garment.

@@ -1534,9 +1534,20 @@ roll + his left ear to his left shoulder.
   - **The trapezius** (`trapezius`, the body's top between the neck and the shoulder, bind space): out a little on the
     side tilted to (the skin bunched), in on the side tilted from (stretched), out on the side turned from (the upper
     trapezius turns the head the other way), on both looking up; its normal with it.
-- **Left**: the WebGPU path draws the ICT head's correctives (they are on the CPU) but not the shader's part (the
-  sculpted neck's moves, the creases, the trapezius: not in tslFace.js); the shoulders themselves (no shoulder bones)
-  do not shrug; a clip's own neck and head angles drive the correctives too, so a pose that bends the neck hard shows
+- **What is smooth at the vertex** (WP-GPUNECKHAIR): the creases' band down the neck, the side's drive, the fold's |x|
+  window and the chin's and nape's x and z windows are worked out once a vertex (neckShade.js `NECK_CREASE_VERT`, into
+  `vNk`: the fold's amount, its lines' phase, the chin's (+) or the nape's (-) amount, head-local y). The fragment draws
+  only the lines (`NECK_CREASE_GLSL`, 0.75 k → 0.3 k characters, no `headL`). The phase and y are affine in the bind
+  place on a side, so they are exact between the vertices. The rest fades over 1 cm or more, so a triangle carries it
+  (sim/neckTurn.js `neckCreaseAmps`, `neckCreaseAt`: the same as `neckCrease`, tested).
+- **On WebGPU** (WP-GPUNECKHAIR): the creases split the same way (render/tslBody.js `neckCreaseAmps` in the vertex stage,
+  `neckCreaseNode` per pixel) and packed into the spare components of the figure's own varyings (vG's zw, vObj's w): no
+  vertex output of its own (the body 11, as before). The vertex stage's moves before skinning (`neckMoveNode`, put in
+  by tslFace.js `withMouthLight`): the sculpted head's neck along its normal, its normal by the move's slope (the same
+  `nkF`), and the trapezius out or in along its normal. The ICT head's correctives are the CPU's on both paths. The TAA's
+  velocity there does not carry the move (three skins the previous frame's place from the geometry's own); held, the
+  move is a millimetre or two.
+- **Left**: the shoulders themselves (no shoulder bones) do not shrug; a clip's own neck and head angles drive the correctives too, so a pose that bends the neck hard shows
   them. faces.html `&neck=yaw,pitch,roll` (radians) holds every figure's head turned.
 
 **Files:** `src/files/rules/neckTurn.json`, `src/sim/neckTurn.js`, `src/operator/neckBend.js`, `src/operator/rig.js`
@@ -2515,6 +2526,11 @@ and ring); lowest the table alone, nearly as before.
   scatter more, the trunk less. Garments in those meshes are baked too but never read (they are not skin).
 - `aCurv` is now two numbers a vertex (curvature, thinness): `attribute vec2 aCurv`. A mesh with one number a vertex
   still works (its thinness reads 0).
+- **The table's row at the vertex** (WP-GPUNECKHAIR): the curvature's row in the pre-integrated table (the fallback for
+  a mesh without it, clamped, scaled to the texel centres) is worked out once a vertex (skinA6.js `A6_VERT`,
+  `a6CurvRow`; vCurv.x carries the row) and not again in each light's `a6PreInt`. The bake is within 0.5..`cMax`
+  already, so the row is linear in it between the vertices: the same look. The kit writes the fallback's row
+  (`A6_CURV0`). WebGPU the same (render/tslSkin.js `curvRow` in the figure's packed varying, `preInt` by the row).
 - **Cost.** The figure's program grows by 432 characters (fragment +434: `a6Tr`, the call in the light, the mask's share;
   vertex −2), about 0.2 % of its ~200 k; the SSS program by 153. No program added (`test/rigPrograms.test.js` within its
   ceilings). Per frame: the blend on the down blur's skin pixels; per light a skin pixel a normalize, a dot and a pow.

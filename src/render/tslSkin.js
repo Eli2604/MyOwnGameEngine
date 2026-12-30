@@ -174,11 +174,17 @@ export function bumpNormal(ht, N0) {
 
 /** The baked curvature (1/m) and thinness (aCurv: skinA6.js bakeSkin; the ICT head's), 0 on a mesh without it. */
 export const curvNode = () => Fn((builder) => (builder.geometry?.hasAttribute?.('aCurv') ? varying(attribute('aCurv', 'vec2')) : vec2(0)))();
+/**
+ * (WP-GPUNECKHAIR) skinA6.js a6CurvRow: the pre-integrated table's row for a baked curvature cv (1/m; 0: the fallback), for the
+ * vertex stage (smooth across a triangle: the bake is within 0.5..cMax already), as the GLSL's A6_VERT; not again in each light.
+ */
+export const curvRow = (cv) => clamp(select(cv.greaterThan(0), cv, float(P.fallback)).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+/** The fallback's row (a mesh without aCurv): skinA6.js A6_CURV0. */
+export const CURV_ROW0 = Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height;
 
-/** skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) and the curvature cv. */
-export function preInt(nl0, nl, cv) {
+/** skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) at the curvature's row c (curvRow, from the vertex stage). */
+export function preInt(nl0, nl, c) {
   const T = preIntTexture();
-  const c = clamp(select(cv.greaterThan(0), cv, float(P.fallback)).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
   const k = (P.width - 1) / P.width, o = 0.5 / P.width;
   const at = (x) => vec2(clamp(x.mul(0.5).add(0.5), 0.0, 1.0).mul(k).add(o), c);
   return vec3(texture(T, at(nl0)).level(0).r, texture(T, at(nl)).level(0).gb);

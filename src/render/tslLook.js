@@ -3,7 +3,7 @@ import {
   Fn, float, int, vec2, vec3, vec4, uniform, uniformArray, reference, materialReference, texture, texture3D, attribute, varying, property, If, Discard,
   positionLocal, positionWorld, positionView, positionViewDirection, normalLocal, normalView, normalViewGeometry, normalWorld, materialColor, vertexColor, screenCoordinate,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, log2, asin, select, step, dFdx, dFdy, fwidth, length, cross,
-  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide,
+  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide, cameraViewMatrix,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
@@ -21,6 +21,7 @@ import { PBR_UNIFORMS } from './pbr.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { skinDirect, skinIndirect } from './tslSkin.js';
+import { DOM_U } from './hairOpacity.js';
 
 /**
  * The WebGPU path's look, stage 2 (FEAT-332, AAA roadmap A15 stage 2; docs/engine/rendering/renderer-core.md "The WebGPU
@@ -414,14 +415,21 @@ const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
  * The trace map's stains are left out (gpuPath.json notPorted). WP-HAIR2 as the WebGL path: each card's and strand's own
  * value, the roots darker, the highlights shifted by the strand's and card's id, the flyaways (aLay.z 2), the cap's
  * hairline broken into hairs, the solid level (low) cut hard; the dither still (no TAA on this path), the normal as
- * three's node path gives it.
+ * three's node path gives it. WP-GPUNECKHAIR: the deep opacity map (render/hairOpacity.js, high and ultra; its passes here
+ * render/tslHairDom.js): the sun's light through exp(-k × the hair's opacity in front), as hairCardMaterial.js's hcDomOpacity;
+ * where it is in the map worked out in the vertex stage and carried with the card's id (one vertex output, as before).
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
   const U = (k, t) => materialReference(`userData.hair.${k}.value`, t);
   const atlasI = U('uHcAtlas', 'vec4'), alphaI = U('uHcAlpha', 'vec4'), shade = U('uHcShade', 'vec4'), spec = U('uHcSpec', 'vec4'), self = U('uHcSelf', 'vec4');
   const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4');
-  const vId = varying(attribute('aCard', 'vec4').z);
+  // (WP-GPUNECKHAIR: where the card is in the deep opacity map (its matrix × the world place, as drawn: the bend after skinning),
+  // with the card's id in w: one varying)
+  const vDom = varying(vec4(R(DOM_U.uHcDomMat, 'mat4').mul(vec4(positionWorld, 1)).xyz, attribute('aCard', 'vec4').z));
+  const vId = vDom.w;
+  const dom = R(DOM_U.uHcDom, 'vec4'), domB = R(DOM_U.uHcDomB, 'vec4');
+  const domO = property('float', 'tsl_hcDomO'), domW = property('float', 'tsl_hcDomW'), strandSh = property('float', 'tsl_hcStrandSh');
   const sid = property('float', 'tsl_hcSid');
   const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
@@ -489,7 +497,19 @@ export function hairCardNode(m, n) {
     c = mix(c, vec3(0.84, 0.88, 0.93), rm.mul(0.85));
     // (the wet gloss capped as the WebGL path's: furShade.js wetGloss, rules fur.json wet; WP-FUR)
     gloss.assign(min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max)).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6))));
-    thick.assign(float(1).sub(clamp(vLay.x, 0.0, 1.0)).mul(self.x).add(float(1).sub(depthP).mul(self.y)));
+    strandSh.assign(float(1).sub(depthP).mul(self.y));
+    thick.assign(float(1).sub(clamp(vLay.x, 0.0, 1.0)).mul(self.x).add(strandSh));
+    // (the deep opacity map, hairCardMaterial.js hcDomOpacity: the opacity in front of the point, piecewise linear between the
+    // slices' ends; WebGPU's rows from the top: v flipped. Where it holds, fading at its border; not the brows)
+    const cD = vDom.xyz;
+    const DT = liveTexture(DOM_U.uHcDomMap, clamp(vec2(cD.x, float(1).sub(cD.y)), 0.0, 1.0), (v, uv) => texture(v, uv, float(0)));
+    const t = cD.z.sub(DT.w).sub(dom.y);
+    const O = DT.x.mul(clamp(t.div(domB.x), 0.0, 1.0))
+      .add(DT.y.sub(DT.x).mul(clamp(t.sub(domB.x).div(domB.y.sub(domB.x)), 0.0, 1.0)))
+      .add(DT.z.sub(DT.y).mul(clamp(t.sub(domB.y).div(domB.z.sub(domB.y)), 0.0, 1.0)));
+    const e = smoothstep(vec2(0), vec2(dom.w), cD.xy).mul(smoothstep(vec2(0), vec2(dom.w), vec2(1).sub(cD.xy)));
+    domO.assign(max(O, 0.0));
+    domW.assign(e.x.mul(e.y).mul(step(0.0, cD.z)).mul(step(cD.z, 1.0)).mul(float(1).sub(step(1.5, vLay.z).mul(step(vLay.w, 0.999)))).mul(step(0.5, dom.x)));
     return vec4(c, 1);
   })();
   n.aoNode = mix(self.w, 1.0, clamp(vLay.x.add(depthP.mul(0.35)), 0.0, 1.0));
@@ -521,7 +541,9 @@ export function hairCardNode(m, n) {
       const lobeTRT = sqrt(max(dc, vec3(1e-4))).mul(exp(cosPhi.mul(3.65).sub(3.98)));
       const cosL = sqrt(max(0.0, float(1).sub(sinL.mul(sinL))));
       const lit = clamp(dot(Nn, L).mul(0.5).add(0.5), 0.0, 1.0);
-      const sh = exp(thick.negate().mul(float(1).sub(self.z.mul(lit))));
+      // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)
+      const domL = normalize(cameraViewMatrix.mul(vec4(R(DOM_U.uHcDomDir, 'vec3'), 0)).xyz);
+      const sh = mix(exp(thick.negate().mul(float(1).sub(self.z.mul(lit)))), exp(strandSh.negate().sub(dom.z.mul(domO))), domW.mul(smoothstep(0.995, 0.9995, dot(L, domL))));
       const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
       reflectedLight.directSpecular.addAssign(sp.mul(max(out, 0.3).mul(0.65).add(0.35)));
       const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25));

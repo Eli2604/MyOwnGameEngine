@@ -1,4 +1,4 @@
-import { Fn, If, float, vec3, vec4, select, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
+import { Fn, If, float, vec2, vec3, vec4, select, attribute, positionLocal, normalLocal, normalize, cross, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
 import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader.js';
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
@@ -30,8 +30,13 @@ import { slice4 } from './tslHand.js';
  *                                                bruises in the slots uScA, uScB (uSkM.x of them; a wound uScB.w > 0, a bruise its
  *                                                width < 0); run at the fragment's top (the material's pre)
  *   scarMark(sc, sr, Aw, Bw, d, rl, nz)          one slot's mark (maths only: evaluated against the GLSL in test/webgpuMarks2.test.js)
- *   neckCreaseNode(FE, p)                        → { dark, depth }  (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL: the neck's
- *                                                creases as the head turns (uFE.z, w), on the body's neck and the ICT head's
+ *   neckCreaseNode(FE, nk)                       → { dark, depth }  (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL: the neck's
+ *                                                creases as the head turns (uFE.z, w), on the body's neck and the ICT head's, by
+ *                                                nk: neckCreaseAmps(FE, p) worked out in the vertex stage (WP-GPUNECKHAIR)
+ *   neckCreaseAmps(FE, p)                        → vec4  (WP-GPUNECKHAIR) NECK_CREASE_VERT: the creases' smooth share (for a varying)
+ *   neckDrivesNode(FE)                           → vec3  the yaw, pitch and roll drives back from uFE (NECK_VERT_PRE's nkN)
+ *   neckMoveNode(FE)                             → a void Fn  (WP-GPUNECKHAIR) neckShade.js's vertex stage before skinning: the
+ *                                                sculpted head's neck moved (NECK_HEAD_GLSL), the trapezius (NECK_TRAP_GLSL)
  *   MARKS_GLSL                                   the GLSL's own lines the marks' port repeats (test/webgpuMarks2.test.js)
  */
 
@@ -363,9 +368,10 @@ export const MARKS_GLSL = [
   'sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}',
   'float w=max(uScA[i].w,.001),l=uScB[i].w;',
   'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}',
-  'if(uFE.zw!=vec2(0.)){vec3 hn=headL(p);float nq=floor(uFE.w+.5),ny=nq*.001',
-  'tr=max(nr*sx,0.),hx=abs(hn.x);',
-  '+.001)*hn.z)*',
+  'if(uFE.zw!=vec2(0.)){float lf=vNk.x*pow(.5+.5*cos(vNk.y*',
+  ',ln=max(-vNk.z,0.)*',
+  'float sx=hn.x<0.?-1.:1.,ty=max(nkN.x*sx,0.),tr=max(nkN.z*sx,0.),hx=abs(hn.x),',
+  'vNk.yw=vec2(hn.y+',
 ];
 /** The tendons' height in the bump at full (m): skinShader.js TEND_SH (0.0004 × skinRelief.json bump). */
 const TEND_H = 0.0004 * RELIEF_BUMP;
@@ -476,27 +482,110 @@ const g1 = (v, c, h) => {
   const q = v.sub(c).div(h);
   return exp(q.mul(q).negate());
 };
+/** Head-local y at the bind place p (the sculpt's head frame: affine, so a varying's p gives it exactly). */
+export const headY = (p) => dot(p.sub(c3(HF.o)), c3(HF.y));
+/** The head's turn back from uFE (FE): its yaw, pitch and roll drives (sim/neckTurn.js neckUnpack; neckShade.js NECK_VERT_PRE's nkN). */
+export function neckDrivesNode(FE) {
+  const nq = floor(FE.w.add(0.5));
+  return vec3(FE.z, nq.mul(0.001), FE.w.sub(nq).div(NECK_PACK));
+}
 /**
- * (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL on the WebGPU path: the creases the neck's skin folds into as the head
- * turns (FE: uFE, its z the yaw, its w the pitch and roll packed: sim/neckTurn.js neckShadeOf; the rules neckTurn.json shade.crease),
- * at the bind place p (head-local by the sculpt's head frame), every head and the body's neck → { dark (the colour × 1 - dark),
- * depth (m, let in: the height - depth) }, 0 where the head is at rest (uFE.zw 0).
+ * (WP-GPUNECKHAIR) operator/neckShade.js NECK_CREASE_VERT on the WebGPU path, for the vertex stage (the figure's port packs it
+ * into its own varyings, render/tslMaterials.js figureNeckPack): what of the creases is smooth across a triangle at the bind
+ * place p (the ICT head's rest) by the head's turn in FE (uFE) → vec4 (x the fold's amount, y its lines' phase, z the chin's (+)
+ * or the nape's (-) amount, w head-local y; sim/neckTurn.js neckCreaseAmps).
  */
-export function neckCreaseNode(FE, p) {
+export function neckCreaseAmps(FE, p) {
   const q0 = p.sub(c3(HF.o));
   const hn = vec3(dot(q0, c3(HF.x)), dot(q0, c3(HF.y)), dot(q0, c3(HF.z)));
-  const nq = floor(FE.w.add(0.5)), ny = nq.mul(0.001), nr = FE.w.sub(nq).div(NECK_PACK);
+  const N = neckDrivesNode(FE);
   const sx = select(hn.x.lessThan(0), float(-1), float(1));
-  const ty = max(FE.z.mul(sx), 0), tr = max(nr.mul(sx), 0), hx = abs(hn.x);
-  const lf = min(1, pow(ty, NF.curve).add(pow(tr, NF.curve))).mul(sst(NF.in, NF.in + NF.xFade, hx)).mul(inv(NF.out - NF.xFade, NF.out, hx))
-    .mul(pow(cos(hn.y.add(ty.mul(NF.obl).div(ty.add(tr).add(0.001)).mul(hn.z)).mul(NF.freq * 2 * Math.PI)).mul(0.5).add(0.5), NF.sharp));
-  const lc = pow(max(ny.negate(), 0), NCH.curve).mul(g1(hn.y, NCH.y, NCH.h).add(g1(hn.y, NCH.second[0], NCH.h).mul(NCH.second[1]))).mul(g1(hn.x, 0, NCH.x)).mul(sst(NCH.z0, NCH.z0 + NC.zFade, hn.z));
-  const ln = max(ny, 0).mul(g1(hn.y, NP.y, NP.h)).mul(g1(hn.x, 0, NP.x)).mul(inv(NP.z1 - NC.zFade, NP.z1, hn.z));
+  const ty = max(N.x.mul(sx), 0), tr = max(N.z.mul(sx), 0), hx = abs(hn.x);
   const nb = inv(NC.top - NC.fade, NC.top, hn.y).mul(sst(NC.foot, NC.foot + NC.fade, hn.y));
+  const fold = min(1, pow(ty, NF.curve).add(pow(tr, NF.curve))).mul(sst(NF.in, NF.in + NF.xFade, hx)).mul(inv(NF.out - NF.xFade, NF.out, hx));
+  const chin = pow(max(N.y.negate(), 0), NCH.curve).mul(g1(hn.x, 0, NCH.x)).mul(sst(NCH.z0, NCH.z0 + NC.zFade, hn.z));
+  const nape = max(N.y, 0).mul(g1(hn.x, 0, NP.x)).mul(inv(NP.z1 - NC.zFade, NP.z1, hn.z));
   const on = select(FE.z.notEqual(0).or(FE.w.notEqual(0)), nb, float(0));
+  return vec4(on.mul(fold), hn.y.add(ty.mul(NF.obl).div(ty.add(tr).add(0.001)).mul(hn.z)), on.mul(chin.sub(nape)), hn.y);
+}
+/**
+ * (WP-GPUMARKS2; WP-GPUNECKHAIR: by the vertex stage's share) operator/neckShade.js NECK_CREASE_GLSL on the WebGPU path: the
+ * creases the neck's skin folds into as the head turns (FE: uFE, its z the yaw, its w the pitch and roll packed: sim/neckTurn.js
+ * neckShadeOf; the rules neckTurn.json shade.crease), every head and the body's neck, by nk (neckCreaseAmps' four, interpolated:
+ * sim/neckTurn.js neckCreaseAt) → { dark (the colour × 1 - dark), depth (m, let in: the height - depth) }, 0 where the head is
+ * at rest (uFE.zw 0).
+ */
+export function neckCreaseNode(FE, nk) {
+  const lf = nk.x.mul(pow(cos(nk.y.mul(NF.freq * 2 * Math.PI)).mul(0.5).add(0.5), NF.sharp));
+  const lc = max(nk.z, 0).mul(g1(nk.w, NCH.y, NCH.h).add(g1(nk.w, NCH.second[0], NCH.h).mul(NCH.second[1])));
+  const ln = max(nk.z.negate(), 0).mul(g1(nk.w, NP.y, NP.h));
+  const on = select(FE.z.notEqual(0).or(FE.w.notEqual(0)), float(1), float(0));
   return {
     dark: on.mul(lf.mul(NF.dark).add(lc.mul(NCH.dark)).add(ln.mul(NP.dark))),
     depth: on.mul(lf.mul(NF.depth).add(lc.mul(NCH.depth)).add(ln.mul(NP.depth))),
   };
 }
 /* /glsl:crease */
+
+/* --------------------------- the neck moved by the head's turn (WP-GPUNECKHAIR: neckShade.js's vertex stage) --------------------------- */
+
+const NS = NECK_TURN.shade.sculpted, NM = NS.scm, NH = NS.chin, NT = NS.throat, NTR = NECK_TURN.shade.trapezius;
+/**
+ * operator/neckShade.js NECK_VERT_DECL's nkF: the sculpted head's neck moved along its normal (m) at head-local r by the drives D
+ * (yaw, pitch, roll): the sternocleidomastoid, the chin's crease and the bunched skin, the throat.
+ */
+const nkF = Fn(([r, D]) => {
+  const sx = select(r.x.lessThan(0), float(-1), float(1)), ax = abs(r.x), fr = sst(0, NS.front, r.z);
+  const uD = max(D.y, 0), dD = max(D.y.negate(), 0);
+  const a = pow(max(D.x.negate().mul(sx), 0), NM.curve).add(pow(max(D.z.negate().mul(sx), 0), NM.curve).mul(NM.roll)).add(pow(uD, NM.curve).mul(NM.up));
+  const c = normalize(mix(vec2(...NM.top), vec2(...NM.foot), clamp(r.y.sub(NM.y[0]).div(NM.y[1] - NM.y[0]), 0.0, 1.0)));
+  const u = vec2(ax, r.z).div(max(length(vec2(ax, r.z)), 1e-4)).sub(c);
+  const m = a.mul(NM.out).mul(exp(dot(u, u).negate().div(NM.w * NM.w)))
+    .add(pow(dD, NH.curve).mul(g1(r.y, NH.bunch[0], NH.bunch[1]).mul(NH.bunch[2]).sub(g1(r.y, NH.y, NH.h).mul(NH.in))).mul(g1(r.x, 0, NH.x)).mul(fr))
+    .sub(pow(uD, NT.curve).mul(NT.in).mul(g1(r.y, NT.y, NT.h)).mul(g1(r.x, 0, NT.x)).mul(fr));
+  return m.mul(inv(NS.top - NS.fade, NS.top, r.y)).mul(sst(NS.foot, NS.foot + NS.fade, r.y));
+}).setLayout({ name: 'tsl_nkF', type: 'float', inputs: [{ name: 'r', type: 'vec3' }, { name: 'D', type: 'vec3' }] });
+
+/**
+ * (WP-GPUNECKHAIR) operator/neckShade.js's vertex stage on the WebGPU path, before skinning (as the GLSL's beginnormal and
+ * begin_vertex; render/tslFace.js withMouthLight's hook): on the sculpted head (aG.x 2.5..3.1, parts below 3: the ICT head's own
+ * is the CPU's, operator/neckBend.js) its neck moved along its normal and its normal by the move's slope (NECK_HEAD_GLSL); on the
+ * body's trunk the trapezius out or in along its normal, its normal tilted (NECK_TRAP_GLSL). FE the material's uFE; nothing at
+ * rest (uFE.zw 0). Writes positionLocal, normalLocal.
+ */
+export function neckMoveNode(FE) {
+  return Fn(() => {
+    const id = attribute('aId', 'float'), g = attribute('aG', 'vec2'), pos = attribute('position', 'vec3');
+    const D = neckDrivesNode(FE);
+    const nkOn = FE.z.notEqual(0).or(FE.w.notEqual(0));
+    const head = g.x.greaterThan(2.5).and(g.x.lessThan(3.5)), ict = g.x.greaterThan(3.1).and(g.x.lessThan(3.5));
+    const HO = c3(HF.o), HX = c3(HF.x), HY = c3(HF.y), HZ = c3(HF.z);
+    // (the move and the normal worked out in the branches, put on positionLocal and normalLocal outside them: three sets each up
+    // from the geometry where it is first read, and a first read inside a branch is set up again after it)
+    const dP = vec3(0).toVar('tsl_nkDP'), nN = vec3(normalLocal).toVar('tsl_nkNN');
+    If(nkOn.and(head).and(ict.not()).and(id.lessThan(2.5)), () => {
+      // (the sculpted head's neck: head-local r and its normal fn; the move along fn, the normal by its slope over e)
+      const q = pos.sub(HO), r = vec3(dot(q, HX), dot(q, HY), dot(q, HZ)).toVar('tsl_nkR');
+      const fn = vec3(dot(nN, HX), dot(nN, HY), dot(nN, HZ)).toVar('tsl_nkFn');
+      const n0 = nkF(r, D).toVar('tsl_nkN0');
+      const ta = normalize(cross(fn, select(abs(fn.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)))), tb = cross(fn, ta);
+      const e = NS.e;
+      const fn2 = normalize(fn.sub(ta.mul(nkF(r.add(ta.mul(e)), D).sub(n0).div(e))).sub(tb.mul(nkF(r.add(tb.mul(e)), D).sub(n0).div(e))));
+      const d = fn.mul(n0);
+      dP.assign(HX.mul(d.x).add(HY.mul(d.y)).add(HZ.mul(d.z)));
+      nN.assign(HX.mul(fn2.x).add(HY.mul(fn2.y)).add(HZ.mul(fn2.z)));
+    });
+    // (the trapezius: the body's trunk, near the neck)
+    If(nkOn.and(head.not()).and(g.x.lessThan(0.5)).and(g.y.greaterThan(NTR.c[1] - 3 * NTR.r[1])), () => {
+      const sx = select(pos.x.lessThan(0), float(-1), float(1));
+      const R = c3(NTR.r), q = vec3(abs(pos.x), pos.y, pos.z).sub(c3(NTR.c)).div(R).toVar('tsl_nkQ');
+      const k = max(D.z.mul(sx), 0).mul(NTR.roll).add(max(D.z.negate().mul(sx), 0).mul(NTR.stretch)).add(max(D.x.negate().mul(sx), 0).mul(NTR.yaw)).add(max(D.y, 0).mul(NTR.up));
+      const gT = exp(dot(q, q).negate()).mul(k).toVar('tsl_nkG');
+      dP.assign(nN.mul(gT));
+      nN.assign(normalize(nN.add(q.div(R).mul(vec3(sx, 1, 1)).mul(gT.mul(2)))));
+    });
+    positionLocal.addAssign(dP);
+    normalLocal.assign(nN);
+  }, 'void');
+}
+

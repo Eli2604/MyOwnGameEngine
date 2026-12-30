@@ -29,6 +29,9 @@
  *   neckUnpack(z, w)                → { yaw, pitch, roll } (-1..1 of the limits; pitch + up, - down) as the shader reads them
  *   sculptNeckMove(x, y, z, N)      → the sculpted head's neck moved along its normal (m) at head-local (x, y, z)
  *   neckCrease(x, y, z, N)          → { dark, depth }: the creases the neck's skin folds into, at head-local (x, y, z)
+ *   neckCreaseAmps(x, y, z, N)      → [fold, phase, chin (+) or nape (-), y]: the creases' share smooth across a triangle
+ *                                     (WP-GPUNECKHAIR: worked out in the vertex stage on both paths)
+ *   neckCreaseAt(a)                 → { dark, depth } from those four, per pixel (neckCrease at the same point)
  *   trapMove(x, y, z, N)            → the body's top (trapezius) moved along its normal (m) at a bind-space point
  */
 import NECK_TURN from '../files/rules/neckTurn.json' with { type: 'json' };
@@ -285,6 +288,30 @@ export function neckCrease(x, y, z, N, R = NECK_TURN) {
   const lc = dn * (g1(y, H.y, H.h) + H.second[1] * g1(y, H.second[0], H.h)) * g1(x, 0, H.x) * sm((z - H.z0) / C.zFade);
   const ln = up * g1(y, P.y, P.h) * g1(x, 0, P.x) * (1 - sm((z - P.z1 + C.zFade) / C.zFade));
   return { dark: band * (F.dark * lf + H.dark * lc + P.dark * ln), depth: band * (F.depth * lf + H.depth * lc + P.depth * ln) };
+}
+/**
+ * (WP-GPUNECKHAIR) neckCrease split as both programs now work it (operator/neckShade.js NECK_CREASE_VERT, NECK_CREASE_GLSL;
+ * render/tslBody.js neckCreaseAmps, neckCreaseNode): at each vertex what is smooth across a triangle → [the fold's amount (the
+ * band, the side's drive, the |x| window), its lines' phase (y + the slant × z: affine on a side), the chin's (+) or the nape's
+ * (-) amount (the band, the pitch's drive, the x and z windows), y]; per pixel the lines themselves (neckCreaseAt).
+ * neckCreaseAt(neckCreaseAmps(x, y, z, N)) is neckCrease(x, y, z, N).
+ */
+export function neckCreaseAmps(x, y, z, N, R = NECK_TURN) {
+  const C = R.shade.crease, sx = x < 0 ? -1 : 1, ax = Math.abs(x);
+  const band = sm((C.top - y) / C.fade) * sm((y - C.foot) / C.fade);
+  const F = C.fold, H = C.chin, P = C.nape, ty = Math.max(N.yaw * sx, 0), tr = Math.max(N.roll * sx, 0);
+  const xs = sm((ax - F.in) / F.xFade) * (1 - sm((ax - F.out + F.xFade) / F.xFade));
+  const chin = Math.max(-N.pitch, 0) ** H.curve * g1(x, 0, H.x) * sm((z - H.z0) / C.zFade);
+  const nape = Math.max(N.pitch, 0) * g1(x, 0, P.x) * (1 - sm((z - P.z1 + C.zFade) / C.zFade));
+  return [band * Math.min(1, ty ** F.curve + tr ** F.curve) * xs, y + ((F.obl * ty) / (ty + tr + 1e-3)) * z, band * (chin - nape), y];
+}
+/** (WP-GPUNECKHAIR) The creases per pixel from neckCreaseAmps' four (interpolated): { dark, depth } as neckCrease's. */
+export function neckCreaseAt(a, R = NECK_TURN) {
+  const C = R.shade.crease, F = C.fold, H = C.chin, P = C.nape;
+  const lf = a[0] * (0.5 + 0.5 * Math.cos(a[1] * F.freq * 2 * Math.PI)) ** F.sharp;
+  const lc = Math.max(a[2], 0) * (g1(a[3], H.y, H.h) + H.second[1] * g1(a[3], H.second[0], H.h));
+  const ln = Math.max(-a[2], 0) * g1(a[3], P.y, P.h);
+  return { dark: F.dark * lf + H.dark * lc + P.dark * ln, depth: F.depth * lf + H.depth * lc + P.depth * ln };
 }
 /** The body's top between the neck and the shoulder (trapezius) moved along its normal (m) at bind-space (x, y, z) by the drives N. */
 export function trapMove(x, y, z, N, R = NECK_TURN) {

@@ -21,7 +21,7 @@ import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
 import { h31, vn, facePores, regionPores } from './tslSkin.js';
-import { neckCreaseNode } from './tslBody.js';
+import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -155,12 +155,14 @@ export const mouthNormalTilt = Fn(() => {
 /**
  * The figure's node material n with the mouth's light (mouthNormalTilt) put in its vertex stage before skinning (three's
  * NodeMaterial.setupPosition skins first, then positionNode: the tilt must come before it). On a geometry with aId, aG and
- * normals only (the figure's). → n.
+ * normals only (the figure's). also: another void Fn run there first (WP-GPUNECKHAIR: render/tslBody.js neckMoveNode, the neck
+ * moved by the head's turn, as the GLSL's beginnormal and begin_vertex have it before the face's mouth turn reads the normal). → n.
  */
-export function withMouthLight(n) {
+export function withMouthLight(n, also = null) {
   const setup = n.setupPosition;
   n.setupPosition = function (builder) {
     const G = builder.geometry;
+    if (also && G?.hasAttribute?.('aId') && G.hasAttribute('aG') && G.hasAttribute('normal')) also();
     if (G?.hasAttribute?.('aId') && G.hasAttribute('aG') && G.hasAttribute('normal')) mouthNormalTilt();
     return setup.call(this, builder);
   };
@@ -424,7 +426,8 @@ export function faceSurface(U, b) {
       // blushing's neck and throat
       sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
       // the neck's creases as the head turns (operator/neckShade.js, WP-GPUMARKS2: render/tslBody.js neckCreaseNode)
-      const nc = neckCreaseNode(FE, p);
+      // (WP-GPUNECKHAIR: its smooth share from the vertex stage, b.nk: the figure's packed varyings; worked out here without them)
+      const nc = neckCreaseNode(FE, b.nk ?? neckCreaseAmps(FE, p));
       sc.mulAssign(one.sub(nc.dark));
       sh.subAssign(nc.depth);
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)

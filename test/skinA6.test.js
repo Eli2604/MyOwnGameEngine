@@ -143,9 +143,9 @@ test('the chunks: spliced into the operator program at their anchors (a missing 
   assert.ok(full.includes('PhysicalMaterial a6m=material'), 'the two lobes');
   assert.ok(!full.includes('vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );\n\t#ifdef'), 'the single lobe replaced');
   assert.ok(fs.indexOf('a6N=normalize(vNormal)') < fs.indexOf('surf();if('), 'the view normal before the surface');
-  assert.ok(sh.vertexShader.includes('attribute vec2 aCurv;') && sh.vertexShader.includes('vCurv=aCurv;'), 'curvature and thinness (WP-SKIN7)');
+  assert.ok(sh.vertexShader.includes('attribute vec2 aCurv;') && sh.vertexShader.includes('vCurv=vec2(clamp((aCurv.x>0.?aCurv.x:'), 'curvature and thinness (WP-SKIN7; its table row at the vertex: WP-GPUNECKHAIR)');
   assert.ok(full.includes('a6PreInt(sl0,sl)+a6Tr(directLight.direction,geometryNormal,geometryViewDir)'), 'the light through the thin parts, per direct light');
-  assert.ok(fs.includes('vCurv.x>0.?vCurv.x:'), 'the curvature its x');
+  assert.ok(fs.includes(',vCurv.x),0.)'), 'the curvature its x (the table\'s row, from the vertex stage)');
   assert.equal(sh.uniforms.uA6, A6_UNIFORM);
   assert.equal(sh.uniforms.uPreInt.value.image.width, SKIN_RULES.preIntegrated.width);
   // (every variable initialised: the globals A6 adds)

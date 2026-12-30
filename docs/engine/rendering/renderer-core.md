@@ -713,6 +713,22 @@ the head's look, each piece from the figure material's own uniforms (`userData.U
   light through the thin parts (skin.json `transmission`); two specular lobes from skinShade 2 (three's single lobe taken
   back out, the two mixed in its place: skin.json `specular`). `skinIndirect` makes the occlusion warmer on skin; three's
   `aoNode` takes the vertex occlusion as WebGL's aomap step does.
+- **The neck answering the head's turn** (WP-GPUNECKHAIR, FEAT-351; operator/neckShade.js on this path): before skinning,
+  the sculpted head's neck moved along its normal and the trapezius out or in (render/tslBody.js `neckMoveNode`, put in
+  with the mouth's turn by tslFace.js `withMouthLight`; the moves worked out in branches into two variables and put on
+  `positionLocal` and `normalLocal` outside them: three sets each up from the geometry where it is first read, and a first
+  read inside a branch was set up again after it, losing the move). The creases: what is smooth across a triangle in the
+  vertex stage (`neckCreaseAmps`), the lines per pixel (`neckCreaseNode`), as the GLSL's `NECK_CREASE_VERT` and
+  `NECK_CREASE_GLSL`.
+- **What the vertex stage works out for the fragment** (WP-GPUNECKHAIR, on both paths, to shorten the figure's fragment
+  and its compile): the neck's creases' share (four numbers: the fold's amount and its lines' phase, the chin's or the
+  nape's amount, head-local y) and the pre-integrated table's row for the curvature (skinA6.js `A6_VERT`, tslSkin.js
+  `curvRow`). On WebGPU in the spare components of the varyings already there (tslMaterials.js `figureNeckPack`: vG
+  vec2 → vec4 with the fold's two, vObj vec3 → vec4 with the chin's or nape's; head-local y from vObj, affine: exact;
+  `figureVaryings`' z the row), so the body still has 11 vertex outputs (test/gpuVaryings.test.js keeps 14). WebGL
+  gains one vec4 varying (`vNk`). The WebGL figure's fragment (test/figureCompile.test.js's measure) 96 236 → 95 731
+  characters, inlined 161 925 → 161 005 (the table's row was worked out in each light's inlined `a6PreInt`); bodyFix's
+  measure 88 313 → 87 808. The ceilings lowered with it (shaderCompile.json `figure`: 96 500, 162 000; bodyFix 88 000).
 
 The GLSL's own literals are held to its text: `SKIN_GLSL_NUMBERS` (tslSkin.js) entry by entry, and each block of
 tslFigure.js marked `glsl:<name>` against the GLSL block of the same name, every number both ways
