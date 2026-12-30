@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, texture, instanceIndex, positionLocal, positionView,
   positionViewDirection, positionGeometry, normalGeometry, cameraWorldMatrix, screenCoordinate, diffuseColor, mix, smoothstep, clamp, floor, fract,
-  dot, normalize, abs, max, min, pow, sin, sqrt, exp2, log2, ceil, atan, step, select, dFdx, dFdy, fwidth, length, cross, reference, mod,
+  dot, normalize, abs, max, min, pow, sin, sqrt, exp2, log2, ceil, atan, step, select, dFdx, dFdy, fwidth, length, cross, uniform, mod,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
@@ -281,7 +281,7 @@ export function groomShellNode(m, n) {
     c = traced(c, tr, hh(q.add(11.3)));
     return vec4(furColour(c, furOut, tr, P), 1);
   })();
-  if (m.userData.pileShadow) pileCast(n);
+  if (m.userData.pileShadow) pileCast(n, U);
   return furLit(n, strandTangent(vPb, vHT, vRise), vOut, P);
 }
 
@@ -292,11 +292,12 @@ export function groomShellNode(m, n) {
  * map's frizz), skinned as an offset, the sway after (tslLook.js shellCastPosition); in that pass the fur's dither by how far
  * out × the cloth's dens (shellShadow's cover), the shells past clothKinds.json pileShadow.shells left out (every
  * ceil(drawn / shells)-th from the innermost cast). All only where the pile casts its shells' depth now (shellCastOn: the
- * tiers whose cards cast). Its uniforms bound to n: a materialReference would look on the shadow pass's own material.
+ * tiers whose cards cast). Its uniforms are uniform nodes on the shell material's own uniform objects (U: the vectors
+ * shared, the count read each draw): a material reference would resolve on the shadow pass's own material and throw.
  */
-export function pileCast(n) {
-  const Hn = (k, t) => reference(`userData.hair.${k}.value`, t, n);
-  const shells = Hn('uShells', 'float'), flow = Hn('uFlow', 'vec3'), wx = Hn('uFurWx', 'vec2');
+export function pileCast(n, U = n.userData.hair) {
+  const shells = uniform(U.uShells.value).onObjectUpdate(() => U.uShells.value);
+  const flow = uniform(U.uFlow.value), wx = uniform(U.uFurWx.value);
   const hA = attribute('aHairA', 'vec4'), hD = attribute('aHairDir', 'vec4'), nrm = normalGeometry;
   const hs = float(instanceIndex).add(1).div(max(1.0, shells));
   const wet = clamp(wx.x, 0.0, 1.0);

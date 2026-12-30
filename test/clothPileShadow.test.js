@@ -192,7 +192,9 @@ test('WebGPU: the pile\'s shadow pass built as three builds it, its shells out a
     assert.deepEqual(s.errors, []);
     assert.match(s.vs, /skinIndex/, 'skinned');
     assert.match(s.vs, /instance_index/, 'each instance a shell');
-    const old = compiled(pile, shadowPass(n, n.positionNode ?? null));
+    // (the old way: three's own place, the shells at the skin; the colour pass's positionNode reads its uniforms through a
+    // material reference, which this pass's own material lacks: why the cast has a node of its own)
+    const old = compiled(pile, shadowPass(n, null));
     assert.notEqual(s.vs, old.vs, 'the shells\' offset in the shadow pass');
     assert.match(s.fs, /discard/);
     assert.ok(s.fs.includes('0.06711056') && s.fs.includes('52.9829189'), 'the still dither');
@@ -214,7 +216,7 @@ test('the code: one depth material (furShellDepth reused), the port in tslGroom.
   assert.match(cp, /furShellDepth\(/);
   assert.match(cp, /furShadow\(m, pileDepth\(/);
   assert.doesNotMatch(cp, /new THREE\.MeshDepthMaterial/, 'no depth material of its own');
-  assert.match(read('src/render/tslGroom.js'), /if \(m\.userData\.pileShadow\) pileCast\(n\);/);
+  assert.match(read('src/render/tslGroom.js'), /if \(m\.userData\.pileShadow\) pileCast\(n, U\);/);
   const kl = read('docs/engine/known-limitations.md');
   assert.doesNotMatch(kl, /A pile cloth's shells cast no shadow/);
   assert.match(kl, /pileShadow\.shells/);
