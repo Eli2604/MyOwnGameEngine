@@ -3556,8 +3556,12 @@ export function mountRig(root, opts = {}) {
     TR.ui = mountClipEditor(el, {
       get: () => draftOf(id).clip,
       clock: TR.clock,
-      sections: ['keys', 'bones', 'root', 'ik'],
+      // (WP-EMOLANE: 'emotions', his face's emotion keys on a lane of their own beside the bones' keys)
+      sections: ['keys', 'emotions', 'bones', 'root', 'ik'],
       keys: false,
+      // (a click or a drag on a lane: held at that time, as the transport's scrub; a drag let go or a button: one undo step)
+      seek: (u) => trSeek(u),
+      cut: () => trHistFlush(true),
       // (the built-in's own motion under the keys, faint in the curves: ai/customAnims.js sampleBase)
       baseOf: (k, name) => trBaseOf(id, k, name),
       head: D.custom ? ' · a new animation, edited at the frame shown' : ' · built-in: edited as a copy over it, at the frame shown',
@@ -5633,7 +5637,12 @@ export function mountRig(root, opts = {}) {
     now += dt;
     for (let i = LATER.length - 1; i >= 0; i--) if (now >= LATER[i].at) LATER.splice(i, 1)[0].fn();
     // (the man on the transport: held where it is, or at its speed)
-    for (const e of soldiers) e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    // (WP-EMOLANE: held on a clip with emotion keys, his face keeps its own time, so a scrub in the emotion lane shows live)
+    const heldFeel = TR.held && !!(TR.id && (TR.drafts[TR.id]?.clip ?? CUSTOM[TR.id] ?? OVERRIDE[TR.id])?.emotions?.length);
+    for (const e of soldiers) {
+      if (e.fig) e.fig.faceHeldDt = e === TR.e && heldFeel ? dt : 0;
+      e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    }
     // their lights: the pool's few spot lights (render/flashlights.js)
     flashPool ??= new FlashlightPool(scene);
     flashPool.update(soldiers.map((e) => {

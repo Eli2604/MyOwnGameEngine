@@ -301,9 +301,42 @@ s). The clip is saved with them (ai/customAnims.js `normalizeClip`, sim/emotionK
 with none has no `emotions`). As the clip plays, operator/rig.js `clipEvents` samples them (`emotionTrackAt`: the last
 key started that still shows) onto his face (`FaceAnim.setFeel`). Each key eases in, holds and eases out over his
 state's face, by src/files/rules/emotionKeys.json. This happens only where his face shows its expression (level 2,
-close up); a far face costs nothing. There is no emotion lane in the clip's timeline yet. The keys are set by the
+close up); a far face costs nothing. The keys are set by hand on the clip timeline's emotion lane (below), by the
 assistant (`keyClip` `setKeys` with `{ t, emotion, amount, for, side }` keys, `deleteEmotion` at t; `getClip` lists
-them) or in the clip's file. See [emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys).
+them) or in the clip's file: all three are the same `emotions` list. See
+[emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys).
+
+### The emotion lane (WP-EMOLANE)
+
+**😀 Emotions** is a section of the Rig's Clips folder, under **Keys** and beside the bones' keys. It is also in the
+new-animation editor. It is a lane the clip's length (editor/clipEditor.js `drawEmotions`; rig/emotionLane.js; its
+numbers in src/files/rules/emotionLane.json):
+
+- **What it shows**: each key as a diamond along the top, coloured by its emotion and named; under it each key's own
+  ease in, hold and ease out, faint and dashed (as if it were alone); and, filled, **the blend that plays**: at each time
+  the key showing (`emotionTrackAt`'s own answer, so the lane draws exactly what the clip gives his face), its height
+  its weight × amount, its colour its emotion's. A blank stretch is his state's own face.
+- **Scrub**: a click or a drag on the lane away from a key holds the clip at that time, as the transport's scrub does
+  (rig/stage.js `trSeek`). His face follows live: while the transport holds a clip that has emotion keys, the face
+  keeps its own time (`faceHeldDt`; the body stays held). It shows close up only (the face's level 2), as in play.
+- **Add**: **＋ Key here** at the time shown, or a double click on an empty part of the lane. A new key copies the last
+  picked key's emotion, amount, hold, ease and side. With nothing picked it takes the rules file's `newKey` (joy,
+  amount 1, held 1 s, ease in 0.4 s, ease out 0.6 s). Its numbers are written onto the key, so the file keeps what the
+  lane showed.
+- **Pick and move**: a click on a key picks it (Ctrl or Shift: more; **All**, **None**); a drag moves the picked keys
+  together, and the time follows the grabbed key; **◀ ▶** move them a frame.
+- **Copy and paste, delete**: **⧉ Copy** the picked with their spacing, **📋 Paste here** from the time shown,
+  **✕ Delete**.
+- **Set**: under the lane, the picked keys' **emotion** (any in the emotion table, the ones made in ✎ Emotions too),
+  **amount** (0 to 1.5), **held** (s), **ease in** and **ease out** (s), and **side** (his left or right for a sided
+  emotion such as a smirk). A change goes to every picked key.
+- **The same keys**: the lane edits the clip's `emotions` list itself, `{ u, emotion, amount?, for?, side?, easeIn?,
+  easeOut? }` (`normalizeEmotionKeys`), and nothing is converted. Keys from the file or the assistant show on the lane,
+  and keys made on the lane are what the file and `getClip` show. They play in films and the game as before
+  (operator/rig.js `clipEvents`).
+- **Undo and redo**: every lane edit is a step of the clip's own history (↶ ↷, Ctrl+Z, Ctrl+Y). A drag is one step
+  (cut when it is let go), and so is a button press or a slider's run. **💾 Save** and **⇪ To the project** save it
+  with the clip, by the clip's save path.
 
 ## Motion matching and foot locking
 

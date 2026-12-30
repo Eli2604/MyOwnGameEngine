@@ -8130,7 +8130,9 @@ export class OperatorFigure {
     if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
-    this.updateFace(dt);
+    // (WP-EMOLANE: a clip held by the Rig's transport gets no time, but its emotion keys scrubbed in the lane move his face
+    // live: the stage gives the face its own time then, faceHeldDt; 0 or unset everywhere else)
+    this.updateFace(dt > 0 ? dt : this.faceHeldDt || 0);
     // (WP-RIVULETS: his wet skin's rivulets running down close up, by his rung (just set by updateFace's ladderStep): operator/bodyWeatherFig.js)
     rivuletsOnFigure(this, dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)

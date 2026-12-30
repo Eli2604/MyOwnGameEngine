@@ -2369,7 +2369,8 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
 - **Where it comes from:**
   - a film's script: `{ act: 'feel', who, emotion, amount, for, side }` ([films](../editor/films.md));
   - a Rig clip's emotion keys: `clip.emotions: [{ u, emotion, amount, for, side }]` ([animation
-    editor](../editor/animation-editor.md));
+    editor](../editor/animation-editor.md)), set by hand on the clip timeline's emotion lane (WP-EMOLANE:
+    [the emotion lane](../editor/animation-editor.md#the-emotion-lane-wp-emolane)), by the assistant or in the file;
   - a game rule's or script's world action: `{ agent: 'Bob', feel: 'anger', for: 3 }` ([game logic](../editor/game-logic.md));
   - by hand: `OperatorFigure.feel(name, amount, { for, side })`, on the face's own clock.
 - **On the face** (operator/faceAnim.js): a man's `e.feel` (timed on his world's clock) comes through `faceStateOf`'s
@@ -2380,7 +2381,7 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
   face is still, as before. render/enemies.js reads `faceStateOf` only for a face above level 0. The Rig samples a
   clip's keys only at level 2. A far face costs nothing new.
 
-test/emotionKeys.test.js.
+test/emotionKeys.test.js; the lane: test/emotionLane.test.js.
 
 ### The human lab's heads: generic, male, female, dog (WP-HUMANPAGE)
 
