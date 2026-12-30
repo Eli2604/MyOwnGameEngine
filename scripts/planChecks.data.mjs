@@ -3206,4 +3206,12 @@ export const CHECKS = {
       steps: ['Open the link and wait till the loading screen has gone and the console\'s [shaderStats] lines stop (the first open after this change compiles everything, as before: minutes on a cold cache). Note how long the loading screen took.', 'Close the tab, open the same link again. In the console: `fire.shaderStats()`: the table, then one line "against the load of …: N the same, 0 changed, M new".', 'The loading screen this second time: how long? It should be seconds, not minutes; far things may still show as plain grey shapes for a moment after it has gone.'],
       answer: 'How long did the first and the second open take, and what did fire.shaderStats() say (how many the same, changed, new; the names of any changed)? Did anything look wrong after the loading screen (grey shapes that stayed, things missing)?', state: 'waiting' },
   ],
+  // ---- the Groups editor's panes by task (WP-GROUPSUX, round 346)
+  'FEAT-447': [
+    { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',
+      steps: ['The bar under the top bar shows Members · Behaviour · Place only (no Formation, no Home area).', 'The right pane shows no Add members palette. In the left pane, above the members\' list, a ＋ Add members button: click it. The picker (search, the agents and the species by kind, + 6 of a species) opens under the list; click a tile, and drag another onto the list and onto the stage. The button now reads ✕ Close the picker and closes it.',
+        'Right-click empty space in the members\' list: the menu has ＋ Add members… first; choose it and the picker opens. Right-click a member: ＋ Add members… is there too, with Make the leader, Take out. Right-click the ground of the stage without dragging: ＋ Add members…, Undo, Redo; right-click a figure: that member\'s menu. A right drag still pans the camera without a menu.',
+        'In Members (and in Behaviour), under the panel: the foldable groups Formation (the shapes, spacing, facing) and Home area (round it or a place, a radius or a polygon). Fold and unfold them by their headings; change the shape and the radius and watch the stage follow. Switch to Place and back, and reload the page: the folds are as you left them.'],
+      answer: 'Is Add members where you expected it (the button and the menus), and do Formation and Home area work as foldable groups in the right pane? What feels wrong or missing?', state: 'waiting' },
+  ],
 };

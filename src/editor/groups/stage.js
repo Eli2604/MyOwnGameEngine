@@ -6,8 +6,8 @@
  * on the ground. ▶ Preview plays its behaviour there (ai/groupBehaviour.js: flocking, grazing and
  * moving on, following the leader, the route, fleeing from ⚠ a threat).
  *
- * Its panels (src/editor/groups/panel.js) follow the editor's layout rule: the members in the left dock, the
- * section's panel in the right dock, the preview's transport in a strip along the bottom between them,
+ * Its panels (src/editor/groups/panel.js) follow the editor's layout rule: the members in the left dock (＋ Add
+ * members by them), the section's panel in the right dock (Formation and Home area as foldable groups under it), the preview's transport in a strip along the bottom between them,
  * the sections in the top bar's second row; the view is framed between the docks.
  *
  *   const st = mountGroups(box, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G), place(G), files });
@@ -15,8 +15,9 @@
  *   st.show(); st.hide(); st.select(id); st.panel
  *
  * PLAN3 FY: the camera is the Rig's and the Objects' (render/stageControls.js: left drag turns, right
- * pans, the wheel zooms; framed between the docks open); members dragged in from the Members
- * palette land where they are dropped (the nearest place in the formation); a change that keeps the
+ * pans, the wheel zooms; framed between the docks open; a right click without a drag: the group's menu,
+ * WP-GROUPSUX); members dragged in from the Add members
+ * picker land where they are dropped (the nearest place in the formation); a change that keeps the
  * members (spacing, facing, shape, home area) moves the figures drawn instead of building them again,
  * and a burst of changes (a slider dragged) is laid out once a frame.
  *
@@ -42,6 +43,7 @@ import { stageOrbit, frameBetweenDocks } from '../../render/stageControls.js';
 import { placeMembers } from '../../ai/groups.js';
 import { editorStage } from '../../render/stage.js';
 import SHADER_RULES from '../../files/rules/shaderCompile.json' with { type: 'json' };
+import UX from '../../files/rules/groupsUx.json' with { type: 'json' };
 
 /** A frame's time for making a new group's figures (ms): the others the next frames. */
 export const BUILD_MS = 12;
@@ -76,7 +78,14 @@ const CSS = `
 .grpst .ed-props .hint,.grpst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .grpst .ed-outliner .list button.leader{color:#ffd27a}
 .grpst .ed-outliner .grp-status{color:#9ccc65;font-size:11.5px}
-.grpst .grp-pal .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;margin:2px 0 6px}
+.grpst .grp-pal .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(${UX.picker.tileMinPx}px,1fr));gap:4px;margin:2px 0 6px}
+.grpst .ed-outliner .grp-add{display:block;width:100%;margin:2px 0 6px;padding:5px 8px;background:#2a2c30;color:#eceae6;border:1px solid rgba(255,255,255,.12);border-radius:5px;font:inherit;cursor:pointer;text-align:center}
+.grpst .ed-outliner .grp-add:hover,.grpst .ed-outliner .grp-add.on{border-color:var(--accent)}
+.grpst .ed-outliner .grp-picker{margin:6px 0;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:6px;max-height:${UX.picker.maxHeightVh}vh;overflow-y:auto}
+.grpst .ed-outliner .grp-picker input[type=search]{width:100%;box-sizing:border-box;margin:0 0 4px;background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 5px;font:inherit}
+.grpst .ed-outliner .grp-picker button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer}
+.grpst .ed-props .grp-fold{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}
+.grpst .ed-props .grp-fold-head{margin:0 0 4px;font-size:12.5px;color:var(--accent);cursor:pointer}
 .grpst .grp-pal .mtile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px!important;text-align:center!important;cursor:grab;border:1px solid rgba(255,255,255,.08)!important}
 .grpst .grp-pal .mtile:hover{border-color:var(--accent)!important}
 .grpst .grp-pal .mtile .ic{font-size:20px;line-height:1}
@@ -431,7 +440,7 @@ export function mountGroups(root, opts = {}) {
     },
   });
   addEventListener('resize', resize);
-  // a member dragged in from the Members palette (editor/groups/panel.js): where it lands on the ground (or the water), the nearest place in the formation
+  // a member dragged in from the Add members picker (editor/groups/panel.js): where it lands on the ground (or the water), the nearest place in the formation
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const groundAt = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -542,6 +551,19 @@ export function mountGroups(root, opts = {}) {
     },
     true,
   );
+  // the group's right-click menu (WP-GROUPSUX): ＋ Add members…, undo, redo; on a member's figure, its own menu.
+  // (a right press that moved panned the camera: no menu; the rules' stageMenu.stillPx)
+  let rDown = null;
+  canvas.addEventListener('pointerdown', (e) => e.button === 2 && (rDown = [e.clientX, e.clientY]));
+  canvas.addEventListener('contextmenu', (e) => {
+    const d = rDown;
+    rDown = null;
+    e.preventDefault();
+    if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) >= UX.stageMenu.stillPx) return;
+    const q = playing ? null : slotAt(e, slotsNow(), UX.stageMenu.pickPx);
+    panel.contextMenu(e, q ? q.k : null);
+    if (q) ringPicked();
+  });
   afterBuild = ringPicked;
   canvas.addEventListener('pointermove', (e) => {
     if (memberDrag || e.buttons || playing) return;
