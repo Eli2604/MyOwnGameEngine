@@ -1,0 +1,39 @@
+{
+  "about": "The creatures' digits posed up close (FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js; docs/engine/people/body.md#the-creatures-digits-posed-up-close): how the dogs', the big cats', the birds' and the hoofed beasts' own code poses the digits of their rig files (animals.rig.json dog, parted, bird; horse.rig.json horse) and skins their meshes to them. The digits, their joints, ranges, poses and lods are the rig files' (scripts/kindDigits.mjs from kindDigits.json); this file says what moves them and how far up close. Distances in m (× the tier's creatureLod, as the animals' other rungs), angles in rad, a share 0..1.",
+  "rungs": {
+    "about": "The rung (close, near, figure, crowd) a creature is at by its distance from the eye: the rig file's lod per digit says what runs at it (rig/rigDetail.js lodOn), the quality's figureLadder.digits can only lower it, as the human's. No eye (a test, a page without a camera): noEye.",
+    "dog": { "close": 5, "near": 12, "figure": 30 },
+    "cat": { "close": 5, "near": 12, "figure": 30 },
+    "bird": { "close": 3, "near": 8, "figure": 25 },
+    "hoof": { "close": 8, "near": 18, "figure": 40 },
+    "noEye": "figure"
+  },
+  "wholeFarthest": "near",
+  "wholeAbout": "A chain's pose held whole (its joints still, set once: nothing a frame) only this far out; past it the digits are at their bind, as the meshes were made (the far rungs unchanged, nothing added).",
+  "rate": 14,
+  "rateAbout": "How fast a digit follows its target (1/s: the human's hands' 14); time held (dt 0, the Rig's frame): at once.",
+  "skin": {
+    "about": "A part's vertices on its digits' bones (render/animals.js mergeCreature: userData.digitSkin, two bones a vertex at most): a vertex within reach × the joint's r (× the figure's scale) + pad of a digit's bone is that bone's, blended with the bone before (or the part) across the joint's plane over band × r on either side.",
+    "reach": 1.9, "pad": 0.003, "band": 0.9
+  },
+  "quad": {
+    "about": "A dog's or a big cat's toes with its stride (render/dogs.js, render/animals.js poseFeline; the leg's phase as the gait swings it): on the ground the toes spread under its weight (spread at full load, the outer toes most, rad about the paw's up), pushed off at the end of the stance (push: added to each joint's curl, the toes bent up), curled a little as the paw swings forward (swing, × the paw's lift); the dewclaw by the poses only. The stance's push begins at pushFrom of the swing's sine.",
+    "dog": { "pose": "stand", "spread": 0.12, "push": [-0.45, -0.15], "swing": [0.25, 0.35], "pushFrom": 0.35, "anims": { "lie": "stand", "sleep": "curl", "sit": "stand", "bite": "dig" } },
+    "cat": { "pose": "stand", "spread": 0.1, "push": [-0.35, -0.1, 0], "swing": [0.2, 0.35, 0], "pushFrom": 0.35, "anims": { "sleep": "curl", "pounce": "claws", "jump": "claws", "cling": "claws", "snarl": "claws", "bite": "claws" } },
+    "species": { "dog": "dog", "cat": "cat", "tiger": "cat", "leopard": "cat", "lion": "cat" },
+    "refs": { "dog": "animals#dog", "cat": "animals#parted" }
+  },
+  "bird": {
+    "about": "A bird's toes and wing digits (render/animals.js poseBird): in the air its wing digits spread on the downstroke and swept back toward its folded pose on the upstroke (upstroke × the upstroke's share of the beat), straight gliding and soaring, its landing pose as it lands; on the ground at their bind (the folded wing's hand is folded by its arm and panel already: ground null). Its toes: standing its stand pose, perched its perch grip, closed (tuck) in the air, spread (land) as it lands and afloat; walking each foot's toes closed toward tuck by walkClose as it is lifted. The alula: the hand panel's leading edge from the wrist out to alulaU of its span, its row at the edge (v up to alulaV), on a bone of its own at its rig file's place; the major digit's joints the hand's feather rays nearest their places (one turn added to each); the minor digit fused beside the major (its joint posed, no vertices of its own).",
+    "ref": "animals#bird",
+    "upstroke": 0.7, "ground": null, "tuck": "perch", "walkClose": 0.6, "alulaU": 0.21, "alulaV": 0.05
+  },
+  "hoof": {
+    "about": "A hoofed beast's hoof (render/beasts.js): the digit of its leg below the fetlock in horse.rig.json (fetlock, pastern, coffin joint); the fetlock is the leg's own bone 3, posed by the gait and the ground fit, so two bones are added a leg (the pastern and the coffin joint, children of bone 3 at the table's places scaled by the beast's cannon against the horse's). Its hide and its hoof below the pastern are theirs, blended across each joint's plane over band × the joint's r. On the ground (the leg's fold 0) the stand pose, through the stance the weight on it (load, added a joint × the sine of the stance's progress: the pastern let down, the coffin joint against it so the sole stays as it was; the fetlock's own drop is not added: it is bone 3, and the planted hoof would slide), lifted toward lift by the fold, a horse dozing on a hind leg its tip pose, lying folded (lift); flat: at contact the pastern and coffin turn the hoof back level against the leg's pitch (pastern its share of it, the coffin the rest; each within its range).",
+    "ref": "horse#horse",
+    "species": ["horse", "deer"],
+    "band": 0.8, "flat": 1, "pastern": 0.4, "load": [0, -0.12, 0.12],
+    "anims": { "lie": "lift", "ruminate": "lift" },
+    "doze": { "RH": "tip" }
+  }
+}

@@ -904,11 +904,40 @@ drop the digit bones as the human's do (`detailAt`: no digit joint at the figure
 
 The alien and the robot have no figure yet: their skeleton is laid out by the rules (a 1.35 m and a 1.75 m humanoid on
 the human's bone names, the arms hanging) and the Rig shows them as a marker (its Object list: Creatures › Alien,
-Machines & props › Robot; `rig.html?pick=rig:alien`). Nothing draws the creatures' digit bones yet: the dogs, cats,
-birds and the horse are posed by their own code (render/dogs.js, render/animals.js, render/beasts.js), which does not
-read these tables; their meshes are not skinned to toes (left).
+Machines & props › Robot; `rig.html?pick=rig:alien`). The creatures' own code poses these tables up close (below);
+the alien and the robot have no figure to pose yet (left).
 
 Test: test/kindDigits.test.js.
+
+### The creatures' digits posed up close
+
+FEAT-202, WP-CREATUREDIGITS (2026-12-30): the dogs', the big cats', the birds' and the hoofed beasts' own code
+(render/dogs.js, render/animals.js, render/beasts.js) poses the digits of their rig files' tables by the rung, with the
+tools the human's fingers use (rig/rigDetail.js `poseCurl`, `lodOn`; the quality's `figureLadder.digits` can only lower
+it), and skins their meshes to them: render/creatureDigits.js, its numbers src/files/rules/creatureDigits.json.
+
+| kind | the bones | the skin | up close (live) | near | figure, crowd |
+|---|---|---|---|---|---|
+| dog (`animals#dog`), big cats (`animals#parted`: cat, tiger, leopard, lion) | a chain a toe under its paw's mesh, a dewclaw under the lower leg's (`layQuadDigits`: each leg's places matched to its rig file's by its top and lower leg) | the paw's vertices within `skin.reach` × the toe's r of a toe's bone on it, blended with the bone before across each joint's plane (two bones a vertex: mergeCreature's `userData.digitSkin`, the bone's inverse its place in the paw at rest); the dewclaw has no shape of its own (its bones posed, no vertex) | by the stride's phase (its gait's offsets, as the legs are swung): the toes spread under the weight (`quad.<kind>.spread`, the outer ones most), pushed off at the end of the stance (`push`, bent up), curled as the paw swings forward (`swing`); an act's pose (`anims`): a dog asleep curled, a cat's claws out to pounce, jump, snarl or bite, curled asleep | the paws held at the stand pose (set once) | at their bind |
+| bird (`animals#bird`) | a chain a toe under its own toe mesh (each foot matched by its side); the alula a bone under the hand's first ray; the major digit's joints the feather rays nearest their places (one turn added to the wingbeat's flex); the minor fused beside it (posed, no vertices) | each toe mesh on its toe's bones; the hand panel's leading edge from the wrist out to `bird.alulaU` of its span on the alula's bone | toes: standing `stand`, perched (`a.perch`) the `perch` grip, `tuck` in the air, `land` landing and afloat, a foot closed by `walkClose` as its step lifts it; wings in the air: `spread` on the downstroke, swept toward `stand` by `upstroke` on the upstroke, `land` landing; on the ground at their bind (the folded wing is folded by its arm and panel) | the wings' digits still live (their lod is near), the feet held at stand | at their bind |
+| horse, deer (`horse#horse`; `hoof.species`) | the pastern and the coffin joint a leg, bones under its bone 3 (the fetlock, the gait's own) at the table's places scaled by its cannon against the horse's; added after the figure's bones, out of `F.b` (`hoofDigitTemplate`, once a hide and its bones' places) | the hide and the hooves on bone 3 shared with them across each joint's plane (`hoof.band`) | on the ground the stand pose and the weight through the stance (`hoof.load`: the pastern let down, the coffin against it), toward `lift` as the leg folds, a horse dozing on its right hind's toe (`tip`), lying folded; at contact the pastern and coffin turn the hoof back level against the leg's pitch (`flat`, `pastern` its share) | live too (the hooves' lod is near) | at their bind |
+
+The rung by the distance from the eye: `rungs.<kind>` (close, near, figure; m × the tier's `creatureLod`, as the
+animals' other rungs); no eye (a test, the far rungs): `noEye`. A chain is held whole (its pose set once, nothing a
+frame) only nearer than `wholeFarthest` (near); farther every bone is at its bind, as the meshes were made: the far
+rungs draw what they drew and do nothing more a frame than compare a key (`digitsActive`; the skeleton's few added
+bones are multiplied with the others). A digit follows its target at `rate` (dt 0, the Rig's held frame: at once).
+
+**Cost**: up close the dog's 34 joints, the big cat's 52, the bird's 30 (its toes and wings), the horse's 8 bones
+(12 joints, the fetlocks its own) set a frame (`DIGIT_COST`); nothing far off. No shader changed, no material added.
+
+**Files:** `src/render/creatureDigits.js` (`layPartDigits`, `layQuadDigits`, `layBirdDigits`, `hoofDigitTemplate`,
+`beastDigitState`, `creatureRung`, `digitsActive`, `stepDigits`, `quadWant`, `birdWant`, `hoofWant`),
+`src/render/animals.js` (`mergeCreature`'s `digitSkin`, `poseAnimalDigits`), `src/render/dogs.js` (`poseDogDigits`),
+`src/render/beasts.js` (`hoofDigits`, `legCycle`'s `F.legF`, `F.legS`), `src/files/rules/creatureDigits.json`.
+
+**Tests:** test/creatureDigits.test.js. The alien's and the robot's figures and the dragon's wing (its fingers are its
+own rays, folded and spread by render/dragon.js `wingShape`; dragon.rig.json has no digits) are left.
 
 **Cost**: in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in headless Chrome on the
 laptop 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones added: the

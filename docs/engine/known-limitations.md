@@ -179,6 +179,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+- **The creatures' toes are bones in a blob** (WP-CREATUREDIGITS, [the creatures' digits](people/body.md#the-creatures-digits-posed-up-close)):
+  a dog's and a big cat's paw is one rounded mesh, not toes; its front skinned to the toe bones bends and spreads as
+  a whole, the pads and the claws are not shapes of their own (a cat's claws out are its paw's front turned down). The
+  dog's dewclaw has no shape on the leg's mesh: its bones are posed, nothing follows them.
+- **A horse's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
+  gait and the planted-hoof fit; turning it under the load would slide the planted hoof. The pastern and the coffin
+  joint flex through the stance and the hoof is turned back level, the cannon is not lowered.
+- **A bird's minor wing digit has no vertices of its own** (WP-CREATUREDIGITS): the hand panel has no shape for it; it is
+  posed beside the major digit, whose joints are the feather rays nearest them. The alula is the panel's leading edge
+  near the wrist (its first row), not a feather tuft; the feather cards near the camera are not moved by it.
+- **The coat cards and fins on a paw follow its skin, their comb its paw's** (WP-CREATUREDIGITS): a toe's cards ride its
+  bones but lie as the paw combs them.
 - **The door walk-through's figure clips are made for a 1 m leaf** (WP-SKILLDOOR, WP-DOORS2; `clipObjects.json` door.W,
   double.W 1.8 m): he stands at any leaf by its own width and the world's IK takes his hand to its handle (on the close
   rungs: past `handReach.json` lod.maxRung the door just swings), but the clip's own wrist target is the 1 m leaf's, so

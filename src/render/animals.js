@@ -36,6 +36,7 @@ import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
+import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
@@ -279,6 +280,10 @@ function buildParted(sp, coatName, size) {
   const F = { ...refs, root, phase: 0 };
   // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
   shortFaceFur(F);
+  // (a big cat's toes, claws and dewclaws from its rig file's tables, its paws skinned to them: render/creatureDigits.js,
+  // WP-CREATUREDIGITS; the rules' quad.species say which)
+  const qk = CREATURE_DIGITS.quad.species[sp];
+  if (qk && S.kind === 'feline') layQuadDigits(F, qk);
   return F;
 }
 
@@ -1301,6 +1306,9 @@ function buildBird(sp, coatName, size, a = null) {
     F.B = { ...F.B, ...S.build };
   }
   birdBones(F);
+  // (its toes and its wings' digits from its rig file's tables: the toes' meshes and the alula skinned to them, the major
+  // digit on the feather rays: render/creatureDigits.js, WP-CREATUREDIGITS)
+  layBirdDigits(F);
   return F;
 }
 
@@ -1371,6 +1379,7 @@ function poseBird(F, a, t, dt) {
   const { body, neck, head, tail, wings, legs, L, B } = F;
   const anim = a.anim ?? 'stand';
   const air = !!a.air;
+  F.stepGait = null;
   const W = wingbeat(a.species, air ? anim : 'stand');
   F.phase = (F.phase + W.hz * dt) % 1;
   const ph = TAU * F.phase;
@@ -1425,6 +1434,8 @@ function poseBird(F, a, t, dt) {
     for (const l of legs) l.hip.rotation.x = -B.stand;
     const v = a.speed ?? 0;
     const gait = gaitOf(a.species, v);
+    // (its steps' gait, for its toes: render/creatureDigits.js birdWant)
+    F.stepGait = gait !== 'stand' && gait !== 'fly' ? gait : null;
     if (gait !== 'stand' && gait !== 'fly') {
       if (gait === 'hop') {
         // both feet together: up and down in bounds
@@ -1661,6 +1672,8 @@ export class AnimalRenderer {
       } else if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
       // (a cat's, a rabbit's, a squirrel's, a mouse's paws on it too, its legs within its rig's ranges: rig/beastGround.js groundParted, AAA-23)
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
+      // (its toes, hooves and wing digits up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
+      if (F.digits && !limp) poseAnimalDigits(F, a, eye ? d : null, pdt);
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
@@ -1719,6 +1732,32 @@ function animalCoatCards(F, a) {
     return buildBeastCards(F, regions, { own: !!a.groom, pattern: (C.pattern ?? 20) - 20, patch: C.stripe });
   }
   return buildMergedCards(F, regions, (a.seed ?? 1) * 7919);
+}
+
+/**
+ * An animal's digits this frame (after its pose and its ground fit; FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js):
+ * a big cat's toes with its stride (the parted gaits' phases) and its acts (its claws out to strike or climb, curled
+ * asleep), a bird's toes and wing digits with its wingbeat and its steps, a hoofed beast's hooves with its legs' folds;
+ * by its rung from the eye (dist null: none, the far rungs'), nothing done far off.
+ */
+export function poseAnimalDigits(F, a, dist, dt) {
+  if (F.beast) {
+    const rung = creatureRung('hoof', dist);
+    if (!digitsActive(F, rung)) return 0;
+    return stepDigits(F, rung, hoofWant(F, a.dead ? 'dead' : a.anim ?? 'stand'), dt);
+  }
+  if (F.kind === 'bird') {
+    const rung = creatureRung('bird', dist);
+    if (!digitsActive(F, rung)) return 0;
+    return stepDigits(F, rung, birdWant(F, a), dt);
+  }
+  const kind = F.digits?.kind;
+  if (kind !== 'cat' && kind !== 'dog') return 0;
+  const rung = creatureRung(kind, dist);
+  if (!digitsActive(F, rung)) return 0;
+  const gait = F.gait && F.gait !== 'stand' && !a.dead ? F.gait : null;
+  const legs = quadLegs(F, gait ? PT.phases[gait] ?? PT.phases.walk : null, gait, CREATURE_DIGITS.quad[kind], (F.legState ??= {}));
+  return stepDigits(F, rung, quadWant(F, kind, legs, a.dead ? 'lie' : a.anim ?? 'stand', !!a.asleep), dt);
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
@@ -1797,10 +1836,13 @@ export function mergeCreature(F) {
   const box = new THREE.Box3();
   // (one skeleton for all its meshes: its bones' matrices uploaded once a frame, not once each)
   const bones = [...groups.values()].flatMap((g) => g.list);
-  // (a part's vertices on bones of their own: a bird's hand panel on its feathers' rays, birdBones)
-  for (const o of [...bones]) for (const r of o.userData.vertexBones?.bones ?? []) bones.push(r);
+  // (a part's vertices on bones of their own: a bird's hand panel on its feathers' rays, birdBones; a paw's on its toes,
+  // render/creatureDigits.js: userData.digitSkin, each such bone's inverse its place in the part at rest, so its vertices
+  // stay in the part's frame and blend two bones)
+  for (const o of [...bones]) for (const r of [...(o.userData.vertexBones?.bones ?? []), ...(o.userData.digitSkin?.bones ?? [])]) if (!bones.includes(r)) bones.push(r);
   const boneOf = new Map(bones.map((o, k) => [o, k]));
   const skeleton = new THREE.Skeleton(bones, bones.map(() => IDENTITY.clone()));
+  for (const o of bones) for (const r of o.userData?.digitSkin?.bones ?? []) skeleton.boneInverses[boneOf.get(r)].copy(r.matrixWorld).invert().multiply(o.matrixWorld);
   for (const { kind, detail: isDetail, list } of groups.values()) {
     let nv = 0;
     let ni = 0;
@@ -1840,6 +1882,9 @@ export function mergeCreature(F) {
       const vbM = VB ? VB.bones.map((r) => new THREE.Matrix4().copy(r.matrixWorld).invert().multiply(o.matrixWorld)) : null;
       const vbN = vbM ? vbM.map((m) => new THREE.Matrix3().getNormalMatrix(m)) : null;
       const vbI = VB ? VB.bones.map((r) => boneOf.get(r)) : null;
+      // (its vertices on its digits' bones too, two a vertex: render/creatureDigits.js; 0 the part, j + 1 the digit bone j)
+      const DS = VB ? null : o.userData.digitSkin;
+      const dsI = DS ? [bone, ...DS.bones.map((r) => boneOf.get(r))] : null;
       if (GR) {
         _m3.setFromMatrix4(_rel);
         const e = _m3.elements;
@@ -1869,8 +1914,15 @@ export function mergeCreature(F) {
           uv[v * 2] = T.getX(k);
           uv[v * 2 + 1] = T.getY(k);
         }
-        si[v * 4] = VB ? vbI[VB.of[k]] : bone;
-        sw[v * 4] = 1;
+        if (DS) {
+          si[v * 4] = dsI[DS.a[k * 2]];
+          sw[v * 4] = DS.w[k * 2];
+          si[v * 4 + 1] = dsI[DS.a[k * 2 + 1]];
+          sw[v * 4 + 1] = DS.w[k * 2 + 1];
+        } else {
+          si[v * 4] = VB ? vbI[VB.of[k]] : bone;
+          sw[v * 4] = 1;
+        }
         if (kind === 'fur') {
           // (its length × its own share there: the face's short fur, render/furClose.js)
           const fk = FK ? FK.getX(k) : 1;
