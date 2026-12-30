@@ -83,7 +83,10 @@ function checkShells(mesh, label, { marker = null } = {}) {
   assert.ok(n.castShadowPositionNode?.isNode, `${label}: a position node of its own for the shadow pass`);
   const s = compiled(mesh, shadowPass(n));
   assert.deepEqual(s.errors, [], label);
-  assert.match(s.vs, /skinIndex/, `${label}: skinned`);
+  // (a merged coat, a hide, an ape's hair: skinned, the offset turned by the bones; a dog's or an animal's part-by-part shells:
+  // a rigid InstancedMesh on its bone, identity instances, the offset in its own space as the colour pass's)
+  if (mesh.isSkinnedMesh) assert.match(s.vs, /skinIndex/, `${label}: skinned`);
+  else assert.ok(mesh.isInstancedMesh, `${label}: a rigid part's instanced shells`);
   // (the old way: the colour pass's position node alone, or three's own place: the shells at the skin)
   const old = compiled(mesh, shadowPass(n, n.positionNode ?? null));
   assert.notEqual(s.vs, old.vs, `${label}: the shells' offset in the shadow pass`);

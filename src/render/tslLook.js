@@ -449,7 +449,8 @@ export const shellShadow = (shell) =>
  * (WP-COATSHADOW) The shells' place for three's shadow pass (castShadowPositionNode): disp, the offset the port's
  * setupPosition adds before skinning (bind space), skinned as an offset (skinnedDirection), and after (an offset after
  * skinning, the wind's bend) added; both only where the object casts its shells' depth now (shellCastOn), else the skin's
- * place, as three's own depth on WebGL.
+ * place, as three's own depth on WebGL. On a mesh not skinned (a dog's or an animal's part-by-part shells: an InstancedMesh
+ * on its bone, its instances the identity) the offset is added as it is, in the mesh's own space.
  */
 export const shellCastPosition = (disp, after = null) => {
   const p = positionLocal.add(skinnedDirection(disp.mul(shellCastOn)));
