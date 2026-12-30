@@ -54,10 +54,11 @@
     "uploadMs": 100
   },
   "look": {
-    "_": "the shader (render/probeGI.js PROBE_GI_PARS): the old ambient × clamp(E_probe(n) / E_openSky(n), factor[0], factor[1] + the probes' local share (lights.maxShare)), mixed in by strength; the sample point offset along the normal by normalOffset × the probe spacing; faded to the old ambient over a cell outside the grid's box. leak: the weighted lookup's leak test (high, ultra): a probe's weight × max(1e-4, 1 − leak × how far (in spacings) the point lies outside the probe's free box), 0 off.",
+    "_": "the shader (render/probeGI.js PROBE_GI_PARS): the old ambient × clamp(E_probe(n) / E_openSky(n), factor[0], factor[1] + the probes' local share (lights.maxShare)), mixed in by strength; the sample point offset along the normal by normalOffset × the probe spacing; faded to the old ambient over a cell outside the grid's box. leak: the weighted lookup's leak test (high, ultra): a probe's weight × max(1e-4, 1 − leak × how far (in spacings) the point lies outside the probe's free box), 0 off. good (WP-DARKWALLS): where the share of the eight probes' weight (trilinear × facing) left after the weighted lookup's skips (inside a solid, the leak test) is under good[0], the hardware trilinear (the medium tier's: those in a solid filled from their neighbours) instead, over good[1] the weighted alone, between them mixed; and the weighted lookup's reflection occlusion is the visibility toward the reflection but never under the irradiance ratio toward it (what the probe gets from round the reflection over the open sky's).",
     "factor": [0.12, 2.5],
     "strength": 1,
     "normalOffset": 0.5,
-    "leak": 4
+    "leak": 4,
+    "good": [0.02, 0.1]
   }
 }

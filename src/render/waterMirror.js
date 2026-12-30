@@ -31,7 +31,8 @@ import { SSR_BLEND_UNIFORMS } from './ssr.js';
  * not; ssrCopyHook is the glass materials' onBeforeRender (the water's surfaces have the hook below, which calls it):
  * the first of them drawn takes the copy, and each draw is told whether the trace may read it (SSR_BLEND_UNIFORMS
  * uSsrB.x: the eye's camera, the copy taken with its depth, the tier's blend on). The water's refraction keeps to its
- * own setting (refrOK).
+ * own setting (refrOK). The glass reads the copy as tSsrBColor, tSsrBDepth; the sea as its refraction's uWBehind,
+ * uWBehindDepth (WP-DARKWALLS: the same textures, two texture units fewer: render/ssr.js SSR_BLEND_SEA_GLSL).
  */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 

@@ -141,7 +141,10 @@ the sky or the probe (render/ssr.js `SSRPass`, one pass of [the frame's chain](l
   glass keeps its box-projected probe and the sea its planar mirror or the sky. Only the eye's camera's draws read the
   copy (a planar reflection's or a probe's do not), and only with its depth (`uSsrB.x`, set for each draw). Each
   writes 'not traced' into the material output under it (render/velocity.js `ssrOwn`, `SSR_OWN`), so the pass does
-  not also trace the opaque surface seen through it.
+  not also trace the opaque surface seen through it. The sea reads the copy as its refraction does, through
+  `uWBehind` and `uWBehindDepth` (WP-DARKWALLS: `SSR_BLEND_SEA_GLSL`, the trace's uniforms without the copy's:
+  `SSR_BLEND_TRACE_UNIFORMS`), not two samplers of its own: 11 texture units, its budget (test/textureUnits.test.js);
+  the glass, which has no copy of its own, reads `tSsrBColor` and `tSsrBDepth` (the same textures).
 - **What a hit must pass; a miss is never black** (WP-SSR2's second pass, 2026-12-30: the harbour on high showed its
   voxel terminal nearly black, white streaks along its window rows): a found surface counts only where it stands in
   front of the plane of the surface the ray left (render/ssr.js `ssrHitOK`, `SSR_GUARD_GLSL`: its normal from the

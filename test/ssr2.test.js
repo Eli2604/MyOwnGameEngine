@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import {
   ssrConfig, ssrMarch, ssrMarchHiZ, ssrHiZBuild, hizLevelCount, ssrBlendWeight, ssrDetail, ssrDetailEncode, reflect3, dot3,
-  SSR_TIERS, SSR_RULES, SSR_TRACE, SSR_HIZ_BUILD, SSR_BLEND_GLSL, SSR_BLEND_UNIFORMS, SSR_MAX_HIZ, SSR_BLEND_MAX_STEPS, SSRPass, ssrBlendPatch,
+  SSR_TIERS, SSR_RULES, SSR_TRACE, SSR_HIZ_BUILD, SSR_BLEND_GLSL, SSR_BLEND_UNIFORMS, SSR_BLEND_SEA_GLSL, SSR_BLEND_TRACE_UNIFORMS, SSR_MAX_HIZ, SSR_BLEND_MAX_STEPS, SSRPass, ssrBlendPatch,
   ssrHitOK, SSR_COMPOSITE, SSR_GUARD_GLSL,
 } from '../src/render/ssr.js';
 import { velocityFragment, ssrOwn, MAT_AT } from '../src/render/velocity.js';
@@ -211,6 +211,16 @@ test('the shaders: the trace walks the chain where the tier has it, bends its no
   for (const k of Object.keys(SSR_BLEND_UNIFORMS)) assert.equal(sh.uniforms[k], SSR_BLEND_UNIFORMS[k], `${k}: the shared uniform`);
 });
 
+test('(WP-DARKWALLS) the sea\'s trace reads its refraction\'s copy (uWBehind, uWBehindDepth): no samplers of its own; the glass keeps its two', () => {
+  assert.ok(SSR_BLEND_SEA_GLSL.includes('textureLod(uWBehindDepth, q, 0.0).r') && SSR_BLEND_SEA_GLSL.includes('textureLod(uWBehind, h, 0.0).rgb'));
+  assert.ok(!/tSsrB|sampler/.test(SSR_BLEND_SEA_GLSL), 'no sampler declared or read but the copy the sea has');
+  assert.ok(SSR_BLEND_GLSL.includes('uniform sampler2D tSsrBColor;') && SSR_BLEND_GLSL.includes('uniform highp sampler2D tSsrBDepth;'));
+  // (the same trace but for the names)
+  assert.equal(SSR_BLEND_SEA_GLSL.replace(/\/\/ \(the copy: [^\n]*\n/, '').replaceAll('uWBehindDepth', 'tSsrBDepth').replaceAll('uWBehind', 'tSsrBColor'), SSR_BLEND_GLSL.replace('uniform sampler2D tSsrBColor;\nuniform highp sampler2D tSsrBDepth;\n', ''));
+  for (const k of Object.keys(SSR_BLEND_TRACE_UNIFORMS)) assert.equal(SSR_BLEND_TRACE_UNIFORMS[k], SSR_BLEND_UNIFORMS[k], `${k}: shared with the glass\'s`);
+  assert.ok(!('tSsrBColor' in SSR_BLEND_TRACE_UNIFORMS) && !('tSsrBDepth' in SSR_BLEND_TRACE_UNIFORMS));
+});
+
 test('the blended surfaces\' confidence: the pass\'s fades, no Fresnel (theirs is applied after)', () => {
   const base = { uv: [0.5, 0.5], t: 5, maxDist: 35, Rz: -0.5 };
   assert.equal(ssrBlendWeight(base), 1, 'in the middle, near, away from the eye');
@@ -351,8 +361,9 @@ test('the glass and the sea: their own trace over their own reflection, along th
   assert.ok(w.indexOf('gEnv = ssrOverV( gEnv, -vViewPosition, normal );') > w.indexOf('vec3 gEnv = trimEnv('));
   assert.ok(w.indexOf('gEnv = ssrOverV( gEnv, -vViewPosition, normal );') < w.indexOf('outgoingLight = mix(outgoingLight, gEnv,'), 'under the glass\'s Fresnel');
   const o = src('render/ocean.js');
-  assert.ok(o.includes('Object.assign(shader.uniforms, U, WATER_UNIFORMS, SSR_BLEND_UNIFORMS);'));
-  assert.ok(o.includes('WATER_SURFACE_GLSL + DRY_GLSL + SSR_BLEND_GLSL'));
+  // (WP-DARKWALLS: the sea's trace reads its refraction's copy, uWBehind and uWBehindDepth: no samplers of its own)
+  assert.ok(o.includes('Object.assign(shader.uniforms, U, WATER_UNIFORMS, SSR_BLEND_TRACE_UNIFORMS);'));
+  assert.ok(o.includes('WATER_SURFACE_GLSL + DRY_GLSL + SSR_BLEND_SEA_GLSL'));
   const at = o.indexOf('if (gl_FrontFacing) oRefl = ssrOverW(oRefl, vOWorld, vONw);');
   assert.ok(at > o.indexOf('vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);') && at < o.indexOf('outgoingLight = mix(outgoingLight, oRefl, vOFres'), 'the wave\'s normal, over the mirror, under the sea\'s Fresnel');
   // (WebGPU: no MRT output added there, its colour targets near their limit; the trace is the WebGL path's)

@@ -13,7 +13,7 @@ import { COAST_GLSL, COAST_FOAM, SWASH_FAR, coastDistance, seaGrid } from './coa
 import { halfBreadth, stemX, sternX } from '../vehicles/ship/frigateLayout.js';
 import { patchShader } from './shaderPatch.js';
 import { prevTime, ssrOwn } from './velocity.js';
-import { SSR_BLEND_UNIFORMS, SSR_BLEND_GLSL } from './ssr.js';
+import { SSR_BLEND_TRACE_UNIFORMS, SSR_BLEND_SEA_GLSL } from './ssr.js';
 
 /**
  * The open sea around a ship or an island.
@@ -937,10 +937,11 @@ export class Ocean {
     // (the WebGPU path's port reads the sea's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
     Object.defineProperty(m.userData, 'seaU', { value: U });
     // (WP-SSR2: its own screen-space reflection along its waves' normal, over the copy of the opaque scene its draw takes:
-    // render/ssr.js SSR_BLEND_GLSL; the pass not to trace the floor seen through it as well: ssrOwn)
+    // render/ssr.js SSR_BLEND_GLSL; the pass not to trace the floor seen through it as well: ssrOwn; WP-DARKWALLS: the copy read
+    // as its refraction's uWBehind, uWBehindDepth, not two samplers more: SSR_BLEND_SEA_GLSL)
     ssrOwn(m);
     patchShader(m, 'ocean:805', (shader) => {
-      Object.assign(shader.uniforms, U, WATER_UNIFORMS, SSR_BLEND_UNIFORMS);
+      Object.assign(shader.uniforms, U, WATER_UNIFORMS, SSR_BLEND_TRACE_UNIFORMS);
       const common = /* glsl */ `
 uniform float uTime, uTimePrev, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
 uniform vec4 uStill;
@@ -1222,7 +1223,7 @@ vOWorld = oW + oD;
 vOLocal = vec2(oW.x, -oW.z);`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL + DRY_GLSL + SSR_BLEND_GLSL)
+        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL + DRY_GLSL + SSR_BLEND_SEA_GLSL)
         .replace(
           '#include <color_fragment>',
           /* glsl */ `#include <color_fragment>
