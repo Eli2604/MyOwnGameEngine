@@ -26,6 +26,7 @@ import { F_LIQUID } from './world.js';
  *   stepWingWash(sim, dt)                each step (sim/simulation.js): w.wingSrc, every RULES.every s; the dust
  *   washDust(sim, s, span)               the cloud one source raises in span s (kg)
  *   washSource({ ground, p, mass, R, share, v })   one source off a flyer anywhere (the Rig's stage: rig/rigWash.js)
+ *   birdLift(act, hz, t, seed)           a bird's lift over its weight now by what its wings do (and its beat's pulse)
  */
 export const WING = RULES;
 const TAU = Math.PI * 2;
@@ -52,6 +53,18 @@ function speedOf(ref, p, now) {
   const dt = now - L.t;
   if (dt > 1) return [0, 0, 0];
   return [(p[0] - L.p[0]) / dt, (p[1] - L.p[1]) / dt, (p[2] - L.p[2]) / dt];
+}
+
+/**
+ * A bird's lift over its weight now (its wash's share): by its act (RULES.birdShare: beating hard to climb off, flaring
+ * to land), on a slow beat (hz up to RULES.pulseMaxHz) pulsing over it, the downstroke the most; faster the air takes
+ * its mean. t: the time (s), seed: its beat's own offset (0..1). The world's birds and a bird standing in on the Rig's
+ * stage (rig/flyerEnv.js birdFlyer) alike.
+ */
+export function birdLift(act, hz = 0, t = 0, seed = 0) {
+  let share = RULES.birdShare[act] ?? 1;
+  if (hz > 0 && hz <= RULES.pulseMaxHz) share *= Math.max(0.1, 1 + RULES.birdPulse * Math.cos(TAU * frac(t * hz + seed)));
+  return share;
 }
 
 /** One source: a disc of radius R at p (its middle, m), its weight carried (kg × share), its velocity v. */
@@ -97,8 +110,7 @@ export function wingSources(sim) {
   for (const a of w.animals ?? []) {
     const B = a.air ? birdWing(a) : null;
     if (!B || !a.p) continue;
-    let share = RULES.birdShare[a.anim] ?? 1;
-    if (B.hz > 0 && B.hz <= RULES.pulseMaxHz) share *= Math.max(0.1, 1 + RULES.birdPulse * Math.cos(TAU * frac(now * B.hz + (a.seed ?? 0))));
+    const share = birdLift(a.anim, B.hz, now, a.seed ?? 0);
     const v = a.vel ?? [0, 0, 0];
     let F = flocks.get(B.flock);
     if (!F) flocks.set(B.flock, (F = { ref: a, n: 0, m: 0, A: 0, W: 0, p: [0, 0, 0], v: [0, 0, 0] }));
