@@ -21,7 +21,7 @@ const fakeSim = (player = null) => ({
 function town(o = {}) {
   const sim = fakeSim(o.player ?? null);
   // (the cars' world dynamics near the player off, but in the cost test: the riot's logic is what is tested)
-  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, physics: false, ...o.city });
+  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, physics: false, speeders: false, ...o.city });
   let d = 120;
   while (weekday(city, d) !== 6) d++;
   setCityTime(city, o.hour ?? 15, d);

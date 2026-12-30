@@ -48,7 +48,7 @@ test('the presets: each made from its rules file, read-only and sound, under Cit
   }
   assert.deepEqual(Object.entries(FLOW_PRESETS).filter(([, P]) => P.cat === 'city').map(([k]) => k), ['riot', 'alarm', 'police', 'gangs']);
   assert.deepEqual(Object.entries(FLOW_PRESETS).filter(([, P]) => P.cat === 'animals').map(([k]) => k), ['apes', 'wolves', 'herd']);
-  assert.deepEqual(CITY_MACHINES, ['riot', 'alarm'], 'the two the city runs by their graphs');
+  assert.deepEqual(CITY_MACHINES, ['riot', 'alarm', 'police', 'apes'], 'the city runs these by their graphs (the police and the apes since WP-GROUPFLOW3)');
   // (the stages: the rules files' lists)
   assert.deepEqual(alarmFlow().stages.map((s) => s.id), ALARM_RULES.stages.map((s) => s.id));
   assert.deepEqual(policeFlow().stages.map((s) => s.id), POLICE_RULES.stages.map((s) => s.id));
@@ -61,11 +61,11 @@ test('the presets: each made from its rules file, read-only and sound, under Cit
   assert.deepEqual(riotFlow(R2).edges.find((e) => e.id === 'marches').when, { inStage: 33 });
   const A2 = JSON.parse(JSON.stringify(APE_RULES));
   A2.ape.alertAt = 40;
-  assert.deepEqual(apesFlow(A2).edges.find((e) => e.id === 'man1').when, { seen: 'person', range: 40 });
+  assert.match(apesFlow(A2).edges.find((e) => e.id === 'man1').label, /40 m/); // (its link the troop's moment since WP-GROUPFLOW3: { event: 'man' })
 });
 
 test('the code\'s states are the graphs\' stages: every C.state of the police, every T.mode of the apes, every riot phase', () => {
-  const states = new Set([...src('world/life/police.js').matchAll(/C\.state = '(\w+)'/g), ...src('ai/commanders/pursuit.js').matchAll(/C\.state = '(\w+)'/g)].map((m) => m[1]));
+  const states = new Set([...src('world/life/police.js').matchAll(/C\.state = '(\w+)'/g), ...src('world/life/police.js').matchAll(/crimeTo\(city, C, '(\w+)'/g), ...src('ai/commanders/pursuit.js').matchAll(/C\.state = '(\w+)'/g)].map((m) => m[1]));
   for (const m of src('ai/commanders/pursuit.js').matchAll(/end\(city, C, P, '(\w+)'/g)) states.add(m[1]);
   const known = new Set(POLICE_RULES.stages.flatMap((s) => s.states));
   for (const s of states) assert.ok(known.has(s), `police.json names the crime state ${s}`);
@@ -73,7 +73,7 @@ test('the code\'s states are the graphs\' stages: every C.state of the police, e
   assert.equal(stageOfCrime({ state: 'assigned' }), 'dispatched');
   assert.equal(stageOfCrime({ state: 'pursuit', pursuit: { state: 'chase' } }), 'pursuit');
   assert.equal(stageOfCrime({ state: 'chase' }), 'footChase');
-  const modes = new Set([...src('sim/apes.js').matchAll(/T\.mode = '(\w+)'/g)].map((m) => m[1]));
+  const modes = new Set([...src('sim/apes.js').matchAll(/T\.mode = '(\w+)'/g), ...src('sim/apes.js').matchAll(/troopTo\(sim, T, '(\w+)'/g)].map((m) => m[1]));
   const apeStages = new Set(APE_RULES.modes.map((m) => m.id));
   for (const m of modes) assert.ok(apeStages.has(m), `apes.json names the troop's mode ${m}`);
 });
@@ -240,7 +240,7 @@ test('a group\'s copy drives the city: the riot marches when the copy says; a da
     adoptCityFlows([]);
   }
   assert.equal(cityFlowSource('riot'), 'preset');
-  assert.equal(setCityFlow('police', policeFlow()), false, 'the police not run by a graph yet (stage 3)');
+  assert.equal(setCityFlow('wolves', wolvesFlow()), false, 'the wolves not run by a graph (WP-GROUPFLOW3: FLOW_PRESETS.wolves.why)');
 });
 
 /* ---------------- the live view ---------------- */

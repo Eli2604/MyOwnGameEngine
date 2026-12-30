@@ -385,19 +385,44 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   fish pass over everything.
 - **The arena is flat and 2D** (ai/groupArena.js): an obstacle is a box on the ground; seeing is blocked by one taller
   than the eye (1.5 m) whatever its height, a fire is a circle that burns nothing and does not spread.
-- **The city's graphs drive only the riot and the alarm** (WP-GROUPFLOW2; riot.json and cityAlarm.json `driver`): the
-  police, the gangs, the apes, the wolves and the herds are shown as graphs and watched, but their code still runs
-  them; a copy of those graphs changes the group's preview, not the city (stage 3).
+- **The wolves, the herds and the gangs are not run from their graphs** (WP-GROUPFLOW3; wolfPack.json and herds.json
+  `driver` 'code'): they have no machine of their own to run: each wolf picks each turn by its priorities (a man near,
+  asleep, the howl, the hunt, rest, roam), each beast of a herd is afraid or on the alert on its own (the herd's alarm
+  reaching it a beat later by distance), each gang member's state is the squad AI's (ai/enemies.js, set man by man in
+  several places). Their graphs are the group's summary, read from them (the watch); a copy of them changes a group's
+  preview, not the world. Running them would need a run per wolf, beast or man with links from every stage to every other.
+- **The police's and the apes' graphs take the code's choices, not its numbers** (WP-GROUPFLOW3; police.js `crimeTo`,
+  sim/apes.js `troopTo`): a link is a moment of the code (a call, a car sent, the suspect seen, a man within reach, fed),
+  so a copy can drop a choice or send it elsewhere, but when a moment comes (the distances, the times) stays the rules
+  file's; an outcome (there, stopped, lost, caught, the report; calm, the man gone, there, the display done) is the
+  code's and only told to the graph: a copy without its link leaves the graph's stage behind the code's. Within the car
+  chase the roadblock and the PIT stay the code's (rules of the chase's stage, not choices). A moment told in a stage
+  with no link out on it stays among the stage's events, and a link on it added by a copy fires later on.
+- **The apes reach their graph only once the presets have loaded** (sim/flowHost.js): the sim imports nothing of ai/,
+  ai/groupFlowPresets.js sets the hook as it loads (the city's code loads it with the simulation); a troop spawned
+  before that, or in a sim without it, runs its code's own whatever apes.json says.
 - **A group's copy drives the city only once the editor has loaded** (ai/groupFlowPresets.js `adoptCityFlows`, called
   when the editor starts and when a group's graph is shown or changed): a game run without the editor runs the
   presets.
 - **The riot's share of the crowd still in it is measured after the crowd's step** (riot.js `riotFlowStep`), as the
   code did: an edge on `share` fires at the end of the step, other edges at its start.
-- **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`): a `call` act for another
-  service (an ambulance) is ignored; the onlookers who stand and watch, the ambulance and the speeder's chase are not
-  in the city yet (stage 3).
-- **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the police, the gangs and the
-  animals a stage is read from the machine's own state, so a stage the code passes through within one step is not
+- **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`: the fire brigade, the police,
+  an ambulance): a `call` act for another service is ignored.
+- **The ambulance only comes** (WP-GROUPFLOW3; traffic.js `dispatch` 'ambulance'): it drives from the hospital to the
+  road nearest the hurt, stands there a quarter of an hour with its lights on and drives back, like the fire engine; no
+  one gets out, the hurt are not carried to it (an assault's victim is let go by the police's own timer). It is drawn
+  as a white van with the emergency lights (render/carBodies.js family 'van'), not an ambulance of its own.
+- **Onlookers stop where they are** (WP-GROUPFLOW3; life.js `onlooker`): those up to cityAlarm.json `onlookers.beyond`
+  m past a danger's reach, out of doors and on foot, stand still facing it (their idle pose) for a while; they do not
+  walk up to a good place, gather round, film it or talk, and someone coming by later stops only if the danger is
+  raised again. Someone hurt comes only from a felon's assault in the city's own life (or a story's `alarm(city,
+  'hurt', p)`): a fall, a car hitting someone, the player's blows are not dangers of their own.
+- **A speeder is the city's own cars only** (WP-GROUPFLOW3; police.js `stepSpeeders`): a resident's car on the road,
+  now and then; the player driving fast is not seen as speeding. The patrol sees him by distance (police.json
+  `speeder.sight`), not by its officers' eyes; the ticket is the officers' report by their own car, nobody walks to the
+  speeder's window, and the speeder never gets out.
+- **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the gangs, the wolves and the
+  herds (and the police and the apes run by their code) a stage is read from the machine's own state, so a stage the code passes through within one step is not
   seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.
 
 ## The editor's saving
