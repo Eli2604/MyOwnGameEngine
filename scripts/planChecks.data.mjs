@@ -3878,4 +3878,15 @@ export const CHECKS = {
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
   ],
+  // ---- an island group from its place on Earth in one go (WP-GEOISLANDS, round 411)
+  'FEAT-474': [
+    { wp: 'WP-GEOISLANDS', title: 'An island group from its place: the Falklands (or Fiji) made into a region scene, shot step by step for a movie', link: '/?scene=/bench/islands-from-place/<run>/islands.scene.json&as=edit',
+      steps: ['Run `node scripts/islandsFromPlace.mjs` (the Falklands; or `--preset fiji`, or `--preset scilly` for a quick one): eight PASS lines, a folder in bench/islands-from-place/ with step01-place.png … step08-scene.png, step08-view-*.png, frames/flight-*.png and movie/frame-*.png.',
+        'Look at the step pictures: the bounds, the shaded heights, OpenStreetMap\'s features with the focus areas in yellow, the made cover (treeless heath, white grass, tussac and stone runs on the Falklands; rainforest, dry grass, cane, palms, mangroves and reefs on Fiji), the town with its houses and streets, the harbour with its piers and boats, the ferry and road routes, the places. Every picture says © OpenStreetMap contributors along its bottom.',
+        'Open the link the script printed (?scene=/bench/…/islands.scene.json&as=edit): the start place is the main town (Stanley; Nadi or Lautoka): the terrain with its hills, cliffs and beaches, the houses on their streets, the pier with boats moored, the sea.',
+        'In the Terrain mode on the start place: the brushes edit its heights, surfaces and vegetation like any painted land; the routes (streets, the pier, the ferry) are the Route tool\'s and can be dragged.',
+        'Fly out over the far places (their far rung) and along the ferry route; in Play the ferry runs its line between the two harbours.',
+        'Join the movie with the printed FFmpeg command and watch it: each step held 1.5 s, then the flight.'],
+      answer: 'Does the island group read as the place (coast, hills, towns, harbours, routes)? Is the procedural detail (ridges, cliffs, beaches, outcrops) right in strength, and the cover right for the climate? Is the focus area size (2.4 km round each town) and their number (6) right, and is the load time of a focus tile acceptable?', state: 'waiting' },
+  ],
 };

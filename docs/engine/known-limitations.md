@@ -860,3 +860,36 @@ creatures' zones have their own lines under [People](#people).
 - **The cold lifts a whole body hair about its root** by the mean tilt (its own jitter kept on top), and the cold's fuzz
   in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
   the cold. (WP-HAIRCOLD)
+
+## An island group from its place (FEAT-474)
+
+[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1):
+
+- **The sea bed is held to 9.5 m** under the sea (`sea.maxDepth`). The terrain's base is at most 10 m thick, so
+  deeper water is flattened at that depth. Cliffs are cut down to the same depth.
+- **The coast comes from the heights**, not from OSM's coastline. Ground over 0 m is land. Within a focus area, land
+  that OSM covers is raised to 0.6 m, but a coastline drawn finer than the heights' step (zoom 13: about 12 m at 52°)
+  is not followed. Away from the focus areas the coast is the far grid's (100 m).
+- **A far place's far rung is a flat plate** at its land (render/farView.js `farRung`). The far land's hills appear
+  only once the place is built. A far place is 16.2 km across at voxels of 10 m, and is built only when the camera is
+  within `farView.json buildNear` of it.
+- **A focus tile can be tall**: 600 × 600 m at 1 m voxels, as high as its relief plus the 10 m base. A steep focus
+  area (Stanley's hills, Viti Levu's slopes) gives tall worlds. Their load time has not been measured.
+- **Big scene files**: each focus tile's layer stores a height for every 2 m cell (about 0.4 MB of text per tile). The
+  mock's 27 tiles come to about 11 MB, and a real run with 6 focus areas comes to about 40 to 60 MB.
+- **Polygons with holes**: a multipolygon's inner rings (a clearing in a wood, a courtyard) are not cut out. Smaller
+  cover drawn later paints over larger cover, so a clearing that OSM maps separately still shows.
+- **Houses are the library's**: the house nearest the footprint's size within ×0.6 to ×1.6. Others are library
+  objects scaled uniformly (at most ×4), so a long terrace is a scaled village house. No new house files are generated
+  per footprint. Roofs and walls are not matched to the place's style or OSM's `building:levels`.
+- **Mangroves, cane and diddle-dee are approximations**: figs on mud, bamboo shrubs on soil, and low shrubs with red
+  flowers, because the engine has no mangrove, sugar cane or dwarf-shrub kinds of its own.
+- **Ferries keep to a timetable from the rules** (every 120 min, 07:30 to 18:30) because OSM has no timetables. They
+  are the service's ferries, which run across places, not the voyages' launches.
+- **Settlements outside the focus areas** keep only their land cover (OSM's residential land, painted as `town`) and
+  their roads. Their houses are not placed (later: houses at the far LOD).
+- **The local frame is a flat plane** (equirectangular round the region's middle). Over the Falklands' 1.45° of latitude, east-west lengths
+  are off by up to about 2 % at the north and south edges. Every OSM feature and height goes through the same frame, so they
+  stay aligned with each other.
+- **The editor's views and the flight have not been shot** by the package itself: no browser was run. The browser
+  part is untested until the lead's run.
