@@ -512,7 +512,7 @@ export function followStep(sim, a, S, dt) {
     return;
   }
   const O = ledOffset(a) ?? heelOffset(a.species);
-  const want = heelSpot(h, a.heelSide, O.lat, O.back);
+  const want = heelSpot(h, O.side ?? a.heelSide, O.lat, O.back);
   const dd = Math.hypot(want[0] - a.p[0], want[2] - a.p[2]);
   const G = S.gaits;
   if (dd > 0.35) {

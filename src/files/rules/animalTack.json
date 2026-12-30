@@ -21,7 +21,9 @@
     },
     "horse": {
       "frame": "bind",
-      "species": ["horse"]
+      "species": ["horse"],
+      "ledSide": "right",
+      "_ledSide": "Led on foot by its reins (WP-TACKREINS): the side of its handler it walks on, whatever his companion's side (right: he walks at its left, as a horse is led; its reins in his right hand). A kind without it (the dogs) walks on his heelSide (a dog at heel on his left)."
     }
   },
   "anchors": {

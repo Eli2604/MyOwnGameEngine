@@ -467,6 +467,7 @@ stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddleba
   reins rest on the neck as part of the object.
 - **A horse led on foot** (WP-TACKREINS): a horse following its handler (a man's companion: sim/companions.js) with
   its lead `auto` or `hand` has its reins off its neck, their middle in his hand on its side, and walks at his
+  right (`kinds.horse.ledSide`: he leads it from its left, as a horse is led; a dog keeps its heel on his left) at his
   shoulder (`lines.reins.led`: lat m out, back m behind, × its size; sim/animals.js `followStep` with
   sim/animalTack.js `ledOffset`) instead of a big beast's wider heel. `loose` keeps the reins on its neck.
 - **The posed hands by rung** (WP-TACKREINS, `hand.posed`): a man who holds a lead or reins (`m.tackHold`, set by

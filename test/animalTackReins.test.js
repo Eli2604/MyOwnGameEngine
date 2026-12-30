@@ -21,10 +21,12 @@ test('WP-TACKREINS: the rules hold the new numbers', () => {
 
 test('WP-TACKREINS: a horse led on foot has its reins in its handler\'s hand, not on its neck', () => {
   const man = { p: [0, 0, 0], yaw: 0, name: 'Groom' };
-  const horse = { species: 'horse', size: 1, p: [1.2, 0, -0.9], yaw: 0, tack: true, handler: man, heelSide: 'left' };
+  const horse = { species: 'horse', size: 1, p: [-1.2, 0, -0.9], yaw: 0, tack: true, handler: man, heelSide: 'left' };
   assert.equal(leadMode(horse), 'hand', 'led: in his hand');
   const O = ledOffset(horse);
   assert.ok(O && Math.abs(O.lat - TACK.lines.reins.led.lat) < 1e-9 && Math.abs(O.back - TACK.lines.reins.led.back) < 1e-9, 'at his shoulder');
+  assert.equal(TACK.kinds.horse.ledSide, 'right');
+  assert.equal(O.side, 'right', 'led from its left: the horse at his right, whatever his companion side');
   // (loose: on its neck still; no handler: on its neck; ridden: the rider's)
   assert.equal(leadMode({ ...horse, gear: { tack: ['saddle', 'bridle', 'reins'], lead: 'loose' } }), 'rest');
   assert.equal(leadMode({ ...horse, handler: null }), 'rest');
@@ -36,7 +38,7 @@ test('WP-TACKREINS: a horse led on foot has its reins in its handler\'s hand, no
   assert.ok(L && L.mode === 'hand' && horse.tackLine === 'hand', 'a line in his hand');
   const mid = L.N.pins.get(pointOf(L.N, TACK.lines.reins.length / 2));
   assert.ok(mid && mid.kind === 'hand', 'the reins\' middle pinned to his hand');
-  assert.ok(near(mid.at(), handOf(man, 'left', 0)), 'his left hand (the horse on his left)');
+  assert.ok(near(mid.at(), handOf(man, 'right', 0)), 'his right hand (the horse on his right)');
   assert.ok(man.tackHold >= w.time, 'marked as holding a line (his renderer poses his hands for it)');
   // (both bits pinned: the first point and the last, the right one by the line's length: 'end' was no point before)
   assert.equal(L.N.pins.get(0)?.kind, 'snag');
@@ -47,6 +49,7 @@ test('WP-TACKREINS: a horse led on foot has its reins in its handler\'s hand, no
 test('WP-TACKREINS: a followed horse led by its reins walks at its handler\'s shoulder (sim/animals.js followStep)', () => {
   const src = read('src/sim/animals.js');
   assert.match(src, /const O = ledOffset\(a\) \?\? heelOffset\(a\.species\);/);
+  assert.match(src, /heelSpot\(h, O\.side \?\? a\.heelSide, O\.lat, O\.back\)/);
 });
 
 test('WP-TACKREINS: each rein to the rider\'s posed hand while fresh, else the fixed point across the withers', () => {

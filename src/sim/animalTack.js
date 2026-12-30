@@ -249,14 +249,16 @@ export function reinHand(e, side = 'left', now = null) {
 }
 
 /**
- * A horse led on foot by its reins (leadMode 'hand'): its place by its handler, at his shoulder ({ lat, back }: the rules'
- * lines.reins.led × its size; sim/animals.js followStep, instead of a big beast's heel), or null.
+ * A horse led on foot by its reins (leadMode 'hand'): its place by its handler, at his shoulder ({ lat, back, side }: the
+ * rules' lines.reins.led × its size, on its kind's ledSide of him, a horse at his right: he walks at its left, as a horse
+ * is led; sim/animals.js followStep, instead of a big beast's heel), or null.
  */
 export function ledOffset(a) {
   if (!a?.gear && !a?.tack) return null;
-  if (tackKind(a) !== 'horse' || leadMode(a) !== 'hand') return null;
+  const kind = tackKind(a);
+  if (kind !== 'horse' || leadMode(a) !== 'hand') return null;
   const L = TACK.lines.reins.led, s = a.size ?? 1;
-  return { lat: L.lat * s, back: L.back * s };
+  return { lat: L.lat * s, back: L.back * s, side: TACK.kinds[kind].ledSide ?? a.heelSide ?? 'left' };
 }
 
 /** The tie posts of the world: every creature's post (placed with it) and world.tiePosts ([x, y, z] each, the ring). */
@@ -321,7 +323,7 @@ const lineKind = (key) => ({ ...TACK.lines[key].kind, name: key });
 const LINES = new WeakMap();
 
 /** The side of its handler a creature walks on, and so the hand that holds its line ('left' | 'right'). */
-const heelHand = (e) => (e.heelSide === 'right' ? 'right' : 'left');
+const heelHand = (e) => ((tackKind(e) === 'dog' ? e.heelSide : TACK.kinds[tackKind(e)]?.ledSide ?? e.heelSide) === 'right' ? 'right' : 'left');
 
 /**
  * Its lead or reins as a line, laid where they go now (w: its world, for the time its hands' poses are read at). Its far
