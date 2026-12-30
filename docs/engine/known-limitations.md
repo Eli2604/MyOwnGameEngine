@@ -18,3 +18,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The hands' fat is in steps of 0.1.** His hands follow his body's fat in steps (hands.json fat.fromBody.step), so
   a crowd shares a few hand meshes; two bodies a little apart in fat may wear the same hands. See
   [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).
+- **The WebGPU glitter's sun direction** comes from the GLSL material's last onBeforeRender, not a node update of its own. (673)
+- **A speaking head without morph targets** (a simple jaw rig) replays its jaw vertices' old rest positions while it is sculpted, until the next redraw. (680)
+- **The skin's painted beard under the hair shells** still uses its formula, not the painted zones (the fragment budget). (694)
+- **WebGPU TAA motion vectors** leave out the neck's move (a millimetre or two). (743)
+- **The hair shadow map's 'sum' material** compiles on its first draw (a small hitch). (745)
+- **The blood colour setting** does not recolour a wound's own wet red in the skin shader (it keeps the shader keys). (753)
+- **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
+- **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
+- **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)

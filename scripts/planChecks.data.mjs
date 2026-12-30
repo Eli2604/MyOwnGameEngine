@@ -2458,6 +2458,9 @@ export const CHECKS = {
     { wp: 'WP-WASH4', title: 'The dragon\'s trail rebounding off the snow; its smoke on the GPU', link: '/?project=dragonWash',
       steps: ['When the dragon flies back low over the snow (~50–60 s): the two lanes of lifted powder either side of its track spread outward and the powder whirls up a little again behind them (the vortices climbing back off the snow), instead of just settling.', 'With the air solver set to GPU (WebGPU) in the settings, a dragon cruising through smoke (/?scenario=dragonSiege, the castle burning): the smoke pushed down and out under it and curled behind its wingtips, as with the air on the CPU.', 'High up (a long glide, the smoke far below): its wake\'s rolls pinch together into loops after some seconds and fade faster then.'],
       answer: 'Does the trail rebound off the snow, and does the GPU air\'s smoke move with the dragon\'s wings as the CPU\'s does?', state: 'waiting' },
+    { wp: null, title: 'How fast feathers and waterfowl dry and shed mud', link: '/?mode=rig',
+      steps: ['In the Rig, put a bird (a pigeon) and a mallard in rain, then in mud, then in the sun.', 'Watch them wet, dirty and dry again: feathers dry ×1.6 faster than fur, mud flakes off ×3; the mallard dries ×3.5 and soaks 0.4 as much.'],
+      answer: 'Do the birds wet, shed mud and dry at believable speeds? Which is too fast or too slow?', state: 'waiting', note: 'The user\'s question 723 (2026-12-30).' },
   ],
   'FEAT-362': [
     { wp: 'WP-SNOW', title: 'Far snow under a noon sun: not a flat white', link: '/?bench=snow-far&tier=high',
@@ -2789,6 +2792,9 @@ export const CHECKS = {
       note: 'Any scene with a person you can name (the editor\'s 👥 people list); a close camera on his face (the expression shows close up only).',
       steps: ['🎬 Movie › 🗂 Film pane: ＋ Cue at 1 s in the first beat, ＋ Action… 😠 Feels (his face): who = his name, emotion anger, amount 1, for 3.', 'Put a close shot on his face (＋ Shot from the view, a long lens) and ▶ Play movie.', 'From 1 s his face turns angry over about half a second (brows down, lips pressed), holds about 3 s, then eases back over about half a second to the face he had (calm, or afraid if he was under fire).', 'Again with emotion smirk, side right: the smirk on his right side (mirrored), and with side left on his left.', 'In the Rig: ask the assistant "key anger for 3 s at 1 s in my clip <name>" (keyClip setKeys with an emotion key), play the clip close up: the same ease in, hold and ease out.', 'Far off (the face small on screen) nothing changes and the frame rate is as before.'],
       answer: 'Does the keyed anger ease in, hold for about 3 s and ease out back to his own face, in the film and in the clip, and does side mirror the smirk? What looks wrong (a jump, too slow, the wrong side)?', state: 'waiting' },
+    { wp: null, title: 'The studio light on human.html', link: '/human.html?quality=high&head=ict&dist=0.6',
+      steps: ['Drag the light marker round his face: it turns the studio\'s key light (no extra light).'],
+      answer: 'Is his face lit well, or too dark since the marker turns the key light?', state: 'waiting', note: 'The user\'s question 675 (2026-12-30).' },
   ],
   'FEAT-377': [
     { wp: 'WP-HEADCLOTH', title: 'Pulling the cheek and the jowl, springing back', link: '/human.html?quality=high&head=ict&dist=0.45',
@@ -3073,6 +3079,9 @@ export const CHECKS = {
     { wp: null, title: '[ and ] resize the zone brush', link: '/?mode=rig',
       steps: ['With a zone brush on in the ✂ Groom tab, press ] a few times and [ a few times: the brush ring grows and shrinks.', 'Turn the zone brush off and press [ and ]: nothing else changes size.'],
       answer: 'Do [ and ] resize the zone brush as you expect, and should they also resize the groom\'s other brushes?', state: 'waiting', note: 'The user\'s question 689 (2026-12-30).' },
+    { wp: null, title: 'How hard a preset shave cuts at the brush\'s edge', link: '/?mode=rig',
+      steps: ['In the ✂ Groom tab, fill the beard from a preset, then 🪒 Shave a line across his cheek.', 'Along the stroke the skin is bare; toward the brush\'s edge the hair thins smoothly.'],
+      answer: 'Is the shave\'s edge right, or should it cut harder (a sharp line, as a razor does)?', state: 'waiting', note: 'The user\'s question 691 (2026-12-30).' },
   ],
   // ---- body hair grown where it is painted (WP-HAIRZONE4, round 313)
   'FEAT-420': [
