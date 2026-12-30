@@ -149,7 +149,7 @@ export function wallSpanOf(code) {
  * the instanced voxels draw one box a cell, render/thinVoxels.js). Along one axis (`free`, up for a wall standing) it
  * is whole; across each of the other two it reaches one side of the cell at least (the wall that runs on that way),
  * from the other wall's outer face: a range [lo, 1] or [0, hi] in WALL_SPAN_STEPS-ths, one of WALL_BOX_RANGES
- * numbers (0..32: [L, 1]; 33..63: [0, H] for H 1..31). In the same Uint16 as a span, from WALL_BOX up:
+ * numbers (0..31: [L, 1]; 33..63: [0, H] for H 1..31). In the same Uint16 as a span, from WALL_BOX up:
  * WALL_BOX + free + 3 · (r₁ + WALL_BOX_RANGES · r₂), r₁ the lower axis's range, r₂ the higher's.
  */
 export const WALL_BOX = 4096;
