@@ -53,8 +53,13 @@ export const gf = (x) => {
 const v3 = (a) => `vec3(${a.map(gf).join(',')})`;
 const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run, GP = RN.gap;
 
-/** The lie of the hair and the run of the water at p: along the limb on the arms (the bone's axis), else down the body. */
-const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return t<1.?(p.x<0.?VU0:VU1):(p.x<0.?VF0:VF1);return vec3(0.,1.,0.);}
+/**
+ * (WP-HANDSKIN) Where the arms' vein frames start in the figure's uniform uHH (vec4s; per arm 8 rows: S, E, u, b, out, f, fb, fo, the
+ * right arm's first): operator/skinShader.js lays them there (HAND_BONE_UNIFORM) and checks it is this.
+ */
+export const ARM_ROW = 108;
+/** The lie of the hair and the run of the water at p: along the limb on the arms (the bone's axis: u the upper arm's, f the forearm's), else down the body. */
+const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return uHH[(p.x<0.?${ARM_ROW}:${ARM_ROW + 8})+(t<1.?2:5)].xyz;return vec3(0.,1.,0.);}
 `;
 
 const HB = L.hands;

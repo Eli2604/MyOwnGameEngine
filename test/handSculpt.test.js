@@ -102,7 +102,7 @@ test('what shows through the skin: the bones, tendons and veins more as the fat 
   // (the figure's uniform: on with his hands, by his own fat)
   const lean = figure({ fat: 0.05 }, null), plump = figure({ fat: 0.95 }, null), plain = figure(null, null);
   const L = lean.mat.userData.uHd.value, P = plump.mat.userData.uHd.value;
-  assert.equal(L[3], 1);
+  assert.ok(L[3] >= 1, 'on with his hands (2 at the close rung: the fine relief, WP-HANDSKIN)');
   assert.ok(L[0] > P[0] && L[1] > P[1] && L[2] > P[2], `lean ${L} against plump ${P}`);
   assert.deepEqual([...plain.mat.userData.uHd.value], [0, 0, 0, 0], 'no hands set, no body fat: as before');
 });

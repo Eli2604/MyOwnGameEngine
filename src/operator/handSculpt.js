@@ -122,7 +122,7 @@ export function handState(fig, rung = null) {
   const L = fig.looks, B = fig.body, raw = L?.hands ?? null, bh = B?.hands ?? null;
   const lod = handLod(rung);
   const st0 = fig.handSt;
-  if (st0 && st0.L === L && st0.raw === raw && st0.bh === bh && st0.body === B && st0.age === L?.age && st0.lod.design === lod.design && st0.lod.relief === lod.relief) return st0;
+  if (st0 && st0.L === L && st0.raw === raw && st0.bh === bh && st0.body === B && st0.age === L?.age && st0.lod.design === lod.design && st0.lod.relief === lod.relief && st0.lod.skin === lod.skin) return st0;
   const all = mergeHands(bh ?? personOfLooks(L)?.build?.hands ?? null, raw);
   const h = lod.design ? all : null;
   const bodyFat = B?.layers?.fat?.total;
@@ -131,7 +131,8 @@ export function handState(fig, rung = null) {
   if (U?.uHd) {
     const on = lod.relief && (!!all || Number.isFinite(bodyFat));
     const r = reliefOf({ fat: F.fat, age: Number.isFinite(L?.age) ? L.age : 0 });
-    U.uHd.value = on ? [r.veins, r.tendons, r.bones, 1] : [0, 0, 0, 0];
+    // (w: 1 the relief, 2 and the skin's fine relief too: the knuckles' wrinkles, the palm's lines, WP-HANDSKIN, hands.json lod.skin)
+    U.uHd.value = on ? [r.veins, r.tendons, r.bones, lod.skin ? 2 : 1] : [0, 0, 0, 0];
   }
   if (U?.uNl) nailUniform(all, U.uNl.value);
   return (fig.handSt = { L, raw, bh, body: B, age: L?.age, lod, all, h, key: shapeKey(h), fingerKey: fingerKey(h), fat: F });

@@ -137,10 +137,11 @@ test('a crowd: each person\'s anatomy from the body\'s draw, the styling from th
 test('by the rung (hands.json lod): the design and the relief close up; far the sculpt\'s hands and no relief', () => {
   const L = HS.HAND_RULES.lod;
   assert.ok(Number.isInteger(L.design) && Number.isInteger(L.relief), 'the thresholds in the rules');
-  assert.deepEqual(HS.handLod(RUNG.CLOSE), { design: true, relief: true });
-  assert.deepEqual(HS.handLod(RUNG.NEAR), { design: true, relief: true });
-  assert.deepEqual(HS.handLod(RUNG.FIGURE), { design: false, relief: false });
-  assert.deepEqual(HS.handLod(RUNG.CROWD), { design: false, relief: false });
+  // (WP-HANDSKIN: the skin's fine relief, the knuckles' wrinkles and the palm's lines, the close rung only: lod.skin)
+  assert.deepEqual(HS.handLod(RUNG.CLOSE), { design: true, relief: true, skin: true });
+  assert.deepEqual(HS.handLod(RUNG.NEAR), { design: true, relief: true, skin: false });
+  assert.deepEqual(HS.handLod(RUNG.FIGURE), { design: false, relief: false, skin: false });
+  assert.deepEqual(HS.handLod(RUNG.CROWD), { design: false, relief: false, skin: false });
   assert.deepEqual(HS.handLod(undefined), HS.handLod(RUNG.NEAR), 'no rung: near');
   const fig = figure({ looks: { hands: HS.looksHands(OLD) }, body: { hands: HS.bodyHands({ fingers: OLD.fingers, fat: 0.05 }) } });
   const near = HC.handState(fig, RUNG.NEAR);
@@ -154,7 +155,7 @@ test('by the rung (hands.json lod): the design and the relief close up; far the 
   assert.ok(far.all, 'his hands whole kept');
   // (near again: on again)
   HC.handState(fig, RUNG.CLOSE);
-  assert.equal(fig.mat.userData.uHd.value[3], 1);
+  assert.equal(fig.mat.userData.uHd.value[3], 2, 'close: the relief and the skin\'s fine relief (WP-HANDSKIN)');
 });
 
 test('gloves are gear on the hand: shaped by the body\'s anatomy, the nails and polish hidden under them', () => {
