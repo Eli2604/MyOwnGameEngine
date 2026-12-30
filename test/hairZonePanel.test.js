@@ -151,7 +151,9 @@ test('presets, properties, rename and remove; the brush’s radius by its frame'
   assert.equal(T.zones.renameZone('beard', 'x'), null, 'a built-in zone keeps its name');
   // remove
   T.zones.removeZone('myGoatee');
-  assert.equal(saved.at(-1).zones?.myGoatee, undefined);
+  // (its only zone gone and nothing else groomed: the groom saved is null, normalizeGroom's empty groom, so his looks drop it)
+  assert.equal(saved.at(-1)?.zones?.myGoatee, undefined);
+  assert.equal(saved.at(-1), null, 'an empty groom saved as none');
   // names
   assert.equal(zoneName(' soul  patch! '), 'soulPatch');
   assert.equal(zoneName('42'), '');
