@@ -333,7 +333,7 @@ export function strokeDabs(S, frame = 'head') {
     if (pts.length === 1) return [{ ...base, p: pts[0], p2: pts[0], tube: S.tube }];
     return pts.slice(1).map((p2, k) => ({ ...base, p: pts[k], p2, tube: S.tube }));
   }
-  const nOf = (p) => (isV3(S.n) ? S.n : frame === 'head' ? sub(p, RULES.frames.head.centre) : null);
+  const nOf = (p) => (isV3(S.n) ? S.n : frame === 'head' ? unit(sub(p, RULES.frames.head.centre)) : null);
   const step = Math.max(r * RULES.brush.spacing, 1e-4);
   const out = [{ ...base, p: pts[0], n: nOf(pts[0]) }];
   for (let k = 1; k < pts.length; k++) {
