@@ -1247,7 +1247,7 @@
  "src/ai/loadout.js#PRIMARY": {
   "rifle": {
    "label": "Rifle (5.56 mm)",
-   "kg": 3.4,
+   "kg": 2.91,
    "mag": {
     "rounds": 30,
     "kg": 0.49
@@ -1270,7 +1270,7 @@
   },
   "mg": {
    "label": "Machine gun (7.62 mm)",
-   "kg": 11,
+   "kg": 7.9,
    "mag": {
     "rounds": 100,
     "kg": 3.1
@@ -1282,7 +1282,7 @@
   },
   "shotgun": {
    "label": "Pump shotgun (12 gauge)",
-   "kg": 3.6,
+   "kg": 3.27,
    "mag": {
     "rounds": 7,
     "kg": 0.33
@@ -1306,7 +1306,7 @@
   },
   "pistol": {
    "label": "Pistol (9 mm) only",
-   "kg": 0.9,
+   "kg": 0.62,
    "mag": {
     "rounds": 15,
     "kg": 0.28
@@ -1563,12 +1563,24 @@
    "loadout": "unarmed",
    "rig": "unarmed",
    "sword": "crossbow"
+  },
+  "flintlock": {
+   "label": "Flintlock pistol (one shot, a long reload)",
+   "kg": 1.17,
+   "mag": {
+    "rounds": 1,
+    "kg": 0.03
+   },
+   "mags": 12,
+   "arms": "pistol",
+   "loadout": "pistol",
+   "rig": "pistol"
   }
  },
  "src/ai/loadout.js#SIDEARM": {
   "carbine": {
    "label": "Compact carbine (9 mm, across the back)",
-   "kg": 2.2,
+   "kg": 2.4,
    "mag": {
     "rounds": 20,
     "kg": 0.3
@@ -1578,7 +1590,7 @@
   },
   "pistol": {
    "label": "Pistol (9 mm, holster)",
-   "kg": 0.9,
+   "kg": 0.62,
    "mag": {
     "rounds": 15,
     "kg": 0.28
@@ -1610,7 +1622,7 @@
   "secondary": {
    "size": 20,
    "mags": 2,
-   "kind": "carbine",
+   "kind": "secondary",
    "burst": 2
   },
   "shotgun": {
@@ -1630,7 +1642,7 @@
   "carbine": {
    "size": 30,
    "mags": 5,
-   "kind": "rifle",
+   "kind": "carbine",
    "burst": 3
   },
   "marksman": {
@@ -1659,7 +1671,7 @@
    "penHelmet": 0.8,
    "bleed": 1.15
   },
-  "carbine": {
+  "secondary": {
    "dmg": 0.7,
    "pen": 0.05,
    "penHelmet": 0.4,
@@ -1856,6 +1868,12 @@
    "pen": 0.1,
    "penHelmet": 0.05,
    "bleed": 1.6
+  },
+  "flintlock": {
+   "dmg": 0.85,
+   "pen": 0.01,
+   "penHelmet": 0.25,
+   "bleed": 1.25
   }
  },
  "src/sim/bulletFlight.js#ROUNDS": {
@@ -1900,6 +1918,12 @@
    "kg": 0.008,
    "bc": 0.14,
    "zero": 50
+  },
+  "flintlock": {
+   "v": 250,
+   "kg": 0.014,
+   "bc": 0.06,
+   "zero": 15
   }
  },
  "src/operator/kitGear.js#WEAPON_OBJECTS": {

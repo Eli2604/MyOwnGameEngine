@@ -1,0 +1,20 @@
+{
+  "format": "fireSim.doorWalk",
+  "version": 1,
+  "note": "The door walk-through (FEAT-456 WP-SKILLDOOR; docs/engine/people/humans-and-archetypes.md#the-door-walk-through, sim/doorWalk.js): a person who comes to a shut door in a wall on his way walks up to it (approach m/s, turning turn rad/s), takes its handle with the hand on the handle's side (hinged: from the side it swings away from he pushes it, doorPush; from the side it swings towards he pulls it, stepping back and aside, doorPull; a sliding leaf he slides aside, doorSlideL or doorSlideR by his side), walks through, then closes it behind him (doorCloseR, doorSlideCloseR, doorSlideCloseL) or leaves it open; a door he pulled he leaves (it swung back to the side he came from: its closer's). The clip's own geometry and timing: src/files/rules/clipObjects.json (the door opened at the open track's first rise, so the leaf's swing (rig/rigParts.js door clips, render/doors.js) keeps time with his hand; shut at the close clip's). trigger: how near the door's middle (m) a way through it starts the walk; ahead: way points looked at that far on; closeChance: the share who close it behind them (a seed per person); closer: s a door left open (a gym's, a shop's) swings shut by itself after; giveUp: s waiting at a locked or held door before going round; snap: m his place set to the stand point once within it. lod: the hand on the handle by IK by the figure's rung (src/files/rules/handReach.json lod: close rungs only); far off the clip and the door's swing alone (nothing more is done for him in the simulation: the contact is cheap, the figure ignores it past its rung). Stage 2 (WP-DOORS2): who walks through: squads (ai/squad.js: squads.passDoors, an unlocked shut door no wall on their nav grid; at a walk on a routine move the walk-through, alerted or running shoved open; shoveReach m from it), the city's residents near the camera (world/life/life.js: residents.lead m before the door on their walk he goes to it; residents.closer s before a door he left open is shut by the city), the actors (the house's family; sim/acts.js: a shut door across an act's walk). reposition: m he walks to where the close clip starts when the walk through left him that far from it (a wider or narrower leaf than the clips', clipObjects.json widen). A double door (doorDouble: both leaves) is opened by both hands and left to its closer.",
+  "trigger": 1.6,
+  "ahead": 3,
+  "approach": 1.1,
+  "turn": 5,
+  "snap": 0.06,
+  "closeChance": 0.6,
+  "closer": 4,
+  "giveUp": 3,
+  "reposition": 0.12,
+  "squads": { "passDoors": true, "shoveReach": 0.9, "closer": 4 },
+  "residents": { "lead": 1.4, "closer": 4 },
+  "lod": {
+    "note": "hand IK by handReach.json lod.maxRung; past it the clip and the swing alone",
+    "handIK": true
+  }
+}

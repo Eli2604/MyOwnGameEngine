@@ -3994,13 +3994,36 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
  "species": "elephant",
  "coats": {
   "elephant": {
    "label": "Elephant — elephant",
+   "colours": {
+    "base": [
+     0.36,
+     0.34,
+     0.32
+    ],
+    "stripe": [
+     0.4,
+     0.32,
+     0.24
+    ],
+    "belly": [
+     0.3,
+     0.29,
+     0.28
+    ],
+    "mane": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "pattern": 23
+   },
    "groom": {
     "v": 1,
     "regions": {

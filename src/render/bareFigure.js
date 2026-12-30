@@ -1,4 +1,5 @@
 import { loadSailorAssets } from '../operator/rig.js';
+import { BLANK_KIT } from '../ai/loadout.js';
 
 /**
  * The bare body (operator/rig.js loadSailorAssets: the sculpt without the soldier's ear
@@ -8,8 +9,9 @@ import { loadSailorAssets } from '../operator/rig.js';
  * (render/frigateCrew.js), made the same way.
  *
  *   bareAssets()            the assets, loaded once in the browser (null until then)
- *   stripKit(fig, A)        none of the soldier's kit on the figure: armour, the knife's sheath on
- *                           his thigh, the flash-bang on his belt, the headset's microphone
+ *   stripKit(fig, A)        the blank person's kit on the figure (ai/loadout.js BLANK_KIT, FEAT-274 WP-REBASE
+ *                           stage 2: setLoadout): nothing of the soldier's, no armour, helmet, pack, knife's sheath,
+ *                           flash-bang or torch on his belt, no headset; it was those pieces hidden one by one
  *   seamanOutfit(seed, o)   a seaman's clothes (src/people/kit/outfits.js: the library object kit/outfits/seaman)
  */
 let A = null, loading = false;
@@ -28,10 +30,14 @@ export function setBareAssets(a) {
 
 export function stripKit(fig, assets) {
   fig.autoFlash = false;
-  fig.setArmour?.(false);
-  for (const o of fig.bones?.thighR?.children ?? []) if (!o.isBone) o.visible = false;
-  fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
-  if (fig.flashBelt) fig.flashBelt.visible = false;
+  // (a figure of the tests' without one: the pieces as before)
+  if (fig.setLoadout) fig.setLoadout(BLANK_KIT);
+  else {
+    fig.setArmour?.(false);
+    fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
+    if (fig.flashBelt) fig.flashBelt.visible = false;
+  }
+  // (the headset's foam too: the bare body's head may carry its mesh, as the frigate's crew's did)
   for (const o of fig.headFrame?.children ?? []) if (o.geometry === assets?.mic || o.geometry === assets?.foam) o.visible = false;
   return fig;
 }

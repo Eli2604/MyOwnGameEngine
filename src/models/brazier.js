@@ -1,7 +1,7 @@
 /**
  * A brazier: a bronze bowl on three legs with a slow, smoky fire of charcoal and incense in it
  * (a heater: it smokes, warms the air over it, glows faintly). Used by the temple
- * (models/temple.js templeObject), the catapult (models/catapult.js), anywhere else too.
+ * (models/temple.js templeObject), the catapult (library/models/catapult.json), anywhere else too.
  *
  * Its shape is a file (FEAT-200): public/library/objects/props/lights/bronze-brazier (BRAZIER_FILE), its legs and bowl laid
  * by its layout for the height and radius (git e0001b44:scripts/makeBrazierFile.mjs made it from the code that built it here); its voxels

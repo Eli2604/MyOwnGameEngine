@@ -1,0 +1,62 @@
+{
+ "id": "kit/outfits/reveller",
+ "name": "Outfit: carnival reveller (breeches, a silk shirt, a doublet, riding boots, a mantle)",
+ "tags": [
+  "outfit",
+  "kit",
+  "costume",
+  "carnival",
+  "civilian"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "The carnival reveller's (FEAT-468 WP-PEOPLEREAL: ai/archetypes.js reveller, a civilian in costume): his clothes are his own (his looks' garments by patterns: the Carnival reveller agent's, or ai/archetypes.js SCULPTS.reveller); the outfit gives his far meshes and the crowd far off his doublet's colour (`cloth`); his mantle, hat, mask and rapier are his kit's. Its garments by slot the library garments those come from. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "reveller",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/shirt",
+   "feet": "kit/garments/riding-boots",
+   "over": "kit/garments/mantle"
+  },
+  "colours": {
+   "cloth": [
+    0.48,
+    0.09,
+    0.19
+   ]
+  },
+  "wear": [],
+  "gear": {}
+ }
+}

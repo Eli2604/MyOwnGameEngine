@@ -29,11 +29,15 @@ export function feetOfFigure(sp) {
   for (const id of LEGS) {
     const top = bone(id + '0').pos, end = bone(id + '3').pos;
     const bi = F.T.bones.indexOf(bone(id + '3'));
+    // (its hoof's own bones, the pastern's and the coffin joint's under bone 3 (render/creatureDigits.js, WP-CREATUREDIGITS):
+    // at rest where bone 3 puts them, so a vertex shared between them is still bone 3's as the figure stands)
+    const hoof = new Set([bi, ...(F.T.hoof?.bones ?? []).filter((b) => b.parent === id + '3' || b.name.startsWith(id + '3')).map((b) => b.index)]);
+    const on = (SI, SW, i) => [0, 1, 2, 3].reduce((m, k) => m + (hoof.has(SI[i * 4 + k]) ? SW[i * 4 + k] : 0), 0);
     // (the hoof's vertices: hide and plain, those its bone moves most)
     const pts = [];
     for (const G of [F.T.lods[0], F.T.plainGeo]) {
       const P = G.attributes.position.array, SI = G.attributes.skinIndex.array, SW = G.attributes.skinWeight.array;
-      for (let i = 0; i < P.length / 3; i++) if (SI[i * 4] === bi && SW[i * 4] > 0.5) pts.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+      for (let i = 0; i < P.length / 3; i++) if (hoof.has(SI[i * 4]) && on(SI, SW, i) > 0.5) pts.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
     }
     const low = Math.min(...pts.map((p) => p[1]));
     const sole = pts.filter((p) => p[1] < low + 0.03);

@@ -42,6 +42,7 @@ import { playsFilm } from '../cinema/filmKinds.js';
 import { citiesSaved } from '../models/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
 import { normalizeCableNodesInScene } from '../models/cableData.js';
+import { rebasePeople } from '../ai/oldKits.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -161,6 +162,10 @@ export function readSceneFile(text) {
   } else if (!isSceneDesc(d.scene)) throw new Error('Not a scene file (no world and objects, nor places)');
   // (cables as files in the world are read in their canonical form: path nodes, hooks, strands)
   if (d.scene) normalizeCableNodesInScene(d.scene);
+  // (an old file's people, their kits naming no base, read as the blank person with their own kit or as the soldier they
+  // are, once: FEAT-274 WP-REBASE stage 3, ai/oldKits.js; its squads' men, its agents placed, its groups' and library's)
+  if (d.scene) rebasePeople(d.scene);
+  if (d.library) rebasePeople(d.library);
   return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
 }
 

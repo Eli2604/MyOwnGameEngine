@@ -3,11 +3,14 @@
  * the sculpting tool's phase 2): uniforms of each figure's material, so no figure has a program of
  * its own. Set by operator/sculptLayers.js (fleshFigure's applySkin, skinMasks).
  *
- *  - uSkL: veins, tendons, age (0..1 each), the sculpt view (1: his clothes drawn as his skin).
+ *  - uSkL: veins, tendons, age (0..1 each; the age the skin's ageing, FEAT-455: sim/ageLook.js skinAgeOf, his looks' age when his
+ *    body has none of its own), the sculpt view (1: his clothes drawn as his skin).
+ *  - uSkG: the face's skin regions (FEAT-455, render/skinLook.js: the oil, dry, red and dark maps; shared, constant).
  *  - uVn: the veins raised under strain (FEAT-202: the right arm, the left, the neck, the hands; 0..1, the most of it and uSkL.x).
  *  - uSkM: x the scars' count, y the weather masks on.
  *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose; b.w > 0 a wound's freshness (FEAT-273:
- *    sim/hitMarks.js woundSlots, 1 open and wet red .. 0 the scar's line); a bruise its width < 0 (its radius), b.w its age.
+ *    sim/hitMarks.js woundSlots, 1 open and wet red .. 0 the scar's line; FEAT-462: a body scar's age, sim/bodyScars.js scarFresh, fresh
+ *    red .. below 0 old, pale and sunken); a bruise its width < 0 (its radius), b.w its age.
  *  - uWx[18]: per region of the body (sculptLayers.js WX_REGIONS: head, neck, chest, belly, back, seat,
  *    each arm's upper and fore, each hand, each thigh, shin and foot) wet, mud, snow, sweat (0..1).
  *  - uWxE[2]: the weather's extras (sim/bodyWeather.js, phase 5): [0] the mud's colour (sRGB; 0: the
@@ -21,8 +24,9 @@
  *  - uBhM: the body hair's chart (WP-HAIRZONE4, FEAT-420; operator/bodyHairMask.js, a texture in the trace map's chart: where
  *    it grows, the armpits', its length and turn; operator/bodyHairMaskFig.js binds each figure's: the shared default, or his own
  *    when his body zones are painted; operator/shader.js gives a new material the default).
- *  - uRv[5]: the rivulets running (WP-RIVULETS; sim/bodyWet.js rivuletFlow, put on by operator/bodyWeatherFig.js rivuletsOnFigure):
- *    per region of uWx its phase (m run along its lie), [18] (uRv[4].z) 1 where they run (the close rung), else 0: still.
+ *  - uRv[6]: the rivulets running (WP-RIVULETS; sim/bodyWet.js rivuletFlow, put on by operator/bodyWeatherFig.js rivuletsOnFigure):
+ *    per region of uWx its phase (m run along its lie), [18] (uRv[4].z) 1 where they run (the close rung), else 0: still; [20],
+ *    [21] (uRv[5].xy, WP-GPUVEINS) the arm mesh's wrist bands' own phases (his left, his right), along the forearm's lie.
  *  - uTr, uTrOn: his trace map close up (operator/traceFig.js, sim/traceMap.js; FEAT-197): wet, mud, sand
  *    and the stains where they touched, on his skin and painted clothes; beads and a film on his glasses'
  *    lenses and frames (ids 7, 5: nothing soaks into glass).
@@ -41,16 +45,18 @@ import { SC } from './sculpt.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { MK_FRECKLES_BODY } from './faceMakeup.js';
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
-import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AFTER } from './handShader.js';
+import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AFTER, HAND_FINE_ROWS, HAND_FINE_AT, HAND_FRAMES } from './handShader.js';
 import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../render/skinRelief.js';
-import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf, HAIR_LOOK } from '../render/bodySkin.js';
+import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf, HAIR_LOOK, ARM_ROW } from '../render/bodySkin.js';
 import { glslVec } from '../render/shaderPatch.js';
-import { RIV_N } from '../sim/bodyWet.js';
+import { RIV_N, RIV_ROWS } from '../sim/bodyWet.js';
+import { SKIN_LOOK_ROWS, SKIN_LOOK_DECL } from '../render/skinLook.js';
 
 const GF = SKIN_RULES.spotFade.goose;
 
 // (FEAT-378: the hands sculpted, operator/handShader.js: their relief and the nails' polish)
-export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uRv', 'uTr', 'uTrOn', 'uHH', 'uBhM', ...HAND_UNIFORMS];
+// (FEAT-455, WP-AGESKIN: uSkG the face's skin regions, render/skinLook.js SKIN_LOOK_ROWS: one array shared by every figure's material)
+export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uRv', 'uTr', 'uTrOn', 'uHH', 'uBhM', 'uSkG', ...HAND_UNIFORMS];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -75,16 +81,8 @@ export const VEIN_FRAMES = SC.ARMS.map((A, i) => {
   const fb = perp(u.map((x) => -x), f), fo = across(f, fb);
   return { S: A.S, E: A.E, C: A.C, u, b, out, f, fb, fo };
 });
-/** Per hand: the wrist, the knuckles' middle, across the knuckles, the back of the hand's way (figure space). */
-export const HAND_FRAMES = SC.HANDS.map((H) => {
-  const R = SC.P.R;
-  const w = (q) => [0, 1, 2].map((k) => R.o[k] + R.x[k] * q[0] + R.y[k] * q[1] + R.z[k] * q[2]);
-  const W = w(H.W), K0 = w(H.knuck[0]), K1 = w(H.knuck[1]), Km = K0.map((x, k) => (x + K1[k]) / 2);
-  const c = w(H.palmF.o);
-  const along = nz(sub(Km, W));
-  const back = perp(sub(Km, c), along);
-  return { W, Km, across: perp(sub(K1, K0), along), back, L: Math.hypot(...sub(Km, W)), Wd: Math.hypot(...sub(K1, K0)) };
-});
+// (Per hand: the wrist, the knuckles' middle, across the knuckles, the back of the hand's way: operator/handShader.js, WP-HANDSKIN)
+export { HAND_FRAMES };
 /**
  * (WP-HANDBACKS) Per hand (0 right, 1 left) the bones the body hair on its back lies over, the bare hands' sculpt's
  * (sculpt.js handsBare) in figure space: 0..3 the metacarpals (index, middle, ring, little: from by the wrist to the
@@ -119,16 +117,23 @@ export const HAND_HAIR_SEGS = SC.HANDS.map((H) => {
 /** (WP-HANDBACKS) the bones a hand's hair lies over (HAND_HAIR_SEGS[i].length). */
 export const HAND_HAIR_N = 9;
 /**
- * (WP-HANDBACKS) The uniform uHH (vec4[54], one array shared by every figure's material: constants in a uniform, not in the
+ * (WP-HANDBACKS) The uniform uHH (its first vec4[54]: after them the hand's fine relief's rows, HAND_BONE_UNIFORM; one array shared by every figure's material: constants in a uniform, not in the
  * program's text, WP-SHADERCOST): per bone (the right hand's 9, then the left's) [S, L], [D, w], [Y, r].
  */
 export const HAND_HAIR_UNIFORM = Float32Array.from(HAND_HAIR_SEGS.flat().flatMap((g) => [...g.S, g.L, ...g.D, g.w, ...g.Y, g.r]));
-const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
-  HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
+/**
+ * (WP-HANDSKIN) The whole of uHH: the hair's bones (HAND_HAIR_UNIFORM, its first 54 vec4s, all bhHand reads), then the hand's fine
+ * relief's (operator/handShader.js HAND_FINE_ROWS: the fingers' second phalanges, the palms' frames, the joints' numbers, the
+ * palm's lines; handFine reads them), then the arms' vein frames (ARM_ROWS_AT: per arm 8 rows, VEIN_FRAMES' S, E, u, b, out, f, fb, fo;
+ * armVeins reads them: WP-HANDSKIN moved them out of the program's text, so the hand's relief fits its budget).
+ */
+export const ARM_ROWS_AT = HAND_FINE_AT.end;
+export const HAND_BONE_UNIFORM = Float32Array.from([...HAND_HAIR_UNIFORM, ...HAND_FINE_ROWS, ...VEIN_FRAMES.flatMap((F) => ['S', 'E', 'u', 'b', 'out', 'f', 'fb', 'fo'].flatMap((k) => [...F[k], 0]))]);
+if (HAND_HAIR_UNIFORM.length !== HAND_FINE_AT.mid * 4 || HAND_HAIR_UNIFORM.length + HAND_FINE_ROWS.length !== ARM_ROWS_AT * 4 || ARM_ROWS_AT !== ARM_ROW) throw new Error('uHH: its rows out of order');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uRv: { value: new Float32Array(RIV_N) }, uHH: { value: HAND_HAIR_UNIFORM }, uBhM: { value: null }, ...traceUniformValues(), ...handUniformValues() });
+export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uRv: { value: new Float32Array(RIV_N) }, uHH: { value: HAND_BONE_UNIFORM }, uBhM: { value: null }, uSkG: { value: SKIN_LOOK_ROWS }, ...traceUniformValues(), ...handUniformValues() });
 
-export const SKIN_FRAG_DECL = 'uniform sampler2D uBhM;uniform vec4 uHH[54];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[5];' + VEIN_CONST + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL;
+export const SKIN_FRAG_DECL = `uniform sampler2D uBhM;uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[${RIV_ROWS}];` + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL + SKIN_LOOK_DECL;
 
 const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
 // (WP-BODYFIX: the relief's, veins' and tendons' heights in the bump × src/files/rules/skinRelief.json bump)
@@ -140,7 +145,8 @@ float vRise(float d,float w){float q=d/(w*3.);return exp(-2.5*q*q);} // (a soft 
 // (the angle between two angles, wrapped)
 float dAng(float a,float b){float d=mod(a-b+3.14159,6.28318)-3.14159;return abs(d);}
 // the arm's superficial veins at p: (rise 0..1) by its frame; t along it (0 the shoulder, 1 the elbow, 2 the wrist)
-float armVeins(vec3 p,float t,vec3 S,vec3 E,vec3 U,vec3 B,vec3 O,vec3 F,vec3 FB,vec3 FO){
+// (its frame from the uniform uHH's rows, ARM_ROWS_AT: i 0 the right arm, 1 the left)
+float armVeins(vec3 p,float t,int i){int k=${ARM_ROWS_AT}+i*8;vec3 S=uHH[k].xyz,E=uHH[k+1].xyz,U=uHH[k+2].xyz,B=uHH[k+3].xyz,O=uHH[k+4].xyz,F=uHH[k+5].xyz,FB=uHH[k+6].xyz,FO=uHH[k+7].xyz;
  float r=0.;float wig=.05*sin(t*11.);
  if(t<1.05){vec3 d=p-S;vec3 q=d-U*dot(d,U);float R=max(length(q),.01);float th=atan(dot(q,O),dot(q,B));
   // the cephalic up the biceps' outer edge; the basilic up the inner side's lower half
@@ -163,7 +169,8 @@ float armVeins(vec3 p,float t,vec3 S,vec3 E,vec3 U,vec3 B,vec3 O,vec3 F,vec3 FB,
  }
  return r;}
 // the back of the hand's network: the arch over the metacarpals, the veins from the knuckles to it and from it to the wrist
-float handVeins(vec3 p,vec3 W,vec3 A,vec3 C,vec3 Bk,vec2 L){
+// (its frame from the uniform uHH's rows at i: HAND_FINE_AT.frame, a hand 4: the wrist and the length, along and the width, across, its back)
+float handVeins(vec3 p,int i){vec3 W=uHH[i].xyz,A=uHH[i+1].xyz,C=uHH[i+2].xyz,Bk=uHH[i+3].xyz;vec2 L=vec2(uHH[i].w,uHH[i+1].w);
  vec3 d=p-W;float back=dot(d,Bk);if(back<.004)return 0.;
  float u=dot(d,A)/L.x,v=dot(d,C)/L.y;float r=0.;
  float arch=.45+.12*v*v;r=max(r,vRise(abs(u-arch)*L.x,.0022)*(1.-smoothstep(.45,.62,abs(v))));
@@ -181,8 +188,8 @@ void skinDetail(vec3 p){
  float vS=rg>.5&&rg<1.5?(p.x<0.?uVn.x:uVn.y):rg>3.5&&rg<4.5?uVn.w:uVn.z,vK=max(uSkL.x,vS);
  if(vK>0.){
   float v=0.;
-  if(rg>.5&&rg<1.5)v=p.x<0.?armVeins(p,t,VS0,VE0,VU0,VB0,VO0,VF0,VFB0,VFO0):armVeins(p,t,VS1,VE1,VU1,VB1,VO1,VF1,VFB1,VFO1);
-  else if(rg>3.5&&rg<4.5&&uHd.w<.5){float a=handVeins(p,HW0,HA0,HC0,HB0,HL0),b=handVeins(p,HW1,HA1,HC1,HB1,HL1);v=max(a*step(length(p-HW0),length(p-HW1)),b*step(length(p-HW1),length(p-HW0)));}
+  if(rg>.5&&rg<1.5)v=armVeins(p,t,p.x<0.?0:1);
+  else if(rg>3.5&&rg<4.5&&uHd.w<.5)v=handVeins(p,length(p-uHH[${HAND_FINE_AT.frame}].xyz)<length(p-uHH[${HAND_FINE_AT.frame + 4}].xyz)?${HAND_FINE_AT.frame}:${HAND_FINE_AT.frame + 4});
   else if(rg<.5||(rg>2.5&&rg<3.5)){vec3 h=headL(p);if(h.y<-.06&&h.y>-.21){
    // the external jugular: from behind the jaw's angle down across the neck's side to the collarbone's middle
    float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);
@@ -198,9 +205,9 @@ void skinDetail(vec3 p){
   te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;
   sh+=${TEND_SH}*te*uSkL.y;shM+=${TEND_SH}*te*uSkL.y;sc*=1.+.05*te*uSkL.y;
  }
- // age: blotches, a fine crepe, a drier skin
- if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.45);
-  sh+=.00005*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}
+ // age: a fine, low-contrast mottling, a fine crepe, a drier skin (WP-AGESKIN4: fainter, .45 → .25; the crepe coarser, .00005 → .00008; WP-AGESKIN5: the ~1 cm blotches were hard-edged orange discs: soft (.62-.8 → .4-.9) and a neutral brown (.82,.7,.58 → .9,.86,.82))
+ if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);
+  sh+=.00008*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}
  // scars: a pale, raised, glossier line (in relief at the ladder's close rung only: uSkM.z, PLAN3 ET); a bruise (its
  // width < 0: its radius, PLAN3 ET): a soft blotch, dark red-purple fresh, yellowing green as it ages (uScB.w), a little swollen
  float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;
@@ -211,9 +218,10 @@ void skinDetail(vec3 p){
   if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;
    vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));
    sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}
-  // (FEAT-273: uScB.w > 0 a wound, its freshness: 1 open, wet and dark red, sunken; towards 0 closing to the scar's line)
+  // (FEAT-273: uScB.w > 0 a wound, its freshness: 1 open, wet and dark red, sunken; towards 0 closing to the scar's line;
+  // FEAT-462 WP-BODYSCARS: below 0 an old body scar, paler and sunken, sim/bodyScars.js scarFresh)
   float w=max(uScA[i].w,.001),l=uScB[i].w;
-  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}
+  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l+min(l,0.)*20.);sr=mix(sr,.32-.17*l,s);}
 }
 // (PLAN3 ET, the skin's life at the ladder's close rung: goosebumps (uSkM.w: cold, sim/bodyWeather.js chill, or fear) on the
 // trunk, arms and legs: the follicles raised in small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the

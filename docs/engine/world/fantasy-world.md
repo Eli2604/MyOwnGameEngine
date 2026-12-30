@@ -242,7 +242,10 @@ Phase: [PLAN3 BT](../../plans/history/plan3-ba-bz.md#phase-bt--the-kings-feast-a
   catapult's frame lay their voxels from library files made from their old builders (models/primFile.js `primModel`:
   [models from their files](models.md#models-from-their-files-primmodel)). Only the parameter sets the scenes use
   (and the defaults) have files: another set that shapes one (a castle's hoarding of another length, say) lays nothing till
-  `node tools/authoring/primFiles.mjs <model>` makes it.
+  `node tools/authoring/primFiles.mjs <model>` makes it (the editor shows it: *Its file* in the object's Parameters).
+- **Model files** (WP-MODELFILES, 2026-12-30): the catacombs, the catapult (its crew, brazier and the record sim/catapult.js
+  works it by) and the church (its crypt's stairs, torches and drawing) have no code of their own: their parameters and
+  behaviour hooks are public/library/models/<model>.json ([model files](models.md#model-files-the-definition-is-a-file-too)).
 - **The sea colossus**: its figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it do not show
   (its voxels still take them).
 - **The docks and the shipyard**: the quay was seen in the browser once (at sunset: her hull alongside, the brow, the

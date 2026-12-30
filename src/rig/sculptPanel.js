@@ -100,8 +100,12 @@ export function openSculpt(env) {
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
   const kit = [];
+  // (WP-RIGFIX5: his head is his body's too: the ICT head, his only head since WP-NOSCULPTHEAD (the sculpted head's mesh in
+  // fig.lod is never drawn), its eyes, teeth, brows and lashes (operator/mhEyesTeeth.js, mhBrowsLashes.js: 'mh-…'). Taken
+  // for his kit here, the Face view framed a body with no face)
+  const headPart = (o) => o === fig.ictMesh || o.name === 'ictHead' || /^mh-/.test(o.name ?? '');
   const walk = (o) => {
-    if (o.userData?.anatomy || o.userData?.hair || o.userData?.cloth) return; // (his anatomy's x-ray; his groomed hair, shown to groom it; his clothes by patterns, shown on the Cloth tab)
+    if (o.userData?.anatomy || o.userData?.hair || o.userData?.cloth || headPart(o)) return; // (his anatomy's x-ray; his groomed hair, shown to groom it; his clothes by patterns, shown on the Cloth tab; his head)
     if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o)) kit.push(o);
     for (const c of o.children) walk(c);
   };
@@ -113,11 +117,12 @@ export function openSculpt(env) {
   // its clip every frame, which a hidden flag would lose to; no layer: not drawn, nor in the shadows)
   const kitAll = [...new Set(kit.flatMap((o) => {
     const a = [];
-    o.traverse((c) => !own.has(c) && a.push(c));
+    o.traverse((c) => !own.has(c) && !headPart(c) && a.push(c));
     return a;
   }))];
   const kitMask = kitAll.map((o) => o.layers.mask);
-  const setKit = (on) => kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll()));
+  // (fig.kitHidden: what his worn garments cover is not cut away from him while they are hidden, operator/garmentWear.js)
+  const setKit = (on) => ((fig.kitHidden = !on), kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll())));
   setKit(false);
   skinView(fig, true);
   // (held in a close-up while he is designed: the ladder's close rung whatever the stage's camera has him at, so his
@@ -793,7 +798,8 @@ export function openSculpt(env) {
     // (what his looks hang on him again kept off while he is sculpted: chains, a rope; his hair shown)
     // (the old beard's shell too: his groomed beard is the hair's; it was hidden when the mode opened)
     for (const o of fig.looksParts ?? []) if (!o.userData?.hair && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
-    if (fig.hair) (fig.hair.body = !!S.bare), fig.hair.rebuild();
+    // (WP-BARBER, the user's 669: made again only when the body hair's switch changed; his looks' hair made it already when it changed)
+    if (fig.hair && fig.hair.body !== !!S.bare) (fig.hair.body = !!S.bare), fig.hair.rebuild();
   };
   const groom = groomTab({
     kind: 'human',
@@ -812,6 +818,8 @@ export function openSculpt(env) {
     fig,
     bases: humanBases(looksOf),
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    // (WP-BARBER: the style base as his looks have it, unset kept unset, for the groom's one history)
+    baseOf: (k) => looksOf()[k] ?? null,
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
     // (FEAT-419: the 🌱 zones on his head: the ICT head's rest, else the sculpted head's, head-local, as the Face tab's brush)
     headPick: (R) => headAt(R),

@@ -261,7 +261,8 @@ should never be the case." Every person is now built from one **blank person**, 
   on every kit without a knife: setLoadout never took it off, and setOutfit's soldier branch put it back on whatever he
   carried); the knife's visibility in its sheath is set where it goes back in (`holdKnife`), not every frame (the
   WP-KITFIX2 workaround); the per-frame flash-bang on the belt and an outfit's headset mic follow `beltOff` too.
-  `beltOff` stays: an archetype's kit can carry the soldier's knife (the knight's, the samurai's) under its own outfit.
+  (WP-REBASE: `beltOff` is gone, the getter `webbing` in its place; the knight's, king's and samurai's kits start from
+  the blank person: [below](#built-from-the-blank-person-with-his-own-kit-wp-rebase).)
 - **The editors' new person**: ai/agents.js `BLANK_PERSON` (`blankPerson(over)` a copy); `newAgent` makes a blank human
   a copy of him (it was the soldier DEFAULT, kit null: a full rifleman's load), `templatesFor`'s "Blank" is him (not
   offered again as a preset); the Rig's + New agent starts from the blank (rig/agentPanel.js, it was the foot soldier);
@@ -273,6 +274,202 @@ on the right thigh, the IFAK with its red cross at the back of the belt, the can
 thigh holster box (their own pistol stays at the hip); kits that leave out `medkit` and `water` no longer carry them
 (lighter by the IFAK, a litre of water and the rifleman's spare magazines: a little faster; no tourniquet of their own).
 Tests: test/blankBody.test.js.
+
+### Built from the blank person with his own kit (WP-REBASE)
+
+The user (2026-12-30, answer to 713-716), to the defaults that the knight's, king's and samurai's kits keep the
+`beltOff` workaround, the pirate his soldier's pistol at the hip, and the crews, civilians and old saves the soldier's
+base: "no, these should be modelled from the general human with their own jewelry, weapons, cloth, hair, etc."
+([FEAT-274](../../plans/PLAN.md#feat-274)). Stage 1: the soldier, the knight, the king, the samurai and the pirate.
+
+- **The archetypes' kits** (ai/archetypes.js): the knight's, the king's and the samurai's kits name `base: 'person'`, so
+  what they leave out is the blank person's nothing, not a rifleman's load (an IFAK, a canteen, spare magazines, a torch,
+  the headset and sunglasses) hidden under the outfit. Their belts are their own: the knight's and the king's outfit's
+  belt (kit/garments/belt), the samurai none but his own clothes. Their skills, extra nodes, styles, weapons and clips are
+  as they were; their `knife` stays in their kit (their own, below). The soldier's kit starts from the soldier's: his
+  load, his webbing, his helmet and pack are his own kit.
+- **No `beltOff`** (operator/rig.js): the getter `webbing` says whether the soldier's webbing (the thigh holster, the
+  knife in its sheath on his thigh, the flash-bang and the torch on his belt) is drawn: on a kit that starts from the
+  soldier's, worn as a soldier. `setOutfit` hides a kit's belt pieces under another outfit only for a kit that still
+  starts from the soldier's (the crews' and civilians', stage 2); a kit from the blank person shows what it carries.
+- **A knife of his own** (operator/kitGear.js `wearKitGear`, public/library/tables/kit.json `ownKnife`): a kit from the
+  blank person with a knife wears the library's dagger (kit/weapons/dagger) in its scabbard (kit/weapons/scabbard, at a
+  dagger's length) at his right hip, black lacquer beside a katana (`lacquerWith`: the samurai's tanto); the knight's
+  longsword's scabbard stays at his left. While the knife is in his hand the dagger's blade is out of its scabbard
+  (`holdKnife`; `kitGear.ownKnife`).
+- **A pistol of his own** (ai/agentKit.js `PISTOLS`, `HOLSTERS`; kit.json `pistols`, `holsters`; the kit's gear
+  `pistol`, `holster`, kept by `normalizeGear` only when not the default): on a kit from the blank person,
+  `OperatorFigure.setPistolLook` draws the pistol's library object in place of the 9 mm (in the pistol's own frame,
+  rifle-local: `RL_BASIS`), in his holster and in his hand; `setLoadout` hangs his holster's object where the pistol
+  rides at his right hip (`holstered()`, `loParts.ownHolster`). The soldier's thigh holster box stays the soldier's.
+  The Rig's Kit panel offers both under the hand weapons when his kit is the blank person's with a pistol.
+- **The pirate** (public/examples/agents/pirate.agent.json): his flintlock (`gear.pistol: 'flintlock'`) in a leather
+  holster on his belt (`gear.holster: 'belt'`), his sabre, belt, earrings and cocked hat; his archetype still the
+  soldier's for his skills and clips.
+- **New library objects**, made by scripts/bakeWornGear.mjs from numbers (`node scripts/bakeWornGear.mjs flintlock
+  holster`): kit/weapons/flintlock (walnut stock, steel barrel, the lock, brass guard, butt cap and muzzle ring, the
+  ramrod) and kit/tools/holster (the leather pocket, its welt, a brass tip, the belt loop), both authored in the pistol's
+  frame (x along the barrel, y up, the grip where the 9 mm's is).
+- **The look bench**: rig-soldier, rig-knight, rig-samurai and rig-pirate (src/files/rules/lookBench.json; the pirate
+  from his right, his holster).
+
+Old saves without a base read as the blank person with their archetype's kit, or as the soldier: [stage 3](#stage-3-old-saves).
+Limits accepted:
+[known limitations](../known-limitations.md#people). Tests: test/rebase.test.js.
+
+#### Stage 2: the other archetypes, the crews, the civilians, the squads' uniforms
+
+The same answer, for everyone else (round 329 stage 2). What the AI reads of each (skills, clips, the load's weight, the
+first aid it carries) is as it was; how he is drawn is the blank person and his own kit.
+
+- **The other archetypes** (ai/archetypes.js): the magician's, kung-fu fighter's, ninja's, legionary's, pikeman's and
+  horse archer's kits name `base: 'person'` and the IFAK and the litre of water a rifleman's base had left in them
+  (`medkit: 'ifak'`, `water: 1`), so their weight (ai/loadout.js kitMass) and their first aid (sim/physiology.js
+  medsOf) are what they were; no soldier's headset, shemagh or sunglasses (the blank person's gear). Their skills,
+  extra nodes, styles and weapons unchanged.
+- **Everyone who is no fighter** carries the blank person's everyday kit (src/files/rules/blankPerson.json `everyday`:
+  `base: 'person'`, nothing in his hands, his IFAK and water, every fighting field named so a kit read as it is says
+  the same): the city's civilians (ai/archetypes.js and world/life/life.js `CIVIL_KIT`: the crowd, the travellers, the
+  trains' riders, a person dressed for the day), the voyages' and the tavern's seamen (world/transport/sea/ashore.js
+  `CREW_KIT`), the feast's guests (sim/feast.js), the climbing gym's people (sim/climbGym.js). Their load was a
+  soldier's base with the fighting fields off; the same weight and first aid.
+- **The police** (world/life/police.js): the blank person with an officer's kit, his pistol in the black polymer duty
+  holster on his belt (`gear.holster: 'duty'`, kit/tools/duty-holster: [the police's duty kit](#the-polices-duty-kit-feat-436);
+  it was the pirate's leather holster until WP-KITPIC), his IFAK and water; the riot police's helmet and armour stay
+  in their kit for the AI (what stops a hit), drawn as the riot outfit's own helmet, gas mask and shield.
+- **The frigate's and the guns' crews**: the seamen of public/examples/groups/frigate-crew.group.json and
+  gun-crew.group.json (the gunner, topman, able seaman, helmsman, carpenter, ship's boy; ai/crews/crewGroups.js
+  SHIP_AGENTS) had kit null, a rifleman's load (the gunner's a machine gun) for any man of them deployed outside a
+  crew; their kit is now the blank person's with a seaman's knife (his own, in its scabbard at his belt), his IFAK and
+  water. A frigate's crew (ai/crews/crewGroups.js crewFromGroup) reads their name, role, level and tree, never a kit:
+  its AI is unchanged. The figures the frigate draws (render/frigateCrew.js) and a boat's boatmen and the faces page's
+  sitters (render/bareFigure.js `stripKit`) wear the blank person's kit (`setLoadout`), not the soldier's with its
+  pieces hidden one by one.
+- **setOutfit hides nothing any more** (operator/rig.js): its block that hid the soldier's carrier, helmet, pack, belt
+  kit, carbine, pistol and headset mic under any other outfit is gone. `setLoadout` draws a kit as it says and knows
+  his outfit (`ownOutfit`: an outfit of his own, not the soldier's): there the outfit's own pieces stand for his
+  helmet, armour and pack (his loadout's numbers stay the AI's: what stops a hit, what he carries) and his IFAK and
+  water are carried in it, not in the soldier's olive pouches; the soldier's webbing (`webbing`) only on a soldier. When
+  he goes into an outfit of his own or back into the soldier's, `setOutfit` puts his kit on again (`kitGivenNow`); a
+  figure given no kit yet (dressed by an outfit alone) is given the blank person's with what he holds. A kit that still
+  starts from the soldier's under an outfit of its own (an old save's soldier in a scene's outfit, your own figure in the riot
+  police's gear) is worn as the blank person's with what he holds (ai/loadout.js `asPerson`: his primary and what is
+  fitted to it, a pistol at his hip, his own gear; the soldier's load left out), and his own again when he is back in
+  the soldier's outfit. A helmet an outfit's gear wears as its own (the riot police's) stays on through it.
+- **An outfit's gear under a 'none' of his** (people/kit/outfits.js `withOutfitGear`): a kit's `'none'` is no piece, so
+  the outfit's stays (the blank person's face 'none', the soldier's sunglasses off, had taken the riot police's gas mask
+  off a kit from the blank person).
+- **A squad's soldiers' uniform as garments** (ai/friendlyFire.js `sideUniform`, src/files/rules/sideUniforms.json):
+  a squad's or a side's soldier without looks of his own was his sculpt's garments with his side's colour painted over
+  the soldier's uniform; now his sculpt's uniform garments (the smock and cargo trousers, the officer's jacket and
+  trousers) are cut in his side's colour, mixed into their own (`amount` 0.6, the camouflage's dark patches
+  `amount2` 0.4): a blue-grey for blue, a rust brown for red, an olive for green (render/people.js dressNow). The far
+  crowd takes its colours from the same garments (render/crowdFigures.js garmentLook); his own far meshes keep the
+  side's colour painted (`teamLooks`). Looks of his own, a neutral side: as they were.
+
+What looks different: the archetypes' men of a squad or a formation (the testudo, the pike square, the horse archers,
+the arena's kung-fu fighters, the spell hall's magician) without a kit of their own lose the soldier's ear defenders and
+shemagh under their outfit (the blank person's bare head); the city's civilians, the travellers and riders, the
+seamen ashore, the feast's guests and the climbers the same; the patrol officer's pistol rides in a holster on
+his belt (it was the soldier's black thigh holster box; the leather one then, the duty holster since WP-KITPIC); a squad's soldiers' smocks and trousers close up are in their
+side's colour. Bench links for before and after: [the user checks](../../plans/PLAN.md#user-checks) (WP-REBASE2).
+Tests: test/rebase2.test.js.
+
+#### Stage 3: old saves
+
+The last of the same answer (round 329 stage 3): an old save's people, their kits naming no base, read as the blank
+person wearing the kit their archetype names, or as the soldier they are, drawn as before or better.
+
+- **One migration** (ai/oldKits.js `fromOldKit`; its rules src/files/rules/oldKits.json): every load path that reads
+  people goes through it. ai/agents.js `normalizeAgent` (agent files, a group's members' copies, a project's library,
+  the browser's agents, presets and groups: editor/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
+  loadLibrary, loadUserPresets) reads each agent through it before his old looks (ai/oldLooks.js);
+  files/sceneFile.js `readSceneFile` reads every person record of a scene through it (`rebasePeople`: a squad's men, an
+  agent placed, a group's members, the file's library; the editor's File › Open, the examples, scripts/scenes.mjs).
+  Pure: no three.js, no DOM, the record given never changed.
+- **What he is read as**: a kit that names a base (blankPerson.json kits) is new and left as it is (the same object). An
+  old one:
+  - an old crewman (the frigate's and the guns' seamen by role, the ship's gunner by name when his kit was null) is the
+    blank person with the seaman's kit of stage 2 (`templates.crew`); an old pirate the blank person with stage 1's
+    flintlock in its leather holster (`templates.pirate`), his own fields over them;
+  - a man deployed as an archetype built from the blank person (the knight, king, samurai, magician … ninja: their kit's
+    `base: 'person'`) is `base: 'person'` with his own fields; his archetype's kit fills the rest, as stages 1 and 2;
+  - a man deployed as a soldier, in the soldier's outfit, holding a firearm or wearing the soldier's helmet, plates or
+    pack (a field left out the soldier's base's: a rifle, a helmet …) is the soldier, `base: 'soldier'` by name, his
+    own fields kept: his kit made whole is what it was;
+  - anyone else (the old pirate, civilian, climber or reveller deployed as a soldier for his skills; a man in an outfit
+    of his own) is the blank person with his own fields and what the rifleman's base gave him that he still needs
+    (`keep`: what he holds and its magazines; under an outfit of his own his IFAK and water, carried unseen in it); his
+    pistol in a holster of his own (`holster`, the leather belt holster), not the soldier's thigh box.
+- **Once**: the kit it changed carries the migration's version (`"v": 1`, `versionKey`); a kit with a base, or that
+  version, is never decided again (a soldier later edited bare stays a soldier). Read twice, the same.
+- **The old figure flags gone**: `beltOff` and hidden pieces (`drop`: hide, hidden, hiddenParts, hidePieces) on the record
+  or its kit are dropped; the figure draws a kit as it says (operator/rig.js setLoadout, `webbing`), so a knight that
+  relied on beltOff has his own belt and dagger and no soldier's webbing.
+- **What cannot be read** (not an object, a kit that is not one, a base or an archetype that is none) loads as the blank
+  person (normalizeAgent: the library's blank-person; a scene's man: his kit the blank person's) with a console warning
+  (`[old save] …`), never a throw.
+- **The shipped examples in the new form**: the six soldiers' agent files (foot soldier, guard, medic, officer,
+  rifleman, sniper), the fire team's, guard patrol's, jeep crew's and sniper team's copies of them name
+  `"base": "soldier"`; the armoury's knights, halberdier, standard-bearer, vikings, raiders and militiaman and the spell
+  hall's magicians and brutes name `"base": "person"`, each with `"v": 1`, as `itemExamples()` (editor/libraryExamples.js)
+  and readSceneFile now write them.
+
+What looks different: an old save's pirate, civilian, climber and the like (deployed as a soldier, in no outfit of their
+own) lose the soldier's webbing, IFAK and canteen, as the library's did with WP-BLANKBODY; an old pirate gets his
+flintlock and leather holster; an old knight, samurai or magician is drawn as the library's are since stages 1 and 2;
+an old seaman's knife hangs in its scabbard at his belt; an old soldier as before. Limits accepted:
+[known limitations](../known-limitations.md#people). Tests: test/rebase3.test.js.
+
+### Dressed from a picture (WP-PICPERSON)
+
+A person made from a picture (FEAT-166; the user's answer 717, 2026-12-30) is the blank person above, shaped by the
+picture and dressed in the library's garments matched to it: src/objects/pictureSubject.js `dressPerson` reads the
+picture's regions between the Pose Landmarker's points (the trunk, the arms, the legs, the feet, between the thighs and
+the shins) and makes each garment a cloth template of this section in the picture's colour, with its length (to the
+hips, knees or ankles), its cut (its ease: tight, fitted, loose) and the library garment it is (kit/garments/shirt,
+tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templates`, as the outfits wear them). His
+kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+A woman or a man of an age read from the picture's face (FEAT-437, WP-KITPIC): [his sex and age](../local-3d-generation.md#his-sex-and-age-read-from-the-face).
+
+### A person whose body is a picture's shell (WP-SHELLCLOTH)
+
+FEAT-472: a person whose body is a 📦 object rigged as a person (a picture's TRELLIS shell, one mesh with its clothes
+painted on; the library's pirate) wears this section's pattern garments and his kit like anyone. His agent is a human
+with `looks.shell` (the object's entry id); his clothes are his `looks.cloth`, his kit his `kit.gear`, changed in the
+same Looks and Gear panels and by the same assistant tools. The garments are draped on the average body, carried onto
+the shell bone by bone and fitted to it as the collider (src/objects/shellCloth.js; src/files/rules/shellCloth.json),
+the shell's painted clothes sunk under them, a painted piece the kit replaces (a hat) hidden, his hat and belt fitted
+over them; close up a coat's tails are live, past that baked (`clothLod`, as every person). Drawn in the Rig on the
+shell (rig/standIn.js, render/shellCloth.js), and in the world too (WP-SHELLWORLD): the people's renderer puts his
+dressed shell on the figure every man has and turns its bones as that figure's each frame (render/shellFigure.js), so
+he walks, idles and acts as anyone, the figure's own body, clothes and kit hidden, what he holds carried onto the shell;
+on the figure rung his shell's far version (its LOD level), past it the crowd figure in his clothes' colours. Example:
+**Pirate (from a picture)** in the Rig's library, and walking in the cloth market (`clothMarket`). See
+[the shell itself, dressed in cloth](../local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth)
+and [the shell in the world](../local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld);
+limits: [known limitations](../known-limitations.md#people).
+
+### The police's duty kit (FEAT-436)
+
+WP-KITPIC (round 366): the patrol officer's 9 mm sat in the pirate's leather holster. Two library objects made by
+scripts/bakeWornGear.mjs from numbers (CC0; `node scripts/bakeWornGear.mjs duty-holster duty-belt`):
+
+- **kit/tools/duty-holster**: a black moulded polymer duty holster, its Shell over the 9 mm's slide and frame, the
+  Trigger guard cover, the Muzzle end, the Retention hood over the rear of the slide and the thumb's Retention lever, the
+  Drop mount on the side to his body. In the pistol's own frame as the leather holster (x along the barrel, y up),
+  kit.json `holsters.duty`; `setLoadout` hangs it where the pistol rides at his right hip (`loParts.ownHolster`).
+- **kit/tools/duty-belt**: the black nylon duty belt round his hips over his clothes, its Buckle and four Keepers, the
+  Cuff case behind on his right, the Radio pouch on his left hip with the Radio's top and antenna out of it, the Torch
+  pouch at his left front with the Torch's head out of it; each piece fitted `@hips` in the bind pose (worn as the
+  leather belt is: kit.json `accessories.dutyBelt`, `kitObjects.acc.dutyBelt` at `body`; small kit, the buckle and the
+  keepers, close up only).
+
+Who wears them: the city's patrol officers (world/life/police.js: `gear.holster: 'duty'`) and the police outfit's
+gear (kit/outfits/police `acc: ['dutyBelt']`, in place of the leather belt); the riot police outfit
+(kit/outfits/riot-police) and the library's riot officer (public/examples/agents/riot-officer.agent.json) wear the duty
+belt (their kit has no pistol, so no holster). The Rig's Kit panel lists the holster under the hand weapons with the
+others, the belt under the accessories. Limits: [known limitations](../known-limitations.md#people).
 
 ### Cut cloth
 
@@ -313,6 +510,13 @@ design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's gri
 (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against
 172).
 
+The test compares like with like (WP-CLOTHCOST, round 375): the plain man has no hair, so the dressed one is given
+`hair: 'none'`. `setLooks` had given him the looks' default bun, and since WP-HAIRCHAINS its knot swings on a chain of its
+own. That cost is the hair's (docs/engine/people/hair-and-faces.md), and it pushed the test over its limit. The limit
+(`baked < plain × 1.25 + 0.05` ms) is unchanged. Measured on 2026-12-30 (six runs): plain 0.131-0.162 ms, baked 0.184-0.228
+ms. The rest of the dressed man's frame, above the plain one: his kit refitted to his body (`kitNow`, ~10 µs, which walks
+his figure for its pieces every `kitFit.every` frames) and his bare body's hair under the clothes (~5 µs).
+
 **Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
 capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
 `src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/operator/kitFit.js` (the kit fitted to his body), `src/rig/clothPanel.js` (the Cloth
@@ -341,15 +545,16 @@ cost per frame).
 
 Checked against the request of 2026-12-28. `CLOTH_MATERIALS` (sim/clothPattern.js) has the woven and knitted cloths
 (cotton, wool, leather, canvas, denim, silk, nylon), the four sheer cloths (voile, organza, chiffon, gauze: the skin and
-the garments under them show through, garments.json `sheer`) and **glitter** and **faux fur** (hair, fuzzles). Glitter
+the garments under them show through, garments.json `sheer`), **glitter**, **faux fur** (hair, fuzzles) and the hair-like
+**mohair** and **angora** (see [cloths beyond the weaves by tier and distance](#cloths-beyond-the-weaves-by-tier-and-distance)). Glitter
 sparkles: its flecks are sequin facets, each turned a little of its own way, and each glints where the light off it
 reaches the eye by the sun's way (read from the scene's directional light as each mesh draws, in view space) and by the
 view's; fixed in the pattern's metres, faded under ~2 px, dull on some flecks (operator/clothFigure.js `clothMaterial`,
 garments.json `glitter`: `gain`, `fleck` m (4 mm: a sequin's size), `tilt`, `sharp`). Close up (0.55 m) on the Rig's Cloth tab the flecks read as sequins and another set of them glints as the camera turns (docs/showcase/gl3-a-crop.jpg). The coat in faux fur, close up, has the pile's clumps and its rim (docs/showcase/fur1-a-crop.jpg).
 Faux fur has a real pile: clumps of hair that lean each their own way, a rim of fuzz where the cloth turns away, and it darkens and mats where it is wet. The pile is a strand pattern in the pattern's metres, fading under ~2 px (operator/clothFigure.js clothMaterial, garments.json fur: hair, clump, rim, wet, dark, tip). It can also be worn as trim, not only as a whole garment: the `hoodTrim` and `cuffTrim` templates (sim/clothPattern.js) are faux-fur bands for a hood's face opening and a cuff.
-- *Hood, pockets, buttons, zip*: the hood is a template (`hood`, two halves sewn over the crown); the cargo trousers'
-  side pockets are two pinned panels, not pockets; there is no zip and no button. FEAT-409 adds them as parts of a
-  pattern, opened or shut by the look.
+- *Hood, pockets, buttons, zip*: the hood is a template (`hood`, two halves sewn over the crown). FEAT-409 (WP-FASTEN)
+  adds a zip, buttons, snaps, a hood's drawstring and pockets as parts of the pattern, opened or shut by the look's own
+  fields: see [fastenings and pockets](#fastenings-and-pockets). A buckle is FEAT-411's (the belt).
 - *The library*: a sofa exists (furniture/sofa and furniture/couch: baked foam cushions, no soft bodies), a towel only as
   the bathroom's box on a rail and the clothesline's cloth; no folded towel, no hanger, no towel over a hanger
   (FEAT-410).
@@ -360,6 +565,139 @@ Faux fur has a real pile: clumps of hair that lean each their own way, a rim of 
 
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
+
+### Cloths beyond the weaves by tier and distance
+
+FEAT-408, WP-CLOTHMAT (round 367). The numbers are in src/files/rules/clothKinds.json; operator/clothPile.js applies
+them each frame from operator/clothFigure.js `ClothRig.update`, by the quality tier (`LIVE.name`) and the figure's
+equivalent distance. There is no Graphics switch.
+
+**Worn library garments too** (FEAT-469, WP-ONELOOK, round 399). A garment from the 📦 library worn on a figure
+(kit/garments and the rest, operator/garmentWear.js: not through the cloth rig) goes through the same code path:
+`garmentFrame` hands each cloth part's near level (or its only level) to `clothKindsFrame` every frame (`K.kinds`). So a
+sequinned dress from the library glints by the tier and distance with its dust, and a faux-fur, mohair or angora piece
+grows its pile's shells close up. The look is the same as a pattern garment of that cloth, tier for tier. Its far level
+gets neither; past the figure rung the near level is hidden, and its shells go with it. While the Rig's sculpt mode
+hides his kit, or while a loose part is simulated close up, there are no shells either. They come off with the garment
+(`unwearGarments`).
+
+- **Hair-like cloths.** Mohair and angora are cloths in `CLOTH_MATERIALS`, made from clothKinds.json `hairy.cloths`
+  (the same pattern as the sheer cloths). Each has a knit fabric, the knit scan and a pile in the fragment. The pile
+  is the faux fur's `uFur` path with the cloth's own numbers (clothFigure.js `pileLook`): short, fine, low-contrast
+  fibres and a wide rim (the halo) where the cloth turns away. Both paths draw it (WebGPU: render/tslCloth.js).
+- **Glitter by tier.** `uGlt2.x` is the share of sequins that glint, picked by a hash of each sequin's cell.
+  `uGlt2.y` is the gain of the **glitter dust**: finer flecks between the sequins (`uGlt2.z` × their size), tilted further
+  and sharper (`uGlt3`), with only a share of them glinting (`uGlt2.w`). The dust fades under ~2 px, like the sequins.
+  Ultra: every sequin plus the full dust. High: 85 % of the sequins, less dust. Medium: 60 %, no dust. Low: 35 %.
+  Lowest: the satin's sheen only. The sequins fade from `rungs.glitterNear` (8 m) to none at `glitterFar` (30 m).
+  Where nothing sets `uGlt2` (node), every sequin glints and there is no dust: the look before. A worn library garment
+  sets it (WP-ONELOOK).
+- **The pile's shells.** Faux fur, mohair and angora get the people's and animals' shared fur shells close up:
+  operator/hairGroom.js `shellMaterial`, the same program as the scalp and body hair, ported to WebGPU as
+  `tsl:shells`. The garment's own triangles are drawn again further out (operator/clothPile.js `pileGeometry`). It
+  shares the garment's position, normal, skin and index (a blade's cut follows) and adds the groom's fields:
+  - length, density, clump and curl by cloth (clothKinds.json `pile`);
+  - the comb, down the garment and wandering a little;
+  - the root darkened as the fur brush's zones do it (operator/hairZones.js `rootShade`), the tip lighter;
+  - the Kajiya-Kay lobes by cloth;
+  - the garment's wet;
+  - a share of the hair spring's sway.
+
+  The shells are drawn only on his close meshes, while the garment's skinned mesh is drawn, within the tier's
+  `near` (ultra 3 m, high 2.5, medium 1.6; none on low and lowest). The count is the tier's (8, 6, 3) × the cloth's
+  share (faux fur all, mohair and angora half, at least two), stepping down over the last 30 % of that range. They
+  cast no shadow (like the hair's shells), on a pattern garment and a worn library garment alike.
+- **Where the cloths are chosen.** The Rig's 👕 Cloth picker and the assistant (`listLooks`, `dressAgent`) read the
+  table. A worn library object's garment tag (objects/garmentTag.js) accepts every cloth of the table and reads
+  glitter (sequin, glitter, lamé), faux fur (fur, shearling, plush), mohair and angora from a piece's name.
+
+Limits: [known limitations](../known-limitations.md).
+
+### Fastenings and pockets
+
+FEAT-409, WP-FASTEN (round 371). The numbers are in src/files/rules/fastenings.json. The pattern's side is
+sim/clothFasten.js (pure, no three.js); the pieces drawn on the drape are operator/clothFasten.js, called each frame from
+operator/clothFigure.js `ClothRig.update`.
+
+**What it costs a frame** (WP-CLOTHCOST, round 375). A garment with no fastening and no pockets in its pattern
+(`hasFasten`, kept per garment until its pattern, kind, fastening or pockets change) is skipped: nothing made, nothing to
+hide. Past the mid rung nothing is drawn, and only the pieces made before are hidden. Over the baked drape the pieces
+are a skinned mesh, made once per rung and drape, so a frame only sets what is visible. On the live cloth they are placed
+again only when the cloth moved (its positions' `version`, which each step's write bumps), and only once a frame: when
+the step waits for a ragdoll's late pose, `late()` places them and `update` does not.
+
+**In the look.** A garment has three fields of its own, saved with it as every other field (sim/clothPattern.js
+`encodeCloth`; an outfit's `wear` entry, the assistant's `dressAgent` and the Rig take them):
+
+- `fasten`: one of its template's `fastens.kinds`. The shirt: buttons, snaps. The jacket: zip, buttons, snaps. The
+  coat: buttons, zip. The combat smock: zip, snaps, buttons. The waistcoat: buttons, snaps. The trousers and cargo
+  trousers: a zip or buttons at the fly. The breeches: buttons at the fly. The hood: a drawstring.
+- `open`: 0 shut to 1 open, from the top down. Buttons and snaps go by whole buttons (the template's `count`); a zip
+  by `split.openStep`.
+- `pockets`: patch, welt, flap or none, on the template's pocket spots. The shirt has a chest pocket; the jacket and the
+  coat hip pockets; the smock chest and hip pockets; the waistcoat two small ones; the trousers back pockets; the cargo
+  trousers thigh and back pockets.
+
+A garment without them is cut as it always was, so no saved look and no outfit changes unless it asks.
+
+**The pattern.** With a fastening on the front (`line: 'front'`), the front panel is cut in two at its middle
+(`splitAtCentre`). The curves crossing the middle (the neckline, the hem) are cut exactly (de Casteljau) and their
+bulges read back. The halves are `frontL` (his left, u > 0) and `frontR`, each marked `half`. sim/clothDrape.js
+`placePanel` places a row of a half by twice its reach from the middle, so a half lies where the whole did. The two
+are joined up the middle by the closure: `fz` where it is shut (sewn to the other half's `fz`) and `fo` where it is
+open (not sewn, an opening for `sewn()`). The open part runs from the top down to `open` × its length (buttons: to
+between the last undone button and the next).
+
+Where it is open, the halves are cut back from the middle: `split.part.top` at the top, eased in over `part.reach` of
+opening, and `part.hem` at the hem once it is open all the way. The drape lets the two sides part and the cloth either
+side follows them. The collar's front is cut in two with it and parted where the top is open.
+
+The trousers' fly (`line: 'fly'`) is the top `fly.len` of the centre front seam, cut out of `cf`
+(`splitEdgeByV`). It is shut (`fz`, sewn) or open (`fo`) from the waist down; the crotch's curve stays `cf`.
+
+**Pockets.** A patch pocket is a panel on its spot, placed on its host panel as the host is placed. It is sewn
+(pinned) on three sides, its top is the opening, and its `lift` stands it `pocket.lift` m out over the cloth under it:
+sim/clothDrape.js `drapeGarment` offsets each vertex by its panel's lift as well as the garment's own. A flap is a
+panel sewn along its top over the opening, lifted further, with a button at its bottom. A welt has no panel: its two lips
+and the dark slit are drawn on the host. Each pocket is at least `pocket.reach` deep, so a hand goes in:
+`pocketReach` gives its opening on the pattern, and `pocketPlaces(it)` gives it on the drape (bind pose, its normal
+and its way across). The cargo trousers keep their two pinned side panels unless the garment asks for pockets; then
+those panels make way for the pockets asked for (`none` takes them off).
+
+**The pieces.** `fastenItems(g, T)` lists what is drawn, in the pattern's metres:
+- a zip's teeth (both sides' interleaved down the shut part, each side its own up the open part), its tapes and slider
+  (where the shut part ends; at the top when it is all shut, at the bottom of the right side when it is all open);
+- buttons on the seam where shut; where open, on the right half in from its edge, with their buttonholes on the left;
+- snaps and, where open, their sockets;
+- a hood's two cord ends with their aglets;
+- a welt's lips;
+- a flap's button.
+
+operator/clothFasten.js `fastenHardware` stands each piece on the drape where its pattern says. `locate` finds the
+drape triangle holding its (panel, u, v); a piece more than 12 mm off the cloth is not drawn, such as a tucked shirt's
+buttons under his waistband. Each piece is turned with the cloth there (its normal; its way along from the triangle's map
+of uv to place) and skinned as the cloth under it (its triangle's bones by the weights, the four most). The metal pieces
+(teeth, slider, snaps) and the rest (tape, buttons, holes, lips, cords) are two groups of one mesh, coloured by vertex,
+in the material library's `steel` and `plastic` (render/materials.js `mat`). There is no shader change on either path.
+
+**By distance.** There is no Graphics switch (`rungs`; the tier scales the distances):
+- within `close` (1.6 m on medium): every tooth, the buttons round with their thread holes, the buttonholes, the
+  slider's pull;
+- within `mid` (5 m): the zip's tapes and slider, the buttons as plain eight-sided discs, the welts and the cords;
+- further off, and on his far meshes: none. The cloth's own seam line (`aSeam`) still draws the closure.
+
+Over the baked drape the pieces are a skinned mesh, made once a rung and a drape. While the garment is simulated close up
+(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast no shadow.
+
+**Where.** The Rig's 👕 Cloth tab has Fastening, Open (or Undone) and Pockets for a garment whose template has them
+(rig/clothPanel.js `api.fasten`; sim/clothPattern.js `refasten` cuts the template's pattern again, and keeps a pattern
+edited by hand as it is). The assistant's `dressAgent` takes `fasten`, `open` and `pockets` per garment. In the
+outfits' files: the police shirt is buttoned
+with a patch pocket; the rioter's jacket zip is half open, his hood has its drawstring and his trousers a zip fly and back
+welts; the riot police jacket is zipped shut. The pirate's tucked shirt has none: cut in two halves it moved the trousers
+under his sash enough to fail test/kitFix.test.js and kitFix2's sash checks (see known limitations).
+
+Tests: test/clothFasten.test.js. Limits: [known limitations](../known-limitations.md).
 
 ### The user's cloth findings (FEAT-353)
 
@@ -627,8 +965,9 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
   wakizashi, hand axe, battle axe, war axe, spear with a banner, halberd, goedendag, mace, war hammer, crossbow, besides
   the longsword, katana, gladius, machete, spear, pike, bow and the firearms).
 - His looks keep the skin's marks: `marks` (tattoos: up to four, `normalizeMarks`), `jewellery` (with a bracelet and nose,
-  brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars go into his body's skin layer
-  (`body.layers.skin.scars`, sim/bodyLayers.js, sculpt mode's own; `scarAt` makes one at a spot).
+  brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars on the body (FEAT-462: `bodyScars`, a zone, its
+  size and age, sim/bodyScars.js `bodyScarAt`: [scars on the body](body.md#scars-on-the-body-feat-462)); the sculpt mode's
+  scars still go into his body's skin layer (`body.layers.skin.scars`, sim/bodyLayers.js).
 - So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
   scene files and the world's man.
 
@@ -701,17 +1040,19 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
   `BALLISTICS`, ai/formations.js `MISSILES` and `SHIELDS`, sim/bulletFlight.js `ROUNDS` and the shield strike's
   missiles read them (no code table); the Rig's Tuning edits them live (the Object list's Weapons group).
 - **The loadout's numbers are theirs too** (WP-LOADOUT, FEAT-200 (a)): a weapon rig's tuning group `loadout.*` holds
-  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (where ai/weapons.js
-  `HANDLING` has no mass for it: the carbine, the marksman rifle, every blade, axe, polearm, mace, the bow and the
-  crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
+  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (every firearm's empty, with
+  its optic: with the magazine in it, its mass in his hands, ai/weapons.js `HANDLING` and ai/recoil.js `GUNS`, one number,
+  WP-SIDEARM; every blade, axe, polearm, mace, the bow and the crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
   AI's) and `reload` (× a magazine change: the shotgun, the pistol); one number serves both tables (a magazine's rounds
   are `PRIMARY.mag.rounds` and `ARMS.size` alike). Its group `wound.*` is what it does to a man (sim/wounds.js `WEAPONS`:
   dmg, pen, penHelmet, bleed) under its id, or its `woundKind` (the bow's are the arrow's, the crossbow's the bolt's); the
   hits that are no weapon's (the knife, fists, hail, glass, a sting, a shard, fragments) are
   src/files/rules/woundKinds.json's. The loadout's secondary, the compact 9 mm carbine across his back, is a rig of its own,
   firearms.rig.json `secondary` (`gear: sidearm`: not a hand weapon of the Agent tab; its zero, loadout, wound and its
-  round, whose flight sim/bulletFlight.js `ROUNDS.secondary` reads; not in `GEAR_MUNITIONS`, so its report is still the
-  rifle's). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
+  round `secondary`, whose flight sim/bulletFlight.js `ROUNDS.secondary` and whose report, ricochets and hits
+  sim/wounds.js `BALLISTICS.secondary` read, its wound `WEAPONS.secondary`: not in `GEAR_MUNITIONS`, the hand weapons'
+  own, but read with them by `gearMunition` and `firedMunitions`; WP-SIDEARM; an older file's `woundKind: carbine` on it
+  is read as `secondary`). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
   `onRetune`, as rig/munitions.js `onRemunition`; ai/gearRigs.js `onGearRetune`): the same objects, the next shot, hit
   or load reads the edit. The values are the code's, to the bit (test/rigTuningMoved.test.js, test/loadoutRigs.test.js).
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his
@@ -980,6 +1321,7 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 | neck | `neck-chain`, `neck-pendant`, `neck-choker`, `neck-beads`, `neck-torc` (and `necklace`, `chain`) | round the neck's base (the choker: the throat) |
 | wrist | `wrist-chain`, `wrist-bangle`, `wrist-bangles`, `wrist-cuff`, `wrist-beads` (and `bracelet`) | either wrist (`wristL`, `wristR`) |
 | arm | `arm-band`, `arm-coil` | either upper arm (`upperArmL`, `upperArmR`) |
+| haircrown, hairband, hairclip, hairtie | `hair-tiara`, `hair-diadem`; `hairband-plain`, `hairband-tortoise`, `hairband-velvet`; `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins`; `hair-scrunchie`, `hair-tie-elastic` | in the hair (FEAT-459): on the crown, at the hair's points (`clipSideL/R`, `clipBack`, `pinTempleL/R`), round the tied hair: [hair accessories](hair-and-faces.md#hair-accessories-a-tiara-a-hairband-clips-a-hair-tie-feat-459) |
 
 - **The numbers** (src/files/rules/headJewellery.json): the **points** on the head (head-local: the head's frame, the
   figure's `headFrame`), each a place on the ICT head's skin and one on the sculpted head, the way it stands out and its
@@ -996,8 +1338,8 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 - **On a figure** (operator/headJewels.js, through operator/kitGear.js `jewelParts` and `wearJewellery`):
   - *the head*: each model at each of its points on his head's frame; on the ICT head the point snapped to his own
     head's nearest skin vertex at rest (`snapPoint`: another face's lobe or nose), and following that vertex as his face
-    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); on the sculpted head at the
-    point's sculpted place. Again when his head's shape changes (operator/rig.js `jewelHead`).
+    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); before his own ICT head is built
+    (its files not read yet) at the point's place on the old sculpted head's frame (WP-NOSCULPTHEAD: that head is never drawn). Again when his head's shape changes (operator/rig.js `jewelHead`).
   - *the body* (`bodyPointFrame`): a necklace on the chest's bone, a bracelet on the forearm's by the hand, a band on the
     upper arm's, each along its limb; a ring at its finger segment's middle, sized to the finger, on the hand's bone, and
     at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the
@@ -1078,6 +1420,102 @@ headJewellery.json `layers.kinds`):
 **Files:** `src/files/rules/headJewellery.json` (`layers`), `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
 `src/operator/kitGear.js`, `src/rig/headJewelPanel.js`, `src/rig/agentKitPanel.js`, `src/editor/assistantStudio.js`.
 **Tests:** test/jewel3.test.js.
+
+## Bandages (FEAT-435)
+
+The user (2026-12-30): "make bandages for fingers, head, body and also allow this to be used for crowds, and through the
+editor". A bandage is drawn wrapped round the body where it sits, fitted to his body as built and skinned to his bones
+(WP-BANDAGE). The numbers are in src/files/rules/bandages.json; the pure part (the entries, the fit, the band's mesh, the
+blood) in src/sim/bandages.js; the drawing in src/operator/bandages.js.
+
+### The kinds
+
+| kind | where | drawn as |
+| --- | --- | --- |
+| `plaster`, `finger` | a finger's segment (`at: 'indexR2'`, any of the 30) | a plaster (one turn, skin-coloured) or a gauze wrap of turns, fitted to his hand's own flesh there, on that segment's bone, following the finger as it bends |
+| `hand`, `wrist` | his left or right hand (`side`) | a wrap round the palm (its flat hull), a wrap round the wrist |
+| `forearm`, `upperArm`, `thigh`, `shin` | along the limb's bone (`at` 0..1) | a wrap of turns round the limb, as thick as his own skin there |
+| `torso` | round the chest or belly (`at` the height in metres, bind pose) | a wrap round the body |
+| `forehead`, `eye`, `chin` | the head (`eye` sided) | round the forehead; tilted over one eye; under the chin and over the crown |
+| `pad` | a point on his skin (`p`, `n` in the bind pose) | a gauze pad, puffed, laid on the skin there |
+| `sling` | his left or right arm | over his clothes: a cradle of cloth under the forearm, open on top, and one strap from its wrist end up his front, round the back of his neck and down to its elbow end |
+
+An entry: `{ kind, side?, at?, p?, n?, width?, turns?, state?, blood?, layer?, w? }`, width and turns clamped to the kind's
+range (its default left out), at most `max` (12) on a person. Kept in his looks (`looks.bandages`), so it is saved with
+the person by the shared save path (the agent's file, 💾 Save to the project) and read back by ai/agents.js
+normalizeAgent.
+
+### Fitted, skinned, by rung
+
+- **Fitted to his shape:** each ring of a wrap takes the convex hull of his own skin's vertices round the band's axis
+  (`fit.bear` bearings up close, `bearFar` far, his fat and sculpt included, `fit.cap` the farthest skin it takes), plus
+  `clear` over it. Each vertex is skinned with the weights of the nearest skin vertex (a spatial grid), so it bends with
+  him; a finger's band is a rigid mesh on its digit bone. A head wrap follows his ICT head's rest shape when he has one.
+- **Faces out** (WP-BANDAGE2): a band's triangles are wound so their front faces look away from its axis; the library's
+  fabric is one-sided, and wound the other way only the inside of the far half was drawn, hidden behind the head or
+  finger it wraps (the lead's shot: no forehead or finger wrap at all).
+- **The head he wears** (WP-BANDAGE2): a head wrap is fitted to the ICT head's skin (the face and the back of the head and
+  neck: not the eyes, teeth or lashes) of the head he wears now: his own, the near rung's shared copy, or the far rung's
+  decimated head; it is made again when that changes (the ICT head's arrival, a far/near switch). Before any ICT head is
+  there it is fitted to his body's skin meanwhile. Where hair grows on that skin (operator/hairStrands.js `scalpMask`)
+  the skin is lifted out along its normal by `fit.hairLift` first, so the band lies over his hair round the back and
+  sides and close on his bare forehead in front. The forehead's `centre` and `axis` put its front just above the brows
+  and below his hairline on the ICT head (its old numbers put it on his crown, under his hair).
+- **A finger's wrap on his drawn finger** (WP-BANDAGE2): fitted to the hull of his hands' own mesh round the segment
+  (within `fit.fingerCap` × the digit's radius, so not the next finger; the digit's radius where his hands are not
+  made), with his own digits where the close rung has shaped them (longer, thicker fingers: operator/handSculpt.js
+  shapedRig), made again when they or his hands' mesh change. It goes through his body's map on his hand exactly as his
+  hand's skin does (its bone's inverse: rig.js setBody), on the digit bone at the close rung, and at the near rung in the
+  hand's baked pose (operator/figureDetail.js `wholeDigitMatrix`: the same matrix that moved the skin), so it stays on
+  the curled finger.
+- **The sling** (WP-BANDAGE2): always over his clothes (its kind's `layer: 'over'`). Its cradle is a trough (sim/
+  bandages.js `troughArrays`): `arc` degrees of a turn under the forearm (the way down in the bind pose, which the
+  sling's pose keeps), `loose` over his sleeve's hull, sagging `sag` m at its middle, with an outer and an inner face
+  (seen from above) and rims. Its strap is one ribbon (`ribbonArrays`: an outer and an inner face each with its own
+  vertices, so its normals do not cancel; the old ribbon's did, and it drew dark grey) from the cradle's wrist end up to
+  his neck on the other side, round the back of his neck over his collar (the neck's loop fitted round his neck and
+  collar), and down his front on the sling's side to the elbow end. Each point down his front is pushed out from his
+  trunk's axis till it is `strap.clear` over his trunk's skin and his clothes there (not his sleeves: `armClear`).
+  The cradle and the strap are skinned: the cradle to his forearm, the loop to his neck and chest, each hanging length
+  blended from its top to the cradle's end.
+- **Under or over his clothes:** a bandage on the skin under a garment is hidden where the garment covers it (its cover);
+  `layer: 'over'` fits it to the garment's drape instead (a bandage over the sleeve).
+- **By distance, no Graphics switch** (`ladder`): up close (rung 0) the turns' overlapping edges (`detail.ridge`), the
+  ends' lip and a code-made weave picture (`detail.weave`, no file; the sling's finer, its kind's `tile`) as the
+  fabric's colour and its relief (three's bumpMap, `detail.bumpScale`) with the cloth's soft rim (the library's sheen,
+  `detail.sheen`); near and at figure distance a plain band of colour;
+  in the crowd nothing. Small kinds (plaster, finger) go one rung sooner.
+- **States** (`states`): clean, bloodied, dirty and wet, each the material library's fabric with its colour, dirt and wet
+  (no material of its own). Bloodied is a vertex colour spreading from the wound under it (`blood`: fresh at the wound
+  to dried at its edge, a ragged edge by noise), as far as its `blood` 0..1.
+- WebGL and WebGPU alike: separate small meshes, nothing added to the figure's skin shader.
+
+### Placed in the editor and by the assistant
+
+- **The Rig:** the Agent tab's Looks has 🩹 Bandages (rig/bandagePanel.js): the kind, the side, the finger and its
+  segment, width and turns, the state and its blood, Over clothes; ➕ Put on, 🎯 Click where it goes (the next click on
+  the figure on the stage puts it there: a limb's `at`, the torso's height, a pad's point, a finger's segment), each one's
+  state and ✕, ✕ All off. The same block is in the workbench's 🎯 Hit tool beside the wound tuning, for a human.
+- **human.html:** the right pane's 🩹 bandages tab (the same block, click on him to place), and the query
+  `?bandages=finger@indexR2,forehead,torso:bloodied,sling@R` (a token `kind[@at][:state]`); `&arm=slingL|slingR` holds
+  the arm in a sling's pose (src/files/rules/humanPose.json).
+- **The assistant:** `bandage { name?, add: [entries], remove: 'all' | index, wounded? }` on a human of the library
+  (editor/assistantBandages.js; the body group).
+
+### Crowds
+
+A person's `looks.wounded` (or the scene's `world.casting.wounded`) names a preset of personLooks.json `bandages`
+(`none`, `everyday`, `battle`, `fieldHospital`) or a share 0..1 (with the `shareFrom` preset's where and how much,
+`battle`): that share of the crowd gets `count` bandages each,
+where and in what state by the preset's weights, by his seed (a stream of its own, so nothing else of his looks changes).
+The default is `none`: nobody is bandaged unasked.
+
+### Put on in the game
+
+The simulation's bandaging (sim/physiology.js `bandaged`, a medic or self-aid in ai/casualty.js) draws a bandage over
+that wound (render/bodyWeatherFx.js bandagedOn → sim/bandages.js simBandages): the kind by the wound's anatomy segment
+(`fromSeg`), bloodied by its bleeding (`sim.blood`, `bleedFull`), over his clothes. The other way: a bandage put on in
+the editor over a wound (`covers`, a pad within `padReach`) marks that wound bandaged, so it bleeds less.
 
 ## Garments of other figures
 

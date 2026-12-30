@@ -1,4 +1,5 @@
 import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
+import LODBAKE from '../files/rules/lodBake.json' with { type: 'json' };
 
 /**
  * The ground's layers where they meet, and paths' relief (FEAT-335, the AAA roadmap's A11). Plain numbers, the
@@ -14,6 +15,9 @@ import HORIZON from '../files/rules/horizon.json' with { type: 'json' };
  *   pomSteps(tier)                      parallax occlusion's steps a pixel on paths and paving (0: none)
  *   pomDepth(name, relief, tile)        a POM layer's depth in its tile's units (0: not a POM layer)
  *   pomTaps(tier)                       its texture lookups a pixel at most (one per step: the dominant hex tap)
+ *   wallPomDepth(name, relief, tile)    a wall layer's march depth (FEAT-464, lodBake.json walls: brick, ashlar; 0 none)
+ *   wallPomFade(metres)                 the walls' march by the eye's distance: 1 within near, 0 past far (the shader's)
+ *   WALL_POM                            the walls' numbers (steps, near, far, layers)
  */
 export const HEIGHT_BLEND = HORIZON.heightBlend;
 export const POM = HORIZON.pom;
@@ -39,3 +43,11 @@ export function heightBlendTop(ws, hs, names) {
 export const pomSteps = (tier) => POM.steps[tier] ?? 0;
 export const pomDepth = (name, relief, tile) => (POM.layers.includes(name) ? (relief / tile) * POM.gain : 0);
 export const pomTaps = (tier) => pomSteps(tier);
+
+// the walls' parallax by distance (FEAT-464): layered brick close, a flat wall with its bricks mid, a brick wall far
+export const WALL_POM = LODBAKE.walls;
+export const wallPomDepth = (name, relief, tile) => (WALL_POM.layers[name] ? (relief / tile) * WALL_POM.layers[name] : 0);
+export function wallPomFade(metres) {
+  const t = Math.max(0, Math.min(1, (metres - WALL_POM.near) / Math.max(1e-6, WALL_POM.far - WALL_POM.near)));
+  return 1 - t * t * (3 - 2 * t);
+}

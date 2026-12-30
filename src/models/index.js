@@ -11,13 +11,15 @@ import gasCylinder from './gasCylinder.js';
 import hallway from './hallway.js';
 import shipSection from './shipSection.js';
 import enemy from './enemy.js';
-import catacombs from './catacombs.js';
+// (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES)
+import { fileModel, setModelRegistry } from './fileModel.js';
+const catacombs = fileModel('catacombs');
 import { carrierDeck, jet, carrierBelow, carrier } from './carrier.js';
 import { group, place } from './composite.js';
 import island from './island.js';
 import spaceship from './spaceship.js';
 import dragon from './dragon.js';
-import church from './church.js';
+const church = fileModel('church');
 import volcano from './volcano.js';
 import cryptChapel from './cryptChapel.js';
 import dustyAltar from './dustyAltar.js';
@@ -58,6 +60,7 @@ import livingRoom from './livingRoom.js';
 import mill from './mill.js';
 import rope from './rope.js';
 import cable from './cable.js';
+import curve from './curve.js';
 import helicopter from './helicopter.js';
 import terrain from './terrain.js';
 import rowBoat, { motorBoat, sailBoat, canoe } from './rowBoat.js';
@@ -92,7 +95,7 @@ import furniturePiece from './furniturePiece.js';
 import furnishedHouse from './furnishedHouse.js';
 import actor from './actor.js';
 import portrait from './portrait.js';
-import catapult from './catapult.js';
+const catapult = fileModel('catapult');
 import tank from './tank.js';
 import motorcycle from './motorcycle.js';
 import vegetation from './vegetation.js';
@@ -153,7 +156,7 @@ import { commandPost } from './commandPost.js';
  *   }
  * See voxelizer.js for the primitive shapes; models/composite.js for objects in objects.
  */
-export const MODELS = { building, officeShell, officeBlock, tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, dustyAltar, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, imported, torch, wall, crate, looseProps, groundProp, impactLab, fairground, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, cable, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, light, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, fightPair, wallRunner, portrait, spikeStrip, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, timeZone, waterJet, spout, hoseJet, sluice, waterWheel, tipFrame, weir, canalLock, culvert, flume, cistern, chair, furniturePiece, furnishedHouse, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, rangeTarget, gunRest, vegetation, boulder, flowerBed, dog, animal, phoenixPerch, seaLife, seaRocks, wreckCoast, fantasyLand, signpost, landingStage, villageHouse, villageProp, seaColossus, causeway, waystone, frigate, openSea, kraken, riverCamp, beach, voyage, campSite, tavern, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS, ...RAIL_MODELS, docks, groundCover, deadWood, greenhouse, tiledShed, garage, castleCourt, submarine, greatHall, climbGym, cavalry, formation, agentGroup, trainingDummy, ...CLOTH_WORKS };
+export const MODELS = { building, officeShell, officeBlock, tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, dustyAltar, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, imported, torch, wall, crate, looseProps, groundProp, impactLab, fairground, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, cable, curve, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, light, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, fightPair, wallRunner, portrait, spikeStrip, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, timeZone, waterJet, spout, hoseJet, sluice, waterWheel, tipFrame, weir, canalLock, culvert, flume, cistern, chair, furniturePiece, furnishedHouse, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, rangeTarget, gunRest, vegetation, boulder, flowerBed, dog, animal, phoenixPerch, seaLife, seaRocks, wreckCoast, fantasyLand, signpost, landingStage, villageHouse, villageProp, seaColossus, causeway, waystone, frigate, openSea, kraken, riverCamp, beach, voyage, campSite, tavern, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS, ...RAIL_MODELS, docks, groundCover, deadWood, greenhouse, tiledShed, garage, castleCourt, submarine, greatHall, climbGym, cavalry, formation, agentGroup, trainingDummy, ...CLOTH_WORKS };
 // the forest's creatures (sim/giantSpider.js, sim/monkeys.js): props the simulation makes the animals of
 Object.assign(MODELS, { giantSpider, monkeys, apes });
 // what a scene says grows on a tree close up (sim/treeDetail.js; PLAN3 FJ)
@@ -162,6 +165,8 @@ Object.assign(MODELS, { treeGrowth });
 Object.assign(MODELS, SURVEIL_MODELS);
 // the command post: the headcams on its monitor wall, its own artillery (models/commandPost.js, render/commandWall.js, ai/artillery.js)
 Object.assign(MODELS, { commandPost });
+// (what a model file's `with` hook builds beside it: the catapult's brazier)
+setModelRegistry(MODELS);
 
 export function resolveParams(model, given = {}) {
   const out = {};

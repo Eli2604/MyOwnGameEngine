@@ -62,19 +62,24 @@
     "t": "trousers",
     "object": "kit/garments/trousers",
     "mat": "denim",
-    "col": "#2a2e38"
+    "col": "#2a2e38",
+    "fasten": "zip",
+    "pockets": "welt"
    },
    {
     "slot": "body",
     "t": "jacket",
     "object": "kit/garments/tunic",
-    "col": "$cloth"
+    "col": "$cloth",
+    "fasten": "zip",
+    "open": 0.4
    },
    {
     "slot": "head",
     "t": "hood",
     "object": "kit/headgear/hood",
-    "col": "$cloth"
+    "col": "$cloth",
+    "fasten": "drawstring"
    },
    {
     "slot": "neck",

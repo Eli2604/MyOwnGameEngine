@@ -27,7 +27,7 @@
    "thumbnail": "agents/foot-soldier.svg",
    "file": "agents/foot-soldier.agent.json",
    "summary": "The line infantryman: rifle, helmet, plate carrier.",
-   "bytes": 4653
+   "bytes": 4688
   },
   {
    "id": "sniper",
@@ -37,7 +37,7 @@
    "thumbnail": "agents/sniper.svg",
    "file": "agents/sniper.agent.json",
    "summary": "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth,…",
-   "bytes": 4934
+   "bytes": 4969
   },
   {
    "id": "knight",
@@ -67,7 +67,7 @@
    "thumbnail": "agents/medic.svg",
    "file": "agents/medic.agent.json",
    "summary": "A carbine and the medic's bag: first aid, carrying the wounded.",
-   "bytes": 5411
+   "bytes": 5446
   },
   {
    "id": "officer",
@@ -77,7 +77,7 @@
    "thumbnail": "agents/officer.svg",
    "file": "agents/officer.agent.json",
    "summary": "A pistol, the radio, no pack: he leads.",
-   "bytes": 6060
+   "bytes": 6095
   },
   {
    "id": "civilian",
@@ -87,7 +87,7 @@
    "thumbnail": "agents/civilian.svg",
    "file": "agents/civilian.agent.json",
    "summary": "No weapon, no kit, everyday clothes: he swims, jumps, drives.",
-   "bytes": 2986
+   "bytes": 2987
   },
   {
    "id": "legionary",
@@ -127,7 +127,7 @@
    "thumbnail": "agents/rifleman.svg",
    "file": "agents/rifleman.agent.json",
    "summary": "human: soldier",
-   "bytes": 775
+   "bytes": 810
   },
   {
    "id": "crusader",
@@ -167,7 +167,7 @@
    "thumbnail": "agents/riot-officer.svg",
    "file": "agents/riot-officer.agent.json",
    "summary": "Riot officer: built from scratch (his own body, head and clothes by patterns), his gear what the riot kit carried (WP-KITS).",
-   "bytes": 4412
+   "bytes": 4416
   },
   {
    "id": "miner",
@@ -237,7 +237,7 @@
    "thumbnail": "agents/carnival-reveller.svg",
    "file": "agents/carnival-reveller.agent.json",
    "summary": "Carnival reveller: built from scratch (his own body, head and clothes by patterns), his gear what the reveller kit carried (WP-KITS).",
-   "bytes": 3858
+   "bytes": 3859
   },
   {
    "id": "shaman",
@@ -276,8 +276,8 @@
    "preset": true,
    "thumbnail": "agents/climber.svg",
    "file": "agents/climber.agent.json",
-   "summary": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS).",
-   "bytes": 3283
+   "summary": "Climber: his own (FEAT-456): deployed as a climber, not a soldier: a lean climber's build, his climbing kit (rope at the belt, climbing shoes, a chalk bag, a harness), the climbing tree (chalk,…",
+   "bytes": 4780
   },
   {
    "id": "ninja",
@@ -297,7 +297,7 @@
    "thumbnail": "agents/guard.svg",
    "file": "agents/guard.agent.json",
    "summary": "Guard: the baked figure of the library (creatures/humans/guard) built from scratch (WP-KITS): his own body and head, olive fatigues as cloth garments (a smock, cargo trousers, boots, gloves), a…",
-   "bytes": 4731
+   "bytes": 4766
   },
   {
    "id": "pirate",
@@ -307,7 +307,17 @@
    "thumbnail": "agents/pirate.svg",
    "file": "agents/pirate.agent.json",
    "summary": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a…",
-   "bytes": 5046
+   "bytes": 5204
+  },
+  {
+   "id": "pirate-from-a-picture",
+   "title": "Pirate (from a picture)",
+   "category": "Humans",
+   "preset": true,
+   "thumbnail": "agents/pirate-from-a-picture.svg",
+   "file": "agents/pirate-from-a-picture.agent.json",
+   "summary": "A person made from a picture (FEAT-472, WP-SHELLCLOTH): his body the library's pirate (creatures/humans/pirate: one standing shell, as TRELLIS makes of a picture), rigged as a person, his own…",
+   "bytes": 4171
   },
   {
    "id": "jet-pilot",
@@ -317,7 +327,7 @@
    "thumbnail": "agents/jet-pilot.svg",
    "file": "agents/jet-pilot.agent.json",
    "summary": "Jet pilot: the baked figure of the library (creatures/humans/jet-pilot) built from scratch (WP-KITS): his own body and head, a sage flight suit (a jacket and cargo trousers), a yellow life vest,…",
-   "bytes": 4033
+   "bytes": 4034
   },
   {
    "id": "rex",
@@ -356,7 +366,7 @@
    "thumbnail": "agents/lena.svg",
    "file": "agents/lena.agent.json",
    "summary": "Search-and-rescue team leader, a paramedic and dog handler.",
-   "bytes": 10210
+   "bytes": 10498
   },
   {
    "id": "tom",
@@ -365,7 +375,7 @@
    "thumbnail": "agents/tom.svg",
    "file": "agents/tom.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10183
+   "bytes": 10364
   },
   {
    "id": "ines",
@@ -374,7 +384,7 @@
    "thumbnail": "agents/ines.svg",
    "file": "agents/ines.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10089
+   "bytes": 10270
   },
   {
    "id": "ravi",
@@ -383,7 +393,7 @@
    "thumbnail": "agents/ravi.svg",
    "file": "agents/ravi.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10129
+   "bytes": 10310
   },
   {
    "id": "kaya",
@@ -401,7 +411,7 @@
    "thumbnail": "agents/jonas.svg",
    "file": "agents/jonas.agent.json",
    "summary": "The casualty: the farmer, hurt in a fall inside his house.",
-   "bytes": 4630
+   "bytes": 4631
   }
  ]
 }

@@ -86,14 +86,14 @@ test('new, duplicate, rename and delete: in the library, names unique', () => {
   assert.equal(d.dog.breed, 'malinois');
   assert.ok(templatesFor(lib, 'human').some(([k]) => k === 'l:Sniper'), 'a library agent to start from');
   const c = duplicateAgent(lib, 'Sniper');
-  assert.equal(c.name, 'Sniper copy');
+  assert.equal(c.name, 'Sniper (copy)');
   assert.equal(lib.indexOf(c), 1, 'beside it');
   assert.deepEqual(c.skills, a.skills);
   c.skills.push('x');
   assert.notDeepEqual(c.skills, a.skills, 'a copy, not the same');
-  assert.equal(renameAgent(lib, 'Sniper copy', 'Sniper 2'), false, 'taken');
-  assert.equal(renameAgent(lib, 'Sniper copy', '  '), false, 'empty');
-  assert.equal(renameAgent(lib, 'Sniper copy', 'Spotter'), true);
+  assert.equal(renameAgent(lib, 'Sniper (copy)', 'Sniper 2'), false, 'taken');
+  assert.equal(renameAgent(lib, 'Sniper (copy)', '  '), false, 'empty');
+  assert.equal(renameAgent(lib, 'Sniper (copy)', 'Spotter'), true);
   assert.ok(lib.some((q) => q.name === 'Spotter'));
   assert.equal(deleteAgent(lib, 'Spotter'), true);
   assert.equal(deleteAgent(lib, 'Spotter'), false);

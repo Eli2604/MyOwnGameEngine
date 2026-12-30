@@ -178,7 +178,7 @@ test('a second scene added to a project, switched to and back (edits kept), save
   const labels = m.querySelectorAll('button').map((b) => b.textContent);
   assert.ok(labels.some((l) => l.startsWith('○ ') && l.includes('(start)')), labels.join(' | '));
   assert.ok(labels.some((l) => l.startsWith('● The barn')));
-  assert.ok(labels.includes('+ Add scene…') && labels.includes('Duplicate this scene') && labels.includes('Delete this scene'));
+  assert.ok(labels.includes('+ Add scene…') && labels.includes('⧉ Duplicate this scene') && labels.includes('Delete this scene'));
   // something put in the barn, then back to the first scene and to the barn again: its edit kept
   scene().objects.push({ type: 'woodpile', params: {}, x: 3, z: 4 });
   F.changed();
@@ -203,7 +203,7 @@ test('a second scene added to a project, switched to and back (edits kept), save
   // duplicated, renamed, deleted: on Save the files follow
   const copy = await F.duplicateScene();
   assert.equal(copy, 'the-barn-copy.scene.json');
-  assert.equal(scene().name, 'The barn copy');
+  assert.equal(scene().name, 'The barn (copy)', 'WP-DUPLICATE: files/duplicate.js copyName');
   const shed = await F.renameScene(copy, 'Shed');
   assert.equal(shed, 'shed.scene.json');
   assert.equal(F.cur.name, shed);

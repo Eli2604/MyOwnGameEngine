@@ -46,5 +46,5 @@ test('the bench keeps the item\'s view and draws it less the overlays off; the s
   const stage = readFileSync(new URL('../src/rig/stage.js', import.meta.url), 'utf8');
   assert.match(stage, /title: 'Overlays'/);
   // (Boxes reaches the bench's physics parts through setOverlays; the hit areas are their own switch, FEAT-317)
-  for (const k of ['rigOverlays.ik', 'rigOverlays.ghosts', 'rigOverlays.paths', 'bench.setOverlays(rigOverlays)', 'setHitAreas(']) assert.ok(stage.includes(k), k);
+  for (const k of ['rigOverlays.ik', 'rigOverlays.ghosts', 'rigOverlays.paths', 'bench.setOverlays(overlaysNow())', 'setHitAreas(']) assert.ok(stage.includes(k), k);
 });

@@ -46,7 +46,9 @@
  *           heater, lookout, axle …; `origin`: where its maker's origin is (a building made about its floor, its
  *           footing below: its prims and points are given back in that frame, as its scenes place it)
  *   ctx     what a scene says of it (a mill's { high, race }): its layout's `when` read against it; `open`: the names of
- *           its doors that stand open at the start (a temple's great door)
+ *           its doors that stand open at the start (a temple's great door); `rigs`: { door name: 'double' | 'sliding' } the
+ *           rig a door is drawn and opened on (a temple's great double door: render/doors.js, sim/doorWalk.js; its
+ *           `door` point's `rig` says the same)
  *   spaces  its floor plan's rooms ({ type: 'room', min, max, storey })
  *   The older table, an array [{ id, at, rot (radians), scale, part }] (the tiled shed's), is read as parts.
  *
@@ -359,6 +361,9 @@ export function buildingPrims(id, h, ctx = {}) {
     if (D?.style) q.doorStyle = D.style;
     if (D?.open) q.doorOpen = true;
     if (door && (ctx.open?.includes(q.door) || ctx.open?.includes(door))) q.doorOpen = true;
+    // (its rig: a double door's two leaves, a sliding one; FEAT-456 WP-DOORS2)
+    const rig = door ? ctx.rigs?.[q.door] ?? ctx.rigs?.[door] ?? D?.rig : null;
+    if (rig) q.doorRig = rig;
     const fin = finishName(tag('finish'));
     if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);

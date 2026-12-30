@@ -29,6 +29,8 @@ import { CLOTH_MATERIALS } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { prepared } from '../rig/rigDetail.js';
+import { HAIR_ACC, HAIR_POINTS, bandFrame, patchFrame, bandFit, conformBand } from '../sim/hairAccessories.js';
+import { ictSkull } from './hairStrands.js';
 
 const BPR = HEAD_JEWELLERY.bodyPoints;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -94,6 +96,8 @@ export function headJewelParts(entry, looksMetal = null, head = null) {
   if (!W?.parts?.length) return out;
   const metal = mat(metalOf(e, looksMetal, M));
   const ict = head?.model === 'ict' && head.H && head.n > 0;
+  // (FEAT-459: worn in the hair)
+  if (M.hair) return hairAccParts(out, e, M, W, metal, ict ? head : null, id);
   for (const pn of entryPoints(e)) {
     // (a body point: on its bone, in the bind pose; a finger's ring following the finger's own bone where it is made)
     const BF = BODY_POINTS[pn] ? bodyPointFrame(pn) : null;
@@ -129,6 +133,67 @@ export function headJewelParts(entry, looksMetal = null, head = null) {
       out.push({ bone: 'headFrame', mesh: m, object: id });
     }
   }
+  return out;
+}
+
+/* ---------- worn in the hair (FEAT-459, WP-HAIRACC; sim/hairAccessories.js) ---------- */
+/** (his ICT head's skull as the hair lies over it, and each band bent to it: kept with his rest head's shape) */
+const SKULLS = new WeakMap(), BENT = new WeakMap();
+const skullOf = (head) => {
+  let S = SKULLS.get(head.H);
+  if (!S) SKULLS.set(head.H, (S = { skull: ictSkull(head.H, head.n), fits: new Map(), geos: new Map() }));
+  return S;
+};
+/** (a band's part bent to his skull: its positions in the band's frame, ρ from its middle set to the skull's there plus the gap) */
+function bentGeometry(S, band, part) {
+  const key = band + '|' + part.geometry.uuid;
+  let g = S.geos.get(key);
+  if (g) return g;
+  let fit = S.fits.get(band);
+  if (!fit) S.fits.set(band, (fit = bandFit(bandFrame(band), (p) => S.skull.at(p), HAIR_ACC.bands[band].w)));
+  const pos = part.geometry.getAttribute('position'), a = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) (a[i * 3] = pos.getX(i)), (a[i * 3 + 1] = pos.getY(i)), (a[i * 3 + 2] = pos.getZ(i));
+  g = part.geometry.clone();
+  g.setAttribute('position', new THREE.BufferAttribute(conformBand(a, HAIR_ACC.bands[band].R0, fit), 3));
+  g.computeBoundingSphere();
+  S.geos.set(key, g);
+  return g;
+}
+/**
+ * A hair accessory's meshes on his head's frame (FEAT-459): userData.hairAcc { kind 'band' | 'patch' | 'tie', point, slot,
+ * hair (the model's) }.
+ *  - a band (a tiara, a diadem, a hairband) in its band's frame (hairAccessories.json bands), on his ICT head bent to his own
+ *    skull (bentGeometry: the hair pressed under it, hairStrands.js, lies inside it); on the sculpted head as made;
+ *  - a clip or pins at each of its points on the hair: out from the head's middle to his skull there plus the clip's gap
+ *    (his ICT head; else the point's own place), laid along the hair;
+ *  - a tie: two sets (a braid each), not drawn (unplaced) till operator/hairGroom.js HairRig.placeTies hangs them where his
+ *    hair is tied.
+ */
+function hairAccParts(out, e, M, W, metal, head, id) {
+  const Hr = M.hair, S = head ? skullOf(head) : null, P = HAIR_ACC.press;
+  const add = (part, geo, F, u) => {
+    const m = new THREE.Mesh(geo, JEWEL_METALS[part.kind] ? metal : part.material);
+    if (F) _m.makeBasis(new THREE.Vector3(...F.x), new THREE.Vector3(...F.y), new THREE.Vector3(...F.z)).setPosition(...F.at).decompose(m.position, m.quaternion, m.scale);
+    m.castShadow = false;
+    m.name = 'jewel';
+    m.userData.point = u.point;
+    m.userData.hairAcc = { ...u, hair: Hr };
+    if (u.kind === 'tie') m.userData.unplaced = true;
+    out.push({ bone: 'headFrame', mesh: m, object: id });
+  };
+  if (Hr.band) {
+    const F = bandFrame(Hr.band);
+    if (!F) return out;
+    for (const part of W.parts) add(part, S ? bentGeometry(S, Hr.band, part) : part.geometry, F, { kind: 'band', point: 'crown' });
+  } else if (Hr.patch) {
+    for (const pn of entryPoints(e)) {
+      const HP = HAIR_POINTS[pn];
+      if (!HP) continue;
+      const r = Math.hypot(...HP.at), out1 = (S ? S.skull.at(HP.at) : r) + P.clipGap + P.clear;
+      const F = patchFrame(pn, HP.at.map((v) => (v / r) * out1));
+      for (const part of W.parts) add(part, part.geometry, F, { kind: 'patch', point: pn });
+    }
+  } else if (Hr.tie) for (const slot of [0, 1]) for (const part of W.parts) add(part, part.geometry, null, { kind: 'tie', point: 'tie', slot });
   return out;
 }
 

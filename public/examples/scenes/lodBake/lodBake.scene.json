@@ -1,0 +1,190 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "lodBake",
+ "name": "Detail by distance: a brick wall, a building and a worn crate at 4, 18 and 60 m",
+ "description": "Detail baked into the lighter rungs (FEAT-464): a brick wall, a city building and the worn crate, each at 4, 18, 60 metres from the camera, down a meadow. Up close the brick is layered (parallax, more steps nearer) and the crate is its full mesh with its worn edges; in the middle the wall is flat with its bricks drawn on it and the crate is its lighter rung with the baked normal map; far off the wall is a brick wall and the crate its last rung, its colour and worn edges baked. Walk along them, or go near and back, to see each change (detail by distance, no Graphics switch).",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Detail by distance: a brick wall, a building and a worn crate at 4, 18 and 60 m",
+  "description": "Detail baked into the lighter rungs (FEAT-464): a brick wall, a city building and the worn crate, each at 4, 18, 60 metres from the camera, down a meadow. Up close the brick is layered (parallax, more steps nearer) and the crate is its full mesh with its worn edges; in the middle the wall is flat with its bricks drawn on it and the crate is its lighter rung with the baked normal map; far off the wall is a brick wall and the crate its last rung, its colour and worn edges baked. Walk along them, or go near and back, to see each change (detail by distance, no Graphics switch).",
+  "world": {
+   "size": [
+    80,
+    12,
+    40
+   ],
+   "h": 0.25,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.5,
+   "windSpeed": 0,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 10,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    2,
+    1.6,
+    18.5
+   ],
+   "target": [
+    32,
+    1.2,
+    22
+   ],
+   "walk": true
+  },
+  "objects": [
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 2.5,
+     "thickness": 0.5,
+     "material": "brick"
+    },
+    "x": 6,
+    "z": 16.5,
+    "y": "auto"
+   },
+   {
+    "type": "imported",
+    "params": {
+     "id": "props/containers/crate",
+     "name": "Wooden crate",
+     "scale": 1
+    },
+    "x": 6,
+    "z": 19,
+    "y": "auto"
+   },
+   {
+    "type": "cityBuilding",
+    "params": {
+     "kind": "apartments",
+     "width": 14,
+     "depth": 10,
+     "floors": 3,
+     "floorH": 2.8,
+     "mixed": false,
+     "seed": 1,
+     "detail": "shell",
+     "file": "buildings/city/apartments-14x10-3x2_8-49n0hu"
+    },
+    "x": 11,
+    "z": 28
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 2.5,
+     "thickness": 0.5,
+     "material": "brick"
+    },
+    "x": 20,
+    "z": 16.5,
+    "y": "auto"
+   },
+   {
+    "type": "imported",
+    "params": {
+     "id": "props/containers/crate",
+     "name": "Wooden crate",
+     "scale": 1
+    },
+    "x": 20,
+    "z": 19,
+    "y": "auto"
+   },
+   {
+    "type": "cityBuilding",
+    "params": {
+     "kind": "apartments",
+     "width": 14,
+     "depth": 10,
+     "floors": 3,
+     "floorH": 2.8,
+     "mixed": false,
+     "seed": 1,
+     "detail": "shell",
+     "file": "buildings/city/apartments-14x10-3x2_8-49n0hu"
+    },
+    "x": 25,
+    "z": 28
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 2.5,
+     "thickness": 0.5,
+     "material": "brick"
+    },
+    "x": 62,
+    "z": 16.5,
+    "y": "auto"
+   },
+   {
+    "type": "imported",
+    "params": {
+     "id": "props/containers/crate",
+     "name": "Wooden crate",
+     "scale": 1
+    },
+    "x": 62,
+    "z": 19,
+    "y": "auto"
+   },
+   {
+    "type": "cityBuilding",
+    "params": {
+     "kind": "apartments",
+     "width": 14,
+     "depth": 10,
+     "floors": 3,
+     "floorH": 2.8,
+     "mixed": false,
+     "seed": 1,
+     "detail": "shell",
+     "file": "buildings/city/apartments-14x10-3x2_8-49n0hu"
+    },
+    "x": 67,
+    "z": 28
+   }
+  ]
+ }
+}

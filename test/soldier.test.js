@@ -58,7 +58,8 @@ test('limited ammunition: magazines run dry, they reload, then the secondary', (
   assert.equal(r1.weapon, 'secondary', 'on the secondary when the rifle is dry');
   assert.ok(log.radio.some((r) => /last magazine/.test(r.text)) && log.radio.some((r) => /on my secondary/.test(r.text)));
   const fromR1 = log.shots.filter((x) => x.m === r1);
-  assert.ok(fromR1.some((x) => x.kind === 'carbine') || r1.secMag === 20, 'the secondary fires carbine rounds');
+  assert.ok(fromR1.some((x) => x.kind === 'secondary') || r1.secMag === 20, 'the secondary fires its own 9 mm rounds (WP-SIDEARM: \'secondary\', not the 5.56 carbine\'s)');
+  assert.ok(!fromR1.some((x) => x.kind === 'carbine'), 'no 5.56 carbine round from the 9 mm secondary');
   assert.ok(log.shots.filter((x) => x.m.squad === 'MG').every((x) => x.kind === 'mg'));
 });
 
