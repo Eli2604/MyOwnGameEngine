@@ -10,6 +10,8 @@ import { buildBeast, poseBeast, beastFiguresReady, BEAST_SPECIES } from '../src/
 import { hurtAnimal } from '../src/sim/fear.js';
 import { VoxelGridCollider } from '../src/physics/index.js';
 import { rigRagdoll } from '../src/physics/ragdoll.js';
+import { buildAnimal } from '../src/render/animals.js';
+import { SPECIES } from '../src/models/animal.js';
 
 const DT = 1 / 60;
 const floor = () => new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false });
@@ -44,7 +46,9 @@ test('every beast in the rules resolves to its own ragdoll; one with no rig file
   await beastFiguresReady(BEAST_SPECIES);
   for (const s of Object.keys(BEAST_LIMP.species)) assert.ok(limpSpecOf(s)?.parts?.length >= 13, `${s}: a ragdoll`);
   assert.equal(limpSpecOf('deer'), rigRagdoll('deer'), 'the deer\'s own rig file\'s, cached');
-  assert.equal(limpSpecOf('rabbit'), null, 'a rabbit: no rig file of its own, its death clip');
+  assert.equal(limpSpecOf('mouse'), null, 'a mouse: no rig file of its own, its death clip');
+  // (WP-RAGDOLL6: the big cats, the rabbit and the squirrel each its own rig file's)
+  for (const s of ['tiger', 'leopard', 'lion', 'rabbit', 'squirrel']) assert.equal(limpSpecOf(s), rigRagdoll(s), `${s}: its own rig file's`);
   assert.equal(limpSpecOf('deer', 1, { ...BEAST_LIMP, species: { deer: { rig: 'nosuchrig' } } }), null, 'a rig file not there: none');
   // (the skinned map's bones each a bone of the figure, and every part of a beast's ragdoll carries one)
   for (const s of BEAST_SPECIES) {
@@ -123,9 +127,9 @@ test('a beast with no rig file (or none in the rules), one dead from the start, 
   assert.equal(N.of(x.F, x.a, 0, DT), null, 'its death clip, on its side');
   assert.equal(x.F.limp.mode, 'old');
   assert.equal(N.world.bodies.length, 0);
-  // (a rabbit's: a figure with no map, no rig)
+  // (a mouse's: a figure with no map, no rig)
   const R = new BeastLimp({ collider: floor() });
-  assert.equal(R.of({ species: 'rabbit', root: new THREE.Group() }, { species: 'rabbit', dead: true }, 0, DT), null);
+  assert.equal(R.of({ species: 'mouse', root: new THREE.Group() }, { species: 'mouse', dead: true }, 0, DT), null);
   // (dead when its scene began: never seen alive)
   const L = new BeastLimp({ rules: { ...BEAST_LIMP, max: 1 }, collider: floor() });
   const F0 = buildBeast('deer', 'redDeer', 1, { seed: 0.1 });
@@ -148,3 +152,32 @@ test('a beast with no rig file (or none in the rules), one dead from the start, 
   assert.equal(L.count, 0);
   assert.equal(L.world.bodies.length, 0);
 });
+
+// WP-RAGDOLL6 (AAA-23): a big cat, a rabbit and a squirrel killed in play go limp as the house cat does: their figures of
+// parts (render/animals.js) carried by the parted map on their own rig files' ragdolls, a big cat's at its species'
+// shoulder × its size, the small ones' at their size; each comes to rest lying down and is frozen.
+for (const [sp, size] of [['tiger', 1], ['leopard', 1.1], ['lion', 0.9], ['rabbit', 1], ['squirrel', 1]])
+  test(`a ${sp} (size ${size}) shot hard: limp on its own ragdoll, its parts its ragdoll's, frozen lying down`, () => {
+    const L = new BeastLimp({ collider: floor() });
+    const F = buildAnimal(sp, undefined, size, {});
+    assert.ok(F?.legs && F.body, `${sp}: a figure of parts (its file read in node)`);
+    L.built(F, sp);
+    assert.ok(F.limpRest?.size >= 12, `its parts' rest frames kept (${F.limpRest?.size})`);
+    const a = { species: sp, p: [0, 0, 0], yaw: 0, size, health: 100, maxHealth: 100 };
+    F.root.updateMatrixWorld(true);
+    assert.equal(L.of(F, a, 0, DT), null, 'alive: posed as it was');
+    const body0 = yOf(F.body);
+    hurtAnimal(W(), a, 1000, [5, 1, 0]);
+    assert.equal(L.of(F, a, 0, DT), 'limp', 'hit hard: limp at once');
+    const spec = F.limp.spec;
+    assert.equal(spec, limpSpecOf(sp, size), 'its species\' rig file\'s, at its size');
+    assert.ok(Math.abs(spec.mass - SPECIES[sp].kg * size ** 3) < 0.01 * spec.mass, `${SPECIES[sp].kg} kg × size³ (${spec.mass.toFixed(2)})`);
+    L.apply(F, F.limp, 1);
+    assert.ok(Math.abs(yOf(F.body) - body0) < 0.2 * body0, 'no pop at the hand-over');
+    const n = run(L, F, a);
+    assert.equal(F.limp.mode, 'frozen', `come to rest and frozen (${n} frames)`);
+    assert.equal(L.world.bodies.length, 0, 'its bodies dropped');
+    const body = yOf(F.body);
+    assert.ok(body < 0.85 * body0, `it lies down (body at ${body.toFixed(3)} m, standing ${body0.toFixed(3)})`);
+    assert.ok(body > -0.05, 'above the ground');
+  });

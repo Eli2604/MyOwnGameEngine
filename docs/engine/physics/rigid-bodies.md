@@ -286,7 +286,8 @@ render/enemies.js takes it for a man who dies more than `RAGDOLLS_FROM_FILES.far
 
 Tests: test/ragdollGolden.test.js runs falls against recorded ones (test/fixtures/ragdollGolden.json: a 9 m
 dragon and the man fall exactly so; another size within millimetres to centimetres); test/ragdollRig.test.js
-(the horse, horse.rig.json); test/ragdoll5.test.js (the other beasts).
+(the horse, horse.rig.json); test/ragdoll5.test.js (the other beasts, and since WP-RAGDOLL6 the big cats, the rabbit and
+the squirrel).
 
 ### The beasts' ragdolls
 
@@ -308,6 +309,11 @@ elephant a trunk on its head too) at its own size (k = 1: the species' shoulder 
 | elephant (trunk 1.2) | 0.12 | 0.25 | 0.35 | 0.7 | 0.5 | wrist −0.05…1.3 | ankle −0.6…0.05 |
 | dog (animals#dog) | 0.4 | 0.85 | 0.7 | 1.1 | 1.0 | elbow −2.0…0.2 | stifle −0.2…2.0 |
 | cat (animals#parted) | 0.55 | 0.95 | 0.8 | 1.3 | 1.1 | elbow −2.2…0.2 | stifle −0.2…2.2 |
+| tiger (WP-RAGDOLL6) | 0.45 | 0.8 | 0.7 | 1.2 | 1.0 | elbow −2.0…0.2 | stifle −0.2…2.0 |
+| leopard | 0.5 | 0.9 | 0.75 | 1.3 | 1.1 | elbow −2.2…0.2 | stifle −0.2…2.2 |
+| lion | 0.4 | 0.7 | 0.65 | 1.1 | 0.95 | elbow −1.9…0.2 | stifle −0.2…1.9 |
+| rabbit | 0.45 | 0.6 | 0.6 | 0.5 | 0.9 / 1.0 | elbow −1.8…0.2 | hock −0.2…1.6 |
+| squirrel | 0.6 | 0.85 | 0.7 | 1.4 | 1.2 | elbow −2.0…0.2 | hock −0.2…2.0 |
 
 Cones in rad (each a twist of its own); a hinge about x, + the foot swinging back. The hoofed and the fox stand on their
 toes with the leg's middle joint low: the fore one the wrist (the "knee", folding back), the hind one the hock (folding
@@ -320,8 +326,18 @@ species' rig file; a dog's `dogBreeds`, a cat's `partedAnimals`: rig/stage.js) a
 Since WP-BEASTLIMP a beast killed in play goes limp on its ragdoll ([land animals: dying](../creatures/land-animals.md#dying):
 render/beastLimp.js, its bones following the bodies, frozen at rest), and since WP-DOGLIMP so does a working dog, on
 the dog's ragdoll at its breed's withers × its size, under the same cap
-([dogs dying](../creatures/land-animals.md#dog-dying)). Not yet: the big cats, rabbits and squirrels have no ragdoll; a dog's
-ragdoll is the shepherd's shape at any breed's size.
+([dogs dying](../creatures/land-animals.md#dog-dying)). Since WP-RAGDOLL6 the big cats, the rabbit and the squirrel have
+ragdolls of their own too: public/examples/rigs/tiger, leopard, lion, rabbit and squirrel .rig.json (in the index and the
+Rig's Object list under Creatures, `rig:tiger` …). The big cats' parts are measured off the cat's figure as the tiger,
+the leopard and the lion are drawn (render/animals.js: one shape at the species' shoulder, 1.0, 0.65, 1.1 m; 220, 60,
+190 kg), the lion the stiffest, the leopard the most supple; the rabbit's and the squirrel's off their own figures in
+metres (1.8 kg, 0.3 kg; the rabbit's hind lower part its long foot lying forward, its tail a scut; the squirrel's long
+bushy tail free). Their legs as the cat's: the elbow folds the paw forward, the stifle (the small ones' hock) back,
+within the rules' `parted.joints` low; every joint's rest inside its range. A killed one goes limp in play as a cat
+does (beastLimp.json `species`: a big cat at its species' shoulder × its size, the small ones at their size; the
+parted map). The 📦 stand-in of `rig:leopard` is the tiger's object (one shape; the library has no leopard). Test:
+test/ragdoll5.test.js (the new kinds alongside RAGDOLL5's). Not yet: a dog's ragdoll is the shepherd's shape at any
+breed's size; the mouse, the snakes and the birds keep their death pose.
 
 **In the Rig workbench** the section is edited under Physics & environment (each part's body, size, mass
 share, parent, joint and limits; its mass); its bodies and its joints' cones and hinge arcs are drawn in

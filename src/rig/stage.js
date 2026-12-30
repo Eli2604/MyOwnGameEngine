@@ -4465,7 +4465,8 @@ export function mountRig(root, opts = {}) {
     if (man && standInFor) {
       const S = () => standIn;
       return Object.assign(T, {
-        // (FEAT-203: its species' own rig file's ragdoll, a horse's, a deer's, an elephant's … (WP-RAGDOLL5); a dog's its
+        // (FEAT-203: its species' own rig file's ragdoll, a horse's, a deer's, an elephant's … (WP-RAGDOLL5), a tiger's, a
+        // lion's, a rabbit's, a squirrel's (WP-RAGDOLL6); a dog's its
         // breeds' rig's, a cat's the parted animals' (animals.rig.json dog, parted); else its kind's)
         ragdoll: () => {
           const A = standInAgent;

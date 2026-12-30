@@ -104,6 +104,8 @@ const FILE_GROUP = {
   alien: 'Creatures', robot: 'Machines & props',
   // (the beasts' own rig files: their ragdolls, WP-RAGDOLL5)
   deer: 'Creatures', cattle: 'Creatures', sheep: 'Creatures', goat: 'Creatures', boar: 'Creatures', fox: 'Creatures', elephant: 'Creatures',
+  // (the big cats', the rabbit's and the squirrel's, WP-RAGDOLL6)
+  tiger: 'Creatures', leopard: 'Creatures', lion: 'Creatures', rabbit: 'Creatures', squirrel: 'Creatures',
 };
 const RIG_GROUP = { 'transit#tram': 'Vehicles', 'transit#ferry': 'Ships & boats', 'transit#departureBoard': 'Machines & props', 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
 export const OTHER_RIGS = 'Other rigs';

@@ -1,0 +1,240 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The rabbit's own rig (WP-RAGDOLL6, AAA-23): its ragdoll, its joints' ranges by its anatomy (render/animals.js draws and poses it as a body of parts, its figure its own; its gait's numbers are rigs/animals.rig.json parted's). render/beastLimp.js hands one killed in play over to it (src/files/rules/beastLimp.json species.rabbit).",
+  "rigs": {
+    "rabbit": {
+      "id": "rabbit",
+      "label": "Rabbit: going limp",
+      "object": "creatures/animals/rabbit",
+      "ragdoll": {
+        "note": "The rabbit going limp (WP-RAGDOLL6, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; render/beastLimp.js when one is killed in play): its ranges by its own anatomy: a short neck, a round body over big hind legs, a scut of a tail; its legs as its figure has them (render/animals.js, the rabbit's figure in metres): the fore leg's middle joint the elbow (the paw folds forward), the hind's the hock, its long foot lying forward (it folds back), within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.45, the neck's 0.6, the head's 0.6, the tail's 0.5 rad), four legs each an upper part on a ball joint (cones 0.9 fore, 1 hind) and a lower one on a hinge: the fore elbow -1.8…0.2 rad (the paw forward, −), the hock -0.2…1.6 rad (the foot back, +). Lengths at k = 1 (its figure's size 1: 0.16 m at the shoulder), in its rest frame (feet at the origin, facing +z); 1.8 kg at k = 1, by k³.",
+        "mass": 1.8,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 1.5,
+        "parts": {
+          "hindquarters": {
+            "bone": "pelvis",
+            "a": [0,0.14,-0.095],
+            "b": [0,0.14,-0.04],
+            "radius": 0.075,
+            "rest": [0,0.14,-0.065],
+            "mass": 0.3
+          },
+          "barrel": {
+            "bone": "chest",
+            "a": [0,0.145,-0.01],
+            "b": [0,0.155,0.07],
+            "radius": 0.06,
+            "rest": [0,0.145,-0.02],
+            "mass": 0.3,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.145,-0.02],
+              "axis": [0,0,1],
+              "cone": 0.45,
+              "twist": 0.3
+            }
+          },
+          "neck": {
+            "a": [0,0.19,0.125],
+            "b": [0,0.2,0.14],
+            "radius": 0.03,
+            "rest": [0,0.185,0.12],
+            "mass": 0.03,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.185,0.12],
+              "axis": [0,0.6,0.8],
+              "cone": 0.6,
+              "twist": 0.4
+            }
+          },
+          "head": {
+            "a": [0,0.2,0.16],
+            "b": [0,0.19,0.225],
+            "radius": 0.04,
+            "rest": [0,0.195,0.148],
+            "mass": 0.06,
+            "parent": "neck",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.195,0.148],
+              "axis": [0,-0.065,0.998],
+              "cone": 0.6,
+              "twist": 0.4
+            }
+          },
+          "tail": {
+            "a": [0,0.18,-0.157],
+            "b": [0,0.17,-0.172],
+            "radius": 0.018,
+            "rest": [0,0.185,-0.15],
+            "mass": 0.005,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.185,-0.15],
+              "axis": [0,-0.563,-0.826],
+              "cone": 0.5,
+              "twist": 0.3
+            }
+          },
+          "foreLUp": {
+            "a": [0.037,0.112,0.105],
+            "b": [0.037,0.068,0.105],
+            "radius": 0.011,
+            "rest": [0.037,0.125,0.105],
+            "mass": 0.02,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0.037,0.125,0.105],
+              "axis": [0,-1,0],
+              "cone": 0.9,
+              "twist": 0.35
+            }
+          },
+          "foreLLo": {
+            "a": [0.037,0.05,0.106],
+            "b": [0.037,0.014,0.11],
+            "radius": 0.009,
+            "rest": [0.037,0.057,0.105],
+            "mass": 0.012,
+            "parent": "foreLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.037,0.057,0.105],
+              "axis": [1,0,0],
+              "lower": -1.8,
+              "upper": 0.2
+            }
+          },
+          "foreRUp": {
+            "a": [-0.037,0.112,0.105],
+            "b": [-0.037,0.068,0.105],
+            "radius": 0.011,
+            "rest": [-0.037,0.125,0.105],
+            "mass": 0.02,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [-0.037,0.125,0.105],
+              "axis": [0,-1,0],
+              "cone": 0.9,
+              "twist": 0.35
+            }
+          },
+          "foreRLo": {
+            "a": [-0.037,0.05,0.106],
+            "b": [-0.037,0.014,0.11],
+            "radius": 0.009,
+            "rest": [-0.037,0.057,0.105],
+            "mass": 0.012,
+            "parent": "foreRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.037,0.057,0.105],
+              "axis": [1,0,0],
+              "lower": -1.8,
+              "upper": 0.2
+            }
+          },
+          "hindLUp": {
+            "a": [0.06,0.112,-0.086],
+            "b": [0.06,0.062,-0.098],
+            "radius": 0.02,
+            "rest": [0.06,0.125,-0.09],
+            "mass": 0.07,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0.06,0.125,-0.09],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindLLo": {
+            "a": [0.06,0.036,-0.1],
+            "b": [0.06,0.012,-0.035],
+            "radius": 0.01,
+            "rest": [0.06,0.05,-0.09],
+            "mass": 0.03,
+            "parent": "hindLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.06,0.05,-0.09],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 1.6
+            }
+          },
+          "hindRUp": {
+            "a": [-0.06,0.112,-0.086],
+            "b": [-0.06,0.062,-0.098],
+            "radius": 0.02,
+            "rest": [-0.06,0.125,-0.09],
+            "mass": 0.07,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [-0.06,0.125,-0.09],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindRLo": {
+            "a": [-0.06,0.036,-0.1],
+            "b": [-0.06,0.012,-0.035],
+            "radius": 0.01,
+            "rest": [-0.06,0.05,-0.09],
+            "mass": 0.03,
+            "parent": "hindRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.06,0.05,-0.09],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 1.6
+            }
+          }
+        },
+        "limbs": {
+          "foreL": {
+            "upper": "foreLUp",
+            "lower": "foreLLo",
+            "root": [0.037,0.125,0.105],
+            "knee": [0.037,0.057,0.105],
+            "end": [0.037,0.004,0.11]
+          },
+          "foreR": {
+            "upper": "foreRUp",
+            "lower": "foreRLo",
+            "root": [-0.037,0.125,0.105],
+            "knee": [-0.037,0.057,0.105],
+            "end": [-0.037,0.004,0.11]
+          },
+          "hindL": {
+            "upper": "hindLUp",
+            "lower": "hindLLo",
+            "root": [0.06,0.125,-0.09],
+            "knee": [0.06,0.05,-0.09],
+            "end": [0.06,0.004,-0.035]
+          },
+          "hindR": {
+            "upper": "hindRUp",
+            "lower": "hindRLo",
+            "root": [-0.06,0.125,-0.09],
+            "knee": [-0.06,0.05,-0.09],
+            "end": [-0.06,0.004,-0.035]
+          }
+        }
+      }
+    }
+  }
+}
