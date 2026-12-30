@@ -186,6 +186,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
+- **An object's own lines are tied where they were drawn, not to its moving parts** (WP-OBJCABLE, models/objectLines.js):
+  each node is a fixed pin of the line solver at its point in the placed copy's frame. A part on a pivot (the frigate's
+  yards braced round, her gaff swung) moves without its lines; a copy moved in Play (a floating ship, a carried object)
+  leaves them behind, so a copy afloat (`sim/shipAfloat.js`) gets none and keeps its mesh only. See
+  [an object's own lines](physics/cables.md#an-objects-own-lines-and-sails-wp-objcable).
+- **A sail's clew and its sheet are held at one point, not pulled by each other** (objectLines.json `sail.clewStrength`):
+  the sheet's end and the sail's clew are both pinned where the sheet is tied, so hauling or easing a sheet does not
+  trim the sail; the cloth fills between its laced head and its held clews. The Objects tool hangs only square sails
+  (four corners under a part); a fore-and-aft sail's corners are typed into the entry (none is drawn by the tool).
+- **The Objects editor shows the mesh's own sails under a cloth sail that stands for them** (objCableTool.js): the cloth
+  is drawn see-through over the object; only a placed copy hides the part it `replaces` (render/statue.js `hideParts`).
+  An object's lines are kept in its frame against its mesh's box when tied: a mesh later grown or cut (its box moved)
+  leaves them where they were.
+- **The library frigate's running rigging is not lines yet** (objects/shipObject.js frigateRigging): her standing rigging
+  (133 lines) and the fore mast's three square sails with their six sheets are; her other sails stay her mesh's (the
+  main, mizzen, staysails, jibs, spanker), and her braces, halyards, lifts, clewlines, buntlines, tacks and ratlines
+  are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
   `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
