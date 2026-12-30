@@ -43,8 +43,8 @@ R.getRenderTarget = () => TARGET;
 R.setMRT(withSkinOutput({ output, velocity, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness) }));
 const SCENE = new THREE.Scene();
 const CAM = new THREE.PerspectiveCamera();
-const LIGHT = new THREE.DirectionalLight();
-SCENE.add(LIGHT, new THREE.HemisphereLight());
+const LIGHT = new THREE.DirectionalLight(), HEMI = new THREE.HemisphereLight();
+SCENE.add(LIGHT, HEMI);
 
 /** obj with node material n (or its classic material converted) compiled to WGSL → { vs, fs, outputs, errors }. */
 function compiled(obj, n = null, camera = CAM) {
@@ -61,6 +61,7 @@ function compiled(obj, n = null, camera = CAM) {
     b.camera = camera;
     b.material = n;
     b.lightsNode = R.lighting.getNode(SCENE, camera);
+    b.lightsNode.setLights([LIGHT, HEMI]); // (the renderer sets them per render; the builder alone has none)
     b.environmentNode = null;
     b.fogNode = null;
     b.build();
@@ -153,7 +154,7 @@ test('WebGPU: the figure moves the neck before skinning, its creases\' share in 
   // (1) the neck moved: the sculpted head's (tsl_nkF, its normal by the slope) and the trapezius (its centre from the rules)
   const T = NECK_TURN.shade.trapezius;
   assert.ok(o.vs.includes('fn tsl_nkF') && o.main.includes('tsl_nkG') && o.main.includes(String(T.c[1])), 'the neck\'s moves in the vertex stage');
-  const iMove = o.main.indexOf('tsl_nkDP'), iSkin = o.main.search(/skinWeight/);
+  const iMove = o.main.indexOf('tsl_nkDP'), iSkin = o.main.search(/skinWeight\.x \*/); // (the skinning's use, not main's inputs)
   assert.ok(iMove >= 0 && iMove < iSkin, `the move (${iMove}) before the skinning (${iSkin})`);
   assert.match(o.main, /varyings\.positionLocal = \( varyings\.positionLocal \+ tsl_nkDP \)/, 'put on the position outside the branches');
   // (3) the creases' windows in the vertex stage, not the fragment; the lines' frequency in the fragment
