@@ -1,4 +1,4 @@
-import { HIT_MARKS, woundSlots, holeSlots, washMarks } from '../sim/hitMarks.js';
+import { HIT_MARKS, woundSlots, holeSlots, washMarks, hitMarksTuneV, retuneMarks, bloodColour } from '../sim/hitMarks.js';
 import { FLUIDS } from '../sim/traceMap.js';
 
 /**
@@ -15,6 +15,10 @@ import { FLUIDS } from '../sim/traceMap.js';
  *
  *   hitMarksOn(fig, e, now, st?)   his marks on his figure at the time now (st: his weather, sim/bodyWeather.js: wading washes)
  *   clearHitMarks(fig)             none on it (its slots, its holes; his map's blood stays till it is washed)
+ *
+ * The rules tuned live (WP-WOUNDTUNE: the Rig's ▸ Wounds, the assistant's tuneHitMarks): his marks take their new sizes at
+ * the next look (sim/hitMarks.js retuneMarks: the skin's slots and the holes again); the blood painted from then on in
+ * the rules' colour (paint.col), what is on his map already stays as it was painted.
  */
 const P = HIT_MARKS.paint, B = HIT_MARKS.bleed, EVERY = HIT_MARKS.heal.every;
 
@@ -25,6 +29,8 @@ export function hitMarksOn(fig, e, now = 0, st = null) {
     return false;
   }
   if (st?.inWater > 0) washMarks(e, st.inWater);
+  // (WP-WOUNDTUNE: the rules tuned since his marks were sized: their new sizes, the slots and holes again)
+  if (e.hitMarksTuneV !== hitMarksTuneV()) retuneMarks(e);
   // the skin's slots and the garments' holes: when the marks changed, another one came, or now and then (healing)
   const items = fig.cloth?.items ?? null;
   if (fig.hitMarksOf !== e || fig.hitMarksV !== e.hitMarksV || fig.hitMarksItems !== items || now - (fig.hitMarksAt ?? -1e9) >= EVERY) {
@@ -74,8 +80,9 @@ function paintBlood(map, m, dry) {
   }
 }
 function splatBoth(map, p, amount, radius, dry) {
-  map.splat(0, p, { fluid: 'blood', amount, radius, dry });
-  if (map.read(1, p).on) map.splat(1, p, { fluid: 'blood', amount: amount * P.cloth, radius: radius * P.spread, dry });
+  const colour = bloodColour();
+  map.splat(0, p, { fluid: 'blood', amount, radius, dry, colour });
+  if (map.read(1, p).on) map.splat(1, p, { fluid: 'blood', amount: amount * P.cloth, radius: radius * P.spread, dry, colour });
 }
 
 /** The garments' holes (each garment's own uniforms: a garment put on later gets them at the next look). */
