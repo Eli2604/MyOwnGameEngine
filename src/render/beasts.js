@@ -16,6 +16,7 @@ import { FUR_CLOSE_GLSL, FC_U, furCloseGlsl, furCloseMaterial, shellPlaces, clos
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 import { TACK } from '../sim/animalTack.js';
 import { hoofDigitTemplate, beastDigitState, CREATURE_DIGITS } from './creatureDigits.js';
+import { beastFaceTemplate, beastCreatureFace, creatureFaceLod } from './creatureFace.js';
 
 /**
  * A hoofed beast's hooves' bones and skin (FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js hoofDigitTemplate): the
@@ -263,6 +264,10 @@ function template(sp, coatName, male, tack) {
   });
   const plainGeo = asGeometry(P, false);
   if (HD?.plain) plainGeo.setAttribute('skinIndex', HD.plain.skinIndex), plainGeo.setAttribute('skinWeight', HD.plain.skinWeight);
+  // (WP-ANIMALHEADS2: its face found on it, its plain eyes and nostrils on bones of their own after the hooves': its close
+  // face drawn over them at the close rungs, render/creatureFace.js; a species without face data none)
+  const allBones = [...bones, ...(HD ? HD.digits.bones.map((b) => ({ name: b.name, parent: b.parent, pos: b.pos })) : [])];
+  const face = beastFaceTemplate(sp, allBones, plainGeo, H);
   const sphere = new THREE.Sphere(new THREE.Vector3(...V.sphere.center), V.sphere.radius);
   for (const g of [...lods, plainGeo]) g.boundingSphere = sphere;
   T = {
@@ -270,7 +275,8 @@ function template(sp, coatName, male, tack) {
     s: fig.data.s,
     B: look,
     // (the hooves' bones after the figure's: its skin's indices past them, render/creatureDigits.js)
-    bones: [...bones, ...(HD ? HD.digits.bones.map((b) => ({ name: b.name, parent: b.parent, pos: b.pos })) : [])],
+    bones: [...allBones, ...(face?.bones ?? [])],
+    face,
     hoof: HD?.digits ?? null,
     lods,
     plainGeo,
@@ -660,6 +666,11 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     by = { ...by };
     for (const b of T.hoof.bones) delete by[b.name];
   }
+  // (its face's bones not its pose's either: at nothing close up, render/creatureFace.js)
+  if (T.face) {
+    by = { ...by };
+    for (const b of T.face.bones) delete by[b.name];
+  }
   const hide = new THREE.SkinnedMesh(T.lods[0], T.hideMat);
   const plain = new THREE.SkinnedMesh(T.plainGeo, T.plainMat);
   for (const m of [hide, plain]) {
@@ -706,6 +717,8 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
     if (arms) arms.castShadow = lod < 2;
+    // (WP-ANIMALHEADS2: its close face at the close rungs only, creatureFace.json lodMax)
+    if (F.face) creatureFaceLod(F, lod);
   };
   // (WP-FURCLOSE2: within the rules' close.shells.near its shells and those between them, the close level; render/animals.js)
   F.setClose = (on) => {
@@ -715,6 +728,8 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
   };
   // (its hooves' digits: render/creatureDigits.js, WP-CREATUREDIGITS)
   if (T.hoof) beastDigitState(F, T.hoof, allBones);
+  // (its face close up: the eyes, their pupils, the nostrils, the muzzle's hair; WP-ANIMALHEADS2, render/creatureFace.js)
+  if (T.face) beastCreatureFace(F, T.face, species, allBones);
   // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
   if (!T.bare) setBeastGroom(F, a.groom ?? null);
   else F.groomOwn = a.groom ?? null;
