@@ -32,11 +32,14 @@ import { cityFlow } from '../../ai/groupFlowPresets.js';
  *    those right by it run), the shops near it close (`unit.shut`); a little later someone calls
  *    the police (policeCall 'riot': the riot police are sent, RIOT.vans vans of four);
  *  - marching: the crowd along the avenue at a walk, chanting (a noise every few seconds, heard by
- *    the world: ai/perception.js), turning back at the end of its run; and as it goes (every
- *    RIOT.vandal s) something: a shop's window smashed (the shop's glass voxels by its door, when
- *    the world has them: its shards' sound, sim/impact.js), a parked car or a bin set on fire (the
- *    fire sim: sim.addTorch, a 'fire' event: the fire brigade called), a smashed shop looted (a
- *    few of them in at its door and back: `unit.looted`, 'shopLooted');
+ *    the world: ai/perception.js), turning back at the end of its run;
+ *  - the rampage (WP-GROUPFLOW6: a stage of its own, RIOT.rampageAfter s into the march): as it goes
+ *    (every RIOT.vandal s) a shop's window smashed (the shop's glass voxels by its door, when the
+ *    world has them: its shards' sound, sim/impact.js) or a smashed shop looted (a few of them in
+ *    at its door and back: `unit.looted`, 'shopLooted');
+ *  - the fire-setting (RIOT.firesAfter s into the rampage): among the smashing and looting a parked
+ *    car or a bin set on fire (the fire sim: sim.addTorch, a 'fire' event: the fire brigade
+ *    called); the police line ends either (its own stage) with both still going on;
  *  - the police line: the vans stop ahead of the crowd, the riot police (helmets, shields) form
  *    a line across the avenue and its pavements ('policeLine'), facing it; the crowd halts and
  *    the bold ones come forward to throw stones and bottles (a stone of the world's near the
@@ -50,7 +53,7 @@ import { cityFlow } from '../../ai/groupFlowPresets.js';
  *    ('riotDispersed'), the police go back to their vans and to the station.
  * Who runs its phases (WP-GROUPFLOW2): riot.json `driver` 'graph' (the Groups editor's riot graph,
  * ai/groupFlowPresets.js riotFlow, or a group's copy set to drive the city's riots: riot.flow, a run of ai/groupFlow.js;
- * its stage is riot.phase, its stages' flags what the crowd does: march, chant, vandal, disperse; its call act calls the
+ * its stage is riot.phase, its stages' flags what the crowd does: march, chant, vandal, burn, disperse; its call act calls the
  * police) or 'code' (the phases above on their own, each doing what riot.json's phases' flags say). The two are the same
  * with the preset's graph: the graph is stepped where the code tests its phases (before the crowd's step: the time; on
  * the police line; after the crowd's step: the share left, measured only then). city.opts.riotDriver (or startRiot's
@@ -66,7 +69,7 @@ export const RIOT = { ...RIOT_RULES.riot, vans: [...RIOT_RULES.riot.vans], throw
 export const RIOT_PHASES = RIOT_RULES.phases.map((p) => p.id);
 /** What the crowd does in each phase (riot.json phases' flags): the code's own, by riot.phase. */
 const PHASE_DOES = Object.fromEntries(RIOT_RULES.phases.map((p) => [p.id, new Set(p.flags ?? [])]));
-/** Does the crowd do `what` now (march, chant, vandal, disperse): its graph's flag, else its phase's. */
+/** Does the crowd do `what` now (march, chant, vandal, burn, disperse): its graph's flag, else its phase's. */
 export function riotDoing(riot, what) {
   return riot.flow ? !!riot.flow.flags[what] : !!PHASE_DOES[riot.phase]?.has(what);
 }
@@ -277,7 +280,17 @@ function stepRiot(city, sim, riot, dt) {
   else {
     if (riot.phase === 'gathering' && t - riot.t0 > RIOT.gather) {
       riot.phase = 'marching';
+      riot.phaseT = t;
       logR(city, riot, 'the crowd marches');
+    } else if (riot.phase === 'marching' && t - riot.phaseT > RIOT.rampageAfter) {
+      // (WP-GROUPFLOW6: the vandalism and the fire-setting stages of their own)
+      riot.phase = 'rampage';
+      riot.phaseT = t;
+      logR(city, riot, 'the rampage: windows smashed, shops looted');
+    } else if (riot.phase === 'rampage' && t - riot.phaseT > RIOT.firesAfter) {
+      riot.phase = 'fires';
+      riot.phaseT = t;
+      logR(city, riot, 'fires set');
     }
     if (!riot.called && t - riot.t0 > RIOT.call) {
       riot.called = true;
@@ -303,8 +316,8 @@ function stepRiot(city, sim, riot, dt) {
     if (w) (w.noises ??= []).push({ p: agentPos(city, riot.centre), loud: RIOT.chantLoud, dB: RIOT.chantDb, time: w.time ?? 0, kind: 'chant', source: null });
     for (const a of act0) if (R() < 0.3 && !a.act) act(a, R() < 0.5 ? 'fistsUp' : 'signalHalt', t, 1.2);
   }
-  // vandalism as it goes
-  if (riotDoing(riot, 'vandal')) {
+  // vandalism and fires as it goes (the stage's flags: vandal, burn)
+  if (riotDoing(riot, 'vandal') || riotDoing(riot, 'burn')) {
     riot.vandalT -= dt;
     if (riot.vandalT <= 0) {
       riot.vandalT = RIOT.vandal * (0.6 + R() * 0.8);
@@ -656,10 +669,17 @@ function vandalise(city, sim, riot) {
   const near = (p, r) => hyp(p[0] - c[0], p[1] - c[2]) < r;
   const playerAt = sim?.ai?.player?.p ? cityFrame(city, sim.ai.player.p) : null;
   const guarded = (sh) => riot.player.guard && sh.keeper && playerAt && hyp(playerAt[0] - sh.door[0], playerAt[2] - sh.door[1]) < 8;
+  // (what the stage lets them do: vandal, smash and loot; burn, cars and bins set alight. Their odds, of a roll, in turn:
+  // loot 0.35, smash 0.35, a car 0.2, a bin the rest; with both as before WP-GROUPFLOW6, with one its own share of them)
+  const smash = riotDoing(riot, 'vandal'), fire = riotDoing(riot, 'burn');
+  const W = [smash ? 0.35 : 0, smash ? 0.35 : 0, fire ? 0.2 : 0, fire ? 0.1 : 0];
+  const sum = W[0] + W[1] + W[2] + W[3];
+  if (!(sum > 0)) return;
+  const cut = [W[0] / sum, (W[0] + W[1]) / sum, (W[0] + W[1] + W[2]) / sum];
   const roll = R();
   // loot a smashed shop (a few of them in at its door)
   const smashed = riot.shops.filter((sh) => sh.smashed && !sh.looted && near(sh.door, 40) && !guarded(sh));
-  if (smashed.length && roll < 0.35) {
+  if (smash && smashed.length && roll < cut[0]) {
     const sh = smashed[0];
     sh.looted = true;
     if (sh.unit) sh.unit.looted = t;
@@ -677,7 +697,7 @@ function vandalise(city, sim, riot) {
   }
   // a shop's window smashed
   const whole = riot.shops.filter((sh) => !sh.smashed && near(sh.door, 30) && !guarded(sh));
-  if (whole.length && roll < 0.7) {
+  if (smash && whole.length && roll < cut[1]) {
     const sh = whole[Math.floor(R() * whole.length)];
     sh.smashed = true;
     // (a shutter down over it forced up first: bent, half open)
@@ -700,7 +720,8 @@ function vandalise(city, sim, riot) {
       car = q;
     }
   }
-  if (car && roll < 0.9) {
+  if (!fire) return;
+  if (car && roll < cut[2]) {
     car.burning = t;
     riot.burning.push(car);
     burn(city, sim, [car.x, city.S.y + 0.8, car.z], 1.2e6, 900, 1.4, `car ${car.id}`);

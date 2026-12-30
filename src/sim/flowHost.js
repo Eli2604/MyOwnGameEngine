@@ -7,6 +7,8 @@
  *   setFlowHost(H)   H: { run(machine, seed, now) → a graph's run (the preset's, or a group's copy set to drive it),
  *                         gate(F, now, type, to, ctx?) → bool (a choice put to the graph: ai/groupFlow.js flowGate),
  *                         tell(F, now, type, ctx?) (an outcome told to it: flowTell),
+ *                         choose(F, now, type, order, ctx?) → bool (WP-GROUPFLOW6: a choice within a stage, an order of
+ *                         its rules: flowChoose),
  *                         run(machine, seed, now, own) own: a group's graph of its own for this one (an ape group's troop),
  *                         WP-GROUPFLOW5, the scenes' groups (sim/groupFlows.js): newRun(flow, seed) → a run, step(F, dt, ctx)
  *                         → its effects (ai/groupFlow.js stepFlow), sceneFlows({ machine: flow }) (the scene's copies

@@ -9,7 +9,7 @@ import { resolveMelee, applyMelee } from '../../ai/melee.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { startPursuit, stepPursuits } from '../../ai/commanders/pursuit.js';
 import { cursor } from '../../sim/events.js';
-import { flowGate, flowTell } from '../../ai/groupFlow.js';
+import { flowGate, flowTell, flowChoose } from '../../ai/groupFlow.js';
 import { machineRun } from '../../ai/groupFlowPresets.js';
 import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
 
@@ -68,6 +68,8 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  * stage) or 'code'. crimeTo: the choices (called in, a car sent, the car chase, the chase on foot, a speeder seen) are
  * taken only when the graph takes the link for them; the outcomes (there, stopped, lost on foot or in the car, caught,
  * the report) are told to it. The same as the code with the preset's graph. city.opts.policeDriver overrides the file's.
+ * WP-GROUPFLOW6: the car chase's roadblock and PIT are choices within its pursuit stage (crimeChoice: the graph's rules
+ * block and pit, an order each; a copy without them: no roadblock, no PIT).
  */
 // (its numbers in src/files/rules/police.json, WP-GROUPFLOW2: the Groups editor's police graph reads them there too, ai/groupFlowPresets.js)
 export const POLICE = JSON.parse(JSON.stringify(POLICE_RULES.police));
@@ -162,6 +164,18 @@ export function crimeTo(city, C, state, type, choice = true) {
   } else if (F.stage !== to) flowTell(F, city.t, type, ctx, { crime: C.kind });
   C.state = state;
   return true;
+}
+
+/**
+ * A choice that keeps crime C in its stage (WP-GROUPFLOW6: the chase's 'roadblock' and 'pit'): driven by its graph, taken
+ * only when told the moment `type` a rule of its stage fires the order `order` (ai/groupFlow.js flowChoose); the code's:
+ * always. Returns whether it is taken.
+ */
+export function crimeChoice(city, C, type, order = type) {
+  const F = C.flow;
+  if (!F) return true;
+  const ctx = { name: 'police', members: () => [], centre: C.at?.slice(), threat: C.at ? [C.at[0], C.at[2]] : null };
+  return flowChoose(F, city.t, type, order, ctx, { crime: C.kind });
 }
 
 /* ------------------------------------------------------------------ the patrol units */
@@ -898,7 +912,8 @@ function doStreetCrime(city, C, v) {
   C.callAt = t + (wit ? 8 : 40 + P.rand() * 50);
   C.callBy = wit ?? v;
   // (someone hurt: a danger of its own, those near call an ambulance and some stop and watch: life.js alarm, WP-GROUPFLOW3)
-  if (C.kind === 'assault') alarm(city, 'hurt', p, { why: `${v.name} hurt (an assault)` });
+  // (WP-GROUPFLOW6: the victim the one the ambulance's crew carries away: world/life/ambulance.js)
+  if (C.kind === 'assault') alarm(city, 'hurt', p, { why: `${v.name} hurt (an assault)`, hurt: v });
 }
 
 /* ------------------------------------------------------------------ the player's crimes */
@@ -1161,6 +1176,7 @@ function hooks(city) {
     log: (s) => logP(city, s),
     event: (ev) => pushEvent(city, ev),
     crimeTo: (cy, C, state, type, choice) => crimeTo(cy, C, state, type, choice),
+    choose: (cy, C, type, order) => crimeChoice(cy, C, type, order),
   }));
   return H;
 }

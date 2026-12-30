@@ -255,7 +255,8 @@ test('the riot as a read-only graph: its stages riot.js\'s phases, its numbers r
     assert.deepEqual(Object.keys(set).filter((k) => set[k]).sort(), [...P.flags].sort(), P.id);
   }
   assert.deepEqual(checkFlow(F), []);
-  assert.ok(FLOW_PRESETS.riot.make().stages.length === 4);
+  // (WP-GROUPFLOW6: the rampage and the fire-setting stages of their own)
+  assert.ok(FLOW_PRESETS.riot.make().stages.length === 6);
   // (it runs: gathering, then marching after RIOT.gather s, then the line on its event)
   const R = newFlowRun(F);
   const ctx = (evs = []) => ({ members: () => [], events: () => evs, share: () => 1 });
@@ -275,7 +276,7 @@ test('riot.js reads riot.json: its numbers unchanged', () => {
     tire: 2400, endAfter: 20, chantLoud: 120, chantDb: 90,
   });
   assert.deepEqual(SHUTTER, { width: 7, height: 3.2, down: 8, reopen: 1800 });
-  assert.deepEqual(RIOT_PHASES, ['gathering', 'marching', 'confront', 'dispersed']);
+  assert.deepEqual(RIOT_PHASES, ['gathering', 'marching', 'rampage', 'fires', 'confront', 'dispersed']);
   assert.notEqual(RIOT.vans, RIOT_RULES.riot.vans, 'a copy: the file\'s own not changed through it');
 });
 
@@ -328,6 +329,6 @@ test('the editor: the graph in the Behaviour section; a change is one undo step;
   P.removeObstacle(o.id);
   assert.equal(P.group().arena, undefined, 'none left: no arena');
   P.flush();
-  assert.equal(loadGroups(S)[0].behaviour.graph.stages.length, 4, 'saved with the group');
+  assert.equal(loadGroups(S)[0].behaviour.graph.stages.length, RIOT_PHASES.length, 'saved with the group');
   P.dispose();
 });
