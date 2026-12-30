@@ -12,3 +12,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The skin's direct light on WebGPU is multiplied by the skin mask** where WebGL skips it with a branch. If a
   value upstream were ever NaN this could show as a black spot where the albedo is fine; none has been seen. To change
   only if a shot shows it. (The user's question 605, 2026-12-30.)
+- **A person's close range is whole rungs.** The tiers' close ranges (WP-HANDLOD) reach farther for animals on high
+  than on medium (metres), but a person's feet and hands go by whole rungs of his ladder, so high fits the same two
+  rungs as medium and only ultra reaches a third. See [hands by detail level](people/body.md#hands-by-detail-level).
+- **The hands' fat is in steps of 0.1.** His hands follow his body's fat in steps (hands.json fat.fromBody.step), so
+  a crowd shares a few hand meshes; two bodies a little apart in fat may wear the same hands. See
+  [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).

@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { findLean, leanOn, ladderGrip, touchLadder, liveTouch, HAND_CONTACT_RULES } from '../src/sim/handContacts.js';
 import { pawTurn, groundParted, partedLimits } from '../src/rig/beastGround.js';
 import { lockReach, MOTION_RULES } from '../src/operator/motionMatch.js';
-import { setGroundIKSetting, groundIKNow, GROUND_IK_RULES } from '../src/operator/groundIK.js';
-import { BODY_IK, load, defaults } from '../src/ui/settings.js';
+import { GROUND_IK_RULES } from '../src/operator/groundIK.js';
+import * as SETTINGS from '../src/ui/settings.js';
+const { load, defaults } = SETTINGS;
 import { World } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 
@@ -187,26 +188,17 @@ test('a paw turned to the ground about its sole, within its range; at rest where
   assert.ok(paw.quaternion.angleTo(paw.userData.gikRest.q) < 1e-9 && paw.position.distanceTo(paw.userData.gikRest.p) < 1e-12, 'its rest');
 });
 
-test('groundParted leaves a figure without four legs alone (the setting no longer decides the feet: WP-ANIM3, round 295)', () => {
-  setGroundIKSetting('off');
+test('groundParted leaves a figure without four legs alone (the rung decides the feet: WP-ANIM3, round 295)', () => {
   const F = { legs: {}, body: new THREE.Group(), root: new THREE.Group(), kind: 'feline' };
   const probe = () => ({ y: 0.1, n: [0, 1, 0], kind: 'ground' });
-  assert.equal(groundParted(F, {}, probe, 1 / 60, true), false, 'off: the clip as it is');
-  setGroundIKSetting('auto');
+  assert.equal(groundParted(F, {}, probe, 1 / 60, true), false, 'no legs: the clip as it is');
 });
 
-test('the Graphics setting: Feet and hands, auto by default, kept as one of auto, on, off', () => {
-  assert.deepEqual(BODY_IK, ['auto', 'on', 'off']);
-  assert.equal(defaults().graphics.bodyIK, 'auto', 'auto: where it is on now (medium and up)');
+test('no Graphics setting for feet and hands (WP-HANDLOD, the user\'s answer 701): none by default, an old save\'s dropped', () => {
+  assert.equal(SETTINGS.BODY_IK, undefined, 'no list of its values');
+  assert.equal('bodyIK' in defaults().graphics, false, 'not in the defaults');
   const stored = (g) => ({ getItem: () => JSON.stringify({ v: 1, graphics: g }) });
-  assert.equal(load(stored({ bodyIK: 'off' })).graphics.bodyIK, 'off', 'kept');
-  assert.equal(load(stored({ bodyIK: 'sideways' })).graphics.bodyIK, 'auto', 'a bad value: auto');
-  assert.equal(load(stored({})).graphics.bodyIK, 'auto', 'none saved yet: auto');
-  setGroundIKSetting('off');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'ultra' }), false, 'off: not even on ultra');
-  setGroundIKSetting('on');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'low' }), true, 'on: on low too');
-  setGroundIKSetting('auto');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'medium' }), true);
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'low' }), false, 'auto: the tier\'s');
+  const g = load(stored({ bodyIK: 'off', quality: 'high' })).graphics;
+  assert.equal('bodyIK' in g, false, 'an old save\'s Feet and hands: read without error, dropped');
+  assert.equal(g.quality, 'high', 'the rest of it kept');
 });

@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { setGroundIKSetting } from '../src/operator/groundIK.js';
 import { groundBeast, groundParted, beastLimits, partedLimits } from '../src/rig/beastGround.js';
 import { buildBeast, poseBeast } from '../src/render/beasts.js';
 import { buildDog, poseDog } from '../src/render/dogs.js';
@@ -40,7 +39,6 @@ test('the beasts\' ranges: the horse\'s rig file\'s ragdoll (its lower legs\' hi
 
 for (const [sp, deg, dir] of [['horse', 22, [1, 0]], ['horse', 25, [0, 1]], ['deer', 22, [0, -1]], ['cattle', 20, [1, 0]]]) {
   test(`a ${sp} standing on a ${deg}° slope (${dir.join(', ')}): its hooves on it, every leg joint within its range`, () => {
-    setGroundIKSetting('on');
     const F = buildBeast(sp, undefined, 1, { seed: 0.3 });
     assert.ok(F, `the ${sp}'s figure file read`);
     const a = { species: sp, anim: 'stand', speed: 0, p: [5, 0, 5], yaw: 0, pitch: 0 };
@@ -94,7 +92,6 @@ function standOn(F, P, pose, frames = 40, near = true) {
 
 for (const [label, dir] of [['up it', [0, 1]], ['across it', [1, 0]]]) {
   test(`a dog standing on a 15° slope (${label}): its four paws on it within 1.5 cm, its legs within their ranges, its body pitched`, () => {
-    setGroundIKSetting('on');
     const F = buildDog('shepherd', 1);
     assert.ok(F, 'the dog\'s figure read');
     const P = slope(15, dir);
@@ -115,7 +112,6 @@ for (const [label, dir] of [['up it', [0, 1]], ['across it', [1, 0]]]) {
 }
 
 test('a cat on a 15° slope: its paws on it; far off (not near) or sitting: none', () => {
-  setGroundIKSetting('on');
   const F = buildAnimal('cat', 'tabby', 1, { seed: 0.5 });
   const a = { species: 'cat', anim: 'stand', speed: 0, p: [5, 0, 5], yaw: 0 };
   const P = slope(15, [0, 1]);

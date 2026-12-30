@@ -191,7 +191,8 @@ export function normalizeAgent(a = {}) {
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
     // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
-    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
+    // his looks; the anatomy (the fingers) with his body, below: an old save's in its looks moved there, his body's own winning;
+    // WP-HANDLOD: an old save's hand fat read and dropped, the hands following his body's fat)
     if (o.looks.hands !== undefined) {
       const hd = splitHands(o.looks.hands);
       if (hd.body) oldHands = hd.body;

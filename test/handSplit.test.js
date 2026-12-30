@@ -45,17 +45,18 @@ function figure({ looks = null, body = null, assets = A, rung = null } = {}) {
   return fig;
 }
 
-test('the split: the anatomy (fingers, fat) apart from the styling (nails, polish); merged as they were', () => {
+test('the split: the anatomy (fingers) apart from the styling (nails, polish); merged as they were (an old hand fat dropped, WP-HANDLOD)', () => {
   const { body, looks } = HS.splitHands(OLD);
-  assert.deepEqual(body, { fingers: OLD.fingers, fat: 0.2 });
+  assert.deepEqual(body, { fingers: OLD.fingers }, 'the old hand fat read and dropped');
   assert.deepEqual(looks, { nails: OLD.nails, polish: OLD.polish });
   assert.deepEqual(HS.bodyHands({ nails: { len: 0.01 } }), null, 'no anatomy');
   assert.deepEqual(HS.looksHands({ fat: 0.3 }), null, 'no styling');
-  assert.deepEqual(HS.mergeHands(body, looks), HS.normalizeHands(OLD), 'merged: the same hands');
+  const { fat: _f, ...noFat } = OLD;
+  assert.deepEqual(HS.mergeHands(body, looks), HS.normalizeHands(noFat), 'merged: the same hands (no fat of their own)');
   // (the looks' own anatomy, an old save's or a lab's, over the body's; none: the body's)
   assert.deepEqual(HS.mergeHands({ fingers: { index: { len: 1.2 } } }, OLD).fingers, OLD.fingers, 'the looks\' own (an old save, a lab)');
   assert.deepEqual(HS.mergeHands({ fingers: { index: { len: 1.2 } } }, looks).fingers, { index: { len: 1.2 } }, 'styling only in the looks: the body\'s');
-  assert.deepEqual(HS.mergeHands(null, OLD), HS.normalizeHands(OLD), 'no body hands: the looks\' own');
+  assert.deepEqual(HS.mergeHands(null, OLD), HS.normalizeHands(noFat), 'no body hands: the looks\' own');
   assert.equal(HS.mergeHands(null, null), null);
 });
 
@@ -89,8 +90,8 @@ test('an old save (the anatomy in its looks) moved to the body on load, and draw
   const b = normalizeAgent({ name: 'Old', kind: 'human', body: { preset: 'heavy' }, looks: { hands: OLD } });
   assert.equal(b.body.preset, 'heavy');
   assert.deepEqual(b.body.hands, HS.bodyHands(OLD));
-  const c = normalizeAgent({ name: 'Old', kind: 'human', body: { hands: { fat: 0.9 } }, looks: { hands: OLD } });
-  assert.deepEqual(c.body.hands, { fat: 0.9 }, 'the body\'s own');
+  const c = normalizeAgent({ name: 'Old', kind: 'human', body: { hands: { fingers: { index: { len: 1.2 } }, fat: 0.9 } }, looks: { hands: OLD } });
+  assert.deepEqual(c.body.hands, { fingers: { index: { len: 1.2 } } }, 'the body\'s own (its old hand fat dropped, WP-HANDLOD)');
   // (drawn: the old save's figure against the moved one's: the same design, the same nails' uniform, the same relief)
   const f0 = figure({ looks: { hands: OLD } }), f1 = figure({ looks: { hands: a.looks.hands }, body: a.body });
   const s0 = HC.handState(f0), s1 = HC.handState(f1);
@@ -129,7 +130,11 @@ test('a crowd: each person\'s anatomy from the body\'s draw, the styling from th
   assert.deepEqual(hb.fingers, P.build.hands.fingers, 'his polish, the person\'s fingers');
   assert.equal(hb.polish.colour, '#00ff00');
   const fc = figure({ looks: { person: P.variant, sex: P.sex }, body: classBody(P.sex, P.build) });
-  assert.equal(HC.handState(fc).key, HC.handState(fa).key, 'his class body: the same hands');
+  // (WP-HANDLOD: the same anatomy and digit bones; the mesh's key also carries his class body's fat, withBodyFat)
+  const sc = HC.handState(fc), sa = HC.handState(fa);
+  assert.deepEqual(sc.all, sa.all, 'his class body: the same hands');
+  assert.equal(sc.fingerKey, sa.fingerKey, 'the same digit bones');
+  assert.equal(sc.key, HS.shapeKey(HS.withBodyFat(sc.all, fc.body?.layers?.fat?.total ?? null)), 'the mesh by his body\'s fat');
   const fd = figure({ looks: { person: P.variant, sex: P.sex, hands: { fingers: { all: { len: 0.9 } } } }, body: classBody(P.sex, P.build) });
   assert.deepEqual(HC.handState(fd).all.fingers, { all: { len: 0.9 } }, 'his own (old) anatomy over his body\'s');
 });
@@ -178,7 +183,7 @@ test('the Rig\'s hands sections: the Body pane\'s writes the anatomy only, the L
   mountHandsSection(eb, { part: 'body', get: () => B, set: (h) => (B = h) });
   mountHandsSection(el, { part: 'looks', get: () => Lk, set: (h) => (Lk = h) });
   const qb = (id) => eb.querySelector(`[data-id="${id}"]`), ql = (id) => el.querySelector(`[data-id="${id}"]`);
-  assert.ok(qb('handLen') && qb('handThick') && qb('handFat'), 'the body\'s: fingers and fat');
+  assert.ok(qb('handLen') && qb('handThick') && !qb('handFat'), 'the body\'s: fingers, no fat of the hand\'s own (WP-HANDLOD)');
   assert.ok(!qb('nailLen') && !qb('polishColour'), 'the body\'s: no nails or polish');
   assert.ok(ql('nailLen') && ql('nailShape') && ql('polishColour'), 'the looks\': nails and polish');
   assert.ok(!ql('handLen') && !ql('handFat'), 'the looks\': no fingers or fat');
