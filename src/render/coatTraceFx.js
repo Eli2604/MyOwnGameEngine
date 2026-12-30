@@ -88,8 +88,10 @@ export function coatPoints(F) {
     const g = o.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex;
     const bones = o.isSkinnedMesh ? o.skeleton?.bones : null;
     for (let v = 0; v < pos.count; v += step) {
-      const b = bones && si ? bones[si.getX(v)] : null;
+      const k = bones && si ? si.getX(v) : -1, b = k >= 0 ? bones[k] : null;
       _m.multiplyMatrices(_inv, (b ?? o).matrixWorld);
+      // (with its bone's inverse: a part's own is identity, a digit bone's its place in the part, render/creatureDigits.js)
+      if (b) _m.multiply(o.skeleton.boneInverses[k]);
       _p.fromBufferAttribute(pos, v).applyMatrix4(_m);
       P.push(_p.x, _p.y, _p.z);
       if (nor) {

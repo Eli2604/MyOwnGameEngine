@@ -14,6 +14,28 @@ import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { FUR_CLOSE_GLSL, FC_U, furCloseGlsl, furCloseMaterial, shellPlaces, closeShellCount } from './furClose.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
+import { hoofDigitTemplate, beastDigitState, CREATURE_DIGITS } from './creatureDigits.js';
+
+/**
+ * A hoofed beast's hooves' bones and skin (FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js hoofDigitTemplate): the
+ * pastern and the coffin joint a leg under its bone 3 (the fetlock), its hide and its hooves below the pastern theirs; for
+ * the species of the rules (creatureDigits.json hoof.species), once for each hide and its bones' places (every coat and
+ * variant sharing them). null: none (the others, a figure without the legs' bones).
+ */
+const HOOF_SKIN = new WeakMap(); // the hide's skinIndex array → Map(the bones' places → { digits, hide, plain })
+function hoofDigits(sp, bones, H, P) {
+  if (!CREATURE_DIGITS.hoof.species.includes(sp) || !H?.attributes?.skinIndex) return null;
+  let M = HOOF_SKIN.get(H.attributes.skinIndex.array);
+  if (!M) HOOF_SKIN.set(H.attributes.skinIndex.array, (M = new Map()));
+  const key = JSON.stringify(bones.map((b) => b.pos)) + '|' + (P?.attributes?.skinIndex ? P.attributes.position.array.length : 0);
+  if (M.has(key)) return M.get(key);
+  const geo = (G) => (G?.attributes?.skinIndex ? { position: G.attributes.position.array, skinIndex: G.attributes.skinIndex.array, skinWeight: G.attributes.skinWeight.array } : null);
+  const D = hoofDigitTemplate(bones, { hide: geo(H), plain: geo(P) });
+  const attrs = (x) => (x ? { skinIndex: new THREE.Uint16BufferAttribute(x.skinIndex, 4), skinWeight: new THREE.BufferAttribute(x.skinWeight, 4) } : null);
+  const out = D ? { digits: D, hide: attrs(D.skin.hide), plain: attrs(D.skin.plain) } : null;
+  M.set(key, out);
+  return out;
+}
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -180,6 +202,10 @@ function template(sp, coatName, male, tack) {
   const KG = beastKindGroom(sp, coatName, fig, H);
   hideAttrs.aKindG = KG.groom;
   hideAttrs.aKindF = KG.flow;
+  // (its hooves' bones: the pastern and the coffin joint, the hide below the pastern on them; WP-CREATUREDIGITS)
+  const bones = fig.bones.map((b, k) => ({ name: b.name, parent: b.parent, pos: V.bones?.[k] ?? b.pos }));
+  const HD = hoofDigits(sp, bones, H, P);
+  if (HD?.hide) (hideAttrs.skinIndex = HD.hide.skinIndex), (hideAttrs.skinWeight = HD.hide.skinWeight);
   // (a fourth, the close rung's: every shell, those between too; F.setClose)
   const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1, closeShellCount(shells)].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
@@ -190,13 +216,16 @@ function template(sp, coatName, male, tack) {
     return g;
   });
   const plainGeo = asGeometry(P, false);
+  if (HD?.plain) plainGeo.setAttribute('skinIndex', HD.plain.skinIndex), plainGeo.setAttribute('skinWeight', HD.plain.skinWeight);
   const sphere = new THREE.Sphere(new THREE.Vector3(...V.sphere.center), V.sphere.radius);
   for (const g of [...lods, plainGeo]) g.boundingSphere = sphere;
   T = {
     sp,
     s: fig.data.s,
     B: look,
-    bones: fig.bones.map((b, k) => ({ name: b.name, parent: b.parent, pos: V.bones?.[k] ?? b.pos })),
+    // (the hooves' bones after the figure's: its skin's indices past them, render/creatureDigits.js)
+    bones: [...bones, ...(HD ? HD.digits.bones.map((b) => ({ name: b.name, parent: b.parent, pos: b.pos })) : [])],
+    hoof: HD?.digits ?? null,
     lods,
     plainGeo,
     hideMat: hideMaterial(look, coat),
@@ -499,7 +528,7 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     o.name = b.name;
     return o;
   });
-  const by = Object.fromEntries(bones.map((o) => [o.name, o]));
+  let by = Object.fromEntries(bones.map((o) => [o.name, o]));
   T.bones.forEach((b, k) => {
     const o = bones[k];
     const pp = b.parent ? T.bones.find((x) => x.name === b.parent).pos : [0, 0, 0];
@@ -509,6 +538,12 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
   });
   const inv = T.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.pos[0], -b.pos[1], -b.pos[2]));
   const skeleton = new THREE.Skeleton(bones, inv);
+  // (the hooves' bones its skeleton's, not its pose's: posed by render/creatureDigits.js up close, at their bind far off)
+  const allBones = by;
+  if (T.hoof) {
+    by = { ...by };
+    for (const b of T.hoof.bones) delete by[b.name];
+  }
   const hide = new THREE.SkinnedMesh(T.lods[0], T.hideMat);
   const plain = new THREE.SkinnedMesh(T.plainGeo, T.plainMat);
   for (const m of [hide, plain]) {
@@ -548,6 +583,8 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     const g = on && !T.bare && L[3] ? L[3] : L[Math.min(2, F.lod ?? 0)];
     if (hide.geometry !== g) hide.geometry = g;
   };
+  // (its hooves' digits: render/creatureDigits.js, WP-CREATUREDIGITS)
+  if (T.hoof) beastDigitState(F, T.hoof, allBones);
   // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
   if (!T.bare) setBeastGroom(F, a.groom ?? null);
   else F.groomOwn = a.groom ?? null;
@@ -572,6 +609,8 @@ function legCycle(F, id, p, G, k = 1) {
   // (the swing and the fold as the simulation has them: sim/hoofGait.js, its prints made where this hoof lands)
   const { th, f } = legSwing(p, G);
   const fk = G.fold * f * k * (F.T.B.fold ?? 1);
+  // (how far it is lifted, for its hoof's joints: render/creatureDigits.js hoofWant)
+  if (F.legF) (F.legF[id] = f), (F.legS[id] = p < G.duty ? p / G.duty : -1);
   b[id + 0].rotation.x = legTurn(id, th);
   if (front) {
     b[id + 1].rotation.x = -0.3 * fk;
@@ -682,6 +721,12 @@ export function poseBeast(F, a, t, dt) {
   for (const o of Object.values(b)) {
     o.rotation.set(0, 0, 0);
     o.position.copy(o.userData.rest);
+  }
+  // (each leg on the ground till its stride lifts it, its stance's progress -1 standing: legCycle)
+  if (F.digits) {
+    F.legF ??= {};
+    F.legS ??= {};
+    for (const id of LEGS) (F.legF[id] = 0), (F.legS[id] = -1);
   }
   const v = a.speed ?? 0;
   const anim = a.anim ?? 'stand';

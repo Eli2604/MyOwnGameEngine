@@ -20,6 +20,7 @@ import { groundProbeOf } from '../operator/groundIK.js';
 import { BeastLimp } from './beastLimp.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 import { FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
+import { layQuadDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, CREATURE_DIGITS } from './creatureDigits.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
 const LEG = FUR_RULES.dogLeg;
@@ -220,7 +221,23 @@ export function buildDog(breed = 'shepherd', size = 1) {
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
   F.clipKey = 'dog:' + k;
   bonesOf(F);
+  // (its paws' toes and its dewclaws from its rig file's tables, its paws skinned to them; posed up close by the rung, at
+  // their bind far off: render/creatureDigits.js, WP-CREATUREDIGITS)
+  layQuadDigits(F, 'dog');
   return F;
+}
+
+/**
+ * Its toes this frame (after its pose and its paws' ground fit; render/creatureDigits.js): up close each toe spread under
+ * its weight, pushed off and curled as the paw swings by its stride's phase (its gait's offsets, DT.phases), its act's
+ * pose (asleep curled); near its paws held whole; far nothing. dist: from the eye (null: none, the far rungs').
+ */
+export function poseDogDigits(F, d, dist, dt) {
+  const rung = creatureRung('dog', dist);
+  if (!digitsActive(F, rung)) return 0;
+  const gait = F.gait && F.gait !== 'stand' && !d.dead ? F.gait : null;
+  const legs = quadLegs(F, gait ? DT.phases[gait] : null, gait, CREATURE_DIGITS.quad.dog, (F.legState ??= {}));
+  return stepDigits(F, rung, quadWant(F, 'dog', legs, d.dead ? 'lie' : d.anim ?? 'stand', !!d.asleep), dt);
 }
 
 const TAU = Math.PI * 2;
@@ -496,6 +513,8 @@ export class DogRenderer {
       // (WP-FURCLOSE2: its fur's shells between the far rungs' close up: render/furClose.js shellsAt)
       for (const m of F.shells ?? []) setShellCount(m, shellsAt(SHELLS, eye ? dist : null));
       groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, eye ? animalLod(dist) : null);
+      // (its toes up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
+      poseDogDigits(F, d, eye ? dist : null, pdt);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);
