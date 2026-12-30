@@ -231,6 +231,7 @@
     "leopard": "leopard#leopard",
     "lion": "lion#lion",
     "rabbit": "rabbit#rabbit",
-    "squirrel": "squirrel#squirrel"
+    "squirrel": "squirrel#squirrel",
+    "mouse": "animals#mouse"
   }
 }
