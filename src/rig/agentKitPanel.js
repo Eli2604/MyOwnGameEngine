@@ -9,6 +9,7 @@ import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
+import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
 
 /**
@@ -34,6 +35,8 @@ import { JEWEL_METALS } from '../sim/headJewellery.js';
  *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
  *                     placed and scaled from a design or a picture
  *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
+ *   Bandages          (FEAT-435) on a finger, the hand, the wrist, an arm, a leg, the torso, the head; a pad, a sling; their state
+ *                     (rig/bandagePanel.js)
  *   and the weight of it all and what it does to him (ai/loadout.js kitMass, mobility)
  *
  * part: 'gear' draws the Gear & loadout groups (weapons, shield, armour, on him, head and face, worn objects,
@@ -428,6 +431,11 @@ export function mountKitSection(el, o) {
     if (lim.legL || lim.legR) d.append(field('A crutch', check(!!G.crutch, (v) => setGear({ crutch: v || undefined }), 'crutch')));
     const X = limbEffects(G);
     d.append(mk('p', 'hint', `${X.label}: his pace ×${X.speed.toFixed(2)}${X.climb ? '' : ', no climbing'}${X.twoHands ? '' : ', a one-handed grip'}${X.crawl ? ', he crawls' : ''}.`));
+
+    /* bandages (FEAT-435: rig/bandagePanel.js; 🎯 a click on him on the stage, rig/stage.js __rigBandage) */
+    d = group('bandages', '🩹 Bandages');
+    const RB = globalThis.__rigBandage;
+    d.append(bandageEditor({ looks, setLooks: (patch) => setLook(patch), ...(RB ? { pick: (cb) => RB.pick(cb), place: RB.place } : {}) }));
     }
   }
   refresh();

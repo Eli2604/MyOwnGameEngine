@@ -363,7 +363,9 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   if (!fig || fig.dressedAs === D) return D;
   fig.dressedAs = D;
   // (WP-PERSON2: a person by default, of his own body's sex where he has one: sim/personLooks.js)
-  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...D.looks } : null);
+  // (FEAT-435: the scene's wounded (world.casting.wounded: a preset of personLooks.json bandages or a share) where his looks say none: sim/personLooks.js)
+  const wounded = D.looks && D.looks.wounded === undefined && world?.casting?.wounded != null ? { wounded: world.casting.wounded } : {};
+  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...wounded, ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
   // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
   // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none, his person's worn with those hands: sim/body.js withHands)

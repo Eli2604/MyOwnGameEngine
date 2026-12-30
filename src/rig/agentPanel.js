@@ -553,6 +553,16 @@ export function mountAgentPanel(el, o) {
     /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
     refreshKit: () => kitUIs.forEach((u) => u.refresh()),
     agent: () => A,
+    /** (FEAT-435) Fields of his looks set (undefined: taken out), on him at once, kept (the autosave): the Wounds block's bandages. */
+    setLooks(patch = {}) {
+      const L = { ...(A.looks ?? {}), ...patch };
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete L[k];
+      A.looks = L;
+      show();
+      touch();
+      kitUIs.forEach((u) => u.refresh());
+      return A.looks;
+    },
     /**
      * One not of the library shown and edited (a breed, a species, a vehicle or a rigged object picked in the
      * Rig's lists, a squad's member): its looks, skills, groom; "💾 Keep as a new agent" puts it in the library.

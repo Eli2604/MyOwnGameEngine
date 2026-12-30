@@ -79,7 +79,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |
 | agents | the agents library: make, delete, kit, voice, skills, looks | `listAgents`, `getAgent`, `newAgent`, `deleteAgent`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `listSkills`, `setAgentSkills`, `listLooks`, `setAgentLooks`, `showAgent` |
-| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat` |
+| body | a human's body designed, sculpted, groomed; splats; bandages on him ([bandages](../people/clothes-and-kit.md#bandages-feat-435), WP-BANDAGE) | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat`, `bandage` |
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
