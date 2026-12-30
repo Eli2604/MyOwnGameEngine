@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { setGroundIKSetting, GROUND_IK_RULES } from '../src/operator/groundIK.js';
-import { groundBeast, groundParted, beastLimits } from '../src/rig/beastGround.js';
+import { setGroundIKSetting } from '../src/operator/groundIK.js';
+import { groundBeast, groundParted, beastLimits, partedLimits } from '../src/rig/beastGround.js';
 import { buildBeast, poseBeast } from '../src/render/beasts.js';
 import { buildDog, poseDog } from '../src/render/dogs.js';
 import { buildAnimal, poseAnimal } from '../src/render/animals.js';
@@ -30,7 +30,9 @@ test('the beasts\' ranges: the horse\'s rig file\'s ragdoll (its lower legs\' hi
   assert.deepEqual([L.F[2].lo, L.F[2].hi], [P.foreLLo.joint.lower, P.foreLLo.joint.upper], 'the fore knee: its hinge');
   assert.deepEqual([L.H[2].lo, L.H[2].hi], [P.hindLLo.joint.lower, P.hindLLo.joint.upper], 'the hock: its hinge');
   assert.equal(L.F[0].cone, P.foreLUp.joint.cone);
-  assert.deepEqual([L.F[1].lo, L.F[1].hi], GROUND_IK_RULES.beasts.joints.fore1, 'the elbow: the rules\'');
+  // (WP-ANIM3, round 295: every joint's range its rig file's, beside the joint: the elbow too, no longer the rules')
+  const J = rigOf('horse').jointRanges;
+  assert.deepEqual([L.F[1].lo, L.F[1].hi], [J.LF1.lower, J.LF1.upper], 'the elbow: the horse\'s rig file\'s');
   // (WP-RAGDOLL5: a deer has its own rig file's ranges; a beast with no rig file of its own the horse's)
   assert.notDeepEqual(beastLimits('deer'), L, 'a deer: its own, not the horse\'s');
   assert.deepEqual(beastLimits('unicorn'), L, 'a beast with no rig file: the horse\'s');
@@ -98,12 +100,12 @@ for (const [label, dir] of [['up it', [0, 1]], ['across it', [1, 0]]]) {
     const P = slope(15, dir);
     const { legs, rest } = standOn(F, P, (i) => poseDog(F, { anim: 'stand', speed: 0 }, i / 60, 1 / 60));
     assert.equal(legs.length, 4);
-    const R = GROUND_IK_RULES.parted;
+    const LIM = partedLimits('dog');
     for (const h of legs) {
       const p = h.end.getWorldPosition(new THREE.Vector3());
       const over = p.y - P.y(p.x, p.z);
       assert.ok(Math.abs(over - rest[h.id]) < 0.015, `${h.id} paw ${(over * 100).toFixed(1)} cm over the slope (standing ${(rest[h.id] * 100).toFixed(1)})`);
-      const J = F.legs[h.id].front ? R.joints.front : R.joints.hind;
+      const J = LIM[h.id];
       const t = F.legs[h.id].top.rotation.x, l = F.legs[h.id].low.rotation.x;
       assert.ok(t >= J.top[0] && t <= J.top[1], `${h.id} top ${t.toFixed(2)} in range`);
       assert.ok(l >= J.low[0] && l <= J.low[1], `${h.id} low ${l.toFixed(2)} in range`);

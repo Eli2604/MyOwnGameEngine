@@ -7,6 +7,21 @@
       "id": "squirrel",
       "label": "Squirrel: going limp",
       "object": "creatures/animals/squirrel",
+      "jointRanges": {
+        "note": "The squirrel's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js partedLimits, its ground fit reads them from here and from nowhere else): each joint by its part (<leg>top the shoulder or the hip and <leg>low the elbow or the stifle, hinges about x, rad from the rest pose, + the foot swinging back; <leg>paw its paw turned to the ground, pitch about the leg's hinge and roll across it, rad). Never narrower than where its clip has the joint.",
+        "LFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.5, "upper": 1.5 },
+        "LFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2.2, "upper": 0.35 },
+        "LFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.8, 0.8], "roll": [-0.4, 0.4] },
+        "RFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.5, "upper": 1.5 },
+        "RFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2.2, "upper": 0.35 },
+        "RFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.8, 0.8], "roll": [-0.4, 0.4] },
+        "LHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.5, "upper": 1.5 },
+        "LHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.35, "upper": 2.2 },
+        "LHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.8, 0.8], "roll": [-0.4, 0.4] },
+        "RHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.5, "upper": 1.5 },
+        "RHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.35, "upper": 2.2 },
+        "RHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.8, 0.8], "roll": [-0.4, 0.4] }
+      },
       "ragdoll": {
         "note": "The squirrel going limp (WP-RAGDOLL6, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; render/beastLimp.js when one is killed in play): its ranges by its own anatomy: a climber's supple spine and legs, a long bushy tail that falls where it will; its legs as its figure has them (render/animals.js, the squirrel's figure in metres): the fore leg's middle joint the elbow (the paw folds forward), the hind's the hock (the foot back), within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.6, the neck's 0.85, the head's 0.7, the tail's 1.4 rad), four legs each an upper part on a ball joint (cone 1.2) and a lower one on a hinge: the fore elbow -2…0.2 rad (the paw forward, −), the hock -0.2…2 rad (the foot back, +). Lengths at k = 1 (its figure's size 1: 0.09 m at the shoulder), in its rest frame (feet at the origin, facing +z); 0.3 kg at k = 1, by k³.",
         "mass": 0.3,

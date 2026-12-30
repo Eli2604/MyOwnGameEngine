@@ -7,6 +7,21 @@
       "id": "cattle",
       "label": "Cattle: going limp",
       "object": "creatures/animals/cattle",
+      "jointRanges": {
+        "note": "The cattle's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js beastLimits, its ground fit reads them from here and from nowhere else): each joint by its bone (render/beasts.js: <leg>0 the upper leg on a ball, its cone rad off the rest pose; <leg>1 the elbow or the stifle and <leg>2 the fore knee or the hock on hinges about x, rad from the rest pose, + the foot swinging back). The ball's cone and the lower hinge as its ragdoll's (by its anatomy); never narrower than where its clip has the joint.",
+        "LF0": { "joint": "shoulder", "type": "ball", "cone": 0.7 },
+        "LF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -0.85, "upper": 0.35 },
+        "LF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 1.8 },
+        "RF0": { "joint": "shoulder", "type": "ball", "cone": 0.7 },
+        "RF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -0.85, "upper": 0.35 },
+        "RF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 1.8 },
+        "LH0": { "joint": "hip", "type": "ball", "cone": 0.7 },
+        "LH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.35, "upper": 1.35 },
+        "LH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.75, "upper": 0.05 },
+        "RH0": { "joint": "hip", "type": "ball", "cone": 0.7 },
+        "RH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.35, "upper": 1.35 },
+        "RH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.75, "upper": 0.05 }
+      },
       "ragdoll": {
         "note": "The cattle going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a deep long barrel, a short thick neck carried low that turns little, a heavy head, a long thin tail that swings freely, shorter stiffer legs (the fore knee and the hock a little less than a horse's). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.2, the neck's 0.5, the head's 0.55, the tail's 1 rad), four legs each an upper part on a ball joint (cone 0.7) and a lower one on a hinge: the fore knee -0.05…1.8 rad (folding back, +), the hock -1.75…0.05 rad (folding forward, −). Lengths at k = 1 (1.4 m at the shoulder), in its rest frame (feet at the origin, facing +z); 650 kg at k = 1, by k³.",
         "mass": 650,

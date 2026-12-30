@@ -24,6 +24,21 @@
         { "id": "event-horse-ride", "name": "Signal: ride", "trigger": "signal", "when": { "signal": "ride" }, "action": { "animation": "anim-horse-ride", "object": "creatures/animals/horse" }, "enabled": true },
         { "id": "event-horse-dismount", "name": "Signal: dismount", "trigger": "signal", "when": { "signal": "dismount" }, "action": { "animation": "anim-horse-dismount", "object": "creatures/animals/horse" }, "enabled": true }
       ],
+      "jointRanges": {
+        "note": "The horse's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js beastLimits, its ground fit reads them from here and from nowhere else): each joint by its bone (render/beasts.js: <leg>0 the upper leg on a ball, its cone rad off the rest pose; <leg>1 the elbow or the stifle and <leg>2 the fore knee or the hock on hinges about x, rad from the rest pose, + the foot swinging back). The ball's cone and the lower hinge as its ragdoll's (by its anatomy); never narrower than where its clip has the joint.",
+        "LF0": { "joint": "shoulder", "type": "ball", "cone": 0.8 },
+        "LF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1, "upper": 0.4 },
+        "LF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 1.9 },
+        "RF0": { "joint": "shoulder", "type": "ball", "cone": 0.8 },
+        "RF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1, "upper": 0.4 },
+        "RF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 1.9 },
+        "LH0": { "joint": "hip", "type": "ball", "cone": 0.8 },
+        "LH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.4, "upper": 1.5 },
+        "LH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 },
+        "RH0": { "joint": "hip", "type": "ball", "cone": 0.8 },
+        "RH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.4, "upper": 1.5 },
+        "RH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 }
+      },
       "ragdoll": {
         "note": "The horse going limp (FEAT-203: physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on the horse, an animal killed): its hindquarters, barrel, neck, head and tail as capsules on ball joints, four legs each an upper part on a ball joint at the shoulder or hip and a lower one on a hinge (the knee folds back, the hock forward). Lengths at k = 1 (a horse 1.6 m at the shoulder: models/animal.js), in its rest frame (hooves at the origin, facing +z); 500 kg at k = 1, by k³.",
         "mass": 500,

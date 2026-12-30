@@ -1031,7 +1031,8 @@ export class Walkthrough {
     } else if (f.shown !== name) f.play(name);
     // (yours matched to how you move, your feet held where they are down: operator/motionMatch.js, on the tiers that do)
     f.motionNear = true;
-    // (and your feet on the ground under them: operator/groundIK.js, AAA-23)
+    // (and your feet on the ground under them: operator/groundIK.js, AAA-23; yours the nearest rung, WP-ANIM3)
+    f.lodRung = 0;
     f.groundProbe = groundProbeOf(w);
     // (and your hands on what they touch: a door you push open; standing still a while, a wall or a railing beside
     // you: sim/handContacts.js leanOn, the same hook as the people's, operator/handReach.js; AAA-23 stage 3)

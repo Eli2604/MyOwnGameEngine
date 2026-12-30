@@ -7,6 +7,21 @@
       "id": "tiger",
       "label": "Tiger: going limp",
       "object": "creatures/animals/tiger",
+      "jointRanges": {
+        "note": "The tiger's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js partedLimits, its ground fit reads them from here and from nowhere else): each joint by its part (<leg>top the shoulder or the hip and <leg>low the elbow or the stifle, hinges about x, rad from the rest pose, + the foot swinging back; <leg>paw its paw turned to the ground, pitch about the leg's hinge and roll across it, rad). Never narrower than where its clip has the joint.",
+        "LFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 1.15 },
+        "LFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.25 },
+        "LFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.45, 0.45], "roll": [-0.2, 0.2] },
+        "RFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 1.15 },
+        "RFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.25 },
+        "RFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.45, 0.45], "roll": [-0.2, 0.2] },
+        "LHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 1.15 },
+        "LHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.25, "upper": 2 },
+        "LHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.45, 0.45], "roll": [-0.2, 0.2] },
+        "RHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 1.15 },
+        "RHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.25, "upper": 2 },
+        "RHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.45, 0.45], "roll": [-0.2, 0.2] }
+      },
       "ragdoll": {
         "note": "The tiger going limp (WP-RAGDOLL6, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; render/beastLimp.js when one is killed in play): its ranges by its own anatomy, not the house cat's: a heavy cat's: a supple spine (less than a house cat's), a thick neck, a long tail, its legs folding nearly as far as a house cat's. Its legs as its figure has them (render/animals.js: the cat's figure at its shoulder): the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.45, the neck's 0.8, the head's 0.7, the tail's 1.2 rad), four legs each an upper part on a ball joint (cone 1) and a lower one on a hinge: the fore elbow -2…0.2 rad (the paw forward, −), the stifle -0.2…2 rad (the paw back, +). Lengths at k = 1 (1 m at the shoulder, its figure's size 1), in its rest frame (feet at the origin, facing +z); 220 kg at k = 1, by k³.",
         "mass": 220,
