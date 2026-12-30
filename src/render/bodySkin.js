@@ -17,6 +17,10 @@
  *    glossier base (`WET_BASE`) the sweat in beads (cells of jittered drops, each a glossy dome) once it is over its bead
  *    level, the rain's beads on skin wet under the hold, and the water over the hold in rivulets (thin stripes running down
  *    the trunk and the legs, along the limb on the arms), darker and glossier still.
+ *    (WP-RIVULETS) Close up they run: each region's phase (uRv: sim/bodyWet.js rivuletFlow, m run down along the lie by the
+ *    world's gravity, operator/bodyWeatherFig.js rivuletsOnFigure) moves the stripes a little (look.run.trail) and the gaps
+ *    between the running drops in full (look.run.gap: a coarser noise, changing as it runs, fewer the wetter); beyond the
+ *    rules' rivulets.maxRung the gate uRv[4].z is 0 and they are the still stripes of before.
  *
  *   BODY_HAIR_GLSL          `float bhDensity(vec3 p, out vec3 U, out float curl)`, `void bodyHair(vec3 p)` (after wxRegion)
  *   HAND_HAIR_GLSL          `float bhHand(vec3 p, out vec3 U)` (in BODY_HAIR_GLSL; the uniform uHH skinShader.js's)
@@ -38,7 +42,7 @@ export const gf = (x) => {
   return s === '-0.0' ? '0.0' : s;
 };
 const v3 = (a) => `vec3(${a.map(gf).join(',')})`;
-const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run;
+const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run, GP = RN.gap;
 
 /** The lie of the hair and the run of the water at p: along the limb on the arms (the bone's axis), else down the body. */
 const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return t<1.?(p.x<0.?VU0:VU1):(p.x<0.?VF0:VF1);return vec3(0.,1.,0.);}
@@ -89,14 +93,14 @@ void bodyHair(vec3 p){
 export const WET_SKIN_GLSL = `// (FEAT-379 stage 2) wet skin: the sweat in beads, the rain's beads, the water over the hold running down in rivulets
 void wetSkin(vec3 p,float wet,float sw){
  float rn=smoothstep(${gf(RN.from)},${gf(RN.full)},wet);
- if(rn>0.){vec3 U=bsLie(p);vec3 q=p*${gf(RN.across)};q-=U*dot(q,U)*${gf(1 - RN.along / RN.across)};
-  float r=smoothstep(${gf(RN.edge[0])},${gf(RN.edge[1])},vn(q))*rn*aF(${gf(RN.across)});
+ if(rn>0.){vec3 U=bsLie(p);int k=wxRegion(p);float g=uRv[4].z,f=uRv[k/4][k%4]*g;vec3 q=(p-U*f*${gf(RN.trail)})*${gf(RN.across)};q-=U*dot(q,U)*${gf(1 - RN.along / RN.across)};
+  float r=smoothstep(${gf(RN.edge[0])},${gf(RN.edge[1])},vn(q))*rn*aF(${gf(RN.across)})*mix(1.,smoothstep(${gf(GP.edge[0])},${gf(GP.edge[1])},vn((p-U*f)*${gf(GP.freq)}+f*${gf(GP.morph)})+rn*${gf(GP.wet)}),g);
   sc*=mix(1.,${gf(RN.dark)},r);sr=mix(sr,${gf(RN.rough)},r);sh+=${gf(RN.height)}*r;}
  float ba=max(clamp((sw-${gf(B.from)})/${gf(1 - B.from)},0.,1.),wet*${gf(WET_LOOK.rainBead)}*(1.-rn));
  float a=aF(${gf(B.freq)});
  if(ba>0.&&a>0.){vec3 q=p*${gf(B.freq)};vec3 c=floor(q);float hb=h31(c+3.1);
-  if(hb<ba){vec3 o=vec3(fract(hb*13.7),fract(hb*7.3),fract(hb*31.1))*.5+.25;float r=mix(${gf(B.size[0])},${gf(B.size[1])},fract(hb*53.3));
-   float d=length(fract(q)-o);float b=(1.-smoothstep(r*.6,r,d))*a;
+  if(hb<ba){vec3 o=fract(hb*vec3(13.7,7.3,31.1))*.5+.25;float r=mix(${gf(B.size[0])},${gf(B.size[1])},fract(hb*53.3));
+   float d=length(fract(q)-o),b=(1.-smoothstep(r*.6,r,d))*a;
    sr=mix(sr,${gf(B.rough)},b);sh+=${gf(B.height)}*b*sqrt(max(0.,1.-d*d/(r*r)));}}
 }
 `;
