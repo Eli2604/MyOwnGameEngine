@@ -5,6 +5,8 @@ object, read by src/render/partFigures.js; the format is src/objects/figureFile.
 and checked the new readers against the old builders, so a figure can be made again (a fix in an old builder, a new
 attribute) and a reader change checked.
 
+The comparison scripts (`cmp*.mjs`) were removed on 2026-12-30: every figure had been checked against its old builder. They are in git history before that date; the rows below still describe them. The `make*.mjs` scripts stay, to make a figure again.
+
 The old builders are deleted from src/. `lib.mjs oldModule(rev, path)` takes one from git at the revision before its
 deletion and writes it under `old/<rev>/` (git-ignored), its relative imports pointed at the repo's files as they are
 now. Each script names its revision (`REV=` overrides it).

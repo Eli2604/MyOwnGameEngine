@@ -175,7 +175,7 @@ operator/sculptLayers.js; `OperatorFigure.setBody` calls `fleshFigure`, `setDeta
   positions (Float32) and normals (bytes); every other attribute, the index, the material and the program shared.
   Near the camera the full meshes' bake, further off the coarse ('low') one; shared by every figure of the design;
   within `FLESH_BUDGET` (12 near, 64 coarse designs), past it the average body. Nothing of it runs per frame.
-- Cost (node, scripts/sculptCost.mjs): one near design 2.45 MB and ~60 ms to bake (163 k vertices); a coarse one
+- Cost (node, measured with scripts/sculptCost.mjs: removed 2026-12-30, in git history before then): one near design 2.45 MB and ~60 ms to bake (163 k vertices); a coarse one
   ~0.2 MB and ~8 ms (13.7 k). 4 agents (all near): 9.8 MB; 20 (4 near): 13.1 MB; 100 of their own designs (4 near,
   64 coarse kept, the rest the average body): 22.8 MB. A frame's update per man is the same as the plain figure's.
 
@@ -202,7 +202,7 @@ render/enemies.js) goes through `mud()`; once the weather on him steps, his mask
 colour and dryness, the water line, the rime): [weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
 
 **Files:** `src/operator/sculptLayers.js` (`fleshFigure`, `fleshDetail`, `FLESH_BUDGET`, `skinMasks`,
-`startSculpt`), `src/operator/skinShader.js`, `src/operator/shader.js`, `scripts/sculptCost.mjs`
+`startSculpt`), `src/operator/skinShader.js`, `src/operator/shader.js`
 
 ## The sculpt mode
 

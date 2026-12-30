@@ -66,7 +66,6 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | `bench.js` | a scenario's steps timed | `node scripts/bench.js <scenario> [warm] [steps] [dt]` |
 | `profile.js` | a scene's step split by pass | `node scripts/profile.js [scene]` |
 | `trace.js` | voxels of some materials near a point over time | `node scripts/trace.js <scene> <mats> [seconds]` |
-| `sculptCost.mjs` | the cost of sculpted agents (bake, memory, update) | `node scripts/sculptCost.mjs` |
 
 **The assistant and local AI**
 
@@ -102,7 +101,6 @@ prim files' tool is the only way to make a file for a new parameter set of those
 |---|---|---|
 | `planSync.mjs`, `planSync.data.mjs`, `planSync.header.md` | docs/plans/PLAN.md built from its data | `node scripts/planSync.mjs` |
 | `planChecks.data.mjs` | the user checks: each item's browser checks (link, steps, question, state), listed in PLAN.md's User checks by `planSync.mjs`; a package writes its checks here | `node scripts/planSync.mjs` |
-| `moveModule.mjs`, `moves/` | moving source files and rewriting every reference (the src/ layout's moves) | `node scripts/moveModule.mjs [--dry] <from> <to>` |
 
 Candidates to look at again: `bakeWornGear.mjs`, `rigDigits.mjs`, `buildStarCatalogue.mjs`, `vendorScans.mjs` and
 `creatureFigures/` are authoring tools by this rule and could move to `tools/authoring/`; `skeletonFrames.mjs`'s

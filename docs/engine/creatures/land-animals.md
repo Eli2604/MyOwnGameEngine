@@ -544,7 +544,7 @@ school and its bait ball: `hunt=1`).
   opens as an object by its variant: `creatures/animals/gorilla-silverback#female`,
   `creatures/animals/chimpanzee#chimpanzeeYoung`. objects/fileCheck.js `checkSculptPrims` checks such a figure (known
   prim types, bones among `data.bones`, finite numbers). Made by scripts/creatureFigures/makePrimates.mjs, held to the
-  reference shapes by scripts/creatureFigures/cmpPrimates.mjs.
+  reference shapes by scripts/creatureFigures/cmpPrimates.mjs (removed 2026-12-30, in git history before then).
 
 **Files:** `sim/waterShy.js`, `sim/apes.js`, `render/sculpt.js`, `render/apeAnatomy.js`, `render/apePose.js`,
 `render/apes.js`, `render/monkeyAnatomy.js`, `render/monkeyPose.js`, `render/monkeys.js`,
