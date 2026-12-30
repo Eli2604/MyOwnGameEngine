@@ -36,6 +36,10 @@ fights.
   kits' `base: 'person'`; their belts their outfit's or none, their knife a dagger in its scabbard at the belt, none of
   the soldier's webbing); their skills, styles and clips as they were. The soldier's kit is his own load:
   [built from the blank person](clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
+- The magician, the kung-fu fighter, the ninja, the legionary, the pikeman and the horse archer the same (WP-REBASE
+  stage 2): their kits' `base: 'person'`, their AI loads kept (the IFAK and the litre of water a rifleman's base had left
+  in them named in their kit: their first aid and weight as they were), carried in their outfit, not drawn as the
+  soldier's pouches; [stage 2](clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
 
 **Use:** the squad model's *Deployed as* sets a team's archetype; each man can be another in the Men list
 (*Deployed as*). In the Rig: the **Skills** tab's *Deployed as* (kit, outfit and preset skill tree).
@@ -88,8 +92,9 @@ API:
 
 Drawing:
 - The agent presets use them (Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian), and a squad's
-  knights, samurai, magicians... without looks of their own are drawn with theirs (models/squad.js; soldiers keep
-  the painted uniform and their side's colour).
+  knights, samurai, magicians... without looks of their own are drawn with theirs (models/squad.js). A soldier of a
+  squad or a side without looks of his own wears his sculpt's uniform garments in his side's colour (WP-REBASE stage 2:
+  ai/friendlyFire.js `sideUniform`, render/people.js dressNow); his far meshes keep the side's colour painted.
 - Near the camera the garments and the groom are drawn (operator/clothFigure.js, operator/hairGroom.js), and the
   outfit's cloth-like pieces (a robe's cone, a sash, the old tabard; `userData.clothLike`) give way to them; the
   plate, the helm and the staff stay the outfit's pieces.
