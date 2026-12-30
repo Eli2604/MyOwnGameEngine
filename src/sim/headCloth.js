@@ -38,7 +38,12 @@
  *                                    (L: a preset's lips rules; line: { y, corner, x } the mouth's line, L.line if none)
  *   mouthLineOf(pos, lm)             → { y, corner, x } the mouth's line from a mesh's landmarks (lipTop, lipBottom, cornerL, cornerR)
  *   setLips(C, L)                    (WP-HEADCLOTH4) the upper lip's nodes kept off the lower's (C from nodes with sides)
- *   setCollide(C, on)                the collisions (the lips, the teeth) on or off: the closest rung's alone (rules collide)
+ *   nodeNormals(pos, tri, nodes)     → Float32Array (WP-SKINCOLLIDE) each node's skin normal at rest (its vertices' triangles')
+ *   eyeKeepOut(pos, s, c, pad)       → { c, r } (WP-SKINCOLLIDE) an eyeball's sphere from its head-local points [s, s + c)
+ *   setSelf(C, S, { normals, eyes }) (WP-SKINCOLLIDE) the skin kept off itself in the regions that can meet (S: a preset's
+ *                                    self rules): a cheek over the nose, the lids over each other and the eyes, the chin and
+ *                                    jaw over the neck, the ears against the head; a spatial hash of those nodes each substep
+ *   setCollide(C, on)                the collisions (the lips, the skin's self, the eyes, the teeth) on or off: the closest rung's alone (rules collide)
  *   collideAt(rung)                  whether a figure at that rung collides (rules collide.rung)
  *   normalizeHeadSkin(s)             → { stiffness } or null: the body's head skin (body.headSkin, WP-HEADCLOTH4)
  *   skinStiffOf(body)                → the stiffness × a body's head skin has (the rules' default without)
@@ -181,7 +186,7 @@ export function makeHeadCloth(nodes, { sim = RULES.sim, pull = RULES.pull, stiff
       if (L <= reach && L > 1e-6) links.push(i, j, L);
     });
   const C = {
-    n, rest, loose: nodes.loose, cell, sim, pullR: pull, side: nodes.side ?? null, collide: true, collided: 0, lips: null, keep: null, jaw: null,
+    n, rest, loose: nodes.loose, cell, sim, pullR: pull, side: nodes.side ?? null, collide: true, collided: 0, lips: null, keep: null, jaw: null, self: null,
     links: Float32Array.from(links), x: new Float32Array(n * 3), v: new Float32Array(n * 3), A: new Float32Array(n * 3), A0: new Float32Array(n * 3),
     k: new Float32Array(n), c: new Float32Array(n), M: new Float64Array(16), has: false, pull: null, stiffness: 1, t: 0,
   };
@@ -246,8 +251,8 @@ export function stepHeadCloth(C, M, dt) {
   const steps = Math.max(1, Math.min(40, Math.ceil(Math.min(dt, 0.1) / S.substep)));
   const h = Math.min(dt, 0.1) / steps, inv = 1 / Math.min(dt, 0.1);
   const ks = S.stretch * C.stiffness, P = C.pull, F = (C._F ??= new Float32Array(n * 3));
-  // (WP-HEADCLOTH4: the collisions, the lips' and the teeth's, at the closest rung only: C.collide)
-  const I = C.collide && (C.keep?.nodes.length || C.lips?.u.length) ? inv3(M, C._IK ??= new Float64Array(9)) : null;
+  // (WP-HEADCLOTH4: the collisions, the lips' and the teeth's, at the closest rung only: C.collide; WP-SKINCOLLIDE: the skin's self and the eyes)
+  const I = C.collide && (C.keep?.nodes.length || C.lips?.u.length || C.self?.nodes.length) ? inv3(M, C._IK ??= new Float64Array(9)) : null;
   for (let s = 1; s <= steps; s++) {
     const t = s / steps;
     F.fill(0);
@@ -289,9 +294,11 @@ export function stepHeadCloth(C, M, dt) {
         x[o] = an0 + dx * f, x[o + 1] = an1 + dy * f, x[o + 2] = an2 + dz * f;
       }
     }
-    // (WP-HEADCLOTH4: the upper lip kept off the lower; WP-HEADCLOTH3: the lips and cheeks kept off the teeth, last)
+    // (WP-HEADCLOTH4: the upper lip kept off the lower; WP-SKINCOLLIDE: the skin off itself in its regions, then off the
+    // eyeballs; WP-HEADCLOTH3: the lips and cheeks kept off the teeth, last)
     if (I) {
       if (C.lips?.u.length) for (let k = 0; k < C.lips.it; k++) lipsApart(C, M, I);
+      if (C.self?.nodes.length) selfApart(C, M, I, sc);
       if (C.keep?.nodes.length) keepOut(C, M, I);
       C.collided++;
     }
@@ -561,7 +568,7 @@ function jawWorld(C, i, out) {
   return out;
 }
 
-/** The collisions (the lips', the teeth's) on or off (WP-HEADCLOTH4: the closest rung's alone, rules collide; off: no work at all). */
+/** The collisions (the lips', the skin's self and the eyes' (WP-SKINCOLLIDE), the teeth's) on or off (WP-HEADCLOTH4: the closest rung's alone, rules collide; off: no work at all). */
 export function setCollide(C, on) {
   C.collide = !!on;
   return C;
@@ -612,6 +619,199 @@ function lipsApart(C, M, I) {
       v[b] += d * ux, v[b + 1] += d * uy, v[b + 2] += d * uz;
     }
     P.pushed++;
+  }
+}
+
+/**
+ * Each node's skin normal at rest (WP-SKINCOLLIDE): the area-weighted normals of the triangles (tri, an index array) round
+ * its vertices (nodes.of: clothNodes'), normalized; the sign the mesh's winding (setSelf reads it unsigned). Null without
+ * triangles. → Float32Array (3 a node).
+ */
+export function nodeNormals(pos, tri, nodes) {
+  if (!tri?.length || !nodes?.of) return null;
+  const of = nodes.of, n = of.length, N = new Float32Array(nodes.n * 3);
+  for (let t = 0; t + 2 < tri.length; t += 3) {
+    const a = tri[t], b = tri[t + 1], c = tri[t + 2];
+    if (a >= n || b >= n || c >= n || (of[a] < 0 && of[b] < 0 && of[c] < 0)) continue;
+    const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2];
+    const vx = pos[c * 3] - pos[a * 3], vy = pos[c * 3 + 1] - pos[a * 3 + 1], vz = pos[c * 3 + 2] - pos[a * 3 + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const i of [a, b, c]) {
+      const k = of[i];
+      if (k >= 0) (N[k * 3] += nx), (N[k * 3 + 1] += ny), (N[k * 3 + 2] += nz);
+    }
+  }
+  for (let k = 0; k < nodes.n; k++) {
+    const l = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]);
+    if (l > 1e-12) (N[k * 3] /= l), (N[k * 3 + 1] /= l), (N[k * 3 + 2] /= l);
+  }
+  return N;
+}
+
+/** An eyeball's keep-out (WP-SKINCOLLIDE): the sphere round its head-local points [s, s + c) of pos (its box's middle, its largest half-extent + pad m). Null without points. */
+export function eyeKeepOut(pos, s, c, pad = 0) {
+  if (!pos || !(c > 0)) return null;
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = s; i < s + c; i++) for (let k = 0; k < 3; k++) {
+    const v = pos[i * 3 + k];
+    if (v < mn[k]) mn[k] = v;
+    if (v > mx[k]) mx[k] = v;
+  }
+  return { c: [0, 1, 2].map((k) => (mn[k] + mx[k]) / 2), r: Math.max(...[0, 1, 2].map((k) => (mx[k] - mn[k]) / 2)) + pad };
+}
+
+/**
+ * The skin kept off itself (WP-SKINCOLLIDE; S a preset's self rules, headCloth.json presets.<id>.self): the nodes inside the
+ * regions that can meet (S.regions: ellipsoids, head-local, mirrored as the looseness's: the cheeks, the nose, the lids, the
+ * lips, the chin and jaw, the neck, the ears and the head beside them) take part. Each substep (at the collide rung only)
+ * they go into a spatial hash of S.thickness × (1 + S.margin) cells, and each pair found within it is kept at least
+ * min(S.thickness, its rest distance × S.squash) apart, S.stiffness of the overlap a pass, S.iterations passes, each node
+ * moved by its share of the two's looseness (at least S.minShare: a pinned nose stays, the cheek goes over it), their speed
+ * toward each other taken off. Not paired: the upper lip with the lower (setLips' own), and nodes within S.skip × cell of each
+ * other at rest (the skin's neighbours: its stretch holds them) unless they face each other across a fold (normals: the rest
+ * line between them within S.across of both normals: the ear's back and the head, the lids). o.eyes: the eyeballs' spheres
+ * ([{ c, r }], head-local; eyeKeepOut's): the taking-part nodes never deeper in than at rest (a lid, or a cheek pulled up,
+ * stays over the eye). The broad phase: only the moving nodes (off their place on the skull by more than S.wake m) ask the
+ * hash for their neighbours (still ones are in it to be met): a still skin does no pair work at all (at rest no pair is within
+ * its floor). → C.self { nodes, ..., pushed, pairs (found), awake (moving node-substeps), eyePushed }.
+ */
+export function setSelf(C, S, { normals = null, eyes = null } = {}) {
+  C.self = null;
+  if (!S?.regions?.length) return C;
+  const reg = (S._reg ??= expand(S.regions)), r = C.rest, ids = [];
+  for (let i = 0; i < C.n; i++) {
+    const p = [r[i * 3], r[i * 3 + 1], r[i * 3 + 2]];
+    if (reg.some((g) => qOf(g, p) < 1)) ids.push(i);
+  }
+  const m = ids.length;
+  let T = 16;
+  while (T < 2 * m) T *= 2;
+  const share = new Float32Array(C.n), ms = S.minShare ?? 0.05;
+  for (let i = 0; i < C.n; i++) share[i] = Math.max(ms, C.loose[i]);
+  // (the eyes: each taking-part node's floor, its rest's squared radius in the sphere's units, at most 1)
+  const E = (eyes ?? []).filter((e) => e && e.r > 0).map((e) => ({
+    c: e.c.slice(), r: e.r,
+    q: Float32Array.from(ids, (i) => Math.min(1, ((r[i * 3] - e.c[0]) ** 2 + (r[i * 3 + 1] - e.c[1]) ** 2 + (r[i * 3 + 2] - e.c[2]) ** 2) / (e.r * e.r))),
+  }));
+  C.self = {
+    nodes: Int32Array.from(ids), share, N: normals, eyes: E,
+    thick: S.thickness ?? 0.0105, margin: S.margin ?? 0.25, squash: S.squash ?? 0.8, skip: (S.skip ?? 1.5) * C.cell, across: S.across ?? 0.75,
+    stiff: Math.min(1, Math.max(0.05, S.stiffness ?? 0.8)), it: Math.max(1, Math.min(8, S.iterations ?? 2)),
+    wake: S.wake ?? 0.001, moving: new Int32Array(m), isMoving: new Uint8Array(m), nm: 0, awake: 0, eyeSlack: S.eyes?.slack ?? 0.001,
+    T, start: new Int32Array(T + 1), sorted: new Int32Array(m), key: new Int32Array(m),
+    pa: new Int32Array(64), pb: new Int32Array(64), pf: new Float32Array(64), np: 0,
+    pushed: 0, pairs: 0, eyePushed: 0,
+  };
+  return C;
+}
+
+const hashOf = (a, b, c, mask) => (Math.imul(a, 92837111) ^ Math.imul(b, 689287499) ^ Math.imul(c, 283923481)) & mask;
+const _seen = new Int32Array(27);
+
+/** (selfApart's) the pairs of the taking-part nodes within the hash's cell of each other now, each with its floor (world m). */
+function selfPairs(C, sc) {
+  const S = C.self, x = C.x, r = C.rest, ids = S.nodes, m = ids.length, T = S.T, mask = T - 1, start = S.start, sorted = S.sorted, key = S.key;
+  const h = S.thick * (1 + S.margin) * sc, ih = 1 / h, h2 = h * h, sk2 = S.skip * S.skip, side = C.side, N = S.N;
+  // (the hash: counted, summed, filled back to front: bucket b is sorted[start[b] .. start[b + 1]))
+  // (the moving ones: off their place on the skull by more than wake; none moving, no pairs: at rest no pair is within its floor)
+  const A = C.A, wk = S.wake * sc, wk2 = wk * wk, mv = S.moving;
+  let nm = 0;
+  for (let q = 0; q < m; q++) {
+    const o = ids[q] * 3;
+    if ((x[o] - A[o]) ** 2 + (x[o + 1] - A[o + 1]) ** 2 + (x[o + 2] - A[o + 2]) ** 2 > wk2) mv[nm++] = q;
+  }
+  S.np = 0;
+  S.nm = nm;
+  if (!nm) return 0;
+  start.fill(0);
+  for (let q = 0; q < m; q++) {
+    const o = ids[q] * 3;
+    start[(key[q] = hashOf(Math.floor(x[o] * ih), Math.floor(x[o + 1] * ih), Math.floor(x[o + 2] * ih), mask))]++;
+  }
+  for (let b = 1; b <= T; b++) start[b] += start[b - 1];
+  for (let q = 0; q < m; q++) sorted[--start[key[q]]] = q;
+  const isMv = S.isMoving;
+  for (let e = 0; e < nm; e++) isMv[mv[e]] = 1;
+  // (each moving node asks its 27 cells: a pair of two moving ones once, a moving one with a still one always)
+  for (let e = 0; e < nm; e++) {
+    const q = mv[e], i = ids[q], o = i * 3, cx = Math.floor(x[o] * ih), cy = Math.floor(x[o + 1] * ih), cz = Math.floor(x[o + 2] * ih);
+    let ns = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const bk = hashOf(cx + a, cy + b, cz + c, mask);
+      // (two cells in one bucket: gone over once)
+      let dup = false;
+      for (let s = 0; s < ns; s++) if (_seen[s] === bk) { dup = true; break; }
+      if (dup) continue;
+      _seen[ns++] = bk;
+      for (let e = start[bk], end = start[bk + 1]; e < end; e++) {
+        const q2 = sorted[e];
+        if (q2 === q || (isMv[q2] && q2 < q)) continue;
+        const j = ids[q2], p = j * 3;
+        if ((x[p] - x[o]) ** 2 + (x[p + 1] - x[o + 1]) ** 2 + (x[p + 2] - x[o + 2]) ** 2 > h2) continue;
+        // (the upper lip and the lower: setLips' own)
+        if (side && side[i] && side[j] && side[i] !== side[j]) continue;
+        const rx = r[p] - r[o], ry = r[p + 1] - r[o + 1], rz = r[p + 2] - r[o + 2], r2 = rx * rx + ry * ry + rz * rz;
+        if (r2 < sk2) {
+          // (neighbours on the skin: not paired, unless across a fold, facing each other)
+          if (!N || r2 < 1e-12) continue;
+          const l = Math.sqrt(r2);
+          if (Math.abs(rx * N[o] + ry * N[o + 1] + rz * N[o + 2]) / l < S.across || Math.abs(rx * N[p] + ry * N[p + 1] + rz * N[p + 2]) / l < S.across) continue;
+        }
+        if (S.np === S.pa.length) {
+          const grow = (A) => { const B = new A.constructor(A.length * 2); B.set(A); return B; };
+          S.pa = grow(S.pa), S.pb = grow(S.pb), S.pf = grow(S.pf);
+        }
+        S.pa[S.np] = i, S.pb[S.np] = j, S.pf[S.np] = Math.min(S.thick, Math.sqrt(r2) * S.squash) * sc;
+        S.np++;
+      }
+    }
+  }
+  for (let e = 0; e < nm; e++) isMv[mv[e]] = 0;
+  S.awake += nm;
+  S.pairs += S.np;
+  return S.np;
+}
+
+/** (stepHeadCloth's) the skin kept off itself (setSelf's pairs, in the world), then the taking-part nodes off the eyeballs (head-local through I). */
+function selfApart(C, M, I, sc) {
+  const S = C.self, x = C.x, v = C.v, W = S.share;
+  if (selfPairs(C, sc)) for (let k = 0; k < S.it; k++) for (let e = 0; e < S.np; e++) {
+    const a = S.pa[e] * 3, b = S.pb[e] * 3, f = S.pf[e];
+    let dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2];
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= f) continue;
+    if (d < 1e-9) {
+      // (on one point: apart along the first's normal, or the head's up)
+      const N = S.N, i = S.pa[e] * 3;
+      (dx = N ? N[i] : M[4]), (dy = N ? N[i + 1] : M[5]), (dz = N ? N[i + 2] : M[6]);
+      const l = Math.hypot(dx, dy, dz) || 1;
+      (dx /= l), (dy /= l), (dz /= l);
+    } else (dx /= d), (dy /= d), (dz /= d);
+    const wa = W[S.pa[e]], wb = W[S.pb[e]], sa = wa / (wa + wb), sb = 1 - sa, c = (f - d) * S.stiff;
+    x[a] -= dx * c * sa, x[a + 1] -= dy * c * sa, x[a + 2] -= dz * c * sa;
+    x[b] += dx * c * sb, x[b + 1] += dy * c * sb, x[b + 2] += dz * c * sb;
+    // (their speed toward each other taken off, by the same shares)
+    const vr = (v[b] - v[a]) * dx + (v[b + 1] - v[a + 1]) * dy + (v[b + 2] - v[a + 2]) * dz;
+    if (vr < 0) {
+      v[a] += dx * vr * sa, v[a + 1] += dy * vr * sa, v[a + 2] += dz * vr * sa;
+      v[b] -= dx * vr * sb, v[b + 1] -= dy * vr * sb, v[b + 2] -= dz * vr * sb;
+    }
+    S.pushed++;
+  }
+  // (the eyes: the moving nodes only, as the pairs': one within wake of its place is within wake of its floor)
+  if (!S.eyes.length || !S.nm) return;
+  const A = C.A, r = C.rest, ids = S.nodes, mv = S.moving, sl = 1 - S.eyeSlack;
+  for (const E of S.eyes) {
+    const r2 = E.r * E.r;
+    for (let e = 0; e < S.nm; e++) {
+      const q = mv[e], o = ids[q] * 3, dx = x[o] - A[o], dy = x[o + 1] - A[o + 1], dz = x[o + 2] - A[o + 2];
+      const px = r[o] + I[0] * dx + I[3] * dy + I[6] * dz - E.c[0], py = r[o + 1] + I[1] * dx + I[4] * dy + I[7] * dz - E.c[1], pz = r[o + 2] + I[2] * dx + I[5] * dy + I[8] * dz - E.c[2];
+      const qq = (px * px + py * py + pz * pz) / r2;
+      if (qq >= E.q[q] * sl || qq < 1e-8) continue;
+      const k = Math.sqrt(E.q[q] / qq) - 1;
+      pushNode(C, M, o, px * k, py * k, pz * k);
+      S.eyePushed++;
+    }
   }
 }
 

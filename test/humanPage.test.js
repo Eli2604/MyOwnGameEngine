@@ -45,7 +45,10 @@ test('the choices: generic (the default), male, female, dog in the menu; the old
   assert.equal(of('').id, 'generic');
   assert.equal(HUMAN_HEADS.default, 'generic');
   assert.equal(of('head=ict').id, 'generic', 'the ICT head: the one size fits all one');
-  assert.equal(of('head=sculpted').model, 'sculpted');
+  // (WP-NOSCULPTHEAD: the old sculpted head removed; an old link's &head=sculpted gets the default, the ICT head)
+  assert.equal(of('head=sculpted').id, 'generic');
+  assert.equal(of('head=sculpted').model, 'ict');
+  assert.ok(Object.values(HUMAN_HEADS.heads).every((H) => H.model === 'ict'), 'every choice the ICT head');
   assert.equal(of('clothHead=dog').id, 'dog');
   assert.equal(of('head=Female').id, 'female');
   assert.equal(of('head=nonsense').id, 'generic');

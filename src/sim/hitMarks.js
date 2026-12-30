@@ -30,7 +30,7 @@ import { regionAt, chartOf, chartPoint, FLUIDS } from './traceMap.js';
  *   loadHitMarkEdits(storage) / saveHitMarkEdits(storage)   kept in this browser (in a page: loaded at once)
  *   hitMarksFileText()                 the rules file as it is now (handed over when no dev server saves it)
  *   hitMarksToSave() / hitMarksSaved(parts, o)   (WP-WOUNDSAVE) the file's tuned keys as set ({ types, size, paint }: the
- *                                      Rig's 💾 Save to project, the assistant's tuneHitMarks save, files/rulesToProject.js
+ *                                      Rig's 💾 Save to the project, the assistant's tuneHitMarks save, files/rulesToProject.js
  *                                      saveWoundsToProject), and the file marked as written with them (nothing more kept
  *                                      in this browser for them; ↺ goes back to them)
  *   hitMarksTuneV()                    bumped by every change; retuneMarks(e) his marks' sizes by the rules now

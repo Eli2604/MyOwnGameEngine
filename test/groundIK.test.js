@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { REST, BONES } from '../src/operator/rig.js';
-import { groundFit, groundProbeOf, setGroundIKSetting, groundIKNow, GROUND_IK_RULES } from '../src/operator/groundIK.js';
+import { groundFit, groundProbeOf, GROUND_IK_RULES } from '../src/operator/groundIK.js';
 import { groundBeast } from '../src/rig/beastGround.js';
 import { jointReport } from '../src/operator/jointLimits.js';
 import { FootLock } from '../src/operator/motionMatch.js';
@@ -62,21 +62,13 @@ const run = (f, frames, dt = 1 / 60, each = null) => {
   }
 };
 
-test('the rules: on by tier (high, medium up), the setting over it', () => {
-  setGroundIKSetting('auto');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'high' }), true);
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'low' }), false);
-  assert.equal(groundIKNow(GROUND_IK_RULES, {}), false, 'no tier yet (node): off');
-  setGroundIKSetting('on');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'low' }), true);
-  setGroundIKSetting('off');
-  assert.equal(groundIKNow(GROUND_IK_RULES, { name: 'ultra' }), false);
-  setGroundIKSetting('on');
+test('the rules: on, no tiers switch (WP-HANDLOD: the rung and the tier\'s close ranges decide)', () => {
+  assert.equal(GROUND_IK_RULES.enabled, true);
+  assert.equal(GROUND_IK_RULES.tiers, undefined, 'no tiers for a Graphics setting');
 });
 
 for (const [label, dir, yaw] of [['across it (the ground rising to his left)', [1, 0], 0], ['facing up it', [0, 1], 0]]) {
   test(`standing on a 20° slope ${label}: both soles on the ground within 1 cm, the hips down to the lower foot, the knees and ankles in range`, () => {
-    setGroundIKSetting('on');
     const P = slope(20, dir);
     const f = person(5, P.y(5, 5), 5, yaw);
     f.groundProbe = P.probe;
@@ -124,7 +116,6 @@ function stepWorld() {
 }
 
 test('a step: his left foot up on it (a voxel world\'s floor, level), the right on the floor, the hips where they were', () => {
-  setGroundIKSetting('on');
   const w = stepWorld();
   const f = person(5, 1, 5);
   f.groundProbe = groundProbeOf(w);
@@ -151,7 +142,6 @@ test('a step: his left foot up on it (a voxel world\'s floor, level), the right 
 });
 
 test('eased on and off over the blend: no jump in the feet, the clip\'s pose where it is off', () => {
-  setGroundIKSetting('on');
   const P = slope(20, [1, 0]);
   const f = person(5, P.y(5, 5), 5);
   f.groundProbe = P.probe;
@@ -185,7 +175,6 @@ test('eased on and off over the blend: no jump in the feet, the clip\'s pose whe
 });
 
 test('far off (not the nearest level of detail) or a clip it does not fit: no probes, the clip as it is', () => {
-  setGroundIKSetting('on');
   const P = slope(20, [1, 0]);
   let n = 0;
   const f = person(5, P.y(5, 5), 5);
@@ -205,7 +194,6 @@ test('far off (not the nearest level of detail) or a clip it does not fit: no pr
 });
 
 test('with A10\'s foot locking: a locked foot stays where it came down, on the ground, while his body goes on down the slope', () => {
-  setGroundIKSetting('on');
   const P = slope(15, [0, 1]);
   const f = person(5, P.y(5, 5), 5);
   f.groundProbe = P.probe;
@@ -234,7 +222,6 @@ test('with A10\'s foot locking: a locked foot stays where it came down, on the g
 });
 
 test('a horse on a slope: its four hooves on it, its body pitched up it', () => {
-  setGroundIKSetting('on');
   const F = buildBeast('horse', 'chestnut', 1, { seed: 0.2 });
   assert.ok(F, 'the horse\'s figure file read');
   const a = { species: 'horse', anim: 'stand', speed: 0, p: [5, 0, 5], yaw: 0, pitch: 0 };
