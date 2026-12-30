@@ -3247,6 +3247,13 @@ export const CHECKS = {
         'Open `/?mode=rig` twice the same way and note how long the figure took to show each time.',
         'Compare the figure on the second open with the first (face, hands, bare feet, the clothes): nothing should differ.'],
       answer: 'How long did "sculpting…" take on the first and the second open of human.html (faceLab.times.sculpt), and the Rig\'s figure each time? Did anything look different on the second open?', state: 'waiting' },
+    { wp: 'WP-SCULPTCACHE2', title: 'The second open of human.html and the Rig with no wait: his head, hair and clothes kept too', link: '/human.html?loadStats=1',
+      steps: ['Open the link and wait till his head, hair and clothes are all on (the first open after this change builds everything as before). In the console: `faceLab.times` (sculpt, ready, settled in ms) and `faceLab.times.stepsSettled`: rows ict, fine, hairIct (built).',
+        'Close the tab and open the same link again. `faceLab.times.settled` should be a few seconds at most; `faceLab.times.stepsSettled` now shows ictKept, fineKept, hairIctKept (taken), and hairWKept and drapeKept if his hair or clothes came from a worker, with no ict, fine or hairIct rows.',
+        'Do the same with `/human.html?person=1&outfit=pirate` (another person, another outfit: built on its first open, then taken).',
+        'Open `/?mode=rig` twice: on the second, the figure with his head, hair and clothes should show at once.',
+        'Compare each second open with its first (his face and neck, the hair, the fingers close up, the clothes\' folds): nothing should differ.'],
+      answer: 'How long did each page take to settle on the first and the second open (faceLab.times.settled; the Rig by eye)? Did anything look different on a second open?', state: 'waiting' },
   ],
   // ---- the Groups editor's panes by task (WP-GROUPSUX, round 346)
   // ---- human.html's controls made clear (WP-HUMANLABUX, round 352)

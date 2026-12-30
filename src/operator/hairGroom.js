@@ -20,6 +20,7 @@ import { cardsShown } from '../sim/crowdHair.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
+import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, workerCached, loadStat } from './figureCache.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -338,7 +339,17 @@ function cached(geo, key, make) {
 export const HAIR_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./hairBuild.worker.js', import.meta.url), { type: 'module' }) };
 // (one of the page's workers, ui/workers.js; two at most; not the scene's: what it makes is kept by face and groom)
 workers.kind('hair', { make: () => HAIR_WORKER.make(), on: () => HAIR_WORKER.on, max: 2, perWorker: 1, scene: false });
-export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0, chainSteps: 0 };
+export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0, chainSteps: 0, kept: 0 };
+/**
+ * (WP-SCULPTCACHE2, FEAT-453) The hair kept in this browser between opens (operator/figureCache.js): the worker's shells and
+ * cards ('hairW': the worker's modules; keyed by its whole job, the face's arrays and his looks, looked up before it is
+ * sent), and what grows on the ICT head on this thread ('hairIct': hairStrands.js, hairCards.js and all they import, and
+ * these functions; keyed by the rest head's own inputs (ictHead.js ictRest's inH), the ICT head's code, the groom, the
+ * style, seed and bones, the body's capsules). A groom painted by the brush (its grid: G.doc) is built as before.
+ */
+defineBuilder('hairW', { v: 1, sources: ['operator/hairBuild.worker.js'] });
+defineBuilder('hairIct', { v: 1, sources: ['operator/hairStrands.js', 'operator/hairCards.js'], parts: [geometryOf, ictSrc, keptOnIct, clumpOnIct, browsOnIct, strandsOnIct, beardCardsOnIct, ictBeard] });
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /** (what is being made in a worker: face mesh → key → the callbacks waiting for it) */
 const PENDING = new WeakMap();
 let pendingN = 0;
@@ -370,21 +381,50 @@ function cachedLater(geo, key, make, job, ready, instanced) {
     pendingN--;
     for (const f of waiting) f();
   };
-  let id = 0;
-  try {
-    id = workers.send('hair', { ...job, geo: faceArrays(geo) }, [], {
-      done: (m) => {
-        HAIR_STATS.inWorker++;
-        HAIR_STATS.workerMs += m.ms ?? 0;
-        cached(geo, key, () => geometryOf(m.r, instanced));
-        call();
-      },
-      // (the worker failed or could not take it: made here, a moment later; cancelled: asked again when wanted)
-      fail: (err) => (err?.cancelled ? call() : setTimeout(() => (cached(geo, key, () => (HAIR_STATS.built++, make())), call()), 0)),
-    });
-  } catch {
-    id = 0; // (what is sent could not be copied: made here)
+  const msg = { ...job, geo: faceArrays(geo) };
+  let slot = null;
+  const later = () => setTimeout(() => (cached(geo, key, () => (HAIR_STATS.built++, make())), call()), 0);
+  const send = () => {
+    try {
+      return workers.send('hair', msg, [], {
+        done: (m) => {
+          HAIR_STATS.inWorker++;
+          HAIR_STATS.workerMs += m.ms ?? 0;
+          // (kept for the next open: WP-SCULPTCACHE2; a copy taken now)
+          if (slot) keepCached(slot.key, slot.inH, m.r);
+          cached(geo, key, () => geometryOf(m.r, instanced));
+          call();
+        },
+        // (the worker failed or could not take it: made here, a moment later; cancelled: asked again when wanted)
+        fail: (err) => (err?.cancelled ? call() : later()),
+      });
+    } catch {
+      return 0; // (what is sent could not be copied: made here)
+    }
+  };
+  // (WP-SCULPTCACHE2: where it is kept, as an earlier open's worker made it for the same face and job: read first, the
+  // worker only if not)
+  if (HAIR_WORKER.on && cacheSlot('hairW', 'x') !== null) {
+    if (!W) PENDING.set(geo, (W = new Map()));
+    W.set(key, waiting);
+    pendingN++;
+    const t0 = nowMs();
+    const { geo: A, ...rest } = msg;
+    workerCached('hairW', { ...rest, skinWeightN: A.skinWeightN }, [A.position, A.normal, A.index, A.aId, A.skinIndex, A.skinWeight])
+      .catch(() => null)
+      .then((S) => {
+        if (S?.value) {
+          HAIR_STATS.kept++;
+          cached(geo, key, () => geometryOf(S.value, instanced));
+          loadStat('hairWKept', nowMs() - t0);
+          return call();
+        }
+        slot = S;
+        if (!send()) later();
+      });
+    return undefined;
   }
+  const id = send();
   if (!id) return here();
   if (!W) PENDING.set(geo, (W = new Map()));
   W.set(key, waiting);
@@ -430,6 +470,34 @@ function ictSrc(R, D, bones) {
   const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
   return { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skin: (i) => i < se, skull: R.hairSkull, caps: hairCapsules(), bones };
 }
+/**
+ * (WP-SCULPTCACHE2) What grows on an ICT rest head (kind: 'clump', 'strands', 'brows', 'beardCards', 'beard'; more: the
+ * rest of its inputs) as an earlier open made it (its arrays), else make() kept. Not kept: a rest head not keyed (the cache
+ * off), a groom with a grid of its own (painted, or being brushed).
+ */
+function keptOnIct(kind, R, G, more, make) {
+  const t0 = nowMs();
+  let inH = null;
+  if (R?.inH && !G?.doc && cacheSlot('hairIct', 'x')) {
+    try {
+      // (the rest head by its own inputs and the ICT head's code: cacheSlot('ict', …) names its version)
+      inH = inputHash([], describe([kind, R.inH, cacheSlot('ict', 'x'), G.key, G.shapeKey, G.seedKey, G.faceEditKey ?? '', G.regions, G.guides, G.zones, more, hairCapsules()]));
+    } catch {
+      inH = null;
+    }
+  }
+  const slot = inH ? cacheSlot('hairIct', inH) : null;
+  const hit = slot ? takeCached(slot, inH) : null;
+  if (hit) {
+    HAIR_STATS.kept++;
+    loadStat('hairIctKept', nowMs() - t0);
+    return hit.r;
+  }
+  const r = make();
+  loadStat('hairIct', nowMs() - t0);
+  if (slot) keepCached(slot, inH, { r });
+  return r;
+}
 /* ---------- the cards from the guides (FEAT-342, AAA A7: operator/hairCards.js, their material hairCardMaterial.js) ---------- */
 /** The clump cards and the scalp's cap on the sculpted head (cached as its strands are). */
 function clumpOnSculpt(face, G, style, seed, bones) {
@@ -439,8 +507,7 @@ function clumpOnSculpt(face, G, style, seed, bones) {
 function clumpOnIct(R, D, G, style, key, seed, bones) {
   const M = (R.hairClump ??= new Map());
   if (M.has(key)) return M.get(key);
-  HAIR_STATS.built++;
-  const g = geometryOf(clumpCardArrays(ictSrc(R, D, bones), G, style, { seed }), false);
+  const g = geometryOf(keptOnIct('clump', R, G, [style, seed, bones], () => (HAIR_STATS.built++, clumpCardArrays(ictSrc(R, D, bones), G, style, { seed }))), false);
   M.set(key, g);
   if (g) (R.hairOwn ??= []).push(g);
   return g;
@@ -465,7 +532,7 @@ function browsOnIct(R, D, G) {
   const key = (G.shapeKey ?? G.key) + (G.faceEditKey ?? '');
   if (M.has(key)) return M.get(key);
   const most = Math.max(...Object.values(CARD_RULES.levels).map((l) => l.brows ?? 0));
-  const r = most > 0 ? browCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, most) : null;
+  const r = most > 0 ? keptOnIct('brows', R, G, [most], () => browCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, most)) : null;
   M.set(key, r);
   return r;
 }
@@ -476,8 +543,7 @@ function browsOnIct(R, D, G) {
 function strandsOnIct(R, D, G, style, key, seed, bones) {
   const M = (R.hairStrands ??= new Map());
   if (M.has(key)) return M.get(key);
-  HAIR_STATS.built++;
-  const g = geometryOf(strandArrays(ictSrc(R, D, bones), G, style, { seed }), false);
+  const g = geometryOf(keptOnIct('strands', R, G, [style, seed, bones], () => (HAIR_STATS.built++, strandArrays(ictSrc(R, D, bones), G, style, { seed }))), false);
   M.set(key, g);
   if (g) (R.hairOwn ??= []).push(g);
   return g;
@@ -488,8 +554,7 @@ function beardCardsOnIct(R, D, G) {
   // (WP-BEARDGROOM: made again for the beard's guides edited by hand; a long beard rests on the chest's collider)
   const key = (G.shapeKey ?? G.key) + (G.faceEditKey ?? '');
   if (M.has(key)) return M.get(key);
-  HAIR_STATS.built++;
-  const r = beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine, caps: G.faceEditKey ? hairCapsules() : null });
+  const r = keptOnIct('beardCards', R, G, [!!G.faceEditKey], () => (HAIR_STATS.built++, beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine, caps: G.faceEditKey ? hairCapsules() : null })));
   M.set(key, r);
   return r;
 }
@@ -498,7 +563,7 @@ function ictBeard(R, D, G) {
   const M = (R.hairBeard ??= new Map());
   const key = G.shapeKey ?? G.key;
   if (M.has(key)) return M.get(key);
-  const r = ictBeardArrays(R.H, R.P0, R.N0, R.geometry.index.array, D.n, skinEndOf(D), G, { jawLine });
+  const r = keptOnIct('beard', R, G, [D.n], () => ictBeardArrays(R.H, R.P0, R.N0, R.geometry.index.array, D.n, skinEndOf(D), G, { jawLine }));
   let B = null;
   if (r) {
     B = { attrs: {}, index: new THREE.BufferAttribute(r.index, 1), verts: r.userData.verts };

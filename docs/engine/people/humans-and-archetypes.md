@@ -305,11 +305,46 @@ Measured in node (game level, one thread, the machine shared with other runs: ra
 | after, first open (built and kept; the clips not baked) | 2.6–3.3 s | 0.36–0.52 s |
 | after, the next opens (read back) | 0.3–0.54 s | 0.04–0.12 s |
 
-At low level the next opens take 0.09 s and 0.01 s. Still built on every open: the hair (its groom's cards and shells,
-0.6–1.5 s in node), the clothes' drapes (in a worker), the close detail (`figureDetail.js` fineSkin) and the ICT head's
-own processing ([known limitations](../known-limitations.md)).
+At low level the next opens take 0.09 s and 0.01 s.
 
-**Files:** `src/operator/sculpt.js`, `sculpt.worker.js`, `sculptCache.js`, `shader.js`, `rig.js`, `ragdoll.js`;
+**The rest of the build (WP-SCULPTCACHE2).** The lead's timing after WP-SCULPTCACHE: human.html's first open 137 s,
+the next 5 s to the assets, and then still built on every open, after the assets (read from the code; each now a step
+of `loadStats`):
+
+| step | what | where | kept as |
+|---|---|---|---|
+| `ict` | the ICT head at rest on his body (`ictHead.js ictRest`): the neck fitted to the body, its normals, the curvature and thinness of its ~25 000 vertices (`skinA6.js bakeSkin`, its `bakeThin` most of it, as the body's parts' were), the seam's shading and skin (`skinSeam.js`, `seamSkin`) | the page's thread, before the head shows | builder `ict`: its arrays (positions, normals, curvature, occlusion, skin) |
+| `fine` | the close detail's skin on the digit bones (`figureDetail.js fineSkin`): each hand and foot vertex's segment, the joined digits parted, the weights smoothed over the mesh | the page's thread, the first frame he is close | builder `fine`: the skin and the folded index |
+| `hairIct` | the hair grown on the ICT head: the strands, the clump cards and the scalp's cap, the brow and beard cards, the beard's fields (`hairStrands.js`, `hairCards.js`) | the page's thread, as he first shows | builder `hairIct`: their arrays |
+| `hairWKept` | the hair's shells and cards on the sculpted face (`hairBuild.js hairArrays`) | the hair worker | builder `hairW`: the worker's result |
+| `drapeKept` | the clothes' drapes (`sim/clothDrape.js drapeCloth`, 0.3–16 s a design) | the drape worker | builder `drape`: the worker's result |
+
+Each is kept as the sculpt's build is (`operator/figureCache.js`, the same store, the same bounds), its key builder |
+version | the inputs' hash:
+
+- **The version**: the hash of the builder's modules and everything they import, on and on (`files/figureSculpt.js
+  codeClosureVersion`: their texts as served; `ict`: `ictHead.js`; `hairIct`: `hairStrands.js`, `hairCards.js`;
+  `hairW`: the hair worker; `drape`: the drape worker, so `sim/clothDrape.js`, `clothPattern.js` and the rest), and its
+  own functions; `fine` its own functions only (`figureDetail.js` imports the whole of `rig.js`), its `v` bumped by
+  hand. A change to any of that code builds afresh; a built page (one bundle, no sources) keeps none of these.
+- **The inputs**: the ICT head's shape for his face (his identity, sliders, preset, mascara, asymmetry and teeth are all in
+  it), the head's data, his body's arrays and which of them are his trunk, the bones and the head's numbers as tuned now;
+  the digit skin's mesh arrays, nail plates, rigid or not, the rig's segments and `digitSkin` as tuned; the hair's rest
+  head (`ictRest`'s own inputs' hash and the ICT head's version), groom, style, seed, bones and the body's capsules; a
+  worker's job its whole message (the face's arrays and his looks; the clothes, his build's layers and the kit).
+- **When it is read**: what is built on the page's thread is needed at once, so the latest entries of `ict`, `fine` and
+  `hairIct` (rules `recent`: 6, 12, 12) are read with the parts' own before the assets resolve (`warmRecent`); a
+  worker's job is looked up when it comes (`workerCached`), the worker sent it only on a miss.
+- **The same figure**: a hit is the first open's arrays, copied when they were built; nothing about the first open
+  changes (test/sculptCache2.test.js: the ICT head's and the digit skin's attributes to the bit).
+- **Measuring**: human.html's `faceLab.times.ready` (the fourth frame) and `faceLab.times.settled` (his head shown, no
+  hair or drape being made, his clothes on) with `faceLab.times.stepsSettled` (`loadStats` then).
+
+Not kept: the ICT head's far rung (`ictFar.js ictFarRest`: decimated, built a few a frame), the clothes fitted to his
+body (`clothFigure.js fittedFor`, ~0.1 s), the neck's correctives (`neckBend.js`), the hands' design meshes and the body's
+bake of his build (their own workers), the head preset and the files read ([known limitations](../known-limitations.md)).
+
+**Files:** `src/operator/sculpt.js`, `sculpt.worker.js`, `sculptCache.js`, `figureCache.js`, `shader.js`, `rig.js`, `ragdoll.js`;
 `src/files/figureSculpt.js`, `scripts/bakeFigureParts.mjs`, `public/library/objects/creatures/humans/human/sculpt/`;
 `src/models/humanZones.js`, `src/sim/zoneTables.js`, `src/sim/itemZones.js`, `src/sim/wounds.js`.
 

@@ -31,6 +31,8 @@
  *   wholeDigitMatrix(fig, j)  a digit joint's matrix in his hands' baked pose (bind frame) while drawn whole, else null
  *   DETAIL_COST               figures stepped and ms (the tools', the measurements')
  *   humanDetailRig()          the human's rig (his file's)
+ *   digitSkinOf(g, rig)       (tests) a mesh's skin with the digit bones, as a figure's close up (kept between opens:
+ *                             WP-SCULPTCACHE2, operator/figureCache.js builder 'fine')
  *   warmGripSolve(rig)        the mesh grip's solve run once on a made-up handle (the JIT warmed, the rig's tables made),
  *                             so the first grip in play is no hitch; scheduled while the page loads (warmGripSoon)
  */
@@ -45,6 +47,7 @@ import { LIVE } from '../render/quality.js';
 import { tuned } from '../rig/rigTuning.js';
 import { heldGripRadius, gunGrip } from './heldItems.js';
 import { handState, shapedRig, clearPalm, handsMesh } from './handSculpt.js';
+import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, loadStat } from './figureCache.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -174,6 +177,19 @@ function smoothDigitSkin(index, SI, SW, n, H, passes, keep = null) {
     });
   }
 }
+/**
+ * (WP-SCULPTCACHE2, FEAT-453) fineSkin's weights kept in this browser between opens (operator/figureCache.js, builder 'fine':
+ * its own functions; v bumped by hand when something they call changes). Its inputs: the mesh's positions, skin and index,
+ * its nails' plates, whether its digits are rigid, the rig's digit segments and the digit skin's numbers as tuned now.
+ */
+defineBuilder('fine', { v: 1, parts: [fineSkinBuild, fineSkinOf, segmentsOf, segDist, apartDigits, smoothDigitSkin, sm01] });
+/** (fineSkin's) the rig's segments as plain data (their neighbours by joint): for the inputs' hash; once a rig. */
+function segsText(S) {
+  if (S.segText) return S.segText;
+  const seg = (s) => [s.j, s.prev, s.a, s.b, s.r, s.k, s.id, s.thumb, s.u ?? null, s.bend ?? null, s.next?.j ?? null, s.before?.j ?? null];
+  const H = Object.fromEntries(Object.entries(S.segs.H).map(([b, L]) => [b, L.map(seg)]));
+  return (S.segText = describe([H, S.segs.T]));
+}
 /** A geometry's skin with the digit bones (its hands' vertices on the fingers' joints, its feet's toes on the ball's). null: none of it moves. */
 function fineSkin(g, S) {
   const per = FINE.get(g) ?? new Map();
@@ -182,6 +198,51 @@ function fineSkin(g, S) {
   const t0 = performance.now();
   const A = g.attributes;
   if (!A.skinIndex || !A.position) return per.set(S.R, null), null;
+  // (WP-SCULPTCACHE2: as an earlier open made it for the same inputs, else made and kept)
+  const own = g.userData?.digitOwn;
+  let inH = null;
+  if (cacheSlot('fine', 'x')) {
+    try {
+      const ownList = own ? [...own].map(([i, j]) => [i, S.index[j] ?? null]) : null;
+      inH = inputHash([A.position.array, A.skinIndex.array, A.skinWeight.array, g.index?.array ?? null], describe([!!g.userData?.digitsRigid, ownList, segsText(S), DIGIT_SKIN]));
+    } catch {
+      inH = null;
+    }
+  }
+  const slot = inH ? cacheSlot('fine', inH) : null;
+  const hit = slot ? takeCached(slot, inH) : null;
+  let r;
+  if (hit) {
+    r = hit.none ? null : hit;
+    loadStat('fineKept', performance.now() - t0);
+  } else {
+    r = fineSkinBuild(g, S);
+    loadStat('fine', performance.now() - t0);
+    if (slot) keepCached(slot, inH, r ?? { none: true });
+  }
+  const out = r ? fineSkinOf(g, r) : null;
+  per.set(S.R, out);
+  DETAIL_COST.skins++;
+  DETAIL_COST.skinMs += performance.now() - t0;
+  return out;
+}
+/** (fineSkin's) the digit skin's mesh from its arrays (r: { SI, SW, idx (an index: the joined digits folded) | null, hand, foot, verts }). */
+function fineSkinOf(g, r) {
+  const A = g.attributes;
+  const f = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(A)) f.setAttribute(k, a);
+  f.setAttribute('skinIndex', new THREE.BufferAttribute(r.SI, 4));
+  f.setAttribute('skinWeight', new THREE.BufferAttribute(r.SW, 4));
+  f.setIndex(r.idx ? new THREE.BufferAttribute(r.idx, 1) : g.index);
+  for (const gr of g.groups) f.addGroup(gr.start, gr.count, gr.materialIndex);
+  f.boundingSphere = g.boundingSphere;
+  f.userData = g.userData;
+  f.name = `${g.name || 'part'}+digits`;
+  return { geo: f, hand: r.hand, foot: r.foot, verts: r.verts };
+}
+/** (fineSkin's) the digit skin's arrays (fineSkinOf makes the mesh), or null: none of it moves. */
+function fineSkinBuild(g, S) {
+  const A = g.attributes;
   const pos = A.position.array, si = A.skinIndex.array, sw = A.skinWeight.array, n = A.position.count;
   const { H, T } = S.segs;
   // (a mesh whose digits are capsule chains on their own bones, each joint a sphere on its pivot (sculpt.js handsBare,
@@ -270,26 +331,18 @@ function fineSkin(g, S) {
       for (let k = 0; k < 4; k++) (SI[i * 4 + k] = top[k]?.[0] ?? 0), (SW[i * 4 + k] = top[k] ? top[k][1] / s : 0);
     } else for (let k = 0; k < 4; k++) (SI[i * 4 + k] = si[i * 4 + k]), (SW[i * 4 + k] = sw[i * 4 + k]);
   }
-  let out = null;
-  if (changed) {
-    // (the bare hand's digits are apart in its sculpt: only the webs at their roots join them, stretched, not cut open)
-    const idx = rigid ? null : apartDigits(g.index, SI, SW, n, H);
-    smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth, keep);
-    const f = new THREE.BufferGeometry();
-    for (const [k, a] of Object.entries(A)) f.setAttribute(k, a);
-    f.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
-    f.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
-    f.setIndex(idx ?? g.index);
-    for (const gr of g.groups) f.addGroup(gr.start, gr.count, gr.materialIndex);
-    f.boundingSphere = g.boundingSphere;
-    f.userData = g.userData;
-    f.name = `${g.name || 'part'}+digits`;
-    out = { geo: f, hand, foot, verts: changed };
-  }
-  per.set(S.R, out);
-  DETAIL_COST.skins++;
-  DETAIL_COST.skinMs += performance.now() - t0;
-  return out;
+  if (!changed) return null;
+  // (the bare hand's digits are apart in its sculpt: only the webs at their roots join them, stretched, not cut open)
+  const idx = rigid ? null : apartDigits(g.index, SI, SW, n, H);
+  smoothDigitSkin(idx ?? g.index, SI, SW, n, H, DIGIT_SKIN.smooth, keep);
+  return { SI, SW, idx: idx?.array ?? null, hand, foot, verts: changed };
+}
+
+/** (tests, WP-SCULPTCACHE2) a mesh's skin with the digit bones for a rig, as a figure's (fineSkin: kept per mesh and rig, and between opens). */
+const TEST_S = new Map();
+export function digitSkinOf(g, R = humanDetailRig()) {
+  if (!TEST_S.has(R)) TEST_S.set(R, setup(null, R));
+  return fineSkin(g, TEST_S.get(R));
 }
 
 /* ---------------------------------------------------------------- the figure's state */
