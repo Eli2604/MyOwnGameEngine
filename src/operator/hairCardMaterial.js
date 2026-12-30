@@ -5,6 +5,7 @@ import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, furUniforms,
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
 import { DOM_U } from '../render/hairOpacity.js';
+import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
 
 /**
  * The hair cards' one material (FEAT-342, AAA A7; the cards and the cap of operator/hairCards.js, the brow cards): the
@@ -52,6 +53,16 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    pixel, the atlas's mips averaging them) went all in or all out at mid: hard white shards of short grey hair. A card's ramp is
  *    now at least crisp.soft of alpha wide (a resolved strand's edge, its alpha changing faster, still the pixel's own), so its
  *    inside stays partly covered and its faint edge (under mid − soft/2) still empty; the cap and the single strands as before.
+ *  - **Blended where no TAA averages it** (WP-SCALPHAIR2; hairCards.json alpha.blend): alpha to coverage on D3D11 through ANGLE
+ *    (the lead's Radeon 780M) resolves a partial coverage over a fixed screen pattern, and without MSAA the still dither does
+ *    the same: the hairline, the fringe and a card's soft inside a speckle of lone pixels however the coverage was tuned before it
+ *    (WP-AGESKIN3, WP-HAIRSOFT). On WebGL2 where the TAA does not write the velocity (the editor stage: human.html, the Rig, the
+ *    labs; the game with the TAA off) each draw is blended by its coverage instead (uHcMsaa 2: no sharpening, no dither, no
+ *    alpha to coverage; depth written), after the opaque things (the meshes' renderOrder, alpha.blend.order); the shells and
+ *    the fine strand cards (operator/hairGroom.js) the same way. With the TAA writing the velocity, and on WebGPU, as before.
+ *    The cap's strands (their threshold, value and shift) fade where a strand covers fewer than cap.fine pixels, and the TRT lobe
+ *    is tinted by the hair's colour to shade.trtTint (1: as dark as the hair; it was its square root, a pale tan plate on a dark
+ *    card facing the key light).
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
  *  - **Body hair in the cold and wet** (WP-HAIRCOLD, FEAT-421; operator/bodyHairFig.js sets them, 0 elsewhere): a single strand's
@@ -61,7 +72,11 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    skin, by y × max(0, x − its wet), before skinning. The brows and flyaways have both 0: unchanged.
  *
  *   hairCardMaterial({ trace, traceAfter })  → the material (userData.hair: its uniforms)
- *   cardMsaa(U, renderer)                   → U.uHcMsaa set by the target being drawn into, U.uHcFrame the frame (the meshes' onBeforeRender)
+ *   cardMsaa(U, renderer)                   → U.uHcMsaa set by the target being drawn into (2: blended, WP-SCALPHAIR2), U.uHcFrame the
+ *                                            frame, the material's edge state (edgeDraw) for the draw (the meshes' onBeforeRender)
+ *   blendsEdges(renderer)                   → whether this draw blends the hair's edges (WebGL2, the velocity not being written)
+ *   edgeDraw(material, blend)               the material's blending and alpha to coverage for one draw (the shells' too)
+ *   HAIR_ORDER                              the meshes' renderOrder ({ cards, shells }: hairCards.json alpha.blend.order)
  *   strandAtlasTexture()                    → the atlas (shared, made once)
  */
 let ATLAS = null;
@@ -79,11 +94,48 @@ export function strandAtlasTexture() {
   return (ATLAS = t);
 }
 
-/** Alpha to coverage where the target being drawn into has samples (else the dither): set before each draw. */
+/** (WP-SCALPHAIR2) The hair meshes' draw order: after the opaque things they blend over (hairCards.json alpha.blend.order). */
+export const HAIR_ORDER = Object.freeze({ cards: 1, shells: 2, ...(CARD_RULES.alpha.blend?.order ?? {}) });
+
+/**
+ * (WP-SCALPHAIR2) Whether this draw blends the hair's edges by their coverage: on WebGL2 unless the TAA is writing the velocity
+ * into the target (render/velocity.js: then its moving dither, averaged by the history). Not on WebGPU (its own port, the dither).
+ */
+export function blendsEdges(r) {
+  if (!r?.isWebGLRenderer) return false;
+  return !(velocityWriting() && isVelocityTarget(r.getRenderTarget?.()));
+}
+
+/**
+ * (WP-SCALPHAIR2) A hair material's edge for one draw (set in the mesh's onBeforeRender, which three runs before it sets the
+ * material's state): blended (src alpha over, the alpha kept as coverage), no alpha to coverage; else as it was made (alpha to
+ * coverage, no blending). Neither is in the program's key (three's needsProgramChange), so no program is made again.
+ */
+export function edgeDraw(m, blend) {
+  if (!m) return;
+  m.blending = blend ? THREE.CustomBlending : THREE.NormalBlending;
+  m.blendEquation = THREE.AddEquation;
+  m.blendSrc = THREE.SrcAlphaFactor;
+  m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = THREE.OneFactor;
+  m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  m.alphaToCoverage = !blend;
+}
+
+/** (WP-SCALPHAIR2) each hair card material by its uniforms (cardMsaa is given the uniforms; the depth passes swap the mesh's material). */
+const MAT_OF = new WeakMap();
+
+/**
+ * Alpha to coverage where the target being drawn into has samples (else the dither): set before each draw. WP-SCALPHAIR2: where
+ * the edges blend (blendsEdges) uHcMsaa 2 and the material blended for the draw.
+ */
 export function cardMsaa(U, r) {
   const t = r?.getRenderTarget?.();
   const on = t ? (t.samples ?? 0) > 0 : !!r?.getContext?.()?.getContextAttributes?.()?.antialias;
-  U.uHcMsaa.value = on ? 1 : 0;
+  const blend = blendsEdges(r);
+  U.uHcMsaa.value = blend ? 2 : on ? 1 : 0;
+  const m = MAT_OF.get(U);
+  if (m && r?.isWebGLRenderer) edgeDraw(m, blend);
   if (U.uHcFrame) U.uHcFrame.value = (r?.info?.render?.frame ?? 0) % 64;
 }
 
@@ -91,6 +143,10 @@ export function cardMsaa(U, r) {
 const CRISP_PX = CARD_RULES.alpha.edge.crisp.px.toFixed(3);
 /** (WP-SCALPHAIR) The cap's strands a metre across its comb (hairCards.json cap.stripes; was 900), written into the program. */
 const CAP_STRIPES = (CARD_RULES.cap.stripes ?? 900).toFixed(1);
+/** (WP-SCALPHAIR2) The pixels a cap strand covers where its own threshold, value and shift fade in (hairCards.json cap.fine). */
+const CAP_FINE = (CARD_RULES.cap.fine ?? [1.5, 4]).map((x) => x.toFixed(3));
+/** (WP-SCALPHAIR2) The TRT lobe's tint: the hair's colour to this power (hairCards.json shade.trtTint; was 0.5). */
+const TRT_TINT = (CARD_RULES.shade.trtTint ?? 0.5).toFixed(3);
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
 const NO_TRACE = 'float trWet = 0.0;float frz = 0.0;vTrW = vec2(0.0);vTrS = vec4(0.0);vTrX = vec2(0.0);';
@@ -183,10 +239,11 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   if (vLay.z > 0.5 && vLay.z < 1.5) {
     // the cap: strands combed along it, about half a millimetre apart (cap.stripes); opaque inside the hairline, its edge broken
     // into hairs (each strand its own threshold); the stripes' contrast gone where they are finer than a pixel
+    // (WP-SCALPHAIR2: by the pixels a strand covers, cap.fine: at 0.6 m ~1.4, each pixel's own cut and shift was the speckle)
     vec3 hcS = vCapS / max(length(vCapS), 1e-6);
     float hcX = dot(vCapP, hcS) * ${CAP_STRIPES};
     float hcK = floor(hcX);
-    float hcFine = clamp(1.6 - fwidth(hcX), 0.0, 1.0);
+    float hcFine = smoothstep(${CAP_FINE[0]}, ${CAP_FINE[1]}, 1.0 / max(fwidth(hcX), 1e-4));
     float hcR = hcHash(vec2(hcK, 3.1));
     float hcTh = 0.5 + (hcR - 0.5) * 2.0 * uHcSolid.w * hcFine;
     hcA = smoothstep(hcTh - 0.12, hcTh + 0.12, clamp(vLay.w, 0.0, 1.0));
@@ -194,7 +251,7 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcDepth = 0.0;
     // (WP-SCALPHAIR: the roots under the cards, not a shiny shell: its share of the highlights (cap.spec, uHcAlpha.w), each of its
     // strands its own shift; whole, its R lobe was a broad even sheen between the cards that read as a pale bare scalp)
-    hcSid = hcR;
+    hcSid = mix(0.5, hcR, hcFine);
     hcSpecK = uHcAlpha.w;
   } else if (vLay.z > 1.5) {
     // a flyaway: one strand down the middle of its thin card, fading at its tip
@@ -250,12 +307,15 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   // (WP-HAIRSOFT: a card's ramp at least crisp.soft wide (uHcAlpha.z): its own strands' resolved edges still the pixel's, the
   // soft see-through inside a card (strands finer than a pixel, averaged) kept partly covered, not cut whole or empty at mid;
   // the cap and the single strands (flyaways, brows) as sharp as before: their faint hairline is the speckle)
+  // (WP-SCALPHAIR2: blended (uHcMsaa 2, cardMsaa: no TAA averaging it) the coverage is the alpha as it is: no sharpening, no dither)
+  if (uHcMsaa < 1.5) {
   if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / max(hcAw, uHcAlpha.z * step(vLay.z, 0.5)) + 0.5, 0.0, 1.0);
   if (uHcMsaa < 0.5) {
     // (WP-AGESKIN2: without the TAA the coverage sharpened before the still dither: fewer lone pixels along the edge)
     if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);
     if (hcA < hcIgn(gl_FragCoord.xy + uHcFrame * 5.588238 * hcTaa)) discard;
     hcA = 1.0;
+  }
   }
   diffuseColor.rgb = hcC;
   diffuseColor.a = hcA;
@@ -327,8 +387,9 @@ export const HAIR_CARD_LIGHT = `{
     float mR = exp(-0.5 * dR * dR) / (bR * 2.5066283) * min(1.0, ${WET_MAX} / max((1.0 + hcWet) * furGloss, 1e-3));
     float mT = exp(-0.5 * dT * dT) / (bT * 2.5066283) * min(1.0, ${WET_MAX} / (1.0 + 0.5 * hcWet));
     float nR = 0.25 * sqrt(clamp(0.5 + 0.5 * cosPhi, 0.0, 1.0));
-    // (TRT: through the strand and back, tinted by what it absorbs; strongest towards the light's side)
-    vec3 lobeTRT = sqrt(max(diffuseColor.rgb, vec3(1e-4))) * exp(3.65 * cosPhi - 3.98);
+    // (TRT: through the strand and back, tinted by what it absorbs; strongest towards the light's side; WP-SCALPHAIR2: absorbed
+    // twice, the hair's colour to shade.trtTint (1), not its square root: a dark brown's was 20 × its diffuse, a pale tan plate)
+    vec3 lobeTRT = pow(max(diffuseColor.rgb, vec3(1e-4)), vec3(${TRT_TINT})) * exp(3.65 * cosPhi - 3.98);
     float cosL = sqrt(max(0.0, 1.0 - sinL * sinL));
     // the self-shadow by this light: deeper in is darker, less where the light reaches the hair's outside
     float lit = clamp(dot(hcOut, hcL) * 0.5 + 0.5, 0.0, 1.0);
@@ -384,9 +445,12 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
   const m = matUnique('organic', { color: 0xffffff, rough: 0.9, metal: 0, vary: 0, settle: 0, maps: false, side: THREE.DoubleSide });
   m.alphaToCoverage = true;
   m.userData.hair = U;
+  // (WP-SCALPHAIR2: found by its uniforms in cardMsaa, its edge blended or by coverage for each draw)
+  MAT_OF.set(U, m);
   const tr = trace ? trace.replace(/TR_OUT/g, 'ct') : NO_TRACE;
   patchShader(m, 'hairCards:card', (sh) => {
     // (WP-SCALPHAIR: the program's key bumped with the cap's strands and highlights, cap.stripes and cap.spec)
+    // (WP-SCALPHAIR2: and again with the blended edge (uHcMsaa 2), the cap's strands by cap.fine, the TRT by shade.trtTint)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)

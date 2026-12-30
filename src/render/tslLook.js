@@ -13,6 +13,9 @@ const FUR_WET = FUR_RULES.wet;
 import HAIR_CARDS from '../files/rules/hairCards.json' with { type: 'json' };
 // (FEAT-357: the hair cards' wet lobe cap, hairCards.json shade.wetMax)
 const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
+/** (WP-SCALPHAIR2, as hairCardMaterial.js) the TRT's tint (the hair's colour to this power) and the cap strands' fade (pixels a strand). */
+const CARD_TRT_TINT = HAIR_CARDS.shade.trtTint ?? 0.5;
+const CAP_FINE = HAIR_CARDS.cap.fine ?? [1.5, 4];
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { causticDirect } from './tslCaustics.js';
 import { MAP_CELLS } from '../sim/clouds.js';
@@ -592,7 +595,8 @@ export function hairCardNode(m, n) {
     // inside the hairline
     const capS = vCapS.div(max(length(vCapS), 1e-6));
     const hcX = dot(vCapP, capS).mul(HAIR_CARDS.cap.stripes ?? 900), hcK = floor(hcX);
-    const fine = clamp(float(1.6).sub(fwidth(hcX)), 0.0, 1.0), hR = hcHash(vec2(hcK, 3.1));
+    // (WP-SCALPHAIR2: the strands' own cut, value and shift by the pixels a strand covers, cap.fine, as hairCardMaterial.js)
+    const fine = smoothstep(CAP_FINE[0], CAP_FINE[1], float(1).div(max(fwidth(hcX), 1e-4))), hR = hcHash(vec2(hcK, 3.1));
     const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
     const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
     const capC = p22(vRoot).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
@@ -615,7 +619,7 @@ export function hairCardNode(m, n) {
     depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
     // (WP-AGESKIN2: the strand's own shift faded to the lock's mean where the strands are finer than a pixel)
     // (WP-SCALPHAIR: the cap's strands each their own shift, the stripe's hash)
-    sid.assign(select(cap, hR, select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y))))));
+    sid.assign(select(cap, mix(float(0.5), hR, fine), select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y))))));
     // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2; WP-AGESKIN2:
     // by the fragment's own coverage, a strand's faint edge not lit as a whole strand)
     // (WP-SCALPHAIR: the cap, the roots under the cards, its share cap.spec, alphaI.w: whole, a broad sheen read as a pale bare scalp)
@@ -685,7 +689,8 @@ export function hairCardNode(m, n) {
       const mT = exp(dT.mul(dT).mul(-0.5)).div(bT.mul(2.5066283)).mul(min(1.0, wMax.div(wet.mul(0.5).add(1))));
       const nR = sqrt(clamp(cosPhi.mul(0.5).add(0.5), 0.0, 1.0)).mul(0.25);
       const dc = diffuseColor.rgb;
-      const lobeTRT = sqrt(max(dc, vec3(1e-4))).mul(exp(cosPhi.mul(3.65).sub(3.98)));
+      // (WP-SCALPHAIR2: absorbed twice, the hair's colour to shade.trtTint, as hairCardMaterial.js; was its square root)
+      const lobeTRT = pow(max(dc, vec3(1e-4)), vec3(CARD_TRT_TINT)).mul(exp(cosPhi.mul(3.65).sub(3.98)));
       const cosL = sqrt(max(0.0, float(1).sub(sinL.mul(sinL))));
       const lit = clamp(dot(Nn, L).mul(0.5).add(0.5), 0.0, 1.0);
       // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)

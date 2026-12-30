@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIVE } from '../render/quality.js';
-import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
+import { hairCardMaterial, cardMsaa, HAIR_ORDER } from './hairCardMaterial.js';
 import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, groupWet, CARD_RULES_BH } from './bodyHairCards.js';
 import { skinCover, skinCovered } from './clothFigure.js';
 import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
@@ -91,6 +91,8 @@ function build(fig, S, P, srcM, BH, BH2, root, key, max, seed, density = null) {
     m.userData.hair = 'bodyCards';
     const U = mat.userData.hair;
     m.onBeforeRender = (rr) => cardMsaa(U, rr);
+    // (WP-SCALPHAIR2: after the skin it blends over where no TAA averages it: hairCardMaterial.js cardMsaa, edgeDraw)
+    m.renderOrder = HAIR_ORDER.cards;
     P.mesh = m;
   } else P.mesh.geometry = g;
 }

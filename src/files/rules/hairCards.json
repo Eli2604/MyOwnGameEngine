@@ -24,8 +24,10 @@
     "edge": [0.12, 0.55],
     "open": { "_": "WP-HAIRSOFT (the lead's shot: dark gaps of scalp between short grey hair's cards). The cap was shaded as the innermost layer under a full head of long hair (layer 0: the self-shadow's layer and strand terms, the indirect × self.ao) and drawn the roots' darker colour: under short hair, with little hair over it, a dark hole between the cards. open: under short hair the cap a layer further out (aLay.x: layer at len[0] and shorter, none from len[1], linear between; the groom's length there, m) and its colour drawn from the root towards the tip by tint × that share, so the gaps read as the hair's roots; long hair's cap as before.", "len": [0.03, 0.12], "layer": 0.6, "tint": 0.5 },
     "_scalp": "WP-SCALPHAIR (FEAT-289, the lead's shot of human.html?dress=gym&dist=0.6: the man's short hair separate flakes with a pale scalp between them, the hairline speckled). The cap took the strands' two highlights whole (hcSpecK 1) on one smooth surface: its R lobe (white, ~10 × the dark hair's diffuse) a broad even sheen over the crown, between the cards a pale shiny patch that read as bare scalp; and its hairline was cut into 1.1 mm stripes (4–5 pixels at 0.6 m), a comb of square teeth. spec: the cap's share of the two highlights (hairCardMaterial.js uHcAlpha.w, tslLook.js alphaI.w), each of its strands its own shift (hcSid by the stripe's hash): it is the roots under the cards, not a shiny shell. stripes: its strands a metre across the comb (was 900), so its hairline ends in hairs ~0.45 mm apart (2 pixels at 0.6 m), fading to their mean further off (the stripes' fine term: detail by distance, no switch).",
-    "spec": 0.15,
-    "stripes": 2200
+    "spec": 0.3,
+    "stripes": 2200,
+    "_fine": "WP-SCALPHAIR2 (FEAT-289, the lead's shots after WP-SCALPHAIR: the hairline still a band of dark speckle, the crown pale flakes). The cap's strands each their own threshold and highlight shift were kept whole down to ~0.6 of a strand a pixel (its old fade, 1.6 − fwidth): at 0.6 m a strand is ~1.4 pixels, so every pixel along the hairline took its own random cut and its own highlight, a speckle. fine: the strands' own threshold, value and shift by the pixels a strand covers, none at fine[0] or fewer, whole from fine[1] (detail by distance: the hair-by-hair hairline closer in, a soft edge by the scalp mask further off). spec: the cap's share of the highlights 0.15 → 0.3 with the cards' TRT now tinted by the hair's own colour (shade.trtTint): the cap and the cards near one value, no dark gaps between light flakes.",
+    "fine": [1.5, 4]
   },
   "atlas": {
     "w": 1024,
@@ -47,7 +49,7 @@
       "clump": 0.7
     }
   },
-  "shade": { "shiftR": -0.07, "shiftTRT": 0.105, "betaR": 0.14, "betaTRT": 0.28, "specR": 0.5, "specTRT": 0.85, "scatter": 0.55, "diffuse": 0.85, "cardVary": 0.16, "strandVary": 0.3, "shiftJitter": 0.05, "rootDark": 0.25, "wetMax": 1.6 },
+  "shade": { "shiftR": -0.07, "shiftTRT": 0.105, "betaR": 0.14, "betaTRT": 0.28, "specR": 0.5, "specTRT": 0.85, "scatter": 0.55, "diffuse": 0.85, "cardVary": 0.16, "strandVary": 0.3, "shiftJitter": 0.05, "rootDark": 0.25, "wetMax": 1.6, "trtTint": 1, "_trtTint": "WP-SCALPHAIR2: the TRT lobe's tint, the hair's colour (linear) to this power (was 0.5, its square root). Through the strand and back the light is absorbed twice: the lobe goes as dark as the hair. With the root, a dark brown's TRT was ~0.22 against its colour ~0.05: 20 × its diffuse in the key light, a pale tan plate on every card that faced it (the crown's pale flakes); a grey's (~0.5) loses ~30 %." },
   "self": { "layer": 1.3, "strand": 0.5, "lit": 0.5, "ao": 0.5 },
   "alpha": {
     "cut": 0.06,
@@ -56,6 +58,10 @@
     "reactive": 0.12,
     "solid": [0.3, 0.48],
     "hairline": 0.3,
+    "blend": {
+      "_": "WP-SCALPHAIR2 (FEAT-289; operator/hairCardMaterial.js blendsEdges, edgeDraw, cardMsaa): where no TAA averages the hair (WebGL2 without the velocity being written: the editor stage, human.html, the Rig, the labs; the game with its TAA off) the hair cards' and the shells' edges are blended by their coverage (src alpha over, depth written, no alpha to coverage, no dither). The cause of the speckle: alpha to coverage on D3D11 through ANGLE (the lead's Radeon 780M) resolves a partial coverage over a fixed screen pattern, and without MSAA the still dither does the same: every partly covered pixel of the fringe, the hairline and a card's soft inside (WP-HAIRSOFT) a lone dark or light pixel; WP-AGESKIN3 and WP-HAIRSOFT tuned the coverage before it and moved the speckle about. Blending has no pattern. With the TAA writing the velocity the edge is as before (the moving dither, alpha to coverage). order: the meshes' renderOrder, after the opaque things (the skin and clothes they blend over): cards (the cap first in their index, then the cards; the brows, the beard's cards, body hair) then shells and the fine strand cards over them. On WebGPU the still dither as before (docs/engine/known-limitations.md).",
+      "order": { "cards": 1, "shells": 2 }
+    },
     "edge": {
       "_": "WP-AGESKIN2 (the lead's shots: a noisy, sparkly, aliased edge where the fringe's cards meet the forehead and the temples, and along the hairline, grey and brown hair alike, WebGL and WebGPU). What sparkled: each strand's own highlight shift (the atlas's strand id, shade.shiftJitter) flipping from pixel to pixel where the strands are finer than a pixel; the highlights at full strength on a strand's faint edge (its coverage low, every surviving fragment lit as a whole strand); the lobes as sharp where the strand's direction turns within a pixel (the WebGPU path's tangent from the screen's derivatives, noisy at a card's edge); and without the TAA (WebGPU, or the TAA off) the still dither's single pixels at partial coverage. aa: the lobes widened by aa × how much the strand's tangent turns across a pixel (|fwidth(T)|: specular anti-aliasing, sqrt(beta² + that²)); spec: the highlights × smoothstep(spec[0], spec[1], the fragment's own coverage) (the edge's faint fringe without its sparkle); fade: the strand's own shift (and its id) faded to the lock's mean as the atlas's texels a pixel go from fade[0] to fade[1] (strands finer than a pixel: no per-strand highlight); sharp: without the TAA the coverage put through smoothstep(sharp[0], sharp[1]) before the dither (fewer lone pixels at the edge; the TAA's moving dither averages them instead).",
       "aa": 1.2,

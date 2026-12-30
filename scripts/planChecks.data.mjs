@@ -506,6 +506,14 @@ export const CHECKS = {
         'Reload the page twice and then open `/human.html?dress=gym&dist=0.6&cold=1&bodyHair=1`: his scalp hair the same each time (the cold raises his body hair and chaps his lips, not his scalp hair).',
         'Then `&quality=high` and `&quality=ultra` (two and three layers of cards): fuller, still no scalp between them; and `&dist=2`: the hair a smooth cap, no stripes.'],
       answer: 'Does his short hair read as a whole head of hair close up (no scalp between the strands, a soft hairline)? Was it the same on every open and with the cold?', state: 'waiting' },
+    // (WP-SCALPHAIR2, round 378: after WP-SCALPHAIR the hairline still a speckle, the cards grainy, the crown pale tan flakes)
+    { wp: 'WP-SCALPHAIR2', title: 'Close-up hair soft: no speckle at the hairline, no pale flakes on the crown', link: '/human.html?dress=gym&dist=0.6',
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head" (`faceLab.settled` true).',
+        'The hairline at the forehead and the temples: a soft edge of fine hair into the skin, no band of dark single-pixel dots, no grain; the cards\' edges soft, not cut out.',
+        'The crown: dark brown hair with a brown sheen where the light catches it, not pale tan plates with dark gaps between them.',
+        'Then `/human.html?age=75&dist=0.5`: the grey hair\'s edge soft grey, not a white salt-and-pepper band; the cards not a grainy dither.',
+        'Then `&dist=0.3` (fine hairs at the hairline again, close up) and `&dist=2` (a smooth head of hair); `&quality=high` and `&quality=ultra`: the same, fuller; and the same links on WebGPU (its edge still dithered: say how it compares).'],
+      answer: 'Is the close-up hair soft (no speckle or grain at the hairline, no pale flakes on the crown) on WebGL2? How does WebGPU compare?', state: 'waiting' },
   ],
   'FEAT-284': [
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/human.html?quality=high&dist=1',
