@@ -6,7 +6,7 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
 import PANEL from '../files/rules/hairZonePanel.json' with { type: 'json' };
 
 /**
- * The Rig's **🌱 Where it grows** block (FEAT-419, WP-HAIRZONE3: stage 3 of docs/plans/hair-growth-brushes.md), in the ✂ Groom
+ * The Rig's **🌱 Where it grows** block (FEAT-419, WP-HAIRZONE3: stage 3 of docs/plans/history/hair-growth-brushes.md), in the ✂ Groom
  * tab (rig/groomPanel.js) of the sculpt mode, and opened from the 😀 Face tab's 🧔: the hair growth zones (sim/hairMask.js) painted
  * by hand and their properties set. Only the data is edited here: the zones go into his groom (`looks.groom.zones`) as each
  * stroke or slider ends, and his hair is grown again from them by the groom's key (sim/groom.js groomKey takes the zones in).
