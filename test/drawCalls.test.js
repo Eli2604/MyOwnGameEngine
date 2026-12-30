@@ -109,7 +109,8 @@ test('a working dog merged as the animals are: its fur one draw, its parts where
     const before = drawn(F.root);
     mergeCreature(F);
     const after = drawn(F.root);
-    assert.ok(after <= 4 && after * 5 <= before, `${breed}: ${before} -> ${after}`);
+    assert.ok(after <= 5 && after * 5 <= before, // (WP-FURCLOSE3: the nose's leather its own material, one draw more)
+      `${breed}: ${before} -> ${after}`);
     assert.ok(F.shells.length === 1 && F.shells[0].geometry.instanceCount > 1, 'its fur: shells in one instanced draw');
   }
   const root = new THREE.Group();

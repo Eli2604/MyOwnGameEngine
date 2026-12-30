@@ -92,14 +92,18 @@
     "kk": [40, 0.1, 0.2, 0.5]
   },
   "fringe": {
-    "about": "The coat's fringe against the background close up (WP-FURCLOSE2: the shells' outline stair-stepped, no soft fringe of hairs): fins, a strip of strands standing out of each edge of the furred surface (render/coatCards.js coatFinGeometry; the coat cards' material, so their WebGPU port too), seen only where the surface turns away (1 − |n·v| over sil[0], full at sil[1]) and within near m, gone by far m (the mesh hidden past far: nothing drawn further off). len: × the fur's length there, rise: its root sunk into the coat (× its length), lean: how far it leans along the coat's way (the flow, the droop), spacing: m between its strands, minLen: no fin where the fur is shorter (m), maxEdges: the most edges a body gets (a random subset past it). The cards' and fins' strands: soft: their edge's least width in strands (with alpha to coverage or the dither, as the shells'), kk: their highlight along the strand (sharpness, the white lobe, the tinted lobe), ao: their root's shade (× at the root, 1 at the tip).",
+    "about": "The coat's fringe against the background close up (WP-FURCLOSE2: the shells' outline stair-stepped, no soft fringe of hairs; WP-FURCLOSE3, the lead's next shot: the fringe stood straight out, pale and stiff like static): fins, a strip of strands along each edge of the furred surface (render/coatCards.js coatFinGeometry; the coat cards' material, so their WebGPU port too), seen only where the surface turns away (1 − |n·v| over sil[0], full at sil[1]) and within near m, gone by far m (the mesh hidden past far: nothing drawn further off). len: × the fur's length there, rise: its root sunk into the coat (× its length), lift: how much of its way rises off the surface (the rest the coat's way laid on the surface: combed down and back with the groom, not standing out along the normal), spacing: m between its strands, width: a fin's strands' width × the cards' (thinner), tip: the last share of a fin's strands fading out (soft tips), face: its shading normal turned towards the eye by this (a fin at the outline is seen edge on: no white grazing sheen), shine: its highlight along the strand × this (the cards' kk), minLen: no fin where the fur is shorter (m), maxEdges: the most edges a body gets (a random subset past it). The cards' and fins' strands: soft: their edge's least width in strands (with alpha to coverage or the dither, as the shells'), kk: their highlight along the strand (sharpness, the white lobe, the tinted lobe), ao: their root's shade (× at the root, 1 at the tip).",
     "near": 1.4,
     "far": 2.6,
-    "sil": [0.45, 0.85],
-    "len": 1,
-    "rise": 0.1,
-    "lean": 0.6,
-    "spacing": 0.0012,
+    "sil": [0.5, 0.88],
+    "len": 0.55,
+    "rise": 0.15,
+    "lift": 0.3,
+    "spacing": 0.0008,
+    "width": 0.5,
+    "tip": 0.35,
+    "face": 0.6,
+    "shine": 0.3,
     "minLen": 0.002,
     "maxEdges": 40000,
     "soft": 0.08,
@@ -113,6 +117,18 @@
     "noseReach": 4,
     "min": 0.12,
     "card": 0.6
+  },
+  "short": {
+    "about": "The short coat close up (WP-FURCLOSE3, the lead's shot after WP-FURCLOSE2: the dog's muzzle a grey cylinder with a grid on it; render/furClose.js furCloseGlsl, render/tslFur.js furCloseTsl: every shell coat's close rung). Where the fur is short its strands, a few millimetres apart on a lattice with little jitter and standing straight up, were seen end on: rows and columns of dots, each cell its own shade, a grid. Short fur is dense and lies flat: under len[0] m of fur the shells at the close rung are a fine grain (two octaves of smooth noise, grain × the coat's own strands' density), each shell covering where the grain is over its threshold (cover[0] of the surface at the root, cover[1] at the tips), soft by the pixel (its edge at least soft wide in the grain's own units, 0..1), the strand's shade the grain's; over len[1] m the round strands as they were; between, by a smooth noise (not by cell: no squares). The far rungs as they were. With these numbers: a dog's muzzle and the fur round its eyes, a cat's legs, a mouse, a horse's, a deer's and a cow's sleek coat; not a shepherd's or a cat's body.",
+    "len": [0.003, 0.009],
+    "grain": 4,
+    "cover": [0.92, 0.3],
+    "soft": 0.08
+  },
+  "nose": {
+    "about": "A dog's nose leather (WP-FURCLOSE3, the lead's shot: a plain dark sphere): the library's leather (render/materials.js 'leather', its pebbled cells and creases, render/pbrBake.js), its colour the figure's own (the eyes' dark material it shared), at scale × the layer's tile (0.3 m: its cells about 1.4 mm at 0.1), rough its roughness (a slight sheen; the layer's oil glossier in patches). render/dogs.js buildDog.",
+    "scale": 0.1,
+    "rough": 0.42
   },
   "wet": {
     "about": "The wet highlight (render/furShade.js FUR_FRAG_COLOUR, every hair's and coat's: a beard's too): its gloss 1 + gain × wet, at most max (was 1 + 2 × wet: a glare on a wet beard).",

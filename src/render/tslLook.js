@@ -736,6 +736,8 @@ export function coatCardNode(m, n, strands) {
   })();
   // (WP-FURCLOSE2: the strand's way on the screen and how far along it, for its highlight)
   const pT = property('vec3', 'tsl_ccT'), pAlong = property('float', 'tsl_ccAlong');
+  // (WP-FURCLOSE3: a fin, not a card: its strands thinner, their tips fading, shaded with its normal towards the eye, less shine)
+  const isFin = vCu.z.greaterThan(1.5);
   const colour = Fn(() => {
     // (WP-FURCLOSE2: soft strands, render/coatCards.js's: the derivatives first, its coverage across by its width over the
     // pixel and along to its tip, cut against a still dither (no MSAA on this path); a fin only at the outline and close up)
@@ -746,11 +748,11 @@ export function coatCardNode(m, n, strands) {
     const sid = floor(sx);
     const sl = cH(sid.add(vCu.z.mul(97))).mul(0.45).add(0.55);
     const along = vCu.y.div(sl);
-    const shw = float(1).sub(along).mul(0.42).add(0.05);
+    const shw = float(1).sub(along).mul(0.42).add(0.05).mul(select(isFin, float(FRINGE.width), float(1)));
     const a0 = clamp(shw.sub(abs(fract(sx).sub(0.5))).div(wx).add(0.5), 0.0, 1.0).mul(clamp(sl.sub(vCu.y).div(wy).add(0.5), 0.0, 1.0));
     const sil = float(1).sub(abs(dot(surfaceNormalView(), normalize(positionView))));
     const fin = smoothstep(FRINGE.sil[0], FRINGE.sil[1], sil).mul(float(1).sub(smoothstep(FRINGE.near, FRINGE.far, length(positionView))));
-    const a = select(vCu.z.greaterThan(1.5), a0.mul(fin), a0);
+    const a = select(isFin, a0.mul(fin).mul(float(1).sub(smoothstep(1 - FRINGE.tip, 1.0, along))), a0);
     If(a.lessThanEqual(cardIgn(screenCoordinate.xy)), () => Discard());
     pAlong.assign(clamp(along, 0.0, 1.0));
     let c = materialColor.rgb.mul(vc.rgb);
@@ -763,6 +765,8 @@ export function coatCardNode(m, n, strands) {
   })();
   n.colorNode = shadowOr(colour, shadowOpacity);
   n.alphaToCoverage = false;
+  // (WP-FURCLOSE3: a fin seen edge on at the outline: its normal turned towards the eye, fringe.face, no white grazing sheen)
+  n.normalNode = select(isFin, normalize(surfaceNormalView().add(positionViewDirection.mul(FRINGE.face))), surfaceNormalView());
   // the light: three's (the probes, the caustics), and (WP-FURCLOSE2) two lobes along the strand, rules fur.json fringe.kk
   const KK = FRINGE.kk;
   return litWith(n, {
@@ -773,7 +777,7 @@ export function coatCardNode(m, n, strands) {
       const sn = max(sqrt(max(0.0, float(1).sub(t1.mul(t1)))), 1e-6);
       const nl = clamp(dot(surfaceNormalView(), L).mul(0.5).add(0.5), 0.0, 1.0);
       const spec = vec3(pow(sn, KK[0]).mul(KK[1])).add(diffuseColor.rgb.mul(pow(sn, KK[0] * 0.35).mul(KK[2])));
-      reflectedLight.directSpecular.addAssign(Lc.mul(nl).mul(spec).mul(pAlong.mul(0.65).add(0.35)));
+      reflectedLight.directSpecular.addAssign(Lc.mul(nl).mul(spec).mul(pAlong.mul(0.65).add(0.35)).mul(select(isFin, float(FRINGE.shine), float(1))));
       return causticDirect(d, b, base);
     },
   });

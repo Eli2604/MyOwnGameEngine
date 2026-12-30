@@ -10,7 +10,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
 import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { furWeather, furLit, furProps, strandTangent, cutOut } from './tslGroom.js';
-import { FUR_CLOSE } from './furClose.js';
+import { FUR_CLOSE, FUR_SHORT } from './furClose.js';
 
 /**
  * The creatures' fur shells and the birds' feather cards on the WebGPU path (WP-WGPU3A, FEAT-332 stage 3;
@@ -92,10 +92,11 @@ const fcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.98
  * colour's vars (toVar), reassigned to the round strand's where the pixel is at the close rung. Each old cell (a whole
  * strand's place) takes the close rung or the old cut by its hash, the fine or coarse round strands likewise (no pixel
  * speckle); the strand's coverage by its distance over the pixel, cut against a still dither (this path draws no MSAA:
- * no alpha to coverage); the undercoat a soft mottle. → { close (bool), cut (bool; only where close), ao (× the colour),
- * vary(x) (the strand's shade: the close rung's, else x) }.
+ * no alpha to coverage); the undercoat a soft mottle. L (optional, WP-FURCLOSE3): the fur's length there (m): where it is
+ * short (fur.json short) a fine grain in place of the round strands (render/furClose.js shortCoatGlsl's port). → { close
+ * (bool), cut (bool; only where close), ao (× the colour), vary(x) (the strand's shade: the close rung's, else x) }.
  */
-export function furCloseTsl(gP, D, s, q, len) {
+export function furCloseTsl(gP, D, s, q, len, L = null) {
   const p0 = gP.mul(D);
   const q0 = floor(p0);
   // (the pixel in fine cells: the derivatives first)
@@ -118,9 +119,27 @@ export function furCloseTsl(gP, D, s, q, len) {
   const aoS = mix(FC0.ao[0], 1.0, smoothstep(0.0, FC0.ao[1], s)).mul(float(1).sub(ec.mul(ec).mul(FC0.round)));
   const ao = select(close, select(on, aoS, float(FC0.ao[0])), float(1));
   const mottle = vn(gP.mul(S).mul(FC0.mottle));
-  q.assign(select(close.and(on), qc, q));
+  if (!L) {
+    q.assign(select(close.and(on), qc, q));
+    len.assign(select(close.and(on), lc, len));
+    return { close, cut: close.and(on).and(off), ao, vary: (x) => select(close.and(on.not()), mottle, x) };
+  }
+  // (WP-FURCLOSE3: the short coat, a fine grain where the fur is short, by a smooth noise: no squares)
+  const SC = FUR_SHORT;
+  const short = close.and(float(1).sub(smoothstep(SC.len[0], SC.len[1], L)).greaterThan(vn(gP.mul(D).mul(0.7).add(9))));
+  const pg = gP.mul(D).mul(SC.grain);
+  const g = vn(pg).mul(0.6).add(vn(pg.mul(2.7).add(5.3)).mul(0.4));
+  const covS = clamp(g.sub(mix(1 - SC.cover[0], 1 - SC.cover[1], s)).div(max(pf.mul(SC.grain / FC0.fine), SC.soft)).add(0.5), 0.0, 1.0);
+  const offS = covS.lessThanEqual(fcIgn(screenCoordinate.xy));
+  const aoShort = mix(FC0.ao[0], 1.0, smoothstep(0.0, FC0.ao[1], s));
+  q.assign(select(short, floor(pg), select(close.and(on), qc, q)));
   len.assign(select(close.and(on), lc, len));
-  return { close, cut: close.and(on).and(off), ao, vary: (x) => select(close.and(on.not()), mottle, x) };
+  return {
+    close,
+    cut: close.and(on).and(select(short, offS, off)),
+    ao: select(short, aoShort, ao),
+    vary: (x) => select(short, g, select(close.and(on.not()), mottle, x)),
+  };
 }
 
 
@@ -189,7 +208,8 @@ export function furShellNode(m, n, kind = 'dog') {
     // (× its own share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
     const uFur = FN('uFur', 'float').mul(attribute('aFurK', 'float'));
     disp = nrm.mul(aShell).mul(uFur).sub(vec3(0, aShell.mul(aShell).mul(uFur).mul(K.droop), 0));
-    vB = varying(vec4(nrm, 0));
+    // (w: the fur's length here, WP-FURCLOSE3: the close rung's short coat, furCloseTsl)
+    vB = varying(vec4(nrm, uFur));
     // (WP-FURCLOSE2: the strand's way in the view, for its highlight: dogs.js and animals.js furVertTan's, the instances identity)
     vPT = varying(modelViewMatrix.mul(vec4(nrm.sub(vec3(0, aShell.mul(K.droop * 2), 0)), 0)).xyz);
   } else {
@@ -216,7 +236,8 @@ export function furShellNode(m, n, kind = 'dog') {
     const rise = dot(T, nrm);
     vHT = varying(normalize(T.sub(nrm.mul(rise)).add(1e-5)));
     vPb = varying(pos.add(disp).mul(1000));
-    vE = varying(vec4(kind === 'animal' ? attribute('aFurB', 'vec2') : vec2(0), rise, aFurA.y));
+    // (a dog's x: its fur's length here, WP-FURCLOSE3: the close rung's short coat, furCloseTsl)
+    vE = varying(vec4(kind === 'animal' ? attribute('aFurB', 'vec2') : vec2(gFur, 0), rise, aFurA.y));
     if (kind === 'animal') vFurA = varying(aFurA);
     ct.follow(m);
   }
@@ -269,7 +290,10 @@ export function furShellNode(m, n, kind = 'dog') {
     const q = floor(gP.mul(D)).toVar('tsl_furQ');
     const len = fh(q).toVar('tsl_furLen');
     // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, q and len the fine cell's; else as they were)
-    const FC = furCloseTsl(gP, D, vShell, q, len);
+    // (WP-FURCLOSE3: the fur's length here for the short coat: parted its uFur × aFurK, a merged dog's its groomed length, an
+    // animal's its part's × its groom)
+    const L = !merged ? vB.w : kind === 'dog' ? vE.x : vFurA.x.mul(vGroom.x);
+    const FC = furCloseTsl(gP, D, vShell, q, len, L);
     let cut = FC.close.not().and(vShell.greaterThan(0.01).and(len.lessThan(vShell.mul(0.92).add(0.06)).or(vShell.greaterThan(float(1.05).sub(fineS))))).or(FC.cut);
     if (merged) cut = cut.or(vShell.greaterThan(0.01).and(fh(q.add(9.1)).greaterThan(vGroom.y)));
     If(cut, () => Discard());

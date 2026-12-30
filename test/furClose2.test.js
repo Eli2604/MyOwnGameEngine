@@ -29,7 +29,7 @@ test('the rules: whole fine cells, a soft rim, the root\'s shade, the shells clo
   assert.ok(R.near > 0 && R.far > R.near && R.far <= C.far + 1e-9, 'the fins only at the close rungs');
   assert.ok(R.sil[1] > R.sil[0] && R.sil[0] > 0 && R.sil[1] <= 1);
   assert.ok(R.spacing > 0 && R.spacing < 0.005 && R.minLen > 0 && R.maxEdges > 1000);
-  assert.ok(R.lean >= 0 && R.lean <= 1 && R.ao > 0 && R.ao < 1 && R.kk.length === 3);
+  assert.ok(R.lift >= 0 && R.lift <= 1 && R.ao > 0 && R.ao < 1 && R.kk.length === 3);
 });
 
 test('the shells close up: the first n where they were, the rest between them; all drawn only within shells.near', () => {
@@ -79,7 +79,7 @@ test('the GLSL: the rung and the fine strands by the old cell\'s hash, not a pix
   assert.match(FUR_CLOSE_GLSL, /#ifdef VEL_OUT\n  return fcIgn\(gl_FragCoord\.xy \+ 5\.588238 \* uFcAa\.y\);/, 'the dither moving under the TAA');
   assert.match(FUR_CLOSE_GLSL, /uniform vec2 uFcAa;/);
   // (each shell coat shades by them and has alpha to coverage, its program key bumped)
-  for (const [f, keys] of [['src/render/dogs.js', ["'dog-fur-merged-v5'", "'dog-fur-v4'"]], ['src/render/animals.js', ["'animal-fur-merged-v5'", "'animal-fur-v3'"]], ['src/render/beasts.js', ["'beast-hide-v7'"]], ['src/render/coatCards.js', ["'coat-card-v2'"]]]) {
+  for (const [f, keys] of [['src/render/dogs.js', ["'dog-fur-merged-v6'", "'dog-fur-v5'"]], ['src/render/animals.js', ["'animal-fur-merged-v6'", "'animal-fur-v4'"]], ['src/render/beasts.js', ["'beast-hide-v8'"]], ['src/render/coatCards.js', ["'coat-card-v3'"]]]) {
     const t = read(f);
     for (const k of keys) assert.ok(t.includes(k), `${f}: ${k}`);
     assert.ok(t.includes('furCloseMaterial(m)'), `${f}: alpha to coverage`);
@@ -109,9 +109,9 @@ test('the fins: one quad an edge with both ends furred, rooted in the coat, out 
   assert.equal(g.attributes.position.count, g.userData.fins * 4);
   const cu = g.attributes.aCu;
   for (let i = 0; i < cu.count; i++) assert.ok(cu.getZ(i) > 1.5, 'a fin, not a card');
-  // (a tip further out than its root by about the length)
+  // (a tip further out than its root by about the length; WP-FURCLOSE3: lying along the surface, test/furClose3.test.js)
   const P = g.attributes.position, root = new THREE.Vector3().fromBufferAttribute(P, 0), tip = new THREE.Vector3().fromBufferAttribute(P, 2);
-  assert.ok(Math.abs(root.distanceTo(tip) - 0.02 * (FRINGE.len + FRINGE.rise)) < 0.006);
+  assert.ok(Math.abs(root.distanceTo(tip) - 0.02 * FRINGE.len) < 0.02 * FRINGE.rise + 0.002);
   // (none where the fur is short; a cap on the edges)
   assert.equal(coatFinGeometry({ position: box.attributes.position, normal: box.attributes.normal, index: box.index }, { lenOf: () => FRINGE.minLen / 2, colourOf: () => [[0, 0, 0], [0, 0, 0]] }).userData.fins, 0);
   assert.equal(coatFinGeometry({ position: box.attributes.position, normal: box.attributes.normal, index: box.index }, { lenOf: () => 0.02, colourOf: () => [[0, 0, 0], [0, 0, 0]], max: 10 }).userData.fins, 10);

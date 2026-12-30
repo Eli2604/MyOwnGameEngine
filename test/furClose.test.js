@@ -49,8 +49,9 @@ test('the GLSL: the close cut wraps the old one, which stays as it was far off',
   assert.ok(dogs.includes("'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;'"));
   assert.ok(animals.includes("'if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;'"));
   // (the WebGPU ports too)
-  assert.match(read('src/render/tslFur.js'), /const FC = furCloseTsl\(gP, D, vShell, q, len\);/);
-  assert.match(read('src/render/tslBeastShell.js'), /const FC = furCloseTsl\(cp, float\(1\), vShell, q, len\);/);
+  // (WP-FURCLOSE3: with the fur's length there, for the short coat)
+  assert.match(read('src/render/tslFur.js'), /const FC = furCloseTsl\(gP, D, vShell, q, len, L\);/);
+  assert.match(read('src/render/tslBeastShell.js'), /const FC = furCloseTsl\(cp, float\(1\), vShell, q, len, vHair\.x\);/);
   assert.match(read('src/render/tslFur.js'), /FN\('uFur', 'float'\)\.mul\(attribute\('aFurK', 'float'\)\)/);
 });
 

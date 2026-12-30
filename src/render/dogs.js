@@ -98,14 +98,16 @@ function furMaterial(coat, furLen, part, merged = false) {
   patchShader(m, 'dogs:39', (sh) => {
     Object.assign(sh.uniforms, U, FC_U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;\nattribute float aFurK;\n' + FUR_VERT_DECL))
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\nvarying float vFcL;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;\nattribute float aFurK;\n' + FUR_VERT_DECL))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvPart = aFurA.y;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little with gravity towards their tips)
-${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.35 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.7 * aShell, 0.0)')}`)
+${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.35 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.7 * aShell, 0.0)')}
+// (WP-FURCLOSE3: the fur's length here, for the close rung's short coat: render/furClose.js)
+vFcL = ${merged ? 'gFur' : 'uFur * aFurK'};`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -114,6 +116,7 @@ ${merged ? 'varying float vPart;' : 'uniform float uPart;'}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
+varying float vFcL;
 ${merged ? GROOM_FRAG_DECL : FUR_FRAG_DECL}
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 ${FUR_CLOSE_GLSL}`)
@@ -125,7 +128,7 @@ ${FUR_CLOSE_GLSL}`)
   ${merged ? groomStrandPoint('220.0') : 'vec3 gP = vFP;'}
   vec3 q = floor(gP * 220.0);
   float len = fh(q);
-  ${furCloseGlsl('gP', '220.0', 'vShell', 'q', 'len', 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;')}
+  ${furCloseGlsl('gP', '220.0', 'vShell', 'q', 'len', 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;', 'vFcL')}
   ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 c = uBody;
@@ -142,8 +145,29 @@ ${FUR_CLOSE_GLSL}`)
 }${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v5' : 'dog-fur-v4');
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v6' : 'dog-fur-v5');
   return m;
+}
+
+const NOSE = FUR_RULES.nose;
+/**
+ * A dog's nose leather (WP-FURCLOSE3; the lead's shot: a plain dark sphere; rules fur.json nose): the library's leather
+ * (render/materials.js 'leather': its pebbled cells and creases, the oil glossier in patches) at nose.scale × the layer's
+ * tile, nose.rough, in the figure's own colour (the eyes' dark material it shared: the mesh of that material that is not an
+ * eye). → the nose's mesh (F.nose), or null where the figure has none such.
+ */
+export function noseLeather(F) {
+  const eyes = (F?.eyes ?? []).filter((e) => e?.isMesh);
+  const own = eyes[0]?.material;
+  if (!own?.color || !F.root) return null;
+  let nose = null;
+  F.root.traverse((o) => {
+    if (!nose && o.isMesh && !o.isInstancedMesh && o.material === own && !eyes.includes(o)) nose = o;
+  });
+  if (!nose) return null;
+  nose.material = mat('leather', { color: own.color, rough: NOSE.rough, scale: NOSE.scale, rain: 0 });
+  F.nose = nose;
+  return nose;
 }
 
 /** A part drawn furred: its skin and its shells (one instanced draw). */
@@ -191,6 +215,8 @@ export function buildDog(breed = 'shepherd', size = 1) {
   const F = { ...refs, root, s, phase: 0, mats: Object.values(M) };
   // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
   shortFaceFur(F);
+  // (WP-FURCLOSE3: its nose leather pebbled, the library's leather)
+  noseLeather(F);
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
   F.clipKey = 'dog:' + k;
   bonesOf(F);
