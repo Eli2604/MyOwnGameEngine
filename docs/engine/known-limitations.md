@@ -177,11 +177,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
   `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
   a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
-- **A creature's close face: not yet the apes', the birds', the boar's and the elephant's** (WP-ANIMALHEADS, WP-ANIMALHEADS2,
-  render/creatureFace.js, creatureFace.json): the cat, the big cats, the dogs, the squirrel, the rabbit, the mouse, the
-  horse, deer, cattle, goat, sheep and the fox have theirs; the apes, the birds (beaks, an eye ring), the wild boar, the
-  elephant and a beast drawn from its own rigged library body (render/fittedBeast.js: a placed library Red fox, a camel)
-  keep their faces till stage 3. The shapes are made on the figure's ellipsoid parts as it is built (a part that is not
+- **A creature's close face: every family's, not a snake's** (WP-ANIMALHEADS, 2 and 3, render/creatureFace.js,
+  creatureFace.json): the cats, the dogs, the small mammals, the hoofed animals, the fox, the boar, the elephant, the
+  birds, the apes and the monkeys have theirs; the adder and the grass snake keep their plain eyes. A beast drawn from its
+  own rigged library body gets one only where its mesh has its eyes as pieces of their own (a camel made from a photo,
+  its eyes in its texture, none). The shapes are made on the figure's ellipsoid parts as it is built (a part that is not
   an ellipsoid is left as it is, its whiskers and lips on its surface as it is: a dog's tapered muzzle gets no whisker
   pads or philtrum) and stay at every rung: the head and muzzle finer (about 700 vertices each) in the merged fur at the
   far rungs too.
@@ -193,6 +193,29 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   level as it lowers its head to graze; a horse's iris has no corpora nigra (the dark lumps over its pupil). Its muzzle's
   hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
   their own (not merged into its two draws) at the close rungs.
+- **A bird's close face** (WP-ANIMALHEADS3): its eye ring, nictitating membrane, nares, cere and brow ridge are rigid
+  parts on its eye and head: the membrane is drawn as a still veil over the front corner, it does not sweep across the
+  eye (the birds do not blink); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
+  ridge is a plain shelf in the plumage's base colour, not feathered (its feathers' shader and cards stop at the head's
+  egg). The beak found is the plain part in the head's middle longest along it: a figure with a beak of two parts gets
+  its nares on the longer one. A bird's merged close face is five to seven draws more at the close rungs (its irises,
+  corneas, eye rings, membranes and nares; a cere; a brow), the membrane a material seen through (sorted with the
+  cornea, not by its own render order once merged).
+- **The boar's and the elephant's close faces** (WP-ANIMALHEADS3): the boar's nostrils lie in its disc's face as the
+  figure has it (`nostrils.facing`), so as its snout roots they do not flare; the elephant's are two ovals in its trunk's
+  last bone's end, rigid, the trunk's fingers at its tip not modelled, and its long eyelashes are not drawn. Each is ten
+  or eleven meshes of its own at the close rungs, as a hoofed animal's.
+- **A fitted beast's face is found on its mesh as it was read** (WP-ANIMALHEADS3, render/fittedBeast.js `faceProbe`):
+  its points welded by place (to 10 µm) and those of its neck and head ahead of its chest taken as its head's; a mesh
+  whose eyes touch its head's skin (one piece with it) or whose head reaches behind its chest bone gets none or the wrong
+  pair. Its face is found per animal as its mesh is read (a few milliseconds for 10,000 points), not shared.
+- **A primate's close eyes are over its painted ones** (WP-ANIMALHEADS3, `sculptCreatureFace`): the close eye is a
+  ball 1 % larger than the sculpt's eyeball (whose bone is at nothing close up), its cornea kept within the lids' shells
+  (`eye.dome` 0.18), so a blink still closes over it; its white is the iris texture's edge (`eye.sclera`), with no
+  veins or wet line at the lids. Its nostrils are dark slits found on the prims' nose (`fieldAt`), not cut into the
+  sculpt; its lips are a rim on each lip's bone along the mouth's line to three quarters of its half width (the corners'
+  bones move apart from it in a grin). Ten meshes an ape or a monkey at its two finer sculpt levels, its geometry made
+  once per build.
 - **The made pupils follow the light, not the mood** (WP-ANIMALHEADS2): a dog's, a small animal's or a beast's pupil (the
   figure has none of its own) widens in the dark (the brighter eye's light, both together) but not in fear; the cat
   figure's (the cat's and the big cats') follow both (render/animals.js `poseCatMood`).
@@ -800,9 +823,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   one symmetric profile** (c^sharp with its ridges): lit from above each roll's upper side is lit and its lower side shaded,
   but the crease has no overhanging lip of its own (an asymmetric profile would need fragment text, and the program has ~52
   characters left: 87 948 of 88 000, inlined 161 931 of 162 000). **The vellus hairs** in front of the hairline are the close
-  rung's strands (every 20th, so the scalp's strands are 5 % fewer there), pale by a fixed colour (not his skin's), on the
-  forehead and temples only; the cards' and shells' cap past 1.6 m keeps the mask's line (no feathering, no widow's peak:
-  up to 9 mm of change at the step).
+  rung's strands (every 20th, so the scalp's strands are 5 % fewer there), on the forehead and temples only (WP-HAIRSPECKS:
+  drawn to his skin's colour, taken from his ICT head when his strands are made; a later change of his skin keeps the old
+  colour on them until his hair is made again); the cards' and shells' cap past 1.6 m keeps the mask's line (no feathering, no
+  widow's peak: up to 9 mm of change at the step).
+- **Hair a pixel wide off the skin and the screen's AO** (WP-HAIRSPECKS): GTAO takes its normals from the depth, so a hair a pixel
+  wide standing millimetres off the skin reads to it as a deep crease (a dark dash on and round the hair). The brows draw without
+  writing the depth (their AO is the skin's under them), and the vellus hairs lie within 0.6 mm of the skin. The scalp's strands
+  still write it (they need it among themselves: one opaque draw); their lone hairs in front of the hairline, 0.8-3 mm over the
+  skin, can catch a little of it on high and ultra. Sorting the brows' overlapping hairs without the depth is by their order in
+  the draw (thin, blended: not seen).
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared

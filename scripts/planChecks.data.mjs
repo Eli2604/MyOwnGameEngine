@@ -3507,6 +3507,13 @@ export const CHECKS = {
         'The hairline over the forehead and temples: the hair thins out over 1-2 cm with an uneven edge (the temple corners back, the middle a little forward), and fine, short, pale hairs on the skin in front of it.',
         'Then `/human.html?dist=0.9&age=75` and `&age=90`: the same, 90 with sparser, greyer brows and deeper folds. At `&dist=3` the brows a soft painted tint again (no hairs), no shimmer. The same on WebGPU (`&stagegpu=webgpu`: its brows the hairs alone, as before).'],
       answer: 'Do the brows read as hair now, the forehead lines as soft folds, the hairline as a feathered edge? Anything too faint or overdone?', state: 'waiting' },
+    // (WP-HAIRSPECKS, round 425: the lead's shots after WP-BROWHAIRS: black specks at the temples and brows, a dark strip behind the hairline)
+    { wp: 'WP-HAIRSPECKS', title: 'An old man close up: pale fine hairs at the hairline and brows, no black specks, no dark strip', link: '/human.html?expr=frown&dist=0.5&age=70&quality=ultra',
+      steps: ['Open the link (WebGL2; wait for "ICT head"): at the temples and the forehead\'s edge no scattered black specks or dashes; the fine hairs in front of the hairline nearly the skin\'s colour, barely seen, a faint glint at most.',
+        'Round the brows: the long wiry strays lit like the other brow hairs (grey or brown), no black dashes beside them.',
+        'Behind the hairline: the skin goes over into the scalp and the hair with no dark grey strip a few mm deep under the thinning hair.',
+        'Then `/human.html?dist=0.9&age=90&quality=ultra`: the fringe\'s front ends feathered, not one fairly straight line of long strands over the thinning edge. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Are the specks gone and the hairline a soft edge from skin to hair? Anything now too faint or too pale?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [
@@ -4019,5 +4026,14 @@ export const CHECKS = {
         'Fly out over the far places (their far rung) and along the ferry route; in Play the ferry runs its line between the two harbours.',
         'Join the movie with the printed FFmpeg command and watch it: each step held 1.5 s, then the flight.'],
       answer: 'Does the island group read as the place (coast, hills, towns, harbours, routes)? Is the procedural detail (ridges, cliffs, beaches, outcrops) right in strength, and the cover right for the climate? Is the focus area size (2.4 km round each town) and their number (6) right, and is the load time of a focus tile acceptable?', state: 'waiting' },
+    { wp: 'WP-ANIMALHEADS3', title: 'The last animals\' faces close up: the birds (eye ring, membrane, nares, a raptor\'s brow), the boar, the elephant, a placed library beast, the apes and monkeys (eyes with their whites)', link: '/?mode=rig&pick=sp:eagle&closeUp=animalHead',
+      steps: ['Open the link and wait for the eagle\'s head: golden-brown irises under a clear glossy dome with a round black pupil, a thin dark ring round each eye, a pale veil over the eye\'s front corner (towards the beak), a yellow cere at the beak\'s base with a dark naris in it each side, a brown brow ridge over each eye. The same for `sp:buzzard`.',
+        'Open `sp:gull`, `sp:pigeon`, `sp:chicken`, `sp:crow`, `sp:songbird` and `sp:owl` with `closeUp=animalHead`: the gull\'s pale yellow iris in an orange-red ring, the pigeon\'s orange iris in a grey-pink ring with a white cere over its nares, the chicken\'s red skin round its eye, the crow\'s and the songbird\'s dark eyes, the owl\'s large dark eyes facing more forward; each with its nares on the beak.',
+        'Open `sp:boar&closeUp=animalHead`: dark brown eyes with a lying oval pupil, two oval nostrils in the disc\'s face with a soft rim, short pale bristles on the snout. Open `sp:elephant&closeUp=animalHead`: an amber-brown eye with a round pupil; move to the trunk\'s tip: two oval nostrils in its end.',
+        'Open `/?mode=rig&pick=cr:gorilla` and `cr:chimpanzee`, then `cr:macaque`, `cr:capuchin` and `cr:langur`, and frame the face: eyes with a brown iris, a round pupil and a visible brownish white at its sides (lighter on the chimpanzee), glossy; dark nostrils under the nose; a soft rim along the lips. Let it blink: the lids close over the eyes.',
+        'Place a library boar or horse as an animal (📦, its rigged body) and walk up to it: its eyes and nostrils close up as the drawn one\'s.',
+        'In a world (`/?scenario=wildlife&walk=1` for the birds, `?scenario=apeGlade` for the apes): walk up close, then back off past about 30 m: the plain eyes again, no gap or pop.',
+        'The same close-ups with `&stagegpu=webgpu`.'],
+      answer: 'Does each family now read as its own close up, as the dog does (the birds\' eyes, rings, membranes and beaks; the boar; the elephant; the apes\' eyes and their whites)? Is the apes\' white the right shade (lighter, darker, none)? Which part looks wrong or crude?', state: 'waiting' },
   ],
 };

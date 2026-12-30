@@ -596,6 +596,8 @@ export function hairCardNode(m, n) {
   n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(UN('uFlow', 'vec3').mul(bend).mul(1.2));
   const thick = property('float', 'tsl_hcThick');
   const depthP = property('float', 'tsl_hcDepth');
+  // (WP-HAIRSPECKS: the layer it is shaded at: the card's, the cap's towards the outer one across its hairline band)
+  const layP = property('float', 'tsl_hcLay');
   const gloss = property('float', 'tsl_hcGloss');
   const specK = property('float', 'tsl_hcSpecK');
   const out = vCard.y;
@@ -631,7 +633,10 @@ export function hairCardNode(m, n) {
     const sf = smoothstep(ST.px[0], ST.px[1], float(1).div(max(fwidth(xs.mul(ST.across)), 1e-4)));
     const te = mix(float(ST.soft), float(1 - ST.soft), st);
     const capA = mix(smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0)), mix(ra, smoothstep(te.sub(ST.soft), te.add(ST.soft), ra), sf), on);
-    const capC = p22(mix(vRoot, vTip, on.mul(CU.tip))).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
+    // (WP-HAIRSPECKS, as hairCardMaterial.js hcOpen: under the strands its darkening (the roots', the cover's, the self-shadow's and the
+    // inner layer's) fading with its coverage across the band: the hair's own colour over the skin where the strands thin out)
+    const open = float(1).sub(ra).mul(on).mul(select(capOn, float(1), float(0)));
+    const capC = p22(mix(vRoot, vTip, on.mul(CU.tip))).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w.mul(float(1).sub(open))));
     // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
     const hcU = clamp(vCard.x, 0.03, 0.97);
     const uvA = vec2(vLay.y.add(hcU).div(atlasI.x), clamp(vCard.y, 0.0, 1.0));
@@ -649,12 +654,14 @@ export function hairCardNode(m, n) {
     // (WP-HAIRSTRANDS) a strand from a guide (aLay.z 3): opaque across, its tip thinned by a hash cut along its own length
     const str = vLay.z.greaterThan(2.5);
     const strA = step(hcHash(vec2(vId.mul(97.3), floor(vCard.y.mul(strandI.y)))), float(1).sub(smoothstep(strandI.x, 1.0, vCard.y)));
-    const strC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y)).mul(float(1).sub(vary.w.mul(float(1).sub(smoothstep(0.0, 0.3, vCard.y)))));
+    // (WP-HAIRSPECKS: a vellus hair's root (aLay.w under 1) not darker: scalpStrands.js)
+    const strC = mix(p22(vRoot), p22(vTip), smoothstep(0.0, 1.0, vCard.y)).mul(float(1).sub(vary.w.mul(step(0.999, vLay.w)).mul(float(1).sub(smoothstep(0.0, 0.3, vCard.y)))));
     // (the cap under the strands darker by the hair's cover, its opacity: uHcStrand.w, 0 where no strands are drawn)
-    const capK = float(1).sub(strandI.w.mul(clamp(vLay.w, 0.0, 1.0)));
+    const capK = float(1).sub(strandI.w.mul(clamp(vLay.w, 0.0, 1.0)).mul(float(1).sub(open)));
     let a = select(cap, capA, select(fly, select(str, strA, flyA), cardA));
     let c = select(cap, capC.mul(capK), select(fly, select(str, strC, flyC), cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
-    depthP.assign(select(cap, on.mul(CU.depth), select(fly, float(1), T.y)));
+    depthP.assign(select(cap, on.mul(mix(float(1), float(CU.depth), ra)), select(fly, float(1), T.y)));
+    layP.assign(mix(clamp(vLay.x, 0.0, 1.0), float(1), open));
     // (WP-AGESKIN2: the strand's own shift faded to the lock's mean where the strands are finer than a pixel)
     // (WP-SCALPHAIR: the cap's strands each their own shift, the stripe's hash)
     sid.assign(select(cap, mix(float(0.5), hR, fine), select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y))))));
@@ -683,7 +690,7 @@ export function hairCardNode(m, n) {
     // (the wet gloss capped as the WebGL path's: furShade.js wetGloss, rules fur.json wet; WP-FUR)
     gloss.assign(min(wet.mul(FUR_WET.gain).add(1), float(FUR_WET.max)).mul(float(1).sub(sn.mul(0.8))).mul(float(1).sub(rm.mul(0.6))));
     strandSh.assign(float(1).sub(depthP).mul(self.y));
-    thick.assign(float(1).sub(clamp(vLay.x, 0.0, 1.0)).mul(self.x).add(strandSh));
+    thick.assign(float(1).sub(layP).mul(self.x).add(strandSh));
     // (the deep opacity map, hairCardMaterial.js hcDomOpacity: the opacity in front of the point, piecewise linear between the
     // slices' ends; WebGPU's rows from the top: v flipped. Where it holds, fading at its border; not the brows)
     const cD = vDom.xyz;
@@ -699,7 +706,7 @@ export function hairCardNode(m, n) {
   })();
   // (the shadow pass's own material is three's isShadowPassMaterial: there the opacity alone, else the colour)
   n.colorNode = Fn((builder) => (builder.material?.isShadowPassMaterial ? shadowOpacity : colour))();
-  n.aoNode = mix(self.w, 1.0, clamp(vLay.x.add(depthP.mul(0.35)), 0.0, 1.0));
+  n.aoNode = mix(self.w, 1.0, clamp(layP.add(depthP.mul(0.35)), 0.0, 1.0));
   // the strand's tangent in view space: the way the card's v (root to tip) runs on the screen (skinned as drawn)
   // (WP-HAIRSTRANDS2: the cap's along its comb, square to its stripes' gradient on the surface: its v is 0 all over)
   const tangent = () => {

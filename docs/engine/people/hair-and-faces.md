@@ -638,6 +638,40 @@ them is a faint shade (`operator/browPaint.js`: the ICT head's own brow colour s
 brows are fewer, salt and pepper, with wiry strays (`hairCards.json brows.wiry`, ageLook.json `brows.grey`). In full:
 [brows of hairs, soft folds, a feathered hairline](age-and-skin.md#brows-of-hairs-soft-folds-a-feathered-hairline-wp-browhairs).
 
+#### The vellus hairs and the brows' strays not black specks (WP-HAIRSPECKS)
+
+Round 425 ([FEAT-455](../../plans/PLAN.md#feat-455)). The lead's shots after WP-BROWHAIRS (human.html
+`?expr=frown&dist=0.5&age=70&quality=ultra`, `?dist=0.9&age=90&quality=ultra`, WebGL2) showed three faults, each with its own cause:
+- **The vellus hairs were near-black specks.** They were shaded as scalp roots. Their layer was the roots' 0.15: the self-shadow
+  `exp(-1.1 × (1 − lit × 0.5))` on the direct light, the indirect × `self.ao` 0.5. The shader took `shade.rootDark` off their
+  roots, a share took `dark.k`, and their colour was only 45 % of the way to a mid brown. Together that is ~5 × darker than the
+  skin round them. Now a vellus hair is the outer layer (`hairline.vellus.layer` 1), never of the darker share nor a painted
+  zone's root shade, and the shader leaves its root as it is (`rootDark` only where `aLay.w` is 1, WebGL and WebGPU). Its colour
+  is `pale` 0.85 of the way to `paleCol` (a light skin), or to his own skin × `skinLift` where his ICT head has one
+  (`scalpStrands.js vellusSkin`, applied by `hairGroom.js` to a geometry of his own that shares the other attributes). It is
+  thinner (`width` 0.3: about a quarter of a pixel at 0.5 m, the MSAA samples' share, so almost see-through) and lies flatter
+  (`lift` 0.2 mm, `out` 0.4 mm).
+- **The brows' wiry strays were black dashes.** They stand up to 3 mm off the skin and are about a pixel wide. In the depth
+  buffer that is a step the screen's AO (GTAO, its normals from the depth, a 0.45 m radius) reads as a deep crease, on the hair
+  and round it. The brow cards lie on the skin and are spared. The brows now draw without writing the depth (`onBeforeRender`
+  turns the shared material's `depthWrite` off and `onAfterRender` puts it back). The AO under them is now the skin's, so the
+  strays are lit like the brow cards.
+- **A dark strip behind the hairline.** The cap under the strands is their dark mass: the roots' colour × (1 − `rootDark`),
+  darker by the cover, its self-shadow at `capUnder.depth`, an inner layer. Across `capUnder.band` only its coverage faded, so
+  where the strands thin out (their coverage lags their density: they are shorter and finer there too) that dark mass showed
+  through. Now that darkening fades with the coverage (`hcOpen` = 1 − the ramp: the colour, the cover, the depth, the layer and
+  the AO). In the band the cap is the hair's own colour over the skin. Both paths (`hairCardMaterial.js`, `tslLook.js`).
+- **The fringe's tips in a line** (at 90). A strand combed forward over the hairline is shortened (its shape from the root) so
+  its tip comes forward of its root by no more than `hairline.over`: 2 mm for a root at `band[0]`, 20 mm from `band[1]`, less
+  by up to `overJitter` 0.6 of that by the strand's seed (`scalpStrands.js overhangK`). The tips then feather with the roots.
+  Strands combed back are not touched.
+
+Data and the hair material only: the skin program is untouched (operator-v31 kept). **Tests:** test/hairStrandsLine.test.js
+(the WP-HAIRSPECKS tests), test/hairStrandsClose.test.js, test/hairStrandsEdge.test.js. **Bench shots that change:** human.html
+`?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`, `?expr=disgust&dist=0.5` on high and ultra, WebGL2 and WebGPU
+(the vellus hairs pale and faint, the band behind the hairline lighter, the fringe's tips feathered; the brows' strays on WebGL2
+with the AO on). Past 1.6 m nothing changes.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.

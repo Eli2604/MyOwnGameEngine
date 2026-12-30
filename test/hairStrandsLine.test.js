@@ -5,7 +5,7 @@ import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure 
 import { scalpMask, ictSkull, bodyCapsules, skullField, tableAt, HAIR_RULES } from '../src/operator/hairStrands.js';
 import { scalpCapArrays } from '../src/operator/hairCards.js';
 import { HAIR_CARD_COLOUR } from '../src/operator/hairCardMaterial.js';
-import { scalpStrandArrays, STRANDS, hairlineIn } from '../src/operator/scalpStrands.js';
+import { scalpStrandArrays, STRANDS, hairlineIn, vellusSkin, overhangK } from '../src/operator/scalpStrands.js';
 import { hairlineDist, recedeOf, peakOf, HAIRLINE } from '../src/operator/hairline.js';
 import { toHead } from '../src/operator/hairBuild.js';
 import { resolveGroom } from '../src/sim/groom.js';
@@ -161,4 +161,55 @@ test('WP-BROWHAIRS: the hairline feathered: a widow\'s peak with age, fine short
   let pv = 0, nv = 0, ps = 0, ns = 0;
   for (let v = 0; v < lay.length / 4; v += 2) (lay[v * 4 + 3] < 0.999 ? ((pv += c[v * 3]), nv++) : ((ps += c[v * 3]), ns++));
   assert.ok(pv / nv > ps / ns + 10, 'paler');
+});
+
+// WP-HAIRSPECKS (round 425): the lead's shots after WP-BROWHAIRS (human.html?expr=frown&dist=0.5&age=70&quality=ultra, ?dist=0.9&age=90&
+// quality=ultra, WebGL2): the vellus hairs near-black specks (shaded as scalp roots: self-shadowed, the roots darker, a mid brown);
+// a dark strip behind the feathered edge (the cap's dark mass over the band); the fringe's tips one straight line at 90.
+test('WP-HAIRSPECKS: the vellus hairs the outer layer, near his skin, thinner and flatter; the fringe\'s tips feathered', () => {
+  const V = L.vellus;
+  assert.equal(V.layer, 1, 'no self-shadow, the indirect whole');
+  assert.ok(V.pale >= 0.7 && V.width <= 0.35 && V.lift <= 0.00025 && V.out <= 0.0005 && V.skinLift >= 1);
+  assert.ok(V.paleCol[0] > 0.75 && V.paleCol[0] > V.paleCol[1] && V.paleCol[1] > V.paleCol[2], 'a light skin\'s colour');
+  const c = S.attrs.aRoot[0], t = S.attrs.aTip[0], lay = S.attrs.aLay[0];
+  let n = 0;
+  for (let v = 0; v < lay.length / 4; v++) {
+    if (lay[v * 4 + 3] >= 0.999) continue;
+    n++;
+    assert.equal(lay[v * 4], 1);
+    // (his dark brown 15 % of it at most: within a few bytes of paleCol)
+    for (let m = 0; m < 3; m++) assert.ok(Math.abs(c[v * 3 + m] / 255 - V.paleCol[m]) < (1 - V.pale) * V.paleCol[m] + 0.01, `root near paleCol (${c[v * 3 + m]})`);
+    assert.ok(Math.abs(c[v * 3] - t[v * 3]) < 8, 'root and tip alike (no darker share)');
+  }
+  assert.ok(n > 0);
+  // (his own skin: the vellus hairs' colours moved, the scalp strands' kept; none without a skin)
+  const dark = vellusSkin(c, t, lay, [0.35, 0.22, 0.15, 1]);
+  assert.ok(dark && dark.aRoot !== c && dark.aRoot.length === c.length);
+  for (let v = 0; v < lay.length / 4; v += 7) {
+    if (lay[v * 4 + 3] >= 0.999) assert.equal(dark.aRoot[v * 3], c[v * 3]);
+    else assert.ok(dark.aRoot[v * 3] < c[v * 3] - 60, 'a dark skin\'s vellus darker');
+  }
+  assert.equal(vellusSkin(c, t, lay, { x: 0.8, y: 0.6, z: 0.5, w: 0 }), null, 'w 0: no skin of his own');
+  // (the fringe: a strand combed forward over the line shortened so its tip overhangs by no more than over, by its root in the band)
+  assert.ok(L.over[0] < L.over[1] && L.overJitter > 0 && L.overJitter < 1);
+  assert.equal(overhangK(0.01, 0.02), 1, 'combed back: kept');
+  assert.equal(overhangK(0.02, 0.02 - L.over[1] * 0.5), 1, 'inside its reach: kept');
+  assert.ok(Math.abs(overhangK(L.band[0], L.band[0] - 0.01) - L.over[0] / 0.01) < 1e-9, 'at the band\'s foot over[0]');
+  assert.ok(overhangK(L.band[1] + 0.01, L.band[1] + 0.01 - 0.04, L, 1) < overhangK(L.band[1] + 0.01, L.band[1] + 0.01 - 0.04, L, 0), 'less by its seed');
+  const OLD = resolveGroom('human', { hair: 'short', hairColour: '#3b2a1a', age: ageOf(90) }, null);
+  const So = scalpStrandArrays(src, OLD, 'short', { seed: 1 });
+  for (const s of strands(So)) {
+    const dr = hairlineDist(s.root, scalpMask(s.root), { age: OLD.age }), dt = hairlineDist(s.tip, undefined, { age: OLD.age });
+    if (Number.isFinite(dr) && dr < L.band[1]) assert.ok(dr - dt <= L.over[0] + (L.over[1] - L.over[0]) * hairlineIn(dr) + 0.004, `tip ${((dr - dt) * 1000).toFixed(1)} mm forward of a root ${(dr * 1000).toFixed(1)} mm in`);
+  }
+});
+
+test('WP-HAIRSPECKS: the shader leaves a vellus hair\'s root as it is and fades the cap\'s darkening across its band (WebGL and WebGPU)', () => {
+  assert.match(HAIR_CARD_COLOUR, /uHcVary\.w \* step\(0\.999, vLay\.w\)/);
+  assert.match(HAIR_CARD_COLOUR, /hcOpen = \(1\.0 - hcRa\) \* hcOn;/);
+  assert.match(HAIR_CARD_COLOUR, /hcThick = \(1\.0 - mix\(clamp\(vLay\.x, 0\.0, 1\.0\), 1\.0, hcOpen\)\)/);
+  const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.match(tsl, /vary\.w\.mul\(step\(0\.999, vLay\.w\)\)/);
+  assert.match(tsl, /const open = float\(1\)\.sub\(ra\)/);
+  assert.match(tsl, /n\.aoNode = mix\(self\.w, 1\.0, clamp\(layP\.add/);
 });
