@@ -1685,6 +1685,13 @@ export const CHECKS = {
         'Drop the zip on the model library: Online sources switches to Kenney and lists its models with checkboxes (one per name, GLB first).',
         'Tick three, Import the chosen: they appear in the grid and in public/library/objects/imported/kenney-…, each with LICENSE.txt.'],
       answer: 'Are the pack\'s models listed and imported with their textures?', state: 'waiting' },
+    { wp: 'WP-VITEDEV', title: '`npm run dev` starts again, and the dev server\'s saves and imports still work', link: '/?mode=edit',
+      steps: ['In the repo run `npm run dev`: Vite prints "ready in … ms" and its Local link, with no "failed to load config" or "Syntax error".',
+        'Open the link and `/human.html`: both load.',
+        'In the editor save an object to the project (📦 Objects, Save to the project): it is written into public/library/objects/ as before.',
+        'In the model library\'s Online sources import a Poly Haven model: it is written with its LICENSE.txt and assets/CREDITS.md is written again.',
+        'Run `node scripts/islandsFromPlace.mjs --preset scilly`: it starts the dev server itself and takes its browser shots.'],
+      answer: 'Does the dev server start and do the saves and imports work as before?', state: 'waiting' },
   ],
   'FEAT-369': [
     { wp: 'WP-SOURCES3', title: 'Fab: search, open a listing, drop its file (local-only)', link: '/?mode=edit',

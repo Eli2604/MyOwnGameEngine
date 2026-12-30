@@ -353,6 +353,24 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
   `test/assetSources3.test.js` (Fab's recorded search, the gate's new decisions, the local-only import and what
   keeps it out); `test/mixamoRetarget.test.js` (the Mixamo bone map and retarget on a synthetic skeleton).
 
+## The dev server's config stays small (WP-VITEDEV)
+
+Vite bundles `vite.config.js` and every local file it imports with esbuild before node runs it, and puts a
+`const __dirname = …` line at the top of each file. So the config's plugins (`scripts/devObjects.mjs`,
+`scripts/assetProxy.mjs`, `scripts/devRules.mjs`) import no engine code at their top:
+
+- `scripts/devObjects.mjs` loads `src/models/modelLibrary.js` (an entry's shape) only when it writes an object,
+  with `import()` of a URL that esbuild leaves alone. Through it the engine's graph came in: `src/physics/`
+  ↔ `src/sim/contact.js` in a cycle, with the top-level await of `src/rig/rigFiles.js` behind
+  `physics/rigCore.js`. In esbuild's lazy init wrappers that became an `await` inside a plain function, and the
+  config failed with *Unexpected reserved word*.
+- `scripts/assetProxy.mjs` loads `scripts/sourceImport.mjs` the same way, on the first import request. So its
+  graph, including the shebang scripts `scripts/credits.mjs` and `scripts/blendToGlb.mjs`, is node's. A shebang
+  is only valid at column 0, so it broke once Vite's line went in front of it.
+
+`test/viteConfig.test.js` bundles the config the way Vite does. It fails when an engine module, the source import
+or a lazy init wrapper gets into the bundle.
+
 ## See also
 
 - [The model library](editor/model-library.md)

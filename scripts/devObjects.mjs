@@ -18,7 +18,15 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+// (the entry's shape, models/modelLibrary.js, loaded when an object is written, not at import: vite.config.js imports
+// this file, and Vite bundles a config's static imports with esbuild, where the engine's graph behind modelLibrary.js
+// (sim/materials.js, physics/, … with top-level await) breaks the config, WP-VITEDEV. A URL, not a literal, so
+// esbuild leaves the import to node.)
+const MODEL_LIBRARY_URL = new URL('../src/models/modelLibrary.js', import.meta.url).href;
+async function normalizeEntry(entry) {
+  const { normalizeEntry: normalize } = await import(MODEL_LIBRARY_URL);
+  return normalize(entry);
+}
 
 export const LIBRARY_DIR = ['public', 'library', 'objects'];
 export const INDEX_FORMAT = 'fireSim.projectObjects';
@@ -79,7 +87,7 @@ export async function writeObject(root, { entry, files = [], compact = false }) 
     names.push(name);
   }
   const savedAt = new Date().toISOString();
-  const whole = normalizeEntry({ ...entry, savedAt });
+  const whole = await normalizeEntry({ ...entry, savedAt });
   const { thumb, ...rest } = whole;
   const E = { ...rest, savedAt };
   // (its picture beside it, not inside: a small file of its own)
@@ -189,7 +197,7 @@ export async function writeLocalObject(dir, { entry, files = [], notes = '' }) {
   }
   const savedAt = new Date().toISOString();
   // (its notes kept: what it is, as the project's entries say)
-  const E = { ...normalizeEntry({ ...entry, savedAt }), ...(entry.notes ? { notes: String(entry.notes) } : {}), savedAt, design: { ...(entry.design ?? {}), localOnly: true } };
+  const E = { ...(await normalizeEntry({ ...entry, savedAt })), ...(entry.notes ? { notes: String(entry.notes) } : {}), savedAt, design: { ...(entry.design ?? {}), localOnly: true } };
   delete E.thumb;
   await writeFile(join(at, 'entry.json'), JSON.stringify(E, null, 1).replace(/\n/g, '\r\n') + '\r\n');
   written.push(join(at, 'entry.json'));
