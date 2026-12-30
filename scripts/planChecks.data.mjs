@@ -3878,4 +3878,15 @@ export const CHECKS = {
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
   ],
+  // ---- every animal close up as the dog (WP-ANIMALHEADS, round 403)
+  'FEAT-470': [
+    { wp: 'WP-ANIMALHEADS', title: 'The cat\'s face close up: a cat\'s muzzle and nose, eyes with depth and a slit pupil, fine fur; the horse\'s hide clean', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat\'s head: its muzzle has two rounded whisker pads with a groove between them, whiskers fanning out from the pads and the dark line of the lips; the nose is a small pink leather triangle, wide on top, pointed at the bottom, with two comma nostrils (dark inside), matte with a fine pebble, not a shiny ball.',
+        'Its eyes: a green iris with fine radial grain, a darker ring at its edge, set back under a clear glossy dome (the highlight sits on the dome, in front of the iris; turn the camera and the iris shifts behind it); the pupil a narrow vertical slit, not a black dot.',
+        'Its fur close up: fine streaks lying back over the head, not a stipple of dots; its ears\' insides pale with longer fur.',
+        'In a world with a cat (`/?scenario=wildlife&walk=1`), walk up to one in the sun: its slits narrow; in shade or at dusk they widen. Back off past about 30 m: the plain eyes and nose (a few pixels there).',
+        'Open `/?mode=rig&pick=sp:horse&closeUp=animalBody&quality=high`: the neck and shoulder smooth with a fine short-coat sheen: no stippled or stepped hatching, no hard white curved lines (a few soft vein ridges at most).',
+        'The same with `&stagegpu=webgpu` (the cat and the horse).'],
+      answer: 'Does the cat\'s face read as a cat\'s close up (nose, eyes, pupil, whiskers, fur)? Is the horse\'s neck clean now? Anything still crude, which part?', state: 'waiting' },
+  ],
 };

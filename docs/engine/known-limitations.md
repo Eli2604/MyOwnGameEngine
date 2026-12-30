@@ -177,6 +177,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
   `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
   a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
+- **A creature's close face is the house cat's only so far** (WP-ANIMALHEADS, render/creatureFace.js,
+  creatureFace.json): the big cats, the small animals, the dogs, the hoofed beasts, the fox, the apes and the birds keep
+  their faces till their data comes (round 404); the hoofed beasts' and the fox's heads are part of one skinned hide, not
+  parts, and need the code to find their eyes and nose on it first. The shapes are made on the figure's ellipsoid parts
+  as it is built (a part that is not an ellipsoid is left as it is) and stay at every rung: the head and muzzle finer
+  (about 700 vertices each) in the merged fur at the far rungs too.
+- **The cat's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
+  shows as the head turns) but is not bent by it; the cornea adds its highlight and the sky, so it brightens what is
+  under it where the sky is bright, and draws no darker. Its pupil is a flat lens on the iris, its width the light at its
+  eyes only in the world (the animals' renderer): the Rig's stand-in keeps its base width.
+- **The whiskers and the lips are rigid** (WP-ANIMALHEADS): drawn on the head, they do not bend against what they touch,
+  move with the whisker pads' muscles or follow the jaw; the lips' line is the upper lip's (on the muzzle), the lower
+  lip none. The whiskers are a few pixels wide close up: they alias without MSAA or the TAA.
+- **The close strands' lie is the comb's, by creature** (WP-ANIMALHEADS, fur.json `close.lie`): a merged coat's short
+  fur lies along its comb within `close.near` of the creature (by its root's distance, not the pixel's), so a creature
+  crossing that distance has its short strands fold down over `near`..`far`; a parted coat (human.html's dog) and the
+  hide's shells keep their own lean.
+- **A coat finer than a pixel is the far cut's** (WP-ANIMALHEADS, fur.json `close.minPx`, `short.minPx`): where the close
+  strands' or the grain's cells are under a pixel the shells go as further off (or the short coat's go solid), so a
+  coat framed whole close by is sleek, not stranded; between the two each old cell is one or the other.
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
