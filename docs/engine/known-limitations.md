@@ -142,6 +142,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
+- **The monkeys' coats are tinted on the 📦 Objects stage, not drawn with their fur** (WP-COATS2, objects/coatPreview.js):
+  the coat preview draws a coat with the world's renderers (the animals and birds, the dogs, the gorilla and the
+  chimpanzee); the macaque, capuchin and langur are drawn by the monkeys' own troop code, not one of those, so their
+  coat still tints the mesh's parts by its root colours. The preview's animal stands as the world's yaw 0, not turned to
+  the mesh's own facing, and a coat's fur is the species' coat as the world draws it (a preset kept in this browser over
+  the entry's), not a groom being brushed in the Rig.
+- **The coats' colours are read at load from 26 creature entries** (WP-COATS2, src/files/coatColours.js): the renderers
+  read `COATS` as they draw, so the entries are imported with the page (about 0.9 MB of JSON), not fetched when a
+  creature is first drawn; a new creature entry with `colours` is added to that file's list (test/coats2.test.js says so).
 - **The hoofed beasts' and the fox's shells have no highlight along the strand** (WP-FURCLOSE2): their hide keeps its
   sheen; the highlight along the strand is their coat cards' and fins' (fur.json `fringe.kk`) close up. The parted and
   merged dogs' and animals' shells have it (furShade.js FUR_FRAG_LIGHT).

@@ -1177,7 +1177,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.277Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The gull, its file its source (FEAT-200): a simple stand-in of the gull at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the gull from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1185,6 +1185,44 @@
  "coats": {
   "gull": {
    "label": "Gull — gull",
+   "colours": {
+    "base": [
+     0.6,
+     0.64,
+     0.68
+    ],
+    "stripe": [
+     0.04,
+     0.04,
+     0.045
+    ],
+    "belly": [
+     0.95,
+     0.95,
+     0.94
+    ],
+    "pattern": 11,
+    "mane": [
+     0.95,
+     0.95,
+     0.94
+    ],
+    "beak": [
+     0.92,
+     0.78,
+     0.2
+    ],
+    "legs": [
+     0.85,
+     0.6,
+     0.55
+    ],
+    "eye": [
+     0.85,
+     0.8,
+     0.4
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

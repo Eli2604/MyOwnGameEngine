@@ -25,54 +25,16 @@
 import { parkMiller } from '../sim/rng.js';
 import GOAT from '../files/rules/goat.json' with { type: 'json' };
 import BIRDS from '../files/rules/birds.json' with { type: 'json' };
-// the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
-export const COATS = {
-  tabby: { base: [0.48, 0.4, 0.3], stripe: [0.12, 0.1, 0.08], belly: [0.75, 0.68, 0.56], pattern: 1 },
-  black: { base: [0.04, 0.04, 0.045], stripe: [0.03, 0.03, 0.035], belly: [0.06, 0.06, 0.06], pattern: 0 },
-  ginger: { base: [0.78, 0.45, 0.18], stripe: [0.6, 0.3, 0.1], belly: [0.92, 0.75, 0.52], pattern: 1 },
-  white: { base: [0.92, 0.91, 0.88], stripe: [0.9, 0.89, 0.86], belly: [0.95, 0.94, 0.92], pattern: 0 },
-  tiger: { base: [0.86, 0.45, 0.12], stripe: [0.04, 0.03, 0.03], belly: [0.95, 0.93, 0.88], pattern: 2 },
-  leopard: { base: [0.84, 0.64, 0.3], stripe: [0.08, 0.06, 0.04], belly: [0.94, 0.9, 0.8], pattern: 3 },
-  lion: { base: [0.76, 0.58, 0.32], stripe: [0.4, 0.26, 0.12], belly: [0.86, 0.75, 0.56], pattern: 0, mane: [0.36, 0.22, 0.1] },
-  red: { base: [0.66, 0.26, 0.08], stripe: [0.5, 0.2, 0.06], belly: [0.94, 0.9, 0.84], pattern: 0 },
-  grey: { base: [0.5, 0.48, 0.45], stripe: [0.45, 0.33, 0.22], belly: [0.93, 0.92, 0.9], pattern: 0 },
-  agouti: { base: [0.48, 0.38, 0.27], stripe: [0.3, 0.24, 0.17], belly: [0.88, 0.85, 0.8], pattern: 0, tail: [0.96, 0.96, 0.95] },
-  // the mice: a house mouse's grey-brown, a wood mouse's warm brown over a white belly (tail: its bare tail and ears)
-  houseMouse: { base: [0.4, 0.36, 0.31], stripe: [0.34, 0.3, 0.26], belly: [0.62, 0.58, 0.52], pattern: 0, tail: [0.6, 0.47, 0.45] },
-  woodMouse: { base: [0.52, 0.36, 0.2], stripe: [0.42, 0.28, 0.16], belly: [0.9, 0.88, 0.84], pattern: 0, tail: [0.64, 0.5, 0.46] },
-  // the snakes' scales (render/animals.js snakeMaterial): pattern 4 a viper's dark zigzag down its
-  // back and the spots along its flanks; 5 a grass snake's olive with black bars down its flanks
-  // and its yellow collar (mane); the belly
-  adder: { base: [0.56, 0.5, 0.4], stripe: [0.07, 0.06, 0.05], belly: [0.16, 0.15, 0.14], pattern: 4, mane: [0.5, 0.18, 0.1] },
-  adderBrown: { base: [0.55, 0.38, 0.22], stripe: [0.2, 0.1, 0.05], belly: [0.18, 0.14, 0.12], pattern: 4, mane: [0.5, 0.18, 0.1] },
-  grassSnake: { base: [0.33, 0.38, 0.22], stripe: [0.05, 0.05, 0.04], belly: [0.82, 0.82, 0.76], pattern: 5, mane: [0.95, 0.85, 0.3] },
-  // the plumages (render/animals.js featherMaterial): base the back and the upper wing, stripe the
-  // dark (a gull's wing tips, a pigeon's bars, a buzzard's barring), belly the underside, mane the
-  // accent (a crow's gloss, a pigeon's sheen on its neck, a buzzard's pale breast band); its beak, legs, eye
-  crow: { base: [0.035, 0.035, 0.045], stripe: [0.02, 0.02, 0.025], belly: [0.04, 0.04, 0.05], pattern: 10, mane: [0.1, 0.12, 0.22], beak: [0.03, 0.03, 0.03], legs: [0.04, 0.04, 0.04], eye: [0.05, 0.04, 0.03] },
-  gull: { base: [0.6, 0.64, 0.68], stripe: [0.04, 0.04, 0.045], belly: [0.95, 0.95, 0.94], pattern: 11, mane: [0.95, 0.95, 0.94], beak: [0.92, 0.78, 0.2], legs: [0.85, 0.6, 0.55], eye: [0.85, 0.8, 0.4] },
-  pigeon: { base: [0.5, 0.53, 0.6], stripe: [0.07, 0.07, 0.09], belly: [0.55, 0.57, 0.64], pattern: 12, mane: [0.25, 0.5, 0.35], beak: [0.15, 0.13, 0.13], legs: [0.75, 0.3, 0.3], eye: [0.9, 0.45, 0.1] },
-  goldenEagle: { base: [0.27, 0.18, 0.1], stripe: [0.1, 0.07, 0.045], belly: [0.25, 0.17, 0.1], pattern: 13, mane: [0.72, 0.54, 0.26], beak: [0.2, 0.18, 0.17], legs: [0.9, 0.74, 0.25], eye: [0.5, 0.32, 0.1] },
-  buzzard: { base: [0.33, 0.23, 0.15], stripe: [0.12, 0.08, 0.05], belly: [0.85, 0.78, 0.66], pattern: 13, mane: [0.9, 0.85, 0.74], beak: [0.12, 0.11, 0.1], legs: [0.88, 0.75, 0.25], eye: [0.45, 0.25, 0.1] },
-  // the hoofed animals and the fox (render/beasts.js: their colours laid on by where on the body;
-  // base the coat, stripe its dark (a deer's neck, a horse's points: mane, tail and lower legs, a
-  // fox's stockings, a Holstein's patches, a sheep's face), belly the pale underside, mane the
-  // accent (a deer's rump patch, a horse's mane and tail, a fox's white tail tip, a Hereford's
-  // white face); pattern 20 plain, 21 patches (a Holstein's), 22 dapples (a dapple grey)
-  redDeer: { base: [0.44, 0.24, 0.12], stripe: [0.26, 0.18, 0.12], belly: [0.72, 0.6, 0.44], mane: [0.8, 0.68, 0.5], pattern: 20 },
-  boar: { base: [0.34, 0.24, 0.15], stripe: [0.12, 0.085, 0.06], belly: [0.42, 0.33, 0.23], mane: [0.14, 0.1, 0.07], pattern: 20 },
-  fox: { base: [0.74, 0.34, 0.1], stripe: [0.07, 0.055, 0.045], belly: [0.94, 0.91, 0.86], mane: [0.96, 0.95, 0.92], pattern: 20 },
-  bay: { base: [0.36, 0.16, 0.07], stripe: [0.035, 0.03, 0.028], belly: [0.42, 0.21, 0.1], mane: [0.03, 0.026, 0.024], pattern: 20 },
-  chestnut: { base: [0.56, 0.25, 0.09], stripe: [0.44, 0.19, 0.07], belly: [0.62, 0.32, 0.13], mane: [0.6, 0.3, 0.12], pattern: 20 },
-  dappleGrey: { base: [0.72, 0.72, 0.7], stripe: [0.3, 0.3, 0.31], belly: [0.82, 0.82, 0.8], mane: [0.86, 0.86, 0.84], pattern: 22 },
-  blackHorse: { base: [0.05, 0.045, 0.045], stripe: [0.03, 0.028, 0.028], belly: [0.07, 0.06, 0.06], mane: [0.025, 0.024, 0.024], pattern: 20 },
-  holstein: { base: [0.9, 0.89, 0.86], stripe: [0.035, 0.033, 0.033], belly: [0.92, 0.91, 0.88], mane: [0.9, 0.89, 0.86], pattern: 21 },
-  hereford: { base: [0.46, 0.17, 0.07], stripe: [0.36, 0.13, 0.05], belly: [0.9, 0.88, 0.84], mane: [0.92, 0.9, 0.86], pattern: 20 },
-  brownCow: { base: [0.56, 0.4, 0.24], stripe: [0.32, 0.22, 0.13], belly: [0.76, 0.64, 0.48], mane: [0.56, 0.4, 0.24], pattern: 20 },
-  sheepWhite: { base: [0.84, 0.8, 0.71], stripe: [0.88, 0.85, 0.79], belly: [0.78, 0.74, 0.65], mane: [0.84, 0.8, 0.71], pattern: 20 },
-  elephant: { base: [0.36, 0.34, 0.32], stripe: [0.4, 0.32, 0.24], belly: [0.3, 0.29, 0.28], mane: [0.3, 0.28, 0.26], pattern: 23 },
-  sheepBlackFace: { base: [0.83, 0.79, 0.69], stripe: [0.055, 0.05, 0.048], belly: [0.76, 0.72, 0.62], mane: [0.83, 0.79, 0.69], pattern: 20 },
-};
+import { ENTRY_COAT_COLOURS } from '../files/coatColours.js';
+// the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes; the mice's tail
+// (its bare tail and ears); the snakes' scales (render/animals.js snakeMaterial: pattern 4 a viper's zigzag, 5 a grass
+// snake's bars, mane its collar); the plumages (render/animals.js featherMaterial: base the back and the upper wing, stripe
+// the dark, belly the underside, mane the accent; its beak, legs, eye; 10-13); the hoofed and the fox (render/beasts.js:
+// base the coat, stripe its dark, belly the pale underside, mane the accent; 20 plain, 21 patches, 22 dapples, 23 an
+// elephant's hide). Their colours (linear, as the renderer takes them) are in the creatures' 📦 library entries beside
+// their coats (WP-COATS2: coats.<coat>.colours, read through src/files/coatColours.js); where no entry has a coat's,
+// its rules file's (the goats' breeds: goat.json; the magpie, the mallard and the cock: birds.json), below.
+export const COATS = { ...ENTRY_COAT_COLOURS };
 /**
  * The species: kind (feline, squirrel, rabbit, mouse, snake, bird: its body and its gaits),
  * shoulder height (m), mass, fur length (m), gaits (m/s: walk, trot, run), its senses (sight m,
@@ -146,24 +108,13 @@ export function footOfSpecies(S, size = 1) {
 // flock flits from crown to crown every half minute or so (moves: s between, at least and more);
 // their song: sim/forestLife.js. (Their colours linear, as the renderer takes them: a robin's brown back
 // and orange breast, not the washed-out pastel of sRGB values.)
-Object.assign(COATS, {
-  robin: { base: [0.148, 0.093, 0.043], stripe: [0.071, 0.043, 0.02], belly: [0.718, 0.148, 0.015], pattern: 11, mane: [0.718, 0.148, 0.015], beak: [0.006, 0.004, 0.003], legs: [0.173, 0.087, 0.061], eye: [0, 0, 0] },
-  greatTit: { base: [0.106, 0.156, 0.029], stripe: [0.047, 0.071, 0.119], belly: [0.755, 0.579, 0.029], pattern: 10, mane: [0, 0, 0.001], beak: [0.002, 0.002, 0.002], legs: [0.099, 0.119, 0.173], eye: [0, 0, 0] },
-  chaffinch: { base: [0.218, 0.112, 0.061], stripe: [0.006, 0.006, 0.006], belly: [0.612, 0.237, 0.173], pattern: 10, mane: [0.133, 0.199, 0.349], beak: [0.268, 0.268, 0.325], legs: [0.218, 0.133, 0.099], eye: [0, 0, 0] },
-});
 SPECIES.songbird = { label: 'Songbird (robin, great tit, chaffinch)', kind: 'bird', shoulder: 0.06, kg: 0.02, length: 0.14, span: 0.24, coats: ['robin', 'greatTit', 'chaffinch'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 8, flap: 14, glides: 0.05, sight: 25, hear: 1.6, nose: 0.05, alertAt: 9, fleeAt: 5, flee: 'fly', jump: 0, calm: 10, perches: 0.95, hops: true, moves: [14, 26] };
 // a starling (a group's flock: ai/groups.js, a murmuration): glossy black with pale speckles, quick wingbeats, in flocks
-COATS.starling = { base: [0.03, 0.035, 0.04], stripe: [0.6, 0.55, 0.45], belly: [0.04, 0.045, 0.05], pattern: 10, mane: [0.08, 0.18, 0.12], beak: [0.6, 0.5, 0.12], legs: [0.35, 0.22, 0.2], eye: [0.02, 0.02, 0.02] };
 SPECIES.starling = { label: 'Starling (a flock)', kind: 'bird', shoulder: 0.08, kg: 0.08, length: 0.21, span: 0.38, coats: ['starling'], gaits: { walk: 0.5, trot: 0.9, run: 1.4 }, fly: 13, flap: 10, glides: 0.1, sight: 30, hear: 1.5, nose: 0.05, alertAt: 14, fleeAt: 7, flee: 'fly', jump: 0, calm: 12, perches: 0.6 };
 // the night's birds and a summer visitor (their days and years: sim/animalLife.js RHYTHMS): a tawny owl
 // (hunts and hoots at night, sleeps on its branch by day), a noctule bat (out at dusk and through the
 // night, in its roost by day, hibernating through the winter), a swallow (here from April to October,
 // away in Africa for the winter)
-Object.assign(COATS, {
-  tawnyOwl: { base: [0.26, 0.15, 0.07], stripe: [0.06, 0.04, 0.025], belly: [0.5, 0.36, 0.2], pattern: 13, mane: [0.62, 0.48, 0.3], beak: [0.55, 0.5, 0.36], legs: [0.55, 0.45, 0.32], eye: [0.01, 0.01, 0.01] },
-  noctule: { base: [0.2, 0.11, 0.05], stripe: [0.05, 0.035, 0.03], belly: [0.26, 0.15, 0.07], pattern: 10, mane: [0.04, 0.03, 0.025], beak: [0.04, 0.03, 0.03], legs: [0.04, 0.03, 0.03], eye: [0.01, 0.01, 0.01] },
-  swallow: { base: [0.012, 0.018, 0.06], stripe: [0.01, 0.012, 0.03], belly: [0.86, 0.8, 0.72], pattern: 11, mane: [0.45, 0.07, 0.03], beak: [0.01, 0.01, 0.01], legs: [0.02, 0.02, 0.02], eye: [0, 0, 0] },
-});
 SPECIES.owl = { label: 'Tawny owl (by night)', kind: 'bird', shoulder: 0.2, kg: 0.45, length: 0.38, span: 0.95, coats: ['tawnyOwl'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 9, flap: 3, glides: 0.45, sight: 60, hear: 3, nose: 0.05, alertAt: 15, fleeAt: 8, flee: 'fly', jump: 0, calm: 20, perches: 0.98 };
 SPECIES.bat = { label: 'Noctule bat (dusk and night)', kind: 'bird', shoulder: 0.03, kg: 0.03, length: 0.08, span: 0.36, coats: ['noctule'], gaits: { walk: 0.1, trot: 0.2, run: 0.3 }, fly: 10, flap: 9, glides: 0.05, sight: 15, hear: 3, nose: 0.1, alertAt: 6, fleeAt: 3, flee: 'fly', jump: 0, calm: 6, perches: 0.95, moves: [3, 8] };
 SPECIES.swallow = { label: 'Swallow (summer)', kind: 'bird', shoulder: 0.05, kg: 0.02, length: 0.18, span: 0.33, coats: ['swallow'], gaits: { walk: 0.2, trot: 0.4, run: 0.6 }, fly: 11, flap: 7, glides: 0.3, sight: 30, hear: 1.5, nose: 0.05, alertAt: 8, fleeAt: 4, flee: 'fly', jump: 0, calm: 8, perches: 0.7, moves: [8, 16] };
@@ -171,18 +122,14 @@ SPECIES.swallow = { label: 'Swallow (summer)', kind: 'bird', shoulder: 0.05, kg:
 // about the yard; they do not fly off at a fright but run, wings flapping (grounded: sim/animals.js), and roost at
 // night. A hen's warm brown, her hackles gold-edged; the cock's red-brown and gold, his breast and his sickles
 // glossy green-black (render/feathers.js plumageOf)
-Object.assign(COATS, {
-  hen: { base: [0.32, 0.15, 0.06], stripe: [0.08, 0.05, 0.03], belly: [0.42, 0.24, 0.11], pattern: 10, mane: [0.6, 0.36, 0.12], beak: [0.62, 0.5, 0.25], legs: [0.62, 0.5, 0.2], eye: [0.45, 0.25, 0.05] },
-  rooster: { base: [0.36, 0.08, 0.03], stripe: [0.02, 0.025, 0.02], belly: [0.03, 0.03, 0.025], pattern: 10, mane: [0.78, 0.42, 0.08], beak: [0.62, 0.5, 0.25], legs: [0.62, 0.5, 0.2], eye: [0.45, 0.25, 0.05] },
-});
 SPECIES.chicken = { label: 'Chickens (hens and a cock)', kind: 'bird', shoulder: 0.32, kg: 2.2, length: 0.45, span: 0.75, coats: ['hen'], maleCoat: 'rooster', male: 'cock', grounded: true, gaits: { walk: 0.5, trot: 1.2, run: 3.2 }, fly: 5, flap: 6, glides: 0.05, sight: 30, hear: 1.5, nose: 0.1, alertAt: 8, fleeAt: 3.5, flee: 'away', jump: 0.6, calm: 10, perches: 0 };
 // the magpie and the mallard (WP-BIRDS3, AAA-11): their numbers, coats and bodies in src/files/rules/birds.json (a magpie on
 // the crow's figure with its long graduated tail; the mallard on the gull's, its drakes half the flock, afloat on water:
 // swims; render/feathers.js plumageOf their sheen: the magpie's blue-green wings and tail, the drake's green head)
-for (const [k, c] of Object.entries(BIRDS.coats)) COATS[k] = c;
+for (const [k, c] of Object.entries(BIRDS.coats)) COATS[k] ??= c;
 for (const [k, S] of Object.entries(BIRDS.species)) SPECIES[k] = S;
 // (the goats' breeds: src/files/rules/goat.json coats; their labels and markings with them, render/beasts.js's figure made with them)
-for (const [k, c] of Object.entries(GOAT.coats)) if (k !== 'about') COATS[k] = c;
+for (const [k, c] of Object.entries(GOAT.coats)) if (k !== 'about') COATS[k] ??= c;
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace', ...GOAT.species.coats];
 
 const rng = (seed) => parkMiller(seed);

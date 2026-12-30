@@ -1145,7 +1145,7 @@ export const CHECKS = {
   // ---- coats, weapons, boats, kits (WP-GROOMS, WP-ARMS, WP-HULLS, WP-KITS)
   'FEAT-275': [
     { wp: 'WP-GROOMS', title: 'Coats in Objects', link: '/?mode=objects',
-      steps: ['Creatures › Tiger: a **Coat** row (Tiger, Leopard); Leopard tints the tiger gold (eyes untinted); back as it was.', 'The Cat: Variant and Coat rows; the Grass snake, the Horse (four coats), the Songbird the same.'],
+      steps: ['Creatures › Tiger: a **Coat** row (Tiger, Leopard); Leopard shows a leopard (since WP-COATS2 drawn with its fur, below); back as it was.', 'The Cat: Variant and Coat rows; the Grass snake, the Horse (four coats), the Songbird the same.'],
       answer: 'Are the coats there and shown?', state: 'waiting' },
     { wp: 'WP-GROOMS', title: 'A placed coat', link: '/?mode=edit',
       steps: ['Place the tiger in Leopard: an Animal, species leopard, walks and stalks as one; the cat in Ginger: a ginger cat.'],
@@ -1153,6 +1153,9 @@ export const CHECKS = {
     { wp: 'WP-GROOMS', title: 'Save as species preset', link: '/?mode=rig',
       steps: ['A cat: ✂ Groom… › **Use the preset**, brush a stripe, **Save as species preset**: "Kept … Saved into creatures/animals/cat."; the entry\'s `coats.ginger.groom` changed on disk; reload: kept; **Forget**.', 'Workbench › Physics › groom preset: leopard, **Apply coat preset**.', 'No request for library/grooms/ in the network tab.'],
       answer: 'Is the preset saved into the entry?', state: 'waiting', note: 'Run with `npm run dev` (the object save needs the dev server).' },
+    { wp: 'WP-COATS2', title: 'A coat shown with its fur', link: '/?mode=objects',
+      steps: ['Creatures › Cat, **Coat** Ginger: a ginger cat stands on the turntable in its fur (shells; close up the guard-hair cards), not the mesh tinted; the view framed on it. Zoom out: fewer shells, the cards gone, as in the world.', 'Tiger › Leopard: a leopard with rosettes in its fur; Horse › Dapple grey; Dog (shepherd) › Husky; Gorilla; Songbird › Robin (its feathers). Capuchin: still a tint (no renderer for monkeys).', 'Open another object: the coat gone, its mesh back. The colours of every animal in the world as before (the coats\' colours now in the entries).'],
+      answer: 'Does each coat show as the animal in its fur, and the world\'s animals look as before?', state: 'waiting' },
   ],
   'FEAT-271': [
     { wp: 'WP-ARMS', title: 'Weapons clear of shields', link: '/?scenario=armoury',

@@ -1183,7 +1183,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.284Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The buzzard, its file its source (FEAT-200): a simple stand-in of the buzzard at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the buzzard from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1191,6 +1191,44 @@
  "coats": {
   "buzzard": {
    "label": "Buzzard — buzzard",
+   "colours": {
+    "base": [
+     0.33,
+     0.23,
+     0.15
+    ],
+    "stripe": [
+     0.12,
+     0.08,
+     0.05
+    ],
+    "belly": [
+     0.85,
+     0.78,
+     0.66
+    ],
+    "pattern": 13,
+    "mane": [
+     0.9,
+     0.85,
+     0.74
+    ],
+    "beak": [
+     0.12,
+     0.11,
+     0.1
+    ],
+    "legs": [
+     0.88,
+     0.75,
+     0.25
+    ],
+    "eye": [
+     0.45,
+     0.25,
+     0.1
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {
