@@ -52,6 +52,8 @@ void handSkin(vec3 p){
  te*=bm;kb*=bm;
  sh+=.0005*te*tk+.0011*kb*uHd.z;shM+=.0005*te*tk+.0011*kb*uHd.z;
  sc*=1.+.04*te*tk+.05*kb*max(uHd.z,0.);
+ // subtle procedural noise to break the plastic look
+ sc*=1.+.012*(fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453)-.5);
 }
 // (FEAT-378) a nail: its bed, its free edge, its polish (uNl by its slot; its colour unpacked by rgb24, operator/faceTeeth.js
 // TEETH_FRAG, earlier in the same program: its own copy dropped, WP-FIX11)

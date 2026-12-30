@@ -20,7 +20,7 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
-import { sexBody, sexOf, setFatness, setMuscle } from './src/sim/bodyDesign.js';
+import { sexBody, sexOf, setFatness, setMuscle, setBodyFat } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -160,6 +160,8 @@ if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
 const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
 const orbit = (lab.view = { ...view0 });
 let focusPart = 'head';
+const smoothC = new THREE.Vector3(0, 1.6, 0);
+let focusPart = 'head';
 const frame = () => {
   scene.updateMatrixWorld(true);
   const focusBone = focusPart === 'hands' ? fig.bones.handR : focusPart === 'feet' ? fig.bones.footR : focusPart === 'body' ? fig.bones.chest : fig.bones.head;
@@ -168,7 +170,9 @@ const frame = () => {
   if (focusPart === 'feet') { const a = fig.bones.footL.getWorldPosition(new THREE.Vector3()); const b = fig.bones.footR.getWorldPosition(new THREE.Vector3()); head.copy(a).add(b).multiplyScalar(0.5); }
   const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
   const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
-  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  const desired = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  smoothC.lerp(desired, 0.12);
+  const c = smoothC;
   camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
   camera.lookAt(c);
 };
@@ -479,6 +483,12 @@ const focusSel = document.createElement('select');
 focusSel.style.cssText = 'position:fixed;left:8px;top:76px;z-index:1000';
 for (const o of ['head', 'hands', 'body', 'feet']) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; focusSel.append(opt); }
 focusSel.value = focusPart;
+focusSel.addEventListener('change', () => { focusPart = focusSel.value; drawRightPane(); });
+document.body.append(focusSel);
+const focusSel = document.createElement('select');
+focusSel.style.cssText = 'position:fixed;left:8px;top:76px;z-index:1000';
+for (const o of ['head', 'hands', 'body', 'feet']) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; focusSel.append(opt); }
+focusSel.value = focusPart;
 focusSel.addEventListener('change', () => { focusPart = focusSel.value; });
 document.body.append(focusSel);
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
@@ -536,8 +546,50 @@ const rpTab = (name, label) => {
 };
 function drawRightPane() {
   if (rpActive !== 'emotions') emo.show(false);
-  rpTabs.replaceChildren(...['emotions','jewelry','scars','controls','actions'].map((n) => rpTab(n, n)));
   rpBody.replaceChildren();
+  if (focusPart !== 'head') {
+    rpTabs.replaceChildren();
+    const title = document.createElement('div'); title.textContent = focusPart + ' focus'; title.style.fontWeight = 'bold'; rpBody.append(title);
+    if (focusPart === 'hands') {
+      const fingers = ['thumb','index','middle','ring','pinky'];
+      const digitOf = { thumb: 'thumb', index: 'index', middle: 'middle', ring: 'ring', pinky: 'little' };
+      const fingerModels = JEWEL_KINDS.finger?.models ?? [];
+      for (const hand of ['L','R']) {
+        const h = document.createElement('div'); h.textContent = hand === 'L' ? 'Left hand' : 'Right hand'; h.style.fontWeight = 'bold'; h.style.marginTop = '6px'; rpBody.append(h);
+        for (const f of fingers) {
+          const fid = f + hand;
+          const point = digitOf[f] + hand + '1';
+          const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:4px;margin:2px 0';
+          const lbl = document.createElement('span'); lbl.textContent = f; lbl.style.width = '60px';
+          const jew = document.createElement('select');
+          const noneOpt = document.createElement('option'); noneOpt.value = ''; noneOpt.textContent = 'none'; jew.append(noneOpt);
+          for (const m of fingerModels) { const o = document.createElement('option'); o.value = m; o.textContent = m; jew.append(o); }
+          jew.addEventListener('change', () => {
+            const id = jew.value;
+            lab.figs.forEach((fig) => { fig.looks = { ...(fig.looks ?? {}), jewellery: withJewel(fig.looks?.jewellery, 'finger', id, id ? point : null) ?? undefined }; });
+          });
+          const col = document.createElement('input'); col.type = 'color'; col.value = '#c0c0c0';
+          col.addEventListener('change', () => {
+            lab.figs.forEach((fig) => {
+              const hands = { ...(fig.looks?.hands ?? {}) };
+              const polish = { ...(hands.polish ?? {}) };
+              const nails = { ...(polish.nails ?? {}) };
+              nails[fid] = { colour: col.value, gloss: 0.8 };
+              polish.nails = nails;
+              hands.polish = polish;
+              fig.setLooks({ ...(fig.looks ?? {}), hands });
+            });
+          });
+          row.append(lbl, jew, col);
+          rpBody.append(row);
+        }
+      }
+    } else {
+      const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'No controls for this focus yet.'; rpBody.append(hint);
+    }
+    return;
+  }
+  rpTabs.replaceChildren(...['emotions','jewelry','scars','controls','actions'].map((n) => rpTab(n, n)));
   if (rpActive === 'emotions') {
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
@@ -599,6 +651,24 @@ function drawRightPane() {
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Turn the figure; wet hair, beard and skin (dries over time when ticked); sweat driven by effort and heat.', style: 'margin:4px 0;font-size:12px;color:#aaa' }));
     rpBody.append(turnL, wetL, sweatL);
+    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Body & skin', style: 'font-weight:bold;margin-top:6px' }));
+    const fatL = document.createElement('label'); fatL.textContent = 'Fat ';
+    const fatI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 0.5, step: 0.01, value: 0.2 });
+    const fatV = document.createElement('span'); fatV.textContent = ' 20%';
+    fatI.oninput = () => {
+      fatV.textContent = ' ' + Math.round(+fatI.value * 100) + '%';
+      lab.figs.forEach((f) => {
+        const b = f.looks?.body ?? {};
+        const layers = setBodyFat(b.layers ?? null, +fatI.value);
+        f.setLooks({ ...(f.looks ?? {}), body: { ...b, layers } });
+      });
+    };
+    fatL.append(fatI, fatV);
+    const stiffL = document.createElement('label'); stiffL.textContent = 'Skin stiffness ';
+    const stiffI = Object.assign(document.createElement('input'), { type: 'range', min: Math.log(0.25), max: Math.log(4), step: 0.01, value: 0 });
+    stiffI.oninput = () => { lab.headCloth?.stiffness(Math.exp(+stiffI.value)); };
+    stiffL.append(stiffI);
+    rpBody.append(fatL, stiffL);
     // lighting group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Lighting', style: 'font-weight:bold;margin-top:6px' }));
     const lightColourL = document.createElement('label'); lightColourL.textContent = 'Light colour ';

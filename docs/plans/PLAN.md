@@ -3814,3 +3814,11 @@ Short; the full record is in the history files linked.
 ## History
 
 What is done is in [the done items](history/done-items.md) (each with the engine page that describes it now) and, phase by phase, in [the plans' history](history/README.md). How the engine works today: [the engine docs](../engine/README.md).
+ 
+## Review: nails and beard regions on new objects (P0) 
+ 
+Nails and beard/moustache regions are not painted on the mesh. They are derived from rig and sculpt data: 
+- Nails: markNails needs userData.digitsRigid on the hand mesh; nail frames come from SC.HANDS and HAND_RULES.nails. A new hand mesh must carry digitsRigid and the hand rules. 
+- Beard/moustache: beardCardsOnIct builds cards from the head geometry (vertices, normals, index) plus the groom rules (G) and a jawLine boundary. A new head mesh must provide that geometry and the jaw line. 
+ 
+To review: document this for authors of new objects so the regions are not hand-painted. 

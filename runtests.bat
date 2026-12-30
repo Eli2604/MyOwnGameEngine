@@ -1,2 +1,2 @@
 @echo off
-"C:\Program Files\nodejs\node.exe" --test "C:\Users\eli_v\Documents\VS Code Projects\MyOwnGameEngine\test\hairStrandEdit.test.js" "C:\Users\eli_v\Documents\VS Code Projects\MyOwnGameEngine\test\hairStrand2.test.js" "C:\Users\eli_v\Documents\VS Code Projects\MyOwnGameEngine\test\faceEmotions.test.js" "C:\Users\eli_v\Documents\VS Code Projects\MyOwnGameEngine\test\faceTest.test.js" > C:\temp\testout.txt 2>&1
+"C:\Program Files\nodejs\node.exe" --test "C:\Users\eli_v\Documents\VS Code Projects\MyOwnGameEngine\test\facesHandsFocus.test.js" > C:\temp\testout.txt 2>&1
