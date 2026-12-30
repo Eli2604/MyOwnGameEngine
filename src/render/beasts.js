@@ -9,7 +9,7 @@ import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/f
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
 import { groomBare, resolveGroom } from '../sim/groom.js';
-import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
@@ -207,6 +207,10 @@ function template(sp, coatName, male, tack) {
     bare,
     flows: KG.flows,
     kindGroom: KG.regions,
+    // (what an animal's own groom is drawn from, WP-GROOM2: setBeastGroom)
+    coatName,
+    hideSrc: H,
+    own: new Map(),
   };
   TEMPLATES.set(key, T);
   return T;
@@ -214,20 +218,66 @@ function template(sp, coatName, male, tack) {
 /**
  * A hoofed beast's or the fox's groom over its hide (WP-FUR; sim/kindGroom.js): its coat's groom in its library entry
  * (the coat's, else its first), each vertex's region by its bone; the hide's own long hair (a mane's, a tail's: aHair.z
- * over the rules' hide.long) kept. Shared attributes (the template's): aKindG (length ×, density, the tip's shade),
- * aKindF (the lean along the surface).
+ * over the rules' hide.long) kept. own: the animal's own groom (WP-GROOM2: over its kind's coat, only the fields it sets;
+ * sim/kindGroom.js beastGroom), null the kind's alone. Attributes: aKindG (length ×, density, the tip's shade), aKindF
+ * (the lean along the surface); the template's when own is null (shared by every one of the kind).
  */
-function beastKindGroom(sp, coatName, fig, H) {
+function beastKindGroom(sp, coatName, fig, H, own = null) {
   const C = fig.entry?.coats ?? {};
   const c = C[coatName] ?? Object.values(C)[0];
-  const regions = resolveGroom('animal', { species: sp, coat: coatName }, c?.groom ?? null, { SPECIES }).regions;
-  const flows = kindFlows(fig.entry?.groomFlow ?? null);
+  const M = beastGroom(c?.groom ?? null, fig.entry?.groomFlow ?? null, own);
+  const regions = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }).regions;
+  const flows = kindFlows(M.flow);
   const A = H.attributes, n = A.position.array.length / 3;
   const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
   const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
   const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
-  const G = c?.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
+  const G = M.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
   return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
+}
+
+/**
+ * An animal's groom on its hide (WP-GROOM2, AAA-10's Left): its kind's coat's by default (the template's shells, shared),
+ * its own groom over it where it sets fields of its own (a.groom: a scene's, an agent's, the Rig's brushes): the hide's
+ * levels as geometries of their own sharing every attribute of the template's but aKindG and aKindF, made once for each
+ * own groom's key (sim/kindGroom.js ownGroomKey) and kept on the template (rules fur.json own.cache of them). Sets
+ * F.lods (the hide's levels), F.flows (the way its coat lies: its cards'), F.kindGroom (its regions' sums),
+ * F.groomOwn (the groom drawn, to see when it changes). → whether it draws a groom of its own.
+ */
+export function setBeastGroom(F, own = null) {
+  const T = F?.T;
+  if (!T?.own) return false; // (a fitted body's: none, render/fittedBeast.js)
+  F.groomOwn = own ?? null;
+  const key = ownGroomKey(own);
+  let O = null;
+  if (key) {
+    O = T.own.get(key);
+    const fig = !O ? beastFigure(T.sp) : null;
+    if (!O && fig) {
+      const KG = beastKindGroom(T.sp, T.coatName, fig, T.hideSrc, own);
+      const lods = T.lods.map((g0) => {
+        const g = new THREE.InstancedBufferGeometry();
+        for (const [k, v] of Object.entries(g0.attributes)) g.setAttribute(k, v);
+        g.setAttribute('aKindG', KG.groom);
+        g.setAttribute('aKindF', KG.flow);
+        g.setIndex(g0.index);
+        g.instanceCount = g0.instanceCount;
+        g.boundingSphere = g0.boundingSphere;
+        g.userData.ownGroom = key;
+        return g;
+      });
+      O = { lods, flows: KG.flows, regions: KG.regions };
+      T.own.set(key, O);
+      // (past the rules' count the oldest dropped from the cache: its animals keep their geometries; never disposed here, the template's attributes are shared)
+      while (T.own.size > Math.max(1, FUR_RULES.own?.cache ?? 24)) T.own.delete(T.own.keys().next().value);
+    }
+  }
+  F.lods = O?.lods ?? T.lods;
+  F.flows = O?.flows ?? T.flows;
+  F.kindGroom = O?.regions ?? T.kindGroom;
+  const hide = F.merged?.[0];
+  if (hide) hide.geometry = F.lods[Math.min(2, F.lod ?? 0)];
+  return !!O;
 }
 
 /* ─────────────────────────────── the materials ─────────────────────────────── */
@@ -470,9 +520,13 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     skeleton,
   };
   F.setLod = (lod) => {
-    hide.geometry = T.lods[Math.min(2, lod)];
+    F.lod = lod;
+    hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
   };
+  // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
+  if (!T.bare) setBeastGroom(F, a.groom ?? null);
+  else F.groomOwn = a.groom ?? null;
   return F;
 }
 

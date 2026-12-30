@@ -141,7 +141,8 @@ export function groomBare(g, below) {
 /**
  * A stored groom cleaned: { v: 1, regions: { name: partial fields } (only what differs from the
  * base), cells: string (the brushes' grid, GroomDoc.encode) | absent, h: its cell, guides: the guide strands edited
- * by hand (FEAT-374: sim/hairGuideEdits.js) | absent }. null: none (the base alone).
+ * by hand (FEAT-374: sim/hairGuideEdits.js) | absent, flow: an animal's own flow by region (WP-GROOM2) | absent }.
+ * null: none (the base alone).
  */
 export function normalizeGroom(g, kind = 'human') {
   if (!g || typeof g !== 'object') return null;
@@ -165,7 +166,14 @@ export function normalizeGroom(g, kind = 'human') {
   // (FEAT-374: the guide strands edited by hand, a man's scalp)
   const ge = kind === 'human' ? normalizeGuideEdits(g.guides) : null;
   if (ge) out.guides = ge;
-  return out.regions || out.cells || out.guides ? out : null;
+  // (WP-GROOM2: an animal's own flow by region, over its kind's groomFlow: sim/kindGroom.js beastGroom; `groomFlow` its entry's name)
+  const fl = kind === 'animal' ? g.flow ?? g.groomFlow : null;
+  if (fl && typeof fl === 'object') {
+    const f = {};
+    for (const k of names) if (Array.isArray(fl[k]) && fl[k].length === 3 && fl[k].every(Number.isFinite)) f[k] = fl[k].slice();
+    if (Object.keys(f).length) out.flow = f;
+  }
+  return out.regions || out.cells || out.guides || out.flow ? out : null;
 }
 
 /**

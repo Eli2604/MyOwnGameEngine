@@ -4,7 +4,7 @@ import { patchShader } from './shaderPatch.js';
 import { coatCardDepth, cardShadow } from './cardShadows.js';
 import { furCardLayout, leanDir, regionOfBone, regionOfPart, vertexRegion, pickCoatCards, coatTier, COAT_RULES } from '../sim/coatCards.js';
 import { resolveGroom } from '../sim/groom.js';
-import { kindFlows } from '../sim/kindGroom.js';
+import { kindFlows, beastGroom } from '../sim/kindGroom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 
 /**
@@ -292,7 +292,8 @@ export function buildBeastCards(F, regions, { own = false, pattern = 0, patch = 
   let geo = own ? null : T.coatCardGeo;
   if (!geo) {
     const H = T.lods[0].attributes;
-    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color, flows: T.flows });
+    // (the way its coat lies: its own groom's flow over its kind's where it has one, WP-GROOM2 render/beasts.js setBeastGroom)
+    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color, flows: own ? F.flows ?? T.flows : T.flows });
     if (!own) (geo.userData.shared = true), (T.coatCardGeo = geo);
   }
   if (!geo.userData.cards) return (F.noCoatCards = true), false;
@@ -325,12 +326,25 @@ export const coatsRead = () => Object.keys(builtinGroomPresets()).length > 0;
 /**
  * A creature's groom regions (sim/groom.js resolveGroom): its own groom, else its species' kept preset (the Rig's), else
  * its entry's coat (FEAT-275: read once, loadSpeciesPresets), else the base's (no colours: the body's own then).
+ * overKind (a hoofed beast's, WP-GROOM2): its own groom over its kind's coat, only the fields it sets
+ * (sim/kindGroom.js beastGroom), not instead of it.
  */
-export function creatureRegions(kind, ctx, stored, models) {
+export function creatureRegions(kind, ctx, stored, models, { overKind = false } = {}) {
   const sp = ctx.species ?? (kind === 'dog' ? 'dog' : null);
   const coat = ctx.coat ?? ctx.breed;
-  const g = stored ?? groomPresetOf(sp, coat) ?? builtinGroomPresets()[`${sp}/${coat}`]?.groom ?? null;
+  const K = groomPresetOf(sp, coat) ?? builtinGroomPresets()[`${sp}/${coat}`]?.groom ?? null;
+  const g = overKind && stored ? beastGroom(K, null, stored).groom : stored ?? K;
   return resolveGroom(kind, ctx, g, models).regions;
+}
+
+/** A creature's cards taken off (its groom changed, WP-GROOM2: made again by its rung when it is near). */
+export function dropCoatCards(F) {
+  const m = F?.coatCards;
+  F.noCoatCards = false;
+  if (!m) return;
+  m.parent?.remove(m);
+  if (!m.geometry.userData.shared) m.geometry.dispose();
+  F.coatCards = null;
 }
 
 /**

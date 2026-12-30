@@ -75,5 +75,51 @@ body files' (horse and cattle 4, deer 5, goat 6, boar 8, fox 9, sheep 10). The g
 `render/beasts.js`, `render/apes.js`, `render/monkeys.js`, `render/dogs.js`, `render/coatCards.js`,
 `src/files/rules/fur.json`.
 **Bench shots:** `pasture` (the hoofed beasts), `coats` (the wolves), the `teaser-*` shots with the rescue team's dog.
-**Limits:** a beast's groom is its kind's coat's, not the animal's own (the template is shared); the merged
-creatures take the rules' flow, not their entry's.
+**Limits:** an animal's own groom is drawn over its kind's coat on the hoofed beasts and the fox only (WP-GROOM2,
+below); the merged creatures take the rules' flow, not their entry's.
+
+## A beast's own groom over its kind's coat (WP-GROOM2)
+
+AAA-10's Left: a hoofed beast's or a fox's shells drew its kind's coat alone (the template's groom arrays, shared by
+every animal of its kind), and its coat cards took the animal's own groom *instead of* its kind's coat (an own groom
+that set only a longer trunk lost the coat's colours everywhere). Now both draw one groom:
+
+- **By default its kind's coat**: its library entry's `coats.<coat>.groom` and `groomFlow`, as WP-FUR drew them.
+- **Its own over it, field by field** (sim/kindGroom.js `beastGroom`): the animal's own groom (`a.groom`: a scene's
+  animal params' `groom`, an agent's `animal.groom`, the Rig's brushes) sets only the fields it has: per region
+  `len`, `dens`, `clump`, `curl`, `lie`, `root`, `tip`, `pattern`, `patCol`; its `flow` by region over the kind's
+  `groomFlow` (sim/groom.js `normalizeGroom` keeps an animal's `flow`, or `groomFlow` by its entry's name); the
+  brushes' grid its own where it has one, else the kind's. So a breed or one animal can differ (a shaggier trunk, pale
+  socks, its hair lying another way) and keep everything else of its kind's coat.
+
+| Example own groom | What it changes |
+|---|---|
+| `{ regions: { trunk: { len: 0.008 } } }` on a bay horse | its body's hair longer (2.5 × the coat's); its colours, lie and the legs', face's and mane's hair the bay coat's |
+| `{ regions: { leg: { tip: '#f0e8d8' } } }` | the legs' tips pale (socks); nothing else |
+| `{ flow: { trunk: [0, 1, 0] } }` | the body's hair leaning up, not back; its lengths and colours the coat's |
+
+**The shells** (render/beasts.js `setBeastGroom`, at build and whenever `a.groom` changes, render/animals.js): no own
+fields, the template's levels (shared, as before). With own fields, its hide's three levels as geometries of their own
+that share every attribute of the template's (the hide, the skin, the shells' instances, the index) but `aKindG` and
+`aKindF`, made from the merged groom by `hideGroom`. One set an own groom's key (`ownGroomKey`: its regions' fields and
+its flow, not the brushes' grid, which the hide's shells do not read): every animal of a kind, coat and variant with the
+same own fields shares it. The template keeps `fur.json` `own.cache` sets (24); past it the oldest leaves the cache, its
+animals keeping theirs (never disposed: the attributes are the template's). render/coatTraceFx.js gives an own set's
+levels the kind's coat-map texels too.
+
+**The cards** (render/coatCards.js `creatureRegions(…, { overKind: true })` for a beast; `buildBeastCards` with its own
+flow): the same merged regions; made again (`dropCoatCards`) when its groom changes. The dogs and the other merged
+creatures keep their own groom instead of the coat (their coat shaders draw markings the groom's only come near, see
+sim/groomPresets.js); the apes and monkeys draw their kind's coat (no own groom on them yet).
+
+**Renderers:** WebGL draws the merged groom on the shells and the cards. On WebGPU the coat cards are ported
+(`tsl:coat`) and read the same card geometry, so the merged regions; the hoofed beasts' and the apes' hide shells
+(`beasts:1257`, `apes:144`) are not ported yet (three's node material of the same kind there, no strands: gpuPath.json),
+so there is no WebGPU shell to change.
+
+**The shipped animals:** none carries a groom of its own (the scenes' animals, the agents' `animal`: null), so every
+shipped horse, cow, sheep, goat, deer, boar and fox looks as before; no bench shot should change.
+
+**Files:** `sim/kindGroom.js` (`beastGroom`, `ownGroomKey`, `GROOM_FIELDS`), `sim/groom.js`, `render/beasts.js`,
+`render/animals.js`, `render/coatCards.js`, `render/coatTraceFx.js`, `src/files/rules/fur.json` (`own`);
+test/groom2.test.js.

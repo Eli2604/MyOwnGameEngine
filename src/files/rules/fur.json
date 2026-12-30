@@ -34,6 +34,10 @@
     "tipMax": 1.25,
     "long": 0.25
   },
+  "own": {
+    "about": "A beast's own groom over its kind's coat (WP-GROOM2; sim/kindGroom.js beastGroom, render/beasts.js setBeastGroom): an animal whose groom sets fields of its own (a scene's, an agent's, the Rig's brushes) draws its hide's shells from a set of groom arrays of its own, shared by every animal of its kind, coat and variant with the same own fields; cache how many such sets a template keeps (past it the oldest dropped, its animals keeping theirs).",
+    "cache": 24
+  },
   "shadow": {
     "about": "The fur's shadow (render/furShadow.js): on the tiers whose hair and coat cards cast theirs (shadows.json tiers' cards: high and ultra) the shells cast into the shadow map as drawn (out along the groom's length and lean), each shell past the skin dithered by opacity × (1 − how far out)^fade (an opacity shadow: the PCF averages it); below them the hide's own shape. contact: the skin under the fur darkened at the root (1 the tip's light), self: the strands deep in the coat on its side away from the light darkened down to it.",
     "opacity": 0.7,
