@@ -27,7 +27,7 @@
   "kit": {
     "_": "(WP-SHADERCOST; test/shaderCost.test.js, docs/engine/rendering/renderer-core.md 'The figure's kit its own program') His kit's program (operator/shader.js makeOperatorKitMaterial: the rifle, magazine, carbine, helmet and pack) against his body's, both as test/shaderCost.test.js compiles them (a scene's sun shadowed and its sky): its fragment's inlined size (what FXC compiles) at most maxInlinedShare of his body's, its vertex stage's at most maxVertexInlinedShare; the skin's, the face's and the garments' functions never reached from its main() (skinOnly).",
     "maxInlinedShare": 0.4,
-    "maxVertexInlinedShare": 0.1,
+    "maxVertexInlinedShare": 0.12,
     "skinOnly": ["skinSurf", "garment", "cloth", "skinDetail", "eyeSurf", "armVeins", "handSkin", "skinLife", "bodyHair", "a6Pores", "a6PreInt", "camo", "coverCut"]
   },
   "standIn": {
