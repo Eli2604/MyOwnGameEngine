@@ -797,6 +797,10 @@ group of src/files/rules/climbSteep.json; walls up to `from` (15°) are unchange
   checks in test/gymCave.test.js: a climber starts on the cave's taped start holds and reaches its lip within 90 s, with
   the overhang's routes (slopers and all), every joint within its range. The test also checks that the steep walls carry
   slopers by the share and that a sloper holds with the hips in and slips with them out.
+- A hand in the air on its way to its hold is drawn within his drawn arm's reach of its shoulder (ai/climbAI.js `armIn`). It
+  starts where it was drawn, for example a shaken-out arm hanging low. Meanwhile his hips moved on (legRoom raised them for
+  the other hand), and it was left past his reach. The rig (operator/rig.js landFeet) then dropped his hips 21 cm
+  towards it, and the hand on its hold came off by 13 cm (the lead wall, test/climbGymBodies.test.js).
 
 **Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
 it.
