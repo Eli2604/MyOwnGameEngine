@@ -283,13 +283,64 @@ Detail by distance as stage 1: the close eyes, corneas, pupils made, nostrils an
 a beast's through its `setLod` (its plain eyes' and nostrils' bones at nothing there, its own scale past it); the made
 pupils' and beasts' geometry made once per template. A merged dog or small animal draws four more draws close up (the
 eyes, the corneas, the whiskers, one dark for its nostrils, lips and pupils); a beast eleven (its
-close parts each a mesh, not merged). Plain materials: WebGL and WebGPU alike, no program keys changed. Left for stage 3: the apes, the birds, the
-boar, the elephant, a beast drawn from its own rigged library body.
+close parts each a mesh, not merged). Plain materials: WebGL and WebGPU alike, no program keys changed. Stage 3 (the apes, the birds, the boar, the elephant, a beast drawn from its own rigged
+library body): [the last families' faces](#the-last-families-faces-wp-animalheads3).
 
 Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js` (`faceRules`, `ellipsoidOf`,
 `pupilScale`, `beastFaceTemplate`, `beastCreatureFace`), `render/beasts.js` (`template`, `buildBeast`),
 `render/dogs.js`, `render/animals.js` (`poseCatMood`), `src/files/rules/creatureFace.json`, `src/files/rules/fur.json`;
 test/animalHeads2.test.js.
+
+### The last families' faces (WP-ANIMALHEADS3)
+
+FEAT-470 stage 3, round 424 (the user: every animal's head close up as good as the dog's): the birds, the boar, the
+elephant, a beast drawn from its own rigged library body and the sculpted apes and monkeys, by the same code
+(render/creatureFace.js) and data (src/files/rules/creatureFace.json); the code grew only where a family needed a part of
+its own. Close-ups: `/?mode=rig&pick=sp:<species>&closeUp=animalHead` (the birds, the boar, the elephant),
+`/?mode=rig&pick=cr:<gorilla|chimpanzee|macaque|capuchin|langur>` (the primates' stand-ins, drawn by their own renderers).
+
+- **The birds** (render/animals.js `buildBird`; entries `bird` and `raptor` that the species lie over by `as`): the eyes
+  found as before, or (a songbird's, a swallow's: black, not glowing) as the larger of a mirrored pair of plain balls with
+  the figure's pupils by them; each eye an iris (the figure's colour: a gull's pale yellow, a pigeon's orange, an
+  eagle's golden brown; else the species' dark brown) under a cornea, turned out to the side of the head by its `aim`
+  (an owl's more forward). Its pupil is the figure's own dark ball, taken as the lens on the iris (`eye.findPupils`), ROUND,
+  its width by the light at its eyes (the figure does not pose it). Round the cornea **an eye ring** (`eye.ring`: dark;
+  a gull's orange-red orbital ring, a chicken's red skin, a pigeon's grey-pink), and over its front corner, towards the
+  beak, **a nictitating membrane**: a pale bluish veil seen through, its edge bowed (`eye.membrane`). On the beak (the
+  plain part in the head's middle, longest along it) **the nares**, a dark slit each side near its base (`beak.nares`),
+  and on a hawk, an eagle, a buzzard, an owl and a pigeon **the cere**, a soft band over its base (`beak.cere`: yellow,
+  grey, a pigeon's white wattle), the nares in it. **A bird of prey's brow ridge** (`brow`: the eagle, the buzzard), a
+  shelf over each eye in its plumage's base colour that shades it. The bat (a bird to the renderer) has its eyes only.
+- **The boar**: its eyes found on its plain parts as a hoofed animal's, a dark brown iris with a lying oval BAR pupil
+  (`square` 2.2), its plain nostrils in its disc moved onto face bones and its close ones drawn in the disc's face
+  (`nostrils.facing`: the way that plain part faces), a rim in the disc's pink-grey; the muzzle's bristles.
+- **The elephant**: its small eyes an amber-brown iris with a round pupil; its nostrils at the end of its trunk
+  (`nostrils.bone` 'trunk3': beastFaceTemplate finds the hide's end of that bone, the way the chain runs, its radius and
+  colour), two ovals side by side in the tip's face, on the trunk's last bone so they go where the trunk goes.
+- **A beast drawn from its own rigged library body** (render/fittedBeast.js `skinParts`: a placed 📦 boar, horse,
+  elephant, fox, deer, goat): its face found on its mesh as on a drawn beast's plain parts (the mesh's triangles welded
+  where points share a place, an object's eyes being two half balls; its neck's and head's points ahead of its chest
+  taken as its head's, rigWeights weighting a fitted head by nearness), those points moved onto face bones under its head
+  (at nothing close up), its close face drawn there by its species' entry (the one it moves as). A mesh without such
+  pieces (one made from a photo, its eyes in its texture: a camel) has none.
+- **The apes and the monkeys** (render/apes.js, render/monkeys.js; `ape`, `gorilla`, `chimpanzee`, `macaque`,
+  `capuchin`, `langur`; `sculptCreatureFace`): human-like eyes, a ball over the sculpt's painted eyeball (`eye.size`
+  × its radius) with a smaller iris (the figure's colour) set back under a cornea and **its white** past it
+  (`eye.sclera`: a chimpanzee's light brown, a gorilla's darker), a ROUND pupil made, its width by the light. Each eye
+  is on a follower of its eye's bone (its gaze as the face moves it), the painted eyeball's bone at nothing close up; the
+  lids close over it as before (the cornea stays under them). **The nostrils** are found on the sculpted nose (its prims'
+  field, `nostrils.at` from the mouth's middle, looked for along `dir`): dark slits in its underside; **the lips** a soft
+  rim along each lip on its own bone (the upper on lipUp, the lower on lipLo), so they part, purse and bare the teeth with
+  the face.
+
+Detail by distance as before: all of it at the close rungs only (`lodMax`; a primate's at its two finer sculpt levels).
+A merged bird draws five to seven more draws close up (its irises, corneas, rings, membranes, nares; a cere; a brow); a
+boar or an elephant eleven or ten meshes, a fitted beast as a drawn one; an ape or a monkey ten (two eyes, two corneas,
+two pupils, two nostrils, two lips). Plain materials (the membrane a plain one seen through): WebGL and WebGPU alike, no
+program keys changed. Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js`
+(`eyeRims`, `birdBeak`, `birdBrows`, `sculptCreatureFace`, `sculptFaceFollow`, `beastFaceTemplate`'s tip),
+`render/animals.js` (`buildBird`), `render/apes.js`, `render/monkeys.js`, `render/fittedBeast.js` (`skinParts`,
+`faceProbe`), `src/files/rules/creatureFace.json`; test/animalHeads3.test.js.
 
 ## Mice, snakes and birds
 
@@ -313,7 +364,8 @@ More species of the animal, with their own bodies, gaits and fears (sim/animals.
   crow hops), peck, preen, perch on walls, roofs and branches; take off beating hard, flap, glide, land flaring with
   the tail spread and legs reaching; a buzzard soars in banked circles high up. A flock (the birds of one object)
   lifts off together at a shot or a man close, wheels round and settles elsewhere; now and then it moves on by itself.
-  Feathers close up: [Feathers](animal-life.md#feathers).
+  Feathers close up: [Feathers](animal-life.md#feathers); their eyes, eye rings, membranes, nares and ceres close up:
+  [the last families' faces](#the-last-families-faces-wp-animalheads3).
 - **Cost**: far from the eye (`w.eye`: you or the camera) an animal thinks less often (every 2nd to 16th step, its
   time saved up; a bird in the air glides on between); the drawing builds a creature only once it comes within sight,
   its fur in fewer shells and without a shadow farther off, and none at all beyond its kind's distance (a mouse 30 m,
@@ -774,7 +826,8 @@ school and its bait ball: `hunt=1`).
 - **Sculpted bodies** (render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js; the monkeys on the
   same machinery: render/monkeyAnatomy.js, monkeyPose.js, monkeys.js — macaque, capuchin, langur, a five-bone tail):
   muscles, hands with fingers, a face with a mouth cut along its line and teeth (from a teeth set, `anatomy/teeth/ape`
-  unless the variant names another: [creatures' teeth](../people/hair-and-faces.md#creatures-teeth-and-tongues)), eyes open on the iris; the coat as
+  unless the variant names another: [creatures' teeth](../people/hair-and-faces.md#creatures-teeth-and-tongues)), eyes open on the iris (close up a human-like eye with its white, nostrils and lips over them:
+  [the last families' faces](#the-last-families-faces-wp-animalheads3)); the coat as
   shells with a sheen against the light (render/apes.js `coatMaterial`). The sculpts are built in a worker
   (render/creatureSculpt.worker.js), coarsest first; the nearest built level stands in meanwhile. Detail by the tier
   (render/monkeys.js `MONKEY_TIERS`, from render/quality.js; distances × `creatureLod`).

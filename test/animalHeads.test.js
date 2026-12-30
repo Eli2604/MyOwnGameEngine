@@ -23,7 +23,7 @@ const finite = (F) => {
 test('the rules: the cat named, its eye a slit, the close face at the close rungs; a species not named none', async () => {
   const { faceRules, faceAt } = await import('../src/render/creatureFace.js');
   assert.equal(faceRules('cat').eye.pupil, 'slit');
-  assert.equal(faceRules('elephant'), null, 'a species without data (WP-ANIMALHEADS2 gave the others theirs)');
+  assert.equal(faceRules('adder'), null, 'a species without data (WP-ANIMALHEADS2 and 3 gave the others theirs; a snake none)');
   assert.ok(faceAt(0) && faceAt(FACE.lodMax) && !faceAt(FACE.lodMax + 1));
   assert.ok(FUR.nose.species.cat.rough >= 0.6, 'the cat’s nose matte');
 });
