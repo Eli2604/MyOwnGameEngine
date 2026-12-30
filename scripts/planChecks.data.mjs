@@ -2399,6 +2399,9 @@ export const CHECKS = {
     { wp: 'WP-HUMANPAGE', title: 'The dog\'s head from its library object, on WebGPU too', link: '/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop&stagegpu=webgpu',
       steps: ['The dog\'s head as before (the dark wet nose, the mask, the flews and ears thrown every 3 s), now read from 📦 Objects › Anatomy › Animal heads › Head: a dog (its entry anatomy/animal-heads/dog).', 'The same without `&stagegpu=webgpu` (WebGL2).', 'In the editor\'s 📦 Objects, Anatomy › Animal heads lists it.'],
       answer: 'Does the dog\'s head look and shake as before on both renderers, and is it in the library?', state: 'waiting' },
+    { wp: 'WP-DOGTHUMB', title: 'The dog head\'s picture in the library', link: '/?mode=objects',
+      steps: ['File › Open › Objects (or 📦 Objects ▾ › Open…), the folder Anatomy › Animal heads: the tile Head: a dog shows its picture, the dog\'s head (brown coat, dark mask and nose, the ears hanging) in the middle of the tile, lit, not black and not empty.', 'Other objects\' pictures as before (a city building, a prop).'],
+      answer: 'Does the dog head\'s tile show the dog\'s head, centred and lit? If not: what does it show (black, empty, cut off)?', state: 'waiting' },
   ],
   'FEAT-330': [
     { wp: 'WP-MODELS', title: 'Library objects look the same close up and far off', link: '/?scenario=portCity',

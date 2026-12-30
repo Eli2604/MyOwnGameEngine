@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as THREE from 'three';
 import { parseArgs, needsPicture, planBake, parseDataUrl, jsonLike, writePicture, writeIndexThumbs, batches, browserArgs, readRules, objectOnDisk } from '../scripts/objectThumbs.mjs';
-import { thumbFrame, thumbOptions, thumbKey, liveThumb, THUMB_RULES } from '../src/editor/objectThumb.js';
+import { thumbFrame, thumbOptions, thumbKey, liveThumb, THUMB_RULES, animalHeadModel } from '../src/editor/objectThumb.js';
 import { writeObject, keptThumbFile } from '../scripts/devObjects.mjs';
 
 const RULES = readRules();
@@ -200,4 +200,22 @@ test('saving from the editor keeps writing its picture; saved again unchanged, i
   const I = JSON.parse(fs.readFileSync(path.join(root, 'public/library/objects/index.json'), 'utf8'));
   assert.equal(I.items[0].thumb, 'thumb.webp');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('an animal head (FEAT-354, WP-DOGTHUMB): the picture page builds the dog\'s head from its entry as human.html does', async () => {
+  const id = 'anatomy/animal-heads/dog';
+  const E = JSON.parse(fs.readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+  // (data only: no model file, no pieces, no shapes; the plain path has nothing to draw)
+  assert.ok(E.animalHead && !(E.files ?? []).length && E.main === null);
+  const g = await animalHeadModel(E);
+  assert.ok(g?.isObject3D, 'a three group');
+  let mesh = null;
+  g.traverse((o) => (mesh ??= o.isMesh ? o : null));
+  assert.ok(mesh, 'a mesh in it');
+  assert.ok(mesh.geometry.getAttribute('position').count > 500, `its vertices: ${mesh.geometry.getAttribute('position').count}`);
+  const box = new THREE.Box3().setFromObject(g);
+  const size = box.getSize(new THREE.Vector3());
+  assert.ok(!box.isEmpty() && size.x > 0.05 && size.x < 1 && size.y > 0.05 && size.z > 0.05, `a head's size: ${size.toArray()}`);
+  // (not an animal head: null, the other paths draw it)
+  assert.equal(await animalHeadModel({ id: 'props/city/alarm-bell', files: [] }), null);
 });
