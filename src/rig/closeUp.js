@@ -22,6 +22,10 @@
  *                                   data-ik-limb, data-attach, data-detail, data-oppose, data-tuning, data-tuning-group,
  *                                   data-tuning-rows) → how many hidden
  *   closeUpFrame(points, front, o)  the camera for a region: { target, position, dist, near } (pure; arrays)
+ *   CLOSE_UP_OUTLINES               the outlines' rules (WP-RIGCLOSE): label, note, hideIn, backFor
+ *   closeUpOutlines(region, o)      whether the Rig's outlines are drawn in that close-up (o: { on: the row's ✏ Outlines,
+ *                                   section: a section open now, editing: a Skeleton & IK row being edited }): Whole always
+ *   outlinesBackFor(section)        whether opening that section brings them back in a close-up
  *
  * Pure but for filterNames (it takes DOM elements): no three.js.
  */
@@ -30,6 +34,20 @@ import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
 export const CLOSE_UP = NAV.closeUp;
 export const CLOSE_UP_REGIONS = CLOSE_UP.regions;
 export const CLOSE_UP_IDS = CLOSE_UP_REGIONS.map((r) => r.id);
+/** The outlines in a close-up (WP-RIGCLOSE): hidden in the regions of hideIn, back for the sections of backFor. */
+export const CLOSE_UP_OUTLINES = CLOSE_UP.outlines ?? { hideIn: [], backFor: [] };
+/** Whether opening this section (its id) brings the outlines back in a close-up. */
+export const outlinesBackFor = (section) => (CLOSE_UP_OUTLINES.backFor ?? []).includes(section);
+/**
+ * Whether the Rig draws its outlines (collision boxes, bones, IK handles, hit areas) over him in the close-up of a region:
+ * Whole and a region not in hideIn as View › Overlays says (true); else only with the row's ✏ Outlines on, a section of
+ * backFor open or a Skeleton & IK row being edited.
+ */
+export function closeUpOutlines(region, { on = false, section = null, editing = false } = {}) {
+  const R = closeUpRegion(region);
+  if (R.id === 'all' || !(CLOSE_UP_OUTLINES.hideIn ?? []).includes(R.id)) return true;
+  return !!on || !!editing || outlinesBackFor(section);
+}
 /** The sections a close-up shows, in their order. */
 export const CLOSE_UP_SECTIONS = CLOSE_UP.sections.slice();
 

@@ -203,3 +203,41 @@ test('the face test’s near plane brought in while framed and put back; the sta
   assert.match(md, /Close-up/);
   assert.match(md, /rig\/closeUp\.js/);
 });
+
+// WP-RIGCLOSE (FEAT-446 stage 3, the lead's shots): the outlines (boxes, bones, IK handles, hit areas) hidden in a close-up,
+// ✏ Outlines in the row and the hit and skeleton sections bring them back; Whole as before.
+test('the outlines: hidden in a region, back by the row\'s button, a hit or skeleton section, an edit; Whole always', async () => {
+  const { CLOSE_UP_OUTLINES, closeUpOutlines, outlinesBackFor } = await import('../src/rig/closeUp.js');
+  for (const r of ['face', 'head', 'hands', 'feet', 'body']) assert.ok(CLOSE_UP_OUTLINES.hideIn.includes(r), r);
+  assert.equal(closeUpOutlines('all'), true, 'Whole: as View › Overlays says');
+  assert.equal(closeUpOutlines('face'), false);
+  assert.equal(closeUpOutlines('face', { on: true }), true, 'the button');
+  for (const s of ['hitZones', 'hit', 'skeleton']) assert.ok(outlinesBackFor(s) && closeUpOutlines('hands', { section: s }), s);
+  assert.equal(closeUpOutlines('feet', { section: 'looks' }), false);
+  assert.equal(closeUpOutlines('body', { editing: true }), true);
+  const seen = [];
+  const { P } = await mountPerson({ onOutlines: (v) => seen.push(v) });
+  assert.equal(seen.at(-1), true, 'Whole: shown');
+  P.setCloseUp('face');
+  assert.equal(seen.at(-1), false, 'the face close-up: hidden');
+  const btn = byAttr(P.panel, 'data-id', 'wbOutlines');
+  assert.ok(btn, 'the row\'s ✏ Outlines');
+  btn.click();
+  assert.equal(seen.at(-1), true, 'pressed: back');
+  byAttr(P.panel, 'data-id', 'wbOutlines').click();
+  assert.equal(seen.at(-1), false, 'pressed again: hidden');
+  P.openSection('skeleton', { quiet: true });
+  assert.equal(P.closeUp, 'face', 'Skeleton & IK is in the close-up');
+  assert.equal(seen.at(-1), true, 'Skeleton & IK opened: back');
+  P.setCloseUp('hands');
+  assert.equal(seen.at(-1), false, 'another region: hidden again');
+  P.outlinesForEdit();
+  assert.equal(seen.at(-1), true, 'a skeleton row edited: back');
+  P.setCloseUp('all');
+  assert.equal(seen.at(-1), true);
+  assert.equal(byAttr(P.panel, 'data-id', 'wbOutlines'), null, 'no button in Whole');
+  const st = fs.readFileSync(new URL('../src/rig/stage.js', import.meta.url), 'utf8');
+  assert.match(st, /onOutlines: \(shown\) => setCloseQuiet\(!shown\)/, 'the stage hides them');
+  assert.match(st, /boxes: false, ik: false, bones: false, zones: false/);
+  assert.match(st, /\(zonesBySection \|\| zonesByHand\) && !closeQuiet/, 'the hit areas too');
+});

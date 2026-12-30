@@ -76,8 +76,13 @@
  *                                      Tuning one under the other, each filtered (closeUpBlock); a tab or Whole: every section
  *                                      by its tab again (Whole: the camera back). The row keeps a spot for the anatomy view's
  *                                      switch (o.anatomyToggle(): WP-ANATOMY2's).
+ *                                      WP-RIGCLOSE: in a region the stage's outlines (collision boxes, bones, IK handles, hit
+ *                                      areas) are hidden (o.onOutlines(shown): rig/stage.js), ✏ Outlines in the row brings them
+ *                                      back, and so does opening the hit zones, Test physics, Skeleton & IK or View, or editing
+ *                                      a Skeleton & IK row in the close-up (rigLayout.json closeUp.outlines; outlinesShown(),
+ *                                      setOutlines(on)).
  *
- * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, onCloseUp, anatomyToggle, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
+ * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, onCloseUp, onOutlines, anatomyToggle, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -119,7 +124,7 @@ import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOp
 import { woundTuneBlock } from './woundTune.js';
 import { bandageEditor } from './bandagePanel.js';
 import { mountSubPanes } from './rigSubPanes.js';
-import { CLOSE_UP, CLOSE_UP_REGIONS, CLOSE_UP_SECTIONS, closeUpOffered, closeUpRegion, closeUpCss, keyRegions, filterNames, regionShowsName } from './closeUp.js';
+import { CLOSE_UP, CLOSE_UP_REGIONS, CLOSE_UP_SECTIONS, CLOSE_UP_OUTLINES, closeUpOffered, closeUpRegion, closeUpCss, closeUpOutlines, outlinesBackFor, keyRegions, filterNames, regionShowsName } from './closeUp.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -219,6 +224,12 @@ export function mountRigWorkbenchPanel(o = {}) {
     section: 'animations',
     /** WP-RIGLAYOUT2: the close-up's region ('all': none; rig/closeUp.js). */
     closeUp: 'all',
+    /**
+     * WP-RIGCLOSE: the close-up's ✏ Outlines pressed (outlinesOn), or brought back by a section of rigLayout.json
+     * closeUp.outlines.backFor opened or a Skeleton & IK row edited in it (outlinesAuto: till another region is picked).
+     */
+    outlinesOn: false,
+    outlinesAuto: false,
     /** FEAT-381: the left pane's folds open (animations, events, hit zones) and the one asked for last. */
     leftOpen: new Set(['animations', 'hitZones']),
     leftFocus: null,
@@ -331,6 +342,8 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     /** A section opened (quiet: the stage asked for it, not told back). */
     openSection(s, { quiet = false } = {}) {
+      // (WP-RIGCLOSE: the hit zones, Test physics, Skeleton & IK or View opened in a close-up: its outlines back)
+      if (this.closeUp !== 'all' && outlinesBackFor(s)) this.outlinesAuto = true;
       // (WP-RIGLAYOUT: a pane of the sub navigation's: opened, the right pane as it was)
       if (sectionPlace(s) === 'pane') {
         this.openPane(s);
@@ -1827,6 +1840,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         panel.append(this.bodyFor(it, D));
       }
       panel.append(el('div', { class: 'wbOut' }, this.status));
+      // (WP-RIGCLOSE: the stage's outlines as the close-up has them: hidden in a region, back when asked)
+      o.onOutlines?.(this.outlinesShown(), it);
       this.renderSubnav(it);
       this.renderLeft(it, D);
       // (the sub navigation's panes its kind has, shown and filled again; the others kept open for an item that has them)
@@ -1883,6 +1898,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       const it = this.curItem();
       const R = closeUpRegion(region).id;
       if (R !== 'all' && !closeUpOffered(rigLayoutOf(it.kind).id)) return this.fail('Close-ups by region are a person’s.'), this.closeUp;
+      // (another region: the outlines a section or an edit brought back hidden again; the button's choice kept)
+      if (R !== this.closeUp) this.outlinesAuto = false;
       this.closeUp = R;
       const r = o.onCloseUp?.(R, it);
       if (typeof r === 'string' && r) this.status = r;
@@ -1893,12 +1910,36 @@ export function mountRigWorkbenchPanel(o = {}) {
     closeUpRow(region = this.closeUp) {
       const row = el('div', { class: 'wbRow wbCloseRow', 'data-id': 'wbCloseUp', title: CLOSE_UP.note }, el('strong', {}, CLOSE_UP.label));
       for (const R of CLOSE_UP_REGIONS) row.append(el('button', { type: 'button', class: R.id === region ? 'on' : '', 'data-closeup-pick': R.id, title: R.note, onclick: () => this.setCloseUp(R.id) }, R.label));
+      // (WP-RIGCLOSE: ✏ Outlines, in a region that hides them: the boxes, bones, IK handles and hit areas back over him)
+      if ((CLOSE_UP_OUTLINES.hideIn ?? []).includes(closeUpRegion(region).id)) {
+        const on = this.outlinesShown();
+        row.append(el('button', { type: 'button', class: on ? 'on' : '', 'data-id': 'wbOutlines', 'aria-pressed': String(on), title: CLOSE_UP_OUTLINES.note, onclick: () => this.setOutlines(!on) }, CLOSE_UP_OUTLINES.label));
+      }
       // (WP-ANATOMY2's switch goes here: o.anatomyToggle() its element; none: the spot left empty)
       const spot = el('span', { 'data-id': CLOSE_UP.anatomySpot, style: 'margin-left:auto' });
       const A = o.anatomyToggle?.();
       if (A) spot.append(A);
       row.append(spot);
       return row;
+    },
+    /** WP-RIGCLOSE: whether the stage draws its outlines now (rig/closeUp.js closeUpOutlines: Whole always). */
+    outlinesShown() {
+      return closeUpOutlines(this.closeUp, { on: this.outlinesOn, editing: this.outlinesAuto });
+    },
+    /** WP-RIGCLOSE: ✏ Outlines on or off in the close-up (off also takes back what a section or an edit brought). → shown now. */
+    setOutlines(on = true) {
+      this.outlinesOn = !!on;
+      if (!on) this.outlinesAuto = false;
+      this.render();
+      return this.outlinesShown();
+    },
+    /** WP-RIGCLOSE: a Skeleton & IK row edited in a close-up: its outlines back (the button lit, the pane not drawn again: the field keeps its focus). */
+    outlinesForEdit() {
+      if (this.outlinesShown()) return;
+      this.outlinesAuto = true;
+      const b = panel.querySelector?.('[data-id="wbOutlines"]');
+      if (b) b.classList?.add('on'), b.setAttribute?.('aria-pressed', 'true');
+      o.onOutlines?.(true, this.curItem());
     },
     /**
      * A close-up's body: the sections of the region (rigLayout.json closeUp.sections that its kind shows: Looks, Gear &
@@ -1919,6 +1960,8 @@ export function mountRigWorkbenchPanel(o = {}) {
           if (S.own) continue;
           const b = this.bodyFor(it, D, S.id);
           filterNames(b, R.id);
+          // (WP-RIGCLOSE: a bone, chain, target or limit of the region edited: the outlines back over him)
+          if (S.id === 'skeleton') for (const ev of ['input', 'change', 'focusin']) b.addEventListener?.(ev, () => this.outlinesForEdit());
           bodies.set(S.id, b);
         }
       } finally {
@@ -2173,7 +2216,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       for (const S of leftSections(it.kind)) {
         const open = this.leftOpen.has(S.id);
         const box = el('div', { 'data-left': S.id, style: 'display:grid;gap:4px' });
-        box.append(el('button', { type: 'button', class: `wbFold${this.leftFocus === S.id ? ' on' : ''}`, 'data-left-fold': S.id, title: S.note, onclick: () => (open ? this.leftOpen.delete(S.id) : (this.leftOpen.add(S.id), (this.leftFocus = S.id), o.onSection?.(S.id, null)), this.render()) }, `${open ? '▾' : '▸'} ${S.label}`));
+        box.append(el('button', { type: 'button', class: `wbFold${this.leftFocus === S.id ? ' on' : ''}`, 'data-left-fold': S.id, title: S.note, onclick: () => (open ? this.leftOpen.delete(S.id) : (this.leftOpen.add(S.id), (this.leftFocus = S.id), this.closeUp !== 'all' && outlinesBackFor(S.id) && (this.outlinesAuto = true), o.onSection?.(S.id, null)), this.render()) }, `${open ? '▾' : '▸'} ${S.label}`));
         if (open) {
           const body = el('div', { class: 'wbLeftBody' });
           if (S.id === 'animations') body.append(this.animationsBlock(it, D));

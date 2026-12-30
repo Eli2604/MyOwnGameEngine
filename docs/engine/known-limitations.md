@@ -269,14 +269,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
   after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
   out. A box he stands on raises his root to its top at once, not by a step.
-- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2): the missing upper arms and the seam at the legs
-  were taken to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit
-  is hidden: `fig.kitHidden`); WP-RIGLAYOUT2 brought in the stage's 5 cm near plane (it cut what came within 5 cm of
-  the lens when zoomed close; at the face test's own distances it does not reach the shoulders) with the face test's framing and the close-ups (rig/faceTest.js `frame`, rig/stage.js `frameCloseUp`). Read
-  from the code (no browser here): the other places that hide or cut his body there (his kit hidden by render layers in
-  the sculpt mode, rig/sculptPanel.js; the cover cuts, operator/shader.js `coverCut`; the bare body's one closed mesh,
-  operator/rig.js `loadAnatAssets`) were checked and leave his upper arms and legs drawn; that nothing else does is the
-  lead's browser shot's to show (WebGL and WebGPU, `?mode=rig&faceTest=1` and `?mode=rig&closeUp=face`).
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2, WP-RIGCLOSE): the worn garments' cut while
+  hidden (WP-RIGFIX5) and the 5 cm near plane (WP-RIGLAYOUT2) were fixed before; WP-RIGCLOSE hid the outlines that covered
+  the close-ups and found the skin weights' seams (the legs stitched on at the hips, the arms torn at the shoulder:
+  [rig.md](editor/rig.md#close-ups-by-region-wp-riglayout2)). Measured in node by how far a pose stretches the meshes'
+  edges, not seen: the lead's browser shots (WebGL and WebGPU, `?mode=rig&closeUp=face`, `&closeUp=body` and the
+  sculpt mode's 😀 Face) are still to show that nothing else hides his upper arms there. Edges still stretch where the
+  body folds (the seat and the backs of the knees in a crouch, the shoulder with the arm raised in a run): spread over a
+  few centimetres now, not one edge. The clothed body's elbow crease keeps a jump of about half (its sleeve folds onto
+  itself, each side read from its own bone); the soldier's jacket hem stays with his hips while his trousers follow his
+  thighs (as a jacket does).
+- **Smoothing the bare body's seams costs ~85 ms** (operator/rig.js `smoothSkinSeams`, the game level's 64,000 vertices)
+  on the main thread the first time the bare body is made in a browser; kept in the figure cache after.
 - **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
   group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
   a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
