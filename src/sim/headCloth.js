@@ -16,19 +16,27 @@
  *
  *   HEAD_CLOTH                       the rules
  *   looseAt(p, P)                    the looseness (0..1) at a head-local point for a preset P (rules presets.<id>)
- *   clothNodes(pos, n, P, keep)      → { rest (head-local), loose, n } from a mesh's head-local positions
+ *   clothNodes(pos, n, P, keep, sides) → { rest (head-local), loose, n, side } from a mesh's head-local positions
  *   makeHeadCloth(nodes, o)          → the net C: { n, rest, loose, x, v, A (anchors), links, k, c, pull, stiffness }
  *   setStiffness(C, s)               × every spring
  *   stepHeadCloth(C, M, dt)          a frame: M the head-local → world matrix (16, column-major, as three.js's elements)
  *   nodeOffsets(C, out)              → each node's offset off the skull (head-local m)
  *   grabNode(C, p)                   the node nearest a world point (its index), or -1
  *   pullTo(C, i, p) / letGo(C)       the pull: the nodes round node i drawn to world point p / let go
- *   bindSkin(nodes, pos, n, P, keep) → { idx, nodes (4 a vertex), w (4) } the vertices' nodes
+ *   bindSkin(nodes, pos, n, P, keep, sides) → { idx, nodes (4 a vertex), w (4) } the vertices' nodes (a lip's its own lip's)
  *   skinOffsets(B, off, out)         → each bound vertex's offset (head-local m, 3 a vertex in B.idx's order)
  *   shakeAt(t, S)                    the shake's angle (rad) at t s into it (0 after it)
  *   teethKeepOut(pos, s, c, T)       → { c, r } the teeth's keep-out (WP-HEADCLOTH3): an upright elliptic cylinder round the
  *                                    dental arch from the teeth's head-local points [s, s + c) (T: a preset's teeth rules)
  *   setKeepOut(C, K, T)              the nodes near it (the lips', the cheeks') kept out of it: never deeper in than at rest
+ *   lipSides(pos, n, L, line, keep)  → Int8Array (WP-HEADCLOTH4) each vertex's lip: 1 the upper, -1 the lower, 0 neither
+ *                                    (L: a preset's lips rules; line: { y, corner, x } the mouth's line, L.line if none)
+ *   mouthLineOf(pos, lm)             → { y, corner, x } the mouth's line from a mesh's landmarks (lipTop, lipBottom, cornerL, cornerR)
+ *   setLips(C, L)                    (WP-HEADCLOTH4) the upper lip's nodes kept off the lower's (C from nodes with sides)
+ *   setCollide(C, on)                the collisions (the lips, the teeth) on or off: the closest rung's alone (rules collide)
+ *   collideAt(rung)                  whether a figure at that rung collides (rules collide.rung)
+ *   normalizeHeadSkin(s)             → { stiffness } or null: the body's head skin (body.headSkin, WP-HEADCLOTH4)
+ *   skinStiffOf(body)                → the stiffness × a body's head skin has (the rules' default without)
  *
  * Pure: no three.js.
  */
@@ -36,6 +44,22 @@ import RULES from '../files/rules/headCloth.json' with { type: 'json' };
 
 export const HEAD_CLOTH = RULES;
 const sm = (q) => (q >= 1 ? 0 : 1 - q * q);
+
+/**
+ * The body's head skin (WP-HEADCLOTH4, the user's answer 488: the skin's stiffness is the body's, not the looks'): its stiffness
+ * (× every spring) within the rules' min .. max, 3 decimals; null when it says nothing (the default value, none, not a number).
+ */
+export function normalizeHeadSkin(s) {
+  if (s == null) return null;
+  const v = typeof s === 'number' ? s : typeof s === 'object' ? +s.stiffness : NaN;
+  if (!Number.isFinite(v) || v <= 0) return null;
+  const S = RULES.stiffness, k = +Math.min(S.max, Math.max(S.min, v)).toFixed(3);
+  return k === S.value ? null : { stiffness: k };
+}
+/** The stiffness × of a body's head skin (body.headSkin; the rules' default without one). */
+export const skinStiffOf = (B) => normalizeHeadSkin(B?.headSkin)?.stiffness ?? RULES.stiffness.value;
+/** Whether a figure at this rung of the ladder keeps his skin off itself and his teeth (rules collide.rung; none: the closest). */
+export const collideAt = (rung) => (rung ?? 0) <= (RULES.collide?.rung ?? 0);
 
 /** The regions of a preset with their mirrors laid out (each { c, r, loose }). */
 function expand(list = []) {
@@ -60,26 +84,60 @@ export function looseAt(p, P) {
 
 /**
  * The nodes from a mesh's head-local positions (pos, n vertices; keep(i): which of them are skin, all if none): the
- * vertices gathered on preset P's grid (cell m), a node at the mean of each cell's. → { n, rest, loose, cell }.
+ * vertices gathered on preset P's grid (cell m), a node at the mean of each cell's; sides (lipSides', WP-HEADCLOTH4): a cell's
+ * upper-lip and lower-lip vertices gathered apart. → { n, rest, loose, cell, side (each node's lip, or null), cut }.
  */
-export function clothNodes(pos, n, P, keep = null) {
+export function clothNodes(pos, n, P, keep = null, sides = null) {
   const cell = P.cell, cells = new Map();
   for (let i = 0; i < n; i++) {
     if (keep && !keep(i)) continue;
-    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], sd = sides ? sides[i] : 0;
+    // (WP-HEADCLOTH4: a cell of the upper lip and the lower gathered apart, a node each)
+    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}${sd ? (sd > 0 ? 'u' : 'l') : ''}`;
     let c = cells.get(key);
-    if (!c) cells.set(key, (c = [0, 0, 0, 0]));
+    if (!c) cells.set(key, (c = [0, 0, 0, 0, sd]));
     c[0] += x, c[1] += y, c[2] += z, c[3]++;
   }
-  const m = cells.size, rest = new Float32Array(m * 3), loose = new Float32Array(m);
+  const m = cells.size, rest = new Float32Array(m * 3), loose = new Float32Array(m), side = sides ? new Int8Array(m) : null;
   let j = 0;
   for (const c of cells.values()) {
     rest[j * 3] = c[0] / c[3], rest[j * 3 + 1] = c[1] / c[3], rest[j * 3 + 2] = c[2] / c[3];
     loose[j] = looseAt([rest[j * 3], rest[j * 3 + 1], rest[j * 3 + 2]], P);
+    if (side) side[j] = c[4];
     j++;
   }
-  return { n: m, rest, loose, cell };
+  return { n: m, rest, loose, cell, side, cut: !!(side && (P.lips?.cut ?? true)) };
+}
+
+/**
+ * Each vertex's lip (WP-HEADCLOTH4): inside the lips' box (L.box, an ellipsoid, head-local m) 1 above the mouth's line (the
+ * upper lip), -1 below it (the lower), 0 outside it (keep(i) false: 0). line: { y (its middle's height), corner (its corners'),
+ * x (the corners' half width) }: a parabola between them, flat past the corners; none: L.line.
+ */
+export function lipSides(pos, n, L, line = null, keep = null) {
+  const out = new Int8Array(n);
+  if (!L?.box) return out;
+  const B = L.box, Ln = line ?? L.line, xc = Math.max(1e-4, Math.abs(Ln.x));
+  for (let i = 0; i < n; i++) {
+    if (keep && !keep(i)) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (((x - B.c[0]) / B.r[0]) ** 2 + ((y - B.c[1]) / B.r[1]) ** 2 + ((z - B.c[2]) / B.r[2]) ** 2 >= 1) continue;
+    const my = Ln.y + (Ln.corner - Ln.y) * Math.min(1, (x / xc) ** 2);
+    out[i] = y >= my ? 1 : -1;
+  }
+  return out;
+}
+/** The mouth's line from a mesh's head-local positions and its landmarks' indices (lipTop, lipBottom, cornerL, cornerR); null without them. */
+export function mouthLineOf(pos, lm) {
+  if (!pos || !lm) return null;
+  const at = (i, k) => pos[i * 3 + k];
+  const ok = ['lipTop', 'lipBottom', 'cornerL', 'cornerR'].every((k) => Number.isInteger(lm[k]) && lm[k] >= 0 && lm[k] * 3 + 2 < pos.length);
+  if (!ok) return null;
+  return {
+    y: (at(lm.lipTop, 1) + at(lm.lipBottom, 1)) / 2,
+    corner: (at(lm.cornerL, 1) + at(lm.cornerR, 1)) / 2,
+    x: Math.max(1e-3, Math.abs(at(lm.cornerL, 0) - at(lm.cornerR, 0)) / 2),
+  };
 }
 
 /** Points on a grid of cell h: the cell's key → the indices in it (for the nearest-neighbour look-ups). */
@@ -110,11 +168,13 @@ export function makeHeadCloth(nodes, { sim = RULES.sim, pull = RULES.pull, stiff
   for (let i = 0; i < n; i++)
     near(G, cell, rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], reach, (j) => {
       if (j <= i) return;
+      // (WP-HEADCLOTH4: no stretch from the upper lip to the lower)
+      if (nodes.cut && nodes.side[i] && nodes.side[j] && nodes.side[i] !== nodes.side[j]) return;
       const L = Math.hypot(rest[j * 3] - rest[i * 3], rest[j * 3 + 1] - rest[i * 3 + 1], rest[j * 3 + 2] - rest[i * 3 + 2]);
       if (L <= reach && L > 1e-6) links.push(i, j, L);
     });
   const C = {
-    n, rest, loose: nodes.loose, cell, sim, pullR: pull,
+    n, rest, loose: nodes.loose, cell, sim, pullR: pull, side: nodes.side ?? null, collide: true, collided: 0, lips: null,
     links: Float32Array.from(links), x: new Float32Array(n * 3), v: new Float32Array(n * 3), A: new Float32Array(n * 3), A0: new Float32Array(n * 3),
     k: new Float32Array(n), c: new Float32Array(n), M: new Float64Array(16), has: false, pull: null, stiffness: 1, t: 0,
   };
@@ -179,7 +239,8 @@ export function stepHeadCloth(C, M, dt) {
   const steps = Math.max(1, Math.min(40, Math.ceil(Math.min(dt, 0.1) / S.substep)));
   const h = Math.min(dt, 0.1) / steps, inv = 1 / Math.min(dt, 0.1);
   const ks = S.stretch * C.stiffness, P = C.pull, F = (C._F ??= new Float32Array(n * 3));
-  const I = C.keep?.nodes.length ? inv3(M, C._IK ??= new Float64Array(9)) : null;
+  // (WP-HEADCLOTH4: the collisions, the lips' and the teeth's, at the closest rung only: C.collide)
+  const I = C.collide && (C.keep?.nodes.length || C.lips?.u.length) ? inv3(M, C._IK ??= new Float64Array(9)) : null;
   for (let s = 1; s <= steps; s++) {
     const t = s / steps;
     F.fill(0);
@@ -221,8 +282,12 @@ export function stepHeadCloth(C, M, dt) {
         x[o] = an0 + dx * f, x[o + 1] = an1 + dy * f, x[o + 2] = an2 + dz * f;
       }
     }
-    // (WP-HEADCLOTH3: the lips and cheeks kept off the teeth)
-    if (I) keepOut(C, M, I);
+    // (WP-HEADCLOTH4: the upper lip kept off the lower; WP-HEADCLOTH3: the lips and cheeks kept off the teeth, last)
+    if (I) {
+      if (C.lips?.u.length) for (let k = 0; k < C.lips.it; k++) lipsApart(C, M, I);
+      if (C.keep?.nodes.length) keepOut(C, M, I);
+      C.collided++;
+    }
   }
   C.M.set(M);
   C.t += dt;
@@ -292,6 +357,60 @@ function keepOut(C, M, I) {
   }
 }
 
+/** The collisions (the lips', the teeth's) on or off (WP-HEADCLOTH4: the closest rung's alone, rules collide; off: no work at all). */
+export function setCollide(C, on) {
+  C.collide = !!on;
+  return C;
+}
+
+/**
+ * The upper lip kept off the lower (WP-HEADCLOTH4; C from nodes with sides: clothNodes' with lipSides'): each upper node paired
+ * with the lower nodes within L.reach × cell of it across (x, z) at rest, kept at least L.squash × its height over each at rest
+ * above it. stepHeadCloth puts them apart each substep at the collide rung: a few dozen pairs, nothing else.
+ */
+export function setLips(C, L = {}) {
+  C.lips = null;
+  if (!C.side || !L) return C;
+  const r = C.rest, reach = (L.reach ?? 1.2) * C.cell, sq = L.squash ?? 0.8, u = [], l = [], g = [];
+  for (let i = 0; i < C.n; i++) {
+    if (C.side[i] <= 0) continue;
+    for (let j = 0; j < C.n; j++) {
+      if (C.side[j] >= 0) continue;
+      const dy = r[i * 3 + 1] - r[j * 3 + 1];
+      if (dy <= 0 || Math.hypot(r[i * 3] - r[j * 3], r[i * 3 + 2] - r[j * 3 + 2]) > reach) continue;
+      u.push(i), l.push(j), g.push(dy * sq);
+    }
+  }
+  C.lips = { u: Int32Array.from(u), l: Int32Array.from(l), g: Float32Array.from(g), reach, it: Math.max(1, Math.min(8, L.iterations ?? 2)), pushed: 0 };
+  return C;
+}
+
+/** (stepHeadCloth's) the lips' pairs put apart (head-local through M's inverse I, the push back by M's y column). */
+function lipsApart(C, M, I) {
+  const P = C.lips, x = C.x, v = C.v, A = C.A, r = C.rest, R2 = P.reach * P.reach;
+  const sc = Math.hypot(M[4], M[5], M[6]) || 1, ux = M[4] / sc, uy = M[5] / sc, uz = M[6] / sc;
+  const loc = (o, k) => r[o + k] + I[k] * (x[o] - A[o]) + I[3 + k] * (x[o + 1] - A[o + 1]) + I[6 + k] * (x[o + 2] - A[o + 2]);
+  for (let q = 0; q < P.u.length; q++) {
+    const a = P.u[q] * 3, b = P.l[q] * 3;
+    const ax = loc(a, 0), ay = loc(a, 1), az = loc(a, 2), bx = loc(b, 0), by = loc(b, 1), bz = loc(b, 2);
+    if ((ax - bx) ** 2 + (az - bz) ** 2 > R2) continue;
+    const short = P.g[q] - (ay - by);
+    if (!(short > 0)) continue;
+    // (half each, along the head's up in the world: the upper up, the lower down)
+    const h = 0.5 * short * sc, wx = ux * h, wy = uy * h, wz = uz * h;
+    x[a] += wx, x[a + 1] += wy, x[a + 2] += wz;
+    x[b] -= wx, x[b + 1] -= wy, x[b + 2] -= wz;
+    // (their speed toward each other taken off)
+    const vr = (v[a] - v[b]) * ux + (v[a + 1] - v[b + 1]) * uy + (v[a + 2] - v[b + 2]) * uz;
+    if (vr < 0) {
+      const d = 0.5 * vr;
+      v[a] -= d * ux, v[a + 1] -= d * uy, v[a + 2] -= d * uz;
+      v[b] += d * ux, v[b + 1] += d * uy, v[b + 2] += d * uz;
+    }
+    P.pushed++;
+  }
+}
+
 /** M's 3×3 inverse (column-major 9) for the offsets back into the head's frame. */
 function inv3(M, out = new Float64Array(9)) {
   const a = M[0], b = M[4], c = M[8], d = M[1], e = M[5], f = M[9], g = M[2], h = M[6], i = M[10];
@@ -333,6 +452,8 @@ export function pullTo(C, i, p) {
   if (!C.pull || C.pull.i !== i) {
     const R = C.pullR, r = C.rest, nodes = [], w = [];
     for (let j = 0; j < C.n; j++) {
+      // (WP-HEADCLOTH4: one lip taken, not the other)
+      if (C.side && C.side[i] && C.side[j] && C.side[i] !== C.side[j]) continue;
       const d = Math.hypot(r[j * 3] - r[i * 3], r[j * 3 + 1] - r[i * 3 + 1], r[j * 3 + 2] - r[i * 3 + 2]);
       if (d <= R.radius * 2) nodes.push(j), w.push(Math.exp(-((d / R.radius) ** 2)));
     }
@@ -350,14 +471,17 @@ export function letGo(C) {
  * Each vertex's nodes (pos: head-local, n vertices; keep(i) which move): up to four within P.radius × cell, weighted by
  * a gaussian of P.sigma × cell and summing to one. → { idx (the vertices bound), nodes (4 each, -1 none), w (4 each), count }.
  */
-export function bindSkin(nodes, pos, n, P, keep = null) {
+export function bindSkin(nodes, pos, n, P, keep = null, sides = null) {
   const h = nodes.cell, G = gridOf(nodes.rest, nodes.n, h), R = P.radius * h, sg = P.sigma * h, r = nodes.rest;
   const idx = [], nd = [], wt = [], best = [];
   for (let i = 0; i < n; i++) {
     if (keep && !keep(i)) continue;
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     best.length = 0;
+    const sd = sides && nodes.side ? sides[i] : 0;
     near(G, h, x, y, z, R, (j) => {
+      // (WP-HEADCLOTH4: a lip's vertex moved by its own lip's nodes, never the other's)
+      if (sd && nodes.side[j] && nodes.side[j] !== sd) return;
       const d2 = (r[j * 3] - x) ** 2 + (r[j * 3 + 1] - y) ** 2 + (r[j * 3 + 2] - z) ** 2;
       if (d2 <= R * R) best.push([d2, j]);
     });
