@@ -36,6 +36,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
 - **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
 - **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
+- **The head skin collides node against node** (WP-SKINCOLLIDE): its self-collision keeps the cloth's nodes (a 14 mm grid)
+  10.5 mm apart, not its triangles, so where two folds meet between nodes the skin's vertices may touch or cross by a
+  millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
+  way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
+  rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
 
 ## Weapons
 
