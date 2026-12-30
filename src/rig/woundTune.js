@@ -6,11 +6,11 @@
  * much, how wide) and the weapon's own size; the blood's colour (a colour picker) and how much more and wider it soaks
  * into cloth. A change plays at once: the next Hit it, and the marks already on him take their new sizes
  * (operator/hitMarksFig.js); the blood already painted stays. Kept in this browser (sim/hitMarks.js saveHitMarkEdits,
- * read when a page opens); 💾 Save to project writes them into src/files/rules/hitMarks.json through the dev server
+ * read when a page opens); 💾 Save to the project writes them into src/files/rules/hitMarks.json through the dev server
  * (WP-WOUNDSAVE, the user's "make uniform": files/rulesToProject.js saveWoundsToProject, POST /__dev/rules, as the
  * emotions' and the factions' are saved), the browser's edits then marked written; with no dev server (a built game,
- * npm run serve without --dev-save) the file is handed over as a download instead, to put in src/files/rules/. ↺ the
- * file's values. The assistant's tuneHitMarks (editor/assistantWounds.js) sets the same numbers (save: true writes them
+ * npm run serve without --dev-save) it says so and they stay in this browser (WP-SAVEUNIFORM: one way everywhere,
+ * ui/projectSave.js; no automatic download); ⇩ Export hands the file over, always there. ↺ the file's values. The assistant's tuneHitMarks (editor/assistantWounds.js) sets the same numbers (save: true writes them
  * the same way) and redraws this block (globalThis.__woundTune).
  *
  *   WOUND_TUNE                            the block's state: { weapon, open, status }
@@ -18,13 +18,16 @@
  *   paintRows()                           the blood's: cloth, spread (the colour: bloodColour())
  *   woundSummary(weapon)                  its mark at a full blow, in words (mm)
  *   setWound(path, shown, o)              a row's value as shown (mm, ×) set, kept → the value in the file's units
- *   setBloodColour(hex, o) / resetWounds(o) / saveWoundsFile(o)
- *   saveWoundsFile(o)                     💾: into the project (o.saveRules, tests'), else (no dev server) handed over
- *                                         (o.save: ui/saveFile.js's) → 'saved' | 'downloaded' | 'declined' | 'failed'
+ *   setBloodColour(hex, o) / resetWounds(o) / saveWoundsFile(o) / exportWoundsFile(o)
+ *   saveWoundsFile(o)                     💾: into the project (o.saveRules, tests') → 'saved' | 'kept' (no dev server:
+ *                                         said so, kept in this browser) | 'failed' (the server refused); never a download
+ *   exportWoundsFile(o)                   ⇩ Export: hitMarks.json handed over (o.save: ui/saveFile.js's) → 'exported' |
+ *                                         'declined' | 'failed'
  *   woundTuneBlock(o)                     the block (o: { force, storage, saveRules, save, rerender, onChange })
  */
 import { el } from '../ui/dom.js';
-import { saveWoundsToProject, noDevServer } from '../files/rulesToProject.js';
+import { saveWoundsToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject, exportFile } from '../ui/projectSave.js';
 import { HIT_MARKS, markOf, forceK, hitMarkFields, setHitMarkValue, resetHitMarks, saveHitMarkEdits, hitMarkEdits, hitMarksFileText, colourHex, bloodColour } from '../sim/hitMarks.js';
 
 export const WOUND_WEAPONS = Object.keys(HIT_MARKS.weapons);
@@ -62,7 +65,7 @@ export function woundSummary(weapon) {
 function kept(o, what) {
   const ok = saveHitMarkEdits(o.storage);
   const n = Object.keys(hitMarkEdits()).length;
-  WOUND_TUNE.status = `${what} (live${ok ? ', kept in this browser' : ''}; 💾 Save to project writes it into the file${n ? `; ${n} changed` : ''}).`;
+  WOUND_TUNE.status = `${what} (live${ok ? ', kept in this browser' : ''}; 💾 Save to the project writes it into the file${n ? `; ${n} changed` : ''}).`;
   o.onChange?.();
 }
 /** A row's value as shown (its unit: mm, ×) set, within its range, kept. → the value in the file's units. */
@@ -87,30 +90,28 @@ export function resetWounds(o = {}) {
   o.onChange?.();
 }
 /**
- * (WP-WOUNDSAVE) The numbers as set written into src/files/rules/hitMarks.json through the dev server (o.saveRules: tests'),
- * the browser's edits then marked written; no dev server: the file handed over instead (o.save: ui/saveFile.js's), to put
- * in src/files/rules/. → 'saved' | 'downloaded' | 'declined' | 'failed'.
+ * (WP-WOUNDSAVE, WP-SAVEUNIFORM) The numbers as set written into src/files/rules/hitMarks.json through the dev server
+ * (o.saveRules: tests'), the browser's edits then marked written; no dev server: said so, kept in this browser (never a
+ * download in its place: ⇩ Export does that). → 'saved' | 'kept' | 'failed'.
  */
 export async function saveWoundsFile(o = {}) {
-  let out;
-  try {
-    const r = await (o.saveRules ?? (() => saveWoundsToProject({ storage: o.storage })))();
-    const n = r?.changed?.length ?? 0;
-    WOUND_TUNE.status = `Saved to the project: src/files/rules/hitMarks.json (${n ? `${n} number${n === 1 ? '' : 's'} changed` : 'the numbers as set'}).`;
-    out = 'saved';
-  } catch (e) {
-    if (!noDevServer(e)) {
-      WOUND_TUNE.status = `Not saved: ${e?.message ?? e} (kept in this browser).`;
-      out = 'failed';
-    } else {
-      const save = o.save ?? (await import('../ui/saveFile.js')).saveFile;
-      const r = await save(hitMarksFileText(), 'hitMarks.json');
-      out = r === 'declined' ? 'declined' : 'downloaded';
-      WOUND_TUNE.status = out === 'declined' ? `Not saved: ${e.message}` : `No dev server to save into the project (npm run dev): hitMarks.json handed over instead: put it in src/files/rules/.`;
-    }
-  }
+  const R = await saveToProject(o.saveRules ?? (() => saveWoundsToProject({ storage: o.storage })), {
+    file: 'src/files/rules/hitMarks.json',
+    detail: (r) => {
+      const n = r?.changed?.length ?? 0;
+      return n ? `${n} number${n === 1 ? '' : 's'} changed` : 'the numbers as set';
+    },
+  });
+  WOUND_TUNE.status = R.msg;
   o.rerender?.();
-  return out;
+  return R.out;
+}
+/** (WP-SAVEUNIFORM) ⇩ Export: hitMarks.json as set handed over (o.save: ui/saveFile.js's). → 'exported' | 'declined' | 'failed'. */
+export async function exportWoundsFile(o = {}) {
+  const R = await exportFile(hitMarksFileText(), 'hitMarks.json', { save: o.save, dir: 'src/files/rules/' });
+  WOUND_TUNE.status = R.msg;
+  o.rerender?.();
+  return R.out;
 }
 
 /** The block (Test physics › 💥 Hit on a person): ▸ Wounds folded, open: the weapon's rows, the blood's, ↺ and 💾. */
@@ -127,7 +128,8 @@ export function woundTuneBlock(o = {}) {
     ...WOUND_WEAPONS.map((k) => el('option', { value: k, selected: k === w }, `${k} (${HIT_MARKS.weapons[k]})`)));
   B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Wounds'), sel,
     el('button', { 'data-id': 'wbWoundsReset', title: 'The file’s values again (src/files/rules/hitMarks.json); the edits kept in this browser dropped', onclick: () => resetWounds(oo) }, '↺ File’s values'),
-    el('button', { 'data-id': 'wbWoundsSave', title: 'The numbers as set written into the project: src/files/rules/hitMarks.json (the dev server: npm run dev); with none, the file is handed over to put there', onclick: () => void saveWoundsFile(oo) }, '💾 Save to project')));
+    el('button', { 'data-id': 'wbWoundsSave', title: saveTitle('src/files/rules/hitMarks.json'), onclick: () => void saveWoundsFile(oo) }, SAVE_LABEL),
+    el('button', { 'data-id': 'wbWoundsExport', title: exportTitle('hitMarks.json', 'src/files/rules/'), onclick: () => void exportWoundsFile(oo) }, EXPORT_LABEL)));
   B.append(el('p', { class: 'wbSmall', 'data-id': 'wbWoundSummary' }, woundSummary(w)));
   const row = (r) => el('div', { class: 'wbRow', 'data-wound': r.path },
     el('span', { style: 'width:150px', title: r.path }, r.label),
@@ -139,6 +141,6 @@ export function woundTuneBlock(o = {}) {
     el('input', { type: 'color', 'data-id': 'wbBloodColour', value: colourHex(col), title: 'The blood’s colour (fresh; it dries to a darker brown): on his skin, his clothes and the tint further off', onchange: (e) => setBloodColour(e.target.value, oo) }),
     el('span', { class: 'wbSmall' }, colourHex(col))));
   B.append(...paintRows().map(row));
-  B.append(el('p', { class: 'wbOut', 'data-id': 'wbWoundsOut' }, WOUND_TUNE.status || 'Live: the next 💥 Hit, and the marks already on him (their sizes; the blood painted stays). Kept in this browser; 💾 Save to project writes them into hitMarks.json.'));
+  B.append(el('p', { class: 'wbOut', 'data-id': 'wbWoundsOut' }, WOUND_TUNE.status || 'Live: the next 💥 Hit, and the marks already on him (their sizes; the blood painted stays). Kept in this browser; 💾 Save to the project writes them into hitMarks.json.'));
   return B;
 }

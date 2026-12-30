@@ -292,9 +292,17 @@ test('the Rig’s sculpt mode: “Preparing the body…” with the figure hidde
   assert.equal(man.looks.groom.cells, L.groom.cells);
   // a region's field, the base style
   ui.groom.setRegion('scalp', 'len', 0.05);
-  // undo the stroke
+  // (WP-BARBER: one history, a step at a time) undo: the region's length taken back, the stroke kept; again: the stroke
+  ui.groom.undo();
+  assert.equal(ui.groom.regions.scalp?.len, undefined, 'the last step (the length) undone');
+  assert.ok(ui.groom.doc.size > 0, 'the stroke before it kept');
   ui.groom.undo();
   assert.equal(ui.groom.doc.size, 0);
+  // redo both: the stroke, then the length
+  ui.groom.redo();
+  assert.ok(ui.groom.doc.size > 0);
+  ui.groom.redo();
+  assert.equal(ui.groom.regions.scalp?.len, 0.05);
   ui.close();
   assert.ok(looks.at(-1).groom?.regions?.scalp?.len === 0.05, 'kept on close');
 });

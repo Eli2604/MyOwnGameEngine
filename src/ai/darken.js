@@ -83,6 +83,8 @@ export function entryPlan(w, side, goal, from, o = {}) {
 
 const weaponOf = (m) => {
   const k = handKind(m);
+  // (the compact 9 mm secondary in his hands: its own round, 'secondary'; WP-SIDEARM)
+  if (k === 'carbine' && m.weapon === 'secondary') return 'secondary';
   return ['rifle', 'carbine', 'mg', 'marksman', 'shotgun', 'pistol'].includes(k) ? k : 'rifle';
 };
 function pickMan(sq, T) {

@@ -95,7 +95,7 @@ does, the cause is in the fire team's figures in the page (their programs or the
     what brings it down, each weighted (losses, the leader down, outnumbered, under fire, blasts: `MORALE_CAUSES`);
 - its **home area**: a radius or a polygon round where it stands (it moves and turns with the placed group), or
   **a place in the world** (`home.area`, FEAT-232): a terrain ◩ area of the scene, named by its id (or, an older
-  area without one, its name). *Home: Round it / A place in the world* in the Home area section lists the scene's
+  area without one, its name). *Home: Round it / A place in the world* in the Home area group (the right pane) lists the scene's
   terrain areas (Edit world's scene) and *◩ Draw a place in Terrain mode* opens the Terrain mode's ◩ Areas tool
   (**+ Place**: an area of height 0 that keeps the ground's surface, so it changes nothing of the ground). Placed,
   the group's object carries it as its `homeArea` (ai/groups.js `groupParams`); several groups may share one
@@ -237,10 +237,17 @@ his hands (no hand prop for it), and the water is poured from no bucket.
 src/editor/groups/stage.js (the view) and src/editor/groups/panel.js (the panels), laid out by the editor's layout rule
 ([editor.md](editor.md)):
 
-- **left dock**: the members, one line each (★ the leader), a tree folding by kind; its right-click menu: ★ Make the
-  leader, a place forward or back, Undo, Take out;
-- **right dock**: the active section's panel; the sections in the bar's second row: **Members · Formation ·
-  Behaviour · Home area · Place**;
+- **left dock**: the members, one line each (★ the leader), a tree folding by kind, and **＋ Add members** above them
+  (it opens the picker under the list; see below); a member's right-click menu: ＋ Add members…, ★ Make the leader, a
+  place forward or back, Undo, Take out; a right-click on the list away from a member: ＋ Add members…, Undo, Redo;
+- **right dock**: the active section's panel; the sections in the bar's second row: **Members · Behaviour · Place**.
+  Under the Members and the Behaviour panels, the foldable groups **Formation** (shape, spacing, facing) and **Home
+  area** (round it or a place in the world; a radius or a polygon) with the controls they had as sections. A click
+  on a group's heading folds it (Alt-click: both); the fold is remembered (ui/tree.js, key `groups.rightPane`). At the
+  start Formation is open and Home area folded. `panel.section('formation' | 'home')` (old links, the tests) unfolds
+  that group in Members; `panel.fold(k, folded)` sets it;
+- **right-click on the stage** (a right press that did not drag; a drag pans): the group's menu, ＋ Add members…,
+  Undo, Redo; on a member's figure (not while the preview plays), that member's menu as in the list;
 - **the view**, framed between the open docks: the group on a patch of ground in its formation, drawn by the world's
   own renderers (render/enemies.js, dogs.js, animals.js, apes.js; a school as small darts over sand under water), its
   home area (yellow) and a patrol's route (blue, its posts orange) on the ground. The camera is the Rig's
@@ -252,8 +259,15 @@ src/editor/groups/stage.js (the view) and src/editor/groups/panel.js (the panels
 
 Every change is autosaved to the group a moment later.
 
-**Members by drag and drop**: the Members section is a palette (the library's agents by kind, the species by kind;
-searched; each kind folding). A tile dragged onto the members' list or onto the stage adds one (on the stage: at
+The layout's numbers are in src/files/rules/groupsUx.json (WP-GROUPSUX, FEAT-447): the bar's sections, the right
+pane's foldable groups (where they show, their order, folded at the start, the fold key), the picker (open at the
+start, its tiles' width, its height) and the stage's right-click (how far a press may move, how near a figure).
+The right pane's groups are plain (a heading and a body each: `drawFolds`), so the Story-like behaviour graph of
+WP-GROUPFLOW can slot in as another.
+
+**Members by drag and drop**: **＋ Add members** (the left dock, or the right-click menus) opens the picker under the
+members' list (the library's agents by kind, the species by kind; searched; each kind folding; **+ 6 of a species**);
+the button closes it again. Its tiles carry `data-agent` or `data-species` (the list's members are `data-member`). A tile dragged onto the members' list or onto the stage adds one (on the stage: at
 the nearest place of the formation, the members' order split there); a click adds one at the end. A member dragged
 out of the list, or picked and Delete, is taken out; a kind's **×n** sets the count of a big herd or flock at once.
 One undo step each (Ctrl+Z, Ctrl+Y). The MCP assistant's `editGroup` works on the same `members` data.
@@ -302,6 +316,7 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 
 ## Files
 
+- src/files/rules/groupsUx.json (the layout: sections, the right pane's foldable groups, the picker, the stage's menu)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
@@ -309,7 +324,7 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 - src/models/agentGroup.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
-- Tests: test/groups.test.js, test/groupsStage.test.js, test/topBar.test.js, test/rigAgents.test.js
+- Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js
 
 ## Limits
 

@@ -14,6 +14,9 @@
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
  *   (a flyer, T.flyer: the dragon, the phoenix, the helicopter, rig/flyerEnv.js: moved in its own simulation)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
+ *   bench.forceObject() · bench.placeForceObject(p) · bench.forceObstacle()   (WP-RIGFIX5: the test object on the stage:
+ *                                                               picked, moved and taken away there, solid for the man:
+ *                                                               rig/stageObjects.js)
  *   bench.goLimp(on) → its ragdoll's bodies, or null              (FEAT-203: the 🫠 Go limp, from its rig file's ragdoll)
  *   bench.setRagdoll(section)                                    (the ragdoll as the workbench edits it)
  *   bench.setGround({ soil, depth })                            (FEAT-246: View › Ground's soil and depth: rig/groundView.js)
@@ -1022,11 +1025,13 @@ export class RigBench {
       this.forceBox = new THREE.Mesh(new THREE.BoxGeometry(O.size[0], O.size[1], O.size[2]), new THREE.MeshLambertMaterial({ color: C }));
       this.forceBox.name = 'rigBench.forceObject';
       this.forceBox.castShadow = this.forceBox.receiveShadow = true;
-      this.forceBox.userData = { test: O.test, home: null };
+      // (WP-RIGFIX5: a solid object on the stage: picked by a click, moved by the gizmo, ✕ or Delete takes it off, an obstacle
+      // to the figure: rig/stageObjects.js, rig/stageObstacles.js; placed by hand, it stays where it was put)
+      this.forceBox.userData = { test: O.test, home: null, size: O.size.slice(), forceObject: true, placed: false };
       this.forceLayer.add(this.forceBox);
     }
     const B = this.forceBox;
-    if (f.t === 0) B.userData.home = null; // (a clip started again: placed again)
+    if (f.t === 0 && !B.userData.placed) B.userData.home = null; // (a clip started again: placed again, unless put by hand)
     if (first && !B.userData.home) {
       // (placed once a clip starts: where its first contact meets it, on the ground)
       const h = first.at.clone().addScaledVector(first.d, 0.05 + O.size[2] / 2);
@@ -1038,6 +1043,33 @@ export class RigBench {
     B.position.copy(home).add(new THREE.Vector3(O.p[0], O.p[1], O.p[2]).applyQuaternion(q));
     B.material.emissive.set(O.state === 'torn' ? '#3a0000' : O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
   }
+  /** WP-RIGFIX5: the force test's object on the stage now (null: none, the forces off). */
+  forceObject() {
+    return this.forceBox?.parent ? this.forceBox : null;
+  }
+  /**
+   * WP-RIGFIX5: the force test's object moved by hand (the stage's gizmo): its middle to p (world; on the ground: its height
+   * its own), what its clip's answer has done to it kept on top; it stays there when its clip starts again.
+   */
+  placeForceObject(p) {
+    const B = this.forceObject();
+    if (!B || !p) return null;
+    const S = B.userData.size ?? [0, 0, 0];
+    const home = B.userData.home ?? B.position.clone();
+    const off = B.position.clone().sub(home);
+    B.userData.home = new THREE.Vector3(p.x - off.x, S[1] / 2, p.z - off.z);
+    B.userData.placed = true;
+    B.position.set(p.x, S[1] / 2 + off.y, p.z);
+    return B.userData.home.clone();
+  }
+  /** WP-RIGFIX5: the force test's object as an obstacle ({ c, h, yaw }: rig/stageObstacles.js), or null. */
+  forceObstacle() {
+    const B = this.forceObject();
+    if (!B) return null;
+    const S = B.userData.size ?? [0, 0, 0];
+    const e = new THREE.Euler().setFromQuaternion(B.quaternion, 'YXZ');
+    return { c: B.position.toArray(), h: [S[0] / 2, S[1] / 2, S[2] / 2], yaw: e.y, id: 'forceObject' };
+  }
 
   /* ---------------- the wing wash on the stage (FEAT-364, WP-WASH3) ---------------- */
   /**
@@ -1046,18 +1078,24 @@ export class RigBench {
    * space, none limp or still (dt 0), nothing at all for what does not fly.
    */
   stepWash(dt) {
-    const Y = this.T?.flyer;
+    // (a flyer of a rig file, or a bird standing in: its wash only, rig/birdFlyer.js, WP-WASH4)
+    const Y = this.T?.flyer ?? this.T?.washFlyer;
     if (!Y || !(dt > 0) || this.limp || this.T?.noEnv) {
       if (this.wash) this.wash.src = null;
       return;
     }
     const out = stepRigWash((this.wash ??= newRigWash()), { flyer: Y, env: this.env, soil: this.view.ground ? this.groundSet?.soil : null, dt });
     if (!out.puffs.length) return;
-    const r = this.root();
-    if (!r) return;
-    r.updateMatrixWorld(true);
+    // (its own simulation's frame: the root's; a bird standing in is placed in the stage's own: frame() null)
+    const r = Y.frame ? Y.frame() : this.root();
+    if (!r && !Y.frame) return;
+    r?.updateMatrixWorld(true);
     const P = new THREE.Vector3(), Q = new THREE.Vector3();
     for (const f of out.puffs) {
+      if (!r) {
+        this.fx.emitWash(P.set(f.p[0], f.p[1], f.p[2]), Q.set(f.v[0], f.v[1], f.v[2]), f.kind, f.k, f.color);
+        continue;
+      }
       // (its own simulation's place to the stage's: the root's frame, its velocity turned and scaled with it)
       r.localToWorld(P.set(f.p[0], f.p[1], f.p[2]));
       r.localToWorld(Q.set(f.p[0] + f.v[0], f.p[1] + f.v[1], f.p[2] + f.v[2])).sub(P);

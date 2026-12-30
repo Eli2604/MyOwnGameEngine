@@ -1,0 +1,114 @@
+{
+ "format": "fireSim.anatomyRules",
+ "version": 1,
+ "about": "WP-ANATOMY stage 1 (FEAT-439, round 341; the user, 2026-12-30: \"make the entire body also visible as skeleton bones with muscles\"). The anatomy view's numbers: where the parts come from and under what licence (source), what is kept of them (pick), the game sizes they are cut to (rungs), how they are registered to the blank person's rest pose (landmarks, trunk, limbs, bones, muscleBones) and how they are drawn (look, xray, view). scripts/fetchAnatomy.mjs reads source, pick and rungs; src/operator/anatomyFit.js the registration; src/operator/anatomyLayers.js the look and the x-ray; human.html the view. docs/engine/people/anatomy-view.md.",
+ "source": {
+  "about": "BodyParts3D 4.0 (the Database Center for Life Science, Japan): CC BY 4.0 (dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html, checked 2026-12-30). Z-Anatomy derives from it but is CC BY-SA 4.0 with some CC BY-NC parts: not used. CC BY is local-only in this repo (the user's decision of 2026-12-25, docs/engine/free-asset-sources.md: no credits screen), so the parts are fetched into the git-ignored local-assets/anatomy/ and never committed. isa: the IS-A tree's elements (its muscles are complete; the PART-OF tree's are not).",
+  "name": "BodyParts3D",
+  "version": "4.0",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+  "credit": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+  "base": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/",
+  "files": { "elements": "isa_element_parts.txt", "names": "isa_parts_list_e.txt", "meshes": "isa_BP3D_4.0_obj_99.zip" },
+  "refuse": ["NC", "ND"],
+  "out": "local-assets/anatomy/"
+ },
+ "pick": {
+  "about": "What is kept, by the IS-A tree's concepts (each concept's element files, isa_element_parts.txt): bone the skeleton (bone organ), muscle the muscles (muscle organ, and the zones and heads the big ones are modelled as: the deltoid's and pectoralis major's parts, the quadriceps', the biceps', triceps' and gastrocnemius' heads, the trapezius' parts) less the head's own (skipMuscle: the eye's, the tongue's, the palate's) and the small or inner ones by name (skipNames: the larynx's and pharynx's, the deep spinal ones, the hand's and foot's small ones, the diaphragm and the intercostals, which would hide the ribs). Organs, vessels and nerves are left out. minSize: a part whose box's longest side is shorter (m) is dropped (sesamoids). muscleGroups: a muscle's group by the first concept that lists it, else by its name (muscleNames, the first pattern that matches), else trunk; boneGroups: a bone's by its name. A part's side is where it lies (its middle's x past sideAt m), not its name (a few of the source's names have the sides swapped).",
+  "bone": ["FMA5018"],
+  "muscle": ["FMA5022", "FMA10474", "FMA85453", "FMA32555", "FMA32556", "FMA32557"],
+  "skipMuscle": ["FMA9616"],
+  "skipNames": "pharyn|aryten|arytenoid|crico|vocalis|aryepiglott|palat|gloss|uvula|stylo|salpingo|sphincter|coccygeus|pubococcygeus|puborectalis|iliococcygeus|lumbrical|interosse|intertransversari|rotator|interspinalis|diaphragm|intercostal|transversus thoracis|longus colli|longus capitis|rectus capitis|obliquus capitis|digastric|mylohyoid|geniohyoid|thyrohyoid|sternothyroid",
+  "minSize": 0.012,
+  "sideAt": 0.015,
+  "muscleGroups": [["FMA9621", "arm"], ["FMA9622", "leg"], ["FMA9617", "neck"], ["FMA9619", "chest"], ["FMA9620", "abdomen"], ["FMA19086", "pelvis"], ["FMA9616", "head"]],
+  "muscleNames": [["deltoid|biceps brachii|triceps|brachialis|brachioradialis|coracobrachialis|anconeus|supinator|pronator|carpi|digitorum superficialis|digitorum profundus|pollicis|palmaris|extensor digitorum$|extensor digiti minimi|extensor indicis|of (left|right) hand", "arm"], ["rectus femoris|vastus|gastrocnemius|biceps femoris|soleus|gluteus|sartorius|gracilis|adductor|semi(membranosus|tendinosus)|tibialis|fibularis|plantaris|popliteus|hallucis|of (left|right) foot", "leg"], ["pectoralis|trapezius|serratus|rhomboid|subclavius|scapulae|spinatus|teres|subscapularis", "chest"], ["sternocleidomastoid|scalenus|platysma|splenius|omohyoid|sternohyoid", "neck"]],
+  "boneGroups": [
+   ["(cranial|frontal|parietal|occipital|temporal|sphenoid|ethmoid|zygomatic|maxilla|mandible|nasal bone|lacrimal|palatine|vomer|nasal concha|tooth|incisor|canine|molar)", "skull"],
+   ["(vertebra|atlas|axis|sacrum|coccyx|hyoid)", "spine"],
+   ["(rib|sternum|manubrium|xiphoid|costal cartilage)", "ribcage"],
+   ["(clavicle|scapula|humerus|radius|ulna)", "arm"],
+   ["(carpal|scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|metacarpal|finger|thumb)", "hand"],
+   ["(hip bone|pelvis)", "pelvis"],
+   ["(femur|patella|tibia|fibula)", "leg"],
+   ["(talus|calcaneus|navicular|cuboid|cuneiform|metatarsal|toe)", "foot"]
+  ]
+ },
+ "rungs": {
+  "about": "The game sizes (objects/decimate.js: quadric edge collapses): each rung's triangle budget for the bones and for the muscles, shared among the parts by their surface (none under min). within: the rung is drawn while the camera is nearer (m) to his chest; further the next; past the last, nothing (the figure's own rungs take over).",
+  "close": { "bone": 90000, "muscle": 90000, "min": 24, "within": 4 },
+  "mid": { "bone": 16000, "muscle": 16000, "min": 8, "within": 14 }
+ },
+ "landmarks": {
+  "about": "The source's joints, found from its own bones (scripts/fetchAnatomy.mjs, anatomyFit.js landmarkOf): part the bone's name ({side} left or right), end top or bottom (the share of its vertices highest or lowest, by their height) or all (every vertex) or max (the highest one); medial: of those, the share nearest the midline (the femur's head, not its trochanter). Their centroid.",
+  "sided": {
+   "shoulder": { "part": "^{side} humerus$", "end": "top", "share": 0.06 },
+   "elbow": { "part": "^{side} humerus$", "end": "bottom", "share": 0.04 },
+   "wrist": { "part": "^{side} (radius|ulna)$", "end": "bottom", "share": 0.05 },
+   "handEnd": { "part": "^(distal phalanx of )?{side} (middle finger|third distal phalanx)", "end": "all" },
+   "hip": { "part": "^{side} femur$", "end": "top", "share": 0.12, "medial": 0.45 },
+   "knee": { "part": "^{side} femur$", "end": "bottom", "share": 0.04 },
+   "ankle": { "part": "^{side} talus$", "end": "all" },
+   "toe": { "part": "^(distal phalanx of )?{side} second toe", "end": "all" }
+  },
+  "middle": {
+   "neckBase": { "part": "^seventh cervical vertebra$", "end": "all" },
+   "skullBase": { "part": "^atlas$", "end": "all" },
+   "crown": { "part": "parietal bone$", "end": "max" }
+  }
+ },
+ "trunk": {
+  "about": "The trunk's bones and muscles mapped onto the rig's rest pose piece by piece up its height (anatomyFit.js trunkMap): knots at the source's hip joints, shoulder joints, neck's base (C7), skull's base (the atlas) and crown, each onto the rig's height there (the hips and shoulders the rig's thighs' and upper arms' joints; neckBase, skullBase and crown here, m: the rig's neck sits low (1.47, where the neck meets the chest), so C7 a little above it, the atlas at the head's joint, the crown where the figure's head ends); across, the hips and shoulders so their joints land on the rig's, above the shoulders the whole man's scale; in depth the whole man's scale (k: the rig's hips-to-crown over the source's), offset so the hip and shoulder joints' middles land on the rig's. weights: the rig's trunk bones up his height, as operator/rig.js skins the body (trunk(): [from y, over, lower bone, upper bone]).",
+  "neckBase": 1.49,
+  "skullBase": 1.6,
+  "crown": 1.78,
+  "weights": [[0.98, 0.14, "hips", "spine"], [1.12, 0.16, "spine", "chest"], [1.47, 0.06, "chest", "neck"], [1.555, 0.05, "neck", "head"]]
+ },
+ "limbs": {
+  "about": "Each limb's bones mapped from the source's joints onto the rig's rest pose (anatomyFit.js limbFrames): along the bone by the ratio of their lengths, across it by the whole man's scale, turned from the source's way onto the rig's (the least turn) and then roll (rad) about it. The hand's and the foot's end on the rig: the source's length (wrist to the middle finger's end, ankle to the second toe's) × the whole man's scale, the hand the way of the figure's hand's middle from his wrist (sculpt.js P.WRc / P.WLc), the foot footDir (x outward; normalized).",
+  "footDir": [0.05, -0.38, 0.92],
+  "roll": { "upperArm": 0, "foreArm": 0, "hand": 0, "thigh": 0, "shin": 0, "foot": 0 }
+ },
+ "bones": {
+  "about": "Each bone bound whole (rigidly) to one rig bone, by its name (the first pattern that matches; side from its name); a bone no pattern names goes to the rig bone whose segment is nearest its middle.",
+  "rig": [
+   ["^(fourth|fifth) lumbar vertebra|sacrum|coccyx|hip bone|intervertebral disk of (fourth|fifth) lumbar", "hips"],
+   ["lumbar vertebra|intervertebral disk of (first|second|third) lumbar", "spine"],
+   ["thoracic vertebra|rib|costal cartilage|sternum|manubrium|xiphoid|clavicle|scapula|intervertebral disk of .*thoracic", "chest"],
+   ["cervical vertebra|atlas|axis|hyoid|intervertebral disk", "neck"],
+   ["cranial|frontal|parietal|occipital|temporal|sphenoid|ethmoid|zygomatic|maxilla|mandible|nasal|lacrimal|palatine|vomer|concha|tooth|incisor|canine|molar", "head"],
+   ["humerus", "upperArm"],
+   ["radius|ulna", "foreArm"],
+   ["carpal|scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|metacarpal|finger|thumb", "hand"],
+   ["femur|patella", "thigh"],
+   ["tibia|fibula", "shin"],
+   ["talus|calcaneus|navicular|cuboid|cuneiform|metatarsal|toe", "foot"]
+  ]
+ },
+ "muscleBones": {
+  "about": "A muscle's vertices skinned to the rig bones of the nearest bones of the skeleton (the mid rung's, on a grid of cell m), among its group's candidates ({side} its own side); two at most, the second blended in while it is within blend (m) of the first's distance (the weight half where they are as near). trunk: the trunk's groups (the neck, chest, abdomen, pelvis and the back's).",
+  "cell": 0.03,
+  "blend": 0.03,
+  "arm": ["chest", "upperArm{side}", "foreArm{side}", "hand{side}"],
+  "leg": ["hips", "thigh{side}", "shin{side}", "foot{side}"],
+  "trunk": ["hips", "spine", "chest", "neck", "head", "upperArm{side}"],
+  "head": ["head", "neck"]
+ },
+ "look": {
+  "about": "Drawn with the material library's kinds (render/materials.js), no shader of their own: the bones its bone (colour sRGB, rough), the muscles organic in a raw red with their fibres as stripes in the vertices' colours along the limb (stripes per radian round the limb's axis, depth their darkening). muscleInflate: m the muscles stand out along their normals at a bodybuilder's muscle (sim/bodyDesign.js muscleOf 1; 0.5 the average none, 0 as much in).",
+  "bone": { "color": [0.86, 0.82, 0.7], "rough": 0.55 },
+  "muscle": { "color": [0.55, 0.12, 0.1], "rough": 0.5, "stripes": 26, "depth": 0.28 },
+  "muscleInflate": 0.012
+ },
+ "xray": {
+  "about": "The x-ray slider (0..1) fades his skin, hair and garments (their materials' opacity, 1 − x-ray; a shared library material's mesh hidden from hideShared up) and hides them from hideAt; the skin's SSS pass is off while it is above 0 (its mask is in the alpha).",
+  "hideShared": 0.5,
+  "hideAt": 0.97
+ },
+ "view": {
+  "about": "human.html's &anatomy=skeleton|muscles|both: the figure framed whole (focus body, dist m) and the x-ray at xray, unless the link says otherwise (&dist, &xray).",
+  "dist": 2.6,
+  "xray": 1
+ }
+}

@@ -115,7 +115,7 @@ const h01 = (n) => {
  * A face's uniforms from a seed (his id, his name) and his looks: face = (seed, stubble, jaw, nose),
  * face2 = (brows, lips' darkness, flush, eyes' colour: 0 dark brown, .5 hazel, 1 blue), hair (rgb linear, a: given),
  * build = (girth -1 lean .. 1 stout, belly 0..1, age 0 young .. 1 old: grey, lined, a full beard 1: L.hair 'beard' or
- * L.beard true: painted under its shell, rig.js beardGeometry), from L.build / L.age when given.
+ * L.beard true: painted under his groom's beard, operator/hairGroom.js), from L.build / L.age when given.
  */
 /**
  * (FEAT-352) Blushing as skinSurf paints it, for the tests: the skin's colour t (linear rgb, its own: uSkin), the region's

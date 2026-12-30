@@ -1,0 +1,284 @@
+# Known limitations
+
+Limits the engine has by design or by a technical ceiling, kept here rather than asked about again. Each line says
+what happens, why, and where the code is. What is simply not built yet is in [the plan](../plans/PLAN.md), each item's
+"Left".
+
+## People
+
+- **human.html's wind is one wind on all of him** (WP-HAIRWIND): the weather's 2 m wind with its gusts at his feet, not by
+  height (his hair at 1.7 m gets the 2 m wind, as the scenes' men do) and not the air grid's sheltered wind (the page has no
+  walls). Stubble and short body hair painted on the skin (the far rungs, past the cards and shells) do not sway; only the
+  shells, cards and chains do.
+- **The scenes' men get the weather's gusts each frame, at his feet** (WP-HAIRWIND): the wind his body weather sampled a few
+  times a second, × `gustAt` there and then; where the air grid runs, its own wind without the weather's gusts.
+- **The anatomy view's parts are one man's** (BodyParts3D, WP-ANATOMY): fitted to the rig joint to joint, not to the
+  skin's surface, so where the figure's sculpt differs a bone can come near or through the skin, the neck between C7
+  and the atlas is stretched (1.2–1.5×) to the rig's neck and head joints, and the source has no latissimus dorsi,
+  rectus abdominis, masseter or temporalis. See [the anatomy view](people/anatomy-view.md#limits).
+- **The anatomy view's hands and feet are rigid** (WP-ANATOMY): the rig has no finger or toe bones, so the hand's and
+  foot's bones follow the hand and the foot whole (not curled round a grip; the palm turned the least way,
+  anatomy.json limbs.roll), and muscles bend by two bones' linear blend (a sharp elbow pinches them).
+- **The anatomy view's x-ray fade on WebGPU** (WP-ANATOMY) relies on the node materials reading the classic
+  material's opacity; where one does not, the skin steps from whole to hidden at anatomy.json xray.hideAt. The skin's
+  SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
+  checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
+
+- **The teeth strip's ten slots a row (WebGPU and WebGL).** A molar past the strip's ten slots takes the end slot's
+  shade and cannot be marked missing or gold on its own. More slots would need more than the 20 mask bits the
+  strip has. See [the painted strip's missing teeth](people/hair-and-faces.md). (The user's question 599, 2026-12-30.)
+- **A person's speech sound is kept in this browser's localStorage** (WP-LIPSYNC2), as his whole library is: at most
+  `lipAudio.json speech.agentMaxBytes` (1.5 MB, about 17 s of 44.1 kHz 16-bit mono WAV); a longer one previews but is not
+  kept (a compressed file, MP3 or OGG, keeps far longer lines). An object's sound is a file of its entry (IndexedDB), up to
+  `maxSoundBytes`. See [speech kept with the rigged object](lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
+- **A placed object speaks without its sound in the world** (WP-LIPSYNC2): its head plays the saved mouth and emotion
+  on a loop; the sound plays in the 📦 Objects preview and the assistant's `lipSyncFromAudio`. A world sound that starts
+  with a line (a trigger, distance, one at a time) belongs to the scene's sounds, not to the object.
+- **An object's head with no morph targets shows only the emotion's jaw** (WP-LIPSYNC2): brows, lids and mouth corners
+  need ARKit morph targets (`browInnerUp`, `mouthSmileLeft` …); the simple rig turns only the jaw's vertices.
+- **The skin's direct light on WebGPU is multiplied by the skin mask** where WebGL skips it with a branch. If a
+  value upstream were ever NaN this could show as a black spot where the albedo is fine; none has been seen. To change
+  only if a shot shows it. (The user's question 605, 2026-12-30.)
+- **A person's close range is whole rungs.** The tiers' close ranges (WP-HANDLOD) reach farther for animals on high
+  than on medium (metres), but a person's feet and hands go by whole rungs of his ladder, so high fits the same two
+  rungs as medium and only ultra reaches a third. See [hands by detail level](people/body.md#hands-by-detail-level).
+- **The hands' fat is in steps of 0.1.** His hands follow his body's fat in steps (hands.json fat.fromBody.step), so
+  a crowd shares a few hand meshes; two bodies a little apart in fat may wear the same hands. See
+  [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).
+- **The WebGPU glitter's sun direction** comes from the GLSL material's last onBeforeRender, not a node update of its own. (673)
+- **A speaking head without morph targets** (a simple jaw rig) replays its jaw vertices' old rest positions while it is sculpted, until the next redraw. (680)
+- **The skin's painted beard under the hair shells** still uses its formula, not the painted zones (the fragment budget). (694)
+- **WebGPU TAA motion vectors** leave out the neck's move (a millimetre or two). (743)
+- **The hair shadow map's 'sum' material** compiles on its first draw (a small hitch). (745)
+- **The blood colour setting** does not recolour a wound's own wet red in the skin shader (it keeps the shader keys). (753)
+- **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
+- **The wrist band's rivulets run by the forearm's slope** (WP-GPUVEINS): the arm mesh's band past the wrist has its own
+  phase (sim/bodyWet.js `RIV_WRIST`), wet as the hand's region and run along the forearm's bone, so with the wrist bent
+  hard it runs as the forearm does, not as the hand's back past the joint; the hand's own mesh runs by the hand's bone. (767)
+- **The WebGPU head's jugular is worked out on every head fragment** (WP-GPUVEINS): one small function (`tsl_jugular`, its
+  window by head-local height a select) where WebGL's branch skips it off the neck; no bone or vein lines of the head's
+  own region exist in skinRelief.json, so the head's relief draws nothing on either path (the clavicles and the neck's
+  foot are the trunk's, on the body's mesh). (671)
+- **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
+- **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
+- **The head skin collides node against node** (WP-SKINCOLLIDE): its self-collision keeps the cloth's nodes (a 14 mm grid)
+  10.5 mm apart, not its triangles, so where two folds meet between nodes the skin's vertices may touch or cross by a
+  millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
+  way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
+  rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
+- **A creature's clippings do not collide with its body** (WP-FURBRUSH): a shaved coat's clippings fall straight to its
+  floor (`HairClippings.spray`, the `floor` option), through its legs; only a man has hair colliders.
+- **An object zone's mirrored side grows only on the pieces brushed** (WP-FURBRUSH, 700): a stroke on the left of a
+  head piece mirrored onto a separate right-hand piece keeps only the left piece in `pieces`, so the mirror does not grow
+  there until that piece is brushed too.
+- **A creature's own coat zone does not lengthen its guard-hair cards** (WP-FURBRUSH): the cards (`render/coatCards.js`)
+  only drop where the coat is shaved; a longer zone of its own is drawn by the shells (or the hide) alone.
+- **The apes and monkeys are not in the 🌱 coat zones** (WP-FURBRUSH): their coat is sculpted fur (`groomSculptFur`),
+  not merged fur or a hide; their Groom tab has the groom brushes without the zone block.
+- **The dog head's groom is kept in this browser** (localStorage `moge.dogHeadGroom`, WP-FURBRUSH), not in a project file.
+- **A creature's zone overlay is depth-tested among its fur** (WP-FURBRUSH): on a long coat the painted mask's points can
+  hide under the shells.
+- **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
+  changes nothing.
+
+- **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
+  but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick
+  still grow on (or read) the sculpted head's mesh (sculpt.js `face`, `faceBare`, their baked files) and are moved onto the
+  ICT skull from there. Its code (faceRig.js's face parts, faceTeeth.js's close-up teeth, tslTeeth.js, the painted
+  face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
+  See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
+- **The far rung is one shape for all of a face's sliders until his own is built**: his own identity's far head (about 3-5
+  ms each, `ictFar.json` `build.perFrame` a frame across all figures) waits its turn behind the default man's; a crowd
+  of new faces fills in over a second or so. Each far head is its own geometry of about 2000 vertices (about 150 kB), not
+  one shared mesh as the sculpted low head was. Before the far rung's 100 kB bake is read a figure shows no head (a
+  frame or two); where it cannot be read at all, none. Its painted cap of hair is the sculpted head's scalp, not his
+  hairline or style (as the sculpted far head's was).
+
+- **Bandages (WP-BANDAGE): the sling's arm is posed only in human.html** (&arm=slingL|slingR). In the game and the Rig the
+  sling is drawn round the forearm where his arm is; the clips do not hold the arm in it. See [bandages](people/clothes-and-kit.md#bandages-feat-435).
+- **A chin wrap follows the head, not the jaw**: it is skinned to the head bone, so when he opens his mouth wide the jaw
+  moves under it by a few millimetres.
+- **A bandage under a garment is hidden by the garment's cover**, not pressed under it: a wrap under a tight sleeve does
+  not bulge the sleeve. `layer: 'over'` lays it on the garment instead.
+- **A finger's bandage is a rigid piece on the digit bone** (WP-BANDAGE2: fitted to his hands' own mesh in the bind
+  pose): where the finger bends the flesh at the knuckle creases a little, the wrap does not; a joint's wrap that spans
+  the knuckle (`finger` at a segment's end) can show the flesh poking through by a millimetre in a tight fist.
+- **A head wrap lies over his hair by one fixed lift** (`fit.hairLift`, short hair): long or full grooms' strands and
+  cards are not pushed under it, they pass through it; a bald head's wrap stands that lift off the scalp round the back.
+  Hats, helmets and hoods are not read: a forehead wrap under a helmet is inside the helmet.
+- **The sling's strap is laid on him in the bind pose**: in the sling's pose (`&arm=slingL|slingR`) its hanging lengths
+  are skinned between his neck and his forearm, so where the arm sits lower or nearer than in the bind pose a length can
+  stand off his chest or touch it by a centimetre; it does not slide over his shoulder as he moves. The cradle's bottom is
+  the bind pose's down: an arm held up (not in the sling's pose) carries the cradle round with it.
+- **The sling's cradle is a trough, not a knotted triangle**: no knot at the neck, no point folded at the elbow.
+- **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
+  of many different bandages on many different bodies fits each one's own.
+- **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+
+## Weapons
+
+- **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js
+  `GUNS.carbine`, the clips baked from them). A man with the 5.56 mm carbine as his primary is held as it and weighs 2.7 kg
+  in `HANDLING` (his own gun is 3.49 kg loaded); his rounds, wound and recoil are the 5.56 carbine's and the rifle's. Renaming
+  the handling kind would touch every baked clip and the Rig's lists. See [how each weapon is held](people/combat-and-weapons.md#how-each-weapon-is-held). (WP-SIDEARM)
+- **The kit's word for the secondary is still `carbine`** (`sidearm: 'carbine'` in the kit, agent and scene files,
+  ai/loadout.js `SIDEARM.carbine`); the gun, its round and its wound are `secondary`. (WP-SIDEARM)
+- **The machine gun weighs 11 kg loaded** (7.9 kg empty, firearms.rig.json `mg`): light for a 7.62 mm GPMG (12 to 14 kg
+  with a belt). Kept so its recoil and firing clips stay as tuned. (WP-SIDEARM)
+- **The hand torch's, the sword's and the knife's handling masses are still ai/weapons.js numbers**: they have no rig of
+  their own (the sword's handling stands for several blades). The firearms' and the flame gun's are their rigs'. (WP-SIDEARM)
+- **The recoil's bullet mass, muzzle speed and powder charge** (ai/recoil.js `GUNS`) are its own numbers, not the
+  munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
+- **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
+  carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
+
+- **A person from a picture is read from the front, one picture (WP-PICPERSON).** His build, face and clothes come from
+  the Pose Landmarker's 33 points and the picture's colours between them (src/objects/pictureSubject.js): a person seen
+  from the side or the back, sitting, or partly hidden is not a whole person (the mesh's shape then decides); the face's
+  proportions are the eyes', mouth's, nose's and the ears' span only (no jaw, cheeks or brows: the pose's face points
+  are few); his sex and age are not read (the blank person's); a loose garment and a wide body look alike in a
+  silhouette (the TRELLIS mesh's depth weighs in, 0.4); legs held together read as no gap between the thighs, so
+  trousers may read as a skirt; the same colour above and below the hips (a matching suit) reads as one long garment.
+  Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
+  library's templates in the picture's colours, not their cut. See
+  [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **An animal from a picture is matched by its mesh's shape only (WP-PICPERSON).** The legs' count and length, its
+  length against its height and wings are compared with the 24 species of src/files/rules/pictureSubject.json: species
+  of a like build (a deer and a goat, the eagle and the buzzard) are told apart by little, a bird with its wings
+  folded shows none, an animal lying down or with its legs hidden reads as legless (a snake or an object), and a picture
+  gives no scale (its size is its species' unless a height is given). The import shows the nearest first for the user
+  to change. See [what the picture shows](local-3d-generation.md#what-the-picture-shows-a-person-an-animal-or-an-object).
+- **MediaPipe is fetched on a picture's import (WP-PICPERSON).** What the picture shows is found as it is imported, so
+  the Pose Landmarker's runtime and model come from their CDNs then (once a session; it was only on 🧍 Rig as a
+  person). Offline it cannot run, and the mesh alone decides (no person is found).
+- **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
+  in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
+  and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
+  own would be a sidearm of the loadout (ai/loadout.js SIDEARM) with its own reload clip. Its numbers are in its rig
+  (firearms.rig.json `flintlock`, WP-SIDEARM: a .54 ball of 14 g at 250 m/s, one shot, reload × 6, 1.2 kg loaded; a primary
+  of the Agent tab that fights as the pistol too) but nothing fires them yet as the pirate's sidearm. See
+  [built from the blank person](people/clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
+- **An own knife in his hand is the figure's fighting knife (WP-REBASE).** A knight's, king's or samurai's knife rides as
+  the library's dagger in its scabbard at his belt; when he draws it, the dagger's blade leaves the scabbard and the knife
+  in his hand is the figure's own fighting knife (operator/rig.js holdKnife), not the dagger's shape. The knife clips are
+  made for that knife's grip.
+- **The knight's, king's and samurai's protection is still the loadout's vest numbers (WP-REBASE).** Their archetype kits
+  keep `armour: 'soft'` (the knight agent's `plates`) for the hits it stops, as before; no vest is drawn under their
+  outfit (setLoadout draws no carrier under an outfit of his own, WP-REBASE stage 2), their drawn armour is their
+  outfit's and kit's objects (mail, plate, lamellar). Their skills and fights are kept as they were, so the numbers are
+  too. The legionary's, the pikeman's and the horse archer's `soft`, the riot police's helmet and armour the same.
+- **An IFAK and water under an outfit of his own are carried unseen (WP-REBASE stage 2).** The archetypes, the civilians,
+  the seamen and the police keep the IFAK and the litre of water their AI load always had (their first aid and weight);
+  under their outfit the soldier's olive pouches are not drawn (operator/rig.js setLoadout, `ownOutfit`) and no pouch of
+  their own is drawn either. A belt pouch or a water skin as a library object would be his kit's own.
+  See [stage 2](people/clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
+- **The patrol officer's 9 mm rides in the flintlock's leather holster (WP-REBASE stage 2).** kit/tools/holster was made
+  for the pirate's flintlock; it holds the officer's pistol on his belt (`gear.holster: 'belt'`) in place of the
+  soldier's black thigh holster box. A modern duty holster would be another entry of kit.json `holsters`.
+- **A squad's soldier's side colour far off is still painted (WP-REBASE stage 2).** Close up he wears his side's uniform
+  as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
+  colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come
+  from the garments.
+- **Game saves are not migrated (WP-REBASE stage 3).** An old save's people are read as the blank person with their own
+  kit, or as the soldier, in agent, group, scene and project files and the browser's agents, presets and groups
+  (ai/oldKits.js `fromOldKit`, through normalizeAgent and readSceneFile). A game saved in Play (ui/saveStore.js, the
+  running world's snapshot) holds its men's kits made whole (ai/loadout.js fullKit), not records, and is restored as it
+  was. See [stage 3](people/clothes-and-kit.md#stage-3-old-saves).
+- **An old person is told a soldier by his kit (WP-REBASE stage 3).** Deployed as a soldier, in the soldier's outfit, he
+  is read as the soldier when he holds a firearm or wears the soldier's helmet, plates or pack (a field his kit left out
+  read as the rifleman's base has it); else as the blank person. An old file of someone else who carried a rifle in the
+  soldier's outfit (a hunter, a guard of a scene of your own) stays a soldier, with the soldier's webbing; give his kit
+  `"base": "person"` in the Rig's Loadout panel ("Starts from") to make him the blank person. Only the pirate and the
+  ships' crews are known by name or role (src/files/rules/oldKits.json `byName`, `byRole`).
+- **An old person in the soldier's outfit read as the blank person loses the rifleman's IFAK and water (WP-REBASE
+  stage 3).** A soldier's archetype's old person read as the blank person keeps what the rifleman's base gave him that his
+  kit left out only where it does not show as the soldier's: what he holds and its magazines always, his IFAK and litre
+  of water under an outfit of his own (carried unseen, as stage 2's), not in the soldier's outfit, where they would be the
+  soldier's olive pouches at his belt (oldKits.json `keep`; as the library's pirate, civilian and climber lost theirs
+  with WP-BLANKBODY). He is a little lighter and has no first aid of his own.
+
+- **Shaved hair falls as short clippings**, not as whole long locks: a shave or a cut on long hair drops hairs of at most 6 cm (barber.json clippings.len) from the hair drawn under the brush; the hair itself goes when the stroke ends. See [at the barber](people/hair-and-faces.md#at-the-barber-shaved-hair-falls-one-undo-history-wp-barber). (WP-BARBER, 668)
+- **Clippings collide with his hair's colliders** (the head, the torso padded by what he wears, a collar, the upper arms), not his exact skin or cloth mesh, and they land on his feet's floor (his frame's y = 0), not on props or the terrain round him. They are 1-pixel lines and are stepped only while drawn. (WP-BARBER, 668)
+- **The groom's undo history lives while the Rig's sculpt mode is open** (100 steps, barber.json history.max): closing it keeps the groom but not its steps. The brush mask (🖌 Mask, 🧽 Unmask) is a tool aid, not a step. (WP-BARBER, 685)
+- **His hair is not made again when nothing it is made from changed** (HairRig.drawKey): a stroke that changes data that does not show (a shave over skin already bare) still makes it again. (WP-BARBER, 669)
+- **The emotion keys hand over; they do not cross-fade.** When a later key starts while an earlier one still shows, the earlier one stops at once and the later one eases in from his state's face. The face's pose follows at emotionKeys.json `follow` (14 a second), so the switch is quick but not a blend of the two emotions. The emotion lane draws this as it plays (`emotionTrackAt`). See [the emotion lane](editor/animation-editor.md#the-emotion-lane-wp-emolane). (WP-EMOLANE)
+- **The emotion lane shows on his face close up only** (the face's level 2, as in play): zoom in on him in the Rig to see a scrub. The docked editors (the card's ✏️ editor, the new-animation editor) have the lane, but only the Clips folder holds his face live while paused. (WP-EMOLANE)
+- **A key past the clip's end is cut at the end**: a key's hold and ease out that run past the clip's length are not drawn on the lane and are not played past the end (a looping clip starts its keys again). (WP-EMOLANE)
+
+## The editor's tools
+
+- **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
+  cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
+  click. Link it with the assistant's `createCable` (an attach node naming it).
+- **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
+  or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
+  point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
+
+- **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
+  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
+  Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
+- **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its
+  🦴 Keys & IK timeline (rig/beastClipPanel.js) and its flow is not drawn; while it is on the stage those panes are
+  hidden (kept open, they come back with a person).
+- **A Rig pane has two closes** (WP-RIGLAYOUT, rig/rigSubPanes.js): its **✕ Close** (and Esc) closes it; the editor's
+  pane ✕ in its corner (ui/panes.js) folds it to a tab at its edge, as every pane's does. Esc closes the pane used last,
+  not one chosen, and not while typing in a field.
+
+- **The Rig stage's objects are boxes to the man** (WP-RIGFIX5, rig/stageObstacles.js): a bench object is its upright
+  bounding box (a turned or hollow one is solid all over its box), the force test's object its own turned box. Only his
+  root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
+  after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
+  out. A box he stands on raises his root to its top at once, not by a step.
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5): the missing upper arms and the seam at the legs were taken
+  to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit is hidden:
+  `fig.kitHidden`); that this was the whole cause is the lead's browser shot's to show (WebGL and WebGPU), the code had no
+  other place that hides them.
+- **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
+  (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
+  pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
+
+## The editor's saving
+
+- **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
+  already has (public/examples/rigs/index.json lists it: scripts/devRules.mjs `writeRigFile`); a new one (📦 Objects'
+  *Save rig file*, a rig file imported under a new name) is kept in this browser and handed over by ⇩ Export, to put in
+  the folder with its line in index.json. Writing the index too would let a browser add files the game then loads at
+  start. See [one way to save everywhere](editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform).
+- **A rig file is written whole, in the browser's layout (WP-SAVEUNIFORM).** The rig file sent is the editor's
+  `rigFileText` (two spaces, short lists on a line), as the examples are written; a file laid out by hand differently is
+  rewritten in that layout on its first save from the editor. At most 2 MB a save (the endpoint's limit; the largest rig
+  file today, frigate.rig.json, is about 0.13 MB); a larger one is refused and said so.
+- **The animations' ⇪ To the project needs `npm run serve -- --dev-save` (WP-SAVEUNIFORM).** `POST /__dev/clips` is
+  scripts/serve.mjs's only; `npm run dev` (Vite) does not write src/files/clips.js, so there it says no dev server and
+  keeps the animations in this browser (the library's ⤓ Export hands them over).
+- **What 💾 wrote is not read back until the page loads again (WP-SAVEUNIFORM).** The page keeps playing the edits (kept
+  in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
+  file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
+  file written), till ↺ Built-in.
+
+- **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
+- **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)
+- **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
+- **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
+- **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)
+
+## Shaders compiled once
+
+- **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
+  every program** (the figure's ~105 s cold on a Radeon 780M through ANGLE/D3D11, behind its stand-in). A page cannot
+  store compiled programs (WebGL has no program binary, WebGPU no pipeline cache); the browser's own GPU shader disk
+  cache keeps them, keyed by the text and dropped when the browser, the driver or the profile changes. The engine only
+  makes the text the same from load to load (WP-SHADERCACHE). See [shaders compiled once](rendering/renderer-core.md#shaders-compiled-once-wp-shadercache).
+- **A new build, an edited shader, or another quality tier compiles its programs again** (their text is new): the
+  tiers' programs differ by their lights, shadows and cascades. Switching back to a tier used before comes from the
+  cache again. (WP-SHADERCACHE)
+- **The browser's cache has a size limit of its own** (Chrome's and Edge's GPU caches are some tens of MB): a session
+  that walks through many scenes can push the main page's programs out, and its next open compiles those again.
+  (WP-SHADERCACHE)
+- **After the loading screen has gone, far and off-screen things may still be drawn as their plain stand-ins** for as
+  long as their programs take (the loading screen waits only for what is on the screen and within
+  src/files/rules/shaderCompile.json `load.nearM`, 80 m); a transparent far thing is not drawn at all till then.
+  (WP-SHADERCACHE)
+- **`?shaderStats=1` measures WebGL only**: on the WebGPU path the texts (WGSL) are not hashed or compared. Its kept table
+  replaces the last load's, so two loads of different scenes compare as mostly `new`. (WP-SHADERCACHE)

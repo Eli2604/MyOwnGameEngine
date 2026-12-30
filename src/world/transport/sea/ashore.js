@@ -1,4 +1,5 @@
 import { boardSeat, leaveSeat, seatWorld } from '../../../sim/boats.js';
+import BLANK from '../../../files/rules/blankPerson.json' with { type: 'json' };
 import { voiceOf } from '../../../audio/voice.js';
 import { sit, stand } from '../../../sim/acts.js';
 import { touchBar, leanOn } from '../../../sim/handContacts.js';
@@ -32,7 +33,8 @@ import { newConversation, addLine } from '../../../story/dialogue.js';
  * then, run }, 'work' { clip, dur, face, done, then }, 'sitFire' { k }, 'sleep' { k }, 'seat' /
  * 'dine' { seat }, 'bar' { k }, 'waitBoat', 'board', 'boarded'.
  */
-export const CREW_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+// (a seaman's: the blank person's with his IFAK and water, FEAT-274 WP-REBASE stage 2: src/files/rules/blankPerson.json everyday)
+export const CREW_KIT = { ...BLANK.everyday };
 /**
  * The tavern's people dressed as villagers of the age ('period' outfit, operator/rig.js): the
  * keeper in shirt, waistcoat and a long apron; the locals a man in waistcoat and breeches under a
