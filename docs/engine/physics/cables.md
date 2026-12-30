@@ -15,7 +15,7 @@ the shared shape the plan targets; they are marked **planned** and are not in th
 
 Main files: `models/cableData.js` (pure normalization, shared with scene files), `models/cable.js`
 (the model, `cableObject`, `cableObjectFromStrands`, `compileCableLines`), `models/cableCommands.js`
-(the shared cable commands), `editor/sceneFile.js` (save and load normalization),
+(the shared cable commands), `files/sceneFile.js` (save and load normalization),
 `editor/cableTool.js`, `editor/assistantSceneTools.js` (`scenePlans.createCable`, `editCable`,
 `addPathNodes`, `addHook`, `removeHook`, `splitCable`, `importBlenderCables`),
 `editor/assistantTools.js` (the same tools in the `scene` group; `addCable` is kept as the old name

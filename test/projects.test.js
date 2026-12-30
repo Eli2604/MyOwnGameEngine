@@ -1,5 +1,5 @@
 /**
- * Projects (PLAN3 EP): a project is a folder (src/editor/project.js): its project file read and written
+ * Projects (PLAN3 EP): a project is a folder (src/files/project.js): its project file read and written
  * back the same, a folder read (a project.json, or scene files alone), what a project's folder holds when
  * saved; the examples as projects (public/examples/scenes/<id>/, scripts/scenes.mjs): each matching the code,
  * its start scene, thumbnail and category (the showcase's section), the old ?scene= ids resolving to them;
@@ -10,8 +10,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from './scenes.js';
-import { PROJECT_FORMAT, toProjectFile, readProjectFile, projectFileText, findExample, exampleUrl, exampleUrls, movedExampleUrl, filterExamples, categoriesOf, readExamplesIndex, projectOfFolder, projectFolderFiles, readLibraryFile, modelsUsed, sceneThumbnail, projectSlug, sceneIdOf, OTHER } from '../src/editor/project.js';
-import { readSceneFile, toSceneFile, sceneFileText } from '../src/editor/sceneFile.js';
+import { PROJECT_FORMAT, toProjectFile, readProjectFile, projectFileText, findExample, exampleUrl, exampleUrls, movedExampleUrl, filterExamples, categoriesOf, readExamplesIndex, projectOfFolder, projectFolderFiles, readLibraryFile, modelsUsed, sceneThumbnail, projectSlug, sceneIdOf, OTHER } from '../src/files/project.js';
+import { readSceneFile, toSceneFile, sceneFileText } from '../src/files/sceneFile.js';
 import { BakeStore } from '../src/sim/bake.js';
 import { examplesDiffer, showcaseCategories } from '../scripts/scenes.mjs';
 

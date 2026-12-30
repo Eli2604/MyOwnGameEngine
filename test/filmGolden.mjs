@@ -31,6 +31,10 @@
 // wood in its skin cells that rounds meet (world.stud): the corridor guard's rounds come out of the partitions with
 // more left, their exit decals and dust drawing otherwise on the sim's stream, so the boards' creak rolls after 157 s
 // came out otherwise (8 creaks at other times, 5 new ones); every other mark and all 9 samples (cast, camera) the same.
+// The intro's kraken re-recorded 2026-12-30 (WP-MAINFIX) after the dragon isle's land became a heightmap file within
+// 5 mm of the old function (WP-LANDDATA, 33d86a682, FEAT-205): the same 14 marks in the same order, the kraken's mast
+// snapped 0.2 s later, its snatch 1.6 s earlier, its dragging under and the wreck beat 1.2 s later; the cast within 1 cm,
+// our ship within 1 cm, the camera within 0.8 m, the pirates' ship within ~1 m (the water in her a sinking's, otherwise).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);

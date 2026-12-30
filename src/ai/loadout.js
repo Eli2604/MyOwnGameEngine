@@ -35,54 +35,77 @@ import { normalizeAttach, attachEffects, GUN_KINDS } from './attachments.js';
 import { bodyStats, AVG } from '../sim/body.js';
 import { physOf } from '../sim/bodyDesign.js';
 import { normalizeGear, gearItems, applyGear } from './agentKit.js';
+import { gearRef, gearLoadout, onGearRetune } from './gearRigs.js';
 
 export const BODY_KG = 80; // the man himself
 export const UNIFORM_KG = 4; // uniform, boots, belt
 
-/** Primary weapons: label, kg (empty, with its optic), the magazine (rounds, kg loaded), default spares, the AI's names. */
+/** A blade (or a bow, a crossbow) as a primary: no magazine, the figure made bare-handed holds it (fillPrimary: its kg). */
+const blade = (label, sword) => ({ label, kg: 0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword });
+/**
+ * Primary weapons: label, kg (empty, with its optic), the magazine (rounds, kg loaded), default spares, the AI's names.
+ * The numbers are each weapon rig's loadout.* (WP-LOADOUT, FEAT-200 a: public/examples/rigs/firearms, blades, axes,
+ * polearms, maces, bows .rig.json; ai/gearRigs.js gearLoadout): kg (the rifle's, the MG's, the shotgun's, the pistol's
+ * and the flame gun's ai/weapons.js HANDLING mass), magRounds and magKg, mags; filled below, again on the Rig's edit.
+ */
 export const PRIMARY = {
-  rifle: { label: 'Rifle (5.56 mm)', kg: HANDLING.rifle.mass, mag: { rounds: 30, kg: 0.49 }, mags: 5, arms: 'rifle', loadout: undefined, rig: 'rifle' },
-  carbine: { label: 'Carbine (5.56 mm, short)', kg: 3.0, mag: { rounds: 30, kg: 0.49 }, mags: 5, arms: 'carbine', loadout: 'carbine', rig: 'carbine' },
-  mg: { label: 'Machine gun (7.62 mm)', kg: HANDLING.mg.mass, mag: { rounds: 100, kg: 3.1 }, mags: 2, arms: 'mg', loadout: 'mg', rig: 'mg' },
-  shotgun: { label: 'Pump shotgun (12 gauge)', kg: HANDLING.shotgun.mass, mag: { rounds: 7, kg: 0.33 }, mags: 4, arms: 'shotgun', loadout: 'shotgun', rig: 'shotgun' },
-  marksman: { label: 'Marksman rifle (7.62 mm, scoped)', kg: 4.9, mag: { rounds: 20, kg: 0.72 }, mags: 5, arms: 'marksman', loadout: 'marksman', rig: 'marksman' },
-  pistol: { label: 'Pistol (9 mm) only', kg: HANDLING.pistol.mass, mag: { rounds: 15, kg: 0.28 }, mags: 3, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
+  rifle: { label: 'Rifle (5.56 mm)', kg: HANDLING.rifle.mass, mag: null, mags: 0, arms: 'rifle', loadout: undefined, rig: 'rifle' },
+  carbine: { label: 'Carbine (5.56 mm, short)', kg: 0, mag: null, mags: 0, arms: 'carbine', loadout: 'carbine', rig: 'carbine' },
+  mg: { label: 'Machine gun (7.62 mm)', kg: HANDLING.mg.mass, mag: null, mags: 0, arms: 'mg', loadout: 'mg', rig: 'mg' },
+  shotgun: { label: 'Pump shotgun (12 gauge)', kg: HANDLING.shotgun.mass, mag: null, mags: 0, arms: 'shotgun', loadout: 'shotgun', rig: 'shotgun' },
+  marksman: { label: 'Marksman rifle (7.62 mm, scoped)', kg: 0, mag: null, mags: 0, arms: 'marksman', loadout: 'marksman', rig: 'marksman' },
+  pistol: { label: 'Pistol (9 mm) only', kg: HANDLING.pistol.mass, mag: null, mags: 0, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
   flamer: { label: 'Flame gun (tanks on the back, filled)', kg: HANDLING.torch.mass, mag: null, mags: 0, arms: null, loadout: 'torch', rig: 'torch' },
   none: { label: 'None (hand-to-hand)', kg: 0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed' },
   // swords (ai/soldier.js swordFight; held by a figure made bare-handed: operator/rig.js setSword)
-  longsword: { label: "Longsword (a knight's)", kg: 1.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'longsword' },
-  katana: { label: "Katana (a samurai's)", kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'katana' },
-  bow: { label: 'Bow (arrows)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bow' },
-  spear: { label: 'Spear (thrust, thrown)', kg: 1.8, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'spear' },
+  longsword: blade("Longsword (a knight's)", 'longsword'),
+  katana: blade("Katana (a samurai's)", 'katana'),
+  bow: blade('Bow (arrows)', 'bow'),
+  spear: blade('Spear (thrust, thrown)', 'spear'),
   // the historic formations (ai/formations.js): the phalanx's sarissa, the legionary's short sword (his pilum thrown)
-  pike: { label: 'Pike (the sarissa, 5.5 m)', kg: 5.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'pike' },
-  gladius: { label: 'Gladius (a short sword) and pilum', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'gladius' },
+  pike: blade('Pike (the sarissa, 5.5 m)', 'pike'),
+  gladius: blade('Gladius (a short sword) and pilum', 'gladius'),
   // a machete: cuts a way through the undergrowth (sim/undergrowth.js), a blade in a fight too
-  machete: { label: 'Machete (cuts through undergrowth)', kg: 0.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'machete' },
+  machete: blade('Machete (cuts through undergrowth)', 'machete'),
   // the hand weapons the Rig's Agent tab offers (ai/agentKit.js HAND_WEAPONS; PLAN3 EV): each a blade in his hands as the
   // swords are (ai/soldier.js swordFight; drawn by operator/rig.js setSword, operator/kitGear.js weaponModel)
-  dagger: { label: 'Dagger (a fighting knife)', kg: 0.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'dagger' },
-  shuriken: { label: 'Shuriken (a throwing star)', kg: 0.15, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'shuriken' },
-  shortsword: { label: 'Short sword (an arming sword)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'shortsword' },
-  twoHander: { label: 'Two-handed sword (zweihänder)', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'twoHander' },
-  sabre: { label: 'Sabre', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'sabre' },
-  rapier: { label: 'Rapier', kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'rapier' },
-  wakizashi: { label: 'Wakizashi', kg: 0.7, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'wakizashi' },
-  handAxe: { label: 'Hand axe', kg: 0.9, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'handAxe' },
-  battleAxe: { label: 'Battle axe', kg: 1.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'battleAxe' },
-  warAxe: { label: 'War axe (Dane axe)', kg: 2.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'warAxe' },
-  bannerSpear: { label: 'Spear with a banner', kg: 2.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bannerSpear' },
-  halberd: { label: 'Halberd', kg: 3.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'halberd' },
-  goedendag: { label: 'Goedendag', kg: 2.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'goedendag' },
-  mace: { label: 'Flanged mace', kg: 1.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'mace' },
-  warHammer: { label: 'War hammer', kg: 1.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'warHammer' },
-  crossbow: { label: 'Crossbow (bolts)', kg: 4.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'crossbow' },
+  dagger: blade('Dagger (a fighting knife)', 'dagger'),
+  shuriken: blade('Shuriken (a throwing star)', 'shuriken'),
+  shortsword: blade('Short sword (an arming sword)', 'shortsword'),
+  twoHander: blade('Two-handed sword (zweihänder)', 'twoHander'),
+  sabre: blade('Sabre', 'sabre'),
+  rapier: blade('Rapier', 'rapier'),
+  wakizashi: blade('Wakizashi', 'wakizashi'),
+  handAxe: blade('Hand axe', 'handAxe'),
+  battleAxe: blade('Battle axe', 'battleAxe'),
+  warAxe: blade('War axe (Dane axe)', 'warAxe'),
+  bannerSpear: blade('Spear with a banner', 'bannerSpear'),
+  halberd: blade('Halberd', 'halberd'),
+  goedendag: blade('Goedendag', 'goedendag'),
+  mace: blade('Flanged mace', 'mace'),
+  warHammer: blade('War hammer', 'warHammer'),
+  crossbow: blade('Crossbow (bolts)', 'crossbow'),
 };
+/**
+ * Sidearms: the compact 9 mm carbine (the secondary: its own rig, firearms#secondary, gear 'sidearm') or the pistol
+ * (firearms#pistol: as a sidearm its loadout.sideMags spares; its kg ai/weapons.js HANDLING's). arms: ai/soldier.js ARMS
+ * and the rig its numbers are of.
+ */
 export const SIDEARM = {
-  carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 2.2, mag: { rounds: 20, kg: 0.3 }, mags: 2, arms: 'secondary' },
-  pistol: { label: 'Pistol (9 mm, holster)', kg: 0.9, mag: { rounds: 15, kg: 0.28 }, mags: 2, arms: 'pistol' },
+  carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 0, mag: null, mags: 0, arms: 'secondary' },
+  pistol: { label: 'Pistol (9 mm, holster)', kg: HANDLING.pistol.mass, mag: null, mags: 0, arms: 'pistol' },
   none: { label: 'None', kg: 0, mag: null, mags: 0, arms: null },
 };
+/** A weapon's numbers from its rig's loadout.* (none there: as the table has them). */
+function fillFrom(T, L, side = false) {
+  if (L.kg != null) T.kg = L.kg;
+  if (L.magRounds != null) T.mag = { rounds: L.magRounds, kg: L.magKg ?? 0 };
+  if (L.mags != null) T.mags = (side ? L.sideMags : null) ?? L.mags;
+}
+const fillPrimary = (k) => fillFrom(PRIMARY[k], gearLoadout(k));
+const fillSidearm = (k) => fillFrom(SIDEARM[k], gearLoadout(SIDEARM[k].arms), true);
+for (const k of Object.keys(PRIMARY)) if (gearRef(k)) fillPrimary(k), onGearRetune(k, () => fillPrimary(k));
+for (const k of Object.keys(SIDEARM)) if (gearRef(SIDEARM[k].arms)) fillSidearm(k), onGearRetune(SIDEARM[k].arms, () => fillSidearm(k));
 export const GRENADE_KG = { frag: 0.4, smoke: 0.5, flash: 0.45, gas: 0.5 };
 /** litres: the room left in it over what it already holds (for the diving kit, ai/dive.js). */
 export const PACK = { none: { label: 'None', kg: 0, litres: 0 }, assault: { label: 'Assault pack (day pack)', kg: 4, litres: 14 }, rucksack: { label: 'Rucksack (full ruck)', kg: 18, litres: 40 } };

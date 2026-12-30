@@ -65,7 +65,19 @@
     "tools",
     "ground-props",
     "alien",
-    "robot"
+    "robot",
+    "deer",
+    "cattle",
+    "sheep",
+    "goat",
+    "boar",
+    "fox",
+    "elephant",
+    "tiger",
+    "leopard",
+    "lion",
+    "rabbit",
+    "squirrel"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -188,6 +200,7 @@
     "shotgun": "firearms#shotgun",
     "mg": "firearms#mg",
     "flameGun": "firearms#flameGun",
+    "secondaryCarbine": "firearms#secondary",
     "sling": "bows#sling",
     "roundShield": "shields#round",
     "kiteShield": "shields#kite",
@@ -206,6 +219,18 @@
     "football": "ground-props#football",
     "groundCrate": "ground-props#crate",
     "alien": "alien#alien",
-    "robot": "robot#robot"
+    "robot": "robot#robot",
+    "deer": "deer#deer",
+    "cattle": "cattle#cattle",
+    "sheep": "sheep#sheep",
+    "goat": "goat#goat",
+    "boar": "boar#boar",
+    "fox": "fox#fox",
+    "elephant": "elephant#elephant",
+    "tiger": "tiger#tiger",
+    "leopard": "leopard#leopard",
+    "lion": "lion#lion",
+    "rabbit": "rabbit#rabbit",
+    "squirrel": "squirrel#squirrel"
   }
 }

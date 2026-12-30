@@ -6,7 +6,7 @@ import { libraryId } from '../objects/libraryIds.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { tuned } from '../rig/rigTuning.js';
 import { lod as detail } from './lod.js';
-import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES } from './beasts.js';
+import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES, setBeastGroom } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
@@ -15,10 +15,11 @@ import { setFurMood, groomShellDepth } from './furGroom.js';
 import { furShadow } from './furShadow.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
-import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead } from './coatCards.js';
+import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
 import { CREATURE_WX } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
+import { preenStroke, BIRD_PREEN, BIRD_SWIM } from '../sim/birdLife.js';
 // (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
 const GLANCE = new Map();
 const birdGlance = (sp) => {
@@ -34,6 +35,7 @@ import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
+import { BeastLimp } from './beastLimp.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
@@ -256,7 +258,8 @@ export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
 function buildAnimalFig(species, coat, size, a) {
   const S = SPECIES[species] ?? SPECIES.cat;
   // (a body of its own: a rigged object of the library, a camel; render/fittedBeast.js)
-  const E = S.kind === 'ungulate' ? fittedEntry(a) : null;
+  // (a fox's too, FEAT-215: a 📦 Red fox placed moves as a fox, not a deer)
+  const E = S.kind === 'ungulate' || S.kind === 'fox' ? fittedEntry(a) : null;
   if (E) return buildFittedBeast(E, species, size, a);
   // (the hoofed and the fox: skinned bodies, render/beasts.js)
   if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
@@ -310,7 +313,7 @@ function swingLegs(F, gait, amp, sm = 1, fold = 0.9) {
 export function poseAnimal(F, a, t, dt) {
   poseAnimalBy(F, a, t, dt);
   // (its gait now, for a clip saved under it: rig/beastClips.js clipOf)
-  F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0);
+  F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0, a);
   // (a clip of its own by keys for this act or its gait, made in the Rig: over the built-in move, a gait by the stride's
   // phase so its feet stay planted at any speed; in place of it, layered or added by its weight: rig/beastClips.js playClip)
   // (a bird flapping: its 'wingbeat' clip by the wingbeat's phase, else one for its act)
@@ -1206,7 +1209,30 @@ const BUILDS = {
 };
 
 /** The 📦 library object whose figure.glb a bird's body is (render/partFigures.js; FEAT-200, PLAN3 GY). */
-export const birdFigureId = (sp) => libraryId(sp);
+export const birdFigureId = (sp) => libraryId(SPECIES[sp]?.figure ?? sp);
+
+/** The species whose figure a bird's body is (its own; a magpie the crow's, a mallard the gull's: WP-BIRDS3, birds.json figure). */
+const figureSpecies = (sp) => (SPECIES[sp]?.figure && SPECIES[SPECIES[sp].figure] ? SPECIES[sp].figure : sp);
+const _hc = new THREE.Color();
+/** A linear colour as the figure keeps it (sRGB hex). */
+const hexOfLinear = (c) => '#' + _hc.setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace).getHexString();
+const nearHex = (a, b) => {
+  const x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16);
+  return [16, 8, 0].every((s) => Math.abs(((x >> s) & 255) - ((y >> s) & 255)) <= 2);
+};
+/**
+ * A bird drawn on another's figure: its plain parts (the beak, the legs, the eyes) in its own coat's colours, where the
+ * figure has its own species' first coat's (and what its species' recolour names: the gull's red bill spot the
+ * mallard's bill). → (desc) → desc.
+ */
+function figureRecolour(sp, figSp, coatName) {
+  const from = COATS[SPECIES[figSp].coats[0]], to = COATS[coatName];
+  const map = [];
+  for (const k of ['beak', 'legs', 'eye']) if (from?.[k] && to?.[k]) map.push([hexOfLinear(from[k]), hexOfLinear(to[k])]);
+  for (const [hex, k] of Object.entries(SPECIES[sp].recolour ?? {})) if (to?.[k]) map.push([hex, hexOfLinear(to[k])]);
+  const swap = (c) => map.find(([f]) => nearHex(f, c))?.[1] ?? c;
+  return (d) => (d.kind === 'plain' && d.color ? { ...d, color: swap(d.color), ...(d.emissive ? { emissive: swap(d.emissive) } : {}) } : d);
+}
 
 /**
  * A bird (in metres): its body an egg of feathers, the head with its beak and eyes, the tail a fan, the wings each an
@@ -1220,14 +1246,23 @@ function buildBird(sp, coatName, size, a = null) {
   if (!fig) return null;
   const S = SPECIES[sp];
   coatName = COATS[coatName] ? coatName : S.coats[0];
+  // (on another's figure, WP-BIRDS3: scaled to its own length, its plain parts in its own colours)
+  const figSp = figureSpecies(sp);
+  const recolour = figSp !== sp ? figureRecolour(sp, figSp, coatName) : null;
+  if (figSp !== sp) size *= S.length / SPECIES[figSp].length;
   // (its plumage by its sex and the season: render/feathers.js plumageOf)
   const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? CREATURE_WX.value.z });
   const m = plumage.male ? 1 : 0;
   const key = fig.data.variants[`${coatName}|${m}`] ? `${coatName}|${m}` : `*|${m}`;
   const { root, refs } = buildParts(fig, key, size, {
-    material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(d)),
+    material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(recolour ? recolour(d) : d)),
   });
   const F = { ...refs, kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, root, phase: 0 };
+  // (its own build where it differs from its figure's: a magpie's long tail, the tail's mesh drawn as long, tailK)
+  if (S.build) {
+    F.tailK = S.build.tail ? S.build.tail / F.B.tail : 1;
+    F.B = { ...F.B, ...S.build };
+  }
   birdBones(F);
   return F;
 }
@@ -1311,8 +1346,9 @@ function poseBird(F, a, t, dt) {
   head.rotation.set(0, 0, 0);
   head.position.set(0, 0.05 * L, 0.05 * L);
   tail.rotation.set(0, 0, 0);
-  tail.scale.set(1, 1, 1);
+  tail.scale.set(1, 1, F.tailK ?? 1);
   for (const l of legs) (l.hip.rotation.x = 0), (l.foot.rotation.x = 0);
+  F.preen = null;
   let fold = !air;
   if (air) {
     // in the air: the body level along its flight (root pitch and bank: sim), the legs tucked back
@@ -1380,10 +1416,13 @@ function poseBird(F, a, t, dt) {
         break;
       }
       case 'preen': {
-        // the head turned back into the feathers of a wing, one side then the other
-        const side = Math.sin(t * 0.5 + (a.seed ?? 0) * 7) > 0 ? 1 : -1;
-        neck.rotation.set(0.3, side * 1.9, 0);
-        head.rotation.set(0.6 + 0.15 * Math.sin(t * 9), 0, 0);
+        // the head turned back into a wing's feathers, the beak drawn through one feather from its root to its tip,
+        // nibbling, then the next; one side a while, then the other (WP-BIRDS3: sim/birdLife.js preenStroke; the feather
+        // it is on lifted and drawn out, render/feathers.js)
+        const st = preenStroke(t, a.seed ?? 0, BIRD_PREEN);
+        neck.rotation.set(0.3, st.side * st.yaw, 0);
+        head.rotation.set(st.pitch, 0, 0);
+        F.preen = st;
         break;
       }
       case 'alert': {
@@ -1397,6 +1436,17 @@ function poseBird(F, a, t, dt) {
         // animals.rig.json bird look.yaw × look.glance, its species' own; sim/neckTurn.js kindLookMax)
         head.rotation.y = birdGlance(a.species) * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
     }
+  }
+  // afloat (a mallard on water, WP-BIRDS3: sim/animals.js floatOn): low in the water, level, its legs tucked under it,
+  // paddling as it goes; dabbling when it pecks
+  if (a.swimming && !air) {
+    body.position.y = F.rest.bodyY * BIRD_SWIM.bodyK;
+    if (anim !== 'peck') body.rotation.x = B.stand * 0.25;
+    body.rotation.z = 0;
+    head.position.z = 0.05 * L;
+    const pad = (a.speed ?? 0) > 0.05 ? Math.sin(t * 7 + (a.seed ?? 0) * 5) : 0;
+    legs[0].hip.rotation.x = 1.1 + 0.45 * pad;
+    legs[1].hip.rotation.x = 1.1 - 0.45 * pad;
   }
   if (fold)
     for (const w of wings) {
@@ -1440,6 +1490,8 @@ export class AnimalRenderer {
     this.feathers = new FeatherRenderer(this.group);
     // the furred ones' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
     this.coatCards = new CoatCardRung(COAT_RULES.share.animals);
+    // a beast killed in play going limp: its ragdoll from its rig file, its bones following it, frozen at rest (render/beastLimp.js, WP-BEASTLIMP)
+    this.limp = new BeastLimp();
   }
   /** The scene ready once its animals' bodies of parts are in (render/sceneReady.js: a page fetches them). */
   filesReady(world) {
@@ -1462,6 +1514,7 @@ export class AnimalRenderer {
   update(world, time, dt, eye = null, sim = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
+    if (!this.limp.world || this.limp.of$ !== world) this.limp.setWorld(world);
     const furred = [];
     // (the bodies read from files: every species of the world's asked for at once, render/beasts.js)
     if (A.length !== this.asked) {
@@ -1476,6 +1529,7 @@ export class AnimalRenderer {
       if (F && a.meshId && !F.fitted && fittedEntry(a)) {
         this.parent.remove(F.root);
         F.root.traverse((o) => o.skeleton?.dispose());
+        this.limp.drop(F);
         this.figs.delete(a);
         F = null;
       }
@@ -1493,6 +1547,8 @@ export class AnimalRenderer {
         F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
         a.drawn = !!F;
         if (!F) continue; // (its body's file still coming)
+        // (its rest frames kept for its ragdoll, before it is first posed: render/beastLimp.js)
+        this.limp.built(F, a.species);
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
         if (F.beast) {
@@ -1532,9 +1588,18 @@ export class AnimalRenderer {
         poseSnake(F, a, time, dt);
         continue;
       }
+      // (killed in play: its death clip's first frames upright, then limp, its bones its ragdoll's, then frozen where it lies;
+      // else, or past the rules' count, its death clip on its side as before: render/beastLimp.js, WP-BEASTLIMP)
+      const limp = this.limp.of(F, a, d, dt);
+      if (limp === 'limp' || limp === 'frozen') {
+        if (!F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
+        if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
+        continue;
+      }
+      const side = a.dead && !limp;
       F.root.position.set(a.p[0], a.p[1], a.p[2]);
-      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
-      if (F.beast && a.dead) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
+      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, side ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
+      if (F.beast && side) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
       // (a cat's mood close up by the tier: sim/animalLife.js, render/quality.js TIER_SECTIONS.animalLife)
       if (F.kind === 'feline') {
         const T = LIVE.animalLife ?? MOOD_NEAR;
@@ -1544,21 +1609,32 @@ export class AnimalRenderer {
       const pv = a.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, pt, pdt);
       // (a beast's four hooves on the ground under them, its body pitched up a slope: near only, rig/beastGround.js, AAA-23)
-      if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
+      if (limp) {
+        // (its death clip's first frames: on its feet as it was, not grounded)
+      } else if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
       // (a cat's, a rabbit's, a squirrel's paws on it too, its legs within their ranges: rig/beastGround.js groundParted, AAA-23 stage 2)
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? groomPresetOf(a.species, a.coat))) applyAnimalGroom(F, a);
+      // (a hoofed beast's or a fox's: its kind's coat's, its own groom over it, WP-GROOM2 render/beasts.js setBeastGroom; its cards made again)
+      else if (F.beast && !F.fitted && F.T && F.groomOwn !== (a.groom ?? null)) {
+        if (!F.T.bare) setBeastGroom(F, a.groom ?? null);
+        else F.groomOwn = a.groom ?? null;
+        dropCoatCards(F);
+      }
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
+    // (the limp ones' ragdolls stepped, their bones set; the still ones frozen)
+    this.limp.step(dt);
     this.coatStats = this.coatCards.apply(furred, (F, e) => animalCoatCards(F, e.a));
     // the feathers: cards on the nearest birds, the shading's state on the others near (render/feathers.js)
     if (this.feathers) this.featherStats = this.feathers.update(world, this.figs, eye, dt, time, sim);
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
+        this.limp.drop(F);
         this.parent.remove(F.root);
         F.root.traverse((o) => {
           if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)
@@ -1584,13 +1660,13 @@ export function applyAnimalGroom(F, a) {
 
 /**
  * An animal's coat cards made (render/coatCards.js; FEAT-334): by its groom (its own, else its species' coat in its
- * entry); a hoofed one's over its hide (its pattern's patches with them), the others' over their merged fur. false: not
- * yet (the coats not read), or none (a bare coat).
+ * entry; a hoofed one's own over its kind's coat, only the fields it sets, WP-GROOM2); a hoofed one's over its hide (its
+ * pattern's patches with them), the others' over their merged fur. false: not yet (the coats not read), or none (a bare coat).
  */
 function animalCoatCards(F, a) {
   if (!coatsRead()) return false;
   const coat = a.coat ?? SPECIES[a.species]?.coats?.[0];
-  const regions = creatureRegions('animal', { species: a.species, coat, size: a.size }, a.groom ?? null, { SPECIES });
+  const regions = creatureRegions('animal', { species: a.species, coat, size: a.size }, a.groom ?? null, { SPECIES }, { overKind: !!F.beast });
   if (F.beast) {
     const C = COATS[coat] ?? {};
     return buildBeastCards(F, regions, { own: !!a.groom, pattern: (C.pattern ?? 20) - 20, patch: C.stripe });

@@ -76,6 +76,21 @@ export const THIN_STEPS = 27;
  */
 export function thinFace(code, b, dir) {
   if (!code) return -1;
+  // (a cross code, four stud walls meeting in one cell: -1 where the line from the middle runs in the arm whole along
+  // b (the middle within its range), else the other arm's face across b; WP-STUDS6)
+  if (code >= THIN_CROSS) {
+    const X = thinCross(code);
+    if (!X || b === X.free) return -1;
+    const c = 3 - X.free - b;
+    if (X.lo[c] <= 0.5 && X.hi[c] >= 0.5) return -1;
+    return Math.max(0, dir > 0 ? X.hi[b] - 0.5 : 0.5 - X.lo[b]);
+  }
+  // (a box code, two stud walls meeting in one cell: its range across b, -1 along its whole axis; WP-STUDS5)
+  if (code >= THIN_BOX) {
+    const B = thinBox(code);
+    if (!B || (B.lo[b] <= 0 && B.hi[b] >= 1)) return -1;
+    return Math.max(0, dir > 0 ? B.hi[b] - 0.5 : 0.5 - B.lo[b]);
+  }
   // (a span code, a coarse sample's: its axis and its slab's two faces from the cell's low side in SPAN_STEPS-ths; WP-STUDS3)
   if (code >= THIN_SPAN) {
     const c = code - THIN_SPAN;
@@ -96,9 +111,93 @@ export const THIN_SPAN = 256;
 /** A span code's steps (even: a coarse cell's middle, where its fine halves meet, is one). */
 export const SPAN_STEPS = 32;
 
-/** A thin code's slab along its axis: { a, lo, hi } (shares of the cell from its low side), or null (a whole cube). */
+/**
+ * Codes from here up are box codes (WP-STUDS5: two stud walls meeting in one cell, a corner or a T; render/thinVoxels.js
+ * thinCode from world.wallSpan's box, sim/failure.js wallBoxOf): whole along one axis (free), across each of the other
+ * two a range reaching one side of the cell at least: THIN_BOX + free + 3 · (r₁ + 64 · r₂), r₁ the lower axis's, a
+ * range r 0..31 [r, 32] in SPAN_STEPS-ths, 33..63 [0, r - 32] (sim/failure.js WALL_BOX's layout). Under 65536.
+ */
+export const THIN_BOX = 4096;
+const BOX_RANGES = 64;
+const boxRangeOf = (r) => (r <= SPAN_STEPS ? [r / SPAN_STEPS, 1] : [0, (r - SPAN_STEPS) / SPAN_STEPS]);
+/** A box code's { free, lo: [3], hi: [3] } (shares of the cell each way), or null (not a box code). */
+export function thinBox(code) {
+  if (!(code >= THIN_BOX)) return null;
+  const c = code - THIN_BOX, free = c % 3, q = (c / 3) | 0;
+  const r1 = q % BOX_RANGES, r2 = (q / BOX_RANGES) | 0;
+  if (r2 >= BOX_RANGES) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const b1 = free === 0 ? 1 : 0, b2 = free === 2 ? 1 : 2;
+  [lo[b1], hi[b1]] = boxRangeOf(r1);
+  [lo[b2], hi[b2]] = boxRangeOf(r2);
+  return { free, lo, hi };
+}
+/**
+ * Codes from here up are cross codes (WP-STUDS6: four stud walls meeting in one cell; render/thinVoxels.js thinCode
+ * from world.wallSpan's cross, sim/failure.js WALL_CROSS's layout): a plus whole along free, across each of the other
+ * two axes b its arm thin across b from lo to hi (reaching neither side, in CROSS_STEPS-ths: a pair number 0..104 of
+ * 1 ≤ L < H ≤ 15, L by L, H by H): THIN_CROSS + free + 3 · (p₁ + 105 · p₂). 16384 to 49458.
+ */
+export const THIN_CROSS = THIN_BOX + 3 * BOX_RANGES * BOX_RANGES;
+export const CROSS_STEPS = 16;
+const PAIRS = [];
+const PAIR = new Int16Array((CROSS_STEPS + 1) * (CROSS_STEPS + 1)).fill(-1);
+for (let L = 1; L < CROSS_STEPS; L++) for (let H = L + 1; H < CROSS_STEPS; H++) (PAIR[L * (CROSS_STEPS + 1) + H] = PAIRS.length), PAIRS.push([L, H]);
+const NPAIR = PAIRS.length;
+/** A cross code's { free, lo: [3], hi: [3] } (free whole; each other axis its arm's range), or null (not a cross code). */
+export function thinCross(code) {
+  if (!(code >= THIN_CROSS)) return null;
+  const c = code - THIN_CROSS, free = c % 3, q = (c / 3) | 0, p1 = q % NPAIR, p2 = (q / NPAIR) | 0;
+  if (p2 >= NPAIR) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const b1 = free === 0 ? 1 : 0, b2 = free === 2 ? 1 : 2;
+  [lo[b1], hi[b1]] = PAIRS[p1].map((v) => v / CROSS_STEPS);
+  [lo[b2], hi[b2]] = PAIRS[p2].map((v) => v / CROSS_STEPS);
+  return { free, lo, hi };
+}
+/** A cross whole along free, its arms' ranges lo[b]..hi[b] across the other two (rounded outward) as a code, or 0. */
+export function thinCrossCode(free, lo, hi) {
+  if (!(free >= 0 && free <= 2)) return 0;
+  const pair = (l, h) => {
+    const L = Math.max(0, Math.floor(l * CROSS_STEPS + 1e-6)), H = Math.min(CROSS_STEPS, Math.max(L + 1, Math.ceil(h * CROSS_STEPS - 1e-6)));
+    return L >= 1 && H <= CROSS_STEPS - 1 ? PAIR[L * (CROSS_STEPS + 1) + H] : -1;
+  };
+  const b1 = free === 0 ? 1 : 0, b2 = free === 2 ? 1 : 2;
+  const p1 = pair(lo[b1], hi[b1]), p2 = pair(lo[b2], hi[b2]);
+  return p1 < 0 || p2 < 0 ? 0 : THIN_CROSS + free + 3 * (p1 + NPAIR * p2);
+}
+/** A thin code's shape each way: { lo: [3], hi: [3] } (a slab: whole along its other two axes), or null (a whole cube; a cross: thinCross). */
+export function thinShape(code) {
+  const B = thinBox(code);
+  if (B) return { lo: B.lo, hi: B.hi };
+  const sp = thinSpan(code);
+  if (!sp) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  lo[sp.a] = sp.lo;
+  hi[sp.a] = sp.hi;
+  return { lo, hi };
+}
+/**
+ * A shape { lo: [3], hi: [3] } (shares of the cell) as a code: thin one way a span code, two ways a box code (each
+ * range reaching a side of the cell), else 0 (whole, or no code for it).
+ */
+export function thinShapeCode(lo, hi) {
+  const L = [0, 1, 2].map((b) => Math.max(0, Math.floor(lo[b] * SPAN_STEPS + 1e-6)));
+  const H = [0, 1, 2].map((b) => Math.min(SPAN_STEPS, Math.max(L[b] + 1, Math.ceil(hi[b] * SPAN_STEPS - 1e-6))));
+  const thin = [0, 1, 2].filter((b) => L[b] > 0 || H[b] < SPAN_STEPS);
+  if (thin.length === 1) {
+    const a = thin[0];
+    return THIN_SPAN + a + 3 * (L[a] + (SPAN_STEPS + 1) * H[a]);
+  }
+  if (thin.length !== 2) return 0;
+  const r = thin.map((b) => (H[b] >= SPAN_STEPS ? (L[b] < SPAN_STEPS ? L[b] : -1) : L[b] <= 0 ? SPAN_STEPS + H[b] : -1));
+  if (r[0] < 0 || r[1] < 0) return 0;
+  return THIN_BOX + (3 - thin[0] - thin[1]) + 3 * (r[0] + BOX_RANGES * r[1]);
+}
+
+/** A thin code's slab along its axis: { a, lo, hi } (shares of the cell from its low side), or null (a whole cube; a box code: thinBox). */
 export function thinSpan(code) {
-  if (!code) return null;
+  if (!code || code >= THIN_BOX) return null;
   if (code >= THIN_SPAN) {
     const c = code - THIN_SPAN, q = (c / 3) | 0;
     return { a: c % 3, lo: (q % (SPAN_STEPS + 1)) / SPAN_STEPS, hi: ((q / (SPAN_STEPS + 1)) | 0) / SPAN_STEPS };
@@ -116,31 +215,109 @@ export function thinSpan(code) {
  * code (THIN_SPAN). None solid: 0.
  */
 export function coarseThinCell(solid, code) {
-  let na = 0, nb = 0, nc = 0, any = false;
+  let na = 0, nb = 0, nc = 0, any = false, box = false, cross = false;
   for (let k = 0; k < 8; k++) {
     if (!solid(k)) continue;
     const t = code(k);
     if (!t) return 0;
     any = true;
+    if (t >= THIN_BOX) {
+      box = true;
+      if (t >= THIN_CROSS) cross = true;
+      continue;
+    }
     const a = t >= THIN_SPAN ? (t - THIN_SPAN) % 3 : (t - 1) % 3;
     if (a === 0) na++;
     else if (a === 1) nb++;
     else nc++;
   }
   if (!any) return 0;
+  // (a cross among them, four walls meeting: the cross round them all, else a whole cube as before; WP-STUDS6)
+  if (cross) return coarseCross(solid, code);
+  // (a box among them, two walls meeting: the box round them all, else folded as spans below; WP-STUDS5)
+  if (box) {
+    const c = coarseBox(solid, code);
+    if (c) return c;
+  }
   const a = na >= nb && na >= nc ? 0 : nb >= nc ? 1 : 2;
   let lo = 1, hi = 0;
   for (let k = 0; k < 8; k++) {
     if (!solid(k)) continue;
     const sp = thinSpan(code(k));
-    if (sp.a !== a) continue;
+    if (!sp || sp.a !== a) continue;
     const d = (k >> a) & 1;
     lo = Math.min(lo, (d + sp.lo) / 2);
     hi = Math.max(hi, (d + sp.hi) / 2);
   }
+  if (lo > hi) return 0;
   const L = Math.max(0, Math.floor(lo * SPAN_STEPS + 1e-6)), H = Math.min(SPAN_STEPS, Math.max(L + 1, Math.ceil(hi * SPAN_STEPS - 1e-6)));
   if (L === 0 && H === SPAN_STEPS) return 0;
   return THIN_SPAN + a + 3 * (L + (SPAN_STEPS + 1) * H);
+}
+
+/**
+ * coarseThinCell's fold where a fine sample is a box code (two stud walls meeting in one cell; WP-STUDS5): across each
+ * axis some solid one is thin across, the range from the lowest face to the highest of all of them (one whole that
+ * way: its half of the coarse cell); along the others whole. A span or a box code, or 0 (none fits: folded as spans).
+ */
+function coarseBox(solid, code) {
+  const S = [];
+  const thinOn = [false, false, false];
+  for (let k = 0; k < 8; k++) {
+    if (!solid(k)) continue;
+    const s = thinShape(code(k));
+    S.push([k, s]);
+    for (let b = 0; b < 3; b++) if (s.lo[b] > 0 || s.hi[b] < 1) thinOn[b] = true;
+  }
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  for (let b = 0; b < 3; b++) {
+    if (!thinOn[b]) continue;
+    let l = 1, u = 0;
+    for (const [k, s] of S) {
+      const d = (k >> b) & 1;
+      l = Math.min(l, (d + s.lo[b]) / 2);
+      u = Math.max(u, (d + s.hi[b]) / 2);
+    }
+    lo[b] = l;
+    hi[b] = u;
+  }
+  return thinShapeCode(lo, hi);
+}
+
+/**
+ * coarseThinCell's fold where a fine sample is a cross code (four stud walls meeting in one cell; WP-STUDS6): whole
+ * along the cross's free axis; across each of the other two the arm from the lowest face to the highest of every solid
+ * sample's part thin across it (a cross's arm, a span's slab, a box's range that is not whole), in the coarse cell.
+ * A cross code, or 0 (a sample thin along the free axis or a box turned another way, an axis none is thin across, or
+ * a range reaching the coarse cell's side: a whole cube, as before).
+ */
+function coarseCross(solid, code) {
+  let free = -1;
+  for (let k = 0; k < 8 && free < 0; k++) if (solid(k) && code(k) >= THIN_CROSS) free = thinCross(code(k))?.free ?? -1;
+  if (free < 0) return 0;
+  const lo = [1, 0, 1], hi = [0, 1, 0];
+  lo[free] = 0;
+  hi[free] = 1;
+  const add = (k, b, l, u) => {
+    const d = (k >> b) & 1;
+    lo[b] = Math.min(lo[b], (d + l) / 2);
+    hi[b] = Math.max(hi[b], (d + u) / 2);
+  };
+  for (let k = 0; k < 8; k++) {
+    if (!solid(k)) continue;
+    const t = code(k), X = thinCross(t);
+    if (X) {
+      if (X.free !== free) return 0;
+      for (let b = 0; b < 3; b++) if (b !== free) add(k, b, X.lo[b], X.hi[b]);
+      continue;
+    }
+    const s = thinShape(t);
+    if (!s) return 0;
+    if (s.lo[free] > 0 || s.hi[free] < 1) return 0;
+    for (let b = 0; b < 3; b++) if (b !== free && (s.lo[b] > 0 || s.hi[b] < 1)) add(k, b, s.lo[b], s.hi[b]);
+  }
+  for (let b = 0; b < 3; b++) if (lo[b] > hi[b]) return 0;
+  return thinCrossCode(free, lo, hi);
 }
 
 /**

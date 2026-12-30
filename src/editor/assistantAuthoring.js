@@ -23,7 +23,7 @@ const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? r
 const DEG = Math.PI / 180;
 
 /** The libraries these edit (their own undo entries); assignMaterial: an agent's garment, or the scene. */
-export const AUTHORING_LIBRARY = { sculptFace: 'agents', groomBrush: 'agents', editGarment: 'agents', setAgentSculpt: 'agents', keyClip: 'clips', editGroup: 'groups', deleteGroup: 'groups', makeMaterial: 'materials', deleteMaterial: 'materials', assignMaterial: (a) => (a?.agent ? 'agents' : null) };
+export const AUTHORING_LIBRARY = { sculptFace: 'agents', groomBrush: 'agents', paintHair: 'agents', setHairZone: 'agents', editGarment: 'agents', setAgentSculpt: 'agents', keyClip: 'clips', editGroup: 'groups', deleteGroup: 'groups', makeMaterial: 'materials', deleteMaterial: 'materials', assignMaterial: (a) => (a?.agent ? 'agents' : null) };
 
 function agentIn(T, a, api, kinds = null) {
   const name = a.name ?? api.ed.rigAgent;
@@ -352,6 +352,72 @@ export const authoringPlans = {
     const groom = G.normalizeGroom({ ...g0, v: 1, cells: doc.encode(), h }, 'human');
     T.lib[i] = normalizeAgent({ ...A, looks: { ...(A.looks ?? {}), groom } });
     return { summary: `${name}’s groom: ${words.join(', ')}${a.symmetry !== false ? ', mirrored' : ''} (${cells} cells, ${doc.size} painted in all)`, result: { cells, painted: doc.size } };
+  },
+  // (FEAT-417, WP-HAIRZONE1: where hair grows, painted per zone (sim/hairMask.js); data only, drawn from stage 2 on)
+  async paintHair(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const G = await import('../sim/groom.js');
+    const H = await import('../sim/hairMask.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    let g = G.normalizeGroom(A.looks?.groom ?? { v: 1 }, 'human') ?? { v: 1 };
+    const R = H.HAIR_MASK;
+    const frameOfBase = (b) => R.bases[b]?.frame ?? 'head';
+    let cells = 0;
+    const words = [], zones = new Set();
+    for (const s of a.strokes) {
+      const op = s.erase ? 'erase' : s.shave ? 'shave' : 'grow';
+      const strength = s.strength ?? 1;
+      const P = s.at && H.HAIR_PRESETS[s.at] ? H.presetStrokes(s.at, { op: s.erase || s.shave ? op : null, strength }) : null;
+      const spot = !P && s.at ? GROOM_SPOTS[s.at] : null;
+      if (s.at && !P && !spot) throw new Error(`No hair preset or spot "${s.at}" (presets: ${H.HAIR_PRESET_KEYS.join(', ')}; spots: ${GROOM_SPOT_KEYS.join(', ')}).`);
+      if (!P && !spot && !s.point) throw new Error('Each stroke: at (a preset or a spot) or point.');
+      const zone = a.zone ?? P?.zone ?? spot?.region;
+      if (!zone) throw new Error('zone: which zone a point paints (listLooks hairZones).');
+      const have = g.zones?.[zone];
+      const base = R.builtIn[zone] ?? have?.base ?? P?.base ?? (spot ? spot.region : 'beard');
+      if (P && frameOfBase(P.base) !== frameOfBase(base)) throw new Error(`The preset ${s.at} is for a ${P.base} zone (${frameOfBase(P.base)} frame); ${zone} is a ${base} zone.`);
+      if (spot && frameOfBase(base) !== 'head') throw new Error(`${s.at} is a spot on the head; ${zone} is on the body: a preset (chest, armL…) or a point in the bind pose.`);
+      let strokes, mirror;
+      if (P) {
+        strokes = P.strokes.map((q) => ({ ...q, ...(s.falloff ? { falloff: s.falloff } : {}) }));
+        mirror = P.mirror && a.symmetry !== false;
+      } else {
+        const p = spot ? spot.p : s.point;
+        const pts = s.along ? [p, p.map((v, j) => v + s.along[j])] : [p];
+        strokes = [{ pts, ...(spot ? { n: spot.n } : {}), r: s.radius ?? R.brush.radius[frameOfBase(base)], strength, falloff: s.falloff ?? 'smooth', op }];
+        mirror = a.symmetry !== false && Math.abs(p[0]) > 1e-6;
+      }
+      const r = H.paintZone(g, zone, strokes, { mirror, base, props: !have && P?.props ? P.props : null, preset: !have && P && !R.builtIn[zone] ? s.at : null });
+      g = r.groom;
+      cells += r.cells;
+      zones.add(zone);
+      words.push(`${op === 'grow' ? 'grown' : op === 'shave' ? 'shaved' : 'erased'} at ${s.at ?? 'a point'}${s.along ? ' along a line' : ''} (${zone})`);
+    }
+    if (!cells) throw new Error('Nothing changed (already so, or a point off his skin’s zone?).');
+    const groom = G.normalizeGroom(g, 'human');
+    T.lib[i] = normalizeAgent({ ...A, looks: { ...(A.looks ?? {}), groom } });
+    const painted = Object.fromEntries([...zones].map((z) => [z, H.zoneMask(groom?.zones?.[z])?.size ?? 0]));
+    return { summary: `${name}’s hair zones: ${words.join(', ')}${a.symmetry !== false ? ', mirrored' : ''} (${cells} cells; drawn from the zones’ next stage)`, result: { cells, painted } };
+  },
+  async setHairZone(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const G = await import('../sim/groom.js');
+    const H = await import('../sim/hairMask.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    const g0 = G.normalizeGroom(A.looks?.groom ?? { v: 1 }, 'human') ?? { v: 1 };
+    const R = H.HAIR_MASK;
+    const props = a.props ?? {};
+    const keys = [...H.ZONE_PROPS, 'root', 'tip', 'flow'];
+    const bad = Object.keys(props).filter((k) => !keys.includes(k));
+    if (bad.length) throw new Error(`props: ${bad.join(', ')} (a zone’s: ${keys.join(', ')}).`);
+    if (Object.keys(props).length && R.builtInRegion.includes(a.zone)) throw new Error(`${a.zone}’s properties are its groom region’s: setAgentLooks { looks: { groom: { regions: { ${a.zone}: {…} } } } }.`);
+    if ((a.remove || a.clear) && !g0.zones?.[a.zone]) throw new Error(`${name} has no hair zone "${a.zone}"${g0.zones ? ` (${Object.keys(g0.zones).join(', ')})` : ''}.`);
+    const g = H.setZone(g0, a.zone, { base: a.base, label: a.label, props, clear: a.clear, remove: a.remove });
+    const groom = G.normalizeGroom(g, 'human');
+    T.lib[i] = normalizeAgent({ ...A, looks: { ...(A.looks ?? {}), groom } });
+    const z = groom?.zones?.[a.zone] ?? null;
+    const what = a.remove ? 'removed' : [a.clear ? 'its painting cleared' : '', Object.keys(props).length ? `set ${Object.keys(props).join(', ')}` : '', !A.looks?.groom?.zones?.[a.zone] ? 'made' : ''].filter(Boolean).join(', ') || 'unchanged';
+    return { summary: `${name}’s hair zone ${a.zone}: ${what}`, result: { zone: a.zone, ...(z ? { fields: { ...z, mask: z.mask ? `${z.mask.length} chars` : undefined } } : {}) } };
   },
   async editGarment(a, T) {
     const { normalizeAgent } = await import('../ai/agents.js');

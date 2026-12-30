@@ -15,6 +15,8 @@ import { cullDynamic } from './culling.js';
 import { prevTime, withPrevTime } from './velocity.js';
 import { overLeaves } from './treeOver.js';
 import { ImpostorField, impostorKind, impostorKey, ageClassOf, onImpostor, impostorFade } from './impostors.js';
+import CLOSE from '../files/rules/treeClose.json' with { type: 'json' };
+import { mossSide } from '../sim/mossLife.js';
 import { CROWNS, crownOf, twigsOf, twigIndex, nearestTwig, placeOnTwig, cardTint, grassClump, grassTier, crownTier, crownBox, crownShade } from './crowns.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
@@ -311,6 +313,22 @@ const BARK_FILL_GLSL = `#include <lights_fragment_end>
 }
 #endif`;
 
+/**
+ * A tree's own moss for its bark (WP-TREES3; sim/mossLife.js t.moss): cover, water, the side it faces (x, z);
+ * none yet: zeros (the material takes the world's). A batch's in aMoss (per instance), a lone tree's in uTreeMoss.
+ */
+export function treeMossVec(t, out = [0, 0, 0, 0]) {
+  const M = t?.moss;
+  if (!M) return out.fill(0);
+  const sd = mossSide(M);
+  out[0] = Math.max(0.01, M.cover);
+  out[1] = M.water;
+  out[2] = sd[0];
+  out[3] = sd[1];
+  return out;
+}
+const MOSS_VERT = (batched) => (batched ? '\nattribute vec4 aMoss;\nvarying vec4 vTreeMoss;' : '\nuniform vec4 uTreeMoss;\nvarying vec4 vTreeMoss;');
+
 /** A tree's bark (batched: one material for every tree of its kind drawn together). */
 export function barkMaterial(species, U, batched, kind = species) {
   const [name, o] = barkPbr(species, kind) ?? BARK_PBR[species] ?? BARK_PBR.oak;
@@ -320,12 +338,13 @@ export function barkMaterial(species, U, batched, kind = species) {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
     // (the clumps' sway on the twigs and small branches too, AAA-12: the leaves stay on them)
     Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP, barkLookUniforms(species, kind));
+    if (!batched && !sh.uniforms.uTreeMoss) sh.uniforms.uTreeMoss = { value: new THREE.Vector4(0, 0, 0, 0) };
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
     const bam = species === 'bamboo';
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + withPrevTime(TREE_WIND_GLSL(false)) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV + MOSS_VERT(batched))
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + withPrevTime(TREE_WIND_GLSL(false)) + TREE_SNOW_VERT + (batched ? '\nvTreeMoss = aMoss;' : '\nvTreeMoss = uTreeMoss;') + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV + (bam ? '' : BARK_LOOK_HEAD))
       // (and the snow along the boughs' tops: TREE_SNOW_VERT)
@@ -333,7 +352,7 @@ export function barkMaterial(species, U, batched, kind = species) {
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
       .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
   });
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v5' : 'bark-pbr-v5') + (species === 'bamboo' ? '-bamboo' : '');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v6' : 'bark-pbr-v6') + (species === 'bamboo' ? '-bamboo' : '');
   return bark;
 }
 
@@ -387,9 +406,9 @@ if (uSnowMapK.y > 0.5) {
 }`;
 const SNOW_UP = 'normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)';
 
-/** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
-function leafMaterial(species, U, batched) {
-  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+/** A tree's leaf cards: the season's colours, dew and frost, in the wind. card: whose picture (leafCard: a kind's own, else the family's). */
+function leafMaterial(species, U, batched, card = species) {
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(card, species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   patchShader(leafMat, 'trees:323', (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
     Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE, uClumpK: CLUMP_K }, SNOW_MAP);
@@ -831,7 +850,14 @@ const tex = { leaf: {} };
  * it is in (the same texture: every material on it takes it). A family with none (sakura's blossom, bamboo, grass) keeps
  * its drawn card.
  */
-export const LEAF_SCANS = new Set(['oak', 'willow', 'pine']);
+/**
+ * A kind's own leaves (WP-TREES3; src/files/rules/treeClose.json leafCards: the birch's, the beech's, the maple's):
+ * its card's picture is its own, composed from its own CC0 leaf set by scripts/fetchLeaves.mjs as the families' are;
+ * its card's shape, sway and light stay its family's (the birch's the willow's tall card). Any other kind: its family's.
+ */
+export const LEAF_CARDS = CLOSE.leafCards;
+export const leafCard = (t) => LEAF_CARDS[t?.kind] ?? t?.species;
+export const LEAF_SCANS = new Set(['oak', 'willow', 'pine', ...Object.values(LEAF_CARDS)]);
 const LEAF_SCAN_BASE = (() => {
   try {
     return new URL('../../assets/textures/leaves/', import.meta.url).href;
@@ -849,7 +875,8 @@ function scannedLeaves(species, t) {
   img.src = LEAF_SCAN_BASE + species + '.png';
   return t;
 }
-const leafTex = (s) => (tex.leaf[s] ??= scannedLeaves(s, leafTexture(s)));
+// (a kind's own card is drawn as its family's until its picture is in)
+const leafTex = (card, species = card) => (tex.leaf[card] ??= scannedLeaves(card, leafTexture(species)));
 
 /**
  * A tuft of grass as real blades (not a picture on a card): thin tapering curved
@@ -922,8 +949,9 @@ export class TreeRenderer {
     this.group = new THREE.Group();
     // the grass close by as a fur of fine blades (render/grassFur.js)
     this.fur = new GrassFur(this.group, this.windU);
-    // the far trees as octahedral impostors (render/impostors.js; their atlases from the bake, none before it)
-    this.impostors = new ImpostorField(this.group);
+    // the far trees as octahedral impostors (render/impostors.js; their atlases from the bake, none before it), swaying
+    // in the trees' wind (WP-IMPOSTORS)
+    this.impostors = new ImpostorField(this.group, this.windU);
     this.impostors.load();
     scene.add(this.group);
     this.items = [];
@@ -1141,7 +1169,7 @@ export class TreeRenderer {
       if (s.a[1] < foot[1]) foot = s.a;
       top = Math.max(top, s.b[1]);
     }
-    const TU = { ...this.windU, uBase: { value: new THREE.Vector3(...foot) }, uHt: { value: Math.max(1, top - foot[1]) }, uLeafScale: { value: 1 } };
+    const TU = { ...this.windU, uBase: { value: new THREE.Vector3(...foot) }, uHt: { value: Math.max(1, top - foot[1]) }, uLeafScale: { value: 1 }, uTreeMoss: { value: new THREE.Vector4(...treeMossVec(t)) } };
     const bark = barkMaterial(t.species, TU, false, t.kind);
     const segMesh = new THREE.InstancedMesh(geo, bark, t.segs.length);
     segMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.segs.length * 3).fill(1), 3);
@@ -1159,7 +1187,7 @@ export class TreeRenderer {
     const size = (coarse ? Math.min(1.1, h) : Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8))) * C.leafSize;
     const cardGeo = t.species === 'willow' ? new THREE.PlaneGeometry(size * 0.55, size * 1.6) : new THREE.PlaneGeometry(size, size);
     // autumn colours, winter's dead leaves, snow on the crown: the photo's light and shade, the season's hue
-    const leafMat = leafMaterial(t.species, { ...this.leafUniforms(t.species), ...TU }, false);
+    const leafMat = leafMaterial(t.species, { ...this.leafUniforms(t.species), ...TU }, false, leafCard(t));
     const leafMesh = new THREE.InstancedMesh(cardGeo, leafMat, Math.max(1, leaves.length * cards));
     leafMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, leaves.length * cards) * 3), 3);
     leafMesh.castShadow = true;
@@ -1619,7 +1647,8 @@ export class TreeRenderer {
 
   /**
    * Is tree item `it`, at (equivalent) distance d, drawn as its impostor? Only a kind baked for (its atlas loaded:
-   * render/impostors.js), standing (not falling), past its tier's distance (src/files/rules/crowns.json impostor.tiers).
+   * render/impostors.js), its pictures in (ImpostorField.has: until they are, or when one is missing, its cards: the far
+   * level unchanged), standing (not falling), past its tier's distance (src/files/rules/crowns.json impostor.tiers).
    */
   impostorOf(it, d) {
     const I = this.impostors;
@@ -1632,7 +1661,7 @@ export class TreeRenderer {
       if (!A) it.impKey = null;
       else it.impE = { key: it.impKey, centre: [it.foot[0], it.foot[1] + H * (A.centreK ?? 0.5), it.foot[2]], size: H * (A.sizeK ?? 1.1), yaw: hash(it.t.owner ?? 0, 5, 9) * Math.PI * 2 };
     }
-    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn);
+    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn) && I.has(it.impKey);
   }
 
   /** The fine grass (render/grassFur.js) at k × its density (0: off; the tufts all the way in). */
@@ -1751,12 +1780,34 @@ export class TreeRenderer {
       if (it.grass) this.shadeLeaves(it);
       else this.shade(it);
     }
+    // (each tree's own moss into its bark, every moss.tree.renderEvery s: it changes over hours; WP-TREES3)
+    if (!(time - (this.mossT ?? -1e9) < MOSS_EVERY) || time < (this.mossT ?? 0)) {
+      this.mossT = time;
+      this.syncMoss();
+    }
     for (const b of this.batches ?? []) {
       b.sync(this.castShadows !== false);
       b.lodSides(cam, this.roundBark !== false);
     }
   }
+
+  /** Each tree's moss (sim/mossLife.js t.moss) into its bark: a lone tree's uniform, a batch's aMoss where one changed. */
+  syncMoss() {
+    const v = [0, 0, 0, 0];
+    for (const it of this.items) {
+      if (it.grass || !it.TU?.uTreeMoss) continue;
+      treeMossVec(it.t, v);
+      // (in fortieths of its cover, twentieths of its water and side: one number)
+      const q = ((Math.round(v[0] * 40) * 32 + Math.round(v[1] * 20)) * 64 + Math.round(v[2] * 20) + 32) * 64 + Math.round(v[3] * 20) + 32;
+      if (q === it.mossQ) continue;
+      it.mossQ = q;
+      it.TU.uTreeMoss.value.set(v[0], v[1], v[2], v[3]);
+      if (it.batch) it.batch.mossStale = true;
+    }
+    for (const b of this.batches ?? []) if (b.mossStale) b.writeMoss();
+  }
 }
+const MOSS_EVERY = CLOSE.moss.tree.renderEvery;
 
 /**
  * The share of a tree's leaf cards drawn at an (equivalent) distance d: all within 20 m, fewer
@@ -1779,7 +1830,7 @@ function batchTrees(R, items) {
   const by = new Map();
   for (const it of items) {
     if (it.grass || !it.foot) continue;
-    const key = `${it.t.species}|${barkKey(it.t.species, it.t.kind)}|${Math.floor(it.foot[0] / TREE_BATCH_CELL)},${Math.floor(it.foot[2] / TREE_BATCH_CELL)}`;
+    const key = `${it.t.species}|${leafCard(it.t)}|${barkKey(it.t.species, it.t.kind)}|${Math.floor(it.foot[0] / TREE_BATCH_CELL)},${Math.floor(it.foot[2] / TREE_BATCH_CELL)}`;
     (by.get(key) ?? by.set(key, []).get(key)).push(it);
   }
   return [...by.values()].map((list) => new TreeBatch(R, list));
@@ -1805,6 +1856,8 @@ export class TreeBatch {
       const g = geo.clone();
       g.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
       g.setAttribute('aLeafS', new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(1), 1));
+      // (the bark's: each tree's own moss, WP-TREES3)
+      g.setAttribute('aMoss', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
       const m = new THREE.InstancedMesh(g, mat, cap);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       m.castShadow = m.receiveShadow = true;
@@ -1814,7 +1867,7 @@ export class TreeBatch {
       return m;
     };
     this.bark = make(first.geo, barkMaterial(sp, { ...windU }, true, first.t.kind), segCap);
-    this.leaf = make(first.leafMesh.geometry, leafMaterial(sp, { ...windU, ...R.leafUniforms(sp) }, true), leafCap);
+    this.leaf = make(first.leafMesh.geometry, leafMaterial(sp, { ...windU, ...R.leafUniforms(sp) }, true, leafCard(first.t)), leafCap);
     this.bark.userData.treeBatch = this.leaf.userData.treeBatch = this;
     // (its bounds: its trees', with room for the wind)
     const box = new THREE.Box3();
@@ -1855,6 +1908,7 @@ export class TreeBatch {
       const g = barkGeometry(16);
       g.setAttribute('aTree', lo.attributes.aTree);
       g.setAttribute('aLeafS', lo.attributes.aLeafS);
+      g.setAttribute('aMoss', lo.attributes.aMoss);
       this.barkLoGeo = lo;
       this.barkHiGeo = g;
     }
@@ -1936,7 +1990,28 @@ export class TreeBatch {
       }
       changed[j] = ch;
     });
+    this.writeMoss();
     return changed;
+  }
+
+  /** Each member's moss (its uTreeMoss, render: syncMoss) on its bark's instances, in pack's order. */
+  writeMoss() {
+    this.mossStale = false;
+    const A = this.bark.geometry.attributes.aMoss;
+    if (!A) return;
+    const D = A.array;
+    let n = 0;
+    for (const it of this.members) {
+      const cnt = it.imp ? 0 : it.segMesh.instanceMatrix.count;
+      const v = it.TU?.uTreeMoss?.value;
+      for (let k = 0; k < cnt && n < D.length / 4; k++, n++) {
+        D[n * 4] = v?.x ?? 0;
+        D[n * 4 + 1] = v?.y ?? 0;
+        D[n * 4 + 2] = v?.z ?? 0;
+        D[n * 4 + 3] = v?.w ?? 0;
+      }
+    }
+    A.needsUpdate = true;
   }
 
   dispose(group) {

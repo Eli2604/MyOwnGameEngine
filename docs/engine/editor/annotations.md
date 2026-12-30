@@ -22,7 +22,7 @@ something). Part of the [editor and tools index](../editor-and-tools.md); the de
 ## The data
 
 `src/editor/annotations.js` (no DOM, no three.js). `scene.annotations` is an array, left out while empty
-(an old scene file loads and saves unchanged; `editor/sceneFile.js` carries it as any field of the scene,
+(an old scene file loads and saves unchanged; `files/sceneFile.js` carries it as any field of the scene,
 a project's scene file too). A note:
 
 ```

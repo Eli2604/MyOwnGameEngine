@@ -30,13 +30,18 @@
  * both in one cell on a coarse grid) it is a share of the skin cells there (their `studAt`, the world's `stud`: the
  * cell's volume of wood; WP-STUDS), the skin still a sheet of its own thickness, its stud broken by its own work and
  * met by rounds as wood (sim/failure.js studWork, sim/wounds.js layerAlong). Nothing of it is in the file: a city's
- * files no bigger.
+ * files no bigger. Where both its skins fall in one cell (every stud wall at 25 cm) the cell keeps the wall's whole
+ * thickness, from one skin's outer face to the other's (its `wallSpanAt`, the world's `wallSpan`: sim/failure.js
+ * wallSpanCode; WP-STUDS4), so it is drawn at that thickness, the gap hidden; the rule meets both skins as its fill.
+ * Where two of them meet in one cell (a corner, a T) the cell keeps the box round both (sim/failure.js wallShapeCode;
+ * wallSpans below; WP-STUDS5); where four meet (a cross) both walls' arms (sim/failure.js wallCrossCode; WP-STUDS6).
  *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };
+import { wallShapeCode, wallCrossCode } from '../sim/failure.js';
 
 const AXES = [
   [0, 1, 2],
@@ -172,6 +177,9 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
   const F = parts.map(() => new Float32Array(N)); // (0: no axis has it; else the least share an axis gave)
   const cell = Math.max(h, Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 96);
   const g = new Float32Array(P * Math.max(...n));
+  // (a stud partition's thin spans in a cell across x or z: how many, their outer faces; two: both skins in it, WP-STUDS4)
+  const isStud = parts.map((q) => !!q.studs);
+  const spanIn = isStud.some(Boolean) ? new Map() : null;
   for (let a = 0; a < 3; a++) {
     const [, U, V] = AXES[a];
     const K = bucketsFor(T, a, lo, hi, cell);
@@ -187,6 +195,16 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
             const len = t1 - t0;
             // the voxels along this line, k: their middles at c(k) = g0 + (i0 + k) h
             const kOf = (t) => (t - g0[a]) / h - i0[a];
+            // (a stud partition's thin span across x or z: kept with the cell it is counted in, its faces in shares of it)
+            const keep = spanIn && isStud[q] && a !== 1 && len < h - 1e-9
+              ? (k) => {
+                  const idx = a === 0 ? at(k, iu, iv) : at(iu, iv, k), key = (idx * P + q) * 2 + (a === 0 ? 0 : 1);
+                  const c0 = g0[a] + (i0[a] + k - 0.5) * h, lo = (t0 - c0) / h, hi = (t1 - c0) / h;
+                  const e = spanIn.get(key);
+                  if (e) (e[0]++, (e[1] = Math.min(e[1], lo)), (e[2] = Math.max(e[2], hi)));
+                  else spanIn.set(key, [1, lo, hi]);
+                }
+              : null;
             // (the middles from its near face on, up to but not on its far face: a wall 2 voxels thick whose faces
             // fall on voxel middles is 2 voxels, not 3, so its weight is its own; PLAN3 HI)
             const k0 = Math.max(0, Math.ceil(kOf(t0 - EPS))), k1 = Math.min(na - 1, Math.ceil(kOf(t1 - EPS)) - 1);
@@ -195,10 +213,10 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
             } else {
               // (a thin span: the voxels whose middle it covers, else the one its middle is in)
               let any = false;
-              for (let k = k0; k <= k1; k++) (g[q * na + k] += len / h), (any = true);
+              for (let k = k0; k <= k1; k++) (g[q * na + k] += len / h), (any = true), keep?.(k);
               if (!any) {
                 const k = Math.floor(kOf((t0 + t1) / 2) + 0.5);
-                if (k >= 0 && k < na) g[q * na + k] += len / h;
+                if (k >= 0 && k < na) (g[q * na + k] += len / h), keep?.(k);
               }
             }
           }
@@ -241,7 +259,65 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
   // (a stud where the gap has no voxel: its share of the skin cells, null when there is none)
   const stud = studs.length ? new Float32Array(N) : null;
   for (const S of studs) layStuds(who, dens, stud, n, i0, g0, h, S);
-  return { who, dens, stud, i0, n, g0 };
+  // (both skins of a stud partition in one cell: the wall's whole thickness kept with it; WP-STUDS4)
+  const span = spanIn ? wallSpans(spanIn, who, isStud, n, P) : null;
+  return { who, dens, stud, span, i0, n, g0 };
+}
+
+/**
+ * The cells holding both skins of a stud partition (spanIn: (cell, part, axis) → [its thin spans, the lowest face,
+ * the highest]; two spans: both skins) → Map cell → its drawn shape's code (sim/failure.js), or null. One wall's cell:
+ * its span across it (WP-STUDS4). Where two walls meet in one cell (a corner, a T: WP-STUDS5) the box round both: each
+ * way across (x, z), from the wall thin that way's outer faces (the cell's own, else a neighbour's along the other
+ * way: the line through the cell's middle may miss a wall that butts up to the other), out to the cell's side where
+ * a stud wall's cell is next to it that way (the other wall running on); the corner's inner nook filled. A cell with a
+ * stud wall's cell next to it all four ways (a cross: WP-STUDS6) keeps both walls' arms, each across from its wall's
+ * outer faces (found as above) and whole along it, the four nooks left open (sim/failure.js wallCrossCode); none when
+ * either wall's faces are not found or reach the cell's side (drawn as its fill, as before).
+ */
+function wallSpans(spanIn, who, isStud, n, P) {
+  const own = new Map(); // cell → [x faces, z faces] (null each where none)
+  for (const [key, e] of spanIn) {
+    if (e[0] < 2) continue;
+    const b = key % 2, rest = (key - b) / 2, q = rest % P, idx = (rest - q) / P;
+    if (!isStud[who[idx] - 1]) continue;
+    const o = own.get(idx) ?? [null, null];
+    o[b] = o[b] ? [Math.min(o[b][0], e[1]), Math.max(o[b][1], e[2])] : [e[1], e[2]];
+    own.set(idx, o);
+  }
+  if (!own.size) return null;
+  const step = [1, n[0] * n[1]], N = who.length;
+  const studCell = (j) => j >= 0 && j < N && who[j] > 0 && !!isStud[who[j] - 1];
+  const out = new Map();
+  for (const [idx, o] of own) {
+    const at = [idx % n[0], ((idx / (n[0] * n[1])) | 0)];
+    const lim = [n[0], n[2]];
+    const next = (b, d) => (at[b] + d >= 0 && at[b] + d < lim[b] && studCell(idx + d * step[b]));
+    const lo = [0, 0, 0], hi = [1, 1, 1];
+    // (the faces of the wall thin way b: its own, or a neighbour's along the other way)
+    const facesOf = (b) => {
+      let f = o[b];
+      for (const d of [-1, 1]) if (!f && next(1 - b, d)) f = own.get(idx + d * step[1 - b])?.[b] ?? null;
+      return f;
+    };
+    // (a cross: both walls' arms, a plus whole up the walls; WP-STUDS6)
+    if (next(0, -1) && next(0, 1) && next(1, -1) && next(1, 1)) {
+      const fx = facesOf(0), fz = facesOf(1);
+      const code = fx && fz ? wallCrossCode(1, [fx[0], 0, fz[0]], [fx[1], 1, fz[1]]) : 0;
+      if (code) out.set(idx, code);
+      continue;
+    }
+    for (let b = 0; b < 2; b++) {
+      const f = facesOf(b);
+      if (!f) continue;
+      const a = b === 0 ? 0 : 2;
+      lo[a] = next(b, -1) ? 0 : Math.max(0, f[0]);
+      hi[a] = next(b, 1) ? 1 : Math.min(1, f[1]);
+    }
+    const code = wallShapeCode(lo, hi);
+    if (code) out.set(idx, code);
+  }
+  return out.size ? out : null;
 }
 
 const STUD = FAILURE.studWall.stud;
@@ -384,7 +460,7 @@ export function meshParts(mesh, parts, h, memo = null) {
     const i = Math.round((x - G.g0[0]) / h) - G.i0[0], j = Math.round((y - G.g0[1]) / h) - G.i0[1], k = Math.round((z - G.g0[2]) / h) - G.i0[2];
     if (i < 0 || j < 0 || k < 0 || i >= G.n[0] || j >= G.n[1] || k >= G.n[2]) return null;
     const c = i + G.n[0] * (j + G.n[1] * k);
-    return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c], s: G.stud?.[c] ?? 0 } : null;
+    return G.who[c] ? { part: G.who[c] - 1, f: G.dens[c], s: G.stud?.[c] ?? 0, w: G.span?.get(c) ?? 0 } : null;
   };
   // (a stud's own voxels in the gap: thin along the wall, never a sheet of the rule, world.studVoxel; WP-STUDS2)
   const studParts = studs.map((S) => ({ material: STUD.material, color: MATERIALS[MAT[STUD.material]]?.color, pb: pb[S.of], studVoxel: true }));
@@ -402,6 +478,8 @@ export function meshParts(mesh, parts, h, memo = null) {
         densityAt: (x, y, z) => Math.max(0.004, claim(x, y, z)?.f ?? 1) * (density ?? 1),
         // (a stud partition's skins: the share of a cell that is its stud, where the gap has no voxel of its own)
         ...(P.studs ? { studAt: (x, y, z) => claim(x, y, z)?.s ?? 0 } : {}),
+        // (and where both its skins are in one cell: the wall's whole thickness, drawn so; WP-STUDS4)
+        ...(P.studs ? { wallSpanAt: (x, y, z) => claim(x, y, z)?.w ?? 0 } : {}),
       };
     })
     .filter(Boolean);

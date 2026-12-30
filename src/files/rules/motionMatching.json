@@ -19,7 +19,7 @@
     "lowest": { "match": false, "footLock": false }
   },
   "contact": { "height": 0.08, "speed": 0.6, "speedRel": 0.75, "minRun": 3 },
-  "footLock": { "blendIn": 0.06, "release": 0.12, "reach": 0.985, "maxDrift": 0.35, "clips": ["idle", "walk", "run", "aimWalk", "aim", "crouch", "crouchAim", "knifeReady", "guard", "swordGuard", "pistolHold", "stairsUp", "stairsDown"] },
+  "footLock": { "blendIn": 0.06, "release": 0.12, "reach": 0.985, "onSlope": true, "maxDrift": 0.35, "clips": ["idle", "walk", "run", "aimWalk", "aim", "crouch", "crouchAim", "knifeReady", "guard", "swordGuard", "pistolHold", "stairsUp", "stairsDown"] },
   "takes": [
     { "name": "idle", "loop": true, "keys": [[0, "idle", 0, 0]], "length": 4.2 },
     { "name": "walk", "loop": true, "keys": [[0, "walk", 1.35, 0]], "cycles": 2 },

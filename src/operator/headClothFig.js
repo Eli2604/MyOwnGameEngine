@@ -4,11 +4,12 @@
  * normals changed, as operator/neckBend.js does), incrementally: the last frame's offsets off, this one's on, so what
  * else moves the same positions (the ICT head's expression shapes, its neck's correctives) stays theirs.
  *
- *   new SkinCloth({ geometry, pos, n, keep, P, frames, scale, tri, rest })
+ *   new SkinCloth({ geometry, pos, n, keep, P, frames, scale, tri, rest, keepOut })
  *       geometry its positions and normals written; pos the head-local positions (the nodes and the binding; n of them,
  *       keep(i) the skin's); P the preset (rules presets.<id>); frames (9 a bound vertex: the head-local axes in the
  *       mesh's space; none: the same frame); scale(i) a vertex's share (the ICT neck's seam: none at its foot); tri the
- *       triangles (index array) for the normals; rest the mesh's rest positions (the normals' base)
+ *       triangles (index array) for the normals; rest the mesh's rest positions (the normals' base); keepOut the teeth's
+ *       keep-out (sim/headCloth.js teethKeepOut, head-local; none: the preset's teeth.fallback, WP-HEADCLOTH3)
  *     .step(M, dt)   a frame: M the head-local → world matrix (THREE.Matrix4 or its 16 elements) → the largest offset (m)
  *     .grab(p) / .pull(p) / .letGo()   the mouse's pull at world point p
  *     .stiffness(s)  × the springs
@@ -26,7 +27,7 @@
  *   SKIN_CLOTH_FRAME                 this frame's and last frame's counts (asking, stepped, slept, waiting): the tools, the tests
  */
 import * as THREE from 'three';
-import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt } from '../sim/headCloth.js';
+import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt, teethKeepOut, setKeepOut } from '../sim/headCloth.js';
 import { neckFrameOf, NECK_FOOT } from './ictHead.js';
 import { SC } from './sculpt.js';
 import { lod } from '../render/lod.js';
@@ -34,11 +35,13 @@ import { lod } from '../render/lod.js';
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export class SkinCloth {
-  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value }) {
+  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value, keepOut = null }) {
     this.geometry = geometry;
     this.P = P;
     this.nodes = clothNodes(pos, n, P, keep);
     this.C = makeHeadCloth(this.nodes, { stiffness });
+    // (WP-HEADCLOTH3: the lips and cheeks kept off the teeth)
+    if (P.teeth) setKeepOut(this.C, keepOut ?? P.teeth.fallback ?? null, P.teeth);
     this.B = bindSkin(this.nodes, pos, n, P, keep);
     const idx = this.B.idx, m = this.B.count;
     this.F = frames ? frames(idx) : null;
@@ -223,9 +226,11 @@ export class HeadClothOnFigure {
     this.P0 = I?.P0 ?? null;
     this.sc = null;
     if (!I) return null;
-    const H = I.H, end = skinPart(I), P0 = I.P0;
+    const H = I.H, end = skinPart(I), P0 = I.P0, T = this.P.teeth, tp = T ? I.D.parts.find((p) => p.name === T.part) : null;
     this.sc = new SkinCloth({
       geometry: I.geometry, pos: H, n: end, P: this.P, rest: P0, tri: I.D.idx, stiffness: this.k,
+      // (WP-HEADCLOTH3: his own teeth's keep-out, read off his head's teeth as built)
+      keepOut: tp ? teethKeepOut(H, tp.s, tp.c, T) : null,
       frames: (idx) => {
         const F = new Float32Array(idx.length * 9), f = {};
         idx.forEach((i, j) => (neckFrameOf(H[i * 3 + 1], H[i * 3 + 2], f), F.set(f.x, j * 9), F.set(f.y, j * 9 + 3), F.set(f.z, j * 9 + 6)));
@@ -350,7 +355,7 @@ function beginFrame(F) {
  * he wears his own moving ICT head at the close rung (the near rung's head is a still copy shared by every figure of his
  * face; the far rungs' the sculpted head). The rules' game: off, none; a budget of figures stepped a frame, those past it
  * stepped by turns (every ceil(asking ÷ budget) frames, with the time since their last step); one held in a close-up
- * (faceCloseUp: the Rig's sculpt mode) every frame, uncounted; a lab's (manual) left to the lab. Off the rung, his skin's
+ * (faceCloseUp: the Rig's sculpt mode) or pulled (the Rig's pull) every frame, uncounted; a lab's (manual) left to the lab. Off the rung, his skin's
  * moves taken off. A figure that never had it pays a property read. → the largest offset (m).
  */
 export function figureSkinCloth(fig, dt, on) {
@@ -366,7 +371,8 @@ export function figureSkinCloth(fig, dt, on) {
   if (F.lodFrame !== lod.frame || hc.seen === F.serial) beginFrame(F);
   hc.seen = F.serial;
   hc.owed = (hc.owed ?? 0) + dt;
-  if (fig.faceCloseUp) F.held++;
+  // (a figure whose skin is pulled (the Rig's pull, WP-HEADCLOTH3) held as a close-up is: every frame)
+  if (fig.faceCloseUp || hc.sc?.C.pull) F.held++;
   else {
     hc.turn ??= F.next++;
     F.asking++;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { followCity } from '../src/world/gen/city/cityFollow.js';
 import { bakePlacedCity } from '../src/world/gen/city/cityMake.js';
 import { layerFor, encodeLayer } from '../src/models/terrainLayer.js';

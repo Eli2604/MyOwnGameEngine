@@ -511,6 +511,11 @@ export class DoorRenderer {
         it.angle = -1.55 * u;
         it.leaf.rotation.y = it.angle;
       }
+      // (the leaf as drawn, for a hand on it as it swings: sim/handContacts.js doorLeaf, followDoor; AAA-23 stage 4)
+      const L = (d.leafDrawn ??= { pivot: [0, 0, 0], yaw: 0, slide: 0, W: it.W });
+      it.pivot.position.toArray(L.pivot);
+      L.yaw = it.pivot.rotation.y + (k === 'doorSliding' ? 0 : it.angle);
+      L.slide = k === 'doorSliding' ? -it.leaf.position.x : 0;
       // (swinging: drawn by itself from now on)
       if (it.batched && (d.open || Math.abs(it.angle) > 1e-4)) this.unbatch(it);
       // burnt or blown away for the most part: show what is left of the voxels instead

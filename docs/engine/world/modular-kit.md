@@ -94,6 +94,54 @@ its properties (editor/vertexPaintBrush.js, modelled on the coating brush). A ba
 
 Each stroke is one undo step, and the scene is built again.
 
+## Stage 2: relief, height blend, occlusion, pieces
+
+[FEAT-367](../../plans/PLAN.md#feat-367) stage 2's first part (WP-MODKIT2). The numbers are in
+`src/files/rules/vertexPaint.json`: each look's `relief`, `reliefGrain` and `heightBlend`, and `rules.occlusion` with
+each rule's `occlusion`.
+
+- **Relief.** Each layer has a height where it covers: `relief` (m) plus its grain's bumps (`reliefGrain`, by its grain
+  noise). Moss stands about 4 mm proud with a bumpy top; damage is chipped about 12 mm in; dirt barely; damp and soot
+  none. The heights are laid over each other by each layer's cover (`reliefHeight` in objects/vertexPaint.js is the
+  formula). The slope of that height on the screen bends the normal:
+  - on WebGL, `vpBump` (three's perturbNormalArb), after all four layers and outside any branch, because it uses
+    derivatives;
+  - on WebGPU, tslSkin.js `bumpNormal` on the port's own normal (the PBR port's), else `surfaceNormalView()`, never
+    `normalView`. A material with a normal map of its own and no PBR port (three draws its map) keeps the map and has no
+    relief there.
+
+  Only the normal changes: no parallax, and the shadows don't see the relief.
+- **The base's own height in the blend.** Each layer's edge is moved by the base texture's height too: the PBR set's
+  `pbr.h` (0..1) on WebGL, the PBR port's `s.h` on WebGPU, and ½ (no shift) on a material without one. The shift is
+  set by `heightBlend`, as `layerCover(w, h, contrast, soft, bh, heightBlend)` does in JS:
+  - negative values reach the low parts first: moss, dirt and damp creep along the ashlar's mortar joints and pits;
+  - a positive value reaches the high parts first: damage chips the stones' arrises.
+
+  As before, a weight of 0 stays bare and 1 stays full.
+- **The shade baked.** The rules' shade now includes a baked occlusion (`occlusion` in objects/vertexPaint.js). From
+  each vertex, lifted off its face, `rays` cosine-spread rays go out over its hemisphere up to `reach`. They test:
+  - the object's own triangles, bucketed in a grid;
+  - the world's voxels round the copy (`voxelsAlong` in render/vertexPaintShader.js): the ground, the next piece, but
+    never the copy's own voxels.
+
+  A hit at t blocks `1 − falloff × t / reach`, and the mean over the rays is how shut in the vertex is. Vertices with
+  the same place and normal are worked out once. Moss, soot and dirt each take their `occlusion` share of it, so the
+  inside angle where a wall meets a corner or a floor gathers more than the open face.
+- **Broken-off pieces keep their paint.** render/statue.js keeps each mesh's weights and its vertices' own positions.
+  A piece (`piece`) copies them to its `aPaint` and `aVpO` attributes. Its material shares the whole's uniforms
+  (`withVertexPaint(m, null, { uniforms, piece: true })`). Its noise reads `aVpO`, so the moss's edge and the chips
+  are where they were on the wall. The piece patch's text is its own function (`vpPatchPiece`), so it never shares a
+  program with the whole (render/shaderPatch.js keys a program by its patches' sources).
+
+## Edge decals and seams
+
+[FEAT-366](../../plans/PLAN.md#feat-366) (WP-EDGEKIT). Every stone part of the kit carries an edge-decal layer
+(*Chipped stone*: chips, a bevel's highlight and dents on the arrises, grime in the inside corners), the window's frame
+*Worn edges (wood)*; the numbers are in `src/files/rules/edgeDecals.json` `library`, and makeModularKit.mjs puts them
+on the pieces it writes. In a scene, the joints where placed pieces meet get a seam strip (render/kitSeams.js): two
+walls end to end, a trim on a wall's top, a wall on a floor tile. See
+[edge decals](../rendering/materials.md#edge-decals). A wall run into a corner column gets no seam there.
+
 ## Files
 
 - `src/objects/vertexPaint.js`: the data, the rules, the strokes, the kit's grid. Pure.
@@ -102,7 +150,7 @@ Each stroke is one undo step, and the scene is built again.
 - `src/editor/vertexPaintBrush.js`: the brush.
 - `src/files/rules/vertexPaint.json`: the numbers.
 - `tools/authoring/makeModularKit.mjs`: writes the kit.
-- `test/vertexPaint.test.js`.
+- `test/vertexPaint.test.js`, `test/modkit2.test.js` (stage 2).
 - Touched: render/statue.js (calls `paintMeshes`), models/voxelizer.js (hands `vpaint` to the drawing),
   render/tslMaterials.js and gpuPath.json (the port), editor/editor.js (the menu, the button, the grid snap).
 
@@ -112,9 +160,7 @@ Each stroke is one undo step, and the scene is built again.
   surface).
 - The brush paints only a placed library object (an `imported` one). Code-built buildings (the city, the voxel houses)
   and the 📦 Objects editor's own stage have no vertex paint yet.
-- The layers change colour, roughness and metalness, not the normal. Damage has no relief.
-- The noise height is procedural; it does not use the base texture's own height map.
-- The shade is the sun's mean side and the overhangs, not a baked occlusion.
-- Pieces that break off (render/statue.js `piece`) are drawn without their paint.
+- The relief is a normal only: no parallax, no self-shadow (WP-MODKIT2).
+- The baked occlusion places the layers; it does not darken the indirect light.
 - The kit has no roof, stair, door, or trim-sheet texture (one trim sheet for mouldings).
 - Edge decals hiding the seams are FEAT-366.

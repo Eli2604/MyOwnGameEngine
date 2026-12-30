@@ -16,18 +16,28 @@
  *    the body's fat (none of his own) only the relief: what shows through the skin (render/skinRelief.js: the knuckles'
  *    bones, the tendons, the veins: uHd).
  *
- * One mesh a design (shapeKey), shared by every figure with those hands, at most hands.json cache.budget of them.
+ *  - **Gloves over them** (WP-HANDS3): the soldier's gloved hands (and a gloves shell, drawn as them) shaped for his hands
+ *    as the bare ones are: along each digit by its length, round its bones by its thickness (over the knuckle), out by the
+ *    hand's fat; the fingertips carried out over the flesh and long nails (handShapeBuild.js; hands.json glove). His
+ *    digit bones shaped with them.
+ *
+ * One mesh a design (shapeKey) and hands' mesh, shared by every figure with those hands, at most hands.json cache.budget of
+ * them (the least recently worn one idle for cache.idleMs let go for a new one; none: the sculpt's hands and bones). Made in
+ * a worker where there are workers (handShape.worker.js; the sculpt's meanwhile), on this thread where not: the same arrays
+ * (handShapeBuild.js shapeHandArrays).
  *
  *   markNails(geo)                  the nails' marks in a bare hands' mesh (in place; once)
  *   handState(fig)                  his hands now (normalized, keys) and his material's uniforms (uHd, uNl) set when they change
- *   bareHands(fig)                  his hands the bare sculpt's (the gloves take none of it)
+ *   bareHands(fig)                  his hands the bare sculpt's (not gloves)
+ *   glovedHands(geo)                is a hands' mesh gloves (the glove's id 4)?
  *   shapedRig(R, h)                 the rig with his fingers (R when they are the sculpt's)
  *   clearPalm(R, id, curl, pose)    a pose's curl of a digit kept off the palm (a shaped rig's long fingers)
- *   handsMesh(fig, S, st, R)        his hands' mesh: the one shaped for his hands (figureDetail.js detailStep, each frame)
- *   shapedHands(geo, h, key)        the shaped mesh (cached), or null past the budget
+ *   handsMesh(fig, S, st, R, o)     his hands' mesh: the one shaped for his hands (figureDetail.js detailStep, each frame) → { m, want, h }
+ *   shapedHands(geo, h, key, R, o)  the shaped mesh (cached), null past the budget, undefined being made (o.later: in the worker)
+ *   handCacheInfo(), handsPending() the cache now; HAND_WORKER { on, make }, HAND_CLOCK { now } (the tests set them)
  *   NAILS                           the nails' frames (figure space) by slot
  *   nailsOf(h, R)                   the nails' frames on his hands' shaped mesh (carried out along his longer fingers)
- *   HAND_COST                       meshes made and ms
+ *   HAND_COST                       meshes made, ms (on this thread), inWorker, workerMs, refused, evicted
  */
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
@@ -36,8 +46,10 @@ import { prepared, digitPoints, poseCurl } from '../rig/rigDetail.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { HAND_RULES, DIGIT_IDS, normalizeHands, fingerOf, shapeKey, handFat, nailUniform } from '../sim/handShape.js';
 import { reliefOf } from '../render/skinRelief.js';
+import { workers } from '../ui/workers.js';
+import { shapeHandArrays } from './handShapeBuild.js';
 
-export const HAND_COST = { meshes: 0, ms: 0, refused: 0 };
+export const HAND_COST = { meshes: 0, ms: 0, refused: 0, inWorker: 0, workerMs: 0, evicted: 0 };
 const RR = SC.P.R;
 const toFig = (q) => [0, 1, 2].map((k) => RR.o[k] + RR.x[k] * q[0] + RR.y[k] * q[1] + RR.z[k] * q[2]);
 const dirFig = (v) => [0, 1, 2].map((k) => RR.x[k] * v[0] + RR.y[k] * v[1] + RR.z[k] * v[2]);
@@ -119,7 +131,7 @@ const fingerKey = (h) => DIGIT_IDS.map((id) => fingerOf(h, id)).some((f) => f.le
   return `${f.len.toFixed(2)}x${f.thick.toFixed(2)}`;
 }).join(',') : '';
 
-/** Are his hands the bare sculpt's (sculpt.js handsBare: their digits capsule chains; the soldier's gloves take none of his hands' shape)? */
+/** Are his hands the bare sculpt's (sculpt.js handsBare: their digits capsule chains; not the soldier's gloves, shaped as well: WP-HANDS3)? */
 export function bareHands(fig) {
   const m = fig.lod?.find((r) => r[1] === 'person' && r[2] === 3)?.[0];
   return !!m?.geometry?.userData?.digitsRigid;
@@ -194,38 +206,155 @@ export function clearPalm(R, id, curl, pose) {
 }
 
 /* ---------------------------------------------------------------- the mesh */
-const SHAPED = new WeakMap(); // the sculpt's mesh → Map(key → shaped mesh)
-let shapedCount = 0;
+/** The hands' worker (operator/handShape.worker.js), where there are workers; off: made on this thread (node; the tests set it). */
+export const HAND_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./handShape.worker.js', import.meta.url), { type: 'module' }) };
+// (one of the page's workers, ui/workers.js; one at most; not the scene's: what it makes is kept by design)
+workers.kind('hands', { make: () => HAND_WORKER.make(), on: () => HAND_WORKER.on, max: 1, perWorker: 1, scene: false });
+/** The cache's clock (ms; the tests set it to let a design's mesh go idle). */
+export const HAND_CLOCK = { now: () => performance.now() };
+const SHAPED = new WeakMap(); // the sculpt's mesh → Map(key → entry { src, key, mesh, t (last worn) })
+const ENTRY = new WeakMap(); // a shaped mesh → its entry
+const LIVE = new Set(); // the entries kept (hands.json cache.budget, with those being made)
+const PENDING = new WeakMap(); // the sculpt's mesh → Set(key) being made in the worker
+let pendingN = 0;
+/** How many designs' meshes are being made in the worker now. */
+export const handsPending = () => pendingN;
+/** The cache now: { kept, pending, budget, keys (least recently worn first) }. */
+export const handCacheInfo = () => ({ kept: LIVE.size, pending: pendingN, budget: HAND_RULES.cache.budget, keys: [...LIVE].sort((a, b) => a.t - b.t).map((e) => e.key) });
+
+const GLOVED = new WeakMap();
+/** Is a hands' mesh gloves (the soldier's gloved hands: the glove's id 4; a gloves shell is drawn as them)? */
+export function glovedHands(geo) {
+  if (!geo?.attributes?.aId || geo.userData?.digitsRigid) return false;
+  const src = geo.userData?.shapedFrom ?? geo;
+  if (GLOVED.has(src)) return GLOVED.get(src);
+  const a = src.attributes.aId.array;
+  let g = false;
+  for (let i = 0; i < a.length && !g; i++) g = a[i] === 4;
+  GLOVED.set(src, g);
+  return g;
+}
+
 /**
- * His hands' mesh for his hands (st: handState) on his hands' mesh m: the one shaped for them, or the sculpt's (S: his
- * figureDetail state: the mesh it took as its base, when it has swapped in its own).
+ * His hands' mesh for his hands (st: handState) on his hands' mesh: the one shaped for them (bare, or gloves over them:
+ * WP-HANDS3), or the sculpt's (S: his figureDetail state: the mesh it took as its base, when it has swapped in its own).
+ * → { m, want (the mesh to put on, null: as it is), h (the design of the mesh he wears after: his bones are shaped by it;
+ * null the sculpt's: being made in the worker, past the budget) } or null (no hands' mesh). apply false: want not put on
+ * (figureDetail.js detailStep puts it on after his digit bones are set up for h).
  */
-export function handsMesh(fig, S, st, R = null) {
+export function handsMesh(fig, S, st, R = null, { apply = true } = {}) {
   setHandsRig(R);
   const m = fig.lod?.find((r) => r[1] === 'person' && r[2] === 3)?.[0];
-  if (!m?.geometry) return;
+  if (!m?.geometry) return null;
   const cur = m.geometry;
   const e = S?.meshes?.find((x) => x.m === m);
   const base = e && cur === e.cur && e.base ? e.base : cur;
   const ud = base.userData ?? {};
-  if (!ud.digitsRigid || (ud.handKey ?? '') === st.key) return;
+  if (!ud.digitsRigid && !glovedHands(base)) return { m, want: null, h: null };
+  const en = ENTRY.get(base);
+  if ((ud.handKey ?? '') === st.key && !en?.gone) {
+    if (en) en.t = HAND_CLOCK.now();
+    return { m, want: null, h: ud.handH ?? null };
+  }
   const src = ud.shapedFrom ?? base;
-  const want = st.key ? shapedHands(src, st.h, st.key) ?? src : src;
-  if (want !== cur) m.geometry = want;
+  // (undefined: being made in the worker; null: past the budget: the sculpt's meanwhile, his bones the sculpt's with it)
+  const want = (st.key ? shapedHands(src, st.h, st.key, null, { later: true }) : src) ?? src;
+  const out = { m, want: want === base ? null : want, h: want === src ? null : st.h };
+  if (apply && out.want && out.want !== cur) m.geometry = out.want;
+  return out;
 }
-/** The shaped mesh of a bare hands' mesh for hands h (key: shapeKey(h)), cached; null past the budget. */
-export function shapedHands(geo, h, key = shapeKey(h), R = null) {
+
+/** Room for one more design's mesh: under the budget, or the least recently worn one idle for idleMs let go. */
+function room() {
+  const C = HAND_RULES.cache;
+  if (LIVE.size + pendingN < C.budget) return true;
+  const now = HAND_CLOCK.now();
+  let old = null;
+  for (const e of LIVE) if (now - e.t >= C.idleMs && (!old || e.t < old.t)) old = e;
+  if (!old) return false;
+  letGo(old);
+  return true;
+}
+/** A design's mesh let go: out of the cache, its own buffers freed (those it shares with the sculpt's kept: theirs). */
+function letGo(e) {
+  LIVE.delete(e);
+  SHAPED.get(e.src)?.delete(e.key);
+  e.gone = true;
+  const g = e.mesh;
+  for (const k of g.userData.handShared ?? []) g.deleteAttribute(k);
+  if (g.userData.handSharedIndex) g.setIndex(null);
+  g.dispose();
+  HAND_COST.evicted++;
+}
+function keep(src, key, mesh) {
+  let M = SHAPED.get(src);
+  if (!M) SHAPED.set(src, (M = new Map()));
+  const e = { src, key, mesh, t: HAND_CLOCK.now(), gone: false };
+  M.set(key, e);
+  ENTRY.set(mesh, e);
+  LIVE.add(e);
+  return mesh;
+}
+/** A design's job (handShapeBuild.js shapeHandArrays): the mesh's arrays, the rig's chains, the frames, the rules. */
+function handJob(geo, h) {
+  const R = (rigOfHands ??= rigFile('human')?.rigs?.human ?? null);
+  const glove = !geo.userData?.digitsRigid;
+  if (!glove) markNails(geo);
+  const A = geo.attributes;
+  return {
+    P0: A.position.array,
+    N0: A.normal.array,
+    U: !glove && A.aUV ? A.aUV.array : null,
+    n: A.position.count,
+    chains: R ? chainsOf(h, R) : [],
+    nails: NAILS,
+    frames: HAND_FRAMES.map((H) => ({ W: H.W, Km: H.Km, L: H.L })),
+    rules: HAND_RULES,
+    h,
+    fat: handFat(h),
+    glove,
+  };
+}
+/**
+ * The shaped mesh of a hands' mesh (the bare sculpt's, or the soldier's gloves) for hands h (key: shapeKey(h)), cached.
+ * null past the budget (the sculpt's then); later (and a worker): made in the worker, undefined until it is (asked again,
+ * from the cache then).
+ */
+export function shapedHands(geo, h, key = shapeKey(h), R = null, { later = false } = {}) {
   if (!key) return geo;
   setHandsRig(R);
-  let M = SHAPED.get(geo);
-  if (M?.has(key)) return M.get(key);
-  if (shapedCount >= HAND_RULES.cache.budget) return HAND_COST.refused++, null;
+  const e = SHAPED.get(geo)?.get(key);
+  if (e) return (e.t = HAND_CLOCK.now()), e.mesh;
+  if (PENDING.get(geo)?.has(key)) return undefined;
+  if (!room()) return HAND_COST.refused++, null;
+  const job = handJob(geo, h);
+  if (later && HAND_WORKER.on) {
+    let W = PENDING.get(geo);
+    if (!W) PENDING.set(geo, (W = new Set()));
+    const done = () => W.delete(key) && pendingN--;
+    W.add(key);
+    pendingN++;
+    let id = 0;
+    try {
+      id = workers.send('hands', job, [], {
+        done: (msg) => {
+          done();
+          HAND_COST.meshes++;
+          HAND_COST.inWorker++;
+          HAND_COST.workerMs += msg.ms ?? 0;
+          keep(geo, key, assemble(geo, msg.r, key, h, job.glove));
+        },
+        // (failed or cancelled: asked again when he is next drawn; the kind given up: made on this thread then)
+        fail: done,
+      });
+    } catch {
+      id = 0; // (the job could not be copied: made here)
+    }
+    if (id) return undefined;
+    done();
+  }
   const t0 = performance.now();
-  markNails(geo);
-  const out = shapeGeometry(geo, h, key);
-  if (!M) SHAPED.set(geo, (M = new Map()));
-  M.set(key, out);
-  shapedCount++;
+  const out = keep(geo, key, assemble(geo, shapeHandArrays(job), key, h, job.glove));
   HAND_COST.meshes++;
   HAND_COST.ms += performance.now() - t0;
   return out;
@@ -269,82 +398,13 @@ export function setHandsRig(R) {
   if (R && R !== rigOfHands) (rigOfHands = R), (CHAINS = null);
 }
 
-const _c = [0, 0, 0];
-function shapeGeometry(g, h, key) {
-  const R = (rigOfHands ??= rigFile('human')?.rigs?.human ?? null);
-  const A = g.attributes, n = A.position.count;
-  const P0 = A.position.array, N0 = A.normal.array;
-  const P = new Float32Array(P0);
-  const C = R ? chainsOf(h, R) : [];
-  const moved = C.filter((c) => c.len !== 1 || c.thick !== 1);
-  const F = handFat(h);
-  const inflate = F.geo ? (F.fat - HAND_RULES.fat.neutral) * HAND_RULES.fat.inflate : 0;
-  const SIG = 0.0015;
-  const best = C.map(() => ({ e: 0, k: 0, t: 0 }));
-  for (let i = 0; i < n; i++) {
-    const p = [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]];
-    let dx = 0, dy = 0, dz = 0;
-    if (moved.length) {
-      // (each digit's nearest bone: its distance to the flesh's surface there (e), the bone, how far along it)
-      let emin = Infinity;
-      C.forEach((c, j) => {
-        let be = Infinity, bk = 0, bt = 0;
-        for (let k = 0; k < 3; k++) {
-          const a = c.P[k], b = c.P[k + 1], ab = sub(b, a), L2 = dot(ab, ab) || 1;
-          const t = dot(sub(p, a), ab) / L2, tc = Math.max(0, Math.min(1, t));
-          _c[0] = a[0] + ab[0] * tc;
-          _c[1] = a[1] + ab[1] * tc;
-          _c[2] = a[2] + ab[2] * tc;
-          const e = Math.hypot(p[0] - _c[0], p[1] - _c[1], p[2] - _c[2]) - (c.r[k] + (c.r[k + 1] - c.r[k]) * tc);
-          if (e < be) (be = e), (bk = k), (bt = t);
-        }
-        best[j].e = be;
-        best[j].k = bk;
-        best[j].t = bt;
-        if (be < emin) emin = be;
-      });
-      // (blended between the digits by their distance: the webs stretch with them, not torn at an edge)
-      let ws = 0;
-      C.forEach((c, j) => {
-        const B = best[j];
-        const w = Math.exp(-(B.e - emin) / SIG);
-        if (w < 1e-4) return;
-        ws += w;
-        if (c.len === 1 && c.thick === 1) return;
-        const k = B.k, t = B.t, tc = Math.max(0, Math.min(1, t));
-        const a = c.P[k], b = c.P[k + 1], a1 = c.Q[k], b1 = c.Q[k + 1];
-        const cx = a[0] + (b[0] - a[0]) * tc, cy = a[1] + (b[1] - a[1]) * tc, cz = a[2] + (b[2] - a[2]) * tc;
-        const qx = a1[0] + (b1[0] - a1[0]) * tc, qy = a1[1] + (b1[1] - a1[1]) * tc, qz = a1[2] + (b1[2] - a1[2]) * tc;
-        // (thicker round the bone; on the first bone fading in over its first third: the knuckle kept)
-        const s = k === 0 ? 1 + (c.thick - 1) * sm(0, 0.35, t) : c.thick;
-        dx += w * (qx + (p[0] - cx) * s - p[0]);
-        dy += w * (qy + (p[1] - cy) * s - p[1]);
-        dz += w * (qz + (p[2] - cz) * s - p[2]);
-      });
-      // (the palm and the back of the hand away from every finger: kept)
-      const far = 1 - sm(0.006, 0.016, emin);
-      const k = ws > 0 ? far / ws : 0;
-      dx *= k;
-      dy *= k;
-      dz *= k;
-    }
-    if (inflate) {
-      // (the fat along the skin's normal, faded out at the wrist)
-      const H = HAND_FRAMES[Math.hypot(...sub(p, HAND_FRAMES[0].W)) < Math.hypot(...sub(p, HAND_FRAMES[1].W)) ? 0 : 1];
-      const al = sub(H.Km, H.W), u = dot(sub(p, H.W), al) / (H.L * H.L);
-      const f = inflate * sm(HAND_RULES.fat.wrist[0], HAND_RULES.fat.wrist[1], u);
-      dx += N0[i * 3] * f;
-      dy += N0[i * 3 + 1] * f;
-      dz += N0[i * 3 + 2] * f;
-    }
-    P[i * 3] += dx;
-    P[i * 3 + 1] += dy;
-    P[i * 3 + 2] += dz;
-  }
+/** A design's mesh from its arrays (handShapeBuild.js: the moved positions, a bare hand's long nails' plates) over the sculpt's g. */
+function assemble(g, r, key, h, glove) {
+  const A = g.attributes, n = A.position.count, P = r.P, nails = r.plates;
   const out = new THREE.BufferGeometry();
-  const nails = h?.nails?.len > 0 ? nailPlates(g, P, h) : null;
+  const shared = [];
   if (!nails) {
-    for (const [k, a] of Object.entries(A)) out.setAttribute(k, a);
+    for (const [k, a] of Object.entries(A)) if (k !== 'position') out.setAttribute(k, a), shared.push(k);
     out.setAttribute('position', new THREE.BufferAttribute(P, 3));
     out.setIndex(g.index);
   } else {
@@ -368,91 +428,7 @@ function shapeGeometry(g, h, key) {
   out.computeBoundingSphere();
   const own = new Map();
   if (nails) nails.own.forEach((name, v) => own.set(n + v, name));
-  out.userData = { ...g.userData, handKey: key, shapedFrom: g, ...(own.size ? { digitOwn: own } : {}) };
+  out.userData = { ...g.userData, handKey: key, handH: h, shapedFrom: g, handShared: shared, handSharedIndex: !nails, ...(glove ? { handGlove: true } : {}), ...(own.size ? { digitOwn: own } : {}) };
   out.name = `${g.name || 'hands'}~${key}`;
   return out;
-}
-
-/** The half width of a nail's free edge at s (0 the nail's end .. 1 its tip) for its shape. */
-function nailWidth(shape, s) {
-  if (shape === 'square') return s < 0.8 ? 1 : Math.sqrt(Math.max(0, 1 - ((s - 0.8) / 0.2) ** 2)) * 0.7 + 0.3 * (1 - (s - 0.8) / 0.2);
-  if (shape === 'pointed') return Math.pow(Math.max(0, 1 - s), 0.85);
-  return Math.sqrt(Math.max(0, 1 - s * s));
-}
-/**
- * The nails' free edges (hands.len > 0): a plate on each, from under the nail's end out past the fingertip (its shape's
- * outline, curved across as the nail is, drooping), laid on the shaped mesh's nail (P). → { count, src (the vertex each
- * copies its other attributes from), attr { position, normal, aUV, aAO }, index, own (each vertex's last joint) }.
- */
-function nailPlates(g, P, h) {
-  const len = h.nails.len, shape = h.nails.shape ?? NR.shape, PL = NR.plate;
-  const U = g.attributes.aUV.array, n = g.attributes.position.count;
-  const C = rigOfHands ? chainsOf(h, rigOfHands) : [];
-  const pos = [], nrm = [], uv = [], ao = [], src = [], own = [], idx = [];
-  for (const N of NAILS) {
-    // (its vertices: where it is marked)
-    const vs = [];
-    for (let i = 0; i < n; i++) if (U[i * 2 + 1] === N.slot + 1 && U[i * 2] > 0.2) vs.push(i);
-    if (vs.length < 6) continue;
-    let o = [0, 0, 0];
-    for (const i of vs) o = add(o, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
-    o = mul(o, 1 / vs.length);
-    const L = vs.map((i) => {
-      const q = sub([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], o);
-      return [dot(q, N.X), dot(q, N.Y), dot(q, N.Z)];
-    });
-    const a1 = Math.max(...L.map((q) => q[0]));
-    const hw = Math.max(...L.map((q) => Math.abs(q[1]))) * 0.95;
-    const tipSet = L.filter((q) => q[0] > a1 - 0.0018);
-    const mid = tipSet.filter((q) => Math.abs(q[1]) < hw * 0.35), side = tipSet.filter((q) => Math.abs(q[1]) > hw * 0.65);
-    const z0 = Math.max(...(mid.length ? mid : tipSet).map((q) => q[2]));
-    const ze = side.length ? side.reduce((a, q) => a + q[2], 0) / side.length : z0 - PL.curve;
-    const cv = Math.max(0, Math.min(PL.curve * 2, z0 - ze)) / Math.max(1e-6, hw * hw * 0.72);
-    const s0 = vs.reduce((b, i, k) => (Math.abs(L[k][1]) + Math.abs(L[k][0] - a1 * 0.5) < Math.abs(L[b.k][1]) + Math.abs(L[b.k][0] - a1 * 0.5) ? { i, k } : b), { i: vs[0], k: 0 }).i;
-    const last = C.find((c) => c.slot === N.slot)?.last ?? null;
-    const Nr = PL.rows, Nc = PL.cols, x0 = a1 - PL.rootIn, x1 = a1 + len;
-    const base = pos.length / 3;
-    const at = (x, y, z) => add(add(add(o, mul(N.X, x)), mul(N.Y, y)), mul(N.Z, z));
-    // (top then bottom: (Nr + 1) × (Nc + 1) each)
-    for (const top of [1, 0])
-      for (let r = 0; r <= Nr; r++) {
-        const x = x0 + ((x1 - x0) * r) / Nr, b = Math.max(0, x - a1), s = len > 0 ? b / len : 0;
-        const w = hw * (x <= a1 ? 1 : Math.max(0.02, nailWidth(shape, s)));
-        for (let c = 0; c <= Nc; c++) {
-          const y = w * ((2 * c) / Nc - 1);
-          const zt = z0 + PL.lift - cv * y * y - PL.droop * (b / 0.01) * (b / 0.01);
-          const z = top ? zt : zt - PL.thick;
-          pos.push(...at(x, y, z));
-          // (its normal: out of the nail, tilted by the curve across it and the droop; the underside's the other way)
-          const ny = 2 * cv * y, nx = (2 * PL.droop * b) / 1e-4;
-          const nn = add(add(N.Z, mul(N.Y, ny)), mul(N.X, nx)), l = Math.hypot(...nn) || 1;
-          nrm.push(...mul(nn, (top ? 1 : -1) / l));
-          uv.push(x > a1 + 0.0006 ? 0.45 : 0.3, N.slot + 1);
-          ao.push(top ? 1 : 0.6);
-          src.push(s0);
-          own.push(last);
-        }
-      }
-    const V = (top, r, c) => base + (top ? 0 : (Nr + 1) * (Nc + 1)) + r * (Nc + 1) + c;
-    const quad = (a, b, c, d, out) => {
-      // (wound to face out: against the quad's intended way)
-      const pa = pos.slice(a * 3, a * 3 + 3), pb = pos.slice(b * 3, b * 3 + 3), pc = pos.slice(c * 3, c * 3 + 3);
-      const f = [(pb[1] - pa[1]) * (pc[2] - pa[2]) - (pb[2] - pa[2]) * (pc[1] - pa[1]), (pb[2] - pa[2]) * (pc[0] - pa[0]) - (pb[0] - pa[0]) * (pc[2] - pa[2]), (pb[0] - pa[0]) * (pc[1] - pa[1]) - (pb[1] - pa[1]) * (pc[0] - pa[0])];
-      if (dot(f, out) >= 0) idx.push(a, b, c, a, c, d);
-      else idx.push(a, c, b, a, d, c);
-    };
-    for (let r = 0; r < Nr; r++)
-      for (let c = 0; c < Nc; c++) {
-        quad(V(1, r, c), V(1, r + 1, c), V(1, r + 1, c + 1), V(1, r, c + 1), N.Z);
-        quad(V(0, r, c), V(0, r + 1, c), V(0, r + 1, c + 1), V(0, r, c + 1), mul(N.Z, -1));
-      }
-    // (its sides and its tip: the top's edge to the bottom's)
-    for (let r = 0; r < Nr; r++) {
-      quad(V(1, r, 0), V(1, r + 1, 0), V(0, r + 1, 0), V(0, r, 0), mul(N.Y, -1));
-      quad(V(1, r, Nc), V(1, r + 1, Nc), V(0, r + 1, Nc), V(0, r, Nc), N.Y);
-    }
-    for (let c = 0; c < Nc; c++) quad(V(1, Nr, c), V(1, Nr, c + 1), V(0, Nr, c + 1), V(0, Nr, c), N.X);
-  }
-  if (!pos.length) return null;
-  return { count: pos.length / 3, src, own, index: idx, attr: { position: pos, normal: nrm, aUV: uv, aAO: ao } };
 }

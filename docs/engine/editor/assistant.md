@@ -74,12 +74,12 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | lights | the scene's lights: add, change, key over time | `addLight`, `editLight`, `keyLight` |
 | world | weather, time of day, play and pause, who is in the world, a car's wipers, a tracking order | `getWeather`, `setWeather`, `setTime`, `play`, `pause`, `setMode`, `setPanes`, `listPeople`, `lookAt`, `playBenchClip` ([a clip with its objects](rig.md#objects-with-it-a-man-picking-up-a-crate)), `setWipers` ([the wipers](../vehicles/cars.md#the-wipers-feat-356)), `trackOrder` ([tracking ordered](../people/senses-and-intel.md#tracking-following-anothers-path)) |
 | terrain | paint the terrain, rivers, water paths and their gates, weirs, wheels and locks, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `layWaterPath`, `putOnPath`, `operateWater`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
-| vfx | the Rig's VFX particle effects; fixed to a bone or a held prop with a light trail ([light painting](rig.md#vfx-particle-effects-and-light-painting)) | `listVfx`, `setVfx`, `keyVfx` |
+| vfx | the Rig's VFX particle effects; fixed to a bone or a held prop (the 📦 object in his hand) with a light trail, also on the men in Play and films ([light painting](rig.md#vfx-particle-effects-and-light-painting)) | `listVfx`, `setVfx`, `keyVfx` |
 | speech | text lines with text-to-speech by emotion | `listSpeechLines`, `getSpeechLine`, `listEmotionVoices`, `addSpeechLine`, `updateSpeechLine`, `removeSpeechLine`, `speakLine` |
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |
 | agents | the agents library: make, delete, kit, voice, skills, looks | `listAgents`, `getAgent`, `newAgent`, `deleteAgent`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `listSkills`, `setAgentSkills`, `listLooks`, `setAgentLooks`, `showAgent` |
-| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `splat` |
+| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat` |
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
@@ -90,7 +90,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
 | lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
-| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
+| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
 | transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures; a road's traffic and the city's life (FEAT-247) | `layRoute`, `makeLine`, `listTransport`, `getDepartures`, `setRoadTraffic`, `getCityLife`, `setCityLife` |
 | ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
@@ -165,6 +165,7 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
 | --- | --- |
 | `sculptFace` (edit) | The sculpt brushes on his face at its spots (forehead, brow(L/R), eye, underEye, noseBridge, nose, noseTip, nostril, cheek, cheekbone, upperLip, lowerLip, mouthCorner, chin, jaw, temple, ear), in the head's frame, mirrored; a face `preset` first. Applied live in the Rig's sculpt mode, kept in his body's sculpt. |
 | `groomBrush` (edit) | The Groom tab's brushes (comb a way, grow, cut, fill, thin, clump, curl, straighten, paint a colour, pattern, reset, mask, unmask) at the scalp's, brows' and beard's spots or a point of his head; mirrored; no figure needed. |
+| `paintHair`, `setHairZone` (edit) | Where his hair grows, per zone ([hair zones](../people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417)): grow, shave or erase at a preset (goatee, sideburns, recede, chest, armL…), a spot or a point, mirrored; a zone made, its properties (length, density, clump, curl, lie, thickness, root darkening, colours), cleared or removed. Data only until stage 2 draws it. |
 | `getGarment` (read), `editGarment` (edit) | A garment's pattern: panels' points and edges (length, bulge, pinned, sewn), seams; set cloth, colours, print, ease, layer (or a library material), move/insert/delete points, an edge's bulge, a dart, sew, unpick, pin, live, place, add (mirrored) and remove panels, reset, take it off. |
 | `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events; set, delete, move and ease keys, the root, events, length, loop and blends; rename or change it. |
 | `setAgentSculpt` (edit) | A human from an archetype's sculpt (soldier … horseArcher): body, looks, clothes, archetype; `newAgent { sculpt }` too. |
@@ -188,7 +189,8 @@ one of its library named by `object` (id or name: opened there). See [objects-ed
 | `unwrapUV` | edit | smart, box, planar, cylinder, sphere |
 | `remesh` | edit | voxel (closed, at a voxel size) or decimate (to a face count); symmetric; a normal map baked from the original |
 | `quadRemesh` | edit | clean quads at a face count; symmetric, sharp edges' angle, all quads; the original's detail baked as a normal map |
-| `splitObject`, `proposePieceSplit`, `setObjectPieces`, `promotePiece`, `absorbObject`, `objectRig`, `setObjectPhysics` | edit / read | pieces and library objects, what each piece is for its rig, physics |
+| `splitObject`, `proposePieceSplit`, `setObjectPieces`, `promotePiece`, `absorbObject`, `objectRig`, `setObjectPhysics` | edit / read | pieces and library objects, what each piece is for its rig, physics; `proposePieceSplit` tags a head `head`, its eyes `eyes` and teeth `teeth` and says what work each piece starts (`work`: styling, animation, where) |
+| `saveObjectRig`, `makeObjectRigGroup` | view | the Objects panel's *Save rig file* and *Make group* (FEAT-211): the rig its pieces prepare kept in this browser as `<name>.rig.json` (downloaded with `download`), and a 👥 group of three of it with that rig; done when called |
 
 Each edit is planned on a copy of the mesh and shown on the Objects' stage in its place
 (`stage.previewMesh`); applied, the mesh goes in as one step of the Objects' undo and one of the editor's

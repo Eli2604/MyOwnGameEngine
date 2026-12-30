@@ -25,7 +25,7 @@ import {
   normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader,
   loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary,
 } from '../rig/vfx.js';
-import { VFX_ATTACH_BONES, VFX_PROPS, TRAIL_SPEC, TRAIL_KEYED, TRAIL_FADES, LIGHT_PAINT, normalizeAttach, normalizeTrail, defaultTrail } from '../rig/vfxTrail.js';
+import { VFX_ATTACH_BONES, VFX_PROPS, TRAIL_SPEC, TRAIL_KEYED, TRAIL_FADES, LIGHT_PAINT, normalizeAttach, normalizeTrail, normalizeWorld, defaultTrail } from '../rig/vfxTrail.js';
 
 export const SCENE_TOOL_LIBRARY = { setVfx: 'vfx', keyVfx: 'vfx' };
 
@@ -84,7 +84,8 @@ function findOfType(T, a, type) {
 /**
  * FEAT-365: an effect's attach and trail from setVfx's arguments: attach { bone | prop, offset } (null: off the
  * stage), trail { … } over its trail now (null: none; true: the defaults), lightPaint: true the light-painting
- * preset's attachment and trail. changed: the summary's list.
+ * preset's attachment and trail; world { all } | { names } (WP-LIGHTPAINT2: also on the men in Play and films; false:
+ * the Rig's stage only). changed: the summary's list.
  */
 function stageParts(d, a, changed) {
   const out = { ...d };
@@ -109,6 +110,16 @@ function stageParts(d, a, changed) {
     else out.trail = normalizeTrail({ ...(out.trail ?? defaultTrail(false)), ...(a.trail === true ? {} : a.trail) });
     changed.push(out.trail ? `trail ${out.trail.life > 0 ? `${out.trail.life} s` : 'until cleared'}, ${out.trail.width} m, glow ${out.trail.glow}` : 'no trail');
   }
+  // (WP-LIGHTPAINT2: in Play and a film's world scene too: everyone, or the men named)
+  if (a.world !== undefined) {
+    const W = a.world === null || a.world === false ? null : normalizeWorld(a.world);
+    if (W && !out.attach) throw new Error('world: fix it to a bone or a prop first (attach).');
+    if (a.world && !W) throw new Error('world: { all: true } or { names: ["…"] }.');
+    if (W) out.world = W;
+    else delete out.world;
+    changed.push(W ? `in Play and films on ${W.all ? 'everyone' : W.names.join(', ')}` : 'on the Rig stage only');
+  }
+  if (!out.attach) delete out.world;
   return normalizeVfx(out, 0);
 }
 
@@ -121,7 +132,8 @@ export const sceneMethods = {
       effects: Object.values(lib.items).map((d) => ({ ...d })),
       shader: 'Each effect is a particle shader (rig/vfx.js vfxShader: vertex + fragment GLSL from its params). The Rig ✨ VFX pane previews it and keys it.',
       // (FEAT-365: on the Rig's stage fixed to a bone or a held prop's tip, with its light trail)
-      attach: { bones: VFX_ATTACH_BONES, props: Object.fromEntries(VFX_PROPS.map((p) => [p, LIGHT_PAINT.props[p].label])), fingertip: LIGHT_PAINT.fingertip, about: 'attach { bone | prop, offset [x,y,z] m in the bone frame }: the effect on the figure on the Rig stage, following his animation; none: preview only' },
+      attach: { bones: VFX_ATTACH_BONES, props: Object.fromEntries(VFX_PROPS.map((p) => [p, LIGHT_PAINT.props[p].label])), fingertip: LIGHT_PAINT.fingertip, about: 'attach { bone | prop, offset [x,y,z] m in the bone frame }: the effect on the figure on the Rig stage, following his animation; none: preview only. A prop\'s tip is read from the 📦 object in that hand (its file\'s tip node, else its bounds\' far end); with none there, the prop\'s fixed tip (held: the palm)' },
+      world: { about: 'world { all: true } | { names: [agent names] }: with an attach, the effect on those men in Play and in a film\'s world scene too (all with a prop: those holding a 📦 object in that hand); false: the Rig stage only. The world is never dimmed.' },
       trail: { spec: TRAIL_SPEC, fades: TRAIL_FADES, keyed: TRAIL_KEYED, lightPaint: LIGHT_PAINT.trail.lightPaint, about: 'trail { on, life (s, 0 = until cleared), width, glow, opacity, fadePow, colour, colour2, fade, dark }: a light trail of the attachment; keys may hold trail { on, width, glow, opacity, colour, colour2 }' },
 
     };

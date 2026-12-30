@@ -9,6 +9,7 @@ import { MAKEUP, MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS, BRUSH_TOOLS
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 import { TEETH_PRESETS, BRACES_STYLES, EACH_KEYS, applyTeethPreset } from '../sim/teethVary.js';
 import { STRIP_SLOTS } from '../models/teethSet.js';
+import { FACE_SCARS } from '../sim/faceScars.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -22,7 +23,8 @@ import { STRIP_SLOTS } from '../models/teethSet.js';
  *    and missing teeth cleared), shade, size, gaps, and each tooth missing or not (two rows of ten; the set's
  *    shown until one is toggled). FEAT-376: presets (straight, crowded, gap-toothed, missing front tooth, braces), braces (a
  *    style), crooked and uneven by his seed, and each tooth picked and turned, shifted along the arch or out of it, tipped,
- *    longer or shorter (sim/teethVary.js: on the ICT head). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
+ *    longer or shorter (sim/teethVary.js: on the ICT head; WP-TEETH3 the sculpted head's close-up teeth too, any of the 32
+ *    picked from the list or by a click on it in his open mouth: pickTooth). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
  *    the weather chaps them (sim/lipCracks.js).
  *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
  *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head; FEAT-349 the brow ridge,
@@ -37,7 +39,9 @@ import { STRIP_SLOTS } from '../models/teethSet.js';
  *  - **FEAT-355** (WP-HEADEDIT): his age in years (sim/ageYears.js); his pupil's size (pupilRatio, ✕ his eye's own); his look
  *    limits (turn: sideways, up, down: how far his head turns to what he looks at); the head dragged (✋ Turn: the Head turn
  *    sliders; ↕ Up/down: the Body tab's neck length, env.headDrag); the make-up and marks by a brush clicked on his head
- *    (env.faceBrush: mascara, blush, eyeshadow, lipstick, freckles, pimple, wart, erase; sim/faceMakeup.js brushFace).
+ *    (env.faceBrush: mascara, blush, eyeshadow, lipstick, freckles, pimple, wart, erase; sim/faceMakeup.js brushFace). FEAT-368
+ *    (WP-SCARBRUSH): 〰 Scar, a scar laid where clicked (on the ICT head, else the sculpted head) by the brush's length, width,
+ *    turn and age (sim/faceScars.js scarAdd, faceScars.json brush), saved in his looks' face.scars; ⌫ Erase takes a scar too.
  *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
  * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).
  *
@@ -45,7 +49,7 @@ import { STRIP_SLOTS } from '../models/teethSet.js';
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
  *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), headPose([yaw, pitch, roll] | null), brushUI(box),
  *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)),
- *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size }) }.
+ *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size, scar }) }.
  *   → also setTurn(t) (the head turn's sliders from a drag), paint(face, done) (a brush's dab: shown, saved when done).
  */
 export function faceTab(env) {
@@ -56,11 +60,14 @@ export function faceTab(env) {
   const turn = [0, 0, 0];
   // (FEAT-350: the next mark placed by hand: its kind, where on his face (head-local m: across, up) and size)
   const markAt = { k: 'wart', x: 0.02, y: -0.03, s: 0.5 };
-  // (FEAT-376: the tooth picked for its own moves: the strip's 0..19, his right first)
-  const toothAt = { k: 4 };
+  // (FEAT-376: the tooth picked for its own moves: the teeth set's slot 0..31 (each row from his right, the upper first); WP-TEETH3
+  // all 32 (a molar too), picked from the list or by a click on the tooth in his open mouth (pickTooth: rig/sculptPanel.js))
+  const toothAt = { i: STRIP_SLOTS[4] };
   // (FEAT-355: the head dragged ('turn', 'lift') and the brush on his head: its tool, strength, a mark's size; what it last did)
   const drag = { mode: null };
-  const brush = { tool: null, strength: 1, size: MAKEUP.brush.size, said: '' };
+  // (FEAT-368 WP-SCARBRUSH: the scar brush's own: length, width, turn, age, faceScars.json brush)
+  const SB = FACE_SCARS.brush;
+  const brush = { tool: null, strength: 1, size: MAKEUP.brush.size, said: '', scar: { len: SB.len, w: SB.w, rot: SB.rot, age: SB.age } };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -133,20 +140,21 @@ export function faceTab(env) {
     br.addEventListener('change', () => set({ ...(face ?? {}), braces: br.value || undefined }, true, true));
     const pick = el('select');
     pick.dataset.id = 'faceToothPick';
-    for (let k = 0; k < 20; k++) pick.add(new Option(`${k < 10 ? 'Upper' : 'Lower'} ${(k % 10) + 1} (his right first)`, String(k)));
-    pick.value = String(toothAt.k);
-    pick.addEventListener('change', () => ((toothAt.k = +pick.value), draw()));
-    const i = STRIP_SLOTS[toothAt.k], own = face?.teethEach?.[i] ?? {};
+    for (let s = 0; s < 32; s++) pick.add(new Option(`${s < 16 ? 'Upper' : 'Lower'} ${(s % 16) + 1} of 16 (his right first)`, String(s)));
+    pick.value = String(toothAt.i);
+    pick.addEventListener('change', () => ((toothAt.i = +pick.value), draw()));
+    // (its strip tooth for missing: the front 20; a molar's missing its teeth set's)
+    const i = toothAt.i, sk = STRIP_SLOTS.indexOf(i), own = face?.teethEach?.[i] ?? {};
     const LBL = { turn: 'Turned', along: 'Along the arch (away from the middle +)', out: 'Out (+) or in (-)', tilt: 'Tipped (its tip out +)', len: 'Shorter .. longer' };
     const each = EACH_KEYS.map((q) => rangeRow(LBL[q], { value: own[q] ?? 0, min: -1, max: 1, step: 0.05, show: (v) => (v > 0 ? '+' : '') + v.toFixed(2), rowId: 'tooth-' + q, commit: true }, (v, done) => {
       const E = { ...(face?.teethEach ?? {}) };
       E[i] = { ...(E[i] ?? {}), [q]: v };
       set({ ...(face ?? {}), teethEach: E }, done);
     }));
-    const miss = new Set(faceTeeth(face).missing), gone = miss.has(toothAt.k);
+    const miss = new Set(faceTeeth(face).missing), gone = miss.has(sk);
     wrap.append(el('div', { className: 'lab', textContent: 'Presets' }), pr, el('label', { className: 'sl ag' }, el('span', { textContent: 'Braces' }), br),
-      el('div', { className: 'lab', textContent: 'A tooth of his own (the realistic head)' }), el('label', { className: 'sl ag' }, el('span', { textContent: 'Tooth' }), pick), ...each,
-      el('div', { className: 'row' }, btn(gone ? '▮ Put it back' : '· Missing', () => (gone ? miss.delete(toothAt.k) : miss.add(toothAt.k), set({ ...(face ?? {}), missing: [...miss] }, true, true)), 'This tooth missing or there', gone, 'toothMissing'),
+      el('div', { className: 'lab', textContent: 'A tooth of his own (click one in his open mouth, or the list)' }), el('label', { className: 'sl ag' }, el('span', { textContent: 'Tooth' }), pick), ...each,
+      el('div', { className: 'row' }, ...(sk >= 0 ? [btn(gone ? '▮ Put it back' : '· Missing', () => (gone ? miss.delete(sk) : miss.add(sk), set({ ...(face ?? {}), missing: [...miss] }, true, true)), 'This tooth missing or there', gone, 'toothMissing')] : []),
         btn('↺ This tooth', () => {
           const E = { ...(face?.teethEach ?? {}) };
           delete E[i];
@@ -236,7 +244,7 @@ export function faceTab(env) {
     return el('div', {}, r, el('div', { className: 'row' }, btn('✕ His eye\'s own', () => set({ ...(face ?? {}), pupilRatio: undefined }, true, true), 'The eye\'s own pupil', false, 'pupilRatioReset')));
   };
   // (FEAT-355) the brush on his head: click or paint the make-up where it goes, put a pimple or a wart where clicked, erase one
-  const TOOL_LABEL = { mascara: 'Mascara', lidSmudge: 'Smudge', blush: 'Blush', eyeshadow: 'Eyeshadow', lipstick: 'Lipstick', freckles: 'Freckles', pimple: 'Pimple', wart: 'Wart', erase: '⌫ Erase' };
+  const TOOL_LABEL = { mascara: 'Mascara', lidSmudge: 'Smudge', blush: 'Blush', eyeshadow: 'Eyeshadow', lipstick: 'Lipstick', freckles: 'Freckles', pimple: 'Pimple', wart: 'Wart', scar: '〰 Scar', erase: '⌫ Erase' };
   const brushUI = () => {
     const w = el('div');
     w.dataset.id = 'faceBrush';
@@ -246,8 +254,14 @@ export function faceTab(env) {
     said.dataset.id = 'faceBrushSaid';
     w.append(el('div', { className: 'lab', textContent: '🖌 On his head (click or paint)' }), r,
       rangeRow('Brush strength', { value: brush.strength, min: 0.05, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceBrushStrength' }, (v) => ((brush.strength = v), env.faceBrush?.(brush.tool, brush))),
-      rangeRow('A mark\'s size', { value: brush.size, min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceBrushSize' }, (v) => ((brush.size = v), env.faceBrush?.(brush.tool, brush))),
-      said);
+      rangeRow('A mark\'s size', { value: brush.size, min: 0, max: 1, step: 0.05, show: (v) => v.toFixed(2), rowId: 'faceBrushSize' }, (v) => ((brush.size = v), env.faceBrush?.(brush.tool, brush))));
+    // (FEAT-368 WP-SCARBRUSH: the scar brush's length, width, turn and age, shown while it is on)
+    if (brush.tool === 'scar') {
+      const RG = FACE_SCARS.range, cm = (v) => (v * 100).toFixed(1) + ' cm';
+      for (const [k, label, show] of [['len', 'Scar: length', cm], ['w', 'Scar: width', (v) => (v * 1000).toFixed(1) + ' mm'], ['rot', 'Scar: turn (0 across, 90 up)', (v) => v + '°'], ['age', 'Scar: age (fresh .. old)', (v) => v.toFixed(2)]])
+        w.append(rangeRow(label, { value: brush.scar[k], min: RG[k][0], max: RG[k][1], step: SB.step[k], show, rowId: 'faceBrushScar-' + k }, (v) => ((brush.scar[k] = v), env.faceBrush?.(brush.tool, brush))));
+    }
+    w.append(said);
     return w;
   };
   const setBrush = (t) => {
@@ -355,6 +369,17 @@ export function faceTab(env) {
     },
     /** A face set from outside (a test, a capture): shown and saved. */
     set: (f) => set(f, true, true),
+    /** (FEAT-376, WP-TEETH3) a tooth picked (the teeth set's slot 0..31: a click on it in his mouth): its own moves shown, the teeth group open. */
+    pickTooth(slot) {
+      if (!(Number.isInteger(slot) && slot >= 0 && slot < 32)) return false;
+      toothAt.i = slot;
+      open.add('teeth');
+      draw();
+      return true;
+    },
+    get tooth() {
+      return toothAt.i;
+    },
     /** (FEAT-355) a brush's dab on his head: shown at once, saved (and the tab drawn again) when done; what it did said. */
     paint(f, done = true, said = '') {
       brush.said = said;
@@ -372,7 +397,7 @@ export function faceTab(env) {
       return turn.slice();
     },
     get brush() {
-      return { ...brush };
+      return { ...brush, scar: { ...brush.scar } };
     },
     get dragMode() {
       return drag.mode;

@@ -59,5 +59,20 @@
     "maxPatches": 4,
     "radial": 0.35,
     "_radial": "a patch whose winds' mean direction is under this (they blow out every way from its middle: a wash) is drawn radial"
+  },
+  "rig": {
+    "_": "the wash on the Rig's stage (rig/rigWash.js, WP-WASH3): a flyer on the stage (the dragon, the phoenix: their rig/flyerEnv.js adapters) flying in its environment pushes the stage's ground as in the world, by the same source (sim/wingWash.js washSource, its weight by the environment's gravity, its air's density) and the same wall jet (sim/shake.js washAirAt): every `every` s puffs of what lies there (the View > Ground soil: dust and sand a dust cloud, powder snow, grass its leaves; mud and wet ground nothing; rain wets it) or spray off the sea, rate x the wash's disc area (m2) x (U over the threshold) a second, at most maxPuffs a time, each started from radius r0..r1 of the disc's radius round it and carried by the wash there (lift: m/s up per m/s of U). Only in these environments (none in the air, none in space), only while it flies: nothing else is done",
+    "every": 0.1,
+    "envs": ["land", "sea", "custom"],
+    "soil": "dust",
+    "soils": { "dust": "dust", "sand": "dust", "snow": "snow", "grass": "leaf", "mud": null, "wet": null },
+    "wetWeathers": ["rain", "storm"],
+    "leafU": 3.5,
+    "rate": 0.4,
+    "maxPuffs": 8,
+    "r0": 0.8,
+    "r1": 2.6,
+    "lift": 0.12,
+    "colors": { "dust": "#a8916f", "sand": "#d8c39a", "snow": "#e6ebf2", "leaf": "#7a6a2e", "spray": "#eef4f8" }
   }
 }

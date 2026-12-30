@@ -26,6 +26,9 @@
     &teethClose=1|0   the teeth close up (FEAT-233 T2: a mesh a tooth and the gums) forced on (1) or off (0: the painted
               strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
+    &tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…&missing=<strip 0..19>,…&crooked=0..1   (FEAT-376) a tooth's own moves (each
+              -1..1), the missing teeth; the ICT head's and (WP-TEETH3) the sculpted head's close-up teeth (&head=sculpted&teethClose=1).
+              A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
@@ -61,13 +64,33 @@
               pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
   &wet=0..1   (FEAT-360) his hair, beard and face's skin wet, drying over time (sim/headWet.js; the Wet slider and its "dries"
               box; faceLab.wet(v)): darker, clumped hair with the wet highlight, the skin's wet sheen
+  &snow=0..1&rime=0..1&tattoo=<spot>[&tattooDesign=<design>&tattooScale=0.3..2.5]   (WP-WGPU3F) snow on his head and neck,
+              rime on his beard and brows (the body's weather, sim/bodyWeather.js: faceLab.snow(v), faceLab.rime(v)); a tattoo by
+              picture at a spot of the Agent tab's marks (ai/agentKit.js MARK_SPOTS: neck the nearest the face; faceLab.tattoo(at,
+              design, scale)): to compare the ICT head's weather and tattoos with `&stagegpu=webgpu` and without
+  &mouthDbg=albedo|normal|light|indirect|ao|id   (WP-MOUTHGPU2, with &stagegpu=webgpu) the ICT head drawn as one input
+              of its light (render/tslFace.js withMouthDebug): its colour unlit, its base normal (rgb), every light on
+              a white surface, the same without the directional lights, the occlusion, the parts by id (21 red, 22 white)
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
-              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions)
+              faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
+              moves its own side only (a smirk, one brow raised: &expr=smirk, &expr=skeptical), the sides' sliders shown
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
+              sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
+              operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
+              line), bruises there (age 0 fresh .. 1 yellowed): to compare the WebGPU path's marks with WebGL's
+  &vocal=<shout|scream|pain|grunt|cough|pant|laugh|cry|whistle>[&spell=0]   (WP-FACELIFE) a vocal sound in his voice played
+              through WebAudio and tapped (audio/voiceTap.js): his mouth by its loudness and bands, blended with the
+              sound's spelling (&spell=0: the sound alone); faceLab.vocal(kind, { spell }), faceLab.hearFile(url[, text]) a
+              sound file the same (with a line's text: blended with its spelling); the 🔊 menu in the bar
+  &answer=hostile|coward|friend|friendDown|wounded|beast   (WP-FACELIFE) his face answering whom he faces (faceAnswer.json
+              toward: an enemy at his courage, the same with none, a friend, a friend down, his own wound, a beast; faceLab.answer(kind),
+              eased in by toward.ease; none: calm again); the 🧑‍🤝‍🧑 menu in the bar. The pupils widen with fear, anger, pain
+              (eyes.json pupil.emotion) on both heads: the read-out's pupil mm with &expr=fear against &expr=calm
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -79,27 +102,33 @@
 <script type="module">
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
+import { loadSailorAssets, loadOperatorAssets, OperatorFigure, BRUISE_AT } from './src/operator/rig.js';
+import { HIT_MARKS } from './src/sim/hitMarks.js';
+import { onSkin } from './src/operator/hitMarksFig.js';
 import { stripKit } from './src/render/bareFigure.js';
 import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
-import { editorStage, prepareEditorStage } from './src/render/stage.js';
+import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
-import { loadIctHead } from './src/operator/ictHead.js';
+import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
+import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
 import { loadMhEyesTeeth } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
 import { FACE_TEST, FACE_TEST_EXPRESSIONS } from './src/rig/faceTest.js';
+import { renderVocal, resolveVoice, VOCALS } from './src/audio/voice.js';
+import { tapVoice, setVoiceTap, endVoiceTap } from './src/audio/voiceTap.js';
+import { answerOf } from './src/operator/faceAnswer.js';
 import { createBodyWeather } from './src/sim/bodyWeather.js';
 import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
-import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
-import { sexBody, sexOf, setFatness, setMuscle, setBodyFat } from './src/sim/bodyDesign.js';
+import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
+import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -129,6 +158,17 @@ function bodyOn(f, seed, o = {}) {
   if (B !== (f.body ?? null)) f.setBody(B);
   if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
   if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
+  // (WP-GPUMARKS2: the skin's age, a wound and bruises in the scars' slots, operator/rig.js showBruises)
+  if (q('skinAge') != null) f.setBody(setAge(f.body ?? sexBody('male'), +q('skinAge')));
+  if (q('wound')) {
+    const len = HIT_MARKS.types.cut.len / 2, w = HIT_MARKS.types.cut.width;
+    f.woundSlots = q('wound').split(';').map((s) => s.split(':')).filter(([z]) => BRUISE_AT[z]).map(([z, fr]) => {
+      // (its ends snapped to his skin as a hit's are: operator/hitMarksFig.js onSkin)
+      const P = onSkin(f, BRUISE_AT[z].slice(0, 3)), a = onSkin(f, [P[0], P[1] - len, P[2]]), b = onSkin(f, [P[0], P[1] + len, P[2]]);
+      return [[...a, w], [...b, Math.max(0, Math.min(1, +(fr ?? 1)))]];
+    });
+  }
+  if (q('bruises')) f.bruises = q('bruises').split(',').map((s) => s.split(':')).map(([zone, age]) => ({ zone, age: +(age ?? 0) }));
 }
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
@@ -257,14 +297,20 @@ const frame = () => {
 {
   const el = renderer.domElement;
   let drag = null;
-  el.addEventListener('pointerdown', (e) => { if (!orbitEnabled) return; const r = el.getBoundingClientRect(); const n = new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); const rc = new THREE.Raycaster(); rc.setFromCamera(n, camera); if (rc.intersectObjects([focusMarker, lightMarker]).length) return; (drag = { x: e.clientX, y: e.clientY }); el.setPointerCapture(e.pointerId); });
+  let down = null;
+  el.addEventListener('pointerdown', (e) => { if (!orbitEnabled) return; const r = el.getBoundingClientRect(); const n = new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); const rc = new THREE.Raycaster(); rc.setFromCamera(n, camera); if (rc.intersectObjects(shownMarkers()).length) return; (drag = { x: e.clientX, y: e.clientY }); (down = { x: e.clientX, y: e.clientY }); el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', (e) => {
     if (!drag) return;
     orbit.yaw -= (e.clientX - drag.x) * 0.35;
     orbit.pitch = Math.max(-70, Math.min(70, orbit.pitch + (e.clientY - drag.y) * 0.25));
     drag = { x: e.clientX, y: e.clientY };
   });
-  el.addEventListener('pointerup', () => (drag = null));
+  // (FEAT-376, WP-TEETH3: a click (not a drag) on a tooth in his open mouth picks it: lab.pickTooth)
+  el.addEventListener('pointerup', (e) => {
+    drag = null;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) lab.pickTooth(e.clientX, e.clientY);
+    down = null;
+  });
   el.addEventListener('wheel', (e) => (e.preventDefault(), (orbit.dist = Math.max(0.25, Math.min(8, orbit.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))))), { passive: false });
   el.addEventListener('dblclick', () => Object.assign(orbit, view0));
 }
@@ -352,11 +398,72 @@ const dryWet = (dt) => {
   lab.figs.forEach((f, i) => ((wetNow.v = dryHead(wetSt[i], dt * WET_TEST.speed.start)), applyBodyWeather(f, wetSt[i])));
 };
 if (qs.has('wet')) lab.wet(num('wet', 0.9));
+// (WP-WGPU3F: the ICT head's weather and tattoos to compare on both paths: snow on the head and neck (the regions 0, 1: their
+// snow channel), rime on the beard and brows (the weather's frost), a tattoo by picture at one of the marks' spots)
+const weatherOn = (fn) => lab.figs.forEach((f, i) => (fn(wetSt[i]), (wetSt[i].version = (wetSt[i].version ?? 0) + 1), applyBodyWeather(f, wetSt[i], true)));
+lab.snow = (v) => weatherOn((st) => { for (const r of [0, 1]) st.m[r * 4 + 2] = Math.max(0, Math.min(1, +v || 0)); });
+lab.rime = (v) => weatherOn((st) => (st.frost = Math.max(0, Math.min(1, +v || 0))));
+lab.tattoo = (at = 'neck', design = 'rose', scale = 1.6) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), marks: at ? [{ at, design, scale }] : null }));
+if (qs.has('snow')) lab.snow(num('snow', 0.8));
+if (qs.has('rime')) lab.rime(num('rime', 0.8));
+if (qs.has('tattoo')) lab.tattoo(qs.get('tattoo') || 'neck', qs.get('tattooDesign') || 'rose', num('tattooScale', 1.6));
 // (FEAT-379 stage 2: body hair and wet skin, render/bodyWetLab.js on the same weathers)
 const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
 lab.bodyWet = (o) => bodyWet.set(o);
 lab.bodyHair = (v) => bodyWet.hair(v);
 bodyWet.fromQuery(qs);
+// (WP-FACELIFE) a vocal sound or a sound file in his voice, through WebAudio and tapped: his mouth by its sound (audio/voiceTap.js,
+// operator/faceAnswer.js); spell: the sound's spelling too (faceAnim.js VOCAL_FACE's; a file's: its text)
+let actx = null;
+const labVoice = resolveVoice(null, { seed: 'faces' });
+const playTapped = (buf, onTap) => {
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(actx.destination);
+  const tap = tapVoice(actx, src);
+  setVoiceTap(labVoice, tap);
+  src.onended = () => endVoiceTap(labVoice, tap);
+  src.start();
+  onTap(tap);
+  return tap;
+};
+lab.vocal = (kind = 'laugh', { spell = true } = {}) => {
+  actx ??= new AudioContext();
+  void actx.resume?.();
+  const r = renderVocal(kind, labVoice, { sr: 22050, formants: 4 });
+  const buf = actx.createBuffer(1, r.data.length, r.sr);
+  buf.getChannelData(0).set(r.data);
+  return playTapped(buf, (tap) => lab.figs.forEach((f) => (spell ? f.face.vocal(kind, r.dur, labVoice) : f.face.hear(tap))));
+};
+lab.hearFile = async (url, text = null) => {
+  actx ??= new AudioContext();
+  void actx.resume?.();
+  const buf = await actx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+  return playTapped(buf, (tap) => lab.figs.forEach((f) => (text ? f.say(text, buf.duration, labVoice) : f.face.hear(tap))));
+};
+// (WP-FACELIFE) his face answering whom he faces: a made-up meeting (operator/faceAnswer.js answerOf on it); null: calm
+const ANSWER_CASES = {
+  hostile: () => ({ e: { p: [0, 0, 0], side: 'red', courage: 0.8 }, who: { p: [3, 0, 0], side: 'blue' } }),
+  coward: () => ({ e: { p: [0, 0, 0], side: 'red', courage: 0.2 }, who: { p: [3, 0, 0], side: 'blue' } }),
+  friend: () => ({ e: { p: [0, 0, 0], side: 'red' }, who: { p: [2, 0, 0], side: 'red' } }),
+  friendDown: () => ({ e: { p: [0, 0, 0], side: 'red' }, who: { p: [2, 0, 0], side: 'red', down: true } }),
+  wounded: () => ({ e: { p: [0, 0, 0], side: 'red', wounds: { armL: 1 } }, who: null }),
+  beast: () => ({ e: { p: [0, 0, 0], side: 'red' }, who: { p: [6, 0, 0], kind: 'dragon' } }),
+};
+lab.answer = (kind) => {
+  const C = ANSWER_CASES[kind]?.();
+  const answer = C ? answerOf({ ...C.e, lookAtWho: C.who }) : null;
+  lab.figs.forEach((f) => f.setFaceState({ answer }));
+  manual = null;
+  return answer;
+};
+if (qs.get('answer')) lab.answer(qs.get('answer'));
+// (a page's sound waits for a gesture: tried at once, and again on the first click if the browser held it back)
+if (qs.get('vocal')) {
+  const go = () => lab.vocal(qs.get('vocal'), { spell: qs.get('spell') !== '0' });
+  go();
+  if (actx?.state !== 'running') addEventListener('pointerdown', go, { once: true });
+}
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
@@ -375,7 +482,17 @@ const inp = document.createElement('input');
 inp.value = FACE_TEST.speech.lines[0];
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
-
+// (WP-FACELIFE) a vocal sound heard, his mouth by its sound; his face answering whom he faces
+const mkSel = (id, title, first, opts, on) => {
+  const s = document.createElement('select');
+  s.dataset.id = id;
+  s.title = title;
+  s.append(new Option(first, ''), ...opts.map((o) => new Option(o, o)));
+  s.onchange = () => (on(s.value), s.value === '' || id !== 'faceVocal' || (s.value = ''));
+  return s;
+};
+bar.append(mkSel('faceVocal', 'A vocal sound in his voice, heard: his mouth by its loudness and bands (WebAudio), blended with its spelling', '🔊 Vocal…', VOCALS, (k) => k && lab.vocal(k, { spell: qs.get('spell') !== '0' })));
+bar.append(mkSel('faceAnswer', 'His face answering whom he faces (faceAnswer.json toward); — calm again', '🧑‍🤝‍🧑 Faces… (none)', Object.keys(ANSWER_CASES), (k) => lab.answer(k || null)));
 // (the editor's face test on the Rig's man, with this page's query: rig/faceTest.js fromQuery; FEAT-354)
 const ed = document.createElement('button');
 ed.textContent = '↗ In the editor';
@@ -456,12 +573,17 @@ lab.cold = (hours, env = {}) =>
   });
 lab.lick = () => lab.figs.forEach((f) => f.tongueMotion('lick'));
 if (qs.has('lipLines') || qs.has('chapped') || qs.has('balm')) lab.lips({ lines: qs.has('lipLines') ? num('lipLines', 0) : undefined, chapped: qs.has('chapped') ? num('chapped', 0) : undefined, balm: qs.has('balm') ? num('balm', 0) : undefined });
+// (FEAT-373, WP-LIPS3: lipstick to see the lips' outline traced on the ICT head: lab.lipstick(amount, colour '#rrggbb', gloss); the
+// query's lipstick=<0..1>, lipstickColor=<rrggbb>, lipGloss=<0..1>)
+lab.lipstick = (amount, colour, gloss) => lab.figs.forEach((f) => faceOf(f, { lipstick: amount, lipstickColor: colour ?? f.looks?.face?.lipstickColor, lipGloss: gloss ?? f.looks?.face?.lipGloss }));
+if (qs.has('lipstick')) lab.lipstick(num('lipstick', 0.8), qs.has('lipstickColor') ? '#' + qs.get('lipstickColor').replace('#', '') : undefined, qs.has('lipGloss') ? num('lipGloss', 0) : undefined);
 if (qs.has('cold')) lab.cold(num('cold', 2), { T: num('coldT', -8), RH: num('coldRH', 0.3), wind: num('coldWind', 8) });
 if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
 if (qs.get('lick') === '1') lab.lick();
 // (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
-// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } } }); the query's teethPreset, braces,
-// crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…)
+// clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } }, missing: [strip 0..19] }); the query's
+// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…; on the sculpted head's
+// close-up teeth too (WP-TEETH3: &head=sculpted&teethClose=1))
 lab.teethLook = async (o = {}) => {
   for (const f of lab.figs) {
     let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
@@ -469,19 +591,55 @@ lab.teethLook = async (o = {}) => {
     if (o.crooked !== undefined) face.teethCrooked = o.crooked;
     if (o.uneven !== undefined) face.teethUneven = o.uneven;
     if (o.each) face.teethEach = { ...(face.teethEach ?? {}), ...o.each };
+    if (o.missing) face.missing = o.missing;
     if (face.teeth) await loadTeethSet(face.teeth).catch(() => {});
     f.looks = { ...(f.looks ?? {}), face };
     f.applyFace();
   }
 };
-if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth')) {
+// (FEAT-376, WP-TEETH3: the tooth under a screen point (css px) picked: his ICT head's tooth in the open mouth → { slot (the teeth
+// set's 0..31, each row from his right, the upper first), who } shown in the corner, or null; &missing=<strip 0..19>,… his
+// missing teeth (the strip's: 0 and 9 a premolar, the molars behind it not darkened with it))
+const toothSay = document.createElement('div');
+toothSay.style.cssText = 'position:fixed;right:8px;top:40px;background:#000a;padding:4px 8px;border-radius:4px;display:none';
+document.body.append(toothSay);
+lab.pickTooth = (x, y) => {
+  const r = renderer.domElement.getBoundingClientRect();
+  const R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  let best = null;
+  lab.figs.forEach((f, k) => {
+    const p = toothPickOf(f, R.ray, ictHeadReady());
+    if (p && (!best || p.dist < best.dist)) best = { ...p, who: k };
+  });
+  lab.toothPicked = best ? { slot: best.slot, who: best.who } : null;
+  toothSay.style.display = 'block';
+  toothSay.textContent = best ? `🦷 ${best.slot < 16 ? 'Upper' : 'Lower'} ${(best.slot % 16) + 1} of 16 (his right first; slot ${best.slot})` : '🦷 No tooth there (open his mouth: &jaw=0.8)';
+  return lab.toothPicked;
+};
+// (FEAT-368 WP-SCARBRUSH: a scar laid at a screen point (css px) on the nearest figure's ICT head, as the Rig's 〰 Scar brush:
+// o { len, w, rot, age } (faceScars.json brush the defaults) → what it did, or why not)
+lab.scarAt = (x, y, o = {}) => {
+  const r = renderer.domElement.getBoundingClientRect(), R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  let best = null;
+  for (const f of lab.figs) {
+    const p = headPointOf(f, R.ray);
+    if (p && (!best || p.dist < best.dist)) best = { ...p, f };
+  }
+  if (!best) return 'not on his head (the realistic head: &head=ict)';
+  const res = scarAdd(best.f.looks?.face, best.p, { ...FACE_SCARS.brush, ...o });
+  if (res.done) (best.f.looks = { ...(best.f.looks ?? {}), face: res.face }), best.f.applyFace();
+  return res.done ?? res.why;
+};
+if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth') || qs.has('missing')) {
   const each = {};
   for (const s of (qs.get('tooth') ?? '').split(';').filter(Boolean)) {
     const [i, v] = s.split(':');
     const n = (v ?? '').split(',').map(Number);
     each[+i] = Object.fromEntries(EACH_KEYS.map((k, j) => [k, n[j] || 0]));
   }
-  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined });
+  await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined, missing: qs.has('missing') ? qs.get('missing').split(',').map(Number).filter((k) => Number.isInteger(k) && k >= 0 && k < 20) : undefined });
 }
 // (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
 // &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
@@ -548,6 +706,7 @@ sayDialog.append(sayClose, inp, sayBtn);
 if (qs.get('emote') === '1') {
   if (qs.get('emotion')) emo.select(qs.get('emotion'));
   if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
+  if (qs.get('emoteMirror')) emo.mirror(qs.get('emoteMirror') !== '0');
   emoDialog.style.display = 'block';
   emoDialog.append(emo.panel());
   emo.show(true);
@@ -565,30 +724,58 @@ focusSel.value = focusPart;
 focusSel.addEventListener('change', () => { focusPart = focusSel.value; drawRightPane(); });
 document.body.append(focusSel);
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
-const sceneLight = new THREE.DirectionalLight(0xffffff, 2);
-sceneLight.position.set(2, 4, 3);
-scene.add(sceneLight);
-const lightMarker = new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-scene.add(lightMarker);
-lightMarker.position.copy(sceneLight.position);
-const focusMarker = new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
-scene.add(focusMarker);
-focusMarker.position.set(0, 1.6, 0.5);
+// (the user's markers and gizmo, TransformControls: the light marker turns the stage's own key round his head (render/stage.js
+// prepare: the key aimed by this view's keyDir; the page makes no light of its own, test/editorStages.test.js), the look
+// marker his gaze. WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions
+// tabs (the page opens on emotions: never in a bench shot or a close-up), the gizmo only once a marker is clicked)
+const stageKey = editorStage().key;
+const MARK_AT = new THREE.Vector3(0, 1.6, 0), MARK_R = 0.025;
+const keyDir = new THREE.Vector3().fromArray(view.keyDir ?? STUDIO.key.dir).normalize();
+view.keyDir = keyDir.toArray();
+const lightMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+lightMarker.position.copy(MARK_AT).addScaledVector(keyDir, 0.9);
+const focusMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+// (up and to his left of the camera's line to his head: out of a close-up's frame, in a wider view's)
+focusMarker.position.set(0.3, 1.85, 0.45);
+for (const mk of [lightMarker, focusMarker]) {
+  mk.visible = false;
+  mk.castShadow = mk.receiveShadow = false;
+  scene.add(mk);
+}
+function shownMarkers() {
+  return [focusMarker, lightMarker].filter((mk) => mk.visible);
+}
 const gizmo = new TransformControls(camera, renderer.domElement);
 const gizmoHelper = gizmo.getHelper();
 scene.add(gizmoHelper);
-gizmoHelper.visible = true;
-gizmo.attach(focusMarker);
+gizmoHelper.visible = false;
+gizmo.enabled = false;
+function releaseGizmo() {
+  focusMarker.material.color.setHex(0xffd24a);
+  lightMarker.material.color.setHex(0xffffff);
+  gizmo.detach();
+  gizmo.visible = gizmoHelper.visible = gizmo.enabled = false;
+  orbitEnabled = true;
+}
+/** The markers shown (the controls and actions tabs) or hidden with the gizmo let go. */
+function showMarkers(on) {
+  for (const mk of [lightMarker, focusMarker]) mk.visible = on;
+  if (!on && gizmo.object) releaseGizmo();
+}
 const canvasEl = renderer.domElement;
 canvasEl.addEventListener('pointerdown', (e) => {
+  // (on one of the gizmo's own handles: its drag, not a click away)
+  if (gizmo.object && gizmo.axis) return;
   const rect = canvasEl.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects([focusMarker, lightMarker]);
-  if (hits.length) { hits[0].object.material.color.setHex(0x00ff00); gizmo.attach(hits[0].object); gizmo.visible = true;
-gizmoHelper.visible = true; gizmo.enabled = true; orbitEnabled = false; }
-  else { focusMarker.material.color.setHex(0xffd24a); lightMarker.material.color.setHex(0xffffff); gizmo.detach(); gizmo.visible = false;
-gizmoHelper.visible = false; gizmo.enabled = false; orbitEnabled = true; }
+  const hits = ray.intersectObjects(shownMarkers());
+  if (hits.length) {
+    hits[0].object.material.color.setHex(0x00ff00);
+    gizmo.attach(hits[0].object);
+    gizmo.visible = gizmoHelper.visible = gizmo.enabled = true;
+    orbitEnabled = false;
+  } else if (gizmo.object) releaseGizmo();
 }, true);
 let orbitEnabled = true;
 gizmo.addEventListener('dragging-changed', (ev) => { orbitEnabled = !ev.value; });
@@ -598,7 +785,9 @@ gizmo.addEventListener('change', () => {
     const v = focusMarker.position.clone().sub(headPos);
     lab.look(Math.max(-0.6, Math.min(0.6, v.x * 1.2)), Math.max(-0.4, Math.min(0.4, v.y * 1.2)));
   } else if (gizmo.object === lightMarker) {
-    sceneLight.position.copy(lightMarker.position);
+    // (the key's way from his head to the marker: render/stage.js places it along it, its shadow with it)
+    const d = lightMarker.position.clone().sub(MARK_AT);
+    if (d.lengthSq() > 1e-6) view.keyDir = d.normalize().toArray();
   }
 });
 const rightPane = document.createElement('div');
@@ -618,6 +807,7 @@ const rpTab = (name, label) => {
   return b;
 };
 function drawRightPane() {
+  showMarkers(rpActive === 'controls' || rpActive === 'actions');
   if (rpActive !== 'emotions') emo.show(false);
   rpBody.replaceChildren();
   if (focusPart !== 'head') {
@@ -746,12 +936,12 @@ function drawRightPane() {
     // lighting group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Lighting', style: 'font-weight:bold;margin-top:6px' }));
     const lightColourL = document.createElement('label'); lightColourL.textContent = 'Light colour ';
-    const lightColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#ffffff' });
-    lightColourI.oninput = () => { sceneLight.color.set(lightColourI.value); };
+    const lightColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#' + stageKey.color.getHexString() });
+    lightColourI.oninput = () => { stageKey.color.set(lightColourI.value); };
     lightColourL.append(lightColourI);
     const lightLuxL = document.createElement('label'); lightLuxL.textContent = 'Light lux ';
-    const lightLuxI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 10, step: 0.1, value: 2 });
-    lightLuxI.oninput = () => { sceneLight.intensity = +lightLuxI.value; };
+    const lightLuxI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 10, step: 0.1, value: stageKey.intensity });
+    lightLuxI.oninput = () => { stageKey.intensity = +lightLuxI.value; };
     lightLuxL.append(lightLuxI);
     rpBody.append(lightColourL, lightLuxL);
     // colouring group
@@ -901,7 +1091,7 @@ function tick() {
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
     fpsT = now;
   }
-  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

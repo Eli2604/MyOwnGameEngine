@@ -21,7 +21,7 @@ import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHA
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
-import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6 } from './skinA6.js';
+import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
@@ -92,6 +92,8 @@ export function makeOperatorMaterial() {
   U.skc = { value: new THREE.Vector4() };
   U.skc2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  // (its program's name in ?shaderStats=1 and the background compile's slowest list: render/shaderStats.js, WP-SHADERCOST)
+  m.name = 'operator';
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
   m.customProgramCacheKey = () => 'operator-v24';
   m.userData.uHit = U.hit;
@@ -142,51 +144,61 @@ export function makeOperatorHeadMaterial(base) {
 }
 
 /**
- * The figure's stand-in while his own program compiles (PLAN3 GC). His program (operatorShader) is the
- * slowest of a scene by far: ~40-50 s on D3D from a cold program cache (three's standard material with the
- * same lights and skinning compiles in ~0.5 s; the time is in its procedural surface: the camouflage's and
- * the cloth's noise, the garments, the skin). This one is the same body, the same skinning, the garments'
- * thickness and the jiggle (his silhouette as it will be), lit as a standard material, each part its own
- * flat colour (the camouflage's mean, the skin's tone, the period clothes' colours by region, the outfit's
- * cloth): drawn in his place by the background compile (material.userData.standIn) until his own program
- * is ready, then he is drawn as himself. Its uniforms are his (his colours, his build, his hit flash).
+ * (WP-SHADERCOST) A sibling of a figure's material for his kit: the rifle, its magazine, the carbine on his back, the helmet and
+ * the pack (operator/rig.js mk). Their parts are only these ids (sculpt.js gStock, gReceiver, gFront, gMag, gHelmet, gPack):
+ * KIT_IDS, no skin, no face, no hair, no camouflage. Drawn with his own material they were a second copy of his whole program
+ * (unskinned: they hang on a bone as plain meshes), the skin, the face, the eyes, the garments and the skin's light in it: on
+ * D3D (ANGLE) as slow to compile as his body's, the pasture's first load ~90 s frozen for the two. This one is his surface's kit
+ * ids alone with three's own light (operatorShader's kit: kitFragment); his uniforms (the hit flash, the mud, the weather, the
+ * clay view) shared with his own, his stand-in his own. The same look: what it leaves out never draws on a kit's pixel. (The
+ * helmet's and the pack's library files keep these ids, operator/wornGear.js OP_IDS; a region given another id in the Objects
+ * editor would draw as the plain grey of no id: give it one of KIT_IDS.)
+ */
+export const KIT_IDS = [3, 5, 6, 7, 10, 12, 13, 14, 15];
+export function makeOperatorKitMaterial(base) {
+  const U = base.userData.U;
+  const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  m.name = 'operator:kit';
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, true));
+  m.customProgramCacheKey = () => 'operator-kit-v1';
+  Object.assign(m.userData, base.userData, { kit: true });
+  return m;
+}
+
+/**
+ * The figure's stand-in while his own program compiles (PLAN3 GC; WP-SHADERCOST2). His program (operatorShader) is the
+ * slowest of a scene by far: ~45-105 s on D3D (ANGLE) from a cold program cache, the time in its procedural surface (the
+ * camouflage's and the cloth's noise, the garments, the skin) and its vertex stage (the garments' thickness, the face's
+ * rig, the jiggle: 50 k characters). This one is three's standard material, lit as his, skinned by three's own skinning
+ * (the same bones, so he stands and moves exactly where he will), each part one flat colour worked out per vertex
+ * (liteCol: the camouflage's mean, the skin's tone, the period clothes' colours by region, the outfit's cloth, the kit's
+ * colours; flat across a triangle as his part id is) and his occlusion, his own clothes cut where a worn garment covers
+ * them (coverCut), his hit flash; nothing else of his (WP-SHADERCOST2: it carried his whole vertex stage and the face's
+ * uniforms, a 109 k character fragment, and gave no relief). His sculpt's shader-made moves (the garments' few mm, his
+ * build's belly, the face's sliders) are his own program's: drawn as the plain sculpt till it is in. What it adds to
+ * three's own text is a few hundred characters each side (test/shaderCost2.test.js, src/files/rules/shaderCompile.json
+ * standIn). Drawn in his place by the background compile (material.userData.standIn, render/asyncCompile.js) until his
+ * own program is ready, then he is drawn as himself. Its uniforms are his (his colours, his hit flash, his covers).
  */
 export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-7';
+  m.customProgramCacheKey = () => 'operator-lite-8';
   m.userData.isStandIn = true;
   // (his uniforms where the WebGPU path's port reads them: render/tslMaterials.js figureSurface; not enumerable, nothing else sees it)
   Object.defineProperty(m.userData, 'U', { value: U });
   return m;
 }
-function operatorLiteShader(sh, U) {
-  sh.uniforms.uHit = U.hit;
-  sh.uniforms.uCloth = U.cloth;
-  sh.uniforms.uSkin = U.skin;
-  for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
-  sh.uniforms.uFX = U.uFX;
-  sh.uniforms[TEAR_UNIFORM] = U[TEAR_UNIFORM];
-  sh.uniforms[MAKEUP_UNIFORM] = U[MAKEUP_UNIFORM];
-  for (const k of Object.keys(TEETH_UNIFORMS)) sh.uniforms[k] = U[k];
-  sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
-  sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
-  sh.uniforms[PRESS_UNIFORM] = U[PRESS_UNIFORM];
-  sh.uniforms.uCov = U.cov;
-  sh.uniforms.uCov2 = U.cov2;
-  sh.uniforms.uSkC = U.skc;
-  sh.uniforms.uSkC2 = U.skc2;
-  operatorVertex(sh);
-  sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', `#include <common>
-uniform float uHit;uniform vec4 uCloth;uniform vec4 uSkin;uniform vec4 uGOn,uGShirt,uGCoat,uGLegs,uGShoe,uHair;flat varying float vId;varying vec3 vObj;varying float vAO;varying vec2 vG;
-${COVER_FRAG}
+// (the stand-in's colour of a part, per vertex: his part id, his region (aG.x: 0 trunk, 1 arms, 2 legs, 5+ a coat's skirt))
+const LITE_VERT_DECL = `attribute float aId;attribute float aAO;attribute vec2 aG;
+uniform vec4 uCloth,uSkin,uGOn,uGShirt,uGCoat,uGLegs,uHair;
+flat varying float vId;flat varying vec3 vLite;varying float vAO;varying vec3 vObj;varying vec2 vG;varying float vSk;
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 liteSkin(){return lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));}
-vec3 liteCol(int id){
+vec3 liteCol(int id,vec2 g){
  if(id==0||id==17||id==18)return uCloth.a>0.?mix(lin(vec3(.55,.5,.38)),lin(uCloth.rgb),uCloth.a):lin(vec3(.55,.5,.38));
- if(id==1||id==20){if(uGOn.x>.5&&vG.x<2.5){if(vG.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&vG.x>4.5)return uGCoat.rgb;return liteSkin();}
+ if(id==1||id==20){if(uGOn.x>.5&&g.x<2.5){if(g.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&g.x>4.5)return uGCoat.rgb;return liteSkin();}
  if(id==2||id==19)return uHair.a>0.?uHair.rgb:lin(vec3(.42,.25,.13));
  if(id==3)return lin(vec3(.64,.56,.43));
  if(id==4)return lin(vec3(.68,.53,.38));
@@ -203,8 +215,29 @@ vec3 liteCol(int id){
  if(id==16||id==23)return lin(vec3(.8,.78,.75));
  if(id==21)return lin(vec3(.3,.08,.08));
  if(id==22)return lin(vec3(.8,.78,.7));
- return vec3(.25);}`)
-    .replace('#include <color_fragment>', '#include <color_fragment>\ncoverCut();float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=liteCol(int(vId+.5))*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);');
+ return vec3(.25);}`;
+const LITE_VERT = `vId=aId;vAO=aAO;vObj=position;vG=aG;vLite=liteCol(int(aId+.5),aG);
+#ifdef USE_SKINNING
+vSk=skinWeight.y<-.5?0.:1.;
+#else
+vSk=0.;
+#endif`;
+function operatorLiteShader(sh, U) {
+  sh.uniforms.uHit = U.hit;
+  sh.uniforms.uCloth = U.cloth;
+  sh.uniforms.uSkin = U.skin;
+  for (const k of ['uGOn', 'uGShirt', 'uGCoat', 'uGLegs', 'uHair']) sh.uniforms[k] = U[k];
+  sh.uniforms.uCov = U.cov;
+  sh.uniforms.uCov2 = U.cov2;
+  sh.uniforms.uSkC = U.skc;
+  sh.uniforms.uSkC2 = U.skc2;
+  // (three's skinning, morphs and normals as they are: only the varyings and the part's colour added)
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LITE_VERT_DECL).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LITE_VERT);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+uniform float uHit;flat varying float vId;flat varying vec3 vLite;varying vec3 vObj;varying float vAO;varying vec2 vG;
+${COVER_FRAG}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\ncoverCut();float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=mix(vLite*mix(1.,aoD,.45),vec3(.75,.04,.02),uHit*.5);');
 }
 
 // a lens (id 7): the sky and the ground in it by its reflection, with Fresnel (the scene's own image-based light
@@ -265,13 +298,66 @@ void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
  */
 const SHADOW_TAP = /texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g;
 export const lodShadowTaps = (chunk) => chunk.replace(SHADOW_TAP, 'textureLod( shadowMap, $1, 0.0 )');
-function operatorShader(sh, U) {
+/**
+ * (WP-SHADERCOST) The kit's vertices (makeOperatorKitMaterial): the id, the uv, the occlusion and the bind point, nothing of his
+ * body's (the garments' thickness, the face's rig, the jiggle and the press, the skin's curvature: all keyed on the body's own
+ * attributes, aG, aJig, aCurv, which the kit's meshes have not); the varyings his fragment declares, the body's ones 0.
+ */
+function operatorKitVertex(sh) {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;varying vec2 vG;varying vec2 vCurv;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;vSk=0.;vG=vec2(0.);vCurv=vec2(0.);');
+}
+/** s with the text from a (found once in s from `from` to `to`) up to b (the first after it) put as rep: a missing anchor throws (what it cuts has changed). */
+function cutSpan(s, a, b, rep, from = 0, to = s.length) {
+  const i = s.indexOf(a, from);
+  if (i < 0 || i >= to || (s.indexOf(a, i + 1) >= 0 && s.indexOf(a, i + 1) < to)) throw new Error(`shader.js kit: the anchor ${i < 0 || i >= to ? 'not found' : 'found twice'}: ${a.slice(0, 60)}`);
+  const j = s.indexOf(b, i + a.length);
+  if (j < 0 || j > to) throw new Error(`shader.js kit: the end not found: ${b.slice(0, 60)}`);
+  return s.slice(0, i) + rep + s.slice(j);
+}
+/** s with each [a, b] (found once) put as b; a missing one throws. */
+const swapOnce = (s, list) => splice(s, list, 'kit fragment');
+/**
+ * (WP-SHADERCOST) His fragment cut to the kit's (KIT_IDS): in surf() only the kit's ids' branches (no camouflage, skin, beard,
+ * gloves, ear cups, shemagh, boots or hair; the lens without the sunglasses' eye behind it), none of the garments, the face, the
+ * eyes, the skin's detail (SKIN_GARMENT_FRAG); in main() no cover cut (a kit's vSk is 0: it returned at once), no tattoos (skin
+ * only); three's own light in place of the skin's (sSSS is 0 off the skin: the same numbers), the occlusion without the skin's
+ * warmth, no SSS mask, no red's normal. The functions it no longer calls stay declared (the compiler drops what main() does
+ * not reach). His weather (wxSurf), the mud, the hit flash, the lens's reflection and the clay view as his.
+ */
+function kitFragment(s) {
+  const a = s.indexOf('void surf(){'), b = s.indexOf(SKIN_GARMENT_FRAG, a);
+  if (a < 0 || b < 0) throw new Error('shader.js kit: surf() or its garment part not found');
+  let surf = s.slice(a, b);
+  surf = cutSpan(surf, ' if(id==0||id==17||id==18){sc=camo(p);', ' else if(id==3){', '');
+  surf = swapOnce(surf, [[' else if(id==3){', ' if(id==3){']]);
+  surf = cutSpan(surf, ' else if(id==4){', ' else if(id==5){', '');
+  surf = cutSpan(surf, "\n   // (a pair of sunglasses' lens", '\n else if(id==8){', '}');
+  surf = cutSpan(surf, ' else if(id==8){', ' else if(id==10||id==13){', '');
+  surf = cutSpan(surf, ' else if(id==11){', ' else if(id==12){', '');
+  surf = cutSpan(surf, ' else if(id==19){', ' else if(id==15){', '');
+  s = s.slice(0, a) + surf + s.slice(b + SKIN_GARMENT_FRAG.length);
+  s = cutSpan(s, 'coverCut();a6N=normalize(vNormal);surf();', 'if(uSkM.y>.5)wxSurf(', 'surf();');
+  return swapOnce(s, [
+    [SKIN_LIGHT, '#include <lights_physical_pars_fragment>'],
+    ['reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;', 'reflectedLight.indirectDiffuse*=aoD;reflectedLight.indirectSpecular*=aoD;'],
+    ['#include <opaque_fragment>\n' + A6_MASK, '#include <opaque_fragment>'],
+    ['sN0=bumpN(-vViewPosition,normal,shM*' + RED_H + ');', ''],
+    // (his weather on the kit: never skin (the wet skin's beads and rivulets, the sweat's sheen), never his face's rime: as
+    // constants, so the compiler leaves their code out)
+    ['bool skin=id==1||id==16||id==20;', 'const bool skin=false;'],
+    ['float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5', 'float rime=0.;if(false&&uWxE[1].z>0.&&vG.x>2.5'],
+  ]);
+}
+function operatorShader(sh, U, kit = false) {
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
   sh.uniforms.uSkC2 = U.skc2;
   sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;sh.uniforms[HEAD_SHAPE_UNIFORM]=U[HEAD_SHAPE_UNIFORM];sh.uniforms[TEAR_UNIFORM]=U[TEAR_UNIFORM];sh.uniforms[SWEAT_UNIFORM]=U[SWEAT_UNIFORM];sh.uniforms[MAKEUP_UNIFORM]=U[MAKEUP_UNIFORM];for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
-  operatorVertex(sh);
+  if (kit) operatorKitVertex(sh);
+  else operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
@@ -365,4 +451,5 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
    .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
+  if (kit) sh.fragmentShader = kitFragment(sh.fragmentShader);
 }

@@ -1,0 +1,17 @@
+{
+  "_": "Lip sync from a recorded line (FEAT-213, WP-LIPAUDIO; audio/lipAudio.js the analysis, objects/headFace.js the saved track and the jaw of a head with no morph targets, operator/objectHead.js its playback, operator/faceAnim.js FaceAnim.speak a track on a figure). A WAV (or any file the browser decodes) is read once, offline, in the browser: frames of win s every hop s, each frame's loudness and four bands' shares (faceAnswer.json voice: floor, ceil, bands, binFloor, gate and the visemes' centres, the same numbers the live face uses), → one of Rhubarb Lip Sync's mouth shapes (MIT; A closed: m, b, p; B slightly open, teeth together: most consonants, ee; C open: eh; D wide open: aa; E rounded: aw, er; F puckered: oo, w; G the lower lip to the teeth: f, v; H the tongue up: l; X at rest, silence). A frame under the gate is silent (X); a voiced frame takes its nearest centre's shape (centres: S and EE → B, EH → C, AA → D when its loudness is at least wide else C, OH → E, OO → F, FV → G), and B when its loudness is under soft (but for F and G). A silence inside the speech no longer than closeGap s is the lips closed (A), longer the mouth at rest (X). Voiced frames are smoothed by the most common shape among the voiced frames within smooth frames on each side; a voiced run shorter than minHold s joins its longer neighbour. Each run becomes one key at its middle, its viseme by shape (faceLife.json visemes' names), its amp (how far the jaw opens against the viseme's own) ampLo + (ampHi - ampLo) × the run's mean loudness. With a transcript the keys are the text's spelling (faceAnim.js visemesOf, H for l possible) timed over the voiced time: phrase by phrase onto the voiced spans when the text's pauses and the recording's are as many, else over all the voiced time; the amp from the recording. maxSeconds: the longest recording read; maxKeys: the most keys kept (the shortest runs merged first). jaw: the head with no morph targets opens its jaw by turning its vertices about a hinge (objects/headFace.js jawVertices): a jaw piece (its kind jaw) turns whole about its top's back edge; else the head piece's vertices under mouth × its height from its bottom, fading over fade × its height down and back over back × its depth, about a hinge hinge × its depth behind its middle at the mouth's height; the jaw 0..1 → maxDeg degrees.",
+  "win": 0.025,
+  "hop": 0.01,
+  "soft": 0.3,
+  "wide": 0.62,
+  "closeGap": 0.14,
+  "smooth": 2,
+  "minHold": 0.05,
+  "ampLo": 0.6,
+  "ampHi": 1.25,
+  "maxSeconds": 60,
+  "maxKeys": 1200,
+  "centres": { "S": "B", "EE": "B", "EH": "C", "AA": "D", "OH": "E", "OO": "F", "FV": "G" },
+  "shapes": { "A": "MBP", "B": "S", "C": "EH", "D": "AA", "E": "OH", "F": "OO", "G": "FV", "H": "L", "X": "rest" },
+  "jaw": { "mouth": 0.32, "fade": 0.12, "back": 0.3, "hinge": 0.15, "maxDeg": 16 }
+}

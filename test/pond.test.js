@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { WorldSurface, SHARP_OF_MAT } from '../src/render/worldSurface.js';
 import { meshChunk } from '../src/render/mesher.js';
 import { RAMPED_M } from '../src/sim/groundRamp.js';
@@ -203,10 +203,12 @@ test('the sea\'s material and uniforms are as they were; a river\'s water gets n
   const hx = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
   // (pinned from integrate-dec24, before WP-POND2; again after WP-WINGWASH (FEAT-364) gave every water the air's ripples: uWAir, uWAirD;
   // again after WP-COAST: the coast's foam line from its distance field (uCoastOn, the shore texture's fourth channel) and the swash far off (uSeaGrid);
-  // again after WP-TAA3: the waves at the last frame's clock for the TAA's motion, uTimePrev and oWavesAt)
+  // again after WP-TAA3: the waves at the last frame's clock for the TAA's motion, uTimePrev and oWavesAt;
+  // again after WP-SSR2: its own screen-space reflection along its waves, SSR_BLEND_GLSL and its uniforms;
+  // again after WP-DARKWALLS: that trace reads its refraction's copy, uWBehind and uWBehindDepth, not tSsrBColor and tSsrBDepth (SSR_BLEND_SEA_GLSL))
   assert.deepEqual(
     { vs: hx(sh.vertexShader), fs: hx(sh.fragmentShader), uniforms: hx(Object.keys(sh.uniforms).sort().join(',')), water: hx(Object.keys(WATER_UNIFORMS).sort().join(',')), key: o.material.customProgramCacheKey() },
-    { vs: 'b221c30f62d3ca9c', fs: 'befde4e3cb335e57', uniforms: '35318ac6a2060215', water: 'cf7b4081fe192e3f', key: 'ocean-v8|ocean:805:o6jhrpjyy' },
+    { vs: 'b221c30f62d3ca9c', fs: '0a40d659c8cdc694', uniforms: '296f52154d2713ac', water: 'cf7b4081fe192e3f', key: 'ocean-v8|ocean:805:u9c6nuk5d' },
   );
   for (const id of ['riverBank', 'terrainWater']) {
     const w = createSimulation({ ...JSON.parse(JSON.stringify(diskScene(id))), noFire: true }).world;

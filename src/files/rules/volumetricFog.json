@@ -38,17 +38,42 @@
     "move": 4,
     "turn": 0.5
   },
+  "lampShadows": {
+    "_": "The lamps' shadows in the fog (WP-FOG2; froxelFog.js lampShadowOf, lampShadowSlots): a point or spot light of the light rig that casts a shadow (its shadow map drawn: castShadow, shadow.intensity > 0, a comparison depth map, three's PCF) and is among the tier's lights lights the cells through that map, so its shaft is carved where something stands between it and the cell. points and spots: the shader's slots of each kind (a point light's cube map, a spot light's 2D map; the tier's shadowLamps at most, the nearest strongest first); bias: added to the light's own shadow bias toward the light (the cells are in the air, not on a surface: a little leeway).",
+    "points": 2,
+    "spots": 2,
+    "bias": -0.0005
+  },
+  "ground": {
+    "_": "The ground under each cell (WP-FOG2; froxelFog.js groundGrid, FogGround): the medium's height is taken over the ground under the cell, not under the eye, from a small map round the eye (cells × cells over a square of side 2 × far × margin, refreshed when the eye has moved refreshCells cells, the world changed or everyS s passed). Each map cell: the lowest of sub × sub columns in it (render/view.js fogGroundAt: the top of the ground's materials in the column, under buildings and trees; materials lists them); and the low round it: the lowest map cell within poolRadius m. The medium's ground is the cell's ground lowered toward that low by pool (0: the ground under the cell, the fog a layer over every hill; 1: the low ground's level, the fog filling the valley and thin on the hills round it). Outside the map (or a world without columns) the ground under the eye as before. The WebGPU march reads the map at the ray's two ends and lerps between them.",
+    "cells": 48,
+    "sub": 2,
+    "margin": 1.1,
+    "refreshCells": 2,
+    "everyS": 3,
+    "poolRadius": 30,
+    "pool": 0.5,
+    "scan": 96,
+    "materials": ["soil", "grass", "basalt", "stone", "bedrock", "quarrySand", "beachSand", "hillRock", "sandstone", "mud", "tephra", "whiteSand", "blackSand", "desertSand", "pebbles", "coral", "seaweed", "kelp", "seagrass", "glacierIce", "sinter", "water"]
+  },
   "tiers": {
-    "_": "on: the volume (off at low and lowest, and with Graphics › Volumetric fog off); rows: the grid's cells down the screen (across: rows × the aspect); slices: along the depth; far m: its depth; lights: the lamps (and the fire) lighting it at most; history: the temporal blend (as temporal.history). The WebGPU path (render/tslFog.js) marches each pixel instead: steps along the ray, the same medium, phase and lamps, no shadow (gpuPath.json postLeft).",
-    "ultra": { "on": true, "rows": 90, "slices": 64, "far": 128, "lights": 8, "history": 0.9, "steps": 32 },
-    "high": { "on": true, "rows": 72, "slices": 48, "far": 96, "lights": 4, "history": 0.9, "steps": 24 },
-    "medium": { "on": true, "rows": 45, "slices": 32, "far": 64, "lights": 2, "history": 0.85, "steps": 12 },
-    "low": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "history": 0, "steps": 0 },
-    "lowest": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "history": 0, "steps": 0 }
+    "_": "on: the volume (off at low and lowest, and with Graphics › Volumetric fog off); rows: the grid's cells down the screen (across: rows × the aspect); slices: along the depth; far m: its depth; lights: the lamps (and the fire) lighting it at most; shadowLamps: how many of those lamps carve their shafts with their own shadow maps at most (lampShadows; WP-FOG2); history: the temporal blend (as temporal.history). The WebGPU path (render/tslFog.js) marches each pixel instead: steps along the ray, the same medium, phase and lamps, no shadow (gpuPath.json postLeft).",
+    "ultra": { "on": true, "rows": 90, "slices": 64, "far": 128, "lights": 8, "shadowLamps": 4, "history": 0.9, "steps": 32 },
+    "high": { "on": true, "rows": 72, "slices": 48, "far": 96, "lights": 4, "shadowLamps": 2, "history": 0.9, "steps": 24 },
+    "medium": { "on": true, "rows": 45, "slices": 32, "far": 64, "lights": 2, "shadowLamps": 1, "history": 0.85, "steps": 12 },
+    "low": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "shadowLamps": 0, "history": 0, "steps": 0 },
+    "lowest": { "on": false, "rows": 0, "slices": 0, "far": 0, "lights": 0, "shadowLamps": 0, "history": 0, "steps": 0 }
   },
   "specOcc": {
     "_": "Specular occlusion (render/specularOcclusion.js): Lagarde's so = saturate((NdotV + ao)^exp2(-16 roughness - 1) - 1 + ao) from the screen's ambient occlusion (GTAO), on the share of each pixel's light that is specular (its metalness; a dielectric's Fresnel), and on the screen-space reflections, so creases and the underside of eaves do not shine. A baked aoMap's is three's own (aomap_fragment), the large scale's the probes' (render/probeGI.js). strength 0..1 per tier; on where the tier's ambient occlusion is (high, ultra); f0 a dielectric's reflectance.",
     "f0": 0.04,
+    "tiers": { "ultra": 1, "high": 1, "medium": 0, "low": 0, "lowest": 0 }
+  },
+  "bent": {
+    "_": "GTAO with bent normals (WP-FOG2; render/specularOcclusion.js installBentNormals): three's GTAO also finds each pixel's bent normal (the mean of the unoccluded directions: each slice's two horizons' bisector, weighted by the normal's share in the slice), kept beside the AO in its target (green and blue, in a frame round the view ray: the bent normal always faces the eye) and denoised with it. Diffuse: the AO by the sky's light through the open cone round the bent normal against the whole hemisphere round the normal (the sky L = 1 + skyTilt × (ω · up): an opening toward the sky a little lighter, the underside of an eave darker than the AO alone; bentDiffuse). Specular: the cone-cone occlusion of Jimenez et al. 2016 (the visibility cone round the bent normal, cos = sqrt(1 - ao), against the reflection's cone from the roughness) over the same for the open hemisphere round the normal (an open surface 1 at any angle: the wet street's grazing reflection kept; conesSO), in place of Lagarde's formula, on GTAO's blend and the SSR. strength 0..1 per tier (0: the AO and Lagarde's as before); on where the tier's AO is (high, ultra). WebGL only (the WebGPU scene pass has no room for another output).",
+    "skyTilt": 0.6,
+    "specFloor": 1.5,
+    "_specFloor": "(WP-DARKWALLS2) the cones' specular occlusion never below 1 - specFloor x (1 - ao): the reflection loses at most specFloor times what the diffuse loses. The visibility cone (cos = sqrt(1 - ao)) is cut symmetrically round the bent normal, so at a grazing view (a wall seen from above, its reflection near the horizon) any ao under 1 left the reflection's cone outside it: an open outer wall with GTAO's ao 0.85-0.95 got 0 to 0.2, a metal one (all specular) black. 1: never darker than the ao (about Lagarde's); higher lets the bent cone darken more where it looks away; a deep crease (ao 0.3) still goes to the cones' value.",
     "tiers": { "ultra": 1, "high": 1, "medium": 0, "low": 0, "lowest": 0 }
   }
 }

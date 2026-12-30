@@ -13,13 +13,15 @@
  *           tip (none: only in the pane's preview); rig/vfxTrail.js, drawn by rig/vfxStage.js
  *   trail   its light trail { on, life, width, glow, opacity, fadePow, colour, colour2, fade, dark }
  *           (rig/vfxTrail.js); the lightpaint preset starts with one kept until cleared
+ *   world   { all } | { names: [...] } (WP-LIGHTPAINT2): with an attach, also on the men in Play and in a
+ *           film's world scene (rig/vfxWorld.js); none: the Rig's stage only
  *
  * The Rig's VFX pane (rig/vfxPanel.js) previews the shader in a canvas and keys it; the assistant
  * tools listVfx / setVfx / keyVfx edit the same library (saved in the browser with
  * loadVfxLibrary / saveVfxLibrary). Pure: no three.js in this module.
  */
 import { sortKeys } from '../cinema/keyframes.js';
-import { LIGHT_PAINT, normalizeAttach, normalizeTrail, normalizeTrailKey, sampleTrail, lightPaintPreset } from './vfxTrail.js';
+import { LIGHT_PAINT, normalizeAttach, normalizeTrail, normalizeTrailKey, normalizeWorld, sampleTrail, lightPaintPreset } from './vfxTrail.js';
 
 export const VFX_STORAGE_KEY = 'ownvfx.v1';
 export const VFX_BLENDS = ['additive', 'normal'];
@@ -103,6 +105,9 @@ export function normalizeVfx(d = {}, k = 0) {
   if (attach) out.attach = attach;
   const trail = normalizeTrail(d.trail);
   if (trail) out.trail = trail;
+  // (WP-LIGHTPAINT2: also on the men in Play and in a film's world scene: everyone, or those named; rig/vfxWorld.js)
+  const world = out.attach ? normalizeWorld(d.world) : null;
+  if (world) out.world = world;
   return out;
 }
 

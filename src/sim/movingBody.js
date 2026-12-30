@@ -2,6 +2,7 @@ import { F_HIDDEN, F_ANCHOR, F_BURNING, F_SMOLDER, F_FALLING, F_LIQUID } from '.
 import { MATERIALS } from './materials.js';
 import { launchVoxel } from './vessels.js';
 import { carryAir } from './bodyAir.js';
+import { wallSpanTurned, WALL_TURNS_MAX } from './failure.js';
 
 /**
  * Moving voxel bodies: the voxels of something that moves as one rigid body (a boat afloat:
@@ -106,6 +107,9 @@ const SCALARS = FIELDS.filter((f) => f[2] === 1).map((f) => f[0]);
 // the per-voxel state a world has only once something needs it (null till then): a stud's wood in a
 // stud wall's skin cell (world.stud) and a stud's own voxel in its gap (world.studVoxel; FEAT-363,
 // WP-STUDS3). Carried by a body made in a world that has them, and in that world again where it is put.
+// A two-skin stud wall's drawn thickness (world.wallSpan) is carried too, but turned with the body where it is put
+// (restamp's put; WP-STUDS5); turned off the quarter turns, kept in its build frame with the turn (world.wallTurn,
+// world.wallTurns; WP-STUDS6).
 const OPTIONAL = [['stud', Float32Array], ['studVoxel', Uint8Array]];
 const GRANULAR = Uint8Array.from(MATERIALS, (m) => (m.granular ? 1 : 0));
 const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -206,6 +210,19 @@ export function makeMovingBody(w, cells0, localOf, { pose, tags, owner = -1, anc
     B.s[f] = new T(n);
     for (let k = 0; k < n; k++) if (w.mat[cells[k]]) B.s[f][k] = a[cells[k]];
     B.opt.push(f);
+  }
+  // (a two-skin wall's drawn thickness, world.wallSpan: kept in its build frame, turned with it where it is put;
+  // WP-STUDS5)
+  // (a cell put back turned off the quarter turns by an earlier lump, world.wallTurn: not carried again, its code is
+  // in that lump's frame; drawn as its fill; WP-STUDS6)
+  if (w.wallSpan) {
+    const spanAt = (i) => (w.mat[i] && !w.wallTurn?.[i] ? w.wallSpan[i] : 0);
+    let any = false;
+    for (let k = 0; k < n && !any; k++) if (spanAt(cells[k])) any = true;
+    if (any) {
+      B.s.wallSpan = new Uint16Array(n);
+      for (let k = 0; k < n; k++) B.s.wallSpan[k] = spanAt(cells[k]);
+    }
   }
   B.ref = new Float32Array(ND * n);
   for (let k = 0; k < n; k++) setRef(B, k);
@@ -457,6 +474,9 @@ function lift(w, c) {
   w.temp[c] = w.ambient;
   w.skin[c] = w.ambient;
   for (const [f] of OPTIONAL) if (w[f]) w[f][c] = 0;
+  // (a two-skin cell's whole thickness, world.wallSpan: the body keeps its own (B.s.wallSpan), put back turned; WP-STUDS5)
+  if (w.wallSpan) w.wallSpan[c] = 0;
+  if (w.wallTurn) w.wallTurn[c] = 0;
 }
 
 /** The world cells of its envelope at a pose (opts.inside over the box opts.bounds), with fn(cell). */
@@ -633,6 +653,26 @@ export function restamp(w, B, pose, opts = {}) {
   const ofs = B.opt ?? [];
   const osrc = ofs.map((f) => S[f]), odst = ofs.map((f) => (w[f] ??= new (OPTIONAL.find((o) => o[0] === f)[1])(w.N)));
   const no = ofs.length;
+  // (a two-skin wall's drawn thickness: turned from its build frame into the world's by its turn since (Mᵀ: world =
+  // Mᵀ · build) by quarter turns (within studWall.spanTurnDeg; sim/failure.js wallSpanTurned; WP-STUDS5); any other
+  // turn keeps the build frame's code with the turn (M, t: a world point c in the build frame at M · c + t) in
+  // world.wallTurns, each cell naming it in world.wallTurn, drawn turned with the lump (render/thinVoxels.js; WP-STUDS6)
+  const spanSrc = S.wallSpan ?? null;
+  const MT = spanSrc ? [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]] : null;
+  const turned = spanSrc ? new Map() : null;
+  const spanOf = (code) => {
+    let v = turned.get(code);
+    if (v === undefined) turned.set(code, (v = wallSpanTurned(code, MT)));
+    return v;
+  };
+  let turnIdx = -1;
+  const turnOf = () => {
+    if (turnIdx >= 0) return turnIdx;
+    const T = (w.wallTurns ??= []);
+    if (T.length >= WALL_TURNS_MAX) return (turnIdx = 0);
+    T.push(Float64Array.from([...M, ...t]));
+    return (turnIdx = T.length);
+  };
   const [LX, LY, LZ] = B.latLo, [DX, DY, DZ] = B.latDim;
   const L = B.latIdx;
   const ih = 1 / h;
@@ -689,6 +729,14 @@ export function restamp(w, B, pose, opts = {}) {
     } else if (!lifted.has(c)) added.push(c);
     for (let f = 0; f < nf; f++) fdst[f][c] = fsrc[f][k];
     for (let f = 0; f < no; f++) odst[f][c] = osrc[f][k];
+    if (spanSrc && spanSrc[k]) {
+      const v = spanOf(spanSrc[k]);
+      if (v) (w.wallSpan ??= new Uint16Array(w.N))[c] = v;
+      else if (turnOf()) {
+        (w.wallSpan ??= new Uint16Array(w.N))[c] = spanSrc[k];
+        (w.wallTurn ??= new Uint16Array(w.N))[c] = turnIdx;
+      }
+    }
     w.tint[3 * c] = S.tint[3 * k];
     w.tint[3 * c + 1] = S.tint[3 * k + 1];
     w.tint[3 * c + 2] = S.tint[3 * k + 2];

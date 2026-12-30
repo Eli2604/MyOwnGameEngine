@@ -45,6 +45,12 @@ its triangles those of its `regions` and/or `faces`, with its own sim material, 
 its own (*Make an object of it*: `promotePiece`), saved as a garment (*Save it as a garment*, below), separated into
 its connected parts, and a library object pulled in as a piece (`absorbObject`); an imported or generated model is
 proposed a split from its regions' names, materials and shape (`proposePieces`: cloth, beard, eyes, knife …).
+A head, face, skull or jaw is tagged `head` beside `creature part`, eyes `eyes` and teeth `teeth`
+(`PIECE_TAGS`: on the piece from its own name, never on the object, nor on a piece that only took the object's name
+hint), so the Head section finds them (`objects/headFace.js` `headKindOfPiece` reads the tag first). The proposal
+says what work each piece starts (`objects/pieceWork.js`: styling and animation, and where: a head's face and
+speech in §Head, a hair piece's groom in §Hair, a garment to save, a moving part of the rig in *Prepare rig*), in
+*Propose split*'s line and each piece's tooltip; the assistant's `proposePieceSplit` gives it as `work`.
 A region can also be split off as a submodel (*Create submodel from region*, *Split all regions*:
 `objects/library.js` `splitObject`).
 
@@ -80,7 +86,7 @@ by its plain name: `libraryId('hat')`), `renameObjectIds` (a scene file's), `obj
 (Vehicles › Road), `objectPath`. An old id still works everywhere: the registry (`models/modelLibrary.js`
 `getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`editor/modelStore.js` `get`,
 `files`; `objects/projectLibrary.js` `migrateOldIds` moves objects kept under an old id before the project's are
-loaded), a scene file (`editor/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
+loaded), a scene file (`files/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
 `rigsOfObject`).
 
 File › **Open…** shows the objects as a tree: a heading per top folder, folding its sub-folders' headings, a chip
@@ -405,6 +411,15 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   piece and its morph targets (or says the simple rig is used), has an **Expression** choice (calm, joy, surprise,
   anger, fear, pain, shout, disgust, asleep, dead: `operator/faceAnim.js` `EXPRESSIONS`, kept as `headFace.expression`,
   calm by default) and a **Speech line** with *Say it*.
+- **Speech from a recording** (the Head section, WP-LIPAUDIO): pick a WAV (any file the browser decodes; a Voicebox
+  line saved as a WAV the same), optionally type its words, **▶ Preview** (its sound and the mouth once on the stage),
+  **Save with the object**. The sound is read in the browser, no program installed (`audio/lipAudio.js`): frames of
+  25 ms → loudness and four bands → Rhubarb Lip Sync's mouth shapes (A–H, X) → viseme keys; with words, their spelling
+  timed over the voiced spans. Kept as `headFace.audioTrack` (`{ dur, keys: [{ t, v, amp }], text, src }`, keys only,
+  not the sound), it plays in place of the speech line on the stage and in the world. A head with morph targets moves
+  `jawOpen` and the mouth shapes (funnel, press, roll); one with none turns its jaw's vertices (a `jaw` piece whole,
+  else the head piece's under the mouth: `objects/headFace.js` `jawVertices`). Numbers:
+  `src/files/rules/lipAudio.json`. More: [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
 
 ### Textures & UV
 

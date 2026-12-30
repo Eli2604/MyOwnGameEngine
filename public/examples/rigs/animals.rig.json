@@ -8,6 +8,234 @@
       "label": "Cats and small animals (gaits)",
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
+      "ragdoll": {
+        "note": "The cat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a house cat's: the most supple spine of them, a long tail; its legs as its figure has them: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), further than a dog's, within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.55, the neck's 0.95, the head's 0.8, the tail's 1.3 rad), four legs each an upper part on a ball joint (cone 1.1) and a lower one on a hinge: the fore elbow -2.2…0.2 rad (the paw forward, −), the stifle -0.2…2.2 rad (the paw back, +). Lengths at k = 1 (0.25 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4.5 kg at k = 1, by k³.",
+        "mass": 4.5,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 1.5,
+        "parts": {
+          "hindquarters": {
+            "bone": "pelvis",
+            "a": [0,0.174,-0.228],
+            "b": [0,0.177,-0.06],
+            "radius": 0.05,
+            "rest": [0,0.175,-0.132],
+            "mass": 0.22
+          },
+          "barrel": {
+            "bone": "chest",
+            "a": [0,0.178,-0.028],
+            "b": [0,0.185,0.172],
+            "radius": 0.055,
+            "rest": [0,0.18,-0.036],
+            "mass": 0.3,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.178,-0.04],
+              "axis": [0,0,1],
+              "cone": 0.55,
+              "twist": 0.35
+            }
+          },
+          "neck": {
+            "a": [0,0.218,0.223],
+            "b": [0,0.246,0.256],
+            "radius": 0.03,
+            "rest": [0,0.209,0.212],
+            "mass": 0.07,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.209,0.212],
+              "axis": [0,0.643,0.766],
+              "cone": 0.95,
+              "twist": 0.55
+            }
+          },
+          "head": {
+            "a": [0,0.254,0.272],
+            "b": [0,0.254,0.346],
+            "radius": 0.035,
+            "rest": [0,0.254,0.266],
+            "mass": 0.04,
+            "parent": "neck",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.254,0.266],
+              "axis": [0,0,1],
+              "cone": 0.8,
+              "twist": 0.5
+            }
+          },
+          "tail": {
+            "a": [0,0.16,-0.32],
+            "b": [0,-0.002,-0.482],
+            "radius": 0.012,
+            "rest": [0,0.196,-0.284],
+            "mass": 0.02,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.196,-0.284],
+              "axis": [0,-0.707,-0.707],
+              "cone": 1.3,
+              "twist": 0.6
+            }
+          },
+          "foreLUp": {
+            "a": [0.035,0.184,0.176],
+            "b": [0.035,0.119,0.17],
+            "radius": 0.016,
+            "rest": [0.035,0.2,0.176],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0.035,0.2,0.176],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "foreLLo": {
+            "a": [0.035,0.101,0.17],
+            "b": [0.035,0.014,0.172],
+            "radius": 0.01,
+            "rest": [0.035,0.11,0.17],
+            "mass": 0.025,
+            "parent": "foreLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.035,0.11,0.17],
+              "axis": [1,0,0],
+              "lower": -2.2,
+              "upper": 0.2
+            }
+          },
+          "foreRUp": {
+            "a": [-0.035,0.184,0.176],
+            "b": [-0.035,0.119,0.17],
+            "radius": 0.016,
+            "rest": [-0.035,0.2,0.176],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [-0.035,0.2,0.176],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "foreRLo": {
+            "a": [-0.035,0.101,0.17],
+            "b": [-0.035,0.014,0.172],
+            "radius": 0.01,
+            "rest": [-0.035,0.11,0.17],
+            "mass": 0.025,
+            "parent": "foreRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.035,0.11,0.17],
+              "axis": [1,0,0],
+              "lower": -2.2,
+              "upper": 0.2
+            }
+          },
+          "hindLUp": {
+            "a": [0.035,0.184,-0.187],
+            "b": [0.035,0.129,-0.175],
+            "radius": 0.016,
+            "rest": [0.035,0.2,-0.184],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0.035,0.2,-0.184],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "hindLLo": {
+            "a": [0.035,0.111,-0.175],
+            "b": [0.035,0.014,-0.178],
+            "radius": 0.01,
+            "rest": [0.035,0.12,-0.175],
+            "mass": 0.03,
+            "parent": "hindLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.035,0.12,-0.175],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2.2
+            }
+          },
+          "hindRUp": {
+            "a": [-0.035,0.184,-0.187],
+            "b": [-0.035,0.129,-0.175],
+            "radius": 0.016,
+            "rest": [-0.035,0.2,-0.184],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [-0.035,0.2,-0.184],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "hindRLo": {
+            "a": [-0.035,0.111,-0.175],
+            "b": [-0.035,0.014,-0.178],
+            "radius": 0.01,
+            "rest": [-0.035,0.12,-0.175],
+            "mass": 0.03,
+            "parent": "hindRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.035,0.12,-0.175],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2.2
+            }
+          }
+        },
+        "limbs": {
+          "foreL": {
+            "upper": "foreLUp",
+            "lower": "foreLLo",
+            "root": [0.035,0.2,0.176],
+            "knee": [0.035,0.11,0.17],
+            "end": [0.035,0.008,0.172]
+          },
+          "foreR": {
+            "upper": "foreRUp",
+            "lower": "foreRLo",
+            "root": [-0.035,0.2,0.176],
+            "knee": [-0.035,0.11,0.17],
+            "end": [-0.035,0.008,0.172]
+          },
+          "hindL": {
+            "upper": "hindLUp",
+            "lower": "hindLLo",
+            "root": [0.035,0.2,-0.184],
+            "knee": [0.035,0.12,-0.175],
+            "end": [0.035,0.008,-0.178]
+          },
+          "hindR": {
+            "upper": "hindRUp",
+            "lower": "hindRLo",
+            "root": [-0.035,0.2,-0.184],
+            "knee": [-0.035,0.12,-0.175],
+            "end": [-0.035,0.008,-0.178]
+          }
+        }
+      },
       "tuning": {
         "look.yaw":{"value":1.4,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
         "look.up":{"value":0.7,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
@@ -1555,10 +1783,16 @@
               "LF": 0.22,
               "RH": 0.5,
               "RF": 0.72
+            },
+            "bound": {
+              "LH": 0,
+              "RH": 0.08,
+              "LF": 0.46,
+              "RF": 0.56
             }
           },
           "unit": "of the stride",
-          "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
+          "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk; bound: a goat's, the hind pair then the fore pair; a species' own in <species>.phases)"
         },
         "bareBelow": {
           "value": 0.002,
@@ -1799,7 +2033,62 @@
         "boar.trotSwing":{"value":0.3,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a boar's legs swing at a trot"},
         "boar.trotFold":{"value":0.85,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a boar's legs fold coming forward at a trot"},
         "boar.trotDuty":{"value":0.42,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a boar's foot is down at a trot"},
-        "boar.moveHead":{"value":[0.3,0.12],"unit":"rad","note":"FEAT-215: a boar's head carried low on the move: [the neck, the head] pitched down (render/beasts.js poseBeast; not in a charge, which has its own)"}
+        "boar.moveHead":{"value":[0.3,0.12],"unit":"rad","note":"FEAT-215: a boar's head carried low on the move: [the neck, the head] pitched down (render/beasts.js poseBeast; not in a charge, which has its own)"},
+        "boundDuty":{"value":0.3,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a foot is down at a bound (a goat's fast gait: the fore pair together, then the hind pair)"},
+        "boundSwing":{"value":0.52,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far the legs swing (bound)"},
+        "boundFold":{"value":1.15,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much the legs fold coming forward (bound)"},
+        "boundStride":{"value":2.2,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: the stride at a bound"},
+        "walkBob":{"value":0.01,"unit":"× shoulder","min":0,"max":0.1,"step":0.001,"note":"FEAT-215: how far the body dips twice a stride walking"},
+        "trotBob":{"value":0.018,"unit":"× shoulder","min":0,"max":0.1,"step":0.001,"note":"FEAT-215: how far the body rises and falls twice a stride at a trot"},
+        "trotTail":{"value":0.2,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far the tail is lifted at a trot"},
+        "gallopTail":{"value":0.55,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far the tail is lifted at a gallop (and a bound)"},
+        "gallopLift":{"value":0.045,"unit":"× shoulder","min":0,"max":0.2,"step":0.001,"note":"FEAT-215: how far the body is thrown up once a stride at a gallop"},
+        "boundLift":{"value":0.06,"unit":"× shoulder","min":0,"max":0.2,"step":0.001,"note":"FEAT-215: how far the body is thrown up once a stride at a bound"},
+        "goat.walkStride":{"value":0.8,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a goat's stride walking (short quick steps, picking its footing)"},
+        "goat.walkDuty":{"value":0.6,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a goat's foot is down walking"},
+        "goat.walkSwing":{"value":0.27,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a goat's legs swing walking"},
+        "goat.walkFold":{"value":0.9,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a goat's legs fold walking (its feet lifted clear)"},
+        "goat.trotStride":{"value":1.15,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a goat's stride at a trot (short and quick: some 40 % more strides a second than a sheep's)"},
+        "goat.trotDuty":{"value":0.4,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a goat's foot is down at a trot"},
+        "goat.trotSwing":{"value":0.32,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a goat's legs swing at a trot"},
+        "goat.trotFold":{"value":1.05,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a goat's legs fold at a trot"},
+        "goat.boundStride":{"value":1.9,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a goat's stride at a bound"},
+        "goat.boundDuty":{"value":0.28,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a goat's foot is down at a bound"},
+        "goat.boundSwing":{"value":0.5,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a goat's legs swing at a bound"},
+        "goat.boundFold":{"value":1.3,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a goat's legs fold at a bound (tucked)"},
+        "goat.boundLift":{"value":0.085,"unit":"× shoulder","min":0,"max":0.2,"step":0.001,"note":"FEAT-215: how far a goat is thrown up at a bound (springy)"},
+        "goat.phases":{"value":{"walk":{"LH":0,"LF":0.24,"RH":0.5,"RF":0.74},"bound":{"LH":0,"RH":0.04,"LF":0.5,"RF":0.54}},"unit":"of the stride","note":"FEAT-215: a goat's legs' phases where they are its own (its walk; its bound: the hind pair nearly together, then the fore pair; the rest the hoofed's phases)"},
+        "goat.moveHead":{"value":[-0.08,0.04],"unit":"rad","note":"FEAT-215: a goat's head carried up on the move, looking where it goes: [the neck, the head] (+ down)"},
+        "fox.walkStride":{"value":1.15,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a fox's stride walking"},
+        "fox.walkDuty":{"value":0.6,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a fox's foot is down walking"},
+        "fox.walkSwing":{"value":0.32,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's legs swing walking"},
+        "fox.walkFold":{"value":0.65,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a fox's legs fold walking"},
+        "fox.trotStride":{"value":2.1,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a fox's stride at a trot (long and level: its everyday gait)"},
+        "fox.trotDuty":{"value":0.42,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a fox's foot is down at a trot"},
+        "fox.trotSwing":{"value":0.42,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's legs swing at a trot"},
+        "fox.trotFold":{"value":0.7,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a fox's legs fold at a trot (low, the feet skimming)"},
+        "fox.trotBob":{"value":0.006,"unit":"× shoulder","min":0,"max":0.1,"step":0.001,"note":"FEAT-215: how far a fox's body rises and falls at a trot (smooth: little)"},
+        "fox.gallopStride":{"value":3.4,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a fox's stride at a gallop"},
+        "fox.gallopDuty":{"value":0.28,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a fox's foot is down at a gallop"},
+        "fox.gallopSwing":{"value":0.6,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's legs swing at a gallop"},
+        "fox.gallopFold":{"value":1.2,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a fox's legs fold at a gallop"},
+        "fox.gallopTail":{"value":0.1,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's tail is lifted at a gallop, over its moveTail (streaming out behind)"},
+        "fox.trotTail":{"value":0.05,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's tail is lifted at a trot, over its moveTail"},
+        "canterTail":{"value":0.35,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far the tail is lifted at a canter"},
+        "fox.canterTail":{"value":0.05,"unit":"rad","min":-1,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's tail is lifted at a canter, over its moveTail"},
+        "fox.canterStride":{"value":2.6,"unit":"shoulder heights","min":0.1,"max":6,"step":0.05,"note":"FEAT-215: a fox's stride at a canter"},
+        "fox.canterDuty":{"value":0.4,"unit":"of the stride","min":0.05,"max":0.95,"step":0.01,"note":"FEAT-215: how long a fox's foot is down at a canter"},
+        "fox.canterSwing":{"value":0.4,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far a fox's legs swing at a canter (less than the hoofed's: its fitted skin whole)"},
+        "fox.canterFold":{"value":0.9,"unit":"×","min":0,"max":2,"step":0.05,"note":"FEAT-215: how much a fox's legs fold at a canter"},
+        "fox.phases":{"value":{"walk":{"LH":0,"LF":0.2,"RH":0.5,"RF":0.7},"trot":{"LF":0,"RH":0,"RF":0.5,"LH":0.5},"gallop":{"LH":0,"RH":0.12,"RF":0.5,"LF":0.62}},"unit":"of the stride","note":"FEAT-215: a fox's legs' phases where they are its own (its trot the diagonal pairs together; its gallop rotary, as a dog's: left hind, right hind, right fore, left fore)"},
+        "fox.moveHead":{"value":[0.1,0.04],"unit":"rad","note":"FEAT-215: a fox's head carried low and forward on the move: [the neck, the head] (+ down)"},
+        "fox.moveTail":{"value":[0.2,-0.06,-0.04],"unit":"rad","note":"FEAT-215: a fox's brush held out behind it on the move: [its root, middle, tip] lifted (+ up); with each gait's tail lift kept under about 0.3 rad at its root, past which its bushy tail's skin tears from its rump (test/beastRigFrame.test.js)"},
+        "elephant.trunkSwing":{"value":0.22,"unit":"rad","min":0,"max":1,"step":0.01,"note":"FEAT-215: how far a fitted elephant's trunk swings fore and aft with its stride (rad at its tip, less up it)"},
+        "elephant.trunkSway":{"value":0.08,"unit":"rad","min":0,"max":1,"step":0.01,"note":"FEAT-215: how far a fitted elephant's trunk sways side to side (rad at its tip)"},
+        "elephant.trunkLag":{"value":0.5,"unit":"rad","min":0,"max":2,"step":0.01,"note":"FEAT-215: how far each bone down the trunk lags the one above it (rad of the stride: a wave down it)"},
+        "elephant.trunkCurl":{"value":[0.02,0.06,0.12,0.22],"unit":"rad","note":"FEAT-215: a fitted elephant's trunk curled a little at rest: each bone's bend from its root to its tip (+ towards its mouth)"},
+        "elephant.trunkCurlMove":{"value":0.35,"unit":"×","min":0,"max":1,"step":0.05,"note":"FEAT-215: how much of its rest curl a fitted elephant's trunk keeps on the move"},
+        "elephant.trunkRate":{"value":0.7,"unit":"rad/s","min":0,"max":4,"step":0.05,"note":"FEAT-215: how fast a fitted elephant's trunk sways at rest (rad/s)"}
       }
     },
     "dog": {
@@ -1807,6 +2096,234 @@
       "label": "Dogs (gaits, the tail)",
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
+      "ragdoll": {
+        "note": "The dog going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a German shepherd's (the other breeds by their size): a supple spine and neck, a long tail; its legs as its figure has them, an upper and a lower part: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), their ranges the rules' parted.joints low (src/files/rules/groundIK.json). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.4, the neck's 0.85, the head's 0.7, the tail's 1.1 rad), four legs each an upper part on a ball joint (cone 1) and a lower one on a hinge: the fore elbow -2…0.2 rad (the paw forward, −), the stifle -0.2…2 rad (the paw back, +). Lengths at k = 1 (0.62 m at the shoulder), in its rest frame (feet at the origin, facing +z); 32 kg at k = 1, by k³.",
+        "mass": 32,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 1.5,
+        "parts": {
+          "hindquarters": {
+            "bone": "pelvis",
+            "a": [0,0.435,-0.427],
+            "b": [0,0.442,-0.112],
+            "radius": 0.11,
+            "rest": [0,0.438,-0.247],
+            "mass": 0.22
+          },
+          "barrel": {
+            "bone": "chest",
+            "a": [0,0.446,-0.053],
+            "b": [0,0.462,0.323],
+            "radius": 0.13,
+            "rest": [0,0.45,-0.067],
+            "mass": 0.3,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.446,-0.075],
+              "axis": [0,0,1],
+              "cone": 0.4,
+              "twist": 0.25
+            }
+          },
+          "neck": {
+            "a": [0,0.55,0.429],
+            "b": [0,0.646,0.525],
+            "radius": 0.065,
+            "rest": [0,0.519,0.398],
+            "mass": 0.07,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.519,0.398],
+              "axis": [0,0.707,0.707],
+              "cone": 0.85,
+              "twist": 0.5
+            }
+          },
+          "head": {
+            "a": [0,0.671,0.572],
+            "b": [0,0.633,0.789],
+            "radius": 0.06,
+            "rest": [0,0.674,0.553],
+            "mass": 0.04,
+            "parent": "neck",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.674,0.553],
+              "axis": [0,-0.174,0.985],
+              "cone": 0.7,
+              "twist": 0.45
+            }
+          },
+          "tail": {
+            "a": [0,0.425,-0.568],
+            "b": [0,0.141,-0.732],
+            "radius": 0.03,
+            "rest": [0,0.488,-0.532],
+            "mass": 0.02,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.488,-0.532],
+              "axis": [0,-0.866,-0.5],
+              "cone": 1.1,
+              "twist": 0.5
+            }
+          },
+          "foreLUp": {
+            "a": [0.08,0.461,0.33],
+            "b": [0.08,0.323,0.315],
+            "radius": 0.035,
+            "rest": [0.08,0.5,0.33],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0.08,0.5,0.33],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "foreLLo": {
+            "a": [0.08,0.277,0.315],
+            "b": [0.08,0.032,0.321],
+            "radius": 0.022,
+            "rest": [0.08,0.3,0.315],
+            "mass": 0.025,
+            "parent": "foreLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.08,0.3,0.315],
+              "axis": [1,0,0],
+              "lower": -2,
+              "upper": 0.2
+            }
+          },
+          "foreRUp": {
+            "a": [-0.08,0.461,0.33],
+            "b": [-0.08,0.323,0.315],
+            "radius": 0.035,
+            "rest": [-0.08,0.5,0.33],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [-0.08,0.5,0.33],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "foreRLo": {
+            "a": [-0.08,0.277,0.315],
+            "b": [-0.08,0.032,0.321],
+            "radius": 0.022,
+            "rest": [-0.08,0.3,0.315],
+            "mass": 0.025,
+            "parent": "foreRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.08,0.3,0.315],
+              "axis": [1,0,0],
+              "lower": -2,
+              "upper": 0.2
+            }
+          },
+          "hindLUp": {
+            "a": [0.08,0.461,-0.353],
+            "b": [0.08,0.323,-0.322],
+            "radius": 0.035,
+            "rest": [0.08,0.5,-0.345],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0.08,0.5,-0.345],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindLLo": {
+            "a": [0.08,0.277,-0.322],
+            "b": [0.08,0.032,-0.331],
+            "radius": 0.022,
+            "rest": [0.08,0.3,-0.322],
+            "mass": 0.03,
+            "parent": "hindLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.08,0.3,-0.322],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2
+            }
+          },
+          "hindRUp": {
+            "a": [-0.08,0.461,-0.353],
+            "b": [-0.08,0.323,-0.322],
+            "radius": 0.035,
+            "rest": [-0.08,0.5,-0.345],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [-0.08,0.5,-0.345],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindRLo": {
+            "a": [-0.08,0.277,-0.322],
+            "b": [-0.08,0.032,-0.331],
+            "radius": 0.022,
+            "rest": [-0.08,0.3,-0.322],
+            "mass": 0.03,
+            "parent": "hindRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.08,0.3,-0.322],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2
+            }
+          }
+        },
+        "limbs": {
+          "foreL": {
+            "upper": "foreLUp",
+            "lower": "foreLLo",
+            "root": [0.08,0.5,0.33],
+            "knee": [0.08,0.3,0.315],
+            "end": [0.08,0.019,0.321]
+          },
+          "foreR": {
+            "upper": "foreRUp",
+            "lower": "foreRLo",
+            "root": [-0.08,0.5,0.33],
+            "knee": [-0.08,0.3,0.315],
+            "end": [-0.08,0.019,0.321]
+          },
+          "hindL": {
+            "upper": "hindLUp",
+            "lower": "hindLLo",
+            "root": [0.08,0.5,-0.345],
+            "knee": [0.08,0.3,-0.322],
+            "end": [0.08,0.019,-0.331]
+          },
+          "hindR": {
+            "upper": "hindRUp",
+            "lower": "hindRLo",
+            "root": [-0.08,0.5,-0.345],
+            "knee": [-0.08,0.3,-0.322],
+            "end": [-0.08,0.019,-0.331]
+          }
+        }
+      },
       "tuning": {
         "look.yaw":{"value":1.3,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
         "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},

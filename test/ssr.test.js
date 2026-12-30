@@ -176,11 +176,12 @@ test('its place in post.js: after the scene, its AO, the late overlay and TAA\'s
   for (const k of ['this.groundFog', 'this.firefly', 'this.bloom', 'new OutputPass()', 'this.grade', 'this.taaPass']) assert.ok(at(k) > s, `${k} after the SSR`);
   assert.equal((ctor.match(/new RenderPass\(/g) ?? []).length, 1, 'one draw of the scene');
   assert.match(post, /count: 3/);
-  assert.match(post, /mt\.format = THREE\.RGFormat/);
+  // (WP-SSR2: RGBA8, the normal map's detail in B and A)
+  assert.match(post, /mt\.format = THREE\.RGBAFormat/);
   assert.equal((post.match(/velocityWrites\((this|P)\.taaOn\)/g) ?? []).length, 2, 'the velocity (and the material output) drawn by the scene and its overlay only');
 });
 
-test('no extra scene draw: the pass draws two quads, the trace into its own target and the composite over the frame', () => {
+test('no extra scene draw: the pass draws quads only, the trace into its own target and the composite over the frame (and, WP-SSR2, the mip chain before them where the tier marches through it)', () => {
   const s = src('render/ssr.js');
   assert.ok(!/\.render\(\s*(this\.)?(post\.)?scene\b/.test(s) && !/\bP\.scene\b|this\.post\.scene\b/.test(s), 'never the scene');
   const drawn = [];
@@ -200,7 +201,8 @@ test('no extra scene draw: the pass draws two quads, the trace into its own targ
   const scene = new THREE.Scene();
   const post = { sceneTarget: S, camera: cam, scene };
   const pass = new SSRPass(post);
-  pass.configure(ssrConfig(SSR_TIERS.high));
+  // (the linear march: the trace and the composite alone; the hierarchical one is test/ssr2.test.js's)
+  pass.configure(ssrConfig({ ...SSR_TIERS.high, march: 'linear' }));
   pass.setSize(16, 8);
   assert.deepEqual([pass.target.width, pass.target.height], [8, 4], 'half a side');
   // after the AO: the frame in the other target, the scene's depth read for the bilateral upsampling
@@ -309,7 +311,9 @@ test('the draw buffers: the material output only with the velocity and the SSR o
 
 test('the WebGPU path: three\'s SSRNode wired where the tier and the TAA are', () => {
   const np = src('render/nodePost.js');
-  for (const k of ["from 'three/addons/tsl/display/SSRNode.js'", 'directionToColor(normalView)', 'vec2(metalness, roughness)', 'blendColor(base, node)', 'stochastic: true', 'p.ssr?.on && taa']) assert.ok(np.includes(k), k);
-  assert.ok(np.indexOf('blendColor(base, node)') < np.indexOf('traa(base'), 'blended before the TAA');
+  for (const k of ["from 'three/addons/tsl/display/SSRNode.js'", 'directionToColor(normalView)', 'vec2(metalness, roughness)', 'ssrComposite(base, node.rgb', 'stochastic: true', 'p.ssr?.on && taa']) assert.ok(np.includes(k), k);
+  assert.ok(np.indexOf('ssrComposite(base, node.rgb') < np.indexOf('finiteTraa(base'), 'added before the TAA');
+  // (WP-SSRNAN: r187's alpha is the ray's length, 1e4 for a miss: blendColor over it made the ground black)
+  assert.ok(!/blendColor\(base, node\)/.test(np.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'not blended by its alpha');
   assert.ok(fs.existsSync(new URL('../node_modules/three/examples/jsm/tsl/display/SSRNode.js', import.meta.url)), 'three r187 has the node');
 });

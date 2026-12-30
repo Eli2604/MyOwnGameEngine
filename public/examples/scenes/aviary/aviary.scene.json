@@ -181,6 +181,22 @@
     "z": 13
    },
    {
+    "type": "villageProp",
+    "params": {
+     "kind": "crate"
+    },
+    "x": 33,
+    "z": 14.5
+   },
+   {
+    "type": "villageProp",
+    "params": {
+     "kind": "woodpile"
+    },
+    "x": 29,
+    "z": 11.5
+   },
+   {
     "type": "oakTree",
     "params": {
      "height": 11,
@@ -229,6 +245,17 @@
     },
     "x": 20,
     "z": 27
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "magpie",
+     "count": 2,
+     "range": 8,
+     "seed": 11
+    },
+    "x": 13,
+    "z": 23
    },
    {
     "type": "animal",

@@ -2711,7 +2711,7 @@
  "rev": 2,
  "rig": {
   "kind": "quadruped",
-  "like": "sheep",
+  "like": "goat",
   "forward": "+z",
   "yaw": 0,
   "scale": 1,
@@ -2980,7 +2980,7 @@
   ],
   "rig": {
    "kind": "quadruped",
-   "like": "sheep",
+   "like": "goat",
    "forward": "+z",
    "yaw": 0,
    "scale": 1,

@@ -15,7 +15,7 @@
  *               handles in the view, brushes (raise, lower, smooth, flatten, noise, paint a
  *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
- * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; editor/project.js: a
+ * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; files/project.js: a
  * project is a folder; the built-in scenes are example projects, public/examples/scenes/, opened through
  * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
  * version history. The
@@ -33,7 +33,7 @@ import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js
 import { followCity } from '../world/gen/city/cityFollow.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
-import { cloneScene, pageScenes } from './sceneKeys.js';
+import { cloneScene, pageScenes } from '../files/sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
@@ -594,6 +594,8 @@ export class Editor {
       const asked = m === 'rig' && !this.rigShown && !what ? urlRigKind() : null;
       const target = m === 'rig' ? what ?? (asked ? null : this.rigTarget()) ?? (this.rigShown || asked ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
+      // (the Groups' stage made for a link's group: that one built from the start, not the one kept first; WP-FIGHTYARD)
+      if (m === 'groups' && typeof target === 'string' && !this.stages.groups) this.groupLink = target;
       const st = await this.stage(m);
       if (this.mode !== m) return;
       st.show();
@@ -938,7 +940,11 @@ export class Editor {
 
   /** The Groups stage's options (src/editor/groups/stage.js): the libraries, the group shown, placing, files. */
   groupsOpts() {
+    // (a link's group, ?mode=groups&group=…: shown from the start; one not in the library: none, said; WP-FIGHTYARD)
+    const link = this.groupLink ?? null;
+    this.groupLink = null;
     return {
+      link,
       toolbar: this.topBar.tools('groups'),
       groups: () => ensureGroups(),
       agents: () => ensureLibrary(),

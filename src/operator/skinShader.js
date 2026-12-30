@@ -38,13 +38,13 @@ import { MK_FRECKLES_BODY } from './faceMakeup.js';
 import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AFTER } from './handShader.js';
 import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../render/skinRelief.js';
-import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf } from '../render/bodySkin.js';
+import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf, HAIR_LOOK } from '../render/bodySkin.js';
 import { glslVec } from '../render/shaderPatch.js';
 
 const GF = SKIN_RULES.spotFade.goose;
 
 // (FEAT-378: the hands sculpted, operator/handShader.js: their relief and the nails' polish)
-export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn', ...HAND_UNIFORMS];
+export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uTr', 'uTrOn', 'uHH', ...HAND_UNIFORMS];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -79,12 +79,50 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
   const back = perp(sub(Km, c), along);
   return { W, Km, across: perp(sub(K1, K0), along), back, L: Math.hypot(...sub(Km, W)), Wd: Math.hypot(...sub(K1, K0)) };
 });
+/**
+ * (WP-HANDBACKS) Per hand (0 right, 1 left) the bones the body hair on its back lies over, the bare hands' sculpt's
+ * (sculpt.js handsBare) in figure space: 0..3 the metacarpals (index, middle, ring, little: from by the wrist to the
+ * knuckle; kind 'meta'), 4..7 the fingers' first phalanges (from the knuckle; 'finger'), 8 the thumb's first phalanx (past its
+ * metacarpal; 'thumb'). Each S its start, D along it (unit), L its length, Y out of its back (unit, square to D; the
+ * metacarpals' away from the palm), r its radius, w its share of the forearms' density (bodyHair.json look.hands share,
+ * fingers, thumb). A metacarpal's span is bodyHair.json look.hands.meta of it (from before it, towards the wrist, to past its
+ * knuckle), so one window (look.hands.along) serves every bone. render/bodySkin.js bhHand (from the uniform uHH: HAND_HAIR_UNIFORM),
+ * render/tslBody.js, operator/bodyHairCards.js bhHandAt.
+ */
+export const HAND_HAIR_SEGS = SC.HANDS.map((H) => {
+  const R = SC.P.R, B = H.bare;
+  const w = (q) => [0, 1, 2].map((k) => R.o[k] + R.x[k] * q[0] + R.y[k] * q[1] + R.z[k] * q[2]);
+  const wd = (v) => [0, 1, 2].map((k) => R.x[k] * v[0] + R.y[k] * v[1] + R.z[k] * v[2]);
+  const HH = HAIR_LOOK.hands;
+  const seg = (kind, role, a, b, y, r) => {
+    let S = w(a);
+    const E = w(b), D = nz(sub(E, S));
+    let L = Math.hypot(...sub(E, S));
+    // (a metacarpal's span: from before it to past its knuckle, look.hands.meta of its length)
+    if (kind === 'meta') (S = S.map((x, k) => x + D[k] * L * HH.meta[0])), (L *= HH.meta[1] - HH.meta[0]);
+    return { kind, role, S, D, L, Y: perp(wd(y), D), r, w: kind === 'meta' ? HH.share : kind === 'finger' ? HH.fingers : HH.fingers * HH.thumb };
+  };
+  const fingers = B.digits.filter((g) => !g.thumb), thumb = B.digits.find((g) => g.thumb);
+  const back = B.pal.map((x) => -x);
+  return [
+    ...B.meta.map((m, i) => seg('meta', fingers[i].role, m[0], m[1], back, m[2])),
+    ...fingers.map((g) => seg('finger', g.role, g.segs[0][0], g.segs[0][1], g.segs[0][4].y, g.segs[0][2])),
+    seg('thumb', 'thumb', thumb.segs[1][0], thumb.segs[1][1], thumb.segs[1][4].y, thumb.segs[1][2]),
+  ];
+});
+/** (WP-HANDBACKS) the bones a hand's hair lies over (HAND_HAIR_SEGS[i].length). */
+export const HAND_HAIR_N = 9;
+/**
+ * (WP-HANDBACKS) The uniform uHH (vec4[54], one array shared by every figure's material: constants in a uniform, not in the
+ * program's text, WP-SHADERCOST): per bone (the right hand's 9, then the left's) [S, L], [D, w], [Y, r].
+ */
+export const HAND_HAIR_UNIFORM = Float32Array.from(HAND_HAIR_SEGS.flat().flatMap((g) => [...g.S, g.L, ...g.D, g.w, ...g.Y, g.r]));
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
   HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), ...handUniformValues() });
+export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uHH: { value: HAND_HAIR_UNIFORM }, ...traceUniformValues(), ...handUniformValues() });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL;
+export const SKIN_FRAG_DECL = 'uniform vec4 uHH[54];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];' + VEIN_CONST + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL;
 
 const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
 // (WP-BODYFIX: the relief's, veins' and tendons' heights in the bump × src/files/rules/skinRelief.json bump)
@@ -160,7 +198,9 @@ void skinDetail(vec3 p){
  // scars: a pale, raised, glossier line (in relief at the ladder's close rung only: uSkM.z, PLAN3 ET); a bruise (its
  // width < 0: its radius, PLAN3 ET): a soft blotch, dark red-purple fresh, yellowing green as it ages (uScB.w), a little swollen
  float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;
- for(int i=0;i<4;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;
+ // (WP-SHADERCOST: bounded by uOpN (4, a uniform the compiler cannot count, shader.js), so D3D keeps it one loop, not
+ // four copies of its wounds and bruises with their noise)
+ for(int i=0;i<uOpN;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;
   float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);
   if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;
    vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));

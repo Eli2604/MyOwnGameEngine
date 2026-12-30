@@ -80,6 +80,14 @@ export class World {
     // a stud's own voxel in a stud wall's gap (models/meshVoxels.js layStuds): thin along the wall, never a sheet of the
     // rule (sim/failure.js isSheet, WP-STUDS2): null until one has it
     this.studVoxel = null;
+    // a stud wall with both skins in one cell: the wall's whole thickness kept with the cell (sim/failure.js
+    // wallSpanCode: its axis and its skins' outer faces), drawn from one to the other (render/thinVoxels.js); the rule
+    // does not read it (WP-STUDS4): null until one has it
+    this.wallSpan = null;
+    // a cell of a lifted lump put back turned off the quarter turns: its turn (1-based into wallTurns: sim/failure.js
+    // wallTurnOf), its wallSpan in the lump's build frame, drawn turned with it (WP-STUDS6): null until one has it
+    this.wallTurn = null;
+    this.wallTurns = null;
 
     this.solids = new Int32Array(1024);
     this.solidCount = 0;
@@ -239,6 +247,9 @@ export class World {
     else if (this.stud) this.stud[i] = 0;
     if (o.studVoxel) (this.studVoxel ??= new Uint8Array(this.N))[i] = 1;
     else if (this.studVoxel) this.studVoxel[i] = 0;
+    if (o.wallSpan > 0) (this.wallSpan ??= new Uint16Array(this.N))[i] = o.wallSpan;
+    else if (this.wallSpan) this.wallSpan[i] = 0;
+    if (this.wallTurn) this.wallTurn[i] = 0;
     this.skinMelt[i] = 0;
     this.coat[i] = 0;
     this.vesselTag[i] = o.vesselTag ?? 0;
@@ -335,6 +346,8 @@ export class World {
     if (this.finish) this.finish[i] = 0;
     if (this.stud) this.stud[i] = 0;
     if (this.studVoxel) this.studVoxel[i] = 0;
+    if (this.wallSpan) this.wallSpan[i] = 0;
+    if (this.wallTurn) this.wallTurn[i] = 0;
     if (this.torn) this.torn[i] = 0; // (a sheet's torn edge round a hole, sim/crush.js: drawn by render/thinVoxels.js)
     this.listDirty = true;
     this.structureDirty = true;
@@ -356,6 +369,8 @@ export class World {
     this.dens[j] = this.dens[i];
     if (this.stud) (this.stud[j] = this.stud[i]), (this.stud[i] = 0);
     if (this.studVoxel) (this.studVoxel[j] = this.studVoxel[i]), (this.studVoxel[i] = 0);
+    if (this.wallSpan) (this.wallSpan[j] = this.wallSpan[i]), (this.wallSpan[i] = 0);
+    if (this.wallTurn) (this.wallTurn[j] = this.wallTurn[i]), (this.wallTurn[i] = 0);
     this.skinMelt[j] = this.skinMelt[i];
     this.coat[j] = this.coat[i];
     this.vesselTag[j] = this.vesselTag[i];

@@ -88,7 +88,9 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | palm-tree | a skeleton for an imported mesh | objects/rigPrep.js |
 | cranes | the ship-to-shore crane, the straddle carrier | world/transport/port/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
-| door, horse, ninja, health-crate, power-up | rig events examples; the horse's hooves below the fetlock, its muscles and each bone's `lod` | rig/rigEvents.js, player/rigOperate.js |
+| door, horse, ninja, health-crate, power-up | rig events examples; the horse's hooves below the fetlock, its muscles and each bone's `lod`; the horse's ragdoll | rig/rigEvents.js, player/rigOperate.js |
+| deer, cattle, sheep, goat, boar, fox, elephant | each beast's own ragdoll, its joints' ranges by its anatomy (WP-RAGDOLL5; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)); its legs' ranges are its ground fit's too | physics/ragdoll.js, rig/beastGround.js `beastLimits` |
+| tiger, leopard, lion, rabbit, squirrel | the big cats', the rabbit's and the squirrel's own ragdolls (WP-RAGDOLL6; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)); a killed one goes limp in play on it | physics/ragdoll.js, render/beastLimp.js |
 | blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
 | alien, robot | kinds with no figure yet (a marker in the Rig): the three-fingered alien's hands and toes, the robot's three-jaw grippers and actuators; bones (each its `lod` and place), digits, chains, poses, muscles | rig/rigDetail.js (scripts/kindDigits.mjs writes them) |
@@ -181,7 +183,10 @@ View › LOD draws it there when the object's meshes do not name it.
 
 `tuning`: `{ key: { value, unit, min, max, step, note } }` or `key: value` (rig/rigTuning.js: `tuningOf(rig,
 defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The workbench's **Tuning** section edits them
-(clamped to the range, live on the drivers, saved with 💾).
+(clamped to the range, live on the drivers, saved with 💾). A driver that builds its own table from a rig's tuning
+registers `onRetune(ref, fn)`: fn runs after `retune` has set the live tables again (WP-LOADOUT: ai/loadout.js `PRIMARY`,
+`SIDEARM` and ai/soldier.js `ARMS` from the weapon rigs' `loadout.*`, sim/wounds.js `WEAPONS` their `wound.*`:
+[clothes and kit](../people/clothes-and-kit.md)).
 
 A kind whose code has several tables keeps them in its one rig as groups, `'<group>.<key>'` (`"gun.gasV"`,
 `"sail.canvas"`): a driver reads its own with `tuned(ref, defaults, { group: 'gun' })` (keys without the group's name;
@@ -380,13 +385,16 @@ c 343; water: rho 1000, c 1500), `penetrationAt(m, range)` (mm of armour steel),
 (mm of any material by its steel equivalent, sim/failure.js; none given, from its energy) and `goesThrough(m, material,
 t, range)` (FEAT-363). Kept live (FEAT-243): `liveMunitions(ref)` and
 `liveFlight('file#rig/id')` are the same objects for as long as the page is open, set again in place by
-`remunition(ref, table)` when the munitions are edited; `setMunitionValue(table, id, path, value)` a new table with one
-value changed ('v0', 'motor.burn', 'game.he'; '' takes it out).
+`remunition(ref, table)` when the munitions are edited; `onRemunition(ref, fn)` calls fn after them (a reader that
+derives its own table, sim/reaction.js `ROUND_MASS`, WP-MUN2); `setMunitionValue(table, id, path, value)` a new table
+with one value changed ('v0', 'motor.burn', 'game.he'; '' takes it out).
 
 Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js), tank.rig.json (he, apfsds:
 sim/tankGun.js `ROUNDS`), heli.rig.json (m230, m197, hmg, mg, hydra, atgm, aam: ai/heliArms.js `ROUNDS`, `ROCKETS`,
 `MISSILES` by their kind, the pintle mounts' rounds, ai/mountedGuns.js; their mass and charge sim/reaction.js
-`ROUND_MASS`) and the hand weapons' (WP-W:
+`ROUND_MASS`; beside them its tuning `armament.*`, the armament presets (ai/heliArms.js `ARMAMENTS`: gun, gunAmmo,
+rockets, atgm, aam, flares; their weights `armsKg.*`), and `pintle.*`, the cars' and boats' mounted guns (ai/mountedGuns.js
+`MOUNTS`: round, burst, pause, ammo, range, label), each a table edited as JSON in the Tuning, FEAT-206 WP-MUN2) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
 pilum, axes' hand axe, polearms' spear, blowpipe.rig.json's dart with its tip; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
 ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's), frigate.rig.json (ball18, ball8: her guns' round shot, each gun's
@@ -397,8 +405,8 @@ naval-launcher.rig.json (missile: sim/launchers.js `ROCKET`, `MISSILE`, their v0
 
 The workbench's **Munitions** section (FEAT-243) lists the item's rig file's munitions, each with its numbers (calibre,
 mass, v0, charge, drag, motor, warhead radius, penetration, its game numbers) as inputs: a change is live at once (the
-ship's next broadside, the launcher's next rocket, the next shell), kept with the rig and its file on 💾; ↺ the file's
-values again. A weapon's and a shield's other numbers are its Tuning.
+ship's next broadside, the launcher's next rocket, the next shell, the tank's and the helicopter's next round, rocket or
+missile, and the rounds' recoil: WP-MUN2), kept with the rig and its file on 💾; ↺ the file's values again. A weapon's and a shield's other numbers are its Tuning.
 
 ## Files
 
@@ -422,11 +430,10 @@ values again. A weapon's and a shield's other numbers are its Tuning.
 
 - Rig file edits made in the editor are kept in this browser (`fireSim.rigFiles`) and downloaded; they are the project's
   only once the file is put into public/examples/rigs/.
-- Munitions: the pintle mounts' bursts (ai/mountedGuns.js `MOUNTS`) are still code. The helicopter's armament presets
-  are its layout's `armaments` and their weights its tuning `armsKg.*` (FEAT-243), but the presets are read once (a
-  change plays after a reload); the helicopter's own munitions (`ROUNDS`, `ROCKETS`, `MISSILES`) and sim/reaction.js
-  `ROUND_MASS` are read once too: the workbench's Munitions edits them, live only for the ship's shot, the launchers and
-  the artillery's shells.
+- Munitions: every reader is live (WP-MUN2), but which kind a munition is (the helicopter's `ROUNDS`, `ROCKETS`,
+  `MISSILES` sorted by it) and which munitions a rig has are read once: a new or removed munition, or a changed kind,
+  plays after a reload. A helicopter already armed keeps its preset's counts (initArms copies them); the next one armed
+  takes the edit. No drills or rig actions read the munitions yet (FEAT-206's later packages).
 - `core` is read by the physics but is not in `RIG_EDIT_KEYS`: the editor does not write it back.
 - Rigged parts (rig/rigParts.js): the world draws a double door as one leaf (its clip times only; the Rig draws both);
   the car's back doors, boot and bonnet, the van's and the tank's hatches are panels over the mesh, not cut from it.

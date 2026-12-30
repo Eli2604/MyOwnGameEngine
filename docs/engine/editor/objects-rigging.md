@@ -39,7 +39,9 @@ cloth, drop: `prepAnimations`), keeps it in this browser (🎬 Rig events opens 
 (below). **Make group** puts a group of three of it in 👥 Groups (`groupOfRig`: the kind **Rigged objects**, members
 `{ object, rig: 'file#rig', count }`, each placed in its formation's slot as an `imported` object:
 `ai/groups.js` `groupVehicles`). The example: `public/examples/rigs/palm-tree.rig.json` (the palm's 11 bones) and the
-**Palm grove** group.
+**Palm grove** group. The assistant does both (FEAT-211, [assistant.md](assistant.md#the--objects-tools)):
+`saveObjectRig` (kept in this browser; downloaded only with `download`) and `makeObjectRigGroup` (its rig file saved
+first when it has none); `objectRig` reads the rig without saving it.
 
 ## The motion map, and a mapped object in the Rig
 

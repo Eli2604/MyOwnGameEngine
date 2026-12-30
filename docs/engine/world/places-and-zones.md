@@ -177,7 +177,7 @@ measurements of each step: PLAN3 [FS](../../plans/history/plan3-fo-fz.md#phase-f
 ## The place round an indoor place
 
 Inside a building in the open (the HQ corridor in the camp, a city building's inside), the place it is `within` is
-drawn round it as the places beside one in the open are (main.js `updateProxies`, src/editor/sceneKeys.js
+drawn round it as the places beside one in the open are (main.js `updateProxies`, src/files/sceneKeys.js
 `surroundingsOf`; render/proxies.js, render/scenery.js, from its world built or built ahead), placed by the indoor
 place's `box`. The building that holds it is cut away over that box from its floor up (render/scenery.js `setCut`:
 clipping planes on the materials only the scenery and the stand-ins draw with), and its ground is that place's sea
@@ -193,7 +193,7 @@ indoor place (the lower decks), one within a ship afloat (below deck), or one wh
 ## The scene file
 
 Scenes are files: public/examples/scenes/<id>/ (`project.json`, `<id>.scene.json`), listed in
-public/examples/scenes/index.json and read by src/editor/sceneKeys.js (`sceneFiles()`, `pageScenes()`; aliases
+public/examples/scenes/index.json and read by src/files/sceneKeys.js (`sceneFiles()`, `pageScenes()`; aliases
 `SCENARIO_ALIASES`; helpers `cloneScene`, `zoneScene`, `placeOrigin`, `placeBoxes`); `?scenario=<id>`,
 `?project=<id>` and `?scene=<id>` open one. `node scripts/scenes.mjs check` validates them
 ([PLAN3 HE](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource)). One world:

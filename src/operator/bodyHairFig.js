@@ -1,0 +1,155 @@
+import * as THREE from 'three';
+import { LIVE } from '../render/quality.js';
+import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
+import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, CARD_RULES_BH } from './bodyHairCards.js';
+import { skinCover, skinCovered } from './clothFigure.js';
+
+/**
+ * A figure's short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): the
+ * mesh of operator/bodyHairCards.js's arrays on his body, shown at the close rung only. One skinned mesh under his person group,
+ * bound to his skeleton as his body is (the hair's shells' way: operator/hairGroom.js), in the hair cards' own material
+ * (operator/hairCardMaterial.js hairCardMaterial: the material library's organic, patched; on WebGPU its port, tslLook.js
+ * hairCardNode: no material of its own). Built the first time he is close (his body's geometry, his body hair's amounts and
+ * his hair's colour the key: built again when his sculpt, growth, age or hair colour changes), then each frame only:
+ *  - **shown** at the close rung (operator/rig.js ladderStep's rung), on his detailed body, within cards.near m of the camera,
+ *    with no outfit painted on his body (operator/garment.js uGOn: its sleeves and breeches are his skin's own triangles);
+ *    hidden (no draw) otherwise;
+ *  - **how many**: the tier's budget (cards.budget by render/quality.js figureLadder.hairCards), a prefix of the cards, less
+ *    those whose roots his garments by patterns cover (operator/clothFigure.js skinCover, skinCovered): the index rebuilt only
+ *    when the budget or what covers him changes;
+ *  - **wet** as his skin is (his body weather's wettest region, uWx: clumped darker and glossier, the hair cards' own wet).
+ *
+ *  - **his hands' too** (WP-HANDBACKS, round 271): the backs of his hands and fingers' first segments, a mesh of their own on
+ *    his hands' mesh (its geometry and skeleton: his digit bones at the close rung, so they bend with his fingers), at most the share
+ *    cards.hands of the budget, his body's the rest; built again when his hands' geometry changes (shaped, attached to the digit bones, a pose baked).
+ *
+ *   stepBodyHair(fig, close, d)   → the meshes' state this frame (operator/rig.js ladderStep: close his rung is CLOSE, d m to the camera)
+ *   bodyHairStats(fig)            → { cards (drawn now), built (cards made), shown, hands (drawn on his hands) }
+ *   disposeBodyHair(fig)          → his cards freed
+ */
+const IDENT = new THREE.Matrix4();
+
+/** His body's mesh as drawn now (the bare or the clothed one: the sculpt mode swaps its geometry). */
+const bodyMeshOf = (fig) => fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0] ?? null;
+/** (WP-HANDBACKS) His hands' mesh as drawn now (the bare hands', shaped for his hands, on his digit bones at the close rung: operator/figureDetail.js). */
+const handsMeshOf = (fig) => fig.lod?.find(([, k, i]) => k === 'person' && i === 3)?.[0] ?? null;
+const arr = (v) => (v == null ? null : v.toArray ? v.toArray() : Array.from(v));
+/** (a part's state: its mesh, the geometry and key it was built from, its arrays, what is drawn) */
+const part = () => ({ mesh: null, geo: null, key: null, R: null, drawn: null, count: 0, skel: null });
+
+/** (stepBodyHair's) a part's cards made again for its source mesh's geometry (srcM), the amounts and colour; max the most cards. */
+function build(fig, S, P, srcM, BH, BH2, root, key, max, seed) {
+  const g0 = srcM.geometry, at = (k) => g0.getAttribute(k)?.array ?? null;
+  const I = g0.index?.array ?? Uint32Array.from({ length: g0.getAttribute('position').count }, (_, i) => i);
+  const r = max > 0 ? bodyHairCardArrays({ P: at('position'), N: at('normal'), G: at('aG'), I, id: at('aId'), UV: at('aUV'), SI: at('skinIndex'), SW: at('skinWeight') }, { BH, BH2, root, max, seed }) : null;
+  P.geo = g0;
+  P.key = key;
+  P.R = r;
+  P.drawn = null;
+  P.skel = null;
+  if (P.mesh) P.mesh.geometry.dispose();
+  if (!r) {
+    if (P.mesh) P.mesh.visible = false;
+    return;
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [k, [a, w, nz]] of Object.entries(r.attrs)) g.setAttribute(k, new THREE.BufferAttribute(a, w, nz));
+  g.setIndex(new THREE.BufferAttribute(r.index.slice(0, 0), 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.4);
+  if (!P.mesh) {
+    // (one material for his body's and his hands' cards: the hair cards' own)
+    const mat = (S.mat ??= hairCardMaterial());
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.frustumCulled = false;
+    // (no shadow: hairs a fraction of a millimetre wide cast none worth a pass)
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.hair = 'bodyCards';
+    const U = mat.userData.hair;
+    m.onBeforeRender = (rr) => cardMsaa(U, rr);
+    P.mesh = m;
+  } else P.mesh.geometry = g;
+}
+/** (stepBodyHair's) a part shown: under its source's parent, bound to its skeleton (again when that changes), the first n of its cards less those covered. */
+function show(fig, P, srcM, n, cover) {
+  if (!P.R || !P.mesh) return;
+  if (P.mesh.parent !== srcM.parent) srcM.parent.add(P.mesh);
+  // (his hands' mesh is on his digit bones' skeleton at the close rung, his own past it: figureDetail.js attach, detach)
+  const skel = srcM.isSkinnedMesh ? srcM.skeleton : fig.skel;
+  if (P.skel !== skel) {
+    P.mesh.bind(skel, srcM.isSkinnedMesh ? srcM.bindMatrix : IDENT);
+    P.skel = skel;
+  }
+  // (the prefix the tier's budget draws, less what his garments by patterns cover: the index again only when either changes)
+  const ck = n + '|' + (cover ? JSON.stringify(cover) : '');
+  if (P.drawn !== ck) {
+    const idx = keptIndex(P.R.index, P.R.roots, P.R.userData.perCard, n, cover ? (rg, t, y) => skinCovered(cover, rg, t, y) : null);
+    P.mesh.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
+    P.drawn = ck;
+    P.count = idx.length / P.R.userData.perCard;
+  }
+  P.mesh.visible = P.count > 0;
+}
+const hide = (P) => {
+  if (P?.mesh) P.mesh.visible = false;
+};
+
+/**
+ * His body hair's cards this frame (operator/rig.js ladderStep): close (his rung is CLOSE), d (m from the camera to his head;
+ * 0 where there is no view). → fig.bodyHairCards (or null where none are shown and none were made).
+ */
+export function stepBodyHair(fig, close, d = 0) {
+  let S = fig.bodyHairCards ?? null;
+  const C = CARD_RULES_BH, U = fig.mat?.userData;
+  const n = close && fig.detail !== false && d < C.near ? cardBudget(LIVE.figureLadder?.hairCards ?? 0) : 0;
+  const bodyM = bodyMeshOf(fig);
+  const painted = (U?.garment?.uGOn?.value?.[0] ?? 0) > 0.5;
+  const BH = arr(U?.uBH?.value), BH2 = arr(U?.uBH2?.value);
+  if (!n || !bodyM?.parent || !bodyM.visible || painted || !BH || !BH2 || !(BH[0] + BH[1] + BH[2] + BH[3] + BH2[0] > 0)) {
+    hide(S?.body);
+    hide(S?.hands);
+    return S;
+  }
+  const root = bodyHairColour(arr(U?.garment?.uHair?.value));
+  const key = bodyHairKey(BH, BH2, root);
+  if (!S) S = fig.bodyHairCards = { mat: null, body: part(), hands: part() };
+  // (WP-HANDBACKS: his hands' cards first, their own mesh on his hands' mesh, at most the share cards.hands of the budget;
+  // his body's the rest of it)
+  const hs = Math.max(0, Math.min(1, C.hands ?? 0));
+  const handsM = handsMeshOf(fig);
+  const nHands = Math.round(n * hs);
+  if (handsM?.parent && handsM.visible && nHands > 0 && BH[0] > 0) {
+    if (S.hands.geo !== handsM.geometry || S.hands.key !== key) build(fig, S, S.hands, handsM, BH, BH2, root, key, Math.round(maxBudget() * hs), C.seed + 1);
+    show(fig, S.hands, handsM, nHands, null);
+  } else hide(S.hands);
+  const onHands = S.hands.mesh?.visible ? S.hands.count : 0;
+  if (S.body.geo !== bodyM.geometry || S.body.key !== key) build(fig, S, S.body, bodyM, BH, BH2, root, key, maxBudget(), C.seed);
+  show(fig, S.body, bodyM, Math.max(0, n - onHands), skinCover(fig));
+  // (wet as his skin: the wettest region of his body weather, its sweat a little less; uWx: wet, mud, snow, sweat a region)
+  const W = U?.uWx?.value, H = S.mat?.userData?.hair;
+  if (W && H) {
+    let wet = 0;
+    for (let i = 0; i + 3 < W.length; i += 4) wet = Math.max(wet, W[i], W[i + 3] * 0.8);
+    H.uFurWx.value.set(Math.min(1, wet), 0);
+  }
+  return S;
+}
+
+/** What is drawn now: { cards (drawn), built (made), shown, hands (of them on his hands: drawn) }. */
+export function bodyHairStats(fig) {
+  const S = fig?.bodyHairCards;
+  const drawn = (P) => (P?.mesh?.visible ? P.count ?? 0 : 0), made = (P) => P?.R?.userData.cards ?? 0;
+  return { cards: drawn(S?.body) + drawn(S?.hands), built: made(S?.body) + made(S?.hands), shown: !!(S?.body?.mesh?.visible || S?.hands?.mesh?.visible), hands: drawn(S?.hands) };
+}
+
+/** His body hair's cards freed (his figure disposed). */
+export function disposeBodyHair(fig) {
+  const S = fig?.bodyHairCards;
+  if (!S) return;
+  for (const P of [S.body, S.hands]) {
+    P?.mesh?.parent?.remove(P.mesh);
+    P?.mesh?.geometry.dispose();
+  }
+  S.mat?.dispose();
+  fig.bodyHairCards = null;
+}

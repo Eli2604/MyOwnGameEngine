@@ -14,6 +14,7 @@ import * as THREE from 'three';
  *   maxTextures(r)                      the texture units a program may take (WebGPU: sampled textures per stage)
  *   parallelCompile(r)                  KHR_parallel_shader_compile (WebGPU: false; its pipelines are not polled)
  *   programReady(r, material)           its program compiled (WebGPU: true; nothing to poll)
+ *   programSettled(program)             a three program may be queried without waiting for the driver (WP-SHADERCOST2)
  *   gpuInfo(r)                          { name, type }: the GPU's name (WEBGL_debug_renderer_info, or the adapter's
  *                                       info), its type where WebGPU says ('integrated GPU', 'discrete GPU', 'CPU')
  *   gpuClassFrom(info, classify)        'software' | 'integrated' | 'discrete' (classify: render/quality.js gpuClass)
@@ -66,6 +67,24 @@ export function programReady(r, material) {
   if (isWebGPU(r)) return true;
   const p = r.properties.get(material)?.currentProgram;
   return !!p && (p.isReady?.() ?? true);
+}
+
+/**
+ * (WP-SHADERCOST2) Whether a three WebGL program may be queried now without the page waiting for its compile: three's
+ * isReady (KHR_parallel_shader_compile's completion status, a poll that never waits; true at once where the driver has
+ * not the extension, where any query waits anyway). Any other query of a program not ready (its uniforms, attributes,
+ * info log, LINK_STATUS: three's getUniforms / getAttributes, its first use) waits for the driver to finish it: a
+ * walk over renderer.info.programs reading each one's uniforms (render/textureUnits.js overBudget) held the pasture's
+ * page 104 s on the figure's program. Ask this first; a program without isReady (a test's) counts as ready.
+ */
+export function programSettled(p) {
+  if (!p) return false;
+  if (typeof p.isReady !== 'function') return true;
+  try {
+    return p.isReady() === true;
+  } catch {
+    return false;
+  }
 }
 
 /** The GPU: { name, type } (type: WebGPU's adapter type where the browser gives it, else ''). */

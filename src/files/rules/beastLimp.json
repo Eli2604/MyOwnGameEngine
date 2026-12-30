@@ -1,0 +1,63 @@
+{
+  "about": "A beast killed in play going limp (WP-BEASTLIMP, AAA-23; render/beastLimp.js, docs/engine/creatures/land-animals.md#dying): its death clip's first frames (clipDelay s), or none when it was hit hard (the killing blow's damage at least hardHit), then its ragdoll (its rig file's: public/examples/rigs/<species>.rig.json, or the rig named here) from the pose it is in and the hit's push; its skinned bones follow the ragdoll's bodies; come to rest (every part slower than settle.speed m/s for settle.time s, or settle.maxAge s gone) it is frozen: it holds still and its bodies are dropped. No more than max limp at once (the next keeps its death clip), none beyond range m of the camera. kick: the hit's push, perDmg m/s a point of damage up to max m/s, on share of its mass, at bone, up its share of it upward; nudge: m/s sideways on its upper parts (over top × its height), so it goes over. The big cats, the rabbit and the squirrel (WP-RAGDOLL6) each on its own rig file (rigs/tiger, leopard, lion, rabbit, squirrel .rig.json), its parts by the parted map: a big cat's rig at its species' shoulder (shoulder m: drawn at its species' shoulder × its size against it), the rabbit's and the squirrel's in metres at size 1 (k its size). maps: which of its figure's bones (skinned: render/beasts.js F.b) or parts (parted: the cat's) each ragdoll bone carries, the first of each the one its pose is read from. A working dog (WP-DOGLIMP: render/dogs.js, sim/dogs.js hurtDog keeps its blow) goes limp the same way under the same max (the dogs' renderer shares the animals' limp): species.dog its rig (animals.rig.json dog) at its breed's withers × its size against withers m, its parts by the parted map, clipDelay 0 (it has no death clip: limp at once from its pose alive; a species' clipDelay over the one above). dogHit: a dog's body for a round (sim/wounds.js shoot, sim/dogs.js dogHitBody): a sphere of r × its withers round y × its withers above its feet; a soldier's round does not take his own side's dog.",
+  "on": true,
+  "max": 4,
+  "range": 80,
+  "clipDelay": 0.2,
+  "hardHit": 60,
+  "kick": { "perDmg": 0.03, "max": 3, "share": 0.35, "up": 0.25, "bone": "chest" },
+  "nudge": 0.9,
+  "top": 0.6,
+  "settle": { "speed": 0.12, "time": 0.6, "maxAge": 8 },
+  "physics": { "substeps": 3 },
+  "species": {
+    "horse": { "rig": "horse" },
+    "deer": { "rig": "deer" },
+    "cattle": { "rig": "cattle" },
+    "sheep": { "rig": "sheep" },
+    "goat": { "rig": "goat" },
+    "boar": { "rig": "boar" },
+    "fox": { "rig": "fox" },
+    "elephant": { "rig": "elephant" },
+    "cat": { "rig": "animals#parted", "shoulder": 0.25 },
+    "tiger": { "rig": "tiger", "shoulder": 1.0 },
+    "leopard": { "rig": "leopard", "shoulder": 0.65 },
+    "lion": { "rig": "lion", "shoulder": 1.1 },
+    "rabbit": { "rig": "rabbit" },
+    "squirrel": { "rig": "squirrel" },
+    "dog": { "rig": "animals#dog", "withers": 0.62, "clipDelay": 0 }
+  },
+  "dogHit": { "r": 0.42, "y": 0.72 },
+  "maps": {
+    "skinned": {
+      "pelvis": ["b.hips", "b.body"],
+      "chest": ["b.chest"],
+      "neck": ["b.neck", "b.neck2"],
+      "head": ["b.head"],
+      "tail": ["b.tail0"],
+      "trunk0": ["b.trunk0"],
+      "foreLUp": ["b.LF0", "b.LF1"],
+      "foreLLo": ["b.LF2"],
+      "foreRUp": ["b.RF0", "b.RF1"],
+      "foreRLo": ["b.RF2"],
+      "hindLUp": ["b.LH0", "b.LH1"],
+      "hindLLo": ["b.LH2"],
+      "hindRUp": ["b.RH0", "b.RH1"],
+      "hindRLo": ["b.RH2"]
+    },
+    "parted": {
+      "pelvis": ["body"],
+      "neck": ["neck"],
+      "head": ["head"],
+      "tail": ["tail.0"],
+      "foreLUp": ["legs.LF.top"],
+      "foreLLo": ["legs.LF.low"],
+      "foreRUp": ["legs.RF.top"],
+      "foreRLo": ["legs.RF.low"],
+      "hindLUp": ["legs.LH.top"],
+      "hindLLo": ["legs.LH.low"],
+      "hindRUp": ["legs.RH.top"],
+      "hindRLo": ["legs.RH.low"]
+    }
+  }
+}

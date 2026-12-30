@@ -207,7 +207,7 @@ test('the shaders: the coast\'s field and line, the swash far off, both renderer
 
 test('the seaSpray coast: the depth map carries the coast field; the causeway\'s waterline straight', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const w = createSimulation({ ...JSON.parse(JSON.stringify(diskScene('seaSpray'))), noFire: true }).world;
   const o = new Ocean();
   o.world = w;

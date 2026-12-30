@@ -1,5 +1,5 @@
 import { stepProjectile } from './projectiles.js';
-import { GEAR_MUNITIONS, HAND_WEAPONS_RIGS } from '../ai/gearRigs.js';
+import { GEAR_MUNITIONS, HAND_WEAPONS_RIGS, SIDEARM_MUNITIONS, SIDEARM_RIGS } from '../ai/gearRigs.js';
 
 /**
  * A bullet's flight: drag, gravity and the wind (exterior ballistics; pure, test/bulletFlight.test.js).
@@ -24,16 +24,14 @@ import { GEAR_MUNITIONS, HAND_WEAPONS_RIGS } from '../ai/gearRigs.js';
 /**
  * Per weapon: muzzle velocity (m/s), mass (kg), G1 BC (lb/in²), zero (m): the firearms' rounds in their rig files
  * (WP-W: firearms.rig.json, its munitions' v0, mass and drag.bc, its weapons' zero; ai/gearRigs.js). The loadout's
- * secondary (a 9 mm compact carbine: ai/loadout.js, no hand weapon of the Agent tab) still its own line here.
+ * secondary (a 9 mm compact carbine: ai/loadout.js, no hand weapon of the Agent tab) its sidearm rig's (WP-LOADOUT:
+ * firearms#secondary, gear 'sidearm').
  */
-export const ROUNDS = {
-  ...Object.fromEntries(
-    Object.entries(GEAR_MUNITIONS)
-      .filter(([, M]) => M.kind === 'round' && M.drag?.bc)
-      .map(([k, M]) => [k, { v: M.v0, kg: M.mass, bc: M.drag.bc, zero: HAND_WEAPONS_RIGS[M.weapon]?.zero ?? 100 }]),
-  ),
-  secondary: { v: 400, kg: 0.008, bc: 0.14, zero: 50 },
-};
+export const ROUNDS = Object.fromEntries(
+  Object.entries({ ...GEAR_MUNITIONS, ...SIDEARM_MUNITIONS })
+    .filter(([, M]) => M.kind === 'round' && M.drag?.bc)
+    .map(([k, M]) => [k, { v: M.v0, kg: M.mass, bc: M.drag.bc, zero: (HAND_WEAPONS_RIGS[M.weapon] ?? SIDEARM_RIGS[M.weapon])?.zero ?? 100 }]),
+);
 export const RHO = 1.2, C_SOUND = 343, GRAV = 9.81;
 
 const roundOf = (weapon) => ROUNDS[weapon] ?? ROUNDS.rifle;

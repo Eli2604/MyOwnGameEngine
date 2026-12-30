@@ -1,7 +1,7 @@
 /**
  * Game logic you write yourself (FEAT-152): the rules, the data half of it (visual scripting as data:
  * events → conditions → actions). A scene keeps its logic in `scene.logic` (saved with the scene file,
- * editor/sceneFile.js copies the scene whole):
+ * files/sceneFile.js copies the scene whole):
  *
  *   scene.logic = { rules: [rule, …], scripts: [script, …] }   (scripts: logic/scriptHost.js)
  *

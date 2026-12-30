@@ -24,7 +24,31 @@ Back to the [editor index](../editor-and-tools.md).
   **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
 - `?mode=groups&group=<id>` opens the module on a group (main.js): its id (`preset-sniper`), its name, or its example
   file's id (`sniper-team`; ai/groups.js `findGroup`). One not in the library is said in the panel's status (the
-  group before stays shown). A scene is not a group: the fight yard is `?project=fightYard` (WP-FIX13).
+  group before stays shown). A scene is not a group: the fight yard is `?project=fightYard` (WP-FIX13). See
+  [Opening on a link](#opening-on-a-link-wp-fightyard) for what the stage builds first.
+
+### Opening on a link (WP-FIGHTYARD)
+
+`/?mode=groups&group=fightYard` hung the lead's headless Edge even after the background compile (WP-FIX13). No loop
+runs away in node: the fight yard's world builds and 10 s of its fights step in good time, and the fire team is built,
+drawn and played under time limits (test/fightYardOpens.test.js). What the link did: the stage was made on the group kept
+first (the panel's `lib.find(groupId) ?? lib[0]`: on a fresh profile the fire team, four persons) and only then was the
+link's name looked up; a name not found left that group shown. So the link built the fire team's figures, their drapes
+and hair in workers and every program of theirs on a cold profile, for a link that asked for no group.
+
+Now the editor hands the link to the stage as it is made (editor.js `groupLink`, `groupsOpts().link`; panel option
+`link`):
+
+- a link's group is the stage's **from the start**: the group kept first is never built, so every `?group=` link opens
+  with less work;
+- a link to **no group** shows none ("No group"), said in the panel's status; when the name is a scene's
+  (ai/groups.js `sceneNamed`: a project's id in public/examples/scenes/index.json, or a scene file's), the status says so
+  and **▸ Open the scene** links `?project=<id>`;
+- a group picked afterwards (👥 Groups ▾) is shown and built as before; `?mode=groups` without a link still opens on the
+  group kept (a fresh profile: the fire team).
+
+Not settled in a browser: whether `/?mode=groups` (the fire team) on a fresh profile still holds headless Edge; if it
+does, the cause is in the fire team's figures in the page (their programs or their workers), not in the link.
 
 ## A group
 

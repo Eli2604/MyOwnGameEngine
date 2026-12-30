@@ -25,6 +25,7 @@ import { F_LIQUID } from './world.js';
  *   wingSources(sim)                     the sources now (gathered)
  *   stepWingWash(sim, dt)                each step (sim/simulation.js): w.wingSrc, every RULES.every s; the dust
  *   washDust(sim, s, span)               the cloud one source raises in span s (kg)
+ *   washSource({ ground, p, mass, R, share, v })   one source off a flyer anywhere (the Rig's stage: rig/rigWash.js)
  */
 export const WING = RULES;
 const TAU = Math.PI * 2;
@@ -55,7 +56,16 @@ function speedOf(ref, p, now) {
 
 /** One source: a disc of radius R at p (its middle, m), its weight carried (kg × share), its velocity v. */
 function source(w, ref, kind, p, m, R, share, v, n = 1) {
-  const gy = surfaceY(w, p[0], p[2], 0);
+  return washSource({ ground: (x, z, near) => surfaceY(w, x, z, near), ref, kind, p, mass: m, R, share, v, n });
+}
+
+/**
+ * One wash source off a flyer anywhere (the world's; the Rig's stage's, rig/rigWash.js): ground(x, z, near) the
+ * ground's top there, p its disc's middle, mass (kg), R its disc's radius (m), share its lift over its weight now,
+ * v its velocity (m/s). → the source as w.wingSrc holds them, or null (too weak at the ground).
+ */
+export function washSource({ ground, ref = null, kind = 'flyer', p, mass: m, R, share = 1, v = [0, 0, 0], n = 1 }) {
+  const gy = ground(p[0], p[2], 0);
   const alt = Math.max(0, p[1] - gy);
   const V = Math.hypot(v[0], v[2]);
   const vi = inducedVelocity(m, 2 * R, V, share);
@@ -64,7 +74,7 @@ function source(w, ref, kind, p, m, R, share, v, n = 1) {
   // (the wake shed up there lands behind it: alt / vi later)
   const lag = Math.min(RULES.lagMax, alt / Math.max(vi, 0.5));
   const x = p[0] - v[0] * lag, z = p[2] - v[2] * lag;
-  return { kind: 'wing', flyer: kind, p: [x, surfaceY(w, x, z, gy), z], hub: p.slice(), alt, mass: m, share, n, air: { type: 'wing', R, vi, kH }, ref, moving: true };
+  return { kind: 'wing', flyer: kind, p: [x, ground(x, z, gy), z], hub: p.slice(), alt, mass: m, share, n, air: { type: 'wing', R, vi, kH }, ref, moving: true };
 }
 
 /** The wing sources now: the dragons and phoenixes by their rig files' beats, the birds in the air (a flock as one). */

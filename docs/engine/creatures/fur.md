@@ -75,5 +75,122 @@ body files' (horse and cattle 4, deer 5, goat 6, boar 8, fox 9, sheep 10). The g
 `render/beasts.js`, `render/apes.js`, `render/monkeys.js`, `render/dogs.js`, `render/coatCards.js`,
 `src/files/rules/fur.json`.
 **Bench shots:** `pasture` (the hoofed beasts), `coats` (the wolves), the `teaser-*` shots with the rescue team's dog.
-**Limits:** a beast's groom is its kind's coat's, not the animal's own (the template is shared); the merged
-creatures take the rules' flow, not their entry's.
+**Limits:** an animal's own groom is drawn over its kind's coat on the hoofed beasts and the fox only (WP-GROOM2,
+below); the merged creatures take the rules' flow, not their entry's.
+
+## A beast's own groom over its kind's coat (WP-GROOM2)
+
+AAA-10's Left: a hoofed beast's or a fox's shells drew its kind's coat alone (the template's groom arrays, shared by
+every animal of its kind), and its coat cards took the animal's own groom *instead of* its kind's coat (an own groom
+that set only a longer trunk lost the coat's colours everywhere). Now both draw one groom:
+
+- **By default its kind's coat**: its library entry's `coats.<coat>.groom` and `groomFlow`, as WP-FUR drew them.
+- **Its own over it, field by field** (sim/kindGroom.js `beastGroom`): the animal's own groom (`a.groom`: a scene's
+  animal params' `groom`, an agent's `animal.groom`, the Rig's brushes) sets only the fields it has: per region
+  `len`, `dens`, `clump`, `curl`, `lie`, `root`, `tip`, `pattern`, `patCol`; its `flow` by region over the kind's
+  `groomFlow` (sim/groom.js `normalizeGroom` keeps an animal's `flow`, or `groomFlow` by its entry's name); the
+  brushes' grid its own where it has one, else the kind's. So a breed or one animal can differ (a shaggier trunk, pale
+  socks, its hair lying another way) and keep everything else of its kind's coat.
+
+| Example own groom | What it changes |
+|---|---|
+| `{ regions: { trunk: { len: 0.008 } } }` on a bay horse | its body's hair longer (2.5 × the coat's); its colours, lie and the legs', face's and mane's hair the bay coat's |
+| `{ regions: { leg: { tip: '#f0e8d8' } } }` | the legs' tips pale (socks); nothing else |
+| `{ flow: { trunk: [0, 1, 0] } }` | the body's hair leaning up, not back; its lengths and colours the coat's |
+
+**The shells** (render/beasts.js `setBeastGroom`, at build and whenever `a.groom` changes, render/animals.js): no own
+fields, the template's levels (shared, as before). With own fields, its hide's three levels as geometries of their own
+that share every attribute of the template's (the hide, the skin, the shells' instances, the index) but `aKindG` and
+`aKindF`, made from the merged groom by `hideGroom`. One set an own groom's key (`ownGroomKey`: its regions' fields and
+its flow, not the brushes' grid, which the hide's shells do not read): every animal of a kind, coat and variant with the
+same own fields shares it. The template keeps `fur.json` `own.cache` sets (24); past it the oldest leaves the cache, its
+animals keeping theirs (never disposed: the attributes are the template's). render/coatTraceFx.js gives an own set's
+levels the kind's coat-map texels too.
+
+**The cards** (render/coatCards.js `creatureRegions(…, { overKind: true })` for a beast; `buildBeastCards` with its own
+flow): the same merged regions; made again (`dropCoatCards`) when its groom changes. The dogs and the other merged
+creatures keep their own groom instead of the coat (their coat shaders draw markings the groom's only come near, see
+sim/groomPresets.js); the apes and monkeys draw their kind's coat (no own groom on them yet).
+
+**Renderers:** WebGL draws the merged groom on the shells and the cards. On WebGPU the coat cards are ported
+(`tsl:coat`) and read the same card geometry, so the merged regions; the hoofed beasts' and the fox's hide shells are
+ported too (`tsl:beast`, WP-BEASTSHELL: [below](#the-hides-shells-on-webgpu-wp-beastshell)) and read the own set's
+`aKindG` and `aKindF` as WebGL does; the apes' (`apes:144`) are not ported yet (three's node material of the same kind
+there, no strands: gpuPath.json).
+
+**The shipped animals:** none carries a groom of its own (the scenes' animals, the agents' `animal`: null), so every
+shipped horse, cow, sheep, goat, deer, boar and fox looks as before; no bench shot should change.
+
+**Files:** `sim/kindGroom.js` (`beastGroom`, `ownGroomKey`, `GROOM_FIELDS`), `sim/groom.js`, `render/beasts.js`,
+`render/animals.js`, `render/coatCards.js`, `render/coatTraceFx.js`, `src/files/rules/fur.json` (`own`);
+test/groom2.test.js.
+
+## The hide's shells on WebGPU (WP-BEASTSHELL)
+
+The hoofed beasts' and the fox's hide shells (render/beasts.js `hideMaterial`, 'beasts:1257') are drawn on the WebGPU
+path by their TSL port, render/tslBeastShell.js `beastShellNode` (gpuPath.json `ported` tsl:beast), no longer as three's
+plain node material (their colour, no strands). It mirrors the GLSL and reads the same uniforms (`userData.U`) and
+attributes, so on WebGPU as on WebGL:
+
+- **the groom**: each region's length (`aKindG.x`, the shells' length), density (`aKindG.y`, strands thinned) and tip
+  (`aKindG.z`, the tips' shade) and its lie on the flow (`aKindF`, the shells' lean: `fur.json` `hide.lean`), the
+  kind's coat's or an animal's own over it ([WP-GROOM2](#a-beasts-own-groom-over-its-kinds-coat-wp-groom2): its own
+  levels' attributes, the same material); a region's clump, curl, pattern and patCol are drawn by the coat cards
+  (`tsl:coat`), on both paths, not by the hide's shells;
+- **the strands**: cut out of each shell by the look's density and curl, a mane's and long hair's cells drawn down,
+  finer than a pixel no outer shells; a Holstein's patches, a dapple grey's dapples, an elephant's creases; each
+  strand its own shade, the root darker; the bump on the surface's own normal;
+- **the coat's map** (FEAT-197) at the vertex on a near one's own copy: stain, mud, sand, wet, snow;
+- **the weather**: the season's coat longer and duller, wet darker and smoother, snow on what faces up; the coat's own
+  shade (`shadow.self`, `shadow.contact`) by each directional light. The wet highlight's cap (`wet.max`) is the
+  lobes' and the hide has none on either path: its wet is the roughness (0.3) and the darkening.
+
+The numbers both paths read: `fur.json` `hideShell` (the winter coat's length, the droop, the sway, the strands'
+stretch, cut and fineness, the strand's and the root's shade, the bump's scale); the GLSL draws as before. Left: its own
+shadow shape on WebGPU (as every fur shell's there, drawn undisplaced). The apes' and monkeys' coat is ported since
+([below](#the-apes-and-monkeys-coat-on-webgpu-wp-apeshell)), its helpers shared with this one.
+
+**Files:** `render/tslBeastShell.js`, `render/tslFur.js` (its helpers shared), `render/tslMaterials.js`,
+`render/beasts.js` (its numbers from the rules), `src/files/rules/gpuPath.json`, `src/files/rules/fur.json`
+(`hideShell`); test/beastShellGpu.test.js. The WebGPU page: [the hoofed beasts' hide shells on
+WebGPU](../rendering/renderer-core.md#the-hoofed-beasts-hide-shells-on-webgpu).
+
+## The apes' and monkeys' coat on WebGPU (WP-APESHELL)
+
+The apes' and monkeys' coat (render/apes.js `coatMaterial`, 'apes:144': one material for a gorilla's, a chimpanzee's,
+a capuchin's, langur's and macaque's skin and its shells of hair, render/monkeys.js and models/dogHead.js too) is drawn
+on the WebGPU path by its TSL port, render/tslApeShell.js `apeShellNode` (gpuPath.json `ported` tsl:ape), no longer
+as three's plain node material (their colour, no strands, no eyes). It mirrors the GLSL and reads the same uniforms
+(`userData.U`: `uDensity`, `uCoatWx`) and attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so on WebGPU as on WebGL:
+
+- **the groom**: its kind's (render/apes.js `groomSculptFur`, sim/kindGroom.js `hideGroom`): each region's length
+  (`aKindG.x`, the shells' length over the sculpt's own hair), density (`aKindG.y`, strands thinned) and tip
+  (`aKindG.z`), its lie on the flow (`aKindF` × `fur.json` `hide.lean`); no hair where the sculpt is bare. A region's
+  clump, curl, pattern and patCol are the coat cards' (`tsl:coat`) on both paths;
+- **the hair**: in tufts (as fine as strands close to, each a lock of them further off: the cell doubled to stay over a
+  pixel), each strand a thin cone cut out of its cell, the shorter ones ending below the outer shells, each its own
+  shade lighter to its tip, evening out under a pixel; the hair's sheen (the physical material's) by its colour;
+- **the skin**: the roots darker under the hair, bare skin leathery with fine creases across (on the surface's own
+  normal, `surfaceNormalView`), an eye's pupil, iris and white, the roughness by class (an eye glassy, the mouth wet,
+  the teeth dull, bare skin, hair matt);
+- **the coat's map** (FEAT-243) at the vertex on a near one's own copy (render/coatTraceFx.js): stain, mud, sand, wet,
+  snow; **the weather**: the season's coat duller, wet darker and smoother, snow on what faces up; the coat's own shade
+  (`shadow.self`, no contact) by each directional light.
+
+What it shares with the hoofed beasts' port (render/tslBeastShell.js, exported for it): the coat map's varyings
+(`coatMapVaryings`), the bump on the surface's own normal (`bumpOn`), coatWeather and coatLook (`coatWeatherLook`)
+and the light with the coat's own shade (`coatShadeLit`); and tslFur.js's hash and value noise (`fh`, `vn`).
+WebGPU's limits: two vec4 varyings of its own (two more with the coat's map); nine vertex buffers (ten with the map's
+`aCtUv`), packed by render/gpuVertexBuffers.js where over the device's; one texture (the coat's map, on a near one's
+copy only).
+
+The numbers: `fur.json` `apeShell` (the bare channel's classes, the shells' offset, the tufts, the strands' length,
+cone, grain and shade, the skin's roots, the eye, the creases, the roughness by class, the sheen); the GLSL keeps its
+text as it was (the WebGL goldens unchanged: test/apeShellGpu.test.js reads its lines against these values), its
+sheen (render/apes.js `COAT_SHEEN`) read from there. Left: its own shadow shape on WebGPU (as every fur shell's,
+drawn undisplaced); an ape's or a monkey's own groom.
+
+**Files:** `render/tslApeShell.js`, `render/tslBeastShell.js` (the shared helpers), `render/tslFur.js`,
+`render/tslMaterials.js`, `render/apes.js` (`COAT_SHEEN` from the rules), `src/files/rules/gpuPath.json`,
+`src/files/rules/fur.json` (`apeShell`); test/apeShellGpu.test.js. The WebGPU page: [the apes' and monkeys' coat
+on WebGPU](../rendering/renderer-core.md#the-apes-and-monkeys-coat-on-webgpu).

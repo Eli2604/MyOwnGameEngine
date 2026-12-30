@@ -13,7 +13,7 @@ import { TemporalAA, SceneMark, MotionPass, TAAPass } from './taa.js';
 import { clearVelocity, velocityWrites, materialWrites } from './velocity.js';
 import { SSRPass, ssrConfig } from './ssr.js';
 import { FroxelFogPass, vfogConfig } from './froxelFog.js';
-import { installSpecOcc, soFrame, soConfig } from './specularOcclusion.js';
+import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig } from './specularOcclusion.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -23,7 +23,9 @@ import { installSpecOcc, soFrame, soConfig } from './specularOcclusion.js';
  *             so fire glows. Right after the scene they test the scene's own depth buffer; after
  *             the ambient occlusion (its pass swaps the targets) they test GTAO's depth texture
  *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less (on high and ultra its blend
- *             specular-aware: Lagarde's specular occlusion on the pixel's specular share, render/specularOcclusion.js). From the
+ *             specular-aware: Lagarde's specular occlusion on the pixel's specular share, render/specularOcclusion.js; and
+ *             WP-FOG2, its bent normal beside the AO: the diffuse by the sky through the open cone, the specular by the
+ *             cones' overlap, the tier's aoBent). From the
  *             scene's own depth (the target's depth texture; the normals from it): the scene is
  *             not drawn a second time for its normals, which doubled the frame's draw calls
  *   ssr       (WP-SSR, AAA-14; render/ssr.js) screen-space reflections, on high and ultra with the TAA: a ray from each
@@ -57,8 +59,9 @@ import { installSpecOcc, soFrame, soConfig } from './specularOcclusion.js';
  * was drawn into this frame. Only the scene's draw and the overlay's write it, and only with the TAA on
  * (velocityWrites around them): every other pass draws into the same two targets with their velocity draw buffer
  * off, so a pass with no output for it (three's OutputPass, a raw GLSL 1 program) is a valid draw (WP-TAA2). A third,
- * 'material' (RG8: the roughness, the metalness and whether to trace a reflection: render/velocity.js), is drawn into
- * with the velocity only while the SSR is on (materialWrites): 2 bytes a pixel, no second draw of the scene (WP-SSR).
+ * 'material' (RGBA8: the roughness, the metalness and whether to trace a reflection, the normal map's detail (WP-SSR2):
+ * render/velocity.js), is drawn into with the velocity only while the SSR is on (materialWrites): 4 bytes a pixel, no
+ * second draw of the scene (WP-SSR).
  *
  * The TAA safe by default (WP-TAA2): off, with the tier's SMAA/FXAA, where the renderer has no velocity
  * (renderer.velocityWhyNot: no float colour buffers, not WebGL 2), where a pass of its chain throws or its programs
@@ -79,10 +82,11 @@ export class PostFX {
     // (the velocity output: render/velocity.js; read texel by texel)
     rt.textures[1].name = 'velocity';
     rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
-    // (WP-SSR: the material output, RG8 (R roughness, G the reflection mask and metalness), read texel by texel: render/ssr.js)
+    // (WP-SSR: the material output, RGBA8 (R roughness, G the reflection mask and metalness, B A the normal map's detail:
+    // WP-SSR2), read texel by texel: render/ssr.js)
     const mt = rt.textures[2];
     mt.name = 'material';
-    mt.format = THREE.RGFormat;
+    mt.format = THREE.RGBAFormat;
     mt.type = THREE.UnsignedByteType;
     mt.minFilter = mt.magFilter = THREE.NearestFilter;
     const composer = new EffectComposer(renderer, rt);
@@ -117,6 +121,9 @@ export class PostFX {
     installSpecOcc(ao);
     this.soOn = false;
     this.soStrength = 0;
+    // (WP-FOG2: its shader made to find the bent normal too, beside the AO in its target; used where the tier has it)
+    this.bentReady = installBentNormals(ao);
+    this.bentStrength = 0;
     // its depth: the scene's own, as drawn into the composer's target (two targets, swapped by
     // the passes: the one the scene was drawn into this frame, taken as it comes)
     for (const t of [composer.renderTarget1, composer.renderTarget2]) t.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
@@ -130,7 +137,7 @@ export class PostFX {
         ao.pdMaterial.uniforms.tDepth.value = d;
       }
       // (the material output only while it is drawn: the AO alone otherwise)
-      soFrame(ao, { depth: d, mat: this.soOn && this.matOn ? readBuffer.textures?.[2] : null, camera: this.camera, width: readBuffer.width, height: readBuffer.height, strength: this.soStrength });
+      soFrame(ao, { depth: d, mat: this.soOn && this.matOn ? readBuffer.textures?.[2] : null, camera: this.camera, width: readBuffer.width, height: readBuffer.height, strength: this.soStrength, bent: this.bentStrength });
       aoRender(renderer, writeBuffer, readBuffer, dt, mask);
     };
     this.ao = ao;
@@ -211,11 +218,16 @@ export class PostFX {
       this.ssrOn = S.on;
       this.ssr.enabled = S.on;
       if (S.on) this.ssr.configure(S);
+      else this.ssr.setBlend?.(null);
+      // (WP-SSR2: the window glass and the sea trace their own rays where the tier has it: render/waterMirror.js copies the scene for them)
+      this.ssrBlendOn = S.on && !!S.blend;
     }
     // AAA-24: the specular occlusion where the tier has it and the AO is on (its material output drawn with the TAA)
     const so = soConfig(p.specOcc, { ao: !!p.ao });
     this.soOn = so.on;
     this.soStrength = so.strength;
+    // WP-FOG2: GTAO's bent normals where the tier has them and the AO is on (the diffuse and the specular occlusion by them)
+    this.bentStrength = bentConfig(p.aoBent, { ao: !!p.ao, ready: !!this.bentReady }).strength;
     this.matOn = taa && (!!this.ssrOn || so.on);
     if (this.ssr) materialWrites(this.matOn);
     // AAA-24: the volumetric fog where the tier has it and the settings do not turn it off
@@ -248,6 +260,8 @@ export class PostFX {
   }
 
   render() {
+    // (WP-SSR2: the blended surfaces' own trace, drawn within the scene's draw, takes this frame's projection first)
+    if (this.ssrOn) this.ssr?.beforeScene?.(this.camera);
     this.composer.render();
   }
 

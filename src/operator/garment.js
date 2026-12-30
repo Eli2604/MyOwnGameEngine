@@ -41,6 +41,9 @@ import { glslVec } from '../render/shaderPatch.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
+/** (FEAT-373, WP-LIPS3) The lips' mask on the ICT head from its own outline (vG.y: operator/ictHead.js ictLipLoops; face.json ictLips.outline soft). */
+const ICT_LIP_SOFT = (+FACE_RULES.ictLips.outline.soft).toFixed(4).replace(/0+$/, '');
+export const ICT_LIP_GLSL = `vG.x>3.1?1.-smoothstep(-${ICT_LIP_SOFT},${ICT_LIP_SOFT},vG.y):`;
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
 const linA = (c) => c.map(lin1);
@@ -334,7 +337,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // the lips (sculpt.js: their volume): the upper's red over its roll, the lower's fuller; fine upright creases on them
  // (as sculpted, sim/faceSculpt.js: wider, each lip fuller, the cupid's bow's peaks; their own colour)
  float lyy=h.y+.0528;lyy-=step(0.,lyy)*.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(h.x/.0025)));
- vec2 lq=vec2(h.x*(vG.x>3.1?${ICT_LIP_K}:1.)/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
+ vec2 lq=vec2(h.x*(vG.x>3.1?${ICT_LIP_K}:1.)/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=${ICT_LIP_GLSL}step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
@@ -539,13 +542,14 @@ export const GARMENT_FRAG = `
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)
  else if(id==22&&vUV.x>1.5)${TEETH_FRAG_SURF}
  // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark, a gold one gold;
- // ten a row across vUV.y, the upper row vUV.x 0, the lower 1; dithered out as the teeth close up fade in)
- else if(id==22){if(uTE[33].w>0.&&uTE[33].w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int k=clamp(int(floor(ta))+5,0,9)+(vUV.x>.5?10:0);
+ // ten a row across vUV.y, the upper row vUV.x 0, the lower 1; dithered out as the teeth close up fade in; FEAT-376: the ICT head's
+ // molars past the ten (ow false): the end slot's shade, not its missing or gold, ictHead.js ictAttributes)
+ else if(id==22){if(uTE[33].w>0.&&uTE[33].w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int ki=int(floor(ta))+5;bool ow=ki>=0&&ki<=9;int k=clamp(ki,0,9)+(vUV.x>.5?10:0);
   vec3 tc=${teethShadeGlsl('uFX[6].y')}*(.92+.1*vA(p,3000.)); // (FEAT-349: bleached .. natural off-white .. stained, sim/headShape.js)
-  bool gd=((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, models/teethSet.js)
+  bool gd=ow&&((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, models/teethSet.js)
   sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.13*uFX[6].w;
   if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smoothstep(gp,gp+.05,db));
-  if(((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}
+  if(ow&&((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}
   sr=gd?.3:.22;sm=gd?.85:0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);${MK_LASH_ICT}

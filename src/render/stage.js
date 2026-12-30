@@ -115,6 +115,8 @@ class EditorStage {
       const ctx = this.pbr.ctx;
       opened.nodes.installNodeMaterials(r, { ctx, fill: () => this.pbr.fill(), wantAll: () => opened.nodes.PBR_NAMES?.forEach((n) => ctx.want(n)) });
     }
+    // (WP-SKIN8: the skin's SSS on WebGPU, render/tslSkinSSS.js StageNodeSSS: made the first time it draws)
+    this.NodeSSS = this.webgpu ? opened?.nodes?.StageNodeSSS ?? null : null;
     this.views = new Set();
     this.drawn = 0;
     this.thumbs = 0;
@@ -303,6 +305,13 @@ class EditorStage {
     const d = k.getWorldPosition((this._hdP ??= new THREE.Vector3())).sub(k.target.getWorldPosition((this._hdT ??= new THREE.Vector3()))).normalize();
     this.hairDom.update(this.renderer, { scene, camera, sunDir: d, tier: on ? LIVE.cascades.dom : null });
   }
+  /** The skin's SSS frame by the path (WebGL render/skinSSS.js, WebGPU render/tslSkinSSS.js): → true when it drew the frame. */
+  skinSSSDraw(r, scene, camera, w, h) {
+    if (!this.webgpu) return stageSkinSSS(this).draw(r, scene, camera, w, h);
+    if (!this.NodeSSS) return false;
+    this.nodeSSS ??= this.life.own(new this.NodeSSS(r));
+    return this.nodeSSS.draw(scene, camera, w, h);
+  }
   /** Draws scene by camera into the stage's canvas for view v and copies it into v's canvas (its drawing-buffer size). */
   draw(v, scene, camera) {
     const r = this.renderer;
@@ -323,8 +332,8 @@ class EditorStage {
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
     // (FEAT-341, AAA A6: the skin's separable SSS on high and ultra by the tier, render/skinSSS.js; else drawn as before)
-    // (WebGPU: the SSS pass is GLSL; the node skin's wrapped light stands in)
-    if (!(!this.webgpu && v.sss !== false && camera.isPerspectiveCamera && stageSkinSSS(this).draw(r, scene, camera, w, h))) r.render(scene, camera);
+    // (WebGPU, WP-SKIN8: render/tslSkinSSS.js's node chain, when the canvas is the view's size; else drawn plain)
+    if (!(v.sss !== false && camera.isPerspectiveCamera && this.skinSSSDraw(r, scene, camera, w, h))) r.render(scene, camera);
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
@@ -616,7 +625,7 @@ export async function prepareEditorStage(surface = 'stage', o = {}) {
   // (no WebGPU: no renderer made here; the stage makes its WebGL2 one on a canvas of its own, as ever)
   const open = await openRenderer(canvas, { antialias: true, preserveDrawingBuffer: true }, { ...pick, nav: o.nav, loadWebGPU: o.loadWebGPU, makeWebGL: async () => null, onWebGPU: (r, W) => setWebGPUModule(W) });
   if (open.path !== 'webgpu') console.warn(`the editor's stage (${surface}): WebGL2 drawn:`, open.reason);
-  const nodes = open.path === 'webgpu' ? await (o.loadNodes ?? (() => Promise.all([import('./tslMaterials.js'), import('./pbr.js')]).then(([T, B]) => ({ ...T, PBR_NAMES: B.PBR_NAMES }))))() : null;
+  const nodes = open.path === 'webgpu' ? await (o.loadNodes ?? (() => Promise.all([import('./tslMaterials.js'), import('./pbr.js'), import('./tslSkinSSS.js')]).then(([T, B, K]) => ({ ...T, PBR_NAMES: B.PBR_NAMES, StageNodeSSS: K.StageNodeSSS }))))() : null;
   OPENED = { ...open, surface, nodes };
   return (REC = { ...rec, path: open.path, want: open.want, from: open.from, reason: open.reason, auto: open.auto ?? null, label: open.renderer ? rendererLabel(open.renderer) : 'WebGL2' });
 }

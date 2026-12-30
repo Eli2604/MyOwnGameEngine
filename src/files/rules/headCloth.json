@@ -16,7 +16,12 @@
     "_": "The mouse's pull (shift-drag on the head, or the Pull button held on): the node nearest the point grabbed and those within radius (m) of it at rest, each pulled to the point's place moved by the drag by a spring of k (1/s²) × a gaussian of their distance; never further than max (m) from where it sits on the skull. Let go: the skin springs back by its stiffness.",
     "k": 5000,
     "radius": 0.012,
-    "max": 0.06
+    "max": 0.06,
+    "rig": {
+      "_": "WP-HEADCLOTH3: the pull in the Rig (rig/skinPull.js, from rig/stage.js): shift-drag on a figure's face (or a plain drag with ✋ Pull the cloth on, when no garment of his is nearer the mouse) grabs his skin; his face held close up (faceCloseUp: his own moving ICT head) while it is pulled and until it has settled (its fastest node under the game's sleep speed) or settle s after it is let go; wait: s to wait for his own head after the grab before giving up.",
+      "settle": 3,
+      "wait": 1
+    }
   },
   "game": {
     "_": "The skin as cloth on the game's figures and the Rig's (FEAT-377, WP-HEADCLOTH2; operator/headClothFig.js figureSkinCloth, from operator/rig.js updateFace): on (false: none, the head editor's alone); stepped on his own moving ICT head only, the close rung's (render/people.js RUNG.CLOSE: the tier's closeN nearest); the near rung draws a still copy shared by every figure of his face and the far rungs the sculpted head, so none there. budget: the figures stepped a frame (those asking past it take turns, each stepped every ceil(asking ÷ budget) frames with the time since its last step; one held in a close-up, faceCloseUp (the Rig's sculpt mode: its Face and Head tabs), every frame and not counted). sleep: a still head's skin left still (no step, no write; its sag under gravity kept): once its fastest node has stayed under speed (m/s) for frames frames and his head has moved no more than move (m, at a head's radius) since its last step; a pull or a shake wakes it.",
@@ -49,7 +54,15 @@
         { "name": "neckFoot", "c": [0, -0.23, -0.02], "r": [0.12, 0.07, 0.12] },
         { "name": "nose", "c": [0, -0.005, 0.12], "r": [0.012, 0.028, 0.02] }
       ],
-      "shake": { "amp": 0.3, "freq": 3.2, "time": 1.4, "axis": [0, 1, 0] }
+      "shake": { "amp": 0.3, "freq": 3.2, "time": 1.4, "axis": [0, 1, 0] },
+      "teeth": {
+        "_": "WP-HEADCLOTH3: the lips' and cheeks' skin kept off the teeth (sim/headCloth.js teethKeepOut, setKeepOut): an upright elliptic cylinder whose front half wraps the dental arch, from the ICT head's own teeth (its part's head-local points: the middle at their back and mid-height, the half-axes the arch's half width, half height and depth) padded by pad (m: x, y, z); fallback (c, r: head-local m) when the mesh has no teeth. The nodes at least minLoose loose whose rest is within its height and within (1 + reach) of its radius are put back out of it each substep, never deeper in than they sit at rest (a pulled lip stops in front of the teeth).",
+        "part": "teeth",
+        "pad": [0.001, 0.002, 0.002],
+        "reach": 0.6,
+        "minLoose": 0.2,
+        "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] }
+      }
     },
     "dog": {
       "_": "A dog's head (models/dogHead.js): its skull and muzzle sculpted of masses (render/sculpt.js prims: ell an ellipsoid c, r, ax its y axis; cap a round cone a, b, ra, rb; k the blend, carve cut out; mirror the same on the other side; col its colour (linear rgb, or a name of colours), fur its hair's length (m), bare 0..1 bare skin, over 1.5 wet (the nose's leather, the eyes)), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy). The nose dark and moist; the flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m); size: × the sculpt; at: its middle's place over the lab's head (m); shells: the hair's shells; sculptCell: the sculpt's grid (m).",

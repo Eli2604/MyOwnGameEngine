@@ -98,8 +98,9 @@ export async function openRenderer(canvas, params = {}, o = {}) {
     // (the air grid of a big scene in one storage buffer: render/tslAir.js runs the air on this device, so it asks for
     // what the adapter has, as sim/gpu/gpuContext.js does for the air's own device)
     // (and the adapter's own uniform buffers a stage: 12 is WebGPU's default and most adapters' limit, more where it has more)
+    // (and its colour bytes a sample: the scene pass's outputs with TAA, SSR or SO and the skin's SSS together are 40, over WebGPU's default 32)
     const lim = av.adapter?.limits;
-    const want = { maxStorageBufferBindingSize: lim?.maxStorageBufferBindingSize, maxBufferSize: lim?.maxBufferSize, maxUniformBuffersPerShaderStage: lim?.maxUniformBuffersPerShaderStage };
+    const want = { maxStorageBufferBindingSize: lim?.maxStorageBufferBindingSize, maxBufferSize: lim?.maxBufferSize, maxUniformBuffersPerShaderStage: lim?.maxUniformBuffersPerShaderStage, maxColorAttachmentBytesPerSample: lim?.maxColorAttachmentBytesPerSample };
     const requiredLimits = Object.fromEntries(Object.entries(want).filter(([, v]) => v));
     r = new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, alpha: params.alpha ?? false, ...(Object.keys(requiredLimits).length ? { requiredLimits } : {}) });
     await r.init();

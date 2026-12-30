@@ -63,7 +63,7 @@ export const frigate = primModel('frigate', {
     hull: { value: true, label: 'Her hull as voxels (decks to walk at her berth); off: a ship at sea, under way from the start' },
     cruise: { value: -1, min: -1, max: 359, step: 1, label: 'At sea: the course she cruises on (degrees, as the wind: −1 none)' },
     way: { value: 0, min: -1, max: 6, step: 0.5, label: 'Cruising: her way at the start (m/s; −1 her way for the wind, 0 from rest)' },
-    land: { value: '', label: 'The land round her place (models/fantasyIsland.js LANDS: her bed off its grid)' },
+    land: { value: '', label: 'The land round her place (its heightmap, files/landMaps.js: her bed off its grid)' },
     landX: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: x (m)' },
     landZ: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: z (m)' },
     // her crew by their skills and her gear and load (PLAN3 DG: ai/crewSkills.js, src/vehicles/ship/parts.js)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { TOOLS, TOOL_GROUPS, pickToolGroups, checkArgs, toolNamed } from '../src/editor/assistantTools.js';
 import { LOGIC_TOOL_NAMES } from '../src/logic/logicTools.js';
-import { toSceneFile, readSceneFile, sceneFileText } from '../src/editor/sceneFile.js';
+import { toSceneFile, readSceneFile, sceneFileText } from '../src/files/sceneFile.js';
 
 // The assistant's tools for the game logic (FEAT-152: src/logic/logicTools.js): the scene's rules and
 // scripts read, checked, set and deleted, each edit previewed then applied as one undo step; refused

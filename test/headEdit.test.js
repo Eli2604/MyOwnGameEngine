@@ -258,7 +258,8 @@ test('the brush on the head: a click lands a mark where it was clicked (its plac
 
 test('the sitter\'s expressions are faceLife.json\'s: crying, embarrassed, worried, frown, tired, sad and the rest', () => {
   const LIFE = JSONOF('faceLife.json');
-  assert.deepEqual(PORTRAIT_EXPRESSIONS, Object.keys(LIFE.emotions).filter((k) => !k.startsWith('_')));
+  // (faceLife.json's, then those faceEmotions.json adds: WP-EMOTE2's smirk and skeptical)
+  assert.deepEqual(PORTRAIT_EXPRESSIONS, [...new Set([...Object.keys(LIFE.emotions), ...Object.keys(JSONOF('faceEmotions.json').emotions)])].filter((k) => !k.startsWith('_')));
   for (const k of ['crying', 'embarrassed', 'worried', 'frown', 'tired', 'sad']) assert.ok(PORTRAIT_EXPRESSIONS.includes(k), k);
 });
 

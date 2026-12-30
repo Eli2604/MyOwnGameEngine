@@ -175,7 +175,7 @@ operator/sculptLayers.js; `OperatorFigure.setBody` calls `fleshFigure`, `setDeta
   positions (Float32) and normals (bytes); every other attribute, the index, the material and the program shared.
   Near the camera the full meshes' bake, further off the coarse ('low') one; shared by every figure of the design;
   within `FLESH_BUDGET` (12 near, 64 coarse designs), past it the average body. Nothing of it runs per frame.
-- Cost (node, scripts/sculptCost.mjs): one near design 2.45 MB and ~60 ms to bake (163 k vertices); a coarse one
+- Cost (node, measured with scripts/sculptCost.mjs: removed 2026-12-30, in git history before then): one near design 2.45 MB and ~60 ms to bake (163 k vertices); a coarse one
   ~0.2 MB and ~8 ms (13.7 k). 4 agents (all near): 9.8 MB; 20 (4 near): 13.1 MB; 100 of their own designs (4 near,
   64 coarse kept, the rest the average body): 22.8 MB. A frame's update per man is the same as the plain figure's.
 
@@ -202,7 +202,7 @@ render/enemies.js) goes through `mud()`; once the weather on him steps, his mask
 colour and dryness, the water line, the rime): [weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
 
 **Files:** `src/operator/sculptLayers.js` (`fleshFigure`, `fleshDetail`, `FLESH_BUDGET`, `skinMasks`,
-`startSculpt`), `src/operator/skinShader.js`, `src/operator/shader.js`, `scripts/sculptCost.mjs`
+`startSculpt`), `src/operator/skinShader.js`, `src/operator/shader.js`
 
 ## The sculpt mode
 
@@ -305,6 +305,8 @@ src/files/rules/bodySculpt.json (the bodies, fatness, muscle) and src/files/rule
   of one bake on two skeletons keep theirs. Men 1.73 to 1.87 m, women 1.63 to 1.75 m (the neck's length in it); the ranges are within
   what the clothes and the kit are fitted to (test/figureOnePiece.test.js: every example group's man on his own build,
   the ceilings as they were). Tests: test/personLooks.test.js.
+- **Body hair** ([body hair and wet skin](#body-hair-and-wet-skin-feat-379-stage-2)): painted on the skin at every rung, and
+  close up short hairs of their own over it ([body hair as cards](#body-hair-as-cards), WP-BODYHAIR, round 246).
 
 ### The bones and veins through the skin
 
@@ -382,11 +384,78 @@ drips off". Both are detail on the skin's shader: no geometry, no material of th
   (sim/personLooks.js, a stream of its own).
 - **Drawn** (`bodyHair`, uniforms `uBH` = arms, chest, armpits, legs and `uBH2` = back, growth; set by
   operator/sculptLayers.js `applySkin`): a density by region in the bind pose (the forearms most, fading at the wrist;
-  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back).
+  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back; the
+  backs of the hands and the fingers' first segments, [the backs of the hands](#the-backs-of-the-hands)).
   Near, strands: a noise stretched along the hair's lie (down the limb, down the trunk) in the head hair's colour,
   a little darker. Far, the tint they leave (faded where finer than the pixel). Rougher, with a fuzzy sheen. Wet
   (its region's wet or sweat) the strands clump into fewer, darker, glossier locks. None under the briefs or on the face
   (the beard is the groom's). The groom's body shells (the sculpt mode, operator/hairGroom.js) stay for close up.
+
+### Body hair as cards
+
+WP-BODYHAIR (round 246, 2026-12-30): at the close rung the painted hair gets short hairs of its own over it, a few
+millimetres to ~2 cm, one card a hair. operator/bodyHairCards.js makes the arrays (pure), operator/bodyHairFig.js the mesh;
+numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test.js.
+- **The same maps as the paint**: the roots on the bare skin (aId 1, below the head) by the painted hair's own density
+  (`bhDensityAt`: render/bodySkin.js `bhDensity` in JS, the same regions, the figure's `uBH`/`uBH2` amounts and the
+  briefs' mark), a triangle by its density-weighted area. As many as that area × `perM2`, at most the largest budget, in
+  one random order. Each root's own density is at least `min` too (a triangle is taken by its middle's; a place in it
+  with none, on a patch's edge, is drawn again, up to `tries` times: WP-HANDBACKS, so no root lands on the side of a
+  finger by the palm). The colour is the head hair's × the paint's `dark`, the tip a little lighter.
+- **Lying along the skin** (`bhLie`): down the upper arm to the elbow and down the forearm to the hand (the bones' axes,
+  operator/skinShader.js `VEIN_FRAMES`), down the trunk, the back and the legs, the chest's a little outward (`chestOut`).
+  Each is turned in the skin's plane by up to `spread`; the armpits' are curled along their length (`curl`). It rises off the
+  skin by `tilt` at the root and curves back to lie on it at the tip, following the skin's curvature along the hair (from
+  its triangle's normals), so a hair across a limb stays on it. Shorter when the growth is low (`growthLen`).
+- **Skinned with the body**: each hair as its root's triangle (its corners' weights by the root's place, the four
+  largest), bound to his skeleton as his body is, so it follows every pose.
+- **Both paths, no material of its own**: each card is the hair cards' single strand down a thin card
+  (operator/hairCardMaterial.js, `aLay.z` 2, as the brows' and the flyaways'), the material library's organic patched as
+  `hairCards:card`; on WebGPU its port draws it (render/tslLook.js `hairCardNode`). Wet as his wettest region (`uFurWx`).
+- **The cost**: shown only at the close rung (operator/rig.js `ladderStep`), on his detailed body, within `near` (3 m) of
+  the camera and with no outfit painted on his body (operator/garment.js `uGOn`); hidden, not drawn, otherwise. The count
+  is the tier's `budget` by render/quality.js `figureLadder.hairCards` (none on lowest and low, 1500 on medium, 3000 on
+  high, 5000 on ultra): a prefix of the cards, built once for the largest. Roots his garments by patterns cover are left out
+  (operator/clothFigure.js `skinCover`, `skinCovered`). The index is rebuilt only when the budget or the cover changes;
+  the cards themselves when his body's geometry, his hair's amounts or his hair colour change. 5000 cards of 2 segments
+  are 30 000 vertices and 20 000 triangles in one draw.
+- **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
+  lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
+  Where it grows is the formulas' (no brush), and the cold raises the skin's bumps but not the hair: painted body hair
+  and its rising in the cold are planned in [the hair growth brushes plan](../../plans/hair-growth-brushes.md)
+  (FEAT-420, FEAT-421).
+
+### The backs of the hands
+
+WP-HANDBACKS (round 271, 2026-12-30): the backs of the hands and the backs of the fingers' first segments have body hair,
+in the paint and in the cards. Numbers in src/files/rules/bodyHair.json `look.hands`, `cards.len.hands` and `cards.hands`.
+Tests: test/handBacks.test.js.
+- **The bones it lies over** (operator/skinShader.js `HAND_HAIR_SEGS`, from the bare hands' sculpt, sculpt.js handsBare, in
+  figure space): per hand the four metacarpals (from by the wrist to the knuckles), the four fingers' first phalanges and
+  the thumb's first phalanx, each with its start, its way, its length, its radius and its back (the metacarpals': away from
+  the palm) and its share. A metacarpal's span runs from a little before it (towards the wrist) to past its knuckle
+  (`meta`), so one window serves every bone. The WebGL program reads them from one uniform array (`uHH`, 54 vec4s,
+  `HAND_HAIR_UNIFORM`, shared by every figure's material), not as constants in its text: the figure's fragment program
+  is held under its size budget (test/bodyFix.test.js), and `bhHand` is one short loop over both hands' 18 bones.
+- **How much** (render/bodySkin.js `bhHand`; in JS operator/bodyHairCards.js `bhHandAt`): a point on a hand (part 4) takes
+  the nearest of both hands' bones. Its density is the bone's share (`share` over the metacarpals, `fingers` on the first
+  phalanges, `thumb` of that on the thumb's) by where it is along the bone (`along`: on a metacarpal in from the wrist and
+  fading over the knuckle; on a first phalanx none on the knuckle, gone before the next joint), × how far it faces the bone's back (`facing`) and is on the bone's own skin (`reach` × its radius). All of it ×
+  the forearms' amount `uBH.x`, so it goes by sex, age and growth as the forearms do. The palm, the fingers' sides and
+  their further segments have none.
+- **Its lie** is the nearest bone's way: from the wrist towards the knuckles on the back of the hand, down the finger on
+  its first segment. The paint's strands are drawn out along it; the cards lie along it.
+- **Both paths**: the GLSL's `bhDensity` calls `bhHand` on the hands; render/tslBody.js ports it (`handHair`, inside an
+  `If` on the hands, so the rest of the skin does not pay for it). No normals of its own: the strands' height goes into the
+  figure's relief as the body's does (on WebGPU bent from surfaceNormalView()).
+- **The cards** (operator/bodyHairFig.js): a mesh of their own on his hands' mesh (`fig.lod` 'person' 3), built from its
+  geometry and bound to its skeleton. At the close rung that is his digit bones (operator/figureDetail.js), so the hairs
+  bend with his fingers. They are built again when the hands' geometry changes (shaped for his hands, put on the digit
+  bones, a whole hand's pose baked). They take at most `cards.hands` (15 %) of the tier's budget, the body the rest.
+  Their length `cards.len.hands` (4 to 9 mm). Gloves (not the bare skin's id) have none.
+- **Not yet**: the paint's bones are the sculpt's, so on a hand shaped with longer fingers the first phalanges' hair stops
+  a little short of their joint; on a hand whose pose is baked (the near rung's whole hand) the paint is placed by the bind
+  pose's bones, not the baked fingers'.
 
 ### Wet skin
 
@@ -774,9 +843,24 @@ sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid 
   sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
   uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
 
-One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05), shared by every figure with those hands,
-at most `cache.budget` (24) at once: past it a figure keeps the sculpt's. A design takes ~130 ms in node the first time
-(the main thread). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
+- **Gloves over them** (WP-HANDS3): the soldier's gloved hands (and a `gloves` shell, drawn as them: operator/
+  clothFigure.js) are shaped for his hands as the bare ones are (`glovedHands`: a hands' mesh with the glove's id 4):
+  moved along each digit by its length, round its bones by its thickness, taken over the knuckle (a thick-fingered,
+  big-knuckled design shows through the leather; the bare flesh keeps its knuckle), out along the normals by the hand's
+  fat (a wider palm); each fingertip carried out along its last bone where the glove's own room past the bone's end is
+  short of the flesh there and his long nails with a clearance (hands.json `glove`: knuckle, fleshPast, nailClear,
+  stretchFrom), so nothing pokes through; no nail plates on a glove. His digit bones are shaped with the gloves as with
+  bare hands (figureDetail.js `detailStep` shapes them by the design of the mesh he wears: `handsMesh` → `h`).
+
+One mesh a design (`shapeKey`: fingers to 0.01, nails to 0.5 mm, fat to 0.05) and hands' mesh (bare or gloves), shared by
+every figure with those hands, at most `cache.budget` (24) at once, those being made counted: past it the least recently
+worn one not worn for `cache.idleMs` (2 s) is let go (its own buffers freed, those it shares with the sculpt's kept) for
+the new design; none such, the figure keeps the sculpt's hands and the sculpt's bones with them (mesh and bones always
+agree) until one is (`handCacheInfo()`, `HAND_COST.refused`, `evicted`). A design takes ~130 ms the first time: where
+there are workers it is made in one (operator/handShape.worker.js, one of the page's pool, ui/workers.js kind `hands`;
+the figure wears the sculpt's hands meanwhile), else on the page's thread (node, the tests); both run the same arrays
+(operator/handShapeBuild.js `shapeHandArrays`: the moved positions and the long nails' plates; handSculpt.js assembles
+the geometry over the sculpt's buffers). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
 four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
 
 **Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both

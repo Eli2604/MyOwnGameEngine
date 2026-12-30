@@ -42,6 +42,7 @@ import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistanc
  *   beardCardArrays(H, P, N, I, skinEnd, G, o) → the beard's cards and strands, each hung on its root's triangle (FEAT-357)
  *   beardFollow(B, P, pos, nrm, side)       → (writes) the beard's cards on the head as drawn now
  *   beardFlow(h, jaw)                       → the face's flow at a head-local point (down, outward at the jaw)
+ *   cardWriter(nv, ni)                      → the arrays' writer every card geometry shares (vert(), done(), idx; WP-BODYHAIR)
  */
 export const CARD_RULES = RULES;
 
@@ -83,7 +84,10 @@ function skinOf(q, B) {
   return W.map((e) => [e[0], e[1] / ws]);
 }
 
-/** The arrays' writer: the layout every card geometry shares (position, normal, aSide, aCard, aLay, skin, colours). */
+/** The arrays' writer: the layout every card geometry shares (position, normal, aSide, aCard, aLay, skin, colours). WP-BODYHAIR: the body hair's cards too (operator/bodyHairCards.js). */
+export function cardWriter(nv, ni) {
+  return writer(nv, ni);
+}
 function writer(nv, ni) {
   const A = {
     pos: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), side: new Float32Array(nv * 3), card: new Float32Array(nv * 4), lay: new Float32Array(nv * 4),

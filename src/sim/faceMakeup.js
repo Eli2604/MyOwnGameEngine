@@ -18,7 +18,8 @@
  *   MK_HEAD, SPOT_MAX, MK_SCAR, MK_N  the uniform's slots: the header, the spots, the scars (FEAT-368, sim/faceScars.js), all
  *   normalizeMakeup(f)            → { markSeed, marks } kept from a face (only what is set)
  *   normalizeMarks(list)          → [{ k: 'pimple' | 'wart', x, y, z?, s }] (hand-placed, in range; z where clicked) or null
- *   BRUSH_TOOLS, inRegion(p, g), brushFace(face, tool, p, o)   (FEAT-355) the brush clicked on the head: make-up, marks, erase
+ *   BRUSH_TOOLS, inRegion(p, g), brushFace(face, tool, p, o)   (FEAT-355) the brush clicked on the head: make-up, marks, erase;
+ *                                 (FEAT-368 WP-SCARBRUSH) a scar laid where clicked (sim/faceScars.js scarAdd), erase a scar too
  *   spotsOf(face, ctx)            → [{ k, x, y, r }] the pimples and warts (hand-placed first, then by seed)
  *   makeupUniforms(face, ctx, out) → Float32Array(MK_N × 4): the header (the spots' slots 0: operator/faceMakeup.js)
  *   mascaraOf(face), lashKey(face) the mascara (0..1) and its key for the rest head ('' none)
@@ -27,7 +28,7 @@
  *   drawMakeup(R, sex, age, face, rules, freckled) an agent's make-up and marks by his random → face
  */
 import MAKEUP from '../files/rules/makeup.json' with { type: 'json' };
-import { SCAR_SLOTS, normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
+import { SCAR_SLOTS, normalizeFaceScars, normalizeFaceMoles, scarAdd, scarNear } from './faceScars.js';
 import { lipUniform } from './lipCracks.js';
 
 export { MAKEUP };
@@ -93,8 +94,8 @@ export function normalizeMarks(list) {
 /* ---------- FEAT-355 (WP-HEADEDIT): make-up and marks by a brush clicked on the head ---------- */
 
 const BR = MAKEUP.brush;
-/** The brush's tools: each make-up with a region, the two marks, and erase. */
-export const BRUSH_TOOLS = [...Object.keys(BR.regions), ...Object.keys(MARK_KINDS), 'erase'];
+/** The brush's tools: each make-up with a region, the two marks, a scar (FEAT-368 WP-SCARBRUSH), and erase. */
+export const BRUSH_TOOLS = [...Object.keys(BR.regions), ...Object.keys(MARK_KINDS), 'scar', 'erase'];
 /** Is head-local p ([x, y, z]) inside region g ({ c, r, mirror, pad })? */
 export function inRegion(p, g) {
   if (!p || !g) return false;
@@ -107,7 +108,9 @@ export function inRegion(p, g) {
 /**
  * The brush clicked (or a dab painted) on his head at p (head-local m, his head at rest: [x, y, z]): a make-up inside its
  * region raised by step × strength (within its slider's range: the value the slider writes), a pimple or a wart put there
- * (face.marks, size o.size), erase the hand-placed mark nearest within erase taken away. o: { strength (0..1, 1), size }.
+ * (face.marks, size o.size), a scar laid there (WP-SCARBRUSH: face.scars, its depth z kept; o.scar its { len, w, rot, age },
+ * sim/faceScars.js scarAdd), erase the hand-placed mark nearest within erase taken away, else the scar whose line passes
+ * nearest (faceScars.json brush.erase). o: { strength (0..1, 1), size, scar }.
  * → { face (a new face; the same where nothing changed), done (what it did, or null), why (when not) }.
  */
 export function brushFace(face, tool, p, o = {}) {
@@ -128,6 +131,7 @@ export function brushFace(face, tool, p, o = {}) {
     f.marks = normalizeMarks([...list, { k: tool, x: p[0], y: p[1], z: p[2], s: Number.isFinite(o.size) ? o.size : BR.size }]);
     return { face: f, done: `${tool} at ${p.map((v) => v.toFixed(3)).join(', ')}` };
   }
+  if (tool === 'scar') return scarAdd(face, p, o.scar ?? {});
   if (tool === 'erase') {
     const list = normalizeMarks(f.marks) ?? [];
     let best = -1, bd = BR.erase;
@@ -135,7 +139,15 @@ export function brushFace(face, tool, p, o = {}) {
       const d = Math.hypot(m.x - p[0], m.y - p[1], Number.isFinite(m.z) ? m.z - p[2] : 0);
       if (d <= bd) (bd = d), (best = i);
     });
-    if (best < 0) return { face, done: null, why: 'no mark there' };
+    if (best < 0) {
+      // (WP-SCARBRUSH: no mark there: the scar under the brush, if any)
+      const sc = normalizeFaceScars(f.scars) ?? [], j = scarNear(sc, p);
+      if (j < 0) return { face, done: null, why: 'no mark there' };
+      const rest = sc.filter((_, i) => i !== j);
+      if (rest.length) f.scars = rest;
+      else delete f.scars;
+      return { face: f, done: 'scar taken away' };
+    }
     const left = list.filter((_, i) => i !== best);
     if (left.length) f.marks = left;
     else delete f.marks;

@@ -1,0 +1,14 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "id": "dragonIsle",
+ "about": "A land's heights above the sea (FEAT-205 (c)): a grid from origin [x, z] (world metres) every `cell` metres, nx × nz points, row by row (z, then x), in `heights` (int16 steps of `scale` m kept as differences, deflated: src/files/landMaps.js), bilinear between them, `floor` outside. Made from the land's height function by tools/authoring/landMaps.mjs (do not edit here); read by src/files/landMaps.js for the sea round the places, the frigate's bed and the voyages' depths.",
+ "from": "src/models/fantasyIsland.js",
+ "origin": [-136, -138],
+ "cell": 0.5,
+ "nx": 1001,
+ "nz": 873,
+ "floor": -90,
+ "scale": 0.01,
+ "heights": "dragonIsle.heights.bin"
+}

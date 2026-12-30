@@ -39,8 +39,22 @@ test('every bird\u2019s tracts in its entry: count, length, width, colour and ba
     }
     assert.deepEqual(featherTractsOf(E.species), F, `${name}: read through the catalog`);
     n++;
+    // (a coat of another species on this entry with its own tracts, WP-BIRDS3: the magpie on the crow's, the mallard on
+    // the gull's; checked the same way, its byCoat colours too)
+    for (const [coat, v] of Object.entries(E.coats ?? {})) {
+      if (!v.species || v.species === E.species || !v.featherTracts) continue;
+      const G = v.featherTracts;
+      for (const t of FEATHER_TRACTS) {
+        const x = G[t];
+        assert.ok(Number.isInteger(x.count) && x.count > 0 && x.len > 0 && x.width > 0 && /^#[0-9a-f]{6}$/.test(x.colour) && Number.isInteger(x.bars), `${name} ${coat} ${t}`);
+      }
+      for (const [bc, C] of Object.entries(G.byCoat ?? {})) for (const [t, x] of Object.entries(C)) assert.ok(FEATHER_TRACTS.includes(t) && /^#[0-9a-f]{6}$/.test(x.colour), `${name} ${coat} byCoat ${bc} ${t}`);
+      assert.deepEqual(featherTractsOf(v.species), G, `${name} ${coat}: ${v.species}'s, read through the catalog`);
+      n++;
+    }
   }
   assert.ok(n >= BIRDS.length - 1, `${n} birds`);
+  for (const sp of BIRDS) assert.ok(featherTractsOf(sp), `${sp}: its tracts`);
   // the renderer's counts are the entry's
   for (const sp of BIRDS) {
     const raw = featherTractsOf(sp);

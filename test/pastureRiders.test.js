@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { seatsOf, onAnimal } from '../src/sim/mounts.js';
 
 // FEAT-297: in Edit world the sim is made and not stepped: the knights and the king's party must sit

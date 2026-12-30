@@ -102,7 +102,7 @@ test('an old id still found: the registry, the object’s files, a scene file, t
   assert.equal(M.entry.id, 'machines/comms/radio-mast');
   assert.ok(M.levels[0].pos.length > 100);
   assert.equal(await fileModel('machines/comms/radio-mast'), M, 'one read, by either id');
-  const { readSceneFile } = await import('../src/editor/sceneFile.js');
+  const { readSceneFile } = await import('../src/files/sceneFile.js');
   const R = readSceneFile({ format: 'fireSim.scene', version: 1, scene: { world: { size: [10, 10, 10] }, objects: [{ type: 'imported', params: { id: 'example-barrel' } }] } }); // libraryLayout:keep
   assert.equal(R.scene.objects[0].params.id, 'props/containers/barrel');
   const { rigsOfObject } = await import('../src/rig/rigFiles.js');

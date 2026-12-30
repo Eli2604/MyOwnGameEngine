@@ -24,6 +24,9 @@ import { tickAnimatedTextures } from './animTextures.js';
 import { mergeByMaterial } from './mergeStatic.js';
 import { SpaceshipDrawing } from './spaceship.js';
 import { followPose, gangwayGroup } from './floatPoses.js';
+import { KitSeams } from './kitSeams.js';
+import { kitSnapOf } from '../objects/vertexPaint.js';
+import { getEntry } from '../models/modelLibrary.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -90,15 +93,20 @@ export class PropsRenderer {
       this.kept ??= new Map();
       this.kept.delete(this.world);
       this.decals?.off();
-      this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals, propsBuilt: this.propsBuilt });
-    } else this.decals?.dispose();
+      this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals, kit: this.kit, propsBuilt: this.propsBuilt });
+    } else {
+      this.decals?.dispose();
+      this.kit?.dispose();
+    }
     // (at most `keep` kept: the tier may have dropped it, none on the lowest)
     while (this.kept?.size > (this.keep ?? 0)) {
       const [w, old] = this.kept.entries().next().value;
       old.decals?.dispose();
+      old.kit?.dispose();
       this.kept.delete(w);
     }
     this.decals = null;
+    this.kit = null;
     this.group.clear();
     if (K) {
       this.world = world;
@@ -112,6 +120,7 @@ export class PropsRenderer {
       K.lodItems = K.lodItems.filter((it) => !gone(it.o.userData.prop));
       this.lodItems = K.lodItems;
       this.propsBuilt = K.propsBuilt ?? world.props?.length ?? 0;
+      this.kit = K.kit ?? null;
       this.decals = K.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null) ?? null;
       this.restored = (this.restored ?? 0) + 1;
       return;
@@ -134,6 +143,8 @@ export class PropsRenderer {
   *setWorldSteps(world) {
     this.decals?.dispose();
     this.decals = null;
+    this.kit?.dispose();
+    this.kit = null;
     this.group.clear();
     this.spin = [];
     this.drawings = [];
@@ -171,12 +182,21 @@ export class PropsRenderer {
         R.decals?.off();
         this.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
         this.kept ??= new Map();
-        this.kept.set(w, { children: [...R.group.children], spin: R.spin, drawings: R.drawings, lodItems: R.lodItems, decals: R.decals, propsBuilt: R.propsBuilt });
+        this.kept.set(w, { children: [...R.group.children], spin: R.spin, drawings: R.drawings, lodItems: R.lodItems, decals: R.decals, kit: R.kit, propsBuilt: R.propsBuilt });
         R.group.clear();
         return true;
       }
     } while (performance.now() - t0 < ms);
     return false;
+  }
+
+  /** The seams between this place's modular kit pieces (render/kitSeams.js): made with the first piece, beside the props. */
+  kitSeams() {
+    if (!this.kit) {
+      this.kit = new KitSeams();
+      this.group.add(this.kit.group);
+    }
+    return this.kit;
   }
 
   /** A prop of the world built and put in its place. */
@@ -422,6 +442,8 @@ export class PropsRenderer {
         const d = new StatueDrawing(pr, this.world, g, this.windU);
         g.userData.drawing = d;
         this.drawings.push(d);
+        // (a modular kit piece: its seams with the pieces it meets laid once it is in, FEAT-366: render/kitSeams.js)
+        if (pr.imported && kitSnapOf(getEntry(pr.imported))) this.kitSeams().add(g, d);
         return g;
       }
       case 'gangway':

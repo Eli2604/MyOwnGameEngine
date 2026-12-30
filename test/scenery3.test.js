@@ -180,7 +180,7 @@ test('a neighbouring place close by is drawn as the world surface (smooth), not 
 
 // the spider forest's grass on the ground, not hung through the pines' crowns
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { cloneScene } from '../src/editor/sceneKeys.js';
+import { cloneScene } from '../src/files/sceneKeys.js';
 import { MATERIALS } from '../src/sim/materials.js';
 
 test("the spider forest's grass lies on the ground (placed 'auto' after the pines it hung 4 m up in their crowns)", () => {

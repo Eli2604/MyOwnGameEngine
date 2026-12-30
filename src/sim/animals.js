@@ -22,6 +22,8 @@ import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
 import { randomInPoly } from '../ai/patrol.js';
 import { groundLoadOf } from './groundProps.js';
+import { waterSurfaceAt } from './stirrers.js';
+import { perchSpot, downSpot, flutterLeap, flutterAt, floatY, PERCH_HOP, BIRD_SWIM } from './birdLife.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -75,9 +77,11 @@ export const gaitsOf = (species) => (SPECIES[species] ?? SPECIES.cat).gaits;
 /**
  * Its gait by its speed: a cat walks, trots, runs (bounds); a squirrel walks or bounds; a rabbit
  * hops or runs; a mouse walks or scurries (quick little steps) or runs (bounds); a snake slithers;
- * a bird walks, hops (a crow) or runs, and past its running speed it flies.
+ * a bird walks, hops (a crow) or runs, and past its running speed it flies. A goat (FEAT-215: a species whose
+ * gaits name a bound, src/files/rules/goat.json) walks, trots and bounds, and bounds up a slope steeper than its
+ * boundUp (a: the animal, its a.upSlope: the rise over the run of its last step, set by move) once past a stroll.
  */
-export function gaitOf(species, v) {
+export function gaitOf(species, v, a = null) {
   const S = SPECIES[species] ?? SPECIES.cat;
   const G = S.gaits;
   if (S.kind === 'snake') return v < 0.02 ? 'stand' : 'slither';
@@ -88,6 +92,11 @@ export function gaitOf(species, v) {
   if (S.kind === 'squirrel') return v < (G.walk + G.trot) / 2 ? 'walk' : 'bound';
   // an elephant walks and ambles (never trots, never gallops)
   if (S.body === 'elephant') return v < (G.walk + G.run) / 2 ? 'walk' : 'amble';
+  // a goat: walk, trot, bound (and a bound up a steep slope)
+  if (G.bound) {
+    if (S.boundUp > 0 && (a?.upSlope ?? 0) > S.boundUp && v > G.walk * 0.6) return 'bound';
+    return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.bound) / 2 ? 'trot' : 'bound';
+  }
   // the hoofed and the fox: walk, trot, canter, gallop
   if (G.canter) return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.canter) / 2 ? 'trot' : v < (G.canter + G.run) / 2 ? 'canter' : 'gallop';
   return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'trot' : 'run';
@@ -152,7 +161,7 @@ export function stepAnimals(sim, dt) {
 function stepFeet(w, a, step) {
   if (a.dead) return;
   {
-    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0);
+    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0, a);
     const downs = hoofed ? hoofSteps(a, a.species, gait, a.speed ?? 0, step, gaitMoving(gait, a.anim ?? 'stand')) : null;
     // its feet: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js, sim/snow.js): its
     // foot's length and width and its weight (kg × size³) set the print's size and depth (cats and up;
@@ -308,6 +317,7 @@ function think(sim, a, dt) {
   }
   if (a.rider) return; // (a horse ridden: its rider has the reins, ai/riding.js rideHorse)
   a.speed = 0;
+  a.upSlope = 0;
   a.pitch = 0;
   a.anim = 'stand';
   a.hidden = false;
@@ -323,7 +333,12 @@ function think(sim, a, dt) {
   }
   // a man's companion (sim/companions.js): at his heel wherever he goes
   if (a.handler) return a.leap ? leapStep(sim, a, S, dt) : followStep(sim, a, S, dt);
-  if (S.kind === 'bird') return birdThink(sim, a, S, dt);
+  if (S.kind === 'bird') {
+    birdThink(sim, a, S, dt);
+    // (a mallard on water: afloat, WP-BIRDS3)
+    if (S.swims) floatOn(sim, a);
+    return;
+  }
   if (S.kind === 'snake') return snakeThink(sim, a, S, dt);
   if (S.kind === 'ungulate') return herdThink(sim, a, S, dt); // (deer, boar, horses, cattle, sheep: sim/herds.js)
   if (S.kind === 'fox') return foxThink(sim, a, S, dt);
@@ -1199,6 +1214,8 @@ function move(sim, a, goal, speed, dt, S) {
     a.leap = { from: a.p.slice(), to: [nx + (dx / L) * 0.3, fy, nz + (dz / L) * 0.3], t: 0, T: 0.35, h: 0.1, kind: 'jump' };
     return;
   }
+  // (how steep its step was, up: a goat bounds up a slope, gaitOf)
+  a.upSlope = fy != null && s > 1e-4 ? (fy - a.p[1]) / s : 0;
   a.p = [nx, fy ?? a.p[1], nz];
   a.yaw = Math.atan2(dx, dz);
   a.speed = s / Math.max(dt, 1e-6);
@@ -1485,6 +1502,11 @@ const inside = (w, x, z, m = 1.5) => [Math.max(m, Math.min(w.size[0] - m, x)), M
 function birdSite(sim, a, S, centre, reach, avoid, minD) {
   const w = sim.world;
   const base = a.home?.[1] ?? a.p[1];
+  // (a duck's flock settles on water most of the time, WP-BIRDS3: a spot on a pond or a river round where it was)
+  if (S.swims && simRandom() < BIRD_SWIM.waterShare) {
+    const ws = waterSite(w, centre, reach, avoid, minD);
+    if (ws) return ws;
+  }
   const high = simRandom() < (S.perches ?? 0.4);
   let best = null;
   if (high && w.trees?.length && simRandom() < 0.5) {
@@ -1519,9 +1541,37 @@ function birdSite(sim, a, S, centre, reach, avoid, minD) {
   return best;
 }
 
-/** A flock member's own spot round the flock's site (on the same roof, the same branch's tree). */
+/** Somewhere on water round centre (within reach, at least minD from avoid): { p (just over its surface), perch: null, water: true } or null. */
+function waterSite(w, centre, reach, avoid, minD) {
+  for (let k = 0; k < BIRD_SWIM.tries; k++) {
+    const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * reach;
+    const [x, z] = inside(w, centre[0] + Math.cos(ang) * r, centre[2] + Math.sin(ang) * r, 2);
+    if (avoid && Math.hypot(x - avoid[0], z - avoid[2]) < minD) continue;
+    const s = waterSurfaceAt(w, x, z);
+    if (s != null && groundAt(w, x, z) == null) return { p: [x, s + 0.06, z], perch: null, water: true };
+  }
+  return null;
+}
+
+/** A swimming bird (S.swims) on water: its feet under the surface by its draft, bobbing; a.swimming (render/animals.js poseBird). */
+function floatOn(sim, a) {
+  if (a.mode === 'air' || a.air || a.leap || a.dead) return void (a.swimming = false);
+  const w = sim.world;
+  const s = waterSurfaceAt(w, a.p[0], a.p[2], a.p[1] + 1.5);
+  a.swimming = s != null && groundAt(w, a.p[0], a.p[2], s + 0.05) == null;
+  if (a.swimming) a.p[1] = floatY(s, a.size ?? 1, w.time ?? 0, a.seed ?? 0);
+}
+
+/** A flock member's own spot round the flock's site (on the same roof, the same branch's tree; on the same water). */
 function memberSpot(sim, site, b, i) {
   const w = sim.world;
+  if (site.water)
+    for (const r of [0.6 + 0.4 * i, 0.4 + 0.2 * i, 0.3]) {
+      const ang = i * 2.39996 + (b.seed ?? 0) * 3;
+      const [x, z] = inside(w, site.p[0] + Math.cos(ang) * Math.min(r, 5), site.p[2] + Math.sin(ang) * Math.min(r, 5), 1);
+      const s = waterSurfaceAt(w, x, z);
+      if (s != null && groundAt(w, x, z) == null) return { p: [x, s + 0.06, z], perch: null };
+    }
   if (site.perch === 'branch') return { p: [site.p[0] + Math.sin(i * 2.4) * 0.3 * Math.min(i, 3), site.p[1], site.p[2] + Math.cos(i * 2.4) * 0.3 * Math.min(i, 3)], perch: 'branch' };
   for (const r of [0.5 + 0.35 * i, 0.4 + 0.15 * i, 0.25]) {
     const ang = i * 2.39996 + (b.seed ?? 0) * 3;
@@ -1563,6 +1613,8 @@ function birdThink(sim, a, S, dt) {
     } else a.mode = 'ground';
   }
   if (a.mode === 'air') return birdFly(sim, a, S, dt, F);
+  // a hen fluttering up onto a perch or down off it (WP-BIRDS3)
+  if (a.leap?.kind === 'flutter') return flutterStep(sim, a, S, dt);
   // an eagle on its kill: tearing at it (a man near, a shot: it leaves it)
   if (a.meal) {
     const M = a.meal;
@@ -1599,7 +1651,13 @@ function birdThink(sim, a, S, dt) {
       }
     }
   }
-  if (S.grounded && now - F.alarm < 3 && F.from && !a.act?.fled) {
+  if (S.grounded && now - F.alarm < 3 && F.from && !a.act?.fled && a.perch) {
+    // poultry on a perch: down off it at a fright, away from it (WP-BIRDS3)
+    const aw = horiz(a.p[0] - F.from[0], a.p[2] - F.from[2]);
+    const to = downSpot(topOf(w), a.p, a.seed ?? 0.4, PERCH_HOP, aw);
+    a.act = { kind: 'alert', then: 'alert', until: now + 3, fled: true };
+    if (to) return void (a.leap = flutterLeap(a.p, to, PERCH_HOP, null));
+  } else if (S.grounded && now - F.alarm < 3 && F.from && !a.act?.fled) {
     // poultry: no flight at a fright, a run away from it, wings flapping (render/animals.js)
     const aw = horiz(a.p[0] - F.from[0], a.p[2] - F.from[2]);
     const r = 3 + simRandom() * 3;
@@ -1644,6 +1702,17 @@ function birdIdle(sim, a, S, dt) {
   if (!a.act || now >= a.act.until) {
     const R = simRandom();
     const G = S.gaits;
+    // (poultry on its perch a while: down again now and then once awake, WP-BIRDS3)
+    const P = PERCH_HOP;
+    const down = S.grounded && a.perch && now - (a.perchedAt ?? -1e9) > P.stay && R > 1 - P.downChance && (a.life?.active ?? 1) > P.roostBelow ? downSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
+    // (poultry at rest: up onto a perch now and then, in its looking-round turns; mostly so at dusk, to roost)
+    const sleepy = (a.life?.active ?? 1) < P.roostBelow;
+    const up = S.grounded && !a.perch && (sleepy ? R < P.roostChance : R >= 0.85 && R < 0.85 + 0.15 * P.chance) ? perchSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
+    if (down || up) {
+      a.leap = flutterLeap(a.p, down ?? up, P, up ? 'roost' : null);
+      a.act = { kind: 'look', then: 'stand', until: now + 1 };
+      return void (a.anim = 'takeoff');
+    }
     if (a.perch) a.act = R < 0.35 ? { kind: 'preen', then: 'preen', until: now + 2 + simRandom() * 4 } : { kind: 'look', then: 'stand', until: now + 3 + simRandom() * 6 };
     else if (R < 0.45) {
       const ang = simRandom() * TAU, r = 0.4 + simRandom() * 2.5;
@@ -1670,6 +1739,34 @@ function birdIdle(sim, a, S, dt) {
     A.until = Math.min(A.until, now + (A.stay ?? 2));
   }
   a.anim = A.then ?? 'stand';
+}
+
+/** The top of whatever is under (x, z) from y down, for the birds' perches (groundAt's, bound to the world). */
+const topOf = (w) => (x, z, y) => groundAt(w, x, z, y);
+
+/** A hen's flutter up onto a perch or down off it (sim/birdLife.js flutterAt): along its arc, its wings beating, then settled. */
+function flutterStep(sim, a, S, dt) {
+  const L = a.leap;
+  L.t += dt;
+  const at = flutterAt(L, PERCH_HOP);
+  a.p = at.p;
+  a.yaw = Math.atan2(L.to[0] - L.from[0], L.to[2] - L.from[2]);
+  a.speed = Math.hypot(L.to[0] - L.from[0], L.to[2] - L.from[2]) / Math.max(1e-3, L.T);
+  // (in the air for its wings and its feathers: render/animals.js poseBird's takeoff, then its landing flare)
+  a.air = !at.done;
+  a.anim = at.anim;
+  if (at.done) {
+    a.p = L.to.slice();
+    a.leap = null;
+    a.air = false;
+    a.perch = L.perch ?? null;
+    a.mode = a.perch ? 'perch' : 'ground';
+    if (a.perch) a.perchedAt = sim.world.time ?? 0;
+    else a.home = a.p.slice();
+    a.act = { kind: 'settle', then: 'stand', until: (sim.world.time ?? 0) + 1 };
+    a.anim = 'stand';
+    a.speed = 0;
+  }
 }
 
 /**
@@ -1712,7 +1809,7 @@ function birdFly(sim, a, S, dt, F) {
   a.air = true;
   // (the ground under it, now and then)
   if (a.groundT == null || now >= a.groundT) {
-    a.groundY = groundAt(w, a.p[0], a.p[2], a.p[1]) ?? a.groundY ?? a.home?.[1] ?? 0;
+    a.groundY = groundAt(w, a.p[0], a.p[2], a.p[1]) ?? (S.swims ? waterSurfaceAt(w, a.p[0], a.p[2], a.p[1]) : null) ?? a.groundY ?? a.home?.[1] ?? 0;
     a.groundT = now + 0.3;
   }
   const g = a.groundY;

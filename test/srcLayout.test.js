@@ -17,17 +17,29 @@ const files = (dir) => {
 };
 const SRC = files('src');
 
-/** Every module a file imports (static, export … from, import(), new URL('…', import.meta.url)), repo-relative. */
-const importsOf = (file) => {
+const STATIC_RES = [/\b(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]/g, /\bimport\s*['"]([^'"]+)['"]/g,
+  /new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g];
+const DYNAMIC_RES = [/\bimport\(\s*(?:\/\*[^*]*\*\/\s*)?['"]([^'"]+)['"]\s*\)/g];
+/** The modules a file names through the given patterns, repo-relative. */
+const refsOf = (file, res) => {
   const text = readFileSync(new URL(file, ROOT), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1'); // comments out
   const specs = [];
-  for (const re of [/\b(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]/g, /\bimport\s*['"]([^'"]+)['"]/g,
-    /\bimport\(\s*(?:\/\*[^*]*\*\/\s*)?['"]([^'"]+)['"]\s*\)/g, /new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g]) {
-    for (const m of text.matchAll(re)) specs.push(m[1]);
-  }
+  for (const re of res) for (const m of text.matchAll(re)) specs.push(m[1]);
   return specs.filter((s) => s.startsWith('.')).map((s) => posix.normalize(posix.join(posix.dirname(file), s)));
 };
+/** Every module a file imports (static, export … from, import(), new URL('…', import.meta.url)), repo-relative. */
+const importsOf = (file) => refsOf(file, [...STATIC_RES, ...DYNAMIC_RES]);
+/** What a file imports at load (not by import()). */
+const staticImportsOf = (file) => refsOf(file, STATIC_RES);
+/** What a file loads by import(). */
+const dynamicImportsOf = (file) => refsOf(file, DYNAMIC_RES);
+
+// src/main.js imports nothing from editor/, no exception (the user's rule, 2026-12-30; WP-EDITORSPLIT): it loads the Editor
+// with import('./editor/editor.js') and nothing else of editor/. That one dynamic import is the rule's only allowance.
+const MAIN = 'src/main.js';
+const MAIN_EDITOR_LOAD = 'src/editor/editor.js';
+const allowed = (f, to) => f === MAIN && to === MAIN_EDITOR_LOAD && !staticImportsOf(MAIN).includes(to);
 const top = (p) => p.startsWith('src/') ? p.slice(4).split('/')[0] : p.split('/')[0];
 const within = (p, dirs) => dirs.some((d) => p.startsWith(`src/${d}/`));
 
@@ -40,7 +52,7 @@ const RULES = {
     within(f, ['physics']) && within(to, ['vehicles', 'world', 'ai', 'player']),
   // the runtime never imports the editor (the editor's own folders and the editor UI still living elsewhere excepted)
   'runtime never imports editor/': (f, to) =>
-    !within(f, ['editor']) && within(to, ['editor']),
+    !within(f, ['editor']) && within(to, ['editor']) && !allowed(f, to),
   // the engine reads content (public/) through files/ only: no engine module imports a scene, rig or library file
   'only files/ imports public/': (f, to) =>
     !within(f, ['files']) && to.startsWith('public/'),
@@ -95,6 +107,12 @@ test('src/: no folder named after one place or thing', () => {
   const present = presentPlaces();
   assert.deepEqual(present.filter((d) => !PLACE_FOLDERS_LEFT.has(d)), [], 'a place folder under src/');
   assert.deepEqual([...PLACE_FOLDERS_LEFT].filter((d) => !present.includes(d)), [], 'moved: remove from PLACE_FOLDERS_LEFT');
+});
+
+test('src/main.js imports nothing from editor/: no static import, only the Editor by import() (WP-EDITORSPLIT)', () => {
+  assert.deepEqual(staticImportsOf(MAIN).filter((to) => within(to, ['editor'])), [], 'main.js: a static import of editor/ (load it with import())');
+  assert.deepEqual([...new Set(dynamicImportsOf(MAIN).filter((to) => within(to, ['editor'])))], [MAIN_EDITOR_LOAD], "main.js loads the Editor with import('./editor/editor.js') and nothing else of editor/");
+  assert.ok(!KNOWN.violations.some((v) => v.includes(`: ${MAIN} -> `) && v.includes('src/editor/')), 'main.js has no exception for editor/ in the fixture');
 });
 
 test('the import reader sees every kind of reference', () => {

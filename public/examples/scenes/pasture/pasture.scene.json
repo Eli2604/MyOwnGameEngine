@@ -281,6 +281,17 @@
     "z": 30
    },
    {
+    "type": "animal",
+    "params": {
+     "species": "magpie",
+     "count": 2,
+     "range": 14,
+     "seed": 12
+    },
+    "x": 86,
+    "z": 34
+   },
+   {
     "type": "cavalry",
     "params": {
      "kind": "knights",

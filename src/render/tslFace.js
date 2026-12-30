@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
   Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection,
-  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod, normalLocal,
+  uniform, diffuseColor,
 } from 'three/tsl';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
@@ -14,11 +15,13 @@ import { FACE_SCARS, SCAR_MAX } from '../sim/faceScars.js';
 import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
 import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
-import { MOUTH_IN } from '../operator/garment.js';
+import { MOUTH_IN, ICT_LIP_GLSL } from '../operator/garment.js';
+import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
 import { h31, vn, facePores, regionPores } from './tslSkin.js';
+import { neckCreaseNode } from './tslBody.js';
 
 /**
  * The head on the WebGPU path (FEAT-332 A15, WP-HEADGPU; docs/engine/rendering/renderer-core.md "The WebGPU path"): what the
@@ -39,9 +42,9 @@ import { h31, vn, facePores, regionPores } from './tslSkin.js';
  * pimples and warts) and the inner corner (caruncle, plica, the wet margin). The eyeball (id 23): the iris as it grows, its
  * colour by seed or the sculpt, the pupil by the light, the white's veins by tiredness, crying's red, the refraction, the
  * limbal ring and the tear film's gloss. The teeth's strip (id 22): their shade, gaps, the missing and a gold one. The mouth's
- * inside (id 21), mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
+ * inside (id 21) and (WP-MOUTHGPU2) its tongue, mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
  * reflection probes are off on this path: three's environment reflects in it), the lids' shade on the ball, the painted
- * brows, beard and stubble, the lips' fine detail, the tongue, a blind eye. The face's scars and moles (faceMakeup.js mkScars:
+ * brows, beard and stubble, the lips' fine detail, a blind eye. The face's scars and moles (faceMakeup.js mkScars:
  * the uMK slots from MK_SCAR, sim/faceScars.js's rules) are drawn as on WebGL (WP-GPUMARKS).
  */
 
@@ -91,7 +94,7 @@ export const FACE_GLSL_NUMBERS = {
   pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
   neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
-  lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
+  lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=' + ICT_LIP_GLSL + 'step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
   lipColour: { glsl: 't*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);' },
   lipLine: { glsl: 'float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));' },
   rim: { glsl: 'float rim=exp(-sq((de-.0115)/.0035))*step(.05,h.z);sc=mix(sc,sc*vec3(1.12,.7,.7),uFL.w*.55*rim);' },
@@ -102,6 +105,11 @@ export const FACE_GLSL_NUMBERS = {
   redEye: { glsl: 'sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er))' },
   teeth: { glsl: 'float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);' },
   gold: { glsl: 'if(gd)tc=lin(vec3(.83,.63,.26));' },
+  // (WP-MOUTHGPU2: the tongue, garment.js GARMENT_FRAG's id 21 with aUV.y > 2.5; slot: uTE's vec4 of the set's colour and wetness)
+  tongue: {
+    rgb: [0.66, 0.3, 0.3], mean: 0.88, vary: 0.18, noise: 900, root: 0.3, tip: 0.75, under: 0.6, rough: 0.38, setRough: [0.6, 0.35], slot: 37,
+    glsl: 'bool ts=uTE[37].x>0.;sc=lin(ts?rgb24(uTE[37].x):vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=ts?.6-.35*uTE[37].y:.38;',
+  },
   // (WP-GPUMARKS: a scar's width along it, its core's edge and how much it covers: faceMakeup.js mkScars)
   scarWidth: { w: [0.35, 0.65], glsl: 'float w=A.w*(.35+.65*smoothstep(0.,' },
   scarCore: { core: 0.55, glsl: 'core=1.-smoothstep(.55,1.,x)' },
@@ -119,6 +127,8 @@ export const skinRoughNode = (p) => vn(p.mul(FACE_GLSL_NUMBERS.skinRough.freq)).
 /* ------------------------------------------------------------------ the skin ------------------------------------------------------------------ */
 
 const HF = SC.P.H;
+/** (FEAT-373, WP-LIPS3) The ICT head's lips' outline (face.json ictLips.outline: soft, across). */
+const LO = FACE_RULES.ictLips.outline;
 const BL = FACE_RULES.blush;
 const lumOf = (t) => dot(t, vec3(0.2126, 0.7152, 0.0722));
 /** The head-local point (garment.js headL): HO, HX, HY, HZ the sculpt's head frame. */
@@ -126,16 +136,117 @@ export const headL = (p) => {
   const q = p.sub(vec3(...HF.o));
   return vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
 };
+/**
+ * (WP-MOUTHGPU, FEAT-332) The light in the mouth on the WebGPU path: the inside's normals (its walls, gums, tongue: id 21; the
+ * teeth: 22) on a head (aG.x 2.5..3.5) turned towards the head's forward by face.json mouthLight.forward, as faceRig.js
+ * FACE_VERT does on WebGL (mouthNormal: in the head's frame, mixed with +z, unit, back to the figure's), so the light that
+ * comes in at the lips reaches it. Without it (the figure's vertex shader is not ported) the inside drew black on WebGPU at
+ * an open jaw, as it did on WebGL before FEAT-286. On the bind normal before three's skinning turns it (normalLocal), as the
+ * GLSL's objectNormal: the base normal every slot reads (tslLook.js surfaceNormalView) carries it. No uniform: the frame and
+ * the weight are literals.
+ */
+export const mouthNormalTilt = Fn(() => {
+  const id = attribute('aId', 'float'), g = attribute('aG', 'vec2');
+  const on = g.x.greaterThan(2.5).and(g.x.lessThan(3.5)).and(abs(id.sub(FID.mouth)).lessThan(0.5).or(abs(id.sub(FID.teeth)).lessThan(0.5)));
+  const HX = vec3(...HF.x), HY = vec3(...HF.y), HZ = vec3(...HF.z), n = normalLocal;
+  const t = normalize(mix(vec3(dot(n, HX), dot(n, HY), dot(n, HZ)), vec3(0, 0, 1), MOUTH_LIGHT.forward));
+  normalLocal.assign(select(on, HX.mul(t.x).add(HY.mul(t.y)).add(HZ.mul(t.z)), n));
+}, 'void');
+/**
+ * The figure's node material n with the mouth's light (mouthNormalTilt) put in its vertex stage before skinning (three's
+ * NodeMaterial.setupPosition skins first, then positionNode: the tilt must come before it). On a geometry with aId, aG and
+ * normals only (the figure's). → n.
+ */
+export function withMouthLight(n) {
+  const setup = n.setupPosition;
+  n.setupPosition = function (builder) {
+    const G = builder.geometry;
+    if (G?.hasAttribute?.('aId') && G.hasAttribute('aG') && G.hasAttribute('normal')) mouthNormalTilt();
+    return setup.call(this, builder);
+  };
+  n.userData.mouthLight = MOUTH_LIGHT.forward;
+  return n;
+}
+
+/**
+ * (WP-MOUTHGPU2, FEAT-332) The head's debug views on the WebGPU path, one input of the light at a time, so one shot says
+ * which is wrong: faces.html `&mouthDbg=<mode>` (read when the head's node material is built; setMouthDebug for the tests).
+ *   albedo    the surface's colour, unlit (three's diffuseColor after the face's look)
+ *   normal    the base normal (tslLook.js surfaceNormalView: the mouth's turn in it), view space as rgb (0.5 + 0.5 n)
+ *   light     every light on a white surface (the colour 1: what reaches it)
+ *   indirect  the same with the directional lights left out (the hemisphere fill and the environment only)
+ *   ao        the occlusion the indirect light is multiplied by (aAO's smoothstep), grey
+ *   id        the part by its id (21 the mouth's inside red, 22 the teeth white, 1 the skin tan, 23 the eyes blue, others grey)
+ */
+export const MOUTH_DEBUG_MODES = ['albedo', 'normal', 'light', 'indirect', 'ao', 'id'];
+let MOUTH_DEBUG = null;
+/** The debug mode set for the tests (null: the page's), else the page's `mouthDbg` (one of MOUTH_DEBUG_MODES) or null. */
+export function mouthDebugMode() {
+  if (MOUTH_DEBUG !== null) return MOUTH_DEBUG || null;
+  let q = null;
+  try {
+    q = new URLSearchParams(globalThis.location?.search ?? '').get('mouthDbg');
+  } catch {
+    q = null;
+  }
+  return MOUTH_DEBUG_MODES.includes(q) ? q : null;
+}
+/** Set the debug mode (a mode, '' off, null: back to the page's). */
+export function setMouthDebug(mode) {
+  MOUTH_DEBUG = mode === null || mode === undefined ? null : MOUTH_DEBUG_MODES.includes(mode) ? mode : '';
+}
+/**
+ * The head's node material n shown as one input (mode, MOUTH_DEBUG_MODES): P { ao, id } its occlusion and part id nodes. The
+ * material's own colour function still runs (its properties set at the fragment's top); the output replaced after the
+ * light (n.outputNode), or the colour made white for the light's views. → n (o: litWith's options, with direct for 'indirect').
+ */
+export function withMouthDebug(n, mode, P, o) {
+  if (!mode) return o;
+  n.userData.mouthDbg = mode;
+  const rgb = (v) => vec4(v, 1);
+  if (mode === 'light' || mode === 'indirect') {
+    const c = n.colorNode;
+    // (the colour function kept for its properties, its colour taken out: a white surface)
+    n.colorNode = vec3(c).mul(0).add(1);
+    if (mode === 'indirect') return { ...o, direct: () => {} };
+    return o;
+  }
+  if (mode === 'albedo') n.outputNode = rgb(diffuseColor.rgb);
+  else if (mode === 'normal') n.outputNode = rgb(surfaceNormalView().mul(0.5).add(0.5));
+  else if (mode === 'ao') n.outputNode = rgb(vec3(P.ao));
+  else if (mode === 'id') {
+    const id = P.id ?? varying(attribute('aId', 'float')).setInterpolation('flat');
+    const at = (k) => abs(id.sub(k)).lessThan(0.5);
+    n.outputNode = rgb(select(at(FID.mouth), vec3(0.8, 0.05, 0.05), select(at(FID.teeth), vec3(0.95), select(at(1), vec3(0.75, 0.55, 0.4), select(at(23), vec3(0.1, 0.3, 0.9), vec3(0.3))))));
+  }
+  return o;
+}
+
+/**
+ * (WP-MOUTHGPU2) One vec4 of an array uniform of the material's (userData.U.<k>.value, a Float32Array) at vec4 index i, read
+ * each draw from the drawn material (as tslLook.js matVec4: the object group, no buffer of its own).
+ */
+const U4At = (k, i) => {
+  const v = new THREE.Vector4();
+  return uniform(v).onObjectUpdate(({ material }) => {
+    const a = material?.userData?.U?.[k]?.value;
+    if (a) v.set(a[i * 4] ?? 0, a[i * 4 + 1] ?? 0, a[i * 4 + 2] ?? 0, a[i * 4 + 3] ?? 0);
+    else v.set(0, 0, 0, 0);
+    return v;
+  });
+};
+/** faceTeeth.js TEETH_FRAG rgb24: a colour packed in one number (models/tongueSet.js packTongue), 0..1 sRGB. */
+const rgb24 = (g) => vec3(floor(g.div(65536)), mod(floor(g.div(256)), 256), mod(g, 256)).div(255);
 /** The dark-skin scale of blushing (garment.js bdk; face.json blush.dark; blushMul's k). */
 const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lum[1], lumOf(t)));
 /** blushing's neck and throat (garment.js skinSurf, face.json blush.neck), its weight at head-local hn. */
 const neckW = (hn) =>
   smoothstep(BL.neck.y0, BL.neck.y0 + 0.04, hn.y).mul(one.sub(smoothstep(BL.neck.y1 - 0.02, BL.neck.y1, hn.y))).mul(smoothstep(-0.03, 0.02, hn.z)).mul(one.sub(smoothstep(0.05, 0.075, abs(hn.x))));
 
-/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place). */
+/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place: b.p, the figure's own varying, WP-GPUVARY). */
 export function neckBlush(U, b) {
   const fe = U4('uFE');
-  const hn = headL(varying(attribute('position', 'vec3')));
+  const hn = headL(b.p ?? varying(attribute('position', 'vec3')));
   const k = fe.x.mul(BL.amount * BL.neck.w).mul(blushDark(b.tone)).mul(neckW(hn)).mul(b.skin);
   return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
 }
@@ -208,11 +319,23 @@ function teethShade(s) {
 const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
 
 /**
+ * (FEAT-376, WP-TEETH4) the painted teeth strip's tooth at its (u, v) as operator/garment.js's GLSL reads it: k its slot (0..19,
+ * ten a row: u > 0.5 the lower), own 1 on one of the ten, 0 on a molar a band past them (operator/ictHead.js ictAttributes: the
+ * end slot's shade but not its missing or gold, the GLSL's ow); gold and gone its slot's bits of the masks, 0 past the ten.
+ */
+export function teethStripMarks(u, v, goldMask, goneMask) {
+  const ki = floor(v.mul(4.5)).add(5);
+  const own = step(0, ki).mul(step(ki, 9));
+  const k = clamp(ki, 0, 9).add(select(u.greaterThan(0.5), float(10), float(0)));
+  return { k, own, gold: bitOf(goldMask, k).mul(own), gone: bitOf(goneMask, k).mul(own) };
+}
+
+/**
  * (FEAT-373) the lips' texture (operator/faceMakeup.js MK_LIP_TEX, the same rules: src/files/rules/lips.json): the upright lines,
  * the cracks opening with the stretch (the face's pose: uFA, uFB, uFT) and the chapping (mk(MK_LIP): lines, chapped, moist),
  * chapped paler, rougher, flaking, moist glossier; the pattern by the freckles' seed (mk(4).z). Within the face's If.
  */
-function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
+function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG }) {
   const L = LIPS, S = L.stretch, LL = L.lines, C = L.cracks, CH = L.chapped, F = L.flakes;
   const FA = U4('uFA'), FB = U4('uFB'), FT = U4('uFT'), LM = mk(MK_LIP), seed = mk(4).z;
   If(cr.greaterThan(0).and(lip.greaterThan(0)).and(LM.x.greaterThan(0).or(LM.y.greaterThan(0))), () => {
@@ -220,7 +343,8 @@ function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
     const lst = clamp(max(FA.x, 0).mul(S.jaw).add(max(FA.w, 0).mul(S.wide)).add(max(FA.w.negate(), 0).mul(S.pucker)).add(max(FB.z, 0).mul(S.smile)).add(max(FT.z, 0).mul(S.pout)), 0.0, 1.0);
     const lop = clamp(lst.mul(C.open.stretch).add(lch.mul(C.open.chapped)).add(C.open.rest), 0.0, 1.0);
     const lla = aF(LL.freq), lca = aF(LL.freq * 0.5);
-    const ay = abs(lq.y);
+    // (WP-LIPS3: on the ICT head how far across its lip from its outline, vG.y; face.json ictLips.outline across)
+    const ay = select(ict, clamp(vG.y.div(LO.across).add(1), 0.0, 1.0), abs(lq.y));
     const lu = h.x.mul(LL.freq).mul(ay.mul(LL.border).add(1)).add(vn(vec3(h.x.mul(260), lyy.mul(700), seed.mul(37))).mul(LL.wave));
     const fu = abs(fract(lu).sub(0.5));
     const sd = vec3(floor(lu), step(0, lyy), seed.mul(91));
@@ -245,17 +369,21 @@ function lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh }) {
   });
 }
 
+/** The head's three arrays as weatherRows parts (render/tslWeather.js): uFX, uTD, uMK, in that order (faceSurface's b.W). */
+export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS], ['uMK', U.uMK, MK_N]];
+
 /**
  * The ICT head's look (its material: userData.head) over the stand-in's base b: { color, rough, metal, vId, vG, tone (the skin's
- * linear colour), uv (aUV) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
+ * linear colour), uv (aUV), W (optional: the joined rows, faceRows(U) first) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
  */
 export function faceSurface(U, b) {
   const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
   const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
   const A6 = reference('value', 'vec4', A6_UNIFORM);
-  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK)
-  const ALL = vec4s(null, 0, [[U.uFX, FX_N], [U.uTD, TEAR_SLOTS], [U.uMK, MK_N]]);
-  const [oFX, oTD, oMK] = ALL.at;
+  // (the three arrays in one uniform buffer: uFX, then uTD, then uMK; on the figure's head material the weather's rows after them
+  // in the same one, b.W: render/tslWeather.js weatherRows with faceRows(U) first, WP-WGPU3F)
+  const ALL = b.W ? b.W.node : vec4s(null, 0, faceRows(U).map(([, h, n]) => [h, n]));
+  const [oFX, oTD, oMK] = b.W ? [b.W.at.uFX, b.W.at.uTD, b.W.at.uMK] : ALL.at;
   const at = (o) => (i) => ALL.element(typeof i === 'number' ? i + o : i.add(o));
   const fx = at(oFX), td = at(oTD), mk = at(oMK);
   const TD = { element: td }, MK = { element: mk };
@@ -295,6 +423,10 @@ export function faceSurface(U, b) {
     If(face, () => {
       // blushing's neck and throat
       sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
+      // the neck's creases as the head turns (operator/neckShade.js, WP-GPUMARKS2: render/tslBody.js neckCreaseNode)
+      const nc = neckCreaseNode(FE, p);
+      sc.mulAssign(one.sub(nc.dark));
+      sh.subAssign(nc.depth);
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
       facePores({ sc, sr, sh }, { h, ax, cr, aF });
       // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
@@ -328,7 +460,10 @@ export function faceSurface(U, b) {
         h.x.mul(select(ict, float(FACE_RULES.ictLips.widthK), float(1))).div(fx(4).x.mul(0.16).add(1).mul(0.0215)),
         lyy.div(select(lyy.greaterThan(0), fx(4).y.mul(0.3).add(1).mul(0.0064), fx(4).z.mul(0.3).add(1).mul(0.0082))),
       );
-      const lip = step(0.07, h.z).mul(one.sub(smoothstep(0.8, 1.0, length(lq)))).toVar('tsl_lip');
+      // (FEAT-373, WP-LIPS3: on the ICT head its own lips' outline, each vertex's loops past their border in aG.y: operator/ictHead.js
+      // ictLipLoops, garment.js ICT_LIP_GLSL; the sculpted head's the ellipse round the mouth)
+      const lipO = one.sub(smoothstep(-LO.soft, LO.soft, vG.y)).toVar('tsl_lipOutline');
+      const lip = select(ict, lipO, step(0.07, h.z).mul(one.sub(smoothstep(0.8, 1.0, length(lq))))).toVar('tsl_lip');
       const lipC = select(fx(5).w.greaterThan(0.5), fx(5).xyz, t.mul(mix(vec3(0.84, 0.52, 0.52), vec3(0.7, 0.43, 0.43), FACE2.y)));
       sc.assign(mix(sc, lipC.mul(mix(0.86, 1.0, step(h.y, -0.0528))), lip));
       const ml = lip.mul(one.sub(smoothstep(0.0004, 0.0011, abs(h.y.add(0.0528).add(one.sub(cos(h.x.mul(70))).mul(0.0018))))));
@@ -338,7 +473,7 @@ export function faceSurface(U, b) {
       sc.assign(mix(sc, mk(3).xyz.mul(mix(LS.upper, 1.0, step(h.y, -0.0528))), ls.mul(LS.opacity)));
       sr.assign(mix(sr, mix(LS.rough[0], LS.rough[1], mk(2).w), ls));
       // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
-      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh });
+      lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG });
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
       sr.subAssign(smoothstep(N.tZone.y[0], N.tZone.y[1], h.y).mul(step(N.tZone.z[0], h.z)).add(e2(vec2(h.x, h.y.add(N.tZone.nose[0])).div(vec2(N.tZone.nose[1], N.tZone.nose[2]))).mul(step(N.tZone.z[1], h.z))).mul(N.tZone.k));
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
@@ -556,8 +691,8 @@ export function faceSurface(U, b) {
     /* the teeth's strip (id 22: the ICT head's teeth by its slots), their shade by the slider (FEAT-349) */
     If(is(22).and(vUV.x.lessThanEqual(1.5)), () => {
       const ta = vUV.y.mul(4.5), tf = fract(ta), db = min(tf, one.sub(tf));
-      const k = clamp(floor(ta).add(5), 0, 9).add(select(vUV.x.greaterThan(0.5), float(10), float(0)));
-      const gold = bitOf(fx(12).w, k), gone = bitOf(fx(7).x, k);
+      // (FEAT-376, WP-TEETH4: the ICT head's molars a band past the ten keep the end slot's shade, not its missing or gold)
+      const { gold, gone } = teethStripMarks(vUV.x, vUV.y, fx(12).w, fx(7).x);
       let tc = teethShade(fx(6).y).mul(vA(p, 3000).mul(0.1).add(0.92));
       tc = mix(tc, lin3([0.83, 0.63, 0.26]), gold);
       let s2 = tc.mul(one.sub(one.sub(smoothstep(0, 0.07, db)).mul(0.45)));
@@ -571,8 +706,8 @@ export function faceSurface(U, b) {
       sh.assign(0);
     });
 
-    /* the mouth's inside (id 21; garment.js MOUTH_IN), its floor; the tongue left */
-    If(is(21).and(vUV.y.lessThanEqual(2.5)), () => {
+    /* the mouth's inside (id 21; garment.js MOUTH_IN), its floor; the tongue (WP-MOUTHGPU2: it was left, the stand-in's near-black red) */
+    If(is(21), () => {
       const M = MOUTH_IN;
       const tg = one.sub(smoothstep(-0.6, -0.15, vUV.y));
       const fd = smoothstep(M.z[0], M.z[1], h.z);
@@ -581,6 +716,17 @@ export function faceSurface(U, b) {
       sr.assign(0.55);
       sm.assign(0);
       em.assign(mc.mul(M.em).mul(fd));
+      // the tongue (faceRig.js addTongue, ictHead.js ictTongue: aUV.y 3 + v its top, 5 + v its underside): wet, darker towards its
+      // root, its underside darker; its set's colour and wetness (uTE[37]: models/tongueSet.js packTongue; 0 a human's)
+      If(vUV.y.greaterThan(2.5), () => {
+        const TG = FACE_GLSL_NUMBERS.tongue, TS = U4At('uTE', TG.slot);
+        const under = vUV.y.greaterThan(4.5);
+        const tv = select(under, vUV.y.sub(5), vUV.y.sub(3));
+        const ts = TS.x.greaterThan(0);
+        const base = pow(select(ts, rgb24(TS.x), vec3(...TG.rgb)), vec3(2.2));
+        sc.assign(base.mul(vn(p.mul(TG.noise)).mul(TG.vary).add(TG.mean)).mul(mix(TG.root, 1, smoothstep(0, TG.tip, tv))).mul(select(under, float(TG.under), one)));
+        sr.assign(select(ts, float(TG.setRough[0]).sub(TS.y.mul(TG.setRough[1])), float(TG.rough)));
+      });
     });
 
     /* mascara on the ICT head's lash cards (id 19, aUV.y 1: faceMakeup.js MK_LASH_ICT) */

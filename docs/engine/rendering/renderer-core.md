@@ -116,7 +116,8 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   with people, or a city whose people will come near), one figure is made off the scene and compiled for the screen and
   for the composer's render target (render/view.js `compileAhead`: `renderer.compile` lists its materials' programs,
   then they are polled every 10 ms until each is ready, `isReady`, where the browser has `KHR_parallel_shader_compile`;
-  not `compileAsync`, which in some browsers never settled), then disposed of; the people are drawn as the instanced
+  not `compileAsync`, which in some browsers never settled), then disposed of once its programs are in (WP-SHADERCOST,
+  `holdWarm`: disposed at once, three let the programs go and the driver's compile was thrown away); the people are drawn as the instanced
   human until it is done. The wait is capped (4 s in `warmUp`): past it the figures compile when first drawn. The
   clothes' program is compiled with them.
 - **Programs compiled in the background** (render/asyncCompile.js, on by default; `?asyncCompile=0` for three's own
@@ -133,6 +134,115 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   not linked yet; off, three's uniforms read waits the same, so the background compile is what keeps the page going.
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
+
+## The figure's programs: what they cost to compile (WP-SHADERCOST)
+
+The lead's probe (2026-12-30, headless Edge, a Radeon 780M, WebGL2 through ANGLE/D3D11, an empty shader cache):
+`/?scenario=pasture` froze ~90 s on its first load, 89 s in three's `WebGLProgram` first use (the link-status query, which
+waits for the driver). The culprit the figures' MeshPhysicalMaterial program (operator/shader.js `operatorShader`): 188 k
+characters of fragment and 50 k of vertex in that scene. Other large programs (the world's surface, 153 k; `pbr:bark`, 142 k)
+compile in seconds: the size of the text is not what D3D's compiler (FXC) is slow on, the size of what it compiles is.
+
+**Why it was slow** (test/helpers/programStats.mjs counts it; test/shaderCost.test.js, a sun shadowed and the sky):
+
+- **His whole program twice.** His kit (the rifle, its magazine, the carbine on his back, the helmet, the pack) hangs on his
+  bones as plain meshes drawn with his own material: three made his program a second time, unskinned, the skin, face, eyes,
+  garments and the skin's light in it for parts that have none of them. Two full compiles for one figure.
+- **Everything inlined.** FXC writes every function out at each call: his surface's value noise `vn` (an 8-corner hash loop)
+  120 times, `fbm` 21, `vQ` 36, `vA` 26; the skin `skinSurf` (23 k inlined), the garments (12.6 k), the skin's detail (9.6 k),
+  the weather `wxSurf` (9.5 k), the cloth (5.8 k), the eye (4.7 k). His fragment's active text is 91 k characters, 126 k with
+  every call written out, 163 loops and 345 ifs counted per copy, 744 calls.
+- **One branch for every part, all compiled.** surf() picks the part by a flat varying id: the driver cannot know which ids a
+  mesh has, so every branch (17 parts, the camouflage's five patches of four-octave noise among them) is in every program.
+- **Constant-bound loops copied out.** A loop with a constant bound is unrolled: his scars, wounds and bruises (four, with a
+  noise in each) were four copies; loops bounded by a uniform (`uOpN`, 4, which the compiler cannot count) stay one.
+- (Already gone, WP-FIGCOMPILE: gradient operations under a loop or an if, indexed local arrays in the noise, the third GGX
+  lobe; see [the Rig](../editor/rig.md#the-figures-program-compiled-in-less-time).)
+
+**What changed** (the same look):
+
+- **The kit its own program** (operator/shader.js `makeOperatorKitMaterial`, operator/rig.js `kitMat`): his material's kind, his
+  uniforms (one hit flash, his mud, weather, clay view and stand-in), its own key (`operator-kit-v1`). Its parts are only the
+  kit's ids (`KIT_IDS`: 3 helmet, 5 black polymer, 6 metal, 7 lens, 10 and 13 tan polymer and rail, 12 webbing, 14 flag, 15
+  coyote pack; sculpt.js `gStock`, `gReceiver`, `gFront`, `gMag`, `gHelmet`, `gPack` and the helmet's and pack's library files,
+  operator/wornGear.js `OP_IDS`, held by the test; a region given another id in the Objects editor draws plain grey), so its fragment
+  (`kitFragment`, cut from his by named anchors: a missing one throws) has only those ids' branches (the lens without the
+  sunglasses' eye), none of the garments, face, eyes or skin detail, no cover cut (a kit's `vSk` is 0), no tattoos (skin
+  only), three's own light in place of the skin's (`sSSS` is 0 off the skin, so the same numbers), no SSS mask, no red's
+  normal; in its weather the skin's paths folded to constants. Its vertex stage (`operatorKitVertex`) writes the id, uv,
+  occlusion and bind point (the body's garment thickness, face rig, jiggle and press all key on attributes the kit has not).
+  Its fragment inlines to **38 k (30 % of his body's)**, 41 loops and 70 ifs (163 and 345); its vertex stage to under 1 k
+  (48 k). The Rig's rigid parts (operator/rigidSkin.js) draw with it too, skinned: the Rig's figure has two physical
+  programs, his body's and his kit's (src/files/rules/shaderCompile.json `rig.maxFigurePhysical` 2).
+- **His scars' loop bounded by `uOpN`** (operator/skinShader.js): one loop, not four copies.
+- **The warm-up's programs kept** (render/enemies.js `holdWarm`): the figure made off the scene to compile his programs
+  ahead is disposed once they are in (or after `warmUp.holdMs`, 3 min), not straight after his stand-in's: three let his
+  programs go with it, the driver's compile thrown away, and the scene's figures compiled them again from the start.
+- **The stall**: with KHR_parallel_shader_compile the background compile (render/asyncCompile.js, above) already draws the
+  figures as their stand-in while his program compiles and the loading screen says how many programs are still compiling
+  (main.js `settleScene`, `load.shaders`). Without the extension no WebGL page can keep going: three's first query of a
+  program waits for it. `?shaderStats=1` says which case a browser is in. (It did not keep the page going on the pasture: a check of every program's texture units waited on the figure's; WP-SHADERCOST2 below.)
+
+**Expected**: the pasture's two full figure programs become one full and one about a third of it; on the lead's machine
+from ~90 s of figure compile to roughly the body's alone (~45 s, behind the stand-ins where the extension is there) plus a
+few seconds for the kit. To be measured by the lead: the pasture's first load and `?shaderStats=1`'s times.
+
+**`?shaderStats=1`** (render/shaderStats.js): logs whether the driver compiles in the background, then each program as it
+comes in: its name (its material's: `operator` his body's, `operator:kit` his kit's; else its patches' key), its vertex
+and fragment sizes as handed to the driver, the time from its link to the driver's "done" (polled every 250 ms), and how
+long the page waited on its first query. `fire.shaderStats()` prints the table, slowest first.
+
+### Off the page's thread, the kit on the game's path, a light stand-in (WP-SHADERCOST2)
+
+The lead's `?shaderStats=1` on the pasture after WP-SHADERCOST (headless Edge, Radeon 780M, ANGLE/D3D11, a cold cache):
+KHR_parallel_shader_compile there, yet `operator` (50 k + 188 k characters) compiled in 105 s and **the page waited 104 s**
+on it; a second full `operator` (unskinned) waited the remaining 0.5 s; no `operator:kit` line; the two
+`standIn:operator` programs (109 k of fragment) shown as slow (their completion could only be logged once the page ran again).
+
+**Why the page waited**: render/view.js checked the texture units each frame the programs' count changed
+(render/textureUnits.js `overBudget`), and that read **every** program's uniforms: three's `getUniforms`, its first use
+of a program, reads the link status and the active uniforms, which waits for the driver. The view's precompile
+(render/enemies.js `useOperator`, operator/rig.js `operatorStub`) had just started the figure's programs, so the next
+frame's check stood waiting for them: 104 s behind a background compile meant to keep the page going (every other slow
+program of a scene went the same way; only the figure's was long enough to show).
+
+**What changed**:
+
+- **Nothing queries a program still compiling.** render/gpuAdapter.js `programSettled(p)`: three's `isReady` (the
+  completion poll, never waiting; true at once without the extension, where every query waits anyway). `overBudget`
+  reads a program only once it is settled, each one once (its units kept), and says how many it left
+  (`out.waiting`); the view looks again each frame while some are left. render/velocity.js's lookup of a program for
+  three's uniforms prototype takes only a settled one. test/shaderCost2.test.js holds that no other file in src/ reads
+  a program's uniforms or attributes (add `programSettled` before a new one).
+- **Every pass behind the stand-in, shadows included.** render/asyncCompile.js knew the scene from its first main draw,
+  after three's shadow pass of the same frame: the very first frame's casters (the figure's depth programs) were drawn
+  as three does, compiled and waited on. The scene is now known when its `render` starts. test/shaderCost2.test.js
+  draws the figure's body and kit through three's renderer on a stand-in context whose programs report "not done" until
+  told: no program is queried before it is done, nothing of his is drawn on any pass meanwhile, the stand-in is drawn
+  once its own program is in, and he is drawn as himself once his are.
+- **His kit's program from the start, not a second copy of his.** `operatorStub` compiled his body's material on a
+  skinned mesh and on a plain one: the second full `operator` (unskinned) that no figure draws (the game's figures,
+  render/enemies.js `buildOperator` and the warm-up's, hang their rifle, magazine, carbine, helmet and pack on
+  `f.kitMat`, held by the test), and his kit's program was never compiled ahead. Its plain mesh now carries
+  `makeOperatorKitMaterial`: the precompile starts his body's skinned program, his kit's, and their one stand-in's two.
+- **A light stand-in.** operator/shader.js `makeOperatorLite`: three's `MeshStandardMaterial` lit as he is, skinned by
+  three's own skinning (the same bones: he stands and moves where he will), each part one flat colour worked out per
+  vertex from its id and region (`liteCol`: the camouflage's mean, the skin's tone, the period clothes by region, the
+  outfit's cloth, the kit's colours), his occlusion, his clothes cut under a worn garment (`coverCut`) and his hit flash.
+  It no longer carries his whole vertex stage (the garments' thickness, the face's rig, the jiggle: 50 k characters)
+  nor the face's, tears', make-up's and teeth's uniforms: it adds ~1.6 k characters to three's own vertex text and
+  ~1 k to its fragment (src/files/rules/shaderCompile.json `standIn`: `maxOwnVertex`, `maxOwnFragment`, and its
+  inlined size against his body's). His sculpt's shader-made moves (a few mm of garment, his build's belly, the face's
+  sliders) are his own program's: the stand-in shows the plain sculpt for the seconds it is drawn. Its key
+  `operator-lite-8` (test/fixtures/webglMaterials.json `figureLite`: the key the only change). His look once compiled
+  is unchanged: his body's and his kit's programs are as they were.
+
+**Expected** (the lead's check, `/?scenario=pasture&shaderStats=1` from a cold cache): no `the page waited` over a
+second on `operator`; one `operator` (skinned), one `operator:kit`, the `standIn:operator` programs small and compiled
+in about a second; the soldiers drawn as stand-ins in the right place and pose meanwhile. **Not covered**: a program
+three makes at a draw (a material already drawn whose lights, fog or environment then change: three picks a new
+program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
+(render/lightRig.js) so this should be rare.
 
 ## The WebGPU path
 
@@ -178,8 +288,8 @@ offers a reload.
   drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
   it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
   WebGPU pass), with the materials the uniform guard drew plain (`skipped <material> on <object>: N uniform buffers in
-  its fragment stage (the device allows 12); drawn plain`, below). Left: the skin's SSS pass (the node skin's wrapped
-  light) and the blueprint view (drawn plain).
+  its fragment stage (the device allows 12); drawn plain`, below). The skin's SSS is drawn on high and ultra (WP-SKIN8:
+  render/tslSkinSSS.js `StageNodeSSS`, when the canvas is the view's size). Left: the blueprint view (drawn plain).
 - *The uniform buffers a stage* (WP-GPUSWITCH3): WebGPU allows `maxUniformBuffersPerShaderStage` uniform buffers in a
   shader stage, 12 by default and on most adapters (gpuPath.json `limits`; `openRenderer` asks for the adapter's own).
   A material over it gets an invalid bind group layout, its pipeline is invalid, and the whole pass draws nothing:
@@ -196,7 +306,16 @@ offers a reload.
   each node builder through three's `renderer.debug.onNodeBuilderCreated` hook, counts each stage's `var<uniform>`
   after the build and, over the device's limit, throws, so three builds that object with a plain `NodeMaterial` (its
   own fallback for a material that fails to build) and the rest of the pass draws; the message names the material,
-  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`).
+  the object, the stage and the count (the guard's `skipped`, the stage's `S.gpu.errors`; it names the classic
+  material three was given, so an unnamed one reads `skipped MeshStandardMaterial`). Count with the scene's fog in the
+  slot: the aerial perspective (render/tslAerial.js, render/view.js `initNodePath`) reads its sky table, one more
+  buffer in every lit fragment. The harbour's quay, ground and sea bed drew white on WebGPU (WP-GPUWORLD2) because the
+  voxel surface came to 13 with it (the test, without the fog, counted 12) and was drawn as that plain fallback. The
+  PBR layers' float tables are now one `vec4` a layer (tslLook.js `pbrLayerRows`: x uPbrTile, y uPbrHexL, z uPbrHB,
+  w uPbrDecalL, one node for every material) and the mean colour carries the copies' readiness (tslMaterials.js
+  `tablesOf` `baseR`: xyz uPbrBase, w uPbrLRdy), each refilled from the WebGL path's own uniforms every render; with
+  the fog the voxel surface has 9, a PBR set 7, the ICT head 5, and test/webgpuUniformLimit.test.js builds every
+  material with the fog node in its slot.
 - *The vertex buffers a draw* (WP-GPUSWITCH4): WebGPU allows `maxVertexBuffers` vertex buffers in a pipeline, 8 by
   default and on most adapters (gpuPath.json `vertexBuffers.limit`), and three binds one for each separate attribute a
   draw reads. The ICT head reads nine (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and so do the
@@ -214,6 +333,25 @@ offers a reload.
   buffers now, the hair cards from 6 (test/webgpuVertexBuffers.test.js builds the stage's sailor, compiles every mesh as
   this path draws it and lays out each draw with three's own WebGPU code). A draw still over once packed is named in
   `S.gpu.errors` (`<material> on <object>: N vertex buffers (the device allows 8), not drawn`). WebGL is not touched.
+- *16 vertex outputs* (WP-GPUVARY): WebGPU allows a vertex stage `maxInterStageShaderVariables` outputs, 16 on every
+  adapter (the Radeon 780M's D3D11 too), each `varying()` one location whatever its size (a float costs as much as a
+  vec4). Over it the pipeline fails (`infringes limits: Total vertex output variables count (17) exceeds the maximum
+  (16)`), and with it the scene pass's whole command buffer: `?bench=pasture&tier=high&gpu=webgpu` drew black under the
+  sky. Count what the draw really has: three's own take 6 to 8 (v_positionView, v_positionWorld,
+  v_positionViewDirection, v_normalViewGeometry, v_normalWorldGeometry where anything reads normalWorldGeometry) and the
+  scene pass's MRT two more where the TAA is on (the velocity's positionPrevious and positionLocal: render/nodePost.js
+  `passPlan`), so a test built without the MRT counts two short. The figure's program had 17 on the high tier: WP-WGPU3E's
+  weather's up (`normalWorldGeometry.y`) was the 17th, the room gone already to the same attributes carried two or three
+  times (the neck's blush and the hands each their own `varying(position)`, the nails their own aUV) and a whole vec4 of
+  skinWeight for the cover cut's one flag. So on this path: a layer of a material takes the material's own varyings
+  (tslMaterials.js figureSurface passes its vObj and vUV to `neckBlush` and `handSurface`), never a second
+  `varying(attribute(...))` of an attribute already carried; scalars and vec2s that interpolate alike share one vec4
+  (`figureVaryings`: x the occlusion, y the cover cut's flag, zw the curvature); what follows from a varying already
+  there is worked out in the fragment (the weather's up from v_normalViewGeometry by the inverse view, as the GLSL's
+  `transformDirectionByInverseViewMatrix(vNormal)`; base normals stay `surfaceNormalView()`). A flat value (aId) keeps
+  its own. The figure's body has 11 now with the TAA's two (10 on the old meshes without aUV and aCurv), the ICT head
+  11, his kit and stand-in 11, a beast's hide 10 (12 with its coat map), the coat cards 7;
+  test/gpuVaryings.test.js compiles each with the high tier's MRT and keeps the figure's at 14, the others at 16.
 - *The writeBuffer fault* (WP-GPUSWITCH4): `GPUQueue.writeBuffer: parameter 1 is not of type 'GPUBuffer'` in
   `WebGPUBindingUtils.updateBinding` is a uniform buffer written after it was destroyed. three counts the users of a
   shared bind group (the render group's camera, the frame's time) when a render object's bindings are made
@@ -308,10 +446,10 @@ same tiers as on WebGL (`hazeOf`). test/webgpuAerial.test.js.
 patches (the apes' and the hoofed beasts' coats, the birds' feathered panels, scales, the brows' and objects' grooms (the human groom's shells and lock cards, the dogs' and animals' fur shells and the feathers' cards are ported: below), the road's ice, the dust layer, …) are drawn as three's node material
 under them, the probes and the clouds' shadow on their light; ShaderMaterials without a port (the spray's sheets, rain,
 the stars, meteors and aurora, the bake) are not drawn; the clump cards' trace map and alpha to coverage; the PBR sets'
-parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's SSS pass and vertex shader (its procedural surface and pre-integrated skin are ported: below); the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
+parallax and the lookup's tier variants (below); the voxel char, glow and crust; the figure's vertex shader (its procedural surface, pre-integrated skin and SSS are ported: below); the weighted probe lookup; the garment's weave; the sea's ships' and spray's foam,
 wakes, rings, whirlpools and the scene seen through it; the sky's rain shafts and the volume clouds' march (the flat layer stands in: one port with a node
 render target and the node post's composite, next) and the night sky's stars, meteors and aurora (after the clouds: night
-only); the head's parts listed below; the particles' soft depth fade; the editor's stage's SSS pass and blueprint view.
+only); the head's parts listed below; the particles' soft depth fade; the editor's stage's blueprint view.
 
 ### The PBR weathering, macro variation and roofs on WebGPU
 
@@ -355,10 +493,11 @@ programs' keys, test/webgpuPath.test.js).
 | the eyes (WP-EYES2) | the iris as it grows, its colour by seed (eyes.json palette) or the sculpt, the pupil by the light, the refraction, the limbal ring, the tear film's gloss, tiredness's veins and red, crying's red; the inner corner (caruncle, plica, wet margin) | `faceSurface` (id 23, the skin), tslLook.js `eyeNode` (MakeHuman's eye) | the scene mirrored on the cornea (the reflection probes are off on this path: three's environment reflects instead); the lids' shade on the ball and each eye's aim in it; a blind eye |
 | make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
 | scars and moles (WP-GPUMARKS) | the face's scars (a line along its ends and middle, narrowing at its ends; fresh red, raised and moist with a red halo .. pale silver, sunken and shiny) and moles (a round brown spot, raised on some), from the same `uMK` slots (`MK_SCAR` on, sim/faceScars.js `snapScars`) and rules (faceScars.json) as operator/faceMakeup.js `mkScars`; its own literals in `FACE_GLSL_NUMBERS` (`scarWidth`, `scarCore`, `scarCover`) | `faceSurface` (a loop over the slots to the first empty one) | |
-| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside | `faceSurface` (id 22, 21) | the tongue |
+| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside; (WP-MOUTHGPU) the light into the mouth: the inside's and the teeth's normals turned towards the head's forward by face.json `mouthLight.forward` before skinning, as faceRig.js `FACE_VERT` does on WebGL (without it the inside drew black at an open jaw); (WP-MOUTHGPU2) the tongue (garment.js id 21 with aUV.y > 2.5: wet, darker to its root and underneath, its set's colour and wetness from uTE[37]; it was the stand-in's near-black red, the most of what is seen behind the teeth at jaw 0.6); faces.html `&mouthDbg=albedo\|normal\|bumped\|light\|indirect\|ao\|id` shows the head as one input of its light (tslFace.js `withMouthDebug`) | `faceSurface` (id 22, 21; `FACE_GLSL_NUMBERS.tongue`); tslFace.js `mouthNormalTilt`, `withMouthLight` (the figure's material's `setupPosition`), `withMouthDebug` | |
 | the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the sculpted heads' painted eyes |
 | the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the volume clouds, the rain shafts, the stars |
-| the arms' own veins (WP-GPUMARKS, FEAT-379) | operator/skinShader.js `skinDetail`'s veins on the body's material: the arm's (the cephalic, basilic and median cubital, the forearm's median, its back and the branch across, by `VEIN_FRAMES`) and the external jugular, as strong as `uSkL.x` or the strain's `uVn`, only where the GLSL runs `skinDetail` (`SKIN_AFTER`'s gate), raised (the bump's `RELIEF_BUMP`) and bluish; the GLSL's own shapes in `VEIN_GLSL`, held to its text by test/webgpuMarks.test.js | render/tslBody.js `skinVeinsNode` (WGSL functions `tsl_armVeins0/1`, `tsl_jugular`, `tsl_skinVeins`), tslMaterials.js `figureSurface` | a hand not sculpted (`uHd.w` 0: its network, skinDetail's `handVeins`), the tendons and the age's blotches (`uSkL.y`, `.z`), the body's scars and bruises (`uScA`, `uScB`) |
+| the arms' own veins (WP-GPUMARKS, FEAT-379) | operator/skinShader.js `skinDetail`'s veins on the body's material: the arm's (the cephalic, basilic and median cubital, the forearm's median, its back and the branch across, by `VEIN_FRAMES`) and the external jugular, as strong as `uSkL.x` or the strain's `uVn`, only where the GLSL runs `skinDetail` (`SKIN_AFTER`'s gate), raised (the bump's `RELIEF_BUMP`) and bluish; the GLSL's own shapes in `VEIN_GLSL`, held to its text by test/webgpuMarks.test.js | render/tslBody.js `skinVeinsNode` (WGSL functions `tsl_armVeins0/1`, `tsl_jugular`, `tsl_skinVeins`), tslMaterials.js `figureSurface` | (WP-GPUMARKS2, the next row) |
+| veins, tendons, age, scars, wounds, bruises, the neck's crease (WP-GPUMARKS2, FEAT-379) | the rest of `skinDetail` on the body's material: a hand not sculpted's veins (`handVeins` by `HAND_FRAMES`, the nearer wrist's, where `uHd.w` < .5; a sculpted hand's are tslHand.js's), the tendons (`uSkL.y`: the backs of such a hand, the wrist's front, the neck's cords; raised into the red's normal too, a little lighter), the age (`uSkL.z`: blotches, a fine crepe, a drier skin), the four scar slots `uScA`, `uScB` (`uSkM.x` of them: a scar pale, raised and glossier; a wound, `uScB.w` > 0 as sim/hitMarks.js `woundSlots` and operator/rig.js `showBruises` fill them, fresh wet dark red and sunken, closing to the scar's line; a bruise, its width < 0, dark red-purple yellowing green; in relief at the close rung, `uSkM.z`); operator/neckShade.js's creases as the head turns (`uFE.z`, `.w`; neckTurn.json `shade.crease`) on the body's neck and the ICT head's. The slots each a vec4 of the material's object group (no uniform buffer of their own); the band-limited noise's derivative once at the marks' top; the GLSL's own lines in `MARKS_GLSL`, every number of the port's `glsl:` blocks found in the GLSL, one slot's mark (`scarMark`) evaluated beside an interpreter of the GLSL's loop body (test/webgpuMarks2.test.js) | render/tslBody.js `skinVeinsNode` (`tsl_handVeins0/1`), `skinMarksNode` (in the material's `pre`), `scarMark`, `neckCreaseNode`; tslFace.js `faceSurface` (the crease) | |
 | the aerial perspective (WP-WGPU4) | the far land fading into the sky's colour that way on every material that takes fog, the weather's fog over it | tslAerial.js `aerialFogNode` (the scene's fog slot) | |
 
 The relief (wrinkles, tears' beads, pimples and warts, scars and moles, the veins) goes on the normal with the pores' (render/tslSkin.js `bumpNormal`, its `h`); the
@@ -371,6 +510,13 @@ mole: they agree). The groom's shells and older lock cards were hidden by WP-GPU
 plain conversion of their white material laid white shells in the scalp); they are ported now (WP-GPUSHELLS, below:
 [The groom's shells and lock cards on WebGPU](#the-grooms-shells-and-lock-cards-on-webgpu)). The head's fragment is about twice the body's (WGSL, the noise
 and the loops as functions); only the ICT head's material (the close rungs) carries it.
+(WP-SCARGPU) The ICT head's program on WebGL is the body's (shader.js `makeOperatorHeadMaterial`: the same uniforms), so
+`skinDetail` runs on his head there too: the age's blotches and drier skin (over the face's scars as well: an old scar's smooth
+0.33 roughened with the skin round it), the neck's cords, a wound or bruise at the head (`&wound=head`). On WebGPU the head now
+carries the same (tslBody.js `skinMarksNode` after `faceSurface`, before the wet face; its tendons into the red's normal);
+not the arms' veins. The old scar's colour itself is the GLSL's to the constant: test/scarGpu.test.js holds a JS twin of
+faceScars.json's old colour (the linear silver mixed in by `oldMix`, the age clamped) to MK_FN's line and to the head's
+WGSL, and keeps the hair's ports (tslLook.js `hairCardNode`, tslGroom.js) free of the face's marks.
 
 ### The sea's shore on WebGPU
 
@@ -484,11 +630,59 @@ in step by their versions (`packableInstanced`; a plan has a vertex part and an 
 five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
 14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
 their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
-undisplaced place, so the flat cards' and the skin's), the apes' and the hoofed beasts' coats and the birds' feathered
-panels. The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
+undisplaced place, so the flat cards' and the skin's), the birds' feathered panels (the hoofed
+beasts' hide shells and the apes' and monkeys' coats are ported since: [below](#the-hoofed-beasts-hide-shells-on-webgpu),
+[the apes' and monkeys' coat](#the-apes-and-monkeys-coat-on-webgpu)). The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
 very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
 skinned, the cards' pools of 400 and 2400), checks the uniforms and attributes they read, the coat's map followed, the
 uniform buffers, vertex buffers (packed) and inter-stage variables within the limits, and the GLSL's numbers line by line.
+
+### The hoofed beasts' hide shells on WebGPU
+
+(WP-BEASTSHELL, AAA-10) The hoofed beasts' and the fox's hide (render/beasts.js `hideMaterial`: 'beasts:1257', tsl:beast:
+the horse, cattle, sheep, goat, deer, boar, fox, the elephant's bare hide) has its TSL port in render/tslBeastShell.js
+(`beastShellNode`), sharing tslFur.js's hash, noise, Worley and coat-map helpers (`fh`, `vn`, `worley`, `lum`,
+`coatTrace('coatU')`) and tslCaustics.js's direct light. Until now three's plain node material there (its colour, no
+strands). It reads the material's own uniforms (`userData.U`: uPatch, uPattern, uDensity, uCurl, uBump, uTime, uCoatWx)
+and the hide's attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so the season, the weather, the sway's time and an
+animal's own groom (render/beasts.js `setBeastGroom`: its own `aKindG`, `aKindF` on geometries of its own, WP-GROOM2)
+drive both paths alike; its numbers (fur.json `hideShell`) are the GLSL's too. Each instance one shell out along the
+normal and the kind's flow before skinning, its length the hide's own hair × the groom's, hanging, a long hair's sway;
+the coat's map at the vertex on a near one's own copy (`userData.coatU`, render/coatTraceFx.js), none on the kind's
+shared material; the bump (the muscle's swell, the coat's lie, an elephant's creases) on the surface's own normal
+(`surfaceNormalView`), its derivatives taken before any discard; the strands cut out of each shell, thinned by the
+groom's density; the colour by vertex (taken in before the pattern: the node material's `vertexColors` off), a
+Holstein's patches, a dapple grey's dapples, each strand its shade, the root darker, the groom's tip; coatWeather and
+coatLook; three's light with the physical material's sheen, the probes and the caustics, each directional light's
+diffuse by the coat's own shade (furSelfShadow with the contact at the root, by that light's direction: WebGL's by the
+first light's). Its inter-stage variables: two vec4s and a float of its own (two vec4s more with the coat's map);
+its vertex buffers nine (position, normal, colour, the skin's two, aHair, aKindG, aKindF, the instanced aShell; ten with
+the map's aCtUv), packed by render/gpuVertexBuffers.js where over the device's. Left as the other shells: its
+own shadow shape (three's shadow pass draws it undisplaced). A region's clump, curl, pattern and patCol are the coat
+cards' (tsl:coat) on both paths, not the hide's. test/beastShellGpu.test.js compiles a deer's, a fox's, a horse's with a
+groom of its own and a near horse's own copy with its coat's map.
+
+### The apes' and monkeys' coat on WebGPU
+
+(WP-APESHELL, AAA-10) The apes' and monkeys' coat (render/apes.js `coatMaterial`: 'apes:144', tsl:ape: their skin and
+their shells of hair in one material, the gorillas', chimpanzees', capuchins', langurs' and macaques', render/monkeys.js)
+has its TSL port in render/tslApeShell.js (`apeShellNode`), sharing render/tslBeastShell.js's helpers (exported by
+WP-APESHELL: `coatMapVaryings`, `bumpOn`, `coatWeatherLook`, `coatShadeLit`) and tslFur.js's hash and noise. Until
+now three's plain node material there (its colour, no strands, no eyes). It reads the material's own uniforms
+(`userData.U`: uDensity, uCoatWx) and the sculpt's attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so the season,
+the weather and the kind's groom (render/apes.js `groomSculptFur`) drive both paths alike; its numbers are fur.json
+`apeShell` (the GLSL's text unchanged, its literals checked against them by the test). Each instance one shell out
+along the normal and the kind's flow before skinning, its length the sculpt's hair × the groom's, none where bare,
+hanging a little; the coat's map at the vertex on a near one's own copy (`userData.coatU`), none on the kind's shared
+material; the bare skin's creases on the surface's own normal (`surfaceNormalView`), their derivatives and the tufts'
+scale taken before any discard; the strands cut out as cones in their cells (the cell doubled to stay over a pixel),
+thinned by the groom's density, their shade and the groom's tip; the eye's pupil, iris and white; the roughness by
+class; the hair's sheen on the physical material's `sheenNode`; coatWeather and coatLook; three's light with the
+probes and the caustics, each directional light's diffuse by the coat's own shade (furSelfShadow, no contact). Its
+inter-stage variables: two vec4s of its own (two more with the map); its vertex buffers nine (ten with `aCtUv`),
+packed where over the device's. Left: its own shadow shape (drawn undisplaced, as the other shells').
+test/apeShellGpu.test.js compiles a chimpanzee's and a macaque's skin and hair and a near chimpanzee's own copy with
+its coat's map.
 
 ### The figure's skin on WebGPU
 
@@ -527,16 +721,159 @@ read, the table bound, 12 uniform buffers a stage, 16 inter-stage variables: the
 shared by every layer). The body's fragment grew from ~131 k to ~169 k WGSL characters, the ICT head's from ~92 k to
 ~136 k. Left (gpuPath.json `notPorted`): the tendons and the age's blotches, a hand not sculpted, the body's scars and
 bruises, the neck's crease, the weather's masks on the clothes (`wxSurf`), the tattoos by picture, the lens's own
-reflection, the sculpted (non-ICT) heads' face on the body's material, the SSS mask and pass, and the vertex shader
-(the garments' thickness, the face's rig, the jiggle).
+reflection, the sculpted (non-ICT) heads' face on the body's material, and the vertex shader (the garments' thickness,
+the face's rig, the jiggle). The SSS mask and pass are drawn since WP-SKIN8 (below, **Post**).
+
+### The garments' weave and weather on WebGPU
+
+(WP-WGPU3E, FEAT-332 stage 3, AAA A15) A garment cut from patterns (operator/clothFigure.js `clothMaterial`, the patch
+'clothFigure:157') was drawn on this path as the library's fabric with the print's second colour and a wet darkening: no
+weave, no seams, no weather. Its fragment is now ported whole (render/tslCloth.js `clothNode`), from the garment's own
+uniforms (`userData.cloth`), so what drives them (the weather, the trace map's bind, the hits' holes, the fabric's scan
+coming in) is the same on both paths:
+
+- **The holes** (FEAT-273: uHoA, uHoB, uHoN, a round's or a blade's line across his surface): cut out (the material's
+  mask, discarded), the edge frayed dark; a slot whose half width is nought ends the list, as the GLSL's `break`.
+- **The print** by the pattern's coordinates: stripes, check, camo, dots, herringbone, the cross.
+- **The fabric** (`FABRIC_GLSL` fabW): the scan's light and dark over its mean and its normal's slope (garments.json
+  `scans`), else the weave's relief by kind (plain, twill, knit, leather, ripstop, canvas, satin), the strain's
+  wrinkles (four fixed ways, garments.json `wrinkle`), the ripstop's grid, the yarn's slubs, the soft crumple, the seam
+  turned in with its welt and a row of stitches; each faded to its mean under ~2 pixels.
+- **The weather** by his region (uWxR, uWxE, uWxS): wet to the water line, sweat's patches, wet darker, mud in the
+  ground's colour drying paler; his trace map close up (wet, mud caked and flaking, stains soaked in, sand, the snow
+  lying), the far stain's tint; snow on what faces up.
+- **The finish**: the roughness wet and by the weave, the relief on the surface's own normal (`surfaceNormalView()`,
+  Mikkelsen's surface gradient from the pattern's derivatives), the specular AA (garments.json `specAA`), a sheer cloth's
+  light through its weave (three's `opacityNode`); then the library's look (render/materials.js MAT_FRAG) as on WebGL.
+  The sheen by fabric is the physical material's own (three's node material reads `sheen`, `sheenRoughness`).
+- **Faux fur and glitter** (FEAT-408, garments.json `fur`, `glitter`; ported by WP-MAINFIX): the fur's pile in fabW
+  (clumps leaning their own way, each strand a little its own, the lean bending the normal), its rim where the cloth
+  turns away and its darker wet (uFur.w, 0 on every other cloth: their wet darkening stays .45); the glitter's flecks
+  glinting by the sun's way and the view's, added as the material's emissive (the GLSL adds them at
+  `opaque_fragment`). The sun's way (uGltSun) is set by the GLSL material's `onBeforeRender` from the scene's first
+  directional light at any depth (the editor's stage keeps its key in its studio group); the node material reads the
+  value last set there.
+
+On the figure's body (render/tslWeather.js): skinShader.js `wxSurf` (`wxSurfNode`: the water line, rime on the beard
+and brows, the map's wet, mud, snow and stains, glass's beads, wet cloth darker and glossier, mud caked and cracking,
+snow on what faces up, sweat's patches in cloth, stains, sand; the bare skin's own wet, sweat's sheen and beads stay
+render/tslBody.js `wetSkinNode`'s) and shader.js `TATTOO_ART` (`tattooArtNode`: four boxes in his bind space, the
+picture read with the bind point's own gradients; a filtered blank till a picture is set, as three reads a nearest
+texture with a plain load). The stand-in has neither (nor has its GLSL).
+
+Each material's weather rows, holes, tattoo boxes and the trace map's chart (TR_CHART, five rows a region) are one
+uniform array (`weatherRows`): the garment's fragment is 5 uniform buffers with the aerial fog, the body's 5. The
+fragment's derivatives and the scan's two implicit taps are at its top, never in a branch (WebGPU's uniformity); the
+scan's maps each have their own blank so their bindings stay apart. Each block of tslCloth.js and tslWeather.js marked
+`glsl:<name>` holds the GLSL block's numbers both ways (test/wgpu3e.test.js, which also compiles five fabrics and the body
+to WGSL in node). Left (gpuPath.json `notPorted`): the garment's vertex stage (the cling when wet, the jiggle).
+
+On the ICT head (WP-WGPU3F): on WebGL the head is drawn by the figure's own program (operator/shader.js
+`makeOperatorHeadMaterial`: the same patch, his uniforms), so `wxSurf` and `TATTOO_ART` were on it too; the WebGPU
+port now lays the same `wxSurfNode` and `tattooArtNode` on the head's material (render/tslMaterials.js
+`figureSurface`): rime on the beard and brows (the head's part, uWxE[1].z), snow on what faces up, the water line,
+the trace map's wet, mud, stains and sand, a tattoo by picture on the face (part 1, the boxes in his bind space read on
+the head's rest pose), and the wet face (`wetSkinNode`: darker, glossier, sweat's sheen, beads and rivulets) under the
+masks' switch (uSkM.y > .5) as the GLSL's. The weather's rows are joined to the face's own array (render/tslFace.js
+`faceRows`: uFX, uTD, uMK first, then uWx, uWxS, uWxE, uTatP and the chart; `faceSurface`'s `b.W`), so the head's
+fragment stays 5 uniform buffers with the aerial fog; no attribute more (test/wgpu3f.test.js).
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
 (`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
-three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)). Left
+three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)).
+On high and ultra the skin's separable SSS comes first, after the scene (WP-SKIN8, render/tslSkinSSS.js: the scene pass's
+`skinSpec` output, the figure's skin's specular and mask; [the SSS on WebGPU](../people/hair-and-faces.md#the-sss-on-webgpu-and-the-chests-seam-wp-skin8)). Left
 (gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
+
+The firefly guard is WebGL's whole (render/post.js FIREFLY `guardSafe`, ported as nodePost.js `guardSafe` by
+WP-GPUWORLD3): by the bits (WGSL, like D3D's compiler, may fold a `c != c` NaN test away), a NaN channel makes the
+pixel black, +Inf and anything over gpuPath.json `post.guardMax` (WebGL's 6.0e4, under the half-float target's 65504)
+the largest, then the luminance capped at FIREFLY_CAP where the tier has the guard; the safe part on every tier,
+before the bloom. Before it only the cap was ported, `c × min(1, cap / luminance)`: an Inf channel (a glossy metal's sun
+peak over the half-float scene target's largest, once the harbour's voxel surface was lit) became Inf × 0 = NaN, and
+the bloom's smallest mips spread it over the frame: the whole view a dark red haze with sparkles on every edge.
+test/webgpuGuard.test.js evaluates the guard's WGSL and the voxel surface's and a PBR set's lit fragments (first frame
+and after the layers are in) in node with test/helpers/wgslEval.mjs, a one-lane WGSL interpreter.
+
+For bisecting a look only the higher tiers break, `?gpuPost=` (nodePost.js `postDebug`, WP-GPUWORLD3): comma-separated,
+`-taa`, `-ssr`, `-so`, `-vfog`, `-bloom`, `-firefly`, `-grade` turn that effect off whatever the tier; `show:output`,
+`show:normal`, `show:metalrough`, `show:velocity`, `show:ssr`, `show:ao`, `show:so` (the specular occlusion's factor) draw that input as the frame (untoned), and
+`show:albedo` or `show:rm` add one output to the scene pass with each material's albedo, or its roughness (r) and
+metalness (g). E.g. `/?scenario=harbour&gpu=webgpu&gpuPost=-ssr`, `…&gpuPost=show:albedo`.
+
+The specular occlusion only darkens (WP-GPUWORLD3: the harbour's sparkles were gone with `?gpuPost=-so`): tslFog.js
+`soNode` clamps its inputs (the GTAO's occlusion, the roughness, the metalness, N·V) and the factor to [0, 1], by clamp
+alone, no branch (with `finiteOr`'s selects in it, the third and fourth passes, the frame went black but for sparks;
+the cause not pinned down, a branch around the texture reads the suspect). The node post takes
+the view ray by the scene camera's own inverse projection (a uniform of `camera.projectionMatrixInverse`, as three's GTAO
+and SSR do: its graph is drawn on a quad whose camera `cameraProjectionMatrixInverse` would be), the normal unit, and
+guards the frame before it is multiplied (a sun peak over the half-float target is +Inf, and Inf × a factor of 0 NaN)
+and again before the TAA, whose history feeds itself: one NaN or Inf pixel there stays and spreads frame on frame, the
+guard after it too late for the history. Those two guards are nodePost.js `safeColor`, a clamp to [0, `post.guardMax`]
+(no branch either); `?gpuPost=-preguard` leaves them out and
+`?gpuPost=-soview` takes the old view ray, for bisecting. `show:output`, `show:normal`, `show:metalrough`,
+`show:velocity`, `show:albedo` and `show:rm` return straight from the scene pass, before any effect or guard is built.
+
+The voxel surface's inputs one at a time: `?gpuSurf=` (tslMaterials.js `surfDebug`) draws one of them as its albedo, to
+see with `?gpuPost=show:albedo`: `on` (uPbrOn's step), `ready` (the corner's layer in the node path's copies), `tex`
+(that layer's raw albedo texel, mip 0, projected from above), `a` (the blended albedo before the vertex colour), `vc`
+(the vertex colour alone), `ids` (the layer's index over the layers' count), `tile` (its tile over 8 m).
+Since the sixth pass, `vc` shows the vertex colour as three multiplies it in; before, it drew 1 / vc × vc, white
+whatever the colour. `ids` is pure red where the index is out of range. `k` draws the index in bands: red (k mod 4) / 3,
+green (⌊k / 4⌋ mod 4) / 3, blue ⌊k / 16⌋ / 2. On the CPU side, worldSurface.js `surfIdsStats(near, r)` counts the
+surfaces' triangles per layer, taken from each triangle's first corner. For each layer it gives the vertex colour's mean
+and least, and it counts the indices out of range. The ids are a Float32 vec3, the same on all three corners of a
+triangle (non-indexed) and a flat varying: a triangle fan of different layers shows as a starburst in `ids`. Paving (38
+of 42) draws at 0.9 there, nearly white.
+
+The harbour's white quay (WP-GPUWORLD3) was not the voxel surface. `gpuHitsAt` named it: the island group's terrain
+(render/archipelago.js, patch `archipelago:98`). On WebGL its patch discards it over the zone's box (uZone) and over
+the area beside (uZone2), because the voxels are the ground there. Unported, it was a plain white sheet through the zone
+at the ground's height, z-fighting with it. It is ported now as `tsl:arch` (tslMaterials.js `archSurface`):
+- it is cut out over both boxes;
+- it is coloured as the GLSL, by height over the sea and by slope (sand and coral heads, beaches, grass, rock, ash, snow);
+- its uniforms come from `userData.archU`.
+
+Not ported yet: the photographed textures and the water's tint over the sea floor. The settled dust's live layer
+(render/dustLayer.js, patch `dustLayer`) was also unported, and was suspected first. Unported, it was drawn as its base's plain conversion: the plaster opaque, not
+lifted, over the whole patch. It sat on the ground's own height and z-fought with it, so the quay showed white with the
+surface's colour in streaks. That is why no `gpuSurf` mode could change it. It is ported now as `tsl:dust`
+(tslMaterials.js `dustSurface`):
+- each vertex is lifted by the layer's thickness;
+- the colour gets its grain;
+- the opacity follows the thickness, and the layer is cut under 0.01;
+- the uniforms are the patch's own, from `userData.dustU`.
+
+The slope's lighting is not ported yet. To find what is drawn at a point of the screen, run
+`(await import('/src/render/tslMaterials.js')).gpuHitsAt(__fs.view, sx, sy)`. It lists every shown mesh a ray from the
+camera meets, nearest first, with how this path draws its material: via, patches, those lost.
+
+The layers' copies are read back from the hidden baker (pbr.js `pbrContextFill`); each fill is logged in pbr.js
+`PBR_FILL_LOG` (the layer, the copy's and the baker's sizes, the colour bytes' mean and the share at 0 or 255, the first
+texels' bytes, the layer's mean colour). A layer read back with gpuPath.json `pbrContext.badExtremeShare` of its colour
+bytes at 0 or 255 is taken as misread (the harbour's quay: `gpuSurf=tex` white with black streaks): a console warning,
+not marked ready, its mean colour drawn.
+
+The WebGPU world's fill (view.js `nodePbrFill`, every gpuPath.json `pbrContext.fillEveryMs`) passes `wait: false`: it
+never waits for a bake. It used to wait up to 8 s for each layer not baked yet, one after another, so after 50 s only
+four of the voxel surface's ~40 layers were in (the harbour's quay not among them). Now every wanted layer is asked of
+the baker (`pbrWant`), and a stalled bake is started again (layers wanted and not baked, no bake under way: `wantNew` set,
+`pbrTick`). Then only the layers already baked in the arrays drawn are read back, until `pbrContext.fillBudgetMs` is spent
+(at least one layer a call), and only those layers are uploaded again (three's `addLayerUpdate`). A layer is marked
+ready (`uPbrLRdy`) once its bytes are in; until then it draws its mean colour. Where the fill stands is in pbr.js
+`PBR_FILL_STATE`: wanted, filled, ready, pending, baked, the arrays' size and the bigger ones', busy, kicked, calls. The
+editor stage's fills (pbrDrawsWith, objects/layerTextures.js) still wait, as before.
+
+The voxel surface (tslMaterials.js `terrainSurface`) follows WebGL's pbrMain in two more places (WP-GPUWORLD3): the
+projections weighted by the face's own normal where the smoothed one leans far off it (WebGL's `pbrWN`, from
+`cross(dFdx(p), dFdy(p))`: pbrLookup's `wn`, also the large-scale variation's plane), which kept the top projection from
+stretching into streaks on what is left of a riser; and the settled cover put on the albedo × the vertex colour and
+divided by it again, its colour not tinted by the voxel's. A port that throws in nodeMaterialFor is drawn as three's
+own conversion and now logs a console error (it was a warning): the voxel surface drawn so is white × its vertex colour
+with the roughness 1, which reads as a look fault, not a failure; `nodeMaterialStats()` counts them.
 
 Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
 when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
@@ -577,10 +914,16 @@ each picture was drawn with); compare with the same shots with `--gpu`. Stage 2'
 (rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
 WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
 faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
+WP-GPUMARKS2's: faces.html with an old man's bare hands and arms (`&body=male&skinAge=0.9&dress=gym`: the age's blotches, the wrist's
+tendons), a fresh wound and an old scar (`&wound=armR:1;armL:0`), bruises (`&bruises=torso:0,head:0.7`) and the head turned
+(`&neck=0.9,0,0.3`: the neck's creases), each with `stagegpu=webgpu` and without.
 WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
-glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
+glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-SCARGPU's: the same at `faces.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1` and without `stagegpu`, again with `&skinAge=0.8` and with `&wound=head:0` (the old scar pale silver on both, no white patch in the hair; the age and the head's wound on both), and with `&mouthDbg=albedo` on WebGPU (the scar's colour alone, its light left out). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
 WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
 bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
+WP-WGPU3E's: faces.html at `&n=1&dist=1` (the shirt's and waistcoat's weave, seams and relief), with `&bodyWet=0.8&sweat=0.7`
+(wet cloth, the sweat's patches), and `?bench=snow-far` (snow on the people's clothes), each with `stagegpu=webgpu` (or
+`gpu=webgpu`) and without; the Rig with a hit shirt (`/?mode=rig&gpu=webgpu`, a rifle hit on the chest: the hole cut).
 
 ## Shapes from library files
 

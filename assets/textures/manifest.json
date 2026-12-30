@@ -442,5 +442,17 @@
       0.0467,
       0.0244
     ]
+  },
+  "barkSpruce": {
+    "src": "acg:Bark014",
+    "url": "https://ambientcg.com/view?id=Bark014",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "tile": 1,
+    "mean": [
+      0.1994,
+      0.1385,
+      0.0857
+    ]
   }
 }

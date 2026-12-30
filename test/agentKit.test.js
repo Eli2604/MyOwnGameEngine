@@ -16,7 +16,7 @@ import { NODES } from '../src/ai/skills.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI } from '../src/operator/rig.js';
 import { wearKitGear, weaponModel, shieldModel, toolModel, kitLadder, kitPose, tattooBox, gripFrame } from '../src/operator/kitGear.js';
 import { figureLook, FIG_FLAG } from '../src/render/crowdFigures.js';
-import { toSceneFile, sceneFileText, readSceneFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
 
 const seq = (vals) => {
   let i = 0;

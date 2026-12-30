@@ -136,7 +136,7 @@ export function driveCrew(d, dt) {
   d._crew.update(dt);
 }
 
-const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3();
+const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3(), _tv = new THREE.Vector3();
 
 export class CrewDrawing {
   /** o.orders false: no orders panel (the shipyard's men: render/shipyardDrawing.js); o.name: its group's. */
@@ -474,10 +474,36 @@ export class CrewDrawing {
     }
   }
 
+  /**
+   * His hands' contacts (the logic's, her frame: { L: { p, n, kind }, R }: on a ladder's hand ropes or rungs) in the
+   * world, for operator/handReach.js (fig.handTouch; its objects kept on the figure). null: none.
+   */
+  touchWorld(fig, T) {
+    if (!T) return null;
+    const M = this.group.matrixWorld;
+    const W = (fig._touchW ??= { L: null, R: null });
+    for (const s of ['L', 'R']) {
+      const c = T[s];
+      if (!c) {
+        W[s] = null;
+        continue;
+      }
+      const o = (W[s] = fig._touchC?.[s] ?? { p: [0, 0, 0], n: [0, 1, 0], kind: c.kind, until: Infinity });
+      (fig._touchC ??= {})[s] = o;
+      _tv.set(c.p[0], c.p[1], c.p[2]).applyMatrix4(M).toArray(o.p);
+      _tv.set(c.n[0], c.n[1], c.n[2]).transformDirection(M).toArray(o.n);
+      o.kind = c.kind;
+    }
+    return W.L || W.R ? W : null;
+  }
+
   /** His figure where the crew's logic has him: his clip at its phase, his hands and feet on what he works. */
   pose(fig, m, dt) {
     const P = m.pose ?? {};
     const g = fig.group;
+    // (his hands on what the logic says they touch (a ladder's hand ropes or rungs), his hands only: operator/handReach.js, AAA-23)
+    fig.handNear = true;
+    fig.handTouch = null;
     if (m.body?.bones) {
       // a body (fallen, thrown, held by the kraken): every part where its ragdoll has it, blended in over a moment
       const W = this.bodyWorld(m);
@@ -515,6 +541,7 @@ export class CrewDrawing {
     g.updateMatrixWorld(true);
     const o = this.ik(P, deck ? m.p : null);
     fig.setIKPose(o);
+    fig.handTouch = this.touchWorld(fig, P.touch);
     // his face (operator/faceAnim.js): a line of his said (m.speech: { text, dur }), knocked down, hauling
     if (m.speech) fig.say(m.speech);
     fig.setFaceState(m.dead ? 'dead' : m.hurt ? 'pain' : P.strain || P.line ? 'strain' : 'calm');
@@ -535,6 +562,9 @@ export class CrewDrawing {
     const dir = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).transformDirection(M) : null);
     const o = { hands: { L: pt(P.hands?.L), R: pt(P.hands?.R) }, feet: { L: pt(P.feet?.L), R: pt(P.feet?.R) } };
     if (deck) o.ground = { p: pt(deck), n: dir([0, 1, 0]) };
+    // (his feet only (a ladder's rungs: the shipyard's men, AAA-23 stage 4): his hands left to the contact hook,
+    // operator/handReach.js)
+    if (!P.hands && !P.torso && !P.lean && !P.out) o.handsFree = true;
     if (P.torso) {
       o.torso = dir(P.torso);
       o.hips = pt(P.hips);

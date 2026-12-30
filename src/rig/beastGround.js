@@ -12,8 +12,8 @@ import { rigOf } from './rigFiles.js';
  * difference between the fore and hind feet's ground (up to beasts.maxPitch), lowered by as much as its lowest hoof needs, the
  * head kept up by part of the pitch (headKeep), and each leg reaching its hoof's place over the ground (CCD, each joint
  * kept within its range after each turn: the rig file's ragdoll, its lower leg's hinge (the fore knee, the hock: bone 2)
- * and its upper leg's ball (bone 0's cone); bone 1's the rules' beasts.joints; a beast whose rig file has no ragdoll
- * the horse's; never past where the clip itself has the joint: beastLimits, AAA-23 stage 2), the hoof turned to the
+ * and its upper leg's ball (bone 0's cone); bone 1's the rules' beasts.joints; each species its own rig file
+ * (rigs/<species>.rig.json: deer, cattle, sheep, goat, boar, fox, elephant, WP-RAGDOLL5), one with none the horse's; never past where the clip itself has the joint: beastLimits, AAA-23 stage 2), the hoof turned to the
  * ground where it is down. Over A10-style foot locking (rig/beastClips.js footLock: a hoof held
  * where it came down in x and z, this sets its height there). Eased on and off over beasts.blend s; only near (F.footLock:
  * render/animals.js's nearest level), on a tier whose rules say so, upright (no pitch of its own: a leap, the air).
@@ -26,7 +26,12 @@ import { rigOf } from './rigFiles.js';
  *                                  squirrel; render/dogs.js: a dog; the rules' parted.kinds): each leg (its top and its
  *                                  low part, rig/beastClips.js ikHandles) bent in its own plane onto its paw's place by
  *                                  two-bone IK (its fold the clip's past bendTrust, else parted.fold's way), both within parted.joints
- *                                  (or the clip's own); lengths in its legs' length. Its state F._gik as above.
+ *                                  (or the clip's own); lengths in its legs' length; each paw turned to the ground
+ *                                  where it is down (pawTurn: parted.paw, within its pitch and roll; AAA-23 stage 3).
+ *                                  Its state F._gik as above (and pawTurn { leg: [pitch, roll] rad }).
+ *   pawTurn(paw, Qclip, n, w, lim) a paw (an Object3D under its lower leg, its rest kept) turned about its sole's
+ *                                  middle from Qclip (its world turn as the clip had it over the level floor) towards
+ *                                  the ground's normal n by w, within lim { pitch, roll }; → [pitch, roll] (rad)
  */
 
 const LEGS = ['LF', 'RF', 'LH', 'RH'];
@@ -141,7 +146,8 @@ const ballAngle = (q) => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
 
 const LIMITS = new Map();
 /**
- * A beast's legs' joints' ranges (rad, from the rest pose): its rig file's ragdoll (the horse's where it has none):
+ * A beast's legs' joints' ranges (rad, from the rest pose): its own rig file's ragdoll (rigs/<species>.rig.json, by its
+ * anatomy: WP-RAGDOLL5; the rules' joints.fallback's, the horse's, where it has none):
  * bone 0 its upper leg's ball (the cone), bone 2 its lower leg's hinge (the fore knee, the hock); bone 1 the rules'
  * (beasts.joints fore1, hind1: the ragdoll has the upper leg as one part). { F: [...], H: [...] }.
  */
@@ -299,6 +305,72 @@ function solveTwo(top, low, end, T, fold, lim, c, trust = 0.2) {
   }
 }
 
+/* ---------------------------------------------------------------- an animal of parts' paws turned to the ground */
+const _pq0 = new THREE.Quaternion(), _pl = new THREE.Quaternion(), _pd = new THREE.Quaternion(), _pn = new THREE.Quaternion();
+const _pv = new THREE.Vector3(), _pe = new THREE.Euler();
+const smooth01 = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6)));
+  return t * t * (3 - 2 * t);
+};
+/** The paw of a leg of parts: the lower part's child lowest down (its meshes'), its rest turn and place kept, and its sole's middle (in the lower part's frame). */
+function pawOf(h) {
+  if (h.paw !== undefined) return h.paw;
+  const low = h.chain[1];
+  low.updateWorldMatrix(true, true);
+  let best = null, bb = null, parts = 0;
+  for (const c of low.children) {
+    if (c === h.end || c.name === '_tip') continue;
+    const b = new THREE.Box3().setFromObject(c);
+    if (b.isEmpty()) continue;
+    parts++;
+    if (!bb || b.min.y < bb.min.y) (best = c), (bb = b);
+  }
+  // (a lower leg of one piece, its paw in it: not turned on its own)
+  if (!best || parts < 2) return (h.paw = null);
+  const sole = low.worldToLocal(new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
+  best.userData.gikRest = { q: best.quaternion.clone(), p: best.position.clone(), sole };
+  return (h.paw = best);
+}
+/** A paw back at its rest turn and place (under its lower leg). */
+function pawRest(paw) {
+  const r = paw?.userData?.gikRest;
+  if (!r) return;
+  paw.quaternion.copy(r.q);
+  paw.position.copy(r.p);
+}
+/**
+ * A paw turned about its sole's middle from Qclip (its world turn as the clip had it, over the level floor) towards
+ * the ground's normal n by w (0 … 1), within lim { pitch: [lo, hi], roll: [lo, hi] } (rad, about its lower leg's x and
+ * z). It starts from its rest under its lower leg each call. → [pitch, roll] applied (rad).
+ */
+export function pawTurn(paw, Qclip, n, w, lim) {
+  const r = paw?.userData?.gikRest;
+  if (!r || !paw.parent) return [0, 0];
+  pawRest(paw);
+  if (!(w > 0)) return [0, 0];
+  const low = paw.parent;
+  low.updateWorldMatrix(true, false);
+  low.getWorldQuaternion(_pl);
+  // (the turn wanted, in the world: the clip's paw turned by the level floor's up onto n, weighed in)
+  _pn.setFromUnitVectors(_pv.set(0, 1, 0), n);
+  _pn.slerp(_pd.identity(), 1 - w);
+  _pq0.copy(_pn).multiply(Qclip);
+  // (from where it is now (the legs bent by the IK): the difference, in the lower leg's frame)
+  paw.getWorldQuaternion(_pd);
+  _pq0.multiply(_pd.invert()); // (world: wanted × now⁻¹)
+  _pd.copy(_pl).invert().multiply(_pq0).multiply(_pl); // (the same turn in the lower leg's frame)
+  _pe.setFromQuaternion(_pd, 'XZY');
+  const P = lim?.pitch ?? [-0.6, 0.6], Rr = lim?.roll ?? [-0.3, 0.3];
+  const px = Math.max(P[0], Math.min(P[1], _pe.x)), rz = Math.max(Rr[0], Math.min(Rr[1], _pe.z));
+  _pe.set(px, 0, rz, 'XZY');
+  _pd.setFromEuler(_pe);
+  // (about the sole's middle: its place turned round it too)
+  paw.quaternion.premultiply(_pd);
+  paw.position.sub(r.sole).applyQuaternion(_pd).add(r.sole);
+  paw.updateMatrixWorld(true);
+  return [px, rz];
+}
+
 function partedLegs(F) {
   if (F._gikLegs !== undefined) return F._gikLegs;
   const H = ikHandles(F).filter((h) => F.legs?.[h.id] && h.chain?.length === 2);
@@ -317,6 +389,7 @@ export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rule
   const on = !!probe && near && groundIKNow(rules) && R.kinds.includes(partedKind(F)) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
   const legs = on ? partedLegs(F) : F._gikLegs;
   if ((!on || !legs) && S.w <= 0) {
+    if (!S.fresh && legs) for (const h of legs) pawRest(h.paw); // (its paws back as the clip has them)
     S.fresh = true;
     return false;
   }
@@ -327,10 +400,15 @@ export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rule
   S.fresh = false;
   S.stats.frames++;
   const root = F.root;
+  // (its paws at their rest under their lower legs (last frame's turn undone), then the clip's turn of each read)
+  const PW = R.paw?.enabled !== false ? R.paw : null;
+  if (PW) for (const h of legs) pawRest(pawOf(h));
   root.updateMatrixWorld(true);
   const k = root.scale.x || 1;
   root.getWorldPosition(_R);
   const rootY = _R.y;
+  const QC = (S.qClip ??= {});
+  if (PW) for (const h of legs) if (h.paw) h.paw.getWorldQuaternion((QC[h.id] ??= new THREE.Quaternion()));
   // (its legs' length: the lengths are in it)
   let len = 0;
   for (const h of legs) {
@@ -385,6 +463,17 @@ export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rule
     _E.y += O[h.id] * W;
     const J = h.front ? R.joints.front : R.joints.hind;
     solveTwo(h.chain[0], h.chain[1], h.end, _E, h.front ? R.fold.front : R.fold.hind, J, S.clip[h.id], R.bendTrust);
+  }
+  // each paw turned to the ground under it where it is down (a swinging paw keeps the clip's turn)
+  if (PW) {
+    const T = (S.pawTurn ??= {});
+    for (const h of legs) {
+      if (!h.paw || !QC[h.id]) continue;
+      // (how high the clip has the paw over its level floor, in its legs' length)
+      const lift = (E[h.id].y - rootY) / Math.max(1e-4, len);
+      const down = 1 - smooth01(PW.downFull, PW.downNone, lift);
+      T[h.id] = pawTurn(h.paw, QC[h.id], S.n[h.id], W * down, PW);
+    }
   }
   return true;
 }

@@ -304,6 +304,8 @@ export class DustLayerRenderer {
     };
     const m = matUnique('plaster', { color: P.color, rough: 1, maps: false, vary: 0, settle: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     patchShader(m, 'dustLayer', dustPatch(U));
+    // (the WebGPU path's port reads the patch's uniforms from here: render/tslMaterials.js dustSurface; not enumerable)
+    Object.defineProperty(m.userData, 'dustU', { value: { ...U, lift: LIFT }, configurable: true });
     const mesh = new THREE.Mesh(this.geometry(P), m);
     mesh.name = `dustLayer:${P.label}`;
     mesh.receiveShadow = true;

@@ -6358,7 +6358,7 @@
   "patches": [
    "ocean:805"
   ],
-  "key": "ocean-v8|ocean:805:o6jhrpjyy",
+  "key": "ocean-v8|ocean:805:u9c6nuk5d",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6497,7 +6497,7 @@
   "patches": [
    "shader:lite"
   ],
-  "key": "operator-lite-7|shader:lite:5plp3kx",
+  "key": "operator-lite-8|shader:lite:5plp3kx",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6518,7 +6518,7 @@
    "mat",
    "clothFigure:157"
   ],
-  "key": "cloth-v8|mat:4kfelvxt,clothFigure:157:1topxty7ax",
+  "key": "cloth-v8|mat:4kfelvxt,clothFigure:157:1gyjsai7cg",
   "mat": {
    "uMatA": [
     0,

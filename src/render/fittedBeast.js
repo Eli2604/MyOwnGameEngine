@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { getEntry } from '../models/modelLibrary.js';
 import { loadImportedModel } from './importedModels.js';
-import { RIG_BONES, RIG_PARENT, normalizeRig, rigWeights, turnY } from '../objects/rigFit.js';
+import { RIG_BONES, RIG_PARENT, normalizeRig, rigWeights, turnY, hasTrunk } from '../objects/rigFit.js';
 
 const IDENTITY = new THREE.Matrix4();
 
@@ -66,8 +66,9 @@ export function buildFittedBeast(E, species, size = 1, a = {}, o = {}) {
     root,
     b: by,
     s: rig.shoulder,
-    // (what poseBeast reads of a species' template: its legs' fold, its hide's uniforms, its width lying down, its bones)
-    T: { B: { fold: 1 }, hideMat: { userData: {} }, belly: bellyOf(rig), width: rig.width, radius: rig.length / 2, bones: RIG_BONES.map((name) => ({ name, parent: RIG_PARENT[name], pos: rig.bones[name] })) },
+    // (what poseBeast reads of a species' template: its legs' fold, its hide's uniforms, its width lying down, its bones;
+    // trunkChain: an elephant's trunk bones its fit found, swung and curled, render/beasts.js swingTrunk, FEAT-215)
+    T: { B: { fold: 1 }, hideMat: { userData: {} }, belly: bellyOf(rig), width: rig.width, radius: rig.length / 2, trunkChain: hasTrunk(rig), bones: RIG_BONES.map((name) => ({ name, parent: RIG_PARENT[name], pos: rig.bones[name] })) },
     phase: (a.seed ?? Math.random()) % 1,
     merged: [],
     shells: [],

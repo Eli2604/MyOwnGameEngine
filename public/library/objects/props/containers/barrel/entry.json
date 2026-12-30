@@ -45,7 +45,48 @@
   {
    "name": "object / Drum",
    "color": "#2f5fa8",
-   "material": "steel"
+   "material": "steel",
+   "layers": [
+    {
+     "id": "edge-chippedPaint",
+     "name": "Chipped paint",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#ffffff",
+     "color2": "#c7c7c7",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.95,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 30,
+      "density": 1,
+      "seed": 5,
+      "mix": {
+       "chips": 0.65,
+       "bevel": 0.2,
+       "dents": 0.15
+      },
+      "width": 0.025,
+      "concaveWidth": 0.02
+     }
+    }
+   ]
   }
  ],
  "kg": null,
@@ -242,7 +283,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "hitZones": [],
  "lod": {
   "thresholds": [
@@ -289,8 +330,8 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:52.987Z",
+ "savedAt": "2026-12-30T07:23:20.377Z",
  "notes": "A 200-litre steel drum, painted blue.",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

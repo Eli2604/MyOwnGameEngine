@@ -9,6 +9,7 @@ import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
 import { benchPlayDraw } from './benchPlayDraw.js';
 import { stepWorldBenchPlays } from '../rig/benchPlayWorld.js';
+import { stepWorldVfx } from '../rig/vfxWorld.js';
 import * as THREE from 'three';
 import { drawsFrom, objectModel } from './objectFiles.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -52,6 +53,7 @@ import { dressGate, undressed } from '../operator/dressing.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { liveTouch } from '../sim/handContacts.js';
 import { mat, matUnique } from './materials.js';
+import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 
 /** (driveOperator's) his seed's person's body for the looks he is drawn with, kept per man while they are the same. */
 const SEEDED = new WeakMap();
@@ -740,13 +742,36 @@ export class EnemyRenderer {
         // stand-in meanwhile, operator/shader.js makeOperatorLite, render/asyncCompile.js; the stand-in's waited for)
         this.precompile(f.group);
         await Promise.race([this.compileLite(f.group), new Promise((r) => setTimeout(r, this.precompileWait ?? 4000))]);
-        f.dispose();
+        // (WP-SHADERCOST: kept till his own programs are in, not disposed now: three let them go with his material (no figure
+        // of the scene had them yet) and the driver's compile was thrown away, the scene's figures compiling them again)
+        this.holdWarm(f);
       } catch {
         // (compiled when first drawn, then)
       }
     }
     if (this.opTimes) this.opTimes.ready = Math.round(performance.now() - this.opTimes.t0);
     this.op = A;
+  }
+
+  /**
+   * (WP-SHADERCOST) The warm-up's figure disposed once his programs are ready (this.programReady: render/view.js, three's
+   * program polled), or after src/files/rules/shaderCompile.json warmUp.holdMs; at once where nothing polls them.
+   */
+  holdWarm(f) {
+    const mats = new Set();
+    f.group.traverse((o) => o.material && !Array.isArray(o.material) && mats.add(o.material));
+    const t0 = performance.now(), hold = SHADER_RULES.warmUp?.holdMs ?? 0;
+    const check = () => {
+      let ready = true;
+      try {
+        ready = !this.programReady || [...mats].every((m) => this.programReady(m));
+      } catch {
+        ready = true;
+      }
+      if (ready || performance.now() - t0 > hold) f.dispose();
+      else setTimeout(check, 500);
+    };
+    check();
   }
 
   updateOperators(world, time) {
@@ -821,6 +846,9 @@ export class EnemyRenderer {
         (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }
     });
+    // (FEAT-365 WP-LIGHTPAINT2: the Rig's VFX set for Play and films on these men, at a bone or the tip of the 📦 object
+    // in his hand, their light trails: rig/vfxWorld.js; none set: nothing made)
+    stepWorldVfx(this.scene, list, (e) => this.pool.of(e), dt, { cam });
     // (FEAT-316: a Rig bench clip played on a placed object, rig/benchPlayWorld.js: on by dt, its objects drawn in their hands)
     if (world.benchPlays?.length) stepWorldBenchPlays(world, dt);
     this.benchDraw?.sweep();

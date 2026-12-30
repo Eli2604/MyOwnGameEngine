@@ -7,7 +7,9 @@
  * (voxel: closed at a voxel size; decimate: fewer faces, uv kept) and quadRemesh (clean quads at a face count, a normal
  * map baked from the original): objects/remesh.js, PLAN3 GQ. FEAT-211: setObjectPieces { use } sets a piece's rig use
  * (objects/partPhysics.js PART_USES), getObject lists each piece's use and objectRig reads the rig its pieces prepare
- * (objects/rigPrep.js prepareRig).
+ * (objects/rigPrep.js prepareRig); saveObjectRig saves it as a rig file and makeObjectRigGroup makes its 👥 group (the
+ * Objects panel's Save rig file and Make group: panel.saveRigFile, panel.makeRigGroup), and proposePieceSplit says what
+ * work each piece starts (objects/pieceWork.js: its face in §Head, its groom in §Hair, its part of the rig).
  *
  * Each edit is planned on a copy of the object's mesh (objects/design.js cloneMesh) and shown on the Objects' stage
  * in its place (the preview: stage.previewMesh); applied, the mesh is put in as one step of the Objects' own undo
@@ -30,6 +32,8 @@ import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, normal
 import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName, PART_USE_KEYS, useOfPart } from '../objects/partPhysics.js';
 import { prepareRig, describePrep } from '../objects/rigPrep.js';
 import { bonePlaces } from '../rig/rigSkeleton.js';
+import { RIG_FILE_EXT } from '../rig/rigFiles.js';
+import { proposalWork, describeWork } from '../objects/pieceWork.js';
 import { editStack, applyModifier, describeModifier, normalizeStack } from '../objects/modifiers.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
@@ -353,12 +357,16 @@ export const objectPlans = {
     const seen = Array.isArray(a.seen) ? a.seen : null;
     const r = seen?.length ? proposePiecesFromSeen(E, T.obj.mesh, seen) : proposePieces(E, T.obj.mesh);
     T.obj.entry = normalizeEntry({ ...E, pieces: r.pieces, tags: [...new Set([...(E.tags ?? []), ...r.tags])] });
+    // (FEAT-211: what work each piece starts: styling, animation, and where it is done)
+    const work = proposalWork(r.pieces);
+    const said = describeWork(work);
+    const summary = `${T.obj.name}: proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.pieces.map((p) => `${p.name}${p.tags?.length ? ` [${p.tags.join(', ')}]` : ''}`).join(', ')}${r.note ? `; ${r.note}` : ''})${r.tags.length ? `; tags: ${r.tags.join(', ')}` : ''}.${said ? ` Starts: ${said}.` : ''}`;
     if (a.picture) {
       // (the picture is attached to the argument only when the caller wants it back: off by default)
       const pic = await this.objectPicture({ object: a.object });
-      return { summary: `${T.obj.name}: proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.pieces.map((p) => p.name).join(', ')}${r.note ? `; ${r.note}` : ''})${r.tags.length ? `; tags: ${r.tags.join(', ')}` : ''}.`, result: { pieces: r.pieces, tags: r.tags, image: pic.image, width: pic.width, height: pic.height } };
+      return { summary, result: { pieces: r.pieces, tags: r.tags, work, image: pic.image, width: pic.width, height: pic.height } };
     }
-    return { summary: `${T.obj.name}: proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.pieces.map((p) => p.name).join(', ')}${r.note ? `; ${r.note}` : ''})${r.tags.length ? `; tags: ${r.tags.join(', ')}` : ''}.`, result: { pieces: r.pieces, tags: r.tags } };
+    return { summary, result: { pieces: r.pieces, tags: r.tags, work } };
   },
   setObjectPieces(a, T) {
     const E = T.obj.entry, m = T.obj.mesh;
@@ -599,7 +607,46 @@ export const objectMethods = {
       ik: prep.skeleton.ik ?? [],
       parts: prep.parts,
       uses: pieces.map((p, k) => ({ index: k, name: p.name, use: useOfPart(p), ...(p.rig ? { set: p.rig } : {}), tags: p.tags ?? [] })),
-      note: 'A read: the rig is not saved. In the Objects panel §Pieces, Prepare rig saves it as a rig file and makes its group.',
+      note: 'A read: the rig is not saved. saveObjectRig saves it as a rig file; makeObjectRigGroup makes its group.',
+    };
+  },
+  /**
+   * The object's rig saved as a rig file (FEAT-211; the Objects panel's Save rig file): prepared from its pieces
+   * when it was not, kept in this browser (🎬 Rig events opens it; its motion map reads it), downloaded only when
+   * asked. Done when called (no undo: a rig file is saved again over itself).
+   */
+  async saveObjectRig(args = {}) {
+    const { P, D } = await docOf(this, args, false);
+    if (!P.saveRigFile) throw new Error('This Objects panel cannot save a rig file.');
+    const F = P.saveRigFile({ download: !!args.download });
+    if (!F) throw new Error(`${D.entry.name}: no rig prepared from its pieces.`);
+    const rid = Object.keys(F.file.rigs ?? {})[0] ?? null;
+    const prep = P.doc().rigPrep;
+    return {
+      object: D.entry.name,
+      file: `${F.name}${RIG_FILE_EXT}`,
+      rig: rid ? `${F.name}#${rid}` : null,
+      summary: prep ? describePrep(prep) : null,
+      downloaded: !!args.download,
+      note: 'Kept in this browser: 🎬 Rig events opens it, its motion map reads it. makeObjectRigGroup makes a group of it.',
+    };
+  },
+  /**
+   * A 👥 group of three of the object with its rig (FEAT-211; the Objects panel's Make group): its rig file saved
+   * first when it has none. Done when called (deleteGroup takes it out).
+   */
+  async makeObjectRigGroup(args = {}) {
+    const { P, D } = await docOf(this, args, false);
+    if (!P.makeRigGroup) throw new Error('This Objects panel cannot make a group.');
+    const g = P.makeRigGroup({ download: !!args.download });
+    if (!g) throw new Error(`${D.entry.name}: no rig prepared from its pieces.`);
+    return {
+      object: D.entry.name,
+      group: g.name,
+      kind: g.kind ?? null,
+      members: (g.members ?? []).map((m) => ({ object: m.object ?? null, label: m.label ?? null, count: m.count ?? 1, rig: m.rig ?? null })),
+      file: P.doc().rigFile ? `${P.doc().rigFile}${RIG_FILE_EXT}` : null,
+      note: 'In 👥 Groups: placeGroup puts it in the scene, editGroup changes it.',
     };
   },
   /**

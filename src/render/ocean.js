@@ -12,7 +12,8 @@ import { SHORE_UNIFORMS, SHORE_GLSL, SWASH_GLSL, ShoreField } from './oceanShore
 import { COAST_GLSL, COAST_FOAM, SWASH_FAR, coastDistance, seaGrid } from './coastFoam.js';
 import { halfBreadth, stemX, sternX } from '../vehicles/ship/frigateLayout.js';
 import { patchShader } from './shaderPatch.js';
-import { prevTime } from './velocity.js';
+import { prevTime, ssrOwn } from './velocity.js';
+import { SSR_BLEND_TRACE_UNIFORMS, SSR_BLEND_SEA_GLSL } from './ssr.js';
 
 /**
  * The open sea around a ship or an island.
@@ -935,8 +936,12 @@ export class Ocean {
     const U = this.uniforms;
     // (the WebGPU path's port reads the sea's uniforms from here: render/tslMaterials.js; not enumerable, nothing else sees it)
     Object.defineProperty(m.userData, 'seaU', { value: U });
+    // (WP-SSR2: its own screen-space reflection along its waves' normal, over the copy of the opaque scene its draw takes:
+    // render/ssr.js SSR_BLEND_GLSL; the pass not to trace the floor seen through it as well: ssrOwn; WP-DARKWALLS: the copy read
+    // as its refraction's uWBehind, uWBehindDepth, not two samplers more: SSR_BLEND_SEA_GLSL)
+    ssrOwn(m);
     patchShader(m, 'ocean:805', (shader) => {
-      Object.assign(shader.uniforms, U, WATER_UNIFORMS);
+      Object.assign(shader.uniforms, U, WATER_UNIFORMS, SSR_BLEND_TRACE_UNIFORMS);
       const common = /* glsl */ `
 uniform float uTime, uTimePrev, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
 uniform vec4 uStill;
@@ -1218,7 +1223,7 @@ vOWorld = oW + oD;
 vOLocal = vec2(oW.x, -oW.z);`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL + DRY_GLSL)
+        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL + DRY_GLSL + SSR_BLEND_SEA_GLSL)
         .replace(
           '#include <color_fragment>',
           /* glsl */ `#include <color_fragment>
@@ -1403,6 +1408,8 @@ roughnessFactor = mix(roughnessFactor + 0.08 * uRain, 0.9, vOFoam);`,
           '#include <opaque_fragment>',
           /* glsl */ `// the scene or the sky mirrored in the water (Fresnel), not on the foam
 vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);
+// (WP-SSR2: what is on the screen where the ray off its wave meets it, over the planar mirror or the sky: render/ssr.js)
+if (gl_FrontFacing) oRefl = ssrOverW(oRefl, vOWorld, vONw);
 if (wRefrOn() > 0.5 && gl_FrontFacing && oV.y > 0.0) {
   // the floor where the bent ray meets it, under the water's own scattered light (its opacity by
   // the depth), the reflection over it all: one opaque colour

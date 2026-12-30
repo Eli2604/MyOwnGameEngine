@@ -8,9 +8,11 @@
  * a missile steered by proportional navigation.
  *
  *   ARMAMENTS                the presets (o.armament: 'gunship' | 'attack' | 'escort' | 'none', or
- *                            an object of the same fields): { gun, gunAmmo, rockets, atgm, aam, flares }
+ *                            an object of the same fields): { gun, gunAmmo, rockets, atgm, aam, flares }: heli.rig.json's
+ *                            tuning armament.* (FEAT-206 WP-MUN2), live
  *   ROUNDS, ROCKETS, MISSILES, FLARE   the numbers of each (rate, muzzle velocity, drag, damage, warhead): heli.rig.json's
- *                            munitions by their kind (FEAT-206 WP-MUN, rig/munitions.js flightSpec); FLARE its flare.* tuning
+ *                            munitions by their kind (FEAT-206 WP-MUN, rig/munitions.js flightSpec), live (the Rig
+ *                            workbench's Munitions: the next round fired flies by the edit, WP-MUN2); FLARE its flare.* tuning
  *   initArms(h, o)           h.arms from o.armament (null: unarmed)
  *   aimSolution(from, vp, spec, T, Tv)  the direction to fire to hit T (moving at Tv) from a
  *                            platform moving at vp: lead and drop from the time of flight → { dir, tof, at }
@@ -23,9 +25,8 @@
  *   armsCtx(h)               the battle context it fires into (sim/ordnance.js battleCtx)
  */
 import { launch, battleCtx } from '../sim/ordnance.js';
-import { munitionsOf, flightSpec } from '../rig/munitions.js';
+import { munitionsOf, liveFlight } from '../rig/munitions.js';
 import { tuned } from '../rig/rigTuning.js';
-import { rigRef } from '../rig/rigFiles.js';
 import { heliToWorld, heliToLocal, heliAxes } from './helicopter.js';
 import { hostile } from './sides.js';
 import { vehicleKind, vehiclePose } from './vehicleSides.js';
@@ -40,8 +41,9 @@ const norm = (a) => {
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+// (each a live flightSpec: the same object, set again when the Rig workbench's Munitions edits it; their kinds read once)
 const MUNITIONS = munitionsOf('heli#heli');
-const ofKind = (kind) => Object.fromEntries(Object.entries(MUNITIONS).filter(([, m]) => m.kind === kind).map(([k, m]) => [k, flightSpec(m)]));
+const ofKind = (kind) => Object.fromEntries(Object.entries(MUNITIONS).filter(([, m]) => m.kind === kind).map(([k]) => [k, liveFlight(`heli#heli/${k}`)]));
 /**
  * Gun rounds (heli.rig.json munitions of kind 'round'; the door guns' and the pintle mounts' too): muzzle velocity v0
  * (m/s), drag (1/s), damage amount (VEHICLE_WEAPONS: bullet 25, shell 120), HE charge he (J) and its fragments' reach heR
@@ -59,11 +61,8 @@ export const MISSILES = ofKind('missile');
 /** A flare: burns `burn` s (hotter than the engines' exhaust: a heat seeker's best look). heli.rig.json flare.*, live. */
 export const FLARE = tuned('heli#heli', {}, { group: 'flare' });
 
-/** The armament presets: heli.rig.json's layout.armaments (FEAT-243), and 'none'. */
-export const ARMAMENTS = {
-  none: null,
-  ...Object.fromEntries(Object.entries(rigRef('heli#heli')?.rig?.layout?.armaments ?? {}).map(([k, { note, ...a }]) => [k, a])),
-};
+/** The armament presets: heli.rig.json's tuning armament.* (FEAT-243; live, WP-MUN2), and 'none'. */
+export const ARMAMENTS = tuned('heli#heli', { none: null }, { group: 'armament' });
 /** What its arms weigh (kg each): heli.rig.json's tuning armsKg.*, live. */
 export const ARMS_KG = tuned('heli#heli', {}, { group: 'armsKg' });
 /** What the armament weighs (kg): the gun and its rounds, a rocket, a missile (ai/helicopter.js heliMass). */

@@ -203,7 +203,7 @@ test('a placed boar and elephant move as themselves, not as a sheep and a cow (r
   assert.equal(entryOf(beastObjectId('boar')).rig.like, 'boar');
   assert.equal(entryOf(beastObjectId('elephant')).rig.like, 'elephant');
   assert.equal(normalizeRig(entryOf(beastObjectId('elephant')).rig).like, 'elephant');
-  assert.deepEqual(['sp:boar', 'sp:elephant', 'sp:goat'].map(creatureLike), ['boar', 'elephant', 'sheep']);
+  assert.deepEqual(['sp:boar', 'sp:elephant', 'sp:goat', 'sp:fox'].map(creatureLike), ['boar', 'elephant', 'goat', 'fox']);
   // the boar's short quick trot, its head low: at 2.6 m/s (a trot for both) more strides a second, each shorter, its head lower
   const boar = gaitOfFitted(beastObjectId('boar'), 'boar', 2.6), asSheep = gaitOfFitted(beastObjectId('boar'), 'sheep', 2.6);
   assert.ok(gaitValue('boar', 'trotStride') < gaitValue('sheep', 'trotStride'));

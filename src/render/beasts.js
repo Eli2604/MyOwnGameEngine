@@ -9,7 +9,7 @@ import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/f
 import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
 import { groomBare, resolveGroom } from '../sim/groom.js';
-import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
@@ -207,6 +207,10 @@ function template(sp, coatName, male, tack) {
     bare,
     flows: KG.flows,
     kindGroom: KG.regions,
+    // (what an animal's own groom is drawn from, WP-GROOM2: setBeastGroom)
+    coatName,
+    hideSrc: H,
+    own: new Map(),
   };
   TEMPLATES.set(key, T);
   return T;
@@ -214,20 +218,66 @@ function template(sp, coatName, male, tack) {
 /**
  * A hoofed beast's or the fox's groom over its hide (WP-FUR; sim/kindGroom.js): its coat's groom in its library entry
  * (the coat's, else its first), each vertex's region by its bone; the hide's own long hair (a mane's, a tail's: aHair.z
- * over the rules' hide.long) kept. Shared attributes (the template's): aKindG (length ×, density, the tip's shade),
- * aKindF (the lean along the surface).
+ * over the rules' hide.long) kept. own: the animal's own groom (WP-GROOM2: over its kind's coat, only the fields it sets;
+ * sim/kindGroom.js beastGroom), null the kind's alone. Attributes: aKindG (length ×, density, the tip's shade), aKindF
+ * (the lean along the surface); the template's when own is null (shared by every one of the kind).
  */
-function beastKindGroom(sp, coatName, fig, H) {
+function beastKindGroom(sp, coatName, fig, H, own = null) {
   const C = fig.entry?.coats ?? {};
   const c = C[coatName] ?? Object.values(C)[0];
-  const regions = resolveGroom('animal', { species: sp, coat: coatName }, c?.groom ?? null, { SPECIES }).regions;
-  const flows = kindFlows(fig.entry?.groomFlow ?? null);
+  const M = beastGroom(c?.groom ?? null, fig.entry?.groomFlow ?? null, own);
+  const regions = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }).regions;
+  const flows = kindFlows(M.flow);
   const A = H.attributes, n = A.position.array.length / 3;
   const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
   const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
   const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
-  const G = c?.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
+  const G = M.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
   return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
+}
+
+/**
+ * An animal's groom on its hide (WP-GROOM2, AAA-10's Left): its kind's coat's by default (the template's shells, shared),
+ * its own groom over it where it sets fields of its own (a.groom: a scene's, an agent's, the Rig's brushes): the hide's
+ * levels as geometries of their own sharing every attribute of the template's but aKindG and aKindF, made once for each
+ * own groom's key (sim/kindGroom.js ownGroomKey) and kept on the template (rules fur.json own.cache of them). Sets
+ * F.lods (the hide's levels), F.flows (the way its coat lies: its cards'), F.kindGroom (its regions' sums),
+ * F.groomOwn (the groom drawn, to see when it changes). → whether it draws a groom of its own.
+ */
+export function setBeastGroom(F, own = null) {
+  const T = F?.T;
+  if (!T?.own) return false; // (a fitted body's: none, render/fittedBeast.js)
+  F.groomOwn = own ?? null;
+  const key = ownGroomKey(own);
+  let O = null;
+  if (key) {
+    O = T.own.get(key);
+    const fig = !O ? beastFigure(T.sp) : null;
+    if (!O && fig) {
+      const KG = beastKindGroom(T.sp, T.coatName, fig, T.hideSrc, own);
+      const lods = T.lods.map((g0) => {
+        const g = new THREE.InstancedBufferGeometry();
+        for (const [k, v] of Object.entries(g0.attributes)) g.setAttribute(k, v);
+        g.setAttribute('aKindG', KG.groom);
+        g.setAttribute('aKindF', KG.flow);
+        g.setIndex(g0.index);
+        g.instanceCount = g0.instanceCount;
+        g.boundingSphere = g0.boundingSphere;
+        g.userData.ownGroom = key;
+        return g;
+      });
+      O = { lods, flows: KG.flows, regions: KG.regions };
+      T.own.set(key, O);
+      // (past the rules' count the oldest dropped from the cache: its animals keep their geometries; never disposed here, the template's attributes are shared)
+      while (T.own.size > Math.max(1, FUR_RULES.own?.cache ?? 24)) T.own.delete(T.own.keys().next().value);
+    }
+  }
+  F.lods = O?.lods ?? T.lods;
+  F.flows = O?.flows ?? T.flows;
+  F.kindGroom = O?.regions ?? T.kindGroom;
+  const hide = F.merged?.[0];
+  if (hide) hide.geometry = F.lods[Math.min(2, F.lod ?? 0)];
+  return !!O;
 }
 
 /* ─────────────────────────────── the materials ─────────────────────────────── */
@@ -236,9 +286,14 @@ function beastKindGroom(sp, coatName, fig, H) {
  * The shells' place (the colour pass's and the fur's shadow's, render/furShadow.js): out along the normal and along its
  * kind's flow (rules fur.json hide.lean), its length the groom's (aKindG.x), long hair falling, the winter coat longer.
  */
+// (the shells' numbers, rules fur.json hideShell: read by the WebGPU port too, render/tslBeastShell.js, WP-BEASTSHELL)
+const HS = FUR_RULES.hideShell;
+const gl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 export const BEAST_HAIR_OFFSET = `// (the shells out along the normal and the coat's flow, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
-float hairL = aHair.x * aKindG.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
+float hairL = aHair.x * aKindG.x * (1.0 + ${gl(HS.winter)} * clamp(uCoatWx.z, 0.0, 1.0));
 transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * hairL;`;
+/** The shells hanging (after BEAST_HAIR_OFFSET; the colour pass's and the shadow's). */
+const BEAST_HAIR_DROOP = `transformed.y -= aShell * aShell * hairL * (${gl(HS.droop[0])} + ${gl(HS.droop[1])} * aHair.z);`;
 
 /** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
 function hideMaterial(B, coat) {
@@ -256,6 +311,7 @@ function hideMaterial(B, coat) {
     uCoatWx: CREATURE_WX,
   };
   // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
+  // (its uniforms, read by its WebGPU port too: render/tslBeastShell.js beastShellNode, WP-BEASTSHELL)
   patchShader(m, 'beasts:1257', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
@@ -269,9 +325,9 @@ vFP = position;
 vHair = aHair;
 vKindG = aKindG;
 ${BEAST_HAIR_OFFSET}
-transformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);
+${BEAST_HAIR_DROOP}
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
-transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
+transformed.x += aShell * aHair.z * aHair.x * ${gl(HS.sway.k)} * sin(uTime * ${gl(HS.sway.speed)} + position.z * ${gl(HS.sway.z)} + position.y * ${gl(HS.sway.y)});`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -328,7 +384,7 @@ float worley(vec3 p) {
     h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065) * AA(90.0);
   }
   h *= uBump * (1.0 - vShell);
-  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 60.0, faceDirection);
+  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)}, faceDirection);
 }`,
       )
       .replace(
@@ -338,15 +394,15 @@ float worley(vec3 p) {
   // the strands: a cell of the surface a strand (a mane's, a tail's drawn out downwards); past the
   // first shell only where it is long enough (wool in clumps)
   vec3 cp = vFP * uDensity;
-  if (vHair.z > 0.75) cp *= vec3(1.0, 0.07, 1.0);
-  else if (vHair.z > 0.25) cp *= vec3(1.0, 0.4, 1.0);
+  if (vHair.z > ${gl(HS.stretch.mane[0])}) cp *= vec3(1.0, ${gl(HS.stretch.mane[1])}, 1.0);
+  else if (vHair.z > ${gl(HS.stretch.long[0])}) cp *= vec3(1.0, ${gl(HS.stretch.long[1])}, 1.0);
   vec3 q = floor(cp);
   float len = fh(q);
   if (uCurl > 0.0) len *= 0.3 + 0.95 * vn(vFP * uCurl);
   // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
-  float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
-  if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;
+  float fine = smoothstep(${gl(HS.fine[0])}, ${gl(HS.fine[1])}, length(fwidth(cp)));
+  if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;
   // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
   if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
   beastCover = 1.0 - fine;
@@ -367,8 +423,8 @@ float worley(vec3 p) {
     c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, d) * vHair.y);
   }
   // (each strand its own shade; darker at the root)
-  c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);
-  c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
+  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fh(q + 3.7), ${gl(HS.strand[2])}, fine);
+  c *= 1.0 - ${gl(HS.root[0])} * (1.0 - vShell) * step(${gl(HS.root[1])}, vHair.x) * (1.0 - fine);
   // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
   c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
   diffuseColor.rgb = c;
@@ -391,7 +447,7 @@ function beastShellDepth() {
   return (BEAST_DEPTH ??= furShellDepth({
     key: 'beast',
     decl: 'attribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\n' + COAT_WX_DECL,
-    vertex: BEAST_HAIR_OFFSET + '\ntransformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);',
+    vertex: BEAST_HAIR_OFFSET + '\n' + BEAST_HAIR_DROOP,
     uniforms: { uCoatWx: CREATURE_WX },
   }));
 }
@@ -470,9 +526,13 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     skeleton,
   };
   F.setLod = (lod) => {
-    hide.geometry = T.lods[Math.min(2, lod)];
+    F.lod = lod;
+    hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
   };
+  // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
+  if (!T.bare) setBeastGroom(F, a.groom ?? null);
+  else F.groomOwn = a.groom ?? null;
   return F;
 }
 
@@ -486,7 +546,7 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
  * down: the nose to the ground).
  */
 const HT = tuned('animals#hoofed');
-const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble'];
+const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble', 'bound'];
 
 function legCycle(F, id, p, G, k = 1) {
   const front = id[1] === 'F';
@@ -570,6 +630,31 @@ function poseTrunk(F, a, anim, t) {
   for (let k = 0; k < 4; k++) chain[k].rotation.z = 0.04 * sw * (k + 1);
 }
 
+/**
+ * A fitted elephant's trunk (FEAT-215; its four bones down its trunk: objects/rigFit.js fitTrunk): on the move, swung fore
+ * and aft with its stride, a wave down it (each bone lagging the one above), swaying a little; at rest, curled a little
+ * towards its mouth, swaying slowly. No reaching for things (no IK: the drawn elephant's poseTrunk does that). The
+ * numbers: the rig file's elephant.trunkSwing, trunkSway, trunkLag, trunkCurl, trunkCurlMove, trunkRate. ph: the
+ * stride's phase (rad) on the move, null at rest.
+ */
+export function swingTrunk(F, a, t, ph = null) {
+  const b = F.b, K = kindGait('elephant');
+  const chain = [b.trunk0, b.trunk1, b.trunk2, b.trunk3];
+  const curl = K.trunkCurl ?? [0, 0, 0, 0], N = chain.length;
+  const seed = a.seed ?? 0, lag = K.trunkLag ?? 0;
+  chain.forEach((o, k) => {
+    const share = (k + 1) / N;
+    if (ph != null) {
+      o.rotation.x += (curl[k] ?? 0) * (K.trunkCurlMove ?? 0) + ((K.trunkSwing ?? 0) / N) * Math.sin(ph - k * lag);
+      o.rotation.z += ((K.trunkSway ?? 0) / N) * Math.sin(ph + 1.3 - k * lag);
+    } else {
+      const w = Math.sin(t * (K.trunkRate ?? 0) + seed * 7 - k * lag);
+      o.rotation.x += (curl[k] ?? 0) * (1 + 0.25 * w);
+      o.rotation.z += (K.trunkSway ?? 0) * 0.5 * share * Math.sin(t * (K.trunkRate ?? 0) * 0.6 + seed * 3 - k * lag) / N;
+    }
+  });
+}
+
 /** Pose figure F for animal a at time t (dt since the last). */
 export function poseBeast(F, a, t, dt) {
   const b = F.b;
@@ -582,7 +667,7 @@ export function poseBeast(F, a, t, dt) {
   }
   const v = a.speed ?? 0;
   const anim = a.anim ?? 'stand';
-  const gait = gaitOf(sp, v);
+  const gait = gaitOf(sp, v, a);
   const moving = gait !== 'stand' && anim !== 'jump' && anim !== 'pounce';
   F.downOn = false;
   // (its stride's phase the simulation's where it keeps one, so its prints are made where and when its hooves land:
@@ -620,11 +705,12 @@ export function poseBeast(F, a, t, dt) {
     }
     F.downOn = !!down;
     if (gait === 'walk') {
-      b.body.position.y -= 0.01 * s * Math.abs(Math.cos(2 * ph));
+      b.body.position.y -= gaitValue(sp, 'walkBob') * s * Math.abs(Math.cos(2 * ph));
       b.neck.rotation.x += 0.06 * Math.sin(2 * ph);
     } else if (gait === 'trot') {
-      b.body.position.y += 0.018 * s * Math.sin(2 * ph);
-      b.tail0.rotation.x += 0.2;
+      // (the rig file's trotBob, trotTail: a fox's level trot its own, FEAT-215)
+      b.body.position.y += gaitValue(sp, 'trotBob') * s * Math.sin(2 * ph);
+      b.tail0.rotation.x += gaitValue(sp, 'trotTail');
     } else if (gait === 'amble') {
       // (an elephant's fast walk, FEAT-215: smooth, no moment in the air, no bound: its body bobbing a little twice a
       // stride, its head nodding; the rig file's ambleBob (× shoulder), ambleNod (rad))
@@ -633,21 +719,25 @@ export function poseBeast(F, a, t, dt) {
     } else if (gait === 'canter') {
       b.body.rotation.x = 0.07 * Math.sin(ph);
       b.neck.rotation.x += -0.12 * Math.sin(ph + 0.6);
-      b.tail0.rotation.x += 0.35;
+      b.tail0.rotation.x += gaitValue(sp, 'canterTail');
     } else {
+      // (a gallop, or a goat's bound: FEAT-215, thrown up by the rig file's gallopLift, boundLift)
       b.body.rotation.x = 0.06 * Math.sin(ph);
-      b.body.position.y += 0.045 * s * Math.max(0, Math.sin(ph + 1.2));
+      b.body.position.y += gaitValue(sp, gait === 'bound' ? 'boundLift' : 'gallopLift') * s * Math.max(0, Math.sin(ph + 1.2));
       if (flexy) {
         b.chest.rotation.x = 0.12 * Math.sin(ph + 0.4);
         b.hips.rotation.x = -0.14 * Math.sin(ph + 0.4);
       }
       b.neck.rotation.x += 0.18 - 0.14 * Math.sin(ph + 0.8);
-      b.tail0.rotation.x += sp === 'fox' ? 0.9 : 0.55;
+      b.tail0.rotation.x += gaitValue(sp, 'gallopTail');
       b.earL.rotation.x = b.earR.rotation.x = -0.6;
     }
     // (its head carried as its kind carries it on the move: a boar's low; the rig file's <species>.moveHead: the neck, the head)
     const mh = kindGait(sp).moveHead;
     if (mh && anim !== 'charge') (b.neck.rotation.x += mh[0] ?? 0), (b.head.rotation.x += mh[1] ?? 0);
+    // (its tail carried so: a fox's brush held out behind it; the rig file's <species>.moveTail, its root, middle, tip)
+    const mt = kindGait(sp).moveTail;
+    if (mt) (b.tail0.rotation.x += mt[0] ?? 0), (b.tail1.rotation.x += mt[1] ?? 0), (b.tail2.rotation.x += mt[2] ?? 0);
     if (a.fear) {
       if (sp === 'deer') b.tail0.rotation.x += 1.1;
       if (sp === 'boar') b.tail0.rotation.x += 1.6;
@@ -854,13 +944,15 @@ export function poseBeast(F, a, t, dt) {
       }
   }
   if (sp === 'elephant') {
-    // (a rigged object moving as an elephant has no trunk of its own in its rig (objects/rigFit.js): its trunk with its head)
+    // (a rigged object moving as an elephant: its trunk's four bones as its fit found them (objects/rigFit.js fitTrunk),
+    // swung and curled (swingTrunk); one fitted before it has none: its trunk with its head)
     // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
     const wide = anim === 'alert' || anim === 'trumpet' || anim === 'charge' || anim === 'look';
     const flap = wide ? 0.75 + 0.08 * Math.sin(t * 3) : a.fear && moving ? -0.15 : 0.18 + 0.22 * Math.max(0, Math.sin(t * 1.2 + seed * 4)) ** 2;
     b.earL.rotation.set(0, flap, 0);
     b.earR.rotation.set(0, -flap, 0);
     if (F.T.trunkTip) poseTrunk(F, a, anim, t);
+    else if (F.T.trunkChain) swingTrunk(F, a, t, moving ? ph : null);
   }
   // a knight's lance and shield: on his horse's frame while he rides it; the lance upright, couched (level) in a charge
   const armed = !!a.rider && a.tack === 'barding';

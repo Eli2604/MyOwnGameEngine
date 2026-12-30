@@ -60,9 +60,9 @@ over the feet's middles. Before, the elephant's fore feet were fitted ahead of i
 legs went with its chest: about 1.3 % of its edges tore walking. The other animals' fits move by under 1 cm (the
 rabbit's hind feet 2.5 cm); the elephant's rig was fitted again (rev 3 kept).
 
-A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar** or an **elephant** as well as a horse, deer,
-cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
-own kind (objects/creatures.js `creatureLike`: a goat still moves as a sheep). The Objects pane's *Creature motion*
+A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar**, an **elephant**, a **goat** or a **fox** as
+well as a horse, deer, cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
+own kind (objects/creatures.js `creatureLike`). The Objects pane's *Creature motion*
 and the assistant's `rigModel` offer them too. Their gaits are their own numbers in the rig file
 (`animals.rig.json` hoofed, grouped by species, read through sim/hoofGait.js `gaitValue`; every other species
 uses the shared ones):
@@ -76,9 +76,41 @@ uses the shared ones):
   at the same speed), its legs folding less, and its head carried low on the move (`boar.moveHead`: the neck and
   the head pitched down, except in a charge).
 
-These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders). A
-fitted elephant has no trunk bones of its own: its trunk moves with its head and is not posed by the trunk's inverse
-kinematics.
+- **The goat** (WP-BEASTGAIT): short quick steps (`goat.walkStride` 0.8 and `goat.trotStride` 1.15 shoulder heights
+  against a sheep's 1 and 1.55), its feet lifted clear, its head carried up. Its fast gait is a **bound**, not a canter
+  and a gallop: the hind pair lands nearly together, then the fore pair half a stride later (`goat.phases.bound`,
+  `goat.boundStride`, `goat.boundLift`: its body thrown up more than at a gallop). Its speeds are in
+  `src/files/rules/goat.json` (`gaits`: walk, trot, bound, run). Up a slope steeper than its `boundUp` (0.35 rise over
+  run) it bounds even at a walking pace: sim/animals.js `move` keeps each step's rise (`a.upSlope`) and `gaitOf` reads
+  it, so its prints and its drawn legs agree. It still leaps up onto rocks by its `jump`.
+- **The fox** (WP-BEASTGAIT): a long, level trot, its everyday gait (`fox.trotStride` 2.1 shoulder heights, its body
+  barely bobbing, `fox.trotBob`; the diagonal pairs together), and a **rotary** gallop like a dog's (left hind, right
+  hind, right fore, left fore: `fox.phases.gallop`; the deer's gallop is transverse). Its head is carried low and
+  forward (`fox.moveHead`) and its brush held out behind it (`fox.moveTail`: its root, middle and tip; `fox.trotTail`,
+  `fox.canterTail`, `fox.gallopTail` on top, the root's lift kept under 0.3 rad: past that the fitted fox's bushy tail
+  tore from its rump, 1.06 % of its edges at a canter). Its canter is its own too, gentler than the hoofed's
+  (`fox.canterSwing` 0.4, `fox.canterFold` 0.9), and its gallop reaches as the hoofed's do (swing 0.6, fold 1.2). A 📦 Red fox placed with its body moves as a fox (render/animals.js now gives a fox its
+  fitted body as it does the hoofed).
+
+A species' own phases (`<species>.phases`, by gait) are read through sim/hoofGait.js `gaitPhases`; the walk's and
+trot's body bob, the trot's, canter's and gallop's tail lift and the gallop's and bound's throw are file numbers too (`walkBob`,
+`trotBob`, `trotTail`, `canterTail`, `gallopTail`, `gallopLift`, `boundLift`: the values the code had inline, so the other species
+are unchanged). The 📦 Goat and 📦 Red fox are rigged `like` themselves now.
+
+These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders, the
+pasture's goats and the woods' foxes).
+
+**A fitted elephant's trunk** (WP-BEASTGAIT): a rig `like` an elephant gets four bones down its trunk (`trunk0` …
+`trunk3`, objects/rigFit.js `fitTrunk`, its numbers in `src/files/rules/trunkFit.json`): the trunk is the mesh's points
+ahead of the fore feet, near the middle line and below the jaw; its tip the lowest of them (the same small piece
+`feetOnly` keeps from the feet), kept as the rig's `trunkTip`. The bones sit at even heights from the jaw to the tip,
+each at the middle of the trunk there (near the one below it, so the tusks and the chin do not pull it). Its skin
+weights take only the points close to the trunk's line, ahead and below its root and out of the fore legs' reach
+(`rigWeights`). render/beasts.js `swingTrunk` poses it: on the move a wave down it with the stride
+(`elephant.trunkSwing`, `trunkSway`, `trunkLag`, keeping `trunkCurlMove` of its curl), at rest curled a little towards
+the mouth (`elephant.trunkCurl`, more at the tip) and swaying slowly (`trunkRate`). The 📦 Elephant's rig has its
+trunk now (its other bones as they were). There is no trunk IK for a fitted elephant (reaching down to graze, raised
+to trumpet: the drawn elephant's `poseTrunk` does that; out of scope).
 
 **Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
 entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
@@ -87,6 +119,10 @@ not shifted off it). test/beastRigFrame.test.js: the placed deer and the other b
 (under 0.7 % of edges stretched past twice their length, the elephant included). The elephant's feet are under its
 legs (within 5 cm of each leg's column at the shin) and its trunk tip is not a foot. The boar's and the elephant's
 gaits differ from a sheep's and a cow's (stride, cadence, head height, knee fold, the body's bounce).
+test/beastGait.test.js: the goat's and the fox's gait numbers are the file's and not the sheep's and the deer's; the
+fox's trot moves its diagonals together and its gallop is rotary; the goat's bound moves its pairs, also up a slope;
+the elephant's trunk has four bones whose weights take its tip and none of its feet, curled at rest and swinging
+walking, its skin whole; the sheep's and the deer's gaits as they were.
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
@@ -111,6 +147,17 @@ dog's tongue set: [tongue sets](../people/hair-and-faces.md#tongue-sets)).
   put on his track from where he was last seen; when the squad searches a place, it searches round it; at a contact a
   hunting dog is sent; what it finds becomes the squad's (an investigation, the threat moved there). Its barks are not
   news to its own side.
+- <a id="dog-dying"></a>**Shot, and dying** (WP-DOGLIMP, AAA-23): a round meets a dog's body (sim/wounds.js `shoot`: a
+  sphere of `dogHit.r` × its withers round `dogHit.y` × its withers over its feet, sim/dogs.js `dogHitBody`; a
+  soldier's own round passes his own side's dog) and takes a beast's damage off its health (sim/dogs.js `hurtDog`;
+  dead at 0, the killing blow kept: `d.killHit`, where it came from and its damage). Killed in play it goes limp as a
+  beast does ([dying](#dying): render/beastLimp.js, the animals' one shared with the dogs' renderer, render/view.js
+  `DogRenderer.shareLimp`): on the dog's ragdoll (animals.rig.json `dog`, WP-RAGDOLL5) at its breed's withers × its
+  size, at once from the pose it was in (a dog has no death clip: `species.dog.clipDelay` 0), pushed the blow's way;
+  its parts (the body, neck, head, the tail's root, each leg's upper and lower part) follow the ragdoll's bodies by the
+  parted map, its ears, jaw and the rest of its tail keep their pose; come to rest it is frozen. The cap `max` counts
+  the limp dogs and beasts together; a dog past it, beyond `range` m, or dead when its scene began lies on its side as
+  before. Numbers: src/files/rules/beastLimp.json. Test: test/dogLimp.test.js.
 - Wild wolves and pet dogs (`start: 'wild'` / `'pet'`) are in [animal-life.md](animal-life.md#the-animals-days-years-and-moods).
 
 ### What fades a scent
@@ -256,16 +303,36 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   it, the body (pelvis and chest) pitched up or down the slope by the fore and hind feet's ground and lowered to it,
   the head kept up by half of that, each leg reaching its hoof (rig/beastGround.js; numbers src/files/rules/groundIK.json
   `beasts`; [the animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)).
-  Stage 2: each leg joint within its range (the horse's rig file's ragdoll hinges and cones, the others the horse's;
+  Stage 2: each leg joint within its range (its own rig file's ragdoll hinges and cones: horse.rig.json, and since
+  WP-RAGDOLL5 deer, cattle, sheep, goat, boar, fox and elephant .rig.json, each by its anatomy: [the beasts'
+  ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls);
   a leg that must be shorter folded as its gait folds it first); the dogs (within 25 m of the eye), cats, big cats,
   rabbits and squirrels (their nearest level) with their paws on the ground too, each leg of two parts bent in its
   own plane within `parted.joints` (rig/beastGround.js `groundParted`).
+
+- <a id="dying"></a>**Dying** (WP-BEASTLIMP, AAA-23): a beast killed in play goes limp on its own ragdoll (its rig
+  file's, [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls); render/beastLimp.js, as a man goes
+  limp when he dies: operator/ragdoll.js). Its death clip plays its first frames on its feet (`clipDelay` s), then the
+  ragdoll is built from the pose its bones are in and pushed by the blow (sim/fear.js `hurtAnimal` keeps it:
+  `a.killHit`, where it came from and its damage; its upper parts nudged the same way so it goes over); one hit hard
+  (`hardHit`: a head shot, a blast) goes limp at once from the pose it was in alive. Each of its skinned bones (the
+  horse, deer, cattle, sheep, goat, boar, fox, elephant) or a cat's, a big cat's, a rabbit's or a squirrel's parts follows the ragdoll body the rules' `maps`
+  give it, held to it as it was at the hand-over (no pop); the jaw, ears, hooves and the tail's tip keep their pose on
+  their parent. Come to rest (every part slower than `settle.speed` for `settle.time` s, or `settle.maxAge` s) it is
+  frozen: it holds still where it lies and its bodies leave the physics world. No more than `max` limp at once (one
+  waiting in its clip counts); the next, one beyond `range` m, one dead when its scene began, a fitted body of the
+  library and a beast with no rig file (a mouse) keep the death clip on its side as before. The tiger, the leopard, the
+  lion, the rabbit and the squirrel go limp on their own ragdolls since WP-RAGDOLL6 (rigs/tiger, leopard, lion, rabbit,
+  squirrel .rig.json; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)).
+  The ragdolls lie on the world's voxels and its ground (VoxelGridCollider.fromWorld, as the dead men's); the sim's
+  record does not move (a.p stays where it fell). Numbers: src/files/rules/beastLimp.json. Test: test/beastLimp.test.js.
+  The working dogs go limp the same way under the same `max` ([working dogs: shot, and dying](#dog-dying), WP-DOGLIMP).
 
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
 **Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
-`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`.
+`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`, `render/beastLimp.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)
@@ -297,7 +364,8 @@ jumps up 1.5 m and leaps down off a height as a cat does), its breeds' coats and
   herd flees together as the others do.
 - **Poses**: the browse and the rear are the hoofed rig's tuning (`public/examples/rigs/animals.rig.json` hoofed:
   `browse`, `browseUp`, `browseRear`, `browseLift`, `browseBack`, `browseFore`, `browseHind`; its graze `graze.goat`).
-- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on the sheep's gait,
+- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on its own gait (`like`
+  goat, FEAT-215: walk, trot, bound; see [fitted beasts](#fitted-beasts-moving-as-their-own-kind)),
   pieces, hit zones, its coats and groomFlow), made once by `scripts/creatureFigures/goatObject.mjs`. Its feet for
   its prints are in `src/files/rules/beastTracks.json` (`scripts/beastFeet.mjs`).
 
@@ -544,7 +612,7 @@ school and its bait ball: `hunt=1`).
   opens as an object by its variant: `creatures/animals/gorilla-silverback#female`,
   `creatures/animals/chimpanzee#chimpanzeeYoung`. objects/fileCheck.js `checkSculptPrims` checks such a figure (known
   prim types, bones among `data.bones`, finite numbers). Made by scripts/creatureFigures/makePrimates.mjs, held to the
-  reference shapes by scripts/creatureFigures/cmpPrimates.mjs.
+  reference shapes by scripts/creatureFigures/cmpPrimates.mjs (removed 2026-12-30, in git history before then).
 
 **Files:** `sim/waterShy.js`, `sim/apes.js`, `render/sculpt.js`, `render/apeAnatomy.js`, `render/apePose.js`,
 `render/apes.js`, `render/monkeyAnatomy.js`, `render/monkeyPose.js`, `render/monkeys.js`,

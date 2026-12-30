@@ -33,15 +33,17 @@ export const CREATURE_HEADING = 'Creatures';
 
 /**
  * The beast a four-legged creature's rig moves as (objects/rigFit.js RIG_LIKE): its own body's for a hoofed
- * one, a deer's for the light-footed (a dog, a cat, a fox, a hare), null for the rest (a bird, a snake, a mouse).
+ * one (a goat a goat's, FEAT-215), a fox a fox's, a deer's for the other light-footed (a dog, a cat, a hare), null for
+ * the rest (a bird, a snake, a mouse).
  */
 export function creatureLike(pick) {
   const [t, k] = String(pick ?? '').split(':');
   if (t === 'dog') return BREEDS[k] ? 'deer' : null;
   const S = t === 'sp' ? SPECIES[k] : null;
   if (!S) return null;
-  if (S.kind === 'ungulate') return { horse: 'horse', deer: 'deer', cattle: 'cattle', elephant: 'elephant', sheep: 'sheep', goat: 'sheep', boar: 'boar' }[S.body] ?? 'horse';
-  if (S.kind === 'feline' || S.kind === 'fox' || S.kind === 'rabbit' || S.kind === 'squirrel') return 'deer';
+  if (S.kind === 'ungulate') return { horse: 'horse', deer: 'deer', cattle: 'cattle', elephant: 'elephant', sheep: 'sheep', goat: 'goat', boar: 'boar' }[S.body] ?? 'horse';
+  if (S.kind === 'fox') return 'fox';
+  if (S.kind === 'feline' || S.kind === 'rabbit' || S.kind === 'squirrel') return 'deer';
   return null;
 }
 

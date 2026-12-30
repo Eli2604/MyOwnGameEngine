@@ -198,6 +198,36 @@
       "inner": 0.35,
       "press": 0.7
     },
+    "moult": {
+      "about": "WP-BIRDS3 (AAA-11): the moult’s gaps (sim/featherMoult.js; render/feathers.js cardsOf). A bird moults once a year in its window (days of the year, the north’s: window.default, a species’ own by its key; each bird’s own start within spread of it by its seed, sim/animalLife.js c.moultK 0..1 through it; an animal object’s moult param sets it). The flight feathers drop in sequence (the primaries from the wrist out, the secondaries from the wrist in, the tail from the centre out; both wings alike): each feather gone for gap of the moult, then regrowing over grow (its length and width from pin × its own up to the whole); a species in simultaneous drops all its flight feathers at once (a duck, flightless a few weeks). The body’s, the head’s and the coverts’ feathers patchy: share of them gone or growing by their seed at any time in the moult, each for patch of it. A wing’s flight feather’s gap (missing, a pin feather) is seen on the folded wing and the spread one.",
+      "window": { "default": [182, 262], "chicken": [250, 320], "mallard": [160, 235], "magpie": [170, 265], "starling": [175, 260] },
+      "spread": 12,
+      "gap": 0.14,
+      "grow": 0.3,
+      "pin": 0.18,
+      "simultaneous": ["mallard"],
+      "share": 0.12,
+      "patch": 0.25
+    },
+    "shed": {
+      "about": "WP-BIRDS3 (AAA-11): feathers shed by a hit (sim/featherMoult.js shedBurst, stepShed; drawn as loose cards by render/feathers.js): count on a hit (perKg more per kg of the bird, at most max; dead its own count), from the body’s and the coverts’ (contour share of them body feathers, the rest coverts), thrown out at speed m/s and up, falling at fall m/s (a feather’s terminal speed) with a flutter of swing m at hz a second as it rocks, carried by drift × the wind, spinning spin rad/s; on the ground it lies life s and fades over fade s; none past near m from the eye; at most cap at once.",
+      "count": 5,
+      "dead": 12,
+      "perKg": 1.5,
+      "max": 14,
+      "contour": 0.7,
+      "speed": 1.2,
+      "up": 0.8,
+      "fall": 0.45,
+      "swing": 0.12,
+      "hz": 1.6,
+      "drift": 0.8,
+      "spin": 2.5,
+      "life": 40,
+      "fade": 4,
+      "near": 60,
+      "cap": 96
+    },
     "occlusion": {
       "samples": [
         0.15,

@@ -34,5 +34,41 @@
       512
     ],
     "layout": "sprays"
+  },
+  "birch": {
+    "file": "birch.png",
+    "src": "acg:LeafSet001",
+    "url": "https://ambientcg.com/view?id=LeafSet001",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      1024
+    ],
+    "layout": "strands"
+  },
+  "beech": {
+    "file": "beech.png",
+    "src": "acg:LeafSet006",
+    "url": "https://ambientcg.com/view?id=LeafSet006",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      512
+    ],
+    "layout": "ranks"
+  },
+  "maple": {
+    "file": "maple.png",
+    "src": "acg:LeafSet010",
+    "url": "https://ambientcg.com/view?id=LeafSet010",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "size": [
+      512,
+      512
+    ],
+    "layout": "clusters"
   }
 }

@@ -99,20 +99,22 @@ test('the scars\' inputs: the slots snapScars fills (a scar, then a mole as a po
   assert.ok(slot(4)[3] > 1, 'a mole: its age slot 1 + dark (the port\'s C.w > 1)');
   assert.ok(Math.abs(slot(5)[3] - 0.5) < 1e-6, 'its raise in the third slot\'s w (the port\'s B.w)');
   assert.equal(slot(6)[3], 0, 'the next empty: the loop\'s end');
-  // the head's draw on the WebGPU path: its one array (uFX, uTD, uMK in one buffer) carries those slots from the WebGL uniform's value
+  // the head's draw on the WebGPU path: its one array (uFX, uTD, uMK in one buffer; WP-WGPU3F: the weather's rows after them, render/tslWeather.js
+  // weatherRows, its at by name) carries those slots from the WebGL uniform's value
   const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
   const head = makeOperatorHeadMaterial(makeOperatorMaterial());
   head.userData.U.uMK.value = A;
   const h = onWebGPU(head, withAttrs(new THREE.BoxGeometry(), [['aId', 1], ['aG', 2], ['aAO', 1], ['aUV', 2], ['aRest', 3]]));
-  const arr = [...h.b.updateNodes, ...h.b.updateBeforeNodes].find((u) => Array.isArray(u.at) && u.at.length === 3);
+  const arr = [...h.b.updateNodes, ...h.b.updateBeforeNodes].find((u) => (Array.isArray(u.at) && u.at.length === 3) || u.at?.uMK != null);
   assert.ok(arr, 'the head\'s array of arrays');
+  const oMK = Array.isArray(arr.at) ? arr.at[2] : arr.at.uMK;
   for (const i of [0, 1, 2, 3, 4, 5]) {
-    const v = arr.array[arr.at[2] + MK_SCAR + i].toArray();
+    const v = arr.array[oMK + MK_SCAR + i].toArray();
     v.forEach((x, j) => assert.ok(Math.abs(x - slot(i)[j]) < 1e-6, `slot ${i}.${j}`));
   }
   // and the port reads them where snapScars put them
   const src = read('src/render/tslFace.js');
-  assert.match(src, /\[U\.uMK, MK_N\]/);
+  assert.match(src, /\['uMK', U\.uMK, MK_N\]/);
   assert.match(src, /MK\.element\(i\.mul\(3\)\.add\(MK_SCAR\)\)/);
   assert.match(src, /MK\.element\(i\.mul\(3\)\.add\(MK_SCAR \+ 1\)\), B = MK\.element\(i\.mul\(3\)\.add\(MK_SCAR \+ 2\)\)/);
   // the same rules file as the GLSL (sim/faceScars.js FACE_SCARS), the GLSL's own shapes held to its text
@@ -153,5 +155,6 @@ test('the rules: the scars, moles and the arms\' veins listed as ported, no long
   for (const s of ['the face\'s scars and moles', 'the arms\' own veins', 'skinVeinsNode']) assert.ok(ported.includes(s), `ported: ${s}`);
   assert.ok(!left.includes('the scars and moles on the face'), 'the face\'s scars no longer left');
   assert.ok(!left.includes('weave, veins, scars'), 'the veins no longer left as a whole');
-  assert.ok(left.includes('the body\'s scars and bruises'), 'the body\'s scars still left, named');
+  // (the body's scars and bruises ported since: WP-GPUMARKS2, test/webgpuMarks2.test.js)
+  assert.ok(!left.includes('the body\'s scars and bruises'), 'the body\'s scars no longer left (WP-GPUMARKS2)');
 });

@@ -1,5 +1,5 @@
 /**
- * A project's scenes and sounds (FEAT-9, src/editor/project.js and editor/fileMenu.js): a clip's imported
+ * A project's scenes and sounds (FEAT-9, src/files/project.js and editor/fileMenu.js): a clip's imported
  * audio saved as a sound file beside the project (sounds/…), an older project's data URLs migrated on its
  * save and read back; a second scene added to a project, switched to and from, renamed, duplicated,
  * deleted, all saved into its folder with the start kept; the project's picture (a rendered one where
@@ -10,8 +10,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SCENARIOS, cloneScene } from './scenes.js';
-import { readProjectFile, toProjectFile, readLibraryFile, freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, dataUrlBytes, bytesDataUrl, SOUNDS_DIR } from '../src/editor/project.js';
-import { readSceneFile, toSceneFile, sceneFileText } from '../src/editor/sceneFile.js';
+import { readProjectFile, toProjectFile, readLibraryFile, freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, dataUrlBytes, bytesDataUrl, SOUNDS_DIR } from '../src/files/project.js';
+import { readSceneFile, toSceneFile, sceneFileText } from '../src/files/sceneFile.js';
 import { BakeStore } from '../src/sim/bake.js';
 
 const ROOT = new URL('../', import.meta.url);

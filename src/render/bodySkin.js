@@ -10,12 +10,16 @@
  *    drawn near as strands (a noise stretched along the hair's lie: down the limb, down the trunk) in the head hair's colour
  *    a little darker, far as the tint they leave (faded where finer than the pixel); a rougher, fuzzy sheen. Wet (the region's
  *    wet or sweat, uWx) the strands clump into fewer, darker, glossier locks lying flat. None under the briefs.
+ *    (WP-HANDBACKS) On the hands (part 4) the backs of the hands and of the fingers' first segments, a share of the forearms'
+ *    amount (uBH.x: by sex, age and growth as they are), lying from the wrist to the knuckles and down the fingers; never on
+ *    the palm (`bhHand`, HAND_HAIR_GLSL; bodyHair.json look.hands).
  *  - **Wet skin** (`wetSkin(p, wet, sweat)`, called from operator/skinShader.js wxSurf on the skin): over the darker,
  *    glossier base (`WET_BASE`) the sweat in beads (cells of jittered drops, each a glossy dome) once it is over its bead
  *    level, the rain's beads on skin wet under the hold, and the water over the hold in rivulets (thin stripes running down
  *    the trunk and the legs, along the limb on the arms), darker and glossier still.
  *
  *   BODY_HAIR_GLSL          `float bhDensity(vec3 p, out vec3 U, out float curl)`, `void bodyHair(vec3 p)` (after wxRegion)
+ *   HAND_HAIR_GLSL          `float bhHand(vec3 p, out vec3 U)` (in BODY_HAIR_GLSL; the uniform uHH skinShader.js's)
  *   WET_SKIN_GLSL           `void wetSkin(vec3 p, float wet, float sw)`
  *   WET_BASE                { dark, rough, sweatRough }: the wet skin's base (both paths)
  *   HAIR_LOOK, WET_LOOK     the rules' look blocks
@@ -40,7 +44,17 @@ const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run;
 const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return t<1.?(p.x<0.?VU0:VU1):(p.x<0.?VF0:VF1);return vec3(0.,1.,0.);}
 `;
 
-export const BODY_HAIR_GLSL = LIE_GLSL + `// (FEAT-379 stage 2) the body hair's density at p (0..1), its lie U and how curled (the armpits')
+const HB = L.hands;
+/**
+ * (WP-HANDBACKS) The backs of the hands' hair: at p on a hand (part 4) the share of the forearms' density, its lie the nearest
+ * bone's: one loop over both hands' 18 bones in the uniform uHH (operator/skinShader.js HAND_HAIR_UNIFORM: [S, L], [D, w],
+ * [Y, r] a bone), one window along every bone; only on its back (none on the palm, the fingers' sides). Kept short: the
+ * figure's program's text is held under its budget (test/bodyFix.test.js).
+ */
+export const HAND_HAIR_GLSL = `float bhHand(vec3 p,out vec3 U){float b=1.,f=0.;for(int k=0;k<54;k+=3){vec4 A=uHH[k],D=uHH[k+1],Y=uHH[k+2];vec3 q=p-A.xyz;float s=dot(q,D.xyz),l=max(length(q-D.xyz*s),1e-5),e=l+max(0.,max(-s,s-A.w));if(e<b){b=e;U=D.xyz;s/=A.w;f=D.w*smoothstep(${gf(HB.along[0])},${gf(HB.along[1])},s)*(1.-smoothstep(${gf(HB.along[2])},${gf(HB.along[3])},s))*smoothstep(${gf(HB.facing[0])},${gf(HB.facing[1])},dot(q,Y.xyz)/l)*(1.-smoothstep(Y.w*${gf(HB.reach[0])},Y.w*${gf(HB.reach[1])},l));}}return f;}
+`;
+
+export const BODY_HAIR_GLSL = LIE_GLSL + HAND_HAIR_GLSL + `// (FEAT-379 stage 2) the body hair's density at p (0..1), its lie U and how curled (the armpits')
 float bhDensity(vec3 p,out vec3 U,out float curl){
  float rg=vG.x,t=vG.y;vec3 q=vec3(abs(p.x),p.y,p.z);U=bsLie(p);
  float pit=uBH.z*(1.-smoothstep(${gf(L.armpit.r * 0.45)},${gf(L.armpit.r)},length(q-${v3(L.armpit.c)})));curl=pit;
@@ -52,6 +66,7 @@ float bhDensity(vec3 p,out vec3 U,out float curl){
   d=max(mix(bk,uBH.y*max(ch,tr),fr),pit);}
  else if(rg<1.5){d=uBH.x*(t<1.?${gf(L.arms.upper)}*(.6+.4*t):1.)*(1.-smoothstep(${gf(L.arms.wrist[0])},${gf(L.arms.wrist[1])},t));if(t<.4)d=max(d,pit);}
  else if(rg<2.5)d=uBH.w*(t<0.?0.:t<1.?${gf(L.legs.thigh)}:t<1.85?${gf(L.legs.shin)}:${gf(L.legs.foot)});
+ else if(rg>3.5&&rg<4.5)d=uBH.x*bhHand(p,U);
  return d;}
 // the body hair: strands near (a noise drawn out along the lie), their tint far; clumped, darker and glossier wet
 void bodyHair(vec3 p){

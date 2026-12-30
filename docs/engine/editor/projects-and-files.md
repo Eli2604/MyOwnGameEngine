@@ -1,6 +1,6 @@
 # Projects, scene files, bakes and library files
 
-A scene is a data file, `<name>.scene.json` (`editor/sceneFile.js`), in a **project**, a folder (`editor/project.js`),
+A scene is a data file, `<name>.scene.json` (`files/sceneFile.js`), in a **project**, a folder (`files/project.js`),
 opened, edited, saved and played as in an engine's editor. The built-in scenes are **example projects**
 (`public/examples/scenes/<id>/`). The Rig's agents, the Groups, the Objects and the Story save their items as
 **library files** the same way. This page covers both, the bake, the version history and the files handed out on a
@@ -48,7 +48,7 @@ ask first: **Save**, **Don't save** or **Cancel**.
 
 ## The project
 
-A folder (`editor/project.js`, version 1):
+A folder (`files/project.js`, version 1):
 
 ```
 my-range/
@@ -149,18 +149,24 @@ project's object library itself, `public/library/objects/` ([Objects › the lib
 folders](objects-editor.md#the-library-in-folders)).
 
 Old addresses still work: an index or a file not found under `scenes/` is read from `public/examples/<id>/`, and an old
-address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/` (`editor/project.js` `exampleUrls`, `movedExampleUrl`;
+address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/` (`files/project.js` `exampleUrls`, `movedExampleUrl`;
 `editor/fileMenu.js` `fetchFirst`).
 
 ### The files are the source
 
 The page, the editor (the story's scene list), the film stages and the scripts (bench, headless, profile, trace:
-`scripts/sceneFiles.mjs` `sceneOf(key)`) open a scene from its file. `src/editor/sceneKeys.js` `sceneFiles(read)`
+`scripts/sceneFiles.mjs` `sceneOf(key)`) open a scene from its file. `src/files/sceneKeys.js` `sceneFiles(read)`
 gives `index()`, `entry(key)`, `file(key)`, `open(key)` → `{ key, id, scene, entry, base, zone, page }`; the page's
 `pageScenes()` fetches `examples/scenes/`, node's (`diskScene`, `diskSceneTable`) reads the folder. The scene helpers
 live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`,
 `resolveKey` / `openKey` over a table), and the named weathers are a data file (`src/files/rules/weathers.json`, `WEATHERS`).
 There is no scene table in code any more.
+
+A scene's data the code reads at start, before the scene's file is open, is a copy beside it that `scenes.mjs export`
+writes from the scene and `check` compares (a project's JSON file with `"placesFrom"`): the Port city's coast.json (its
+places' frames and `lands.portCoast`, `"landFrom"`) and railLine.json (the railway's line as the scene places it,
+`railways.portLine`, `"railFrom"`: src/files/railLines.js; FEAT-205 (c)). A land of several places is a heightmap in the
+library (public/library/lands/, src/files/landMaps.js: [the Fantasy world's](../world/fantasy-world.md#the-land-as-a-heightmap)).
 
 ### Adding an example
 
@@ -224,7 +230,7 @@ beside the scene file.
   (`?scene=temple` opens the `temple` project, its base from `fantasy`'s).
 - `?scene=examples/scenes/x/my.scene.json`: an address.
 - Each with `&as=environment|movie|edit` and `&walk=1`.
-- `?scenario=<key>` opens the key's scene file (`editor/sceneKeys.js`: the index, the file, a variant's base; read once
+- `?scenario=<key>` opens the key's scene file (`files/sceneKeys.js`: the index, the file, a variant's base; read once
   each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`… : [Play › deep
   links](play.md#deep-links-and-the-information-pane)); the films (`?scenario=intro`, `officeMovie`, `spellHall`) open
   that way as pages of their own.
@@ -232,7 +238,7 @@ beside the scene file.
 ### The links that were a scene and parameters (FEAT-9)
 
 The showcase's and the help's `?scenario=` links were audited on 2026-12-24. Those that were a plain scene and a
-camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `editor/sceneKeys.js`, written by
+camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `files/sceneKeys.js`, written by
 `scenes.mjs export`; the city's night a named weather, `CITY_NIGHT` in `src/files/rules/weathers.json`):
 `castle` (`&zone=castle`), `greatForestTrunks`, `frigateGunDeck`, `frigateUpperDeck`, `frigateQuay`,
 `frigateShipyard`, `cityStation`, `cityTrain`, `cityAvenue`, `railwayLine` (`&cam=…&look=…`: `at.view`),
@@ -341,7 +347,8 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 
 ## Files
 
-- `src/editor/sceneFile.js`, `project.js`, `openDialog.js`, `fileMenu.js`, `sceneKeys.js`, `versions.js`
+- `src/files/sceneFile.js`, `project.js`, `sceneKeys.js` (the formats and the scenes by key: the game's too, so not in editor/: WP-EDITORSPLIT)
+- `src/editor/openDialog.js`, `fileMenu.js`, `versions.js`
 - `src/editor/libraryFileMenu.js`, `libraryFiles.js`, `libraryExamples.js`
 - `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`

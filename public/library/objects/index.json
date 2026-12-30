@@ -665,8 +665,8 @@
   {
    "id": "props/village/barrel",
    "name": "Barrels",
-   "rev": 5,
-   "savedAt": "2026-12-19T08:11:16.099Z",
+   "rev": 6,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6343,8 +6343,8 @@
   {
    "id": "props/containers/loose-crate",
    "name": "Crate (loose)",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.081Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6355,8 +6355,8 @@
   {
    "id": "props/village/crate",
    "name": "Crates",
-   "rev": 5,
-   "savedAt": "2026-12-19T08:11:16.214Z",
+   "rev": 6,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7649,8 +7649,8 @@
   {
    "id": "props/pickups/health-crate",
    "name": "Health crate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.195Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -10387,8 +10387,8 @@
   {
    "id": "props/containers/barrel",
    "name": "Steel drum",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.987Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -10423,8 +10423,8 @@
   {
    "id": "buildings/modular/stone-corner",
    "name": "Stone corner (modular)",
-   "rev": 2,
-   "savedAt": "2026-12-25T13:39:32.050Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb"
    ],
@@ -10433,8 +10433,8 @@
   {
    "id": "buildings/modular/stone-floor",
    "name": "Stone floor tile (modular)",
-   "rev": 2,
-   "savedAt": "2026-12-25T13:39:32.131Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb"
    ],
@@ -10463,8 +10463,8 @@
   {
    "id": "buildings/modular/stone-trim",
    "name": "Stone trim (modular)",
-   "rev": 2,
-   "savedAt": "2026-12-25T13:39:32.072Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb"
    ],
@@ -10473,8 +10473,8 @@
   {
    "id": "buildings/modular/stone-wall",
    "name": "Stone wall (modular)",
-   "rev": 2,
-   "savedAt": "2026-12-25T13:39:32.000Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb"
    ],
@@ -10483,8 +10483,8 @@
   {
    "id": "buildings/modular/stone-window",
    "name": "Stone window (modular)",
-   "rev": 2,
-   "savedAt": "2026-12-25T13:39:32.114Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb"
    ],
@@ -11692,8 +11692,8 @@
   {
    "id": "props/containers/crate",
    "name": "Wooden crate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:52.975Z",
+   "rev": 3,
+   "savedAt": "2026-12-30T07:23:20.377Z",
    "files": [
     "object.glb",
     "lod1.glb",

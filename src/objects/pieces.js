@@ -37,14 +37,19 @@ const HINTS = [
   { re: /light\b|lamp\b|lantern|bulb\b|headlight|taillight|tail light|beacon|spotlight|torch|candle|flame|glow|emitter|signal\b/i, tags: ['light'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
   { re: /cloth|fabric|cape|cloak|coat|shirt|trouser|dress|garment|robe|skirt|sash|apron|hood|sleeve|scarf|boot|glove|hat\b|helmet|uniform|tabard|waistcoat|tunic|poncho|shawl|armou?r/i, tags: ['garment'], material: 'fabric', phys: { role: 'body' } },
   { re: /beard|moustache|mustache|eyebrow|hair\b|mane|fur\b|whisker/i, tags: ['creature part'], material: 'cotton', phys: { role: 'hair', wind: 'flutter', stiffness: 0.2, hit: 'normal' } },
-  { re: /eye|iris|pupil|lens|glasses|goggle/i, tags: ['creature part'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
+  // (FEAT-213: eyes, teeth and a head tagged so objects/headFace.js finds them; tagged on the piece, not on the object)
+  { re: /eye(s|ball|balls)?(?![a-z])|iris|pupil/i, tags: ['creature part', 'eyes'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
+  { re: /eye|lens|glasses|goggle/i, tags: ['creature part'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
   { re: /knife|blade|sword|dagger|rifle|gun\b|pistol|axe|spear|bow\b|arrow|quiver|scabbard|magazine|gears?\b|tool\b/i, tags: ['gear'], material: 'steel', phys: { role: 'metal part', hit: 'armour' } },
   { re: /handle|grip|hilt|knob/i, tags: [], material: 'steel', phys: { role: 'handle' } },
-  { re: /tooth|teeth|claw|nail|horn|bone|skeleton|skull/i, tags: ['creature part'], material: 'bone', phys: { role: 'body' } },
+  { re: /tooth|teeth|fangs?\b|tusks?\b/i, tags: ['creature part', 'teeth'], material: 'bone', phys: { role: 'body' } },
+  { re: /skull|cranium/i, tags: ['creature part', 'head'], material: 'bone', phys: { role: 'body' } },
+  { re: /claw|nail|horn|bone|skeleton/i, tags: ['creature part'], material: 'bone', phys: { role: 'body' } },
   { re: /leaf|leaves|frond|foliage|needle|petal/i, tags: [], material: 'cotton', phys: { role: 'leaves' } },
   { re: /trunk|bark|stem|branch|twig/i, tags: [], material: 'wood', phys: { role: 'trunk' } },
   { re: /wheel|tyre|tire|rim\b/i, tags: ['gear'], material: 'rubber', phys: { role: 'wheel' } },
-  { re: /skin|flesh|head\b|face\b|arm\b|leg\b|hand\b|foot\b|tail\b|body\b|\b(dog|cat|horse|bird|fish|wolf|bear|cow|deer|human|person|agent|creature|monster|dragon|animal|beast|fox|rabbit)\b/i, tags: ['creature part'], material: 'skin', phys: { role: 'body' } },
+  { re: /(?<![a-z])(head|face|jaw)(?![a-z])|forehead/i, tags: ['creature part', 'head'], material: 'skin', phys: { role: 'body' } },
+  { re: /skin|flesh|arm\b|leg\b|hand\b|foot\b|tail\b|body\b|\b(dog|cat|horse|bird|fish|wolf|bear|cow|deer|human|person|agent|creature|monster|dragon|animal|beast|fox|rabbit)\b/i, tags: ['creature part'], material: 'skin', phys: { role: 'body' } },
 ];
 
 /** The hint for a name (or null): { tags, material, phys }. */
@@ -53,6 +58,14 @@ export function hintForName(name) {
   for (const h of HINTS) if (h.re.test(n)) return { tags: h.tags.slice(), material: h.material, phys: normalizePhys({ ...h.phys }) };
   return null;
 }
+
+/**
+ * Tags a piece has from its own name, not the object (FEAT-211, FEAT-213): a head, its eyes and teeth
+ * (objects/headFace.js headKindOfPiece reads them). An object is not tagged with them, nor are the pieces
+ * that only took the object's name hint (a "Head" object's tunic is not a head).
+ */
+export const PIECE_TAGS = ['head', 'eyes', 'teeth'];
+const objectTags = (tags) => (tags ?? []).filter((t) => !PIECE_TAGS.includes(t));
 
 const tagList = (v) => (Array.isArray(v) ? [...new Set(v.map((s) => String(s).trim().toLowerCase()).filter(Boolean))] : []);
 const intList = (v, max) => (Array.isArray(v) ? [...new Set(v.map((x) => Number(x)).filter((x) => Number.isInteger(x) && x >= 0 && (max == null || x < max)))] : []);
@@ -205,20 +218,21 @@ export function proposePieces(entry, mesh) {
           material: hint?.material ?? r.material,
           ...(hint?.phys ? { phys: hint.phys } : {}),
           ...(r.light && typeof r.light === 'object' ? { light: normalizeLight(r.light) } : {}),
-          tags: hint?.tags ?? [],
+          tags: objectTags(hint?.tags),
         });
       });
-      for (const t of hint?.tags ?? []) tags.add(t);
+      for (const t of objectTags(hint?.tags)) tags.add(t);
       note.push(`${com.length} connected parts of one mesh`);
     } else {
       const r = regions[0];
       pieces.push({ id: 'piece-0', name: hint ? r.name || 'Body' : r.name || 'Body', regions: [0], material: hint?.material ?? r.material, ...(hint?.phys ? { phys: hint.phys } : {}), ...(r.light && typeof r.light === 'object' ? { light: normalizeLight(r.light) } : {}), tags: hint?.tags ?? [] });
-      for (const t of hint?.tags ?? []) tags.add(t);
+      for (const t of objectTags(hint?.tags)) tags.add(t);
     }
     return { pieces: normalizePieces(pieces), tags: [...tags], note: note.join('; ') || 'one piece' };
   }
   regions.forEach((r, k) => {
-    const hint = hintForName(r.name) ?? hintForName(entry?.name ?? '');
+    const own = hintForName(r.name);
+    const hint = own ?? hintForName(entry?.name ?? '');
     const phys = normalizePhys(r.phys) ?? hint?.phys ?? null;
     const name = String(r.name || `Piece ${k + 1}`).replace(/^object \/ /, '');
     pieces.push({
@@ -228,9 +242,9 @@ export function proposePieces(entry, mesh) {
       material: hint?.material ?? r.material ?? 'wood',
       ...(phys ? { phys } : {}),
       ...(r.light && typeof r.light === 'object' ? { light: normalizeLight(r.light) } : {}),
-      tags: hint?.tags ?? [],
+      tags: own ? own.tags : objectTags(hint?.tags),
     });
-    for (const t of hint?.tags ?? []) if (hint) tags.add(t);
+    for (const t of objectTags(hint?.tags)) tags.add(t);
   });
   return { pieces: normalizePieces(pieces), tags: [...tags], note: `${regions.length} regions` };
 }
@@ -279,7 +293,7 @@ export function proposePiecesFromSeen(entry, mesh, seen = []) {
     const stags = tagList([...(s.tags ?? []), ...(hint?.tags ?? [])]);
     // (a light the model saw: keep the region's light settings, else a plain one)
     const light = s.light && typeof s.light === 'object' ? normalizeLight(s.light) : s.light === true ? normalizeLight(region?.light ?? {}) : piece.light;
-    for (const t of stags) tags.add(t);
+    for (const t of objectTags(stags)) tags.add(t);
     return {
       ...piece,
       name: String(s.name ?? piece.name).trim().slice(0, 60) || piece.name,

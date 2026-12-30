@@ -51,7 +51,7 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
@@ -97,10 +97,12 @@ import { NeckBend } from './neckBend.js';
 import { figureSkinCloth } from './headClothFig.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
+import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
+import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
@@ -283,6 +285,8 @@ function toFigure(F, d) {
   }
 }
 const SKIN_PARTS = new Set(['anat', 'body', 'legs', 'face', 'hands']);
+/** (WP-SKIN8) What the ICT head's neck takes from the body at the chest's seam (operator/skinSeam.js): its normals, curvature and thinness (two a vertex), occlusion. */
+const seamOf = (g) => ({ N: g.getAttribute('normal')?.array ?? null, curv: g.getAttribute('aCurv')?.itemSize === 2 ? g.getAttribute('aCurv').array : null, ao: g.getAttribute('aAO')?.array ?? null });
 function geometryOf(d, off, skin, skinned = null) {
   if (off) for (let i = 0; i < d.pos.length; i += 3) for (let k = 0; k < 3; k++) d.pos[i + k] -= off.getComponent(k);
   const g = new THREE.BufferGeometry();
@@ -5021,10 +5025,14 @@ const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs:
 
 /**
  * The figures' shader compiled before their sculpt is done (it is the same program whatever the
- * geometry: a skinned mesh's and a plain one's): a stand-in of a few triangles with the figure's
- * material and attributes, given to the view's precompile (render/view.js; in the background where
- * the browser can). Its material is kept, so the program stays in the renderer's cache for the
- * figures that follow. Once per page. → the stand-in's group (to compile), or null (done already).
+ * geometry): a stand-in of a few triangles with the figure's attributes, given to the view's precompile
+ * (render/view.js; in the background where the browser can): a skinned mesh with his body's material
+ * and a plain one with his kit's (WP-SHADERCOST2: the programs the game's figures draw with, his body
+ * skinned, his rifle, magazine, carbine, helmet and pack plain meshes on his bones: shader.js
+ * makeOperatorKitMaterial; it was his body's material on both, a second full program, unskinned, that
+ * no figure drew, and his kit's never ahead). Its materials are kept, so the programs stay in the
+ * renderer's cache for the figures that follow. Once per page. → the stand-in's group (to compile), or
+ * null (done already).
  */
 let stub = null;
 export function operatorStub() {
@@ -5051,10 +5059,11 @@ export function operatorStub() {
   sk.castShadow = sk.receiveShadow = true;
   g.add(sk);
   sk.bind(new THREE.Skeleton([bone]));
-  const plain = new THREE.Mesh(geo(), mat);
+  const kit = makeOperatorKitMaterial(mat);
+  const plain = new THREE.Mesh(geo(), kit);
   plain.castShadow = plain.receiveShadow = true;
   g.add(plain);
-  stub = { g, mat };
+  stub = { g, mat, kit };
   return g;
 }
 
@@ -6165,6 +6174,8 @@ export class OperatorFigure {
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
     const opMat = (this.mat = makeOperatorMaterial());
+    // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
+    const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
     const person = new THREE.Group();
     person.name = 'person';
     g.add(person);
@@ -6192,7 +6203,7 @@ export class OperatorFigure {
     person.add(this.sling);
     this.sling.bind(skel, BIND_I);
     const mk = (geo, key) => {
-      const m = this.rigidSkin ? new RigidSkinnedMesh(geo, opMat) : new THREE.Mesh(geo, opMat);
+      const m = this.rigidSkin ? new RigidSkinnedMesh(geo, kitMat) : new THREE.Mesh(geo, kitMat);
       this.lod.push([m, key, -1]);
       m.castShadow = m.receiveShadow = true;
       return m;
@@ -6867,10 +6878,11 @@ export class OperatorFigure {
     const HSU = this.mat?.userData?.garment?.uHS;
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
-    // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it; no set, or
+    // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it (FEAT-376: his
+    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves); no set, or
     // not read yet: a human's; operator/faceTeeth.js)
     const G = this.mat?.userData?.garment;
-    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null }, G.uTE.value, G.uTP.value);
+    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
@@ -6943,7 +6955,7 @@ export class OperatorFigure {
   /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
   ictSpec() {
     const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
-    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
+    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null, ...seamOf(body) } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
   }
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
   attachIct(D) {
@@ -7334,7 +7346,7 @@ export class OperatorFigure {
     const rifle = this.parts.rifle;
     for (const g of Object.values(this.guns)) g.removeFromParent();
     const own = PRIMARY_MESH[kind] === 'own' || PRIMARY_MESH[kind] === 'ownMag';
-    rifle.material = own ? HIDDEN : this.mat;
+    rifle.material = own ? HIDDEN : this.kitMat;
     this.parts.mag.visible = PRIMARY_MESH[kind] !== 'own';
     const g = this.gunMesh(kind);
     if (g) rifle.add(g);
@@ -8219,6 +8231,8 @@ export class OperatorFigure {
       this.rungAllows = rungAllows(rung, peopleTier());
     }
     this.applyLadder();
+    // (WP-BODYHAIR, FEAT-379: his short body hair as cards over the painted hair, the close rung only: operator/bodyHairFig.js)
+    stepBodyHair(this, rung === RUNG.CLOSE, d);
     return { rung, d, allows: this.rungAllows };
   }
   /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
@@ -9911,7 +9925,9 @@ export class OperatorFigure {
       }
     }
     this.group.parent?.remove(this.group);
+    disposeBodyHair(this);
     this.mat.dispose();
+    this.kitMat?.dispose();
   }
 }
 // (what is hung on him later, his looks, his kit, his clothes, his weapons put back: fitted to his body too, setBody)

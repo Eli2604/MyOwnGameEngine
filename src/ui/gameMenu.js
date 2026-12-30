@@ -1,6 +1,6 @@
 import { LOOK_MENU } from '../cinema/filmLook.js';
 import { SWITCH_RULES } from '../render/gpuChoice.js';
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, TONES, MOTION_MATCHING, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, TONES, MOTION_MATCHING, BODY_IK, RENDERERS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
@@ -398,6 +398,8 @@ export class GameMenu {
     this.check(body, t('g.dof'), G, 'dof');
     // how people move close by (operator/motionMatch.js, FEAT-340): matched to where they go, their feet held where they are down
     this.select(body, t('g.motionMatching'), G, 'motionMatching', MOTION_MATCHING.map((q) => [q, { auto: 'Auto (matched on high and ultra; feet held from medium)', on: 'On (matched, feet held)', off: 'Off (the clips as they are)' }[q]]));
+    // feet on uneven ground, hands on what they touch (operator/groundIK.js, operator/handReach.js; AAA-23): a person's, a beast's
+    this.select(body, t('g.bodyIK'), G, 'bodyIK', BODY_IK.map((q) => [q, { auto: 'Auto (near people and animals on medium and up)', on: 'On (at every quality)', off: 'Off (the clips as they are)' }[q]]));
   }
 
   render_sound(body) {

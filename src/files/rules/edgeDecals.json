@@ -45,6 +45,36 @@
     },
     "seed": 7
   },
+  "library": {
+    "_": "the library's own edge decals (WP-EDGEKIT; tools/authoring/addEdgeDecals.mjs writes them into the entries as an edge-decal layer on each part named; objects/edgeDecals.js libraryEdgeLook): objects: an id's parts (a part's name after 'object / ' starting with the key) and the look each gets; looks: the layer's name, its tint over the atlas (color), its opacity, its rule (edge: the rule's and the strip's numbers over the file's). Scanned objects are left out (their texture has its own wear), voxel parts too (every voxel's step an edge)",
+    "looks": {
+      "wornWood": { "name": "Worn edges (wood)", "color": "#e6d2b0", "opacity": 0.85, "edge": { "angle": 35, "density": 0.85, "seed": 3, "mix": { "chips": 0.2, "bevel": 0.5, "dents": 0.3 }, "width": 0.018, "concaveWidth": 0.014 } },
+      "chippedPaint": { "name": "Chipped paint", "color": "#ffffff", "opacity": 0.95, "edge": { "angle": 30, "density": 1, "seed": 5, "mix": { "chips": 0.65, "bevel": 0.2, "dents": 0.15 }, "width": 0.025, "concaveWidth": 0.02 } },
+      "ironHoops": { "name": "Worn iron", "color": "#c9c4bc", "opacity": 0.8, "edge": { "angle": 35, "density": 1, "seed": 9, "concave": false, "mix": { "chips": 0.3, "bevel": 0.6, "dents": 0.1 }, "width": 0.008 } },
+      "scuffedPlastic": { "name": "Scuffed edges", "color": "#f4f0ea", "opacity": 0.6, "edge": { "angle": 35, "density": 1, "seed": 11, "mix": { "chips": 0, "bevel": 0.6, "dents": 0.4 }, "width": 0.012, "concaveWidth": 0.01 } },
+      "chippedStone": { "name": "Chipped stone", "color": "#ddd5c6", "opacity": 0.9, "edge": { "angle": 35, "density": 1, "seed": 13, "mix": { "chips": 0.2, "bevel": 0.45, "dents": 0.35 }, "width": 0.04, "concaveWidth": 0.03 } }
+    },
+    "objects": {
+      "props/containers/crate": { "Boards": "wornWood" },
+      "props/containers/loose-crate": { "Crate": "wornWood" },
+      "props/containers/barrel": { "Drum": "chippedPaint" },
+      "props/pickups/health-crate": { "Crate": "scuffedPlastic" },
+      "props/village/crate": { "Battens": "wornWood" },
+      "props/village/barrel": { "Hoops": "ironHoops", "Head": "wornWood" },
+      "buildings/modular/stone-wall": { "Wall": "chippedStone", "Plinth": "chippedStone" },
+      "buildings/modular/stone-corner": { "Corner": "chippedStone", "Plinth": "chippedStone" },
+      "buildings/modular/stone-trim": { "Trim": "chippedStone" },
+      "buildings/modular/stone-window": { "Wall": "chippedStone", "Plinth": "chippedStone", "Sill": "chippedStone", "Frame": "wornWood" },
+      "buildings/modular/stone-floor": { "Floor": "chippedStone" }
+    }
+  },
+  "kitSeams": {
+    "_": "the seams between a scene's placed modular kit pieces (tagged modular; render/kitSeams.js): laid again delay ms after the last piece came in; the strips cut into cell m squares (each its own mesh, drawn near only by the tier); their tint and opacity; a see-through part (the pane) is not part of a piece",
+    "delay": 250,
+    "cell": 8,
+    "color": "#ffffff",
+    "opacity": 0.9
+  },
   "tiers": {
     "_": "by the quality (render/quality.js TIER_SECTIONS.edgeDecals): on, far m past which an object's strips are not drawn (its nearest point), fade the share of far they fade over",
     "ultra": { "on": 1, "far": 45, "fade": 0.25 },

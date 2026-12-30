@@ -137,6 +137,8 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
       addUnderwater(sh, 'vAW');
     });
     m.customProgramCacheKey = () => 'archipelago-v2';
+    // (the WebGPU path's port reads the patch's uniforms from here: render/tslMaterials.js archSurface; not enumerable)
+    Object.defineProperty(m.userData, 'archU', { value: U, configurable: true });
     }
     this.U.uSea.value = sea;
     this.U.uZone.value.set(x0 + 0.01, z0 + 0.01, x1 - 0.01, z1 - 0.01);

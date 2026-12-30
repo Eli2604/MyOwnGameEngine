@@ -61,7 +61,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-chippedStone",
+     "name": "Chipped stone",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#ddd5c6",
+     "color2": "#aca69a",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.9,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 13,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.45,
+       "dents": 0.35
+      },
+      "width": 0.04,
+      "concaveWidth": 0.03
+     }
+    }
+   ]
   },
   {
    "name": "object / Plinth",
@@ -90,7 +131,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-chippedStone",
+     "name": "Chipped stone",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#ddd5c6",
+     "color2": "#aca69a",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.9,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 13,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.45,
+       "dents": 0.35
+      },
+      "width": 0.04,
+      "concaveWidth": 0.03
+     }
+    }
+   ]
   }
  ],
  "kg": 4664,
@@ -179,8 +261,8 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-25T13:39:32.000Z",
+ "rev": 3,
+ "savedAt": "2026-12-30T07:23:20.377Z",
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -281,5 +363,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

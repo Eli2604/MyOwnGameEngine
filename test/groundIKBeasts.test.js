@@ -24,14 +24,16 @@ const hinge = (q) => {
 };
 const ball = (q) => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
 
-test('the beasts\' ranges: the horse\'s rig file\'s ragdoll (its lower legs\' hinges, its upper legs\' cones); a beast with none the horse\'s', () => {
+test('the beasts\' ranges: the horse\'s rig file\'s ragdoll (its lower legs\' hinges, its upper legs\' cones); each beast its own, one with none the horse\'s', () => {
   const P = rigOf('horse').ragdoll.parts;
   const L = beastLimits('horse');
   assert.deepEqual([L.F[2].lo, L.F[2].hi], [P.foreLLo.joint.lower, P.foreLLo.joint.upper], 'the fore knee: its hinge');
   assert.deepEqual([L.H[2].lo, L.H[2].hi], [P.hindLLo.joint.lower, P.hindLLo.joint.upper], 'the hock: its hinge');
   assert.equal(L.F[0].cone, P.foreLUp.joint.cone);
   assert.deepEqual([L.F[1].lo, L.F[1].hi], GROUND_IK_RULES.beasts.joints.fore1, 'the elbow: the rules\'');
-  assert.deepEqual(beastLimits('deer'), L, 'a deer: the horse\'s');
+  // (WP-RAGDOLL5: a deer has its own rig file's ranges; a beast with no rig file of its own the horse's)
+  assert.notDeepEqual(beastLimits('deer'), L, 'a deer: its own, not the horse\'s');
+  assert.deepEqual(beastLimits('unicorn'), L, 'a beast with no rig file: the horse\'s');
 });
 
 for (const [sp, deg, dir] of [['horse', 22, [1, 0]], ['horse', 25, [0, 1]], ['deer', 22, [0, -1]], ['cattle', 20, [1, 0]]]) {

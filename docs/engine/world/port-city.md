@@ -357,7 +357,7 @@ its shape's hash); a set the same as on the disk is left with its picture and ti
 for the bake to make again (its rev newer). Left: the entries (6.4 MB: the collision shape, the plan, the parts'
 physics written out in full) as they are.
 
-**The scene's file.** Each inside is kept once, in its building's children (editor/sceneFile.js `toSceneFile` leaves
+**The scene's file.** Each inside is kept once, in its building's children (files/sceneFile.js `toSceneFile` leaves
 out the zones models/composite.js `liftPlaces` made of places in objects; lifted again as the file is read, an older
 file with both reads the same): the Port city's file 2.35 to 1.52 MB, the region's 3.30 to 2.16 MB.
 
@@ -450,7 +450,7 @@ near the camera), the chalk dust (motes puffed where a hand goes into a bag and 
 the clip of a quickdraw, the coffee machine, the tap (player/walk.js `gym`; the music: `gymMusic`, a four-on-the-floor
 beat, a bass line).
 
-**Opening it**: `?scenario=climbGym`, or `?scenario=crag` (an alias, `SCENARIO_ALIASES` in src/editor/sceneKeys.js, to
+**Opening it**: `?scenario=climbGym`, or `?scenario=crag` (an alias, `SCENARIO_ALIASES` in src/files/sceneKeys.js, to
 the gym); the place keeps its own clock, an October evening at 18:36, its busiest hour; its camera from the lobby over
 the bouldering hall. In the Port city by its door on the main avenue. The natural crag's three faces and climbers are
 kept as a test fixture (test/fixtures/cragRocks.scene.json) for the climbing tests.
@@ -508,7 +508,10 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   `bodySolidAt`, `bodyFloorAt`, `bodyAt`).
 
 **The contract** (src/world/transport/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
-crossovers, order, floor }`; tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
+crossovers, order, bridge, cars, floor }`, the scene's (FEAT-205 (c), WP-LANDDATA: portCity.scene.json `railways.portLine`
+places the tracks, their points, speeds and links, the platforms, signals, crossings and crossovers; `scenes.mjs export`
+writes the copy the code reads at start, railLine.json, read by src/files/railLines.js, and `check` fails when it
+differs; nothing of the line is built at load: an edit of the line is an edit of the scene's `railways`); tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
 `B@city2 → B@railway → B@city`: `next`/`prev`; a train leaving one enters the next at s 0), their `points` (world, the
 rails' top, every 5 m), `length`, `speed` limits; stations one per platform (`track`, `at`, `from`/`to`, `stop`: where
 a head stops, `platformSide: 'left'`); `pointAt(track, s)` → `{ p, dir, grade }`; a car's pose

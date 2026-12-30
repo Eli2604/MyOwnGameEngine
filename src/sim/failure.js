@@ -40,6 +40,13 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   studShareAt(w, i)            the share of voxel i that is a stud's wood (0: none)
  *   studWork(w, i)               J to break the stud's wood in voxel i (the rule's voxel work for its volume)
  *   isStudVoxel(w, i)            is voxel i a stud's own, in the gap (world.studVoxel): never a sheet (WP-STUDS2)
+ *   wallSpanCode(a, lo, hi), wallSpanOf(code), wallSpanTurned(code, R)   a stud wall's two skins in one cell: its whole
+ *                                thickness kept with the cell (world.wallSpan; drawn, not read by the rule; WP-STUDS4)
+ *   wallBoxOf(code), wallShapeOf(code), wallShapeCode(lo, hi)   two stud walls meeting in one cell (a corner, a T):
+ *                                the box round both, kept in the same array (WP-STUDS5)
+ *   wallCrossCode(free, lo, hi), wallCrossOf(code), wallBoxesOf(code)   four stud walls meeting in one cell (a cross):
+ *                                its two arms; any code's boxes, one or two (WP-STUDS6)
+ *   wallTurnOf(w, i)             a cell put back turned off the quarter turns with a lifted lump: its turn (WP-STUDS6)
  *   cellMass(w, i)               kg of voxel i: its material over its fill and a stud's wood in it (world.stud)
  *   studDensity()                kg/m³ of a stud's wood
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
@@ -116,6 +123,190 @@ export const studShareAt = (w, i) => w.stud?.[i] ?? 0;
 export const studWork = (w, i) => voxelWork(failureOf(STUD.material), w.h ?? 1, studShareAt(w, i));
 /** Is voxel i a stud's own (the gap's cell at a stud, world.studVoxel: models/meshVoxels.js layStuds)? Never a sheet. */
 export const isStudVoxel = (w, i) => !!w.studVoxel?.[i];
+
+/**
+ * A stud wall with both skins in one cell (WP-STUDS4; every stud wall at 25 cm: a 15-20 cm partition in a 25 cm cell)
+ * keeps the wall's whole thickness with the cell (world.wallSpan, models/meshVoxels.js claimGrid): its axis across
+ * (0 x, 1 y, 2 z) and its two skins' outer faces from the cell's low side in WALL_SPAN_STEPS-ths of the cell, so it is
+ * drawn from one outer face to the other (render/thinVoxels.js thinCell, thinCode), the gap hidden. The rule does not
+ * read it: the cell's fill is both skins already. One number a cell: 0 none, else 1 + axis + 3 · (lo + 33 · hi).
+ */
+export const WALL_SPAN_STEPS = 32;
+/** The code of a wall span across axis a from lo to hi (shares of the cell from its low side); 0 when it is no span. */
+export function wallSpanCode(a, lo, hi) {
+  const L = Math.max(0, Math.floor(lo * WALL_SPAN_STEPS + 1e-6));
+  const H = Math.min(WALL_SPAN_STEPS, Math.max(L + 1, Math.ceil(hi * WALL_SPAN_STEPS - 1e-6)));
+  if (!(a >= 0 && a <= 2) || L >= WALL_SPAN_STEPS) return 0;
+  return 1 + a + 3 * (L + (WALL_SPAN_STEPS + 1) * H);
+}
+/** A wall span's { a, lo, hi } (shares of the cell from its low side), or null (code 0, or a box: wallBoxOf). */
+export function wallSpanOf(code) {
+  if (!code || code >= WALL_BOX) return null;
+  const c = code - 1, q = (c / 3) | 0;
+  return { a: c % 3, lo: (q % (WALL_SPAN_STEPS + 1)) / WALL_SPAN_STEPS, hi: ((q / (WALL_SPAN_STEPS + 1)) | 0) / WALL_SPAN_STEPS };
+}
+
+/**
+ * Two stud walls whose skins meet in one cell (WP-STUDS5: a corner, a T on a 25 cm grid; models/meshVoxels.js
+ * claimGrid): the cell keeps the box round both walls there, so it is drawn at their whole thickness (one box a cell:
+ * the instanced voxels draw one box a cell, render/thinVoxels.js). Along one axis (`free`, up for a wall standing) it
+ * is whole; across each of the other two it reaches one side of the cell at least (the wall that runs on that way),
+ * from the other wall's outer face: a range [lo, 1] or [0, hi] in WALL_SPAN_STEPS-ths, one of WALL_BOX_RANGES
+ * numbers (0..31: [L, 1]; 33..63: [0, H] for H 1..31). In the same Uint16 as a span, from WALL_BOX up:
+ * WALL_BOX + free + 3 · (r₁ + WALL_BOX_RANGES · r₂), r₁ the lower axis's range, r₂ the higher's.
+ */
+export const WALL_BOX = 4096;
+const WALL_BOX_RANGES = 64;
+const Sx = WALL_SPAN_STEPS;
+/** A range [lo, hi] of the cell as a box range number, or -1 (it reaches neither side; whole: 0). */
+function boxRange(lo, hi) {
+  const L = Math.max(0, Math.floor(lo * Sx + 1e-6)), H = Math.min(Sx, Math.ceil(hi * Sx - 1e-6));
+  if (H >= Sx) return L < Sx ? L : -1;
+  if (L <= 0 && H >= 1) return Sx + H;
+  return -1;
+}
+const rangeOf = (r) => (r <= Sx ? [r / Sx, 1] : [0, (r - Sx) / Sx]);
+/** A box code's { free, lo: [3], hi: [3] } (shares of the cell from its low side each way), or null (not a box). */
+export function wallBoxOf(code) {
+  if (!(code >= WALL_BOX)) return null;
+  const c = code - WALL_BOX, free = c % 3, q = (c / 3) | 0;
+  const r1 = q % WALL_BOX_RANGES, r2 = (q / WALL_BOX_RANGES) | 0;
+  if (free > 2 || r2 >= WALL_BOX_RANGES) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  [lo[b1], hi[b1]] = rangeOf(r1);
+  [lo[b2], hi[b2]] = rangeOf(r2);
+  return { free, lo, hi };
+}
+/** Any code's shape as { lo: [3], hi: [3] } each way (a span: whole along its two other axes), or null (0, a cross). */
+export function wallShapeOf(code) {
+  const bx = wallBoxOf(code);
+  if (bx) return { lo: bx.lo, hi: bx.hi };
+  const sp = wallSpanOf(code);
+  if (!sp) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  lo[sp.a] = sp.lo;
+  hi[sp.a] = sp.hi;
+  return { lo, hi };
+}
+/**
+ * The code of a shape { lo: [3], hi: [3] } (shares of the cell): thin one way a span (wallSpanCode), two ways a box
+ * (whole the third way, each range reaching a side), else 0 (whole, thin three ways, or a box that reaches no side).
+ */
+export function wallShapeCode(lo, hi) {
+  const thin = [0, 1, 2].filter((b) => Math.floor(lo[b] * Sx + 1e-6) > 0 || Math.ceil(hi[b] * Sx - 1e-6) < Sx);
+  if (thin.length === 1) return wallSpanCode(thin[0], lo[thin[0]], hi[thin[0]]);
+  if (thin.length !== 2) return 0;
+  const free = 3 - thin[0] - thin[1];
+  const r1 = boxRange(lo[thin[0]], hi[thin[0]]), r2 = boxRange(lo[thin[1]], hi[thin[1]]);
+  if (r1 < 0 || r2 < 0) return 0;
+  return WALL_BOX + free + 3 * (r1 + WALL_BOX_RANGES * r2);
+}
+/**
+ * Four stud walls meeting in one cell (WP-STUDS6: a cross on a 25 cm grid; models/meshVoxels.js wallSpans): the cell
+ * keeps both walls' arms, a plus: whole along `free` (up for walls standing); across each of the other two axes b the
+ * arm thin across b (the wall running along the third axis), from lo[b] to hi[b], whole along it. Two boxes (render/
+ * thinVoxels.js thinCell draws both: the cell's one extra instance). Each range reaches neither side of the cell (one
+ * that does is no cross: none, drawn as before), in WALL_CROSS_STEPS-ths rounded outward (16ths: the Uint16 has room
+ * for 105 pairs 1 ≤ L < H ≤ 15 an axis, three ways for free, not 32nds' 465): a pair number p (L by L, H by H), from
+ * WALL_CROSS up: WALL_CROSS + free + 3 · (p₁ + 105 · p₂), p₁ the lower axis's. 16384 to 49458.
+ */
+export const WALL_CROSS = WALL_BOX + 3 * WALL_BOX_RANGES * WALL_BOX_RANGES;
+export const WALL_CROSS_STEPS = 16;
+const CX = WALL_CROSS_STEPS;
+const CROSS_PAIRS = [];
+const CROSS_PAIR = new Int16Array((CX + 1) * (CX + 1)).fill(-1);
+for (let L = 1; L < CX; L++) for (let H = L + 1; H < CX; H++) (CROSS_PAIR[L * (CX + 1) + H] = CROSS_PAIRS.length), CROSS_PAIRS.push([L, H]);
+const NP = CROSS_PAIRS.length;
+/** A range [lo, hi] of the cell as a cross pair number, rounded outward, or -1 (it reaches a side). */
+function crossPair(lo, hi) {
+  const L = Math.max(0, Math.floor(lo * CX + 1e-6)), H = Math.min(CX, Math.max(L + 1, Math.ceil(hi * CX - 1e-6)));
+  return L >= 1 && H <= CX - 1 ? CROSS_PAIR[L * (CX + 1) + H] : -1;
+}
+/** The code of a cross whole along free, its arms' ranges lo[b]..hi[b] across the other two axes; 0 when none fits. */
+export function wallCrossCode(free, lo, hi) {
+  if (!(free >= 0 && free <= 2)) return 0;
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  const p1 = crossPair(lo[b1], hi[b1]), p2 = crossPair(lo[b2], hi[b2]);
+  if (p1 < 0 || p2 < 0) return 0;
+  return WALL_CROSS + free + 3 * (p1 + NP * p2);
+}
+/** A cross code's { free, lo: [3], hi: [3] } (free whole; each other axis its arm's range), or null (not a cross). */
+export function wallCrossOf(code) {
+  if (!(code >= WALL_CROSS)) return null;
+  const c = code - WALL_CROSS, free = c % 3, q = (c / 3) | 0, p1 = q % NP, p2 = (q / NP) | 0;
+  if (p2 >= NP) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  [lo[b1], hi[b1]] = CROSS_PAIRS[p1].map((v) => v / CX);
+  [lo[b2], hi[b2]] = CROSS_PAIRS[p2].map((v) => v / CX);
+  return { free, lo, hi };
+}
+/**
+ * Any code's boxes, [{ lo: [3], hi: [3] }] (shares of the cell): a span or a box one, a cross its two arms (each whole
+ * along its wall and up, across it its range), or null (0).
+ */
+export function wallBoxesOf(code) {
+  const X = wallCrossOf(code);
+  if (!X) {
+    const S = wallShapeOf(code);
+    return S ? [S] : null;
+  }
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== X.free);
+  const arm = (b) => {
+    const lo = [0, 0, 0], hi = [1, 1, 1];
+    (lo[b] = X.lo[b]), (hi[b] = X.hi[b]);
+    return { lo, hi };
+  };
+  return [arm(b1), arm(b2)];
+}
+/**
+ * A cell put back turned off the quarter turns with a lifted lump (WP-STUDS6; sim/movingBody.js restamp): its code in
+ * world.wallSpan is in the lump's build frame, world.wallTurn[i] (1-based) names its turn in world.wallTurns: 12 numbers,
+ * M (row-major) and t, a world point c (m) in the build frame at M · c + t (the build cell it falls in: floor of that
+ * over h). → that entry, or null (an unturned cell: its code in the world's frame).
+ */
+export const wallTurnOf = (w, i) => (w.wallTurn?.[i] ? w.wallTurns?.[w.wallTurn[i] - 1] ?? null : null);
+/** The most turns a world keeps (world.wallTurn is a Uint16 a cell); a lump put back past it is drawn as its fill. */
+export const WALL_TURNS_MAX = 65535;
+// (how near a quarter turn a turned wall must be for its cells to keep their drawn thickness: failure.json)
+const TURN_COS = Math.cos(((RULES.studWall.spanTurnDeg ?? 0) * Math.PI) / 180) - 1e-6;
+/**
+ * A wall span or box laid in its file's frame put in the world's (R: the voxelizer's rotation, row-major, local = Rᵀ ·
+ * world; a lifted lump's turn, sim/movingBody.js): each axis the world axis the local one turns onto, its faces swapped
+ * when it turns onto the negative way; 0 when the turn is not within studWall.spanTurnDeg of a quarter turn (a lifted
+ * lump keeps its build frame's code then, with its turn: wallTurnOf; WP-STUDS6). A cross turned so too (WP-STUDS6).
+ */
+export function wallSpanTurned(code, R) {
+  if (!code || !R) return code;
+  const sp = wallSpanOf(code);
+  if (sp) {
+    for (let b = 0; b < 3; b++) {
+      const c = R[3 * b + sp.a];
+      if (Math.abs(c) < TURN_COS) continue;
+      return c > 0 ? wallSpanCode(b, sp.lo, sp.hi) : wallSpanCode(b, 1 - sp.hi, 1 - sp.lo);
+    }
+    return 0;
+  }
+  const X = wallCrossOf(code);
+  const S = X ?? wallShapeOf(code);
+  if (!S) return 0;
+  const lo = [0, 0, 0], hi = [1, 1, 1], used = [false, false, false];
+  let free = -1;
+  for (let a = 0; a < 3; a++) {
+    let ok = false;
+    for (let b = 0; b < 3 && !ok; b++) {
+      const c = R[3 * b + a];
+      if (used[b] || Math.abs(c) < TURN_COS) continue;
+      if (c > 0) (lo[b] = S.lo[a]), (hi[b] = S.hi[a]);
+      else (lo[b] = 1 - S.hi[a]), (hi[b] = 1 - S.lo[a]);
+      if (X && a === X.free) free = b;
+      used[b] = ok = true;
+    }
+    if (!ok) return 0;
+  }
+  return X ? wallCrossCode(free, lo, hi) : wallShapeCode(lo, hi);
+}
 const STUD_RHO = MATERIALS.find((x) => x?.name === STUD.material)?.density ?? 500;
 /** The density (kg/m³) of a stud's wood (failure.json studWall.stud.material's). */
 export const studDensity = () => STUD_RHO;

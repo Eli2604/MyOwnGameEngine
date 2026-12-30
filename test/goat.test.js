@@ -36,9 +36,9 @@ test('the goat is a species of its rules file: a herd of a billy and nannies, it
   assert.equal(beastObjectId('goat'), ID);
   assert.ok(RHYTHMS.goat?.graze, 'its day');
   assert.ok(hoofFeetOf('goat')?.legs?.LF, 'its feet read off its figure (beastTracks.json)');
-  // its gaits
+  // its gaits: its own walk, trot and bound (FEAT-215, WP-BEASTGAIT; test/beastGait.test.js)
   const G = gaitsOf('goat');
-  assert.deepEqual([0, G.walk, G.trot, G.canter, G.run].map((v) => gaitOf('goat', v)), ['stand', 'walk', 'trot', 'canter', 'gallop']);
+  assert.deepEqual([0, G.walk, G.trot, G.bound, G.run].map((v) => gaitOf('goat', v)), ['stand', 'walk', 'trot', 'bound', 'bound']);
   // a herd: its first a billy, the rest nannies; their breeds by seed (a few of them over a few herds)
   const b = animalModel.build({ species: 'goat', count: 6, range: 12, seed: 4 });
   assert.equal(b.animals.length, 6);

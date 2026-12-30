@@ -204,7 +204,7 @@
    "movie": true,
    "summary": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up,…",
    "showcase": "rescueTeam",
-   "bytes": 89118
+   "bytes": 89275
   },
   {
    "id": "windowEntry",
@@ -497,7 +497,7 @@
    },
    "summary": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a…",
    "showcase": "pasture",
-   "bytes": 7673
+   "bytes": 7831
   },
   {
    "id": "beeMeadow",
@@ -529,7 +529,7 @@
    },
    "summary": "A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its…",
    "showcase": "aviary",
-   "bytes": 6993
+   "bytes": 7371
   },
   {
    "id": "oldWood",
@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 1542730
+   "bytes": 1555225
   },
   {
    "id": "gravityLab",

@@ -8,6 +8,8 @@ import { chillOf } from '../sim/bodyWeather.js';
 import { FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, CREATURE_WX } from './furShade.js';
 import { normalizeTracts, tractsFor, featherCoat, featherOcclusion, occlusionTable, occlusionAt, TRACT_DEFAULTS, hexLinear, featherAmbient, rootCover, featherJitter, FEATHER_AO, FEATHER_JITTER, FEATHER_IRI, FEATHER_TRACE } from '../sim/featherCoat.js';
 import { featherTractsOf, loadSpeciesPresets } from '../sim/groomPresets.js';
+import { moultLength, shedBurst, shedCount, stepShed, FEATHER_SHED } from '../sim/featherMoult.js';
+import { BIRD_PREEN } from '../sim/birdLife.js';
 
 /**
  * Feathers on the birds (PLAN3 FK): one ladder a bird by its distance and the tier
@@ -220,6 +222,20 @@ export function plumageOf(species, coatName, coat, { male = true, winter = 0 } =
     case 'hen':
       Object.assign(P, { flight: mulC(base, 0.75), flightU: mulC(base, 0.9), tip: stripe, covert: base, tail: stripe, tailTip: stripe, fringe: 0.5, fringeC: mixC(base, C(0.75, 0.55, 0.3), 0.5), breast: mixC(base, belly, 0.4), under: belly, head: base, nape: mane, throat: base });
       break;
+    case 'magpie':
+      // (WP-BIRDS3: black and white; the wings blue with a green-blue sheen, the long tail green-bronze; white scapulars
+      // over the folded wing: the small coverts, smallC; the white belly and flanks; the flight feathers white beneath)
+      Object.assign(P, { flight: mulC(base, 1.3), flightU: mixC(belly, base, 0.35), tip: base, covert: base, smallC: belly, tail: mulC(base, 1.2), tailTip: base, gloss: 0.85, back: base, breast: base, under: belly, head: base, nape: base, throat: base, underC: mixC(belly, base, 0.2), iri: 0.25, iriHue: 0.6, wingIri: 0.85, wingHue: 0.58, tailIri: 1, tailHue: 0.42 });
+      break;
+    case 'mallard':
+      // (the drake: the green head's film, a chestnut breast, grey flanks and back, the blue-purple speculum with its
+      // white edges on the secondaries; white-edged pale tail)
+      Object.assign(P, { flight: C(0.2, 0.19, 0.17), flightU: C(0.55, 0.55, 0.53), tip: C(0.12, 0.11, 0.1), covert: C(0.3, 0.29, 0.27), covertTip: C(0.85, 0.85, 0.83), tail: C(0.55, 0.55, 0.53), tailTip: C(0.8, 0.8, 0.78), gloss: 0.5, back: base, breast: C(0.24, 0.085, 0.035), under: belly, head: mane, nape: mane, throat: mane, underC: C(0.75, 0.75, 0.73), spec: C(0.02, 0.03, 0.12), specTip: C(0.85, 0.85, 0.83), specIri: 0.95, specHue: 0.68, headIri: 1, headHue: 0.36 });
+      break;
+    case 'mallardHen':
+      // (the duck: mottled brown, each feather fringed buff, the same speculum)
+      Object.assign(P, { flight: mulC(base, 0.9), flightU: C(0.5, 0.48, 0.44), tip: stripe, covert: base, covertTip: C(0.82, 0.8, 0.76), tail: mulC(base, 1.1), tailTip: C(0.55, 0.45, 0.32), fringe: 0.7, fringeC: C(0.55, 0.42, 0.25), back: base, breast: belly, under: mixC(belly, C(0.45, 0.38, 0.28), 0.4), head: mane, nape: mane, throat: mixC(belly, C(0.5, 0.42, 0.3), 0.5), underC: C(0.7, 0.68, 0.64), spec: C(0.02, 0.03, 0.12), specTip: C(0.85, 0.85, 0.83), specIri: 0.85, specHue: 0.68 });
+      break;
     case 'rooster':
       Object.assign(P, { flight: C(0.03, 0.025, 0.02), flightU: C(0.05, 0.04, 0.03), tip: C(0.02, 0.02, 0.02), covert: base, covertTip: mane, tail: C(0.012, 0.02, 0.015), tailTip: C(0.01, 0.018, 0.012), gloss: 0.8, streamers: 1.4, back: base, breast: C(0.02, 0.02, 0.018), under: C(0.02, 0.02, 0.018), head: mane, nape: mane, throat: base, tailIri: 0.9, iriHue: 0.38 });
       break;
@@ -248,6 +264,7 @@ export function featherCounts(sp, T = null) {
   if (sp === 'eagle' || sp === 'buzzard') return { p: 10, s: 14, t: 3, r: 12 };
   if (sp === 'songbird' || sp === 'swallow' || sp === 'starling') return { p: 9, s: 9, t: 3, r: 12 };
   if (sp === 'chicken') return { p: 10, s: 12, t: 3, r: 14 };
+  if (sp === 'mallard') return { p: 10, s: 14, t: 3, r: 16 };
   return { p: 10, s: 11, t: 3, r: 12 };
 }
 
@@ -619,9 +636,14 @@ export function cardColours(pl, card) {
   let iri = P.iri ?? 0, hue = P.iriHue ?? 0.6;
   iri *= FEATHER_IRI.where[cardKey(card)] ?? 1;
   if (card.kind === KIND.down) iri = 0;
-  if (card.kind === KIND.tail && P.tailIri) iri = Math.max(iri, P.tailIri);
+  // (WP-BIRDS3: the wing's own film, a magpie's; the speculum's on the secondaries, a mallard's; the tail's own hue)
+  if (P.wingIri && card.kind <= KIND.covert && !card.under && !(card.small && P.smallC)) (iri = Math.max(iri, P.wingIri * (FEATHER_IRI.where[cardKey(card)] ?? 1))), (hue = P.wingHue ?? hue);
+  if (P.specIri && card.kind === KIND.secondary) (iri = Math.max(iri, P.specIri)), (hue = P.specHue ?? hue);
+  if (card.kind === KIND.tail && P.tailIri) (iri = Math.max(iri, P.tailIri)), (hue = P.tailHue ?? hue);
   const neck = card.region === 'neck' || (card.region === 'body' && (card.front ?? 0) > 0.45 && (card.up ?? 0) > -0.35) || (card.region === 'head' && (card.front ?? 0) < -0.3);
   if (neck && P.neckIri) (iri = Math.max(iri * 0.5, P.neckIri)), (hue = P.neckHue ?? hue);
+  // (the head's and the neck's film all over: a drake's green head)
+  if (P.headIri && (card.region === 'head' || card.region === 'neck')) (iri = Math.max(iri, P.headIri)), (hue = P.headHue ?? hue);
   K.iri = clamp01(iri);
   K.hue = hue;
   K.trans = TRANS[card.kind] * (card.region === 'head' || card.region === 'neck' ? 0.6 : 1);
@@ -637,6 +659,8 @@ function baseColours(pl, card) {
       return { top: P.flight, under: P.flightU, tip: P.tip, bars: P.bars, barC: P.barC, mode: P.spots && pl.feathers.spotC && card.k > 0.6 && !pl.winter ? 2 : P.fringe ? 1 : 0, gloss: P.gloss, tipAt: 0.7, spotC: P.spotC, fringeC: P.fringeC };
     case KIND.secondary:
     case KIND.tertial:
+      // (a speculum: the secondaries' own colour and tip, a duck's)
+      if (card.kind === KIND.secondary && P.spec) return { top: P.spec, under: P.flightU, tip: P.specTip ?? P.tip, bars: 0, barC: P.barC, mode: 0, gloss: P.gloss, tipAt: 0.85, spotC: P.spotC, fringeC: P.fringeC };
       return { top: card.kind === KIND.tertial ? mixC(P.flight, P.covert, 0.5) : P.flight, under: P.flightU, tip: P.tip, bars: P.bars, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: 0.85, spotC: P.spotC, fringeC: P.fringeC };
     case KIND.covert: {
       // (under the wing: its coverts' own colour, the side seen from below; the small ones over the arm plain)
@@ -644,7 +668,7 @@ function baseColours(pl, card) {
         const u = P.underC ?? P.flightU;
         return { top: u, under: mulC(u, 0.9), tip: u, bars: 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss * 0.5, tipAt: 1, spotC: P.spotC, fringeC: P.fringeC };
       }
-      const small = card.small ? mixC(P.covert, P.back, 0.3) : P.covert;
+      const small = card.small ? (P.smallC ?? mixC(P.covert, P.back, 0.3)) : P.covert;
       return { top: small, under: P.flightU, tip: card.small ? small : P.covertTip ?? P.covert, bars: 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: card.small ? 1 : P.covertTip ? 0.72 : 1, spotC: P.spotC, fringeC: P.fringeC };
     }
     case KIND.tail: {
@@ -1057,7 +1081,7 @@ const _x1 = new THREE.Vector3(1, 0, 0), _y1 = new THREE.Vector3(0, 1, 0);
 const BODY_BONES = new Set(['body', 'head', 'neck']);
 
 /** The instances a tier's pools hold: its birds' cards; the nearest ones' shells (a pool of their own: they cast no shadow). */
-export const featherCap = (T) => ({ cards: Math.max(1, T?.birds ?? 0) * MAX_CARDS, shells: Math.max(1, (T?.near ?? 0) * (T?.shells ?? 0) * 220) });
+export const featherCap = (T) => ({ cards: Math.max(1, T?.birds ?? 0) * MAX_CARDS + FEATHER_SHED.cap, shells: Math.max(1, (T?.near ?? 0) * (T?.shells ?? 0) * 220) });
 
 /**
  * The feathers drawn: the pool of cards (one instanced draw, its shadow on high and ultra) and the panel's
@@ -1124,13 +1148,16 @@ export class FeatherRenderer {
   cardsOf(F, a) {
     // (its tracts from its library entry once they are read, FEAT-334; till then the build's own)
     const raw = featherTractsOf(F.species);
-    const key = `${this.T.contour}|${this.T.head ? 1 : 0}|${raw ? 't' : '-'}`;
+    // (its moult now, WP-BIRDS3: sim/animalLife.js a.moultK, in steps; -1 none)
+    const mq = (a?.moultK ?? -1) >= 0 ? Math.round(a.moultK * 40) : -1;
+    const key = `${this.T.contour}|${this.T.head ? 1 : 0}|${raw ? 't' : '-'}|${mq}`;
     if (F.featherCards && F.featherCards.key === key) return F.featherCards;
     const T = tractsFor(normalizeTracts(raw ?? defaultTracts(F.species)), F.coat);
     const geo = F.neck?.position ? { neckAt: F.neck.position.toArray() } : {};
     const cards = featherLayout(F.species, F.B, F.L, F.half, this.T.contour, !!this.T.head, raw ? T : null, geo).slice(0, MAX_CARDS);
     // (each its own: its lift, yaw, length and shade by the bird's seed, WP-FEATHERS2)
     jitterCards(cards, a?.seed ?? 0.37);
+    if (mq >= 0) moultCards(cards, mq / 40, a?.seed ?? 0.37, F.species);
     const pl = F.plumage ?? plumageOf(F.species, F.coat, F.pl ?? {}, { male: maleOf(a) });
     const tint = raw ? tractTints(T, plumageOf(F.species, F.coat, F.pl ?? {}, { male: true, winter: 0 })) : null;
     for (const c of cards) {
@@ -1259,10 +1286,16 @@ export class FeatherRenderer {
         A[o * 4 + 2] = det;
         A[o * 4 + 3] = split;
       };
+      // (preening: the feather the beak is drawn through, lifted from its root and drawn out, WP-BIRDS3)
+      const pi = F.preen ? preenCard(lay, F.preen) : -1;
       for (let i = 0; i < n; i++) {
         const c = lay.cards[i];
         if (!this.cardMatrix(F, c, st, _m, fr)) _m.makeScale(0, 0, 0);
         else if (CT && lay.ctT[i] < 0) lay.ctT[i] = CT.texelAt(_v.setFromMatrixPosition(_m).applyMatrix4(_ctInv).toArray());
+        if (i === pi) {
+          const lift = F.preen.on ? BIRD_PREEN_LIFT * Math.sin(Math.PI * F.preen.k) : 0;
+          _m.multiply(_t.makeRotationX(lift)).multiply(_t.makeTranslation(0, 0, -0.08 * lift));
+        }
         _m.toArray(M, (off + i) * 16);
         state(off + i, c, S, i);
       }
@@ -1283,6 +1316,8 @@ export class FeatherRenderer {
       done = k + 1;
     }
     this.slots.length = done;
+    // the feathers shed by hits, loose after the birds' (WP-BIRDS3)
+    off += this.looseFeathers(world, figs, eye, dt, sim, W, off, cap);
     for (const [m, n] of [[this.mesh, off], [this.shellMesh, so]]) {
       m.count = n;
       if (n > 0) {
@@ -1300,6 +1335,89 @@ export class FeatherRenderer {
     this.stats.shaded = birds.length;
     this.stats.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
     return this.stats;
+  }
+
+  /**
+   * The feathers shed by a hit (WP-BIRDS3; sim/featherMoult.js, rules coats.json feathers.shed): a burst off each bird
+   * whose hurtT changes within near m of the eye (its own feathers' colours: the body's and the coverts'), each falling,
+   * rocking and drifting with the wind, then lying where it came down a while and fading. Drawn in the cards' pool at
+   * off (room up to cap). → how many drawn.
+   */
+  looseFeathers(world, figs, eye, dt, sim, W, off, cap) {
+    const SH = FEATHER_SHED;
+    const L = (this.loose ??= []);
+    for (const [a, F] of figs) {
+      if (F.kind !== 'bird' || FEATHERLESS.has(F.species)) continue;
+      const h = a.hurtT ?? null;
+      // (first seen: an old hit sheds nothing)
+      if (F.shedT === undefined) {
+        F.shedT = h;
+        continue;
+      }
+      if (h == null || h === F.shedT) continue;
+      F.shedT = h;
+      const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
+      if (d > SH.near) continue;
+      const ground = a.air ? a.groundY ?? a.home?.[1] ?? a.p[1] : a.p[1];
+      const from = [a.p[0], a.p[1] + 0.35 * F.L, a.p[2]];
+      const burst = shedBurst(shedCount(a.kg ?? 0.5, !!a.dead), from, (a.seed ?? 0.37) * 31 + (h % 97), { ground, vel: a.vel ?? [0, 0, 0] });
+      const pl = F.plumage ?? plumageOf(F.species, F.coat, F.pl ?? {}, { male: maleOf(a) });
+      for (const f of burst) {
+        const card = f.contour ? { kind: KIND.contour, region: 'body', up: f.i % 2 ? 0.4 : -0.5, front: 0 } : { kind: KIND.covert, k: 0.5 };
+        f.col = cardColours(pl, card);
+        f.kind = card.kind;
+        f.len = (f.contour ? 0.13 : 0.18) * F.L;
+        f.wid = (f.contour ? 0.1 : 0.06) * F.L;
+        L.push(f);
+      }
+      this.looseRev = (this.looseRev ?? 0) + 1;
+    }
+    while (L.length > SH.cap) L.shift(), (this.looseRev = (this.looseRev ?? 0) + 1);
+    if (!L.length) return 0;
+    // (each this step: the wind where it is while it falls)
+    for (let i = L.length - 1; i >= 0; i--) {
+      const f = L[i];
+      let wv = [0, 0];
+      if (f.down < 0 && (sim || world)) {
+        const o = windAt(sim ?? { world, weather: W }, f.p[0], f.p[1], f.p[2], _wind, { gusts: true });
+        wv = [o.vx ?? 0, o.vz ?? 0];
+      }
+      if (!stepShed(f, dt, wv)) L.splice(i, 1), (this.looseRev = (this.looseRev ?? 0) + 1);
+    }
+    const n = Math.min(L.length, Math.max(0, cap - off));
+    if (!n) return 0;
+    const G = this.mesh.geometry, M = this.mesh.instanceMatrix.array;
+    const S = G.attributes.aState.array, MO = G.attributes.aMore.array, TR = G.attributes.aTrace.array;
+    // (their colours written when they or their place change)
+    const repaint = this.loosePaint?.off !== off || this.loosePaint?.rev !== this.looseRev || this.loosePaint?.n !== n;
+    for (let i = 0; i < n; i++) {
+      const f = L[i], o = off + i;
+      const k = 1 - (f.fade ?? 0);
+      const rock = f.rock ?? 0;
+      // (falling: rocking side to side and tumbling a little; down: flat on the ground)
+      _e.set(f.down >= 0 ? 0.04 : 0.35 * rock + 0.2 * Math.sin(f.t * f.tumble), f.yaw, f.down >= 0 ? 0 : 0.5 * rock, 'YXZ');
+      _q.setFromEuler(_e);
+      _p.set(f.p[0], f.p[1] + (f.down >= 0 ? 0.003 : 0), f.p[2]);
+      _m.compose(_p, _q, _s.set(f.wid * k, f.len * k, f.len * k));
+      _m.toArray(M, o * 16);
+      S.fill(0, o * 4, o * 4 + 4);
+      TR.fill(0, o * 4, o * 4 + 4);
+      if (repaint) {
+        const K = f.col;
+        G.attributes.aTop.array.set([K.top[0], K.top[1], K.top[2], f.kind], o * 4);
+        G.attributes.aUnder.array.set([K.under[0], K.under[1], K.under[2], 0], o * 4);
+        G.attributes.aTip.array.set([K.tip[0], K.tip[1], K.tip[2], (K.mode ?? 0) * 2 + Math.min(0.99, K.gloss ?? 0)], o * 4);
+        G.attributes.aMisc.array.set([0, K.tipAt ?? 0.8, Math.floor((K.hue ?? 0) * 16) + Math.min(0.99, K.iri ?? 0), (f.i * 0.618) % 1], o * 4);
+      }
+      MO.set([0, K_TRANS_LOOSE, 0, 0], o * 4);
+    }
+    if (repaint) {
+      for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc']) G.attributes[k].needsUpdate = true;
+      this.loosePaint = { off, rev: this.looseRev, n };
+      // (the birds' slots after them painted again next time: their colours were not moved)
+    }
+    this.stats.loose = n;
+    return n;
   }
 
   /** The panel's state on a bird by its rung (render/animals.js featherMaterial uFx: cards, wet, fluff, ruffle). */
@@ -1322,6 +1440,8 @@ export class FeatherRenderer {
    * product.
    */
   cardMatrix(F, c, st, out, frames = null) {
+    // (dropped in its moult: not there)
+    if (c.gone) return false;
     const fr = frames ?? this.frames(F);
     const fold = st.fold;
     const q40 = (x) => Math.round(x * 40), q20 = (x) => Math.round(x * 20);
@@ -1436,6 +1556,35 @@ export function barbDetail(k, d, L, T) {
   if (!T || !(T.barbs > 0) || k >= (T.near ?? 0)) return 0;
   const reach = T.barbs * Math.sqrt(Math.max(0.05, L));
   return d < reach ? clamp01((reach - d) / (0.3 * reach)) : 0;
+}
+
+/** How much light a loose feather lets through. */
+const K_TRANS_LOOSE = 0.4;
+/** The lift (rad) of the feather the beak is drawn through (rules birds.json preen.lift). */
+const BIRD_PREEN_LIFT = BIRD_PREEN.lift;
+
+/**
+ * Each card's moult now (WP-BIRDS3; sim/featherMoult.js moultLength, rules coats.json feathers.moult): a dropped one
+ * gone (c.gone), a growing one shorter and narrower (a pin feather), the down kept. m: how far through the moult (0..1).
+ */
+export function moultCards(cards, m, seed = 0.37, species = null) {
+  for (const c of cards) {
+    if (c.kind === KIND.down) continue;
+    const f = moultLength(c, m, seed, species);
+    if (f <= 0) c.gone = true;
+    else if (f < 1) (c.len *= f), (c.wid *= 0.45 + 0.55 * f);
+  }
+  return cards;
+}
+
+/**
+ * The card the beak is drawn through now (preening: sim/birdLife.js preenStroke's side and which): of the folded wing's
+ * tertials and secondaries on that side, along their row. → its index, or -1.
+ */
+export function preenCard(lay, st) {
+  const side = st.side > 0 ? 1 : -1;
+  const list = ((lay.preenList ??= {})[side] ??= lay.cards.map((c, i) => [c, i]).filter(([c]) => (c.kind === KIND.tertial || c.kind === KIND.secondary) && Math.sign(c.sgn) === side && !c.gone).sort((p, q) => p[0].kind - q[0].kind || q[0].k - p[0].k).map(([, i]) => i));
+  return list.length ? list[Math.min(list.length - 1, Math.floor(st.which * Math.min(list.length, 6)))] : -1;
 }
 
 /** A bird's feather materials (its merged one, or each part's). */

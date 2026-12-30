@@ -30,6 +30,7 @@ The make*.mjs scripts of the code-to-files work (FEAT-177, FEAT-200, FEAT-205) w
 | `makeCity.mjs` | the city's building files and each city place of the scenes (layout, streets, buildings, furniture) from its seed and `src/files/rules/cityRules.json` ([port city](world/port-city.md)); the files written small (objects/glbCompact.js), only those that changed (a piece on the disk is its shape already; a set the same as on the disk left with its picture); `compact` makes the files on the disk small without making them again (FEAT-220) | `node tools/authoring/makeCity.mjs buildings`, then `… scene`, after changing the generator or its rules |
 | `makeBoatFiles.mjs` | the small boats' objects (FEAT-276): `ships/boats/rowboat`, `motorboat`, `sailing-dinghy`, `canoe`, from the boat the world draws (`render/rowBoatMesh.js`, each kind's `BOAT_PRESETS`), the hull a closed solid, the pieces, pivots and hit zones placed again, the levels at fewer stations; its numbers in `tools/authoring/boatFiles.json` ([floating](physics/floating.md#kinds-of-boat)) | `node tools/authoring/makeBoatFiles.mjs [id …]` after changing the boats' builder or that file (then the pictures: `node scripts/objectThumbs.mjs --only <ids>`) |
 | `makeTransitFiles.mjs` | the transport service's objects (WP-TR2, own geometry): the tram's section (`vehicles/rail/tram`), the ferry (`ships/ships/ferry`), the departure board (`props/signs/departure-board`); their numbers in `public/examples/rigs/transit.rig.json` ([routes, stations and services](world/transport.md)) | `node tools/authoring/makeTransitFiles.mjs [id …]` after changing a design |
+| `landMaps.mjs` | the lands' heightmaps (`public/library/lands/<land>.land.json` and its `.heights.bin`: FEAT-205 (c)) from the land's height function (models/fantasyIsland.js `LANDS.dragonIsle.drawn`, the one its places' voxels are made of), sampled over its box; its numbers in `tools/authoring/landMaps.json` ([the land as a heightmap](world/fantasy-world.md#the-land-as-a-heightmap)) | `node tools/authoring/landMaps.mjs [land …] [--check]` after changing the land's function or that file |
 
 Why these stay: their inputs are live (the design modules are tested and shared with the editor's house generator;
 the city generator and its rules are edited), and nothing in the editor or the assistant writes the same files. The
@@ -66,7 +67,6 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | `bench.js` | a scenario's steps timed | `node scripts/bench.js <scenario> [warm] [steps] [dt]` |
 | `profile.js` | a scene's step split by pass | `node scripts/profile.js [scene]` |
 | `trace.js` | voxels of some materials near a point over time | `node scripts/trace.js <scene> <mats> [seconds]` |
-| `sculptCost.mjs` | the cost of sculpted agents (bake, memory, update) | `node scripts/sculptCost.mjs` |
 
 **The assistant and local AI**
 
@@ -102,7 +102,6 @@ prim files' tool is the only way to make a file for a new parameter set of those
 |---|---|---|
 | `planSync.mjs`, `planSync.data.mjs`, `planSync.header.md` | docs/plans/PLAN.md built from its data | `node scripts/planSync.mjs` |
 | `planChecks.data.mjs` | the user checks: each item's browser checks (link, steps, question, state), listed in PLAN.md's User checks by `planSync.mjs`; a package writes its checks here | `node scripts/planSync.mjs` |
-| `moveModule.mjs`, `moves/` | moving source files and rewriting every reference (the src/ layout's moves) | `node scripts/moveModule.mjs [--dry] <from> <to>` |
 
 Candidates to look at again: `bakeWornGear.mjs`, `rigDigits.mjs`, `buildStarCatalogue.mjs`, `vendorScans.mjs` and
 `creatureFigures/` are authoring tools by this rule and could move to `tools/authoring/`; `skeletonFrames.mjs`'s

@@ -42,8 +42,14 @@ export const PROBE_GI = RULES;
 export const PROBE_PAGES = 5;
 export const PROBE_TIERS = Object.fromEntries(Object.entries(RULES.tiers).filter(([k]) => k !== '_'));
 
+/** A number as a GLSL float literal. */
+const glslNum = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
 export const PROBE_GI_PARS = /* glsl */ `
 #if NUM_LIGHT_PROBE_GRIDS > 0
+
+#define PROBE_GI_GOOD_LO ${glslNum(RULES.look.good[0])}
+#define PROBE_GI_GOOD_HI ${glslNum(RULES.look.good[1])}
 
 // FEAT-343 (AAA A4): the voxel irradiance probes (render/probeGI.js), in place of three's additive grid. The atlas: pages
 // along z (R, G, B: L1 harmonics; the visibility, its first + 8 inside a solid; the free box packed, the local light's
@@ -81,6 +87,12 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 	vec4 v = vec4( 0.0 );
 	float lc = 0.0;
 	bool weighted = hp.y > 0.5;
+	// (WP-DARKWALLS) how far the weighted lookup can go by its probes: the share of the eight's weight (trilinear × facing)
+	// left after the skips (inside a solid, the leak test); where next to nothing is left (every probe of the eight inside
+	// a solid or past a wall: a wall facing a narrow gap, a block of containers) the renormalised skipped probes (a solid's
+	// harmonics none, its visibility none) drew the surface black. There the hardware trilinear is mixed in (the medium
+	// tier's, those in a solid filled from their neighbours). 0: the hardware trilinear only (medium, low).
+	float good = 0.0;
 	if ( weighted ) {
 
 		vec3 gc = clamp( ( q - bmin ) / sp - 0.5, vec3( 0.0 ), res - 1.0 );
@@ -88,6 +100,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 		vec3 f = gc - i0f;
 		ivec3 i0 = ivec3( i0f );
 		float wsum = 0.0;
+		float wbase = 0.0;
 		for ( int k = 0; k < 8; k ++ ) {
 
 			ivec3 o = ivec3( k & 1, ( k >> 1 ) & 1, ( k >> 2 ) & 1 );
@@ -98,6 +111,7 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 			float dl = length( toProbe );
 			float bf = dl > 1e-4 ? 0.5 + 0.5 * dot( toProbe / dl, wn ) : 1.0;
 			w *= bf * bf + 0.05;
+			wbase += w;
 			ivec3 a = ivec3( ip.x, ip.y, ip.z + 1 );
 			vec4 pv = texelFetch( atlas, a + ivec3( 0, 0, 3 * page ), 0 );
 			if ( pv.x > 5.0 ) {
@@ -125,17 +139,19 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 		b *= iw;
 		v *= iw;
 		lc *= iw;
+		good = smoothstep( PROBE_GI_GOOD_LO, PROBE_GI_GOOD_HI, wsum / max( wbase, 1e-6 ) );
 
-	} else {
+	}
+	if ( good < 1.0 ) {
 
 		vec3 uvw = clamp( ( q - bmin ) / ( bmax - bmin ), 0.5 / res, 1.0 - 0.5 / res );
 		float zb = uvw.z * res.z + 1.0;
 		float depth = float( ts.z );
 		float pz = float( page );
-		r = texture( atlas, vec3( uvw.xy, zb / depth ) );
-		g = texture( atlas, vec3( uvw.xy, ( zb + pz ) / depth ) );
-		b = texture( atlas, vec3( uvw.xy, ( zb + 2.0 * pz ) / depth ) );
-		lc = texture( atlas, vec3( uvw.xy, ( zb + 4.0 * pz ) / depth ) ).w;
+		r = mix( texture( atlas, vec3( uvw.xy, zb / depth ) ), r, good );
+		g = mix( texture( atlas, vec3( uvw.xy, ( zb + pz ) / depth ) ), g, good );
+		b = mix( texture( atlas, vec3( uvw.xy, ( zb + 2.0 * pz ) / depth ) ), b, good );
+		lc = mix( texture( atlas, vec3( uvw.xy, ( zb + 4.0 * pz ) / depth ) ).w, lc, good );
 
 	}
 	vec4 hr = texelFetch( atlas, ivec3( 0, 0, hz ), 0 );
@@ -144,15 +160,18 @@ vec4 probeGISample( highp sampler3D atlas, const in vec3 bmin, const in vec3 bma
 	vec3 e = max( vec3( probeGIE( r, wn ), probeGIE( g, wn ), probeGIE( b, wn ) ), vec3( 0.0 ) );
 	vec3 e0 = max( vec3( probeGIE( hr, wn ), probeGIE( hg, wn ), probeGIE( hb, wn ) ), vec3( 1e-3 ) );
 	vec3 fac = clamp( e / e0, vec3( hq.x ), vec3( hq.y + lc ) );
-	float so = 1.0;
-	if ( weighted ) {
+	float so = clamp( dot( fac, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
+	if ( good > 0.0 ) {
 
+		// (WP-DARKWALLS) the reflection's occlusion: the visibility toward it, but never under the light the probe gets from
+		// round the reflection over the open sky's from there (the same ratio as the ambient's, toward the reflection). The
+		// visibility alone took every voxel a probe's ray met for darkness: the lit ground below a wall's reflection, the wall
+		// across the street, the wall itself behind the lobe, so every wall seen from above kept a third of the sky's reflection
+		// even in the open, and a bare metal (the yard's steel boxes, all reflection) drew near black.
 		vec3 rd = reflect( - transformNormalByInverseViewMatrix( viewDir, viewMatrix ), wn );
-		so = clamp( probeGIE( v, rd ) * 0.31831, 0.0, 1.0 );
-
-	} else {
-
-		so = clamp( dot( fac, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
+		vec3 er = max( vec3( probeGIE( r, rd ), probeGIE( g, rd ), probeGIE( b, rd ) ), vec3( 0.0 ) ) / max( vec3( probeGIE( hr, rd ), probeGIE( hg, rd ), probeGIE( hb, rd ) ), vec3( 1e-3 ) );
+		float sw = clamp( max( probeGIE( v, rd ) * 0.31831, dot( er, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.0, 1.0 );
+		so = mix( so, sw, good );
 
 	}
 	so = mix( 1.0, so, clamp( hp.w, 0.0, 1.0 ) * inside );
@@ -287,7 +306,9 @@ export function makeAtlas(res) {
 /**
  * The weighted lookup's eight probes and their weights (the GLSL's loop in PROBE_GI_PARS, for the tests): the point p
  * (world-local m) on the unit normal n, the grid's spacing sp and res; validAt(i) false for a probe inside a solid;
- * boxAt(i) a probe's free box ([x, y, z] packed; null: open), leak the ramp. Returns { idx, w } (w summing to 1).
+ * boxAt(i) a probe's free box ([x, y, z] packed; null: open), leak the ramp. Returns { idx, w, share, good } (w summing
+ * to 1; share: the eight's weight left after the skips over theirs before (trilinear × facing); good: how much of the
+ * weighted lookup is used, smoothstep(look.good) of the share, the rest the hardware trilinear: WP-DARKWALLS).
  */
 export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset = RULES.look.normalOffset, boxAt = () => null, leak = RULES.look.leak) {
   const q = [0, 1, 2].map((a) => p[a] + n[a] * sp[a] * normalOffset);
@@ -295,7 +316,7 @@ export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset 
   const i0 = gc.map((v, a) => Math.min(Math.floor(v), Math.max(res[a] - 2, 0)));
   const f = gc.map((v, a) => v - i0[a]);
   const idx = [], w = [];
-  let sum = 0;
+  let sum = 0, base = 0;
   for (let k = 0; k < 8; k++) {
     const o = [k & 1, (k >> 1) & 1, (k >> 2) & 1];
     const ip = i0.map((v, a) => v + o[a]);
@@ -304,6 +325,7 @@ export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset 
     const dl = Math.hypot(...d);
     const bf = dl > 1e-4 ? 0.5 + (0.5 * (d[0] * n[0] + d[1] * n[1] + d[2] * n[2])) / dl : 1;
     wt *= bf * bf + 0.05;
+    base += wt;
     const i = ip[0] + res[0] * (ip[1] + res[1] * ip[2]);
     if (!validAt(i)) wt *= 1e-4;
     const box = boxAt(i);
@@ -320,7 +342,23 @@ export function lookupWeights(p, n, sp, res, validAt = () => true, normalOffset 
     w.push(wt);
     sum += wt;
   }
-  return { idx, w: w.map((v) => v / Math.max(sum, 1e-6)) };
+  const share = sum / Math.max(base, 1e-6);
+  return { idx, w: w.map((v) => v / Math.max(sum, 1e-6)), share, good: smoothstep(RULES.look.good[0], RULES.look.good[1], share) };
+}
+
+const smoothstep = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The weighted lookup's reflection occlusion (PROBE_GI_PARS; WP-DARKWALLS): visE the visibility's irradiance toward the
+ * reflection (its harmonics' E(rd)), ratio the luminance of the probe's irradiance toward it over the open sky's; the
+ * visibility (visE / π) but never under the ratio, 0..1. (The visibility alone took the lit ground, a lit wall across the
+ * street and the wall itself for darkness: a third of the sky's reflection on any wall seen from above.)
+ */
+export function probeSpecOcc(visE, ratio) {
+  return Math.min(1, Math.max(0, visE / Math.PI, ratio));
 }
 
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

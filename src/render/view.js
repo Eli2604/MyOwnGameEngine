@@ -6,6 +6,7 @@ import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { installVelocity, velocityFrame } from './velocity.js';
 import { applyShaderChecks } from './shaderChecks.js';
+import { shaderStatsOn, installShaderStats } from './shaderStats.js';
 import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
 import { seaEyeStep } from './seaEye.js';
@@ -321,6 +322,8 @@ export class View {
     applyShaderChecks(this.renderer);
     // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
     this.webgpu = isWebGPU(this.renderer);
+    // (?shaderStats=1: each program's name, sizes and compile time logged, render/shaderStats.js, WP-SHADERCOST; fire.shaderStats() the table)
+    this.shaderStats = !this.webgpu && shaderStatsOn() ? installShaderStats(this.renderer) : null;
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opts.gpu?.want ?? 'webgl', from: opts.gpu?.from ?? 'default', reason: opts.gpu?.reason ?? '', auto: opts.gpu?.auto ?? null, owner: opts.gpu?.owner ?? 'play', label: '' };
     this.nodes = this.webgpu ? opts.nodes : null;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -575,6 +578,11 @@ export class View {
     // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
     this.enemies.precompileWait = parallelCompile(this.renderer) ? 90000 : 4000;
+    // (WP-SHADERCOST: the warm-up's figure kept till his programs are in, render/enemies.js holdWarm: a material without a program is done)
+    this.enemies.programReady = (m) => {
+      const p = this.renderer.properties?.get?.(m)?.currentProgram;
+      return !p || (p.isReady?.() ?? true);
+    };
     // what is drawn with a new material waits (a frame or more) while its program compiles in the
     // background, instead of the page standing still for it (render/asyncCompile.js): a plain
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
@@ -594,6 +602,7 @@ export class View {
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
+    this.dogs.shareLimp(this.animals.limp); // (a dog killed in play goes limp under the beasts' cap, in their physics world: render/beastLimp.js, WP-DOGLIMP)
     this.treeDetailR = new TreeDetailRenderer(this.root); // a tree close up: roots, fungi, climbers, moss, lichen, mistletoe, resin (render/treeDetail.js; PLAN3 FJ)
     this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
     this.swarms = new SwarmRenderer(this.root); // insects and small fish schools painted on a terrain, posed in the GPU (render/swarms.js, PLAN3 HM d)
@@ -1051,9 +1060,41 @@ export class View {
   }
 
   /**
+   * The ground in the column at world (x, z) for the volumetric fog's map (WP-FOG2; render/froxelFog.js FogGround): the
+   * top of the ground's materials (volumetricFog.json ground.materials: soil, rock, sand, water…) under whatever stands
+   * on it (a house, a tree), scanned down at most ground.scan cells; a column with none of them its top solid; NaN
+   * outside the world (the ground under the eye there).
+   */
+  fogGroundAt(x, z) {
+    const w = this.world;
+    if (!w?.colTop || !w.mat) return NaN;
+    const C = (this._fogGA ??= { l: new THREE.Vector3(), ground: null });
+    const G = VFOG_RULES.ground;
+    C.ground ??= Uint8Array.from(MATERIALS, (m) => (G.materials.includes(m.name) ? 1 : 0));
+    const L = this.root.worldToLocal(C.l.set(x, 0, z));
+    const ix = Math.floor(L.x / w.h), iz = Math.floor(L.z / w.h);
+    if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return NaN;
+    const top = w.colTop[ix + w.nx * iz];
+    let found = -1, first = -1;
+    for (let y = top, k = 0; y >= 0 && k < G.scan; k++, y--) {
+      const m = w.mat[ix + w.nx * (y + w.ny * iz)];
+      if (!m) continue;
+      if (C.ground[m]) {
+        found = y;
+        break;
+      }
+      if (first < 0 && !TREE_MAT[m]) first = y;
+    }
+    const g = found >= 0 ? found : first >= 0 ? first : top;
+    C.l.set(L.x, (g + 1) * w.h, L.z);
+    return this.root.localToWorld(C.l).y;
+  }
+
+  /**
    * The volumetric fog's frame (AAA-24; render/froxelFog.js on WebGL, render/tslFog.js on WebGPU): the weather's medium
-   * (outdoors: none of the weather's in a dark place, the haze and the fire's smoke only), the ground's height under the eye,
-   * the wind, the sun (its shadow map), the sky, the material fog (the carve), the nearest lamps and the fire.
+   * (outdoors: none of the weather's in a dark place, the haze and the fire's smoke only), the ground's height under the eye
+   * and the columns round it (WP-FOG2: fogGroundAt, the map under the cells), the wind, the sun (its shadow map), the sky,
+   * the material fog (the carve), the nearest lamps (their shadow maps, WP-FOG2) and the fire.
    */
   updateVolumetricFog() {
     const P = this.post;
@@ -1075,7 +1116,9 @@ export class View {
     const lamps = gatherLamps(e.lights, e.fire, e.eye, P.vfog?.cfg?.lights ?? P.options?.vfog?.lights ?? 0, e.scratch);
     // (the sun's share of the light: how much of the material fog's light the sun's shadow takes away)
     const sl = e.sunCol.r * 0.2126 + e.sunCol.g * 0.7152 + e.sunCol.b * 0.0722, kl = e.skyCol.r * 0.2126 + e.skyCol.g * 0.7152 + e.skyCol.b * 0.0722;
-    const o = { weather: W, groundY: this.fogGroundY(e.eye), wind: e.wind, time: this.time ?? 0, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, fog: this.scene.fog, sunShare: sl / Math.max(1e-4, sl + kl), lamps, fire: e.fire };
+    // (WP-FOG2: the ground under each cell from a map round the eye, filled from the world's columns)
+    e.groundAt ??= (x, z) => this.fogGroundAt(x, z);
+    const o = { weather: W, groundY: this.fogGroundY(e.eye), wind: e.wind, time: this.time ?? 0, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, fog: this.scene.fog, sunShare: sl / Math.max(1e-4, sl + kl), lamps, fire: e.fire, eye: e.eye, groundAt: this.world?.colTop ? e.groundAt : null, groundKey: this.world ?? null };
     if (P.vfog?.setScene) P.vfog.setScene(o);
     else P.setFog?.(o);
   }
@@ -2351,10 +2394,12 @@ export class View {
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
     // (a program over the GPU's texture units named once in the console, when the programs change: render/textureUnits.js)
+    // (WP-SHADERCOST2: only the programs whose compile is done are read, never one still compiling: that read waited for
+    // the driver, the pasture's page held 104 s on the figure's; those still compiling looked at again each frame till read)
     const np = this.renderer.info?.programs?.length ?? 0;
-    if (np !== this._unitsChecked) {
+    if (np !== this._unitsChecked || this._unitsWaiting) {
       this._unitsChecked = np;
-      overBudget(this.renderer);
+      this._unitsWaiting = overBudget(this.renderer).waiting ?? 0;
     }
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.pbrRenderer);
@@ -2677,6 +2722,8 @@ export class View {
     }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     // (on the WebGPU path the mirror only, as gpuPath.json sea.mirror has it: render/waterMirror.js; the probes are WebGL cube targets)
+    // (WP-SSR2: the window glass and the sea trace their own reflections on the copy it takes, where the tier has it: render/ssr.js)
+    this.waterMirror.ssrBlend = !this.webgpu && !!this.preset.post && !!this.post?.ssrBlendOn;
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
     // (and, while a close face's tier asks for it, the probe for the eyes' corneas: operator/eyeAim.js, FEAT-348)
@@ -2805,8 +2852,10 @@ export class View {
     if (t - P.at < P.fillEvery) return;
     P.at = t;
     if ([...P.ctx.wanted].every((k) => P.ctx.filled.has(k))) return;
+    // (never waiting for a bake: the layers baked read back within a budget a call, the rest at the next; WP-GPUWORLD3)
+    const R = this.nodes.RULES.pbrContext;
     P.running = this.nodes
-      .pbrContextFill(P.ctx, P.baker)
+      .pbrContextFill(P.ctx, P.baker, { badExtremeShare: R.badExtremeShare, wait: false, budgetMs: R.fillBudgetMs })
       .catch((e) => console.warn('pbr layers for WebGPU', e))
       .finally(() => (P.running = null));
   }

@@ -66,7 +66,8 @@ body, and unskinned for what hangs on a bone (his rifle, magazine, carbine, helm
   does, each program when first drawn, the page waiting (to compare).
 - **One figure program, not two.** The Rig's figures draw their rigid parts as rigid skinned meshes (operator/rigidSkin.js,
   `OperatorFigure(A, { rigidSkin: true })`): each part's skeleton is the mesh itself, so every vertex stays where it is in
-  its own frame wherever the part hangs or is thrown, and the parts share the body's skinned program (and his stand-in's,
+  its own frame wherever the part hangs or is thrown, and the parts share one skinned program (since WP-SHADERCOST his kit's own
+  small one, operator/shader.js `makeOperatorKitMaterial`: [the figure's programs](../rendering/renderer-core.md#the-figures-programs-what-they-cost-to-compile-wp-shadercost); his stand-in's,
   and the shadow pass's skinned depth program). Their weight on bone 1 is negative (2, -1: the same matrix twice), the mark
   the figure's vertex stage reads so his clothes' cover never cuts them. The world's figures are unchanged (their culling
   treats skinned meshes as the body).
@@ -75,7 +76,7 @@ body, and unskinned for what hangs on a bone (his rifle, magazine, carbine, helm
   not end the wait (three then reads the program's uniforms there, which wait the same): the background compile does.
 - **Counted without a GPU.** render/programVariants.js keys each mesh's program as three would (material kind, its own key
   and patches, skinned, morphs, vertex colours, side, the physical lobes it has on); test/rigPrograms.test.js keeps the
-  default soldier at the Rig's open under the rules' ceilings (`rig.maxFigurePrograms`, `rig.maxFigurePhysical`: one).
+  default soldier at the Rig's open under the rules' ceilings (`rig.maxFigurePrograms`, `rig.maxFigurePhysical`: two, his body's and his kit's).
   In a page, `__rigPrograms()` lists what the stage's scene asks for now.
 
 The physical lobes three compiles in only when above 0 (sheen, clearcoat, iridescence, transmission): the figure has sheen
@@ -393,6 +394,12 @@ and the shoes), whatever the quality. Drag a garment and it follows the hand, no
 the cloth round it pulled along; let go and it falls back (a fitted garment eases back, a cape swings). The clothes
 keep moving while the transport holds his pose. With no garments cut by pattern it says where to add them (Agent ›
 Looks › 👕 Garments by pattern…).
+
+**His face's skin pulled** (FEAT-377, WP-HEADCLOTH3; rig/skinPull.js `mountSkinPull`): shift-drag on a figure's face (any
+tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pulls his skin as cloth (his own ICT head's,
+operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
+phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
+until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
 
 ### An agent's hit zones
 
@@ -777,7 +784,9 @@ src/files/rules/rigLayout.json `seat`), so its height, facing and room show at o
 The rig file's numbers, what it fires and its layout, edited by hand: see
 [Rig files › tuning](rig-files.md#tuning-a-kinds-numbers), [Rig files › munitions](rig-files.md#munitions-what-it-fires-as-data)
 (each munition's calibre, mass, v0, drag, motor and game numbers as inputs, live like the tuning: the frigate's round
-shot, the launchers' rocket and missile, the artillery's shells) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
+shot, the launchers' rocket and missile, the artillery's shells, the tank's rounds, the helicopter's rounds, rockets and
+missiles and the rounds' recoil; the helicopter's armament presets and the pintle guns' bursts are its Tuning's
+`armament.*` and `pintle.*`, FEAT-206 WP-MUN2) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
 
 ## Exporting a figure: ⤓ .glb
 
@@ -800,8 +809,15 @@ a small canvas, their settings, and an animation pane that keys them over time. 
 (localStorage `ownvfx.v1`); the assistant's `listVfx`, `setVfx` and `keyVfx` edit the same library.
 
 **On the stage** (FEAT-365): an effect **fixed to** a bone of the figure (a hand, the head, a foot, the gun: *Bone: handR*;
-☝ Fingertip puts it at his fingers' tips) or a **held prop's tip** (a torch, a sparkler, a light stick: their tips in the
-hand's frame) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). It is drawn on the Rig's
+☝ Fingertip puts it at his fingers' tips) or a **held prop's tip** (📦 the object in his hand, a torch, a sparkler, a
+light stick) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). A prop's tip is read
+from **the 📦 object in that hand** (Gear & loadout › Props from 📦 Objects; objects/carry.js): from its file, a node
+named *tip*, *lens*, *flame*, *muzzle*… or a `tip: [x, y, z]` in a node's extras; else from its bounds, the far end of
+its longest axis from his grip. **An object of the Rig's bench** (rig/benchPropsStage.js, WP-BENCHTIP) counts too while
+his hands hold it (between its grab and its release, by that hand or both): its tip read the same way, its bounds' far
+end from that hand's grip point, so a prop swung in a bench clip paints its trail; before the grab and after the release
+it is not in his hand. Only while that hand is empty is it a fixed point in the hand's frame (the rules';
+*held*: his palm). The pane says which one it is on the selected man. It is drawn on the Rig's
 stage on the selected figure (src/rig/vfxStage.js) and follows his animation: the transport's preview, its play, and a
 film or a still taken of the stage (the recorder and the pictures read the stage's canvas). Its keys are sampled at the
 transport's time.
@@ -823,7 +839,18 @@ trail's ranges and the preset's values, the decimation, how dark the stage goes)
 
 The assistant: `setVfx` with `attach` ({ bone | prop, offset }; false: off the stage), `trail` ({ … }; true: the
 defaults; false: none) or `lightPaint: true`; `keyVfx` with `trail` ({ on, width, glow, opacity, colour, colour2 }).
-Limits: on the Rig's stage only (not yet on a figure in Play or in a film's world scene); one figure (the selected one).
+**In Play and films** (WP-LIGHTPAINT2): an effect fixed on him can also go on the men in the world, in Play and in a
+film's world scene (src/rig/vfxWorld.js, stepped by render/enemies.js after their figures are posed): *Everyone* (an
+effect on a held prop: everyone holding a 📦 object in that hand), or the men **named** (the selected man's name is
+offered; an agent's name as the Rig and the squads give it; `world: { all } | { names }`). Each man has his own
+particles and trail at his bone or his object's tip, keyed on his own clock from when it came on him. A man hidden or
+farther than *far* from the camera lifts the pen; a man gone takes his effects with him. At most a few men at once; the
+world is never dimmed (*Dark stage* is the Rig's stage only). 🧹 Clear trails clears the world's too. The numbers:
+lightPaint.json `heldTip` and `world`.
+
+The assistant: `setVfx` with `world` ({ all: true } or { names: [...] }; false: the Rig's stage only) and the prop
+*held*. A bench clip played in the world (render/benchPlayDraw.js) gives its object's tip to his effects there too. Limits:
+on the Rig's stage the selected man only; an object he carries wins over a bench object in the same hand.
 
 ## Panes, overlays, dialogs
 
@@ -864,6 +891,7 @@ Limits: on the Rig's stage only (not yet on a figure in Play or in a film's worl
 | src/rig/benchPlay.js, src/rig/benchPlayWorld.js, src/editor/benchPlayMenu.js | a clip with its objects played in the world: from a film, the outliner's menu, a man's task, the assistant |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
 | src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
+| src/rig/skinPull.js, src/operator/headClothFig.js, src/sim/headCloth.js | his face's skin pulled (shift-drag) |
 | src/operator/figureGlb.js | ⤓ .glb |
 | src/sim/companions.js, src/sim/dogs.js, src/sim/animals.js | companions in the world |
 | src/ui/dialogs.js, src/ui/panes.js | dialogs, messages, panes |

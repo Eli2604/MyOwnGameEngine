@@ -54,6 +54,7 @@
     "headKeep": 0.5,
     "fold": { "front": -1, "hind": 1 },
     "bendTrust": 0.2,
+    "paw": { "note": "Each paw turned to the ground under it where it is down (AAA-23 stage 3, WP-ANIM3): the lower leg's lowest part (its paw) turned about its sole's middle from the clip's turn over the level floor towards the ground's normal, within pitch (about the leg's hinge, rad) and roll (across it, rad); fully down within downFull of its place over the ground, not at all past downNone (in its legs' length: a swinging paw keeps the clip's).", "enabled": true, "pitch": [-0.6, 0.6], "roll": [-0.3, 0.3], "downFull": 0.03, "downNone": 0.12 },
     "joints": { "front": { "top": [-1.3, 1.3], "low": [-2.2, 0.3] }, "hind": { "top": [-1.3, 1.3], "low": [-0.3, 2.2] } },
     "skipAnims": ["sit", "lie", "sleep", "howl", "jump", "pounce", "swim", "climb", "dead", "curl", "roll", "leap", "fly"]
   },

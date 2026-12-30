@@ -8,7 +8,7 @@ import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
 import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, hhmm, DAY } from '../routes/schedule.js';
 import { windHeading } from '../../../sim/wind.js';
-import { LANDS } from '../../../models/fantasyIsland.js';
+import { landMap } from '../../../files/landMaps.js';
 import { seamanOutfit } from '../../../people/kit/outfits.js';
 import { stepShipRoutes } from './ships.js';
 import { drawnVoyageRoute, planDrawnRoute, planViaRoute, withSeaRoutes } from './drawnRoute.js';
@@ -172,7 +172,7 @@ export function addVoyage(svc, spec) {
 
 /**
  * The service of a world of places with voyages (scene.voyages, its land scene.voyageLand: the
- * depths its routes are planned over, models/fantasyIsland.js LANDS): one for the scene, kept
+ * depths its routes are planned over, its heightmap: files/landMaps.js, FEAT-205 (c)): one for the scene, kept
  * while it is loaded (resetSceneVoyages: a restart).
  */
 const SCENE_SVC = new WeakMap();
@@ -180,8 +180,8 @@ export function sceneVoyages(scene) {
   const key = scene.voyages;
   let svc = SCENE_SVC.get(key);
   if (!svc) {
-    const L = LANDS[scene.voyageLand];
-    svc = makeVoyageService(key, { depthAt: L ? (x, z) => -L.drawn(x, z) : null, ships: scene.shipRoutes ?? [] });
+    const L = landMap(scene.voyageLand);
+    svc = makeVoyageService(key, { depthAt: L ? (x, z) => -L.height(x, z) : null, ships: scene.shipRoutes ?? [] });
     SCENE_SVC.set(key, svc);
   }
   return svc;

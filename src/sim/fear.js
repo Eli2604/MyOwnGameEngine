@@ -175,6 +175,8 @@ export function hurtAnimal(w, a, dmg, from = null) {
     a.dead = true;
     a.anim = 'lie';
     a.speed = 0;
+    // (the killing blow: where it came from and how hard, for its fall: render/beastLimp.js, WP-BEASTLIMP)
+    a.killHit = { from: from ? from.slice() : null, dmg, t: w.time ?? 0 };
     (w.events ??= []).push({ type: 'animalDown', pos: a.p.slice(), time: w.time ?? 0, name: a.species });
   }
 }
@@ -232,14 +234,17 @@ export function predatorThreat(sim, a, prey, men = [], extra = null, { water = f
 }
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
-/** Where a ray (from, unit dir, up to maxT) passes within an animal's body: the nearest { a, t, p } of the list, or null. */
-export function rayAnimal(list, from, d, maxT, radiusOf) {
+/**
+ * Where a ray (from, unit dir, up to maxT) passes within an animal's body: the nearest { a, t, p } of the list, or null.
+ * centreOf(a, r): its body's centre, when not a.bodyC nor r × 0.9 over its feet (a dog's: sim/dogs.js dogHitBody).
+ */
+export function rayAnimal(list, from, d, maxT, radiusOf, centreOf = null) {
   let best = null;
   for (const a of list ?? []) {
     if (a.dead || a.hidden) continue;
     const r = radiusOf(a);
     if (!r) continue;
-    const c = a.bodyC ?? [a.p[0], a.p[1] + r * 0.9, a.p[2]];
+    const c = a.bodyC ?? centreOf?.(a, r) ?? [a.p[0], a.p[1] + r * 0.9, a.p[2]];
     const ox = c[0] - from[0], oy = c[1] - from[1], oz = c[2] - from[2];
     const t = ox * d[0] + oy * d[1] + oz * d[2];
     if (t < 0.2 || t > maxT || (best && t > best.t)) continue;

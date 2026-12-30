@@ -43,6 +43,7 @@ import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
 import { bakeSkin, wrinkleFromShapes } from './skinA6.js';
+import { seamShade } from './skinSeam.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
 import { faceValue } from '../sim/faceSculpt.js';
@@ -871,11 +872,75 @@ export function ictAttributes(D, H) {
       }
     }
   }
-  for (const t of D.teeth) for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot - 5 + 0.5) / 4.5);
+  // (FEAT-376, WP-TEETH3: a molar a band past the strip's end, its slot's shade but not its missing or gold: the strip's slot 0 and 9
+  // a premolar's; a missing one darkened only that tooth, not the three molars behind it too)
+  D.teeth.forEach((t, q) => {
+    const j = q % 16, past = j < 3 || j > 12 ? (t.slot >= 5 ? 1 : -1) : 0;
+    for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot + past - 5 + 0.5) / 4.5);
+  });
   const T = ictTongue(D);
   for (let j = 0; j < T.idx.length; j++) if (T.m[j] > 0.5) (uv[T.idx[j] * 2] = T.u[j]), (uv[T.idx[j] * 2 + 1] = 3 + T.v[j]);
   return { id, uv, ao };
 }
+
+/** (FEAT-373, WP-LIPS3) The lips' outline on the ICT head: src/files/rules/face.json ictLips.outline. */
+export const ICT_LIP_OUTLINE = FACE_RULES.ictLips.outline;
+/**
+ * The lips' own outline traced on the ICT head's mesh (FEAT-373, WP-LIPS3): each vertex's loops past the lips' border
+ * (Float32Array D.n; < 0 on the lips, > 0 off them, O.far where the loops never reach: the eyes, teeth, lashes), kept on D.
+ * Its lips are concentric loops round the mouth: loop 0 the skin's vertices on the mouth part, each next loop the skin's
+ * neighbours of the one before (by its edges, over the face and the head and neck only). The border's loop: O.upper on the
+ * upper lip, O.lower on the lower (blended across the mouth's line, faceRig.js FC.MY, MC, MK, within O.side). The mouth
+ * part's own vertices on the lips' side (its triangles with the skin's ring 0 stay the lips'). Baked by ictRest into aG.y;
+ * the shader's mask from it ictLipOf (garment.js skinSurf, render/tslFace.js faceSurface).
+ */
+export function ictLipLoops(D, O = ICT_LIP_OUTLINE) {
+  if (D.lipLoops && D.lipLoopsOf === O) return D.lipLoops;
+  const n = D.n, P = D.pos, I = D.idx, end = skinEndOf(D);
+  const M = D.parts.find((p) => p.name === 'mouth');
+  const ring = new Int32Array(n).fill(-1);
+  // (the skin's edges: a vertex's skin neighbours, as a CSR list)
+  const deg = new Uint32Array(n + 1);
+  const edge = (fn) => {
+    for (let t = 0; t < I.length; t += 3)
+      for (let e = 0; e < 3; e++) {
+        const a = I[t + e], b = I[t + ((e + 1) % 3)];
+        fn(a, b);
+        fn(b, a);
+      }
+  };
+  edge((a) => deg[a + 1]++);
+  for (let i = 0; i < n; i++) deg[i + 1] += deg[i];
+  const nb = new Uint32Array(deg[n]), fill = deg.slice(0, n);
+  edge((a, b) => (nb[fill[a]++] = b));
+  const inMouth = (j) => M && j >= M.s && j < M.s + M.c;
+  const queue = [];
+  for (let i = 0; i < end; i++)
+    for (let k = deg[i]; k < deg[i + 1]; k++)
+      if (inMouth(nb[k])) {
+        ring[i] = 0;
+        queue.push(i);
+        break;
+      }
+  for (let h = 0; h < queue.length; h++) {
+    const i = queue[h];
+    for (let k = deg[i]; k < deg[i + 1]; k++) {
+      const j = nb[k];
+      if (j < end && ring[j] < 0) (ring[j] = ring[i] + 1), queue.push(j);
+    }
+  }
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1];
+    const u = sm01((y - (FC.MY - FC.MC * (1 - Math.cos(FC.MK * x))) + O.side) / (2 * O.side));
+    const b = O.lower + (O.upper - O.lower) * u;
+    out[i] = ring[i] >= 0 ? ring[i] - b : inMouth(i) ? -O.lower : O.far;
+  }
+  D.lipLoopsOf = O;
+  return (D.lipLoops = out);
+}
+/** The lips' mask from a vertex's loops past their border v (ictLipLoops): 1 on the lips, 0 off them, soft at the border (the shader's, in JS). */
+export const ictLipOf = (v, O = ICT_LIP_OUTLINE) => 1 - sm01((v + O.soft) / (2 * O.soft));
 
 /** The skin's end (the face and the back of the head and neck: the vertices the neck's fit and the sliders' fields move). */
 export const skinEndOf = (D) => {
@@ -962,9 +1027,14 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse, and its thinness for the light
     // through the ears and nostrils (WP-SKIN7): operator/skinA6.js bakeSkin)
     g.setAttribute('aCurv', new THREE.BufferAttribute(bakeSkin(P, g.getAttribute('normal').array, D.idx, A.id), 2));
+    // (WP-SKIN8: the chest's seam: the neck's foot eased to the body's skin it goes into, its normals, curvature, thinness and
+    // occlusion, so the skin's light is one across the join: operator/skinSeam.js)
+    const seamShaded = bodyPos && bodySkin?.N ? seamShade(P, g.getAttribute('normal').array, g.getAttribute('aCurv').array, A.ao, skinEndOf(D), { pos: bodyPos, keep: bodyKeep, ...bodySkin }, { top: NECK_FOOT.top, prof: trunkProf, skinId: BODY_SKIN_ID }) : 0;
     const G = new Float32Array(n * 2);
-    // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it))
-    for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = P[i * 3 + 1]);
+    // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it);
+    // aG.y the lips' outline traced on its mesh, each vertex's loops past their border: FEAT-373 WP-LIPS3, ictLipLoops)
+    const LL = ictLipLoops(D);
+    for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = LL[i]);
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
     const { SI, SW } = ictSkin(P, n, BI, H);
     // (the neck's foot skinned as the body it goes into: FEAT-307)
@@ -976,7 +1046,7 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     for (const [k, v] of Object.entries(g.attributes)) near.setAttribute(k, v);
     near.setIndex(new THREE.BufferAttribute((D.nearIdx ??= ictIndexWithout(D, ICT_NEAR_OUT)), 1));
     near.boundingSphere = g.boundingSphere;
-    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam };
+    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam, seamShaded };
     RESTS.set(key, R);
   }
   R.users++;

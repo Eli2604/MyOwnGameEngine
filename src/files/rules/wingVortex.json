@@ -1,0 +1,34 @@
+{
+  "_": "FEAT-364 (WP-WASH3): the trailing vortices behind a flyer in cruise (sim/wingVortex.js). A wing carrying its weight W = m g at V sheds two counter-rotating vortices from its tips (the downwash between them, the air going up outside), rolled up b0 = loadFactor x span apart (pi / 4 for an elliptic loading), with the circulation Gamma0 = W / (rho V b0) (Kutta-Joukowski); the pair sinks under its own induction at w0 = Gamma0 / (2 pi b0), its time scale t0 = b0 / w0; each swirls as a Lamb-Oseen vortex (v = Gamma / (2 pi r) (1 - e^(-r^2 / rc^2)), rc = core x span; in the air grid at least half a cell); the circulation decays as e^(-t / (decay t0)), dropped past life t0 (at most maxLife s) or under minGamma. Near the ground its images slow the sinking and spread the pair apart (point vortices with their mirror images). Drifts with the weather's wind at its height.",
+  "rho": 1.225,
+  "g": 9.81,
+  "loadFactor": 0.785,
+  "core": 0.05,
+  "decay": 2.5,
+  "life": 5,
+  "maxLife": 40,
+  "minGamma": 0.3,
+  "fadeGamma": 0.1,
+  "_minGamma": "m2/s: a flyer whose trail is weaker than this sheds none (a sparrow, a starling; a segment dropped once it has decayed under fadeGamma: a pigeon's is ~0.37, a gull's ~0.7, an eagle's ~1.7, the dragon's ~140 at 20 m/s)",
+  "minV": 4,
+  "_minV": "m/s: slower than this (hovering, taking off, landing) its air is the downwash (sim/wingWash.js), not a trail",
+  "every": 0.2,
+  "_every": "s between the segments a flyer sheds (each V x every long)",
+  "maxSegments": 96,
+  "maxFlyers": 8,
+  "_cap": "at most maxSegments segment pairs alive in the world (the oldest dropped first), from at most maxFlyers flyers (the strongest trails)",
+  "birdAnims": ["flap", "glide", "soar"],
+  "grid": {
+    "_": "the vortices written into the awake air cells (sim/wingVortex.js stirVortexAir, each air step after the wings' wash: sim/air.js), so the grid's smoke and gas swirl with them; each segment's reach min(maxReach, reachB x b0, the radius where it falls under minU); its push in a cell at most maxU m/s; at most maxVisits cells looked at a step (the newest segments first: the rest are added on read, sim/airAt.js, as in the cells asleep)",
+    "maxU": 15,
+    "reachB": 1.5,
+    "maxReach": 12,
+    "minU": 0.2,
+    "maxVisits": 30000
+  },
+  "snow": {
+    "_": "the trail's footprint on the snow (sim/snowDrift.js washDrift reads the air there): segments within groundB x b0 of the ground, at most maxSpots of them a sweep",
+    "groundB": 1.5,
+    "maxSpots": 6
+  }
+}

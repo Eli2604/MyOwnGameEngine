@@ -7,6 +7,7 @@ import { newConversation, addLine } from '../../../story/dialogue.js';
 import { missingVoxels, refillHoles, holeSpots, toQuay } from '../../../vehicles/ship/frigateWorld.js';
 import { mulberry32 } from '../../../sim/rng.js';
 import { tuned } from '../../../rig/rigTuning.js';
+import { ladderGrip, ladderFeet } from '../../../sim/handContacts.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
@@ -560,7 +561,7 @@ export class Shipyard {
     if (m.on !== F) return [];
     const out = [...this.aboard(m, F, ENTRY_TOP)];
     if (access === 'brow') out.push({ k: 'go', frame: null, pts: [this.Lo.brow.top.slice(), this.Lo.brow.foot.slice()], speed: YARD.brow, kind: 'brow' });
-    else out.push({ k: 'go', frame: F, pts: [ENTRY_RAIL.slice()], speed: YARD.walk, kind: 'walk' }, { k: 'go', frame: F, pts: [ENTRY_FOOT.slice()], speed: YARD.ladder, kind: 'climb' }, { k: 'ferry', F, dir: 'back' });
+    else out.push({ k: 'go', frame: F, pts: [ENTRY_RAIL.slice()], speed: YARD.walk, kind: 'walk' }, { k: 'go', frame: F, pts: [ENTRY_FOOT.slice()], speed: YARD.ladder, kind: 'climb', ladder: ENTRY_LADDER }, { k: 'ferry', F, dir: 'back' });
     return out;
   }
   /** From the yard onto her deck at the head of the brow (or up her side from the launch). from: where he starts in the yard. */
@@ -568,7 +569,7 @@ export class Shipyard {
     if (m.on === F) return [];
     const at = from ?? m.q;
     if (access === 'brow') return [...this.walk(m, this.Lo.brow.foot, at), { k: 'go', frame: null, pts: [this.Lo.brow.top.slice()], speed: YARD.brow, kind: 'brow' }, { k: 'go', frame: F, pts: [ENTRY_TOP.slice()], speed: YARD.walk, kind: 'walk' }];
-    return [...this.walk(m, this.node('Q0').p, at), { k: 'ferry', F, dir: 'out' }, { k: 'go', frame: F, pts: [ENTRY_RAIL.slice()], speed: YARD.ladder, kind: 'climb' }, { k: 'go', frame: F, pts: [ENTRY_TOP.slice()], speed: YARD.walk, kind: 'walk' }];
+    return [...this.walk(m, this.node('Q0').p, at), { k: 'ferry', F, dir: 'out' }, { k: 'go', frame: F, pts: [ENTRY_RAIL.slice()], speed: YARD.ladder, kind: 'climb', ladder: ENTRY_LADDER }, { k: 'go', frame: F, pts: [ENTRY_TOP.slice()], speed: YARD.walk, kind: 'walk' }];
   }
   /** A walk about the yard to a point (from where he is, or from `from`). */
   walk(m, to, from = null) {
@@ -722,6 +723,7 @@ export class Shipyard {
         m.q = F ? this.toShip(F, m.p) : m.p.slice();
         m.on = F;
       }
+      st.from = m.q.slice(); // (where this leg of it began: a ladder's other end)
     }
     let left = st.speed * dt;
     let dy = 0;
@@ -733,6 +735,7 @@ export class Shipyard {
         m.q = tg.slice();
         left -= d;
         st.i++;
+        st.from = tg.slice();
         continue;
       }
       const u = left / d;
@@ -752,7 +755,30 @@ export class Shipyard {
     m.pose = climb
       ? { kind: 'climb', clip: CLIP.climb, u: (this.t * 0.8) % 1, standIn: { climb: true } }
       : { kind: 'walk', clip: st.kind === 'ladder' ? (dy >= 0 ? 'stairsUp' : 'stairsDown') : 'walk', speed: st.speed, props: carried(m) };
+    if ((climb || st.kind === 'ladder') && st.i < st.pts.length) this.onLadder(m, st);
     return st.i >= st.pts.length;
+  }
+
+  /**
+   * His hands and feet on the ladder he is going up or down (AAA-23 stage 4; his frame, a ship's: place maps them into
+   * the yard's): the ladder from where this leg began to where it goes (or the step's own: her entry's battens), his
+   * hands on its rungs (a steep one) or its hand ropes (a companion ladder) by sim/handContacts.js ladderGrip, for the
+   * drawing's hook (pose.touch: render/frigateCrew.js touchWorld, operator/handReach.js); a steep one's rungs under his
+   * feet (ladderFeet: pose.feet, the figure's leg IK), and he faces it going down as going up.
+   */
+  onLadder(m, st) {
+    const a = st.from, b = st.pts[st.i];
+    if (!a || !b || Math.abs(b[1] - a[1]) < 0.3) return;
+    const up = b[1] >= a[1];
+    const Ld = st.ladder ?? { foot: up ? a : b, top: up ? b : a };
+    if (st.kind === 'climb') {
+      const fx = Ld.top[0] - Ld.foot[0], fz = Ld.top[2] - Ld.foot[2], r = Math.hypot(fx, fz);
+      if (r > 0.05) m.f = [fx / r, 0, fz / r];
+    }
+    const fwd = [m.f[0], m.f[2]];
+    m.pose.touch = ladderGrip(Ld, m.q, fwd);
+    const feet = ladderFeet(Ld, m.q, fwd);
+    if (feet) m.pose.feet = feet;
   }
 
   /**
@@ -1405,6 +1431,8 @@ function mapPose(P, pt, dir) {
   };
   two(P.hands);
   two(P.feet);
+  // (his hands' contacts: their points and their surfaces' normals, AAA-23 stage 4)
+  if (P.touch) for (const s of ['L', 'R']) if (P.touch[s]) P.touch[s] = { ...P.touch[s], p: pt(P.touch[s].p), n: dir(P.touch[s].n) };
   if (P.hips) P.hips = pt(P.hips);
   if (P.torso) P.torso = dir(P.torso);
   if (P.look) P.look = pt(P.look);
@@ -1423,6 +1451,8 @@ const ENTRY = frigateLayout().entry;
 const ENTRY_TOP = [ENTRY.top[0], ENTRY.top[1], ENTRY.top[2] + 0.85];
 const ENTRY_RAIL = ENTRY.top.slice();
 const ENTRY_FOOT = [ENTRY.foot[0], 0.35, ENTRY.foot[2] - 0.2];
+// (her entry's battens as a ladder for his hands and feet: from their foot to the gangway, a batten a step)
+const ENTRY_LADDER = { foot: ENTRY.foot, top: ENTRY.top, step: (ENTRY.top[1] - ENTRY.foot[1]) / Math.max(1, ENTRY.steps) };
 const BOAT_AT = ENTRY.boatAt.slice();
 const QUARTERDECK = [-17, DECK_Y.quarterdeck, -1.2];
 /** Where things of the ship are for the yard (her frame): her entry port's head and foot, where a boat lies, her captain's place. */
