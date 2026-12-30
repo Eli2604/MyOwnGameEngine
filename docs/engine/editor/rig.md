@@ -509,7 +509,9 @@ src/files/rules/rigLayout.json `left`, `subnav`, `panes`, `menu`, `groups`; WP-R
   preview, the ground under it), beside the Rig's own Overlays, Show and Anatomy.
 - **The right pane** (the properties, `{ dock }`), open all the time under the selection: **The item** (Agent · Skills
   · Tuning · Munitions · Layout) · **Skeleton & IK** (Skeleton & IK · Body) · **Wears & looks** (Gear & loadout ·
-  Looks: references to where they are made).
+  Looks: references to where they are made). A person's has **🔍 Close-up** under its tabs: a region (face, head,
+  body, hands, feet) framed, its Looks, Gear & loadout, Skeleton & IK, Body and Tuning settings only
+  ([Close-ups by region](#close-ups-by-region-wp-riglayout2)).
 
 (Before FEAT-381 every section was a tab of the right pane, and Animations held the rig file and the clips' own
 buttons as well: FEAT-314 and FEAT-315 had moved some of it; FEAT-381 did the rest.)
@@ -940,6 +942,9 @@ user asked:
 | Right pane, under 🎯 Hit damage | 🦴 Anatomy view (WP-ANATOMY2): a toggle on the selected agent, then Skin, Muscles, Skeleton, X-ray and Frame (the whole body or a region framed for any height); an animal's stand-in gets its skin and x-ray only. A group of its own (ui/anatomyGroup.js, `o.anatomyGroup`): [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects). |
 | Right pane, the tabs | The item, Skeleton & IK, Wears & looks (stage 2 moves Looks, Gear & loadout, Skeleton & IK and Tuning into a close-up of their region). |
 
+| Right pane, the tabs | The item, Skeleton & IK, Wears & looks: each section whole, as before. |
+| Right pane, 🔍 Close-up (stage 2) | Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet: a region frames the camera on it and shows only its settings of Looks, Gear & loadout, Skeleton & IK, Body and Tuning (see [Close-ups by region](#close-ups-by-region-wp-riglayout2)). |
+
 - **The panes** (rig/rigSubPanes.js): a button in the sub navigation opens one and lights while it is open; the button
   again, its **✕ Close** or **Esc** (the pane used last; not while typing in a field) closes it. Each is registered
   with the editor's panes (ui/panes.js): ⠿ docks it left, right or at the bottom, or floats it; its inner edge resizes
@@ -957,6 +962,50 @@ user asked:
 - The panel's API (rig/rigWorkbenchPanel.js): `openPane(id, on)`, `closePane(id)`, `togglePane(id)`, `paneOpen(id)`,
   `paneEl(id)`, `applyForce()`; the stage gives it `paneHost`, `paneBody(id)` (the clip editor, the flow),
   `physicsTools()` (his cloth and skin switches) and `hitReadout()` (Damage on click and its read-out).
+
+### Close-ups by region (WP-RIGLAYOUT2)
+
+FEAT-446 stage 2 (the user's Rig check 2026-12-30: "most of Looks belongs in close-up editing by region, like human.html's
+Focus on; Gear & loadout too (jewellery, footwear, head and face), Skeleton & IK and the item's tuning"). A person's right
+pane has, under its tabs, **🔍 Close-up: Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet** (rig/closeUp.js; its
+rules src/files/rules/rigLayout.json `closeUp`):
+
+- **A region picked** frames the stage's camera on it (rig/stage.js `frameCloseUp`, rig/closeUp.js `closeUpFrame`): the
+  face's middle as the face test has it (operator/rig.js `headPoint`), the head bone, the chest and hips, both hands, both
+  feet; far enough that the region's `half` and `halfW` metres show at the view's field of view (both hands or both feet
+  in view however far apart: `spread`), turned `yaw` and raised `pitch` degrees from his front. The camera's near plane
+  comes in with it (`near` × the distance, at most `nearDefault`, the stage's 5 cm). The camera where it was is kept.
+- **The right pane** then shows that region's settings only: **Looks**, **Gear & loadout**, **Skeleton & IK**, **Body** and
+  **Tuning**, one under the other, each under its header (rig/rigWorkbenchPanel.js `closeUpBlock`). The Face's: his head
+  preset and face, skin, age, beard, the person, 😀 Face…, ✂ Groom…, glasses and masks, face jewellery, the face's tuning
+  (lashes, cheeks, the look). The Head's: hair and its colour, the groom, headgear, the head and neck's bones and tuning.
+  The Body's: what he is deployed as, armour and clothing, garments, worn objects, skin and tattoos, limbs, bandages, his
+  proportions, the trunk's and limbs' bones and tuning. The Hands': the weapon, the shield, tools and wand, rings and
+  bracelets, nails and polish, his hands' fingers and fat, the hands' bones, poses and digits. The Feet's: footwear and its
+  sole, the feet's bones and the gait's tuning. The kit groups of the region open unfolded.
+- **Whole** shows every section by its tab as before and puts the camera back where it was. **A tab** clicked shows that
+  section whole (the camera stays); a section no close-up holds opened from the stage (🌳 Skills…) does too.
+- **Nothing is lost.** The rules name each part's regions (`keys`: `kit:<group>` a Gear & loadout or Looks group,
+  rig/agentKitPanel.js; `head:<row>` a Looks head row; `wear:<slot>` a Looks wears row, rig/rigReferences.js `wearsOf`'s
+  `slot`; `tag:<id>` a block rig/agentPanel.js marks `data-closeup`; `css:<selector>`); a part no key names shows in every
+  region. Skeleton & IK's and Tuning's rows go by their name's class (`classes`: a bone, attach point, digit, muscle or
+  tuning group sorted by its start: face, hands, feet, head, else body; rig/closeUp.js `nameClass`, `filterNames`). The
+  agent's panes are hidden by CSS (`closeUpCss`), so they keep it when they draw themselves again on a change.
+- **Old saves and links** load as they did: nothing saved changed. `?mode=rig&closeUp=face|head|body|hands|feet` opens the
+  Rig on that close-up (for the bench shots).
+- **Its API**: the panel's `setCloseUp(region)`, `closeUp` (the region now), `closeUpRow()`, `closeUpBlock()`; the stage's
+  `onCloseUp(region)`. The row keeps a spot (`data-id="wbAnatomySpot"`, filled by `o.anatomyToggle()`) for the anatomy
+  view's switch (WP-ANATOMY2).
+- Close-ups are a person's (`only`); a dog, an animal, a vehicle or an object keeps its tabs as before.
+
+**The Face view's near plane** (rig/faceTest.js `frame`): the face test's 🎥 Up front brings the camera's near plane in to a
+fifth of its distance while framed (as Edit world's 🙂 Face does) and puts it back on ↩ Back; the Rig's 5 cm plane cut what
+came closer to the lens at the shorter distances and in profile. What else the Face view hid (his head as kit, his
+garments' cover cut while hidden) WP-RIGFIX5 fixed; see [known limitations](../known-limitations.md#the-editors-tools).
+
+**The foot soldier** (checked for stage 2): his box (the force test's crate) is no longer put on the stage on open and the
+stage's objects are picked, moved, deleted and solid; ✋ Pull the cloth and 🤏 Pull the skin work on him; Gear & loadout's
+Weapon shows the gun he holds. All WP-RIGFIX5's ([objects on the stage](#objects-on-the-stage-picked-moved-taken-off-in-his-way)).
 
 ## Panes, overlays, dialogs
 
@@ -989,6 +1038,7 @@ user asked:
 | src/rig/beastClips.js, src/rig/beastClipPanel.js, src/rig/dragon.js | 🦴 Keys for creatures and the dragon |
 | src/rig/creatureHitZones.js, src/models/creatureZones.js, src/models/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
 | src/rig/rigWorkbench.js, src/rig/rigWorkbenchPanel.js, src/rig/rigBench.js, src/rig/benchOverlays.js, src/rig/ragdollView.js | the workbench (its left pane, sub navigation, View menu groups and right pane: `sectionPlace`) |
+| src/rig/closeUp.js | the right pane's close-ups by region: the regions, the parts each shows, the camera's frame (rigLayout.json `closeUp`) |
 | src/rig/videoMocap.js, src/rig/videoMocapRun.js | motion capture from video |
 | src/rig/flyerEnv.js, src/sim/flightEnv.js, src/sim/buoyancy.js | Environment |
 | src/rig/testPhysics.js | Test physics: the tools, a gesture on the stage as a zone, a direction and a strength |

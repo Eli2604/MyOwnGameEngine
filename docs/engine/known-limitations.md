@@ -269,10 +269,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
   after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
   out. A box he stands on raises his root to its top at once, not by a step.
-- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5): the missing upper arms and the seam at the legs were taken
-  to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit is hidden:
-  `fig.kitHidden`); that this was the whole cause is the lead's browser shot's to show (WebGL and WebGPU), the code had no
-  other place that hides them.
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2): the missing upper arms and the seam at the legs
+  were taken to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit
+  is hidden: `fig.kitHidden`); WP-RIGLAYOUT2 brought in the stage's 5 cm near plane (it cut what came within 5 cm of
+  the lens when zoomed close; at the face test's own distances it does not reach the shoulders) with the face test's framing and the close-ups (rig/faceTest.js `frame`, rig/stage.js `frameCloseUp`). Read
+  from the code (no browser here): the other places that hide or cut his body there (his kit hidden by render layers in
+  the sculpt mode, rig/sculptPanel.js; the cover cuts, operator/shader.js `coverCut`; the bare body's one closed mesh,
+  operator/rig.js `loadAnatAssets`) were checked and leave his upper arms and legs drawn; that nothing else does is the
+  lead's browser shot's to show (WebGL and WebGPU, `?mode=rig&faceTest=1` and `?mode=rig&closeUp=face`).
+- **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
+  group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
+  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
+  person's only (an animal's head or paws: its tabs as before).
 - **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.

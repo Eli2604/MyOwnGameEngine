@@ -68,7 +68,16 @@
  *   right pane, under its tabs         🎯 Hit damage: what the last hit on a zone did (this.last, and the stage's own
  *                                      Damage on click and its read-out: o.hitReadout()), not in the left pane
  *
- * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
+ * WP-RIGLAYOUT2 (FEAT-446 stage 2, the user's Rig check 2026-12-30), the close-ups by region (rig/closeUp.js, rigLayout.json
+ * closeUp; a person's):
+ *   right pane, under its tabs         🔍 Close-up: Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet. A region picked
+ *                                      frames the stage's camera on it (o.onCloseUp(region): rig/stage.js frameCloseUp) and the
+ *                                      pane shows that region's settings only: Looks, Gear & loadout, Skeleton & IK, Body and
+ *                                      Tuning one under the other, each filtered (closeUpBlock); a tab or Whole: every section
+ *                                      by its tab again (Whole: the camera back). The row keeps a spot for the anatomy view's
+ *                                      switch (o.anatomyToggle(): WP-ANATOMY2's).
+ *
+ * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, onCloseUp, anatomyToggle, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -110,6 +119,7 @@ import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOp
 import { woundTuneBlock } from './woundTune.js';
 import { bandageEditor } from './bandagePanel.js';
 import { mountSubPanes } from './rigSubPanes.js';
+import { CLOSE_UP, CLOSE_UP_REGIONS, CLOSE_UP_SECTIONS, closeUpOffered, closeUpRegion, closeUpCss, keyRegions, filterNames, regionShowsName } from './closeUp.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -147,6 +157,11 @@ const CSS = `
 .rigWbLeft .wbItem .n{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rigSubNav{display:inline-flex;gap:4px;align-items:center;margin:0 6px}
 .rigSubNav button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a}
+.rigWbPanel .wbCloseRow button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a;font-weight:600}
+.rigWbPanel .wbTabs button.wbInClose{outline:1px dashed #ff9a4a}
+.rigWbPanel .wbCloseUp{display:grid;gap:6px}
+.rigWbPanel .wbCloseHead{font-weight:600;color:#ffcc88;border-bottom:1px solid #3a3f47;padding:2px 0;margin-top:4px}
+${closeUpCss('.rigWbPanel .wbCloseUp')}
 `;
 
 /** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
@@ -202,6 +217,8 @@ export function mountRigWorkbenchPanel(o = {}) {
     docked,
     open: docked,
     section: 'animations',
+    /** WP-RIGLAYOUT2: the close-up's region ('all': none; rig/closeUp.js). */
+    closeUp: 'all',
     /** FEAT-381: the left pane's folds open (animations, events, hit zones) and the one asked for last. */
     leftOpen: new Set(['animations', 'hitZones']),
     leftFocus: null,
@@ -332,6 +349,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         return;
       }
       const was = this.section;
+      // (WP-RIGLAYOUT2: a right-pane section no close-up holds (Agent, Skills …) shown whole: the close-up left)
+      if (this.closeUp !== 'all' && !CLOSE_UP_SECTIONS.includes(s) && sectionPlace(s) === 'right') this.closeUp = 'all';
       this.section = s;
       if (s === 'layout' || was === 'layout') this.showLayout();
       this.render();
@@ -1775,13 +1794,18 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (an own section of another kind, or one its kind does not show, left open: back to the first of its tabs)
       if (!all.some((s) => s.id === this.section)) this.section = nav[0]?.sections[0]?.id ?? all[0]?.id;
       const L = rigLayoutOf(it.kind);
+      // (WP-RIGLAYOUT2: a close-up by region, a person's: its sections one under the other, filtered; another kind: none)
+      if (!closeUpOffered(L.id) && this.closeUp !== 'all') (this.closeUp = 'all'), o.onCloseUp?.('all', it);
+      const region = closeUpRegion(this.closeUp).id;
+      const inClose = (id) => region !== 'all' && CLOSE_UP_SECTIONS.includes(id);
       const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
       for (const g of nav) {
         const grp = el('span', { class: 'wbGroup', 'data-group': g.id }, el('span', { class: 'wbGroupHead', title: g.note }, g.label));
-        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section && region === 'all' ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}${inClose(s.id) ? ' wbInClose' : ''}`, role: 'tab', 'data-section': s.id, title: inClose(s.id) ? `${s.note} (in the close-up below, by region; a click: the whole section)` : s.note, onclick: () => this.tabClick(s.id) }, s.label));
         tabs.append(grp);
       }
       panel.append(tabs);
+      if (closeUpOffered(L.id)) panel.append(this.closeUpRow(region));
       // (WP-RIGLAYOUT: a hit zone's damage read out here, a section of the selected item, not in the left pane)
       if (sectionApplies('hitZones', it.kind)) panel.append(this.hitBlock());
       // (WP-ANATOMY2: o.anatomyGroup(it), the stage's 🦴 Anatomy view on the selected agent, a group of its own: ui/anatomyGroup.js)
@@ -1791,7 +1815,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (a section of the sub navigation open: its name heads the pane, the bar's button lit)
       const sub = subnavSections(it.kind).find((s) => s.id === this.section);
       if (sub) panel.append(el('div', { class: 'wbRow', 'data-id': 'wbSubHead' }, el('strong', {}, sub.label), el('span', { class: 'wbSmall' }, sub.note)));
-      if (!cur) {
+      if (region !== 'all' && !sub) {
+        panel.append(this.closeUpBlock(it, D, region, all));
+      } else if (!cur) {
         panel.append(el('p', { class: 'wbSmall' }, 'Nothing to show for it here.'));
       } else if (cur.own) {
         panel.append(this.ownBody(cur, it));
@@ -1834,6 +1860,89 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').label}: ${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').note}.`;
       this.render();
       return this.tool;
+    },
+    /* ---------- WP-RIGLAYOUT2: the close-ups by region (rig/closeUp.js, rigLayout.json closeUp) ---------- */
+    /** A tab clicked: its section as the whole of it (a close-up left; the camera stays where it is). */
+    tabClick(id) {
+      if (this.closeUp !== 'all') {
+        this.closeUp = 'all';
+        this.section = id;
+        this.render();
+        o.onSection?.(id, null);
+        return id;
+      }
+      this.openSection(id);
+      return id;
+    },
+    /**
+     * The close-up of a region (face, head, body, hands, feet; 'all' the whole of him): the camera framed on it (o.onCloseUp:
+     * the stage; 'all' puts it back) and the right pane showing that region's settings only. Only where the item's kind has
+     * close-ups (a person). → the region now.
+     */
+    setCloseUp(region = 'all') {
+      const it = this.curItem();
+      const R = closeUpRegion(region).id;
+      if (R !== 'all' && !closeUpOffered(rigLayoutOf(it.kind).id)) return this.fail('Close-ups by region are a person’s.'), this.closeUp;
+      this.closeUp = R;
+      const r = o.onCloseUp?.(R, it);
+      if (typeof r === 'string' && r) this.status = r;
+      this.render();
+      return this.closeUp;
+    },
+    /** 🔍 Close-up: Whole and the regions, the one on lit; a spot kept for the anatomy view's switch (WP-ANATOMY2). */
+    closeUpRow(region = this.closeUp) {
+      const row = el('div', { class: 'wbRow wbCloseRow', 'data-id': 'wbCloseUp', title: CLOSE_UP.note }, el('strong', {}, CLOSE_UP.label));
+      for (const R of CLOSE_UP_REGIONS) row.append(el('button', { type: 'button', class: R.id === region ? 'on' : '', 'data-closeup-pick': R.id, title: R.note, onclick: () => this.setCloseUp(R.id) }, R.label));
+      // (WP-ANATOMY2's switch goes here: o.anatomyToggle() its element; none: the spot left empty)
+      const spot = el('span', { 'data-id': CLOSE_UP.anatomySpot, style: 'margin-left:auto' });
+      const A = o.anatomyToggle?.();
+      if (A) spot.append(A);
+      row.append(spot);
+      return row;
+    },
+    /**
+     * A close-up's body: the sections of the region (rigLayout.json closeUp.sections that its kind shows: Looks, Gear &
+     * loadout, Skeleton & IK, Body, Tuning) one under the other, each under its header; their parts not in the region hidden
+     * (the agent's panes by the CSS of closeUpCss, as they draw themselves again; the workbench's by name, filterNames); the
+     * kit's groups shown in it unfolded.
+     */
+    closeUpBlock(it, D, region, all = []) {
+      const R = closeUpRegion(region);
+      const box = el('div', { class: 'wbCloseUp', 'data-closeup-region': R.id, 'data-id': 'wbCloseUpBody' });
+      box.append(el('p', { class: 'wbSmall' }, `${R.label}: ${R.note}. Whole, or a tab above: every setting.`));
+      const secs = CLOSE_UP_SECTIONS.map((id) => all.find((x) => x.id === id)).filter(Boolean);
+      // (the workbench's own sections first: their stage hook puts the agent's panes back, which are then taken all at once)
+      const bodies = new Map();
+      this.regionNow = R.id;
+      try {
+        for (const S of secs) {
+          if (S.own) continue;
+          const b = this.bodyFor(it, D, S.id);
+          filterNames(b, R.id);
+          bodies.set(S.id, b);
+        }
+      } finally {
+        this.regionNow = null;
+      }
+      // (the first taken as a section's would be, its others put back; the rest kept out beside it)
+      let first = bodies.size === 0;
+      for (const S of secs) {
+        if (!S.own) continue;
+        const own = o.ownPane?.(S.id, it, { keep: !first });
+        first = false;
+        bodies.set(S.id, own ? el('div', { class: 'wbRow wbOwn', 'data-closeup-own': S.id }, own) : null);
+      }
+      for (const S of secs) {
+        const b = bodies.get(S.id);
+        if (!b) continue;
+        box.append(el('div', { class: 'wbCloseHead', 'data-closeup-section': S.id, title: S.note }, S.label), b);
+      }
+      // (the kit's groups of the region unfolded: a click on Feet shows the footwear, not its folded title)
+      for (const d of box.querySelectorAll?.('details[data-kit-group]') ?? []) {
+        const rs = keyRegions('kit:' + d.dataset.kitGroup);
+        if (rs && rs.includes(R.id) && !d.open) d.open = true;
+      }
+      return box;
     },
     /**
      * WP-RIGLAYOUT (the user: "clicking on hit region shows damage on click, but not left pane but in right pane"): the
@@ -2139,9 +2248,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       B.append(own ? el('div', { class: 'wbRow wbOwn' }, own) : el('p', { class: 'wbSmall' }, `Nothing of its own here for a ${it.kind}.`));
       return B;
     },
-    bodyFor(it, D) {
+    bodyFor(it, D, sec = this.section) {
       const B = el('div', { style: 'display:grid;gap:6px' });
-      const sec = this.section;
       // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
       const own = o.ownPane?.(sec, it);
       if (sec === 'tuning') B.append(this.tuningBlock());
@@ -2268,15 +2376,18 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK'), el('span', { class: 'wbSmall' }, `${S.bones.length} bones, ${S.ik.length} with IK`),
           el('button', { type: 'button', 'data-id': 'wbSkelReset', title: 'Its bones, limits and IK as its rig file has them (your changes here dropped)', onclick: () => this.resetSkeleton() }, '↺ Reset')));
         B.append(el('p', { class: 'wbSmall' }, RIG_NAV.text.skeletonNote));
-        if (S.bones.length) {
-          const pb = S.bones.find((x) => x.name === this.bonePicked) ?? S.bones[0];
+        // (WP-RIGLAYOUT2: in a close-up, the region's bones only: rig/closeUp.js; the rest of the section filtered after)
+        const inR = (x) => !this.regionNow || regionShowsName(this.regionNow, x.name);
+        const shown = S.bones.filter(inR);
+        if (shown.length) {
+          const pb = shown.find((x) => x.name === this.bonePicked) ?? shown[0];
           this.bonePicked = pb.name;
           const turns = pb.type !== 'slide';
           const show = (v) => (v == null ? '' : turns ? Math.round((v * 1800) / Math.PI) / 10 : v);
           const keep = (v) => (v === '' ? undefined : turns ? (+v * Math.PI) / 180 : +v);
           B.append(el('div', { class: 'wbRow', 'data-id': 'wbBonePick' },
             el('span', { class: 'wbSmall' }, 'Bone'),
-            el('select', { 'data-id': 'wbBoneSel', title: 'The bone to set (or click its line on the stage)', onchange: (e) => ((this.bonePicked = e.target.value), this.render()) }, ...S.bones.map((x) => el('option', { value: x.name, selected: x.name === pb.name }, x.label ?? x.name))),
+            el('select', { 'data-id': 'wbBoneSel', title: 'The bone to set (or click its line on the stage)', onchange: (e) => ((this.bonePicked = e.target.value), this.render()) }, ...shown.map((x) => el('option', { value: x.name, selected: x.name === pb.name }, x.label ?? x.name))),
             el('select', { title: 'It turns about an axis, or slides along it', onchange: (e) => this.updateBone(pb.name, { type: e.target.value }) }, ...[['hinge', 'turns'], ['slide', 'slides']].map(([t, l]) => el('option', { value: t, selected: t === (pb.type ?? 'hinge') }, l))),
             el('span', { class: 'wbSmall' }, turns ? 'about' : 'along'),
             el('select', { title: 'Its axis', onchange: (e) => this.updateBone(pb.name, { axis: e.target.value }) }, ...['x', 'y', 'z'].map((t) => el('option', { value: t, selected: t === pb.axis }, t))),
@@ -2285,7 +2396,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, turns ? '°' : 'm'),
             pb.drive ? el('span', { class: 'wbSmall', title: 'What drives it: a value of the simulation (physics, its AI)' }, `driven by ${[].concat(pb.drive).join(' | ')}`) : ''));
           // (IK on or off per limb: each end of the skeleton (a bone with no child), and any bone an IK chain ends at)
-          const ends = S.bones.filter((x) => !S.bones.some((y) => y.parent === x.name) || S.ik.some((k) => k.end === x.name));
+          const ends = shown.filter((x) => !S.bones.some((y) => y.parent === x.name) || S.ik.some((k) => k.end === x.name));
           B.append(el('div', { class: 'wbRow', 'data-id': 'wbIkLimbs' }, el('span', { class: 'wbSmall', title: 'IK on: the limb’s end follows a handle on the stage and the bones above it bend to reach it' }, 'IK'),
             ...ends.map((x) => {
               const C = S.ik.find((k) => k.end === x.name);

@@ -3282,6 +3282,14 @@ export const CHECKS = {
         'Right-click a zone in the left pane\'s Hit zones › 💥 Hit it: its damage shows in 🎯 Hit damage.',
         '**➡ Apply force**: ⚛ Physics opens with ➡ Push chosen; drag on him: he is pushed.'],
       answer: 'Is the hit damage where you expect it, and are the four physics tools together and working?', state: 'waiting' },
+    { wp: 'WP-RIGLAYOUT2', title: 'The Rig\'s close-ups by region: face, head, body, hands, feet', link: '/?mode=rig&closeUp=face',
+      steps: ['The link opens the Rig on the soldier with **🔍 Close-up** under the right pane\'s tabs on **😀 Face**: the camera before his face, and below it Looks (head preset, face, skin, age, beard, the person, 😀 Face…, ✂ Groom…), Gear & loadout (head and face, on him, jewellery), Skeleton & IK (the head\'s bones), Body, Tuning (lashes, cheeks, the look), each under its header.',
+        'Click **✋ Hands**: the camera on both hands; Gear & loadout shows the hand weapons, shield, equipment, wand and jewellery (unfolded), Looks his nails and polish, Body his fingers, Skeleton & IK the hands\' bones and poses, Tuning the digits. **🦶 Feet**: footwear and its sole; **🧍 Body**: armour, garments, limbs, proportions; **🙂 Head**: hair, headgear.',
+        'In a close-up change something (a ring on, the footwear, the hair colour): it changes on him and the close-up keeps showing only its region.',
+        'Click a tab (Agent, Looks …): that section whole as before, the camera where it is. **Whole**: every section by its tab and the camera back where it was.',
+        'Open a dog or a car: no close-up row. Open an old agent and an old link (`?mode=rig&tab=gear`): as before.',
+        '😀 Face… (the sculpt mode\'s Face tab) and 🎥 Up front, then zoom in on his shoulder: nothing cut by the camera; his upper arms whole, no seam at his legs. Again with `&gpu=webgpu`.'],
+      answer: 'Does each region frame where you expect and show only what belongs there, with nothing you need missing from Whole? Is his Face view whole (upper arms, legs) on WebGL and WebGPU?', state: 'waiting' },
   ],
   // ---- the anatomy view: the whole body as skeleton and muscles (WP-ANATOMY stage 1, round 341)
   'FEAT-439': [
