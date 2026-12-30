@@ -18,7 +18,7 @@ import { ownZoneNames } from './hairZones.js';
 import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { cardsShown } from '../sim/crowdHair.js';
 import { hairCardMaterial, cardMsaa, blendsEdges, edgeDraw, strandDraw, HAIR_ORDER } from './hairCardMaterial.js';
-import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS } from './scalpStrands.js';
+import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS, vellusSkin } from './scalpStrands.js';
 import { browShare, browPaintUnder } from './browPaint.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -555,6 +555,33 @@ function strandsOnIct(R, D, G, style, key, seed, bones) {
  * (WP-HAIRSTRANDS) The close rung's scalp strands on an ICT rest head (operator/scalpStrands.js: short hair as strands from its
  * guides), kept with the rest head (freed with it, R.hairOwn) and between opens (keptOnIct).
  */
+/**
+ * (WP-HAIRSPECKS) The strands' geometry with its vellus hairs drawn to a skin's colour (scalpStrands.js vellusSkin; sRGB, w > 0): a
+ * geometry of its own sharing every other attribute, kept with the shared one by the skin (freed with it); the shared one where
+ * no skin is known or it has no vellus hairs.
+ */
+function vellusSkinGeometry(g, skin) {
+  const s = skin && typeof skin === 'object' && !Array.isArray(skin) ? [skin.x, skin.y, skin.z, skin.w] : skin;
+  if (!s || !(s[3] > 0)) return g;
+  const key = s.slice(0, 3).map((x) => Math.round(x * 255)).join(',');
+  const M = (g.userData.vellusSkin ??= new Map());
+  if (M.has(key)) return M.get(key);
+  const vs = vellusSkin(g.getAttribute('aRoot')?.array, g.getAttribute('aTip')?.array, g.getAttribute('aLay')?.array, s);
+  let out = g;
+  if (vs) {
+    out = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(g.attributes)) out.setAttribute(k, a);
+    for (const k of ['aRoot', 'aTip']) out.setAttribute(k, new THREE.BufferAttribute(vs[k], 3, true));
+    out.setIndex(g.index);
+    Object.assign(out.userData, g.userData);
+    delete out.userData.vellusSkin;
+    out.boundingSphere = g.boundingSphere?.clone() ?? null;
+    const dispose = g.dispose.bind(g);
+    g.dispose = () => (out.dispose(), dispose());
+  }
+  M.set(key, out);
+  return out;
+}
 function scalpStrandsOnIct(R, D, G, style, key, seed, bones) {
   const M = (R.hairScalpStrands ??= new Map());
   if (M.has(key)) return M.get(key);
@@ -1029,8 +1056,9 @@ export class HairRig {
     if (this.scalpStrands !== null) return this.scalpStrands;
     const R = this.ictRest(), D = R ? ictHeadReady() : null, bodyM = this.bodyMesh();
     if (!R || !D || !this.cardFace || !bodyM?.parent || !this.G) return null;
-    const g = scalpStrandsOnIct(R, D, this.G, this.style, this.cardKey, this.cardSeed(), this.boneIdx());
-    if (!g) return (this.scalpStrands = false);
+    const g0 = scalpStrandsOnIct(R, D, this.G, this.style, this.cardKey, this.cardSeed(), this.boneIdx());
+    if (!g0) return (this.scalpStrands = false);
+    const g = vellusSkinGeometry(g0, this.fig.ictMat?.userData?.U?.skin?.value);
     const mat = (this.strandMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
     const U = mat.userData.hair;
     const m = new THREE.SkinnedMesh(g, mat);
@@ -1183,7 +1211,19 @@ export class HairRig {
     m.userData.hair = 'brows';
     m.visible = false;
     const U = mat.userData.hair;
-    m.onBeforeRender = (r) => cardMsaa(U, r);
+    // (WP-HAIRSPECKS: drawn without writing the depth, the material's own put back after: a hair a pixel wide standing up to 3 mm
+    // off the skin (an old man's wiry strays) was a step in the depth the screen's AO (GTAO, its normals from the depth) read as a
+    // deep crease, a near-black dash on and round the hair; now the AO is the skin's under it, the strays lit as the brow cards.
+    // Set in onBeforeRender, which three runs before it sets the material's state, as cardMsaa's blending)
+    let dw = true;
+    m.onBeforeRender = (r) => {
+      cardMsaa(U, r);
+      dw = mat.depthWrite;
+      mat.depthWrite = false;
+    };
+    m.onAfterRender = () => {
+      mat.depthWrite = dw;
+    };
     // (WP-SCALPHAIR2: after the skin it blends over, the cap first in its index: hairCards.json alpha.blend.order)
     m.renderOrder = HAIR_ORDER.cards;
     head.parent?.add(m);

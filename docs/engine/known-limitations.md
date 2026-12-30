@@ -800,9 +800,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   one symmetric profile** (c^sharp with its ridges): lit from above each roll's upper side is lit and its lower side shaded,
   but the crease has no overhanging lip of its own (an asymmetric profile would need fragment text, and the program has ~52
   characters left: 87 948 of 88 000, inlined 161 931 of 162 000). **The vellus hairs** in front of the hairline are the close
-  rung's strands (every 20th, so the scalp's strands are 5 % fewer there), pale by a fixed colour (not his skin's), on the
-  forehead and temples only; the cards' and shells' cap past 1.6 m keeps the mask's line (no feathering, no widow's peak:
-  up to 9 mm of change at the step).
+  rung's strands (every 20th, so the scalp's strands are 5 % fewer there), on the forehead and temples only (WP-HAIRSPECKS:
+  drawn to his skin's colour, taken from his ICT head when his strands are made; a later change of his skin keeps the old
+  colour on them until his hair is made again); the cards' and shells' cap past 1.6 m keeps the mask's line (no feathering, no
+  widow's peak: up to 9 mm of change at the step).
+- **Hair a pixel wide off the skin and the screen's AO** (WP-HAIRSPECKS): GTAO takes its normals from the depth, so a hair a pixel
+  wide standing millimetres off the skin reads to it as a deep crease (a dark dash on and round the hair). The brows draw without
+  writing the depth (their AO is the skin's under them), and the vellus hairs lie within 0.6 mm of the skin. The scalp's strands
+  still write it (they need it among themselves: one opaque draw); their lone hairs in front of the hairline, 0.8-3 mm over the
+  skin, can catch a little of it on high and ultra. Sorting the brows' overlapping hairs without the depth is by their order in
+  the draw (thin, blended: not seen).
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared

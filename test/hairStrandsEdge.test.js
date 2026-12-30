@@ -95,7 +95,8 @@ test('the shader (WebGL and WebGPU): the cap under the strands (uHcStrand.z) the
   assert.match(HAIR_CARD_COLOUR, /float hcOn = uHcStrand\.z;/);
   assert.match(HAIR_CARD_COLOUR, /hcA = mix\(hcA, mix\(hcRa, smoothstep\(hcTe - /);
   assert.match(HAIR_CARD_COLOUR, /pow\(mix\(vRoot, vTip, /);
-  assert.match(HAIR_CARD_COLOUR, /hcDepth = [0-9.]+ \* hcOn;/);
+  // (WP-HAIRSPECKS: capUnder.depth inside the band, a strand's own 1 at its front: its darkening fades across it)
+  assert.match(HAIR_CARD_COLOUR, /hcDepth = mix\(1\.0, [0-9.]+, hcRa\) \* hcOn;/);
   assert.match(HAIR_CARD_COLOUR, /hcSpecK = mix\(hcSpecK, [0-9.]+, hcOn\);/);
   const m = hairCardMaterial();
   assert.equal(m.userData.hair.uHcStrand.value.z, 0, 'the cap as before where no strands are drawn');
@@ -103,7 +104,7 @@ test('the shader (WebGL and WebGPU): the cap under the strands (uHcStrand.z) the
   const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   assert.match(tsl, /const CU = CAP_UNDER, on = strandI\.z;/);
   assert.match(tsl, /mul\(mix\(float\(1\), float\(CU\.spec\)\.div\(max\(alphaI\.w, 1e-3\)\), on\)\)/, 'its share of the highlights capUnder.spec under the strands');
-  assert.match(tsl, /depthP\.assign\(select\(cap, on\.mul\(CU\.depth\)/);
+  assert.match(tsl, /depthP\.assign\(select\(cap, on\.mul\(mix\(float\(1\), float\(CU\.depth\), ra\)\)/);
   assert.match(tsl, /return select\(capOn, normalize\(cross\(N, gx\)/, 'the cap\'s tangent along its comb');
   const g = readFileSync(new URL('../src/operator/hairGroom.js', import.meta.url), 'utf8');
   assert.match(g, /uHcStrand\.value\.z = on \? 1 : 0;/);

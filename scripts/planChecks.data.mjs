@@ -3493,6 +3493,13 @@ export const CHECKS = {
         'The hairline over the forehead and temples: the hair thins out over 1-2 cm with an uneven edge (the temple corners back, the middle a little forward), and fine, short, pale hairs on the skin in front of it.',
         'Then `/human.html?dist=0.9&age=75` and `&age=90`: the same, 90 with sparser, greyer brows and deeper folds. At `&dist=3` the brows a soft painted tint again (no hairs), no shimmer. The same on WebGPU (`&stagegpu=webgpu`: its brows the hairs alone, as before).'],
       answer: 'Do the brows read as hair now, the forehead lines as soft folds, the hairline as a feathered edge? Anything too faint or overdone?', state: 'waiting' },
+    // (WP-HAIRSPECKS, round 425: the lead's shots after WP-BROWHAIRS: black specks at the temples and brows, a dark strip behind the hairline)
+    { wp: 'WP-HAIRSPECKS', title: 'An old man close up: pale fine hairs at the hairline and brows, no black specks, no dark strip', link: '/human.html?expr=frown&dist=0.5&age=70&quality=ultra',
+      steps: ['Open the link (WebGL2; wait for "ICT head"): at the temples and the forehead\'s edge no scattered black specks or dashes; the fine hairs in front of the hairline nearly the skin\'s colour, barely seen, a faint glint at most.',
+        'Round the brows: the long wiry strays lit like the other brow hairs (grey or brown), no black dashes beside them.',
+        'Behind the hairline: the skin goes over into the scalp and the hair with no dark grey strip a few mm deep under the thinning hair.',
+        'Then `/human.html?dist=0.9&age=90&quality=ultra`: the fringe\'s front ends feathered, not one fairly straight line of long strands over the thinning edge. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Are the specks gone and the hairline a soft edge from skin to hair? Anything now too faint or too pale?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [
