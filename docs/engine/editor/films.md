@@ -135,7 +135,12 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   world's events since the beat began — the Story's events: an agent down, an explosion, a door opened, a
   vehicle boarded…); `{ flag, is }`; `{ arrived: '<who>' }`; `{ vessel, is: aground | wrecked | sunk |
   boarded }`; `{ all | any | not }`; `{ hook }` (a film's code, for a film of one's own).
-- **Actions**: `say` (a line in the dialogue box; text null clears it), `caption`, `walk` / `run` (along
+- **Actions**: `say` (a line in the dialogue box; text null clears it), `feel` (WP-EMOKEYS: `{ act: 'feel', who,
+  emotion, amount, for, side }`: his face shows the emotion over his state's for `for` s, eased in and out:
+  [emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys). The man stays with his AI. It is
+  timed on his world's clock, or on the preview's own clock while the playhead previews it, and taken off when the
+  preview lets him go. The film pane's form has its fields. The script lane has no per-character tracks, so a feel is
+  keyed as a cue's action at its time, as a line is), `caption`, `walk` / `run` (along
   points), `put` (stand at, an animation, facing; put to sit, `deskSit` or `sitChair`, on the free chair within
   `SIT_REACH` 1 m of the spot, facing its way, up off it when he is walked on), `board` / `leave` a vehicle (by its film name, its name
   or `car 1`), `fire` (real rounds at a point or a man), `play` (a clip for a while), `spawn` / `remove`

@@ -2769,6 +2769,11 @@ export const CHECKS = {
     { wp: null, title: 'The smirk lifts his own left corner', link: '/human.html?quality=high&head=ict&dist=0.6',
       steps: ['Open the link and pick **smirk** in the emotions tab.', 'His left mouth corner (on your right as you face him) should lift; then **skeptical**: his left brow.'],
       answer: 'Does the smirk lift his left corner (your right)? If it is his right, the ICT shapes\' L/R are swapped.', state: 'waiting', note: 'The user\'s question 557 (2026-12-30).' },
+
+    { wp: 'WP-EMOKEYS', title: 'Anger keyed for 3 s in a film (or a clip): eased in, held, eased out', link: '/?mode=edit',
+      note: 'Any scene with a person you can name (the editor\'s 👥 people list); a close camera on his face (the expression shows close up only).',
+      steps: ['🎬 Movie › 🗂 Film pane: ＋ Cue at 1 s in the first beat, ＋ Action… 😠 Feels (his face): who = his name, emotion anger, amount 1, for 3.', 'Put a close shot on his face (＋ Shot from the view, a long lens) and ▶ Play movie.', 'From 1 s his face turns angry over about half a second (brows down, lips pressed), holds about 3 s, then eases back over about half a second to the face he had (calm, or afraid if he was under fire).', 'Again with emotion smirk, side right: the smirk on his right side (mirrored), and with side left on his left.', 'In the Rig: ask the assistant "key anger for 3 s at 1 s in my clip <name>" (keyClip setKeys with an emotion key), play the clip close up: the same ease in, hold and ease out.', 'Far off (the face small on screen) nothing changes and the frame rate is as before.'],
+      answer: 'Does the keyed anger ease in, hold for about 3 s and ease out back to his own face, in the film and in the clip, and does side mirror the smirk? What looks wrong (a jump, too slow, the wrong side)?', state: 'waiting' },
   ],
   'FEAT-377': [
     { wp: 'WP-HEADCLOTH', title: 'Pulling the cheek and the jowl, springing back', link: '/human.html?quality=high&head=ict&dist=0.45',

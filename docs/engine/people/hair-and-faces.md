@@ -2185,6 +2185,36 @@ saves are, on human.html and in the Rig alike. A download is only an extra.
 
 test/faceEdit.test.js.
 
+### Emotions keyed over time (WP-EMOKEYS)
+
+The user's answer 558 (2026-12-30): "when creating a movie or via the game we can key the emotions not?" Before, a face
+showed only the expression its owner's state gave (faceAnim.js `expressionOf`: dead, hurt, shouting, afraid, firing …),
+or one set by hand in the face test. Now an emotion can be keyed for a while.
+
+- **A feel** (sim/emotionKeys.js, pure): an emotion of the table by name (anger, smirk, one of your own), its `amount`
+  (0 to 1.5, 1 as written), `for` (s), `side` and its eases. It wins over the state's face while it lasts. It eases in
+  over `easeIn` s, holds, and eases out over `easeOut` s back to the state's face. The numbers are in
+  `src/files/rules/emotionKeys.json`: `easeIn` 0.4, `easeOut` 0.6, `hold` 2 (when no `for` is given), the amount's
+  default and range, and `follow` (how fast the pose follows the keyed weight). A dead or sleeping face stays as it is.
+- **side**: `left` or `right` shows an emotion that has a side of its own (smirk, skeptical: their `<k>L`, `<k>R`
+  channels and `_L`, `_R` shapes) on that side. Written on the other side, it is mirrored (FaceAnim's `ewFlip`, read by
+  operator/faceShapes.js `sidedOf`). An emotion without sides ignores it.
+- **Where it comes from:**
+  - a film's script: `{ act: 'feel', who, emotion, amount, for, side }` ([films](../editor/films.md));
+  - a Rig clip's emotion keys: `clip.emotions: [{ u, emotion, amount, for, side }]` ([animation
+    editor](../editor/animation-editor.md));
+  - a game rule's or script's world action: `{ agent: 'Bob', feel: 'anger', for: 3 }` ([game logic](../editor/game-logic.md));
+  - by hand: `OperatorFigure.feel(name, amount, { for, side })`, on the face's own clock.
+- **On the face** (operator/faceAnim.js): a man's `e.feel` (timed on his world's clock) comes through `faceStateOf`'s
+  `feel` into `setState`. A clip's keys come through `setFeel` each frame. `feel()` is the by-hand way. The pose
+  is the state's expression at (1 − w) and the keyed one at w. So are the shares of the face (`ew`: the ICT shapes) and
+  the life (flare, flush, tears, red, blush).
+- **Level of detail:** the keyed emotion shows where the expression does: the face's level 2, close up. Further out the
+  face is still, as before. render/enemies.js reads `faceStateOf` only for a face above level 0. The Rig samples a
+  clip's keys only at level 2. A far face costs nothing new.
+
+test/emotionKeys.test.js.
+
 ### The human lab's heads: generic, male, female, dog (WP-HUMANPAGE)
 
 The user, 2026-12-30: "Rename faces.html to human.html and allow choosing a male or female head, besides dogs head and

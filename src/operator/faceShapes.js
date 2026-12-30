@@ -66,8 +66,10 @@ export function sidedOf(F, L = LIFE) {
   for (const e in F.ew) {
     const P = L.emotions[e]?.pose, w = F.ew[e];
     if (!P || !w) continue;
+    // (WP-EMOKEYS: one keyed on his other side, mirrored: F.ewFlip)
+    const fl = !!F.ewFlip?.[e];
     for (const k of SIDE_KEYS) {
-      const l = P[k + 'L'], r = P[k + 'R'];
+      const l = P[k + (fl ? 'R' : 'L')], r = P[k + (fl ? 'L' : 'R')];
       if (l) (DS[k][0] += l * w), (any = true);
       if (r) (DS[k][1] += r * w), (any = true);
     }
@@ -119,7 +121,9 @@ export function faceShapeWeights(F, names, L = LIFE, out = new Float32Array(name
   // the emotions by their share of the face
   for (const e in F.ew ?? {}) {
     const S = L.emotions[e]?.shapes, w = F.ew[e];
-    for (const n in S) add(n, S[n] * w);
+    // (WP-EMOKEYS: mirrored, its one-sided shapes on the other side: F.ewFlip)
+    if (F.ewFlip?.[e]) for (const n in S) add(n.endsWith('_L') ? n.slice(0, -2) + '_R' : n.endsWith('_R') ? n.slice(0, -2) + '_L' : n, S[n] * w);
+    else for (const n in S) add(n, S[n] * w);
   }
   // the blink at its height
   if (F.blinkV > 0) for (const n in L.blink.shapes) add(n, L.blink.shapes[n] * F.blinkV);

@@ -19,13 +19,15 @@
  *          { past: s }                  more than this far into the beat (not at it)
  *          { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *          { hook: '<name>', …args }    a named piece of a film's own code (its hooks)
- *  Action: { act, … } (ACTIONS below: say, caption, walk, run, put, pose, board, leave, fire, kill, strike,
+ *  Action: { act, … } (ACTIONS below: say, feel, caption, walk, run, put, pose, board, leave, fire, kill, strike,
  *          play, spawn, remove, effect, weather, time, sound, music, wait, later, flag, mark, if, vessel, damage,
  *          creature, rig, cast, grab, fling, restore, hook). The vessels' and creatures' (vessel, damage, creature, effect 'lightning',
  *          the { vessel, is } condition) are cinema/vesselActions.js's, the place's people, cars, helicopter and
  *          building's (drive, adopt, stations, heli, ropeEntry, laser, power, charge, gas, flare, …: the office
  *          raid's; the place's magic: restore, cast, grab, fling, toss, shoot, throwStone: the spell hall's) cinema/worldActions.js's, registered here by registerFilmActions (PLAN3 HE: what were the
- *          films' hooks). { act: 'if', cond, do, else }: one branch by a condition now.
+ *          films' hooks). { act: 'if', cond, do, else }: one branch by a condition now. WP-EMOKEYS: { act: 'feel', who, emotion,
+ *          amount, for, side? }: his face shows the emotion (sim/faceEmotions.js's by name) over his state's for that long,
+ *          eased in and out (sim/emotionKeys.js; e.feel on his world's clock, a preview's own: the player's feelClock).
  *  Spot:   a point a film names as data where it needs one (a shot's pos, look, from, to, light; an
  *          action's at, to): { spot: 'aboard', vessel, at: [x, y, z] (her frame) } | { spot: 'near', of:
  *          '<subject>' | [x, y, z] | Spot } | { spot: 'car', of: '<car>' } | { spot: 'between', of: [a, b] },
@@ -43,10 +45,12 @@
  * leave, play (the directors' own; otherwise done here on the world).
  */
 import { cueSink } from '../audio/cues.js';
+import { feelAgent } from '../sim/emotionKeys.js';
 
 /** What a script's actions do, with the fields their forms show (the film pane, the timeline). */
 export const ACTIONS = {
   say: { label: '💬 Says a line', fields: ['who', 'name', 'text', 'dur'] },
+  feel: { label: '😠 Feels (his face)', fields: ['who', 'emotion', 'amount', 'for', 'side'] },
   caption: { label: '🔤 Caption', fields: ['text'] },
   walk: { label: '🚶 Walks to', fields: ['who', 'to', 'speed', 'anim', 'face', 'delay'] },
   run: { label: '🏃 Runs to', fields: ['who', 'to', 'speed', 'face', 'delay'] },
@@ -126,7 +130,7 @@ export function newCue(o = {}) {
 /** A new action of a kind, its fields at their defaults. */
 export function newAction(act) {
   const d = {
-    say: { who: '', name: '', text: '…' }, caption: { text: '…' }, walk: { who: '', to: [[0, 0, 0]], speed: 1.4 }, run: { who: '', to: [[0, 0, 0]], speed: 3.6 },
+    say: { who: '', name: '', text: '…' }, feel: { who: '', emotion: 'anger', amount: 1, for: 3 }, caption: { text: '…' }, walk: { who: '', to: [[0, 0, 0]], speed: 1.4 }, run: { who: '', to: [[0, 0, 0]], speed: 3.6 },
     put: { who: '', at: [0, 0, 0] }, cast: { who: '', spell: 'gust', at: [0, 1, 0] }, grab: { who: '', spell: 'telekinesis', furniture: 'chair' }, fling: { who: '', at: [0, 1, 0], speed: 14 }, board: { who: '', vehicle: '' }, leave: { who: '' }, fire: { who: '', at: '', rounds: 3 }, play: { who: '', clip: 'wave', dur: 2 },
     spawn: { object: '', at: [0, 0, 0] }, remove: { what: '' }, effect: { kind: 'explosion', at: [0, 1, 0] }, weather: { rain: 0 }, time: { hour: 12 },
     sound: { sound: 'thump', volume: 1 }, music: { sound: 'musicTension', volume: 0.8 }, wait: { until: { after: '', wait: 0 }, do: [] }, later: { after: 1, do: [] },
@@ -222,6 +226,7 @@ export function actionText(a) {
   const who = a.who ? `${a.who}: ` : '';
   switch (a.act) {
     case 'say': return a.text == null ? '💬 (the line cleared)' : `💬 ${a.name || a.who || ''}: “${String(a.text).slice(0, 60)}”`;
+    case 'feel': return `😠 ${who}${a.emotion ?? '?'}${a.amount != null && a.amount !== 1 ? ` ×${a.amount}` : ''}${a.for != null ? ` for ${a.for} s` : ''}${a.side ? ` (${a.side})` : ''}`;
     case 'caption': return a.text == null ? '🔤 (the caption cleared)' : `🔤 “${String(a.text).slice(0, 60)}”`;
     case 'walk': case 'run': return `${ACTIONS[a.act].label.split(' ')[0]} ${who}${a.act} to ${(a.to ?? []).length} point(s)`;
     case 'hook': return `⚙ ${a.name}`;
@@ -388,6 +393,8 @@ export function runAction(I, a, hooks = {}, beat = null) {
       const { act, ...L } = a;
       return I.line(a.text == null ? null : L);
     }
+    case 'feel':
+      return feelAction(I, a);
     case 'caption':
       return I.caption(a.text ?? null);
     case 'mark': {
@@ -467,6 +474,20 @@ export function runAction(I, a, hooks = {}, beat = null) {
       if (FILM_ACTIONS[a.act]) return FILM_ACTIONS[a.act](I, a, hooks, beat);
       console.warn('film script: unknown action', a.act);
   }
+}
+
+/**
+ * (WP-EMOKEYS) { act: 'feel', who, emotion, amount?, for?, side?, easeIn?, easeOut? }: the man named (the player's cast, else
+ * the world's agent by name, left to his AI) shows it over his state's face that long, eased in and out (sim/emotionKeys.js feelAgent: e.feel),
+ * timed by the player's feelClock (a preview's own clock) or his world's time; on the log as a mark 'feel'.
+ */
+function feelAction(I, a) {
+  const w = I.w ?? I.sim?.()?.world;
+  // (one of the cast as he is, else the world's man: not taken from his AI for it)
+  const e = (a.who != null ? I.cast?.get?.(a.who)?.e : null) ?? agentNamed(w, a.who);
+  const F = e ? feelAgent(e, a, I.feelClock?.(e) ?? w?.time ?? 0) : null;
+  I.mark?.('feel', { again: true, who: a.who ?? null, emotion: a.emotion ?? null, ok: !!F });
+  return F;
 }
 
 /**

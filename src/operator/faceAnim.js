@@ -16,6 +16,10 @@
  *    close up), the eyes and lids reddened, blushing (E[0]: rising over seconds, fading slower, coming and going), the
  *    brows' action units lining the forehead (operator/faceWrinkles.js). For the eye's own shader (WP-EYES2) the named
  *    parameters: FaceAnim.eyeWet (the tears, 0..1) and FaceAnim.lidRed (the red, 0..1).
+ *  - WP-EMOKEYS: an emotion keyed over time (sim/emotionKeys.js: a film's feel action, a Rig clip's emotion keys, a game
+ *    script's feel), over the state's expression while it lasts, eased in and out by its key: faceStateOf's feel (e.feel),
+ *    FaceAnim.setFeel (a clip's, each frame), FaceAnim.feel (by hand, on the face's own clock). Shown where the expression
+ *    is (level 2); nothing of it further out.
  *  - Level of detail (faceLod): 2 near the camera (everything), 1 further out (blinks only), 0
  *    beyond (nothing moves, no cost per frame). The distances come from the quality tier
  *    (render/quality.js faceNear, faceFar) and shrink with the field of view (a long lens brings
@@ -38,6 +42,8 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
 import { EMOTION_KEYS, onEmotionChange, easeOf } from '../sim/faceEmotions.js';
+// (WP-EMOKEYS: an emotion keyed over time, a film's, a clip's, a game script's: sim/emotionKeys.js; its numbers emotionKeys.json)
+import { FEEL, feelOf, feelDone, feelSample, agentFeelAt } from '../sim/emotionKeys.js';
 // (WP-FACELIFE: the mouth from the voice's sound, the face answering whom he faces: operator/faceAnswer.js; the sound's tap)
 import { FACE_ANSWER, easeSound, soundMouth, blendMouth, answerOf } from './faceAnswer.js';
 import { voiceTapOf } from '../audio/voiceTap.js';
@@ -242,6 +248,23 @@ export function lifeScaled(FL, a = 1) {
   for (const k in _lifeA) _lifeA[k] = (FL[k] ?? 0) * a;
   return _lifeA;
 }
+/** (WP-EMOKEYS) two expressions' life by their shares (a his state's at a, b a keyed emotion's at b): one shared copy. */
+const _lifeB = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+export function lifeMixed(LA, a, LB, b) {
+  for (const k in _lifeB) _lifeB[k] = (LA[k] ?? 0) * a + (LB[k] ?? 0) * b;
+  return _lifeB;
+}
+/** (WP-EMOKEYS) a keyed emotion's sample copied into the face's own (into: its last, reused), or null. */
+function copyFeel(f, into) {
+  if (!f || !(f.w > 0) || !f.name) return null;
+  const o = into ?? {};
+  o.name = f.name;
+  o.amount = Number.isFinite(f.amount) ? f.amount : 1;
+  o.side = f.side ?? null;
+  o.flip = !!f.flip;
+  o.w = Math.min(1, f.w);
+  return o;
+}
 /** (FEAT-347) blushing's timing: face.json blush (rise, fall: time constants, s; wave, period: its coming and going). */
 export const BLUSH = FACE_RULES.blush;
 
@@ -353,6 +376,9 @@ export function faceStateOf(e, time = 0) {
     expression: e.expression ?? null,
     // (WP-FACELIFE) his face's answer to whom he faces (faceAnswer.json toward), or null
     answer: answerOf(e, time),
+    // (WP-EMOKEYS) an emotion keyed on him (e.feel: a film's feel, a game script's) at this time, or null: FaceAnim.setState
+    // shows it over the rest while it lasts (sim/emotionKeys.js agentFeelAt; one eased out taken off him)
+    feel: e.feel ? agentFeelAt(e, time, (e.feelNow ??= {})) : null,
   };
 }
 
@@ -518,6 +544,15 @@ export class FaceAnim {
     this.tap = null;
     this.fromAnswer = false;
     this.wasAnswer = false;
+    // (WP-EMOKEYS) an emotion keyed over his state's face, eased in and out (sim/emotionKeys.js): feelS his state's (setState's
+    // s.feel: e.feel on a man, a film's, a game script's), feelC set from outside each frame (setFeel: a clip's emotion keys),
+    // feelOwn one of his own face's clock (feel); the one shown (feelNow) the first of feelC, feelOwn, feelS. ewFlip: the
+    // emotions shown mirrored (a smirk on his right: operator/faceShapes.js sidedOf)
+    this.feelS = null;
+    this.feelC = null;
+    this.feelOwn = null;
+    this.feelO = {};
+    this.ewFlip = {};
     this.dirty = true;
   }
 
@@ -539,7 +574,43 @@ export class FaceAnim {
       this.dirty = true;
     }
     this.fromAnswer = !!ans;
+    // (WP-EMOKEYS: an emotion keyed on him, faceStateOf's feel; a name given: none)
+    this.feelS = copyFeel(typeof s !== 'string' ? s?.feel : null, this.feelS);
     return this;
+  }
+
+  /**
+   * (WP-EMOKEYS) An emotion keyed over his state's face, as it is this frame (sim/emotionKeys.js feelSample's, emotionTrackAt's:
+   * { name, amount, side, flip, w }: w its weight now, eased by the key), or null: none. A Rig clip's emotion keys set it each
+   * frame (operator/rig.js clipEvents). It wins over feel's and his state's while its w is above 0.
+   */
+  setFeel(f) {
+    this.feelC = copyFeel(f, this.feelC);
+    return this;
+  }
+  /**
+   * (WP-EMOKEYS) An emotion shown for a while by hand (the Rig's face test, a figure with no world): name, amount (0..1.5),
+   * o { for (s), easeIn, easeOut, side: 'left' | 'right' } (emotionKeys.json's where left out), on his face's own clock
+   * (which runs while his face is seen: level 1 and up). null: none.
+   */
+  feel(name, amount = null, o = {}) {
+    this.feelOwn = name ? feelOf({ ...o, emotion: name, amount }, this.t) : null;
+    return this;
+  }
+  /** (WP-EMOKEYS) The keyed emotion shown now ({ name, amount, side, flip, w }) or null: setFeel's, feel's, then his state's. */
+  feelNow() {
+    const C = this.feelC;
+    if (C && C.w > 0 && EXPRESSIONS[C.name]) return C;
+    const O = this.feelOwn;
+    if (O) {
+      if (feelDone(O, this.t)) this.feelOwn = null;
+      else {
+        const S = feelSample(O, this.t, this.feelO);
+        if (S && EXPRESSIONS[S.name]) return S;
+      }
+    }
+    const S = this.feelS;
+    return S && S.w > 0 && EXPRESSIONS[S.name] ? S : null;
   }
 
   /**
@@ -795,20 +866,34 @@ export class FaceAnim {
     // (a vocal sound's face over his own while it lasts: vocal)
     const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' && this.expr !== 'asleep' ? this.vocalExpr : null;
     if (this.vocalExpr && !VE) this.vocalExpr = null;
-    const ex = VE ? VE.expr : this.expr;
-    const E = EXPRESSIONS[ex] ?? EXPRESSIONS.calm, C = this.cur;
+    const exS = VE ? VE.expr : this.expr;
+    // (WP-EMOKEYS) an emotion keyed over it (a film's, a clip's, a game script's: feelNow), at its weight w now, eased by its
+    // key: the pose and the shares between his state's and it; a dead or sleeping face as it is
+    const FK = VE || this.expr === 'dead' || this.expr === 'asleep' ? null : this.feelNow();
+    const w = FK ? FK.w : 0;
+    // (the one that leads: the wobble, the life, the ears' surprise)
+    const ex = w >= 0.5 ? FK.name : exS;
+    const E = EXPRESSIONS[exS] ?? EXPRESSIONS.calm, C = this.cur;
     // (how fast: the emotion's ease, faceEmotions.json life.ease; WP-EMOTE2: edited in the ✎ Emotions editor)
     // (WP-FACELIFE: his answer to whom he faces, and the calm after it, by faceAnswer.json toward.ease)
-    const k = Math.min(1, dt * (!VE && (this.fromAnswer || (this.wasAnswer && ex === 'calm')) ? FACE_ANSWER.toward.ease : easeOf(ex)));
+    // (WP-EMOKEYS: under a keyed emotion its own ease, the pose following it at emotionKeys.json follow)
+    const k = Math.min(1, dt * (FK ? FEEL.follow : !VE && (this.fromAnswer || (this.wasAnswer && exS === 'calm')) ? FACE_ANSWER.toward.ease : easeOf(exS)));
     // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
     const amt = VE ? 1 : this.amount;
-    for (const key of EKEYS) C[key] += (E[key] * amt - C[key]) * k;
+    const sA = amt * (1 - w), EF = FK ? EXPRESSIONS[FK.name] : null, fA = FK ? FK.amount * w : 0;
+    for (const key of EKEYS) C[key] += (E[key] * sA + (EF ? EF[key] * fA : 0) - C[key]) * k;
     const EW = this.ew;
-    EW[ex] ??= 0;
+    EW[exS] ??= 0;
+    if (FK) EW[FK.name] ??= 0;
     for (const n in EW) {
-      EW[n] += ((n === ex ? amt : 0) - EW[n]) * k;
-      if (n !== ex && EW[n] < 1e-3) delete EW[n];
+      const to = (n === exS ? sA : 0) + (FK && n === FK.name ? fA : 0);
+      EW[n] += (to - EW[n]) * k;
+      if (n !== exS && (!FK || n !== FK.name) && EW[n] < 1e-3) delete EW[n];
     }
+    // (a sided emotion shown on its other side: mirrored, faceShapes.js)
+    const XF = this.ewFlip;
+    for (const n in XF) if (!FK || n !== FK.name || !FK.flip) delete XF[n];
+    if (FK?.flip) XF[FK.name] = 1;
     const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' || ex === 'crying' ? FACE_REST.liveStrain : FACE_REST.live;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
@@ -900,7 +985,8 @@ export class FaceAnim {
     }
     // (PLAN3 ET) the nostrils flared by effort, anger, fear and disgust's wrinkle, with each breath of a hard one; the
     // ears' twitch; tears and red eyes eased (a vocal sound's own on top: a cough, crying); the flush
-    const FL = lifeScaled(FACE_LIFE[ex] ?? FACE_LIFE.calm, amt), Lf = this.life;
+    // (WP-EMOKEYS: under a keyed emotion its life and his state's by their shares)
+    const FL = FK ? lifeMixed(FACE_LIFE[exS] ?? FACE_LIFE.calm, sA, FACE_LIFE[FK.name] ?? FACE_LIFE.calm, fA) : lifeScaled(FACE_LIFE[exS] ?? FACE_LIFE.calm, amt), Lf = this.life;
     const breath = FL.flare > 0.4 ? 0.15 * Math.sin(this.t * 5.5) : 0;
     const e = Math.min(1, dt * 4);
     this.L[0] += (Math.max(0, FL.flare + breath) * (stillFace ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);
