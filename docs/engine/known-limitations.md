@@ -273,6 +273,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
   file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
   file written), till ↺ Built-in.
+- **A duplicate keeps what its library keeps (WP-DUPLICATE).** ⧉ Duplicate copies every field of the item, those its
+  library does not know yet too (files/duplicate.js `keepUnknown`), but the library saves through its own normalizer
+  (ai/agents.js `normalizeAgent`, ai/groups.js `normalizeGroup`, models/modelLibrary.js `normalizeEntry`): a field
+  that normalizer drops (a group's `behaviour.graph`, an object's lines, until their packages add them) is on the copy
+  in memory but not kept once saved, as it is not kept on the original either. See
+  [Duplicate](editor/projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate).
+- **A duplicated object's rig file is not copied (WP-DUPLICATE).** The copy's entry keeps its `rig` (the skeleton fitted,
+  how it moves) and its clips, but a rig file of the Rig's that names the original (rig/rigFiles.js `rigsOfObject`)
+  still names the original: 📦 Objects' *Save rig file* on the copy makes its own. A rig file is the project's, by name;
+  copying it would add a file the project's index does not list.
+- **The assistant's `duplicate` copies an object without its library pieces (WP-DUPLICATE).** It goes through the
+  object's file (its entry and files), as Export and Import do; the pieces made library objects of their own (its
+  `children`) are copied by the editor's ⧉ Duplicate only. It copies agents, groups and objects, not scenes (File ›
+  ⧉ Duplicate… does: a scene's copy opens it, which the assistant's preview cannot undo as one library step).
+- **Ctrl+Z takes a duplicate back only while the copy is as made (WP-DUPLICATE).** Once the copy is edited Ctrl+Z is the
+  module's own undo; undoing those edits back to the copy as made makes Ctrl+Z take the copy back again. An agent the
+  Rig re-saves on open in another form (an old save read anew) is no longer "as made": delete it with 🗑 instead.
+  A scene's duplicate undone opens the scene it was made from again, which empties the scene's redo.
 
 - **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
 - **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)

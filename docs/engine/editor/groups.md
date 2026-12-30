@@ -16,7 +16,7 @@ Back to the [editor index](../editor-and-tools.md).
   of that kind, or a copy of one in the library: src/editor/groups/panel.js `openNewGroup`), **Open…** (the examples,
   yours, or a file of your own, by heading: Squads, patrols and crews; Flocks, herds and packs; Schools and troops;
   Rigged objects), **Export** the group shown or all, **Import…** (names taken are asked about), and **+ Place:
-  <group>** into the scene. Duplicate, Rename and Delete of the group shown are on the second row (`libActs`). A
+  <group>** into the scene. ⧉ Duplicate (Ctrl+D; also in the picker: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate), its whole behaviour with it), Rename and Delete of the group shown are on the second row (`libActs`). A
   scene that holds a deleted group keeps its copy. See
   [projects-and-files.md](projects-and-files.md) for library files.
 - **From the Rig**: an agent's **👥 New group with it…** makes a new squad with that agent as its first member and

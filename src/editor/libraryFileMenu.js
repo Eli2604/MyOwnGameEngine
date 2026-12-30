@@ -12,6 +12,10 @@
  *                    groups, people and objects, an object's files)
  *   Export all …     the kind's whole library as one file
  *   Import…          a file (or several) into the library: clashes asked (replace, keep both, skip)
+ *   ⧉ Duplicate “X”  Ctrl+D   (WP-DUPLICATE, files/duplicate.js) the one open copied, whole, as "X (copy)" into the
+ *                    library, saved and opened; an example's (a card's right-click in Open…) copied into it, editable.
+ *                    Ctrl+Z right after (the copy as made, still open) takes it back: one undo step. Not the Story's
+ *                    (its Ctrl+D duplicates its nodes: story/storyPage.js)
  *
  * A file dropped on the page (editor/fileMenu.js installDrop) goes here when it is one of these
  * kinds, in any mode (a .agent.json dropped on the scene goes into the agents' library).
@@ -22,8 +26,10 @@
  */
 import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, referenceFiles, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
 import { EXAMPLES_DIR } from '../files/project.js';
-import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
-import { ensureGroups, saveGroups } from '../ai/groups.js';
+import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets, duplicateAgent, deleteAgent, normalizeAgent, AGENT_PRESETS } from '../ai/agents.js';
+import { ensureGroups, saveGroups, duplicateGroup, deleteGroup, normalizeGroup, GROUP_PRESETS } from '../ai/groups.js';
+import { DUPLICATE_LABEL, DUPLICATE_KEY, DuplicateHistory, copyName } from '../files/duplicate.js';
+import { newId as newObjectId } from '../models/modelLibrary.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { modelStore } from './modelStore.js';
@@ -33,6 +39,8 @@ import { el } from '../ui/dom.js';
 import { fail, notify } from '../ui/dialogs.js';
 
 const MODULE_KIND = { rig: 'agent', groups: 'group', objects: 'object', story: 'story' };
+/** The kinds ⧉ Duplicate copies (WP-DUPLICATE; the Story's nodes have their own Duplicate). */
+export const DUPLICABLE = ['agent', 'group', 'object'];
 export const kindOfModule = (m) => MODULE_KIND[m] ?? null;
 const svgUrl = (text) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
 const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
@@ -47,6 +55,8 @@ export class LibraryFileMenu {
     // library's through the object store (fetched once, kept), else fetched)
     this.loadFile = loadFile ?? ((url, o) => this.exampleFile(url, o));
     this.indexes = {};
+    // (WP-DUPLICATE: the duplicates made, one undo step each)
+    this.duplicates = new DuplicateHistory();
   }
   objects() {
     return (this.store ??= modelStore());
@@ -396,11 +406,14 @@ export class LibraryFileMenu {
           open: go(() => me.openExample(kind, e.id)),
           title: `Open ${e.title}: into your ${K.plural}`,
           acts: [el('button', { title: `Into your ${K.plural}, opened in the module`, onclick: go(() => me.openExample(kind, e.id)) }, '⤒ Open')],
+          // (WP-DUPLICATE: its right-click menu; a copy of the example, yours to edit)
+          menu: [{ label: '⤒ Open', action: () => me.openExample(kind, e.id) }, ...(DUPLICABLE.includes(kind) ? [{ label: DUPLICATE_LABEL, title: `A copy of ${e.title} into your ${K.plural}, yours to edit`, action: () => me.duplicateExample(kind, e.id) }] : [])],
         }),
         yourCard: (e, go) => (e.rig ? { open: go(() => me.openRig(e)), title: `Open ${e.title} on the Rig`, acts: [] } : e.creature ? me.creatureCard(e, go) : {
           open: go(() => me.select(kind, e.name)),
           title: `Open ${e.title}`,
           acts: [el('button', { title: `${e.title} as a ${K.ext} file`, onclick: go(() => me.exportItems(kind, e.name)) }, '⤓ Export')],
+          menu: [{ label: 'Open', action: () => me.select(kind, e.name) }, ...(DUPLICABLE.includes(kind) ? [{ label: DUPLICATE_LABEL, key: DUPLICATE_KEY, title: `A copy of ${e.title}, opened`, action: () => me.duplicate(kind, kind === 'object' ? e.id : e.name) }] : []), { label: '⤓ Export…', action: () => me.exportItems(kind, e.name) }],
         }),
         computer: (go) => [
           el('p', {}, `${an(K.label)[0].toUpperCase()}${an(K.label).slice(1)} ${K.label.toLowerCase()} file (${K.ext}) brings what it needs with it${kind === 'group' ? ': its agents' : kind === 'agent' ? ': his clips, the objects he carries' : kind === 'story' ? ': its groups, its people, its objects' : ': its model files'}. Older files (the JSON exported before) are read too.`),
@@ -536,6 +549,8 @@ export class LibraryFileMenu {
       ...(cur ? [item(`Export “${cur}”…  Ctrl+S`, () => this.exportItems(kind, cur), '', `${cur} as ${itemFileName(kind, cur)}, what it needs with it`)] : []),
       item(`Export all ${K.plural}…`, () => this.exportItems(kind, null), '', `Every ${K.label.toLowerCase()} of your library, as one file`),
       item('Import…', () => this.importPick(kind), '', `${an(K.label)[0].toUpperCase()}${an(K.label).slice(1)} ${K.ext} (or an older JSON) into the library: names taken are asked about`),
+      // (WP-DUPLICATE: the one open copied to start a variant from; the Story's nodes have their own)
+      ...(cur && DUPLICABLE.includes(kind) ? [item(`${DUPLICATE_LABEL} “${cur}”  ${DUPLICATE_KEY}`, () => this.duplicate(kind), '', `A copy of ${cur}, whole, as “${copyName(cur)}”, opened: to start a variant from (Ctrl+Z takes it back)`)] : []),
     );
     m.append(box);
   }
@@ -553,7 +568,152 @@ export class LibraryFileMenu {
       (kind === 'object' ? this.refreshObjectName() : Promise.resolve()).then(() => this.exportItems(kind));
       return true;
     }
+    // (WP-DUPLICATE) Ctrl+D: the one open duplicated (not the Story's: its Ctrl+D duplicates nodes)
+    if (e.code === 'KeyD' && DUPLICABLE.includes(kind)) {
+      e.preventDefault();
+      this.duplicate(kind);
+      return true;
+    }
+    // Ctrl+Z right after a duplicate (the copy as made, still open): the copy taken back, before the module's own undo
+    if (e.code === 'KeyZ' && DUPLICABLE.includes(kind)) {
+      const s = this.duplicates.last(kind);
+      if (s && s.fresh()) {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        this.undoDuplicate(s);
+        return true;
+      }
+    }
     return false;
+  }
+
+  /* ------------------------------------------------------------ ⧉ Duplicate (WP-DUPLICATE) */
+  /**
+   * ⧉ Duplicate: a copy of an item, whole, "<name> (copy)" (files/duplicate.js), into its library (saved as every
+   * library item is: this browser's library; ai/agents.js duplicateAgent, ai/groups.js duplicateGroup,
+   * objects/library.js duplicateObject), opened in its module; one undo step (Ctrl+Z, undoDuplicate).
+   * ref: its name (an object's: its id or name; none: the one open). One not in the library (a preset, a project
+   * library object) is copied into it. o.select: opened (default); o.quiet: no toast.
+   * → { kind, from, name, id? } or null (none).
+   */
+  async duplicate(kind, ref = null, { select = true, quiet = false } = {}) {
+    if (!DUPLICABLE.includes(kind)) return null;
+    const ed = this.ed;
+    let made = null;
+    if (kind === 'agent') {
+      const name = ref ?? this.current(kind);
+      const lib = ensureLibrary(this.storage);
+      const src = lib.find((a) => a.name === name) ?? AGENT_PRESETS.find((a) => a.name === name) ?? null;
+      if (!src) return this.noDuplicate(kind, name, quiet);
+      // (a built-in read as the library reads it first: its older fields turned into today's once)
+      const c = duplicateAgent(lib, name, lib.includes(src) ? null : normalizeAgent(src));
+      await this.put({ agents: lib, objects: { put: [], remove: [] } });
+      // (the copy as the library reads it back: what "as made" is)
+      const keep = JSON.stringify(ensureLibrary(this.storage).find((a) => a.name === c.name) ?? null);
+      made = { kind, from: src.name, name: c.name, back: lib.includes(src) ? src.name : null };
+      this.duplicates.remember({
+        ...made,
+        fresh: () => ed?.rigAgent === c.name && JSON.stringify(ensureLibrary(this.storage).find((a) => a.name === c.name) ?? null) === keep,
+        undo: async () => {
+          const L = ensureLibrary(this.storage);
+          deleteAgent(L, c.name);
+          await this.put({ agents: L, objects: { put: [], remove: [] } });
+          if (made.back) await this.select('agent', made.back);
+        },
+      });
+    } else if (kind === 'group') {
+      const lib = ensureGroups(this.storage);
+      const name = ref ?? this.current(kind);
+      const src = lib.find((g) => g.name === name || g.id === name) ?? GROUP_PRESETS.find((g) => g.name === name || g.id === name) ?? null;
+      if (!src) return this.noDuplicate(kind, name, quiet);
+      const c = duplicateGroup(lib, src.id, lib.includes(src) ? null : normalizeGroup(src));
+      await this.put({ groups: lib, objects: { put: [], remove: [] } });
+      const keep = JSON.stringify(ensureGroups(this.storage).find((g) => g.id === c.id) ?? null);
+      made = { kind, from: src.name, name: c.name, id: c.id, back: lib.includes(src) ? src.name : null };
+      this.duplicates.remember({
+        ...made,
+        fresh: () => ed?.groupId === c.id && JSON.stringify(ensureGroups(this.storage).find((g) => g.id === c.id) ?? null) === keep,
+        undo: async () => {
+          const L = ensureGroups(this.storage);
+          deleteGroup(L, c.id);
+          await this.put({ groups: L, objects: { put: [], remove: [] } });
+          if (made.back) await this.select('group', made.back);
+        },
+      });
+    } else {
+      const S = this.objects();
+      const all = await S.list().catch(() => []);
+      const id = ref == null ? ed?.objectId ?? null : all.find((e) => e.id === ref)?.id ?? all.find((e) => e.name === ref)?.id ?? ref;
+      const E = id ? await S.get(id).catch(() => null) : null;
+      if (!E) return this.noDuplicate(kind, ref ?? id, quiet);
+      const L = await import('../objects/library.js');
+      const c = await L.duplicateObject(S, E.id);
+      if (!c) return this.noDuplicate(kind, E.name, quiet);
+      // (a rigged object's clips, kept by its id: the copy's too, rig/beastClips.js)
+      await this.copyObjectClips(E.id, c.id).catch(() => {});
+      made = { kind, from: E.name, name: c.name, id: c.id, back: E.id };
+      this.duplicates.remember({
+        ...made,
+        fresh: () => ed?.objectId === c.id && !(ed?.stages?.objects?.panel?.doc?.()?.sculpt?.undoStack?.length > 0),
+        undo: async () => {
+          for (const k of c.children ?? []) await S.remove(k).catch(() => {});
+          await S.remove(c.id);
+          if (ed?.selectObject) await ed.selectObject(made.back);
+        },
+      });
+    }
+    if (!quiet) this.toast(`${DUPLICATE_LABEL}: “${made.name}”, a copy of ${made.from} (Ctrl+Z takes it back)`);
+    if (select) await this.select(kind, made.name);
+    const { back: _b, ...out } = made;
+    return out;
+  }
+  noDuplicate(kind, name, quiet = false) {
+    if (!quiet) fail(name ? `Nothing to duplicate: no ${kind} “${name}”` : `Nothing to duplicate: no ${kind} open`);
+    return null;
+  }
+  /** A duplicate taken back (Ctrl+Z right after it): the copy out of its library, the original opened again. → whether it was. */
+  async undoDuplicate(step = null) {
+    if (!step) return false;
+    this.duplicates.take(step);
+    await step.undo();
+    this.toast(`Undone: ${DUPLICATE_LABEL} of ${step.from} (“${step.name}” taken out)`);
+    return true;
+  }
+  /** A rigged object's clips (rig/beastClips.js, kept by 'entry:' + its id) given to its copy. */
+  async copyObjectClips(from, to) {
+    const B = await import('../rig/beastClips.js');
+    for (const c of Object.values(B.clipsFor('entry:' + from))) B.saveClip('entry:' + to, c);
+  }
+  /**
+   * An example duplicated (a card's ⧉ Duplicate in Open…): copied into the library as "<name> (copy)", editable; the
+   * example itself is not taken in. A project library object (one this browser keeps the entry of) is copied as yours
+   * are. → duplicate's answer, or null.
+   */
+  async duplicateExample(kind, id) {
+    if (kind === 'object' && (await this.objects().get(id).catch(() => null))) return this.duplicate('object', id);
+    const C = await this.copyText(kind, id, { example: true });
+    const r = await this.importText(C.text, { want: kind, ask: () => ({ default: 'skip' }), quiet: true });
+    if (!r) return null;
+    this.toast(`${DUPLICATE_LABEL}: “${C.name}”, a copy of the example ${C.from}: yours to edit`);
+    return { kind, from: C.from, name: C.name };
+  }
+  /**
+   * An item's copy as a file (the assistant's duplicate, an example's ⧉ Duplicate): the item of the library (its name,
+   * an object's id; else, or o.example, the example of that id or title), its main item named "<name> (copy)" (made
+   * unique) with a fresh id; what it needs with it. → { text, from, name }. Throws: none of that name.
+   */
+  async copyText(kind, ref, { example = false } = {}) {
+    const have = await this.list(kind);
+    const mine = example ? null : have.find((q) => q.name === ref || (q.id != null && q.id === ref));
+    const d = mine ? await this.fileOf(kind, [mine.name]) : JSON.parse(await this.exampleText(kind, ref));
+    const list = d[ITEM_KINDS[kind].key];
+    const main = Array.isArray(list) ? list[0] : null;
+    if (!main) throw new Error(`No ${kind} "${ref}"`);
+    const from = main.name;
+    main.name = copyName(from, have.map((q) => q.name), { kind });
+    if (kind === 'group') delete main.id;
+    if (kind === 'object') main.id = newObjectId(main.name);
+    return { text: itemFileText(d), from, name: main.name };
   }
 
   toast(t) {
