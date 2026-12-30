@@ -6,6 +6,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **The anatomy view's parts are one man's** (BodyParts3D, WP-ANATOMY): fitted to the rig joint to joint, not to the
+  skin's surface, so where the figure's sculpt differs a bone can come near or through the skin, the neck between C7
+  and the atlas is stretched (1.2–1.5×) to the rig's neck and head joints, and the source has no latissimus dorsi,
+  rectus abdominis, masseter or temporalis. See [the anatomy view](people/anatomy-view.md#limits).
+- **The anatomy view's hands and feet are rigid** (WP-ANATOMY): the rig has no finger or toe bones, so the hand's and
+  foot's bones follow the hand and the foot whole (not curled round a grip; the palm turned the least way,
+  anatomy.json limbs.roll), and muscles bend by two bones' linear blend (a sharp elbow pinches them).
+- **The anatomy view's x-ray fade on WebGPU** (WP-ANATOMY) relies on the node materials reading the classic
+  material's opacity; where one does not, the skin steps from whole to hidden at anatomy.json xray.hideAt. The skin's
+  SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
+  checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
+
 - **The teeth strip's ten slots a row (WebGPU and WebGL).** A molar past the strip's ten slots takes the end slot's
   shade and cannot be marked missing or gold on its own. More slots would need more than the 20 mask bits the
   strip has. See [the painted strip's missing teeth](people/hair-and-faces.md). (The user's question 599, 2026-12-30.)
