@@ -349,12 +349,20 @@ export function strokeDabs(S, frame = 'head') {
 
 /* ---------- where it may grow, and how much ---------- */
 const inEllipsoid = (p, E) => ((Math.abs(p[0]) - E.c[0]) / E.r[0]) ** 2 + ((p[1] - E.c[1]) / E.r[1]) ** 2 + ((p[2] - E.c[2]) / E.r[2]) ** 2 < 1;
-/** Whether a head-local point is never painted into: the lips (hairStyles.json beard.lips, as operator/hairStrands.js lipDistance), the eyelids, the nostrils. */
+/**
+ * Whether a head-local point is never painted into: the lips (hairStyles.json beard.lips, as operator/hairStrands.js
+ * lipDistance), the eyelids, the nostrils and (WP-BEARDGROOM, the user's answer 653) the eyeballs.
+ */
 export function excludedAt(p, L = HAIR_RULES.beard.lips) {
   const ry = p[1] >= L.y ? L.up : L.down;
   if ((Math.hypot(p[0] / L.x, (p[1] - L.y) / ry) - 1) * Math.min(L.x, ry) - L.clear < 0) return true;
   for (const E of RULES.exclude.eyelids) if (inEllipsoid(p, E)) return true;
   for (const E of RULES.exclude.nostrils) if (inEllipsoid(p, E)) return true;
+  return eyeballAt(p);
+}
+/** (WP-BEARDGROOM) Whether a head-local point is in an eyeball (hairMask.json exclude.eyeballs): no hair, card, strand or guide is rooted there. */
+export function eyeballAt(p) {
+  for (const E of RULES.exclude.eyeballs ?? []) if (inEllipsoid(p, E)) return true;
   return false;
 }
 /**

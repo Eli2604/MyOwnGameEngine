@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fromHead, fromHeadDir, toHeadDir } from './hairBuild.js';
-import { GUIDE_EDIT, applyGuideEdits, clumpOf, mirrorClump, mirrorDir, dragGuide, pullGuide, withGuideEdit, editAt, normalizeGuideEdits } from '../sim/hairGuideEdits.js';
+import { GUIDE_EDIT, applyGuideEdits, clumpOf, mirrorClump, mirrorDir, dragGuide, pullGuide, withGuideEdit, editAt, normalizeGuideEdits, guideZone } from '../sim/hairGuideEdits.js';
 import { chainSkin, heightSkin } from './hairChains.js';
 
 /**
@@ -25,6 +25,9 @@ import { chainSkin, heightSkin } from './hairChains.js';
  *   setWidth(w), setSection(x), lengthen(f), reset() → the picked clump changed (onChange)
  *   undo(), redo(), dispose(); edits, guides, sel, clump, mclump (the mirrored partners), mirror, mode, radius
  *   skinRig()                → how a point is skinned now: { skel, ch (the chains, or null: by height), B } or null (no skeleton: his group)
+ *   setOnly(zone)            → (WP-BEARDGROOM) only one zone's guides drawn and picked: 'scalp', 'beard', 'brows' (null: all). The
+ *                              face's guides (HairRig.guideSet: the beard's, the brows') are edited as the scalp's, each edit
+ *                              tagged with its zone (sim/hairGuideEdits.js), a clump and its mirror within its zone.
  */
 const C = GUIDE_EDIT.overlay;
 const col = (h) => new THREE.Color(h);
@@ -47,6 +50,7 @@ export class HairGuideOverlay {
     this.clump = [];
     this.mclump = [];
     this.mirror = !!GUIDE_EDIT.mirror.on;
+    this.only = null; // (WP-BEARDGROOM: one zone's guides alone: 'scalp', 'beard', 'brows'; null all)
     this.undoS = [];
     this.redoS = [];
     this.drag = null;
@@ -224,7 +228,7 @@ export class HairGuideOverlay {
     this.skin();
     if (!camera) return;
     const eye = _w.setFromMatrixPosition(camera.matrixWorld);
-    if (C.frontOnly && this.spans?.length) {
+    if ((C.frontOnly || this.only) && this.spans?.length) {
       // (the roots are on his scalp: their normals turned by his head)
       _n.getNormalMatrix(this.headMatrix(_h));
       const keepAll = new Set([this.sel, ...this.clump.map(([k]) => k), ...this.mclump.map(([k]) => k)]);
@@ -234,7 +238,7 @@ export class HairGuideOverlay {
         this.worldAt(L, 0);
         const toEye = _s.copy(eye).sub(_v).normalize();
         const nd = _v.set(...(L.dir ??= fromHeadDir(L.r?.h ?? L.pts[0]))).applyMatrix3(_n).normalize();
-        const on = keepAll.has(gi) || nd.dot(toEye) > C.frontDot;
+        const on = (keepAll.has(gi) || !C.frontOnly || nd.dot(toEye) > C.frontDot) && this.zoneOk(L);
         key += on ? '1' : '0';
         if (on) keep.push(gi);
       });
@@ -286,6 +290,24 @@ export class HairGuideOverlay {
     // (WP-HAIRSTRAND2: mirrored, the clump's partners across the head edited with it)
     this.mclump = gi >= 0 && this.mirror ? mirrorClump(this.guides, this.clump) : [];
     this.build();
+  }
+  /** (WP-BEARDGROOM) Whether a guide is of the zone shown (setOnly). */
+  zoneOk(L) {
+    return !this.only || (guideZone(L) ?? 'scalp') === this.only;
+  }
+  /** (WP-BEARDGROOM) Only one zone's guides drawn and picked ('scalp', 'beard', 'brows'; null: all); the pick dropped if it is not of it. */
+  setOnly(zone) {
+    this.only = zone && zone !== 'all' ? zone : null;
+    this.visKey = '';
+    if (this.sel >= 0 && !this.zoneOk(this.guides[this.sel])) this.select(-1);
+    if (!this.only && !C.frontOnly) this.lines.geometry.setIndex(null);
+    return this.only;
+  }
+  /** How many guides each zone has: { scalp, beard, brows }. */
+  zones() {
+    const o = { scalp: 0, beard: 0, brows: 0 };
+    for (const L of this.guides) o[guideZone(L) ?? 'scalp'] = (o[guideZone(L) ?? 'scalp'] ?? 0) + 1;
+    return o;
   }
   /** (WP-HAIRSTRAND2) Edits mirrored across the head's middle (on) or not. */
   setMirror(b) {
@@ -410,7 +432,7 @@ export class HairGuideOverlay {
     const L = this.guides[this.sel];
     if (!L) return null;
     const e = this.edits[editAt(this.edits, L)] ?? {};
-    return { gi: this.sel, len: L.len, k: e.k ?? 1, w: e.w ?? 1, x: e.x ?? 'flat', c: e.c ?? null, root: L.root ?? null, points: L.pts.length, clump: this.clump.length, mirrored: this.mclump.length };
+    return { gi: this.sel, zone: guideZone(L) ?? 'scalp', len: L.len, k: e.k ?? 1, w: e.w ?? 1, x: e.x ?? 'flat', c: e.c ?? null, root: L.root ?? null, points: L.pts.length, clump: this.clump.length, mirrored: this.mclump.length };
   }
   dispose() {
     this.group.parent?.remove(this.group);

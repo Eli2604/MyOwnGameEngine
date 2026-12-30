@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { h as el, slider } from '../ui/dom.js';
 import { HairGuideOverlay } from '../operator/hairGuideOverlay.js';
-import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits } from '../sim/hairGuideEdits.js';
+import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits, withGuideEdit, guideZone } from '../sim/hairGuideEdits.js';
 import { rgbHex } from '../sim/groom.js';
 import { humanAgentNames, agentLooksOf, saveLooksToAgent } from '../ai/agentLooksSave.js';
 
@@ -26,7 +26,11 @@ import { humanAgentNames, agentLooksOf, saveLooksToAgent } from '../ai/agentLook
  *   save(name) (into the agent: his groom and looks()'s, e.g. his face), fromAgent(name) (his groom on, applyLooks(his looks)),
  *   touch() (a change: kept in the agent bound), agent (the one bound), exportFile(), open(o) } (agent: the one bound at
  *   start, &agent=<name>; storage: the library's, default localStorage; open: the panel
- *   shown, o { mirror, pick (a guide's index) }; human.html &strands=1&mirror=1&strandPick=N).
+ *   shown, o { mirror, pick (a guide's index), zone }; human.html &strands=1&mirror=1&strandPick=N).
+ * WP-BEARDGROOM (FEAT-374, the user's answers 653-654): the hair painted on his face has guides too (the beard and its
+ * painted zones, the brows: hairCards.js faceGuideArrays), edited the same way: longer (past the painted 8 cm cap a beard
+ * hangs as cards over the neck and chest), combed, thicker; Show picks one zone's guides (scalp, beard, brows);
+ * lengthenZone(zone, k) every guide of a zone × k (human.html &beardLong=k, &browLong=k), &strandZone=beard the zone shown.
  */
 export function strandEditTab(env) {
   let ov = null, on = false, raf = 0, box = null;
@@ -101,7 +105,7 @@ export function strandEditTab(env) {
     box.append(el('div', { className: 'row' }, btn(on ? '🧵 Strands: shown' : '🧵 Edit strands', () => api.setOn(!on), 'His hair\'s guide strands drawn over his head, to pick and tweak: drag a strand\'s point to move it, or pull it longer', on, 'strandsOn')));
     if (!on || !ov) return;
     if (!ov.guides.length) {
-      box.append(el('p', { className: 'hint', textContent: 'No guide strands: he has no hair on his scalp (or it is not made yet). Choose a style above.' }));
+      box.append(el('p', { className: 'hint', textContent: 'No guide strands: he has no hair on his scalp, beard or brows (or it is not made yet). Choose a style above, or paint where hair grows.' }));
       return;
     }
     const I = ov.info();
@@ -110,13 +114,19 @@ export function strandEditTab(env) {
       btn('↕ Lengthen', () => (ov.setMode('length'), draw()), 'Drag a strand out along itself: as much longer (in: shorter)', ov.mode === 'length', 'strandLength'),
     ));
     const R = GUIDE_EDIT.clump.radius;
+    // (WP-BEARDGROOM: one zone's guides shown and picked: the scalp's, the beard's, the brows')
+    const Zn = ov.zones(), zs = el('select');
+    zs.dataset.id = 'strandZone';
+    for (const [k, label] of [['all', 'All'], ['scalp', 'Scalp'], ['beard', 'Beard'], ['brows', 'Brows']]) if (k === 'all' || Zn[k]) zs.add(new Option(k === 'all' ? label : `${label} (${Zn[k]})`, k, false, (ov.only ?? 'all') === k));
+    zs.addEventListener('change', () => (ov.setOnly(zs.value), draw()));
+    box.append(el('label', { className: 'sl ag', title: 'Whose guide strands are drawn and picked: the scalp\'s, the beard\'s (its painted zones too: grown longer past the painted 8 cm they hang) or the brows\'' }, el('span', { textContent: 'Show' }), zs));
     // (WP-HAIRSTRAND2: the mirror switch, as the brushes' symmetry)
     const mir = el('input', { type: 'checkbox', checked: ov.mirror });
     mir.dataset.id = 'strandMirror';
     mir.addEventListener('change', () => (ov.setMirror(mir.checked), draw()));
     box.append(el('label', { className: 'sl ag', title: 'Each edit made on the strands across the middle of his head too (left to right)' }, el('span', { textContent: '⇋ Mirror' }), mir));
     box.append(slider('Clump (mm)', { value: Math.round(ov.radius * 1000), min: R[0] * 1000, max: R[1] * 1000, step: 1, id: 'strandRadius', live: false, commit: true, title: 'The strands whose roots are this near the picked one\'s edited with it (0: the one alone)' }, (v) => (ov.setRadius(v / 1000), draw())));
-    box.append(el('p', { className: 'hint', textContent: I ? `Strand ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump${I.mirrored ? ` (+ ${I.mirrored} mirrored)` : ''} · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
+    box.append(el('p', { className: 'hint', textContent: I ? `${I.zone === 'scalp' ? 'Strand' : I.zone === 'beard' ? 'Beard strand' : 'Brow strand'} ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump${I.mirrored ? ` (+ ${I.mirrored} mirrored)` : ''} · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
     if (!I) return;
     const W = GUIDE_EDIT.width;
     box.append(slider('Thickness ×', { value: I.w, min: W[0], max: W[1], step: 0.05, id: 'strandWidth', live: false, commit: true, show: (v) => v.toFixed(2), title: 'The picked clump\'s cards as much wider (thicker) or narrower' }, (v) => ov.setWidth(v)));
@@ -297,11 +307,28 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar, agent = null
     const ov = tab.overlay;
     if (!ov?.guides.length) return false;
     if (o.mirror != null) ov.setMirror(o.mirror);
+    if (o.zone) ov.setOnly(o.zone);
     if (o.pick != null && o.pick >= 0 && o.pick < ov.guides.length) ov.select(o.pick);
     tab.draw(box);
     return true;
   };
-  return { tab, groom, load, save, fromAgent, touch, exportFile, open, panel, get agent() {
+  /**
+   * (WP-BEARDGROOM) Every guide of a zone ('beard', 'brows', 'scalp') × k longer: his groom's edits so (one undo step in the
+   * overlay when it is open), his hair grown again, kept in the agent bound. → how many guides, 0 none (his hair not made yet).
+   */
+  const lengthenZone = (zone, k) => {
+    const set = fig.hair?.guideSet?.();
+    const G = set?.guides.filter((L) => (guideZone(L) ?? 'scalp') === zone) ?? [];
+    if (!G.length || !(k > 0)) return 0;
+    let E = normalizeGuideEdits(groom()?.guides) ?? [];
+    for (const L of G) E = withGuideEdit(E, L, (e) => ({ ...e, k: (e.k ?? 1) * k }));
+    // (the overlay open: its commit grows his hair again and keeps it, as a drag's end does)
+    const ov = tab.overlay;
+    if (ov) ov.commit(ov.edits, E);
+    else (fig.hair.setGuides(E), touch());
+    return G.length;
+  };
+  return { tab, groom, load, save, fromAgent, touch, exportFile, open, lengthenZone, panel, get agent() {
     return bound;
   } };
 }

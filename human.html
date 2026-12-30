@@ -108,6 +108,10 @@
               style first (&beard); faceLab.hairZones { set(list, beard), paint(zone, strokes, opts), get() }
               (FEAT-418 stage 2b, WP-HAIRZONE2B) the scalp's too: recede (a receding hairline: &hair=short&hairZone=recede),
               widowsPeak, lowHairline, undercut, shavedNape; the cap, the cards and the strands all grown from the painted scalp
+  &beardLong=k&browLong=k&strandZone=<scalp|beard|brows>   (WP-BEARDGROOM, FEAT-374) the painted face hair made longer with its
+              guide strands: every beard guide (its painted zones' too) × k (past the painted 8 cm a long beard hangs as cards
+              over the neck and chest, e.g. &beard=full&beardLong=10), every brow guide × k; &strands=1&strandZone=beard the
+              🧵 Strands panel showing the beard's guides alone; faceLab.strands.lengthenZone(zone, k)
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
@@ -794,8 +798,17 @@ lab.strands.panel.style.display = 'none';
 // mirrored, its partners across the head coloured; tried again till his hair is made)
 if (qs.get('strands') === '1') {
   let tries = 0;
-  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
+  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined, zone: qs.get('strandZone') || undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
   setTimeout(tryOpen, 500);
+}
+// (WP-BEARDGROOM: &beardLong=k, &browLong=k every guide of the beard (its painted zones too), of the brows × k; tried again till
+// his ICT head and hair are made: the face's guides grow on the ICT head's own skin)
+for (const [p, zone] of [['beardLong', 'beard'], ['browLong', 'brows']]) {
+  const k = parseFloat(qs.get(p));
+  if (!(k > 0)) continue;
+  let tries = 0;
+  const tryLong = () => lab.strands.lengthenZone(zone, k) || (++tries < 40 && setTimeout(tryLong, 500));
+  setTimeout(tryLong, 700);
 }
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
 // edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
