@@ -3482,4 +3482,18 @@ export const CHECKS = {
         'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
       answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
   ],
+  // ---- the cloths beyond the weaves by tier and distance (WP-CLOTHMAT, round 367)
+  'FEAT-408': [
+    { wp: 'WP-CLOTHMAT', title: 'Mohair and angora: a fuzzy knit with a soft halo', link: '/?mode=rig',
+      steps: ['Open the Rig\'s 👕 Cloth tab, add a jumper (a T-shirt or a scarf) and choose **Mohair (fuzzy knit)** in its cloth list; then **Angora (soft fuzz)**.',
+        'Close up (under a metre) on Ultra: fine fibres stand off the knit in a halo, brighter where the cloth turns away from you; mohair longer and more lustrous, angora shorter and paler.',
+        'Step back to 3 m and further: the fibres fade to a soft knit with its halo at the edge.'],
+      answer: 'Do mohair and angora read as fuzzy knits, different from wool? Too much fuzz or too little?', state: 'waiting' },
+    { wp: 'WP-CLOTHMAT', title: 'Glitter and faux fur by quality tier', link: '/?mode=rig',
+      steps: ['Dress him in a **Glitter (sequins)** dress and a **Faux fur** coat (the Rig\'s 👕 Cloth tab).',
+        'Set Graphics to Ultra, close up: every sequin can glint and fine glitter dust sparkles between them as you turn the camera; the fur stands up as a pile of strands over the coat.',
+        'High: a little fewer glints, less dust, a thinner pile. Medium: fewer glints, no dust, a short pile only very close. Low: a few glints, the fur flat (its colour and its rim, no strands). Lowest: the dress is satin with no glints.',
+        'On Ultra walk the camera back from 1 m to 30 m: the pile goes first (past 3 m), the dust with it, the sequins fade out towards 30 m.'],
+      answer: 'Is each tier visibly different and still right for what it is? Does the glitter twinkle as you turn the camera and the sun?', state: 'waiting' },
+  ],
 };

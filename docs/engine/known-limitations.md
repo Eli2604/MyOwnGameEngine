@@ -68,6 +68,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   a crowd shares a few hand meshes; two bodies a little apart in fat may wear the same hands. See
   [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).
 - **The WebGPU glitter's sun direction** comes from the GLSL material's last onBeforeRender, not a node update of its own. (673)
+- **A pile cloth's shells sit on its skinned drape.** They do not follow the soft-body jiggle or a wet cling, and they are hidden while the garment is simulated close up (its live mesh). See [cloths beyond the weaves](people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance). (WP-CLOTHMAT)
+- **A worn library garment's glitter is not set by tier.** Only the pattern garments (ClothRig) set the glitter's share and dust each frame. A worn library object's glitter glints with every sequin and no dust, and its pile cloths have no shells. (WP-CLOTHMAT)
 - **A speaking head without morph targets** (a simple jaw rig) replays its jaw vertices' old rest positions while it is sculpted, until the next redraw. (680)
 - **The skin's painted beard under the hair shells** still uses its formula, not the painted zones (the fragment budget). (694)
 - **WebGPU TAA motion vectors** leave out the neck's move (a millimetre or two). (743)
