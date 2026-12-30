@@ -1,8 +1,8 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
+import { pass, renderOutput, uniform, uint, uvec3, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot, convertToTexture } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
-import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import TRAANode from 'three/addons/tsl/display/TRAANode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { ao as gtao } from 'three/addons/tsl/display/GTAONode.js';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
@@ -35,9 +35,12 @@ import { SSS_OUTPUT, sssTaps, withSkinOutput, skinSSSNode } from './tslSkinSSS.j
  *             depth, the neighbourhood's clip; where the tier has TAA (render/quality.js taa.on; not upscaled on this path:
  *             gpuPath.json postLeft)
  *   ssr       (WP-SSR, AAA-14) three's SSRNode over the scene's colour, depth, view normal and metalness/roughness (the
- *             scene pass's MRT outputs), blended over the colour before the TAA, at ssr.json webgpu's resolutionScale;
+ *             scene pass's MRT outputs), added to the colour before the TAA, at ssr.json webgpu's resolutionScale;
  *             where the tier's ssr is on and the TAA is (stochastic: its GGX rays resolved by TRAA). The water's mask
- *             (WebGL's SSR_SKIP) is not on this path: the node reflects the water's surface too
+ *             (WebGL's SSR_SKIP) is not on this path: the node reflects the water's surface too. (WP-SSRNAN: r187's
+ *             node gives the reflection already weighted, its alpha the ray's length in m, 1e4 for a miss: not a blend
+ *             factor; blendColor over it made every pixel under the horizon base × (1 − 1e4), black. Now ssrComposite:
+ *             the colour + the reflection × the roughness fade, its input and output made finite: finiteColor)
  *   guard     the firefly guard (post.js FIREFLY's guardSafe, ported whole by WP-GPUWORLD3: guardSafe below): a channel
  *             that is not a number makes the pixel black, +Inf and anything over gpuPath.json post.guardMax the largest,
  *             then (where the tier has the guard) its luminance capped at FIREFLY_CAP, its hue kept; the "safe" part on
@@ -124,6 +127,59 @@ export function safeColor(c) {
   return clamp(c, vec3(0), vec3(top));
 }
 
+/**
+ * A colour made finite, branch-free (WP-SSRNAN): each channel's exponent bits tested (as guardSafe: WGSL, like D3D's
+ * compiler, may take a float to be never NaN), and a vector select (WGSL's select(), no if: a texture read may be its
+ * input) picks: a NaN 0, +Inf top, -Inf 0, the rest clamped to [0, top] (top: gpuPath.json post.guardMax). For the SSR's
+ * input and output, the TAA's input and its history's resolve: one bad pixel never spreads over the frame again.
+ */
+export function finiteColor(c, top = RULES.post.guardMax) {
+  const EXP = uint(EXP_BITS);
+  const v = vec3(c);
+  const T = vec3(float(top));
+  const special = uvec3(...['x', 'y', 'z'].map((k) => floatBitsToUint(v[k]).bitAnd(EXP))).equal(uvec3(EXP, EXP, EXP));
+  return select(special, select(v.greaterThan(vec3(0)), T, vec3(0)), clamp(v, vec3(0), T));
+}
+
+/** finiteColor's rule in JS (pure; the tests): [r, g, b] → each channel finite in [0, top]. */
+export function finiteRGB(c, top = RULES.post.guardMax) {
+  return c.map((x) => (Number.isNaN(x) ? 0 : x === Infinity ? top : x === -Infinity ? 0 : Math.min(top, Math.max(0, x))));
+}
+
+/**
+ * The SSR's share of a pixel (WP-SSRNAN; pure numbers, the shader's ssrComposite): three r187's SSRNode writes the
+ * reflection already weighted by its GGX sample (the Fresnel, the geometry), 0 where the ray missed (no environment given
+ * to it), and the ray's length in its alpha; it is added to the colour, faded out by the roughness from ssr.json
+ * rough.fadeFrom to the tier's maxRough (as WebGL's trace), × ssr.json webgpu.intensity. → the factor on the reflection.
+ */
+export function ssrFade(rough, maxRough, R = SSR_RULES) {
+  const a = R.rough.fadeFrom, b = Math.max(maxRough, a + 1e-3);
+  const t = Math.min(1, Math.max(0, (rough - a) / (b - a)));
+  return (1 - t * t * (3 - 2 * t)) * (R.webgpu.intensity ?? 1);
+}
+
+/** ssrFade in TSL: the frame (vec4) + the SSR node's reflection (finite) × the fade by the pixel's roughness. */
+export function ssrComposite(base, refl, rough, maxRough, R = SSR_RULES) {
+  const a = R.rough.fadeFrom, b = Math.max(maxRough, a + 1e-3);
+  const k = float(1).sub(smoothstep(a, b, clamp(rough, 0, 1))).mul(R.webgpu.intensity ?? 1);
+  return vec4(base.rgb.add(finiteColor(refl).mul(k)), base.a);
+}
+
+/**
+ * Three's TRAANode with its resolve made finite (WP-SSRNAN): the resolve is copied into the history, which feeds every
+ * next frame, so a NaN there (a bad velocity, an Inf × 0 in its flicker weights) stayed and spread over the screen.
+ */
+export class FiniteTRAANode extends TRAANode {
+  setup(builder) {
+    const out = super.setup(builder);
+    const r = this._resolveMaterial?.colorNode;
+    if (r) this._resolveMaterial.colorNode = vec4(finiteColor(r.rgb), 1);
+    return out;
+  }
+}
+/** As three's traa(), the finite one. */
+export const finiteTraa = (beauty, depth, vel, camera) => new FiniteTRAANode(convertToTexture(beauty), depth, vel, camera);
+
 export const GRADE_DEFAULTS ={ contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };
 
 export class NodePost {
@@ -177,7 +233,7 @@ export class NodePost {
     this.vfogOn = V.on;
     const so = soConfig(p.specOcc, { ao: taa && !D.off.has('so') });
     this.soStrength.value = so.strength;
-    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
+    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist, maxRough: p.ssr.maxRough ?? SSR_RULES.tiers.high.maxRough } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -237,13 +293,18 @@ export class NodePost {
       const mr = S.getTextureNode('metalrough');
       const N = sample((u) => colorToDirection(nTex.sample(u)));
       const W = SSR_RULES.webgpu;
-      const node = ssr(base, S.getTextureNode('depth'), N, { metalnessNode: mr.r, roughnessNode: mr.g, reflectNonMetals: true, stochastic: true, camera: this.camera });
+      // (WP-SSRNAN: what its rays find made finite first: a sun peak over the half-float target's largest is +Inf, and the
+      // node's luminance cap made it Inf × 0, NaN)
+      const src = base;
+      const col = sample((u) => vec4(finiteColor(src.sample(u).rgb), 1));
+      const node = ssr(col, S.getTextureNode('depth'), N, { metalnessNode: mr.r, roughnessNode: mr.g, reflectNonMetals: true, stochastic: true, camera: this.camera });
       node.resolutionScale = W.resolutionScale;
       node.quality.value = W.quality;
       node.maxDistance.value = o.ssr.maxDist || W.maxDistance;
       node.thickness.value = W.thickness;
       this.ssrNode = node;
-      base = blendColor(base, node);
+      // (WP-SSRNAN: added, not blendColor: the node's alpha is the ray's length, 1e4 for a miss, not a coverage)
+      base = ssrComposite(base, node.rgb, mr.sample(screenUV).g, o.ssr.maxRough);
     }
     // AAA-24: the specular occlusion (three's GTAO; its diffuse darkening left), the SSR's reflection under it too
     if (o.so) {
@@ -274,9 +335,10 @@ export class NodePost {
       base = this.fogNode;
     }
     // (the TAA's input made safe too: its history feeds itself, so one NaN or Inf pixel stays and spreads, frame on frame;
-    // the guard after it is too late for the history: WP-GPUWORLD3)
-    if (o.taa && pre) base = vec4(safeColor(base.rgb), base.a);
-    let c = o.taa ? traa(base, S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : base.rgb;
+    // the guard after it is too late for the history: WP-GPUWORLD3; WP-SSRNAN: by the bits, a NaN 0 whatever the compiler
+    // makes of min and max, and the resolve that becomes the history made finite too: finiteTraa)
+    if (o.taa && pre) base = vec4(finiteColor(base.rgb), base.a);
+    let c = o.taa ? finiteTraa(base, S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : base.rgb;
     // the guard: not a number black, +Inf the largest, the luminance capped where the tier has it (post.js FIREFLY's
     // guardSafe; the bare cap before made an Inf channel NaN, Inf × 0, and the bloom spread it over the frame: WP-GPUWORLD3)
     c = guardSafe(c, o.firefly ? FIREFLY_CAP : null);

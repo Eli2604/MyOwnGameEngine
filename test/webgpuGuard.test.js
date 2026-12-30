@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import * as W from 'three/webgpu';
 import { uniform, vec4 } from 'three/tsl';
 import { transpile } from './helpers/wgslEval.mjs';
-import { guardSafe, safeColor, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
+import { guardSafe, safeColor, finiteColor, finiteRGB, ssrFade, FiniteTRAANode, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
 import { surfDebug, SURF_DEBUG } from '../src/render/tslMaterials.js';
 import { soNode, finiteOr } from '../src/render/tslFog.js';
 import { lagardeSO, specShare } from '../src/render/specularOcclusion.js';
@@ -290,7 +290,7 @@ test('the node post\'s specular occlusion: the scene camera\'s projection, the f
   assert.match(src, /uniform\(this\.camera\.projectionMatrixInverse\)/, 'the view ray by the scene camera (not the quad\'s cameraProjectionMatrixInverse)');
   assert.match(src, /has\('soview'\) \? cameraProjectionMatrixInverse :/, 'the old ray only by ?gpuPost=-soview');
   assert.match(src, /base = vec4\(\(pre \? safeColor\(base\.rgb\) : base\.rgb\)\.mul\(f\), base\.a\)/, 'the frame safe before it is multiplied (Inf × 0)');
-  assert.match(src, /if \(o\.taa && pre\) base = vec4\(safeColor\(base\.rgb\), base\.a\);\s*let c = o\.taa \? traa\(/, 'the TAA\'s input safe (its history keeps a bad pixel)');
+  assert.match(src, /if \(o\.taa && pre\) base = vec4\(finiteColor\(base\.rgb\), base\.a\);\s*let c = o\.taa \? finiteTraa\(/, 'the TAA\'s input safe (its history keeps a bad pixel)');
   // (the scene pass's own outputs shown before any effect or guard is built)
   assert.ok(src.indexOf("if (early) return vec4(early, 1);") < src.indexOf('if (o.ssr) {'), 'show:albedo, rm, output, normal straight from the pass');
   for (const k of ['so', 'albedo', 'rm', 'output']) assert.ok(POST_DEBUG.show.includes(k), k);
@@ -467,4 +467,45 @@ test('the archipelago terrain ported: cut out over the zone and the area beside,
   const tm = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
   assert.match(tm, /const keep = inBox\(z1\)\.or\(inBox\(z2\)\)\.not\(\);/);
   assert.equal(GPU_RULES.ported.find((p) => p.patch === 'archipelago:98')?.via, 'tsl:arch');
+});
+
+// WP-SSRNAN: the pasture black under the horizon at high on WebGPU. three r187's SSRNode writes its reflection already
+// weighted and the ray's length in its alpha (1e4 for a miss), and the post blended it by that alpha: base × (1 − 1e4).
+// Now added (ssrComposite), and the SSR's input and output, the TAA's input and its resolve made finite by the bits.
+test('finiteColor: a NaN 0, +Inf the largest, -Inf 0, the rest clamped, by the bits and a vector select (no branch)', () => {
+  const u = uniform(new THREE.Vector3());
+  const n = new W.NodeMaterial();
+  n.fragmentNode = vec4(finiteColor(u), 1);
+  const built = compile(n, new THREE.BoxGeometry(), false);
+  const fsc = built.b.fragmentShader;
+  assert.match(fsc, /bitcast<u32>/, 'tested by the bits, not by x != x');
+  assert.doesNotMatch(fsc.slice(fsc.indexOf('@fragment')), /\bif\s*\(/, 'no branch: its input may be a texture read');
+  const top = GPU_RULES.post.guardMax;
+  for (const c of [[0.2, 0.5, 1], [NaN, 1, 2], [Infinity, -Infinity, -2], [7e4, 100, 5e4], [NaN, NaN, Infinity]]) {
+    u.value.set(...c);
+    const want = finiteRGB(c, top);
+    const got = evaluate(built, {}).out.color.slice(0, 3);
+    got.forEach((v, i) => assert.ok(Number.isFinite(v) && Math.abs(v - want[i]) <= 1e-6 * Math.max(1, want[i]), `${c} → ${got}, want ${want}`));
+  }
+  assert.deepEqual(finiteRGB([NaN, Infinity, -Infinity], 10), [0, 10, 0]);
+});
+
+test('the SSR on the WebGPU path: added by the roughness fade, never blended by its alpha; the TAA\'s resolve finite', () => {
+  const src = readFileSync(new URL('../src/render/nodePost.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /blendColor\(/, 'the node\'s alpha is the ray\'s length (1e4 for a miss), not a coverage');
+  assert.match(src, /sample\(\(u\) => vec4\(finiteColor\(src\.sample\(u\)\.rgb\), 1\)\)/, 'what the rays find made finite');
+  assert.match(src, /ssr\(col, S\.getTextureNode\('depth'\)/, 'the SSR given the finite colour');
+  assert.match(src, /base = ssrComposite\(base, node\.rgb, mr\.sample\(screenUV\)\.g, o\.ssr\.maxRough\);/);
+  assert.match(src, /vec4\(base\.rgb\.add\(finiteColor\(refl\)\.mul\(k\)\), base\.a\)/, 'its output made finite');
+  assert.match(src, /this\._resolveMaterial\.colorNode = vec4\(finiteColor\(r\.rgb\), 1\)/, 'the resolve (the next history) finite');
+  assert.equal(typeof FiniteTRAANode.prototype.setup, 'function');
+  // the fade: whole below rough.fadeFrom, none from the tier's maxRough on (as WebGL's trace)
+  const SSR = JSON.parse(readFileSync(new URL('../src/files/rules/ssr.json', import.meta.url), 'utf8'));
+  const k = SSR.webgpu.intensity;
+  assert.equal(ssrFade(0, 0.6), k);
+  assert.equal(ssrFade(SSR.rough.fadeFrom, 0.6), k);
+  assert.equal(ssrFade(0.6, 0.6), 0);
+  assert.equal(ssrFade(0.9, 0.6), 0);
+  const mid = ssrFade((SSR.rough.fadeFrom + 0.6) / 2, 0.6);
+  assert.ok(mid > 0 && mid < k, `${mid}`);
 });

@@ -311,7 +311,9 @@ test('the draw buffers: the material output only with the velocity and the SSR o
 
 test('the WebGPU path: three\'s SSRNode wired where the tier and the TAA are', () => {
   const np = src('render/nodePost.js');
-  for (const k of ["from 'three/addons/tsl/display/SSRNode.js'", 'directionToColor(normalView)', 'vec2(metalness, roughness)', 'blendColor(base, node)', 'stochastic: true', 'p.ssr?.on && taa']) assert.ok(np.includes(k), k);
-  assert.ok(np.indexOf('blendColor(base, node)') < np.indexOf('traa(base'), 'blended before the TAA');
+  for (const k of ["from 'three/addons/tsl/display/SSRNode.js'", 'directionToColor(normalView)', 'vec2(metalness, roughness)', 'ssrComposite(base, node.rgb', 'stochastic: true', 'p.ssr?.on && taa']) assert.ok(np.includes(k), k);
+  assert.ok(np.indexOf('ssrComposite(base, node.rgb') < np.indexOf('finiteTraa(base'), 'added before the TAA');
+  // (WP-SSRNAN: r187's alpha is the ray's length, 1e4 for a miss: blendColor over it made the ground black)
+  assert.ok(!/blendColor\(base, node\)/.test(np.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'not blended by its alpha');
   assert.ok(fs.existsSync(new URL('../node_modules/three/examples/jsm/tsl/display/SSRNode.js', import.meta.url)), 'three r187 has the node');
 });
