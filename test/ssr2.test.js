@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {
   ssrConfig, ssrMarch, ssrMarchHiZ, ssrHiZBuild, hizLevelCount, ssrBlendWeight, ssrDetail, ssrDetailEncode, reflect3, dot3,
   SSR_TIERS, SSR_RULES, SSR_TRACE, SSR_HIZ_BUILD, SSR_BLEND_GLSL, SSR_BLEND_UNIFORMS, SSR_MAX_HIZ, SSR_BLEND_MAX_STEPS, SSRPass, ssrBlendPatch,
+  ssrHitOK, SSR_COMPOSITE, SSR_GUARD_GLSL,
 } from '../src/render/ssr.js';
 import { velocityFragment, ssrOwn, MAT_AT } from '../src/render/velocity.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
@@ -197,7 +198,7 @@ test('the scene\'s draw writes the detail in the material output\'s B and A; a b
 /* ---------------------------------------------------------------- the shaders ---------------------------------------------------------------- */
 
 test('the shaders: the trace walks the chain where the tier has it, bends its normal by the detail; the chain\'s build; the numbers from the rules', () => {
-  for (const k of ['bool hizTrace(', 'texelFetch(tHiZ, cell, L)', 'if (uHiZ.x > 0.5) hizTrace(O, R, hs, hitT);', 'else for (int i = 1; i <= MAX_STEPS; i++)', 'ssrDetail(N, mm.ba)', 'uDetail', `#define MAX_HIZ ${SSR_MAX_HIZ}`, `#define DET_RANGE ${SSR_RULES.detail.range}`]) assert.ok(SSR_TRACE.includes(k), k);
+  for (const k of ['bool hizTrace(', 'texelFetch(tHiZ, cell, L)', 'if (uHiZ.x > 0.5) hizTrace(O, R, hs, hitT);', 'else for (int i = 1; i <= MAX_STEPS; i++)', 'ssrDetail(Ng, mm.ba)', 'uDetail', `#define MAX_HIZ ${SSR_MAX_HIZ}`, `#define DET_RANGE ${SSR_RULES.detail.range}`]) assert.ok(SSR_TRACE.includes(k), k);
   // (a candidate confirmed by the full-resolution depth, as the linear march samples it)
   assert.ok(/float d = ssrDepth\(huv\);/.test(SSR_TRACE));
   for (const k of ['uMode < 0.5', 'texelFetch(tDepth', 'texelFetch(tPrev', '(sz.x & 1) == 1', `#define SKY ${SSR_RULES.hiz.sky}`]) assert.ok(SSR_HIZ_BUILD.includes(k), k);
@@ -356,4 +357,101 @@ test('the glass and the sea: their own trace over their own reflection, along th
   assert.ok(at > o.indexOf('vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);') && at < o.indexOf('outgoingLight = mix(outgoingLight, oRefl, vOFres'), 'the wave\'s normal, over the mirror, under the sea\'s Fresnel');
   // (WebGPU: no MRT output added there, its colour targets near their limit; the trace is the WebGL path's)
   assert.ok(!/ssr2|SSR_BLEND|hizTrace/.test(src('render/nodePost.js')));
+});
+
+/* ------------------------------------------------- the second pass (2026-12-30): a miss is never black ------------------------------------------------- */
+
+// (the harbour on high: the voxel terminal's facade nearly black, white streaks along its window rows. A found
+// reflection now counts only in front of the plane of the surface the ray left, with a finite weight and colour; any
+// other is a miss, and a miss leaves the pixel as it was drawn: its probe's or the sky's reflection)
+
+test('the second pass: a found surface on or behind the start\'s own plane is a miss (a flat wall, a pane\'s wall), in front of it a hit; not a number is a miss', () => {
+  const G = SSR_RULES.guard;
+  assert.ok(G.plane > 0 && G.plane < 0.5 && G.planeGrow >= 0 && G.planeGrow < 0.02, 'a few cm, growing with the distance');
+  // a wall facing the eye at z = -12, the start on it
+  const P = [0.5, 0.2, -12], Ng = [0, 0, 1];
+  assert.equal(ssrHitOK({ P, Ng, Hp: [0.5, -1.2, -12] }), false, 'the same wall further down: the hierarchical march\'s false candidate');
+  assert.equal(ssrHitOK({ P, Ng, Hp: [0.5, -1.2, -12.02] }), false, 'the wall round a proud pane, behind its plane');
+  assert.equal(ssrHitOK({ P, Ng, Hp: [0.5, -1.2, -11] }), true, 'a sill or a lamp post a metre in front of it');
+  // the floor (y = -1.5) and the wall standing on it
+  const F = [0, -1.5, -6], up = [0, 1, 0];
+  assert.equal(ssrHitOK({ P: F, Ng: up, Hp: [0.3, -1.5, -9] }), false, 'the floor itself further on');
+  assert.equal(ssrHitOK({ P: F, Ng: up, Hp: [0, 0.5, -12] }), true, 'the wall two metres up');
+  // far off the depth is coarser: the margin grows
+  const far = [0, 0, -150];
+  assert.equal(ssrHitOK({ P: far, Ng, Hp: [0, -1, -150 + G.plane + 0.5 * G.planeGrow * 150] }), false);
+  assert.equal(ssrHitOK({ P: far, Ng, Hp: [0, -1, -150 + G.plane + 2 * G.planeGrow * 150 + 0.01] }), true);
+  // not a number: a miss, never a black reflection
+  const ok = { P: F, Ng: up, Hp: [0, 0.5, -12] };
+  assert.equal(ssrHitOK({ ...ok, w: NaN }), false);
+  assert.equal(ssrHitOK({ ...ok, w: Infinity }), false);
+  assert.equal(ssrHitOK({ ...ok, col: [0.2, NaN, 0.1] }), false);
+  assert.equal(ssrHitOK({ ...ok, Hp: [0, NaN, -12] }), false);
+  assert.equal(ssrHitOK({ ...ok, Hp: null }), false);
+});
+
+test('the second pass: every miss of the trace blends nothing (the probe or the sky stays); the guard in the trace, the composite and the blended surfaces\' trace', () => {
+  for (const k of [`#define SSRG_PLANE ${SSR_RULES.guard.plane}`, `#define SSRG_PLANE_GROW ${SSR_RULES.guard.planeGrow}`, 'bool ssrHitOK(vec3 P, vec3 Ng, vec3 Hp, float w, vec3 col)', 'isnan(w)', 'isinf(w)']) assert.ok(SSR_GUARD_GLSL.includes(k), k);
+  assert.ok(SSR_TRACE.includes(SSR_GUARD_GLSL) && SSR_BLEND_GLSL.includes(SSR_GUARD_GLSL));
+  const main = SSR_TRACE.slice(SSR_TRACE.indexOf('void main() {'));
+  // the misses: the sky, no mask or too rough, no hit, a refused hit; each writes nothing to blend
+  assert.equal((main.match(/gl_FragColor = vec4\(0\.0\); return;/g) || []).length, 3);
+  assert.ok(main.includes('if (dh >= 1.0 || !ssrHitOK(P, Ng, ssrView(h, dh), w, col) || !(w > 0.0)) { gl_FragColor = vec4(0.0); return; }'));
+  assert.ok(main.indexOf('ssrHitOK(') < main.indexOf('gl_FragColor = vec4(col * w, w);'), 'checked before it is written');
+  // the depth's normal for the plane, the Fresnel, the lift and the start; the detail bends the ray alone
+  assert.ok(main.includes('pow(1.0 - clamp(dot(Ng, -V), 0.0, 1.0), 5.0)'));
+  assert.ok(main.includes('smoothstep(UP_FROM, UP_TO, dot(Ng, uUp))'));
+  assert.ok(main.includes('vec3 O = P + Ng * BIAS;'));
+  assert.ok(main.includes('if (dot(R, Ng) <= 0.0) R = reflect(V, Ng);'), 'never under the surface\'s own plane');
+  // a metal drawn black has no hue to give: its reflection not put out by it
+  assert.ok(main.includes('vec3 tint = bl > 1e-3 ? clamp(base / bl, 0.0, 2.0) : vec3(1.0);'));
+  // the composite: not a number blends nothing (both ways)
+  assert.equal((SSR_COMPOSITE.match(/any\(isnan\((r|b)\)\) \|\| any\(isinf\((r|b)\)\) \? vec4\(0\.0\)/g) || []).length, 2);
+  // the blended surfaces (the glass, the sea): a refused hit is a miss, and a miss is their own reflection as it was
+  assert.ok(SSR_BLEND_GLSL.includes('if (dh >= 1.0 || !ssrHitOK(P, N, ssrbView(h, dh), conf, col) || !(conf > 0.0)) return vec4(0.0);'));
+  assert.ok(SSR_BLEND_GLSL.includes('if (hitT < 0.0) return vec4(0.0);'));
+  assert.ok(SSR_BLEND_GLSL.includes('if (uSsrB.x < 0.5) return vec4(0.0);'), 'no copy: none');
+  assert.ok(SSR_BLEND_GLSL.includes('return mix(refl, hb.rgb, hb.a);'), 'confidence 0: the reflection it had');
+});
+
+test('the second pass: the voxel walls keep their own roughness; only a voxel window\'s quad writes the glass\'s, inside its glass branch', () => {
+  const b = src('render/buildingTrim.js');
+  const at = b.indexOf('velRough = uRoomL.w;');
+  const branch = b.indexOf('if ( vGlass.w > 0.5 ) {');
+  assert.ok(branch > 0 && at > branch, 'inside the voxel window\'s glass branch');
+  assert.ok(at < b.indexOf('#include <opaque_fragment>`', branch), 'before the branch ends');
+  assert.equal((b.match(/velRough|velSsr|velMat\b/g) || []).length, 1, 'no other write: the rest of the rooms (a placed window\'s) keep the plaster\'s');
+  for (const f of ['render/voxels.js', 'render/voxelShell.js', 'render/thinVoxels.js']) assert.ok(!/velRough|velSsr|velMat\b|ssrOwn/.test(src(f)), `${f}: the walls' mask and roughness from their own lighting (velocity.js MAT_SET)`);
+  // (the voxels' own roughness: rough enough that dry walls are not traced; wet ones are, as before)
+  assert.ok(/new THREE\.MeshStandardMaterial\(\{ roughness: 0\.(\d+)/.exec(src('render/voxels.js'))[1] / 100 >= SSR_TIERS.ultra.maxRough);
+});
+
+test('the second pass: where the chain\'s levels cannot be set, the trace marches linearly that frame (an incomplete chain reads zeros)', () => {
+  const gl = { TEXTURE_2D: 0x0de1, TEXTURE_BASE_LEVEL: 0x813c, TEXTURE_MAX_LEVEL: 0x813d, texParameteri() {} };
+  const R = {
+    autoClear: true,
+    rt: null,
+    getContext: () => gl,
+    properties: { get: () => ({}) },
+    state: { bindTexture() {} },
+    setRenderTarget(t) { this.rt = t; },
+    getRenderTarget() { return this.rt; },
+    render() {},
+  };
+  const mk = () => {
+    const t = new THREE.WebGLRenderTarget(16, 8, { type: THREE.HalfFloatType, count: 3 });
+    t.depthTexture = new THREE.DepthTexture(16, 8);
+    return t;
+  };
+  const S = mk(), O = mk();
+  const pass = new SSRPass({ sceneTarget: S, camera: cam, scene: new THREE.Scene() });
+  pass.configure(ssrConfig(SSR_TIERS.high));
+  pass.setSize(16, 8);
+  pass.render(R, S, O);
+  assert.equal(pass.traceMat.uniforms.uHiZ.value.x, 0, 'no texture to set: linear');
+  assert.ok(pass.traceMat.uniforms.uSteps.value >= 1, 'with the tier\'s linear steps');
+  R.properties.get = () => ({ __webglTexture: {} });
+  pass.render(R, S, O);
+  assert.equal(pass.traceMat.uniforms.uHiZ.value.x, 1, 'set: the chain');
+  pass.dispose();
 });
