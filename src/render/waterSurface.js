@@ -365,7 +365,7 @@ export function smoothWaterColumns(cols, nx, r) {
 }
 
 /**
- * The basins of a world: a fountain's pond (w.fountains: models/castleCourt.js), round, held in a
+ * The basins of a world: a fountain's pond (w.fountains: library/models/castleCourt.json), round, held in a
  * stone ring. Its water's voxels are a stair-stepped disc (and where the grid cuts the ring some
  * stand a voxel higher or lie under the coping), so its surface is not drawn column by column but
  * as one round sheet at its level, inside its ring. Each: { c: [x, z], r (the water's radius),

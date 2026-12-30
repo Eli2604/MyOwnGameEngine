@@ -9,14 +9,11 @@
  *  jet           a jet fighter parked on deck: aluminium airframe, canopy glass,
  *                fuel tank (a pressure vessel), rockets under the wings; it can
  *                be boarded and flown (see player/flight.js)
- *  carrierBelow  below deck: corridors, mess, berthing, a store room and a server
- *                room (raised floor with cables, racks, suspended ceiling, a locked
- *                glass door and an automatic inert-gas system that floods the room
- *                when its ceiling gets hot, if the room is closed)
+ *  carrierBelow  below deck (a model file now: public/library/models/carrierBelow.json): corridors, mess,
+ *                berthing, a store room and a server room
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';
 import { layoutHolds as holds } from '../rig/rigLayout.js';
-import { primModel } from './primFile.js';
 
 /** The flight deck's file (git e0001b44:scripts/makeCarrierFile.mjs). */
 export const CARRIER_DECK_FILE = 'ships/ships/carrier-deck';
@@ -114,54 +111,9 @@ export const jet = {
   },
 };
 
-/** Positions every `step` m from x0 to x1 that include x (a row of sprinkler heads). */
-function sprinklerRow(x0, x1, x, step) {
-  const out = [];
-  for (let k = Math.ceil((x0 + 0.3 - x) / step); x + k * step <= x1 - 0.3; k++) out.push(x + k * step);
-  return out;
-}
+// (below deck, carrierBelow: a model file, public/library/models/carrierBelow.json, over its baked files; FEAT-200,
+// WP-MODELFILES2)
 
-// (its shape is files now: FEAT-200, WP-E; what its builder made at a464b647 for the scenes' parameters and its defaults,
-// generated/carrierBelow/<hash>: tools/authoring/primFiles.mjs carrierBelow; read by models/primFile.js)
-export const carrierBelow = primModel('carrierBelow', {
-  label: 'Carrier below deck (passageways, gas line, sprinklers, server room)',
-  // (its fire, its gas line's burst and its systems do not shape it: one file for all their values, made at their
-  // defaults; the placement's put back here, where the builder put them)
-  free: ['rackFireAfter', 'gasPipeBurst', 'gasPipeBurstAfter', 'gasPipeBurstAt', 'gasPipePower', 'sprinklers', 'inertSystem'],
-  // (where its ladders lead shapes it only by whether they lead anywhere: their portals' `to` the placement's)
-  flags: ['upTo', 'downTo'],
-  pass(out, p) {
-    out.portals = (out.portals ?? []).map((q) => ({ ...q, to: q.label === 'Ladder: flight deck' ? p.upTo : p.downTo }));
-    const L = p.length, hx = L / 2, H = p.height;
-    const gasBurstX = -hx + 2.4 + p.gasPipeBurstAt * (L - 3.4);
-    const rack = out.heaters.find((q) => q.event === 'rackFire');
-    if (rack) Object.assign(rack, { start: p.rackFireAfter, until: p.rackFireAfter + 120 });
-    const pipe = out.heaters.find((q) => q.event === 'pipeBurst');
-    out.heaters = out.heaters.filter((q) => q !== pipe);
-    if (pipe && p.gasPipe && p.gasPipeBurst === 'after delay') out.heaters.push({ ...pipe, pos: [gasBurstX, pipe.pos[1], pipe.pos[2]], power: p.gasPipePower, start: p.gasPipeBurstAfter });
-    for (const q of out.prims) if (q.gasPipe) q.gasPipe = { ...q.gasPipe, power: p.gasPipePower };
-    const sy = out.sprinklers?.[0]?.p ?? [0, H - 0.3, -0.5];
-    out.sprinklers = p.sprinklers ? sprinklerRow(-hx + 1, hx - 1, gasBurstX + 0.4, 3).map((x) => ({ p: [x, sy[1], sy[2]] })) : [];
-    if (!p.inertSystem) out.inertSystems = [];
-    return out;
-  },
-  params: {
-    length: { value: 30, min: 16, max: 50, step: 1, label: 'Length (m)' },
-    width: { value: 15, min: 10, max: 24, step: 0.5, label: 'Width (m)' },
-    height: { value: 2.8, min: 2.4, max: 4, step: 0.1, label: 'Deck height (m)' },
-    rackFireAfter: { value: 25, min: 0, max: 600, step: 1, label: 'Server rack fire after (s)' },
-    gasPipe: { value: true, label: 'Gas line along the main passageway overhead' },
-    gasPipeBurst: { value: 'after delay', options: ['after delay', 'only by fire or blast'], label: 'Gas line burst' },
-    gasPipeBurstAfter: { value: 150, min: 0, max: 900, step: 1, label: 'Gas line bursts after (s)' },
-    gasPipeBurstAt: { value: 0.3, min: 0.05, max: 0.95, step: 0.01, label: 'Burst position along the passageway (aft to fore)' },
-    gasPipePower: { value: 150000, min: 10000, max: 1000000, step: 5000, label: 'Burning gas jet (W)' },
-    sprinklers: { value: true, label: 'Sprinklers in the main passageway' },
-    inertSystem: { value: true, label: 'Server room inert-gas system' },
-    downTo: { value: '', label: 'Zone the ladder at the forward end leads down to (empty: none)' },
-    upTo: { value: 'deck', label: "Place the ladder up leads to ('..': the place this one is in)" },
-    waterline: { value: 4.5, min: 0, max: 8, step: 0.1, label: 'Sea level above this deck (m, 0: above the sea)' },
-  },
-});
 /**
  * The aircraft carrier as one object: its hull and flight deck (carrierDeck's build and params),
  * and in it, as objects of their own (models/composite.js), the jets on its catapults and in its

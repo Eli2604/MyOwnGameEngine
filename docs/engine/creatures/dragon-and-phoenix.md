@@ -192,7 +192,7 @@ are the rig file's `walls.*` tuning (`WALLS` in `ai/dragonWalls.js`); k is its l
   (`then: 'charge'`), until the stone is cracked as far as heat takes it or a charge would break
   eight voxels; with no fuel and no wings it batters at it. Otherwise it goes round, climbs or
   flies.
-- **The castle** (`models/castle.js`): *Its curtain walls' stone fixed* off leaves the curtain
+- **The castle** (`library/models/castle.json`): *Its curtain walls' stone fixed* off leaves the curtain
   walls, their battlements and the stairs standing by their own weight (the towers, the gatehouse
   and the keep stay fixed: their vaults are not voxels), so a breach comes down; *Timber hoarding*
   puts a covered gallery of boards on the south wall (put-logs, posts, a plate, rafters, an inch of
@@ -203,7 +203,7 @@ the castle's two options; tune `walls.*` in the Rig workbench.
 **Files:** `src/ai/dragonWalls.js` (`WALLS`, `planBreach`, `heatWall`, the charge, slam and sweep),
 `src/sim/crush.js` (`ramStructure`, `RAM_SHARE`, `setDebrisTier`), `src/sim/collapse.js` (the load
 check, `COLLAPSE.char`), `src/sim/impact.js`, `src/sim/flung.js`, `src/render/quality.js` (`debris`),
-`src/models/castle.js`; test `test/dragonWalls.test.js`.
+`public/library/models/castle.json`; test `test/dragonWalls.test.js`.
 **Limits:** it charges from where it stands (a route puts a waypoint behind it for a run-up;
 hunting, it does not back off first); the tail's stroke is level (no downward blow on a roof); its
 body does not shove the rubble it walks over; a timber wall is burnt, not rammed, whatever its

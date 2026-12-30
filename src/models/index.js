@@ -8,21 +8,20 @@ import woodPile from './woodPile.js';
 import burner from './burner.js';
 import fence from './fence.js';
 import gasCylinder from './gasCylinder.js';
-import hallway from './hallway.js';
-import shipSection from './shipSection.js';
 import enemy from './enemy.js';
 // (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES)
 import { fileModel, setModelRegistry } from './fileModel.js';
 const catacombs = fileModel('catacombs');
-import { carrierDeck, jet, carrierBelow, carrier } from './carrier.js';
+// (WP-MODELFILES2, stage 2: the models that were parameter lists over baked files or layouts, and the mixed models'
+// baked halves)
+const FILE_MODELS = Object.fromEntries(['castle', 'castleCourt', 'cryptChapel', 'dustyAltar', 'fairground', 'frigate', 'hallway', 'riverCamp', 'seaColossus', 'causeway', 'waystone', 'shipSection', 'spaceship', 'spout', 'hoseJet', 'sluice', 'waterWheel', 'tipFrame', 'flume', 'cistern', 'weir', 'canalLock', 'culvert', 'carrierBelow', 'hqBuilding', 'barracks', 'helipad', 'guardPost', 'guardedOffice'].map((m) => [m, fileModel(m)]));
+const { castle, castleCourt, cryptChapel, dustyAltar, fairground, frigate, hallway, riverCamp, seaColossus, causeway, waystone, shipSection, spaceship, spout, hoseJet, sluice, waterWheel, tipFrame, flume, cistern, weir, canalLock, culvert, carrierBelow, hqBuilding, barracks, helipad, guardPost, guardedOffice } = FILE_MODELS;
+import { carrierDeck, jet, carrier } from './carrier.js';
 import { group, place } from './composite.js';
 import island from './island.js';
-import spaceship from './spaceship.js';
 import dragon from './dragon.js';
 const church = fileModel('church');
 import volcano from './volcano.js';
-import cryptChapel from './cryptChapel.js';
-import dustyAltar from './dustyAltar.js';
 import statue from './statue.js';
 import candelabra from './candelabra.js';
 import clothesline from './clothesline.js';
@@ -48,7 +47,6 @@ import windHose from './windHose.js';
 import looseProps from './looseProps.js';
 import groundProp from './groundProp.js';
 import impactLab from './impactLab.js';
-import fairground from './fairground.js';
 import windJet from './windJet.js';
 import campIsland from './campIsland.js';
 import droneCamp from './droneCamp.js';
@@ -64,13 +62,10 @@ import curve from './curve.js';
 import helicopter from './helicopter.js';
 import terrain from './terrain.js';
 import rowBoat, { motorBoat, sailBoat, canoe } from './rowBoat.js';
-import riverCamp from './riverCamp.js';
-import { hqBuilding, barracks, helipad, guardPost, blastWall, road } from './militaryBase.js';
+import { blastWall, road } from './militaryBase.js';
 import smithy from './smithy.js';
 import camera from './camera.js';
 import light from './light.js';
-import castle from './castle.js';
-import castleCourt from './castleCourt.js';
 import greatHall from './greatHall.js';
 import climbGym from './climbGym.js';
 import temple from './temple.js';
@@ -89,7 +84,6 @@ import alarm from './alarm.js';
 import gravityZone from './gravityZone.js';
 import timeZone from './timeZone.js';
 import waterJet from './waterJet.js';
-import { spout, hoseJet, sluice, waterWheel, tipFrame, weir, canalLock, culvert, flume, cistern } from './waterWorks.js';
 import chair from './chair.js';
 import furniturePiece from './furniturePiece.js';
 import furnishedHouse from './furnishedHouse.js';
@@ -127,8 +121,8 @@ import { fantasyLand, signpost, landingStage } from './fantasyIsland.js';
 import { voyage, campSite, tavern } from './voyage.js';
 import villageHouse from './villageHouse.js';
 import villageProp from './villageProp.js';
-import { seaColossus, causeway, waystone } from './seaColossus.js';
-import frigate from './frigate.js';
+// (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
+import '../vehicles/ship/register.js';
 import docks from './docks.js';
 import openSea from './openSea.js';
 import kraken from './kraken.js';
@@ -162,7 +156,7 @@ Object.assign(MODELS, { giantSpider, monkeys, apes });
 // what a scene says grows on a tree close up (sim/treeDetail.js; PLAN3 FJ)
 Object.assign(MODELS, { treeGrowth });
 // security cameras, their power cabinet and server, the monitor wall, mirrors, a guarded office (models/surveillance.js)
-Object.assign(MODELS, SURVEIL_MODELS);
+Object.assign(MODELS, SURVEIL_MODELS, { guardedOffice });
 // the command post: the headcams on its monitor wall, its own artillery (models/commandPost.js, render/commandWall.js, ai/artillery.js)
 Object.assign(MODELS, { commandPost });
 // (what a model file's `with` hook builds beside it: the catapult's brazier)

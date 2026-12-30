@@ -134,7 +134,7 @@ so scenes, the editor and the assistant place and edit it as before.
   it built (test/primFiles.test.js). A new set of parameters (the editor's) has no file till the script makes one:
   the model then lays nothing and warns (`no file for these parameters … tools/authoring/primFiles.mjs <model> makes one`).
 
-**Read from their files**: the catacombs (a model file since WP-MODELFILES: [below](#model-files-the-definition-is-a-file-too)), the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
+**Read from their files** (all of them model files since WP-MODELFILES and WP-MODELFILES2: [below](#model-files-the-definition-is-a-file-too)): the catacombs, the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
 sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
 altar, the frigate (in her berth), the catapult's frame and the castle's court: 0 voxels differ in every check (the
 castle's scenes: up to 3 % of two roofs' boards, where a shape's edge falls on a voxel's middle). The drone camp's
@@ -158,7 +158,12 @@ A model whose shape is a file no longer needs a `src/models/<model>.js` for the 
 `about`, its parameter list (`params`: `{ value, min, max, step, options, label }`, the editor's knobs and the
 assistant's, as `MODELS[type].params` gave them), `free`, `flags` and `bake` (as for `primModel` above), its shape
 (`shape.kind`: `generated`, a baked file a parameter set under `generated/<model>/`, read through `primModel`; or
-`entry` with its `id` and `h`, one library object such as `buildings/church`) and its **behaviour hooks as data**.
+`entry` with its `id` and `h`, one library object such as `buildings/church`; or `layout` with its `file`, a library object with
+parameters laid for any value, [below](#layouts-with-parameters-a-library-object-for-any-value), its `derive` (more of
+its layout's context worked out first: a wheel's axle by its kind) and `also` (another layout laid with it on a
+condition: a sluice's own pond); a `generated` one's `bare`, a condition on which it lays nothing: a frigate at sea) and
+its **behaviour hooks as data**. A parameter may take its value and range from a rig file's tuning key (`tuning: [rig,
+key]`: the fairground's run times) or its options from a named list (`optionsFrom: 'nations'`: the frigate's flag).
 `src/files/modelFiles.js` reads them before anything that imports it runs (top-level await, the pattern of
 files/simFiles.js); `src/models/fileModel.js` (`fileModel(name)`) makes each a model, one generic loader for all; the
 registry (models/index.js) names them by one line each. The hooks:
@@ -169,7 +174,24 @@ registry (models/index.js) names them by one line each. The hooks:
 | `points { portals, heaters, drawing }` | an entry's layout points as portals (`to`: a parameter), heaters, and a prop drawn over its voxels (`prop`: its type, the point's `spec`) | the church: the crypt's stairs (`crypt`), its two torches, render/church.js's drawing |
 | `units { when, as, list, fields, params }` | men placed with it (`world.enemies`): each list item's place and role (`as`: `{ role, k }` under that key), the `fields` as given, `params` from the placement's; only when the parameter `when` is set | the catapult's crew of six (`catapultCrew`), worked by sim/catapult.js |
 | `with [{ model, params, at }]` | another model built beside it (its prims and heaters moved by `at`) | the catapult's brazier (its own file) |
-| `record { key, data, params }` | a record for the simulation (`built[key]`: the `data` and the placement's `params`) | the catapult's axle, pile, brazier and windlass for sim/catapult.js |
+| `record { key, data, params }` | a record for the simulation (`built[key]`: the `data` and the placement's `params`) | the catapult's axle, pile, brazier and windlass for sim/catapult.js; the fairground's points and times |
+| `let { name: value }` | names for the values below, worked out in turn (an array also gives `name0`, `name1`, …) | the ship section's decks and the burst's place; the carrier below deck's burst along the passageway |
+| `doors [{ door, open }]` | the prims of a door shut or open by a condition | the castle's portcullis and gates; the castle court's drawbridge (its deck and its raised leaf) |
+| `set [{ in, where, index, first, keepIf, fields, remove, last, when, unless }]` | what the baked file built changed in place: `in` a path (`heaters[]` each item, `fountains[].spouts[]`, `settle` an object), `where` items by their fields (equal, `{ not }`, `{ truthy }`), `keepIf` a matched item dropped when false, `fields` set (`gasPipe.power` into a copy of that object), `remove` fields deleted, `last` moved to the end; an item's own fields are `$its_<field>`, its index `$i` | the hallway's burst, way out and extinguisher; the castle court's spouts and drawing; the dusty altar's dust; the spaceship's fire and her voxels shown at another size; the guard post's gate; the waystone's portal and start |
+| `drop [{ key, when, unless, delete }]` | a list emptied (or the key deleted) when it holds | the colossus's torch put out; the hallway's sprinklers; the spaceship's cargo |
+| `emit [{ into, when, unless, repeat, let, item \| items \| value }]` | a list made from the placement (the first emit into a key empties it) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns |
+
+A hook's **value**: a number, a string, an array or an object of values; `"$name"` (the placement's parameter, `h`, a
+`let`, a repeat's name, as it is), `"=…"` (a sum of them: rig/rigLayout.js `layoutExpr`, which has `mod` and `pick`
+for this), `"…${name}…"` (a string with it in); `{ "@if": cond, then, else }` (a branch missing leaves the field out),
+`{ "@pick": i, from }`, `{ "@entry": 'block.key', else }` (the layout's library entry's numbers: the cistern's outlet),
+`{ "@out": 'list[0].p', else }` (what the baked file built), `{ "@collect": list, where, item }` and `{ "@find": list,
+where }` (the water wheel's frame boxes and axle), `{ "@point": 'kind.name' }` (a kind's point its own code works out,
+rig/kindPoints.js: `frigate.entryPort`, registered by src/vehicles/ship/register.js), `{ "@make": maker, args }` (drawing
+or physics data from numbers, engine code: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record from
+its leaf and the library entry's gate block). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
+`{ param, is, min, max }`), `all`, `any`, `not`, `{ test: value, above, below, atLeast, atMost }`, `{ has: key }` (the baked
+file built that).
 
 The simulation reads what the hooks make (the world's portals, heaters and enemies; `world.catapults` from the
 catapult's record): no model has code of its own. A model file's parameters that **shape** it pick its baked file;
@@ -179,9 +201,16 @@ bake … node tools/authoring/primFiles.mjs <model>*, which runs the old builder
 the scene with the new setting first). The model then lays nothing and warns, as before. tools/authoring/primFiles.mjs
 reads a model file's `free`, `flags` and `bake` from the registry.
 
-**Model files**: the catacombs, the catapult and the church (WP-MODELFILES stage 1, 2026-12-30; built the same as
-their code did, to the bit: their prims, portals, heaters, crew and records compared). The other models read from
-their files still keep their parameter list in a `src/models/*.js`; they follow in later stages
+**Model files**: the catacombs, the catapult and the church (WP-MODELFILES stage 1, 2026-12-30); the castle, the castle
+court, the crypt chapel, the dusty altar, the fairground, the frigate, the hallway, the river camp, the sea colossus,
+causeway and waystone, the ship section, the spaceship, the ten water works (spout, hose jet, sluice, water wheel,
+tipping trough, flume, cistern, weir, lock, culvert: `layout` shapes) and the baked halves of the mixed models (the
+carrier's `carrierBelow`, the military base's headquarters, barracks, helipad and guard post, the guarded office)
+(WP-MODELFILES2 stage 2, 2026-12-30). Each built the same as its code did, to the bit, for its defaults, every scene's
+placement and each parameter changed in turn (prims, heaters, portals, records, softs, mills, gates: compared; the one
+difference a ship section's heater without `blast` rather than `blast: undefined` at a 0 J burst, which the voxelizer
+makes the same). Their `src/models/*.js` are deleted; the water wheel's drawing is models/wheelDrawn.js. The models still
+in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 
 **Terrain features**: the cenote is no model of its own either: a terrain feature stamped into the island's ground

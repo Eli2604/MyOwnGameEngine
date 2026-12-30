@@ -258,7 +258,7 @@ entry, in its own frame, and every copy placed in a scene has them.
 - **The frigate** (`ships/ships/frigate`): `objects/shipObject.js` `frigateRigging` turns her layout's standing
   rigging (`frigateLayout().rigging`: shrouds, futtock shrouds, backstays, stays, bobstays, bowsprit shrouds; 133
   lines) and the fore mast's three square sails with their six sheets into her entry's lines and sails, each node
-  tied to the part of the mesh's nearest region. The code-made frigate (`models/frigate.js`, drawn by
+  tied to the part of the mesh's nearest region. The code-made frigate (`library/models/frigate.json`, drawn by
   `render/frigate.js`) is unchanged.
 
 ## Agent API

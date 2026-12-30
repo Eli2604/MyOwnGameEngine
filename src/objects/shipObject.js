@@ -1,5 +1,5 @@
 /**
- * The frigates of the intro movie (models/frigate.js; her layout src/vehicles/ship/frigateLayout.js, drawn by render/frigate.js)
+ * The frigates of the intro movie (library/models/frigate.json; her layout src/vehicles/ship/frigateLayout.js, drawn by render/frigate.js)
  * as objects of the 📦 Objects library, their moving parts named and rigged on pivots (objects/rigFit.js 'pivots'):
  * one frigate, her flags her looks: the Spanish (her default), the British, the French, the Dutch and the pirates' (nations.js).
  *
