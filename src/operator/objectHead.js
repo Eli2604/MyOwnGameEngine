@@ -9,6 +9,10 @@
 import * as THREE from 'three';
 import { attachLipSyncPlayback } from '../rig/faceMocapRun.js';
 import { lipTrack, mouthAt, speechDuration } from '../objects/headFace.js';
+import { EMOTION_MORPHS, emotionMorphsAt } from '../audio/speechTake.js';
+
+/** (the ARKit names the speech's mouth sets: an emotion's on them is added, the others the emotion's alone) */
+const SPEECH_MORPHS = new Set(['jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'mouthPucker', 'mouthUpperUpLeft', 'mouthUpperUpRight', 'mouthFunnel', 'mouthClose', 'mouthPressLeft', 'mouthPressRight', 'mouthRollUpper', 'mouthRollLower']);
 
 /**
  * Attach playback to a three.js root. `headFace` is resolveObjectHead's result (or the stored
@@ -20,6 +24,10 @@ import { lipTrack, mouthAt, speechDuration } from '../objects/headFace.js';
  *    targets; looped over its length, or once from opts.t0 (performance.now() ms: a preview started with its sound);
  *  - no morph targets: the jaw's vertices turned (opts.jaw: objects/headFace.js jawVertices) on the meshes drawn from
  *    the object's mesh (their geometry's userData.src maps each drawn vertex to the mesh's, or one vertex each).
+ *  - WP-LIPSYNC2: the expression (headFace.expression) and the recording's emotion track (its emotions: the emotion keys)
+ *    on the ARKit morph targets with the mouth (audio/speechTake.js emotionMorphsAt; the mouth's own channels a share of
+ *    the emotion's while it speaks); with no morph targets only the emotion's jaw adds to the jaw. The handle's caption is
+ *    the line's text (the recording's words, else the speech line): the text kept for the captions and the lip reading.
  */
 export function attachHeadPlayback(root, headFace = null, { loop = true, frames = null, speech = null, track = null, jaw = null, t0 = null } = {}) {
   if (!root) return null;
@@ -56,17 +64,22 @@ export function attachHeadPlayback(root, headFace = null, { loop = true, frames 
     host ??= root;
     const start = t0 ?? performance.now();
     const mouth = {};
+    const em = {};
+    const take = recKeys ? { dur, emotions: recKeys.emotions ?? null } : null;
+    const expression = typeof hf.expression === 'string' ? hf.expression : null;
     const onBeforeRender = () => {
       const tt = (performance.now() - start) / 1000;
       const elapsed = loop ? ((tt % dur) + dur) % dur : Math.min(dur, Math.max(0, tt));
       mouthAt(track, elapsed, mouth);
-      const jawK = mouth.jaw ?? 0;
+      emotionMorphsAt(take, elapsed, expression, true, em);
+      const jawK = Math.min(1, (mouth.jaw ?? 0) + em.jawOpen);
       const wide = mouth.wide ?? 0;
       const lipUp = mouth.lipUp ?? 0;
       for (const mesh of targets) {
         const d = mesh.morphTargetDictionary;
         const inf = mesh.morphTargetInfluences;
-        const set = (name, v) => { const i = d[name]; if (i !== undefined) inf[i] = v; };
+        // (the speech's mouth with the emotion's on the same names added, WP-LIPSYNC2)
+        const set = (name, v) => { const i = d[name]; if (i !== undefined) inf[i] = Math.min(1, v + (name === 'jawOpen' ? 0 : em[name] ?? 0)); };
         set('jawOpen', jawK);
         set('mouthSmileLeft', Math.max(0, wide) * 0.5);
         set('mouthSmileRight', Math.max(0, wide) * 0.5);
@@ -80,6 +93,12 @@ export function attachHeadPlayback(root, headFace = null, { loop = true, frames 
         set('mouthPressRight', (mouth.press ?? 0) * 0.5);
         set('mouthRollUpper', mouth.rollU ?? 0);
         set('mouthRollLower', mouth.rollL ?? 0);
+        // (the expression's and the emotion track's brows, lids, cheeks and corners)
+        for (const n of EMOTION_MORPHS) {
+          if (SPEECH_MORPHS.has(n)) continue;
+          const i = d[n];
+          if (i !== undefined) inf[i] = em[n];
+        }
       }
       for (const J of jaws) turnJaw(J, jawK);
       if (!loop && tt >= dur) h.stop();
@@ -89,6 +108,8 @@ export function attachHeadPlayback(root, headFace = null, { loop = true, frames 
     const h = {
       playing: true,
       track,
+      /** The line's text: the captions and the lip reading (the recording's words, else the speech line). */
+      caption: String(track.text || (recKeys ? '' : line) || ''),
       stop() {
         if (!h.playing) return;
         if (host.onBeforeRender === onBeforeRender) host.onBeforeRender = prev;

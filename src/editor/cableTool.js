@@ -1,56 +1,128 @@
 /**
- * The 🔌 Cable path picker tool (FEAT-394..398): draw a cable in Edit world with one path-picking
- * tool. A node can be picked as:
- *   Point    a point on the geometry clicked (a plain anchor)
- *   Attach   a point attached to an object (follows that object; object hook by default)
- *   Curve    a point at t along a curve/path object in the scene (follows the curve)
- *   Edges    the two vertices of the nearest edge of an object (follows the object)
- *   Surface  a point on the surface clicked (follows the object or stays on the plane)
- * Each node can get a hook (auto: anchor, or object for Attach; or anchor, load, object, free, none).
+ * The 🔌 Cable tool (FEAT-394..398; its UX WP-CABLEUX, FEAT-394 round 342): link objects with a cable
+ * in Edit world by clicking them.
  *
- *  - Click: add the picked node (Edges adds its two end vertices).
- *  - Backspace / Delete: removes the last node.
- *  - Enter: finishes the cable (at least two nodes): a `cable` scene object
- *    (models/cable.js) with each node's source/attach kept and resolved (models/cableSources.js).
- *  - Esc: cancels.
+ * The scene's sub-navigation bar keeps only the 🔌 Cable button (lit while the tool is on). The
+ * tool's settings are in the Properties pane while it is on (a "Cable tool" folder: folder(gui)):
+ *   Node kind  auto (default): a click on an object makes an attach node hooked to that object at the
+ *              point clicked; a click on the ground, terrain or nothing solid makes a point node
+ *              anchored there. The other kinds stay as options:
+ *                Point    a point on the geometry clicked (a plain anchor)
+ *                Attach   a point attached to an object (follows that object; object hook by default)
+ *                Curve    a point at t along a curve/path object in the scene (follows the curve)
+ *                Edges    the two vertices of the nearest edge of an object (follows the object)
+ *                Surface  a point on the surface clicked (follows the object or stays on the plane)
+ *   Hook       auto (anchor, or object for an attach node), anchor, load (its kg), object, free, none
+ *   New cable  its kind, profile, material, diameter and slack (the cable's own parameters)
  *
+ *  - Click: adds the picked node (Edges adds its two end vertices); object A then object B is a cable
+ *    between them. The object under the cursor is boxed and the next segment is previewed.
+ *  - Enter, or a double click (src/files/rules/cableTool.json doubleClick): finishes the cable (at
+ *    least two nodes): a `cable` scene object (models/cable.js), each node's source/attach kept and
+ *    resolved (models/cableSources.js), one undo step, then selected (its own Properties folders).
+ *  - Backspace / Delete: removes the last node.  Esc: cancels.
+ *
+ * setNodeKind, setHookType and setHookLoad stay the tool's API (the assistant and tests call them).
  * The cable is drawn by the line simulation and render/ropes.js; this tool shows the picked nodes
  * and path while drawing.
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
-import { cableObjectFromStrands, pathLength } from '../models/cable.js';
-import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, curvePointsOf, nearestOnPolyline, edgesOf, nearestEdge, pointNode, attachNode, curveNode, edgesNodes, surfaceNode, pickerHook, sceneCurves, objectRef, resolveCableSources } from '../models/cableSources.js';
+import RULES from '../files/rules/cableTool.json' with { type: 'json' };
+import { cableObjectFromStrands, pathLength, CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
+import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, nearestOnPolyline, edgesOf, nearestEdge, pointNode, attachNode, curveNode, edgesNodes, surfaceNode, pickerHook, sceneCurves, objectRef, resolveCableSources } from '../models/cableSources.js';
 
-const NODE_COLOURS = { point: 0xffb347, attach: 0x63e06b, curve: 0x39d5ff, edges: 0xff6ad5, surface: 0xb78cff };
+export const CABLE_TOOL_RULES = RULES;
+/** The node kinds the tool offers: auto first (attach on an object, point elsewhere). */
+export const PICK_KINDS = ['auto', ...NODE_KINDS];
+/** The hook types the tool offers for each new node. */
+export const HOOK_TYPES = ['auto', 'anchor', 'load', 'object', 'free', 'none'];
+
+/** Ground, terrain or nothing solid: a click there makes a point node in auto. */
+export function isGroundTarget(target) {
+  return !target || (RULES.groundTypes ?? []).includes(target.type);
+}
+
+/** The node kind a click makes: the setting, or for auto attach on an object and point elsewhere. */
+export function pickKindFor(setting, target) {
+  if (setting === 'auto' || !NODE_KINDS.includes(setting)) return isGroundTarget(target) ? 'point' : 'attach';
+  return setting;
+}
+
+/** Is a click ({ t ms, x, y px }) the second of a double click after prev (the rules' time and distance)? */
+export function isDoubleClick(prev, now, rules = RULES.doubleClick) {
+  if (!prev || !now || !rules) return false;
+  const dt = now.t - prev.t;
+  return dt >= 0 && dt <= rules.ms && Math.hypot(now.x - prev.x, now.y - prev.y) <= rules.px;
+}
+
+const inRange = (v, r, fallback) => {
+  const x = +v;
+  return Number.isFinite(x) ? Math.min(r[1], Math.max(r[0], x)) : fallback;
+};
+
+/** The new cable's options for cableObjectFromStrands from the tool's settings (unknown values left to the model's defaults). */
+export function newCableOptions(s = {}) {
+  const D = RULES.defaults, R = RULES.ranges;
+  const o = {};
+  if (CABLE_KINDS.includes(s.kind)) o.kind = s.kind;
+  if (CABLE_PROFILES.includes(s.profile)) o.profile = s.profile;
+  if (CABLE_MATERIALS.includes(s.material)) o.material = s.material;
+  o.diameter = inRange(s.diameter, R.diameter, D.diameter);
+  o.slack = inRange(s.slack, R.slack, D.slack);
+  return o;
+}
+
+const colour = (c) => new THREE.Color(c).getHex();
 
 export class CableTool {
   constructor(ed) {
     this.ed = ed;
     this.nodes = [];
     this.active = false;
-    this.nodeKind = 'point';
-    this.hookType = 'auto';
-    this.hookLoad = 10;
+    const D = RULES.defaults;
+    this.nodeKind = D.nodeKind;
+    this.hookType = D.hookType;
+    this.hookLoad = D.hookLoad;
+    // the new cable's own parameters (Properties' "New cable"; the finished cable's Parameters)
+    this.style = { kind: D.kind, profile: D.profile, material: D.material, diameter: D.diameter, slack: D.slack };
+    this.hover = null;
+    this.lastClick = null;
+    this.ctrls = [];
     const v = ed.ctx.view;
     this.group = new THREE.Group();
     this.group.renderOrder = 8;
     v.root.add(this.group);
-    this.btn = el('button', { class: 'cableTool', title: 'Draw a cable with the path picker: choose point, attach, curve, edges or surface nodes and a hook; click for each node, Enter to finish, Backspace to remove the last node, Esc to cancel', onclick: () => this.toggle() }, '🔌 Cable');
-    this.kindSel = el(
-      'select',
-      { class: 'cableKind', title: 'Path node kind: point, attach, curve, edges or surface', onchange: (e) => this.setNodeKind(e.target.value) },
-      ...NODE_KINDS.map((k) => el('option', { value: k, selected: k === this.nodeKind }, `Node: ${k}`)),
-    );
-    this.hookSel = el(
-      'select',
-      { class: 'cableHook', title: 'Hook for each new node (auto: anchor, or object for attach)', onchange: (e) => this.setHookType(e.target.value) },
-      ...['auto', 'anchor', 'load', 'object', 'free', 'none'].map((k) => el('option', { value: k, selected: k === this.hookType }, `Hook: ${k}`)),
-    );
-    this.loadInp = el('input', { class: 'cableLoad', type: 'number', min: 0, step: 1, value: String(this.hookLoad), title: 'Load for a load hook (kg)', onchange: (e) => this.setHookLoad(e.target.value) });
-    this.bar = el('span', { class: 'cableBar' }, this.btn, this.kindSel, this.hookSel, this.loadInp);
+    // the hover: the object under the cursor boxed, the next segment and node previewed
+    this.hoverGroup = new THREE.Group();
+    this.hoverGroup.renderOrder = 8;
+    v.root.add(this.hoverGroup);
+    this.hoverBox = new THREE.Box3Helper(new THREE.Box3(), colour(RULES.hover.objectColour));
+    this.hoverBox.visible = false;
+    this.hoverBox.material.depthTest = false;
+    this.hoverBox.renderOrder = 9;
+    v.root.add(this.hoverBox);
+    // the sub-navigation keeps only the button; the settings are in Properties while the tool is on
+    this.btn = el('button', { class: 'cableTool', title: 'Link objects with a cable: click an object (or the ground) for each node; Enter or a double click finishes, Backspace removes the last node, Esc cancels. Its settings are in Properties while it is on.', onclick: () => this.toggle() }, '🔌 Cable');
+    this.bar = el('span', { class: 'cableBar' }, this.btn);
     (ed.sceneTools ?? ed.bar).append(this.bar);
     this.cv = v.renderer.domElement;
+    // (the hover, at most once a frame)
+    let queued = null;
+    this.cv?.addEventListener?.('pointermove', (e) => {
+      if (!this.active) return;
+      const at = { clientX: e.clientX, clientY: e.clientY };
+      if (queued) return void (queued.at = at);
+      queued = { at };
+      const run = () => {
+        const q = queued;
+        queued = null;
+        this.hoverAt(q.at);
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+      else run();
+    });
+    this.cv?.addEventListener?.('pointerleave', () => this.clearHover());
   }
 
   /** The picked world points (for hints and drawing). */
@@ -59,24 +131,30 @@ export class CableTool {
   }
 
   setNodeKind(kind) {
-    if (!NODE_KINDS.includes(kind)) return;
+    if (!PICK_KINDS.includes(kind)) return;
     this.nodeKind = kind;
-    if (this.kindSel) this.kindSel.value = kind;
+    this.syncProps();
     this.hint();
     this.draw();
   }
 
   setHookType(type) {
+    if (!HOOK_TYPES.includes(type)) return;
     this.hookType = type;
-    if (this.hookSel) this.hookSel.value = type;
-    if (this.loadInp) this.loadInp.hidden = type !== 'load';
+    this.syncProps();
     this.hint();
   }
 
   setHookLoad(kg) {
     const v = +kg;
-    this.hookLoad = Number.isFinite(v) && v >= 0 ? v : 10;
-    if (this.loadInp) this.loadInp.value = String(this.hookLoad);
+    this.hookLoad = Number.isFinite(v) && v >= 0 ? v : RULES.defaults.hookLoad;
+    this.syncProps();
+  }
+
+  /** The Properties' controls shown again with the tool's values (the load only for a load hook). */
+  syncProps() {
+    for (const c of this.ctrls) c?.updateDisplay?.();
+    this.loadCtrl?.show?.(this.hookType === 'load');
   }
 
   toggle() {
@@ -91,12 +169,15 @@ export class CableTool {
       if (ed.mode !== 'edit') return;
     }
     ed.placing = null;
-    ed.palette.hidden = true;
+    if (ed.palette) ed.palette.hidden = true;
     this.active = true;
     this.nodes = [];
+    this.lastClick = null;
     this.btn.classList.add('on');
     this.cv.style.cursor = 'crosshair';
-    if (this.loadInp) this.loadInp.hidden = this.hookType !== 'load';
+    // (nothing selected: the gizmo out of the way, Properties show the tool's settings)
+    if (ed.select) ed.select(-1);
+    else ed.redrawProps?.();
     this.hint();
     this.draw();
   }
@@ -105,8 +186,14 @@ export class CableTool {
     if (!this.active && !this.nodes.length) return;
     this.active = false;
     this.nodes = [];
+    this.lastClick = null;
     this.btn.classList.remove('on');
     this.cv.style.cursor = '';
+    this.clearHover();
+    this.ctrls = [];
+    this.loadCtrl = null;
+    this.countCtrl = null;
+    this.ed.redrawProps?.();
     this.hint();
     this.draw();
   }
@@ -115,34 +202,116 @@ export class CableTool {
     const ed = this.ed;
     if (!this.active) return;
     const n = this.nodes.length;
-    const modes = { point: 'click geometry', attach: 'click an object to attach to', curve: 'click near a curve or path object', edges: 'click an object near an edge', surface: 'click a surface' };
+    const modes = { auto: 'click an object to link (or the ground for a point)', point: 'click geometry', attach: 'click an object to attach to', curve: 'click near a curve or path object', edges: 'click an object near an edge', surface: 'click a surface' };
     ed.setHint(
       ed.mode === 'edit'
-        ? `Cable path [${this.nodeKind}]${this.hookType === 'auto' ? '' : `, hook ${this.hookType}${this.hookType === 'load' ? ` ${this.hookLoad} kg` : ''}`}: ${modes[this.nodeKind]} (${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(this.points).toFixed(2)} m` : ''}) · Enter: finish · Backspace: remove the last · Esc: cancel`
+        ? `🔌 Cable [${this.nodeKind}]${this.hookType === 'auto' ? '' : `, hook ${this.hookType}${this.hookType === 'load' ? ` ${this.hookLoad} kg` : ''}`}: ${modes[this.nodeKind] ?? modes.auto} (${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(this.points).toFixed(2)} m` : ''}) · Enter or double click: finish · Backspace: remove the last · Esc: cancel · settings in Properties`
         : undefined,
     );
   }
 
-  /** The scene object a pick landed on (from its voxel owner), or null. */
-  objectAtHit(hit) {
+  /** The scene entry a pick landed on (from its voxel owner): { index, entry, target }, or null. */
+  entryAtHit(hit) {
     const ed = this.ed;
     const w = ed.ctx.sim?.world;
     if (!w || hit?.voxel == null || hit.voxel < 0) return null;
     const k = w.owner?.[hit.voxel];
-    return k >= 0 ? ed.entries?.()[k]?.node ?? null : null;
+    if (!(k >= 0)) return null;
+    const entry = ed.entries?.()[k];
+    return entry ? { index: k, entry, target: entry.node ?? null } : null;
   }
 
-  /** A click in the view while the tool is on: adds the node(s) picked for the current node kind. */
+  /** The scene object a pick landed on (from its voxel owner), or null. */
+  objectAtHit(hit) {
+    return this.entryAtHit(hit)?.target ?? null;
+  }
+
+  /** The box round an entry's voxels (and those of what is in it), as the selection box. */
+  entryBox(index, entry) {
+    const w = this.ed.ctx.sim?.world;
+    const b = new THREE.Box3();
+    if (!w?.owner) return b;
+    const own = w.owner, end = entry?.end ?? index + 1;
+    for (let i = 0; i < own.length; i++)
+      if (own[i] >= index && own[i] < end && w.mat?.[i] !== 0) {
+        const c = w.center(...w.coords(i));
+        b.expandByPoint(new THREE.Vector3(c[0], c[1], c[2]));
+      }
+    if (!b.isEmpty()) b.expandByScalar(w.h / 2);
+    return b;
+  }
+
+  /** The pointer moved over the view while the tool is on: what a click there would pick, shown. */
+  hoverAt(e) {
+    const ed = this.ed;
+    if (!this.active || ed.mode !== 'edit') return this.clearHover();
+    const hit = ed.ctx.view.pick(e.clientX, e.clientY);
+    if (!hit?.point) return this.clearHover();
+    const at = this.entryAtHit(hit);
+    const target = at?.target ?? null;
+    const kind = pickKindFor(this.nodeKind, target);
+    const index = target && !isGroundTarget(target) ? at.index : -1;
+    const prev = this.hover;
+    this.hover = { point: [hit.point[0], hit.point[1], hit.point[2]], target, index, kind };
+    if (!prev || prev.index !== index) {
+      if (index >= 0) {
+        this.hoverBox.box.copy(this.entryBox(index, at.entry));
+        this.hoverBox.visible = !this.hoverBox.box.isEmpty();
+      } else this.hoverBox.visible = false;
+    }
+    this.drawHover();
+    return this.hover;
+  }
+
+  clearHover() {
+    this.hover = null;
+    if (this.hoverBox) this.hoverBox.visible = false;
+    this.drawHover();
+  }
+
+  drawHover() {
+    const g = this.hoverGroup;
+    if (!g) return;
+    for (const c of [...g.children]) {
+      g.remove(c);
+      c.geometry?.dispose?.();
+      c.material?.dispose?.();
+    }
+    const H = this.hover;
+    if (!this.active || !H) return;
+    const HR = RULES.hover;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(HR.markerSize, 10, 8), new THREE.MeshBasicMaterial({ color: colour(RULES.nodes.colours[H.kind] ?? RULES.nodes.colours.point), depthTest: false, transparent: true, opacity: HR.previewOpacity }));
+    m.position.set(...H.point);
+    m.renderOrder = 10;
+    g.add(m);
+    const last = this.nodes[this.nodes.length - 1];
+    if (last) {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...last.point), new THREE.Vector3(...H.point)]);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colour(HR.previewColour), depthTest: false, transparent: true, opacity: HR.previewOpacity }));
+      line.renderOrder = 9;
+      g.add(line);
+    }
+  }
+
+  /** A click in the view while the tool is on: adds the node(s) picked for the node kind (auto: attach on an object, point elsewhere). */
   click(e) {
     if (!this.active || this.ed.mode !== 'edit') return false;
     const ed = this.ed, C = ed.ctx, S = C.scene;
+    // (the second click of a double click: finishes, without a second node at the same place)
+    const now = { t: e.timeStamp ?? (typeof performance !== 'undefined' ? performance.now() : Date.now()), x: e.clientX, y: e.clientY };
+    if (isDoubleClick(this.lastClick, now)) {
+      this.lastClick = null;
+      if (this.nodes.length >= 2) this.finish();
+      return true;
+    }
+    this.lastClick = now;
     const h = S.world?.h ?? C.sim?.world?.h ?? 0.25;
     const hit = C.view.pick(e.clientX, e.clientY);
     if (!hit?.point) return true;
     const p = [+hit.point[0].toFixed(4), +hit.point[1].toFixed(4), +hit.point[2].toFixed(4)];
     const target = this.objectAtHit(hit);
     const ref = target ? objectRef(S, target) ?? target.params?.name ?? null : null;
-    const kind = this.nodeKind;
+    const kind = pickKindFor(this.nodeKind, target);
     const hk = pickerHook(kind, ref, this.hookType, this.hookLoad);
     try {
       if (kind === 'attach') {
@@ -197,6 +366,7 @@ export class CableTool {
     }
     this.hint();
     this.draw();
+    this.drawHover();
     return true;
   }
 
@@ -214,15 +384,20 @@ export class CableTool {
     }
     if (e.code === 'Backspace' || e.code === 'Delete') {
       e.preventDefault?.();
-      this.nodes.pop();
-      this.hint();
-      this.draw();
+      this.removeLast();
       return true;
     }
     return false;
   }
 
-  /** 1..5 on the keyboard pick the node kind (while the tool is on). */
+  removeLast() {
+    this.nodes.pop();
+    this.hint();
+    this.draw();
+    this.drawHover();
+  }
+
+  /** The editor's mode changed: the tool stops outside Edit world. */
   setMode(m) {
     if (m !== 'edit' && this.active) this.cancel();
   }
@@ -232,12 +407,12 @@ export class CableTool {
     if (this.nodes.length < 2) {
       this.cancel();
       ed.setHint('A cable needs at least two path nodes. Click the 🔌 Cable button again to start.');
-      return;
+      return null;
     }
     const C = ed.ctx;
     const h = C.scene?.world?.h ?? C.sim?.world?.h ?? 0.25;
     const nodes = this.nodes.map((n) => ({ ...n, point: n.point.slice() }));
-    const node = cableObjectFromStrands([{ path: nodes }], h, {});
+    const node = cableObjectFromStrands([{ path: nodes }], h, newCableOptions(this.style));
     this.cancel();
     ed.snapshot();
     C.scene.objects.push(node);
@@ -245,7 +420,43 @@ export class CableTool {
     ed.selectNode(node);
     ed.rebuild();
     const kinds = [...new Set(nodes.map((n) => cableNodeKind(n)))].join(', ');
-    ed.setHint(`Cable added: ${node.cable.strands[0].path.length} nodes (${kinds}), ${pathLength(this.points.length ? this.points : nodes.map((q) => q.point)).toFixed(2)} m. Change its kind, width, profile and slack in Properties; Play makes it sag and swing.`);
+    ed.setHint(`Cable added: ${node.cable.strands[0].path.length} nodes (${kinds}), ${pathLength(nodes.map((q) => q.point)).toFixed(2)} m. Its kind, profile, material, diameter, slack and hooks are in Properties; Play makes it sag and swing.`);
+    return node;
+  }
+
+  /**
+   * The tool's settings in the Properties pane while it is on (editor.js buildProps): node kind, hook,
+   * load (a load hook only), the new cable's kind, profile, material, diameter and slack, and its actions.
+   */
+  folder(gui) {
+    const R = RULES.ranges;
+    gui.title?.('🔌 Cable tool');
+    this.ctrls = [];
+    const keep = (c) => (this.ctrls.push(c), c);
+    const f = gui.addFolder('Cable tool');
+    const self = this;
+    const info = {
+      get path() {
+        const n = self.nodes.length;
+        return `${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(self.points).toFixed(2)} m` : ''}`;
+      },
+    };
+    this.countCtrl = keep(f.add(info, 'path').name('Path').disable());
+    keep(f.add(this, 'nodeKind', PICK_KINDS).name('Node kind (auto: attach on an object, point elsewhere)').onChange((v) => this.setNodeKind(v)));
+    keep(f.add(this, 'hookType', HOOK_TYPES).name('Hook (auto: object on an object, anchor elsewhere)').onChange((v) => this.setHookType(v)));
+    this.loadCtrl = keep(f.add(this, 'hookLoad', ...R.hookLoad).name('Load (kg)').onFinishChange((v) => this.setHookLoad(v)));
+    const fs = gui.addFolder('New cable');
+    keep(fs.add(this.style, 'kind', CABLE_KINDS).name('Kind'));
+    keep(fs.add(this.style, 'profile', CABLE_PROFILES).name('Drawn profile'));
+    keep(fs.add(this.style, 'material', CABLE_MATERIALS).name('Material'));
+    keep(fs.add(this.style, 'diameter', ...R.diameter).name('Diameter (m; 0: the kind’s)'));
+    keep(fs.add(this.style, 'slack', ...R.slack).name('Extra length (slack, m)'));
+    const act = { finish: () => this.finish(), removeLast: () => this.removeLast(), cancel: () => (this.cancel(), this.ed.setHint(null)) };
+    gui.add(act, 'finish').name('✔ Finish the cable (Enter, double click)');
+    gui.add(act, 'removeLast').name('⌫ Remove the last node (Backspace)');
+    gui.add(act, 'cancel').name('✕ Cancel (Esc)');
+    this.syncProps();
+    return f;
   }
 
   draw() {
@@ -255,21 +466,23 @@ export class CableTool {
       c.geometry?.dispose?.();
       c.material?.dispose?.();
     }
+    this.countCtrl?.updateDisplay?.();
     if (!this.active || !this.nodes.length) return;
+    const N = RULES.nodes;
     const pts = this.points;
     if (pts.length >= 2) {
       const geo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p)));
-      const mat = new THREE.LineBasicMaterial({ color: 0x39d5ff, depthTest: false, transparent: true, opacity: 0.95 });
+      const mat = new THREE.LineBasicMaterial({ color: colour(N.pathColour), depthTest: false, transparent: true, opacity: 0.95 });
       const line = new THREE.Line(geo, mat);
       line.renderOrder = 9;
       g.add(line);
     }
-    const geo = new THREE.SphereGeometry(0.055, 10, 8);
+    const geo = new THREE.SphereGeometry(N.size, 10, 8);
     const mats = {};
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i];
       const kind = cableNodeKind(n);
-      const mat = (mats[kind] ??= new THREE.MeshBasicMaterial({ color: NODE_COLOURS[kind] ?? 0xffb347, depthTest: false, transparent: true, opacity: 0.95 }));
+      const mat = (mats[kind] ??= new THREE.MeshBasicMaterial({ color: colour(N.colours[kind] ?? N.colours.point), depthTest: false, transparent: true, opacity: 0.95 }));
       const m = new THREE.Mesh(geo, mat);
       m.position.set(...pts[i]);
       m.renderOrder = 10;
@@ -277,11 +490,12 @@ export class CableTool {
       // (a hook marker as a small ring beside the node: load is bigger, object is a box, free is thin)
       if (n.hook) {
         const hk = n.hook;
-        const size = hk.type === 'load' ? 0.085 : hk.type === 'free' ? 0.035 : 0.065;
-        const hgeo = hk.type === 'object' ? new THREE.BoxGeometry(size, size, size) : new THREE.TorusGeometry(size, 0.014, 6, 12);
-        const hmat = new THREE.MeshBasicMaterial({ color: hk.type === 'load' ? 0xffe14d : hk.type === 'free' ? 0x9aa0a6 : hk.type === 'object' ? 0x63e06b : 0xffffff, depthTest: false, transparent: true, opacity: 0.95 });
+        const HK = RULES.hooks;
+        const size = HK.sizes[hk.type] ?? HK.sizes.other;
+        const hgeo = hk.type === 'object' ? new THREE.BoxGeometry(size, size, size) : new THREE.TorusGeometry(size, HK.ring, 6, 12);
+        const hmat = new THREE.MeshBasicMaterial({ color: colour(HK.colours[hk.type] ?? HK.colours.other), depthTest: false, transparent: true, opacity: 0.95 });
         const hm = new THREE.Mesh(hgeo, hmat);
-        hm.position.set(pts[i][0], pts[i][1] + 0.08, pts[i][2]);
+        hm.position.set(pts[i][0], pts[i][1] + HK.lift, pts[i][2]);
         hm.renderOrder = 11;
         g.add(hm);
       }

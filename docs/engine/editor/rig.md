@@ -488,12 +488,14 @@ rig/beastClips.js, rig/beastClipPanel.js. A dog or animal on a stand-in (a camel
 
 **🧩 Rig workbench** (rig/rigWorkbenchPanel.js; rig/rigBench.js draws and plays it on the stage) is spread over the
 editor's places as the other editors are (FEAT-381; rig/rigWorkbench.js `sectionPlace`, the places in
-src/files/rules/rigLayout.json `left`, `subnav`, `menu`, `groups`):
+src/files/rules/rigLayout.json `left`, `subnav`, `panes`, `menu`, `groups`; WP-RIGLAYOUT: see
+[Layout](#layout-the-left-pane-the-sub-navigations-panes-the-right-pane)):
 
-- **The left pane** (the outliner, under what is on the stage: `mountRigWorkbenchPanel({ left })`): **🎬 Animations**,
-  **⚡ Events**, **🎯 Hit zones**, each a fold (Animations and Hit zones open at first; `leftSections`).
+- **The left pane** (the outliner, under what is on the stage: `mountRigWorkbenchPanel({ left })`): **🎬 Animations**
+  and **🎯 Hit zones**, each a fold (both open at first; `leftSections`).
 - **The sub navigation** (the top bar's second row: `{ subnav }`): **📁 Import/Export** (the rig file), **⚛ Physics**
-  (Test physics) and **🌍 Environment**: each opens its section in the right pane (`subnavSections`).
+  (Test physics) and **🌍 Environment**: each opens its section in the right pane (`subnavSections`); then the panes
+  **📦 Objects**, **✏️ Clip**, **〰 Flow** and **⚡ Events**, each a pane of its own (`paneSections`).
 - **The top bar's View menu**: what was the workbench's View button (`viewMenu`: what is drawn of it, Follow, the LOD
   preview, the ground under it), beside the Rig's own Overlays, Show and Anatomy.
 - **The right pane** (the properties, `{ dock }`), open all the time under the selection: **The item** (Agent · Skills
@@ -555,17 +557,17 @@ speed, loop) and its acts (played on the stage). The outliner's own 🎬 Clips�
   and retargeted by the same code as the video (rig/bvhImport.js, stage.js `createFromBvh`), in place or with its
   travel kept: [the animation editors › A BVH or FBX file](animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs).
 - **Objects with it** (FEAT-316): other 📦 library objects on the bench, animated with it in its clips: a man and a
-  crate he picks up. See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
+  crate he picks up; the sub navigation's 📦 Objects pane (WP-RIGLAYOUT). See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
 - **👣 Footprints** (FEAT-314): the traces it leaves as its clips play (View › Ground's bed of soil, below), switched on
   here and in the top bar's View › Show › 👣 Footprints; where it cannot (in the air, on the sea) it says why.
 - **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
-  its saved clips listed and opened on the timeline (`api.open`). A person's: ✏️ Edit the clip (at the frame shown) and
-  his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+  its saved clips listed and opened on the timeline (`api.open`). A person's: the sub navigation's ✏️ Clip pane (the
+  clip shown, at the frame shown) and his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
 
 ### Objects with it: a man picking up a crate
 
 FEAT-316, rig/benchProps.js (pure), rig/benchPropsStage.js (the stage), the rules in src/files/rules/rigLayout.json
-`benchProps`. Under the clips: a 📦 library object picked and **＋ Add object** puts it on the bench beside the item
+`benchProps`. In the sub navigation's 📦 Objects pane (WP-RIGLAYOUT; under the clips before): a 📦 library object picked and **＋ Add object** puts it on the bench beside the item
 (at most six; in front of him by default), its **grip points** on its two sides at 60 % of its height (by its shape's
 box). Each object's row: where it is (x, y, z in m, turned about up), **◆ Key** (its transform keyed in the clip at the
 transport's time: as typed, or as it is drawn now), the carrier (**hands**: between both hands; one hand, the chest, the
@@ -619,7 +621,7 @@ were; no voxels there: the column's top. Test: test/rigPropPlay.test.js.
 
 ### Events
 
-In the left pane (FEAT-381). What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
+In the sub navigation's ⚡ Events pane (WP-RIGLAYOUT; the left pane's before, FEAT-381). What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
 🎬 Rig events pane. The format is the rig file's `events`: see [Routines](rig-files.md#routines-what-it-does-by-itself).
 
 ### Hit zones
@@ -760,13 +762,15 @@ their ranges (`tune.fields`).
 A change plays at once: the next 💥 Hit uses it, and the marks already on him take their new sizes at their next look
 (operator/hitMarksFig.js: sim/hitMarks.js `retuneMarks`, their skin slots and the holes in his clothes again). The blood
 already painted stays as it was. The numbers are kept in this browser (`fireSim.hitMarks`, read when a page opens, in
-the game too). **💾 Save to project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
+the game too). **💾 Save to the project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
 uniform": every rules file the editors change is saved the same way, as the emotions and the factions are). It goes
 through the dev server (files/rulesToProject.js `saveWoundsToProject`, `POST /__dev/rules`, scripts/devRules.mjs:
 `npm run dev`, or `npm run serve -- --dev-save`), which replaces only the file's `types`, `size` and `paint` and keeps
 each of their lines as the file has them (a weapon's size new to the file gets a line of its own). Once saved, the
 edits count as the file's (nothing more kept in this browser; ↺ comes back to them). With no dev server (a built game)
-the rules file is handed over as a download instead, to put in src/files/rules/; a save the server refuses (a value out
+it says so (run `npm run dev`) and the numbers stay kept in this browser: nothing is downloaded by itself
+([one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform));
+**⇩ Export** beside it hands hitMarks.json over, to put in src/files/rules/. A save the server refuses (a value out
 of place) is said so and stays kept in this browser. **↺ File's values** drops the edits. The assistant sets the same
 numbers: `tuneHitMarks { weapon, values: { "puncture.hole": 0.008, "size.rifle": 1.2 }, colour: "#6a0a0a", reset, save }`
 (editor/assistantWounds.js; a weapon's path, `rifle.width`, is its type's; `save: true` writes the project's file the
@@ -897,6 +901,38 @@ lightPaint.json `heldTip` and `world`.
 The assistant: `setVfx` with `world` ({ all: true } or { names: [...] }; false: the Rig's stage only) and the prop
 *held*. A bench clip played in the world (render/benchPlayDraw.js) gives its object's tip to his effects there too. Limits:
 on the Rig's stage the selected man only; an object he carries wins over a bench object in the same hand.
+
+## Layout: the left pane, the sub navigation's panes, the right pane
+
+WP-RIGLAYOUT stage 1 (FEAT-446, the user's Rig check 2026-12-30). Nothing was taken away; each part moved where the
+user asked:
+
+| Where | What |
+| --- | --- |
+| Left pane (the outliner) | 🎬 Animations (its clips, ＋ New animation, 🎬 Open clips…, the transport, acts, 🦴 Keys & IK; a person's Clips: Obstacle, Apply to all, Damage on click) and 🎯 Hit zones (the list, right-click: Hit it, Push, Splat, Go limp; the zone sliders). |
+| Sub navigation, first the sections | 📁 Import/Export, ⚛ Physics, 🌍 Environment: each opens in the right pane (FEAT-381). |
+| Sub navigation, then the panes | 📦 Objects (Objects with it: the crate he picks up), ✏️ Clip (the clip editor), 〰 Flow (the flow of the moves: trails, onion, strobe), ⚡ Events (what starts an animation). Each is a pane of its own. |
+| Right pane, its head | 🤚 Physics: 🫠 Go limp, ✋ Pull the cloth, 🤏 Pull the skin, ➡ Apply force (⚛ Physics' ➡ Push tool chosen and its section opened). |
+| Right pane, under its tabs | 🎯 Hit damage: what the last hit on one of its zones did (Test physics' 💥, a zone's right-click Hit it), and a person's Damage on click with its read-out. |
+| Right pane, the tabs | The item, Skeleton & IK, Wears & looks (stage 2 moves Looks, Gear & loadout, Skeleton & IK and Tuning into a close-up of their region). |
+
+- **The panes** (rig/rigSubPanes.js): a button in the sub navigation opens one and lights while it is open; the button
+  again, its **✕ Close** or **Esc** (the pane used last; not while typing in a field) closes it. Each is registered
+  with the editor's panes (ui/panes.js): ⠿ docks it left, right or at the bottom, or floats it; its inner edge resizes
+  it; the panes' own ✕ folds it to a tab. Which are open is kept in this browser (`fireSim.rigPanes`) and they open
+  again on the next visit. A pane its item's kind does not have (✏️ Clip and 〰 Flow are a person's) is hidden while
+  that item is on the stage and comes back with a person. Opening ⚡ Events from the assistant or the stage
+  (`openSection('events')`) opens its pane.
+- **✏️ Clip** is one timeline: the keys, then the 🔊 soundtrack's lane under them (sounds and music at their times,
+  editor/soundtrackPanel.js), then his 😀 emotions with his 🎙 voice beside them, then bones, root and IK
+  (editor/clipEditor.js `o.after`). His voice (pitch, timbre, rasp, the speech voice and its language, ▶ Speak, 🎮 My
+  voice) is still saved on him (the agent's `voice`, as before: a save does not change); the Agent item keeps a note
+  and a **🎙 Voice…** button that opens the Clip pane.
+- Sizes and defaults: src/files/rules/rigLayout.json `panes` (each pane's width, where the first opens: top and right,
+  each next one cascaded, its height at most a share of the window) and `physicsGroup` (its label and tools).
+- The panel's API (rig/rigWorkbenchPanel.js): `openPane(id, on)`, `closePane(id)`, `togglePane(id)`, `paneOpen(id)`,
+  `paneEl(id)`, `applyForce()`; the stage gives it `paneHost`, `paneBody(id)` (the clip editor, the flow),
+  `physicsTools()` (his cloth and skin switches) and `hitReadout()` (Damage on click and its read-out).
 
 ## Panes, overlays, dialogs
 

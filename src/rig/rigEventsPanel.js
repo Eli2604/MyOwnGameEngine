@@ -16,6 +16,8 @@ import {
   addRigEvent, updateRigEvent, removeRigEvent, dueRigEvents, rigEventPresets,
 } from './rigEvents.js';
 import { RIG_FILE_NAMES, RIG_FILE_EXT, rigFile, readRigFile, rigFileText, rigFileName, withRigEdits, keepRigFile, forgetRigFile, keptRigFileNames, builtinRigFile } from './rigFiles.js';
+import { saveRigFileToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject, exportFile } from '../ui/projectSave.js';
 import { DOOR_PRESETS, DOOR_IDS, doorEventPresets, createDoorState, doorInteract, doorPose, doorPassable } from './doors.js';
 import { createVehicleState, vehicleInteract, vehiclePose, trunkOf, VEHICLE_INTERACTION_PRESETS } from './vehicleInteractions.js';
 
@@ -149,16 +151,19 @@ export function mountRigEventsPanel(o = {}) {
       if (!f) throw new Error(`No rig file “${name}” for “${this.id}”: open one first`);
       return withRigEdits(f, this.rigs);
     },
-    /** Saved: kept in this browser (its driver plays it from the next load) and handed over as <name>.rig.json. → the file. */
-    async saveRigFile(name = this.fileOf[this.id], { download = true } = {}) {
+    /**
+     * Saved: kept in this browser (its driver plays it from the next load); project: 💾 Save to the project (written into
+     * public/examples/rigs/ through the dev server, WP-SAVEUNIFORM); download: ⇩ Export (handed over as <name>.rig.json).
+     * Never a download unless asked. → the file.
+     */
+    async saveRigFile(name = this.fileOf[this.id], { download = false, project = false } = {}) {
       try {
         const f = this.rigFileNow(name);
         const kept = keepRigFile(name, f, storage);
-        if (download) {
-          const { saveFile } = await import('../ui/saveFile.js');
-          await saveFile(new Blob([rigFileText(f)], { type: 'application/json' }), `${name}${RIG_FILE_EXT}`);
-        }
-        this.status = `Saved ${name}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`;
+        const said = [`Saved ${name}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`];
+        if (project) said.push((await saveToProject(o.saveRigFile ?? (() => saveRigFileToProject(name, rigFileText(f))), { file: `public/examples/rigs/${name}${RIG_FILE_EXT}` })).msg);
+        if (download) said.push((await exportFile(rigFileText(f), `${name}${RIG_FILE_EXT}`, { save: o.save, dir: 'public/examples/rigs/' })).msg);
+        this.status = said.join(' ');
         this.render();
         return f;
       } catch (e) {
@@ -331,7 +336,8 @@ export function mountRigEventsPanel(o = {}) {
       panel.append(ui('div', { class: 'rpRow', 'data-id': 'rigFileRow' },
         ui('span', { class: 'rpSmall' }, 'Rig file'), fileSel,
         ui('button', { title: 'Open the rig file: its rigs to edit', onclick: () => this.openRigFile(fileSel.value) }, '📂 Open'),
-        ui('button', { title: 'Save the item into its rig file (kept in this browser and downloaded)', onclick: () => this.saveRigFile(this.fileOf[this.id] ?? fileSel.value) }, '💾 Save'),
+        ui('button', { title: `The item into its rig file, kept in this browser; ${saveTitle('public/examples/rigs/')}`, 'data-id': 'rigEvSave', onclick: () => this.saveRigFile(this.fileOf[this.id] ?? fileSel.value, { project: true }) }, SAVE_LABEL),
+        ui('button', { title: exportTitle('Its rig file', 'public/examples/rigs/'), 'data-id': 'rigEvExport', onclick: () => this.saveRigFile(this.fileOf[this.id] ?? fileSel.value, { download: true }) }, EXPORT_LABEL),
         ui('button', { title: 'A rig file from this computer', onclick: () => pick.click() }, '📄 Import…'), pick,
         ui('button', { title: 'Forget this browser’s copy: the built-in file again', onclick: () => this.resetRigFile(fileSel.value) }, '↺ Built-in'),
         this.fileOf[this.id] ? ui('span', { class: 'rpSmall' }, `(${this.id} is in ${this.fileOf[this.id]}${RIG_FILE_EXT})`) : ''));

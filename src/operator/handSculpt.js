@@ -12,9 +12,10 @@
  *    for the shader (operator/handShader.js: a bare nail's bed and edge, a polish's colour and gloss); long nails a plate
  *    of their own past the fingertip (rounded, square or pointed; drooping a little), rigid on the last bone
  *    (figureDetail.js fineSkin reads userData.digitOwn).
- *  - **The fat**: his own (body.hands.fat) inflates or thins the hand along its normals, faded out at the wrist; with
- *    the body's fat (none of his own) only the relief: what shows through the skin (render/skinRelief.js: the knuckles'
- *    bones, the tendons, the veins: uHd).
+ *  - **The fat**: his body's (WP-HANDLOD, the user's answers 705, 706: no fat of the hand's own) read as a hand's inflates
+ *    or thins the hand along its normals, faded out at the wrist (in steps: sim/handShape.js withBodyFat), and with his
+ *    body's age and skin's stiffness (body.headSkin, sim/headCloth.js skinStiffOf: the skin's, the whole human's) sets the
+ *    relief: what shows through the skin (render/skinRelief.js reliefOf: the knuckles' bones, the tendons, the veins: uHd).
  *
  *  - **Gloves over them** (WP-HANDS3): the soldier's gloved hands (and a gloves shell, drawn as them) shaped for his hands
  *    as the bare ones are: along each digit by its length, round its bones by its thickness (over the knuckle), out by the
@@ -44,7 +45,8 @@ import { SC } from './sculpt.js';
 import { HAND_FRAMES } from './skinShader.js';
 import { prepared, digitPoints, poseCurl } from '../rig/rigDetail.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { HAND_RULES, DIGIT_IDS, fingerOf, shapeKey, handFat, nailUniform, mergeHands, handLod } from '../sim/handShape.js';
+import { HAND_RULES, DIGIT_IDS, fingerOf, shapeKey, handFat, withBodyFat, nailUniform, mergeHands, handLod } from '../sim/handShape.js';
+import { skinStiffOf } from '../sim/headCloth.js';
 import { reliefOf } from '../render/skinRelief.js';
 import { personOfLooks } from '../sim/personLooks.js';
 import { workers } from '../ui/workers.js';
@@ -117,21 +119,25 @@ export function markNails(geo) {
  * person his looks take (sim/personLooks.js: build.hands; a body of his own without hands, or none); the nails and polish
  * his looks' (sim/handShape.js mergeHands). By his rung (hands.json lod, handLod): close up his own design and the
  * relief through the skin (the knuckles' bones, tendons, veins); far, the shared sculpt's hands and no relief (the polish kept).
+ * WP-HANDLOD: the fat his body's (the design's mesh by it, withBodyFat; the relief by it), the relief's age his body's skin's
+ * (body.layers.skin.age, else his looks' age) and its stiffness his skin's (skinStiffOf): no hand sliders of their own.
  */
 export function handState(fig, rung = null) {
   const L = fig.looks, B = fig.body, raw = L?.hands ?? null, bh = B?.hands ?? null;
   const lod = handLod(rung);
   const st0 = fig.handSt;
-  if (st0 && st0.L === L && st0.raw === raw && st0.bh === bh && st0.body === B && st0.age === L?.age && st0.lod.design === lod.design && st0.lod.relief === lod.relief) return st0;
+  if (st0 && st0.L === L && st0.raw === raw && st0.bh === bh && st0.body === B && st0.age === L?.age && st0.lod.design === lod.design && st0.lod.relief === lod.relief && st0.lod.skin === lod.skin) return st0;
   const all = mergeHands(bh ?? personOfLooks(L)?.build?.hands ?? null, raw);
-  const h = lod.design ? all : null;
-  const bodyFat = B?.layers?.fat?.total;
-  const F = handFat(all, Number.isFinite(bodyFat) ? bodyFat : null);
+  const bodyFat = Number.isFinite(B?.layers?.fat?.total) ? B.layers.fat.total : null;
+  const h = lod.design ? withBodyFat(all, bodyFat) : null;
+  const F = handFat(null, bodyFat);
   const U = fig.mat?.userData;
   if (U?.uHd) {
-    const on = lod.relief && (!!all || Number.isFinite(bodyFat));
-    const r = reliefOf({ fat: F.fat, age: Number.isFinite(L?.age) ? L.age : 0 });
-    U.uHd.value = on ? [r.veins, r.tendons, r.bones, 1] : [0, 0, 0, 0];
+    const on = lod.relief && (!!all || bodyFat != null);
+    const sa = B?.layers?.skin?.age, age = Number.isFinite(sa) ? sa : Number.isFinite(L?.age) ? L.age : 0;
+    const r = reliefOf({ fat: F.fat, age, stiffness: skinStiffOf(B) });
+    // (w: 1 the relief, 2 and the skin's fine relief too: the knuckles' wrinkles, the palm's lines, WP-HANDSKIN, hands.json lod.skin)
+    U.uHd.value = on ? [r.veins, r.tendons, r.bones, lod.skin ? 2 : 1] : [0, 0, 0, 0];
   }
   if (U?.uNl) nailUniform(all, U.uNl.value);
   return (fig.handSt = { L, raw, bh, body: B, age: L?.age, lod, all, h, key: shapeKey(h), fingerKey: fingerKey(h), fat: F });

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CARD_RULES_BH, bhHandAt, bhDensityAt, bhRegion, bhLie, bodyHairCardArrays } from '../src/operator/bodyHairCards.js';
-import { HAND_HAIR_SEGS, HAND_HAIR_N, HAND_HAIR_UNIFORM, HAND_FRAMES, VEIN_FRAMES, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_UNIFORMS, skinUniformValues } from '../src/operator/skinShader.js';
+import { HAND_HAIR_SEGS, HAND_HAIR_N, HAND_HAIR_UNIFORM, HAND_BONE_UNIFORM, HAND_FRAMES, VEIN_FRAMES, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_UNIFORMS, skinUniformValues } from '../src/operator/skinShader.js';
 import { BODY_HAIR_GLSL, HAND_HAIR_GLSL, gf } from '../src/render/bodySkin.js';
 import { BODY_HAIR, bodyHairVec } from '../src/sim/bodyHair.js';
 
@@ -173,8 +173,10 @@ test('the paint: bhHand in the operator\'s program from the rules, its bones in 
   assert.equal(HAND_HAIR_GLSL.split('(').length, HAND_HAIR_GLSL.split(')').length, 'balanced ()');
   assert.equal(HAND_HAIR_GLSL.split('{').length, HAND_HAIR_GLSL.split('}').length, 'balanced {}');
   for (const x of [...H.along, ...H.facing, ...H.reach]) assert.ok(HAND_HAIR_GLSL.includes(gf(x)), `${x} from the rules`);
-  assert.ok(SKIN_FRAG_DECL.includes('uniform vec4 uHH[54];') && SKIN_UNIFORMS.includes('uHH'));
-  assert.equal(skinUniformValues().uHH.value, HAND_HAIR_UNIFORM, 'one array shared by every material');
+  // (WP-HANDSKIN: uHH the hair's 54 rows first, then the hand's fine relief's and the arms' vein frames: HAND_BONE_UNIFORM)
+  assert.ok(SKIN_FRAG_DECL.includes(`uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];`) && SKIN_UNIFORMS.includes('uHH'));
+  assert.equal(skinUniformValues().uHH.value, HAND_BONE_UNIFORM, 'one array shared by every material');
+  assert.deepEqual([...HAND_BONE_UNIFORM.slice(0, HAND_HAIR_UNIFORM.length)], [...HAND_HAIR_UNIFORM], 'the hair\'s rows first, as they were');
   assert.ok(!/HHS|HHD|HHY|HHL/.test(SKIN_FRAG_DECL), 'no bone constants in the text');
 });
 

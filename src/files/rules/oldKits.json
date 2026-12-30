@@ -1,0 +1,21 @@
+{
+ "format": "fireSim.oldKits",
+ "version": 1,
+ "about": "WP-REBASE stage 3 (FEAT-274, round 329; the user's answer to 713-716, 2026-12-30): an old save's person (an agent, a group's or a scene's man, the browser's library, a project's library) whose kit names no base is read as the blank person wearing the kit his archetype names, or as the soldier he is, once (ai/oldKits.js fromOldKit, by ai/agents.js normalizeAgent and files/sceneFile.js readSceneFile). version: the migration's; stamped on the kit it changed as kit[versionKey], so it never runs on it again (a kit that names a base in blankPerson.json kits is new: left as it is). drop: figure flags an old record may carry on itself or its kit (the knight's beltOff workaround, the soldier's pieces hidden under an outfit), gone: the figure draws a kit as it says (operator/rig.js setLoadout). soldier: an old kit is the soldier's (base soldier, his own fields kept) when he is deployed as an archetype whose kit names no base, in the soldier's outfit (outfits: his archetype's outfit id, his own record's outfit, his looks' garment none), and holds one of primaries or wears any of wear (a field left out read as the soldier's base has it: a rifle, a helmet, plates, an assault pack); else he is the blank person with his own fields. keep: on such a person (a soldier's archetype, not one built from the blank person), the fields a rifleman's base gave him that are carried over when his kit leaves them out, so what he holds and his ammunition are what they were, and under an outfit of his own his first aid and water (carried unseen in it, as stage 2's archetypes'; in the soldier's outfit they would be the soldier's olive pouches, which the library's people lost with WP-BLANKBODY), in their order (always; ownOutfit: when he is in an outfit of his own; firearm: when his primary is one of soldier.primaries; sidearm: when his sidearm is not none). holster: a person's pistol rides in this holster of his own (kit.json holsters) when his gear names none (the soldier's thigh holster box is the soldier's). byRole, byName: an old person of these roles or names (the frigate's and the guns' crews, kit null before stage 2; the pirate before stage 1) takes this template's kit under his own fields (templates: kits over the blank person; an entry a template's name, or { template, bare: true } for one taken only when his kit names nothing, the ship's gunner's kit null, not a squad's machine gunner's). Whatever cannot be read (not an object, a kit that is not one, a base that is no base) loads as the blank person, with a console warning (fallback). test/rebase3.test.js.",
+ "versionKey": "v",
+ "drop": ["beltOff", "hide", "hidden", "hiddenParts", "hidePieces"],
+ "soldier": {
+  "outfits": ["soldier"],
+  "primaries": ["rifle", "carbine", "mg", "shotgun", "marksman", "pistol", "flamer"],
+  "wear": { "helmet": [true], "armour": ["plates", "heavy"], "pack": ["assault", "rucksack"] }
+ },
+ "keep": { "primary": "always", "medkit": "ownOutfit", "water": "ownOutfit", "mags": "firearm", "sideMags": "sidearm" },
+ "holster": "belt",
+ "templates": {
+  "crew": { "base": "person", "primary": "none", "mags": 0, "frag": 0, "flash": 0, "knife": true, "medkit": "ifak", "water": 1 },
+  "pirate": { "base": "person", "gear": { "pistol": "flintlock", "holster": "belt" } }
+ },
+ "byRole": { "topman": "crew", "seaman": "crew", "helmsman": "crew", "carpenter": "crew", "boy": "crew" },
+ "byName": { "Gunner": { "template": "crew", "bare": true }, "Pirate": "pirate" },
+ "fallback": { "kind": "human", "kit": { "base": "person" } }
+}

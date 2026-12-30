@@ -187,3 +187,138 @@ test("the Rig's stage runs the wash only with a flyer flying and the environment
   const light = runRig(stageFlyer({ mass: 12, span: 2.4, alt: 1 }), ENV('land'), 'dust');
   assert.ok((light.S.U ?? 0) < S.U * 0.5);
 });
+
+// FEAT-364 (WP-WASH4): the trail near the ground rebounds (its secondary vortex), far from it links up (the Crow
+// instability), every number the rules'; and with the air on the GPU the trail is written into the GPU grid too.
+import { crossVel, groundStep, crowStep } from '../src/sim/wingVortex.js';
+import { gpuAirPush } from '../src/sim/gpu/airPush.js';
+
+const GRD = VORTEX.ground, CROW = VORTEX.crow;
+/** A lone segment of the dragon's trail (20 m/s) h m over the ground (its top gy), as sim/wingVortex.js sheds it. */
+function lone(h, { ph = 0, gy = 0 } = {}) {
+  const P = trailPair(3000, 11, 20);
+  return { c: [40, gy + h, 40], d: [1, 0, 0], L: 4, b: P.b0, b0: P.b0, G0: P.gamma0, G: P.gamma0, rc: P.rc, tau: P.tau, t0: P.t0, life: P.life, age: 0, gy, written: false, sec: null, A: P.b0 * CROW.seed, ph, tl: null, Gl: 0, bA: P.b0, yA: gy + h };
+}
+
+test("the pair's motion as point vortices with their images: alone, as pairMotion; a secondary vortex slows its sinking", () => {
+  const G = 140, b = 8.6;
+  for (const h of [3, 6, 12, 40]) {
+    const u = crossVel([[b / 2, h, G]], 0, 1e-4);
+    const m = pairMotion(G, b, h);
+    assert.ok(Math.abs(-u[1] - m.sink) < 1e-6 * G && Math.abs(u[0] - m.spread) < 1e-6 * G, `h ${h}: sink ${(-u[1]).toFixed(3)} / ${m.sink.toFixed(3)}, spread ${u[0].toFixed(3)} / ${m.spread.toFixed(3)}`);
+  }
+  // the ground's secondary vortex (the other way round, outboard and under it): the primary sinks slower
+  const h = 5;
+  const alone = crossVel([[b / 2, h, G]], 0, 0.5);
+  const withSec = crossVel([[b / 2, h, G], [b / 2 + GRD.out * h, GRD.z * h, -GRD.secShare * G]], 0, 0.5);
+  assert.ok(withSec[1] > alone[1] + 0.3, `slowed: ${withSec[1].toFixed(2)} vs ${alone[1].toFixed(2)} m/s`);
+});
+
+test('near the ground the trail rebounds: it stops sinking, climbs back a little and spreads (its secondary vortex)', () => {
+  const { w } = field(80);
+  const s = lone(GRD.sepH * 8.6 * 1.2, { gy: surfaceY(w, 40, 40, 0) });
+  w.vortex = { segs: [s], t: 0, gatherT: 0, M: null, cells: [], stirT: -1e9, box: null };
+  const hs = [];
+  for (let t = 0; t < 6 * s.t0; t += 0.05) {
+    w.time += 0.05;
+    stepWingVortex({ world: w }, 0.05);
+    if (!w.vortex.segs.length) break;
+    hs.push(s.c[1] - s.gy);
+  }
+  assert.ok(s.sec, 'a secondary vortex rolled up under it');
+  let min = Infinity, climb = 0;
+  for (const h of hs) {
+    min = Math.min(min, h);
+    climb = Math.max(climb, h - min);
+  }
+  assert.ok(min > 2 * s.rc, `it never reaches the ground (lowest ${min.toFixed(2)} m)`);
+  assert.ok(climb > 0.05 * s.b0, `it climbs back (${climb.toFixed(2)} m over its lowest)`);
+  assert.ok(s.b > 1.2 * s.b0, `spread (${s.b.toFixed(1)} m apart, from ${s.b0.toFixed(1)})`);
+  // the secondary is felt by the air: near it the swirl differs from the primary pair's alone
+  const q = lone(5, { gy: s.gy });
+  q.sec = { y: q.b / 2 + GRD.out * 5, z: GRD.z * 5, G: GRD.secShare * q.G, age: 0 };
+  Object.assign(q, { R: Math.min(VORTEX.grid.maxReach, VORTEX.grid.reachB * q.b0), rad: 1e9 });
+  w.vortex = { segs: [q], box: [-1e9, -1e9, -1e9, 1e9, 1e9, 1e9] };
+  const p = [q.c[0], q.gy + q.sec.z + 0.5, q.c[2] + q.sec.y];
+  const withIt = vortexAt(w, p, [0, 0, 0]);
+  q.sec = null;
+  const without = vortexAt(w, p, [0, 0, 0]);
+  assert.ok(Math.hypot(withIt[0] - without[0], withIt[1] - without[1], withIt[2] - without[2]) > 1, 'its secondary swirls the air by it');
+});
+
+test('far from the ground the pair links up (Crow): growing as e^(0.83 t / t0) from the seed, linked near 5 t0, then decaying faster', () => {
+  const s = lone(400);
+  const A0 = s.A;
+  const dt = 0.05;
+  let t = 0;
+  for (; t < s.t0 && s.tl == null; t += dt) {
+    s.age += dt;
+    crowStep(s, 400, dt);
+  }
+  assert.ok(close(s.A, A0 * Math.exp((CROW.growth * t) / s.t0), 1e-6), 'its growth rate the rules\'');
+  for (; t < 12 * s.t0 && s.tl == null; t += dt) {
+    s.age += dt;
+    crowStep(s, 400, dt);
+  }
+  assert.ok(s.tl != null, 'linked');
+  assert.ok(s.tl / s.t0 > 3.5 && s.tl / s.t0 < 7, `linked at ${(s.tl / s.t0).toFixed(2)} t0`);
+  // pinched at its station (the lines met), apart half a wavelength on: the far field of the pinched one far weaker
+  const { w } = field(80);
+  const pin = lone(12, { ph: 0 }), apart = lone(12, { ph: Math.PI });
+  for (const q of [pin, apart]) Object.assign(q, { A: s.A, tl: 0, Gl: q.G0, age: 0 });
+  crowStep(pin, 12, 0);
+  crowStep(apart, 12, 0);
+  assert.ok(pin.bA < apart.bA && pin.yA < apart.yA, 'in and down where pinched, out and up between');
+  const at = (q) => {
+    w.vortex = { segs: [q], box: [-1e9, -1e9, -1e9, 1e9, 1e9, 1e9] };
+    q.R = Math.min(VORTEX.grid.maxReach, VORTEX.grid.reachB * q.b0);
+    q.rad = 1e9;
+    return Math.hypot(...vortexAt(w, [q.c[0], q.yA, q.c[2] + 1.2 * q.b0], [0, 0, 0]));
+  };
+  assert.ok(at(pin) < 0.5 * at(apart), `the rings' far field ${at(pin).toFixed(2)} vs ${at(apart).toFixed(2)} m/s`);
+  // once linked its circulation decays by ringDecay t0, faster than the pair's own decay t0
+  assert.ok(CROW.ringDecay < VORTEX.decay);
+  const { w: W2 } = field(80);
+  const r = lone(20);
+  Object.assign(r, { tl: 0, Gl: r.G0 });
+  W2.vortex = { segs: [r], t: 0, gatherT: 0, M: null, cells: [], stirT: -1e9, box: null };
+  W2.time += 1;
+  stepWingVortex({ world: W2 }, 1);
+  assert.ok(close(r.G, r.G0 * Math.exp(-1 / (CROW.ringDecay * r.t0)), 1e-9));
+  // the seed by the air's turbulence: in a wind the trail starts nearer linking
+  const calm = field(80), windy = field(80);
+  windy.w.windNow = [8, 0];
+  glide(calm.w, { alt: 18, T: 1 });
+  glide(windy.w, { alt: 18, T: 1 });
+  assert.ok(windy.w.vortex.segs[0].A > calm.w.vortex.segs[0].A);
+  // the cap: still at most maxSegments
+  assert.equal(VORTEX.maxSegments, 96);
+});
+
+test('with the air on the GPU the trail is written into the GPU grid too (its pushed velocity), as the CPU grid has it', () => {
+  const { w } = field(80);
+  glide(w, { V: 20, alt: 12, T: 0.6 });
+  w.dragons = [];
+  w.airAwake?.fill(1);
+  // the CPU's: into vx, vy, vz
+  w.vx.fill(0);
+  w.vy.fill(0);
+  w.vz.fill(0);
+  stirVortexAir(w);
+  const cpu = [Float32Array.from(w.vy), Float32Array.from(w.vx)];
+  // the GPU's: into w.airPush (3 a cell), the cells marked the same, the kernel told to add it
+  const P = gpuAirPush(w);
+  assert.ok(P && w.airPushOn, 'pushed');
+  let most = 0, diff = 0;
+  for (let a = 0; a < w.NA; a++) {
+    most = Math.max(most, Math.abs(cpu[0][a]));
+    diff = Math.max(diff, Math.abs(P[a * 3 + 1] - cpu[0][a]), Math.abs(P[a * 3] - cpu[1][a]));
+  }
+  assert.ok(most > 1 && diff < 1e-3 * most, `the same push (${diff.toExponential(2)} off of ${most.toFixed(2)})`);
+  assert.ok(w.vortex.cells.length > 0 && w.vortex.cells.every((a) => w.vortex.M[a]));
+  // the trail gone: the push cleared, the kernel adds nothing
+  w.vortex.segs.length = 0;
+  w.vortex.box = null;
+  gpuAirPush(w);
+  assert.ok(!w.airPushOn && w.airPush.every((v) => v === 0), 'cleared');
+});

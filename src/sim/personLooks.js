@@ -18,6 +18,7 @@
  *   looksSex(looks, rules)       the sex his own looks settle ('woman' | 'man') or undefined (his person's)
  *   bodySex(B)                   the sex a body of his own settles (its preset) or undefined
  *   personOfLooks(looks, rules)  the person his looks take (cached per variant and sex), or null when off
+ *   (personLooks also gives a crowd person his bandages, FEAT-435: personLooks.json bandages, sim/bandages.js crowdBandages)
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
@@ -26,6 +27,7 @@ import { normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
 import { crowdHands, splitHands } from './handShape.js';
+import { crowdBandages } from './bandages.js';
 import { handsOnly, withHands } from './body.js';
 import { sexBody } from './bodyDesign.js';
 import { setBodyHair, personGrowth } from './bodyHair.js';
@@ -299,5 +301,11 @@ export function personLooks(L, rules = RULES) {
   const out = { ...P.looks, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v != null)) };
   out.face = { ...P.looks.face, ...(L.face ?? {}) };
   out.sex = looksSex(L, rules) ?? P.sex;
+  // (FEAT-435: a share of the crowd wounded and bandaged by the rules' bandages block (his looks' wounded: a preset or a
+  // share; none: the default, nobody), by his own seed, not his person's; his own bandages (even none: []) win)
+  if (L.bandages === undefined) {
+    const b = crowdBandages(L.seed ?? L.name ?? 0, L.wounded, rules.bandages);
+    if (b) out.bandages = b;
+  }
   return out;
 }
