@@ -569,6 +569,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Age and skin (FEAT-455)
 
+- **His sight's look is the ICT head's own eyeball's** (WP-SIGHT, FEAT-460): MakeHuman's eyes (`face.mhEyes`, their own
+  material and texture) show neither the lens's haze nor the arcus; the haze is one for both eyes (his sight is one
+  number), a blind eye of his looks on its side only. The haze is drawn as a milky layer over the iris's colour, not
+  light scattered in the lens (no glow round the pupil against a light); presbyopia is in the age curve's loss of range
+  and detail, not a near-only blur. The figure's fragment after it: 87 958 of 88 000 characters, inlined 161 838 of
+  162 000 (lines of the eye's GLSL joined and two needless ifs dropped to pay for it).
+
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
   (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
   further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by

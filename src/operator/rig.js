@@ -94,6 +94,7 @@ import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
 import { crowdHairLooks } from '../sim/crowdHair.js';
+import { sightOf, eyeLookOf, yearsOfLooks } from '../sim/eyeSight.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
@@ -7487,6 +7488,7 @@ export class OperatorFigure {
     };
     if (U.uCloth) U.uCloth.value = L?.teamAmount > 0 ? [...hex(L.team, [0.36, 0.39, 0.28]), L.teamAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
     this.looks = L ?? null;
+    this.applySight();
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
@@ -8709,8 +8711,21 @@ export class OperatorFigure {
     stepBodyHair(this, rung === RUNG.CLOSE, d);
     return { rung, d, allows: this.rungAllows };
   }
-  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
+  /**
+   * (FEAT-460, WP-SIGHT) his eyes by his sight (sim/eyeSight.js: his looks' sight, else his age's): the lens's haze on his face
+   * (operator/faceAnim.js eyesM: uFM), the arcus's ring and the pupil's slowness on his eyes' life (operator/eyeAim.js stepEyes).
+   */
+  applySight(sight = sightOf(this.looks, this.body)) {
+    const k = eyeLookOf(sight, yearsOfLooks(this.looks, this.body));
+    this.eyeSight = sight;
+    this.eyeArcus = k.arcus;
+    this.face?.setLife({ haze: k.haze });
+    return this;
+  }
+  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]; his sight, FEAT-460). */
   setLife(s = {}) {
+    // (FEAT-460: an agent's own sight, lifeOf's, over his looks')
+    if (Number.isFinite(s.sight) && s.sight !== this.eyeSight) this.applySight(s.sight);
     this.face.setLife(s);
     this.fearGoose = s.goose ?? 0;
     // (FEAT-348: his eyes' tiredness and crying's red, operator/eyeAim.js; any left out kept)
@@ -10195,6 +10210,8 @@ export class OperatorFigure {
     B = normalizeBody(B);
     if (!B && !this.body) return this;
     this.body = B;
+    // (his body's skin age is his age where it has its own: his eyes' by it, FEAT-460)
+    this.applySight();
     const Lo = rigLayout(B);
     const b = this.bones;
     for (const [n, par] of BONES) {

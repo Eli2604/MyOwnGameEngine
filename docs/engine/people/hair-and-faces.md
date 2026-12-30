@@ -3514,7 +3514,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | lowest | 1 | 0 | 0 | pre-integrated only | a table lookup a light a skin pixel (the wrap's cost, about) |
 
 The program grows by the A6 functions and, per light, the second lobe and the table's two taps: its compile on D3D
-(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v25`: WP-HAIRCOLD's body hair in the cold).
+(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v26`: WP-SIGHT's haze and arcus on the eyeball).
 
 **The bench** (rig-face, Ines bare-headed, every tier): ultra and high softer skin at the shadow's edge and under the
 nose, the light's red bleed at the jaw and ears, pores by region on the forehead, nose and cheeks, a sharper highlight on

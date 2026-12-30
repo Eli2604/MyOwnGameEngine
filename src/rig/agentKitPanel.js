@@ -12,6 +12,7 @@ import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
 import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
+import { sightValue } from '../sim/eyeSight.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -384,6 +385,11 @@ export function mountKitSection(el, o) {
       bg.append(field(`Bruise: ${label}`, check(br.has(z), (v) => setLook({ bruises: (v ? [...(L.bruises ?? []), { zone: z, age: 0.3 }] : (L.bruises ?? []).filter((b) => b.zone !== z)) }), `bruise:${z}`)));
     d.append(bg);
     d.append(field('A blind eye', sel([['none', 'None'], ['left', 'Left'], ['right', 'Right']], L.blindEye ?? 'none', (v) => setLook({ blindEye: v === 'none' ? undefined : v }), 'blindEye')));
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: his eyes' look and his sight in the game; 1 at the slider's end
+    // and none set: his age's, sim/eyeSight.js; ✕ his age's again)
+    const sr0 = mk('div', 'row');
+    sr0.append(range(sightValue(L.sight) ?? 1, 0, 1, 0.01, (v) => setLook({ sight: sightValue(v) }), 'sight'), button('✕', () => setLook({ sight: undefined }), 'His sight from his age again', 'sightByAge'));
+    d.append(field('Sight (1 sharp, 0 blind; ✕ by his age)', sr0));
     // scars: into his body's skin layer (sim/bodyLayers.js; the sculpt mode draws and edits the same)
     const B = o.body?.() ?? null;
     const scars = B?.layers?.skin?.scars ?? [];
