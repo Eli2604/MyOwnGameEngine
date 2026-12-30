@@ -182,7 +182,8 @@ human's figure needs the Rig's sculpt assets (`operator/rig.js`), so his card op
 **📦 Objects: *name* ▾** in the top bar (after the Groups; `editor/editor.js` `objectsMenu`): a search (name,
 tags, heading, a part's material), the objects under their headings (Designed, Scans and point clouds, From
 photos, Imported files, or an entry's own *Heading* from Physics), **+ New object…** (its name, then a primitive,
-a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **Duplicate**, **Rename…**,
+a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **⧉ Duplicate** (Ctrl+D: the object whole, its
+files, pieces and lines, built-in ones into your library: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **Rename…**,
 **Delete…** and **+ Place**. The object picked is kept for the next visit (`fireEditor.object`) and shown in the
 bar. Edit world's model library overlay has **📦 Objects…** and a **📦** on each of your models (it opens there).
 `?mode=objects` opens the module on the object kept.

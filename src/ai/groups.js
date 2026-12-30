@@ -15,6 +15,7 @@ import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
 import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
+import { duplicateRecord } from '../files/duplicate.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -704,13 +705,20 @@ export function newGroup(lib, { name = '', kind = 'squad', from = '' } = {}) {
   lib.push(g);
   return g;
 }
-export function duplicateGroup(lib, id) {
-  const src = lib.find((g) => g.id === id);
+/**
+ * ⧉ Duplicate (WP-DUPLICATE, files/duplicate.js): a copy of the group, whole (members, formation, home, its whole
+ * behaviour: layers, orders, cues, a graph, every field, those not known here too), "<name> (copy)" (made unique), a
+ * fresh id (re-pointed where it names itself), beside it. src: one not in the library (a preset) copied into it.
+ */
+export function duplicateGroup(lib, id, src = null) {
+  src ??= lib.find((g) => g.id === id);
   if (!src) return null;
-  const c = JSON.parse(JSON.stringify(src));
-  delete c.id;
-  const g = normalizeGroup({ ...c, name: uniqueGroupName(lib, `${src.name} copy`) });
-  lib.splice(lib.indexOf(src) + 1, 0, g);
+  let fresh = newId();
+  while (lib.some((q) => q.id === fresh)) fresh = newId();
+  const g = duplicateRecord(src, { taken: lib.map((q) => q.name), kind: 'group', newId: () => fresh, normalize: normalizeGroup });
+  const i = lib.indexOf(src);
+  if (i >= 0) lib.splice(i + 1, 0, g);
+  else lib.push(g);
   return g;
 }
 export function renameGroup(lib, id, to) {

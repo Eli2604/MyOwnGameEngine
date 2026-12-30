@@ -3230,4 +3230,22 @@ export const CHECKS = {
         '**➡ Apply force**: ⚛ Physics opens with ➡ Push chosen; drag on him: he is pushed.'],
       answer: 'Is the hit damage where you expect it, and are the four physics tools together and working?', state: 'waiting' },
   ],
+  // ---- ⧉ Duplicate in every editor (WP-DUPLICATE, round 349)
+  'FEAT-451': [
+    { wp: 'WP-DUPLICATE', title: 'Duplicate an agent, a group and an object to start a variant', link: '/?mode=rig',
+      steps: ['The Rig on an agent (the foot soldier). Open the 🦴 Rig ▾ picker: under File, **⧉ Duplicate “Foot soldier”  Ctrl+D**. Click it: the Rig opens **Foot soldier (copy)**, a toast says so; his looks, kit, clips and voice are the soldier\'s.',
+        'Press **Ctrl+Z** at once: the copy is gone and the soldier is back. Press **Ctrl+D** instead: a copy again; change something on him (his hair), then Ctrl+Z: only that change is undone, the copy stays.',
+        'Duplicate the copy: it is **Foot soldier (copy 2)**, not “(copy) (copy)”.',
+        '👥 Groups: the picker\'s **⧉ Duplicate “…”** (or Ctrl+D): the copy has the same members, formation, home area and behaviour.',
+        '📦 Objects: open the frigate (or any object), Ctrl+D: **… (copy)** opens with its mesh, materials and pieces; sculpt the copy: the original is unchanged.',
+        'File › Open… › Yours: right-click a card: **⧉ Duplicate**. Examples: right-click an agent\'s card: **⧉ Duplicate** copies it into your library as “… (copy)”.'],
+      answer: 'Does ⧉ Duplicate make a full, independent copy that opens at once, in the picker, the right-click menu and with Ctrl+D? Is Ctrl+Z right after it what you expect?', state: 'waiting' },
+    { wp: 'WP-DUPLICATE', title: 'Duplicate a scene: as a new project, a new scene, a variant', link: '/?project=ricochet&as=edit',
+      steps: ['The 🌍 Scene ▾ picker: under File, **⧉ Duplicate…  Ctrl+D**. Click it: a dialog offers **As a new project**, **As a new scene of this project**, **As a variant of it**.',
+        '**As a new project**: the scene opens as “… (copy)”, a • unsaved; File › Save asks for a folder (as Save as). Ctrl+Z: the example is back.',
+        '**As a new scene of this project**: File › Scenes lists the copy beside it. **As a variant of it**: the variant opens at the same place; change the original, open the variant again: the change shows there.',
+        'In Edit world with an object selected, Ctrl+D still duplicates that object; with nothing selected, Ctrl+D opens the duplicate dialog.',
+        'File › Open… › Examples: right-click a scene\'s card: **⧉ Duplicate as a new project**.'],
+      answer: 'Do the three ways make the copy you expect, and is it clear which to choose?', state: 'waiting' },
+  ],
 };

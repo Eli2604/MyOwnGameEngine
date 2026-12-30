@@ -16,13 +16,16 @@
  *
  * showOpenDialog(source, { tab }) → Promise (settled when it closes). source: editor/fileMenu.js
  * SceneFiles (the scenes), or one with a `dialog`: { title, kind, noun, examples(), yours(),
- * card(e, go), yourCard(e, go), computer(go) } (a kind's: libraryFileMenu.js sourceOf).
+ * card(e, go), yourCard(e, go), computer(go) } (a kind's: libraryFileMenu.js sourceOf). A card's menu (card(e, go).menu:
+ * [{ label, action, key, title }]) is its right-click menu (ui/contextMenu.js): ⧉ Duplicate there (WP-DUPLICATE).
  */
 import { el } from '../ui/dom.js';
 import { foldHeadings } from '../ui/tree.js';
 import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from '../files/project.js';
 import { fail } from '../ui/dialogs.js';
+import { openContextMenu } from '../ui/contextMenu.js';
 import THUMBS from '../files/rules/objectThumbs.json' with { type: 'json' };
+import { DUPLICATE_LABEL } from '../files/duplicate.js';
 
 const LIVE = THUMBS.live;
 
@@ -50,6 +53,8 @@ function sceneDialog(files) {
       }
       return {
         open: open(),
+        // (WP-DUPLICATE: its right-click menu; the example opened, then copied as a project of your own)
+        menu: e.page ? [] : [{ label: '✎ Edit', action: () => files.openExample(e.id, { as: 'edit' }) }, { label: `${DUPLICATE_LABEL} as a new project`, title: `${e.title} copied as a project of your own (Save asks for its folder)`, action: async () => (await files.openExample(e.id, { as: 'edit' })) && files.duplicate('project') }],
         title: `Open ${e.title} (${e.start?.as === 'movie' ? 'its film' : e.start?.as === 'edit' ? 'to edit' : 'as a place'})`,
         tag: START_TAG[e.start?.as] || null,
         sub: `${e.category ?? ''}${e.base ? ` · a place of ${e.base}` : ''}${e.places ? ` · ${e.places} places` : ''}`,
@@ -197,9 +202,11 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       const c = (mine ? D.yourCard ?? D.card : D.card)(e, go);
       const img = el('img', { src: e.thumbnailUrl ?? `${D.thumbBase ?? EXAMPLES_DIR}${e.thumbnail}`, alt: '', loading: 'lazy', width: 160, height: 100 });
       if (e.thumbLive) later(img, e.thumbLive);
+      // (its right-click menu, where it has one: Open, ⧉ Duplicate …, WP-DUPLICATE; each item closes the dialog first)
+      const oncontextmenu = c.menu?.length ? (ev) => (ev.preventDefault?.(), openContextMenu({ x: ev.clientX ?? 0, y: ev.clientY ?? 0, title: e.title, items: c.menu.map((m) => ({ ...m, action: go(m.action) })) })) : null;
       return el(
         'div',
-        { class: 'exCard', 'data-id': e.id, title: e.summary ?? e.title },
+        { class: 'exCard', 'data-id': e.id, title: e.summary ?? e.title, ...(oncontextmenu ? { oncontextmenu } : {}) },
         el('button', { class: 'thumb', title: c.title ?? `Open ${e.title}`, onclick: c.open }, img, c.tag ? el('span', { class: 'tag' }, c.tag) : null),
         el('div', { class: 'meta' }, el('b', {}, e.title), el('span', { class: 'cat' }, c.sub ?? e.category ?? ''), e.summary ? el('p', {}, e.summary) : null),
         el('div', { class: 'acts' }, ...(c.acts ?? [])),

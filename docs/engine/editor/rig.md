@@ -22,7 +22,8 @@ The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File s
 The **rig file** of what is on the stage is not here (FEAT-381; FEAT-314 had it in this picker): it is the second row's
 **📁 Import/Export**, as 📦 Objects keeps its import and export there (see [The workbench](#the-workbench-one-way-for-every-kind)).
 
-**⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
+**⧉ Duplicate** (Ctrl+D, and in the 🦴 Rig ▾ picker: the agent whole, his looks, kit, clips, voice, groom and bandages;
+[Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
 once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. The presets
 are files (FEAT-205, WP-F205b): the agents' examples in public/examples/agents/ whose index item says `"preset": true`
 (the foot soldier, the sniper … Rex, the alley cat, the jeep), read at start (files/exampleItems.js); the Agent tab's

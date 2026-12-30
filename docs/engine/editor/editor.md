@@ -40,7 +40,8 @@ selection (▾) opens the module's picker:
   themselves are listed by File › Open…, which lists and searches them (the Rig's: its agents and its rig objects,
   every dog breed, species and stand-in vehicle, the rigged objects).
 
-The item shown's ⧉ Duplicate, ✎ Rename…, 🗑 Delete… head the module's second row (`editor.js` `libActs`). Esc or a
+The item shown's ⧉ Duplicate, ✎ Rename…, 🗑 Delete… head the module's second row (`editor.js` `libActs`); ⧉ Duplicate
+(Ctrl+D) is one way in every module: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate). Esc or a
 click elsewhere closes a picker.
 
 **The second row** holds the active module's tools:
@@ -92,7 +93,7 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
 
 - **+ Add** opens a palette of every model (walls, crates, the deck with its stairs, houses, characters, fuel,
   furniture, nature, whole places, *From the Rig*); then a click puts it there.
-- **Del** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo (the last 60 whole-scene states, shared
+- **Del** removes, **Ctrl+D** duplicates (nothing selected: the scene, [⧉ Duplicate…](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **Ctrl+Z / Ctrl+Y** undo and redo (the last 60 whole-scene states, shared
   with the Terrain mode).
 - With nothing selected the right shows the world: name, size, voxel size, ground, weather. The fire at start, the
   deploy point and the walk-in start are in the sub navigation ([below](#the-scenes-starts-fire-deploy-walk-in)).

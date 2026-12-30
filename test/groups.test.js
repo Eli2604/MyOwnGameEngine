@@ -46,7 +46,7 @@ test('the library: seeded once with the presets, listed under its three headings
   assert.equal(b.formation.shape, 'cloud', 'a blank flock: a cloud, flocking');
   assert.equal(b.behaviour.mode, 'flock');
   const c = duplicateGroup(lib, a.id);
-  assert.equal(c.name, 'Gate guards copy');
+  assert.equal(c.name, 'Gate guards (copy)' /* WP-DUPLICATE: files/duplicate.js copyName */);
   assert.equal(lib.indexOf(c), lib.indexOf(a) + 1, 'beside it');
   assert.deepEqual(c.behaviour.route, a.behaviour.route);
   assert.equal(renameGroup(lib, c.id, 'Gate guards'), false, 'a name taken');

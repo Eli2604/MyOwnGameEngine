@@ -40,10 +40,10 @@ import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects
 import { TopBar, moduleOf } from './topBar.js';
 import { SceneStartsBar } from './sceneStartsBar.js';
 import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
-import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
+import { ensureLibrary, saveLibrary, describeAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
-import { ensureGroups, saveGroups, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
+import { ensureGroups, saveGroups, describeGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -81,6 +81,7 @@ import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
+import { DUPLICATE_LABEL, DUPLICATE_KEY } from '../files/duplicate.js';
 import { CoatBrush } from './coatBrush.js';
 import { VertexPaintBrush } from './vertexPaintBrush.js';
 import { kitSnapOf, snapRecord } from '../objects/vertexPaint.js';
@@ -494,7 +495,7 @@ export class Editor {
       row.prepend(box);
     }
     const b = (label, fn, title, cls = '') => el('button', { type: 'button', class: `tool ${cls}`.trim(), title, onclick: fn }, label);
-    const acts = (name, act) => [b('⧉ Duplicate', () => act('duplicate'), `A copy of ${name}`), b('✎ Rename…', () => act('rename'), `Rename ${name}`), b('🗑 Delete…', () => act('delete'), `Delete ${name} from the library`, 'x')];
+    const acts = (name, act) => [b(DUPLICATE_LABEL, () => act('duplicate'), `A copy of ${name}, whole, opened (${DUPLICATE_KEY}; Ctrl+Z right after takes it back)`), b('✎ Rename…', () => act('rename'), `Rename ${name}`), b('🗑 Delete…', () => act('delete'), `Delete ${name} from the library`, 'x')];
     if (key === 'rig') {
       const cur = this.rigKind === 'human' && this.rigAgent && ensureLibrary().some((a) => a.name === this.rigAgent) ? this.rigAgent : null;
       box.replaceChildren(...(cur ? acts(cur, (w) => this.agentAct(w, cur)) : []));
@@ -883,13 +884,8 @@ export class Editor {
   /** Duplicate, rename or delete an agent of the library (the stage's own copy read again). */
   async agentAct(what, name) {
     const lib = ensureLibrary();
-    if (what === 'duplicate') {
-      const a = duplicateAgent(lib, name);
-      if (!a) return;
-      saveLibrary(lib);
-      this.stages.rig?.agents?.reload();
-      return this.selectAgent(a.name);
-    }
+    // (⧉ Duplicate: the one shared way, editor/libraryFileMenu.js duplicate, WP-DUPLICATE)
+    if (what === 'duplicate') return this.libraryFiles.duplicate('agent', name);
     if (what === 'rename') {
       const to = await askText(`Rename the agent "${name}" to:`, name);
       if (!to || to.trim() === name) return;
@@ -1030,11 +1026,7 @@ export class Editor {
     const lib = ensureGroups();
     const G = lib.find((g) => g.id === id);
     if (!G) return;
-    if (what === 'duplicate') {
-      const c = duplicateGroup(lib, id);
-      saveGroups(lib);
-      return c && this.selectGroup(c.id);
-    }
+    if (what === 'duplicate') return this.libraryFiles.duplicate('group', id);
     if (what === 'rename') {
       const to = await askText(`Rename the group "${G.name}" to:`, G.name);
       if (!to || to.trim() === G.name) return;
@@ -1151,10 +1143,7 @@ export class Editor {
   async objectAct(what, E) {
     const S = modelStore();
     const L = await import('../objects/library.js');
-    if (what === 'duplicate') {
-      const c = await L.duplicateObject(S, E.id);
-      return c && this.selectObject(c.id);
-    }
+    if (what === 'duplicate') return this.libraryFiles.duplicate('object', E.id);
     if (what === 'rename') {
       const to = await askText(`Rename the object "${E.name}" to:`, E.name);
       if (to == null) return;
@@ -2369,7 +2358,9 @@ export class Editor {
       if (this.sel >= 0) (e.preventDefault(), this.remove());
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') {
       e.preventDefault();
-      this.duplicate();
+      // (the selection duplicated; nothing selected: the scene, ⧉ Duplicate…, WP-DUPLICATE)
+      if (this.sel >= 0) this.duplicate();
+      else this.files?.duplicate?.();
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
       e.preventDefault();
       e.shiftKey ? this.doRedo() : this.doUndo();

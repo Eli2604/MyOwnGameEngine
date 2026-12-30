@@ -32,7 +32,7 @@ shared page. Back to the [index](../editor-and-tools.md).
 - **Scenes · <project>** (when a project is open, FEAT-9): its scene files, the one open marked (● ; *(start)* after
   the start scene, • after one changed and not saved): click one to open it (the scene open is kept with the project,
   its changes too, till Save: switching does not lose them). **+ Add scene…** (a name asked: an empty piece of ground,
-  a new scene file `<name>.scene.json`), **Duplicate this scene** (a copy as it is now, "<name> copy"), **Rename this
+  a new scene file `<name>.scene.json`), **⧉ Duplicate this scene** (a copy as it is now, "<name> (copy)": [Duplicate](#duplicate-one-way-everywhere-wp-duplicate)), **Rename this
   scene…** (its name and its file's), **Delete this scene** (not the last; the start moves to the first left). All are
   written on **Save**: the project file, the scene open, every scene changed or added; the files of the scenes deleted
   or renamed away removed from its folder. The project's start stays its start (saving another scene does not make it
@@ -378,6 +378,44 @@ The assistant's tools save the same way with `save: true`: `defineEmotion`, `tun
 `setRigTuning` (once the change is in place: `saved`, or `kept: 'this browser'` with `notSaved` saying why).
 `designBody` sets the head skin's stiffness too (`skin.stiffness`: the body's `headSkin`, 762).
 `test/saveUniform.test.js`, `test/woundTune.test.js`, `test/factions.test.js`, `test/faceEdit.test.js`.
+
+## Duplicate: one way everywhere (WP-DUPLICATE)
+
+To start a variant from something that exists (FEAT-451; the user, 2026-12-30: "to make editing a variation easier, can
+we clone a rig, object, scene or group to start off from?"), every editor duplicates the same way:
+
+- **Where.** **⧉ Duplicate “X”  Ctrl+D** in the module's ▾ picker (its File section: the Rig's agents, 👥 Groups,
+  📦 Objects), **⧉ Duplicate** at the head of its second row (`libActs`), and a card's **right-click** menu in File ›
+  Open… (yours: ⧉ Duplicate; an example's: ⧉ Duplicate, a copy of it into your library). The Scene: **⧉ Duplicate…** in
+  the 🌍 Scene ▾ picker's File section, **⧉ Duplicate this scene** under *Scenes*, an example card's right-click
+  *⧉ Duplicate as a new project*.
+- **Ctrl+D** duplicates the one open in the Rig (an agent), 👥 Groups and 📦 Objects. Where Ctrl+D meant something
+  already it still does: Edit world's selection (an object), a terrain's picked area, the Story's nodes. In Edit world
+  with nothing selected, Ctrl+D is the scene's ⧉ Duplicate….
+- **What.** A copy of everything, named "<name> (copy)", then "(copy 2)", "(copy 3)" … (a copy's copy counts on, not
+  "(copy) (copy)"): an agent's looks, kit, clips, voice, groom, bandages; a group's members, formation, home and its
+  whole behaviour (layers, orders, cues, a graph); an object's mesh and files, regions, materials and layers, pieces,
+  lines, LODs, groom, rig and the clips kept for it, and its library pieces (children), each copied with it. A fresh id
+  (re-pointed where the item names itself). Fields a library does not know yet are kept on the copy (`keepUnknown`):
+  what the library then keeps is what it saves.
+- **Built-in items.** A preset agent or group, a project-library object, an example (a card's right-click): copied into
+  your library, yours to edit; the original stays as it is.
+- **Saved and opened.** The copy is kept as every library item is (this browser's library: the agents', groups',
+  objects' store; their 💾 and ⇩ as before) and opened in its module, a toast saying so.
+- **One undo step.** **Ctrl+Z** right after (the copy still as made, still open) takes the copy out and opens the
+  original again; once the copy is edited, Ctrl+Z is the module's own undo. The Scene's duplicate is one step of the
+  scene's undo.
+- **A scene** asks how (when there is a choice): **As a new project** (the scene as it is now, a project of its own in
+  this browser, unsaved: Save asks for its folder, as Save as does; kept in the version history), **As a new scene of
+  this project**, **As a variant of it** (a scene file naming this one as its `base` and where it starts: its place and
+  view, files/sceneFile.js `variantFile`; offered when the scene is a kept file of a project or an example).
+
+One shared module, not one per editor: `src/files/duplicate.js` (`copyName`, `deepCopy`, `repoint`, `keepUnknown`,
+`duplicateRecord`, `DuplicateHistory`), its numbers and labels in `src/files/rules/duplicate.json`. The libraries'
+`duplicateAgent` (ai/agents.js), `duplicateGroup` (ai/groups.js), `duplicateObject` (objects/library.js) use it; the
+editors' side is `editor/libraryFileMenu.js` `duplicate` (agents, groups, objects; `duplicateExample`, `copyText`) and
+`editor/fileMenu.js` `duplicate` (the scene). The assistant's **`duplicate`** tool (kind, name) copies an agent, group or
+object the same way (its file, the main item renamed, taken in: one undo step). `test/duplicate.test.js`.
 
 ## Files
 

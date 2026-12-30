@@ -30,6 +30,7 @@ import { animFileName, animMetaOf } from './animTexture.js';
 import { garmentTagFor, normalizeGarment, boxOf } from './garmentTag.js';
 import { objectFolder, folderLabel } from './libraryIds.js';
 import { soundMime } from '../audio/speechTake.js';
+import { duplicateRecord } from '../files/duplicate.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
@@ -552,13 +553,32 @@ export async function splitObject(store, id, { regions = [], names = null, categ
 }
 
 /** A copy of an object (its files too), named "<name> copy". → the new entry. */
-export async function duplicateObject(store, id) {
+/**
+ * ⧉ Duplicate (WP-DUPLICATE, files/duplicate.js): a copy of the object, whole: its entry (regions, materials and layers,
+ * pieces, lines, LODs, groom, rig, every field the library keeps) and its files (mesh, maps, LOD meshes), "<name> (copy)"
+ * (made unique), a fresh id re-pointed where it names itself; its library pieces (children) copied with it, theirs the
+ * copy. A project library object (built in) is copied into the user's library: the copy is theirs, editable.
+ * o.parentId: (a child's) the copy's parent. → the copy's entry (null: no such object).
+ */
+export async function duplicateObject(store, id, o = {}) {
   const E = await store.get(id);
   if (!E) return null;
-  const all = await store.list();
-  const C = normalizeEntry({ ...E, id: newId(E.name), name: uniqueName(all, `${E.name} copy`), created: Date.now() });
-  await store.putFiles(C.id, await store.files(id));
-  return store.save(C);
+  const all = o.all ?? (await store.list());
+  const C0 = duplicateRecord(E, { taken: all.map((e) => e.name), kind: 'object', newId: (name) => newId(name), normalize: normalizeEntry, extra: { created: Date.now(), rev: 0 } });
+  delete C0.savedAt;
+  if (o.parentId) C0.parentId = o.parentId;
+  const taken = all.concat([C0]);
+  // (its pieces made library objects: each copied, the copy's)
+  if (Array.isArray(E.children) && E.children.length) {
+    const kids = [];
+    for (const k of E.children) {
+      const K = await duplicateObject(store, k, { parentId: C0.id, all: taken }).catch(() => null);
+      if (K) (kids.push(K.id), taken.push(K));
+    }
+    C0.children = kids;
+  }
+  await store.putFiles(C0.id, await store.files(id));
+  return store.save(C0);
 }
 
 /** Renamed (a name not taken). → the entry, or null (taken, empty, not there). */

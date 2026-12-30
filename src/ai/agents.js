@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { duplicateRecord } from '../files/duplicate.js';
 import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
@@ -501,12 +502,18 @@ export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, min
   lib.push(a);
   return a;
 }
-/** A copy under the next free name, beside it. Returns it (null: no such agent). */
-export function duplicateAgent(lib, name) {
-  const src = lib.find((a) => a.name === name);
+/**
+ * ⧉ Duplicate (WP-DUPLICATE, files/duplicate.js): a copy of the agent, whole (looks, kit, clips, voice, groom, bandages,
+ * every field, those not known here too), "<name> (copy)" (made unique), beside it. src: one not in the library (a
+ * preset, an example) copied into it. Returns it (null: no such agent).
+ */
+export function duplicateAgent(lib, name, src = null) {
+  src ??= lib.find((a) => a.name === name);
   if (!src) return null;
-  const a = normalizeAgent({ ...JSON.parse(JSON.stringify(src)), name: uniqueName(lib, `${src.name} copy`) });
-  lib.splice(lib.indexOf(src) + 1, 0, a);
+  const a = duplicateRecord(src, { taken: lib.map((q) => q.name), kind: 'agent', idKey: null, normalize: normalizeAgent });
+  const i = lib.indexOf(src);
+  if (i >= 0) lib.splice(i + 1, 0, a);
+  else lib.push(a);
   return a;
 }
 /** Renamed (false: no such agent, an empty name, or the name taken). */
