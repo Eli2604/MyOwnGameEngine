@@ -497,7 +497,8 @@ cost per frame).
 
 Checked against the request of 2026-12-28. `CLOTH_MATERIALS` (sim/clothPattern.js) has the woven and knitted cloths
 (cotton, wool, leather, canvas, denim, silk, nylon), the four sheer cloths (voile, organza, chiffon, gauze: the skin and
-the garments under them show through, garments.json `sheer`) and **glitter** and **faux fur** (hair, fuzzles). Glitter
+the garments under them show through, garments.json `sheer`), **glitter**, **faux fur** (hair, fuzzles) and the hair-like
+**mohair** and **angora** (see [cloths beyond the weaves by tier and distance](#cloths-beyond-the-weaves-by-tier-and-distance)). Glitter
 sparkles: its flecks are sequin facets, each turned a little of its own way, and each glints where the light off it
 reaches the eye by the sun's way (read from the scene's directional light as each mesh draws, in view space) and by the
 view's; fixed in the pattern's metres, faded under ~2 px, dull on some flecks (operator/clothFigure.js `clothMaterial`,
@@ -516,6 +517,43 @@ Faux fur has a real pile: clumps of hair that lean each their own way, a rim of 
 
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
+
+### Cloths beyond the weaves by tier and distance
+
+FEAT-408, WP-CLOTHMAT (round 367). The numbers are in src/files/rules/clothKinds.json; operator/clothPile.js applies
+them each frame from operator/clothFigure.js `ClothRig.update`, by the quality tier (`LIVE.name`) and the figure's
+equivalent distance. There is no Graphics switch.
+
+- **Hair-like cloths.** Mohair and angora are cloths in `CLOTH_MATERIALS`, made from clothKinds.json `hairy.cloths`
+  (the same pattern as the sheer cloths). Each has a knit fabric, the knit scan and a pile in the fragment. The pile
+  is the faux fur's `uFur` path with the cloth's own numbers (clothFigure.js `pileLook`): short, fine, low-contrast
+  fibres and a wide rim (the halo) where the cloth turns away. Both paths draw it (WebGPU: render/tslCloth.js).
+- **Glitter by tier.** `uGlt2.x` is the share of sequins that glint, picked by a hash of each sequin's cell.
+  `uGlt2.y` is the gain of the **glitter dust**: finer flecks between the sequins (`uGlt2.z` × their size), tilted further
+  and sharper (`uGlt3`), with only a share of them glinting (`uGlt2.w`). The dust fades under ~2 px, like the sequins.
+  Ultra: every sequin plus the full dust. High: 85 % of the sequins, less dust. Medium: 60 %, no dust. Low: 35 %.
+  Lowest: the satin's sheen only. The sequins fade from `rungs.glitterNear` (8 m) to none at `glitterFar` (30 m).
+  Where nothing sets `uGlt2` (a worn library garment, node), every sequin glints and there is no dust: the look before.
+- **The pile's shells.** Faux fur, mohair and angora get the people's and animals' shared fur shells close up:
+  operator/hairGroom.js `shellMaterial`, the same program as the scalp and body hair, ported to WebGPU as
+  `tsl:shells`. The garment's own triangles are drawn again further out (operator/clothPile.js `pileGeometry`). It
+  shares the garment's position, normal, skin and index (a blade's cut follows) and adds the groom's fields:
+  - length, density, clump and curl by cloth (clothKinds.json `pile`);
+  - the comb, down the garment and wandering a little;
+  - the root darkened as the fur brush's zones do it (operator/hairZones.js `rootShade`), the tip lighter;
+  - the Kajiya-Kay lobes by cloth;
+  - the garment's wet;
+  - a share of the hair spring's sway.
+
+  The shells are drawn only on his close meshes, while the garment's skinned mesh is drawn, within the tier's
+  `near` (ultra 3 m, high 2.5, medium 1.6; none on low and lowest). The count is the tier's (8, 6, 3) × the cloth's
+  share (faux fur all, mohair and angora half, at least two), stepping down over the last 30 % of that range. They
+  cast no shadow (like the hair's shells).
+- **Where the cloths are chosen.** The Rig's 👕 Cloth picker and the assistant (`listLooks`, `dressAgent`) read the
+  table. A worn library object's garment tag (objects/garmentTag.js) accepts every cloth of the table and reads
+  glitter (sequin, glitter, lamé), faux fur (fur, shearling, plush), mohair and angora from a piece's name.
+
+Limits: [known limitations](../known-limitations.md).
 
 ### The user's cloth findings (FEAT-353)
 

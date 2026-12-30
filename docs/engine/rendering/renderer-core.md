@@ -841,6 +841,9 @@ coming in) is the same on both paths:
   `opaque_fragment`). The sun's way (uGltSun) is set by the GLSL material's `onBeforeRender` from the scene's first
   directional light at any depth (the editor's stage keeps its key in its studio group); the node material reads the
   value last set there.
+  WP-CLOTHMAT: the share of the sequins that glint and the finer glitter dust (`uGlt2`, `uGlt3`), set each frame by the
+  tier and the distance, in the same order as the GLSL. The hair-like cloths (mohair, angora) use the fur's pile with
+  their own numbers. A pile cloth's shells are the groom's `tsl:shells` ([cloths beyond the weaves](../people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance)).
 
 On the figure's body (render/tslWeather.js): skinShader.js `wxSurf` (`wxSurfNode`: the water line, rime on the beard
 and brows, the map's wet, mud, snow and stains, glass's beads, wet cloth darker and glossier, mud caked and cracking,

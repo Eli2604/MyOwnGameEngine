@@ -302,8 +302,8 @@ test('the shirt\'s fabric faded by its pixel: the strain wrinkles at their own s
   assert.equal(U.uScF.value, GARMENTS.scans.fine);
   assert.ok(GARMENTS.scans.fine > 0.0005 && GARMENTS.scans.fine < 0.005 && GARMENTS.scans.aniso >= 4);
   assert.deepEqual([U.uSAA.value.x, U.uSAA.value.y], [GARMENTS.specAA.variance, GARMENTS.specAA.max]);
-  // (cloth-v8: the user's faux fur and glitter, FEAT-408, 2026-12-29)
-  assert.ok(m.customProgramCacheKey().startsWith('cloth-v8'));
+  // (cloth-v8: the user's faux fur and glitter, FEAT-408, 2026-12-29; cloth-v9: the glitter's share and dust by tier, WP-CLOTHMAT)
+  assert.ok(m.customProgramCacheKey().startsWith('cloth-v9'));
   // (the four waves' weights: the squeeze's way in its double angle, all on the nearest way, summing to 1)
   const wts = (a) => {
     const e = [Math.cos(2 * a), Math.sin(2 * a)];

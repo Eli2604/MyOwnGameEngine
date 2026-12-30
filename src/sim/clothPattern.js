@@ -31,6 +31,7 @@
  *   sewn(g)                      whether every panel edge that is not a hem, an opening or pinned is sewn
  */
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
+import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 
@@ -60,6 +61,12 @@ for (const [k, c] of Object.entries(GARMENT_RULES.sheer.cloths)) {
   CLOTH_MATERIALS[k] = rest;
 }
 /** How open a cloth is (0: opaque; the sheer cloths' open). */
+// the hair-like cloths (FEAT-408, WP-CLOTHMAT: mohair, angora; src/files/rules/clothKinds.json hairy.cloths): a knit with a
+// halo of fibres (its fabric and pile drawn by operator/clothFigure.js, its shells by operator/clothPile.js)
+for (const [k, c] of Object.entries(CLOTH_KINDS.hairy.cloths)) {
+  const { fabric, pile, ...rest } = c;
+  CLOTH_MATERIALS[k] = rest;
+}
 export const clothOpen = (mat) => CLOTH_MATERIALS[mat]?.open ?? 0;
 export const CLOTH_MATERIAL_KEYS = Object.keys(CLOTH_MATERIALS);
 /** The prints (drawn in its shader: operator/clothFigure.js). */
