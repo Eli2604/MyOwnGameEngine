@@ -604,8 +604,9 @@ in step by their versions (`packableInstanced`; a plan has a vertex part and an 
 five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
 14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
 their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
-undisplaced place, so the flat cards' and the skin's), the apes' coats and the birds' feathered panels (the hoofed
-beasts' hide shells are ported since: [below](#the-hoofed-beasts-hide-shells-on-webgpu)). The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
+undisplaced place, so the flat cards' and the skin's), the birds' feathered panels (the hoofed
+beasts' hide shells and the apes' and monkeys' coats are ported since: [below](#the-hoofed-beasts-hide-shells-on-webgpu),
+[the apes' and monkeys' coat](#the-apes-and-monkeys-coat-on-webgpu)). The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
 very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
 skinned, the cards' pools of 400 and 2400), checks the uniforms and attributes they read, the coat's map followed, the
 uniform buffers, vertex buffers (packed) and inter-stage variables within the limits, and the GLSL's numbers line by line.
@@ -634,6 +635,28 @@ the map's aCtUv), packed by render/gpuVertexBuffers.js where over the device's. 
 own shadow shape (three's shadow pass draws it undisplaced). A region's clump, curl, pattern and patCol are the coat
 cards' (tsl:coat) on both paths, not the hide's. test/beastShellGpu.test.js compiles a deer's, a fox's, a horse's with a
 groom of its own and a near horse's own copy with its coat's map.
+
+### The apes' and monkeys' coat on WebGPU
+
+(WP-APESHELL, AAA-10) The apes' and monkeys' coat (render/apes.js `coatMaterial`: 'apes:144', tsl:ape: their skin and
+their shells of hair in one material, the gorillas', chimpanzees', capuchins', langurs' and macaques', render/monkeys.js)
+has its TSL port in render/tslApeShell.js (`apeShellNode`), sharing render/tslBeastShell.js's helpers (exported by
+WP-APESHELL: `coatMapVaryings`, `bumpOn`, `coatWeatherLook`, `coatShadeLit`) and tslFur.js's hash and noise. Until
+now three's plain node material there (its colour, no strands, no eyes). It reads the material's own uniforms
+(`userData.U`: uDensity, uCoatWx) and the sculpt's attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so the season,
+the weather and the kind's groom (render/apes.js `groomSculptFur`) drive both paths alike; its numbers are fur.json
+`apeShell` (the GLSL's text unchanged, its literals checked against them by the test). Each instance one shell out
+along the normal and the kind's flow before skinning, its length the sculpt's hair × the groom's, none where bare,
+hanging a little; the coat's map at the vertex on a near one's own copy (`userData.coatU`), none on the kind's shared
+material; the bare skin's creases on the surface's own normal (`surfaceNormalView`), their derivatives and the tufts'
+scale taken before any discard; the strands cut out as cones in their cells (the cell doubled to stay over a pixel),
+thinned by the groom's density, their shade and the groom's tip; the eye's pupil, iris and white; the roughness by
+class; the hair's sheen on the physical material's `sheenNode`; coatWeather and coatLook; three's light with the
+probes and the caustics, each directional light's diffuse by the coat's own shade (furSelfShadow, no contact). Its
+inter-stage variables: two vec4s of its own (two more with the map); its vertex buffers nine (ten with `aCtUv`),
+packed where over the device's. Left: its own shadow shape (drawn undisplaced, as the other shells').
+test/apeShellGpu.test.js compiles a chimpanzee's and a macaque's skin and hair and a near chimpanzee's own copy with
+its coat's map.
 
 ### The figure's skin on WebGPU
 

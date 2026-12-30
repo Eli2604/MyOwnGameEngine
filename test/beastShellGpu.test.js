@@ -107,13 +107,13 @@ function checkHide(F, label) {
 
 /* ------------------------------------------------------------------ the rules ------------------------------------------------------------------ */
 
-test('the rules: the hide shells ported (tsl:beast), no longer listed as left; the apes\' coats still are', () => {
+test('the rules: the hide shells ported (tsl:beast), no longer listed as left; the apes\' coats too since (tsl:ape, WP-APESHELL)', () => {
   assert.equal(TSL_PORTS['beasts:1257'], 'tsl:beast');
   const e = GPU_RULES.ported.find((x) => x.patch === 'beasts:1257');
   assert.ok(e && e.has.length > 200 && /tslBeastShell/.test(e.has));
   const left = JSON.stringify(GPU_RULES.notPorted);
   assert.ok(!left.includes("'beasts:1257'"), 'not left');
-  assert.ok(left.includes("'apes:144'"), 'the apes\' coats still left');
+  assert.equal(TSL_PORTS['apes:144'], 'tsl:ape', 'the apes\' coats ported since (WP-APESHELL: test/apeShellGpu.test.js)');
 });
 
 /* ------------------------------------------------------------------ the hides ------------------------------------------------------------------ */

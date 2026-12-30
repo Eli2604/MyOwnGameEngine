@@ -171,8 +171,10 @@ const COATS = new Map();
  * outline against the sun, and its share of the sky's and the ground's light from all round), so a
  * black coat reads as a dark coat in the light and not as a hole; its strands close in shade (each its
  * own, the difference fading as they come under a pixel: smooth fur, no salt and pepper).
+ * On the WebGPU path its TSL port draws it (render/tslApeShell.js, gpuPath.json 'apes:144' tsl:ape, WP-APESHELL): the
+ * same uniforms and attributes, its numbers fur.json apeShell (the GLSL's below as written; the sheen read from there).
  */
-export const COAT_SHEEN = { k: 1.8, add: 0.05, max: 0.6, roughness: 0.5 };
+export const COAT_SHEEN = FUR_RULES.apeShell.sheen;
 /** The sheen's colour for a hair's colour (linear rgb; as the shader has it: for the tests). */
 export function hairSheen(c) {
   return c.map((v) => Math.min(COAT_SHEEN.max, v * COAT_SHEEN.k + COAT_SHEEN.add));
