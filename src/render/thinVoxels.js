@@ -1,6 +1,6 @@
-import { FAILURE, wallSpanOf } from '../sim/failure.js';
+import { FAILURE, wallSpanOf, wallBoxOf } from '../sim/failure.js';
 import { MATERIALS } from '../sim/materials.js';
-import { THIN_STEPS, THIN_SPAN, SPAN_STEPS } from './mesher.js';
+import { THIN_STEPS, THIN_SPAN, SPAN_STEPS, thinShapeCode } from './mesher.js';
 
 /**
  * A thin voxel drawn at its thickness (FEAT-363 stage 3; docs/engine/physics/destruction.md). A sheet of the one failure
@@ -35,6 +35,9 @@ import { THIN_STEPS, THIN_SPAN, SPAN_STEPS } from './mesher.js';
  * A stud's own voxel in the gap (world.studVoxel) standing alone (as many twins across x as across z: a column of
  * them) is thin along the wall, not across it: across the axis on which its neighbours are not solid (the skins lie
  * on the wall's other axis, the gap's empty cells along it).
+ * Two stud walls meeting in one cell (a corner, a T; world.wallSpan's box, sim/failure.js wallBoxOf; WP-STUDS5) are
+ * drawn as the box round both: thinCell's one box (one instance a cell still), thinCode a box code (render/mesher.js
+ * THIN_BOX) the smooth surface crosses at its faces both ways across and the far chunks fold as they fold spans.
  */
 const S = FAILURE.sheet;
 const REACH = 2;
@@ -92,6 +95,9 @@ const TCODE = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false };
  */
 export function thinCode(w, i) {
   if (!w.dens || !sheetAt(w, i)) return 0;
+  // (two stud walls meeting in one cell: the box round both, a box code; WP-STUDS5)
+  const bx = w.wallSpan?.[i] ? wallBoxOf(w.wallSpan[i]) : null;
+  if (bx) return thinShapeCode(bx.lo, bx.hi);
   // (a stud wall's two skins in one cell: its whole thickness as a span code, the coarse chunks' form; WP-STUDS4)
   const sp = w.wallSpan?.[i] ? wallSpanOf(w.wallSpan[i]) : null;
   if (sp) {
@@ -112,6 +118,19 @@ export function thinCell(w, i, out = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, tor
   const step = [1, nx, nx * ny], at = [x, y, z], n = [nx, ny, nz];
   // (a stud wall's two skins in one cell: across the wall from one outer face to the other, the gap hidden; WP-STUDS4)
   const sp = w.wallSpan?.[i] ? wallSpanOf(w.wallSpan[i]) : null;
+  // (two stud walls meeting in one cell: the box round both, its whole axis left whole; WP-STUDS5)
+  const bx = !sp && w.wallSpan?.[i] ? wallBoxOf(w.wallSpan[i]) : null;
+  if (bx) {
+    out.axis = -1;
+    for (let b = 0; b < 3; b++) {
+      out.s[b] = Math.max(0.04, bx.hi[b] - bx.lo[b]);
+      out.o[b] = (bx.lo[b] + bx.hi[b]) / 2 - 0.5;
+      if (out.axis < 0 && b !== bx.free) out.axis = b;
+    }
+    // (no torn edge drawn on it: the walls' corner is where the hole's edge stops)
+    out.torn = false;
+    return out;
+  }
   let best = -1, bestN = Infinity;
   if (sp) (best = sp.a), (bestN = 0);
   // (how much of its own sheet lies along each axis, two cells either way)
