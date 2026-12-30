@@ -98,7 +98,7 @@ test('FEAT-181: regions split into linked subobjects with independent physics', 
 });
 
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
+  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'saveObjectRig', 'makeObjectRigGroup', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   // (HJ: the pieces, textures and physics a group of their own, objectParts: look + objects a small window)
   assert.deepEqual([...TOOL_GROUPS.objects.tools, ...TOOL_GROUPS.objectParts.tools].sort(), [...names].sort());
@@ -234,4 +234,52 @@ test('FEAT-211: a piece’s use for its rig set from the assistant; objectRig re
   assert.match(bad.error, /one of rigid, pivot, cloth/);
   const same = await P.store.get(P.doc().entry.id);
   assert.equal(same.pieces[0].rig.use, 'cloth');
+});
+
+test('FEAT-211 (WP-HEADHINT): the assistant saves the object’s rig file and makes its group, as the Objects panel’s buttons do', async () => {
+  const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
+  if (!globalThis.localStorage) globalThis.localStorage = mem();
+  if (globalThis.window && !globalThis.window.localStorage) globalThis.window.localStorage = globalThis.localStorage;
+  const { keptRigFile } = await import('../src/rig/rigFiles.js');
+  const { loadGroups } = await import('../src/ai/groups.js');
+  for (const n of ['saveObjectRig', 'makeObjectRigGroup']) {
+    const T = TOOLS.find((t) => t.name === n);
+    assert.equal(T?.kind, 'view', `${n}: done when called`);
+    assert.ok(TOOL_GROUPS.objectParts.tools.includes(n), `${n} in objectParts`);
+  }
+  assert.ok(pickToolGroups('save the rig file of the crate').includes('objectParts'));
+  const { P, api } = await setup();
+  await api.call('setObjectPieces', { use: { piece: 0, use: 'cloth', pin: 'top' }, apply: true });
+  const r = await api.call('saveObjectRig', {});
+  assert.ok(r && !r.error, r?.error);
+  assert.equal(r.object, 'Crate');
+  assert.equal(r.file, 'crate.rig.json');
+  assert.equal(r.downloaded, false, 'not downloaded unless asked');
+  assert.match(r.rig, /^crate#/);
+  assert.match(r.summary, /cloth/);
+  assert.ok(keptRigFile('crate'), 'kept in this browser');
+  assert.equal(P.doc().rigFile, 'crate');
+  const g = await api.call('makeObjectRigGroup', {});
+  assert.ok(g && !g.error, g?.error);
+  assert.equal(g.group, 'Crate group');
+  assert.equal(g.members[0].count, 3);
+  assert.equal(g.members[0].rig, r.rig, 'its members carry the saved rig');
+  const kept = loadGroups().find((q) => q.name === 'Crate group');
+  assert.ok(kept, 'in the 👥 Groups library');
+  assert.equal(kept.members[0].object, P.doc().entry.id);
+});
+
+test('FEAT-211 (WP-HEADHINT): proposePieceSplit says what work each piece starts (a head’s face, hair’s groom, a part of the rig)', async () => {
+  const { P, api } = await setup();
+  const seen = [{ region: 0, name: 'Head' }];
+  // (previewed: its summary says what each piece starts)
+  const p = await api.call('proposePieceSplit', { seen });
+  assert.ok(p.preview, JSON.stringify(p).slice(0, 300));
+  assert.match(p.summary, /Head \[creature part, head\]/);
+  assert.match(p.summary, /Starts: Head: styling the face .*\(§Head\), animation expressions and speech/);
+  const r = await api.call('proposePieceSplit', { seen, apply: true });
+  assert.ok(r.applied, JSON.stringify(r).slice(0, 300));
+  const saved = await P.store.get(P.doc().entry.id);
+  assert.ok(saved.pieces[0].tags.includes('head'), JSON.stringify(saved.pieces[0]));
+  assert.ok(!(saved.tags ?? []).includes('head'), 'the object is not tagged head');
 });

@@ -45,6 +45,12 @@ its triangles those of its `regions` and/or `faces`, with its own sim material, 
 its own (*Make an object of it*: `promotePiece`), saved as a garment (*Save it as a garment*, below), separated into
 its connected parts, and a library object pulled in as a piece (`absorbObject`); an imported or generated model is
 proposed a split from its regions' names, materials and shape (`proposePieces`: cloth, beard, eyes, knife …).
+A head, face, skull or jaw is tagged `head` beside `creature part`, eyes `eyes` and teeth `teeth`
+(`PIECE_TAGS`: on the piece from its own name, never on the object, nor on a piece that only took the object's name
+hint), so the Head section finds them (`objects/headFace.js` `headKindOfPiece` reads the tag first). The proposal
+says what work each piece starts (`objects/pieceWork.js`: styling and animation, and where: a head's face and
+speech in §Head, a hair piece's groom in §Hair, a garment to save, a moving part of the rig in *Prepare rig*), in
+*Propose split*'s line and each piece's tooltip; the assistant's `proposePieceSplit` gives it as `work`.
 A region can also be split off as a submodel (*Create submodel from region*, *Split all regions*:
 `objects/library.js` `splitObject`).
 

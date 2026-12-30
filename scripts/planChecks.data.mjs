@@ -550,6 +550,12 @@ export const CHECKS = {
       answer: 'Does the beam look like that?', state: 'waiting' },
   ],
 
+  // ---- the split proposal's head, eyes and teeth; the prepared rig saved by the assistant (WP-HEADHINT)
+  'FEAT-211': [
+    { wp: 'WP-HEADHINT', title: 'Propose split tags a head, its eyes and teeth and says what each piece starts; the assistant saves the rig file and its group', link: '/?mode=objects',
+      steps: ['📦 Objects ▾ › + New object… from a box. In Materials add four regions named Head, Eyes, Teeth and Hair (the first stays as it is) and paint a few faces of each.', 'In the outliner under Pieces press Propose split: the line under it says the pieces and \"Starts: Head: styling the face … (§Head), animation expressions and speech …; Eyes: …; Teeth: …; Hair: styling grooming its hair (§Hair), animation flutters in the wind …\". The rows read Head · creature part, head; Eyes · creature part, eyes; Teeth · creature part, teeth; hovering a row says what it starts. The object\'s own tags (the line under its name) have no head, eyes or teeth.', 'Open the Head section: it finds the head piece (and the eyes and teeth); Make the face works as before.', 'In 🤖 Assistant ask \"save the rig file of this object\" (saveObjectRig), then \"make a group of the object with its rig\" (makeObjectRigGroup): no download unless asked; 🎬 Rig events lists the file, 👥 Groups has \"<name> group\" with three of it.'],
+      answer: 'Are the head, eyes and teeth tagged on their pieces (not on the object), does the line say what each piece starts, and did the assistant save the rig file and make its group as the panel\'s buttons do? Anything tagged or started wrongly: which piece?', state: 'waiting', also: ['FEAT-213'] },
+  ],
   // ---- forces (Rig workbench)
   'FEAT-201': [
     { wp: null, title: 'Forces from the rig', link: '/?mode=rig',

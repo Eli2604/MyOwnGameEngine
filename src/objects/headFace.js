@@ -9,7 +9,8 @@
  *  - a piece is a head piece by its physics role `body` with a head/face/skull/eye/teeth
  *    name, its tag `head` or `face`, or its name (head, face, skull, jaw, eye, teeth, tooth,
  *    mouth, nose, brow); (objects/pieces.js HINTS gives creature parts their role);
- *  - its kind: `eyes` for an eye piece, `teeth` for a teeth piece, else `head`;
+ *  - its kind: `eyes` for an eye piece, `teeth` for a teeth piece (by its tag `eyes` or `teeth` first: the split
+ *    proposal, objects/pieces.js proposePieces, tags a head `head`, its eyes `eyes` and its teeth `teeth`), else `head`;
  *  - the face is kept on the object's entry as `headFace` (models/modelLibrary.js normalizeEntry:
  *    normalizeHeadFace), with its morph-target names (when the mesh has them) and a simple
  *    rig (jaw pivot, eye positions) computed from the piece's shape;
@@ -56,6 +57,9 @@ export function headKindOfPiece(p) {
     HEAD_PIECE_RE.test(name) ||
     HEAD_PIECE_RE.test(tags);
   if (!isHead) return null;
+  // (its kind by its tag first: the split proposal tags eyes and teeth, objects/pieces.js PIECE_TAGS)
+  if ((p.tags ?? []).includes('eyes')) return 'eyes';
+  if ((p.tags ?? []).includes('teeth')) return 'teeth';
   for (const [re, k] of KIND_OF_NAME) if (re.test(name)) return k;
   return 'head';
 }
