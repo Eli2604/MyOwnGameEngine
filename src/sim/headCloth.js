@@ -28,7 +28,12 @@
  *   shakeAt(t, S)                    the shake's angle (rad) at t s into it (0 after it)
  *   teethKeepOut(pos, s, c, T)       → { c, r } the teeth's keep-out (WP-HEADCLOTH3): an upright elliptic cylinder round the
  *                                    dental arch from the teeth's head-local points [s, s + c) (T: a preset's teeth rules)
- *   setKeepOut(C, K, T)              the nodes near it (the lips', the cheeks') kept out of it: never deeper in than at rest
+ *   setKeepOut(C, K, T)              the nodes near it (the lips', the cheeks') kept out of it: never deeper in than at rest;
+ *                                    K { c, r, upper, lower } (WP-TEETHJAW): the upper row's and the lower's apart
+ *   teethRowsKeepOut(pos, teeth, row, T) → teethKeepOut's with { upper, lower, rows } (WP-TEETHJAW): the rows apart
+ *   jawFit(pos, rows, shapes, nodes) → { A, d } (WP-TEETHJAW) the jaw's shapes: the lower teeth's affine move, the nodes' moves
+ *   setJaw(C, J, T) / jawPose(C, w)  the jaw on the cloth / its pose this frame (the shapes' weights): the lower row's keep-out
+ *                                    carried by its matrix, at the collide rung only; jawDelta(C, i) a node's move by it
  *   lipSides(pos, n, L, line, keep)  → Int8Array (WP-HEADCLOTH4) each vertex's lip: 1 the upper, -1 the lower, 0 neither
  *                                    (L: a preset's lips rules; line: { y, corner, x } the mouth's line, L.line if none)
  *   mouthLineOf(pos, lm)             → { y, corner, x } the mouth's line from a mesh's landmarks (lipTop, lipBottom, cornerL, cornerR)
@@ -85,18 +90,20 @@ export function looseAt(p, P) {
 /**
  * The nodes from a mesh's head-local positions (pos, n vertices; keep(i): which of them are skin, all if none): the
  * vertices gathered on preset P's grid (cell m), a node at the mean of each cell's; sides (lipSides', WP-HEADCLOTH4): a cell's
- * upper-lip and lower-lip vertices gathered apart. → { n, rest, loose, cell, side (each node's lip, or null), cut }.
+ * upper-lip and lower-lip vertices gathered apart. → { n, rest, loose, cell, side (each node's lip, or null), cut, of (each
+ * vertex's node, -1 none: jawFit's, WP-TEETHJAW) }.
  */
 export function clothNodes(pos, n, P, keep = null, sides = null) {
-  const cell = P.cell, cells = new Map();
+  const cell = P.cell, cells = new Map(), of = new Int32Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
     if (keep && !keep(i)) continue;
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], sd = sides ? sides[i] : 0;
     // (WP-HEADCLOTH4: a cell of the upper lip and the lower gathered apart, a node each)
     const key = `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}${sd ? (sd > 0 ? 'u' : 'l') : ''}`;
     let c = cells.get(key);
-    if (!c) cells.set(key, (c = [0, 0, 0, 0, sd]));
+    if (!c) cells.set(key, (c = [0, 0, 0, 0, sd, cells.size]));
     c[0] += x, c[1] += y, c[2] += z, c[3]++;
+    of[i] = c[5];
   }
   const m = cells.size, rest = new Float32Array(m * 3), loose = new Float32Array(m), side = sides ? new Int8Array(m) : null;
   let j = 0;
@@ -106,7 +113,7 @@ export function clothNodes(pos, n, P, keep = null, sides = null) {
     if (side) side[j] = c[4];
     j++;
   }
-  return { n: m, rest, loose, cell, side, cut: !!(side && (P.lips?.cut ?? true)) };
+  return { n: m, rest, loose, cell, side, cut: !!(side && (P.lips?.cut ?? true)), of };
 }
 
 /**
@@ -174,7 +181,7 @@ export function makeHeadCloth(nodes, { sim = RULES.sim, pull = RULES.pull, stiff
       if (L <= reach && L > 1e-6) links.push(i, j, L);
     });
   const C = {
-    n, rest, loose: nodes.loose, cell, sim, pullR: pull, side: nodes.side ?? null, collide: true, collided: 0, lips: null,
+    n, rest, loose: nodes.loose, cell, sim, pullR: pull, side: nodes.side ?? null, collide: true, collided: 0, lips: null, keep: null, jaw: null,
     links: Float32Array.from(links), x: new Float32Array(n * 3), v: new Float32Array(n * 3), A: new Float32Array(n * 3), A0: new Float32Array(n * 3),
     k: new Float32Array(n), c: new Float32Array(n), M: new Float64Array(16), has: false, pull: null, stiffness: 1, t: 0,
   };
@@ -301,9 +308,13 @@ export function stepHeadCloth(C, M, dt) {
  * inner skin). None (null) without points. → { c: [x, y, z], r: [x, y, z] }.
  */
 export function teethKeepOut(pos, s, c, T) {
-  if (!pos || !(c > 0)) return null;
+  return keepOfRanges(pos, [[s, s + c]], T);
+}
+/** (teethKeepOut's) the keep-out round the points of ranges ([[s, e), ...]). */
+function keepOfRanges(pos, ranges, T) {
+  if (!pos || !ranges.some(([s, e]) => e > s)) return null;
   const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-  for (let i = s; i < s + c; i++) for (let k = 0; k < 3; k++) {
+  for (const [s, e] of ranges) for (let i = s; i < e; i++) for (let k = 0; k < 3; k++) {
     const v = pos[i * 3 + k];
     if (v < mn[k]) mn[k] = v;
     if (v > mx[k]) mx[k] = v;
@@ -313,48 +324,241 @@ export function teethKeepOut(pos, s, c, T) {
 }
 
 /**
+ * The teeth's keep-out with the rows apart (WP-TEETHJAW): teeth a mesh's teeth ([{ s, c, row }]: the ICT head's D.teeth), row
+ * the lower row's number (rules teeth.jaw.row). → { c, r (the whole set's: the nodes are chosen by it, as teethKeepOut's), upper,
+ * lower (teethKeepOut's of each row), rows (the lower row's ranges: jawFit's) }, or the whole set's alone when a row is missing.
+ */
+export function teethRowsKeepOut(pos, teeth, row, T) {
+  const all = (teeth ?? []).filter((t) => t.c > 0), lo = all.filter((t) => t.row === row), up = all.filter((t) => t.row !== row);
+  const R = (L) => L.map((t) => [t.s, t.s + t.c]);
+  const K = keepOfRanges(pos, R(all), T);
+  if (!K || !lo.length || !up.length) return K;
+  return { ...K, upper: keepOfRanges(pos, R(up), T), lower: keepOfRanges(pos, R(lo), T), rows: R(lo) };
+}
+
+/**
  * The nodes kept off the teeth (WP-HEADCLOTH3): K the keep-out (teethKeepOut's, head-local; null: none), T a preset's teeth
  * rules: the nodes at least T.minLoose loose (the lips', the cheeks': the skull's tight skin is never pulled in) whose rest
  * is within the cylinder's height and within (1 + T.reach) of its radius, each never deeper in than at rest (q, its squared
  * elliptic radius in x and z, at least min(1, its rest's)). stepHeadCloth puts them back out each substep: a few dozen
  * nodes, nothing else.
+ *
+ * WP-TEETHJAW (the user's answer 575: the keep-out follows the jaw): K with upper and lower (each teethKeepOut's, of the
+ * upper row and the lower) keeps the nodes (still those near K's own cylinder, both rows') off the two apart: the upper
+ * row's with the skull, the lower row's carried by the jaw (setJaw, jawPose: its matrix each frame, the keep-out not built
+ * again). → C.keep { c, r, q (the upper's or the whole's), nodes, low ({ c, r, q } the lower's, or null), D (the nodes'
+ * moves by the jaw's shapes now), pushed }.
  */
 export function setKeepOut(C, K, T = {}) {
   C.keep = null;
   if (!K) return C;
-  const r = C.rest, nodes = [], q = [], reach = (1 + (T.reach ?? 0.5)) ** 2, minL = T.minLoose ?? 0;
+  const r = C.rest, nodes = [], reach = (1 + (T.reach ?? 0.5)) ** 2, minL = T.minLoose ?? 0;
+  const qOf = (G, i) => Math.min(1, ((r[i * 3] - G.c[0]) / G.r[0]) ** 2 + ((r[i * 3 + 2] - G.c[2]) / G.r[2]) ** 2);
   for (let i = 0; i < C.n; i++) {
     if (C.loose[i] < minL) continue;
     const x = r[i * 3], y = r[i * 3 + 1], z = r[i * 3 + 2];
     if (Math.abs(y - K.c[1]) > K.r[1] || z < K.c[2]) continue;
     const qq = ((x - K.c[0]) / K.r[0]) ** 2 + ((z - K.c[2]) / K.r[2]) ** 2;
     if (qq > reach) continue;
-    nodes.push(i), q.push(Math.min(1, qq));
+    nodes.push(i);
   }
-  C.keep = { c: K.c.slice(), r: K.r.slice(), nodes: Int32Array.from(nodes), q: Float32Array.from(q), pushed: 0 };
+  const split = !!(K.upper && K.lower), U = split ? K.upper : K, m = nodes.length;
+  const q = Float32Array.from(nodes, (i) => qOf(U, i));
+  const low = split ? { c: K.lower.c.slice(), r: K.lower.r.slice(), q: Float32Array.from(nodes, (i) => qOf(K.lower, i)), pushed: 0 } : null;
+  // (qn: the floors now, at the jaw's pose: the rest's until jawPose)
+  if (low) low.qn = low.q.slice();
+  C.keep = { c: U.c.slice(), r: U.r.slice(), nodes: Int32Array.from(nodes), q, qn: q.slice(), low, D: new Float32Array(m * 3), pushed: 0 };
   return C;
 }
 
-/** (stepHeadCloth's) the keep-out's nodes put back out of the teeth (head-local, through M's inverse I and back by M). */
+const _u = [0, 0];
+/** (keepOut's) a point (in the cylinder's frame) inside cylinder c, R deeper than floor f: → its push out (x, z) in _u, or false. */
+function outOf(c, R, f, px, py, pz) {
+  if (Math.abs(py - c[1]) > R[1] || pz < c[2]) return false;
+  const ex = (px - c[0]) / R[0], ez = (pz - c[2]) / R[2], qq = ex * ex + ez * ez;
+  if (qq >= f || qq < 1e-8) return false;
+  const k = Math.sqrt(f / qq) - 1;
+  _u[0] = (px - c[0]) * k, _u[1] = (pz - c[2]) * k;
+  return true;
+}
+/** (keepOut's) node o pushed by head-local (hx, hy, hz) (in the world by M's columns), its speed into the teeth taken off. */
+function pushNode(C, M, o, hx, hy, hz) {
+  const x = C.x, v = C.v;
+  const wx = M[0] * hx + M[4] * hy + M[8] * hz, wy = M[1] * hx + M[5] * hy + M[9] * hz, wz = M[2] * hx + M[6] * hy + M[10] * hz;
+  x[o] += wx, x[o + 1] += wy, x[o + 2] += wz;
+  const l = Math.hypot(wx, wy, wz) || 1, nx = wx / l, ny = wy / l, nz = wz / l, vn = v[o] * nx + v[o + 1] * ny + v[o + 2] * nz;
+  if (vn < 0) (v[o] -= vn * nx), (v[o + 1] -= vn * ny), (v[o + 2] -= vn * nz);
+}
+
+/**
+ * (stepHeadCloth's) the keep-out's nodes put back out of the teeth (head-local, through M's inverse I and back by M): the
+ * skull's (the upper row's, or the whole set's), then (WP-TEETHJAW) the lower row's where the jaw has it now: the node taken
+ * into the jaw's own frame (the jaw's matrix's inverse), pushed out there, the push brought back by the matrix.
+ */
 function keepOut(C, M, I) {
-  const K = C.keep, x = C.x, v = C.v, A = C.A, r = C.rest, c = K.c, R = K.r;
+  const K = C.keep, x = C.x, A = C.A, r = C.rest, L = K.low, J = C.jaw?.on ? C.jaw : null, D = K.D;
   for (let q = 0; q < K.nodes.length; q++) {
     const i = K.nodes[q], o = i * 3;
     const dx = x[o] - A[o], dy = x[o + 1] - A[o + 1], dz = x[o + 2] - A[o + 2];
-    // (where it is now in the head's frame: its rest + its offset)
-    const px = r[o] + I[0] * dx + I[3] * dy + I[6] * dz, py = r[o + 1] + I[1] * dx + I[4] * dy + I[7] * dz, pz = r[o + 2] + I[2] * dx + I[5] * dy + I[8] * dz;
-    if (Math.abs(py - c[1]) > R[1] || pz < c[2]) continue;
-    const ex = (px - c[0]) / R[0], ez = (pz - c[2]) / R[2], qq = ex * ex + ez * ez;
-    if (qq >= K.q[q] || qq < 1e-8) continue;
-    const f = Math.sqrt(K.q[q] / qq) - 1, ux = (px - c[0]) * f, uz = (pz - c[2]) * f;
-    // (the push in the world: M's columns)
-    const wx = M[0] * ux + M[8] * uz, wy = M[1] * ux + M[9] * uz, wz = M[2] * ux + M[10] * uz;
-    x[o] += wx, x[o + 1] += wy, x[o + 2] += wz;
-    // (its speed into the teeth taken off)
-    const l = Math.hypot(wx, wy, wz) || 1, nx = wx / l, ny = wy / l, nz = wz / l, vn = v[o] * nx + v[o + 1] * ny + v[o + 2] * nz;
-    if (vn < 0) (v[o] -= vn * nx), (v[o + 1] -= vn * ny), (v[o + 2] -= vn * nz);
-    K.pushed++;
+    // (where it is now in the head's frame: its rest + its move by the jaw's shapes (WP-TEETHJAW) + its offset)
+    let px = r[o] + I[0] * dx + I[3] * dy + I[6] * dz, py = r[o + 1] + I[1] * dx + I[4] * dy + I[7] * dz, pz = r[o + 2] + I[2] * dx + I[5] * dy + I[8] * dz;
+    if (J) (px += D[q * 3]), (py += D[q * 3 + 1]), (pz += D[q * 3 + 2]);
+    if (outOf(K.c, K.r, K.qn[q], px, py, pz)) {
+      pushNode(C, M, o, _u[0], 0, _u[1]);
+      px += _u[0], pz += _u[1];
+      K.pushed++;
+    }
+    if (!L) continue;
+    // (WP-TEETHJAW: the lower row's, in the jaw's frame: Li (p − t))
+    let jx = px, jy = py, jz = pz;
+    if (J) {
+      const Li = J.Li, ax = px - J.t[0], ay = py - J.t[1], az = pz - J.t[2];
+      jx = Li[0] * ax + Li[3] * ay + Li[6] * az, jy = Li[1] * ax + Li[4] * ay + Li[7] * az, jz = Li[2] * ax + Li[5] * ay + Li[8] * az;
+    }
+    if (!outOf(L.c, L.r, L.qn[q], jx, jy, jz)) continue;
+    const ux = _u[0], uz = _u[1], Lm = J?.Lm;
+    if (Lm) pushNode(C, M, o, Lm[0] * ux + Lm[6] * uz, Lm[1] * ux + Lm[7] * uz, Lm[2] * ux + Lm[8] * uz);
+    else pushNode(C, M, o, ux, 0, uz);
+    L.pushed++, K.pushed++;
   }
+}
+
+/** A 3×3's inverse (column-major 9). */
+function inv9(m, out = new Float64Array(9)) {
+  const a = m[0], b = m[3], c = m[6], d = m[1], e = m[4], f = m[7], g = m[2], h = m[5], i = m[8];
+  const A = e * i - f * h, B = -(d * i - f * g), Cc = d * h - e * g, det = a * A + b * B + c * Cc || 1e-12;
+  out[0] = A / det, out[3] = -(b * i - c * h) / det, out[6] = (b * f - c * e) / det;
+  out[1] = B / det, out[4] = (a * i - c * g) / det, out[7] = -(a * f - c * d) / det;
+  out[2] = Cc / det, out[5] = -(a * h - b * g) / det, out[8] = (a * e - b * d) / det;
+  return out;
+}
+
+/**
+ * The jaw (WP-TEETHJAW) from a mesh's head-local positions pos, the lower teeth's vertex ranges rows ([[s, e), ...]), the jaw's
+ * expression shapes (each { idx, d }: sparse head-local moves at weight 1, as the ICT head's D.exprs) and the cloth's nodes
+ * (clothNodes', with of). For each shape: A, the lower teeth's move as an affine map (Float64Array 12: the 3×3 column-major,
+ * then the shift; fitted to its moves by least squares: a jaw's move is rigid, the fit within a tenth of a mm), and d, each
+ * node's move (Float32Array 3 a node: the mean of its vertices'). Built once with the cloth. → { A: [...], d: [...] }.
+ */
+export function jawFit(pos, rows, shapes, nodes) {
+  const inRow = (i) => rows.some(([s, e]) => i >= s && i < e);
+  let n = 0;
+  const pm = [0, 0, 0], S = new Float64Array(9);
+  for (const [s, e] of rows) for (let i = s; i < e; i++) {
+    n++;
+    for (let a = 0; a < 3; a++) pm[a] += pos[i * 3 + a];
+  }
+  for (let a = 0; a < 3; a++) pm[a] /= n || 1;
+  for (const [s, e] of rows) for (let i = s; i < e; i++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) S[b * 3 + a] += (pos[i * 3 + a] - pm[a]) * (pos[i * 3 + b] - pm[b]);
+  const Si = inv9(S), of = nodes.of, cnt = new Float32Array(nodes.n);
+  for (let i = 0; i < of.length; i++) if (of[i] >= 0) cnt[of[i]]++;
+  const out = { A: [], d: [] };
+  for (const sh of shapes) {
+    // (the moves' mean and their cross with the points over the lower teeth; a tooth's vertex not in the shape moves 0)
+    const dm = [0, 0, 0], X = new Float64Array(9), I = sh.idx, d = sh.d;
+    for (let j = 0; j < I.length; j++) {
+      if (!inRow(I[j])) continue;
+      for (let a = 0; a < 3; a++) dm[a] += d[j * 3 + a];
+    }
+    for (let a = 0; a < 3; a++) dm[a] /= n || 1;
+    for (let j = 0; j < I.length; j++) {
+      const i = I[j];
+      if (!inRow(i)) continue;
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) X[b * 3 + a] += d[j * 3 + a] * (pos[i * 3 + b] - pm[b]);
+    }
+    // (L = X S⁻¹, t = the mean move − L the mean point)
+    const Aff = new Float64Array(12);
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+      let v = 0;
+      for (let k = 0; k < 3; k++) v += X[k * 3 + a] * Si[b * 3 + k];
+      Aff[b * 3 + a] = v;
+    }
+    for (let a = 0; a < 3; a++) Aff[9 + a] = dm[a] - (Aff[a] * pm[0] + Aff[3 + a] * pm[1] + Aff[6 + a] * pm[2]);
+    const nd = new Float32Array(nodes.n * 3);
+    for (let j = 0; j < I.length; j++) {
+      const i = I[j], k = i < of.length ? of[i] : -1;
+      if (k < 0) continue;
+      for (let a = 0; a < 3; a++) nd[k * 3 + a] += d[j * 3 + a] / cnt[k];
+    }
+    out.A.push(Aff), out.d.push(nd);
+  }
+  return out;
+}
+
+/** The jaw on the cloth (WP-TEETHJAW: jawFit's, null none; T a preset's teeth.jaw rules: still, the least change of a weight that counts). */
+export function setJaw(C, J, T = {}) {
+  C.jaw = null;
+  if (!J?.A?.length) return C;
+  const id = () => Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+  C.jaw = { A: J.A, d: J.d, w: new Float32Array(J.A.length), Lm: id(), Li: id(), t: new Float64Array(3), on: false, still: T.still ?? 1e-3, posed: 0 };
+  return C;
+}
+
+/**
+ * The jaw's pose this frame (WP-TEETHJAW): w its shapes' weights (setJaw's order). At the collide rung only (C.collide; further
+ * out no work at all); nothing when no weight has moved by the rules' still. The lower teeth's matrix (x → x + Σ w A(x)) and its
+ * inverse, the keep-out's nodes' moves by the shapes (D), and their floors at this pose: never pushed out of where the pose
+ * itself puts them (the least of the rest's and the pose's). → whether it did any work.
+ */
+export function jawPose(C, w) {
+  const J = C.jaw, K = C.keep;
+  if (!J || !C.collide || !w) return false;
+  let dw = 0, on = false;
+  for (let k = 0; k < J.w.length; k++) {
+    const v = +w[k] || 0;
+    dw = Math.max(dw, Math.abs(v - J.w[k]));
+    if (v > J.still) on = true;
+  }
+  if (dw < J.still) return false;
+  for (let k = 0; k < J.w.length; k++) J.w[k] = +w[k] || 0;
+  const Lm = J.Lm, t = J.t;
+  Lm.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  t.fill(0);
+  for (let k = 0; k < J.w.length; k++) {
+    const a = J.w[k], A = J.A[k];
+    if (!a) continue;
+    for (let e = 0; e < 9; e++) Lm[e] += a * A[e];
+    for (let e = 0; e < 3; e++) t[e] += a * A[9 + e];
+  }
+  inv9(Lm, J.Li);
+  J.on = on;
+  J.posed++;
+  if (!K) return true;
+  const r = C.rest, D = K.D, L = K.low, Li = J.Li;
+  const qOf = (G, x, z) => ((x - G.c[0]) / G.r[0]) ** 2 + ((z - G.c[2]) / G.r[2]) ** 2;
+  for (let q = 0; q < K.nodes.length; q++) {
+    const i = K.nodes[q];
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < J.w.length; k++) {
+      const a = J.w[k], d = J.d[k];
+      if (a) (x += a * d[i * 3]), (y += a * d[i * 3 + 1]), (z += a * d[i * 3 + 2]);
+    }
+    D[q * 3] = x, D[q * 3 + 1] = y, D[q * 3 + 2] = z;
+    const px = r[i * 3] + x, py = r[i * 3 + 1] + y, pz = r[i * 3 + 2] + z;
+    K.qn[q] = on ? Math.min(K.q[q], qOf(K, px, pz)) : K.q[q];
+    if (!L) continue;
+    const ax = px - t[0], ay = py - t[1], az = pz - t[2];
+    L.qn[q] = on ? Math.min(L.q[q], qOf(L, Li[0] * ax + Li[3] * ay + Li[6] * az, Li[2] * ax + Li[5] * ay + Li[8] * az)) : L.q[q];
+  }
+  return true;
+}
+
+/** Node i's move by the jaw's shapes now (WP-TEETHJAW; head-local m: where the mesh shows it, off its rest; 0 without a jaw open). */
+export function jawDelta(C, i, out = [0, 0, 0]) {
+  out[0] = out[1] = out[2] = 0;
+  const J = C.jaw;
+  if (!J?.on) return out;
+  for (let k = 0; k < J.w.length; k++) {
+    const a = J.w[k], d = J.d[k];
+    if (a) (out[0] += a * d[i * 3]), (out[1] += a * d[i * 3 + 1]), (out[2] += a * d[i * 3 + 2]);
+  }
+  return out;
+}
+/** (grabNode's, pullTo's) node i's jaw move in the world (by C.M's columns) into out. */
+function jawWorld(C, i, out) {
+  const d = jawDelta(C, i, out), M = C.M, x = d[0], y = d[1], z = d[2];
+  out[0] = M[0] * x + M[4] * y + M[8] * z, out[1] = M[1] * x + M[5] * y + M[9] * z, out[2] = M[2] * x + M[6] * y + M[10] * z;
+  return out;
 }
 
 /** The collisions (the lips', the teeth's) on or off (WP-HEADCLOTH4: the closest rung's alone, rules collide; off: no work at all). */
@@ -435,12 +639,13 @@ export function nodeOffsets(C, out = new Float32Array(C.n * 3)) {
   return out;
 }
 
-/** The node nearest world point p (where the skin is now), or -1. */
+/** The node nearest world point p (where the skin is now; WP-TEETHJAW: with the jaw open, where the mesh shows it), or -1. */
 export function grabNode(C, p) {
   let best = -1, bd = Infinity;
-  const x = C.has ? C.x : C.rest;
+  const x = C.has ? C.x : C.rest, jw = C.has && C.jaw?.on, e = [0, 0, 0];
   for (let i = 0; i < C.n; i++) {
-    const d = (x[i * 3] - p[0]) ** 2 + (x[i * 3 + 1] - p[1]) ** 2 + (x[i * 3 + 2] - p[2]) ** 2;
+    if (jw) jawWorld(C, i, e);
+    const d = (x[i * 3] + e[0] - p[0]) ** 2 + (x[i * 3 + 1] + e[1] - p[1]) ** 2 + (x[i * 3 + 2] + e[2] - p[2]) ** 2;
     if (d < bd) (bd = d), (best = i);
   }
   return best;
@@ -460,6 +665,11 @@ export function pullTo(C, i, p) {
     C.pull = { i, nodes: Int32Array.from(nodes), w: Float32Array.from(w), k: R.k, to: [0, 0, 0] };
   }
   C.pull.to[0] = p[0], C.pull.to[1] = p[1], C.pull.to[2] = p[2];
+  // (WP-TEETHJAW: p is where the mesh shows it, the jaw's shapes' move on it: the net's own place is without)
+  if (C.has && C.jaw?.on) {
+    const e = jawWorld(C, i, [0, 0, 0]);
+    C.pull.to[0] -= e[0], C.pull.to[1] -= e[1], C.pull.to[2] -= e[2];
+  }
   return C.pull;
 }
 export function letGo(C) {

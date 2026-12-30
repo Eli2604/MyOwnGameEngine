@@ -65,7 +65,13 @@
         "pad": [0.001, 0.002, 0.002],
         "reach": 0.6,
         "minLoose": 0.2,
-        "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] }
+        "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] },
+        "jaw": {
+          "_": "WP-TEETHJAW (the user's answer 575: the keep-out follows the jaw): with the ICT head's own teeth, the upper row's keep-out and the lower's apart (each as above, of its row: its teeth's row in the head's data, row the lower's); the upper stays with the skull, the lower is carried by the jaw: its expression shapes (shapes: the ones that move the lower teeth), each fitted once as an affine move of the lower teeth (sim/headCloth.js jawFit), so each frame the keep-out is the rest one through the jaw's matrix (jawPose: Σ weight × move; not built again) and the nodes are where the shapes have them. still: a shape's weight changed by less than this is no change (no work). At the collide rung only (collide.rung); the fallback keep-out (no teeth on the mesh) has no jaw.",
+          "row": 1,
+          "shapes": ["jawOpen", "jawForward", "jawLeft", "jawRight"],
+          "still": 0.001
+        }
       },
       "lips": {
         "_": "WP-HEADCLOTH4: the lips as two sheets, the upper kept off the lower (sim/headCloth.js lipSides, setLips). Inside box (an ellipsoid, head-local m) a vertex is the upper lip's above the mouth's line, the lower's below: line y at the middle, corner y at ±x (between them a parabola, flat past the corners), read off the ICT head's own landmarks (operator/ictHead.js ICT_LANDMARKS lipTop, lipBottom, cornerL, cornerR) or these numbers without them. The nodes gathered per lip (no node of both), a vertex bound to its own lip's nodes, the stretch between the two lips cut (cut: true; they meet at the corners through the skin round them), a pull taking one lip only. Each upper node paired with the lower nodes within reach × cell of it across (x, z) at rest; each substep, while a pair is still within that across, the upper kept at least squash × its height over the lower at rest above it (the lips pressed together by at most 1 − squash), the two pushed apart half each and their speed toward each other taken off; iterations: the pairs gone over that many times a substep (a push on one pair moving another's). At the collide rung only (collide.rung).",
