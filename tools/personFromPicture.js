@@ -17,7 +17,9 @@
  *                                  WP-PICPERSON: 'subject' { picture, pose, kind, label, found } (the picture, its
  *                                  landmarks and what it shows), 'person' | 'dressed' { agent } (the blank person shaped,
  *                                  then dressed: the operator's figure, ai/agents.js agent), 'animal' { entry, height }
- *                                  (the species' library model at its height); 'bench' after them shows what was made
+ *                                  (the species' library model at its height); 'bench' after them shows what was made;
+ *                                  WP-SHELLCLOTH (--shell): 'shellDressed' { agent } after 'rigged': the rigged shell in
+ *                                  the agent's clothes and kit (render/shellCloth.js dressShell), its covered paint sunk
  *   frame({ turn, clip, t })       one frame of the turntable or a clip → { url, move (m: its hands and feet from where
  *                                  they stand) }
  */
@@ -34,7 +36,7 @@ import { mat } from '../src/render/materials.js';
 const BASE = `/${PROJECT_LIBRARY.base}`;
 const log = (t) => (document.getElementById('log').textContent += `${t}\n`);
 const store = modelStore();
-const S = { shots: null, floor: null, placed: null, size: null, F: null, helper: null, worn: [], hair: null, rest: null, fig: null, model: null, figRest: null };
+const S = { shots: null, floor: null, placed: null, size: null, F: null, helper: null, worn: [], hair: null, rest: null, fig: null, model: null, figRest: null, SC: null, clipT: 0 };
 let index = null;
 
 /** The library's index read once; the store told where the objects' files are (as tools/objectThumbs.js). */
@@ -335,6 +337,15 @@ async function shot(kind, st = {}) {
     posePerson(S.F, 'stand', 0);
     return render(person());
   }
+  if (kind === 'shellDressed') {
+    // (WP-SHELLCLOTH: the shell itself dressed as any person, his clothes fitted to it, his kit's hat and belt on it)
+    const { dressShell } = await import('../src/render/shellCloth.js');
+    S.SC?.dispose();
+    S.SC = await dressShell(S.F, st.agent);
+    posePerson(S.F, 'stand', 0);
+    S.SC.update(0);
+    return render(person());
+  }
   if (kind === 'groomed') {
     const H = st.hair;
     const mesh = { pos: Float32Array.from(H.pos), idx: Uint32Array.from(H.idx), reg: new Int32Array(H.idx.length / 3), regions: H.regions };
@@ -374,6 +385,9 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
     return { url: await render(m), move };
   }
   posePerson(S.F, clip, t);
+  // (his cloth stepped with the clip: baked at the bench's distance, live close up; WP-SHELLCLOTH)
+  if (S.SC) S.SC.update(t > S.clipT ? Math.min(0.1, t - S.clipT) : 0);
+  S.clipT = t;
   S.F.root.rotation.y = turn;
   S.F.root.updateMatrixWorld(true);
   let move = 0;

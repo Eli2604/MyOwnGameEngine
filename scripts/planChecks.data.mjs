@@ -3858,4 +3858,18 @@ export const CHECKS = {
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
   ],
+  // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
+  'FEAT-472': [
+    { wp: 'WP-SHELLCLOTH', title: 'The pirate from a picture wears a real shirt, breeches and coat over his shell, with the belt and cocked hat', link: '/?mode=rig&quality=ultra',
+      steps: ['Open the link; in the Rig\'s library pick **Pirate (from a picture)** (the people\'s examples). After a few seconds the library\'s pirate stands there as one shell, in a cream shirt, buff breeches to the knee and a dark red long coat, the cocked hat on his head and the belt round the coat at his hips.',
+        'Turn round him: none of his painted jacket, trousers or hat pokes through the cloth (a little at the armpits may); his face and hands as they were; no painted hat under the cocked hat.',
+        'Play **walk** and **idle**: the garments follow his body; close up (under about 4 m) the coat\'s tails swing and do not pass through his legs; step back: the tails go still (baked) and nothing jumps more than a little.',
+        'In Looks › Clothes change the coat\'s colour or take it off, and in Gear take the hat off: he is built again with the change (the painted hat is back when no hat is worn).',
+        'The same with `&stagegpu=webgpu`.'],
+      answer: 'Does the pirate read as wearing real cloth over his shell? Anything poking through, floating, or a garment the wrong size on him?', state: 'waiting' },
+    { wp: 'WP-SHELLCLOTH', title: 'The picture script dresses the shell itself (--shell)', link: '',
+      steps: ['Run `node scripts/personFromPicture.mjs --mock --shell` (no TRELLIS needed): steps 6 (rig) and 7 (dress) print PASS; `step07-dress.png` shows the mock shell in a shirt, breeches and coat with the hat and belt.',
+        'With TRELLIS up, `node scripts/personFromPicture.mjs --shell` on the default pirate picture: the TRELLIS shell itself in his garments; the movie frames show him turning and walking dressed.'],
+      answer: 'Is the dressed shell good enough for the test movie, or should the cloth or the hat sit differently?', state: 'waiting' },
+  ],
 };

@@ -214,6 +214,17 @@ function disposeDrapes(v) {
   for (const g of v.geo.values()) g.dispose();
   for (const F of v.fit.values()) for (const g of F.geo.values()) g.dispose();
 }
+/**
+ * A design's drapes on the average body, as a person's are made (the cache's, or the worker's: WP-SHELLCLOTH, a person
+ * whose body is a picture's shell, render/shellCloth.js fits them to it). → { gs (its garments in layer order), D (their
+ * drapes, the same order) }; with ready and a worker, null while they are draped (ready() called when they are in).
+ */
+export function drapesOf(cloth, ready = null) {
+  const C = normalizeCloth(cloth);
+  if (!C) return { gs: [], D: [] };
+  const V = drapesFor(C, null, false, ready);
+  return V ? { gs: layered(C), D: V.D } : null;
+}
 /** Forget the drapes (a test, a scene change). */
 export function clearDrapes() {
   for (const v of DRAPES.values()) disposeDrapes(v);

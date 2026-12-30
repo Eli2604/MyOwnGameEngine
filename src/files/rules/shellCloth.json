@@ -1,0 +1,43 @@
+{
+ "_": "Cloth garments over a person made from a picture (FEAT-472, WP-SHELLCLOTH: src/objects/shellCloth.js, the figure's side src/render/shellCloth.js). The person's body is a 📦 object rigged as a person (objects/humanFit.js: a TRELLIS shell, the library's pirate): his looks.shell names it. His clothes are his looks' and kit's, as any person's: the pattern garments draped on the average body (sim/clothDrape.js drapeCloth, the drape worker), carried onto the shell's own skeleton by each bone's map (shellMaps: the operator's bind pose to the shell's rest) and fitted to the shell as the collider (sim/clothDrape.js fitDrapes against the shell's own mesh and skin weights), skinned to its bones; the shell's painted clothes where a garment covers them sunk under it; the kit's library objects (a belt, a hat) fitted to his body over the cloth (objects/pictureSteps.js clotheStep). Lengths in metres in the shell's bones' frame (its feet on y = 0, looking along +z).",
+ "fit": {
+  "_": "cell: the shell's mesh hashed by cells this size for the fit's nearest-point search (sim/clothDrape.js bodyIndex H): a painted coat stands several centimetres off the average body the drape was made on, and a cloth vertex that far inside it is only found (and pushed out) within a cell or two. across: the cloth carried onto the shell scaled across each bone by the shell's height over the operator's (1) times this; along each bone by the bone's own length over the operator's.",
+  "cell": 0.06,
+  "across": 1
+ },
+ "cover": {
+  "_": "The shell's painted clothes under a garment (shellCover): a shell vertex is covered when a garment vertex lies within reach of it and it is no further than ahead in front of that vertex (along the garment's way out); the cover spread smoothly over feather passes along the shell's edges (its edge not a step). sink: a covered vertex pushed in along its normal by this × its cover (behind the garment in every pose: the garments stand their offset out of the shell as fitted, the sunk paint this much more under them); maxShare: at most this share of a thin piece's own girth (a finger, a sleeve's cuff) sunk.",
+  "reach": 0.06,
+  "ahead": 0.012,
+  "feather": 2,
+  "sink": 0.018,
+  "maxShare": 0.35
+ },
+ "pieces": {
+  "_": "A shell made of named pieces (the library's pirate: Hat, Belt, Jacket …): a piece hidden while he wears a library object of the kind its name says (a painted hat under the kit's hat: the hat is fitted to his head, not over the painted one). By the worn object's garment kind (objects/garmentTag.js GARMENT_KINDS): the pieces' names (case ignored, any part of the name).",
+  "headwear": ["hat", "cap", "helmet", "hood", "bandana"],
+  "belt": ["belt", "sash"]
+ },
+ "worn": {
+  "_": "The kit's library objects on the shell (his kit.gear: head, the accessories at 'body', his other figures' garments): fitted as the picture's outfit is (src/files/rules/personFromPicture.json clothe: its own spec by id; else by its garment kind: fit ring round the trunk at the hips (a belt), fit head on the head (a hat)), over the cloth he wears there. byKind: the spec for a kind (bone, fit, and its checks' numbers); other kinds are not worn on a shell (a coat of another figure: its cloth is his looks').",
+  "byKind": {
+   "belt": { "fit": "ring", "bone": "hips", "kind": "belt", "insideMax": 0.08 },
+   "headwear": { "fit": "head", "bone": "head", "kind": "headwear", "at": [0, 0.064, -0.012], "scale": [0.8, 1.7], "clearance": 0.008, "maxLift": 0.1, "pokeMax": 0.03 }
+  }
+ },
+ "live": {
+  "_": "Close up his live panels (a coat's tails, a skirt) simulated as any person's (sim/clothDrape.js clothLod by the quality's cloth tier and clothNear, LiveCloth) against capsules of his limbs: the average man's (bodyCapsules) carried onto the shell by the bone maps, each radius × the shell's height over the operator's × girth. Past clothNear the drape baked on his bones, at every distance.",
+  "girth": 1.15
+ },
+ "script": {
+  "_": "scripts/personFromPicture.mjs --shell (the movie's test script): the shell rigged (step 6) and dressed (step 7) instead of the blank person: his garments read from the picture (pictureSubject.js dressPerson) when its pose is known, else these (the default picture's pirate: a shirt, breeches, his long coat), and this gear (the library's belt and cocked hat). checks: the share of the shell's vertices covered at least coveredMin; of those, the share still in front of the cloth over them after their paint is sunk (shellCloth.js pokeShare: by the nearest vertex of each garment, so a point between a sleeve and the coat's side under the arm reads in front of the side: an upper bound) at most pokeMax.",
+  "cloth": [
+   { "template": "shirt", "colour": "#e2dccb", "ease": 0.12 },
+   { "template": "breeches", "colour": "#cfc4a2" },
+   { "template": "periodCoat", "colour": "#6e1d18" }
+  ],
+  "gear": { "head": "tricorne", "acc": ["belt"] },
+  "pokeMax": 0.1,
+  "coveredMin": 0.15
+ }
+}

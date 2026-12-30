@@ -29,6 +29,11 @@
  *        [--sex male|female] [--age <years>]   the person's sex and age (default: read from the picture's face, FEAT-437:
  *                               src/objects/pictureSubject.js readSexAge, a heuristic; the read and its confidence in
  *                               the shape step's numbers)
+ *        [--shell]              a person: the TRELLIS shell itself rigged and dressed (FEAT-472, WP-SHELLCLOTH), not the
+ *                               blank person: his garments (read from the picture, else the rules' pirate's: a shirt,
+ *                               breeches, his coat; src/files/rules/shellCloth.json script) draped, fitted to the shell
+ *                               and skinned to its bones, its painted clothes sunk under them, the library's belt and
+ *                               cocked hat over them (steps 6 rig, 7 dress; src/objects/shellCloth.js)
  *        [--server http://127.0.0.1:8080]  [--url http://localhost:5173 (a dev server already running)]
  *        [--browser <path to msedge.exe or chrome>]
  *
@@ -65,7 +70,7 @@ export function readRules(root = ROOT) {
 
 /** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -75,6 +80,7 @@ export function parseArgs(argv) {
     };
     if (a === '--mock' || a === '--dry') o.mock = true;
     else if (a === '--no-shots') o.shots = false;
+    else if (a === '--shell') o.shell = true;
     else if (a === '--picture') o.picture = val();
     else if (a === '--out') o.out = val();
     else if (a === '--server') o.server = val().replace(/\/+$/, '');
@@ -472,7 +478,21 @@ export async function runPipeline(o = {}, deps = {}) {
 
   const has = (id) => fs.existsSync(path.join(ROOT, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'));
   let clips = [];
-  if (kind === 'person') {
+  if (kind === 'person' && o.shell) {
+    // 6. (--shell, WP-SHELLCLOTH) the shell itself rigged as a person
+    t = Date.now();
+    const { rigged, step: s6 } = P.rigStep(U.pos, size, R);
+    await done(s6, Date.now() - t, rigged ? () => shots.shot('rigged', { rig: rigged.rig }) : null);
+    if (!rigged) return fail('the rig', 'no skeleton fitted to the shell');
+    // 7. dressed as any person: cloth garments fitted to the shell, its paint sunk under them, the kit's belt and hat
+    t = Date.now();
+    const A = await import('../src/ai/agents.js');
+    const made = await dressShellPerson({ rigged, idx: U.idx, pose, px, height, size, SR, A, name: o.name, picFrom });
+    writeJson(path.join(dir, 'person.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: made.agent.name, agents: [made.agent] });
+    record.made = { kind: 'person', file: 'person.agent.json', name: made.agent.name, shell: 'step03-clean.glb', garments: made.agent.looks.cloth?.g?.map((g) => g.t) ?? [], gear: made.agent.kit?.gear ?? null, from: made.from };
+    await done(made.step, Date.now() - t, () => shots.shot('shellDressed', { agent: made.agent }));
+    clips = R.animate.clips;
+  } else if (kind === 'person') {
     // 6. the blank person, shaped by the picture (the TRELLIS mesh only a guide: its depth his build)
     t = Date.now();
     if (!pose) {
@@ -550,6 +570,48 @@ export async function runPipeline(o = {}, deps = {}) {
     for (const c of record.movie.ffmpeg) log(`  ${c}`);
   }
   return { ok: record.ok, dir, record };
+}
+
+/**
+ * The shell dressed (--shell, WP-SHELLCLOTH): his garments read from the picture (its pose and pixels: pictureSubject.js
+ * dressPerson) or, without them, the rules' (shellCloth.json script: the default picture's pirate, with his belt and cocked
+ * hat); draped on the average body (sim/clothDrape.js drapeCloth), fitted to the shell (objects/shellCloth.js dressArrays),
+ * the kit's library objects fitted over them (pictureSteps.js clotheStep). → { agent, step, from }.
+ */
+export async function dressShellPerson({ rigged, idx, pose, px, height, size, SR, A, name = null, picFrom = '' }) {
+  const SH = await import('../src/objects/shellCloth.js');
+  const { humanWeights } = await import('../src/objects/humanFit.js');
+  const CP = await import('../src/sim/clothPattern.js');
+  const { drapeCloth } = await import('../src/sim/clothDrape.js');
+  const C = SH.SHELL_CLOTH.script;
+  const who = `${name ?? (picFrom && !String(picFrom).startsWith('the mock') ? path.basename(String(picFrom)).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
+  let agent, from;
+  if (pose && px) {
+    const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
+    const dressed = S.dressPerson(pose, px, shaped, SR);
+    agent = A.blankPerson(S.personOver(shaped, dressed, { name: who, blankLooks: A.BLANK_PERSON?.looks ?? {}, from: path.basename(String(picFrom)) }));
+    from = 'the picture';
+  } else {
+    const g = C.cloth.map((c) => CP.templateGarment(c.template, { col: c.colour, ...(c.ease != null ? { ease: c.ease } : {}) }));
+    agent = A.blankPerson({ name: who, kit: { ...(A.BLANK_PERSON?.kit ?? { base: 'person' }), gear: { ...C.gear } }, looks: { ...(A.BLANK_PERSON?.looks ?? {}), cloth: { v: 1, g } } });
+    from = 'the rules (shellCloth.json script)';
+  }
+  const cloth = CP.normalizeCloth(agent.looks.cloth);
+  const drapes = cloth ? drapeCloth(cloth) : [];
+  const w = humanWeights(rigged.P, rigged.rig);
+  const shell = { pos: rigged.P, idx, ...SH.clothSkin(w.index, w.weight) };
+  const out = SH.dressArrays({ shell, rig: rigged.rig, drapes });
+  const kitObjects = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'library', 'tables', 'kit.json'), 'utf8')).kitObjects;
+  const entryOf = (id) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'), 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+  const specs = SH.wornSpecs(agent.kit?.gear ?? null, kitObjects, entryOf);
+  const worn = specs.length ? P.clotheStep(SH.wornRigged(rigged.rig, { pos: out.sunk, si: shell.si, sw: shell.sw }, out.fitted), readGarments({ clothe: { garments: specs } })).step : null;
+  return { agent, from, step: SH.shellDressStep(out, worn, cloth?.g?.length ?? 0) };
 }
 
 async function main(argv) {

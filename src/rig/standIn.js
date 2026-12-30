@@ -6,7 +6,10 @@
  * animations.js animationGroups: a dog's, its species', the vehicle's) played on it, from a stand
  * (held until one is picked: nothing plays by itself); its skills as its kind has them. A rig of a rig file with no
  * figure of its own ('rigItem', WP-F: the volcano, the feast, the smithy …: rig/rigItems.js) stands as its 📦 object drawn
- * from its file, or as a marker when it has none, so its workbench (tuning, layout, events) has it on the stage.
+ * from its file, or as a marker when it has none, so its workbench (tuning, layout, events) has it on the stage. A person
+ * whose body is a 📦 object rigged as one (his looks.shell, FEAT-472 WP-SHELLCLOTH: a picture's shell) stands on that
+ * object's figure (render/fittedPerson.js) in his clothes and kit (render/shellCloth.js): his Looks, Gear and clips the
+ * human's, as any person's.
  *
  *   STAND_IN_KINDS · standsIn(A) · standInKey(A) · clipMotion(A, id) → { anim, speed } · birdAirAct(A, clip, playing)
  *   skillRows(A) → [{ label, value, hint? }] (what the Skills section shows beside the editable ones)
@@ -15,7 +18,7 @@
  * No three.js at the top: the pure parts are tested as they are (test/rigStandIn.test.js).
  */
 import { SPECIES } from '../models/animal.js';
-import { VEHICLE_TYPES } from '../ai/agents.js';
+import { VEHICLE_TYPES, shellOf } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
 import { rigItemRows } from './rigItems.js';
@@ -24,8 +27,8 @@ import { RIG_CLIPS, RIG_KIND_LABELS } from '../objects/rigFit.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
 
 export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle', 'rigged', 'creature', 'rigItem'];
-/** Is this agent stood in for (not the human figure)? */
-export const standsIn = (A) => !!A && STAND_IN_KINDS.includes(A.kind);
+/** Is this agent stood in for (not the human figure)? A person whose body is a shell (his looks.shell) is. */
+export const standsIn = (A) => !!A && (STAND_IN_KINDS.includes(A.kind) || !!shellOf(A));
 /** A short fingerprint of a groom (sim/groom.js): the stand-in built again when it is groomed. */
 function hashOf(v) {
   if (!v) return '0';
@@ -37,6 +40,8 @@ function hashOf(v) {
 /** What the stand-in is built from (a change in it, its groom too: built again). */
 export function standInKey(A) {
   if (!standsIn(A)) return null;
+  // (a person on a shell: its object, and what he wears: his clothes and his kit's gear)
+  if (shellOf(A)) return `shell:${shellOf(A)}:${hashOf(A.looks?.cloth)}:${hashOf(A.kit?.gear)}`;
   if (A.kind === 'dog') return `dog:${A.dog?.breed}:${A.dog?.size}:${hashOf(A.dog?.groom)}:${hashOf(A.kit?.gear)}`;
   if (A.kind === 'animal') return `animal:${A.animal?.species}:${A.animal?.coat}:${A.animal?.size}:${A.animal?.body ?? ''}:${hashOf(A.animal?.groom)}:${hashOf(A.kit?.gear)}`;
   // (a rigged object: its entry, and its rig as it is: fitted again, built again)
@@ -59,7 +64,7 @@ const VEHICLE_MOVING = new Set(['drive', 'ride', 'taxi', 'cruise', 'row', 'steer
 export function clipMotion(A, id) {
   if (A?.kind === 'dog') return { anim: id, speed: DOG_SPEED[id] ?? 0 };
   // (a rigged object's moves are on the spot: render/riggedObject.js poseRigged)
-  if (A?.kind === 'rigged' || A?.kind === 'creature' || A?.kind === 'rigItem') return { anim: id, speed: 0 };
+  if (A?.kind === 'rigged' || A?.kind === 'creature' || A?.kind === 'rigItem' || shellOf(A)) return { anim: id, speed: 0 };
   if (A?.kind === 'animal') {
     const g = SPECIES[A.animal?.species]?.gaits ?? {};
     const k = GAIT_ALIAS[id];
@@ -240,8 +245,23 @@ async function withTack(F, e, pose) {
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
-  let F = null, root, poseFn, tall = 1, M = null, C = null, SW = null, BW = null;
-  if (A.kind === 'dog') {
+  let F = null, root, poseFn, tall = 1, M = null, C = null, SW = null, BW = null, SH = null;
+  if (shellOf(A)) {
+    // (a person whose body is a 📦 object rigged as one: its own mesh on the operator's bones, the Rig's clips on it, his
+    // clothes fitted to it and his kit's hat and belt on it: render/shellCloth.js)
+    const R = await import('../render/fittedPerson.js');
+    const SC = await import('../render/shellCloth.js');
+    F = await SC.buildShellPerson(shellOf(A));
+    SH = await SC.dressShell(F, A);
+    root = F.root;
+    tall = Math.max(0.5, F.tall);
+    let last = 0;
+    poseFn = (m, t) => {
+      R.posePerson(F, m.anim, t);
+      SH.update(Math.max(0, Math.min(0.1, t - last)));
+      last = t;
+    };
+  } else if (A.kind === 'dog') {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
     const { BREEDS } = await import('../models/dog.js');
@@ -407,7 +427,7 @@ export async function buildStandIn(A) {
   // (a dog's or an animal's clips by keys, rig/beastClips.js: a saved one plays in place of its built-in move; the editor's own while it is open)
   let BC = F ? await import('./beastClips.js') : null;
   if (BC && !Object.keys(BC.bonesOf(F)).length) BC = null;
-  const first = A.kind === 'rigItem' ? 'stand' : A.kind === 'creature' ? CREATURE_STAND_INS[A.creature?.type]?.first ?? 'stand' : A.kind === 'vehicle' ? 'idle' : A.kind === 'rigged' ? 'stand' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
+  const first = shellOf(A) ? 'idle' : A.kind === 'rigItem' ? 'stand' : A.kind === 'creature' ? CREATURE_STAND_INS[A.creature?.type]?.first ?? 'stand' : A.kind === 'vehicle' ? 'idle' : A.kind === 'rigged' ? 'stand' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
   const S = {
     root,
     kind: A.kind,
@@ -475,6 +495,7 @@ export async function buildStandIn(A) {
     },
     dispose() {
       root.parent?.remove(root);
+      SH?.dispose();
       SW?.dispose();
       BW?.dispose();
       if (M?.dispose) M.dispose();

@@ -432,6 +432,19 @@ tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templa
 kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
 A woman or a man of an age read from the picture's face (FEAT-437, WP-KITPIC): [his sex and age](../local-3d-generation.md#his-sex-and-age-read-from-the-face).
 
+### A person whose body is a picture's shell (WP-SHELLCLOTH)
+
+FEAT-472: a person whose body is a 📦 object rigged as a person (a picture's TRELLIS shell, one mesh with its clothes
+painted on; the library's pirate) wears this section's pattern garments and his kit like anyone. His agent is a human
+with `looks.shell` (the object's entry id); his clothes are his `looks.cloth`, his kit his `kit.gear`, changed in the
+same Looks and Gear panels and by the same assistant tools. The garments are draped on the average body, carried onto
+the shell bone by bone and fitted to it as the collider (src/objects/shellCloth.js; src/files/rules/shellCloth.json),
+the shell's painted clothes sunk under them, a painted piece the kit replaces (a hat) hidden, his hat and belt fitted
+over them; close up a coat's tails are live, past that baked (`clothLod`, as every person). Drawn in the Rig on the
+shell (rig/standIn.js, render/shellCloth.js). Example: **Pirate (from a picture)** in the Rig's library. See
+[the shell itself, dressed in cloth](../local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth);
+limits: [known limitations](../known-limitations.md#people).
+
 ### The police's duty kit (FEAT-436)
 
 WP-KITPIC (round 366): the patrol officer's 9 mm sat in the pirate's leather holster. Two library objects made by

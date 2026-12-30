@@ -179,6 +179,13 @@ export function normalizeAgent(a = {}) {
     const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
     if (c) o.looks.cloth = c;
     else delete o.looks.cloth;
+    // (his body a 📦 object rigged as a person, FEAT-472 WP-SHELLCLOTH: a picture's shell, its id; none: his own body.
+    // The Rig draws him on it with his clothes fitted to it: rig/standIn.js, render/shellCloth.js)
+    if (o.looks.shell !== undefined) {
+      const s = typeof o.looks.shell === 'string' ? o.looks.shell.trim().slice(0, 120) : '';
+      if (s) o.looks.shell = s;
+      else delete o.looks.shell;
+    }
     // (the skin's marks the Agent tab placed, ai/agentKit.js: tattoos by a design or a picture, where, how large)
     const mk = normalizeMarks(o.looks.marks);
     if (mk) o.looks.marks = mk;
@@ -271,6 +278,9 @@ export function normalizeAgent(a = {}) {
   else delete o.speech;
   return o;
 }
+
+/** The 📦 object a person's body is (his looks.shell: a picture's shell rigged as a person, FEAT-472), or null. */
+export const shellOf = (A) => (A?.kind === 'human' && typeof A.looks?.shell === 'string' && A.looks.shell ? A.looks.shell : null);
 
 /** What it is, in a few words (the library's lines, the squad designer's members). */
 export function describeAgent(a) {

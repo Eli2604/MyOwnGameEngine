@@ -281,6 +281,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     set again;
   - drawn at the close and near rungs (`hairAccessories.json` lod.rung); past them nothing (the hair is a painted cap), and
     the crowd is not given any by chance yet.
+- **A person whose body is a picture's shell wears his cloth with these limits (WP-SHELLCLOTH, FEAT-472).** See
+  [the shell itself, dressed in cloth](local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth):
+  - he is drawn on his shell only in the Rig (rig/standIn.js) and on the script's bench; in the world (the game, the
+    editor's scenes, crowds) an agent with `looks.shell` is drawn as the human figure in the same clothes and kit;
+  - the agent the script writes with `--shell` (`person.agent.json`) is the blank person in the clothes and kit read:
+    the shell is `step03-clean.glb` in the run's folder, not a 📦 entry, so his `looks.shell` is not set until the
+    shell is saved to the library and named there;
+  - only his `looks.cloth` garments and the kit's hat and belt (accessories worn at `body`) are fitted to the shell; his
+    archetype's outfit, other worn objects (jewellery, bandages, weapons in holsters), gloves and boots as library
+    objects, and the garments of other figures that are not a belt or headwear are not drawn on him;
+  - the garments are draped on the average man and carried onto the shell bone by bone: they are pushed out of the
+    shell where it is bigger, never taken in where it is thinner (they stand at least the average man's girth), and a
+    garment's live panels (a coat's tails) collide with his limbs' capsules scaled from the average man's, not his own;
+  - the shell's painted clothes are sunk along their normals under the cloth, not removed: where the paint stood far
+    in front of the cloth (a painted coat's tails wider than the cloth's, a painted hat's brim with no hat worn) it can
+    still show; the check's poke share is an upper bound (the armpits and the crotch count as poking);
+  - a painted piece is hidden only when the shell keeps it as its own mesh or material (the library's pirate: its Hat);
+    a TRELLIS shell is one piece, so its painted hat stays and the cocked hat is fitted over it;
+  - the change from his live panels to baked (by distance) is a cut, not eased; ClothRig's extras (pile, fastenings'
+    pieces, weather on the cloth, jiggle) and the Body tab's sculpt do not apply to the shell.
 
 ## Weapons
 
