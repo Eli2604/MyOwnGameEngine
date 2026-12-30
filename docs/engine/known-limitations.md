@@ -559,8 +559,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   trolley). The foot man is placed on the head man's way (a towed trailer's), not walked round what is in it: at a
   corner he can cut across a car or a building's edge. With nobody to carry, the empty stretcher is picked up at once
   (no lift clip). Far from the focus the stretcher is where they are (the same stages and times). Only a resident is
-  carried away (someone hurt in an assault, a crash's driver, a resident who fell): the player, a soldier or guard of
-  the world and a crash's car the player drove are treated on the spot and left there. The hospital is a door (the
+  carried away to the hospital (someone hurt in an assault, a crash's driver, a resident who fell, the one down nearest
+  a danger with nobody named); a soldier or guard of the world and a crash's car the player drove are treated on the
+  spot and left there. You (FEAT-471) are carried on the stretcher only after a fall of your own (your health at most
+  `ambulance.player.badly`): a car crash, a blow, a shot or a car hitting you does not call the ambulance for you;
+  while you lie there the view is a fixed one from where you lie (player/walk.js), your figure is not drawn on the
+  stretcher in the first-person view, and you cannot wave them off. The hospital is a door (the
   patient out of sight inside for cityAlarm.json `ambulance.stay` s), not a ward. Far from the focus the crew are where
   they are going at once (the same stages and times, nothing walked). The ambulance is drawn as a white van with the
   emergency lights (render/carBodies.js family 'van'), not an ambulance of its own.
@@ -570,16 +574,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   `bodyLanding`: the player, a guard, a climber), a fall from a rope, a rider thrown; the residents of the city never
   fall of their own. Who fell is found by place (a resident within `fall.near` m, a person of the world), not by the
   event, which does not say; at your own landing nobody else is taken to be hurt.
-- **Onlookers stop where they are** (WP-GROUPFLOW3; life.js `onlooker`): those up to cityAlarm.json `onlookers.beyond`
-  m past a danger's reach, out of doors and on foot, stand still facing it (their idle pose) for a while; they do not
-  walk up to a good place, gather round, film it or talk, and someone coming by later stops only if the danger is
-  raised again. Someone hurt comes from a felon's assault in the city's own life (or a story's `alarm(city,
+- **Onlookers gather in a plain ring** (WP-GROUPFLOW3, FEAT-471; life.js `onlooker`, `ringSpot`): those up to
+  cityAlarm.json `onlookers.beyond` m past a danger's reach, out of doors and on foot, walk to a spot of a loose ring
+  round it and stand facing it (their idle pose) for a while; the spots are not checked against buildings, parked cars
+  or the road (one can stand in a wall's face or in the lane), they do not film it, point or talk, the ring keeps its
+  radius when the danger grows, and someone coming by later stops only if the danger is raised again. Someone hurt comes from a felon's assault in the city's own life (or a story's `alarm(city,
   'hurt', p)`), a car crash and a fall (WP-GROUPFLOW6); a car hitting someone on foot and the player's blows are not
   dangers of their own.
-- **A speeder is the city's own cars only** (WP-GROUPFLOW3; police.js `stepSpeeders`): a resident's car on the road,
-  now and then; the player driving fast is not seen as speeding. The patrol sees him by distance (police.json
-  `speeder.sight`), not by its officers' eyes; the ticket is the officers' report by their own car, nobody walks to the
-  speeder's window, and the speeder never gets out.
+- **A speeder is seen by distance** (WP-GROUPFLOW3, FEAT-471; police.js `stepSpeeders`, `stepPlayerSpeeding`): a
+  resident's car now and then, and your car; the patrol sees it by distance (police.json `speeder.sight`), not by its
+  officers' eyes, and the limit is the nearest road's (`speeder.player.offRoad` m off a road: not measured). A
+  resident speeder's ticket is the officers' report by their own car (nobody at his window, he never gets out); yours
+  is written at your window. The fine is a number (`world.playerFines`, the 'fine' event): the game has no money to
+  take it from, and nothing follows an unpaid one. Your pulling over is read from your speed alone (no indicator, no
+  kerb); the patrol's lane point behind you is the nearest road's near side, so on a two-way street it can stop on the
+  other side of the road. The PIT on your car is a push under the world's dynamics, not a contact of the two bodies;
+  the roadblock's car is the world's (solid) only while it stands near you.
 - **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the gangs, the wolves and the
   herds (and the police and the apes run by their code) a stage is read from the machine's own state, so a stage the code passes through within one step is not
   seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.

@@ -3807,6 +3807,28 @@ export const CHECKS = {
       answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
   ],
   // ---- the stretcher and the fire crew's hose (WP-RESCUEGEAR, round 394)
+  'FEAT-471': [
+    // (WP-CITYRESCUE, round 405: the city's police and rescue treat the player as anyone; the user's answers 845 and 862)
+    { wp: 'WP-CITYRESCUE', title: 'The police pull you over when you speed; flee and they chase you', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city, take a car (one of yours, so it is not a theft) and drive past a patrol car on its round at well over the limit (half again the speed of the traffic).',
+        'It comes after you, lights and siren. Slow down and stop at the side of the road within about 25 s: it stops behind you, an officer walks up to your window (the left, the driver\'s door) and stands there a minute writing; a line says "You are fined €120 for speeding"; they get back in and drive off.',
+        'Do it again after five minutes, but keep driving: after about 25 s a line says you flee; the patrol stays after you, a second patrol car may block the road ahead (you hit it if you drive into it), and close behind you at speed it can spin you out (a PIT). Stop: you are boxed in, the ticket at your window, €450.',
+        'Stopped, drive off again while the officer writes: they get back in and come after you again. Stopped, get out and walk away more than 15 m: they run you down and arrest you.'],
+      answer: 'Does the stop read as a traffic stop (where the patrol car stops, the officer at your window, the time it takes)? Are 25 s to pull over and the fines right? Should a fine take money once the game has it?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'Badly hurt: the paramedics carry you on the stretcher and treat you at the ambulance', link: '/?scenario=portCity&quality=high',
+      steps: ['In the Port city, with your health low (under 60: take a few hits first), jump from a roof or a wall high enough to land hard (about 2.5 m or more).',
+        'You lie where you fell, the view from the ground, a line saying you are badly hurt; you cannot move. Someone calls an ambulance.',
+        'Its two paramedics come with the stretcher, kneel and give first aid, lift you onto it and carry you to the van\'s back (the view rides along, a little higher), put you down there and treat you a minute or so.',
+        'Then a line says the paramedics have patched you up: you can move again, your health back to at least 80; they slide the empty stretcher into the van by its back doors and drive off. No hospital.',
+        'Jump again with full health: you get up at once; the paramedics come, treat at the spot and leave.'],
+      answer: 'Does being carried and treated read right from your own eyes? Is the wait and the treatment too long for a game? Should you be able to wave them off?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'The ambulance takes the hurt away; onlookers gather round', link: '/?scenario=portCity&quality=high',
+      steps: ['In the evening (more people out) knock someone down in a street, or cause a crash: the onlookers do not freeze where they are; they walk up to a loose ring round him (6 to 10 m), each on his own side, a little apart, facing him; round a fire they stay outside its reach.',
+        'They drift off one by one over the next two minutes.',
+        'The ambulance comes; the paramedics draw the stretcher out of the van\'s back doors (behind the van, not out of its side), carry him on it between them into the van by the back doors, along the van, and drive off with him with the siren on.',
+        'A blast near someone already down: the ambulance takes the one down nearest it.'],
+      answer: 'Does the ring of onlookers look natural (distance, spacing, how long they stay)? Does the stretcher now go in and out by the back doors?', state: 'waiting' },
+  ],
   'FEAT-467': [
     { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
       steps: ['Open the Port city, go out on a street near people and knock someone down (or have a story hurt him): someone calls an ambulance.',

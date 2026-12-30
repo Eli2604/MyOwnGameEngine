@@ -17,6 +17,7 @@ import RULES from '../files/rules/rescueGear.json' with { type: 'json' };
  *   carriersOf(st)                 the stretcher { p: [x, z], yaw } → { head: [x, z], foot: [x, z] } (the two men's roots)
  *   followCarry(head, foot)        the head man where he is, the foot man drawn after him → { foot, p, yaw }
  *   patientYaw(st)                 the hurt's root yaw on stretcher st
+ *   carFace(car)                   a city car's heading as a figure's yaw (FEAT-471)
  *   vanSpot(car), vanBack(car)     the stretcher's centre in the van; the head man's stop at its back
  *   hoseOutlet(H, car)             where the hose is coupled: a hydrant H's side outlet, else the engine's pump → [x, y, z]
  *   addTrail(path, p, step)        the hose laid behind the hoseman: p [x, z] onto path when step m on from its last
@@ -63,14 +64,19 @@ export function followCarry(head, foot) {
 /** The hurt's root yaw lying on stretcher st (his head to its head end). */
 export const patientYaw = (st) => st.yaw + Math.PI;
 
+/**
+ * A city car's heading in the figures' frame (FEAT-471): a car of the traffic goes (cos yaw, −sin yaw) (traffic.js, the
+ * drawn car's +x), a figure and the stretcher (sin yaw, cos yaw); so the car's way as a figure's yaw is its yaw + π/2.
+ */
+export const carFace = (car) => car.yaw + Math.PI / 2;
 /** The stretcher's centre on the van's floor (its head end in first: toward the van's front). */
 export function vanSpot(car) {
-  return [car.x - Math.sin(car.yaw) * C.floorBack, car.z - Math.cos(car.yaw) * C.floorBack];
+  return [car.x - Math.cos(car.yaw) * C.floorBack, car.z + Math.sin(car.yaw) * C.floorBack];
 }
 /** Where the head man stops at the van's back (backStop m clear of its back's end, facing it). */
 export function vanBack(car) {
   const d = C.rear + C.backStop;
-  return [car.x - Math.sin(car.yaw) * d, car.z - Math.cos(car.yaw) * d];
+  return [car.x - Math.cos(car.yaw) * d, car.z + Math.sin(car.yaw) * d];
 }
 
 /** Where the hose is coupled ([x, y, z], the city's frame): hydrant H's side outlet, else the engine car's pump outlet. */

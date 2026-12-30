@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { RESCUE, local, bedLow, bedHigh, carryGap, carriersOf, followCarry, vanSpot, vanBack, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../src/sim/rescueGear.js';
+import { RESCUE, local, bedLow, bedHigh, carryGap, carriersOf, followCarry, vanSpot, vanBack, carFace, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../src/sim/rescueGear.js';
 import { clipPose, ONCE, MOVING, LABELS, RESCUE_CLIP_NAMES } from '../src/operator/rig.js';
 import { CASUALTY_ACTS } from '../src/rig/objects.js';
 import { makeLine } from '../src/sim/lines.js';
@@ -47,7 +47,9 @@ test('the carry\'s geometry: the two roots carryGap apart on the stretcher\'s ax
 
 test('the van: the stretcher on its floor inside it, the head man\'s stop behind its back', () => {
   const car = { x: 5, z: -3, yaw: 1.1 };
-  const fwd = [Math.sin(car.yaw), Math.cos(car.yaw)];
+  // (a car of the traffic heads (cos yaw, −sin yaw): traffic.js, render/cityLife.js; FEAT-471 put the stretcher in by its back doors)
+  const fwd = [Math.cos(car.yaw), -Math.sin(car.yaw)];
+  assert.ok(Math.abs(Math.sin(carFace(car)) - fwd[0]) < 1e-9 && Math.abs(Math.cos(carFace(car)) - fwd[1]) < 1e-9, 'carFace: the van\'s way as a figure\'s yaw');
   const along = (p) => (p[0] - car.x) * fwd[0] + (p[1] - car.z) * fwd[1];
   assert.ok(along(vanSpot(car)) > -C.rear + RESCUE.stretcher.len / 2 - 0.5, 'its floor spot within the van (its foot end at most a little out)');
   assert.ok(along(vanBack(car)) < -C.rear, 'the head man behind its back');

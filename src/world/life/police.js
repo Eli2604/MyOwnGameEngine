@@ -7,7 +7,7 @@ import { posNow, clockText, sendResident, runFrom, releaseResident, holdResident
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
 import { resolveMelee, applyMelee } from '../../ai/melee.js';
 import { toggleDoor } from '../../sim/doors.js';
-import { startPursuit, stepPursuits } from '../../ai/commanders/pursuit.js';
+import { startPursuit, stepPursuits, startPlayerPursuit, PLAYER_STOP } from '../../ai/commanders/pursuit.js';
 import { cursor } from '../../sim/events.js';
 import { flowGate, flowTell, flowChoose } from '../../ai/groupFlow.js';
 import { machineRun } from '../../ai/groupFlowPresets.js';
@@ -61,6 +61,14 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  * going over speeder.over × the limit goes after it (a crime 'speeding', 'speeder' in world.events): the car chase of
  * src/ai/commanders/pursuit.js (he flees, speeder.flee of them; the others pull over within speeder.pullOver m);
  * stopped, the officers write the ticket at the car (the report), and he drives on to where he was going.
+ * You speeding (FEAT-471, WP-CITYRESCUE; the user's answer 845: caught as anyone; police.json speeder.player): a patrol
+ * on its beat that sees your car over speeder.over × the limit of your road (stepPlayerSpeeding) lights you up, the same
+ * graph's 'speeder' choice (playerSpeederSeen; ai/commanders/pursuit.js startPlayerPursuit). Pulled over, an officer
+ * walks to your window and writes the ticket (the task 'ticket', police.report s): the fine ('fine' in world.events,
+ * world.playerFines). Not pulled over in time, or off again while they are at it (driveOff m/s): you flee, the chase as
+ * for any (the roadblock, the PIT; after you again once they are back in, C.chaseAgain), the larger fine when stopped;
+ * on foot more than walkOff m from where you stopped: the chase on foot and the arrest. Not stopped again within
+ * speeder.player.again s of a ticket.
  * Someone hurt (an assault's victim) is a danger of kind 'hurt' (life.js alarm): those near call an ambulance.
  *
  * Who decides (WP-GROUPFLOW3): police.json `driver` 'graph' (each crime runs the Groups editor's police graph,
@@ -381,6 +389,11 @@ function onScene(city, u) {
   logP(city, `unit ${u.id} on the scene of the ${C.kind}`);
   pushEvent(city, { type: 'policeOnScene', crime: C.kind, pos: C.at.slice(), unit: u.id });
   const [q, s] = u.crew;
+  // (you stopped for speeding: one at your window, the other by their car, FEAT-471)
+  if (C.kind === 'speeding' && C.suspect === 'player') {
+    for (const a of u.crew) a.task = 'ticket';
+    return;
+  }
   // (a speeder stopped: both at his car, the ticket written: the report)
   if (C.kind === 'speeding') {
     for (const a of u.crew) a.task = 'report';
@@ -396,7 +409,8 @@ function suspectNow(city, sim, C) {
     const pl = sim?.ai?.player?.p;
     if (!pl) return null;
     const p = cityFrame(city, pl);
-    return { p, out: !city.view && !sim.ai.player.inCar, player: true };
+    // (in a car of the world's: not out on foot, FEAT-471)
+    return { p, out: !city.view && !sim.ai.player.inCar && !playerCarNow(city, sim), player: true };
   }
   const r = C.suspect;
   if (!r || r.dead) return null;
@@ -434,7 +448,9 @@ function stepUnit(city, sim, u, dt) {
     if (a.inCar) continue;
     if (a.downed) continue;
     // anyone who sees the suspect gives chase (both of them)
-    if (sus?.out && !C.caught && a.task !== 'chase' && a.task !== 'escort' && a.task !== 'board' && hyp(sus.p[0] - a.p[0], sus.p[2] - a.p[2]) < POLICE.sight) {
+    // (you stopped for speeding, out of your car: chased only once you walk off, FEAT-471)
+    const walkedOff = !(C.kind === 'speeding' && sus?.player) || hyp(sus.p[0] - C.at[0], sus.p[2] - C.at[2]) > PLAYER_STOP.walkOff;
+    if (sus?.out && walkedOff && !C.caught && a.task !== 'chase' && a.task !== 'escort' && a.task !== 'board' && hyp(sus.p[0] - a.p[0], sus.p[2] - a.p[2]) < POLICE.sight) {
       // (the chase on foot: the graph's choice)
       const was = C.state;
       if (was === 'chase' || crimeTo(city, C, 'chase', 'policeChase')) {
@@ -446,6 +462,16 @@ function stepUnit(city, sim, u, dt) {
       }
     }
     officerTask(city, sim, u, a, C, sus, dt);
+  }
+  // you drove off from the stop: all aboard, after you again (FEAT-471; the graph's link from the scene to the chase)
+  if (C.chaseAgain && u.crew.every((a) => a.inCar)) {
+    C.chaseAgain = false;
+    if (playerCarNow(city, sim) && crimeTo(city, C, 'pursuit', 'pursuit')) {
+      const P2 = startPlayerPursuit(city, sim, u, C, hooks(city));
+      P2.fled = true;
+      C.fled = true;
+      return;
+    }
   }
   // all aboard: off (to the station with a prisoner; else on patrol)
   if (u.crew.every((a) => a.inCar)) {
@@ -606,9 +632,55 @@ function officerTask(city, sim, u, a, C, sus, dt) {
             pushEvent(city, { type: 'report', crime: C.kind, pos: C.at.slice(), unit: u.id, found: !!C.caught });
             logP(city, `unit ${u.id}: ${C.kind === 'speeding' ? 'the ticket' : 'report'} written (${C.kind}${C.caught ? ', arrested' : C.kind === 'speeding' ? '' : ', no one found'})`);
             if (C.kind === 'speeding') speederOn(city, C);
+            if (C.kind === 'speeding' && C.suspect === 'player') finePlayer(city, sim, C, u);
           }
           a.task = 'board';
         }
+      }
+      break;
+    }
+    case 'ticket': {
+      // (you stopped for speeding, FEAT-471: the first at your window, the ticket written; the other by their car)
+      const V = PLAYER_STOP;
+      const me = playerCarNow(city, sim);
+      if (!C.closed && me && me.v > V.driveOff) {
+        // (off again while they are at it: you flee; all back in, after you)
+        if (!C.chaseAgain) {
+          C.chaseAgain = true;
+          logP(city, `unit ${u.id}: you drive off from the stop`);
+          pushEvent(city, { type: 'playerFlees', crime: C.kind, car: 'player', unit: u.id, pos: [me.x, city.S.y, me.z], name: 'you drive off from the police' });
+        }
+        for (const b of u.crew) if (!b.inCar) b.task = 'board';
+        break;
+      }
+      const writer = a === u.crew.find((b) => !b.inCar && !b.downed);
+      let p = null;
+      if (writer && me) {
+        // (by your door: its left, the driver's (its left of the way it heads (fx, fz): (fz, −fx)), a little ahead of its middle)
+        const out = me.w / 2 + V.window[0];
+        p = [me.x + me.fwd[1] * out + me.fwd[0] * V.window[1], me.z - me.fwd[0] * out + me.fwd[1] * V.window[1]];
+      } else if (writer && sus) p = [sus.p[0], sus.p[2]];
+      else p = [c.x + Math.sin(c.yaw) * 1.4, c.z + Math.cos(c.yaw) * 1.4];
+      a.speed = POLICE.walk;
+      a.goal = p;
+      a.reach = 0.6;
+      if (moveAgent(a, dt)) {
+        if (!a.repT) {
+          a.repT = t;
+          act(a, 'radio', t, POLICE.report);
+        }
+        if (writer && me) face(a, me.x, me.z);
+        if (writer && t - a.repT > POLICE.report && !C.closed) {
+          C.closed = true;
+          crimeTo(city, C, 'report', 'report', false);
+          pushEvent(city, { type: 'report', crime: C.kind, pos: C.at.slice(), unit: u.id, found: false });
+          logP(city, `unit ${u.id}: your ticket written`);
+          finePlayer(city, sim, C, u);
+        }
+      }
+      if (C.closed) {
+        a.repT = 0;
+        a.task = 'board';
       }
       break;
     }
@@ -1086,6 +1158,89 @@ export function speederSeen(city, u, c) {
   return C;
 }
 
+/* ------------------------------------------------------------------ you speeding (FEAT-471, WP-CITYRESCUE) */
+
+/**
+ * Your car (a car of the world's with you at its wheel, sim/cars.js c.player) in the city's frame: { x, z, fwd: [x, z]
+ * the way it heads (a car's (cos yaw, −sin yaw)), v (m/s), len, w, car }, or null (you are not driving one; indoors).
+ */
+export function playerCarNow(city, sim) {
+  const w = sim?.world;
+  if (!w || city.view) return null;
+  const c = (w.cars ?? []).find((q) => q?.player && !q.dead);
+  if (!c) return null;
+  const p = cityFrame(city, [c.x, c.y ?? city.S.y, c.z]);
+  const v = Math.abs(Number.isFinite(c.u) ? c.u : hyp(c.vx ?? 0, c.vz ?? 0));
+  return { x: p[0], z: p[2], fwd: [Math.cos(c.yaw ?? 0), -Math.sin(c.yaw ?? 0)], v, len: c.length ?? c.len ?? 4.4, w: c.width ?? c.w ?? 1.8, car: c };
+}
+
+/** Is a stop of yours going on (a patrol after you, or at your car)? */
+const playerStopOn = (P) => {
+  const C = P.playerStop;
+  return !!C && !C.closed && C.unit?.crime === C;
+};
+
+/**
+ * You speeding: a patrol on its beat (its crew aboard) within SPEEDER.sight m of your car going over SPEEDER.over × the
+ * limit of the road you are on (within PLAYER_STOP.offRoad m of it) lights you up (playerSpeederSeen). None while a stop
+ * of yours goes on, nor PLAYER_STOP.again s after one. city.opts.playerSpeeding false: never.
+ */
+function stepPlayerSpeeding(city, sim) {
+  const P = city.police, t = city.t, V = PLAYER_STOP;
+  if (city.opts.playerSpeeding === false || playerStopOn(P)) return;
+  if (P.playerFreeAt != null && t < P.playerFreeAt) return;
+  const me = playerCarNow(city, sim);
+  if (!me || !(me.v > 0)) return;
+  let u0 = null;
+  for (const u of P.units) {
+    if (u.kind !== 'patrol' || u.state !== 'patrol' || !u.crew.every((a) => a.inCar)) continue;
+    if (hyp(u.car.x - me.x, u.car.z - me.z) > SPEEDER.sight) continue;
+    u0 = u;
+    break;
+  }
+  if (!u0) return;
+  const f = lanePointNear(city.S, me.x, me.z);
+  const E = city.S.edges[f.e];
+  if (!E || hyp(f.x - me.x, f.z - me.z) > V.offRoad || me.v <= E.speed * SPEEDER.over) return;
+  playerSpeederSeen(city, sim, u0, me, E);
+}
+
+/**
+ * Patrol u has seen you speeding (your car me, on road E): a crime 'speeding' with you its suspect; the graph's
+ * 'speeder' link to the chase (as for any speeder); lights and siren behind you (pursuit.js startPlayerPursuit). Null:
+ * the graph took no chase (you are let go, not seen again for PLAYER_STOP.again s).
+ */
+export function playerSpeederSeen(city, sim, u, me, E = null) {
+  const P = city.police, S = city.S;
+  const C = newCrime(city, 'speeding', [me.x, S.y, me.z], { suspect: 'player' });
+  C.state = 'committed';
+  C.called = city.t;
+  if (!crimeTo(city, C, 'pursuit', 'speeder')) {
+    C.closed = true;
+    P.playerFreeAt = city.t + PLAYER_STOP.again;
+    return null;
+  }
+  P.playerStop = C;
+  pushEvent(city, { type: 'speeder', crime: 'speeding', car: 'player', unit: u.id, pos: [me.x, S.y, me.z], v: +me.v.toFixed(1), limit: E?.speed ?? null, name: `you at ${(me.v * 3.6).toFixed(0)} km/h seen by a patrol car` });
+  logP(city, `unit ${u.id} sees you at ${(me.v * 3.6).toFixed(0)} km/h`);
+  startPlayerPursuit(city, sim, u, C, hooks(city));
+  return C;
+}
+
+/** Your ticket: the fine (PLAYER_STOP.fine; fineFled after a chase) in world.events ('fine') and world.playerFines. */
+function finePlayer(city, sim, C, u) {
+  const P = city.police;
+  if (C.fined) return;
+  C.fined = true;
+  const amount = C.fled ? PLAYER_STOP.fineFled : PLAYER_STOP.fine;
+  P.fines = (P.fines ?? 0) + amount;
+  const w = sim?.world;
+  if (w) w.playerFines = (w.playerFines ?? 0) + amount;
+  P.playerFreeAt = city.t + PLAYER_STOP.again;
+  pushEvent(city, { type: 'fine', crime: 'speeding', amount, fled: !!C.fled, unit: u?.id ?? null, pos: C.at.slice(), name: `You are fined €${amount} for speeding${C.fled ? ' and fleeing the police' : ''}` });
+  logP(city, `you are fined €${amount}`);
+}
+
 /** The ticket written: the speeder back to his normal pace and on his way to where he was going. */
 function speederOn(city, C) {
   const c = C.drivingCar;
@@ -1140,8 +1295,9 @@ export function stepPolice(city, sim, dtc, dt) {
   // the units (in chunks of at most a second of the clock: a chase is quick)
   const n = Math.max(1, Math.ceil(dtc / 1));
   for (let k = 0; k < n; k++) for (const u of P.units.slice()) stepUnit(city, sim, u, dtc / n);
-  // a speeder now and then; seen by a patrol on its beat, chased (WP-GROUPFLOW3)
+  // a speeder now and then; seen by a patrol on its beat, chased (WP-GROUPFLOW3); you too (FEAT-471)
   stepSpeeders(city);
+  stepPlayerSpeeding(city, sim);
   // a stolen car (a speeder) chased on the road (src/ai/commanders/pursuit.js)
   stepPursuits(city, sim, dtc, hooks(city));
   // the victims let go (a quarter of an hour), the cells emptied in time
@@ -1177,6 +1333,9 @@ function hooks(city) {
     event: (ev) => pushEvent(city, ev),
     crimeTo: (cy, C, state, type, choice) => crimeTo(cy, C, state, type, choice),
     choose: (cy, C, type, order) => crimeChoice(cy, C, type, order),
+    // (you speeding, FEAT-471: your car; where you are on foot)
+    me: (cy, sm) => playerCarNow(cy, sm),
+    playerAt: (cy, sm) => (sm?.ai?.player?.p ? cityFrame(cy, sm.ai.player.p).slice() : null),
   }));
   return H;
 }
