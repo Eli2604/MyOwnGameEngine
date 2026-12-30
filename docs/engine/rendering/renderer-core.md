@@ -589,8 +589,16 @@ and least, and it counts the indices out of range. The ids are a Float32 vec3, t
 triangle (non-indexed) and a flat varying: a triangle fan of different layers shows as a starburst in `ids`. Paving (38
 of 42) draws at 0.9 there, nearly white.
 
-The harbour's white quay (WP-GPUWORLD3) came from the settled dust's live layer (render/dustLayer.js, patch
-`dustLayer`), not from the voxel surface. Unported, it was drawn as its base's plain conversion: the plaster opaque, not
+The harbour's white quay (WP-GPUWORLD3) was not the voxel surface. `gpuHitsAt` named it: the island group's terrain
+(render/archipelago.js, patch `archipelago:98`). On WebGL its patch discards it over the zone's box (uZone) and over
+the area beside (uZone2), because the voxels are the ground there. Unported, it was a plain white sheet through the zone
+at the ground's height, z-fighting with it. It is ported now as `tsl:arch` (tslMaterials.js `archSurface`):
+- it is cut out over both boxes;
+- it is coloured as the GLSL, by height over the sea and by slope (sand and coral heads, beaches, grass, rock, ash, snow);
+- its uniforms come from `userData.archU`.
+
+Not ported yet: the photographed textures and the water's tint over the sea floor. The settled dust's live layer
+(render/dustLayer.js, patch `dustLayer`) was also unported, and was suspected first. Unported, it was drawn as its base's plain conversion: the plaster opaque, not
 lifted, over the whole patch. It sat on the ground's own height and z-fought with it, so the quay showed white with the
 surface's colour in streaks. That is why no `gpuSurf` mode could change it. It is ported now as `tsl:dust`
 (tslMaterials.js `dustSurface`):

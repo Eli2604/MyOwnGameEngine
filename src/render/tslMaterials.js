@@ -64,7 +64,7 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port)
 // ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust'];
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -816,6 +816,8 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
   // (the settled dust's live layer: lifted by its thickness, seen as thick as it is, WP-GPUWORLD3)
   if (P.patches.includes('dustLayer') && m.userData?.dustU) s = dustSurface(s, n, m.userData.dustU);
+  // (the islands round the zone: cut out over the zone, coloured by height and slope, WP-GPUWORLD3)
+  if (P.patches.includes('archipelago:98') && m.userData?.archU) s = archSurface(s, m.userData.archU);
   // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
   return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) });
 }
@@ -847,6 +849,45 @@ export function dustSurface(s, n, U) {
   n.opacityNode = a;
   const mask = s.mask ? s.mask.and(a.greaterThanEqual(0.01)) : a.greaterThanEqual(0.01);
   return { ...s, color: vec3(s.color ?? materialColor).mul(grain.mul(0.28).add(0.86)), mask };
+}
+
+/**
+ * The island group's terrain round the zone (render/archipelago.js 'archipelago:98', its GLSL in TSL; WP-GPUWORLD3): cut
+ * out over the zone's box and the area beside's (uZone, uZone2: its voxels are the ground there), coloured as the GLSL by
+ * the height over the sea and the slope: the sea floor's sand with coral heads, beaches, grass, rock where steep or high,
+ * ash on the cones, snow by uSnowCover. Unported, three's plain conversion drew it white and uncut: a sheet through the
+ * zone at its ground's height, z-fighting with it (the harbour's white quay, its streaks). Not yet: the photographed
+ * textures and their normals (uPhotoOn), the water's tint over the sea floor (addUnderwater).
+ * U: material.userData.archU. → the surface.
+ */
+export function archSurface(s, U) {
+  const z1 = reference('value', 'vec4', U.uZone);
+  const z2 = reference('value', 'vec4', U.uZone2);
+  const sea = reference('value', 'float', U.uSea);
+  const snow = reference('value', 'float', U.uSnowCover);
+  const p = positionWorld;
+  const N = normalize(normalWorldGeometry).toVar();
+  const inBox = (z) => p.x.greaterThan(z.x).and(p.x.lessThan(z.z)).and(p.z.greaterThan(z.y)).and(p.z.lessThan(z.w));
+  const keep = inBox(z1).or(inBox(z2)).not();
+  const ht = p.y.sub(sea).toVar();
+  const steep = float(1).sub(N.y);
+  const hash = (q) => fract(sin(dot(q, vec2(127.1, 311.7))).mul(43758.5453));
+  const noise = (q) => {
+    const i = floor(q), f = fract(q);
+    const u = f.mul(f).mul(vec2(3.0).sub(f.mul(2.0)));
+    return mix(mix(hash(i), hash(i.add(vec2(1, 0))), u.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x), u.y);
+  };
+  const sandC = vec3(0.62, 0.55, 0.4), grassC = vec3(0.1, 0.16, 0.05), rockC = vec3(0.24, 0.22, 0.2), ashC = vec3(0.07, 0.065, 0.06);
+  const coral = smoothstep(0.58, 0.78, noise(p.xz.div(6.0)).mul(0.65).add(noise(p.xz.div(1.7)).mul(0.35))).mul(smoothstep(-9.0, -1.5, ht));
+  const under = mix(sandC, vec3(0.26, 0.22, 0.18).mul(noise(p.xz.mul(1.3)).mul(0.5).add(0.75)), coral.mul(0.65));
+  const beach = float(1).sub(smoothstep(1.2, 2.6, ht));
+  const rocky = smoothstep(0.35, 0.6, steep).add(smoothstep(55.0, 90.0, ht));
+  let land = mix(grassC, sandC, beach);
+  land = mix(land, rockC, clamp(rocky, 0, 1).mul(float(1).sub(beach)));
+  land = mix(land, ashC, smoothstep(45.0, 70.0, ht).mul(smoothstep(0.25, 0.45, steep)).mul(0.6));
+  let col = select(ht.lessThan(0), under, land);
+  col = mix(col, vec3(0.9, 0.92, 0.95), snow.mul(smoothstep(0.5, 0.85, N.y)).mul(smoothstep(0.4, 1.6, ht)));
+  return { ...s, color: col, mask: s.mask ? s.mask.and(keep) : keep };
 }
 
 /** Whether the caustics light it (render/tslCaustics.js, FEAT-370): opaque, not a water's own surface (userData.noCaustics), as WebGL's OPAQUE and CA_SKIP. */

@@ -447,3 +447,24 @@ test('the dust layer ported: lifted, its opacity by the thickness, cut under 0.0
   assert.match(src, /patchShader\(m, 'dustLayer', dustPatch\(U\)\);\s*\n[^\n]*\n\s*Object\.defineProperty\(m\.userData, 'dustU', \{ value: \{ \.\.\.U, lift: LIFT \}/);
   assert.equal(GPU_RULES.ported.find((p) => p.patch === 'dustLayer')?.via, 'tsl:dust');
 });
+
+// WP-GPUWORLD3, sixth pass d: the quay's white overlay named by gpuHitsAt: the archipelago's terrain ('archipelago:98'),
+// unported, a plain white sheet through the zone at its ground's height. Ported: cut out over the zone, coloured.
+test('the archipelago terrain ported: cut out over the zone and the area beside, coloured by height and slope', async () => {
+  const { portOf } = await import('../src/render/tslMaterials.js');
+  const { patchShader } = await import('../src/render/shaderPatch.js');
+  const m = new THREE.MeshStandardMaterial();
+  patchShader(m, 'archipelago:98', () => {});
+  const v4 = () => ({ value: new THREE.Vector4() });
+  Object.defineProperty(m.userData, 'archU', { value: { uSea: { value: 0 }, uSnowCover: { value: 0 }, uZone: v4(), uZone2: v4() } });
+  const P = portOf(m);
+  assert.equal(P.via, 'tsl:arch');
+  assert.deepEqual(P.lost, []);
+  const built = compile(nodeMaterialFor(m, ENV), new THREE.PlaneGeometry(), false);
+  assert.match(built.b.fragmentShader, /discard/, 'cut out over the zone');
+  const src = readFileSync(new URL('../src/render/archipelago.js', import.meta.url), 'utf8');
+  assert.match(src, /Object\.defineProperty\(m\.userData, 'archU', \{ value: U/);
+  const tm = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
+  assert.match(tm, /const keep = inBox\(z1\)\.or\(inBox\(z2\)\)\.not\(\);/);
+  assert.equal(GPU_RULES.ported.find((p) => p.patch === 'archipelago:98')?.via, 'tsl:arch');
+});
