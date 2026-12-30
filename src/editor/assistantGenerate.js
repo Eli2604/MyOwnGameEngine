@@ -3,7 +3,10 @@
  * editor's own Chat, Continue and any MCP client:
  *
  *   modelFromPhoto       a picture → a full 3D model (cut out here, TRELLIS.2 by the local trellis.cpp server,
- *                        or a rented GPU server when allowed in 📦 Objects: objects/generate.js), into the 📦 Objects library
+ *                        or a rented GPU server when allowed in 📦 Objects: objects/generate.js), into the 📦 Objects library;
+ *                        what it shows found (subject: a person, an animal of a species, an object; WP-PICPERSON,
+ *                        objects/pictureSubject.js) and, make: true, made (the blank person dressed from the picture, or
+ *                        the species' agent, into the agents' library)
  *   modelFromPointCloud  a point cloud (PLY, XYZ, PTS…) meshed (objects/scan.js), into the 📦 Objects library
  *   clipFromVideo        a video of a person → an animation clip of our skeleton (MediaPipe: rig/videoMocapRun.js,
  *                        rig/videoMocap.js), into the Rig's clip library
@@ -89,11 +92,18 @@ export const generateMethods = {
     if (!P.modelFromPhoto) throw new Error('This editor’s 📦 Objects has no photo-to-model.');
     const file = await mediaFile(a.image, { name: nameOf(a, 'photo'), mime: a.mime, what: 'image' });
     // (a.server: a rented GPU server; the user's "Allow a rented GPU server" box in 📦 Objects is still required)
-    const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null });
+    if (a.subject) (await import('../objects/pictureSubject.js')).parseSubject(a.subject);
+    const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null, subject: a.subject ?? 'auto' });
     const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
+    // (what it shows, WP-PICPERSON: found on import, the choice given over it; made when asked)
+    const S = r.subject ?? null;
+    const made = a.make && r.entry && P.makeFromPicture ? await P.makeFromPicture(r.entry.id, { choice: a.subject ?? null }) : null;
+    const shows = S ? ` It shows ${S.kind === 'animal' ? `an animal (${S.species})` : `a${S.kind === 'object' ? 'n' : ''} ${S.kind}`}${S.choice === 'auto' ? ` (found: ${S.found.why})` : ` (chosen; found: ${S.found.kind})`}.${made ? ` ${made.summary}` : S.kind !== 'object' ? ` make: true (or 📦 Objects › Physics › What the picture shows › Make it) makes it.` : ''}` : '';
     return {
-      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world. A person in it is rigged only when asked: objectMotion { rig: "person" } (its joints from the photo this session).${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
+      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world.${shows} A person in it as a mesh is rigged only when asked: objectMotion { rig: "person" } (its joints from the photo this session).${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
       object: brief(r.entry),
+      ...(S ? { subject: { kind: S.kind, species: S.species, found: S.found.kind + (S.found.species ? `:${S.found.species}` : ''), why: S.found.why, nearest: S.nearest.map((n) => n.id) } } : {}),
+      ...(made ? { made: { kind: made.kind, agent: made.agent?.name ?? null, garments: (made.garments ?? []).map((g) => ({ kind: g.t, object: g.object, colour: g.col, cut: g.cut, length: g.length })) } } : {}),
       ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
       seconds: r.seconds,
       background: r.how,
