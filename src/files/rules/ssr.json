@@ -61,10 +61,11 @@
     "lowest": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0, "march": "linear", "hizIters": 0, "blendSteps": 0, "blendRefine": 0, "blendDist": 0 }
   },
   "webgpu": {
-    "_": "The WebGPU path (render/nodePost.js): three's SSRNode (three/addons/tsl/display/SSRNode.js) over the scene pass's output, depth, view normal and metalness/roughness (MRT), where the tier's `on` and the TAA are; stochastic under TRAA. Its own numbers: resolutionScale, quality (0..1 of its 64 steps), maxDistance m, thickness m.",
+    "_": "The WebGPU path (render/nodePost.js): three's SSRNode (three/addons/tsl/display/SSRNode.js) over the scene pass's output, depth, view normal and metalness/roughness (MRT), where the tier's `on` and the TAA are; stochastic under TRAA. Its own numbers: resolutionScale, quality (0..1 of its 64 steps), maxDistance m, thickness m; intensity: × the reflection it finds, added to the colour (WP-SSRNAN: three r187 gives it already weighted by its GGX sample, its alpha the ray's length, not a coverage: render/nodePost.js ssrComposite), faded out by the roughness from rough.fadeFrom to the tier's maxRough as on WebGL.",
     "resolutionScale": 0.5,
     "quality": 0.5,
     "maxDistance": 40,
-    "thickness": 0.25
+    "thickness": 0.25,
+    "intensity": 1
   }
 }

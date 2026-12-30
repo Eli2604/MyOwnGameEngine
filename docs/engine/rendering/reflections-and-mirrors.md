@@ -176,6 +176,17 @@ the sky or the probe (render/ssr.js `SSRPass`, one pass of [the frame's chain](l
   skip is not on that path (it reflects the water too). WP-SSR2's additions are the WebGL path's: the node's normal
   output already carries the normal maps; no further output is added there (its colour targets are at 40 bytes a
   sample, near the limit), so no chain of its own, and the glass and the sea there keep their own reflections.
+- **The WebGPU SSR's composite and finite guards** (WP-SSRNAN, round 284): the high tier's pasture on WebGPU drew only
+  its sky, everything under the horizon black. Three r187's `SSRNode` writes its reflection already weighted by its GGX
+  sample (the Fresnel and the geometry), 0 where the ray missed (no environment is given to it), and the ray's length in
+  m in its alpha (1e4 for a miss: the alpha is for three's denoisers, not a coverage); the post blended it with
+  `blendColor` by that alpha, so a pixel became its colour × (1 − 1e4) + the reflection × 1e4: black once clamped. Now
+  `ssrComposite` adds it: the colour + the reflection × the roughness fade (ssr.json `rough.fadeFrom` to the tier's
+  `maxRough`, as WebGL's trace) × ssr.json `webgpu.intensity`. And so that one bad pixel can never blacken the frame
+  again, `finiteColor` (a NaN 0, +Inf guardMax, -Inf 0, by the exponent bits and WGSL's vector `select()`, no branch)
+  is on what the SSR's rays read (a sun peak over the half-float target's largest is +Inf, and the node's luminance
+  cap makes Inf × 0 a NaN), on its output, on the TAA's input, and on TRAA's resolve (`FiniteTRAANode`: the resolve
+  is copied into the history, which feeds every next frame). Bench: `/?bench=pasture&tier=high&gpu=webgpu`.
 
 ```js
 view.post.ssr.enabled; view.post.ssrOn;             // on now (the tier, the TAA)
