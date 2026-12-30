@@ -428,12 +428,14 @@ Tests: test/handBacks.test.js.
 - **The bones it lies over** (operator/skinShader.js `HAND_HAIR_SEGS`, from the bare hands' sculpt, sculpt.js handsBare, in
   figure space): per hand the four metacarpals (from by the wrist to the knuckles), the four fingers' first phalanges and
   the thumb's first phalanx, each with its start, its way, its length, its radius and its back (the metacarpals': away from
-  the palm). In the operator's program they are constants (`HHS`, `HHD`, `HHY`, `HHL`), as the hands' veins' frames are.
+  the palm) and its share. A metacarpal's span runs from a little before it (towards the wrist) to past its knuckle
+  (`meta`), so one window serves every bone. The WebGL program reads them from one uniform array (`uHH`, 54 vec4s,
+  `HAND_HAIR_UNIFORM`, shared by every figure's material), not as constants in its text: the figure's fragment program
+  is held under its size budget (test/bodyFix.test.js), and `bhHand` is one short loop over both hands' 18 bones.
 - **How much** (render/bodySkin.js `bhHand`; in JS operator/bodyHairCards.js `bhHandAt`): a point on a hand (part 4) takes
-  the nearest of its hand's bones (the nearer wrist's hand). Its density is the bone's share (`share` over the metacarpals,
-  `fingers` on the first phalanges, `thumb` of that on the thumb's) by where it is along the bone (`meta`: from a little
-  before the metacarpal, towards the wrist, fading over the knuckle; `along`: none on the knuckle, gone before the next
-  joint), × how far it faces the bone's back (`facing`) and is on the bone's own skin (`reach` × its radius). All of it ×
+  the nearest of both hands' bones. Its density is the bone's share (`share` over the metacarpals, `fingers` on the first
+  phalanges, `thumb` of that on the thumb's) by where it is along the bone (`along`: on a metacarpal in from the wrist and
+  fading over the knuckle; on a first phalanx none on the knuckle, gone before the next joint), × how far it faces the bone's back (`facing`) and is on the bone's own skin (`reach` × its radius). All of it ×
   the forearms' amount `uBH.x`, so it goes by sex, age and growth as the forearms do. The palm, the fingers' sides and
   their further segments have none.
 - **Its lie** is the nearest bone's way: from the wrist towards the knuckles on the back of the hand, down the finger on

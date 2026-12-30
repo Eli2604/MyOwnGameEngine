@@ -72,30 +72,25 @@ export function wxRegionNode(p, vG) {
 
 /* glsl:bhHand */
 /**
- * (WP-HANDBACKS) bodySkin.js bhHand: at p on a hand (rg 4) → vec4(the share of the arms' amount, the lie): the nearer wrist's
- * hand, the nearest of its bones (operator/skinShader.js HAND_HAIR_SEGS, the GLSL's HHS, HHD, HHY constants; HHL rounded as it
- * writes them), only on its back; elsewhere vec4(0, 0, 1, 0). Off the hands nothing is worked (an If, not a select).
+ * (WP-HANDBACKS) bodySkin.js bhHand: at p on a hand (rg 4) → vec4(the share of the arms' amount, the lie): the nearest of both
+ * hands' 18 bones (operator/skinShader.js HAND_HAIR_SEGS, here as constants: the GLSL reads them from the uniform uHH), its
+ * share w by the one window along it, only on its back; elsewhere vec4(0, 0, 1, 0). Off the hands nothing is worked (an If).
  */
 const HHR = L.hands;
 const handHair = Fn(([p, rg]) => {
   const out = vec4(0, 0, 1, 0).toVar('tsl_bhH');
   If(rg.greaterThan(3.5).and(rg.lessThan(4.5)), () => {
-    const r = length(p.sub(c3(HAND_FRAMES[0].W))).lessThan(length(p.sub(c3(HAND_FRAMES[1].W))));
-    const S0 = HAND_HAIR_SEGS[0], S1 = HAND_HAIR_SEGS[1];
-    const bd = float(1e9).toVar('tsl_bhBd'), f = float(0).toVar('tsl_bhF'), U = select(r, c3(S0[0].D), c3(S1[0].D)).toVar('tsl_bhU');
-    for (let k = 0; k < S0.length; k++) {
-      const S = select(r, c3(S0[k].S), c3(S1[k].S)), D = select(r, c3(S0[k].D), c3(S1[k].D)), Y = select(r, c3(S0[k].Y), c3(S1[k].Y));
-      const Lx = select(r, float(+S0[k].L.toFixed(4)), float(+S1[k].L.toFixed(4))), Ly = select(r, float(+S0[k].r.toFixed(4)), float(+S1[k].r.toFixed(4)));
-      const q = p.sub(S), s = dot(q, D), rd = q.sub(D.mul(s)), rl = length(rd);
-      const dd = rl.add(max(float(0), max(s.negate(), s.sub(Lx))));
-      If(dd.lessThan(bd), () => {
-        bd.assign(dd);
+    const bd = float(1).toVar('tsl_bhBd'), f = float(0).toVar('tsl_bhF'), U = c3(HAND_HAIR_SEGS[0][0].D).toVar('tsl_bhU');
+    for (const g of HAND_HAIR_SEGS.flat()) {
+      const D = c3(g.D), q = p.sub(c3(g.S)), s = dot(q, D);
+      const l = max(length(q.sub(D.mul(s))), 1e-5);
+      const e = l.add(max(float(0), max(s.negate(), s.sub(g.L))));
+      If(e.lessThan(bd), () => {
+        bd.assign(e);
         U.assign(D);
-        const t = s.div(Lx);
-        const w = k < 4
-          ? smoothstep(HHR.meta[0], HHR.meta[1], t).mul(float(1).sub(smoothstep(HHR.meta[2], HHR.meta[3], t))).mul(HHR.share)
-          : smoothstep(HHR.along[0], HHR.along[1], t).mul(float(1).sub(smoothstep(HHR.along[2], HHR.along[3], t))).mul(k < 8 ? HHR.fingers : HHR.fingers * HHR.thumb);
-        f.assign(w.mul(smoothstep(HHR.facing[0], HHR.facing[1], dot(rd, Y).div(max(rl, 1e-5)))).mul(float(1).sub(smoothstep(Ly.mul(HHR.reach[0]), Ly.mul(HHR.reach[1]), rl))));
+        const t = s.div(g.L);
+        const w = smoothstep(HHR.along[0], HHR.along[1], t).mul(float(1).sub(smoothstep(HHR.along[2], HHR.along[3], t))).mul(g.w);
+        f.assign(w.mul(smoothstep(HHR.facing[0], HHR.facing[1], dot(q, c3(g.Y)).div(l))).mul(float(1).sub(smoothstep(g.r * HHR.reach[0], g.r * HHR.reach[1], l))));
       });
     }
     out.assign(vec4(f, U));

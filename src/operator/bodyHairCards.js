@@ -1,7 +1,7 @@
 import HAIR from '../files/rules/bodyHair.json' with { type: 'json' };
 import { lcg } from '../sim/rng.js';
 import { cardWriter } from './hairCards.js';
-import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from './skinShader.js';
+import { VEIN_FRAMES, HAND_HAIR_SEGS } from './skinShader.js';
 
 /**
  * Short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): on the close rung
@@ -52,31 +52,27 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /**
- * (WP-HANDBACKS) The hair on a hand at bind-pose point p (render/bodySkin.js bhHand, line for line): the nearer wrist's hand,
- * the nearest of its bones (operator/skinShader.js HAND_HAIR_SEGS: by the distance off its segment), its share by its kind
- * and along it, only where the point is on its back (facing) and on its own skin (reach). → { d (0..1: × the arms' amount
- * BH[0]), U (the bone's way: the hair's lie), k (the bone), hand (0 right, 1 left) }.
+ * (WP-HANDBACKS) The hair on a hand at bind-pose point p (render/bodySkin.js bhHand, line for line): the nearest of both hands'
+ * 18 bones (operator/skinShader.js HAND_HAIR_SEGS: by the distance off its segment), its share (w) by the one window along it,
+ * only where the point is on its back (facing) and on its own skin (reach × its radius). → { d (0..1: × the arms' amount
+ * BH[0]), U (the bone's way: the hair's lie), k (the bone in its hand), hand (0 right, 1 left) }.
  */
 export function bhHandAt(p, L = LOOK) {
   const H = L.hands;
-  const dw = (i) => Math.hypot(p[0] - HAND_FRAMES[i].W[0], p[1] - HAND_FRAMES[i].W[1], p[2] - HAND_FRAMES[i].W[2]);
-  const hand = dw(0) < dw(1) ? 0 : 1;
-  const SG = HAND_HAIR_SEGS[hand];
-  let bd = 1e9, f = 0, U = SG[0].D, kb = 0;
-  for (let k = 0; k < SG.length; k++) {
-    const g = SG[k], q = [p[0] - g.S[0], p[1] - g.S[1], p[2] - g.S[2]], s = dot(q, g.D);
-    const rd = [q[0] - g.D[0] * s, q[1] - g.D[1] * s, q[2] - g.D[2] * s], rl = Math.hypot(...rd);
-    const dd = rl + Math.max(0, -s, s - g.L);
-    if (!(dd < bd)) continue;
-    bd = dd;
-    U = g.D;
-    kb = k;
-    const t = s / g.L;
-    const w = k < 4
-      ? H.share * sstep(H.meta[0], H.meta[1], t) * (1 - sstep(H.meta[2], H.meta[3], t))
-      : (k < 8 ? H.fingers : H.fingers * H.thumb) * sstep(H.along[0], H.along[1], t) * (1 - sstep(H.along[2], H.along[3], t));
-    f = w * sstep(H.facing[0], H.facing[1], dot(rd, g.Y) / Math.max(rl, 1e-5)) * (1 - sstep(g.r * H.reach[0], g.r * H.reach[1], rl));
-  }
+  let bd = 1, f = 0, U = HAND_HAIR_SEGS[0][0].D, kb = 0, hand = 0;
+  for (let i = 0; i < 2; i++)
+    for (let k = 0; k < HAND_HAIR_SEGS[i].length; k++) {
+      const g = HAND_HAIR_SEGS[i][k], q = [p[0] - g.S[0], p[1] - g.S[1], p[2] - g.S[2]], s = dot(q, g.D);
+      const l = Math.max(Math.hypot(q[0] - g.D[0] * s, q[1] - g.D[1] * s, q[2] - g.D[2] * s), 1e-5);
+      const e = l + Math.max(0, -s, s - g.L);
+      if (!(e < bd)) continue;
+      bd = e;
+      U = g.D;
+      kb = k;
+      hand = i;
+      const t = s / g.L;
+      f = g.w * sstep(H.along[0], H.along[1], t) * (1 - sstep(H.along[2], H.along[3], t)) * sstep(H.facing[0], H.facing[1], dot(q, g.Y) / l) * (1 - sstep(g.r * H.reach[0], g.r * H.reach[1], l));
+    }
   return { d: f, U, k: kb, hand };
 }
 /**
