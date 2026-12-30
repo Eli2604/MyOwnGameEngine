@@ -178,7 +178,8 @@ function troopLook(sim, T) {
   if (fright && (was === 'flee' || troopTo(sim, T, 'flee', 'fright'))) {
     if (was !== 'flee') {
       T.goal = null;
-      for (const k of T.members) if (!k.dead && k.act?.kind !== 'down') k.act = k.up > 0.3 ? { kind: 'down', until: now + 30 } : null;
+      // (one up a tree keeps his climb, his tree: flee() turns it into the way down; a 'down' without its tree has no way down)
+      for (const k of T.members) if (!k.dead && k.act?.kind !== 'down' && k.act?.kind !== 'climb') k.act = null;
       const caller = T.members.find((k) => !k.dead);
       if (caller) {
         w.events?.push({ type: 'apeCall', pos: caller.p.slice(), time: now, call: 'scream', species: T.species });
@@ -709,7 +710,7 @@ function climbStep(sim, m, dt) {
 /** Fleeing: away from the fright by a dry way, along the bank where the water bars it; the silverback last, between. */
 function flee(sim, m, dt) {
   const T = m.troop;
-  if (m.up > 0.3 || m.act?.kind === 'climb' || m.act?.kind === 'down') {
+  if (m.act?.perch && (m.up > 0.3 || m.act.kind === 'climb' || m.act.kind === 'down')) {
     if (m.act?.kind === 'climb') (m.act.kind = 'down'), (m.act.stage = m.act.stage === 'to' ? 'off' : m.act.stage === 'perch' || m.act.stage === 'out' ? 'in' : 'descend'), (m.act.u = 0), (m.act.y ??= m.p[1]);
     return climbStep(sim, m, dt);
   }

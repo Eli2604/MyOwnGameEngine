@@ -141,6 +141,8 @@ function policeRun(driver, steps = 9000) {
   const marks = [];
   const seen = new Set();
   const off = [];
+  // (the states the calls left them in: a call is answered, a car sent, within the next step)
+  for (const C of P.crimes) seen.add(C.state);
   for (let k = 0; k < steps; k++) {
     step(sim);
     for (const C of P.crimes) {

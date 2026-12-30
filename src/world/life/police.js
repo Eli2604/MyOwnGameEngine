@@ -992,6 +992,13 @@ function stopSpeeding(c) {
   c.speeding = null;
 }
 
+/** The speeders' own random numbers (made when first wanted: a snapshot drops the function, so made again). */
+function speedRand(city) {
+  const P = city.police;
+  if (typeof P.speedRand !== 'function') P.speedRand = rng(city.seed * 977 + 13);
+  return P.speedRand();
+}
+
 /**
  * The speeders: one now and then (SPEEDER.every s, its own random numbers: the rest of the city's unchanged), slowing
  * again in time; a patrol car on its beat (its crew aboard) seeing one within SPEEDER.sight m over SPEEDER.over × the
@@ -1000,12 +1007,11 @@ function stopSpeeding(c) {
 function stepSpeeders(city) {
   const P = city.police, t = city.t, S = city.S;
   if (city.opts.speeders === false) return;
-  P.speedRand ??= rng(city.seed * 977 + 13);
-  P.nextSpeeder ??= t + SPEEDER.every * (0.5 + P.speedRand());
+    P.nextSpeeder ??= t + SPEEDER.every * (0.5 + speedRand(city));
   if (t >= P.nextSpeeder) {
-    P.nextSpeeder = t + SPEEDER.every * (0.5 + P.speedRand());
+    P.nextSpeeder = t + SPEEDER.every * (0.5 + speedRand(city));
     const can = city.cars.filter(mayspeed);
-    if (can.length) startSpeeding(city, can[Math.floor(P.speedRand() * can.length)]);
+    if (can.length) startSpeeding(city, can[Math.floor(speedRand(city) * can.length)]);
   }
   for (const c of city.cars) {
     if (!c.speeding) continue;
@@ -1048,7 +1054,7 @@ export function speederSeen(city, u, c) {
   // (where he was going: on his way there again after the ticket)
   C.resume = { dest: c.dest, onArrive: c.onArrive };
   startPursuit(city, u, C, hooks(city));
-  if (P.speedRand() >= SPEEDER.flee) {
+  if (speedRand(city) >= SPEEDER.flee) {
     // he pulls over: to the kerb a little ahead, and stops
     c.flee = false;
     stopSpeeding(c);
