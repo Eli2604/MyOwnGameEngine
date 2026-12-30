@@ -2902,7 +2902,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.369Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (creatures/animals/cat/figure.glb, its tiger variant: render/animals.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -2910,6 +2910,24 @@
  "coats": {
   "tiger": {
    "label": "Tiger — tiger",
+   "colours": {
+    "base": [
+     0.86,
+     0.45,
+     0.12
+    ],
+    "stripe": [
+     0.04,
+     0.03,
+     0.03
+    ],
+    "belly": [
+     0.95,
+     0.93,
+     0.88
+    ],
+    "pattern": 2
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -2994,6 +3012,24 @@
   "leopard": {
    "species": "leopard",
    "label": "Leopard — leopard",
+   "colours": {
+    "base": [
+     0.84,
+     0.64,
+     0.3
+    ],
+    "stripe": [
+     0.08,
+     0.06,
+     0.04
+    ],
+    "belly": [
+     0.94,
+     0.9,
+     0.8
+    ],
+    "pattern": 3
+   },
    "groom": {
     "v": 1,
     "regions": {

@@ -1,5 +1,5 @@
 /**
- * Weather zones (PLAN2 E, models/weatherZone.js): the weather at a point, the world's with the zones
+ * Weather zones (PLAN2 E, library/models/weatherZone.json): the weather at a point, the world's with the zones
  * over it blended in; the rain per ground column (w.rainField, mm/h) that the wetting and the
  * puddles use (sim/simulation.js applyWater, sim/rainPuddles.js), kept while nothing changes.
  * w.weatherZones: [{ params, c (its middle), across (its width's direction) }].

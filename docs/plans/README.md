@@ -14,7 +14,6 @@ documentation is [docs/README.md](../README.md).
 | [User checks](PLAN.md#user-checks) | The checks that need a person (motion and looks by eye, the editor by hand, the GPU's numbers), with their items in `scripts/planChecks.data.mjs`; the waiting ones numbered in the plan, the answers in [the done items](history/done-items.md#user-checks-passed-and-failed). The old tests for tonight (retired 2026-12-24) and the 2026-12-23 automatic run: [history](history/test-tonight-2026-12-23.md). |
 | [The done items](history/done-items.md) | Every item done (or the done part of one), with the engine page that describes it now and its history. |
 | [The plans' history](history/README.md) | The old plans as they were written, and Plan 3's phases M–HO with a one-line result each. |
-| [Hair growth brushes](hair-growth-brushes.md) | The plan for painting where hair grows (beards, the scalp, the brows, short body hair) and each zone's properties, in the Rig, 📦 Objects and the assistant: FEAT-417 to FEAT-422. |
 | [PLAN3](PLAN3.md) | The map of Plan 3's phases into [history/](history/README.md) (kept: many links cite its phase anchors). |
 
 **Merged into the plan on 2026-12-23** (the full text of each is in [the history](history/README.md); the short pages
@@ -22,6 +21,10 @@ that pointed there from the old paths were removed the same evening): the featur
 knowledge sources are kept there as reference), the leftover plan, model extraction, code to files, the next agents'
 round, the old TODO list, and Plan 1 and Plan 2 (done). What was dropped as obsolete in the merge:
 [dropped-plans.md](history/dropped-plans.md).
+
+**Finished topic plans** (moved to [the history](history/README.md#finished-topic-plans) once built): the hair growth
+brushes (FEAT-417 to FEAT-422, finished 2026-12-30: [its history](history/hair-growth-brushes.md); how it works now:
+[hair zones](../engine/people/hair-zones.md)).
 
 Related pages outside this folder: [positioning](../positioning.md) (where the engine stands next to Blender, Godot
 and Jolt; its items are in the plan).

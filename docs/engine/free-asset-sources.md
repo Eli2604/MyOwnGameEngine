@@ -56,6 +56,8 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
 | [Agora community](https://agora.community/) | personal, non-commercial; no redistribution | **local-only** | open the site + export from Blender + drop the FBX/GLB | Maya and Blender scenes | none here (account on the site) |
 | [FreePBR](https://freepbr.com/) | free non-commercial, no redistribution | **no** | link only | PBR sets | — |
 | [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) | CC BY 4.0 | **no** (not CC0) | by hand, outside the repo | OpenUSD | — |
+| [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 | **local-only** | `node scripts/fetchAnatomy.mjs` into local-assets/anatomy/ | OBJ (per part) | none |
+| [Z-Anatomy](https://github.com/Z-Anatomy) | CC BY-SA 4.0, some parts CC BY-NC | **no** (BodyParts3D used instead) | — | .blend | — |
 
 ## Poly Haven
 
@@ -294,6 +296,21 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
   Blender (it imports USD) and drop the GLB on the library; keep it out of git. These are high-detail assets that
   need decimation or LODs for the browser.
 
+## BodyParts3D and Z-Anatomy
+
+- **BodyParts3D** (the Database Center for Life Science, Japan): <https://dbarchive.biosciencedbc.jp/en/bodyparts3d/>.
+  Licence **CC BY 4.0** (<https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html>, checked 2026-12-30). The
+  credit: "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International".
+  The whole human body as one OBJ per part (FMA concepts; the IS-A tree's 143 MB zip, the PART-OF tree's 62 MB),
+  millimetres, z up.
+- **Z-Anatomy** (<https://github.com/Z-Anatomy>): a Blender atlas built on BodyParts3D, CC BY-SA 4.0, some of its
+  parts CC BY-NC (the inner ear, the kidney). Not used: BodyParts3D has the skeleton and the major muscles under
+  the looser licence, and no non-commercial part may be used.
+- **Fit:** CC BY is **local-only** here (no credits screen). The anatomy view's script
+  (`node scripts/fetchAnatomy.mjs`) fetches BodyParts3D into the git-ignored `local-assets/anatomy/` with a
+  `LICENSE.txt` and cuts its bones and muscles to game sizes; human.html shows the credit. Organs, vessels and
+  nerves are left out. See [the anatomy view](people/anatomy-view.md).
+
 ## How the editor does it
 
 - **The proxy** (`scripts/assetProxy.mjs`): `/asset-proxy/<source>/<host>/<path>?<query>` on the dev server
@@ -335,6 +352,24 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
 - **Tests:** `test/assetSources.test.js` (fetch stubbed, no network; fixtures in `test/fixtures/assetSources/`);
   `test/assetSources3.test.js` (Fab's recorded search, the gate's new decisions, the local-only import and what
   keeps it out); `test/mixamoRetarget.test.js` (the Mixamo bone map and retarget on a synthetic skeleton).
+
+## The dev server's config stays small (WP-VITEDEV)
+
+Vite bundles `vite.config.js` and every local file it imports with esbuild before node runs it, and puts a
+`const __dirname = …` line at the top of each file. So the config's plugins (`scripts/devObjects.mjs`,
+`scripts/assetProxy.mjs`, `scripts/devRules.mjs`) import no engine code at their top:
+
+- `scripts/devObjects.mjs` loads `src/models/modelLibrary.js` (an entry's shape) only when it writes an object,
+  with `import()` of a URL that esbuild leaves alone. Through it the engine's graph came in: `src/physics/`
+  ↔ `src/sim/contact.js` in a cycle, with the top-level await of `src/rig/rigFiles.js` behind
+  `physics/rigCore.js`. In esbuild's lazy init wrappers that became an `await` inside a plain function, and the
+  config failed with *Unexpected reserved word*.
+- `scripts/assetProxy.mjs` loads `scripts/sourceImport.mjs` the same way, on the first import request. So its
+  graph, including the shebang scripts `scripts/credits.mjs` and `scripts/blendToGlb.mjs`, is node's. A shebang
+  is only valid at column 0, so it broke once Vite's line went in front of it.
+
+`test/viteConfig.test.js` bundles the config the way Vite does. It fails when an engine module, the source import
+or a lazy init wrapper gets into the bundle.
 
 ## See also
 

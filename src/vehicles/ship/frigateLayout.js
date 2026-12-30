@@ -1,5 +1,5 @@
 /**
- * The frigate's layout: the contract the model (models/frigate.js: its voxels), its drawing
+ * The frigate's layout: the contract the model (library/models/frigate.json: its voxels), its drawing
  * (render/frigate.js: the modelled ship), the simulation of its sails, rigging, anchors and guns
  * and its crew build on. A Spanish frigate of the 1780s (after the Fregata Siglo XVIII replica):
  * 46.2 m on deck, 11.5 m in the beam, 5.35 m draft, 26 eighteen-pounders on the gun deck under

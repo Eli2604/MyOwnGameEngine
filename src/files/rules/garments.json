@@ -96,7 +96,9 @@
       "chiffon": "fabricSheer",
       "gauze": "fabricCotton",
       "glitter": "fabricNylon",
-      "fauxFur": "fabricKnit"
+      "fauxFur": "fabricKnit",
+      "mohair": "fabricKnit",
+      "angora": "fabricKnit"
     }
   },
   "wrinkle": {

@@ -14,10 +14,12 @@ import { washAirAt, washDepth } from './shake.js';
  *
  * Not counted twice: the cells written are marked (w.wingAir.M); sim/airAt.js leaves the field's 'wing' push out
  * where a cell is marked (and awake, the marks fresh: RULES.grid.trust s), and adds it on read everywhere else
- * (outside the grid, in sleeping cells, above the column, with the air on the GPU: sim/gpu/gpuAir.js runs no
- * stirrers, so nothing is written and nothing is left out).
+ * (outside the grid, in sleeping cells, above the column). With the air on the GPU (WP-WASH4) the same push goes into
+ * the GPU grid: sim/gpu/airPush.js writes it, and the trailing vortices', into the velocity the GPU's velocity kernel
+ * adds to its cells (sim/gpu/gpuAir.js, its 'suck' field), the cells marked the same, so the GPU grid's smoke feels it.
  *
- *   stirWingAir(w, dt)       each air step (sim/air.js): the push into vx, vy, vz; w.wingAir { live, M, cells, t }
+ *   stirWingAir(w, into)     each air step (sim/air.js): the push into vx, vy, vz (into: the GPU's pushed velocity,
+ *                            3 a cell, in their place); w.wingAir { live, M, cells, t }
  *   wingCarried(w, a)        does air cell a carry the wings' push already (sim/airAt.js)
  *   wingLive(w)              the sources pushing the grid now: [{ s, k }] (sim/activity.js wakes their cells)
  *   wingMarkR(s)             how far round a source (m) its cells are woken (sim/activity.js)
@@ -50,8 +52,8 @@ export function wingCarried(w, a) {
   return !(w.airAwake && !w.airAwake[a]);
 }
 
-/** Each air step: the wings' push added into the awake cells' velocity (after stepAir laid it, sim/air.js). */
-export function stirWingAir(w) {
+/** Each air step: the wings' push added into the awake cells' velocity (after stepAir laid it, sim/air.js); into: the GPU's pushed velocity in its place. */
+export function stirWingAir(w, into = null) {
   const src = w.wingSrc;
   const S0 = w.wingAir;
   if (!src?.length && !S0?.seen.size && !S0?.cells.length) return;
@@ -71,8 +73,20 @@ export function stirWingAir(w) {
   cells.length = 0;
   S.t = now;
   if (!S.live.length) return;
-  const { anx, any, anz, ah, vx, vy, vz, occ } = w;
+  const { anx, any, anz, ah, occ } = w;
   const awake = w.airAwake;
+  // (the grid's own velocity, or the GPU's pushed velocity interleaved 3 a cell)
+  const put = into
+    ? (a, x, y, z) => {
+        into[a * 3] += x;
+        into[a * 3 + 1] += y;
+        into[a * 3 + 2] += z;
+      }
+    : (a, x, y, z) => {
+        w.vx[a] += x;
+        w.vy[a] += y;
+        w.vz[a] += z;
+      };
   for (const { s, k } of S.live) {
     const A = s.air;
     if (!A || !(A.R > 0)) continue;
@@ -109,8 +123,7 @@ export function stirWingAir(w) {
             const e = Math.exp(-Math.max(0, (ay + 0.5) * ah - s.p[1]) / delta);
             if (U * e < G.minU) break;
             const c = cU * e * open;
-            vx[a] += _v[0] * c;
-            vz[a] += _v[2] * c;
+            put(a, _v[0] * c, 0, _v[2] * c);
             if (!M[a]) {
               M[a] = 1;
               cells.push(a);
@@ -129,9 +142,7 @@ export function stirWingAir(w) {
           const u = Math.hypot(_v[0], _v[1], _v[2]);
           if (u < G.minU) continue;
           const c = (u > G.maxU ? G.maxU / u : 1) * open;
-          vx[a] += _v[0] * c;
-          vy[a] += (ay === 0 && _v[1] < 0 ? 0 : _v[1]) * c;
-          vz[a] += _v[2] * c;
+          put(a, _v[0] * c, (ay === 0 && _v[1] < 0 ? 0 : _v[1]) * c, _v[2] * c);
           if (!M[a]) {
             M[a] = 1;
             cells.push(a);

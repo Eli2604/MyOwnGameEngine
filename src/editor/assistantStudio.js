@@ -135,7 +135,7 @@ export const studioMethods = {
         .map(([id, n]) => ({ id, label: n.label, tier: n.tier, ...(n.requires?.length ? { requires: n.requires } : {}), acts: n.acts }));
       if (nodes.length) out.push({ discipline: d, label: D.label, nodes });
     }
-    return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, marksman, medic, officer, civilian, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
+    return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, civilian, rescue, climber, pirate, jetPilot, reveller, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
   },
   async listLooks() {
     const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
@@ -147,6 +147,7 @@ export const studioMethods = {
     const NT = await import('../sim/neckTurn.js');
     const HJ = await import('../sim/headJewellery.js');
     const FS = await import('../sim/faceScars.js');
+    const BS = await import('../sim/bodyScars.js');
     const TV = await import('../sim/teethVary.js');
     const { JEWELLERY } = await import('../ai/agentKit.js');
     const HM = await import('../sim/hairMask.js');
@@ -159,10 +160,12 @@ export const studioMethods = {
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
       // (FEAT-368: the head jewellery library and the face's scars, sim/headJewellery.js, sim/faceScars.js)
-      jewellery: { use: 'looks.jewellery: a list of model ids (one a kind\'s place; "id@point" at a point of its kind\'s points, e.g. "ring-signet@indexR1", "wrist-cuff@wristR"; "id:metal" for its own metal; several rings at once, one entry a finger, e.g. ["ring-band@indexL1", "ring-signet@middleL1", "ring-stone@ringL1"]; "~over" or "~under" after a necklace, bracelet or arm band: worn over the clothes, on them, or under them, tucked and hidden where they cover it, e.g. "neck-pendant~under", "wrist-cuff@wristR~over"; else its kind\'s way: layers) and the old kinds; looks.metal over the models\' own', layers: HJ.JEWEL_LAYERS.kinds, points: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).filter(([, K]) => K.points).map(([k, K]) => [k, K.points])), kinds: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).map(([k, K]) => [k, Object.fromEntries(K.models.map((id) => [id, HJ.jewelName(id)]))])), metals: Object.keys(HJ.JEWEL_METALS), oldKinds: Object.keys(JEWELLERY) },
+      jewellery: { use: 'looks.jewellery: a list of model ids (one a kind\'s place; "id@point" at a point of its kind\'s points, e.g. "ring-signet@indexR1", "wrist-cuff@wristR"; "id:metal" for its own metal; several rings at once, one entry a finger, e.g. ["ring-band@indexL1", "ring-signet@middleL1", "ring-stone@ringL1"]; "~over" or "~under" after a necklace, bracelet or arm band: worn over the clothes, on them, or under them, tucked and hidden where they cover it, e.g. "neck-pendant~under", "wrist-cuff@wristR~over"; else its kind\'s way: layers; in the hair (FEAT-459): haircrown, hairband, hairclip at its points, hairtie round a ponytail, bun or braids, the hair pressed under them) and the old kinds; looks.metal over the models\' own', layers: HJ.JEWEL_LAYERS.kinds, points: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).filter(([, K]) => K.points).map(([k, K]) => [k, K.points])), kinds: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).map(([k, K]) => [k, Object.fromEntries(K.models.map((id) => [id, HJ.jewelName(id)]))])), metals: Object.keys(HJ.JEWEL_METALS), oldKinds: Object.keys(JEWELLERY) },
       // (FEAT-417: where hair grows, painted per zone: sim/hairMask.js, src/files/rules/hairMask.json; paintHair, setHairZone)
-      hairZones: { use: 'paintHair paints a zone (grow, shave, erase) at a preset or a spot; setHairZone makes one and sets its properties. Built-in zones keep their formula, the paint adds or takes away; scalp, brows and beard take their properties from groom regions. Head frame: m, x his left, y up from the eyes, z forward; body zones: the bind pose (m, x his left).', builtIn: HM.BUILT_IN_ZONES, bases: Object.fromEntries(Object.entries(HM.HAIR_MASK.bases).map(([k, B]) => [k, { frame: B.frame, len: B.len, strandsPerCm2: B.perCm2 }])), props: { len: 'm (by its base)', ...Object.fromEntries(Object.entries(HM.HAIR_MASK.props).map(([k, r]) => [k, r])), root: '#rrggbb', tip: '#rrggbb', flow: HM.HAIR_MASK.flows }, presets: Object.fromEntries(Object.entries(HM.HAIR_PRESETS).map(([k, P]) => [k, { label: P.label, zone: P.zone, base: P.base, ...(P.op ? { op: P.op } : {}) }])) },
+      hairZones: { use: 'paintHair paints a zone (grow, shave, erase) at a preset or a spot; setHairZone makes one and sets its properties. Built-in zones keep their formula, the paint adds or takes away; scalp, brows and beard: setHairZone sets their len, dens, clump, curl, lie and colours in their groom region, thick and rootDark their own. Head frame: m, x his left, y up from the eyes, z forward; body zones: the bind pose (m, x his left).', builtIn: HM.BUILT_IN_ZONES, bases: Object.fromEntries(Object.entries(HM.HAIR_MASK.bases).filter(([, B]) => !B.creature).map(([k, B]) => [k, { frame: B.frame, len: B.len, strandsPerCm2: B.perCm2 }])), props: { len: 'm (by its base)', ...Object.fromEntries(Object.entries(HM.HAIR_MASK.props).map(([k, r]) => [k, r])), root: '#rrggbb', tip: '#rrggbb', flow: HM.HAIR_MASK.flows }, presets: Object.fromEntries(Object.entries(HM.HAIR_PRESETS).map(([k, P]) => [k, { label: P.label, zone: P.zone, base: P.base, ...(P.op ? { op: P.op } : {}) }])) },
       faceScars: { use: 'looks.face.scars: [{ x, y (head-local m: x his left, y up from the eyes), len, w (m), rot (deg, 0 across), age (0 fresh red .. 1 pale silver) }]', max: FS.SCAR_MAX, range: FS.FACE_SCARS.range },
+      // (FEAT-462 WP-BODYSCARS: scars on the body, sim/bodyScars.js)
+      bodyScars: { use: 'looks.bodyScars: [{ zone, x, y, z (a bind-pose point on his skin, m: x his left, y up, z ahead), len, w (m), rot (deg about the skin\'s normal: 0 round the limb or across the trunk, 90 along it), age (0 fresh red .. 1 old, pale and sunken) }]; the skin\'s four slots shared with wounds and bruises', max: BS.BODY_SCAR_MAX, zones: Object.fromEntries(Object.entries(BS.BODY_SCARS.zones).map(([k, Z]) => [k, Z.label])), range: BS.BODY_SCARS.range },
     };
   },
   async exportScene({ id } = {}) {
@@ -240,7 +243,7 @@ export const studioMethods = {
     if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
     const B = await import('../rig/benchPlayWorld.js');
     const choices = B.benchPlayChoices(w, e);
-    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (Animations › Objects with it), then place that object' };
+    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (its sub navigation’s 📦 Objects), then place that object' };
     const opts = { object: a.object ?? null, anim: a.anim ?? null };
     if (a.walk === false) B.startObjectPlay(w, e, opts);
     else B.benchPlayTask(sim, e, opts);
@@ -704,12 +707,26 @@ export const studioPlans = {
       did.push(`${k} ${v}`);
     }
     if (a.skin) {
-      const L = D.layersFull(B);
-      if (a.skin.veins !== undefined) L.skin.veins = a.skin.veins;
-      if (a.skin.tendons !== undefined) L.skin.tendons = a.skin.tendons;
-      if (a.skin.scars) L.skin.scars = a.skin.scars.filter((s) => s.length === 7 && s.every(Number.isFinite));
-      B = normalizeBody({ ...(B ?? {}), layers: L });
-      did.push(`skin ${Object.keys(a.skin).join(', ')}`);
+      const { stiffness, ...rest } = a.skin;
+      if (Object.keys(rest).length) {
+        const L = D.layersFull(B);
+        if (rest.veins !== undefined) L.skin.veins = rest.veins;
+        if (rest.tendons !== undefined) L.skin.tendons = rest.tendons;
+        if (rest.scars) L.skin.scars = rest.scars.filter((s) => s.length === 7 && s.every(Number.isFinite));
+        B = normalizeBody({ ...(B ?? {}), layers: L });
+        did.push(`skin ${Object.keys(rest).join(', ')}`);
+      }
+      // (WP-SAVEUNIFORM, 762: his head skin's stiffness, his body's (body.headSkin, sim/headCloth.js: the 🙂 Head tab's slider), in the rules' range)
+      if (stiffness !== undefined) {
+        const { normalizeHeadSkin, skinStiffOf } = await import('../sim/headCloth.js');
+        if (!Number.isFinite(+stiffness) || +stiffness <= 0) left.push('skin.stiffness');
+        else {
+          const { headSkin, ...b } = B ?? {};
+          const hs = normalizeHeadSkin(+stiffness);
+          B = normalizeBody({ ...b, ...(hs ? { headSkin: hs } : {}) });
+          did.push(`head skin stiffness ×${skinStiffOf(B)}`);
+        }
+      }
     }
     if (!did.length) throw new Error(`Nothing to design${left.length ? ` (not taken: ${left.join(', ')})` : ''}: give a design, random, bones, build, fat, muscle, fatRegions, age, posture, asym or skin.`);
     T.lib[i] = normalizeAgent({ ...A, body: B });
@@ -824,7 +841,7 @@ export const studioPlans = {
     if (bad.length) throw new Error(`No garment ${bad.join(', ')} (the templates: ${P.CLOTH_TEMPLATE_KEYS.join(', ')}).`);
     const badMat = a.garments.filter((g) => g.material && !P.CLOTH_MATERIALS[g.material]).map((g) => g.material);
     if (badMat.length) throw new Error(`No cloth ${badMat.join(', ')} (${P.CLOTH_MATERIAL_KEYS.join(', ')}).`);
-    const made = a.garments.map((g) => P.templateGarment(g.template, { ...(g.material ? { mat: g.material, thick: P.CLOTH_MATERIALS[g.material].thick } : {}), ...(g.colour ? { col: g.colour } : {}), ...(g.colour2 ? { col2: g.colour2 } : {}), ...(g.print ? { print: g.print } : {}), ...(g.ease !== undefined ? { ease: g.ease } : {}), ...(g.layer !== undefined ? { layer: g.layer } : {}), ...(g.name ? { n: g.name } : {}) }));
+    const made = a.garments.map((g) => P.templateGarment(g.template, { ...(g.material ? { mat: g.material, thick: P.CLOTH_MATERIALS[g.material].thick } : {}), ...(g.colour ? { col: g.colour } : {}), ...(g.colour2 ? { col2: g.colour2 } : {}), ...(g.print ? { print: g.print } : {}), ...(g.ease !== undefined ? { ease: g.ease } : {}), ...(g.layer !== undefined ? { layer: g.layer } : {}), ...(g.name ? { n: g.name } : {}), ...(g.fasten && g.fasten !== 'none' ? { fasten: g.fasten } : {}), ...(g.open !== undefined ? { open: g.open } : {}), ...(g.pockets ? { pockets: g.pockets } : {}) }));
     const had = a.keep ? P.normalizeCloth(A.looks?.cloth)?.g ?? [] : [];
     const cloth = P.normalizeCloth({ v: 1, g: [...had, ...made] });
     const looks = { ...(A.looks ?? {}) };
@@ -989,7 +1006,18 @@ export const studioPlans = {
       did.push(`${d.factions[p.a].name} and ${d.factions[p.b].name}: ${p.is ?? d.relations.default}`);
     }
     if (!did.length) throw new Error('Nothing to change: faction, remove, pairs.');
-    return { summary: `The factions: ${did.join('; ')}`, result: { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length } };
+    const result = { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length };
+    return {
+      summary: `The factions: ${did.join('; ')}`, result,
+      // (WP-SAVEUNIFORM: save: true writes src/files/rules/factions.json through the dev server, as the Factions pane's 💾
+      // does, once the change is in place; none: kept in this browser, said so)
+      ...(a.save && T.live ? {
+        afterApply: async () => {
+          const { saveFactionsToProject } = await import('../files/rulesToProject.js');
+          Object.assign(result, await saveFactionsToProject({ storage: this?.o?.storage }).then((r) => ({ saved: r.written }), (e) => ({ kept: 'this browser', notSaved: String(e?.message ?? e) })));
+        },
+      } : {}),
+    };
   },
 };
 

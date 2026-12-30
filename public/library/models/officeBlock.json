@@ -1,0 +1,15 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "officeBlock",
+ "label": "Office block with a lab (the office movie)",
+ "about": "The office building of the office movie (src/office/: ?scenario=officeMovie): a two-storey office block with a lab wing, its rooms, doors and furniture (buildings/office-block, made by models/officeBlockDesign.js): its parts at their real thickness voxelized part by part, its furniture its layout's pieces as bodies when furnished. Its finishes are drawn over its voxels (render/officeDress.js, the prop officeDress: facade panels, reveals and cills, the roof's membrane and coping, plaster, ceilings and their lights, carpet, the lab's floor and walls, door frames and leaves), their record from its file's spaces and points (models/officeBlockFile.js officeDress; OFFICE_BLOCK says where everything is). Local frame: its footprint centred on the origin (x −12…12, z −7…7, +z its front), y up from the ground.",
+ "shape": { "kind": "entry", "id": "buildings/office-block", "h": 0.25 },
+ "params": { "furnished": {"value": true, "label": "Furnished (desks, chairs, screens; the lab’s benches, glassware, chemicals)"} },
+ "hooks": {
+  "emit": [
+   { "into": "furniture", "value": {"@if": "furnished", "then": {"@furniture": {"furnished": true}}} },
+   { "into": "props", "value": [{"type": "officeDress", "p": [0,0,0], "params": {"@make": "officeDress"}}] }
+  ]
+ }
+}

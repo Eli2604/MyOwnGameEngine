@@ -168,7 +168,9 @@ test('the beasts\' hides (tsl:beast), with and without a coat map, and the coat 
   const k = geo.attributes.position.count;
   geo.setAttribute('aCu', new THREE.BufferAttribute(new Float32Array(k * 3), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(k * 3), 3));
-  for (const pattern of [0, 1, 2]) {
+  // (WP-ONELOOK: a cat's cards and fins, 10 + its pattern, read its pattern's inputs by vertex too: aCq)
+  geo.setAttribute('aCq', new THREE.BufferAttribute(new Float32Array(k * 4).fill(1), 4));
+  for (const pattern of [0, 1, 2, 11, 12, 13]) {
     const oc = compiled(new THREE.Mesh(geo, coatCardMaterial(pattern, [0.03, 0.03, 0.03])));
     assert.match(oc.name, /\(tsl:coat\)$/);
     within(oc, `coat cards ${pattern}`, MAX_OUT, false);

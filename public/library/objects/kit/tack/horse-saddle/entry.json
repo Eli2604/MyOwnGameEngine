@@ -1,0 +1,1766 @@
+{
+ "id": "kit/tack/horse-saddle",
+ "name": "Riding saddle",
+ "tags": [
+  "gear",
+  "tack",
+  "worn:animal",
+  "tack:horse",
+  "saddle"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 80352
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 24140
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Pad @body~chest",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#e9e3d6",
+    "draw": {
+     "color": "#e9e3d6"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Seat @body~chest",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#5a3520",
+    "draw": {
+     "color": "#5a3520"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Flaps @body~chest",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#5a3520",
+    "draw": {
+     "color": "#5a3520"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Girth @body",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#5a3520",
+    "draw": {
+     "color": "#5a3520"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stirrup leathers @body",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#5a3520",
+    "draw": {
+     "color": "#5a3520"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Stirrups @body",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#b8bcc0",
+    "draw": {
+     "color": "#b8bcc0"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Buckles @body (small)",
+   "color": "#b08a3e",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#b08a3e",
+    "draw": {
+     "color": "#b08a3e"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 9,
+ "shape": {
+  "min": [
+   -0.4820958077907562,
+   0.6439999938011169,
+   -0.16982823610305786
+  ],
+  "max": [
+   0.4820958077907562,
+   1.7192652225494385,
+   0.5064060688018799
+  ],
+  "size": [
+   0.9641916155815125,
+   1.0752652287483215,
+   0.6762343049049377
+  ],
+  "cell": 0.03,
+  "origin": [
+   -0.495,
+   0.6416326081752777,
+   -0.17671108365058896
+  ],
+  "n": [
+   33,
+   36,
+   23
+  ],
+  "cells": "vgYAAgETAAIBCwACAREAAgENAAMBDQADAQ8ABQEHAAUBEgANAe0HAAEBFQABAQoAAgETAAIBCwACAREAAgENAAMBDQADAQ8ABQEHAAUBEwALAc0HAAEBFQABAQkAAgEVAAIBCQACARMAAgELAAIBEQACAQ0AAwENAAMBDgABAgUBBgAGAQECDgAEAgsBBAIPABECEQAPAhQACwIZAAUCywYAAgEVAAIBCAACARUAAgEJAAIBEwACAQsAAgERAAIBDQADAQ0AAwEOAAECBQEHAAUBAQIOAAQCCwEEAg8AEQISAA0CFgAKAukGAAIBFQACAQgAAgEVAAIBCQACARMAAgELAAIBEQACAQ0AAwENAAMBDgABAgUBBwAFAQECDgADAg0BAwIQAA8CFAALAukGAAEBFwABAQgAAgEVAAIBCAACARUAAgEJAAIBEwACAQsAAgERAAIBDQACAQ8AAgEOAAECBQEHAAUBAQIPAAICDQECAhEADwIUAAsC6QYAAQEXAAEBCAACARUAAgEIAAIBFQACAQkAAgETAAIBCwACAREAAgEMAAMBDwADAQ0AAQIEAQkABAEBAg8AAgINAQICEQAPAhUACQKGBgABAxkAAQMGAAEDGQABAwYAAQMZAAEDBgABAwEBFwABAQEDBgABAwIBFQACAQEDBwACARUAAgEIAAEDAgETAAIBAQMJAAEDAgERAAIBAQMLAAMBDwADAQ0AAQIEAQkABAEBAg8AAQIPAQECEgADAgcBAwIXAAcChwYAAQMZAAEDBgABAxkAAQMGAAEDGQABAwYAAQMBARcAAQEBAwYAAQMCARUAAgEBAwcAAgEVAAIBCAABAwIBEwACAQEDCQADAREAAwELAAMBDwADAQ0ABAELAAQBDwABAg8BAQIRAAMCCQEDAhYABwKHBgABAxkAAQMGAAEDGQABAwYAAQMZAAEDBgABAwEBFwABAQEDBgABAwIBFQACAQEDBwACARUAAgEIAAEDAgETAAIBAQMJAAIBEwACAQsAAwEPAAMBDQAEAQsABAEPAAECBgECAAcBAQIRAAICCwECAhQACwKFBgABAxkAAQMGAAEDGQABAwYAAQMZAAEDBgABAwEBFwABAQEDBgABAwIBFQACAQEDBwACARUAAgEIAAEDAgETAAIBAQMJAAIBEwACAQsAAwEPAAMBDAABAwMBDQADAQEDDQABAgUBBwAFAQECDwACAg0BAgISAAQCBQEEAoQGAAEDGQABAwYAAQMZAAEDBgABAxkAAQMGAAEDAQEXAAEBAQMHAAIBFQACAQgAAgEVAAIBCAABAwIBEwACAQEDCQACARMAAgEKAAEDAgERAAIBAQMLAAEDAgEPAAIBAQMNAAECBAEJAAQBAQIPAAECDwEBAhIAAgIJAQICFgAJAuUFAAEDGQABAwYAAQMZAAEDBgACAxcAAgMGAAEDAQEXAAEBAQMHAAIBFQACAQgAAgEVAAIBCAABAwEBFAACAQEDCQACARMAAgEKAAEDAgERAAIBAQMLAAEDAgEPAAIBAQMNAAECAwELAAMBAQIPAAECBgEDAAYBAQIRAAICCwECAhQACwKdAgANBBIABAQJAAQEDwADBA0AAwQNAAIEEQACBAsAAgQTAAIECgACBBMAAgQJAAIEFQACBAgAAgQVAAIECAABBBcAAQQIAAEEFwABBAgAAQQXAAEECAABBBcAAQQIAAEEFwABBAgAAQQXAAEEBwABAwEEFwABBAEDBgABAwEEFwABBAEDBgACAxcAAgMGAAEDAQEXAAEBAQMHAAIBFQACAQgAAgEVAAIBCAABAwEBFQABAQEDCQACARMAAgEKAAEDAgERAAIBAQMLAAMBDwADAQwAAQIDAQ0AAwEBAg0AAgIDAQkAAwECAhAAAQINAQECEwAEAgUBBAIXAAcCTwAFBhcABgYDAAEGFwABBgMAAwYCAAEGFwABBgIABAYBAAIGFwACBgEAAgYBAAMGGQADBgMAAQUIAAsECAABBQQAAQUFAAUEBwAFBAUAAQUEAAEFBAADBA0AAwQEAAEFBAABBQMAAgQQAAMEAwABBQQAAQUCAAMEEQADBAIAAQUEAAEFAgACBBMAAgQCAAEFBAABBQIAAQQVAAEEAgABBQQAAQUBAAIEFQACBAEAAQUEAAEFAQABBBcAAQQBAAEFBAABBQEAAQQXAAEEAQABBQQAAQUBAAEEFwABBAEAAQUEAAEFAQABBBcAAQQBAAEFBAABBQEAAQQXAAEEAQABBQQAAQUBAAEEFwABBAEAAQUEAAEFAgMXAAIDAQUEAAEFAgMXAAIDAQUEAAEFAgMXAAIDAQUEAAEFAQMBARcAAQEBAwEFBAABBwEFAgEVAAIBAQUBBwQAAQcBBQIBFQACAQEFAQcFAAEFAQMBARUAAQEBAwEFBwABBQIBEwACAQEFCQABAwIBEQACAQEDCwACAREAAgEMAAECAwENAAMBAQINAAECBAEJAAQBAQIPAAICDQECAhEAAwIJAQMCFAALAk0ABQYXAAYGAwABBhcAAQYDAAIGAwABBhcAAQYDAAMGAQACBhcAAgYBAAIGAQADBhkAAwYDAAEFCAALBAgAAQUEAAEFBgAEBAcABAQGAAEFBAABBQQAAwQNAAMEBAABBQQAAQUDAAMEDwADBAMAAQUEAAEFAwACBBEAAgQDAAEFBAABBQIAAgQTAAIEAgABBQQAAQUCAAEEFQABBAIAAQUEAAEFAQACBBUAAgQBAAEFBAABBQEAAgQVAAIEAQABBQQAAQUBAAEEFwABBAEAAQUEAAEFAQABBBcAAQQBAAEFBAABBQEAAQQXAAEEAQABBQQAAQUBAAEEFwABBAEAAQUEAAEFAQABBBcAAQQBAAEFBAABBQIDFwACAwEFBAABBQIDFwACAwEFBAABBQIDFwACAwEFBAACBQEBFwABAQIFBAABBwEFAgEVAAIBAQUBBwQAAQcBBQIBFQACAQEFAQcFAAEFAQMBARUAAQEBAwEFBwABBQIBEwACAQEFCQABAwIBEQACAQEDCwACAREAAgEMAAECAwENAAMBAQINAAECAwELAAMBAQIOAAMCDQEDAhAAAwIJAQMCEwANAhcABwLeAQALBBQABAQHAAQEEQACBA0AAgQOAAMEDwADBAwAAgQRAAIECwACBBMAAgQKAAEEFQABBAkAAgQVAAIECAACBBUAAgQIAAEEFwABBAgAAQQXAAEECAABBBcAAQQIAAEEFwABBAgAAQQXAAEEBwACAxcAAgMGAAIDFwACAwcAAQMXAAEDCAACARUAAgEIAAIBFQACAQgAAgEVAAIBCAABAwEBFQABAQEDCQACARMAAgEKAAEDAgERAAIBAQMLAAIBEQACAQwAAQICAQ8AAgEBAg0AAQIDAQsAAwECAg0AAgIFAQUABQECAg8ABAIJAQQCEgANAhYACQKkBQABAxcAAQMIAAEDFwABAwgAAQMXAAEDCAACARUAAgEIAAIBFQACAQgAAgEVAAIBCAABAwIBFAABAQEDCQACARMAAgEKAAEDAgERAAIBAQMLAAIBEQACAQwAAQICAQ8AAgEBAgwAAgIDAQsAAwECAg0AAgIEAQcABAECAg8AAwILAQMCEQAPAhQACwIaAAMChgUAAQMXAAEDCAABAxcAAQMIAAEDFwABAwgAAQMXAAEDCAACARUAAgEIAAEDAQEVAAEBAQMJAAIBEwACAQoAAgETAAIBCgABAwIBEQACAQEDCwACAREAAgEMAAECAgEPAAIBAQIMAAICAwELAAMBAgINAAICBAEHAAQBAgIPAAMCCwEDAhEADwITAA0CFwAHAoQFAAEDFwABAwgAAQMXAAEDCAABAxcAAQMIAAEDFwABAwgAAQMBARUAAQEBAwgAAQMBARUAAQEBAwkAAgETAAIBCgACARMAAgEKAAEDAgERAAIBAQMLAAIBEQACAQwAAQIDAQ4AAgEBAgwAAgIDAQsAAwECAg0AAgIEAQcABQEBAg8AAwINAQECEAARAhIADQIWAAkCiAYAAQEVAAEBCgACARMAAgEKAAIBEwACAQoAAgETAAIBCwACAREAAgEMAAMBDwADAQwAAQIDAQ0AAwEBAgwAAgIDAQsAAwECAg0AAgIEAQcABAECAg4ABAILAQQCDwARAhEADwIUAAsCqAYAAgETAAIBCgACARMAAgELAAIBEgABAQwAAgERAAIBDQACAQ8AAgEOAAMBDQADAQ8ABAEKAAMBEgAFAQMABQEWAAkBrgcAAQETAAEBDAACAREAAgEMAAIBEQACAQ0AAgEPAAIBDwACAQ0AAgERAAMBCQADARMADQEXAAgBbwA=",
+  "count": 2390,
+  "hull": [
+   [
+    0,
+    -0.25716,
+    0.96637,
+    0.11947
+   ],
+   [
+    0,
+    -1,
+    0,
+    -0.644
+   ],
+   [
+    -0.92098,
+    0,
+    0.38962,
+    0.5501
+   ],
+   [
+    -0.77468,
+    0,
+    0.63235,
+    0.55258
+   ],
+   [
+    0.57402,
+    -0.81884,
+    0,
+    -0.25611
+   ],
+   [
+    0,
+    -0.47119,
+    -0.88203,
+    -0.51955
+   ],
+   [
+    -0.57402,
+    -0.81884,
+    0,
+    -0.25611
+   ],
+   [
+    0.90683,
+    0.08162,
+    0.41351,
+    0.60499
+   ],
+   [
+    0.89248,
+    0.18959,
+    0.40932,
+    0.74584
+   ],
+   [
+    0.0002,
+    -0.25697,
+    0.96642,
+    0.1197
+   ],
+   [
+    0.00022,
+    0.98902,
+    -0.14779,
+    1.63494
+   ],
+   [
+    -0.9386,
+    0,
+    -0.345,
+    0.35897
+   ],
+   [
+    -0.89273,
+    0.19016,
+    0.40851,
+    0.74646
+   ],
+   [
+    -0.99503,
+    0.0996,
+    0,
+    0.54744
+   ],
+   [
+    -0.98274,
+    0.09373,
+    -0.15948,
+    0.49394
+   ],
+   [
+    -0.74786,
+    0.65723,
+    -0.09355,
+    1.20953
+   ],
+   [
+    -0.67806,
+    0.59801,
+    -0.42734,
+    1.13412
+   ],
+   [
+    -0.87137,
+    0.4652,
+    -0.1559,
+    0.95792
+   ],
+   [
+    -0.02483,
+    0.10221,
+    -0.99445,
+    0.32654
+   ],
+   [
+    -0.14775,
+    0.58509,
+    -0.7974,
+    1.04543
+   ],
+   [
+    -0.00002,
+    -0.47118,
+    -0.88204,
+    -0.51953
+   ],
+   [
+    -0.34394,
+    -0.38087,
+    -0.85828,
+    -0.29305
+   ],
+   [
+    -0.0385,
+    0.04478,
+    -0.99825,
+    0.24459
+   ],
+   [
+    -0.93978,
+    0,
+    -0.34178,
+    0.36031
+   ],
+   [
+    -0.94534,
+    -0.12435,
+    -0.30145,
+    0.29273
+   ],
+   [
+    -0.95111,
+    0.02113,
+    -0.30813,
+    0.38837
+   ],
+   [
+    -0.93997,
+    0.00208,
+    -0.34124,
+    0.3619
+   ],
+   [
+    0.89592,
+    0.12009,
+    0.42768,
+    0.65727
+   ],
+   [
+    0.88444,
+    0.09076,
+    0.45775,
+    0.62718
+   ],
+   [
+    0.90271,
+    0.09242,
+    0.42021,
+    0.62001
+   ],
+   [
+    0.68276,
+    0.32675,
+    0.65351,
+    0.99983
+   ],
+   [
+    0.85372,
+    0.04838,
+    0.51848,
+    0.58807
+   ],
+   [
+    0.77435,
+    0,
+    0.63276,
+    0.55254
+   ],
+   [
+    0.92098,
+    0,
+    0.38962,
+    0.5501
+   ],
+   [
+    0.89758,
+    0.07391,
+    0.43462,
+    0.6008
+   ],
+   [
+    0.0649,
+    0.49209,
+    0.86812,
+    1.23267
+   ],
+   [
+    0.12689,
+    0.98084,
+    -0.14785,
+    1.62471
+   ],
+   [
+    0.0006,
+    0.98902,
+    -0.14775,
+    1.63495
+   ],
+   [
+    -0.07406,
+    0.57125,
+    -0.81743,
+    1.01865
+   ],
+   [
+    -0.11641,
+    0.58433,
+    -0.80313,
+    1.04139
+   ],
+   [
+    0.00012,
+    0.55766,
+    -0.83007,
+    0.99579
+   ],
+   [
+    -0.97507,
+    0.1251,
+    -0.18328,
+    0.52774
+   ],
+   [
+    -0.70861,
+    -0.20675,
+    -0.67463,
+    0.03639
+   ],
+   [
+    -0.86374,
+    -0.08619,
+    -0.49651,
+    0.23096
+   ],
+   [
+    -0.90161,
+    0.39735,
+    -0.17093,
+    0.87362
+   ],
+   [
+    -0.89265,
+    0.41843,
+    -0.16759,
+    0.89965
+   ],
+   [
+    -0.90473,
+    0.06765,
+    0.42058,
+    0.59593
+   ],
+   [
+    -0.97575,
+    0.07296,
+    -0.20637,
+    0.46299
+   ],
+   [
+    -0.96465,
+    0.04993,
+    -0.25876,
+    0.42733
+   ],
+   [
+    -0.96247,
+    0.04447,
+    -0.26772,
+    0.42004
+   ],
+   [
+    -0.92366,
+    0.04268,
+    0.38083,
+    0.57677
+   ],
+   [
+    -0.90653,
+    0.0816,
+    0.41418,
+    0.60502
+   ],
+   [
+    -0.89743,
+    0.07403,
+    0.43489,
+    0.6009
+   ],
+   [
+    -0.85624,
+    0.04994,
+    0.51416,
+    0.58901
+   ],
+   [
+    -0.87939,
+    0.45768,
+    0.13114,
+    1.02801
+   ],
+   [
+    -0.50158,
+    0.41488,
+    0.75914,
+    1.13411
+   ],
+   [
+    -0.8077,
+    0.584,
+    -0.08099,
+    1.1134
+   ],
+   [
+    -0.84531,
+    0.53428,
+    0,
+    1.08129
+   ],
+   [
+    -0.00029,
+    0.00205,
+    -1,
+    0.17283
+   ],
+   [
+    -0.00035,
+    0.00215,
+    -1,
+    0.17298
+   ],
+   [
+    -0.03825,
+    0.09396,
+    -0.99484,
+    0.3164
+   ],
+   [
+    -0.02478,
+    0.09875,
+    -0.9948,
+    0.32135
+   ],
+   [
+    -0.04815,
+    0.0617,
+    -0.99693,
+    0.27149
+   ],
+   [
+    -0.54642,
+    0.61033,
+    -0.57352,
+    1.13603
+   ],
+   [
+    0.95111,
+    0.02114,
+    -0.30813,
+    0.38838
+   ],
+   [
+    0.94534,
+    -0.12435,
+    -0.30145,
+    0.29273
+   ],
+   [
+    0.86374,
+    -0.08617,
+    -0.49651,
+    0.23098
+   ],
+   [
+    -0.00005,
+    0.0016,
+    -1,
+    0.17211
+   ],
+   [
+    -0.01173,
+    0.10604,
+    -0.99429,
+    0.33075
+   ],
+   [
+    -0.12694,
+    0.98082,
+    -0.14791,
+    1.6247
+   ],
+   [
+    -0.12781,
+    0.9807,
+    -0.14798,
+    1.62452
+   ],
+   [
+    -0.19717,
+    0.9691,
+    -0.14823,
+    1.6102
+   ],
+   [
+    -0.28703,
+    0.94758,
+    -0.14041,
+    1.58411
+   ],
+   [
+    -0.22243,
+    0.47726,
+    0.85014,
+    1.21756
+   ],
+   [
+    -0.66243,
+    0.74158,
+    -0.10606,
+    1.32099
+   ],
+   [
+    -0.40182,
+    0.43697,
+    0.80474,
+    1.16644
+   ],
+   [
+    -0.24815,
+    0.46024,
+    0.85241,
+    1.1954
+   ],
+   [
+    -0.37822,
+    0.43526,
+    0.81701,
+    1.16428
+   ],
+   [
+    -0.06512,
+    0.49437,
+    0.86681,
+    1.23579
+   ],
+   [
+    -0.13679,
+    0.49378,
+    0.85876,
+    1.23706
+   ],
+   [
+    -0.15743,
+    0.4831,
+    0.8613,
+    1.22306
+   ],
+   [
+    -0.07107,
+    0.12142,
+    0.99005,
+    0.70174
+   ],
+   [
+    -0.03617,
+    0.03011,
+    0.99889,
+    0.55701
+   ],
+   [
+    0.13385,
+    0.4917,
+    0.86042,
+    1.2342
+   ],
+   [
+    0.15542,
+    0.4806,
+    0.86306,
+    1.21967
+   ],
+   [
+    0.22058,
+    0.47479,
+    0.85201,
+    1.21429
+   ],
+   [
+    0.28729,
+    0.94751,
+    -0.14034,
+    1.58401
+   ],
+   [
+    0.66774,
+    0.34241,
+    0.66097,
+    1.02248
+   ],
+   [
+    0.87964,
+    0.45675,
+    0.13273,
+    1.02741
+   ],
+   [
+    0.07118,
+    0.12067,
+    0.99014,
+    0.7006
+   ],
+   [
+    0.03703,
+    0.03113,
+    0.99883,
+    0.55871
+   ],
+   [
+    0.24773,
+    0.45677,
+    0.8544,
+    1.19081
+   ],
+   [
+    0.00004,
+    0.10859,
+    -0.99409,
+    0.33406
+   ],
+   [
+    0.00019,
+    0.55764,
+    -0.83008,
+    0.99576
+   ],
+   [
+    0.1975,
+    0.96904,
+    -0.14816,
+    1.61012
+   ],
+   [
+    0.11843,
+    0.58428,
+    -0.80287,
+    1.0415
+   ],
+   [
+    0.07185,
+    0.56987,
+    -0.81859,
+    1.01645
+   ],
+   [
+    0.12755,
+    0.98074,
+    -0.14791,
+    1.62458
+   ],
+   [
+    0.14777,
+    0.58498,
+    -0.79747,
+    1.04527
+   ],
+   [
+    0.0367,
+    0.09458,
+    -0.99484,
+    0.31708
+   ],
+   [
+    -0.97227,
+    0.10856,
+    -0.20715,
+    0.505
+   ],
+   [
+    -0.97354,
+    0.12487,
+    -0.19137,
+    0.52636
+   ],
+   [
+    -0.9734,
+    0.13267,
+    -0.18679,
+    0.53653
+   ],
+   [
+    -0.97216,
+    0.14125,
+    -0.18698,
+    0.54773
+   ],
+   [
+    -0.9027,
+    0.09164,
+    0.4204,
+    0.61897
+   ],
+   [
+    -0.88526,
+    0.0902,
+    0.45626,
+    0.62601
+   ],
+   [
+    -0.89622,
+    0.11823,
+    0.42757,
+    0.65479
+   ],
+   [
+    -0.78069,
+    0.61915,
+    -0.08473,
+    1.15977
+   ],
+   [
+    -0.77529,
+    0.62591,
+    -0.08466,
+    1.16899
+   ],
+   [
+    -0.77501,
+    0.62613,
+    -0.08552,
+    1.16891
+   ],
+   [
+    -0.03722,
+    0.08826,
+    -0.9954,
+    0.30776
+   ],
+   [
+    -0.00125,
+    0.00389,
+    -0.99999,
+    0.17575
+   ],
+   [
+    -0.04092,
+    0.06814,
+    -0.99684,
+    0.27897
+   ],
+   [
+    -0.04615,
+    0.08307,
+    -0.99548,
+    0.30199
+   ],
+   [
+    0.93997,
+    0.0021,
+    -0.34124,
+    0.36191
+   ],
+   [
+    0.93978,
+    0,
+    -0.34178,
+    0.36031
+   ],
+   [
+    0.93859,
+    0,
+    -0.34503,
+    0.35895
+   ],
+   [
+    0.96246,
+    0.04447,
+    -0.26775,
+    0.42003
+   ],
+   [
+    0.96465,
+    0.04994,
+    -0.25877,
+    0.42734
+   ],
+   [
+    0.97574,
+    0.07296,
+    -0.2064,
+    0.46298
+   ],
+   [
+    0.90473,
+    0.06765,
+    0.42058,
+    0.59593
+   ],
+   [
+    0.92366,
+    0.04268,
+    0.38083,
+    0.57677
+   ],
+   [
+    -0.0062,
+    0.10819,
+    -0.99411,
+    0.33361
+   ],
+   [
+    -0.00639,
+    0.10721,
+    -0.99422,
+    0.33214
+   ],
+   [
+    -0.01167,
+    0.10658,
+    -0.99424,
+    0.33156
+   ],
+   [
+    -0.06479,
+    0.56594,
+    -0.82189,
+    1.01017
+   ],
+   [
+    -0.0335,
+    0.55719,
+    -0.82971,
+    0.99582
+   ],
+   [
+    0.99503,
+    0.09957,
+    0,
+    0.54742
+   ],
+   [
+    0.98273,
+    0.09369,
+    -0.15959,
+    0.49387
+   ],
+   [
+    0.90111,
+    0.3984,
+    -0.1711,
+    0.8749
+   ],
+   [
+    0.80741,
+    0.58438,
+    -0.08123,
+    1.11387
+   ],
+   [
+    0.80811,
+    0.58362,
+    -0.0797,
+    1.1135
+   ],
+   [
+    0.84514,
+    0.53454,
+    0,
+    1.08171
+   ],
+   [
+    0.59635,
+    0.79345,
+    -0.12167,
+    1.38705
+   ],
+   [
+    -0.21186,
+    0.60389,
+    -0.7684,
+    1.07999
+   ],
+   [
+    -0.25566,
+    0.60119,
+    -0.75711,
+    1.0815
+   ],
+   [
+    -0.44692,
+    0.88502,
+    -0.13041,
+    1.50554
+   ],
+   [
+    -0.33106,
+    0.93294,
+    -0.14147,
+    1.56518
+   ],
+   [
+    -0.00081,
+    -0.0222,
+    0.99975,
+    0.47062
+   ],
+   [
+    0.00024,
+    -0.02411,
+    0.99971,
+    0.46756
+   ],
+   [
+    0.00054,
+    -0.02367,
+    0.99972,
+    0.46828
+   ],
+   [
+    0.00114,
+    -0.02255,
+    0.99975,
+    0.47011
+   ],
+   [
+    0.04377,
+    0.48481,
+    0.87352,
+    1.2219
+   ],
+   [
+    -0.01914,
+    -0.00004,
+    0.99982,
+    0.50773
+   ],
+   [
+    -0.02524,
+    0.0091,
+    0.99964,
+    0.5228
+   ],
+   [
+    -0.52715,
+    0.39371,
+    0.75306,
+    1.10507
+   ],
+   [
+    -0.66346,
+    0.34439,
+    0.66424,
+    1.02564
+   ],
+   [
+    -0.67654,
+    0.33093,
+    0.65786,
+    1.00623
+   ],
+   [
+    0.34732,
+    0.61783,
+    -0.70545,
+    1.11782
+   ],
+   [
+    0.25424,
+    0.60008,
+    -0.75846,
+    1.07978
+   ],
+   [
+    0.20838,
+    0.60283,
+    -0.77018,
+    1.07806
+   ],
+   [
+    0.33077,
+    0.93306,
+    -0.14139,
+    1.56532
+   ],
+   [
+    0.44681,
+    0.88509,
+    -0.13033,
+    1.50563
+   ],
+   [
+    0.48656,
+    0.86375,
+    -0.13112,
+    1.47777
+   ],
+   [
+    0.77527,
+    0.62661,
+    -0.07942,
+    1.17246
+   ],
+   [
+    0.77307,
+    0.62844,
+    -0.08618,
+    1.17191
+   ],
+   [
+    0.74818,
+    0.65688,
+    -0.09352,
+    1.20903
+   ],
+   [
+    0.66198,
+    0.74197,
+    -0.10614,
+    1.32148
+   ],
+   [
+    0.03359,
+    0.55716,
+    -0.82973,
+    0.99577
+   ],
+   [
+    0.06496,
+    0.56592,
+    -0.8219,
+    1.01014
+   ],
+   [
+    0,
+    0.00122,
+    -1,
+    0.17155
+   ],
+   [
+    -0.00002,
+    0.00154,
+    -1,
+    0.17202
+   ],
+   [
+    -0.00002,
+    0.00155,
+    -1,
+    0.17204
+   ],
+   [
+    0.87107,
+    0.46572,
+    -0.15603,
+    0.95858
+   ],
+   [
+    0.89316,
+    0.41714,
+    -0.16814,
+    0.89805
+   ],
+   [
+    0.70928,
+    -0.20633,
+    -0.67405,
+    0.03711
+   ],
+   [
+    0.34199,
+    -0.38157,
+    -0.85875,
+    -0.29453
+   ],
+   [
+    0.03847,
+    0.04431,
+    -0.99828,
+    0.24391
+   ],
+   [
+    0.68032,
+    0.5972,
+    -0.42487,
+    1.13323
+   ],
+   [
+    0.97509,
+    0.1249,
+    -0.1833,
+    0.5275
+   ],
+   [
+    -0.46935,
+    0.62686,
+    -0.6219,
+    1.1479
+   ],
+   [
+    -0.59691,
+    0.79304,
+    -0.12159,
+    1.38656
+   ],
+   [
+    -0.48569,
+    0.86423,
+    -0.13119,
+    1.4784
+   ],
+   [
+    -0.343,
+    0.6179,
+    -0.7075,
+    1.11731
+   ],
+   [
+    -0.37839,
+    0.61496,
+    -0.69184,
+    1.11808
+   ],
+   [
+    -0.04003,
+    0.48574,
+    0.87319,
+    1.22301
+   ],
+   [
+    -0.00491,
+    0.08083,
+    0.99672,
+    0.63435
+   ],
+   [
+    -0.00165,
+    0.48576,
+    0.87409,
+    1.22238
+   ],
+   [
+    -0.00351,
+    0.48651,
+    0.87367,
+    1.22342
+   ],
+   [
+    0.49828,
+    0.41138,
+    0.7632,
+    1.12972
+   ],
+   [
+    0.39912,
+    0.43327,
+    0.80808,
+    1.16156
+   ],
+   [
+    0.37782,
+    0.43171,
+    0.81907,
+    1.15958
+   ],
+   [
+    0.03863,
+    0.03265,
+    0.99872,
+    0.56134
+   ],
+   [
+    0.51508,
+    0.39757,
+    0.75936,
+    1.11087
+   ],
+   [
+    0.01168,
+    0.10658,
+    -0.99424,
+    0.33156
+   ],
+   [
+    0.37829,
+    0.61521,
+    -0.69167,
+    1.1184
+   ],
+   [
+    0.46597,
+    0.62679,
+    -0.6245,
+    1.14734
+   ],
+   [
+    0.54626,
+    0.60975,
+    -0.57428,
+    1.13527
+   ],
+   [
+    0.04492,
+    0.05564,
+    -0.99744,
+    0.26193
+   ],
+   [
+    0.97338,
+    0.13267,
+    -0.18691,
+    0.53652
+   ],
+   [
+    0.97352,
+    0.12466,
+    -0.19162,
+    0.52607
+   ],
+   [
+    0.97228,
+    0.10883,
+    -0.20693,
+    0.50535
+   ],
+   [
+    0.97218,
+    0.14093,
+    -0.1871,
+    0.5473
+   ],
+   [
+    0.00004,
+    0.10858,
+    -0.99409,
+    0.33405
+   ],
+   [
+    0.00622,
+    0.10819,
+    -0.99411,
+    0.3336
+   ],
+   [
+    0.00641,
+    0.10721,
+    -0.99422,
+    0.33214
+   ],
+   [
+    0.00003,
+    0.00175,
+    -1,
+    0.17234
+   ],
+   [
+    0,
+    0.00164,
+    -1,
+    0.17217
+   ],
+   [
+    0.00007,
+    0.00186,
+    -1,
+    0.17252
+   ],
+   [
+    0.01175,
+    0.106,
+    -0.9943,
+    0.33069
+   ],
+   [
+    0.02486,
+    0.10214,
+    -0.99446,
+    0.32644
+   ],
+   [
+    0.0248,
+    0.09879,
+    -0.9948,
+    0.32142
+   ],
+   [
+    0.00032,
+    0.00244,
+    -1,
+    0.17342
+   ],
+   [
+    0.00062,
+    0.00332,
+    -0.99999,
+    0.17479
+   ],
+   [
+    0.03455,
+    0.08273,
+    -0.99597,
+    0.2991
+   ],
+   [
+    0.04277,
+    0.07795,
+    -0.99604,
+    0.29379
+   ],
+   [
+    0.03732,
+    0.0624,
+    -0.99735,
+    0.26978
+   ]
+  ],
+  "tris": 4100
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "animalTack"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Pad @body~chest",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Seat @body~chest",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Flaps @body~chest",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Girth @body",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stirrup leathers @body",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stirrups @body",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Buckles @body (small)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   90
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 828,
+    "vertices": 928,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-pad-body-chest",
+   "name": "Pad @body~chest",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-seat-body-chest",
+   "name": "Seat @body~chest",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-flaps-body-chest",
+   "name": "Flaps @body~chest",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-girth-body",
+   "name": "Girth @body",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stirrup-leathers-body",
+   "name": "Stirrup leathers @body",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stirrups-body",
+   "name": "Stirrups @body",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-buckles-body-small-",
+   "name": "Buckles @body (small)",
+   "regions": [
+    6
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A riding saddle (FEAT-461) on the horse's back: its white pad, the leather seat with its pommel and cantle (src/files/rules/animalTack.json bake.horseSaddle.seat.profile), the flaps either side, the girth under its belly, the stirrup leathers and steel irons (where the rider's feet go), the buckles (small). Authored in the horse's figure's bind pose (public/library/objects/creatures/animals/horse/figure.glb), fitted to its hide by rays: the pad and seat on its body and chest (blended), the rest on its body. Where it is ridden: the rider's seat is the figure's (its variants' saddle). Baked by scripts/bakeAnimalTack.mjs (CC0).",
+ "savedAt": "2026-12-30T18:31:06.560Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

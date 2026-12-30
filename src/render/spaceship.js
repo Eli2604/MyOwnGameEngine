@@ -10,7 +10,7 @@ const AT = [17.5, 0.2, 6.5];
 const H = 0.2;
 
 /**
- * The spaceship (models/spaceship.js) drawn from her file over her hidden voxels (render/voxelShell.js: where
+ * The spaceship (library/models/spaceship.json) drawn from her file over her hidden voxels (render/voxelShell.js: where
  * she is holed, burnt or charred the file gives way to them). Her doors are drawn by render/doors.js. Elsewhere
  * than where her file was made (another size of voxel, another place on the grid, turned) she is her voxels.
  */

@@ -6,7 +6,7 @@ import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A phoenix: a bird of fire, locked in a dungeon cell in the catacombs
- * (models/catacombs.js), behind an iron-barred gate that takes the jailer's key.
+ * (library/models/catacombs.json), behind an iron-barred gate that takes the jailer's key.
  * You have to get it out.
  *
  *  - Caged: it sits on its stone perch, turns its head after you, now and then

@@ -90,6 +90,47 @@ export const FUR_FRAG_LIGHT = `
 }
 #endif`;
 /**
+ * FUR_FRAG_LIGHT with its lobes from another vec4 expression than the uniform uFurKK (WP-ONELOOK, FEAT-469: the hoofed
+ * beasts' and the fox's hide, its lobes faded where its strands are finer than a pixel: render/beasts.js hideMaterial).
+ */
+export const furFragLight = (kk = 'uFurKK') => FUR_FRAG_LIGHT.replaceAll('uFurKK', kk);
+/**
+ * The cats' coat patterns (WP-ONELOOK, FEAT-469; render/animals.js furMaterial's shells, and since WP-ONELOOK the coat
+ * cards and the fringe's fins over them, render/coatCards.js, so a tiger's stripes and a leopard's spots run on to the
+ * outline): coatStripe(P, along, part, ny, pattern) the stripe colour's share at P (in the body's own units, the part's
+ * frame), along the body's length there (the part's axis and offset), part (0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle,
+ * 5 mane, 6 pale), ny the part's normal's y, pattern 1 a tabby's mackerel stripes, 2 a tiger's, 3 a leopard's rosettes;
+ * coatBelly(part, ny) the belly's pale share there. Needs vn(vec3) and worley(vec3) defined before it (render/animals.js
+ * and coatCards.js define them; their WebGPU ports: render/tslLook.js coatStripeTsl, coatBellyTsl).
+ */
+export const COAT_PATTERN_GLSL = `
+float coatBelly(float part, float ny) {
+  if (part < 0.5) return 1.0 - smoothstep(-0.6, -0.15, ny);
+  if (part < 1.5) return 0.15;
+  if (part > 3.5 && part < 4.5) return 0.85;
+  return 0.0;
+}
+float coatStripe(vec3 P, float along, float part, float ny, float pattern) {
+  float st = 0.0;
+  if (pattern > 0.5 && pattern < 1.5) {
+    // a tabby: mackerel stripes across the flanks, rings on the legs and the tail
+    float u = along * 7.0 + 1.3 * vn(P * 3.0);
+    st = smoothstep(0.3, 0.75, sin(u * 3.14159));
+    if (part < 0.5) st *= smoothstep(-0.45, 0.0, ny) * 0.85 + 0.15 * smoothstep(0.6, 0.9, ny);
+  } else if (pattern > 1.5 && pattern < 2.5) {
+    // a tiger: narrow black stripes, forked and broken, none on the white
+    float u = along * 9.0 + 1.7 * vn(P * 2.5) + 0.5 * vn(P * 9.0);
+    st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));
+    if (part < 0.5) st *= smoothstep(-0.55, -0.15, ny);
+  } else if (pattern > 2.5) {
+    // a leopard: rosettes (a broken ring round a darker middle), plain spots on the legs and the head
+    float d = worley(P * (part < 0.5 ? 9.0 : 14.0));
+    st = part < 0.5 ? (smoothstep(0.34, 0.26, d) - smoothstep(0.2, 0.12, d) * 0.6) * step(0.25, vn(P * 30.0)) : smoothstep(0.3, 0.2, d);
+  }
+  if (part > 4.5) st = 0.0;
+  return clamp(st, 0.0, 1.0);
+}`;
+/**
  * The coat's own shade (WP-FUR, AAA-10: "the hair and fur cast no shadow"; rules fur.json shadow), after
  * lights_fragment_end on a creature's coat: shell how far out (0 the skin .. 1 the tips), cover how much the strands
  * there are drawn (1 resolved, 0 finer than a pixel: the hide's colour is the coat's as a whole, nothing to darken);

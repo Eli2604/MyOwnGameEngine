@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { GROUND_IK_RULES, feetFitAt, setGroundIKSetting } from '../src/operator/groundIK.js';
+import { GROUND_IK_RULES, feetFitAt } from '../src/operator/groundIK.js';
 import { groundBeast, groundParted, beastLimits, partedLimits, rangesFrom } from '../src/rig/beastGround.js';
 import { buildBeast, poseBeast, BEAST_SPECIES } from '../src/render/beasts.js';
 import { buildDog, poseDog } from '../src/render/dogs.js';
@@ -253,13 +253,9 @@ test('fitted by the rung of detail, not a Graphics switch: on at the close rungs
     for (let r = 0; r <= far; r++) assert.equal(feetFitAt(r, family), r <= lod[family], `${family} rung ${r}`);
     assert.equal(feetFitAt(null, family), false, 'no rung: none');
   }
-  // (the Graphics setting no longer decides the feet: off or on, the rung does)
-  for (const mode of ['off', 'on', 'auto']) {
-    setGroundIKSetting(mode);
-    assert.equal(feetFitAt(0, 'parted'), true, `${mode}: near, fitted`);
-    assert.equal(feetFitAt(2, 'parted'), false, `${mode}: far, not`);
-  }
-  setGroundIKSetting('auto');
+  // (no Graphics setting: the rung decides, WP-HANDLOD)
+  assert.equal(feetFitAt(0, 'parted'), true, 'near, fitted');
+  assert.equal(feetFitAt(2, 'parted'), false, 'far, not');
   // (a dog near is fitted; the same dog at a far rung is not probed at all)
   const S = slope(15);
   let [F, pose] = dog();

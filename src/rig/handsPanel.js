@@ -6,10 +6,11 @@ import { HAND_RULES, FINGERS, NAIL_SHAPES, normalizeHands, bodyHands, looksHands
  *  - A finger (all, the thumb .. the little finger) on both hands or one: its length and thickness.
  *  - The nails: their length past the fingertip (mm) and shape (rounded, square, pointed).
  *  - The polish: on all nails, one hand, or the finger picked above (on that hand or both): its colour and gloss; Bare takes it off there.
- *  - The hand's fat (0 lean: the knuckles, tendons and veins show; 1 plump: dimples over the knuckles); "body's" leaves it to his body's fat.
+ *  - No fat of the hand's own (WP-HANDLOD, the user's answers 705, 706): the hand, its knuckles, tendons and veins follow his
+ *    body's fat, age and skin's stiffness (the Body pane's own sliders); no hand sliders for them.
  *
- * WP-HANDSPLIT (the user 2026-12-30: body variations apart from look variations): part 'body' the anatomy alone (the fingers,
- * the fat: the Body pane, his body.hands), part 'looks' the styling alone (the nails, the polish: the Looks pane, his
+ * WP-HANDSPLIT (the user 2026-12-30: body variations apart from look variations): part 'body' the anatomy alone (the fingers:
+ * the Body pane, his body.hands), part 'looks' the styling alone (the nails, the polish: the Looks pane, his
  * looks.hands); none: all of them (a lab's, the tests').
  *
  * mountHandsSection(el, { part?: 'body' | 'looks', get: () => hands | null, set(hands | null) }) → { refresh }
@@ -66,7 +67,7 @@ export function mountHandsSection(el, o) {
   const probe = () => (sel.finger === 'all' ? 'index' : sel.finger) + (sel.side === 'L' ? 'L' : 'R');
   const draw = () => {
     box.replaceChildren();
-    head(part === 'body' ? 'Hands (fingers, fat: his body)' : part === 'looks' ? 'Hands (nails, polish: his looks)' : 'Hands (fingers, nails, polish, fat)');
+    head(part === 'body' ? 'Hands (fingers: his body)' : part === 'looks' ? 'Hands (nails, polish: his looks)' : 'Hands (fingers, nails, polish)');
     const anat = part !== 'looks', style = part !== 'body';
     // (the finger picked: the anatomy's sliders, and where the polish goes on that finger)
     row('Finger', select(part === 'looks' ? 'nailFinger' : 'handFinger', [['all', 'All'], ...FINGERS.map((f) => [f, f[0].toUpperCase() + f.slice(1)])], sel.finger, (v) => ((sel.finger = v), draw())));
@@ -74,7 +75,7 @@ export function mountHandsSection(el, o) {
     const F = fingerOf(H, probe());
     if (anat) fingersUI(F);
     if (style) nailsUI();
-    if (anat) fatUI();
+    if (anat) anatResetUI();
     else resetUI();
   };
   const fingersUI = (F) => {
@@ -130,26 +131,20 @@ export function mountHandsSection(el, o) {
     pr.append(bare);
     box.append(pr);
   };
-  const fatUI = () => {
-    head('Fat');
-    const own = Number.isFinite(H.fat);
-    const [fat, fo] = range('handFat', HAND_RULES.fat.min, HAND_RULES.fat.max, 0.01, own ? H.fat : HAND_RULES.fat.neutral, (v, out) => ((out.textContent = v.toFixed(2)), (H.fat = v), apply()));
-    fo.textContent = own ? (+fat.value).toFixed(2) : "body's";
-    const fr = row('Lean … plump', fat, fo);
-    fr.title = 'Lean: the knuckles\' bones, the tendons and the veins show; plump: fuller fingers and backs, dimples over the knuckles';
+  /** (the anatomy's reset; no fat slider: the hands follow his body's fat, age and skin's stiffness, WP-HANDLOD) */
+  const anatResetUI = () => {
+    const note = mk('div', 'hint', 'Fat, age and the skin\'s stiffness: his body\'s (the knuckles, tendons and veins follow them)');
+    note.dataset.id = 'handsFromBody';
+    box.append(note);
     const r2 = mk('div', 'row');
-    const bf = mk('button', null, "↺ Body's fat");
-    bf.type = 'button';
-    bf.dataset.id = 'handFatBody';
-    bf.addEventListener('click', () => (delete H.fat, apply(), draw()));
     const reset = mk('button', null, '↺ As sculpted');
     reset.type = 'button';
     reset.dataset.id = 'handsReset';
     reset.addEventListener('click', () => ((H = {}), apply(), draw()));
-    r2.append(bf, reset);
+    r2.append(reset);
     box.append(r2);
   };
-  /** (the looks' part: its own reset, no fat) */
+  /** (the looks' part: its own reset) */
   const resetUI = () => {
     const r2 = mk('div', 'row');
     const reset = mk('button', null, '↺ Bare nails');

@@ -3,7 +3,7 @@
 The water carries its mass and its momentum into the mechanics, through the one water (sim/waterBody.js), the
 one current (sim/stirrers.js `waterStirAt`) and the one rigid-body world (physics/simPhysics.js, the
 furniture's bodies). Nothing here is a water of its own. Files: `src/sim/waterForce.js`,
-`src/render/waterForce.js`, `src/models/waterWorks.js`, `src/sim/river.js`, `src/render/waterworks.js`.
+`src/render/waterForce.js`, `public/library/models/` (the water works' model files), `src/sim/river.js`, `src/render/waterworks.js`.
 Showcase: `?scenario=waterWorks` (**Water works**). Tests: test/waterForce.test.js, test/waterStructures.test.js, test/pathReaches.test.js.
 
 **Their shapes** are library objects with parameters (FEAT-235 W2): public/library/objects/props/water/ (`spout`,
@@ -71,14 +71,14 @@ poured }.
 
 ## Spouts, sluices, wheels
 
-- **Spouts** (`w.spouts`: models/waterWorks.js `spout`, a flume's lip; { p, v, Q, spread, from,
+- **Spouts** (`w.spouts`: library/models/spout.json, a flume's lip; { p, v, Q, spread, from,
   until, feed }): the stream's arc every 0.5 s (or at once when what it feeds moves) to a container's mouth, an
   overshot wheel's top (`mill.inflow`), a water surface or the ground: the sheet's water there (`pourIntoSheet`,
   across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open. A flume (`head`) takes
   its water from the cistern whose outlet is at its head (`w.cisterns`, sim/cisterns.js: by the outlet's head over its sill,
   emptying it; refilled by its pipe and a path ending at it; its keeper shuts and opens the outlet) or from the path ending
   there ([where the water comes from](land-water.md#where-the-water-works-water-comes-from)).
-- **Sluice gates** (`w.sluices`: models/waterWorks.js `sluice`, and a lock's two, `canalLock`): the leaf is wood
+- **Sluice gates** (`w.sluices`: library/models/sluice.json, and a lock's two, `canalLock`): the leaf is wood
   voxels across an opening in the pond's front wall (or across a channel); the sheet stands against it (`reservoirs`: the pond's water laid on the sheet up to its level
   when the world is whole, `fillSheet`). The depths each side (`up`, `down`), the force and the moment are kept;
   let go at `openAt` or when the force beats `latch` (or `S.release`): its planks leave the grid, the sheet is
@@ -95,7 +95,7 @@ poured }.
     it comes down, held down the loaded side (to ~110° past the top), spilled towards the bottom (`m.spilled`,
     onto the sheet under it), the torque −g·R·Σ m_k·cos a_k, the water's inertia added;
   - `damping` is its load (the work it drives: power = damping·ω²);
-  - models/waterWorks.js `waterWheel`: its piers and axle (its axle `axleHeight` over the bed, or by its kind), a
+  - library/models/waterWheel.json: its piers and axle (its axle `axleHeight` over the bed, or by its kind), a
     flume on trestles over an overshot one (its flow `flow` l/s, as before); its race the path it stands on.
 
 In the showcase (FEAT-235 W3: the wheels on a terrain strip's two races) the undershot wheel turns at ~4 rpm on the

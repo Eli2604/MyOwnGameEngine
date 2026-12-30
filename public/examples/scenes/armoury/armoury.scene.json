@@ -246,6 +246,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "longsword",
         "armour": "none",
         "helmet": false,
@@ -269,7 +270,8 @@
          "acc": [
           "belt"
          ]
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -594,6 +596,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "longsword",
         "armour": "none",
         "helmet": false,
@@ -617,7 +620,8 @@
          "acc": [
           "belt"
          ]
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -942,6 +946,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "halberd",
         "armour": "none",
         "helmet": false,
@@ -954,7 +959,8 @@
          "overColour": "#2c4a8a",
          "feet": "combat",
          "head": "nasal"
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -1279,6 +1285,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "bannerSpear",
         "armour": "none",
         "helmet": false,
@@ -1295,7 +1302,8 @@
          "over": "surcoat",
          "overColour": "#b3161b",
          "head": "nasal"
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -1638,6 +1646,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "battleAxe",
         "armour": "none",
         "helmet": false,
@@ -1666,7 +1675,8 @@
           "belt",
           "pouch"
          ]
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -2011,6 +2021,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "handAxe",
         "armour": "none",
         "helmet": false,
@@ -2025,7 +2036,8 @@
           "belt",
           "pouch"
          ]
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -2370,6 +2382,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "handAxe",
         "armour": "none",
         "helmet": false,
@@ -2384,7 +2397,8 @@
           "belt",
           "pouch"
          ]
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",
@@ -2729,6 +2743,7 @@
        "skill": "veteran",
        "rank": "PVT",
        "kit": {
+        "base": "person",
         "primary": "goedendag",
         "armour": "none",
         "helmet": false,
@@ -2747,7 +2762,8 @@
          "over": "tabard",
          "overColour": "#c9a227",
          "head": "cap"
-        }
+        },
+        "v": 1
        },
        "skills": [
         "guard",

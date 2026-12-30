@@ -419,7 +419,7 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   such a look as `{ pbr, draw }` (render/pbr.js keeps `userData.pbrOpts`), render/objectFiles.js draws it
   with `pbr.material` (one per look, shared). `buildTrain` is null until its files are read (`trainFiles()`).
   See [The railway](rail.md).
-- **The spaceship** (render/spaceship.js, a `spaceship` prop of models/spaceship.js): drawn from
+- **The spaceship** (render/spaceship.js, a `spaceship` prop of library/models/spaceship.json): drawn from
   vehicles/air/spaceship over her voxels, which her model hides (still simulated: the air, the fire, a
   breach). Her file was made on her voxels (boxes exact, each snapped to the 0.2 m voxels her place makes of
   it, faces cut every 0.6 m), so the drawn floors and walls are where the simulated ones are. Each triangle

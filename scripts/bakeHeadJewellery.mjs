@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The jewellery library (FEAT-368, WP-JEWEL: the head's, the fingers', the neck's and the arms') baked into 📦 library objects from its numbers
+ * The jewellery library (FEAT-368, WP-JEWEL: the head's, the fingers', the neck's and the arms'; FEAT-459, WP-HAIRACC: the hair's
+ * accessories, a tiara, a diadem, hairbands, clips and pins, hair ties) baked into 📦 library objects from its numbers
  * (src/files/rules/headJewellery.json models, sim/headJewellery.js jewelPieces): each model kit/jewellery/<id>, its pieces
  * (ball, ring, bar, gem, a chain's links) as one region a part (Metal: the material library's metal it is made in; Stone:
  * the stone's ceramic or glass in its colour), authored in its point's frame (the origin where it meets the skin, +z out
@@ -27,11 +28,12 @@ const { saveDesign } = await import('../src/objects/library.js');
 const { mat } = await import('../src/render/materials.js');
 const { bakeObject, bakedTextures } = await import('../src/objects/bakedObjects.js');
 const J = await import('../src/sim/headJewellery.js');
+const HAIR_BANDS = (await import('../src/sim/hairAccessories.js')).HAIR_ACC.bands;
 
 const KIT_CATEGORY = 'Kit (gear, garments, helmets, weapons)';
 const RIGID = { role: 'metal part', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
 /** The simulation's material by the look's kind (the metals brass's, the stones ceramic or glass). */
-const SIM_OF = { gold: 'brass', brass: 'brass', bronze: 'brass', silver: 'steel', steel: 'steel', ceramic: 'ceramic', glass: 'glass' };
+const SIM_OF = { gold: 'brass', brass: 'brass', bronze: 'brass', silver: 'steel', steel: 'steel', ceramic: 'ceramic', glass: 'glass', plastic: 'plastic', fabric: 'fabric', rubber: 'rubber' };
 
 const store = new ModelStore();
 const index = JSON.parse(await readFile(base('index.json'), 'utf8'));
@@ -91,14 +93,24 @@ for (const k of ids) {
   const material = Object.fromEntries(parts.map(([name, g]) => [name, SIM_OF[g.children[0]?.material?.userData?.matSrc?.kind] ?? 'brass']));
   const B = await bakedTextures(bakeObject(root, parts, { looks: 'mat', frame: 'own', material }));
   for (const r of B.mesh.regions) r.phys = { ...RIGID };
-  const at = M.at.map((p) => (J.JEWEL_POINTS[p] ?? J.BODY_POINTS[p]).label.toLowerCase()).join(' and ');
-  const onBody = M.at.some((p) => J.BODY_POINTS[p]);
-  const notes = `${M.name} (the jewellery library, FEAT-368: kind ${M.kind}), worn at ${at}; in ${J.JEWEL_METALS[M.metal].toLowerCase()} (his looks' metal over it where he has one). Authored in its point's frame (${onBody ? 'the ring\'s middle, +z along the limb or the finger (a ring at a finger of 9 mm radius, sized to his)' : 'the origin where it meets the skin, +z out of it'}): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.`;
+  const at = M.at.map((p) => J.pointLabel(p).toLowerCase()).join(' and ');
+  const onBody = M.at.some((p) => J.BODY_POINTS[p]), inHair = !!M.hair;
+  // (FEAT-459: worn in the hair, its frame by its way of sitting: sim/hairAccessories.js)
+  const frame = inHair
+    ? M.hair.band
+      ? `its band's frame (src/files/rules/hairAccessories.json bands.${M.hair.band}: the band's middle, +x to its arc's middle, +z its plane's normal, its inner side ${HAIR_BANDS[M.hair.band]?.R0} m out: bent to his skull when worn)`
+      : M.hair.patch
+        ? 'its place on the hair (+z out of the head, +y along the hair)'
+        : `its ring round +z (inner radius ${M.hair.tie.R0} m: scaled across to the hair it ties)`
+    : onBody
+      ? 'the ring\'s middle, +z along the limb or the finger (a ring at a finger of 9 mm radius, sized to his)'
+      : 'the origin where it meets the skin, +z out of it';
+  const notes = `${M.name} (the jewellery library, ${inHair ? 'FEAT-459: worn in the hair, ' : 'FEAT-368: '}kind ${M.kind}), worn at ${at}; in ${J.JEWEL_METALS[M.metal].toLowerCase()} (his looks' metal over it where he has one)${inHair ? ', its other parts in their own stuff' : ''}. Authored in ${inHair ? frame : `its point's frame (${frame})`}: operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.`;
   const had = await readFile(base(id, 'entry.json'), 'utf8').then(JSON.parse).catch(() => null);
   const E = {
     id,
     name: M.name,
-    tags: ['garment', 'jewellery', ...(onBody ? ['worn:body'] : ['piercing', 'worn:head']), `jewel:${M.kind}`],
+    tags: ['garment', 'jewellery', ...(inHair ? ['hair accessory', 'worn:hair'] : onBody ? ['worn:body'] : ['piercing', 'worn:head']), `jewel:${M.kind}`],
     category: KIT_CATEGORY,
     source: 'designed',
     created: had?.created ?? 1767225600000,

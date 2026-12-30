@@ -12,7 +12,7 @@ import { mat } from './materials.js';
 import { cullDynamic } from './culling.js';
 
 /**
- * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BR),
+ * The castle's court and approach drawn (library/models/castleCourt.json, sim/castleCourt.js; PLAN3 BR),
  * in the castle's frame (the prop's place and heading are the castle's):
  *
  *  - the masonry, modelled over its voxels and tied to them as the village's is

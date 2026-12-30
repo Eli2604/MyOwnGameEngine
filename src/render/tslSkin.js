@@ -1,11 +1,12 @@
 import {
-  Fn, float, vec2, vec3, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
+  Fn, float, vec2, vec3, vec4, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, step, dFdx, dFdy, cross, select,
   BRDF_GGX, BRDF_Lambert, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
 } from 'three/tsl';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { A6_UNIFORM, preIntTexture } from '../operator/skinA6.js';
 import { RELIEF_RED } from './skinRelief.js';
+import { SKIN_LOOK } from './skinLook.js';
 
 /**
  * The figure's skin on the WebGPU path, stage 3 (FEAT-332 A15, WP-WGPU3C; docs/engine/rendering/renderer-core.md "The figure's
@@ -23,6 +24,10 @@ import { RELIEF_RED } from './skinRelief.js';
  *                                        two specular lobes at 2+; the red by the normal before the pores' relief
  *   skinIndirect(C, S)                   the occlusion's shade warmer on skin (shader.js's aomap step)
  *   curvNode()                           the baked curvature and thinness (aCurv; 0 on a mesh without it: the table's fallback)
+ *   skinLookBase(s, o) → oil             (FEAT-455) render/skinLook.js SKIN_LOOK_COMMON and SKIN_LOOK_BODY: the sheen's breakup, the
+ *                                        mottling, the elbows and knees; the oil's base (the specular's factor)
+ *   skinLookFace(s, o) → { flush, oil }  (FEAT-455) SKIN_LOOK_FACE: the face's regions (the flush's map, the roughness, the oil, the
+ *                                        under-eye darker)
  *   SKIN_GLSL_NUMBERS                    the GLSL's own literals this port repeats, each with the GLSL text it is in
  *                                        (test/wgpu3c.test.js holds them to the GLSL)
  */
@@ -215,8 +220,10 @@ export function skinDirect(lm, d, S) {
   const two = step(0.5, S.mask).mul(step(1.5, A6.x));
   const ggx = (r) => BRDF_GGX({ lightDirection: L, f0: specularColorBlended, f90: specularF90, roughness: r });
   const lobes = mix(ggx(clamp(roughness.mul(SP.lobe0), 0.045, 1.0)), ggx(clamp(roughness.mul(SP.lobe1), 0.045, 1.0)), SP.mix);
-  const msc = lm.multiScatteringCompensation ?? float(1);
-  d.reflectedLight.directSpecular.addAssign(dotNL.mul(d.lightColor).mul(lobes.sub(ggx(roughness))).mul(msc).mul(two));
+  const msc = lm.multiScatteringCompensation ?? float(1), g0 = ggx(roughness);
+  d.reflectedLight.directSpecular.addAssign(dotNL.mul(d.lightColor).mul(lobes.sub(g0)).mul(msc).mul(two));
+  // (FEAT-455: the skin's oil, render/skinLook.js: the light's specular × it, as the GLSL's specularBRDF*=sOil (1 off the skin))
+  if (S.oil) d.reflectedLight.directSpecular.addAssign(dotNL.mul(d.lightColor).mul(mix(g0, lobes, two)).mul(msc).mul(S.oil.sub(1)));
 }
 
 /** shader.js's aomap step on skin: the indirect light's occlusion warmer (red less, blue more), S.ao the occlusion (three's aoNode applies the plain one). */
@@ -225,4 +232,54 @@ export function skinIndirect(C, S) {
   const warm = mix(vec3(1), pow(vec3(ao), vec3(...N.ao.warm)).div(ao), S.mask);
   C.irradiance?.mulAssign(warm);
   C.iblIrradiance?.mulAssign(warm);
+  // (FEAT-455: the environment's reflection × the skin's oil too, as the GLSL's indirectSpecular*=aoD*sSpO*sOil)
+  if (S.oil) C.radiance?.mulAssign(S.oil);
+}
+
+/* ------------------------------------------------- the look by region and age (FEAT-455, WP-AGESKIN) ------------------------------------------------- */
+
+const LK = SKIN_LOOK;
+/** (a tint as what it takes off: 1 - tint, as skinLook.js writes it) */
+const offOf = (a) => vec3(...a.map((x) => 1 - x));
+/**
+ * render/skinLook.js SKIN_LOOK_COMMON and SKIN_LOOK_BODY (garment.js skinSurf's, after the pores): s { sc, sr } vars (changed; in an
+ * Fn), o { p (bind pose), vG, vA (the band-limited noise), kA (his skin's age, at most 1: uSkL.z), A6x (the tier's skinShade) }: the
+ * sheen broken at the 4 mm scale (tiers.breakup and up), the skin's own uneven colour, the elbows and knees rougher and darker with
+ * age (none off the arms and legs: the face's vG.x 3.25). (FEAT-455 stage 2, WP-AGESKIN2) The old ramp kO (skinLook.js oldOf): the
+ * uneven colour more so, the age spots, the backs of the hands thin (paler, bluish); (WP-AGESKIN5) the spots small, soft and many, band-limited (vA), more with kO; the oil's base broken at ~3 cm (breakup.oil,
+ * the sheen's brightness that still resolves at 4 m). → the oil's base (the specular's factor, a number node).
+ */
+export function skinLookBase(s, { p, vG, vA, kA, A6x }) {
+  const BU = LK.breakup, MO = LK.mottle, J = LK.joints, OL = LK.old;
+  const kO = smoothstep(OL.ramp[0], OL.ramp[1], kA);
+  s.sr.addAssign(vA(p, BU.f).sub(0.5).mul(BU.k).mul(step(LK.tiers.breakup - 0.5, A6x)));
+  s.sc.mulAssign(vec3(...MO.tint.map((x) => MO.k * (x - 1))).mul(smoothstep(MO.e[0], MO.e[1], vn(p.mul(MO.f))).mul(kO.mul(MO.old).add(1))).add(1)
+    .sub(offOf(OL.spots.tint).mul(kO.mul(smoothstep(kO.mul(-(OL.spots.more ?? 0)).add(OL.spots.e[0]), OL.spots.e[1], vA(p, OL.spots.f))))));
+  const q = vG.y.sub(J.t).div(J.wd);
+  const ek = select(abs(vG.x.sub(1.5)).lessThan(1), exp(q.mul(q).negate()), float(0));
+  s.sr.addAssign(ek.mul(kA.mul(J.age).add(J.rough)));
+  s.sc.mulAssign(one.sub(offOf(J.tint).mul(ek.mul(kA.mul(J.ageDark).add(J.dark)))).sub(offOf(OL.thin.hand).mul(kO.mul(step(abs(vG.x.sub(4)), 0.5)))));
+  return vn(p.mul(BU.oil.f)).sub(0.5).mul(BU.oil.k).add(1).mul(LK.oil.base);
+}
+/**
+ * render/skinLook.js SKIN_LOOK_FACE (garment.js skinSurf's face, in the flush's own map's place): s { sc, sr } vars (changed; in an
+ * Fn), o { h (head-local), kA (his skin's age, at most 1) }: the eight regions' weights (oil, dry, red, dark; each at most 1, as
+ * skinLook.js faceRegionsAt), the roughness by dry and oil, the skin under the eyes darker with age (and old: kO); the thin skin
+ * (skinLook.js thinAt: the temples, under the eyes) paler and bluish old. → { flush (the red: the flush's map), oil (the oil's factor
+ * over the base: the T-zone shinier, an old face less) }.
+ */
+export function skinLookFace(s, { h, kA }) {
+  const F = LK.face, O = LK.oil, OL = LK.old;
+  const kO = smoothstep(OL.ramp[0], OL.ramp[1], kA);
+  let w = vec4(0), th = float(0);
+  for (const R of F.regions) {
+    const q = vec2(abs(h.x).sub(R.c[0]).div(R.r[0]), h.y.sub(R.c[1]).div(R.r[1]));
+    const e = exp(dot(q, q).negate()).mul(step(R.z, h.z));
+    w = w.add(vec4(R.oil, R.dry, R.red, R.dark).mul(e));
+    if (R.thin) th = th.add(e.mul(R.thin));
+  }
+  const skw = min(w, vec4(1)).toVar('tsl_skw');
+  s.sr.addAssign(skw.y.mul(F.rough.dry).sub(skw.x.mul(F.rough.oil)));
+  s.sc.mulAssign(one.sub(offOf(F.dark.tint).mul(skw.w.mul(kA.mul(F.dark.age).add(kO.mul(F.dark.old)).add(F.dark.k)))).sub(offOf(OL.thin.tint).mul(kO.mul(min(th, 1)))));
+  return { flush: skw.z, oil: skw.x.mul(O.gain).mul(one.sub(kA.mul(O.ageLoss))).add(1) };
 }

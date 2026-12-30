@@ -20,7 +20,7 @@ export const PREY = {};
 
 /**
  * The kraken: a gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms,
- * crushes her and drags her under (w.krakens; render/kraken.js draws it; models/kraken.js places
+ * crushes her and drags her under (w.krakens; render/kraken.js draws it; library/models/kraken.json places
  * one; ?scenario=kraken).
  *
  * The animal. A mantle `size` m long (30), a head with two big eyes, eight arms each 2.1 mantles
@@ -2175,7 +2175,7 @@ function hurts(sim, K, dt) {
 }
 
 /**
- * The krakens a world's scene placed (models/kraken.js props), spawned the first time (each with its plan: after
+ * The krakens a world's scene placed (library/models/kraken.json props), spawned the first time (each with its plan: after
  * its delay, the nearest ship). A film that says itself when it rises (cinema/vesselActions.js creature hold) takes
  * them from here before their plan runs. → [Kraken]
  */
@@ -2197,7 +2197,7 @@ export function placedKrakens(w) {
   return (w.props ?? []).filter((pr) => pr.type === 'kraken' && pr.kraken).map((pr) => pr.kraken);
 }
 
-/** The world's krakens for dt (sim/simulation.js): those placed (models/kraken.js props), their step. */
+/** The world's krakens for dt (sim/simulation.js): those placed (library/models/kraken.json props), their step. */
 export function stepKrakens(sim, dt) {
   const w = sim.world;
   if (!(dt > 0)) return;

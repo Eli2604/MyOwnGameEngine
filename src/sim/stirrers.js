@@ -1,6 +1,6 @@
 /**
- * Things that stir the water and the air (world.stirrers, placed as objects: models/waterVortex.js,
- * models/windHose.js, models/windJet.js):
+ * Things that stir the water and the air (world.stirrers, placed as objects: library/models/waterVortex.json,
+ * library/models/windHose.json, library/models/windJet.json):
  *
  *  - a whirlpool (kind 'vortex'): a current going round (a Lamb-Oseen vortex: solid-body rotation
  *    in its core, falling off as 1/r outside it) and in towards the middle, with a funnel dipping

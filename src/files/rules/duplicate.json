@@ -1,0 +1,32 @@
+{
+ "format": "fireSim.duplicate",
+ "version": 1,
+ "note": "⧉ Duplicate in every editor (WP-DUPLICATE, FEAT-451; files/duplicate.js): the action's label and shortcut, the copy's name (\"<name> (copy)\", then \"(copy 2)\", \"(copy 3)\" …: suffix, the word; first, the first number used after it), each kind's longest name (the name cut so the suffix fits), the scene's three ways (as a new project, a new scene of the project, a variant of it: their labels and tooltips), and how many duplicates are remembered for Ctrl+Z (undoSteps).",
+ "label": "⧉ Duplicate",
+ "key": "Ctrl+D",
+ "suffix": "copy",
+ "first": 2,
+ "maxName": {
+  "agent": 40,
+  "group": 40,
+  "object": 60,
+  "scene": 80,
+  "story": 60,
+  "default": 60
+ },
+ "undoSteps": 20,
+ "scene": {
+  "project": {
+   "label": "As a new project",
+   "title": "The scene as it is now, a project of its own in this browser (unsaved: Save asks for its folder, as Save as does)"
+  },
+  "scene": {
+   "label": "As a new scene of this project",
+   "title": "A copy of this scene as it is now, a new scene file of this project (written on Save)"
+  },
+  "variant": {
+   "label": "As a variant of it",
+   "title": "A variant: a scene file naming this one as its base and where it starts (its place, view); the base's changes show in it"
+  }
+ }
+}

@@ -526,6 +526,8 @@ function suspectOf(sim, e) {
 }
 const gunOf = (e) => {
   const k = handKind(e);
+  // (the compact 9 mm secondary in his hands: its own round, 'secondary'; WP-SIDEARM)
+  if (k === 'carbine' && e.weapon === 'secondary') return 'secondary';
   return ['rifle', 'carbine', 'mg', 'marksman', 'shotgun', 'pistol'].includes(k) ? k : k === 'none' || k === 'unarmed' || k === 'knife' || k === 'torch' ? null : 'rifle';
 };
 /**

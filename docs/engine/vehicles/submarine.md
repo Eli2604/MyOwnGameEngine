@@ -7,7 +7,7 @@ layout drives her simulation, her decks and her drawing; her frame is the frigat
 port, origin amidships on her surfaced waterline). `?scenario=submarine`.
 
 Main files: src/vehicles/sub/layout.js, src/physics/floating/subDynamics.js, src/vehicles/sub/sim.js, src/vehicles/sub/torpedo.js,
-src/ai/crews/subCrew.js, src/ai/commanders/subCaptain.js, src/vehicles/sub/world.js, player/subHelm.js, models/submarine.js,
+src/ai/crews/subCrew.js, src/ai/commanders/subCaptain.js, src/vehicles/sub/world.js, player/subHelm.js, library/models/submarine.json,
 render/submarine.js.
 
 ## Her shape and her decks (src/vehicles/sub/layout.js)

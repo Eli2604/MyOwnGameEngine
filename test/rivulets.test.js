@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { BODY_WET, RIV_N, RIV_GATE, rivuletOn, rivuletSpeed, rivuletFlow, wetBody } from '../src/sim/bodyWet.js';
+import { BODY_WET, RIV_N, RIV_GATE, RIV_WRIST, RIV_ROWS, rivuletOn, rivuletSpeed, rivuletFlow, wetBody } from '../src/sim/bodyWet.js';
 import { createBodyWeather, BW_REGIONS } from '../src/sim/bodyWeather.js';
 import { WET_SKIN_GLSL, gf } from '../src/render/bodySkin.js';
 import { SKIN_FRAG_DECL, SKIN_UNIFORMS, skinUniformValues, VEIN_FRAMES } from '../src/operator/skinShader.js';
@@ -26,8 +26,13 @@ test('the rules: a rung threshold, speeds and the lie of every region', () => {
   for (const r of BW_REGIONS) assert.ok(Array.isArray(F.lie[r]) && ['up', 'u', 'f'].includes(F.lie[r][1]), `the lie of ${r}`);
   assert.ok(RN.trail >= 0 && RN.trail < 1, 'the stripes creep slower than the drops run');
   assert.ok(RN.gap.freq > 0 && RN.gap.edge[0] < RN.gap.edge[1]);
-  assert.equal(RIV_N, 20);
+  // (WP-GPUVEINS: 24, 6 vec4: the 18 regions, the gate, one unused, the wrist bands' two)
+  assert.equal(RIV_N, 24);
+  assert.equal(RIV_ROWS, 6);
   assert.equal(RIV_GATE, BW_REGIONS.length);
+  assert.equal(RIV_WRIST, 20);
+  assert.deepEqual(F.wrist.wet, ['handL', 'handR'], 'the bands wet as the hands\' regions (the shader\'s 10 + sx: his left first)');
+  assert.deepEqual(F.wrist.lie, [['foreArmL', 'f'], ['foreArmR', 'f']], 'along the forearms (the shader\'s bsLie there)');
 });
 
 test('the drops run downhill over time: down the standing trunk, towards the elbow on a raised forearm', () => {
@@ -115,6 +120,10 @@ test('on his figure: each region\'s lie turned by its bone; a raised forearm\'s 
   assert.ok(P[R('foreArmL')] < 0, `the raised forearm's towards the elbow: ${P[R('foreArmL')]}`);
   assert.ok(P[R('foreArmR')] > 0, `the hanging forearm's towards the wrist:${P[R('foreArmR')]}`);
   assert.ok(P[R('chest')] < 0 && P[R('thighL')] < 0, 'down the trunk and the legs');
+  // (WP-GPUVEINS: the wrist bands by their forearms' lie, not the hands' (at rest here: their lie up, their water down it))
+  assert.ok(P[R('handR')] < 0, `the right hand's own down its lie: ${P[R('handR')]}`);
+  assert.ok(P[RIV_WRIST + 1] > 0, `the right wrist band (forearm hanging) on along the forearm, towards the hand: ${P[RIV_WRIST + 1]}`);
+  assert.ok(P[RIV_WRIST] < 0, `the left wrist band (forearm raised) back towards the elbow: ${P[RIV_WRIST]}`);
   // the far rung: the gate shut, nothing runs on
   const held = Float32Array.from(P);
   fig.rung = 2;
@@ -127,16 +136,49 @@ test('on his figure: each region\'s lie turned by its bone; a raised forearm\'s 
 test('drawn on both paths: the GLSL from the rules, the uniform each figure\'s; the TSL the same, its rows in the weather\'s array', () => {
   assert.ok(SKIN_UNIFORMS.includes('uRv'));
   assert.equal(skinUniformValues().uRv.value.length, RIV_N);
-  assert.match(SKIN_FRAG_DECL, /uniform vec4 uRv\[5\];/);
+  assert.match(SKIN_FRAG_DECL, /uniform vec4 uRv\[6\];/);
   assert.ok(WET_SKIN_GLSL.includes('float g=uRv[4].z,f=uRv[k/4][k%4]*g;'), 'the region\'s phase × the gate (uRv[4].z: RIV_GATE 18)');
+  // (WP-GPUVEINS: the arm mesh's band past the wrist, the hand's region 10 + sx on part 1, reads RIV_WRIST + sx)
+  assert.ok(WET_SKIN_GLSL.includes('int k=wxRegion(p);if(k>9&&vG.x<1.5)k+=10;float g='), 'the wrist band\'s own phase');
   for (const x of [RN.trail, RN.gap.freq, RN.gap.morph, RN.gap.wet, RN.gap.edge[0], RN.gap.edge[1]]) assert.ok(WET_SKIN_GLSL.includes(gf(x)), `the rules' ${x}`);
   assert.equal(WET_SKIN_GLSL.split('(').length, WET_SKIN_GLSL.split(')').length, 'balanced ()');
   const T = src('src/render/tslBody.js');
   assert.match(T, /export function wetSkinNode\(s, \{ p, vG, W, Rv = null \}\)/);
   assert.ok(T.includes('RN.gap') && T.includes('RN.trail'));
+  assert.ok(T.includes('k0.greaterThan(9.5).and(vG.x.lessThan(1.5)), k0.add(RIV_WRIST - 10), k0)'), 'the TSL\'s wrist band the same');
   assert.ok(!/\bnormalView\b/.test(T.replace(/surfaceNormalView\(\)|never normalView/g, '')), 'no normalView');
   const M = src('src/render/tslMaterials.js');
-  assert.ok(M.includes("['uRv', FU0.uRv, 5]") && M.includes('WX.at.uRv'), 'uRv\'s rows in the one weather array');
+  assert.ok(M.includes("['uRv', FU0.uRv, RIV_ROWS]") && M.includes('WX.at.uRv'), 'uRv\'s rows in the one weather array');
   assert.equal((M.match(/wetSkinNode\([^)]*Rv/g) ?? []).length, 2, 'the body\'s and the ICT head\'s');
   assert.match(src('src/operator/rig.js'), /rivuletsOnFigure\(this, dt\);/);
+});
+
+test('the wrist bands (WP-GPUVEINS, 767): their own phase, by the hand\'s wet along their own lie, not the hand\'s phase', () => {
+  const st = wetState(1);
+  const ups = new Float32Array(RIV_N).fill(1);
+  // the hands' lie pointing down (the hands hanging upside down past the wrists), the bands' (the forearms') up
+  ups[R('handL')] = -1;
+  ups[R('handR')] = -1;
+  ups[RIV_WRIST] = 1;
+  ups[RIV_WRIST + 1] = 1;
+  rivuletFlow(st, ups, 0, 1);
+  assert.ok(st.rv[R('handL')] > 0 && st.rv[R('handR')] > 0, 'the hands\' on along theirs');
+  assert.ok(st.rv[RIV_WRIST] < 0 && st.rv[RIV_WRIST + 1] < 0, 'the bands back along theirs: the other way, as their lie says');
+  assert.ok(Math.abs(st.rv[RIV_WRIST] + F.speed) < 1e-4, 'at the hand\'s (full) wet\'s speed');
+  // a dry hand: its band still, whatever the forearm's wet
+  const d = wetState(1);
+  d.m[R('handR') * 4] = 0;
+  rivuletFlow(d, ups, 0, 1);
+  assert.equal(d.rv[RIV_WRIST + 1], 0, 'dry: still');
+  assert.ok(d.rv[RIV_WRIST] < 0, 'the other side\'s runs');
+  // beyond the rung: held, as every region
+  const held = Float32Array.from(st.rv);
+  rivuletFlow(st, ups, F.maxRung + 1, 1);
+  assert.equal(st.rv[RIV_WRIST], held[RIV_WRIST]);
+  // the shaders: the band\'s region (the hand\'s, 10 + sx, on the arm\'s part) moved to RIV_WRIST + sx, so it reads row 5
+  for (const sx of [0, 1]) {
+    const k = 10 + sx + (RIV_WRIST - 10);
+    assert.equal(k, RIV_WRIST + sx);
+    assert.ok(k >> 2 < RIV_ROWS, `row ${k >> 2} within uRv[${RIV_ROWS}]`);
+  }
 });

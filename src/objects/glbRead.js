@@ -112,6 +112,8 @@ export function readGlbMesh(bytes) {
       if (L > 0) (nrm[i] /= L), (nrm[i + 1] /= L), (nrm[i + 2] /= L);
     }
   const uv = A.TEXCOORD_0 != null ? acc(A.TEXCOORD_0) : null;
+  // (a lighter rung's own atlas, its baked detail's: objects/lodBake.js, FEAT-464; v down as uv's)
+  const uv1 = A.TEXCOORD_1 != null ? acc(A.TEXCOORD_1) : null;
   // (a region's own map: its image's bytes, one record per image, shared by the regions that use it)
   const images = new Map();
   const imageOf = (ti) => {
@@ -131,5 +133,5 @@ export function readGlbMesh(bytes) {
     const ti = M.extras?.regionMap ? M.pbrMetallicRoughness?.baseColorTexture?.index : null;
     return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, look: M.extras?.look ?? null, image: uv && ti != null ? imageOf(ti) : null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
   });
-  return { pos, nrm, col, uv, regions };
+  return { pos, nrm, col, uv, ...(uv1 ? { uv1 } : {}), regions };
 }

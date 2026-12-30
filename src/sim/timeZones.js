@@ -2,7 +2,7 @@ import { gravityWeight, gravityAt, installGravity, hasGravityZones } from './gra
 import { cursor } from './events.js';
 
 /**
- * Time zones (models/timeZone.js; the time spell, ai/zoneMagic.js): a box or a sphere with a soft
+ * Time zones (library/models/timeZone.json; the time spell, ai/zoneMagic.js): a box or a sphere with a soft
  * edge whose time runs at its own rate: 0 stasis (frozen), under 1 slow, 1 as outside, over 1 fast.
  * w.timeZones: [{ params: { shape, width, height, depth, edge, rate }, c, across, fade?, spell? }]
  * (the same frame as the gravity zones: sim/gravity.js gravityWeight). Nothing here costs a thing
@@ -85,7 +85,7 @@ const HIP = [0, 0, 0];
 export const DELAY_RAMP = 0.5;
 
 /**
- * Placed zones with a delay (params.delay s: models/timeZone.js): off (fade 0) till then, coming on
+ * Placed zones with a delay (params.delay s: library/models/timeZone.json): off (fade 0) till then, coming on
  * over DELAY_RAMP s (a spell's zone has its own fade: ai/zoneMagic.js).
  */
 export function stepZoneDelays(w) {

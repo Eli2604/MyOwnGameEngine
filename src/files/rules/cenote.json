@@ -1,0 +1,16 @@
+{
+  "_": "PLAN3 EZ, FEAT-200 WP-MODELFILES: a cenote's shape, a terrain feature stamped into a land's ground when it is built (src/world/gen/terrain/cenote.js cenoteStamp; the island's `cenote` record, models/island.js). roof: m under the sea's level, the flooded passage's roof (a man swimming under on a held breath, 1.6 m down, clears it); width: m, the passage; lip: m of rock at the rim before the shaft widens under it; under: m, how far the shaft widens under the lip (a bell: the roof fell in long ago); stair: m, the stair's width; wall: m of solid rock round the shaft and the passage. tableMin: m of level limestone round the rim at least (else as far out as the stair's head, its height over the sea plus tableOver); tableBlend: m over which the island's own ground blends back in beyond it. stairLow: m under the sea's level, the stair's foot; exitClear: m over the passage's roof at which the ground is low enough for its roof to end (the island's flank under the sea); exitSearch: m, how far out along its way it looks for that; cutSlope: the open gully's sides beyond the exit (m up a m out). sim/cenote.js and render/cenote.js read the record it makes (world.cenotes).",
+  "roof": 1.0,
+  "width": 3.0,
+  "lip": 0.75,
+  "under": 1.3,
+  "stair": 1.3,
+  "wall": 3.0,
+  "tableMin": 2.5,
+  "tableOver": 1.2,
+  "tableBlend": 3.5,
+  "stairLow": 1.75,
+  "exitClear": 0.75,
+  "exitSearch": 80,
+  "cutSlope": 1.5
+}

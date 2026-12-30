@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };
-// (the bake's modules read when a building is baked, not when a scene loads: models/house.js reads this)
+// (the bake's modules read when a building is baked, not when a scene loads: the house model reads its file)
 const baking = () => Promise.all([import('../objects/bakedObjects.js'), import('../objects/library.js'), import('../objects/exampleLevels.js'), import('../editor/modelStore.js')]);
 /** A part's look: a plain material of its colour (the bake's, objects/library.js bakeMaterial, made the same way). */
 const plainMaterial = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 });

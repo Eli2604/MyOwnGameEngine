@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { housePlan, wallPoint, SIDE_N } from '../models/villageHouse.js';
+import { housePlan, wallPoint, SIDE_N } from '../models/villageHousePlan.js';
 import { Parts, box, boxMinMax, beam, rod, lathe, prism, mat4, tint, lump, clean } from './villageKit.js';
 
 /**
- * A village house (models/villageHouse.js) modelled from its plan, part by part:
+ * A village house (library/models/villageHouse.json) modelled from its plan, part by part:
  *
  *  - the ground floor: stone (or plastered) walls of their real thickness, cut into pieces round
  *    the openings (piers, the wall under and over each window), a plinth course, dressed quoins

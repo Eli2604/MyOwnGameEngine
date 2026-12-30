@@ -44,7 +44,30 @@
     "fine": [0.35, 1.1],
     "strand": [0.86, 0.24, 0.98],
     "root": [0.3, 0.006],
-    "bump": 60
+    "bump": 60,
+    "reliefAbout": "WP-ANIMALHEADS (FEAT-470, the lead's shot of the horse's neck and shoulder: a stippled, pixel-stepped hatching and hard white curved lines): a sleek coat's relief (not an elephant's), its height's slope worked out in the hide's own rest frame (value noise with its derivative) and carried to the screen by the rest point's own derivatives (smooth across a triangle), not by dFdx of the height (constant over each 2×2 pixels: the steps). Was: the coat's lie 0.0012 m at 140 a metre and the veins 0.0009 m over a 0.04 wide crest, × bump 60, slopes of 5 to 20: every crest lit as a hard white line, the lie a hatching. swell: the muscle's swell [height m, cells a metre]; lie: the coat's lie [height m, cells a metre across, along]; vein: a sleek coat's veins [height m, cells a metre across, along, the crest's half width in the noise's units, the hair (m) under which they show]; aa: each term faded out over aa[0]..aa[1] of its cells a pixel; slopeMax: the slope (× bump) the relief tilts the normal by at most.",
+    "relief": {
+      "swell": [0.0016, 5],
+      "lie": [0.00004, 40, 140],
+      "vein": [0.00015, 7, 2.5, 0.12, 0.0065],
+      "aa": [0.2, 0.6],
+      "slopeMax": 0.6
+    }
+  },
+  "hideKK": {
+    "about": "The hoofed beasts' and the fox's hide shells' highlight along the strand (WP-ONELOOK, FEAT-469: the other coats' render/furShade.js FUR_FRAG_LIGHT, on render/beasts.js hideMaterial's GLSL and its WebGPU port render/tslBeastShell.js; the hide's sheen kept): by species, kk as close.kk (the first lobe's sharpness, the white lobe's strength, the tinted lobe's, the backlight through the strands), default for a species not listed; far: the lobes' share where the strands are finer than a pixel (the coat seen whole, further off: detail by distance, the full lobes where its strands resolve close up). A horse's sleek coat sharp and bright, a sheep's wool barely any but its backlit fuzz, an elephant's bare hide none.",
+    "default": [40, 0.1, 0.2, 0.5],
+    "horse": [70, 0.16, 0.18, 0.35],
+    "deer": [45, 0.1, 0.2, 0.45],
+    "cattle": [40, 0.08, 0.18, 0.35],
+    "sheep": [20, 0.03, 0.1, 0.6],
+    "goat": [35, 0.08, 0.2, 0.5],
+    "boar": [30, 0.06, 0.15, 0.4],
+    "fox": [50, 0.12, 0.24, 0.6],
+    "elephant": [10, 0, 0, 0],
+    "far": 0.35,
+    "evenAbout": "WP-ANIMALHEADS (the horse's hard curved lines): where the strands are finer than a pixel the outer shells go one by one along curves (the far cut: smoothstep(hideShell.fine) of the strands a pixel), and the highlight, × the shell's height, stepped at each: a lit line. Now the highlight's height the tips' where they are finer: mix(the shell, 1, smoothstep(0, even, that fineness)).",
+    "even": 0.4
   },
   "apeShell": {
     "about": "The apes' and monkeys' coat: their skin and their shells of hair (render/apes.js coatMaterial's GLSL, its numbers the same as these, and its WebGPU port render/tslApeShell.js, WP-APESHELL, which reads them). bare the sculpt's bare channel (aHair.y) by class: shell over it a shell, not the skin; cut over it no hair; short hair shorter than it none; eye over eye[0] an eye (its distance from the axis aHair.y − eye[1]); mouth over it the mouth's inside; teeth over it the teeth (under it the skin); skin over it bare enough to crease. offset the shells' place: none where bare (1 − smoothstep(bare[0], bare[1], aHair.y)), droop how far they hang (s² × the fur). tuft the strands' cell grown in steps of two to stay over tuft × a pixel. len a strand's length (len[0] + len[1] × its hash), cone its cone (jitter in the cell, r2 its radius², taper to its tip), grain the strands' shades even out over a pixel (smoothstep grain[0]..grain[1] of px × density), strand each strand's shade ((strand[0] + strand[1] × its hash) × (strand[2] + strand[3] × s)), root the skin under the hair. eye: the iris (iris[0] + iris[1] × noise at iris[2]), the pupil black (black) to pupil, its rim darker (rim[2] over rim[0]..rim[1]), the white past white. crease the bare skin's creases: across (vn at freq, warped by warp[1] × vn at warp[0]), h their height faded over fade[0]..fade[1] of px × fade[2], a finer grain (grain[1] × vn at grain[0], faded over grainFade), bump the slope's scale. rough the roughness: an eye, the mouth, the teeth, hair (hair[0] − hair[1] × s), the skin. sheen the hair's sheen (its colour × k + add, at most max; sheenRoughness: render/apes.js COAT_SHEEN).",
@@ -71,6 +94,84 @@
     "fade": 1.5,
     "contact": 0.6,
     "self": 0.55
+  },
+  "close": {
+    "about": "The shells' strands close up (WP-HUMANLABFIX, the lead's shot of the lab's dog: its coat blocky and square at that range; WP-FURCLOSE2, the lead's next shot: still a mosaic of dithered square cells, a stair-stepped outline; render/furClose.js, read by render/dogs.js, render/animals.js, render/beasts.js and on WebGPU render/tslFur.js, render/tslBeastShell.js). Within near (m) round strands, past far the old square cells (cheap, as they were); between, each old cell (a whole strand's place, not a pixel) one or the other by its hash. fine: the strands' cells × the coat's own density (a whole number: the fine cells nest in the old ones, so no strand is cut by a neighbour's choice); a fine cell over px[1] pixels draws the fine strands, under px[0] the old cell's one round strand, between by the old cell's hash. len: a strand's length as a share of the fur (len[0] + len[1] × its hash). r: its radius at the root (of its cell; with jitter, how far its point is moved in its cell, it stays inside it), taper: how much of it is gone at its tip (a point, not a square end), soft: its rim's least width as a share of its radius (one pixel at least: the coverage, alpha to coverage where the target has samples, else a dither against it that moves each frame under the TAA), tip: the last share of its length fading out, msaaCut: the least coverage drawn by alpha to coverage. ao: the root's occlusion: the undercoat between the strands × ao[0], a strand from ao[0] at its root to 1 at ao[1] of the shells; round: a strand darker to its rim by this (round, not a flat disc); mottle: the undercoat's soft shade (a smooth noise at mottle × the strands' cells, not a flat colour a cell: the mosaic). shells: within shells.near m between more shells between each two (the coat's layers closer: no stair steps at its edge; the far rungs' count and places unchanged). kk: the parted coats' highlight along the strand (render/furShade.js FUR_FRAG_LIGHT's uFurKK: sharpness, the white lobe, the tinted one, the backlight), as the merged coat's.",
+    "near": 1.6,
+    "far": 2.6,
+    "px": [1.2, 2.2],
+    "fine": 2,
+    "len": [0.35, 0.65],
+    "r": 0.4,
+    "jitter": 0.15,
+    "taper": 0.85,
+    "soft": 0.35,
+    "tip": 0.3,
+    "msaaCut": 0.02,
+    "ao": [0.8, 0.55],
+    "round": 0.3,
+    "mottle": 0.5,
+    "shells": { "near": 2.6, "between": 1 },
+    "kk": [40, 0.1, 0.2, 0.5],
+    "minPxAbout": "WP-ANIMALHEADS (FEAT-470, the lead's shots: the horse's neck a stippled, pixel-stepped hatching; the cat's head stippled): round strands finer than a pixel have a coverage that is a fraction everywhere (about a half), which alpha to coverage draws as its fixed pattern (a hatching) and the dither as a stipple. minPx: an old (coarse) cell under minPx[0] pixels takes the far cut (its outer shells gone as it is finer: an even, sleek coat, no fraction), over minPx[1] the close strands; between by the old cell's hash.",
+    "minPx": [0.8, 1.6],
+    "lieAbout": "WP-ANIMALHEADS (the cat's head stippled close up: its short strands, standing out of the skin, seen end on as dots): at the close rung a merged coat's shells slide further along its comb (the coat's flow, sim/kindGroom.js flowLean) by lie × the comb, so its strands lie along the coat as streaks (render/furGroom.js groomOffset, render/tslFur.js); fully where the fur is under lieLen[0] m, none over lieLen[1] (long fur hangs in locks as it did); within near, none past far (by the creature's distance).",
+    "lie": 1.2,
+    "lieLen": [0.012, 0.03]
+  },
+  "fringe": {
+    "about": "The coat's fringe against the background close up (WP-FURCLOSE2: the shells' outline stair-stepped, no soft fringe of hairs; WP-FURCLOSE3, the lead's next shot: the fringe stood straight out, pale and stiff like static): fins, a strip of strands along each edge of the furred surface (render/coatCards.js coatFinGeometry; the coat cards' material, so their WebGPU port too), seen only where the surface turns away (1 − |n·v| over sil[0], full at sil[1]) and within near m, gone by far m (the mesh hidden past far: nothing drawn further off). len: × the fur's length there, rise: its root sunk into the coat (× its length), lift: how much of its way rises off the surface (the rest the coat's way laid on the surface: combed down and back with the groom, not standing out along the normal), spacing: m between its strands, width: a fin's strands' width × the cards' (thinner), tip: the last share of a fin's strands fading out (soft tips), face: its shading normal turned towards the eye by this (a fin at the outline is seen edge on: no white grazing sheen), shine: its highlight along the strand × this (the cards' kk), minLen: no fin where the fur is shorter (m), maxEdges: the most edges a body gets (a random subset past it). The cards' and fins' strands: soft: their edge's least width in strands (with alpha to coverage or the dither, as the shells'), kk: their highlight along the strand (sharpness, the white lobe, the tinted lobe), ao: their root's shade (× at the root, 1 at the tip).",
+    "near": 1.4,
+    "far": 2.6,
+    "sil": [0.5, 0.88],
+    "len": 0.55,
+    "rise": 0.15,
+    "lift": 0.3,
+    "spacing": 0.0008,
+    "width": 0.5,
+    "tip": 0.35,
+    "face": 0.6,
+    "shine": 0.3,
+    "minLen": 0.002,
+    "maxEdges": 40000,
+    "soft": 0.08,
+    "kk": [50, 0.16, 0.22],
+    "ao": 0.6
+  },
+  "face": {
+    "about": "The fur short round the eyes, the muzzle and the nose (WP-HUMANLABFIX, the lead's shot: the dog's head shells over its eyes; render/furClose.js shortFaceFur, each furred part's vertices by their rest place, render/dogs.js and render/animals.js as built). eye: the fur at its shortest within eye[0] × an eye's radius of it, as long as its part's past eye[1]. nose: the same from the nose (the front-most fur within noseReach × the eyes' spacing of their midpoint), × the eyes' distance to the nose. min: the shortest share of the fur's length. card: no coat card (render/coatCards.js buildMergedCards) where the fur is shorter than this share.",
+    "eye": [1.4, 3.6],
+    "nose": [0.35, 1.0],
+    "noseReach": 4,
+    "min": 0.12,
+    "card": 0.6
+  },
+  "short": {
+    "about": "The short coat close up (WP-FURCLOSE3, the lead's shot after WP-FURCLOSE2: the dog's muzzle a grey cylinder with a grid on it; render/furClose.js furCloseGlsl, render/tslFur.js furCloseTsl: every shell coat's close rung). Where the fur is short its strands, a few millimetres apart on a lattice with little jitter and standing straight up, were seen end on: rows and columns of dots, each cell its own shade, a grid. Short fur is dense and lies flat: under len[0] m of fur the shells at the close rung are a fine grain (two octaves of smooth noise, grain × the coat's own strands' density), each shell covering where the grain is over its threshold (cover[0] of the surface at the root, cover[1] at the tips), soft by the pixel (its edge at least soft wide in the grain's own units, 0..1), the strand's shade the grain's; over len[1] m the round strands as they were; between, by a smooth noise (not by cell: no squares). The far rungs as they were. With these numbers: a dog's muzzle and the fur round its eyes, a cat's legs, a mouse, a horse's, a deer's and a cow's sleek coat; not a shepherd's or a cat's body.",
+    "len": [0.003, 0.009],
+    "grain": 4,
+    "cover": [0.92, 0.3],
+    "soft": 0.08,
+    "minPxAbout": "WP-ANIMALHEADS (the horse's hatching): the grain finer than a pixel has a fractional coverage everywhere (alpha to coverage's pattern, the dither's stipple). Where its cell is under minPx[0] pixels the short coat is solid: the shells up to solid of the fur's height drawn whole (the grain only their shade), those over it gone: a sleek coat; over minPx[1] the soft grain; between by the old cell's hash.",
+    "minPx": [1, 2],
+    "solid": 0.65
+  },
+  "nose": {
+    "about": "A dog's nose leather (WP-FURCLOSE3, the lead's shot: a plain dark sphere): the library's leather (render/materials.js 'leather', its pebbled cells and creases, render/pbrBake.js), its colour the figure's own (the eyes' dark material it shared), at scale × the layer's tile (0.3 m: its cells about 1.4 mm at 0.1), rough its roughness (a slight sheen; the layer's oil glossier in patches). render/dogs.js buildDog.",
+    "scale": 0.1,
+    "rough": 0.42,
+    "lodAbout": "WP-ANIMALFIX (FEAT-466, the user's rule: detail by distance): the leather drawn at the creatures' rungs up to lodMax only (render/animals.js animalLod: 0 close, 1 near, 2 far; the dogs' the same), its own draw a merged creature; past it its plain nose, merged with the plain parts (no draw of its own): render/noseLeather.js noseLeatherLod.",
+    "lodMax": 1,
+    "speciesAbout": "WP-ANIMALTOOLS (FEAT-466, the triage's 832): the other creatures' nose leather by the same code (render/noseLeather.js, render/animals.js buildParted): each species named here its own scale and rough over the dog's (a cat's nose a third of a dog's: its cells finer; a mouse's finest); one not named keeps its plain nose. Its nose the front-most plain part of its head (not an eye, a pupil, its tongue or teeth). WP-ANIMALHEADS2: the big cats' leather matte as the cat's (0.42 → 0.6).",
+    "species": {
+      "cat": { "scale": 0.05, "rough": 0.68 },
+      "tiger": { "scale": 0.09, "rough": 0.6 },
+      "leopard": { "scale": 0.08, "rough": 0.6 },
+      "lion": { "scale": 0.1, "rough": 0.6 },
+      "squirrel": { "scale": 0.035, "rough": 0.4 },
+      "rabbit": { "scale": 0.04, "rough": 0.45 },
+      "mouse": { "scale": 0.02, "rough": 0.4 }
+    }
   },
   "wet": {
     "about": "The wet highlight (render/furShade.js FUR_FRAG_COLOUR, every hair's and coat's: a beard's too): its gloss 1 + gain × wet, at most max (was 1 + 2 × wet: a glare on a wet beard).",

@@ -234,7 +234,8 @@ export class StageSkinSSS {
   draw(r, scene, camera, w, h) {
     this.cam.camera = camera;
     if (!this.pass.enabled) return false;
-    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+    // (WP-HAIRSTRANDS: its samples skin.json sss.stageSamples, 4 as before: the hair's strands' edges resolved by them)
+    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: S.stageSamples ?? 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
     const was = r.getRenderTarget();
     r.setRenderTarget(this.rt);

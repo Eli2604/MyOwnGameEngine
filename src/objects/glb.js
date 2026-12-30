@@ -100,6 +100,13 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked
     accessors.push({ bufferView: addView(u8(uv), 34962), componentType: 5126, count: n, type: 'VEC2' });
     attrs.TEXCOORD_0 = accessors.length - 1;
   }
+  if (m.uv1) {
+    // (a lighter rung's own atlas, its detail baked from the full mesh into it: objects/lodBake.js, FEAT-464; v down as TEXCOORD_0's)
+    const uv1 = Float32Array.from(m.uv1);
+    for (let i = 1; i < uv1.length; i += 2) uv1[i] = 1 - uv1[i];
+    accessors.push({ bufferView: addView(u8(uv1), 34962), componentType: 5126, count: n, type: 'VEC2' });
+    attrs.TEXCOORD_1 = accessors.length - 1;
+  }
   if (m.base) {
     // (a layered sculpt's base surface: read back to sculpt its layers again, objects/objectLayers.js)
     accessors.push({ bufferView: addView(u8(Float32Array.from(m.base)), 34962), componentType: 5126, count: n, type: 'VEC3' });

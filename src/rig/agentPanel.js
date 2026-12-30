@@ -12,6 +12,7 @@ import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechF
 import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
+import { tackKind } from '../sim/animalTack.js';
 import { fail } from '../ui/dialogs.js';
 import { RIG_NAV } from './rigWorkbench.js';
 import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigReferences.js';
@@ -23,7 +24,8 @@ import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigRe
  *
  *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer;
  *            a human's voice (audio/voice.js: sex, pitch, timbre, age, breath, rasp, loudness, rate, the
- *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own)
+ *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own): drawn in the Rig's ✏️ Clip pane
+ *            beside his emotions when o.panes.voice is given (WP-RIGLAYOUT), saved on him as before
  *   Looks    a human's: references only (FEAT-273, rig/rigReferences.js): what he wears (his kit's garments and objects,
  *            each with 📦 Open in Objects; his older looks' clothing, still drawn, with ✕ Take off) and his head as set
  *            (preset, face, hair, beard, skin, age, groom) with 😀 Face… and ✂ Groom… (made on the head), the person he is
@@ -39,7 +41,8 @@ import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigRe
  *
  * mountAgentPanel(el, { panes: { looks, body, skills } (the sections' elements; else all in el),
  *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B), openObject(id) (📦 Objects),
- *   openFace(A) (the sculpt mode's Face tab), openTab(t),
+ *   openFace(A) (the sculpt mode's Face tab), openTab(t), panes.voice (his voice's host: the Rig's ✏️ Clip pane, WP-RIGLAYOUT),
+ *   openVoice() (the agent item's 🎙 Voice… button: that pane opened),
  *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), openGroups(A) (the 👥 Groups
  *   module: the squad designer's place now), onAgent(A) (the selection
  *   changed: the top bar's label, the sections for its kind), storage, delay (ms; 0: at once) })
@@ -51,7 +54,8 @@ export function mountAgentPanel(el, o) {
   // (the names it has read or written: one in the kept library that is not among them was put there elsewhere since, the
   // assistant's newAgent, the look bench's agent (editor.js benchFigure); an autosave of this copy keeps it, not writes over it)
   let known = new Set(lib.map((a) => a.name));
-  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el };
+  // (WP-RIGLAYOUT: voice, his voice's host: the Rig's ✏️ Clip pane, beside his emotions and the soundtrack)
+  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el, voice: o.panes?.voice ?? el };
   const split = !!o.panes;
   let current = null; // (its name in the library)
   let A = normalizeAgent({ name: 'Soldier' });
@@ -219,7 +223,14 @@ export function mountAgentPanel(el, o) {
       }
     }
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: on its own figure here, as the world draws it`));
-    if (A.kind === 'human') drawVoice(el);
+    // (WP-RIGLAYOUT, the user: voice "make[s] more sense to have in the clip and soundtrack and with emotions": drawn in
+    // the Clip pane when given (o.panes.voice), a note and its button here; saved on the agent as before, A.voice)
+    if (panes.voice !== el) panes.voice.replaceChildren();
+    if (A.kind === 'human' && panes.voice !== el) {
+      drawVoice(panes.voice);
+      el.append(mk('p', 'hint', RIG_NAV.text.voiceMoved));
+      if (o.openVoice) el.append(btn(RIG_NAV.text.voiceOpen, () => o.openVoice(), 'His voice: in the ✏️ Clip pane (the sub navigation), beside his emotions and the soundtrack', '', 'agentVoiceOpen'));
+    } else if (A.kind === 'human') drawVoice(el);
     // (the kit's Looks part is mounted in drawLooks: skin, scars, tattoos and limbs; an animal's gear: cloth and bags)
     if (split) panes.gear.replaceChildren();
     if (A.kind === 'human') mountKit(panes.gear, split ? 'gear' : undefined);
@@ -265,6 +276,8 @@ export function mountAgentPanel(el, o) {
       stats: () => o.kitStats?.() ?? null,
       openSculpt: o.openSculpt ? () => o.openSculpt() : null,
       openTab: o.openTab ?? null,
+      // (a dog's or a horse's tack offered by its kind: FEAT-461, sim/animalTack.js)
+      creature: () => (A.kind === 'dog' ? 'dog' : A.kind === 'animal' ? tackKind({ species: A.animal?.species }) : null),
     });
     kitUIs.push(ui);
   }
@@ -290,7 +303,7 @@ export function mountAgentPanel(el, o) {
         const F = VOICE_FIELDS[k];
         const own = A.voice && k in A.voice;
         let row = null;
-        const i = Object.assign(inp('range', V[k], (v) => (set(k, v), (row.firstChild.textContent = F.label))), { min: F.min, max: F.max, step: F.step });
+        const i = Object.assign(inp('range', V[k], (v) => (set(k, v), ((row?.firstChild ?? row?.children?.[0]) || {}).textContent = F.label)), { min: F.min, max: F.max, step: F.step });
         i.value = V[k];
         i.dataset.voice = k;
         box.append((row = field(`${F.label}${own ? '' : ' (auto)'}`, i)));
@@ -356,12 +369,17 @@ export function mountAgentPanel(el, o) {
       // places): his garments and kit are 📦 objects (made in Objects, chosen and fitted in Gear & loadout); his face,
       // hair, beard, skin and age are made on the head (😀 Face, ✂ Groom). His older looks are kept and still drawn.
       const TX = RIG_NAV.text;
+      // (WP-RIGLAYOUT2: each block marked for the close-ups by region, rigLayout.json closeUp keys: tag:… on the block,
+      // wear:<slot> on a wears row, head:<key> on a head row; rig/closeUp.js closeUpCss hides those not in the region)
+      const tag = (id) => to.lastElementChild && (to.lastElementChild.dataset.closeup = id);
       head(to, TX.wearsHead);
+      tag('wearsHead');
       const wl = mk('div', 'rigRefs');
       wl.dataset.id = 'rigWears';
       for (const [i, w] of wearsOf(A).entries()) {
         const row = mk('div', 'row');
         row.dataset.wear = String(i);
+        if (w.slot) row.dataset.wearSlot = w.slot;
         row.append(mk('span', w.old ? 'muted' : null, w.old ? `${w.label} (${TX.oldLooks})` : w.label));
         if (w.object && o.openObject) row.append(btn(TX.openObjects, () => o.openObject(w.object), `${w.object}: its cloth, colour and pattern, made in Objects`, '', 'openObject'));
         if (w.old) row.append(btn(TX.takeOff, () => ((A.looks = oldLooksOff(A.looks, w.old)), show(), ch(), drawLooks(to)), 'Off him (back to what he is deployed as wears)', '', 'takeOff-' + w.old));
@@ -372,8 +390,10 @@ export function mountAgentPanel(el, o) {
         const gb = mk('div', 'row');
         gb.append(btn(TX.openGear, () => o.openTab('gear'), 'His garments, armour and kit: chosen and fitted on him', '', 'openGear'));
         to.append(gb);
+        tag('openGear');
       }
       head(to, TX.headHead);
+      tag('headHead');
       const hl = mk('div', 'rigRefs');
       hl.dataset.id = 'rigHead';
       for (const r of headOf(A)) {
@@ -390,6 +410,7 @@ export function mountAgentPanel(el, o) {
       ps.dataset.id = 'personPick';
       ps.title = pc.now;
       to.append(field(TX.person ?? 'Person', ps));
+      tag('person');
       const pr = mk('div', 'row');
       pr.append(btn(TX.personRoll ?? '🎲 Another person', () => {
         const n = pc.options.length - 2, cur = Number.isInteger(A.looks?.person) ? A.looks.person : -1;
@@ -400,11 +421,13 @@ export function mountAgentPanel(el, o) {
         drawLooks(to);
       }, 'One of the people at random: its sex, skin, hair, beard and age into his looks; its face, moles, scars and stubble by its number', '', 'personRoll'));
       to.append(pr);
+      tag('person');
       const hb = mk('div', 'row');
       if (o.openFace) hb.append(btn(TX.openFace, () => o.openFace(A), 'His head preset, face, skin and age: the sculpt mode’s Face tab', '', 'openFace'));
       to.append(hb);
+      tag('openFace');
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
-      groomButton(to);
+      if (groomButton(to)) tag('groom');
       // (FEAT-378 WP-HANDSPLIT: his nails and their polish, his looks.hands, rig/handsPanel.js; the fingers and fat in Body)
       mountHandsSection(to, {
         part: 'looks',
@@ -457,7 +480,7 @@ export function mountAgentPanel(el, o) {
    * sim/groom.js). Comb, cut, grow, thin, clump, curl, paint.
    */
   function groomButton(to) {
-    if (!o.openGroom) return;
+    if (!o.openGroom) return false;
     const b = mk('button');
     b.type = 'button';
     b.textContent = '✂ Groom…';
@@ -467,6 +490,7 @@ export function mountAgentPanel(el, o) {
     const g = A.kind === 'human' ? A.looks?.groom : (A.kind === 'dog' ? A.dog : A.animal)?.groom;
     const base = A.kind === 'human' ? 'his style’s' : A.kind === 'dog' ? 'its breed’s coat' : 'its species’ coat';
     to.append(field(g ? `Groom (${g.cells ? 'brushed' : 'regions'})` : `Groom (${base})`, b));
+    return true;
   }
   function drawBody(to) {
     if (split) to.replaceChildren();
@@ -553,6 +577,16 @@ export function mountAgentPanel(el, o) {
     /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
     refreshKit: () => kitUIs.forEach((u) => u.refresh()),
     agent: () => A,
+    /** (FEAT-435) Fields of his looks set (undefined: taken out), on him at once, kept (the autosave): the Wounds block's bandages. */
+    setLooks(patch = {}) {
+      const L = { ...(A.looks ?? {}), ...patch };
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete L[k];
+      A.looks = L;
+      show();
+      touch();
+      kitUIs.forEach((u) => u.refresh());
+      return A.looks;
+    },
     /**
      * One not of the library shown and edited (a breed, a species, a vehicle or a rigged object picked in the
      * Rig's lists, a squad's member): its looks, skills, groom; "💾 Keep as a new agent" puts it in the library.
