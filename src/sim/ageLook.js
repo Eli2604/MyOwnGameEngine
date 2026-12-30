@@ -1,0 +1,102 @@
+/**
+ * Age on every part of a person (FEAT-455, WP-AGESKIN; src/files/rules/ageLook.json; docs/engine/people/age-and-skin.md). One
+ * age, read through the rules' curves into what each part shows, so the face, the neck, the body's skin and shape, the hands and
+ * the feet age together (the user's check of human.html, 2026-12-30: "age does change the haircolour and hands a bit but not the
+ * other parts": the body's skin read only the Body tab's skin age, never his looks' age; nothing thinned his lips, brows or
+ * lashes). Pure: no three.js.
+ *
+ *   AGE_LOOK                     the rules
+ *   curveAt(knots, years)        → the curve's amount at years (straight between knots, flat outside)
+ *   storedAgeOf(looks, body)     → the stored age (sim/ageYears.js's share): his body's skin age if it has its own, else his
+ *                                  looks' age, else null
+ *   ageAmounts(a)                → { years, skin, face, shape, posture } for a stored age (none: all 0)
+ *   skinAgeOf(looks, body)       → the skin's ageing (uSkL.z: every skin part's, the face's and the hands' too)
+ *   ageFace(face, a)             → his face's sliders with his age's thinning over them (the same face when it adds nothing)
+ *   ageBody(base, a)             → a body: base with his skin age and his age's shape (fat, muscle, posture) over it
+ *   browThinOf(a)                → the groomed brows' density factor (sim/groom.js)
+ */
+import AGE_LOOK from '../files/rules/ageLook.json' with { type: 'json' };
+import { yearsOf, AGE_MAX } from './ageYears.js';
+import { FACE_FIELDS } from './faceSculpt.js';
+import { layersFull, setPosture } from './bodyDesign.js';
+import { normalizeBody } from './body.js';
+import { FAT_REGIONS, MUSCLE_KEYS } from './bodyLayers.js';
+
+export { AGE_LOOK };
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const r3 = (x) => +x.toFixed(3) + 0;
+
+/** The curve's amount at years: straight between its knots ([years, amount]), flat before the first and after the last. */
+export function curveAt(K, years) {
+  if (!Array.isArray(K) || !K.length || !Number.isFinite(years)) return 0;
+  if (years <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) {
+    const [x1, y1] = K[i];
+    if (years <= x1) {
+      const [x0, y0] = K[i - 1];
+      return y0 + ((y1 - y0) * (years - x0)) / Math.max(1e-9, x1 - x0);
+    }
+  }
+  return K[K.length - 1][1];
+}
+
+/** The stored age a person is drawn at: his body's own skin age (the Body tab's), else his looks' age; none: null. */
+export function storedAgeOf(looks, body) {
+  const s = body?.layers?.skin?.age;
+  if (Number.isFinite(s)) return s;
+  return Number.isFinite(looks?.age) ? looks.age : null;
+}
+
+/** What each part shows at a stored age (sim/ageYears.js's share): the curves' amounts at his years. None: all 0. */
+export function ageAmounts(a, R = AGE_LOOK) {
+  const years = Number.isFinite(a) ? yearsOf(clamp(a, -10, AGE_MAX)) : null;
+  const C = R.curves, at = (k) => (years == null ? 0 : r3(curveAt(C[k], years)));
+  return { years, skin: at('skin'), face: at('face'), shape: at('shape'), posture: at('posture') };
+}
+
+/** The skin's ageing for a person (uSkL.z: the body's, the neck's, the face's (his head's material shares it) and the hands'). */
+export const skinAgeOf = (looks, body, R = AGE_LOOK) => ageAmounts(storedAgeOf(looks, body), R).skin;
+
+/** The groomed brows' density factor at a stored age (1 young). */
+export const browThinOf = (a, R = AGE_LOOK) => r3(1 - (R.brows?.thin ?? 0) * ageAmounts(a, R).face);
+
+/**
+ * His face with his age's thinning over it (the rules' face: each slider + its value × the face curve, kept in its range): the
+ * lips thinner, the brows and lashes thinner and shorter, the corners down, the lids hooded, the neck's cords. The same object
+ * when it adds nothing (young: his face's key, and every cache by it, unchanged).
+ */
+export function ageFace(face, a, R = AGE_LOOK) {
+  const k = ageAmounts(a, R).face;
+  if (!(k > 0)) return face ?? null;
+  const o = { ...(face ?? {}) };
+  for (const [key, d] of Object.entries(R.face ?? {})) {
+    const F = FACE_FIELDS[key];
+    if (key === '_' || !F || !Number.isFinite(d)) continue;
+    const own = Number.isFinite(o[key]) ? o[key] : 0;
+    o[key] = r3(clamp(own + d * k, F.min, F.max));
+  }
+  return o;
+}
+
+/**
+ * A body at a stored age: base (the body before his age: kept by the caller, so the slider goes back) with his skin age set and
+ * his age's shape over it, through the body design's own inputs: each fat region's share × (1 + its value × the shape curve),
+ * every muscle's volume moved and its definition scaled, the stoop and the head forward at least their value × the posture
+ * curve. → the body (normalized).
+ */
+export function ageBody(base, a, R = AGE_LOOK) {
+  const A = ageAmounts(a, R), B = R.body ?? {};
+  const L = layersFull(base);
+  L.skin.age = Number.isFinite(a) && a > 0 ? clamp(a, 0, AGE_MAX) : null;
+  if (A.shape > 0) {
+    for (const [r, d] of Object.entries(B.fat ?? {})) if (r in FAT_REGIONS) L.fat[r] = r3(clamp(L.fat[r] * (1 + d * A.shape), 0, FAT_REGIONS[r].max ?? 2));
+    for (const k of MUSCLE_KEYS) {
+      L.muscle[k].v = r3(clamp(L.muscle[k].v + (B.muscle ?? 0) * A.shape, -1, 1));
+      L.muscle[k].d = r3(clamp(L.muscle[k].d * (1 + (B.definition ?? 0) * A.shape), 0, 1));
+    }
+  }
+  let out = normalizeBody({ ...(base ?? {}), layers: L });
+  if (A.posture > 0) for (const [k, v] of Object.entries(B.posture ?? {})) out = setPosture(out, k, r3(Math.max(base?.posture?.[k] ?? 0, v * A.posture)));
+  return out;
+}

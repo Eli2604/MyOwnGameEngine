@@ -123,7 +123,8 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
-import { fleshFigure, fleshDetail } from './sculptLayers.js';
+import { fleshFigure, fleshDetail, skinAgeOn } from './sculptLayers.js';
+import { ageFace } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
 import { figureCacheOn, inputHash, builderVersion, warmFigureCache, takeCached, keepCached, loadStat } from './figureCache.js';
@@ -6999,11 +7000,15 @@ export class OperatorFigure {
    * show in place of his looks' (the Rig's Face tab, live). rebuild: his hair made again if it changed.
    */
   applyFace(rebuild = true, face = undefined) {
-    const f = face !== undefined ? face : this.looks?.face ?? null;
     // (seed: his ICT head's own irregular shape by his looks' seed or name, FEAT-290, ictHead.js irregularOf; a figure
     // with neither keeps the plain head, shared with every such figure)
     // (age: his looks' age, the head's sagging and the asymmetry's seed, FEAT-349: sim/headShape.js shapeValues)
     const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null, age: Number.isFinite(this.looks?.age) ? this.looks.age : null };
+    // (FEAT-455, WP-AGESKIN: his age's thinning over his face's sliders, sim/ageLook.js ageFace: the lips, brows and lashes
+    // thinner, the corners down, the lids hooded, the neck's cords; the same face when young, so its key and caches stay)
+    // (kept while his face and age are the same: one object, as the face's own was)
+    const raw = face !== undefined ? face : this.looks?.face ?? null, AM = this.ageFaceMemo;
+    const f = AM && AM.raw === raw && AM.age === ctx.age ? AM.f : (this.ageFaceMemo = { raw, age: ctx.age, f: ageFace(raw, ctx.age) }).f;
     // (what the ICT head is built for: his face as shown, the Rig's live one too)
     this.faceNow = f;
     this.faceCtxNow = ctx;
@@ -7238,6 +7243,9 @@ export class OperatorFigure {
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
     this.applyFace(false);
+    // (FEAT-455, WP-AGESKIN: his looks' age on his skin too: the body's, the neck's, the face's and the hands' uSkL.z, the veins
+    // showing; operator/sculptLayers.js skinAgeOn. Before it only the Body tab's own skin age reached his body's skin)
+    skinAgeOn(this);
     if (!L) {
       this.hair?.dispose();
       this.hair = null;

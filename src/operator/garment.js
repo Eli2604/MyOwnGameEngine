@@ -24,6 +24,7 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
+import { SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE } from '../render/skinLook.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
@@ -288,21 +289,25 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   float ln=0.;if(la>0.){float wv=.35*vn(p*70.);
    ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
   sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
+ // (FEAT-455, WP-AGESKIN: the oil's base, the sheen broken at the 4 mm scale, the skin's own uneven colour: render/skinLook.js)
+ ${SKIN_LOOK_COMMON}
  // (FEAT-347) blushing's neck and throat: below the jaw, front and sides (face.json blush.neck), body or head skin alike
  // (FEAT-352: the darker the skin, the less of it: face.json blush.dark, blushDarkK)
  float bdk=uFE.x>0.?mix(${f(BL.dark.k)},1.,smoothstep(${f(BL.dark.lum[0])},${f(BL.dark.lum[1])},dot(t,vec3(.2126,.7152,.0722)))):0.;
  if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
   sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}${NECK_CREASE_GLSL}
- if(!face)return;
+ // (FEAT-455: the elbows and knees rougher and darker, more with age; his age's creases across them: render/skinLook.js)
+ ${SKIN_LOOK_BODY}
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks
  if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(${f(800 * SF.pores)});
   if(pz*pa>0.){float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;}}
- float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);
+ // (FEAT-455, WP-AGESKIN: the face's regions, render/skinLook.js, src/files/rules/skinLook.json: the T-zone oily (the old T-zone
+ // line's place), the cheeks, temples and ears dry, the skin under the eyes darker with his skin's age (kA); their red the flush's map)
+ ${SKIN_LOOK_FACE}
  // (the flush of effort and heat over his own (uFM.z, faceAnim.js); pale with fear, grey in death (< 0))
- sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));
- // subtle procedural noise to break the plastic look
- sc*=1.+.012*(fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453)-.5);
+ sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)${SKIN_LOOK_FLUSH_AGE},0.,2.2));
+ // (FEAT-455: the per-pixel hash's speckle that was here gone: the skin's unevenness is render/skinLook.js's, WebGPU's too)
  if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);
  // (FEAT-347) blushing (uFE.x, faceAnim.js E[0]): the blood under the skin, the cheeks most, the ears, the nose; a multiply by the
  // haemoglobin's tint, so a dark skin shows less of it (face.json blush)
@@ -355,7 +360,6 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  sc=mix(sc,sc*vec3(.5,.5,.55),bm*uFace.y*(.4+.6*dots));sr=mix(sr,.68,bm*uFace.y);
  // a full beard (uBuild.w): painted where it grows, its edge soft, under its shell (rig.js beardGeometry)
  if(uBuild.w>0.){float bd=beardM(h);vec3 bc=hc*1.3*(.7+.5*vQ(vec3(h.x*900.,h.y*260.,h.z*900.),900.));sc=mix(sc,bc,bd*uBuild.w*(.55+.4*dots));sr=mix(sr,.8,bd);}
- sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));
  sh+=.00001*vA(h,2400.)*(1.-lip);
  // the wrinkles (FEAT-287, FEAT-290; operator/faceWrinkles.js): the forehead's lines, the crow's feet, the folds from the nose
  // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
