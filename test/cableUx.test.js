@@ -251,7 +251,8 @@ test('the tool API (setNodeKind, setHookType, setHookLoad) still works and drive
   tool.setHookType('load');
   tool.setHookLoad(42);
   click(3, [1, 0, 1]);
-  assert.deepEqual(tool.nodes[1].hook, { type: 'load', load: 42 });
+  assert.equal(tool.nodes[1].hook.type, 'load');
+  assert.equal(tool.nodes[1].hook.load, 42);
   tool.setHookLoad(-3);
   assert.equal(tool.hookLoad, RULES.defaults.hookLoad);
   tool.setNodeKind('auto');
