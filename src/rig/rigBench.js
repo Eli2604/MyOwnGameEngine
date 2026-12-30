@@ -1046,18 +1046,24 @@ export class RigBench {
    * space, none limp or still (dt 0), nothing at all for what does not fly.
    */
   stepWash(dt) {
-    const Y = this.T?.flyer;
+    // (a flyer of a rig file, or a bird standing in: its wash only, rig/birdFlyer.js, WP-WASH4)
+    const Y = this.T?.flyer ?? this.T?.washFlyer;
     if (!Y || !(dt > 0) || this.limp || this.T?.noEnv) {
       if (this.wash) this.wash.src = null;
       return;
     }
     const out = stepRigWash((this.wash ??= newRigWash()), { flyer: Y, env: this.env, soil: this.view.ground ? this.groundSet?.soil : null, dt });
     if (!out.puffs.length) return;
-    const r = this.root();
-    if (!r) return;
-    r.updateMatrixWorld(true);
+    // (its own simulation's frame: the root's; a bird standing in is placed in the stage's own: frame() null)
+    const r = Y.frame ? Y.frame() : this.root();
+    if (!r && !Y.frame) return;
+    r?.updateMatrixWorld(true);
     const P = new THREE.Vector3(), Q = new THREE.Vector3();
     for (const f of out.puffs) {
+      if (!r) {
+        this.fx.emitWash(P.set(f.p[0], f.p[1], f.p[2]), Q.set(f.v[0], f.v[1], f.v[2]), f.kind, f.k, f.color);
+        continue;
+      }
       // (its own simulation's place to the stage's: the root's frame, its velocity turned and scaled with it)
       r.localToWorld(P.set(f.p[0], f.p[1], f.p[2]));
       r.localToWorld(Q.set(f.p[0] + f.v[0], f.p[1] + f.v[1], f.p[2] + f.v[2])).sub(P);

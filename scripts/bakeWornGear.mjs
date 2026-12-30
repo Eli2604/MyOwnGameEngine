@@ -18,7 +18,11 @@
  *    riding boots, climbing shoes and sandals, the scabbard, the crutch, a spear's banner, the crossbow's string (added
  *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here;
  *  - made here from numbers (WP-ARMS2, FEAT-216): the archer's quiver (kit/tools/quiver: a leather tube, its rim, six
- *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver).
+ *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver);
+ *  - made here from numbers (WP-REBASE, FEAT-274): the pirate's own pistol and holster (kit/weapons/flintlock: a
+ *    flintlock of the 1700s, its stock, barrel, lock and brass; kit/tools/holster: a leather holster for it on his belt),
+ *    both authored in the pistol's own frame (rifle-local: x along the barrel, y up, the grip where the figure's 9 mm's
+ *    is), drawn by operator/rig.js setPistolLook and setLoadout.
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
@@ -26,7 +30,8 @@
  *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
  *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet, quiver,
  *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
- *                                             across the stock's deck and its string to the prod's tips, WP-XBOW)
+ *                                             across the stock's deck and its string to the prod's tips, WP-XBOW;
+ *                                             flintlock, holster: the pirate's own, WP-REBASE)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -189,7 +194,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -214,7 +219,7 @@ if (REST_KEYS.some(want)) {
   /** The figure's head frame (operator/sculpt.js P.H: x his left, y up, z forward) into figure space. */
   const headToFig = (x, y, z) => [0, 1, 2].map((k) => OP.H.o[k] + OP.H.x[k] * x + OP.H.y[k] * y + OP.H.z[k] * z);
   const leg = (s) => ({ kn: REST['shin' + s].toArray(), an: REST['foot' + s].toArray() });
-  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber' };
+  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber', steel: 'steel' };
   const RIGID = { role: 'body', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
 
   const knit = mat('fabric', { color: '#141516', rough: 0.98 });
@@ -384,6 +389,50 @@ if (REST_KEYS.some(want)) {
       id: 'kit/jewellery/lip-ring', name: 'Lip ring', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
       notes: 'A ring at the lip’s left corner (his looks’ piercings: lip), on the head (Lip ring @head (small)); in his looks’ metal.',
       pieces: () => [['Lip ring @head (small)', [at(new THREE.TorusGeometry(0.005, 0.001, 5, 16), gold, headToFig(0.017, -0.062, 0.092), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
+    },
+    // (the pirate's own pistol and its holster, WP-REBASE: in the pistol's frame, rifle-local: x along the barrel, y up, z
+    // his outside when it rides in the holster at his right hip; its grip where the figure's 9 mm's is, x 0.28, y −0.075,
+    // operator/rig.js guns, so his hand holds it as it held the 9 mm and its muzzle is near the 9 mm's)
+    flintlock: {
+      id: 'kit/weapons/flintlock', name: 'Flintlock pistol', kg: 1.2, tags: ['gear', 'weapon', 'pistol', 'flintlock', 'wood', 'steel'], levels: true,
+      notes: 'A flintlock pistol of the 1700s (WP-REBASE, FEAT-274: the pirate\u2019s own, made by script from numbers): its walnut Stock (a swept grip with a brass Butt cap, the fore-stock under the barrel), the steel Barrel (23 cm) with a brass Muzzle ring, the Lock on its right side (the plate, the cock and the frizzen), a brass Trigger guard and the Trigger, the Ramrod under the barrel. Authored in the pistol\u2019s own frame (x along the barrel, y up, its grip where the 9 mm\u2019s is): operator/rig.js setPistolLook draws it in his holster and his hand in place of the 9 mm (kit.json pistols.flintlock); it fights as the loadout\u2019s pistol.',
+      pieces: () => {
+        const walnut = mat('wood', { color: '#4a2c18', rough: 0.55 });
+        const steel = mat('steel', { color: '#5d6064', rough: 0.45 });
+        const bar = (x0, x1, r, y, m, n = 12) => at(new THREE.CylinderGeometry(r, r * 1.08, x1 - x0, n), m, [(x0 + x1) / 2, y, 0], { rot: [0, 0, Math.PI / 2] });
+        return [
+          ['Stock', [
+            at(new THREE.BoxGeometry(0.036, 0.115, 0.028), walnut, [0.262, -0.072, 0], { rot: [0, 0, -0.55] }),
+            at(new THREE.BoxGeometry(0.1, 0.03, 0.03), walnut, [0.31, -0.006, 0]),
+            at(new THREE.BoxGeometry(0.19, 0.02, 0.024), walnut, [0.405, -0.004, 0]),
+          ]],
+          ['Butt cap', [at(new THREE.SphereGeometry(0.024, 12, 8), brass, [0.226, -0.125, 0], { scale: [1, 0.8, 0.75] })]],
+          ['Barrel', [bar(0.29, 0.52, 0.0085, 0.012, steel)]],
+          ['Muzzle ring', [at(new THREE.TorusGeometry(0.0095, 0.002, 6, 14), brass, [0.512, 0.012, 0], { rot: [0, Math.PI / 2, 0] })]],
+          ['Lock', [
+            at(new THREE.BoxGeometry(0.075, 0.024, 0.004), steel, [0.32, 0.004, 0.016]),
+            at(new THREE.BoxGeometry(0.008, 0.032, 0.006), steel, [0.3, 0.026, 0.012], { rot: [0, 0, 0.45] }),
+            at(new THREE.BoxGeometry(0.006, 0.026, 0.012), steel, [0.333, 0.026, 0.01], { rot: [0, 0, -0.2] }),
+          ]],
+          ['Trigger guard', [at(new THREE.TorusGeometry(0.019, 0.0025, 6, 14, Math.PI), brass, [0.31, -0.024, 0], { rot: [0, 0, Math.PI] })]],
+          ['Trigger', [at(new THREE.BoxGeometry(0.004, 0.018, 0.004), steel, [0.308, -0.026, 0], { rot: [0, 0, 0.25] })]],
+          ['Ramrod', [bar(0.33, 0.5, 0.003, -0.018, walnut, 6)]],
+        ];
+      },
+    },
+    holster: {
+      id: 'kit/tools/holster', name: 'Pistol holster (leather)', kg: 0.35, tags: ['gear', 'holster', 'leather', 'tool', 'worn:belt'], levels: true,
+      notes: 'A leather holster for a pistol worn on the belt (WP-REBASE, FEAT-274: the pirate\u2019s own, made by script from numbers; the soldier\u2019s thigh holster is the soldier\u2019s kit): the Pocket over the barrel and the lock, its stitched Welt round the mouth, a brass Tip at its end and the Belt loop on the side to his body. Authored in the pistol\u2019s own frame (x along the barrel, y up: the grip stands out of its mouth), placed by operator/rig.js setLoadout where the pistol rides at his right hip (kit.json holsters.belt).',
+      pieces: () => {
+        const lea = mat('leather', { color: '#3b2416', rough: 0.6 });
+        const welt = mat('leather', { color: '#24150c', rough: 0.5 });
+        return [
+          ['Pocket', [at(new THREE.BoxGeometry(0.25, 0.066, 0.046), lea, [0.415, 0.002, 0])]],
+          ['Welt', [at(new THREE.BoxGeometry(0.012, 0.072, 0.052), welt, [0.292, 0.002, 0])]],
+          ['Tip', [at(new THREE.BoxGeometry(0.014, 0.05, 0.04), brass, [0.544, 0.002, 0])]],
+          ['Belt loop', [at(new THREE.BoxGeometry(0.06, 0.07, 0.008), lea, [0.33, 0.01, -0.027])]],
+        ];
+      },
     },
     tricorne: {
       id: 'kit/headgear/tricorne', name: 'Cocked hat (tricorne)', kg: 0.35, tags: ['garment', 'helmet', 'cloth', 'hat', 'worn:head'], levels: true,

@@ -448,6 +448,8 @@ export function toGeometry(m0, { crease = null } = {}) {
   const I = new Uint32Array(m.idx.length);
   order.forEach((t, j) => I.set(m.idx.subarray(t * 3, t * 3 + 3), j * 3));
   g.setIndex(new THREE.BufferAttribute(I, 1));
+  // (WP-FURBRUSH: a drawn triangle's own number in the mesh: the stage's pick names the piece under the brush)
+  g.userData.order = order;
   let start = 0;
   for (let j = 0; j <= nt; j++)
     if (j === nt || (j > 0 && m.reg[order[j]] !== m.reg[order[j - 1]])) {

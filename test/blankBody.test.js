@@ -31,6 +31,7 @@ function soldierGear(fig) {
   const P = { rifle: fig.parts.rifle, mag: fig.parts.mag, sling: fig.sling, helmet: fig.parts.helmet, pack: fig.parts.pack, carrier: fig.parts.carrier, secondary: fig.parts.secondary, knife: fig.parts.knife, sheath: fig.sheath, flashBelt: fig.flashBelt, torchBelt: fig.torchBelt, mic: fig.parts.mic };
   const out = RULES.parts.filter((k) => shown(P[k], fig));
   for (const [k, p] of Object.entries(fig.loParts ?? {})) {
+    if (k.startsWith('own')) continue; // his own kit (the pirate's holster, a knight's dagger: WP-REBASE), not the soldier's
     let on = false;
     for (const m of [p].flat()) m.traverse?.((o) => o.isMesh && shown(o, fig) && (on = true));
     if (on) out.push(k);

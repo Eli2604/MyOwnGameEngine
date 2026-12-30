@@ -1,0 +1,121 @@
+{
+ "format": "fireSim.pictureSubject",
+ "version": 1,
+ "_": "What a picture shows and what is made of it (FEAT-166, WP-PICPERSON; the user's answer 717, 2026-12-30): src/objects/pictureSubject.js reads these, scripts/personFromPicture.mjs and 📦 Objects' picture import (objects/panel.js) use them. A person: MediaPipe's Pose Landmarker found a whole person in the picture (objects/photoPose.js wholeBody); else an animal: the TRELLIS mesh's shape (its legs, their count and length, its length against its height, wings) nearest one of the library's species below, within maxDistance; else an object. Lengths are shares of the subject's height unless said.",
+ "background": {
+  "_": "A pixel of the picture that is not the subject: transparent (alpha at most alphaMax: a cut-out), or within whiteTol of pure white on every channel (the picture on white, as TRELLIS is given it).",
+  "alphaMax": 16,
+  "whiteTol": 14
+ },
+ "shape": {
+  "_": "The mesh's shape (meshShape), the mesh standing on its lowest point, y up. Horizontal slices at levels from..to (step) of its height: where its surface crosses each (every triangle's cut by the plane, walked in steps under half a cell, at most maxSteps a triangle) marked in a grid of `cell` (of its height), and the marks' connected pieces (8 neighbours, at least minCells cells) counted. legs: the most common count in the slices up to baseTo (one piece on the ground: no legs, a snake or a thing; at most maxLegs). Each leg followed up slice by slice (its piece the one nearest where it was, within trackStep): where two meet or one ends is the legs' top (legShare). lengthShare: its longest way across over its height. wings: two legs and its longest way across at least wingsSpan of its height.",
+  "cell": 0.02,
+  "levels": { "from": 0.03, "to": 0.75, "step": 0.025 },
+  "baseTo": 0.13,
+  "minCells": 2,
+  "maxLegs": 8,
+  "trackStep": 0.2,
+  "wingsSpan": 1.6,
+  "maxSteps": 4096
+ },
+ "match": {
+  "_": "The distance from the mesh's shape to a species: legs × |legs − its legs| (the difference at most legsCap), legShare × |legShare − its|, length × |ln(lengthShare / its)|, wings when one has wings and the other not. The nearest within maxDistance is the animal; none: an object. top: how many of the nearest are listed in the choice.",
+  "legs": 0.6,
+  "legsCap": 3,
+  "legShare": 2,
+  "length": 0.8,
+  "wings": 0.5,
+  "maxDistance": 1,
+  "top": 5
+ },
+ "species": {
+  "_": "The library's species with a rig and a coat, as the import chooses among them: the shape a picture of each makes (legs; legShare: the legs' top, the belly, over its height; lengthShare: its length over its height; wings), its library entry (public/library/objects/<entry>/), and the agent it becomes (kind animal: models/animal.js SPECIES' key; kind dog: models/dog.js BREEDS' key) and its height standing (m, the entry's). The four-legged ones' numbers are their entries' (rig.belly and shape.size over the height); the birds' and the snakes' estimated standing, wings folded (their entries are modelled with wings spread).",
+  "horse": { "label": "Horse", "legs": 4, "legShare": 0.34, "lengthShare": 1.3, "wings": false, "entry": "creatures/animals/horse", "agent": { "kind": "animal", "species": "horse" }, "height": 2.33 },
+  "cattle": { "label": "Cattle", "legs": 4, "legShare": 0.42, "lengthShare": 1.71, "wings": false, "entry": "creatures/animals/cattle", "agent": { "kind": "animal", "species": "cattle" }, "height": 1.41 },
+  "deer": { "label": "Red deer", "legs": 4, "legShare": 0.36, "lengthShare": 0.95, "wings": false, "entry": "creatures/animals/deer", "agent": { "kind": "animal", "species": "deer" }, "height": 1.78 },
+  "goat": { "label": "Goat", "legs": 4, "legShare": 0.32, "lengthShare": 0.95, "wings": false, "entry": "creatures/animals/goat", "agent": { "kind": "animal", "species": "goat" }, "height": 1.04 },
+  "sheep": { "label": "Sheep", "legs": 4, "legShare": 0.35, "lengthShare": 1.33, "wings": false, "entry": "creatures/animals/sheep", "agent": { "kind": "animal", "species": "sheep" }, "height": 0.92 },
+  "boar": { "label": "Wild boar", "legs": 4, "legShare": 0.43, "lengthShare": 1.81, "wings": false, "entry": "creatures/animals/boar", "agent": { "kind": "animal", "species": "boar" }, "height": 0.86 },
+  "elephant": { "label": "Elephant", "legs": 4, "legShare": 0.35, "lengthShare": 1.12, "wings": false, "entry": "creatures/animals/elephant", "agent": { "kind": "animal", "species": "elephant" }, "height": 3.37 },
+  "lion": { "label": "Lion", "legs": 4, "legShare": 0.46, "lengthShare": 2.05, "wings": false, "entry": "creatures/animals/lion", "agent": { "kind": "animal", "species": "lion" }, "height": 1.25 },
+  "tiger": { "label": "Tiger", "legs": 4, "legShare": 0.53, "lengthShare": 2.35, "wings": false, "entry": "creatures/animals/tiger", "agent": { "kind": "animal", "species": "tiger" }, "height": 0.99 },
+  "cat": { "label": "House cat", "legs": 4, "legShare": 0.5, "lengthShare": 2.28, "wings": false, "entry": "creatures/animals/cat", "agent": { "kind": "animal", "species": "cat" }, "height": 0.26 },
+  "fox": { "label": "Red fox", "legs": 4, "legShare": 0.4, "lengthShare": 1.95, "wings": false, "entry": "creatures/animals/fox", "agent": { "kind": "animal", "species": "fox" }, "height": 0.53 },
+  "dogShepherd": { "label": "Dog (shepherd)", "legs": 4, "legShare": 0.49, "lengthShare": 1.6, "wings": false, "entry": "creatures/animals/dog-shepherd", "agent": { "kind": "dog", "breed": "shepherd" }, "height": 0.93 },
+  "dogLabrador": { "label": "Dog (labrador)", "legs": 4, "legShare": 0.53, "lengthShare": 1.71, "wings": false, "entry": "creatures/animals/dog-labrador", "agent": { "kind": "dog", "breed": "labrador" }, "height": 0.8 },
+  "rabbit": { "label": "Rabbit", "legs": 4, "legShare": 0.23, "lengthShare": 1.25, "wings": false, "entry": "creatures/animals/rabbit", "agent": { "kind": "animal", "species": "rabbit" }, "height": 0.34 },
+  "squirrel": { "label": "Squirrel", "legs": 4, "legShare": 0.21, "lengthShare": 1.12, "wings": false, "entry": "creatures/animals/squirrel", "agent": { "kind": "animal", "species": "squirrel" }, "height": 0.29 },
+  "eagle": { "label": "Golden eagle", "legs": 2, "legShare": 0.22, "lengthShare": 1.1, "wings": true, "entry": "creatures/birds/eagle", "agent": { "kind": "animal", "species": "eagle" }, "height": 0.77 },
+  "buzzard": { "label": "Buzzard", "legs": 2, "legShare": 0.22, "lengthShare": 1.1, "wings": true, "entry": "creatures/birds/buzzard", "agent": { "kind": "animal", "species": "buzzard" }, "height": 0.49 },
+  "crow": { "label": "Crow", "legs": 2, "legShare": 0.25, "lengthShare": 1.25, "wings": true, "entry": "creatures/birds/crow", "agent": { "kind": "animal", "species": "crow" }, "height": 0.42 },
+  "gull": { "label": "Gull", "legs": 2, "legShare": 0.25, "lengthShare": 1.3, "wings": true, "entry": "creatures/birds/gull", "agent": { "kind": "animal", "species": "gull" }, "height": 0.54 },
+  "pigeon": { "label": "Pigeon", "legs": 2, "legShare": 0.22, "lengthShare": 1.25, "wings": true, "entry": "creatures/birds/pigeon", "agent": { "kind": "animal", "species": "pigeon" }, "height": 0.29 },
+  "owl": { "label": "Tawny owl", "legs": 2, "legShare": 0.12, "lengthShare": 0.75, "wings": true, "entry": "creatures/birds/owl", "agent": { "kind": "animal", "species": "owl" }, "height": 0.25 },
+  "chicken": { "label": "Chicken", "legs": 2, "legShare": 0.3, "lengthShare": 1.1, "wings": true, "entry": "creatures/birds/chicken", "agent": { "kind": "animal", "species": "chicken" }, "height": 0.23 },
+  "adder": { "label": "Adder", "legs": 0, "legShare": 0, "lengthShare": 8, "wings": false, "entry": "creatures/animals/adder", "agent": { "kind": "animal", "species": "adder" }, "height": 0.03 },
+  "grassSnake": { "label": "Grass snake", "legs": 0, "legShare": 0, "lengthShare": 12, "wings": false, "entry": "creatures/animals/grass-snake", "agent": { "kind": "animal", "species": "grassSnake" }, "height": 0.03 }
+ },
+ "person": {
+  "_": "A person: the blank person (src/files/rules/blankPerson.json agent) sized and shaped by the picture. height: his height (m) unless one is given (the script's --height). average: the average man's joints in a picture from the front (m: x to his left, h above the soles; the Pose Landmarker's names; the operator's rest, sim/body.js AVG, 1.8 m), his widths across (m) and his face's points: the picture's measures over these give his body's factors (sim/body.js BODY_FIELDS, each clamped to its range), then every length scaled so his stature is his height. face: each face slider (sim/faceSculpt.js FACE_FIELDS) is gain × (the picture's ratio over the average's − 1), within −1..1. guide: the TRELLIS mesh's depth over its height against depthShare, blended into his torso's width by weight (the mesh only a guide, never drawn). skinTones: his skin (ai/agents.js LOOKS.skin) the nearest of these to the face's colour. hair: its colour from the top of the head down hairTo of the way to the eyes; none when it is the skin's (within the dress's skinTol) or under minShare of it is the subject; long when at least longShare of the strips beside the neck (from the ears down longTo of the way to the shoulders, out longOut of the ears' span) is the hair's colour; a beard when the chin (below the mouth chinFrom..chinTo of the nose-to-mouth way) is the hair's colour and not the skin's.",
+  "height": 1.75,
+  "average": {
+   "stature": 1.8,
+   "joints": {
+    "nose": [0, 1.64], "eyeInnerL": [0.015, 1.675], "eyeL": [0.032, 1.675], "eyeOuterL": [0.048, 1.675], "eyeInnerR": [-0.015, 1.675], "eyeR": [-0.032, 1.675], "eyeOuterR": [-0.048, 1.675],
+    "earL": [0.075, 1.655], "earR": [-0.075, 1.655], "mouthL": [0.024, 1.595], "mouthR": [-0.024, 1.595],
+    "shoulderL": [0.19, 1.43], "shoulderR": [-0.19, 1.43], "elbowL": [0.24, 1.135], "elbowR": [-0.24, 1.135], "wristL": [0.26, 0.865], "wristR": [-0.26, 0.865],
+    "pinkyL": [0.275, 0.79], "pinkyR": [-0.275, 0.79], "indexL": [0.262, 0.775], "indexR": [-0.262, 0.775], "thumbL": [0.248, 0.8], "thumbR": [-0.248, 0.8],
+    "hipL": [0.1, 0.95], "hipR": [-0.1, 0.95], "kneeL": [0.11, 0.52], "kneeR": [-0.11, 0.52], "ankleL": [0.12, 0.1], "ankleR": [-0.12, 0.1],
+    "heelL": [0.12, 0.04], "heelR": [-0.12, 0.04], "footL": [0.135, 0.015], "footR": [-0.135, 0.015]
+   },
+   "widths": { "head": 0.16, "neck": 0.12, "waist": 0.3, "upperArm": 0.1, "foreArm": 0.08, "thigh": 0.16, "shin": 0.11 }
+  },
+  "measureAt": { "_": "where across a part its width is measured: the share of the way along it (the waist from the shoulders to the hips)", "waist": 0.62, "upperArm": 0.5, "foreArm": 0.5, "thigh": 0.4, "shin": 0.5 },
+  "face": { "gain": 2.5 },
+  "guide": { "depthShare": 0.2, "weight": 0.4 },
+  "skinTones": { "light": "#e9c6ab", "medium": "#c99a76", "tan": "#a4744f", "dark": "#5f3d2a" },
+  "hair": { "hairTo": 0.5, "minShare": 0.4, "longTo": 0.8, "longOut": 0.7, "longShare": 0.45, "chinFrom": 0.35, "chinTo": 0.9 }
+ },
+ "dress": {
+  "_": "The garments read from the picture's regions between the landmarks (each a strip from one point to another, its middle t0..t1 of the way, half its width the share of the shoulders' span): a region's colour is the median of its subject pixels; skin when within skinTol of the face's colour (RGB, 0..255), the same garment when within sameTol of another's. filled: at least filledShare of a region is the subject (between the thighs: a skirt, a coat or a dress closes it; trousers leave it open). The top: none on bare skin; its sleeves from the arms (none, short, long); its hem at the hips, the knees (between the thighs filled in its colour) or the ankles (between the shins too); a top to the knees over covered shins a coat, else a dress. The legs: trousers (thighs and shins the same colour), breeches (bare shins), a skirt (between the thighs filled in the legs' colour). The feet: boots unless bare. templates: the cloth template (sim/clothPattern.js) each kind is made as and its library garment (public/library/objects/kit/garments/, as the outfits wear them). The cut: ease = gain × (the silhouette's width over the body's − 1), within min..max (sim/clothPattern.js ease); tight under tightBelow, loose over looseAbove.",
+  "skinTol": 48,
+  "sameTol": 40,
+  "filledShare": 0.7,
+  "regions": {
+   "torso": { "from": "shoulderMid", "to": "hipMid", "t": [0.2, 0.85], "half": 0.2 },
+   "upperArmL": { "from": "shoulderL", "to": "elbowL", "t": [0.35, 0.8], "half": 0.05 },
+   "upperArmR": { "from": "shoulderR", "to": "elbowR", "t": [0.35, 0.8], "half": 0.05 },
+   "foreArmL": { "from": "elbowL", "to": "wristL", "t": [0.25, 0.75], "half": 0.04 },
+   "foreArmR": { "from": "elbowR", "to": "wristR", "t": [0.25, 0.75], "half": 0.04 },
+   "thighL": { "from": "hipL", "to": "kneeL", "t": [0.25, 0.8], "half": 0.06 },
+   "thighR": { "from": "hipR", "to": "kneeR", "t": [0.25, 0.8], "half": 0.06 },
+   "shinL": { "from": "kneeL", "to": "ankleL", "t": [0.2, 0.8], "half": 0.04 },
+   "shinR": { "from": "kneeR", "to": "ankleR", "t": [0.2, 0.8], "half": 0.04 },
+   "footL": { "from": "ankleL", "to": "footL", "t": [0.3, 0.9], "half": 0.03 },
+   "footR": { "from": "ankleR", "to": "footR", "t": [0.3, 0.9], "half": 0.03 },
+   "betweenThighs": { "from": "hipMid", "to": "kneeMid", "t": [0.4, 0.85], "half": 0.025 },
+   "betweenShins": { "from": "kneeMid", "to": "ankleMid", "t": [0.2, 0.8], "half": 0.025 }
+  },
+  "templates": {
+   "tshirt": { "object": "kit/garments/shirt", "slot": "body", "label": "T-shirt" },
+   "shirt": { "object": "kit/garments/shirt", "slot": "body", "label": "Shirt" },
+   "waistcoat": { "object": "kit/garments/shirt", "slot": "body", "label": "Sleeveless top" },
+   "coat": { "object": "kit/garments/tunic", "slot": "body", "label": "Coat" },
+   "dress": { "object": "kit/garments/dress", "slot": "body", "label": "Dress" },
+   "trousers": { "object": "kit/garments/trousers", "slot": "legs", "label": "Trousers" },
+   "breeches": { "object": "kit/garments/trousers", "slot": "legs", "label": "Breeches" },
+   "skirt": { "object": "kit/garments/dress", "slot": "legs", "label": "Skirt" },
+   "boots": { "object": "kit/garments/boots", "slot": "feet", "label": "Boots" }
+  },
+  "ease": { "gain": 1, "min": -0.1, "max": 0.5, "tightBelow": -0.03, "looseAbove": 0.1 }
+ },
+ "animal": {
+  "_": "An animal: the species' agent with the coat of its own nearest the picture's colour (the median of the subject; models/animal.js COATS' base), at its size: a height given over the species' height, else 1 (the picture alone has no scale)."
+ },
+ "mock": {
+  "_": "The mock's picture (scripts/personFromPicture.mjs --mock without --picture; the tests): the average man above drawn by code from the front on white (size px square, the figure margin of it from the top and the bottom), its pose known (no MediaPipe): skin, short hair, a long-sleeved shirt, trousers and boots of these colours.",
+  "size": 512,
+  "margin": 0.05,
+  "colours": { "skin": "#c99a76", "hair": "#2b1d14", "shirt": "#7a2a24", "trousers": "#3c4a5e", "boots": "#2a2420" }
+ }
+}

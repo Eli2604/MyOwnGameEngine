@@ -428,6 +428,8 @@ export class DogRenderer {
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
       // (its paws on the ground under them at the close rungs (the animals' by its distance: animalLod; the rules' lod.parted,
       // WP-ANIM3): a slope, a step; rig/beastGround.js groundParted, its legs within the dog's rig's ranges)
+      // (within the tier's close range of the eye, WP-HANDLOD: F.fitDist; no eye: none)
+      F.fitDist = eye ? dist : null;
       groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, eye ? animalLod(dist) : null);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
