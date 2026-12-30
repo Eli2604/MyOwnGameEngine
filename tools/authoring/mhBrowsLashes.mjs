@@ -3,7 +3,7 @@
  * numbers (public/library/objects/anatomy/heads/ict-face/mh/: the .obj files, fit.json, LICENSE.txt) and the ICT head
  * (head.json, head.bin), and writes mh/fitted.json: per set (brows, lashes) its texture, uvs, triangles and, per vertex,
  * the ICT vertex it hangs on (anchor) and its head-local offset from it at the neutral (off). operator/mhBrowsLashes.js
- * draws them on a figure's ICT head (faces.html brows=mh, lashes=mh), each vertex its anchor's place now plus its offset:
+ * draws them on a figure's ICT head (human.html brows=mh, lashes=mh), each vertex its anchor's place now plus its offset:
  * they follow the head's identity, his expressions and his blinks.
  *
  *   node tools/authoring/mhBrowsLashes.mjs

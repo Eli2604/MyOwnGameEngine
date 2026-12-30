@@ -387,9 +387,9 @@ test('the Rig\'s Hands section: a finger\'s length and thickness, the nails, the
   assert.equal(H, null);
 });
 
-test('faces.html\'s sculpted hands (WP-FIX9, ENG-139): each design built once, then frame after frame nothing rebuilt (the mesh, the skin, the rig)', async () => {
+test('human.html\'s sculpted hands (WP-FIX9, ENG-139): each design built once, then frame after frame nothing rebuilt (the mesh, the skin, the rig)', async () => {
   // (the lead's page: &hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9, and each
-  // parameter alone; faces.html's view is off, so every face is at the close rung)
+  // parameter alone; human.html's view is off, so every face is at the close rung)
   const { DETAIL_COST } = await import('../src/operator/figureDetail.js');
   const cases = {
     all: { fingers: { all: { len: 1.2, thick: 0.85 } }, nails: { len: 0.008, shape: 'pointed' }, polish: { colour: '#b0122a', gloss: 0.9 } },

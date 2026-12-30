@@ -5,7 +5,7 @@
  *
  * Where a voice plays through WebAudio: the SoundScape's vocal sounds (audio/sound.js vocal: a shout, a scream, pain, a
  * cough, a laugh, crying…), keyed by the voice they are in (audio/voice.js voiceOf's object, the same one the face is given:
- * render/enemies.js voiceToFace), and faces.html's vocal sounds and sound files (lab.vocal, lab.hearFile). The browser's
+ * render/enemies.js voiceToFace), and human.html's vocal sounds and sound files (lab.vocal, lab.hearFile). The browser's
  * speech synthesis (the spoken lines) has no audio graph: those lines move the mouth by their spelling, as before.
  *
  *   tapVoice(ctx, node, R)       → a tap { read(out) → soundFeatures' out, stop(), live }; node keeps its own outputs

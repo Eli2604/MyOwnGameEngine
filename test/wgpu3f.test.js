@@ -151,8 +151,8 @@ test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; 
   assert.match(src('render/tslWeather.js'), /If\(E1\.z\.greaterThan\(0\)\.and\(vG\.x\.greaterThan\(2\.5\)\)\.and\(vG\.x\.lessThan\(3\.5\)\)\.and\(p\.z\.greaterThan\(0\.03\)\)/);
 });
 
-test('faces.html sets them for the shots both ways: snow, rime, a tattoo at a marks spot', () => {
-  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+test('human.html sets them for the shots both ways: snow, rime, a tattoo at a marks spot', () => {
+  const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
   for (const q of ['snow', 'rime', 'tattoo', 'tattooDesign', 'tattooScale']) assert.match(html, new RegExp(`qs\\.(get|has)\\('${q}'\\)|num\\('${q}'`), q);
   assert.match(html, /st\.frost = /, 'the rime: the weather\'s frost (uWxE[1].z)');
   assert.match(html, /st\.m\[r \* 4 \+ 2\]/, 'the snow: the head\'s and neck\'s snow channel');

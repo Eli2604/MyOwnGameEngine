@@ -336,7 +336,7 @@ own). The relief is detail on the skin: a height for the bump and a tint for the
 **Use:**
 - The Rig's Body section (rig/bodyDesignPanel.js): ♀ Female, ♂ Male, Fatness and Muscle above the build and body fat.
   The same block is in the sculpt mode's Body tab.
-- faces.html: `&body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1`, or `faceLab.body({ … })`
+- human.html: `&body=female|male&fatness=0..1&muscle=0..1&dress=gym&effort=0..1&heat=0..1`, or `faceLab.body({ … })`
   live. With `gym` he is bare-chested in shorts (a woman wears a vest), so the build and the relief show.
 
 **Tests:** test/bodySculpt.test.js:
@@ -349,9 +349,9 @@ own). The relief is detail on the skin: a height for the bump and a tint for the
 
 The WGSL is built by test/webgpuSkin.test.js.
 
-**Stage 1's look fixed** (the lead's shot, faces.html?body=male&dress=gym&fatness=0.1&muscle=0.9: grey-green balloon upper
+**Stage 1's look fixed** (the lead's shot, human.html?body=male&dress=gym&fatness=0.1&muscle=0.9: grey-green balloon upper
 arms with a ragged seam at the forearms, pecs hanging like breasts, stripes over the ribs). The causes:
-- **The outfit's painted clothes on the bare body.** faces.html's man wears the period outfit, painted on the old
+- **The outfit's painted clothes on the bare body.** human.html's man wears the period outfit, painted on the old
   clothed meshes (operator/garment.js, uniform `uGOn`). Dressed for the gym, his garments by patterns put him on the
   bare body (operator/clothFigure.js `bareOn`), but `uGOn` stayed on: the garment shader paints a skin vertex of the
   arms and legs (never the trunk) as the outfit's sleeves and breeches. Now `paintedOn(fig, false)` turns it off on
@@ -481,12 +481,12 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
 
 **Use:**
 - The Rig's Body section: **Body hair** (0..1) under Fatness and Muscle.
-- faces.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
+- human.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
   (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
   `&dress=gym` the body shows.
 
 **Tests:** test/bodySculpt2.test.js: the amounts by sex, age and growth; the growth saved with the body, the Rig's
-slider and faces.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
+slider and human.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
 elbows and fingertips, and drying; the runoff's flow; sweat in beads; the drops from the sites' bones; the GLSL and the
 uniforms; the figure's uniforms from his body; the WGSL within the uniform buffers' limit. The lead's shot: the gym's bare
 man's arms his skin (the painted outfit off), nothing covering them; a muscled man's arm, pecs and traps within a
@@ -501,7 +501,7 @@ close up (the groom's shells are the sculpt mode's only); the browser checks.
 
 ## The lean muscled body fixed (FEAT-379 WP-BODYFIX)
 
-The lead's Edge shot of a lean, muscled man in the gym outfit (`/faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9`)
+The lead's Edge shot of a lean, muscled man in the gym outfit (`/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9`)
 still showed one upper arm a balloon, the pecs two round low masses like breasts, red streaks over the collarbones, chest,
 elbow and side, ragged elbows, no body hair and 56 → 34 FPS. The shape numbers are in src/files/rules/bodySculpt.json
 `shape`, the skin's in skinRelief.json and bodyHair.json.
@@ -716,7 +716,7 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
 - **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
   vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
   out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
-  they stayed on the hand bone and stretched back to the grip, "a crippled man" on faces.html at dist 1); a finger's
+  they stayed on the hand bone and stretched back to the grip, "a crippled man" on human.html at dist 1); a finger's
   skin begins `before` of its first segment behind its knuckle. At a joint the skin is split by the plane halving the
   joint's bend, blended over `band` × the finger's radius × its bend (WP-HANDS3): split at the pivot the back of each
   joint folded inside out as the finger straightened, and the thumb's nail lay half on the bone before: the black nail. The triangles joining two digits (the gloved sculpt
@@ -729,7 +729,7 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
   line, a finger's vertices on its own bones, no finger's posed skin inside another digit in a fist, relaxed, open,
   point or pinch, the thumb's opposition, the hand's size, the joints' bends and the stretch at the close and the near
   rung).
-- **faces.html** `&hands=guard|rest|<pose>` (`faceLab.hands(name)`): unarmed he idles in a boxer's guard, the fists
+- **human.html** `&hands=guard|rest|<pose>` (`faceLab.hands(name)`): unarmed he idles in a boxer's guard, the fists
   25-41 cm before his chest at his chin's height: at `dist=1` they are much nearer the camera than his face and look
   oversized; `rest` stands him empty-handed (the hands down, relaxed), a pose name holds it in the guard.
 - **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
@@ -865,7 +865,7 @@ four finger types, polish by sex's chance, long nails with some of it; the fat l
 
 **Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both
 hands or one, its length and thickness; the nails' length and shape; the polish on all nails, a hand or the finger
-picked; the fat or the body's). faces.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
+picked; the fat or the body's). human.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
 `faceLab.handLooks({ … })` live.
 
 **WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and

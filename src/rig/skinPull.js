@@ -1,5 +1,5 @@
 /**
- * The head's skin pulled with the mouse in the Rig (FEAT-377, WP-HEADCLOTH3), as the head editor has it (faces.html,
+ * The head's skin pulled with the mouse in the Rig (FEAT-377, WP-HEADCLOTH3), as the head editor has it (human.html,
  * ui/headClothLab.js): his own skin as cloth (operator/headClothFig.js HeadClothOnFigure, stepped by his own update:
  * operator/rig.js updateFace → figureSkinCloth) grabbed where the mouse goes down on his face, drawn with the drag on a
  * plane facing the camera, let go to spring back by its stiffness.

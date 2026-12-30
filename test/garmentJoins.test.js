@@ -260,7 +260,7 @@ test('an untucked shirt over trousers: its tail skinned as the trousers under it
   assert.ok(n > 20 && same >= n * 0.85, `the tail's bones the trousers': ${same} of ${n}`);
 });
 
-// the coordinator's shot (faces.html?quality=high&head=ict&dist=1.4&hands=open&pitch=-20): a strong moiré on the
+// the coordinator's shot (human.html?quality=high&head=ict&dist=1.4&hands=open&pitch=-20): a strong moiré on the
 // sailor's white shirt, zigzag and chevron bands over the chest and sleeves, and glossy streaks on its front
 test('the shirt\'s fabric faded by its pixel: the strain wrinkles at their own spacing, the scan by its finest detail, the highlight widened', async () => {
   const { clothStrain } = await import('../src/sim/clothDrape.js');

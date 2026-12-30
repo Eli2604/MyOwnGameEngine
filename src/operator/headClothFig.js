@@ -20,7 +20,7 @@
  *       frame is drawn; .shake(); .grab(p) etc. as SkinCloth's
  *   headMatrix(fig, out)             his head-local → world matrix now (operator/rig.js headPoint's frame)
  *   headClothOf(fig, { manual })     his own HeadClothOnFigure (fig.headCloth, made when first asked); manual: a lab steps it
- *       (faces.html: its .update(dt) after his update), so his own update leaves it alone
+ *       (human.html: its .update(dt) after his update), so his own update leaves it alone
  *   figureSkinCloth(fig, dt, on)     (operator/rig.js updateFace's, WP-HEADCLOTH2) the skin stepped on a game's or the Rig's
  *       figure: on while he wears his own moving ICT head at the close rung; the rules' game: a budget of figures a frame
  *       (those past it take turns), a still head's skin asleep; off the rung its moves taken off. → the largest offset (m)

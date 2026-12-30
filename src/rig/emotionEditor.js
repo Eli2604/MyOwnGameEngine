@@ -1,5 +1,5 @@
 /**
- * The emotion editor (FEAT-375, WP-EMOTE): faces.html's ✎ Emotions and the Rig's 😀 Face tab (rig/faceTest.js, under its
+ * The emotion editor (FEAT-375, WP-EMOTE): human.html's ✎ Emotions and the Rig's 😀 Face tab (rig/faceTest.js, under its
  * Expressions). The face's control points (sim/faceEmotions.js FACE_HANDLES: brows, lids, cheeks, mouth corners, upper lip,
  * jaw) drawn as an overlay on his face (ui/faceOverlay.js) and dragged:
  *  - **Pose** (the default): the drag moves the emotion edited (its pose's channels: a brow up, a corner up and out, the jaw

@@ -218,7 +218,7 @@ texts in src/files/rules/rigLayout.json `text`):
   **👁 At the camera**, **↺ His own**; **Light ×** (the stage's lights, to see the pupils answer) with a read-out (lux at
   his eyes, the pupil in mm, his face's level, fps); **Quality (people)**: the tier's close detail (high and ultra the
   close eye and teeth); the tongue's motions; and links down the tab to the head turn, the presets, skin and age and each
-  group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with faces.html's
+  group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with human.html's
   `quality`, `dist`, `pitch`, `expr`, `say`, `hair`; and `view`, `amount`, `focus`, `light`, `beard`).
   The head's settings by editor and agent (FEAT-355, [the head's settings](../people/hair-and-faces.md#the-heads-settings-by-editor-and-agent-feat-355)):
   **✋ Turn by dragging** (his head dragged on the stage: across turns it, up and down nods it; the Head turn sliders
@@ -314,7 +314,7 @@ where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring 
 
 #### The 🙂 Head tab: from 📦 Objects › Heads to sculpting the head
 
-FEAT-383, rig/headSculpt.js. The head's tools, which were spread over the Face and Groom tabs and faces.html, in one tab
+FEAT-383, rig/headSculpt.js. The head's tools, which were spread over the Face and Groom tabs and human.html, in one tab
 of the sculpt mode, each module mounted as it is:
 
 - **Face: preset, shape, lips, teeth, 🎬 test and ✎ emotions, 💍 jewellery, scars** (open at first): the Face tab's
@@ -323,7 +323,7 @@ of the sculpt mode, each module mounted as it is:
   scars). The head dragged and the brushes on his head work here as on the Face tab.
 - **🧵 Hair strands**: the Groom tab's strands overlay (rig/strandEditTab.js), shown when unfolded; drag a strand's
   point on the stage.
-- **🫨 Skin as cloth**: his realistic head's soft skin (operator/headClothFig.js `HeadClothOnFigure`, as faces.html's
+- **🫨 Skin as cloth**: his realistic head's soft skin (operator/headClothFig.js `HeadClothOnFigure`, as human.html's
   lab has it): how stiff, 🫨 Shake. Only on the realistic (ICT) head; it says so otherwise.
 - **💾 Save as preset**: the head's numbers now (its preset's identity with the face's shape sliders on it:
   operator/ictHead.js `ictCoeffs`) written as a head preset: over the one he wears (a shipped one, male, female and

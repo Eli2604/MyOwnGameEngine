@@ -11,7 +11,7 @@
  *                                dir) (the sculpt's pick: a bind-space point) taken into the head's frame o.frame (operator/sculpt.js
  *                                P.H), kept inside the head's box (sim/faceScars.js inHeadBox) → { p, world, dist, sculpted } or null
  *   onHead(fig, ray, reach)      → is the ray on his head (the ICT head, else within reach m of his head bone)?
- *   toothPickOf(fig, ray, D)     → { slot, world, dist } the tooth under the ray (FEAT-376: the Face tab's and faces.html's
+ *   toothPickOf(fig, ray, D)     → { slot, world, dist } the tooth under the ray (FEAT-376: the Face tab's and human.html's
  *                                  tooth picked by a click in his open mouth), or null
  */
 import * as THREE from 'three';

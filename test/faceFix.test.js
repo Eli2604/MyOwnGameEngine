@@ -82,7 +82,7 @@ test('the brows: on the ICT head his shells leave out the brows where it grows i
   const shells = f.hair.shells[0].geometry.getAttribute('position').array;
   assert.equal(inArch(shells), 0, 'no shell in the brows\' arch');
   assert.ok(inArch(f.hair.browCards.B.attrs.position[0]) > 100, 'the brow cards there');
-  // (WP-BROWFIX, FEAT-291: one brow system on his ICT head: the brow cards; MakeHuman's only with faces.html brows=mh)
+  // (WP-BROWFIX, FEAT-291: one brow system on his ICT head: the brow cards; MakeHuman's only with human.html brows=mh)
   assert.equal(f.mh, undefined, 'no MakeHuman brows by default');
   assert.equal(f.hair.meshes.filter((m) => m.userData.hair === 'brows').length, 1, 'one brow mesh');
   // each card one hair (the single-strand branch, the outer layer: no hair's self-shadow), soft edges by coverage
@@ -138,7 +138,7 @@ test('blushing: clearly seen on a light skin (the cheeks\' green and blue a quar
   assert.equal((GARMENT_FRAG_FN.match(/\*bdk\*uFE\.x/g) ?? []).length, 2);
 });
 
-test('blushing reaches the ICT head: faces.html\'s embarrassed (setFaceState) brings uFE.x up within seconds, the head\'s material sharing it', async () => {
+test('blushing reaches the ICT head: human.html\'s embarrassed (setFaceState) brings uFE.x up within seconds, the head\'s material sharing it', async () => {
   const { OperatorFigure, loadSailorAssets } = await import('../src/operator/rig.js');
   const doc = globalThis.document;
   const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });

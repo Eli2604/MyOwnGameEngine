@@ -9,7 +9,7 @@ import { HEAD_PRESET_IDS, headPreset } from '../src/objects/headPreset.js';
 import { normalizeAgent } from '../src/ai/agents.js';
 import { studioPlans } from '../src/editor/assistantStudio.js';
 
-// FEAT-268 (1): MakeHuman's CC0 eyebrows and eyelashes fitted to the ICT head, beside its own (faces.html brows=mh,
+// FEAT-268 (1): MakeHuman's CC0 eyebrows and eyelashes fitted to the ICT head, beside its own (human.html brows=mh,
 // lashes=mh); (3): the woman's head preset brings the woman's body.
 
 const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);

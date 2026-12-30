@@ -62,7 +62,7 @@ test('the hands at rest: a relaxed natural curl, a little more from the index to
   }
 });
 
-test('faces.html: the view orbited with the mouse and the figures turned', () => {
-  const page = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+test('human.html: the view orbited with the mouse and the figures turned', () => {
+  const page = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
   for (const k of ['pointerdown', 'pointermove', 'wheel', 'dblclick', 'lab.turn = ', "dataset.id = 'faceTurn'"]) assert.ok(page.includes(k), k);
 });

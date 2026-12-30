@@ -256,7 +256,7 @@ module).
   (`fireSim.editorGpu`), each titled with the path drawing now (`WebGPU · <gpu>`, or WebGL2 and why WebGPU was not
   taken). A change is taken at the next load: **↻ Reload to apply** opens the page again in the editor's mode
   (`?mode=…`, the link's `?gpu=` / `?stagegpu=` dropped). The world's choice holds on a page opened in an editor mode;
-  opened to play, the game's Graphics › Renderer draws (said there). faces.html has its own switch in its corner.
+  opened to play, the game's Graphics › Renderer draws (said there). human.html has its own switch in its corner.
   The rules: [the WebGPU path](../rendering/renderer-core.md#the-webgpu-path).
 - **Tab** hides every pane of the module; Tab again brings back the ones that were open (`paneKey`, from `editor.js`
   `key`). Not while typing in a field, not with Shift/Ctrl/Alt, not in Play, and not when the module has no pane on

@@ -1,6 +1,6 @@
 /**
  * MakeHuman's CC0 eyebrows and eyelashes on the ICT head (FEAT-268 (1)): the other set to compare with the head's own
- * (its lash cards, ictHead.js ictLashes, and his groomed brows), chosen in faces.html (`brows=own|mh`, `lashes=own|mh`).
+ * (its lash cards, ictHead.js ictLashes, and his groomed brows), chosen in human.html (`brows=own|mh`, `lashes=own|mh`).
  * Their files: public/library/objects/anatomy/heads/ict-face/mh/ (MakeHuman's .obj, .png and .mhmat as they came, CC0:
  * LICENSE.txt; fitted.json written by tools/authoring/mhBrowsLashes.mjs from fit.json's numbers). Each set a mesh of
  * its own beside the figure's ICT head (on the same skeleton, each vertex skinned as the head vertex it hangs on), drawn

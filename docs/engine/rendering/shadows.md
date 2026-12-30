@@ -123,7 +123,7 @@ and under its top layer, the side turned away from the sun under the hair over i
 above.
 
 **Where it is drawn**: the game's view (render/view.js `fitShadows`, the sun, when its shadow is on) and the editor's
-stage (render/stage.js `hairDomFor`, the key; faces.html, the Rig) before the frame. Its tier `dom`. Off (medium and
+stage (render/stage.js `hairDomFor`, the key; human.html, the Rig) before the frame. Its tier `dom`. Off (medium and
 below, no sun, no hair within reach): no target, no pass, nothing compiled. The cards' shader skips the read by its
 uniform (`uHcDom.x` 0), with no define and no program of its own.
 

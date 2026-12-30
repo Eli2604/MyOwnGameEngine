@@ -7,7 +7,7 @@
  * keeps (localStorage, the file's `kept` key) until they are exported into that file. A new name is a new emotion; a
  * built-in name is that emotion tweaked (its life and shapes kept unless given), put back by removeEmotion. Every reader
  * of the table takes them by name as it takes the built-in ones: a person's expression (faceAnim.js expressionOf's
- * e.expression, setState), a crowd's, the face test's and faces.html's buttons, the portrait's, the assistant's
+ * e.expression, setState), a crowd's, the face test's and human.html's buttons, the portrait's, the assistant's
  * (editor/assistantEmotions.js). operator/faceAnim.js listens (onEmotionChange) and keeps EXPRESSIONS and FACE_LIFE
  * in step, so a face showing an emotion follows its edits at once.
  *

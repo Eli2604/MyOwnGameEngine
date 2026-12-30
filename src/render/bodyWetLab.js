@@ -5,7 +5,7 @@ import { bodyHairOn, reliefOn } from '../operator/sculptLayers.js';
 import { bodyWetTest, wetBody, sweatBody } from '../sim/bodyWet.js';
 
 /**
- * faces.html's body hair and wet skin test (FEAT-379 stage 2, WP-BODYSCULPT2; docs/engine/people/body.md "Body hair and wet
+ * human.html's body hair and wet skin test (FEAT-379 stage 2, WP-BODYSCULPT2; docs/engine/people/body.md "Body hair and wet
  * skin"): its figures' body weather (the page's own, sim/bodyWeather.js) wetted, sweated or showered and stepped each frame
  * by sim/bodyWet.js bodyWetTest (the shower from above, the water and sweat running down, the drying, the sweat by the
  * effort and heat), put on the figures (operator/bodyWeatherFig.js) and the drops falling off their chins, elbows and

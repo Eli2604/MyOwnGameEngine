@@ -11,7 +11,7 @@
  *                                           (rig/emotionEditor.js), 💍 jewellery and scars (rig/headJewelPanel.js): all the
  *                                           Face tab's (rig/facePanel.js, rig/faceTest.js); 🧵 hair strands
  *                                           (rig/strandEditTab.js, the Groom tab's); 🫨 the skin as cloth (stiffness, shake:
- *                                           operator/headClothFig.js, as ui/headClothLab.js has it in faces.html)
+ *                                           operator/headClothFig.js, as ui/headClothLab.js has it in human.html)
  *   💾 Save as preset                        the head's numbers now (its preset's identity with the face's shape sliders
  *                                           on it: operator/ictHead.js ictCoeffs) written as a head preset: over the one it
  *                                           wears or as a new id under anatomy/heads/, through the library's save path
@@ -144,7 +144,7 @@ export function headTab(env) {
     fold('face', 'Face: preset, shape, lips, teeth, 🎬 test and ✎ emotions, 💍 jewellery, scars', 'The Face tab’s tools (rig/facePanel.js, rig/faceTest.js)', (b) => env.face.draw(b));
     if (env.strands) fold('strands', '🧵 Hair strands', 'His hair’s guide strands as an overlay: moved, lengthened, their thickness (rig/strandEditTab.js)', (b) => env.strands.draw(b));
     if (env.cloth)
-      fold('cloth', '🫨 Skin as cloth', 'His head’s soft skin: how stiff it is, shaken (FEAT-377: the pull is faces.html’s)', (b) => {
+      fold('cloth', '🫨 Skin as cloth', 'His head’s soft skin: how stiff it is, shaken (FEAT-377: the pull is human.html’s)', (b) => {
         const C = env.cloth();
         if (!C) return void b.append(el('div', { className: 'sumbox', textContent: 'His head’s skin as cloth needs the realistic (ICT) head.' }));
         const r = el('div', { className: 'row' });

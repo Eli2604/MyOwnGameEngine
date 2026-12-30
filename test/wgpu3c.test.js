@@ -1,7 +1,7 @@
 // The figure's skin surface on WebGPU (FEAT-332 A15 stage 3, WP-WGPU3C; docs/engine/rendering/renderer-core.md "The figure's skin
 // on WebGPU"): operator/shader.js's procedural surface (each part by its id, the period clothes, the bare skin), the pre-integrated
 // skin (the curvature's table, the light through the thin parts, two lobes) and the pores by region ported to TSL
-// (render/tslFigure.js, render/tslSkin.js, render/tslFace.js). The stage's sailor (as faces.html dresses him) compiled to WGSL in
+// (render/tslFigure.js, render/tslSkin.js, render/tslFace.js). The stage's sailor (as human.html dresses him) compiled to WGSL in
 // node: his skin's materials read the GLSL's uniforms, the table is bound, the limits hold; the GLSL's own literals held to its text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

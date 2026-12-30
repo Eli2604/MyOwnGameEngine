@@ -9,7 +9,7 @@ storage** (`src/ui/store.js`). For a developer adding a panel or a view. Back to
 Every editor view that shows one thing on its own draws through one stage: the Rig (the figure, the squad, the
 vehicles, the vehicle parts, the dragon, the phoenix, the helicopter, the sculpt panel, the animation ghosts), the
 📦 Objects module (sculpt and paint), the 👥 Groups preview, the camp, the model library's pictures and its object
-editor's preview, and the two labs (faces.html, creatures.html). So a figure in the Rig looks as it does in the game:
+editor's preview, and the two labs (human.html, creatures.html). So a figure in the Rig looks as it does in the game:
 one renderer, the world's light, exposure and grade.
 
 ```js
@@ -34,7 +34,7 @@ S.stats();                               // { views, drawn, thumbs, queued, canv
   hide the stage's other things while they play: never the studio.
   A view that lets its user move the light moves the key, not a light of its own: its way from the subject is the
   view's `keyDir` (set it, the stage places the key and its shadow along it each draw), its colour and strength
-  `S.key.color`, `S.key.intensity` (faces.html's light marker and its Lighting group, WP-MAINFIX).
+  `S.key.color`, `S.key.intensity` (human.html's light marker and its Lighting group, WP-MAINFIX).
 - **The light rig** (`render/lightRig.js`): one `LightRig` (6 point and 4 spot slots, one spot with a shadow) in the
   studio, `retarget(scene, camera)` before each draw: the stand-ins under that scene lit (the Rig's flash-bang and
   grenade, the soldiers' flashlights, the tank's and rocket truck's muzzle flash, the jet's afterburner, a wreck's

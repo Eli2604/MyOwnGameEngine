@@ -1,6 +1,6 @@
 // The groom's shells and older lock cards on the WebGPU path (WP-GPUSHELLS, FEAT-368; docs/engine/rendering/renderer-core.md
 // "The groom's shells and lock cards on WebGPU"): WP-GPULOOK hid them (three's plain conversion drew them white) and the
-// lead's WebGPU shot of faces.html showed bare scalp above the ear. Their TSL ports (render/tslGroom.js) built from the very
+// lead's WebGPU shot of human.html showed bare scalp above the ear. Their TSL ports (render/tslGroom.js) built from the very
 // materials operator/hairGroom.js makes and compiled to WGSL in node: each shell one layer out by its instance, the trace map
 // read at the vertex, the strands cut out, the lobes in the light; the same uniforms (material.userData.hair) drive them as
 // the GLSL patches; within the uniform buffers and vertex buffers a stage and a pipeline may have; the GLSL's numbers kept.

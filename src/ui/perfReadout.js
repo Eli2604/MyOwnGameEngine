@@ -1,6 +1,6 @@
 /**
  * A frame's readout in a corner (FEAT-293): FPS, the frame's ms, the triangles and the draw calls of the last
- * render (renderer.info.render), as the main page's #perf (main.js) shows FPS and triangles. Used by faces.html;
+ * render (renderer.info.render), as the main page's #perf (main.js) shows FPS and triangles. Used by human.html;
  * any page with a renderer: `const perf = new PerfReadout(); … each frame after rendering: perf.update(dt, renderer)`.
  */
 
