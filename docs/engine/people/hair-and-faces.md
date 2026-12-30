@@ -2374,7 +2374,11 @@ lobe, the nostrils' wings, the lids, the webs between the fingers). Left were th
   bake), each head skin vertex at or below the body's top there (by angle, as `seamSkin`: higher where the body goes on up
   round the neck) takes the nearest body skin vertex's (aId 1) normal, curvature, thinness and occlusion, eased to none
   `seam.band` (3 cm) above the top and whole within `seam.reach × seam.near` of the body, none at `reach` (3 cm); a body
-  normal facing away (`seam.facing`) not taken. The body gives them through rig.js `ictSpec` (`seamOf`: its normal, aCurv,
+  normal facing away (`seam.facing`) not taken. Never near the body's own neck where the head covers it (the bare body
+  under clothes: skin over `seam.neckOver` above the top within `seam.neckR` of the neck's axis): no seam is seen there, and
+  the neck's cover is measured along the head's normals (test/neckSeam.test.js: the armoury knight's covered neck went
+  2.64 cm through the head's in a nod with the normals eased there). Only normals, aCurv and aAO change; never a position,
+  a skin weight or the index. The body gives them through rig.js `ictSpec` (`seamOf`: its normal, aCurv,
   aAO). The expression shapes add their normals' deltas to these rest normals (`IctHead.mix`), so they hold as he talks;
   both drawing paths read the same geometry. Once a head and body (the rest head is shared per identity and body).
 

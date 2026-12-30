@@ -120,8 +120,15 @@ test('the chest\'s seam: the neck\'s foot takes the body\'s normal, curvature, t
   assert.ok(Math.abs(AO[0] - 0.7) < 0.05, `its occlusion the body's: ${AO[0]}`);
   assert.deepEqual([...N.slice(3, 9)], [0, 0, 1, 0, 0, 1], 'above the band and off the body: as baked');
   assert.deepEqual([...C.slice(2)], [30, 0, 30, 0]);
+  // a body with a neck of its own under the head's (the bare body under clothes): near it nothing changes (the neck's cover is
+  // measured along the head's normals, test/neckSeam.test.js), not a position anywhere
+  const withNeck = { ...body, pos: new Float32Array([...bp, 0, top + 0.04, 0.04]), N: new Float32Array([...bn, 0, 0, 1]), curv: null, ao: null };
+  const P2 = new Float32Array([0, top + 0.002, 0.05]), P2c = P2.slice(), N2 = new Float32Array([0, 0, 1]);
+  assert.equal(seamShade(P2, N2, null, null, 1, withNeck, { top }), 0);
+  assert.deepEqual([...N2], [0, 0, 1]);
+  assert.deepEqual([...P2], [...P2c]);
   // its numbers in the file, and it runs where the ICT head is built on a body (both paths read the geometry)
-  for (const k of ['band', 'reach', 'near', 'facing', 'normal', 'curv', 'ao']) assert.ok(Number.isFinite(SEAM[k]), `skin.json seam.${k}`);
+  for (const k of ['band', 'reach', 'near', 'facing', 'normal', 'curv', 'ao', 'neckOver', 'neckR']) assert.ok(Number.isFinite(SEAM[k]), `skin.json seam.${k}`);
   assert.match(src('operator/ictHead.js'), /seamShade\(P, g\.getAttribute\('normal'\)\.array, g\.getAttribute\('aCurv'\)\.array, A\.ao/);
   assert.match(src('operator/rig.js'), /\.\.\.seamOf\(body\)/);
 });

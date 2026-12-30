@@ -12,7 +12,9 @@ import SKIN from '../files/rules/skin.json' with { type: 'json' };
  * seamShade eases each of the head's skin vertices near the foot to the body's nearest skin vertex: its normal, its
  * curvature and thinness (aCurv) and its occlusion (aAO), all of it at or below the body's top there (the top by angle, as
  * seamSkin's: higher where the body goes on up round the neck), none skin.json seam.band above it, and only within
- * seam.reach of the body (a vertex further off the body is not at the seam). Both drawing paths read the same geometry.
+ * seam.reach of the body (a vertex further off the body is not at the seam), and never near the body's own neck where the
+ * head covers it (skin above the top by seam.neckOver within seam.neckR of the neck's axis: the bare body under clothes).
+ * Only normals, aCurv and aAO change: never a position, a skin weight or the index. Both drawing paths read the same geometry.
  *
  *   seamShade(P, N, C, AO, skinEnd, body, o) → how many vertices it changed
  *     P, N the head's rest positions and normals (figure space; N changed in place, unit), C its aCurv (2 a vertex, changed;
@@ -41,13 +43,21 @@ export function seamShade(P, N, C, AO, skinEnd, body, { top, prof = null, skinId
   const topAt = (x, z) => (prof ? tops[Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * prof.nA) % prof.nA] : top);
   const y1 = Math.max(...tops) + S.band;
   // (the body's skin vertices near the foot in cells of reach)
-  const B = body.pos, BN = body.N, cell = Math.max(0.005, S.reach), grid = new Map();
+  // (the body's own neck under the head's, the bare body under clothes': skin above the top within neckR of the neck's axis.
+  // The head covers it, so no seam is seen there; a head vertex near it is left as baked: its normal is what the neck's
+  // cover is measured along, test/neckSeam.test.js)
+  const B = body.pos, BN = body.N, cell = Math.max(0.005, S.reach), grid = new Map(), neck = new Map();
   const ix = (v) => Math.floor(v / cell) + 512;
   const key = (a, b, c) => a * 1048576 + b * 1024 + c;
   for (let j = 0; j < B.length / 3; j++) {
     const y = B[j * 3 + 1];
-    if (y < top - 0.15 || y > y1 + cell || (body.keep && !body.keep(j)) || (body.id && Math.round(body.id[j]) !== skinId)) continue;
+    if (y < top - 0.15 || (body.keep && !body.keep(j)) || (body.id && Math.round(body.id[j]) !== skinId)) continue;
     const k = key(ix(B[j * 3]), ix(y), ix(B[j * 3 + 2]));
+    if (y > top + S.neckOver && Math.hypot(B[j * 3], B[j * 3 + 2]) < S.neckR) {
+      if (!neck.has(k)) neck.set(k, true);
+      continue;
+    }
+    if (y > y1 + cell) continue;
     const c = grid.get(k);
     c ? c.push(j) : grid.set(k, [j]);
   }
@@ -61,6 +71,10 @@ export function seamShade(P, N, C, AO, skinEnd, body, { top, prof = null, skinId
     if (wy <= 0) continue;
     let best = -1, bd = r2;
     const cx = ix(x), cy = ix(y), cz = ix(z);
+    // (the body's own neck within a cell of it: covered by the head, left as baked)
+    let covered = false;
+    for (let a = -1; a <= 1 && !covered; a++) for (let b = -1; b <= 1 && !covered; b++) for (let c = -1; c <= 1 && !covered; c++) covered = neck.has(key(cx + a, cy + b, cz + c));
+    if (covered) continue;
     for (let a = -1; a <= 1; a++)
       for (let b = -1; b <= 1; b++)
         for (let c = -1; c <= 1; c++)

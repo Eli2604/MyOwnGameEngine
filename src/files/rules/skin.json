@@ -94,7 +94,9 @@
     "tint": [1.0, 0.24, 0.1]
   },
   "seam": {
-    "_": "The chest's seam (WP-SKIN8, AAA-2; operator/skinSeam.js seamShade): the ICT head's neck eased into the body's skin where it goes into it, so the skin's light is one across the join: each head skin vertex at or below the body's top there takes the nearest body skin vertex's normal, curvature and thinness (aCurv) and occlusion (aAO), none band m above the top; whole within reach × near of the body, none at reach (m). normal, curv, ao: how much of each (0..1). facing: a body normal whose dot with the head's is below this is not taken (its inside, a fold).",
+    "_": "The chest's seam (WP-SKIN8, AAA-2; operator/skinSeam.js seamShade): the ICT head's neck eased into the body's skin where it goes into it, so the skin's light is one across the join: each head skin vertex at or below the body's top there takes the nearest body skin vertex's normal, curvature and thinness (aCurv) and occlusion (aAO), none band m above the top; whole within reach × near of the body, none at reach (m). normal, curv, ao: how much of each (0..1). facing: a body normal whose dot with the head's is below this is not taken (its inside, a fold). neckOver, neckR (m): the body's own neck under the head's (the bare body under clothes: skin more than neckOver above the top within neckR of the neck's axis) is covered, so a head vertex within a reach cell of it is left as baked (no seam seen there; the neck's cover is measured along the head's normals, test/neckSeam.test.js).",
+    "neckOver": 0.01,
+    "neckR": 0.08,
     "band": 0.03,
     "reach": 0.03,
     "near": 0.35,
