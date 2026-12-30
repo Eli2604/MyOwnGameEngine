@@ -768,7 +768,10 @@ export function mountObjects(root, opts = {}) {
     const p = holder.worldToLocal(h.point.clone());
     const n = h.face.normal.clone();
     if (n.clone().transformDirection(view.matrixWorld).dot(ray.ray.direction) > 0) n.negate();
-    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point.toArray() };
+    // (WP-FURBRUSH: the mesh's own triangle under it, when the view is drawn from the mesh: the piece the brush is on)
+    const order = view.geometry.userData.order;
+    const tri = order && Number.isInteger(h.faceIndex) ? order[h.faceIndex] ?? null : null;
+    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point.toArray(), ...(tri != null ? { tri } : {}) };
   }
   function showRing(h) {
     const B = panel.brush;

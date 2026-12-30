@@ -413,7 +413,7 @@
    },
    "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
    "showcase": "armoury",
-   "bytes": 58585
+   "bytes": 58921
   },
   {
    "id": "riverPatrol",
@@ -923,7 +923,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 135987
+   "bytes": 136227
   },
   {
    "id": "feast",

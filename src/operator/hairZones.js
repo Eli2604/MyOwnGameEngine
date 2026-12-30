@@ -8,7 +8,8 @@ import RULES from '../files/rules/hairZones.json' with { type: 'json' };
  * Pure (no three.js). The generators ask a groom (sim/groom.js resolveGroom: its `zones`) for the zones of one base that
  * have something painted, and grow each where its mask says:
  *
- *   paintedZones(G, base)   → { builtIn: { name, M } | null, own: [{ name, M, R, look }] } or null (nothing painted: the
+ *   paintedZones(G, base)   → { builtIn: { name, M (null: not painted), look (its own thickness and root darkness, WP-FURBRUSH;
+ *                             null: none) } | null, own: [{ name, M, R, look }] } or null (nothing painted: the
  *                             generators then run exactly as before, byte for byte). builtIn: the base's own zone (beard,
  *                             brows; scalp for stage 2b) with a mask, its delta over the formula; own: the user's zones of
  *                             that base with a mask (a goatee, sideburns…), R their fields as a groom region (groomAt reads
@@ -33,6 +34,8 @@ const CACHE = new WeakMap();
 
 /** A zone's look the cards bake in: its thickness (× the cards' width) and its own root darkening (null: the shader's alone). */
 const lookOf = (z) => ({ thick: Number.isFinite(z.thick) && z.thick > 0 ? z.thick : 1, rootDark: Number.isFinite(z.rootDark) ? z.rootDark : null });
+/** (WP-FURBRUSH, the user's 693, 698) A built-in zone's own look (thickness, root darkness), or null when it sets neither. */
+const builtInLookOf = (z) => (z && (Number.isFinite(z.thick) || Number.isFinite(z.rootDark)) ? lookOf(z) : null);
 
 export function paintedZones(G, base) {
   const Z = G?.zones;
@@ -43,13 +46,15 @@ export function paintedZones(G, base) {
   let builtIn = null;
   const own = [];
   for (const [name, z] of Object.entries(Z)) {
-    if (!z?.mask) continue;
-    const b = HAIR_MASK.builtIn[name] ?? z.base;
+    const b = HAIR_MASK.builtIn[name] ?? z?.base;
     if (b !== base) continue;
-    const M = zoneMask(z);
-    if (!M || M.empty) continue;
+    // (WP-FURBRUSH, the user's 693, 698: the base's own zone with a look of its own counts too, painted or not: its mask null)
+    const look = name === base ? builtInLookOf(z) : null;
+    if (!z?.mask && !look) continue;
+    const M = z?.mask ? zoneMask(z) : null;
+    if ((!M || M.empty) && !look) continue;
     if (HAIR_MASK.builtIn[name]) {
-      if (name === base) builtIn = { name, M };
+      if (name === base) builtIn = { name, M: M && !M.empty ? M : null, look };
       continue;
     }
     const R = zoneFields(name, z, G.regions ?? {});
@@ -88,8 +93,8 @@ export const ownZoneNames = (G, base) => paintedZones(G, base)?.own.map((z) => z
 export function strongestAt(Z, h, def, R0) {
   let best = null;
   if (R0) {
-    const g = Z?.builtIn ? zoneGrow(Z.builtIn.M, h, def(h), 'head') : def(h);
-    best = [g, R0, null];
+    const g = Z?.builtIn?.M ? zoneGrow(Z.builtIn.M, h, def(h), 'head') : def(h);
+    best = [g, R0, Z?.builtIn?.look ?? null];
   }
   for (const z of Z?.own ?? []) {
     const g = ownGrow(z, h);
@@ -125,7 +130,7 @@ export function scalpZoneSrc(src, G) {
   if (!byG) WRAP.set(src, (byG = new WeakMap()));
   if (byG.has(G)) return byG.get(G);
   const R0 = G.regions?.scalp, sys = [];
-  if (R0 && R0.len > 0 && R0.dens > 0) sys.push({ name: 'scalp', R: R0, look: null, z: null });
+  if (R0 && R0.len > 0 && R0.dens > 0) sys.push({ name: 'scalp', R: R0, look: Z.builtIn?.look ?? null, z: null });
   for (const z of Z.own) sys.push({ name: z.name, R: z.R, look: z.look, z });
   if (!sys.length) {
     byG.set(G, src);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { parallelCompile } from './gpuAdapter.js';
+import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 
 /**
  * Shader programs compiled in the background (KHR_parallel_shader_compile) instead of when first
@@ -30,7 +31,35 @@ import { parallelCompile } from './gpuAdapter.js';
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  *   (a material may give its own stand-in, userData.standIn: drawn as it is, lit, in its place; once that
  *   is in, its own program compiling on does not keep idle false: the figures', operator/shader.js)
+ *   ac.idle(ms, true)  the same over what the loading screen waits for only (WP-SHADERCACHE): the programs of what is drawn
+ *   on the screen and near (its bounds within shaderCompile.json load.nearM of the camera, not marked late: load.late);
+ *   what is off the screen (warm's walk), far, or of a far rung compiles on behind its stand-in after the screen has
+ *   gone (stats.pendingNear: how many of the compiling are waited for)
  */
+const LOAD = RULES.load ?? {};
+const NEAR_M = LOAD.nearM ?? Infinity;
+const LATE = LOAD.late ?? [];
+const _c = new THREE.Vector3();
+const _o = new THREE.Vector3();
+
+/**
+ * Whether the loading screen waits for an object's programs (WP-SHADERCACHE): drawn on the screen (the caller's), within
+ * nearM of the camera (its bounding sphere's nearest point; no bounds or no camera: near), and not marked to compile late
+ * (load.late: a flag on the object's, its material's or its geometry's userData, a far rung's own meshes).
+ */
+export function loadNeeds(object, material, camera, nearM = NEAR_M, late = LATE) {
+  for (const k of late) if (object?.userData?.[k] || material?.userData?.[k] || object?.geometry?.userData?.[k]) return false;
+  if (!Number.isFinite(nearM) || !camera?.matrixWorld || !object?.matrixWorld) return true;
+  // (an instanced or batched mesh: its instances' own bounds (three's, once worked out), not the one geometry's)
+  const many = object.isInstancedMesh || object.isBatchedMesh;
+  const bs = many ? object.boundingSphere : object.geometry?.boundingSphere;
+  if (!bs || !Number.isFinite(bs.radius)) return true;
+  _c.copy(bs.center).applyMatrix4(object.matrixWorld);
+  const e = object.matrixWorld.elements;
+  const r = bs.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+  _o.setFromMatrixPosition(camera.matrixWorld);
+  return _c.distanceTo(_o) - r <= nearM;
+}
 const WHITE = new THREE.Color(1, 1, 1);
 const _sc = new THREE.Color();
 
@@ -90,10 +119,13 @@ export function installAsyncCompile(renderer, opts = {}) {
   const sliceMs = opts.sliceMs ?? 10;
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
-  const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [], lastNew: 0 };
+  const stats = { on, skipped: 0, compiled: 0, pending: 0, pendingNear: 0, slowest: [], lastNew: 0, lastNear: 0 };
   if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
   const seen = new WeakMap(); // material -> Set of kinds drawn (ready)
   const waiting = new WeakMap(); // material -> Set of kinds queued or compiling
+  // (what the loading screen waits for: material -> Set of kinds drawn on the screen and near, loadNeeds; WP-SHADERCACHE)
+  const needs = new WeakMap();
+  const needed = (m, k) => !!needs.get(m)?.has(k);
   // (target|scene) -> { scene, target, camera, items: [[object, material]] }: a list, not a map by
   // object: one object drawn with several materials (groups) had all but its last left waiting for good
   let queue = new Map();
@@ -204,6 +236,8 @@ export function installAsyncCompile(renderer, opts = {}) {
       const kind = drawKind(object, target) + 'S';
       if (!has(seen, material, kind)) {
         stats.skipped++;
+        // (a near caster's shadow waited for with it: its depth program is small)
+        if (loadNeeds(object, material, lastCamera ?? camera)) add(needs, material, kind);
         enqueue(shadowScene, target, camera, object, material, kind);
         return;
       }
@@ -217,9 +251,13 @@ export function installAsyncCompile(renderer, opts = {}) {
       if (!has(seen, material, kind)) {
         // (once per material and kind: one already compiled is ready at the next flush, a frame late)
         stats.skipped++;
+        // (drawn on the screen: waited for by the loading screen if near; one queued by warm's walk first, off the screen, now drawn: waited for from now)
+        const need = loadNeeds(object, material, camera);
+        if (need) add(needs, material, kind);
         enqueue(scene, target, camera, object, material, kind);
         const s = standFor(material, object);
         if (!s) return;
+        if (need) add(needs, s, kind);
         // (the stand-in's own program compiled in the background too, the first time of its kind:
         // nothing drawn till then. Compiled at once, the stand-ins' dozen small programs, one for
         // each kind of draw and set of lights, held the page a few seconds while a scene came in)
@@ -252,7 +290,10 @@ export function installAsyncCompile(renderer, opts = {}) {
       // already had (the same shader as one compiled: a new instance of a drawing's material, a clone) is ready at
       // its first look and is not something new: it held a scene's readiness back 1.5 s for nothing; PLAN3 HJ)
       if (!ready) f.waited = true;
-      else if (f.waited) stats.lastNew = Math.max(stats.lastNew, f.at);
+      else if (f.waited) {
+        stats.lastNew = Math.max(stats.lastNew, f.at);
+        if (needed(f.material, f.kind)) stats.lastNear = Math.max(stats.lastNear, f.at);
+      }
       if (ready) {
         add(seen, f.material, f.kind);
         waiting.get(f.material)?.delete(f.kind);
@@ -303,7 +344,12 @@ export function installAsyncCompile(renderer, opts = {}) {
       for (const q of queue.values()) queued += q.items.length;
     }
     stats.pending = inflight.length;
+    stats.pendingNear = inflight.filter((f) => needed(f.material, f.kind)).length;
   }
+  const queuedNear = () => {
+    for (const q of queue.values()) for (const it of q.items) if (needed(it[1], it[2])) return true;
+    return false;
+  };
 
   /**
    * What is in the scene and shown but not drawn yet (out of the view: culled by its bounds, or behind the camera)
@@ -353,7 +399,11 @@ export function installAsyncCompile(renderer, opts = {}) {
     // (a program whose material has its own stand-in drawn already does not hold it: the figures' own, ~45 s
     // on D3D from a cold cache, drawn as their stand-in till then; PLAN3 GC)
     // (an inflight one whose programs are ready already (three had them) does not hold it either: let through at the next flush)
-    idle: (ms = 0) => !queued && inflight.every((f) => (f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) || (!f.waited && programsReady(f.material))) && now() - stats.lastNew >= ms,
+    // (near: what the loading screen waits for only, loadNeeds: the programs of what is drawn on the screen and near; WP-SHADERCACHE)
+    idle: (ms = 0, near = false) =>
+      !(near ? queuedNear() : queued) &&
+      inflight.every((f) => (near && !needed(f.material, f.kind)) || (f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) || (!f.waited && programsReady(f.material))) &&
+      now() - (near ? stats.lastNear : stats.lastNew) >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
       if (typeof origRender === 'function') renderer.render = origRender;

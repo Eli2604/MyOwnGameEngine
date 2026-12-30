@@ -6,8 +6,8 @@
  *  - male, female: the sex's body (sim/bodyDesign.js sexBody) and head preset (objects/headPreset.js anatomy/heads/male,
  *    female), looks.sex, a hair style unless the query gives one;
  *  - dog: the dog's head (ui/headClothLab.js, its mesh the library object anatomy/animal-heads/dog) in place of the figures;
- *  - sculpted (the query only): the old sculpted head.
- * &head=ict (the default head) and &clothHead=dog (the dog) still mean what they did.
+ * &head=ict (the default head) and &clothHead=dog (the dog) still mean what they did; &head=sculpted (the old sculpted head,
+ * removed: WP-NOSCULPTHEAD, FEAT-373) the default head.
  *
  *   HUMAN_HEADS                   the rules (default, heads, aliases, clothHead)
  *   HUMAN_HEAD_MENU               the select's choices: [{ id, label }] (menu not false)

@@ -2,22 +2,24 @@ import { loadFactions, saveFactions, resetFactions, factionsData, fileRelationOf
 import { flagColour } from '../ai/flagPaint.js';
 import { registerPane } from '../ui/panes.js';
 import { saveFile } from '../ui/saveFile.js';
-import { saveFactionsToProject, noDevServer } from '../files/rulesToProject.js';
+import { saveFactionsToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject as projectSave, exportFile as projectExport } from '../ui/projectSave.js';
 import { askText, notify } from '../ui/dialogs.js';
 
 /**
  * The Story's Factions pane (FEAT-268): the factions of src/files/rules/factions.json (the nations ships sail under,
  * the armies' sides) with their names and flags, and how each two start a game: allied, neutral or hostile. Edited
- * here (kept in the browser: ai/factions.js saveFactions; 💾 Save to project writes them into src/files/rules/factions.json
+ * here (kept in the browser: ai/factions.js saveFactions; 💾 Save to the project writes them into src/files/rules/factions.json
  * through the dev server, WP-WOUNDSAVE: files/rulesToProject.js saveFactionsToProject, as every rules file is saved; with
- * no dev server the file is handed over instead, to put there), read
+ * no dev server it says so and they stay in this browser; ⇩ Export hands the file over, always there: WP-SAVEUNIFORM,
+ * ui/projectSave.js, no automatic download), read
  * by every group of a scene (its faction: the Groups editor, the assistant's makeGroup / editGroup) and the AI (ai/sides.js
  * hostile). A story's choice changes a pair while the game runs (its action { relation: { a, b, is } }: the choice's
  * "Then set how two factions stand").
  *
- * mountFactionsPane(el, { onChange, saveRules, save }) → { draw, saveToProject }
- *   saveToProject()  💾: into the project (o.saveRules: tests'), else (no dev server) handed over (o.save: ui/saveFile.js's)
- *                    → 'saved' | 'downloaded' | 'declined' | 'failed'
+ * mountFactionsPane(el, { onChange, saveRules, save }) → { draw, saveToProject, exportFile }
+ *   saveToProject()  💾: into the project (o.saveRules: tests') → 'saved' | 'kept' (no dev server) | 'failed'
+ *   exportFile()     ⇩: factions.json handed over (o.save: ui/saveFile.js's) → 'exported' | 'declined' | 'failed'
  */
 const REL_LABEL = { allied: '🤝 allied', neutral: '· neutral', hostile: '⚔ hostile' };
 
@@ -145,16 +147,21 @@ export function mountFactionsPane(el, o = {}) {
 
     const bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:6px;margin-top:10px';
+    const sav = document.createElement('button');
+    sav.textContent = SAVE_LABEL;
+    sav.dataset.id = 'factionsSave';
+    sav.title = saveTitle('src/files/rules/factions.json');
+    sav.addEventListener('click', () => void saveToProject());
     const exp = document.createElement('button');
-    exp.textContent = '💾 Save to project';
-    exp.dataset.id = 'factionsSave';
-    exp.title = 'The factions written into the project: src/files/rules/factions.json (the dev server: npm run dev); with none, the file is handed over to put there';
-    exp.addEventListener('click', () => void saveToProject());
+    exp.textContent = EXPORT_LABEL;
+    exp.dataset.id = 'factionsExport';
+    exp.title = exportTitle('factions.json', 'src/files/rules/');
+    exp.addEventListener('click', () => void exportFile());
     const rst = document.createElement('button');
     rst.textContent = '↺ The file’s';
     rst.title = 'Drop the edits made here: the factions as src/files/rules/factions.json has them';
     rst.addEventListener('click', () => (resetFactions(), o.onChange?.('reset'), draw()));
-    bar.append(exp, rst);
+    bar.append(sav, exp, rst);
     el.append(bar);
 
     function pairSelect(a, b, own) {
@@ -172,28 +179,21 @@ export function mountFactionsPane(el, o = {}) {
       return s;
     }
   };
-  /** (WP-WOUNDSAVE) The factions into src/files/rules/factions.json (the dev server); none: the file handed over instead. */
+  /** (WP-WOUNDSAVE, WP-SAVEUNIFORM) The factions into src/files/rules/factions.json (the dev server); none: said so, kept here. */
   async function saveToProject() {
-    let out;
-    try {
-      const r = await (o.saveRules ?? saveFactionsToProject)();
-      notify(`Saved to the project: src/files/rules/factions.json (${(r?.factions ?? []).length} factions).`);
-      out = 'saved';
-    } catch (e) {
-      if (!noDevServer(e)) {
-        notify(`Not saved: ${e?.message ?? e}`, { error: true });
-        out = 'failed';
-      } else {
-        const r = await (o.save ?? saveFile)(JSON.stringify(factionsData(), null, 1) + '\n', 'factions.json');
-        out = r === 'declined' ? 'declined' : 'downloaded';
-        if (out === 'downloaded') notify('No dev server to save into the project (npm run dev): factions.json handed over instead: put it in src/files/rules/.');
-      }
-    }
+    const R = await projectSave(o.saveRules ?? (() => saveFactionsToProject()), { file: 'src/files/rules/factions.json', detail: (r) => `${(r?.factions ?? []).length} factions` });
+    notify(R.msg, R.out === 'saved' ? {} : { error: true });
     draw();
-    return out;
+    return R.out;
+  }
+  /** (WP-SAVEUNIFORM) ⇩ Export: factions.json as edited handed over. */
+  async function exportFile() {
+    const R = await projectExport(JSON.stringify(factionsData(), null, 1) + '\n', 'factions.json', { save: o.save ?? saveFile, dir: 'src/files/rules/' });
+    notify(R.msg, R.out === 'failed' ? { error: true } : {});
+    return R.out;
   }
   draw();
-  return { draw, saveToProject };
+  return { draw, saveToProject, exportFile };
 }
 
 /** The pane in the Story mode (ui/panes.js: folds to a tab; docked left by default). */

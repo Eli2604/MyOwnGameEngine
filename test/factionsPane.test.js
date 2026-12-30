@@ -124,6 +124,11 @@ test('the assistant: listFactions, setFactions (one undo step), a group\'s facti
   ok(await api.call('setFactions', { faction: { id: 'rebels', name: 'The rebels' }, pairs: [{ a: 'rebels', b: 'blue', is: 'allied' }], apply: true }));
   assert.equal(F.relationOf('rebels', 'blue'), 'allied');
   assert.match(storage.getItem(F.FACTIONS_KEY), /rebels/);
+  // (WP-SAVEUNIFORM: save: true writes factions.json through the dev server; none here: kept in this browser, said so)
+  const Sv = ok(await api.call('setFactions', { faction: { id: 'rebels', name: 'The free rebels' }, save: true, apply: true }));
+  assert.equal(Sv.kept, 'this browser');
+  assert.match(Sv.notSaved, /npm run dev/);
+  assert.match(storage.getItem(F.FACTIONS_KEY), /The free rebels/);
   assert.match((await api.call('setFactions', { pairs: [{ a: 'rebels', b: 'nobody', is: 'allied' }] })).error, /No faction "nobody"/);
   assert.match((await api.call('setFactions', { pairs: [{ a: 'rebels', b: 'red', is: 'friends' }] })).error, /is: one of/);
   // (a group's faction: its side follows)

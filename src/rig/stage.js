@@ -43,7 +43,8 @@ import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { headSculptQuery, readyHead } from './headSculpt.js';
 import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
-import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
+import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
+import { birdFlyer } from './birdFlyer.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -93,6 +94,7 @@ import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/tr
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { addMark, healMarks, HIT_MARKS } from '../sim/hitMarks.js';
 import { hitMarksOn, clearHitMarks } from '../operator/hitMarksFig.js';
+import { pickBind, placeBandage } from '../operator/bandages.js';
 import { BodyDrips } from '../render/bodyDrips.js';
 import { drainTears } from '../operator/faceTears.js';
 import { CreatureSplat } from './creatureSplat.js';
@@ -276,6 +278,9 @@ const CSS = `
 .rigst .clipEdit .ae-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .rigst .clipEdit .ae-row button{width:auto;flex:1 1 auto;padding:3px 6px}
 .rigst .flowEdit .ae-sl{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;align-items:center}
+/* (WP-RIGLAYOUT: the ✏️ Clip pane: his voice beside his emotions only when he has one; the sub navigation's panes' summaries) */
+.rigst .voiceEdit:not(:has(.agVoice)){display:none}
+.rigst .rigSubPane .rspBody>details.clipEdit{border:0;padding:0}
 /* the transport bar: in the middle, between the list and the properties */
 .rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
 @media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
@@ -574,6 +579,11 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <p class="hint">rig/rigParts.js: each part on its pivot, about its axis, within its limits; its clips on the transport (Space, ←, →): pause and move a part or the person to key it there. 💾 Save: the world plays it so (the AI and you getting in and out, the doors).</p>
   </section>
 </aside>
+<!-- (WP-RIGLAYOUT: what the sub navigation's panes and the right pane take from the sections above, kept here while not shown:
+     the clip editor, the flow, the soundtrack, his voice, the cloth and skin switches, the hit read-out) -->
+<div data-id="paneHold" hidden>
+  <details class="clipEdit voiceEdit" data-id="voiceEdit" open><summary class="lab">🎙 His voice (beside his emotions; saved with him)</summary><div data-id="voicePanel"></div></details>
+</div>
 `;
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -702,6 +712,26 @@ export function mountRig(root, opts = {}) {
           // (FEAT-381: its left pane in the outliner, its sub navigation in the top bar's second row)
           left: ED.wbLeft,
           subnav: ED.subnav,
+          // (WP-RIGLAYOUT: the sub navigation's panes in the stage (its styles, its elements found by data-id); the clip
+          // editor with its soundtrack and his voice, and the flow, from paneHold: a person's)
+          paneHost: root,
+          paneBody: (id) => {
+            const node = id === 'clip' ? TR.clipEl : id === 'flow' ? TR.flowEl : null;
+            // (not a person's now: back in paneHold, so the stage still finds it by data-id when he is back)
+            if (!(kind === 'human' || kind === 'squad') || standInFor) return void (node && $('paneHold').append(node)), null;
+            return node ?? null;
+          },
+          // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
+          physicsTools: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
+            return { cloth: LAYOUT_OUT.cloth, skin: LAYOUT_OUT.skin };
+          },
+          hitReadout: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit), null;
+            return [LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit];
+          },
           // (FEAT-381: ＋ New animation, a person's: his clip form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH); made, in the list)
           newAnimation: () => {
             if (!(kind === 'human' || kind === 'squad') || standInFor || !selected) return null;
@@ -1124,7 +1154,7 @@ export function mountRig(root, opts = {}) {
       if (ownBody(this.body)) f.setBody(this.body), (this.d.body = this.body);
       else if (this.body) this.d.body = this.body;
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
-      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      // (the head of real proportions, every figure's only head (FEAT-248, WP-NOSCULPTHEAD): operator/ictHead.js; rig.html?head=<any>: his own copy at once)
       if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
@@ -1841,7 +1871,9 @@ export function mountRig(root, opts = {}) {
   // eslint-disable-next-line no-var
   var agentOpts = null;
   agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
-    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel') },
+    // (WP-RIGLAYOUT: his voice in the ✏️ Clip pane, beside his emotions and the soundtrack)
+    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel'), voice: $('voicePanel') },
+    openVoice: () => globalThis.__rigWorkbenchPanel?.openPane?.('clip'),
     host: root,
     selected: () => selected,
     // an agent of the library onto the figure, whole (the picker: editor/editor.js rigMenu)
@@ -3547,7 +3579,8 @@ export function mountRig(root, opts = {}) {
     TR.bone = null;
     TR.st?.refresh();
     if (!id) {
-      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }));
+      // (WP-RIGLAYOUT: the soundtrack and his voice in the Clip pane all the same)
+      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }), ...[TR.soundEl, TR.voiceEl].filter(Boolean));
       return;
     }
     const D = draftOf(id);
@@ -3555,8 +3588,12 @@ export function mountRig(root, opts = {}) {
     TR.ui = mountClipEditor(el, {
       get: () => draftOf(id).clip,
       clock: TR.clock,
-      sections: ['keys', 'bones', 'root', 'ik'],
+      // (WP-EMOLANE: 'emotions', his face's emotion keys on a lane of their own beside the bones' keys)
+      sections: ['keys', 'emotions', 'bones', 'root', 'ik'],
       keys: false,
+      // (a click or a drag on a lane: held at that time, as the transport's scrub; a drag let go or a button: one undo step)
+      seek: (u) => trSeek(u),
+      cut: () => trHistFlush(true),
       // (the built-in's own motion under the keys, faint in the curves: ai/customAnims.js sampleBase)
       baseOf: (k, name) => trBaseOf(id, k, name),
       head: D.custom ? ' · a new animation, edited at the frame shown' : ' · built-in: edited as a copy over it, at the frame shown',
@@ -3574,6 +3611,12 @@ export function mountRig(root, opts = {}) {
       },
       setGizmos: (on) => (TR.gizmosOn = on),
       selectBone: (b) => trSelectBone(b),
+      // (WP-RIGLAYOUT, the user: "Soundtrack should be merged with clip"; voice "with emotions": the soundtrack's lane under
+      // the keys, his voice beside his emotions, in the one ✏️ Clip pane)
+      after: (sec, host) => {
+        if (sec === 'keys' && TR.soundEl) host.append(TR.soundEl);
+        if (sec === 'emotions' && TR.voiceEl) host.append(TR.voiceEl);
+      },
     });
   }
   /** The built-in's own motion under clip id's keys (a bone's turns or the root's moves at 49 phases), or null (over the rest pose). */
@@ -3606,23 +3649,29 @@ export function mountRig(root, opts = {}) {
     const n = Object.values(D.clip.bones).reduce((s, x) => s + x.keys.length, 0);
     return `Baked: ${Object.keys(D.clip.bones).length} bones, ${n} keys and the root over the rest pose (Ctrl+Z to undo; Save to keep)`;
   }
-  /** ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save), else downloaded as clips.json. */
+  /**
+   * ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save, POST /__dev/clips). WP-SAVEUNIFORM
+   * (one way to save everywhere, ui/projectSave.js): no dev server, said so, nothing downloaded by itself (the clip
+   * library's ⤓ Export hands the animations over).
+   */
   async function trToProject() {
     const L = projectLibrary(customLibrary());
-    const json = JSON.stringify(L);
     const n = `${Object.keys(L.clips).length} animations, ${Object.keys(L.overrides).length} overrides`;
-    try {
-      const r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
-      if (r.ok) return `Written into the project: src/files/clips.js (${n}): shipped with the game from the next load`;
-    } catch {
-      /* (no dev server's save: downloaded instead) */
-    }
-    try {
-      saveFile(new Blob([json], { type: 'application/json' }), 'clips.json').catch(() => {}); // (ui/saveFile.js)
-    } catch {
-      /* (no download here) */
-    }
-    return `Downloaded clips.json (${n}): put it into the project with “node scripts/clips.mjs merge clips.json”, or run the server with --dev-save and press this again`;
+    const [{ saveToProject }, { NO_DEV_SAVE }] = await Promise.all([import('../ui/projectSave.js'), import('../files/rulesToProject.js')]);
+    const noDev = (m) => Object.assign(new Error(m), { code: NO_DEV_SAVE });
+    const R = await saveToProject(async () => {
+      let r;
+      try {
+        r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) });
+      } catch (e) {
+        throw noDev(String(e?.message ?? e));
+      }
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404 || typeof j.written !== 'string') throw noDev('no /__dev/clips here');
+      if (!r.ok) throw new Error(j.error ?? r.status);
+      return { written: [j.written] };
+    }, { file: 'src/files/clips.js', detail: () => `${n}: shipped with the game from the next load` });
+    return R.out === 'kept' ? `Kept in this browser, not in the project: no dev server writes src/files/clips.js here (run npm run serve -- --dev-save and press this again; or ⤓ Export the library and put it in with “node scripts/clips.mjs merge clips.json”).` : R.msg;
   }
   /** Put the library in use again after a save (keepCustom), the edits not saved still in use here. */
   function trKeep() {
@@ -3729,27 +3778,37 @@ export function mountRig(root, opts = {}) {
     tabsEl.after(host);
     TR.save = mountSaveRow(host, { state: trSaveState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups, bake: trBake, toProject: trToProject });
   }
-  trMountEditor();
-  // the flow's options (which joints have trails, the onion's and the strobe's frames), under the Clips folder
+  // the flow's options (which joints have trails, the onion's and the strobe's frames): the sub navigation's 〰 Flow pane
+  // (WP-RIGLAYOUT: kept in paneHold till that pane takes it: rig/rigWorkbenchPanel.js paneBody)
   {
+    const hold = $('paneHold');
     const det = document.createElement('details');
     det.className = 'clipEdit flowEdit';
     det.dataset.id = 'flowEdit';
+    det.open = true;
     const sum = document.createElement('summary');
     sum.className = 'lab';
     sum.textContent = '〰 The flow of the moves (trails, onion, strobe)';
     det.append(sum);
-    $('clipEdit')?.after(det);
+    hold.append(det);
+    TR.flowEl = det;
     mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
-    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it
+    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it; WP-RIGLAYOUT: a
+    // lane under the clip editor's keys (its after: trMountEditor), his voice beside his emotions
     const sd = document.createElement('details');
     sd.className = 'clipEdit soundEdit';
     sd.dataset.id = 'soundEdit';
+    sd.open = true;
     const ss = document.createElement('summary');
     ss.className = 'lab';
-    ss.textContent = '🔊 Soundtrack (sounds, music)';
+    ss.textContent = '🔊 Soundtrack (sounds, music): its lane under the keys';
     sd.append(ss);
-    det.after(sd);
+    hold.append(sd);
+    TR.soundEl = sd;
+    TR.voiceEl = $('voiceEdit');
+    // (the clip editor, ✏️ Edit the clip: out of the Clips section, the ✏️ Clip pane's)
+    TR.clipEl = $('clipEdit');
+    if (TR.clipEl) hold.append(TR.clipEl);
     TR.st = mountSoundtrack(sd, {
       get: () => (TR.e && TR.id ? draftOf(TR.id).clip : null),
       changed: () => trEditing(),
@@ -3762,6 +3821,7 @@ export function mountRig(root, opts = {}) {
       preview: cuePreview,
     });
   }
+  trMountEditor();
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
@@ -3792,10 +3852,12 @@ export function mountRig(root, opts = {}) {
     };
     return b;
   };
+  // (WP-RIGLAYOUT: Damage on click's second switch and its read-out go to the right pane's 🎯 Hit damage: held by reference)
+  const tgFire2El = $('tgFire2'), lastHitEl = $('lastHit');
   const tgAll = tg('tgAll', (v) => (allMode = v));
   const f1 = tg('tgFire', (v) => {
     fireMode = v;
-    $('tgFire2').setAttribute('aria-pressed', String(v));
+    tgFire2El.setAttribute('aria-pressed', String(v));
   });
   tg('tgFire2', (v) => {
     fireMode = v;
@@ -3817,6 +3879,11 @@ export function mountRig(root, opts = {}) {
     const own = soldiers.some((e) => e.fig?.ictOn || e.fig?.ictHead);
     toast(own ? '🤏 Drag on his face to pull his skin; let go and it springs back (the view turns again when you let go)' : 'His head’s skin as cloth needs his realistic (ICT) head close up: come closer, or Agent › Looks', own ? 3000 : 6000);
   }
+  // (WP-RIGLAYOUT: ✋ Pull the cloth and 🤏 Pull the skin in the right pane's 🤚 Physics group, Damage on click's second
+  // switch and its read-out in its 🎯 Hit damage (rig/rigWorkbenchPanel.js physicsTools, hitReadout): out of the Clips and
+  // the hit zones' sections (the left pane), kept in paneHold while the right pane does not show them)
+  const LAYOUT_OUT = { cloth: $('tgPull'), skin: skinTgl, fire2: tgFire2El, lastHit: lastHitEl };
+  $('paneHold').append(...Object.values(LAYOUT_OUT).filter(Boolean));
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -4144,7 +4211,7 @@ export function mountRig(root, opts = {}) {
     if (fireMode) {
       const dmg = 25 * zone.mult;
       enemy.damage(dmg, zone.k);
-      $('lastHit').textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
+      lastHitEl.textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
       toast(`${zone.label} · ${Math.round(dmg)} dmg`);
     }
   });
@@ -4498,6 +4565,22 @@ export function mountRig(root, opts = {}) {
           return null;
         },
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
+        // (FEAT-364 WP-WASH4: a bird of the library flying on the spot blows the stage's ground by its species, its wash
+        // only: rig/birdFlyer.js, rig/rigWash.js)
+        washFlyer: birdFlyer({
+          species: () => standInAgent?.animal?.species,
+          size: () => standInAgent?.animal?.size ?? 1,
+          act: () => birdAirAct(standInAgent, S()?.clip, !!S()?.playing),
+          time: () => S()?.t ?? 0,
+          pos: () => {
+            const r = S()?.root;
+            return r ? [r.position.x, r.position.y + (S()?.tall ?? 0.2), r.position.z] : null;
+          },
+          heading: () => {
+            const y = S()?.root?.rotation.y ?? 0;
+            return [Math.cos(y), 0, -Math.sin(y)];
+          },
+        }),
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {
           const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);
@@ -4709,14 +4792,14 @@ export function mountRig(root, opts = {}) {
       return {
         why: null,
         label: '✎ The clip shown…',
-        title: 'His clip shown, keyed at the frame shown (✏️ Edit the clip, below: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
+        title: 'His clip shown, keyed at the frame shown (the sub navigation\'s ✏️ Clip pane: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
         note: mine.length ? 'his own clips:' : 'his own clips: + New animation (🎬 Clips…) or recorded above',
         clips: mine.map((c) => ({ id: c.id, label: c.label ?? c.name ?? c.id })),
         open: (id) => {
           if (id && customLibrary().clips[id]) return openClipEdit(id) ? '' : 'Select a figure first.';
-          const d = $('clipEdit');
-          if (d) (d.open = true), d.scrollIntoView?.({ block: 'nearest' });
-          return 'His keys: ✏️ Edit the clip, below (the clip shown, at the frame shown).';
+          // (WP-RIGLAYOUT: the clip editor is the sub navigation's ✏️ Clip pane)
+          globalThis.__rigWorkbenchPanel?.openPane?.('clip');
+          return 'His keys: the ✏️ Clip pane (the clip shown, at the frame shown).';
         },
       };
     }
@@ -5014,6 +5097,36 @@ export function mountRig(root, opts = {}) {
       if (SPLAT.drips) SPLAT.drips.update(dt * SPLAT.speed, 800);
     },
   };
+  /**
+   * FEAT-435 (WP-BANDAGE): the bandage editor's 🎯 Click where it goes (rig/bandagePanel.js, in the Agent tab's Looks and the
+   * ▸ Wounds block): the next still click on the person on the stage picks a bind-pose point on him (operator/bandages.js
+   * pickBind); his looks set through the agent panel (kept with him: the autosave).
+   */
+  let bandageArm = null, bandageDown = null;
+  globalThis.__rigBandage = {
+    pick(cb) {
+      bandageArm = typeof cb === 'function' ? cb : null;
+    },
+    place: placeBandage,
+    looks: () => agentUI?.agent?.()?.looks ?? selected?.looks ?? null,
+    setLooks: (patch) => agentUI?.setLooks?.(patch),
+  };
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    if (bandageArm && ev.button === 0) bandageDown = [ev.clientX, ev.clientY];
+  });
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    const d = bandageDown, cb = bandageArm;
+    bandageDown = null;
+    if (!cb || !d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) > 6) return;
+    bandageArm = null;
+    const f = people() ? selected?.fig : null;
+    if (!f) return cb(null);
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    f.group?.updateMatrixWorld(true);
+    cb(pickBind(f, rc));
+  });
   /** The workbench zone under a point of the canvas (px): the nearest to the ray within its size. */
   function benchPick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -5616,7 +5729,12 @@ export function mountRig(root, opts = {}) {
     now += dt;
     for (let i = LATER.length - 1; i >= 0; i--) if (now >= LATER[i].at) LATER.splice(i, 1)[0].fn();
     // (the man on the transport: held where it is, or at its speed)
-    for (const e of soldiers) e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    // (WP-EMOLANE: held on a clip with emotion keys, his face keeps its own time, so a scrub in the emotion lane shows live)
+    const heldFeel = TR.held && !!(TR.id && (TR.drafts[TR.id]?.clip ?? CUSTOM[TR.id] ?? OVERRIDE[TR.id])?.emotions?.length);
+    for (const e of soldiers) {
+      if (e.fig) e.fig.faceHeldDt = e === TR.e && heldFeel ? dt : 0;
+      e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    }
     // their lights: the pool's few spot lights (render/flashlights.js)
     flashPool ??= new FlashlightPool(scene);
     flashPool.update(soldiers.map((e) => {

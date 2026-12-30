@@ -436,17 +436,22 @@ the sand), and BiRefNet does not run in this machine's headless browser (above):
 
 ## A person from a picture, step by step
 
-`scripts/personFromPicture.mjs` (FEAT-166, WP-PICPIPE; the user's answer 359, 2026-12-30) runs the whole path from
-one picture to a person animated on the bench, checks every step, and saves a picture of each step for a movie:
+`scripts/personFromPicture.mjs` (FEAT-166, WP-PICPIPE; the user's answer 359, 2026-12-30; WP-PICPERSON, the user's
+answer 717) runs the whole path from one picture to a person (or an animal, or an object) on the bench, checks every
+step, and saves a picture of each step for a movie:
 
     node scripts/personFromPicture.mjs                       the default picture → TRELLIS → … (the service must be up)
     node scripts/personFromPicture.mjs --picture <png|jpg>   another picture (the subject on white)
-    node scripts/personFromPicture.mjs --mock                a stored small mesh instead of TRELLIS (no service)
-         [--no-shots] [--out <folder>] [--height 1.75] [--server http://127.0.0.1:8080] [--url <dev server>]
+    node scripts/personFromPicture.mjs --mock                a stored small mesh instead of TRELLIS (no service); without
+                                                             --picture the mock's own picture and pose (no MediaPipe)
+         [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
+         [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
 
 **The picture.** By default the library's pirate (`creatures/humans/pirate`, a figure made by code, so not a photo
 of a real person), drawn from the front on white by the engine itself (`tools/personFromPicture.html`), the
-background keyed to pure white, kept as `bench/person-from-picture/pirate-front.png` for the next runs.
+background keyed to pure white, kept as `bench/person-from-picture/pirate-front.png` for the next runs. With `--mock`
+and no `--picture`, the mock's own picture: the average man drawn by code on white (`pictureSubject.js mockPicture`:
+skin, short dark hair, a red long-sleeved shirt, blue-grey trousers, boots), his pose known.
 
 **TRELLIS** is asked over HTTP only (`/health`, then `/jobs`, or `/generate` on an older server: `objects/generate.js`,
 through node's `http` so the 300 s header limit does not cut a long `/generate`). The script **never starts, stops or
@@ -459,34 +464,99 @@ and face target.
 | 1 | picture | the file's header read | a PNG or JPEG, its shorter side, its aspect |
 | 2 | mesh | TRELLIS's `.glb` read as three's loader places it | its triangles within bounds, a size |
 | 3 | clean | floaters (pieces far smaller than it: `objects/pieces.js connectedPieces`) and degenerate triangles dropped, each primitive's triangles in vertex-cache order (`objects/meshOpt.js optimizeVertexCache`, the file's own order kept where it is better); written back with its points, uv and textures as they were | most of it kept, one body left, no more cache misses |
-| 4 | size | made the person's height (1.75 m), on the ground, turned to look along +z (`objects/humanFit.js facingOf`) | standing (not lying), its height, width and depth over its height |
-| 5 | rig | the engine's person skeleton fitted (`fitHuman`) and its skin weights (`humanWeights`) | every bone, the trunk in order, the hips' height, feet on the ground, legs alike, weights summing to 1, each part's share of the points |
-| 6 | clothe | an outfit fitted from the library's garments: a belt round the trunk at the hips (its girth the trunk's there, out by the kind's stand-off, `objects/garmentTag.js`), a cocked hat on the head (scaled by the head's width, lifted clear of its top); each on its bone | the belt outside the body by bearings, the hat's scale and lift, nothing of the head through its crown |
-| 7 | groom | the scalp found (the head's triangles above its joint, less the face) and hair grown on it as an object's hair piece (`objects/hairGroom.js`: the human groom's base, shells and cards) | a scalp, its share of the head, hair grown |
-| 8 | animate | on the bench (the editor's studio stage, a floor): a turntable and the clips (idle, walk, talk: `HUMAN_CLIPS`) | every frame made, each clip moving the hands and feet |
+| 4 | subject | [what the picture shows](#what-the-picture-shows-a-person-an-animal-or-an-object): MediaPipe's Pose Landmarker on the picture in the page (a whole person: a person), else the mesh's shape matched to the library's species (an animal), else an object; `--subject` over it | one of the three, the mesh's shape read, an animal a species of the rules |
+| 5 | size | made its height (a person 1.75 m, an animal its species', `--height` over either), on the ground, turned to look along +z (`objects/humanFit.js facingOf`) | its height; a person's: standing, his width and depth over his height |
+| 6 | shape | a person: [the blank person shaped by the picture](#a-person-the-blank-person-shaped-and-dressed-by-the-picture) (his height, build, face, skin, hair); the TRELLIS mesh only a guide (its depth: his build), not drawn | his stature his height, his skin and hair read |
+| 7 | dress | a person: dressed in the library's garments matched to the picture (each garment's kind, colour, cut and length from its regions between the landmarks); his agent written (`person.agent.json`) | the regions read, a garment, each one's library garment there |
+| 6 | animal | an animal (instead of 6 and 7): the species' agent, its coat the nearest the picture's colour, its size (`animal.agent.json`) | its library entry, its agent, its coat |
+| 8 | animate | on the bench (the editor's studio stage, a floor): a turntable; a person his clips (idle, walk, talk: the operator's figure) | every frame made, each clip moving the hands and feet |
 
-Out, in `bench/person-from-picture/<date-time>/` (gitignored) or `--out`: `step01-picture.png` … `step08-animate.png`
-(one per step), `frames/turntable-0001.png …` and `frames/anim-0001.png …`, `movie/frame-00001.png …` (every step held
-1.5 s, then the turntable, then the clips: one numbered run), `step02-mesh.glb`, `step03-clean.glb`, `rig.json` and
-`log.json` (every step's numbers and checks). Every picture is the same size (1280 × 720) from the same camera; the
-steps before the size step show the mesh as TRELLIS gave it (about 1 unit, round the origin, in the floor). Each step
-prints a `PASS` or `FAIL` line with its numbers, and each failed check under it; the run exits 1 when one fails. At the
-end it prints the FFmpeg commands that join the frames (FFmpeg is not needed to run it).
+An object goes from the size step to the turntable (6 steps), an animal has 7, a person 8. Out, in
+`bench/person-from-picture/<date-time>/` (gitignored) or `--out`: `step01-picture.png` … (one per step),
+`frames/turntable-0001.png …` and `frames/anim-0001.png …`, `movie/frame-00001.png …` (every step held 1.5 s, then the
+turntable, then the clips: one numbered run), `step02-mesh.glb`, `step03-clean.glb`, `person.agent.json` or
+`animal.agent.json` (an agent file as `public/examples/agents/` keeps them: the Rig's library takes it), and `log.json`
+(every step's numbers and checks, `subject`: what was found and chosen, `made`: what was made, a person's garments).
+Every picture is the same size (1280 × 720) from the same camera; the steps before the size step show the mesh as
+TRELLIS gave it (about 1 unit, round the origin, in the floor); the subject step the picture with its landmarks and
+what it shows written under it. Each step prints a `PASS` or `FAIL` line with its numbers, and each failed check
+under it; the run exits 1 when one fails. At the end it prints the FFmpeg commands that join the frames (FFmpeg is not
+needed to run it).
 
 `--mock` uses a stored small mesh (`test/fixtures/personFromPicture/mock-person.json`: capsules about 1 unit tall,
 looking along -z, with one floater) instead of TRELLIS; `test/personFromPicture.test.js` runs it with a stand-in for
-the page. The steps' logic is `src/objects/pictureSteps.js` (three-free); the numbers are
-`src/files/rules/personFromPicture.json`; the pictures are `tools/personFromPicture.html` in headless Edge (a fresh
-`cc-edge-moge-*` profile, closed at the end).
+the page. The steps' logic is `src/objects/pictureSteps.js` and `src/objects/pictureSubject.js` (three-free); the
+numbers are `src/files/rules/personFromPicture.json` and `src/files/rules/pictureSubject.json`; the pictures (and
+MediaPipe's pose, the picture's pixels when it is a JPEG) are `tools/personFromPicture.html` in headless Edge (a fresh
+`cc-edge-moge-*` profile, closed at the end). Without a browser (`--no-shots`) MediaPipe does not run: only the
+mock's own picture has a pose, any other picture is matched by its mesh alone (`--subject person` then stops: a
+person is shaped by his pose).
 
-The person it rigs and clothes is the TRELLIS shell itself (one mesh, its clothes in its texture). When the blank
-whole person lands (WP-BLANKBODY: the base of every figure instead of the soldier), the rig and clothe steps can start
-from it instead (its own skeleton, the outfit fitted to its body), the picture's mesh then guiding its shape and look.
+The earlier steps that rigged, clothed and groomed the TRELLIS shell itself (`rigStep`, `clotheStep`, `groomStep` in
+`pictureSteps.js`) are kept as functions (and tested) but no longer run: a person from a picture is the blank person
+now, the shell only a guide. 📦 Objects' **🧍 Rig as a person** still rigs a mesh as a person when asked.
+
+### What the picture shows: a person, an animal or an object
+
+The user (2026-12-30, answer 717): "how will you know from the picture it's a human or animal to rig and apply cloth
+to?" `src/objects/pictureSubject.js` (`classifySubject`), its numbers in `src/files/rules/pictureSubject.json`:
+
+1. **A person** when MediaPipe's Pose Landmarker finds a whole person in the picture (`objects/photoPose.js wholeBody`:
+   both shoulders and hips, a knee or an ankle a side, seen).
+2. Else **an animal** when the TRELLIS mesh's shape is near one of the library's species (`meshShape`, `matchSpecies`):
+   the mesh cut by horizontal slices from the ground up, each slice's outline marked in a grid and its pieces counted;
+   **its legs** the most common count near the ground (one piece there: none, a snake or a thing), each leg followed up
+   till two meet or one ends (**the legs' length**, over its height); **its length** its longest way across over its
+   height; **wings** two legs and a span far wider than it is tall. Each species of the rules (24: the four-legged
+   ones' numbers from their library entries' rigs, the birds' and snakes' estimated standing with wings folded) is at a
+   distance (weights in the rules: the legs' count, their length, the length's ratio, wings); the nearest within
+   `maxDistance` is the animal.
+3. Else **an object** (the mesh as it is).
+
+**The choice.** 📦 Objects' import from a photo (`objects/panel.js modelFromPhoto`) finds it as the model is imported
+(MediaPipe fetched from its CDN then, as the 🧍 Rig as a person button did; offline the mesh decides) and shows it in
+**Physics › What the picture shows**: a list (Person; Animal: each species, the nearest first; Object), the found one
+picked and marked "(found)", the reason under it; changing it is the user's. **Make it** makes what is chosen: a
+person, the blank person shaped and dressed from the picture, into the agents' library (🦴 Rig); an animal, its
+species' agent with the picture's coat, into the agents' library; an object stays the object. Kept for the session
+only (the cut-out is never saved). The assistant's `modelFromPhoto` takes `subject` (`auto`, `person`, `animal`,
+`animal:<species>`, `object`) and `make: true`, and says what it found (`subject: { kind, species, found, why,
+nearest }`) and what it made (`made: { kind, agent, garments }`).
+
+### A person: the blank person, shaped and dressed by the picture
+
+The user's answer (2026-12-30, 717): "yes", a person made from a picture becomes the blank human dressed in library
+garments matched to the picture. The landmarks and the picture's pixels (its background transparent or white) give:
+
+- **His height** (1.75 m, or the one given) and **his build**: each length (shoulders, hips, the upper arm and
+  forearm, the thigh and shin, the trunk, the head) over his height in the picture against the average man's
+  (`rules person.average`: the operator's joints, 1.8 m) makes his body's factor (`sim/body.js`), then every length
+  is scaled so his stature is his height; his torso's width from the silhouette at the waist, blended with the
+  TRELLIS mesh's depth (the guide, weight 0.4); his legs' widths from the silhouette at the thigh and shin.
+- **His face's proportions**: the eyes' spacing and size, the mouth's width, the nose's length and the face's width
+  (the ears' span over the shoulders') against the average's, each a face slider (`sim/faceSculpt.js`).
+- **His skin**: the face between the nose and the mouth, the nearest of light, medium, tan and dark. **His hair**:
+  the top of the head (none when it is the skin's colour), long when it hangs beside the neck, a beard when the chin
+  is in its colour.
+- **His clothes** (`dressPerson`): the picture's regions between the landmarks (the trunk, each upper arm and
+  forearm, thigh, shin and foot, between the thighs, between the shins), each region's median colour, skin when it is
+  the face's: the top (none on bare skin; a T-shirt, a shirt or a sleeveless top by the sleeves; a coat when it goes
+  on to the knees over covered shins, a dress to the knees or the ankles), the legs (trousers, breeches to the knee,
+  a skirt where between the thighs is closed in the legs' colour) and the feet (boots unless bare). Each garment's
+  cloth template (`sim/clothPattern.js`), its library garment (`kit/garments/shirt`, `tunic`, `dress`, `trousers`,
+  `boots`), its colour, its length (to the hips, knees, ankles) and its cut (tight, fitted or loose: the ease, from the
+  silhouette's width over the body's).
+
+The agent is `ai/agents.js blankPerson` with those over him: his kit the blank person's (nothing), his looks the
+blank's under the picture's, his clothes the garments read (none read: the blank's base layer). His notes list the
+garments and their library objects. Limits: [known limitations](known-limitations.md#people).
 
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and
-  [step by step](#a-person-from-a-picture-step-by-step)); animals and vehicles from a generated mesh; UniRig is NVIDIA-only.
+  [step by step](#a-person-from-a-picture-step-by-step)), a person or an animal from a picture made from the library's
+  ([what the picture shows](#what-the-picture-shows-a-person-an-animal-or-an-object)); vehicles from a generated mesh;
+  UniRig is NVIDIA-only.
 - **Motion capture:** travel (the root's path from the 2D landmarks), foot locking while a foot is down, the
   fingers (MediaPipe's hand model), the face; a webcam live.
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an

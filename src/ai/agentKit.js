@@ -128,6 +128,16 @@ export const ANIMAL_BAGS = KIT.animalBags;
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
 export const ACCESSORIES = KIT.accessories;
 /**
+ * A pistol of his own (WP-REBASE, FEAT-274: a kit that starts from the blank person carries its own, not the soldier's):
+ * PISTOLS its look (gear.pistol: the pirate's flintlock; it fights as the loadout's pistol), HOLSTERS where it rides
+ * (gear.holster: a leather holster on his belt, or none, tucked through his belt or sash); OWN_KNIFE a knife of his own
+ * in its scabbard at his belt (the knight's, the king's, the samurai's: not the soldier's on his thigh). Drawn by
+ * operator/rig.js setLoadout and operator/kitGear.js wearKitGear.
+ */
+export const PISTOLS = KIT.pistols;
+export const HOLSTERS = KIT.holsters;
+export const OWN_KNIFE = KIT.ownKnife;
+/**
  * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
  * in public/library/objects/kit/ its source, FEAT-200; no code list of them, WP-O): by table and key,
  * { object (its id), at (the attach point, rig/attachPoints.js; 'body': fitted, each piece on the bone its name says,
@@ -252,6 +262,11 @@ export function normalizeGear(g) {
   const off = pick(g.offhand, HAND_WEAPONS);
   if (off && off !== 'none' && HAND_WEAPONS[off].dual) o.offhand = off;
   if (['hip', 'back', 'thigh'].includes(g.sheath)) o.sheath = g.sheath;
+  // (his own pistol's look and where it rides: a kit from the blank person, WP-REBASE)
+  const pistol = pick(g.pistol, PISTOLS);
+  if (pistol && pistol !== 'modern') o.pistol = pistol;
+  const holster = pick(g.holster, HOLSTERS);
+  if (holster && holster !== 'none') o.holster = holster;
   if (g.drawn === false) o.drawn = false;
   const banner = hexOk(g.banner);
   if (banner) o.banner = banner;

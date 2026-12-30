@@ -27,7 +27,9 @@
  *    (WP-RIVULETS) Close up they run: each region's phase (uRv: sim/bodyWet.js rivuletFlow, m run down along the lie by the
  *    world's gravity, operator/bodyWeatherFig.js rivuletsOnFigure) moves the stripes a little (look.run.trail) and the gaps
  *    between the running drops in full (look.run.gap: a coarser noise, changing as it runs, fewer the wetter); beyond the
- *    rules' rivulets.maxRung the gate uRv[4].z is 0 and they are the still stripes of before.
+ *    rules' rivulets.maxRung the gate uRv[4].z is 0 and they are the still stripes of before. (WP-GPUVEINS) The arm mesh's band past
+ *    the wrist (part 1, t ≥ 2: the hand's weather region, the forearm's lie) reads its own phase (RIV_WRIST + side), run along
+ *    that lie, not the hand's.
  *
  *   BODY_HAIR_GLSL          `vec2 bhUV(vec3 p, int r)`, `float bhDensity(vec3 p, int k, out vec3 U, out float curl, out vec4 M)`,
  *                           `void bodyHair(vec3 p)` (after wxRegion; TRACE_GLSL's chart arrays and the sampler uBhM declared)
@@ -38,6 +40,7 @@
  */
 import HAIR from '../files/rules/bodyHair.json' with { type: 'json' };
 import WET from '../files/rules/bodyWet.json' with { type: 'json' };
+import { RIV_WRIST } from '../sim/bodyWet.js';
 const BHM = HAIR.mask;
 
 export const HAIR_LOOK = HAIR.look;
@@ -53,8 +56,13 @@ export const gf = (x) => {
 const v3 = (a) => `vec3(${a.map(gf).join(',')})`;
 const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run, GP = RN.gap;
 
-/** The lie of the hair and the run of the water at p: along the limb on the arms (the bone's axis), else down the body. */
-const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return t<1.?(p.x<0.?VU0:VU1):(p.x<0.?VF0:VF1);return vec3(0.,1.,0.);}
+/**
+ * (WP-HANDSKIN) Where the arms' vein frames start in the figure's uniform uHH (vec4s; per arm 8 rows: S, E, u, b, out, f, fb, fo, the
+ * right arm's first): operator/skinShader.js lays them there (HAND_BONE_UNIFORM) and checks it is this.
+ */
+export const ARM_ROW = 108;
+/** The lie of the hair and the run of the water at p: along the limb on the arms (the bone's axis: u the upper arm's, f the forearm's), else down the body. */
+const LIE_GLSL = `vec3 bsLie(vec3 p){float rg=vG.x,t=vG.y;if(rg>.5&&rg<1.5)return uHH[(p.x<0.?${ARM_ROW}:${ARM_ROW + 8})+(t<1.?2:5)].xyz;return vec3(0.,1.,0.);}
 `;
 
 const HB = L.hands;
@@ -96,7 +104,7 @@ void bodyHair(vec3 p){
 export const WET_SKIN_GLSL = `// (FEAT-379 stage 2) wet skin: the sweat in beads, the rain's beads, the water over the hold running down in rivulets
 void wetSkin(vec3 p,float wet,float sw){
  float rn=smoothstep(${gf(RN.from)},${gf(RN.full)},wet);
- if(rn>0.){vec3 U=bsLie(p);int k=wxRegion(p);float g=uRv[4].z,f=uRv[k/4][k%4]*g;vec3 q=(p-U*f*${gf(RN.trail)})*${gf(RN.across)};q-=U*dot(q,U)*${gf(1 - RN.along / RN.across)};
+ if(rn>0.){vec3 U=bsLie(p);int k=wxRegion(p);if(k>9&&vG.x<1.5)k+=${RIV_WRIST - 10};float g=uRv[4].z,f=uRv[k/4][k%4]*g;vec3 q=(p-U*f*${gf(RN.trail)})*${gf(RN.across)};q-=U*dot(q,U)*${gf(1 - RN.along / RN.across)};
   float r=smoothstep(${gf(RN.edge[0])},${gf(RN.edge[1])},vn(q))*rn*aF(${gf(RN.across)})*mix(1.,smoothstep(${gf(GP.edge[0])},${gf(GP.edge[1])},vn((p-U*f)*${gf(GP.freq)}+f*${gf(GP.morph)})+rn*${gf(GP.wet)}),g);
   sc*=mix(1.,${gf(RN.dark)},r);sr=mix(sr,${gf(RN.rough)},r);sh+=${gf(RN.height)}*r;}
  float ba=max(clamp((sw-${gf(B.from)})/${gf(1 - B.from)},0.,1.),wet*${gf(WET_LOOK.rainBead)}*(1.-rn));
