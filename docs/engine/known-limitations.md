@@ -177,13 +177,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
   `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
   a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
-- **A creature's close face is the house cat's only so far** (WP-ANIMALHEADS, render/creatureFace.js,
-  creatureFace.json): the big cats, the small animals, the dogs, the hoofed beasts, the fox, the apes and the birds keep
-  their faces till their data comes (round 404); the hoofed beasts' and the fox's heads are part of one skinned hide, not
-  parts, and need the code to find their eyes and nose on it first. The shapes are made on the figure's ellipsoid parts
-  as it is built (a part that is not an ellipsoid is left as it is) and stay at every rung: the head and muzzle finer
-  (about 700 vertices each) in the merged fur at the far rungs too.
-- **The cat's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
+- **A creature's close face: not yet the apes', the birds', the boar's and the elephant's** (WP-ANIMALHEADS, WP-ANIMALHEADS2,
+  render/creatureFace.js, creatureFace.json): the cat, the big cats, the dogs, the squirrel, the rabbit, the mouse, the
+  horse, deer, cattle, goat, sheep and the fox have theirs; the apes, the birds (beaks, an eye ring), the wild boar, the
+  elephant and a beast drawn from its own rigged library body (render/fittedBeast.js: a placed library Red fox, a camel)
+  keep their faces till stage 3. The shapes are made on the figure's ellipsoid parts as it is built (a part that is not
+  an ellipsoid is left as it is, its whiskers and lips on its surface as it is: a dog's tapered muzzle gets no whisker
+  pads or philtrum) and stay at every rung: the head and muzzle finer (about 700 vertices each) in the merged fur at the
+  far rungs too.
+- **A skinned beast's face is found by its shapes** (WP-ANIMALHEADS2, `beastFaceTemplate`): its eyes are the highest pair
+  of balls mirrored across its head bone in its plain parts, its nostrils the front-most pair below them, else its nose
+  the front-most piece in its middle; a figure made otherwise (an eye not a ball, a nose of two parts) gets none or the
+  wrong one. Its close eyes, pupils, nostrils and muzzle hair are rigid on its head bone: the eyelids do not close over
+  them (a beast does not blink) and the jaw does not move the lower lip's hairs. A goat's bar pupil does not turn to stay
+  level as it lowers its head to graze; a horse's iris has no corpora nigra (the dark lumps over its pupil). Its muzzle's
+  hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
+  their own (not merged into its two draws) at the close rungs.
+- **The made pupils follow the light, not the mood** (WP-ANIMALHEADS2): a dog's, a small animal's or a beast's pupil (the
+  figure has none of its own) widens in the dark (the brighter eye's light, both together) but not in fear; the cat
+  figure's (the cat's and the big cats') follow both (render/animals.js `poseCatMood`).
+- **A creature's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
   shows as the head turns) but is not bent by it; the cornea adds its highlight and the sky, so it brightens what is
   under it where the sky is bright, and draws no darker. Its pupil is a flat lens on the iris, its width the light at its
   eyes only in the world (the animals' renderer): the Rig's stand-in keeps its base width.
