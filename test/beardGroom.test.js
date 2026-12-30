@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
 import { bodyCapsules, insideCapsules } from '../src/operator/hairStrands.js';
-import { beardCardArrays, beardFollow, browCardArrays, faceGuideArrays, faceHang, hangCollide } from '../src/operator/hairCards.js';
+import { beardCardArrays, beardFollow, beardFlow, browCardArrays, faceGuideArrays, faceHang, hangCollide } from '../src/operator/hairCards.js';
 import { toHead, fromHead, toHeadDir, guideField } from '../src/operator/hairBuild.js';
 import { heightSkin } from '../src/operator/hairChains.js';
 import { resolveGroom, normalizeGroom } from '../src/sim/groom.js';
@@ -50,6 +50,8 @@ const ends = (B, c, pos = B.attrs.position[0]) => {
   const mid = (v) => [0, 1, 2].map((k) => (pos[v * 3 + k] + pos[(v + 1) * 3 + k]) / 2);
   return [mid(v0), mid(v1)];
 };
+/** A card's root on the skin, head-local: its triangle's barycentre in H (as the code reads the edits; toHead of a figure point is a few mm off H). */
+const rootH = (B, c) => [0, 1, 2].map((k) => H[B.tri[c * 3] * 3 + k] * B.bary[c * 3] + H[B.tri[c * 3 + 1] * 3 + k] * B.bary[c * 3 + 1] + H[B.tri[c * 3 + 2] * 3 + k] * B.bary[c * 3 + 2]);
 const cardLen = (B, c, pos = B.attrs.position[0]) => {
   const per = B.userData.perV;
   let L = 0;
@@ -152,8 +154,11 @@ test('the face\'s guides: the beard\'s (its painted zones\' too) and the brows\'
   for (const L of beard) {
     assert.equal(L.pts.length, F.segs + 1);
     assert.ok(L.r.h[1] < 0.04, 'below the cheekbones');
-    // laid down the face: the tip lower than the root
-    assert.ok(L.pts.at(-1)[1] < L.r.h[1] + 0.002, 'down the face');
+    // laid as its cards: along the face's flow over the skin (beardFlow: down the face, forward and out under the jaw)
+    const nh = toHeadDir(L.r.n), fl = beardFlow(L.r.h, jawLine(L.r.h[2])), fd = fl.reduce((x, v, i) => x + v * nh[i], 0);
+    const ft = fl.map((v, i) => v - nh[i] * fd), step = L.pts[1].map((v, i) => v - L.pts[0][i]);
+    assert.ok(step.reduce((x, v, i) => x + v * ft[i], 0) > 0, 'along the face\'s flow');
+    if (nh[1] > -0.5) assert.ok(L.pts.at(-1)[1] < L.r.h[1] + 0.002, 'down the face (but under the jaw)');
     assert.ok(L.len > 0.005 && L.len <= 0.08 + 1e-9, `as long as the beard's hair (${L.len})`);
     assert.equal(typeof L.grow, 'function', 'grows longer its own way');
   }
@@ -223,7 +228,7 @@ test('the beard\'s cards follow its guides: longer where lengthened, hanging pas
   assert.equal(B1.sgn.length, B0.sgn.length, 'as many cards: the same roots');
   let long = 0, far = 0;
   for (let c = 0; c < B1.sgn.length; c++) {
-    const [r, t] = ends(B1, c), rh = toHead(...r);
+    const [r, t] = ends(B1, c), rh = rootH(B1, c);
     const near = chin.some((L) => dist(L.r.h, rh) < F.reach * 0.5);
     const L1 = cardLen(B1, c);
     if (near) {
@@ -231,7 +236,8 @@ test('the beard\'s cards follow its guides: longer where lengthened, hanging pas
       if (L1 > LG.from) assert.ok(t[1] < r[1], 'hangs below its root');
     } else if (!chin.some((L) => dist(L.r.h, rh) < F.reach)) {
       far++;
-      assert.ok(L1 < 0.08 + 1e-6, 'far from an edit: the painted length');
+      // (the same hair as painted, drawn in long.segs steps instead of 3: its length within 2 %)
+      assert.ok(Math.abs(L1 / cardLen(B0, c) - 1) < 0.02, 'far from an edit: the painted length');
     }
   }
   assert.ok(long > 20, `long cards under the chin (${long})`);
