@@ -57,7 +57,7 @@
     "_default": { "sill": "#cfc9bd", "frame": "#efece5", "quoin": "#d3ccbe" }
   },
   "interior": {
-    "_": "the room behind the glass (interior mapping, van Dongen 2008): a box depth m deep (between the two, by the window) drawn in a quad at the glass, its walls the library's plaster, its floor its wood, its ceiling paler; lit by the irradiance probe inside the window (the room's light, no sun), a lamp in `lit` of them by night; faded out between fade[1] and fade[0] m (a real room's inside seen near). The quad stands proud m outside a voxel window's glass (the voxels' glass is opaque: the quad is that window's glass and room) and inset m inside a placed window's (sim/windows.js: its own translucent pane in front, render/windows.js)",
+    "_": "the room behind the glass (interior mapping, van Dongen 2008): a box depth m deep (between the two, by the window) drawn in a quad at the glass, its walls the library's plaster, its floor its wood, its ceiling paler; drawn on the window's glass cells only (a window's box cut into rectangles of them: no room over the wall an L or a band's join takes in); lit as by day through the window (light, WP-ROOMS), a lamp in `lit` of them by night; faded out between fade[1] and fade[0] m (a real room's inside seen near). The quad stands proud m outside a voxel window's glass (the voxels' glass is opaque: the quad is that window's glass and room) and inset m inside a placed window's (sim/windows.js: its own translucent pane in front, render/windows.js)",
     "depth": [2.5, 4.5],
     "inset": 0.02,
     "proud": 0.012,
@@ -66,6 +66,13 @@
     "lamp": 0.6,
     "ceiling": 1.12,
     "back": 0.8,
+    "light": {
+      "_": "the room's light (WP-ROOMS): three's lights taken on the window's outside (the irradiance probe looked up outside the glass, in the street's light: inside a solid or closed building it is dark), the sky's and the street's light let in times sky, the sun on the window times sun; under them a floor, the sky's colour times floor plus min, so a room is never black whatever the probes hold",
+      "sky": 0.7,
+      "sun": 0.35,
+      "floor": 0.12,
+      "min": 0.02
+    },
     "furniture": {
       "_": "cards in the room (WP-TRIM2): up to two flat silhouettes standing at depths (fractions of the room's depth): a table, a standard lamp, a shelf, or a person in `person` of them; each card there in `chance` of the rooms; drawn to a room roomH m high (the box's own height is the window's), in the library's wood darkened by tone",
       "chance": 0.75,

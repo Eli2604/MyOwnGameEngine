@@ -225,9 +225,16 @@ alike (the house generator's, the furnished house, the city's, the village's), w
 - **The rooms behind the glass** (high and up): a quad just inside each window, the library's plaster with one named
   patch (`trim:interior`): a box room 2.5–4.5 m deep (by the window, seeded) drawn by the eye's ray through it (interior
   mapping, van Dongen 2008): its walls the library's plaster (tinted a little warmer or cooler a room), its floor the
-  library's wood, its ceiling paler, a doorway in its back wall, darker towards the back. Lit by the **irradiance probe
-  inside the window** (render/probeGI.js through three's lights chunks, the quad's normal turned into the room: the
-  room's own light, no sun) and, by night, a lamp in about a third of them. Faded out (dithered) from 10 m to 6 m, so
+  library's wood, its ceiling paler, a doorway in its back wall, darker towards the back. **Lit as by day through the
+  window** (WP-ROOMS, `interior.light`): three's lights taken on the window's outside, its normal out, so the irradiance
+  probe (render/probeGI.js) is looked up outside the glass in the street's light; the sky's and street's light let in
+  (`sky` 0.7), the sun on the window (`sun` 0.35), under them a floor of the sky's colour times `floor` plus `min`,
+  so a room is never black; by night a lamp in about a third of them. One quad per rectangle of the window's glass
+  cells (`paneRects`, `roomCells`): a window's box can take in wall (an L, a band's joins: `fill` is 60 %), and no
+  room is drawn there. *The fix (WP-ROOMS, 2026-12-30):* till then the quad's normal was turned into the room and the
+  probe looked up a half spacing inside the building, where a solid or closed building holds no light: the probe's
+  factor fell to its floor (0.12) with no sun and no other light, so on high a building of many windows (the harbour's
+  terminal) drew nearly black where medium drew its blue-grey glass. Faded out (dithered) from 10 m to 6 m, so
   a furnished house's real rooms show near. The voxels' glass is opaque (the world's surface), so a voxel window's quad
   stands 1.2 cm **outside** its glass: it is that window's glass and room (till WP-TRIM2 it stood inside, hidden by the
   glass); a placed window's stands just inside, behind its own translucent pane.

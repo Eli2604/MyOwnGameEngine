@@ -2762,5 +2762,8 @@ export const CHECKS = {
     { wp: 'WP-SKIN8', title: 'No line across the upper chest where the head\'s neck meets the body', link: '/faces.html?quality=high&head=ict&n=1&dist=1',
       steps: ['The page as linked (a bare-chested figure, head and shoulders): look at the base of the neck, the collarbones and the tops of the shoulders as the light moves (orbit round him).', 'The same with &stagegpu=webgpu.', 'In the Rig (/?mode=rig) with his chest bare: the same place close up.'],
       answer: 'Is the skin one surface across the neck\'s base (no soft line, no change of shine or colour, no brighter red edge), on both paths? Where not: front, sides or behind?', state: 'waiting' },
+    { wp: 'WP-ROOMS', title: 'The harbour\'s terminal at high: lit rooms behind its windows, not black', link: '/?scenario=harbour&quality=high',
+      steps: ['The page as linked (the default view): the big terminal building in the middle at the top: its walls as at &quality=medium, its windows showing rooms (pale walls, a floor, now and then a table, a lamp or a person), the sky\'s reflection over them stronger at a glancing angle.', 'The same with &quality=medium: the walls the same colour as at high; only the windows differ.', 'Set the hour to night (the clock): most rooms dim, about a third with a lamp lit.'],
+      answer: 'Is the terminal at high its medium colour with rooms in its windows (not black, no white streaks along the window rows), and by night a lamp in some? Anything over the wall between windows?', state: 'waiting' },
   ],
 };
