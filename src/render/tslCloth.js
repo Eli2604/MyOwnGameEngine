@@ -63,7 +63,7 @@ const attr = (name, type, dflt, flat = false) =>
 
 /** FABRIC_GLSL fabW: q (m), fw (the pixel's footprint), sd (from the seam), sg (its way), det (uMatWx.y) → { al, G, R, S } (vars). */
 function fabric({ q, fw, sd, sg, det, U, str, scanA, scanN }) {
-  const { Fab, Fab2, Scan, ScM, ScF, Wr } = U;
+  const { Fab, Fab2, Scan, ScM, ScF, Wr, Fur, Fur2 } = U;
   const G = vec2(0).toVar('tsl_fabG'), R = float(0).toVar('tsl_fabR'), S4 = vec4(0).toVar('tsl_fabS'), al = float(1).toVar('tsl_fabAl');
   /* glsl:fabric */
   const TP = 6.2831853;
@@ -177,6 +177,20 @@ function fabric({ q, fw, sd, sg, det, U, str, scanA, scanN }) {
     });
     al.mulAssign(one.sub(th.mul(0.15).mul(one.sub(sa)).mul(smoothstep(0.0006, 0.004, fw)).mul(one.sub(smoothstep(0.004, 0.012, fw)))));
   });
+  // (FEAT-408: the faux fur's pile, uFur.x its hair's length, 0 on every other cloth; WP-MAINFIX ported it)
+  If(Fur.x.greaterThan(0), () => {
+    const FL = Fur.x, FC = Fur.y;
+    const af = one.sub(smoothstep(0.3, 0.7, fw.div(FL.mul(0.3)))).mul(det).toVar();
+    If(af.greaterThan(0), () => {
+      const ca = clN(q.div(FC).add(3.3)).mul(TP).toVar(), ha = clN(q.div(FL.mul(0.7)).add(11.1)).mul(TP).toVar();
+      const hd = normalize(mix(vec2(cos(ca), sin(ca)), vec2(cos(ha), sin(ha)), 0.55)).toVar();
+      const pd = vec2(hd.y.negate(), hd.x);
+      const s = clN(vec2(dot(q, pd).div(FL.mul(0.3)), dot(q, hd).div(FL.mul(2))).add(31)).toVar(), cl = clN(q.div(FC.mul(0.9)).add(5.7)).toVar();
+      al.mulAssign(Fur2.x.mul(af).mul(s.sub(0.5).mul(1.6).add(cl.sub(0.5).mul(1))).add(1));
+      G.addAssign(hd.mul(af.mul(Fur2.y).mul(s.sub(0.4)).mul(cl.mul(0.55).add(0.45))));
+      R.addAssign(af.mul(0.3).mul(cl.mul(0.75).add(0.25)));
+    });
+  });
   /* /glsl:fabric */
   return { al, G, R, S: S4 };
 }
@@ -184,7 +198,8 @@ function fabric({ q, fw, sd, sg, det, U, str, scanA, scanN }) {
 export function clothNode(m, base) {
   const C = m.userData.cloth;
   const ref = (k, t) => materialReference(`userData.cloth.${k}.value`, t);
-  const U = { Fab: ref('uFab', 'vec4'), Fab2: ref('uFab2', 'vec4'), Scan: ref('uScan', 'vec4'), ScM: ref('uScM', 'vec3'), ScF: ref('uScF', 'float'), Wr: ref('uWr', 'vec4') };
+  const U = { Fab: ref('uFab', 'vec4'), Fab2: ref('uFab2', 'vec4'), Scan: ref('uScan', 'vec4'), ScM: ref('uScM', 'vec3'), ScF: ref('uScF', 'float'), Wr: ref('uWr', 'vec4'), Fur: ref('uFur', 'vec4'), Fur2: ref('uFur2', 'vec2') };
+  const Glt = ref('uGlt', 'vec4'), GltSun = ref('uGltSun', 'vec3');
   const Open = ref('uOpen', 'vec2'), SAA = ref('uSAA', 'vec2'), Col2 = ref('uCol2', 'color'), Pr = ref('uPrint', 'float'), Wx = ref('uWx', 'vec3'), TrOn = ref('uTrOn', 'vec4');
   // (his weather's regions, their extras and stains, the holes, the trace chart: one array, one uniform buffer)
   const W = weatherRows([['uWxR', C.uWxR, 18], ['uWxS', C.uWxS, 18], ['uWxE', C.uWxE, 2], ['uHoA', C.uHoA, 4], ['uHoB', C.uHoB, 4], ['uHoN', C.uHoN, 4]]);
@@ -196,7 +211,7 @@ export function clothNode(m, base) {
   const vStr = attr('aStr', 'vec3', vec3(0));
   const vUp = normalWorldGeometry.y;
   const det = reference('value', 'vec4', MAT_GLOBAL.uMatWx).y;
-  const out = { color: property('vec3', 'tsl_cc'), rough: property('float', 'tsl_cr'), normal: property('vec3', 'tsl_cn'), opacity: property('float', 'tsl_co'), cut: property('float', 'tsl_ccut') };
+  const out = { color: property('vec3', 'tsl_cc'), rough: property('float', 'tsl_cr'), normal: property('vec3', 'tsl_cn'), opacity: property('float', 'tsl_co'), cut: property('float', 'tsl_ccut'), em: property('vec3', 'tsl_cem') };
   const run = Fn(() => {
     const q = vCl.xy.toVar();
     const dc = vec3(base.color).toVar('tsl_cdc');
@@ -278,7 +293,7 @@ export function clothNode(m, base) {
       dc.mulAssign(one.sub(pt.mul(0.33)));
       clW.x.assign(max(clW.x, pt.mul(0.6)));
     });
-    dc.mulAssign(one.sub(clW.x.mul(0.45)));
+    dc.mulAssign(one.sub(U.Fur.w.add(0.45).mul(clW.x)));
     If(clW.y.greaterThan(0), () => {
       const E0 = W.row('uWxE', 0);
       const mn = clN(bq.mul(20)).mul(0.6).add(clN(bq.mul(55).add(5)).mul(0.4)).toVar();
@@ -329,6 +344,25 @@ export function clothNode(m, base) {
     const fg = F.G.mul(one.sub(clW.x.mul(0.7))).toVar();
     const sgv = r1.mul(fabD1.x.mul(fg.x).add(fabD1.y.mul(fg.y))).add(r2.mul(fabD2.x.mul(fg.x).add(fabD2.y.mul(fg.y)))).mul(sign(fdt));
     const nrm = select(abs(fdt).greaterThan(0), normalize(abs(fdt).mul(N0).sub(sgv)), N0).toVar();
+    If(U.Fur.x.greaterThan(0), () => {
+      const fgv = one.sub(abs(dot(nrm, positionViewDirection)));
+      const fr = smoothstep(0.5, 0.95, fgv).mul(one.sub(clW.x.mul(0.85))).mul(U.Fur.z).mul(clN(vCl.xy.div(U.Fur.y.mul(1.5)).add(2.1)).mul(0.45).add(0.55));
+      dc.mulAssign(fr.add(1));
+    });
+    const glt = float(0).toVar('tsl_cglt');
+    If(Glt.x.greaterThan(0), () => {
+      const af = one.sub(smoothstep(0.35, 0.8, fabFw.div(Glt.y))).toVar();
+      If(af.greaterThan(0.001), () => {
+        const cell = floor(vCl.xy.div(Glt.y)).toVar();
+        const h1 = clH(cell), h2 = clH(cell.add(19.7)), h3 = clH(cell.add(53.1));
+        const t1 = normalize(cross(nrm, select(abs(nrm.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)))).toVar();
+        const t2 = cross(nrm, t1);
+        const ta = h2.mul(6.2831853).toVar();
+        const nf = normalize(nrm.add(t1.mul(cos(ta)).add(t2.mul(sin(ta))).mul(Glt.z.mul(h3.mul(0.5).add(0.5)))));
+        const H = normalize(GltSun.add(positionViewDirection));
+        glt.assign(af.mul(pow(max(dot(nf, H), 0.0), Glt.w).mul(h1.mul(0.65).add(0.35))));
+      });
+    });
     const ndx = dFdx(nrm), ndy = dFdy(nrm);
     const kv = min(SAA.x.mul(dot(ndx, ndx).add(dot(ndy, ndy))), SAA.y);
     rf.assign(min(1.0, sqrt(rf.mul(rf).add(kv))));
@@ -340,7 +374,9 @@ export function clothNode(m, base) {
     out.normal.assign(nrm);
     out.opacity.assign(materialOpacity.mul(sheer));
     out.cut.assign(cut);
+    // (the glitter's glint added to the lit colour, as the GLSL's opaque_fragment: its own colour and a little white)
+    out.em.assign(dc.mul(0.8).add(0.35).mul(glt.mul(Glt.x)));
     return dc;
   });
-  return { ...base, color: out.color, rough: out.rough, normal: out.normal, opacity: out.opacity, mask: out.cut.lessThan(0.5), pre: [...(base.pre ?? []), [property('vec3', 'tsl_cloth'), run()]] };
+  return { ...base, color: out.color, rough: out.rough, normal: out.normal, opacity: out.opacity, em: base.em ? base.em.add(out.em) : out.em, mask: out.cut.lessThan(0.5), pre: [...(base.pre ?? []), [property('vec3', 'tsl_cloth'), run()]] };
 }
