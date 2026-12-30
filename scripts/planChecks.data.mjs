@@ -3177,4 +3177,10 @@ export const CHECKS = {
       steps: ['With TRELLIS running (`npm run trellis`), in 📦 Objects › Import/Export: a model from a photo of a whole person standing, seen from the front, on a plain background (yourself or a CC0 picture: not someone without their leave).', 'When it is imported, open Physics: "What the picture shows" lists Person (found), each animal and Object, the reason under it.', 'Make it: a line says the person made (his height, skin, hair, the garments with their colours); open 🦴 Rig: he is in the agents\' library, wearing those garments.', 'Import a photo of a horse, a dog or a bird the same way: the nearest species is picked (found); change it to another species and Make it: that animal is in the agents\' library.'],
       answer: 'Was the person found as a person and the animal as the right kind, and do the made person\'s clothes match the photo? Which one was wrong: what was found, what did the photo show?', state: 'waiting' },
   ],
+  // ---- the page opening without compiling its shaders again (WP-SHADERCACHE, round 340)
+  'FEAT-438': [
+    { wp: 'WP-SHADERCACHE', title: 'The second open of the page in seconds: its shaders from the browser\'s cache', link: '/?shaderStats=1',
+      steps: ['Open the link and wait till the loading screen has gone and the console\'s [shaderStats] lines stop (the first open after this change compiles everything, as before: minutes on a cold cache). Note how long the loading screen took.', 'Close the tab, open the same link again. In the console: `fire.shaderStats()`: the table, then one line "against the load of …: N the same, 0 changed, M new".', 'The loading screen this second time: how long? It should be seconds, not minutes; far things may still show as plain grey shapes for a moment after it has gone.'],
+      answer: 'How long did the first and the second open take, and what did fire.shaderStats() say (how many the same, changed, new; the names of any changed)? Did anything look wrong after the loading screen (grey shapes that stayed, things missing)?', state: 'waiting' },
+  ],
 };
