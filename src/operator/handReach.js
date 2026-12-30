@@ -26,7 +26,8 @@ import { solveLimb } from './animAdjust.js';
  *
  * Only for a figure his owner marks near (fig.motionNear; fig.handNear: only his hands, a ship's crew near the eye,
  * render/frigateCrew.js), on a tier whose rules say so (groundIK.js groundIKNow: the
- * same setting as the feet), with no other IK on his arms (an IK pose, a wall move, a vault), not in the rules'
+ * same setting as the feet), with no other IK on his arms (an IK pose but one marked handsFree: feet only, a ladder's
+ * rungs; a wall move, a vault), not in the rules'
  * skipClips. The numbers: src/files/rules/handReach.json.
  *
  *   handReach(fig, dt)           OperatorFigure.update's hook (after an IK pose's turn: rig.js); → whether it bent him.
@@ -48,7 +49,8 @@ const smooth = (w) => w * w * (3 - 2 * w);
 /** Whether his hands may reach now (the rules; his owner's near mark; no other IK on his arms; not a skipped clip). */
 function wants(f, R) {
   if (!(f.motionNear || f.handNear) || !groundIKNow(R)) return false;
-  if (f.ikPose || f.pkFit || f.wallFit || f.sampling || f.gone) return false;
+  // (an IK pose that leaves his hands free (his feet on a ladder's rungs, AAA-23 stage 4) does not stop them)
+  if ((f.ikPose && !f.ikPose.handsFree) || f.pkFit || f.wallFit || f.sampling || f.gone) return false;
   return !R.skipClips?.includes(BASE_OF(f.shown));
 }
 
