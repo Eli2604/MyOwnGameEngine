@@ -313,8 +313,8 @@ base: "no, these should be modelled from the general human with their own jewelr
 - **The look bench**: rig-soldier, rig-knight, rig-samurai and rig-pirate (src/files/rules/lookBench.json; the pirate
   from his right, his holster).
 
-Left for a later stage: old saves without a base read as the blank person with their archetype's kit (stage 3; until
-then such a kit is worn as the blank person's under an outfit of its own, below). Limits accepted:
+Old saves without a base read as the blank person with their archetype's kit, or as the soldier: [stage 3](#stage-3-old-saves).
+Limits accepted:
 [known limitations](../known-limitations.md#people). Tests: test/rebase.test.js.
 
 #### Stage 2: the other archetypes, the crews, the civilians, the squads' uniforms
@@ -351,7 +351,7 @@ first aid it carries) is as it was; how he is drawn is the blank person and his 
   water are carried in it, not in the soldier's olive pouches; the soldier's webbing (`webbing`) only on a soldier. When
   he goes into an outfit of his own or back into the soldier's, `setOutfit` puts his kit on again (`kitGivenNow`); a
   figure given no kit yet (dressed by an outfit alone) is given the blank person's with what he holds. A kit that still
-  starts from the soldier's under an outfit of its own (an old save's man until stage 3, your own figure in the riot
+  starts from the soldier's under an outfit of its own (an old save's soldier in a scene's outfit, your own figure in the riot
   police's gear) is worn as the blank person's with what he holds (ai/loadout.js `asPerson`: his primary and what is
   fitted to it, a pistol at his hip, his own gear; the soldier's load left out), and his own again when he is back in
   the soldier's outfit. A helmet an outfit's gear wears as its own (the riot police's) stays on through it.
@@ -373,6 +373,52 @@ seamen ashore, the feast's guests and the climbers the same; the patrol officer'
 his belt (it was the soldier's black thigh holster box); a squad's soldiers' smocks and trousers close up are in their
 side's colour. Bench links for before and after: [the user checks](../../plans/PLAN.md#user-checks) (WP-REBASE2).
 Tests: test/rebase2.test.js.
+
+#### Stage 3: old saves
+
+The last of the same answer (round 329 stage 3): an old save's people, their kits naming no base, read as the blank
+person wearing the kit their archetype names, or as the soldier they are, drawn as before or better.
+
+- **One migration** (ai/oldKits.js `fromOldKit`; its rules src/files/rules/oldKits.json): every load path that reads
+  people goes through it. ai/agents.js `normalizeAgent` (agent files, a group's members' copies, a project's library,
+  the browser's agents, presets and groups: editor/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
+  loadLibrary, loadUserPresets) reads each agent through it before his old looks (ai/oldLooks.js);
+  files/sceneFile.js `readSceneFile` reads every person record of a scene through it (`rebasePeople`: a squad's men, an
+  agent placed, a group's members, the file's library; the editor's File › Open, the examples, scripts/scenes.mjs).
+  Pure: no three.js, no DOM, the record given never changed.
+- **What he is read as**: a kit that names a base (blankPerson.json kits) is new and left as it is (the same object). An
+  old one:
+  - an old crewman (the frigate's and the guns' seamen by role, the ship's gunner by name when his kit was null) is the
+    blank person with the seaman's kit of stage 2 (`templates.crew`); an old pirate the blank person with stage 1's
+    flintlock in its leather holster (`templates.pirate`), his own fields over them;
+  - a man deployed as an archetype built from the blank person (the knight, king, samurai, magician … ninja: their kit's
+    `base: 'person'`) is `base: 'person'` with his own fields; his archetype's kit fills the rest, as stages 1 and 2;
+  - a man deployed as a soldier, in the soldier's outfit, holding a firearm or wearing the soldier's helmet, plates or
+    pack (a field left out the soldier's base's: a rifle, a helmet …) is the soldier, `base: 'soldier'` by name, his
+    own fields kept: his kit made whole is what it was;
+  - anyone else (the old pirate, civilian, climber or reveller deployed as a soldier for his skills; a man in an outfit
+    of his own) is the blank person with his own fields and what the rifleman's base gave him that he still needs
+    (`keep`: what he holds and its magazines; under an outfit of his own his IFAK and water, carried unseen in it); his
+    pistol in a holster of his own (`holster`, the leather belt holster), not the soldier's thigh box.
+- **Once**: the kit it changed carries the migration's version (`"v": 1`, `versionKey`); a kit with a base, or that
+  version, is never decided again (a soldier later edited bare stays a soldier). Read twice, the same.
+- **The old figure flags gone**: `beltOff` and hidden pieces (`drop`: hide, hidden, hiddenParts, hidePieces) on the record
+  or its kit are dropped; the figure draws a kit as it says (operator/rig.js setLoadout, `webbing`), so a knight that
+  relied on beltOff has his own belt and dagger and no soldier's webbing.
+- **What cannot be read** (not an object, a kit that is not one, a base or an archetype that is none) loads as the blank
+  person (normalizeAgent: the library's blank-person; a scene's man: his kit the blank person's) with a console warning
+  (`[old save] …`), never a throw.
+- **The shipped examples in the new form**: the six soldiers' agent files (foot soldier, guard, medic, officer,
+  rifleman, sniper), the fire team's, guard patrol's, jeep crew's and sniper team's copies of them name
+  `"base": "soldier"`; the armoury's knights, halberdier, standard-bearer, vikings, raiders and militiaman and the spell
+  hall's magicians and brutes name `"base": "person"`, each with `"v": 1`, as `itemExamples()` (editor/libraryExamples.js)
+  and readSceneFile now write them.
+
+What looks different: an old save's pirate, civilian, climber and the like (deployed as a soldier, in no outfit of their
+own) lose the soldier's webbing, IFAK and canteen, as the library's did with WP-BLANKBODY; an old pirate gets his
+flintlock and leather holster; an old knight, samurai or magician is drawn as the library's are since stages 1 and 2;
+an old seaman's knife hangs in its scabbard at his belt; an old soldier as before. Limits accepted:
+[known limitations](../known-limitations.md#people). Tests: test/rebase3.test.js.
 
 ### Dressed from a picture (WP-PICPERSON)
 

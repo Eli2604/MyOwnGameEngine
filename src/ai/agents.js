@@ -17,6 +17,7 @@ import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
+import { fromOldKit } from './oldKits.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
@@ -141,8 +142,10 @@ export function normalizeTracking(t) {
   return Object.keys(o).length ? o : null;
 }
 export function normalizeAgent(a = {}) {
-  // (his older looks turned into garments and kit first, FEAT-273: ai/oldLooks.js)
-  a = fromOldLooks(a ?? {});
+  // (an old save's person read as the blank person with his own kit, or the soldier he is, once; what cannot be read the
+  // blank person, with a warning: FEAT-274 WP-REBASE stage 3, ai/oldKits.js. Then his older looks turned into garments and
+  // kit, FEAT-273: ai/oldLooks.js)
+  a = fromOldLooks(fromOldKit(a ?? {}, { blank: blankRecord }) ?? {});
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
   o.notes = String(o.notes ?? '').slice(0, 500);
@@ -279,6 +282,14 @@ export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
  */
 const BLANK_ENTRY = AGENT_EXAMPLE_FILES.find((e) => e.id === BLANK.agent) ?? null;
 export const BLANK_PERSON = BLANK_ENTRY ? ((BLANK_ENTRY.file?.agents ?? []).find((a) => a?.name === BLANK_ENTRY.title) ?? BLANK_ENTRY.file?.agents?.[0] ?? null) : null;
+/** The blank person's record as his file has it (a copy), for what cannot be read (null before his file is read). */
+function blankRecord() {
+  try {
+    return BLANK_PERSON ? JSON.parse(JSON.stringify(BLANK_PERSON)) : null;
+  } catch {
+    return null;
+  }
+}
 /** A copy of the blank person (normalized; a fresh object), with the fields given over him. */
 export function blankPerson(over = {}) {
   return normalizeAgent({ ...JSON.parse(JSON.stringify(BLANK_PERSON ?? { kind: 'human', kit: { base: 'person' } })), ...over });

@@ -121,7 +121,7 @@ test('every library human that is no soldier starts from the blank person, and w
     const a = read(f).agents[0];
     if (a.kind !== 'human') continue;
     if (SOLDIERS.includes(id)) {
-      assert.equal(a.kit?.base, undefined, `${id}: a soldier (his kit the soldier's)`);
+      assert.equal(a.kit?.base, 'soldier', `${id}: a soldier (his kit the soldier's, by name since WP-REBASE stage 3)`);
       continue;
     }
     assert.equal(a.kit?.base, 'person', `${id}: built from the blank person`);
@@ -173,20 +173,21 @@ test('a new agent starts blank: the editors\' new person is the blank person', (
   assert.ok(AGENT_PRESETS.includes(BLANK_PERSON), 'a preset: seeded into the library');
 });
 
-test('old agent files load: a kit that names no base is the soldier\'s, as it was', () => {
-  // (an old saved agent: no base, his kit's fields left out a rifleman's)
+test('old agent files load: a kit that names no base is the soldier\'s, as it was (by name since WP-REBASE stage 3)', () => {
+  // (an old saved agent: no base, his kit's fields left out a rifleman's; read as the soldier he is, once: ai/oldKits.js)
   const old = normalizeAgent({ name: 'Old rifleman', kind: 'human', kit: { primary: 'rifle' } });
-  assert.deepEqual(old.kit, { primary: 'rifle' });
+  assert.deepEqual(old.kit, { base: 'soldier', primary: 'rifle', v: 1 });
   const K = fullKit(old.role, old.kit);
   assert.equal(K.base, undefined);
   for (const [f, v] of Object.entries(BASE_KIT)) if (f !== 'attach') assert.deepEqual(K[f], v, `old: ${f} the soldier's`);
   assert.deepEqual(fullKit('rifleman', {}), fullKit('rifleman', { base: 'soldier' }), 'the soldier\'s base by name the same');
-  // (an old pirate's file, before he was built from the blank person: read, his kit as it was)
+  // (an old pirate's file, before he was built from the blank person: the blank person with his own kit, no soldier's
+  // IFAK: WP-REBASE stage 3, test/rebase3.test.js)
   const was = JSON.parse(JSON.stringify(exampleAgent('pirate')));
   delete was.kit.base;
   const O = normalizeAgent(was);
-  assert.equal(O.kit.base, undefined);
-  assert.equal(fullKit(O.role, O.kit).medkit, 'ifak', 'drawn as before (the soldier\'s base)');
+  assert.equal(O.kit.base, 'person');
+  assert.equal(fullKit(O.role, O.kit).medkit, 'none', 'no soldier\'s IFAK');
   // every agent of the library reads as itself
   for (const f of readdirSync(AGENTS_DIR).filter((f) => f.endsWith('.agent.json'))) for (const a of read(f).agents) assert.deepEqual(normalizeAgent(a), a, f);
   // (an unknown base: the soldier's)
