@@ -6,6 +6,7 @@ import { F_BURNING } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
 import { dragonIsleHeight, SEA_Y, FOREST, CASTLE, VILLAGE, CORE } from '../src/models/fantasyIsland.js';
+import { landMap } from '../src/files/landMaps.js';
 import { diskScene } from '../src/editor/sceneKeys.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
@@ -65,9 +66,14 @@ test('the island is larger: the old island in the west, the land running on east
       }
   assert.ok(x1 - x0 > 1.5 * 64, `${x1 - x0} m east–west`);
   assert.ok(z1 - z0 > 1.5 * 58, `${z1 - z0} m north–south`);
-  // the drawn ground round a place is the same ground its voxels are made of
+  // the drawn ground round a place is the land's heightmap (FEAT-205 (c), files/landMaps.js), the same ground its
+  // voxels are made of: on the map's points (these are, every 0.5 m) the function's height to half the file's 1 cm step
   const A = makeArchipelago(fw.archipelago);
-  for (const [x, z] of [[85, 55], [128, 39], [128, 66], [100, 10], [40, 30]]) assert.ok(Math.abs(A.heightAt(x, z) - dragonIsleHeight(x, z)) < 1e-9, `drawn at ${x}, ${z}`);
+  const L = landMap('dragonIsle');
+  for (const [x, z] of [[85, 55], [128, 39], [128, 66], [100, 10], [40, 30]]) {
+    assert.ok(Math.abs(A.heightAt(x, z) - L.height(x, z)) < 1e-9, `drawn at ${x}, ${z}: the map's`);
+    assert.ok(Math.abs(A.heightAt(x, z) - dragonIsleHeight(x, z)) < 0.0051, `drawn at ${x}, ${z}: the function's to the map's step`);
+  }
   // the old island's ground runs on into it: its east edge is land, its west coast the sea
   assert.ok(dragonIsleHeight(CORE.size[0] - 1, 50) > 0 && dragonIsleHeight(CORE.size[0] + 1, 50) > 0, 'land across its east edge');
   assert.ok(dragonIsleHeight(1, 31) < 0, 'its west coast');

@@ -13,12 +13,14 @@
  *    the water runs on without a seam;
  *  - banks (spec.banks: { box, floor }): a sandy bank at that depth, sloping away the same way
  *    (where a ship lies at anchor: ground under it you see through the clear water);
- *  - lands (spec.lands: names, models/fantasyIsland.js LANDS): a land of several places, drawn
- *    by the same height function its places' voxels are made from (the dragon isle).
+ *  - lands (spec.lands: names): a land of several places, drawn from its heightmap (files/landMaps.js: the
+ *    dragon isle's, made from the height function its places' voxels are made of, FEAT-205 (c)); a land with
+ *    no map yet by its function (models/fantasyIsland.js LANDS: the Port city's coast).
  *
  * makeArchipelago(spec) → { heightAt(x, z), extent }.
  */
 import { LANDS } from './fantasyIsland.js';
+import { landMap } from '../files/landMaps.js';
 
 export function makeArchipelago(spec) {
   const islands = spec.islands ?? [];
@@ -55,7 +57,7 @@ export function makeArchipelago(spec) {
     return s;
   };
 
-  const lands = (spec.lands ?? []).map((n) => LANDS[n]).filter(Boolean);
+  const lands = (spec.lands ?? []).map((n) => landMap(n)?.height ?? LANDS[n]?.drawn).filter(Boolean);
   function heightAt(x, z) {
     // the deep floor: ridges and troughs
     let y = -62 - 22 * fbm(x / 700, z / 700, 3) + 14 * Math.abs(noise(x / 400 + 3, z / 400) - 0.5);
@@ -90,7 +92,7 @@ export function makeArchipelago(spec) {
       if (I.peak <= 0 && rn < 1) hi = Math.min(hi, I.peak); // a sunken reef ring
       y = Math.max(y, hi);
     }
-    for (const L of lands) y = Math.max(y, L.drawn(x, z));
+    for (const L of lands) y = Math.max(y, L(x, z));
     // round a simulated zone: its own sea floor at its edge, a shelf sloping away
     for (const Z of zones) {
       const [x0, z0, x1, z1] = Z.box;

@@ -331,8 +331,9 @@ sailed out).
 ### Her bed off her place's grid
 
 Out of her place's box (watched from the shore she sails on in her own place, or out of the place she
-was carried into) the sea bed is the land of the world of places (models/fantasyIsland.js LANDS, the
-height function every place's `fantasyLand` voxelises): the prop's `land`, `landX`, `landZ` (her place's
+was carried into) the sea bed is the land of the world of places (its heightmap, src/files/landMaps.js `landMap`: the
+dragon isle's file, made from the height function every place's `fantasyLand` voxelises, FEAT-205 (c);
+[the land as a heightmap](../world/fantasy-world.md#the-land-as-a-heightmap)): the prop's `land`, `landX`, `landZ` (her place's
 origin in that land, set in the scene file) make `F.landAt(x, z)` (`landBed`: sea level plus the land's
 height, in the frame of the place she is in with `F.off`), used by `floorAt` (anchor depth, spray's
 bottom) and `F.bedAt` (`stepGrounding`, src/ai/commanders/naval.js). She touches a sandy shore and strikes rock

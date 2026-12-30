@@ -307,7 +307,11 @@ export function dragonIsleHeight(x, z) {
   return extension(x, z);
 }
 
-/** The lands a place can be part of (models/island.js `land`, fantasyLand, the archipelago's `lands`). */
+/**
+ * The lands a place can be part of (models/island.js `land`, fantasyLand): their functions lay the places' voxels. The
+ * sea, the frigate and the voyages sample the land's heightmap instead (src/files/landMaps.js; made from `drawn` by
+ * tools/authoring/landMaps.mjs: run it after changing this land's ground, FEAT-205 (c)).
+ */
 export const LANDS = {
   dragonIsle: { height: extension, road: onRoad, drawn: dragonIsleHeight, paved: (x, z) => docksPaved(x - DOCKS.x0, z - DOCKS.z1) },
 };

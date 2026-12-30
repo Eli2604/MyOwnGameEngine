@@ -127,8 +127,10 @@ test('which place she is in: the one she is in while inside it; another once 2 m
   assert.equal(shipPlaceAt(Z, 'village', [30, 0, 92], 'frigate'), 'frigate', 'home again');
 });
 
-test('outside her place’s grid her bed is the land of the world of places round it (models/fantasyIsland.js): its depth under her, a coast she can touch or strike', async () => {
+test('outside her place’s grid her bed is the land of the world of places round it (its heightmap, files/landMaps.js): its depth under her, a coast she can touch or strike', async () => {
   const { LANDS } = await import('../src/models/fantasyIsland.js');
+  const { landMap } = await import('../src/files/landMaps.js');
+  const H = landMap('dragonIsle').height;
   const { landBed, landRock, floorAt } = await import('../src/vehicles/ship/frigateWorld.js');
   const { stepGrounding } = await import('../src/ai/commanders/naval.js');
   const sim = place();
@@ -137,10 +139,12 @@ test('outside her place’s grid her bed is the land of the world of places roun
   assert.ok(F.land, 'her place’s land known');
   const o = F.land.origin;
   // off the grid, 60 m west of her place and 150 m east: the land's depth there, not 30 m of open sea
+  // (the land's heightmap, FEAT-205 (c); on its points, as these are, the land's function to half its 1 cm step)
   for (const [x, z] of [[-60, 10], [150, 30], [40, -20]]) {
-    const want = F.level + LANDS.dragonIsle.drawn(x + o[0], z + o[2]);
+    const want = F.level + H(x + o[0], z + o[2]);
     assert.ok(Math.abs(F.floor(x, z) - want) < 1e-9, `the bed at (${x}, ${z}) ${F.floor(x, z).toFixed(1)} = ${want.toFixed(1)}`);
     assert.ok(Math.abs(F.bedAt(x, z) - want) < 1e-9);
+    assert.ok(Math.abs(want - (F.level + LANDS.dragonIsle.drawn(x + o[0], z + o[2]))) < 0.0051, `the map at (${x}, ${z}) the land's function`);
   }
   assert.notEqual(F.floor(-60, 10), F.level - 30);
   // inside it, still its voxels
@@ -148,7 +152,7 @@ test('outside her place’s grid her bed is the land of the world of places roun
   assert.equal(F.floor(25, 15), vx);
   // carried 300 m east the land under her is the land 300 m east
   F.off = [300, 0, 0];
-  assert.ok(Math.abs(landBed(F, -60, 10) - (F.level + LANDS.dragonIsle.drawn(-60 + o[0] + 300, 10 + o[2]))) < 1e-9);
+  assert.ok(Math.abs(landBed(F, -60, 10) - (F.level + H(-60 + o[0] + 300, 10 + o[2]))) < 1e-9);
   F.off = [0, 0, 0];
   // somewhere on the land’s steep or high ground (rock), off her grid: she strikes it there
   let rock = null;
