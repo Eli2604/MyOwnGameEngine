@@ -119,7 +119,9 @@ face where set; the spots' loop runs only at the fine-detail rung on the ICT hea
 
 - **The near rung** everywhere: the face blinks (to `faceFar`), the skin's colours baked (freckles, bruises, scars), the
   hair's shells at most, the clothes skinned.
-- **The figure rung**: the painted face, a painted cap of hair, the clothes baked.
+- **The figure rung**: the painted face, a painted cap of hair, the clothes baked; the head the ICT head's far rung
+  (WP-NOSCULPTHEAD: decimated to 3 999 triangles, its look and cap baked, in place of the old sculpted head's low mesh;
+  [the far rung](../people/hair-and-faces.md#the-far-rung-wp-nosculpthead)).
 - **The crowd**: the colours and the silhouette.
 - **Your first-person hands and rifle** at the top rung (`figureLadder.vmFull`, high and ultra): sculpted at the 'full'
   spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).

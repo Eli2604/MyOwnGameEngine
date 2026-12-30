@@ -1126,7 +1126,7 @@ export function mountRig(root, opts = {}) {
       if (ownBody(this.body)) f.setBody(this.body), (this.d.body = this.body);
       else if (this.body) this.d.body = this.body;
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
-      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      // (the head of real proportions, every figure's only head (FEAT-248, WP-NOSCULPTHEAD): operator/ictHead.js; rig.html?head=<any>: his own copy at once)
       if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));

@@ -21,6 +21,14 @@
  *   buildDogHead(spec?)    → { group, pivot, mesh, sculpt, skin (SkinCloth), shakeT, update(dt), shake(), id }
  *       group: put it where the head goes; pivot: what the shake turns (about P.pivot); update(dt) a frame (the
  *       shake, the skin), shake() starts one
+ *   groomDogHead(D, groom, doc?) its coat groomed (WP-FURBRUSH, the user's 657: the people's brushes on it): the groom's brushes
+ *                          (sim/groom.js, as a dog's head region: length, fill, thin) and its painted zones (sim/coatZones.js:
+ *                          the coat shaved or grown back, zones of its own with their length, density and colour) at each
+ *                          vertex's head-local rest point, on its coat's attributes (aKindG: length ×, density; aHair and the
+ *                          colour where a zone of its own grows: not on the nose's leather nor the eyes, hairMask.json
+ *                          creature.dogHead.bare). → the vertices changed. null groom: as built. Its entry's groom (animalHead's
+ *                          groom) is drawn when it is built.
+ *   DOG_HEAD_GROOM         the groom's context (a dog's: its breed's head region the base the brushes scale)
  */
 import * as THREE from 'three';
 import { sculpt } from '../render/sculpt.js';
@@ -28,6 +36,10 @@ import { skinGeometry, coatMaterial } from '../render/apes.js';
 import { HEAD_CLOTH, shakeAt } from '../sim/headCloth.js';
 import { SkinCloth } from '../operator/headClothFig.js';
 import { animalHead, loadAnimalHead } from '../objects/animalHead.js';
+import { resolveGroom, groomBase, groomAt } from '../sim/groom.js';
+import { coatZones, coatAt } from '../sim/coatZones.js';
+import { HAIR_MASK } from '../sim/hairMask.js';
+import { BREEDS } from './dog.js';
 
 export const DOG_HEAD = HEAD_CLOTH.presets.dog;
 
@@ -35,7 +47,7 @@ export const DOG_HEAD = HEAD_CLOTH.presets.dog;
 export function dogHeadSpec(H = animalHead(DOG_HEAD.object), P = DOG_HEAD) {
   if (!H) return null;
   const S = H.sculpt ?? {};
-  return { ...P, size: S.size ?? 1, sculptCell: S.sculptCell, shells: S.shells ?? 8, colours: S.colours ?? {}, prims: S.prims ?? null, model: H.model, fur: H.fur, bare: H.bare, id: H.id, ...(H.clothOver ?? {}) };
+  return { ...P, size: S.size ?? 1, sculptCell: S.sculptCell, shells: S.shells ?? 8, colours: S.colours ?? {}, prims: S.prims ?? null, model: H.model, fur: H.fur, bare: H.bare, id: H.id, groom: H.groom ?? null, ...(H.clothOver ?? {}) };
 }
 
 /** The object read (its model file too, when it names one) and the head built. */
@@ -125,10 +137,11 @@ export function buildDogHead(P = dogHeadSpec()) {
   const skin = new SkinCloth({ geometry: g, pos: rest, n: M.vertices, P, rest, tri: M.index });
   const axis = new THREE.Vector3().fromArray(P.shake.axis).normalize();
   const D = {
-    group, pivot, mesh, sculpt: M, skin, shakeT: -1, id: group.userData.object,
+    group, pivot, mesh, sculpt: M, rest, skin, shakeT: -1, id: group.userData.object,
     shake() {
       D.shakeT = 0;
     },
+    groom: null,
     /** A frame: the shake on the pivot, then the skin by the mesh's matrix. → the largest offset (m). */
     update(dt) {
       let a = 0;
@@ -142,5 +155,58 @@ export function buildDogHead(P = dogHeadSpec()) {
       return skin.step(mesh.matrixWorld, dt);
     },
   };
+  // (WP-FURBRUSH: its entry's groom, when it has one)
+  if (P.groom) groomDogHead(D, P.groom);
   return D;
+}
+
+/** (WP-FURBRUSH) The dog head's groom context: a dog's (DOG_HEAD.breed, else the first breed), its region the head. */
+export const DOG_HEAD_GROOM = { kind: 'dog', ctx: { breed: DOG_HEAD.breed ?? Object.keys(BREEDS)[0], size: 1 }, models: { BREEDS }, region: 'head' };
+const lin = (c) => c.map((x) => Math.pow(x, 2.2));
+export function groomDogHead(D, groom = null, doc = null) {
+  const g = D?.mesh?.geometry, M = D?.sculpt;
+  if (!g || !M) return 0;
+  const A = g.attributes, n = M.vertices;
+  // (the coat as built, kept the first time)
+  D.base ??= { hair: A.aHair.array.slice(), color: A.color.array.slice(), kind: A.aKindG.array.slice() };
+  const B = D.base, K = DOG_HEAD_GROOM;
+  A.aHair.array.set(B.hair);
+  A.color.array.set(B.color);
+  A.aKindG.array.set(B.kind);
+  D.groom = groom ?? null;
+  let ch = 0;
+  if (groom || doc) {
+    const G = resolveGroom(K.kind, K.ctx, groom, K.models, doc);
+    const reg = G.regions[K.region], b = groomBase(K.kind, K.ctx, K.models)[K.region]?.len ?? 0;
+    const Z = coatZones(G.zones), CG = HAIR_MASK.creature.grow, bareMax = HAIR_MASK.creature.dogHead.bare;
+    const f = {}, at = {}, p = [0, 0, 0], R0 = D.rest ?? M.position;
+    for (let v = 0; v < n; v++) {
+      p[0] = R0[v * 3];
+      p[1] = R0[v * 3 + 1];
+      p[2] = R0[v * 3 + 2];
+      groomAt(G, reg, p, f);
+      let kx = b > 0 ? f.len / b : 1, kd = reg?.dens > 0 ? f.dens / reg.dens : f.dens;
+      if (Z) {
+        coatAt(Z, p, at);
+        if (at.z && B.hair[v * 2 + 1] < bareMax) {
+          // (a zone of its own: its length where it grows, the skin under it furred, its colour)
+          const R = at.z.R;
+          A.aHair.array[v * 2] = R.len;
+          A.aHair.array[v * 2 + 1] = Math.min(B.hair[v * 2 + 1], 0.2);
+          kx = 1;
+          kd = R.dens * Math.min(1, at.gz * CG.densGain);
+          if (at.z.root) A.color.array.set(lin(at.z.root), v * 3);
+        } else if (at.g < 1) {
+          kx *= at.g ** CG.lenPow;
+          kd *= Math.min(1, at.g * CG.densGain);
+        }
+      }
+      if (f.paint > 0 && f.root) A.color.array.set(lin(f.root).map((x, k) => B.color[v * 3 + k] * (1 - f.paint) + x * f.paint), v * 3);
+      if (kx !== 1 || kd !== 1) ch++;
+      A.aKindG.array[v * 4] = B.kind[v * 4] * kx;
+      A.aKindG.array[v * 4 + 1] = Math.max(0, Math.min(1, B.kind[v * 4 + 1] * kd));
+    }
+  }
+  A.aHair.needsUpdate = A.color.needsUpdate = A.aKindG.needsUpdate = true;
+  return ch;
 }

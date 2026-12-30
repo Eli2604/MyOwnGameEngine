@@ -34,6 +34,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The hair shadow map's 'sum' material** compiles on its first draw (a small hitch). (745)
 - **The blood colour setting** does not recolour a wound's own wet red in the skin shader (it keeps the shader keys). (753)
 - **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
+- **The wrist band's rivulets run by the forearm's slope** (WP-GPUVEINS): the arm mesh's band past the wrist has its own
+  phase (sim/bodyWet.js `RIV_WRIST`), wet as the hand's region and run along the forearm's bone, so with the wrist bent
+  hard it runs as the forearm does, not as the hand's back past the joint; the hand's own mesh runs by the hand's bone. (767)
+- **The WebGPU head's jugular is worked out on every head fragment** (WP-GPUVEINS): one small function (`tsl_jugular`, its
+  window by head-local height a select) where WebGL's branch skips it off the neck; no bone or vein lines of the head's
+  own region exist in skinRelief.json, so the head's relief draws nothing on either path (the clavicles and the neck's
+  foot are the trunk's, on the body's mesh). (671)
 - **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
 - **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
 - **The head skin collides node against node** (WP-SKINCOLLIDE): its self-collision keeps the cloth's nodes (a 14 mm grid)
@@ -41,6 +48,33 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
   way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
   rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
+- **A creature's clippings do not collide with its body** (WP-FURBRUSH): a shaved coat's clippings fall straight to its
+  floor (`HairClippings.spray`, the `floor` option), through its legs; only a man has hair colliders.
+- **An object zone's mirrored side grows only on the pieces brushed** (WP-FURBRUSH, 700): a stroke on the left of a
+  head piece mirrored onto a separate right-hand piece keeps only the left piece in `pieces`, so the mirror does not grow
+  there until that piece is brushed too.
+- **A creature's own coat zone does not lengthen its guard-hair cards** (WP-FURBRUSH): the cards (`render/coatCards.js`)
+  only drop where the coat is shaved; a longer zone of its own is drawn by the shells (or the hide) alone.
+- **The apes and monkeys are not in the 🌱 coat zones** (WP-FURBRUSH): their coat is sculpted fur (`groomSculptFur`),
+  not merged fur or a hide; their Groom tab has the groom brushes without the zone block.
+- **The dog head's groom is kept in this browser** (localStorage `moge.dogHeadGroom`, WP-FURBRUSH), not in a project file.
+- **A creature's zone overlay is depth-tested among its fur** (WP-FURBRUSH): on a long coat the painted mask's points can
+  hide under the shells.
+- **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
+  changes nothing.
+
+- **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
+  but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick
+  still grow on (or read) the sculpted head's mesh (sculpt.js `face`, `faceBare`, their baked files) and are moved onto the
+  ICT skull from there. Its code (faceRig.js's face parts, faceTeeth.js's close-up teeth, tslTeeth.js, the painted
+  face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
+  See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
+- **The far rung is one shape for all of a face's sliders until his own is built**: his own identity's far head (about 3-5
+  ms each, `ictFar.json` `build.perFrame` a frame across all figures) waits its turn behind the default man's; a crowd
+  of new faces fills in over a second or so. Each far head is its own geometry of about 2000 vertices (about 150 kB), not
+  one shared mesh as the sculpted low head was. Before the far rung's 100 kB bake is read a figure shows no head (a
+  frame or two); where it cannot be read at all, none. Its painted cap of hair is the sculpted head's scalp, not his
+  hairline or style (as the sculpted far head's was).
 
 - **Bandages (WP-BANDAGE): the sling's arm is posed only in human.html** (&arm=slingL|slingR). In the game and the Rig the
   sling is drawn round the forearm where his arm is; the clips do not hold the arm in it. See [bandages](people/clothes-and-kit.md#bandages-feat-435).
@@ -70,6 +104,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
 - **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
   carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
+
+- **A person from a picture is read from the front, one picture (WP-PICPERSON).** His build, face and clothes come from
+  the Pose Landmarker's 33 points and the picture's colours between them (src/objects/pictureSubject.js): a person seen
+  from the side or the back, sitting, or partly hidden is not a whole person (the mesh's shape then decides); the face's
+  proportions are the eyes', mouth's, nose's and the ears' span only (no jaw, cheeks or brows: the pose's face points
+  are few); his sex and age are not read (the blank person's); a loose garment and a wide body look alike in a
+  silhouette (the TRELLIS mesh's depth weighs in, 0.4); legs held together read as no gap between the thighs, so
+  trousers may read as a skirt; the same colour above and below the hips (a matching suit) reads as one long garment.
+  Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
+  library's templates in the picture's colours, not their cut. See
+  [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **An animal from a picture is matched by its mesh's shape only (WP-PICPERSON).** The legs' count and length, its
+  length against its height and wings are compared with the 24 species of src/files/rules/pictureSubject.json: species
+  of a like build (a deer and a goat, the eagle and the buzzard) are told apart by little, a bird with its wings
+  folded shows none, an animal lying down or with its legs hidden reads as legless (a snake or an object), and a picture
+  gives no scale (its size is its species' unless a height is given). The import shows the nearest first for the user
+  to change. See [what the picture shows](local-3d-generation.md#what-the-picture-shows-a-person-an-animal-or-an-object).
+- **MediaPipe is fetched on a picture's import (WP-PICPERSON).** What the picture shows is found as it is imported, so
+  the Pose Landmarker's runtime and model come from their CDNs then (once a session; it was only on 🧍 Rig as a
+  person). Offline it cannot run, and the mesh alone decides (no person is found).
 - **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
   in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
   and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
@@ -83,8 +137,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   made for that knife's grip.
 - **The knight's, king's and samurai's protection is still the loadout's vest numbers (WP-REBASE).** Their archetype kits
   keep `armour: 'soft'` (the knight agent's `plates`) for the hits it stops, as before; no vest is drawn under their
-  outfit (setOutfit takes the carrier off), their drawn armour is their outfit's and kit's objects (mail, plate,
-  lamellar). Their skills and fights are kept as they were, so the numbers are too.
+  outfit (setLoadout draws no carrier under an outfit of his own, WP-REBASE stage 2), their drawn armour is their
+  outfit's and kit's objects (mail, plate, lamellar). Their skills and fights are kept as they were, so the numbers are
+  too. The legionary's, the pikeman's and the horse archer's `soft`, the riot police's helmet and armour the same.
+- **An IFAK and water under an outfit of his own are carried unseen (WP-REBASE stage 2).** The archetypes, the civilians,
+  the seamen and the police keep the IFAK and the litre of water their AI load always had (their first aid and weight);
+  under their outfit the soldier's olive pouches are not drawn (operator/rig.js setLoadout, `ownOutfit`) and no pouch of
+  their own is drawn either. A belt pouch or a water skin as a library object would be his kit's own.
+  See [stage 2](people/clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
+- **The patrol officer's 9 mm rides in the flintlock's leather holster (WP-REBASE stage 2).** kit/tools/holster was made
+  for the pirate's flintlock; it holds the officer's pistol on his belt (`gear.holster: 'belt'`) in place of the
+  soldier's black thigh holster box. A modern duty holster would be another entry of kit.json `holsters`.
+- **A squad's soldier's side colour far off is still painted (WP-REBASE stage 2).** Close up he wears his side's uniform
+  as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
+  colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come
+  from the garments.
 
 - **Shaved hair falls as short clippings**, not as whole long locks: a shave or a cut on long hair drops hairs of at most 6 cm (barber.json clippings.len) from the hair drawn under the brush; the hair itself goes when the stroke ends. See [at the barber](people/hair-and-faces.md#at-the-barber-shaved-hair-falls-one-undo-history-wp-barber). (WP-BARBER, 668)
 - **Clippings collide with his hair's colliders** (the head, the torso padded by what he wears, a collar, the upper arms), not his exact skin or cloth mesh, and they land on his feet's floor (his frame's y = 0), not on props or the terrain round him. They are 1-pixel lines and are stepped only while drawn. (WP-BARBER, 668)
@@ -112,3 +179,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
   file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
   file written), till ↺ Built-in.
+
+- **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
+- **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)
+- **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
+- **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
+- **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)

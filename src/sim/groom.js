@@ -176,7 +176,8 @@ export function normalizeGroom(g, kind = 'human') {
     if (Object.keys(f).length) out.flow = f;
   }
   // (FEAT-417: the hair growth zones, a man's or an object's (its own frame); none in an old save: nothing added)
-  const zones = kind === 'human' ? normalizeZones(g.zones, { object: g.object === true }) : null;
+  // (WP-FURBRUSH, the user's 657: a dog's and an animal's zones are its coat's, in its rest frame: sim/coatZones.js)
+  const zones = kind === 'human' ? normalizeZones(g.zones, { object: g.object === true }) : normalizeZones(g.zones, { creature: true });
   if (zones) out.zones = zones;
   return out.regions || out.cells || out.guides || out.flow || out.zones ? out : null;
 }

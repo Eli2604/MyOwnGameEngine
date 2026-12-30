@@ -313,11 +313,76 @@ base: "no, these should be modelled from the general human with their own jewelr
 - **The look bench**: rig-soldier, rig-knight, rig-samurai and rig-pirate (src/files/rules/lookBench.json; the pirate
   from his right, his holster).
 
-Left for later stages: the other archetypes (magician, kung-fu fighter, ninja, legionary, phalangite, horse archer),
-the frigate's and the guns' crews and the city's civilians, with their AI loads kept (stage 2), and a squad's soldiers
-without looks of their own (painted in the uniform for their side's colour); old saves without a base read as the blank
-person with their archetype's kit (stage 3). Limits accepted: [known limitations](../known-limitations.md#people).
-Tests: test/rebase.test.js.
+Left for a later stage: old saves without a base read as the blank person with their archetype's kit (stage 3; until
+then such a kit is worn as the blank person's under an outfit of its own, below). Limits accepted:
+[known limitations](../known-limitations.md#people). Tests: test/rebase.test.js.
+
+#### Stage 2: the other archetypes, the crews, the civilians, the squads' uniforms
+
+The same answer, for everyone else (round 329 stage 2). What the AI reads of each (skills, clips, the load's weight, the
+first aid it carries) is as it was; how he is drawn is the blank person and his own kit.
+
+- **The other archetypes** (ai/archetypes.js): the magician's, kung-fu fighter's, ninja's, legionary's, pikeman's and
+  horse archer's kits name `base: 'person'` and the IFAK and the litre of water a rifleman's base had left in them
+  (`medkit: 'ifak'`, `water: 1`), so their weight (ai/loadout.js kitMass) and their first aid (sim/physiology.js
+  medsOf) are what they were; no soldier's headset, shemagh or sunglasses (the blank person's gear). Their skills,
+  extra nodes, styles and weapons unchanged.
+- **Everyone who is no fighter** carries the blank person's everyday kit (src/files/rules/blankPerson.json `everyday`:
+  `base: 'person'`, nothing in his hands, his IFAK and water, every fighting field named so a kit read as it is says
+  the same): the city's civilians (ai/archetypes.js and world/life/life.js `CIVIL_KIT`: the crowd, the travellers, the
+  trains' riders, a person dressed for the day), the voyages' and the tavern's seamen (world/transport/sea/ashore.js
+  `CREW_KIT`), the feast's guests (sim/feast.js), the climbing gym's people (sim/climbGym.js). Their load was a
+  soldier's base with the fighting fields off; the same weight and first aid.
+- **The police** (world/life/police.js): the blank person with an officer's kit, his pistol in the leather holster on
+  his belt (`gear.holster: 'belt'`, kit/tools/holster), his IFAK and water; the riot police's helmet and armour stay
+  in their kit for the AI (what stops a hit), drawn as the riot outfit's own helmet, gas mask and shield.
+- **The frigate's and the guns' crews**: the seamen of public/examples/groups/frigate-crew.group.json and
+  gun-crew.group.json (the gunner, topman, able seaman, helmsman, carpenter, ship's boy; ai/crews/crewGroups.js
+  SHIP_AGENTS) had kit null, a rifleman's load (the gunner's a machine gun) for any man of them deployed outside a
+  crew; their kit is now the blank person's with a seaman's knife (his own, in its scabbard at his belt), his IFAK and
+  water. A frigate's crew (ai/crews/crewGroups.js crewFromGroup) reads their name, role, level and tree, never a kit:
+  its AI is unchanged. The figures the frigate draws (render/frigateCrew.js) and a boat's boatmen and the faces page's
+  sitters (render/bareFigure.js `stripKit`) wear the blank person's kit (`setLoadout`), not the soldier's with its
+  pieces hidden one by one.
+- **setOutfit hides nothing any more** (operator/rig.js): its block that hid the soldier's carrier, helmet, pack, belt
+  kit, carbine, pistol and headset mic under any other outfit is gone. `setLoadout` draws a kit as it says and knows
+  his outfit (`ownOutfit`: an outfit of his own, not the soldier's): there the outfit's own pieces stand for his
+  helmet, armour and pack (his loadout's numbers stay the AI's: what stops a hit, what he carries) and his IFAK and
+  water are carried in it, not in the soldier's olive pouches; the soldier's webbing (`webbing`) only on a soldier. When
+  he goes into an outfit of his own or back into the soldier's, `setOutfit` puts his kit on again (`kitGivenNow`); a
+  figure given no kit yet (dressed by an outfit alone) is given the blank person's with what he holds. A kit that still
+  starts from the soldier's under an outfit of its own (an old save's man until stage 3, your own figure in the riot
+  police's gear) is worn as the blank person's with what he holds (ai/loadout.js `asPerson`: his primary and what is
+  fitted to it, a pistol at his hip, his own gear; the soldier's load left out), and his own again when he is back in
+  the soldier's outfit. A helmet an outfit's gear wears as its own (the riot police's) stays on through it.
+- **An outfit's gear under a 'none' of his** (people/kit/outfits.js `withOutfitGear`): a kit's `'none'` is no piece, so
+  the outfit's stays (the blank person's face 'none', the soldier's sunglasses off, had taken the riot police's gas mask
+  off a kit from the blank person).
+- **A squad's soldiers' uniform as garments** (ai/friendlyFire.js `sideUniform`, src/files/rules/sideUniforms.json):
+  a squad's or a side's soldier without looks of his own was his sculpt's garments with his side's colour painted over
+  the soldier's uniform; now his sculpt's uniform garments (the smock and cargo trousers, the officer's jacket and
+  trousers) are cut in his side's colour, mixed into their own (`amount` 0.6, the camouflage's dark patches
+  `amount2` 0.4): a blue-grey for blue, a rust brown for red, an olive for green (render/people.js dressNow). The far
+  crowd takes its colours from the same garments (render/crowdFigures.js garmentLook); his own far meshes keep the
+  side's colour painted (`teamLooks`). Looks of his own, a neutral side: as they were.
+
+What looks different: the archetypes' men of a squad or a formation (the testudo, the pike square, the horse archers,
+the arena's kung-fu fighters, the spell hall's magician) without a kit of their own lose the soldier's ear defenders and
+shemagh under their outfit (the blank person's bare head); the city's civilians, the travellers and riders, the
+seamen ashore, the feast's guests and the climbers the same; the patrol officer's pistol rides in the leather holster on
+his belt (it was the soldier's black thigh holster box); a squad's soldiers' smocks and trousers close up are in their
+side's colour. Bench links for before and after: [the user checks](../../plans/PLAN.md#user-checks) (WP-REBASE2).
+Tests: test/rebase2.test.js.
+
+### Dressed from a picture (WP-PICPERSON)
+
+A person made from a picture (FEAT-166; the user's answer 717, 2026-12-30) is the blank person above, shaped by the
+picture and dressed in the library's garments matched to it: src/objects/pictureSubject.js `dressPerson` reads the
+picture's regions between the Pose Landmarker's points (the trunk, the arms, the legs, the feet, between the thighs and
+the shins) and makes each garment a cloth template of this section in the picture's colour, with its length (to the
+hips, knees or ankles), its cut (its ease: tight, fitted, loose) and the library garment it is (kit/garments/shirt,
+tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templates`, as the outfits wear them). His
+kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
 
 ### Cut cloth
 
@@ -1043,8 +1108,8 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 - **On a figure** (operator/headJewels.js, through operator/kitGear.js `jewelParts` and `wearJewellery`):
   - *the head*: each model at each of its points on his head's frame; on the ICT head the point snapped to his own
     head's nearest skin vertex at rest (`snapPoint`: another face's lobe or nose), and following that vertex as his face
-    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); on the sculpted head at the
-    point's sculpted place. Again when his head's shape changes (operator/rig.js `jewelHead`).
+    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); before his own ICT head is built
+    (its files not read yet) at the point's place on the old sculpted head's frame (WP-NOSCULPTHEAD: that head is never drawn). Again when his head's shape changes (operator/rig.js `jewelHead`).
   - *the body* (`bodyPointFrame`): a necklace on the chest's bone, a bracelet on the forearm's by the hand, a band on the
     upper arm's, each along its limb; a ring at its finger segment's middle, sized to the finger, on the hand's bone, and
     at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the

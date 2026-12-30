@@ -23,13 +23,28 @@
  * **Presets** (hairMask.json presets): named areas made into a mask the same way as a stroke (goatee, chinstrap,
  * sideburns, a receding hairline, chest, armpits, arms…); `paintZone(groom, zone, strokes)` and `setZone(groom, zone,
  * spec)` are the pure operations the tools and the panel use (a new groom out, the old one untouched).
+ *
+ * **WP-FURBRUSH** (the user's answers 657, 693, 698, 700; 2026-12-30): a creature's zones (a dog's, a horse's, the dog head
+ * object's: `normalizeZones(Z, { creature: true })`) are its coat's, in its rest frame (frame coat): the built-in `coat` (the
+ * coat as its kind has it is the default, 1 everywhere: a shave takes it away, a grow puts it back) and zones of its own of base
+ * coat (a longer ruff, a clipped patch of another colour); sim/coatZones.js applies them. The built-in scalp, brows and beard
+ * keep a thickness and a root darkness of their own (`builtInLook`; zoneFields reads them). An object's zone keeps the pieces
+ * its brush was on (`pieces`): it grows on those alone.
  */
 import RULES from '../files/rules/hairMask.json' with { type: 'json' };
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 
 export const HAIR_MASK = RULES;
-export const ZONE_BASES = Object.keys(RULES.bases);
+/** The bases a man's or an object's zone can use (a creature's coat base is not one of them). */
+export const ZONE_BASES = Object.keys(RULES.bases).filter((b) => !RULES.bases[b].creature);
 export const BUILT_IN_ZONES = Object.keys(RULES.builtIn);
+/** (WP-FURBRUSH, the user's 657) A creature's zones: its built-in one (coat) and the base of its own (coat), in its rest frame (coat). */
+export const CREATURE_BUILT_IN = RULES.creature.builtIn;
+export const CREATURE_ZONE_BASES = Object.keys(RULES.bases).filter((b) => RULES.bases[b].creature);
+/** (WP-FURBRUSH, the user's 693, 698) What a built-in scalp, brows or beard zone keeps of its own (thickness, root darkness). */
+export const BUILT_IN_LOOK = RULES.builtInLook;
+/** The built-in a zone's name is (a man's or an object's; a creature's with creature): its base, or undefined. */
+export const builtInOf = (name, creature = false) => (creature ? RULES.creature.builtIn[name] : RULES.builtIn[name]);
 export const ZONE_PROPS = ['len', 'dens', 'clump', 'curl', 'lie', 'thick', 'rootDark', 'turn'];
 export const ZONE_OPS = ['grow', 'shave', 'erase'];
 /** The brushes' falloffs (sim/groom.js GROOM_FALLOFFS is this table). x: the distance over the radius, 0..1. */
@@ -436,26 +451,41 @@ const rng = (k, base) => (k === 'len' ? RULES.bases[base]?.len ?? [0, 1.2] : RUL
  * a mask that decodes to nothing dropped, the rest re-encoded; a built-in zone with nothing left dropped. object: an
  * object's groom (its zones' cells by its own frame). null when none.
  */
-export function normalizeZones(Z, { object = false } = {}) {
+export function normalizeZones(Z, { object = false, creature = false } = {}) {
   if (!Z || typeof Z !== 'object' || Array.isArray(Z)) return null;
   const out = {};
   let n = 0;
   for (const [name, z] of Object.entries(Z)) {
     if (n >= RULES.maxZones) break;
     if (!nameRe.test(name) || !z || typeof z !== 'object') continue;
-    const builtIn = RULES.builtIn[name];
-    const base = builtIn ?? (ZONE_BASES.includes(z.base) ? z.base : 'beard');
+    // (WP-FURBRUSH: a creature's zones are its coat's: the built-in coat, its own all of base coat, in its rest frame)
+    const builtIn = builtInOf(name, creature);
+    const base = builtIn ?? (creature ? CREATURE_ZONE_BASES[0] : ZONE_BASES.includes(z.base) ? z.base : 'beard');
     const o = { base };
     const regionOnly = !!builtIn && RULES.builtInRegion.includes(name);
     if (!builtIn && typeof z.label === 'string' && z.label.trim()) o.label = z.label.trim().slice(0, RULES.maxLabel);
     if (!builtIn && typeof z.preset === 'string' && HAIR_PRESETS[z.preset]) o.preset = z.preset;
     const frame = zoneFrame(o, object);
-    if (Number.isFinite(z.h) && z.h > 0 && (object || z.h !== RULES.frames[frame].cell)) o.h = object ? clamp(z.h, RULES.frames.object.min, RULES.frames.object.max) : z.h;
+    const own = object || creature;
+    if (Number.isFinite(z.h) && z.h > 0 && (own || z.h !== RULES.frames[frame].cell)) o.h = own ? clamp(z.h, RULES.frames[frame].min, RULES.frames[frame].max) : z.h;
     if (typeof z.mask === 'string' && z.mask.length && z.mask.length <= RULES.maxMask) {
       const M = HairMask.decode(z.mask, frameCell(frame, o.h), frame);
       if (M.size) o.mask = M.encode();
     }
     if (!o.mask) delete o.h;
+    // (WP-FURBRUSH, the user's 700: an object's zone grows only on the pieces its brush was on: their names)
+    if (object && Array.isArray(z.pieces)) {
+      const P = [...new Set(z.pieces.filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim().slice(0, 60)))].slice(0, RULES.objectPieces);
+      if (P.length) o.pieces = P;
+    }
+    // (WP-FURBRUSH, the user's 693, 698: a built-in scalp, brows or beard keeps its own thickness and root darkness, baked as a
+    // zone of his own bakes them; its other fields are its groom region's)
+    if (regionOnly)
+      for (const k of BUILT_IN_LOOK) {
+        if (!Number.isFinite(z[k])) continue;
+        const [a, b] = rng(k, base);
+        o[k] = clamp(z[k], a, b);
+      }
     if (!regionOnly) {
       for (const k of ZONE_PROPS) {
         if (!Number.isFinite(z[k])) continue;
@@ -487,9 +517,14 @@ function hashStr(s) {
  * regions), the rest its base's defaults (hairMask.json bases) with the colours of its base's region under its own.
  */
 export function zoneFields(name, zone, regions = {}) {
-  const base = RULES.builtIn[name] ?? zone?.base ?? 'beard';
+  const base = RULES.builtIn[name] ?? (RULES.bases[zone?.base] ? zone.base : 'beard');
   const reg = regions[base] ?? {};
-  if (RULES.builtInRegion.includes(name)) return { ...RULES.bases[base].props, ...reg, base };
+  if (RULES.builtInRegion.includes(name)) {
+    // (WP-FURBRUSH: its look its own, the rest its region's)
+    const o = { ...RULES.bases[base].props, ...reg, base };
+    for (const k of BUILT_IN_LOOK) if (Number.isFinite(zone?.[k])) o[k] = zone[k];
+    return o;
+  }
   const o = { ...RULES.bases[base].props, root: reg.root ?? null, tip: reg.tip ?? null, base };
   for (const k of [...ZONE_PROPS, 'root', 'tip', 'flow']) if (zone?.[k] !== undefined) o[k] = zone[k];
   return o;
@@ -506,10 +541,10 @@ const zonesOf = (g) => JSON.parse(JSON.stringify(g?.zones ?? {}));
  * made (base: opts.base, the preset's, a built-in's; props: opts.props). The groom as stored (sim/groom.js
  * normalizeGroom cleans it after).
  */
-export function paintZone(g, name, strokes, { mirror = true, base = null, props = null, preset = null, object = false } = {}) {
+export function paintZone(g, name, strokes, { mirror = true, base = null, props = null, preset = null, object = false, creature = false } = {}) {
   if (!nameRe.test(String(name ?? ''))) throw new Error(`A zone's name: a letter, then letters, digits, _ or - (32 at most): "${name}".`);
   const Z = zonesOf(g);
-  const z = Z[name] ?? { base: RULES.builtIn[name] ?? (ZONE_BASES.includes(base) ? base : 'beard'), ...(props ?? {}), ...(preset ? { preset } : {}) };
+  const z = Z[name] ?? { base: builtInOf(name, creature) ?? (creature ? CREATURE_ZONE_BASES[0] : ZONE_BASES.includes(base) ? base : 'beard'), ...(props ?? {}), ...(preset ? { preset } : {}) };
   const frame = zoneFrame(z, object);
   const M = HairMask.decode(z.mask ?? '', frameCell(frame, z.h), frame);
   let cells = 0;

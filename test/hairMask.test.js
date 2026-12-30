@@ -224,8 +224,8 @@ test('groom.zones: cleaned, old saves unchanged, keys unchanged with none, the s
   const R2 = resolveGroom('human', ctx, normalizeGroom(sc, 'human'));
   assert.notEqual(R2.seedKey, R0.seedKey, 'a painted hairline: the guides grow anew');
   assert.equal(R2.seedKey.startsWith(R0.seedKey), true);
-  // creatures keep none
-  assert.equal(normalizeGroom({ v: 1, zones: { goatee: { mask } } }, 'dog'), null);
+  // (WP-FURBRUSH, the user's 657: a creature keeps its zones too, all of them its coat's, in its rest frame; a man's save and keys as before)
+  assert.equal(normalizeGroom({ v: 1, zones: { goatee: { mask } } }, 'dog').zones.goatee.base, 'coat');
   // an object's groom: its zones in the object's frame, its cell kept
   const og = normalizeGroom({ v: 1, object: true, zones: { beard2: { base: 'beard', mask, h: 0.004 } } }, 'human');
   assert.equal(og.zones.beard2.h, 0.004);

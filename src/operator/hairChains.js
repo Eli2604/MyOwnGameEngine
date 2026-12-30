@@ -24,8 +24,23 @@ import { HairSwing, swingParams, SWING } from '../sim/hairSwing.js';
  * links by his body's motion through the world (a walk's bob, a run, a jump, a turn) and blows them in the wind (sim/hairSwing.js,
  * hairSwing.json): close up every link sprung, the middle rungs one spring for all, none far off; then kept at their length
  * and out of the colliders as before. Without env (or level none) the chains are WP-HAIR3's.
+ *
+ * WP-HAIRCHAINS (hairStyles.json locks): the hair that hangs above the ring (a fringe, a bob's sides, a bun's or an updo's
+ * coil) and a long beard's hanging cards swing on short chains of their own rooted on the head, in classes:
+ *   headColliders(fromHead, fromHeadDir)  → the skull and the neck under the chin (figure space, the bind; on their bones)
+ *   scalpLockGroups(polys, o)             → the scalp's locks (fringe, lock) from the guides (figure space) that miss the ring
+ *   knotGroup(tie, axis, roll, knot)      → a bun's or an updo's one chain from its tie through its coil
+ *   beardLockGroups(B)                    → a long beard's locks from its hanging cards (beardCardArrays's)
+ *   lockRest(groups, caps, o)             → { kind: 'locks', N, K, sets: [{ cls, off, ch }], key } or null
+ *   lockSkin(q, L, B, base)               → a vertex's skin with the locks (base: its skin without them)
+ *   lockSims(L) / lockBase(B, L)          → a HairChainSim a class (its own sim numbers) / the locks' first bone
  */
 export const SIM = RULES.sim;
+export const LOCKS = RULES.locks;
+/** (WP-HAIRCHAINS) The bones a scalp rig has: the ring's (always), then the locks' (always LOCKS.max chains). */
+export const RING_BONES = SIM.chains * SIM.links;
+export const LOCK_BONES = LOCKS.max * LOCKS.links;
+export const BEARD_BONES = LOCKS.beardMax * LOCKS.links;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
@@ -432,7 +447,8 @@ export class HairChainSim {
     const { K, N } = this.ch, S = this.S, r = this.r, p = this.p, prev = this.prev, T = this.T, pads = this.ch.pads;
     // (WP-HAIRSWING: the hair swung by his body's motion through the world and blown by the wind, by the level of detail)
     const sw = this.swingFor(env), hs = Math.min(Math.max(dt, 0), 1 / 20);
-    if (sw) sw.begin(hs, env.world, env.wind, swingParams(env.style, env.wet ?? 0), { shelter: env.shelter ?? 1 });
+    // (WP-HAIRCHAINS: a lock class's own swing where hairSwing.json has one: a fringe, a knot, a beard; else his style's)
+    if (sw) sw.begin(hs, env.world, env.wind, swingParams(this.swingStyle ?? env.style, env.wet ?? 0), { shelter: env.shelter ?? 1 });
     const chainSw = sw && this.swingLevel === 'chain', sway = sw && this.swingLevel === 'sway' ? this.sway : null;
     const q2 = (this._q2 ??= [0, 0, 0]), Lp = (this._Lp ??= new Float64Array(N + 1)), Ld = (this._Ld ??= new Float64Array((N + 1) * 3));
     let tipN = 0, tx = 0, ty = 0, tz = 0;
@@ -654,4 +670,198 @@ export class HairChainSim {
     }
     return out;
   }
+}
+
+/* ---------- WP-HAIRCHAINS: the locks (hair hanging above the ring, a knot, a long beard) ---------- */
+const LOCK_ORDER = ['fringe', 'lock', 'knot', 'beard'];
+/** A polyline's cumulative arc lengths. */
+function arcOf(P) {
+  const a = [0];
+  for (let s = 1; s < P.length; s++) a.push(a[s - 1] + Math.hypot(P[s][0] - P[s - 1][0], P[s][1] - P[s - 1][1], P[s][2] - P[s - 1][2]));
+  return a;
+}
+/** The point at arc length t along P (arc: arcOf(P)). */
+function pointAt(P, arc, t) {
+  let s = 1;
+  while (s < P.length - 1 && arc[s] < t) s++;
+  const a = P[s - 1], b = P[s], l = arc[s] - arc[s - 1], f = l > 1e-9 ? clamp((t - arc[s - 1]) / l) : 0;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+/** P resampled from its share `from` of its length to its tip in N steps (N + 1 points). */
+export function resampleFrom(P, from, N) {
+  const arc = arcOf(P), L = arc[arc.length - 1], s0 = L * from;
+  return Array.from({ length: N + 1 }, (_, j) => pointAt(P, arc, s0 + ((L - s0) * j) / N));
+}
+/**
+ * The colliders the locks also swing against (hairStyles.json locks.colliders, head-local): the skull and the neck under the
+ * chin, carried into figure space (the bind) by fromHead and fromHeadDir (operator/hairBuild.js), each on its bone.
+ */
+export function headColliders(fromHead, fromHeadDir, L = LOCKS) {
+  const ex = fromHeadDir([1, 0, 0]);
+  return Object.entries(L.colliders ?? {}).map(([name, c]) => frame({ name, bone: c.bone, a: fromHead(c.a), b: fromHead(c.b), rx: c.rx, rz: c.rz, ry: c.ry, cap: c.cap ?? true, ex }));
+}
+/** The mean of polylines of equal length. */
+function meanOf(M) {
+  return M[0].map((_, j) => [0, 1, 2].map((k) => M.reduce((x, P) => x + P[j][k], 0) / M.length));
+}
+/**
+ * The scalp's locks from the guides (polys: figure space polylines, the bind): a guide missing the ring's chains (its lowest
+ * point above sim.rootY − sim.minDrop; every guide when o.ring is false: a bob), at least locks.minLen long, whose tip hangs
+ * locks.minDrop below its point at locks.from, binned by its root's angle round the head (o.centre: the head's middle [x, z],
+ * 0 in front); a bin of locks.minGuides a lock: the mean of their paths from that point (fringe within locks.fringeArc of the
+ * front, else lock). → [{ cls, pts (N + 1), members }].
+ */
+export function scalpLockGroups(polys, o = {}, L = LOCKS) {
+  const ring = o.ring !== false, c = o.centre ?? SIM.axis, B = L.bins, N = L.links, lo = (o.y0 ?? SIM.rootY) - SIM.minDrop;
+  const bins = Array.from({ length: B }, () => []);
+  for (const P of polys ?? []) {
+    if (!P || P.length < 2) continue;
+    let ymin = Infinity;
+    for (const p of P) ymin = Math.min(ymin, p[1]);
+    if (ring && ymin < lo) continue;
+    const arc = arcOf(P), len = arc[arc.length - 1];
+    if (len < L.minLen) continue;
+    const at = pointAt(P, arc, len * L.from), tip = P[P.length - 1];
+    if (at[1] - tip[1] < L.minDrop) continue;
+    const a = Math.atan2(P[0][0] - c[0], P[0][2] - c[1]);
+    bins[(((Math.round((a / TAU) * B)) % B) + B) % B].push(resampleFrom(P, L.from, N));
+  }
+  const out = [];
+  bins.forEach((M, i) => {
+    if (M.length < L.minGuides) return;
+    const ang = Math.abs(Math.atan2(Math.sin((i / B) * TAU), Math.cos((i / B) * TAU)));
+    out.push({ cls: ang < L.fringeArc ? 'fringe' : 'lock', pts: meanOf(M), members: M });
+  });
+  return out;
+}
+/**
+ * A bun's or an updo's coil as one chain (figure space): from its tie along its axis (unit) through the coil's middle (knot.out)
+ * and past it by locks.knot.past × its radius, carried by roll (its rollDir × roll) as it goes. → a group.
+ */
+export function knotGroup(tie, axis, roll, K, L = LOCKS) {
+  const N = L.links, far = K.out + K.r * L.knot.past;
+  const pts = Array.from({ length: N + 1 }, (_, j) => [0, 1, 2].map((k) => tie[k] + (axis[k] * far + (roll?.[k] ?? 0)) * (j / N)));
+  return { cls: 'knot', pts, members: [] };
+}
+/**
+ * A long beard's locks (WP-BEARDGROOM's hanging cards, B: beardCardArrays's or mergeBeards' with hang): its cards whose tip hangs
+ * (hang ≥ locks.beard.hang) binned by their root's x across the chin (xOf: a figure point's head-local x; locks.beard.bins over
+ * ± locks.beard.x), each from the last point before it hangs to its tip; a bin of locks.minGuides a lock. → [{ cls: 'beard', pts, members }].
+ */
+export function beardLockGroups(B, xOf = (p) => p[0], L = LOCKS) {
+  if (!B?.hang || !B.userData?.hangs) return [];
+  const P = B.attrs.position[0], H = B.hang, perV = B.userData.perV, segs = perV / 2 - 1, n = H.length / perV, BL = L.beard, N = L.links;
+  const bins = Array.from({ length: BL.bins }, () => []);
+  for (let c = 0; c < n; c++) {
+    const v0 = c * perV;
+    if (!(H[v0 + perV - 1] >= BL.hang)) continue;
+    const mid = (s) => [0, 1, 2].map((k) => (P[(v0 + s * 2) * 3 + k] + P[(v0 + s * 2 + 1) * 3 + k]) / 2);
+    let s0 = 0;
+    while (s0 < segs && !(H[v0 + (s0 + 1) * 2] > 0)) s0++;
+    const poly = [];
+    for (let s = s0; s <= segs; s++) poly.push(mid(s));
+    if (poly.length < 2) continue;
+    const x = xOf(mid(0)), i = clamp(Math.floor(((x + BL.x) / (2 * BL.x)) * BL.bins), 0, BL.bins - 1);
+    bins[i].push(resampleFrom(poly, 0, N));
+  }
+  return bins.filter((M) => M.length >= L.minGuides).map((M) => ({ cls: 'beard', pts: meanOf(M), members: M }));
+}
+/**
+ * The locks' chains at rest (figure space, the bind): the groups (scalpLockGroups, knotGroup, beardLockGroups) by class, at
+ * most o.max (locks.max) chains, each point kept out of the colliders (caps: the body's, a worn collar, headColliders) by its
+ * own pad (how much nearer the body its members lie than it does, + sim.spread), as the ring's are, so at rest none moves.
+ * → { kind: 'locks', N, K, sets: [{ cls, off (its first chain among the locks), ch (a chain set as chainRest's, + arc, reach,
+ * band) }], key } or null.
+ */
+export function lockRest(groups, caps = [], o = {}, L = LOCKS) {
+  const N = L.links;
+  const G = (groups ?? []).filter((g) => g?.pts?.length === N + 1).sort((a, b) => LOCK_ORDER.indexOf(a.cls) - LOCK_ORDER.indexOf(b.cls)).slice(0, o.max ?? L.max);
+  if (!G.length) return null;
+  const sets = [];
+  let off = 0, h = 2166136261;
+  for (const cls of LOCK_ORDER) {
+    const gs = G.filter((g) => g.cls === cls);
+    if (!gs.length) continue;
+    const S = { ...SIM, ...(L.classes[cls]?.sim ?? {}) }, K = gs.length;
+    const pts = new Float32Array(K * (N + 1) * 3), pads = new Float32Array(K * (N + 1)), arc = new Float32Array(K * (N + 1));
+    gs.forEach((g, i) => {
+      for (let j = 0; j <= N; j++) {
+        const p = g.pts[j].slice(), k = i * (N + 1) + j;
+        if (j > 0) {
+          let near = Infinity;
+          for (const m of g.members ?? []) near = Math.min(near, clearOf(m[j], caps));
+          const c = near < Infinity ? clearOf(p, caps) : Infinity;
+          if (c < Infinity) pads[k] = Math.max(0, c - Math.max(0, near) + S.spread);
+          pushAll(p, caps, S.pad + pads[k], 4);
+        }
+        pts.set(p, k * 3);
+        if (j > 0) arc[k] = arc[k - 1] + Math.hypot(p[0] - pts[k * 3 - 3], p[1] - pts[k * 3 - 2], p[2] - pts[k * 3 - 1]);
+      }
+    });
+    for (let k = 0; k < pts.length; k++) h = Math.imul(h ^ Math.round(pts[k] * 1e4), 16777619);
+    h = Math.imul(h ^ (LOCK_ORDER.indexOf(cls) + 1), 16777619);
+    const reach = cls === 'knot' ? L.knot.reach : cls === 'beard' ? L.beard.reach : L.reach;
+    sets.push({ cls, off, ch: { K, N, pts, pads, arc, used: new Uint8Array(K * N).fill(1), chainUsed: Array(K).fill(true), cls, reach, band: L.band } });
+    off += K;
+  }
+  const key = 'L' + (h >>> 0).toString(36);
+  for (const s of sets) s.ch.key = key + s.cls;
+  return { kind: 'locks', N, K: off, sets, key };
+}
+/** The locks' first bone in a skeleton (B.lockBase, else after his bones and the ring's: a scalp rig). */
+export const lockBase = (B) => B.lockBase ?? B.nFig + RING_BONES;
+/**
+ * A vertex's skin with the locks (q figure space, the bind): its two nearest lock chains within their reach (locks.reach and the
+ * class's), blended by distance, each its share fading in over locks.band from the chain's root (the root's part stays where
+ * base puts it: the head) and out by the distance; on a chain the two links either side of where it lies along it, as the
+ * ring's. base: the skin without locks (chainSkin's, heightSkin's). → [[bone, weight]] (≤ 4, summing to 1).
+ */
+export function lockSkin(q, L, B, base = null) {
+  const W0 = base ?? heightSkin(q, B);
+  if (!L?.sets?.length) return W0;
+  const N = L.N, b0 = lockBase(B), near = [];
+  for (const s of L.sets) {
+    const ch = s.ch, P = ch.pts, A = ch.arc;
+    for (let i = 0; i < ch.K; i++) {
+      let bd = Infinity, bu = 0, ba = 0;
+      for (let j = 0; j < N; j++) {
+        const a = (i * (N + 1) + j) * 3, ex = P[a + 3] - P[a], ey = P[a + 4] - P[a + 1], ez = P[a + 5] - P[a + 2];
+        const qx = q[0] - P[a], qy = q[1] - P[a + 1], qz = q[2] - P[a + 2], ll = ex * ex + ey * ey + ez * ez || 1e-12;
+        const t = clamp((qx * ex + qy * ey + qz * ez) / ll), d = Math.hypot(qx - ex * t, qy - ey * t, qz - ez * t);
+        if (d < bd) (bd = d), (bu = (j + t) / N), (ba = A[i * (N + 1) + j] + t * Math.sqrt(ll));
+      }
+      if (bd < ch.reach[1]) near.push({ s, i, d: bd, u: bu, along: ba });
+    }
+  }
+  if (!near.length) return W0;
+  near.sort((x, y) => x.d - y.d);
+  const two = near.slice(0, 2), dd = two.length > 1 ? two[0].d + two[1].d : 0;
+  const W = new Map();
+  let K = 0;
+  two.forEach((c, n) => {
+    const share = two.length > 1 ? (dd > 1e-9 ? two[1 - n].d / dd : 0.5) : 1;
+    const k = share * (1 - sstep(c.s.ch.reach[0], c.s.ch.reach[1], c.d)) * sstep(0, c.s.ch.band, c.along);
+    if (!(k > 1e-4)) return;
+    K += k;
+    const lv = c.u * N - 0.5, jA = clamp(Math.floor(lv), 0, N - 1), jB = Math.min(jA + 1, N - 1), wl = jA === jB ? 0 : clamp(lv - jA);
+    const bi = b0 + (c.s.off + c.i) * N;
+    for (const [b, w] of [[bi + jA, k * (1 - wl)], [bi + jB, k * wl]]) if (w > 1e-4) W.set(b, (W.get(b) ?? 0) + w);
+  });
+  if (!(K > 1e-4)) return W0;
+  for (const [b, w] of W0) W.set(b, (W.get(b) ?? 0) + w * (1 - K));
+  const top = [...W].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((x, e) => x + e[1], 0) || 1;
+  return top.map(([b, w]) => [b, w / tot]);
+}
+/** A vertex's skin with the ring's chains (below their root) and the locks (above it, or everywhere without a ring). */
+export function hairSkin(q, ring, locks, B) {
+  const base = chainSkin(q, ring, B);
+  return ring && q[1] < ring.y0 ? base : lockSkin(q, locks, B, base);
+}
+/** The locks' simulations: one HairChainSim a class, with that class's sim numbers (locks.classes) and swing (hairSwing.json styles[cls], else his style's). → [{ sim, off, cls }]. */
+export function lockSims(L) {
+  return (L?.sets ?? []).map((s) => {
+    const sim = new HairChainSim(s.ch, { ...SIM, ...(LOCKS.classes[s.cls]?.sim ?? {}) });
+    sim.swingStyle = SWING.styles[s.cls] ? s.cls : null;
+    return { sim, off: s.off, cls: s.cls };
+  });
 }
