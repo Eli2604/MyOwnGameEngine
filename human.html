@@ -14,6 +14,13 @@
   #rightPane label { display:block; margin:4px 0; }
   #rightPane input[type=range] { width:150px; vertical-align:middle; }
   #rightPane .hint { color:#aaa; font-size:12px; margin:4px 0; }
+  /* (WP-HUMANTEETH: the 🦷 teeth tab, rig/teethGroup.js: each row's 16 teeth on one line) */
+  #rightPane [data-id="teethControls"] .row { display:flex; flex-wrap:wrap; align-items:center; gap:1px; }
+  #rightPane [data-id="teethControls"] .row > span { flex-basis:100%; }
+  #rightPane [data-id="teethControls"] .row button { margin:0; }
+  #rightPane [data-id="teethControls"] button[data-id^="tooth-"], #rightPane [data-id="teethControls"] button[data-id^="toothBack-"] { width:15px !important; padding:0 !important; }
+  #rightPane [data-id="teethControls"] .lab { font-weight:bold; margin-top:6px; }
+  #rightPane [data-id="teethControls"] button.on { background:#3a6ea5; }
 </style>
 </head>
 <body>
@@ -35,7 +42,13 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…&missing=<strip 0..19>,…&crooked=0..1   (FEAT-376) a tooth's own moves (each
               -1..1), the missing teeth; the ICT head's and (WP-TEETH3) the sculpted head's close-up teeth (&head=sculpted&teethClose=1).
-              A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which)
+              A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which; WP-HUMANTEETH the
+              🦷 teeth tab opened on it)
+    🦷 teeth tab   (WP-HUMANTEETH) the Rig's 😀 Face tab's 🦷 Teeth group (rig/teethGroup.js teethControls, one builder for
+              both): the teeth set, tongue set, shade, size, gaps, crooked, uneven, every one of the 32 teeth missing or there
+              (a molar too: face.missingBack), presets, braces, the tooth picked turned, shifted, tipped, longer, shorter; on
+              every figure at once, kept in the agent bound as the strand and emotion edits are (&agent=, 💾 Save to agent);
+              faceLab.teethTab { pick(slot), tooth, open(jaw) }
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
@@ -157,6 +170,8 @@ import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
 import { loadTeethSet } from './src/models/teethSet.js';
 import { mountStrandPanel } from './src/rig/strandEditTab.js';
+import { teethControls, withTeethOf } from './src/rig/teethGroup.js';
+import { normalizeFace } from './src/sim/faceSculpt.js';
 import { emotionEditor } from './src/rig/emotionEditor.js';
 import { FACE_FIELDS } from './src/sim/faceSculpt.js';
 import { mountHeadCloth } from './src/ui/headClothLab.js';
@@ -695,6 +710,8 @@ lab.pickTooth = (x, y) => {
     if (p && (!best || p.dist < best.dist)) best = { ...p, who: k };
   });
   lab.toothPicked = best ? { slot: best.slot, who: best.who } : null;
+  // (WP-HUMANTEETH: the 🦷 teeth tab opened on it)
+  if (best) lab.teethTab?.pick(best.slot);
   toothSay.style.display = 'block';
   toothSay.textContent = best ? `🦷 ${best.slot < 16 ? 'Upper' : 'Lower'} ${(best.slot % 16) + 1} of 16 (his right first; slot ${best.slot})` : '🦷 No tooth there (open his mouth: &jaw=0.8)';
   return lab.toothPicked;
@@ -919,6 +936,51 @@ const rpTab = (name, label) => {
   b.onclick = () => { rpActive = name; drawRightPane(); };
   return b;
 };
+// (WP-HUMANTEETH, the user's 2026-12-30: "a teeth group where you can arrange and define teeth": the Rig's 😀 Face tab's 🦷 Teeth
+// group, rig/teethGroup.js teethControls (one builder for both), on the 🦷 teeth tab. His teeth (the group's keys, his other looks
+// kept) given to every figure and shown at once; kept in the agent bound when let go, as the strand and emotion edits are
+// (lab.strands.touch(): &agent=<name>, or 💾 Save to agent). A click on a tooth in his open mouth picks it (lab.pickTooth).
+const teethTab = { tooth: { i: 7 }, jaw: null };
+const teethTabSet = (F, done = true, redraw = false) => {
+  const face = normalizeFace(F) ?? {};
+  lab.figs.forEach((f) => {
+    f.looks = { ...(f.looks ?? {}), face: withTeethOf(f.looks?.face, face) };
+    f.applyFace();
+  });
+  if (done) lab.strands.touch();
+  if (redraw && rpActive === 'teeth') drawRightPane();
+};
+function drawTeethTab(box) {
+  const T = teethTab;
+  const open = document.createElement('button');
+  open.dataset.id = 'teethOpenMouth';
+  open.textContent = T.jaw ? '😐 Close his mouth' : '😮 Open his mouth';
+  open.title = 'His jaw held open to see his teeth (a click on one picks it)';
+  open.onclick = () => lab.teethTab.open(T.jaw ? null : 0.8);
+  box.append(Object.assign(document.createElement('div'), { textContent: '🦷 Teeth', style: 'font-weight:bold' }),
+    Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Arrange and define his teeth: every figure gets them. Click a tooth in his open mouth to pick it.' }),
+    open, teethControls({ face: () => fig.looks?.face ?? null, set: teethTabSet, tooth: T.tooth, draw: () => drawRightPane() }));
+}
+lab.teethTab = {
+  /** A tooth picked (the set's slot 0..31, each row from his right, the upper first): the 🦷 teeth tab opened on it. */
+  pick(slot) {
+    if (!(Number.isInteger(slot) && slot >= 0 && slot < 32)) return false;
+    teethTab.tooth.i = slot;
+    if (focusPart === 'head') (rpActive = 'teeth'), drawRightPane();
+    return true;
+  },
+  get tooth() {
+    return teethTab.tooth.i;
+  },
+  /** His jaw held open (0..1) to see the teeth, or let go (null). */
+  open(jaw) {
+    teethTab.jaw = jaw ?? null;
+    lab.pose(jaw ? { ...(manual ?? {}), jaw } : null);
+    if (rpActive === 'teeth') drawRightPane();
+  },
+  /** The face the tab shows (the first figure's). */
+  face: () => fig.looks?.face ?? null,
+};
 function drawRightPane() {
   showMarkers(rpActive === 'controls' || rpActive === 'actions');
   if (rpActive !== 'emotions') emo.show(false);
@@ -965,7 +1027,7 @@ function drawRightPane() {
     }
     return;
   }
-  rpTabs.replaceChildren(...['emotions','jewelry','scars','controls','actions'].map((n) => rpTab(n, n)));
+  rpTabs.replaceChildren(...['emotions','jewelry','scars','teeth','controls','actions'].map((n) => rpTab(n, n === 'teeth' ? '🦷 teeth' : n)));
   if (rpActive === 'emotions') {
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
@@ -1015,6 +1077,8 @@ function drawRightPane() {
     brSel.onchange = () => lab.teethLook({ braces: brSel.value });
     brL.append(brSel);
     rpBody.append(glL, brL);
+  } else if (rpActive === 'teeth') {
+    drawTeethTab(rpBody);
   } else if (rpActive === 'scars') {
     const scar = { x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: 0 };
     for (const [k, label, min, max, step] of [['x','Across',-0.08,0.08,0.002],['y','Up',-0.12,0.09,0.002],['len','Length',0.005,0.08,0.002],['w','Width',0.001,0.01,0.001],['rot','Rotation',-180,180,1],['age','Age',0,1,0.05]]) {

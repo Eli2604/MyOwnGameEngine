@@ -6,7 +6,8 @@
  *
  * A tooth's numbers: his teeth set's slot (models/teethSet.js: turn, along, out, tilt, len, size, state), the face's sliders
  * by his seed (teethCrooked, teethUneven), his own per tooth (face.teethEach: { <slot>: { turn, along, out, tilt, len } }, each
- * -1..1: the head editor's tooth picker) and the face's missing teeth (its 20 front teeth, sim/faceSculpt.js).
+ * -1..1: the head editor's tooth picker) and the face's missing teeth (its 20 front teeth, sim/faceSculpt.js; WP-HUMANTEETH the
+ * 12 molars behind them too, face.missingBack by the set's slot: every one of the 32 can be missing, folded into its root).
  *
  *   TEETH_VARY                       the rules
  *   TEETH_VARY_FIELDS                the sliders (the teeth group): teethCrooked, teethUneven
@@ -105,13 +106,16 @@ const S = TEETH_VARY.slot, CW = TEETH_VARY.classWeight;
 /**
  * Each tooth's moves (by the set's slot, 0..31): his teeth set's (set: resolved, models/teethSet.js teethSet; null none or not read), his
  * seed's crooked and uneven teeth (face.teethCrooked, teethUneven: ctx.seed or face.markSeed the seed), his own
- * (face.teethEach), his missing front teeth (face.missing: the strip's 20). → [{ turn, along, out, tilt (rad, m), len, size (×), gone }].
+ * (face.teethEach), his missing front teeth (face.missing: the strip's 20) and back teeth (face.missingBack: the set's slots
+ * behind them, WP-HUMANTEETH), each list given in place of the set's there. → [{ turn, along, out, tilt (rad, m), len, size (×), gone }].
  */
 export function toothMoves(face, ctx = {}, set = null) {
   const crooked = clamp(num(face?.teethCrooked), 0, 1), uneven = clamp(num(face?.teethUneven), 0, 1);
   const R = crooked || uneven ? rng(hash(face?.markSeed ?? ctx?.seed ?? 'teeth') ^ 0x7ee7) : null;
   const C = TEETH_VARY.crooked, U = TEETH_VARY.uneven;
   const strip = Array.isArray(face?.missing) ? new Set(face.missing.filter((k) => Number.isInteger(k) && k >= 0 && k < 20).map(stripSlot)) : null;
+  // (WP-HUMANTEETH: the molars behind the strip's 20, by the set's slot)
+  const back = Array.isArray(face?.missingBack) ? new Set(face.missingBack.filter((i) => Number.isInteger(i) && !STRIP.includes(i))) : null;
   const out = [];
   for (let i = 0; i < 32; i++) {
     const s = set?.slots?.[i] ?? null;
@@ -139,6 +143,7 @@ export function toothMoves(face, ctx = {}, set = null) {
     }
     // (the face's missing: its 20 front teeth, over the set's there; the set's own further back)
     if (strip && STRIP.includes(i)) gone = strip.has(i);
+    else if (back && !STRIP.includes(i)) gone = back.has(i);
     out.push({
       turn: clamp(turn) * S.turn * RAD,
       along: clamp(along) * S.along,

@@ -1980,7 +1980,9 @@ figure's space; the moving head's shapes move them as before, the jaw the lower 
 - his face's **Crooked teeth** and **Uneven teeth** sliders: each tooth's own randoms by his seed (incisors most, molars
   least: the rules' class weights);
 - **his own** per tooth (`looks.face.teethEach: { <slot 0..31>: { turn, along, out, tilt, len } }`, each -1..1);
-- his face's missing teeth (`missing`, the strip's 20 front teeth, over the set's there).
+- his face's missing teeth (`missing`, the strip's 20 front teeth, over the set's there), and (WP-HUMANTEETH) the 12
+  molars behind them (`missingBack`, by the set's slot: 0..2, 13..18, 29..31), so **every one of the 32 can be missing**
+  through his face; either list, when given, stands in place of the set's there (`[]`: every one there).
 
 What 1 means (degrees, millimetres) is in `src/files/rules/teethVary.json` `slot`. A head with all its teeth as they grow
 shares the plain rest head; the moves are in its key (and the face's: `ictFaceKey`), so a set read later builds it again.
@@ -2000,6 +2002,24 @@ teeth. Now each molar lies a band past the ten (ictHead.js `ictAttributes`): it 
 missing or gold (garment.js: `ow`), so a missing tooth darkens only itself. The WebGPU path reads the strip the same way
 (WP-TEETH4: render/tslFace.js `teethStripMarks`, its `own` the GLSL's `ow`; no uniform added): each of the 32 teeth on
 WebGL's slot, the molars on none (test/teeth4.test.js).
+
+**Every tooth missing** (WP-HUMANTEETH, round 316): the face's `missing` covered only the strip's 20 front teeth; a molar
+went only with a teeth set. The painted strip's masks are one float each (`uFX` 7.x missing, 12.w gold: exact up to 24 bits)
+and it paints only the ten teeth a row (its molars a band past them that keep the end slot's shade, above), so the strip
+keeps its 20. The molars go by the ICT head's per-tooth folding instead: `looks.face.missingBack` (sim/faceSculpt.js
+`BACK_SLOTS`, `backMissing`, `missingSlots`, `withToothMissing`) is read by sim/teethVary.js `toothMoves` (their `gone`),
+so `applyToothMoves` folds the tooth into its root on the head at rest (the rest head's key has it); the sculpted head's
+close-up teeth fold it too (operator/faceTeeth.js `teethUniforms`'s `over.missingBack`, operator/rig.js `applyFace`), and
+MakeHuman's teeth (`mhTeeth`) by the same moves. Per the level of detail, that is the close rung only, where the molars can
+be seen; further out the strip shows the front 20 as before. No GLSL or WebGPU change: both paths' strips are as they were
+(test/teeth4.test.js), so a missing premolar or molar leaves its neighbours' colour. The teeth presets clear `missingBack`
+with `missing`; a new teeth set clears both.
+
+**The 🦷 Teeth group, one builder** (WP-HUMANTEETH): src/rig/teethGroup.js `teethControls(env)` builds the whole group: the
+teeth set and tongue set, the sliders (shade, size, gaps, crooked, uneven), the missing teeth as two rows of 16 from his
+right (▮ a front tooth, ▪ a molar, · missing; the set's shown until one is toggled), the presets, braces and the tooth picked
+(from the list or a click on it in his open mouth) turned, shifted, tipped, longer or shorter, missing or put back. The Rig's
+😀 Face tab (rig/facePanel.js) and human.html's 🦷 teeth tab ([below](#the-human-labs-teeth-tab-wp-humanteeth)) both call it.
 
 **Dental braces** (`looks.face.braces`: a style of the rules' `braces.styles`: steel, gold, clear ceramic brackets on a
 steel wire): a bracket on the front of each present tooth from the first molars to the first molars (sim/teethVary.js
@@ -2179,6 +2199,21 @@ the choice, and with people (`&person=1` or `n` > 1) the choice's sex draws them
 head preset is read before the figures are made, the dog's object before the first frame, so a bench shot has them.
 ↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`, `sculpted`).
 **Tests:** test/humanPage.test.js.
+
+The lab's right pane has tabs: **emotions**, **jewelry**, **scars**, **🦷 teeth** (below), **controls** and **actions**.
+
+### The human lab's teeth tab (WP-HUMANTEETH)
+
+The user, 2026-12-30: "Extend the human.html to have a teeth group where you can arrange and define teeth". The **🦷 teeth**
+tab of human.html's right pane is the Rig's 😀 Face tab's 🦷 Teeth group, built by the same function (src/rig/teethGroup.js
+`teethControls`, [above](#teeth-that-differ-crooked-uneven-missing-braces-feat-376)), with a **😮 Open his mouth** button (his
+jaw held at 0.8; `faceLab.teethTab.open(jaw | null)`). What it sets (the group's keys, `TEETH_FACE_KEYS`: the teeth and
+tongue sets, `missing`, `missingBack`, `teethEach`, `braces` and the teeth's sliders) is given to every figure on the
+page at once, his other looks kept (`withTeethOf`), and, as the strand and emotion edits are (WP-FACEEDIT), kept when let go
+in the person of the Rig's library the page is bound to (`&agent=<name>`, or 🧵 Strands' 💾 Save to agent:
+`lab.strands.touch()`). A click on a tooth in his open mouth (the Rig's pick on the ICT head's teeth, WP-TEETH3:
+rig/headBrush.js `toothPickOf`) opens the tab on that tooth (`faceLab.teethTab.pick(slot)`, `faceLab.teethTab.tooth`).
+**Tests:** test/humanTeeth.test.js (the shared builder in both places, a molar folded on the ICT head, the page's wiring).
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 
