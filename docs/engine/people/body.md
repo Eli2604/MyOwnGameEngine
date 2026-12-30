@@ -472,9 +472,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
   are 30 000 vertices and 20 000 triangles in one draw.
 - **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
   lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
-  Where it grows is painted since FEAT-420 ([body hair where it is painted](#body-hair-where-it-is-painted-feat-420)); the
-  cold raises the skin's bumps but not the hair: its rising in the cold is planned in
-  [the hair growth brushes plan](../../plans/hair-growth-brushes.md) (FEAT-421).
+  Where it grows is painted since FEAT-420 ([body hair where it is painted](#body-hair-where-it-is-painted-feat-420)), and
+  it rises in the cold since FEAT-421 ([body hair in the cold and wet](#body-hair-in-the-cold-and-wet-feat-421)); the
+  overview is [hair zones](hair-zones.md).
 
 ### The backs of the hands
 
@@ -510,7 +510,7 @@ Tests: test/handBacks.test.js.
 
 ### Body hair where it is painted (FEAT-420)
 
-WP-HAIRZONE4 (round 313, 2026-12-30; stage 4 of [the hair growth brushes plan](../../plans/hair-growth-brushes.md#what-stage-4-delivered-wp-hairzone4-round-313-2026-12-30)):
+WP-HAIRZONE4 (round 313, 2026-12-30; part of [hair zones](hair-zones.md#short-body-hair-from-the-same-mask-feat-420)):
 the body zones painted with 🌱 Grow here and 🪒 Shave (the Rig's ✂ Groom tab, [painting where hair grows](hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419)),
 the assistant's `paintHair` and `setHairZone`, or human.html `&hairZone=chest:shave` say where the short body hair grows,
 how long it is and which way it lies, in the paint and in the cards. Numbers in src/files/rules/bodyHair.json `mask`. Tests:
@@ -546,14 +546,12 @@ test/bodyHairMask.test.js.
 - **The cards** (operator/bodyHairCards.js, `o.density`): on his own chart the roots, their length and their lie's turn are
   the chart's (`chartDensity`, the shader's sums on the CPU: the same texel, bilinear), so none grow where a zone is shaved;
   built again when his chart changes. Nothing painted: the formulas, as before, card for card.
-- **Not yet**: a zone grown where his region's amount is 0 (a woman's chest) shows nothing (the paint is × the amount by
-  sex, age and growth); the trunk's side strip (|z| < 3 cm) mixes the chest's and the back's amounts by the formulas' own
-  blend, so a man whose chest and back amounts differ has the strip a little off; per-zone colours (one body-hair colour,
-  the plan's choice); the bake runs on the page's thread (no worker).
+- **Its limits** (a zone painted where his region's amount is 0, the trunk's side strip, one body-hair colour, the bake on
+  the page's thread): [known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422).
 
 ### Body hair in the cold and wet (FEAT-421)
 
-WP-HAIRCOLD (round 370, 2026-12-30; stage 5 of [the hair growth brushes plan](../../plans/hair-growth-brushes.md#request-2-short-body-hair-from-the-same-mask)):
+WP-HAIRCOLD (round 370, 2026-12-30; part of [hair zones](hair-zones.md#in-the-cold-and-wet-feat-421)):
 the chill that raises his goose bumps raises his body hair too, and wet plasters it flat. Numbers in
 src/files/rules/bodyHair.json `look.cold` and `cards.coldTilt`. Tests: test/bodyHairCold.test.js. human.html `&cold[=0..1]`
 holds every figure's chill (render/bodyWetLab.js `cold`; with `&bodyWet` to see it cancelled).
@@ -573,9 +571,9 @@ holds every figure's chill (render/bodyWetLab.js `cold`; with `&bodyWet` to see 
   region); on WebGL it joins the trace's wet (`vTrW.x`, the fragment's `furWetL`), on WebGPU it rides in `vCard.z` (no new
   vertex output). `uBhUp` (x the goose bumps, y `coldTilt − tilt`) turns each single strand about its root, off the skin, by
   y × max(0, x − its wet), before skinning. operator/bodyHairFig.js `bodyHairWeather` sets both every frame; the head's hair,
-  the beard and the brows keep 0 (the plan's default: the cold raises only the body's short hair).
-- **Not yet**: the four groups are not left and right (a wet left forearm wets the right's cards too); the lift turns the
-  whole hair about its root by the mean tilt (its own jitter kept on top); the cold's sheen not on WebGPU.
+  the beard and the brows keep 0 (the cold raises only the body's short hair).
+- **Its limits** (four wet groups, not left and right; the lift by the mean tilt; the cold's sheen WebGL only):
+  [known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422).
 
 ### Wet skin
 

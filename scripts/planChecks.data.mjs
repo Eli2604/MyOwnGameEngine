@@ -3461,7 +3461,7 @@ export const CHECKS = {
       answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
     // (WP-AGESKIN4, round 402: the user's check 827 at 75, 'still looks quite young', and his answer 813)
     { wp: 'WP-AGESKIN4', title: 'At 75 and 90 he reads as old at rest: furrows, folds, hooded lids, bags, hollows, thin lips; 20 and 45 as before', link: '/human.html?age=75&dist=0.9',
-      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): at rest, deep forehead furrows, crow\'s feet, a nasolabial fold from the nose\'s wing past the mouth\'s corner with the cheek bulging over it, and a marionette line on to the jowl; the upper lids hooded, the brows\' tails lower, puffy bags with a darker hollow under them, the eyes a little sunken; hollow temples and cheeks; thinner lips with the corners turned down; the nose and ears a little larger.',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): at rest, deep forehead furrows, crow\'s feet, a nasolabial fold from the nose\'s wing past the mouth\'s corner with the cheek bulging over it, and a marionette line on to the jowl; the upper lids hooded, the brows\' tails lower, puffy bags with a darker hollow under them; hollow temples and cheeks; thinner lips with the corners turned down; the nose and ears a little larger.',
         'The skin: an even, natural unevenness (no blotchy patches), small light-brown age spots, redder on the nose and cheeks, darker under the eyes; a little less glow through the skin than before (813). The brows longer and untidier, a few long hairs.',
         'Open 90 (`/human.html?age=90&dist=0.9`): older than 75 (heavier lids and bags, deeper folds, darker under the eyes). Then 0.5 m and 1.5 m (`&dist=0.5`, `&dist=1.5`) and 4 m (`&dist=4`): the shape still there far away.',
         '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before.',
@@ -3852,6 +3852,14 @@ export const CHECKS = {
         'Then `&expr=frown`: the two upright lines between the brows shorter, a little curved, deepest in their middle and fading at both ends; across the nose\'s root a few soft, short level creases, not one hard dark bar.',
         'The same on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch), and at `&dist=1` (the lines fainter, never flickering).'],
       answer: 'Do the nose\'s lines, the crow\'s feet and the frown read as skin now? Anything still looking stamped, blocky or drawn?', state: 'waiting' },
+    // (WP-HAIRSTRANDS2, round 401: the close-up short hair as hair, not a black cap; a soft, broken hairline)
+    { wp: 'WP-HAIRSTRANDS2', title: 'Close-up short hair as hair, not a black helmet: its colour and sheen, grey through it, a soft hairline', link: '/human.html?expr=frown&dist=0.5&age=70',
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head".',
+        'His short hair: the hair\'s own colour (at 70 a dark brown with grey mixed evenly through it), a sheen running along the hair where the light catches it; between the strands the same colour, not a flat black sheet; no few pale strands standing out of a dark mass.',
+        'The hairline over the forehead and the temples: soft and uneven, fine strands thinning out with the skin showing through, no hard jagged line and no black band in front of the hair.',
+        'Then `&expr=disgust`, `&age=30` (all dark brown) and `/human.html?dress=gym&dist=0.6`; `&quality=medium`, `&quality=high`, `&quality=ultra`; `&dist=2`: the cards as before (no change that far).',
+        'The same links on WebGPU (`&stagegpu=webgpu`): the same colour and sheen; the hairline uneven (its edge may be crisper there).'],
+      answer: 'Does the close-up short hair read as hair (its colour, a sheen along it, grey evenly at 70) with a soft, uneven hairline, on WebGL2 and WebGPU? Too light, too dark, too sparse at the edge?', state: 'waiting' },
   ],
   // ---- one look for worn garments and coats (WP-ONELOOK, round 399)
   'FEAT-469': [

@@ -523,7 +523,7 @@ medium too, whose groom is at shells there) for short hair on his ICT head (`Hai
 - **Shadows**: by the cards' depth material (`render/cardShadows.js hairCardDepth`, a strand whole) and in the deep
   opacity map (`hairDomCaster`); on WebGPU by the port's `castShadowPositionNode`.
 - **The scalp under it dark**: the cap (the scalp's own triangles lifted 1.2 mm, its opacity the groom's density inside the
-  hairline) darkened by `cover` (0.55) × that opacity, and its share of the highlights with it (`uHcStrand.w`, set only
+  hairline) darkened by `cover` (0.55; WP-HAIRSTRANDS2: 0.15, the cap drawn as the strands' mass, below) × that opacity, and its share of the highlights with it (`uHcStrand.w`, set only
   while the strands are drawn): no pale scalp between the strands. In the hair material, not the skin's program (bodyFix is
   at its limit): the skin past the cap (a forehead under a fringe) is darkened by the strands' shadows only.
 - **What it replaces there**: the short cards (the clump drawn to its cap only) and the scalp's shells (`shells[0]`; the
@@ -548,6 +548,43 @@ patch); not in test/fixtures/webglMaterials.json. **Tests:** test/hairStrandsClo
 **Bench shots that change**: every close-up of short hair on the stage within 1.6 m (human.html `?dress=gym&dist=0.6`,
 `?age=75&dist=0.5`, the Rig's face test, rig-face): the crown and the hairline as strands over a dark cap, on WebGL2 and
 WebGPU, any tier from medium; on WebGPU high and ultra the whole close-up now antialiased (the SSS frame's MSAA).
+
+**Hair, not a black cap** (WP-HAIRSTRANDS2, round 401; [FEAT-463](../../plans/PLAN.md#feat-463); `hairCards.json strands`
+`capUnder`, `hairline`, `cover`). The lead's shots after WP-FACEFOLDS (human.html `?expr=frown&dist=0.5&age=70`,
+`?expr=disgust`, WebGL2, the default man's short dark hair) showed the hair as a flat black sheet, a helmet, with a hard
+jagged edge across the forehead and temples and a few pale strands standing out of it. The causes:
+- *The black sheet was the cap.* At 0.5 m the strands (3640-7800, a root floored to 0.8 px) cover about half to one layer of
+  the scalp, so most of the hair seen is the cap under them, and the cap was shaded as the innermost roots: the roots'
+  colour × (1 − `shade.rootDark`) × (1 − `cover` 0.55 × its opacity), the deepest self-shadow (its depth 0, so
+  `self.strand` on top of its layer) and its highlights × 0.45 of an already small share: a dark brown came to ~0.007
+  albedo, unlit: black. Grey at 70 is mixed evenly into the groom's colours (`sim/groom.js`: the tips 0.34, the roots 0.22
+  of the way to grey), but against the black only the strands at the silhouette, the strays and those catching the R lobe
+  showed it: a few pale strands.
+- *The hard, jagged edge* was the cap's: its opacity is the scalp mask per vertex through a ±0.12 step, and its per-strand
+  threshold fades out where its stripes are finer than a pixel (`cap.fine`: all of 0.5 m), so its outline followed the ICT
+  head's triangles. The strands began only at triangles whose mask is over 0.3 (the short cards' rule), cut along whole
+  triangles too: a band of bare black cap at the forehead and temples.
+
+Now, only where the strands are drawn (the close rung: `uHcStrand.z` 1, set with `.w` by `HairRig`; further the cap as
+before), the cap is their mass (`hairCardMaterial.js` cap branch; `tslLook.js hairCardNode` by selects, no new vertex output):
+- its colour the strands' from root towards tip (`capUnder.tip` 0.5; the cap's `aTip` is now the groom's tip, its
+  `aRoot` as before), darkened only by `cover` 0.15 × its opacity;
+- shaded as a strand `capUnder.depth` (0.6) of the way out (the self-shadow and the indirect's ambient occlusion), with
+  `capUnder.spec` (0.6) of the two highlights along its comb: the light runs along the mass as along the strands. On WebGPU
+  the cap's tangent comes from the screen derivatives of its comb's stripes (square to them), not the card's v (0 all over
+  the cap: it had no tangent);
+- its edge at `capUnder.mid` ± `capUnder.noise` × a two-octave value noise on its own place (`hcVN`, `capUnder.scale`
+  150 and 410 cycles a metre: ~7 and ~2.4 mm), over a ramp of ± `capUnder.soft`: uneven, not the triangles', and soft where
+  it is blended (WebGL2's stage: the skin shows through).
+- The strands are rooted from triangles whose mask is over `hairline.from` (0.12), each root kept where a draw is under
+  smoothstep(`edge`, its mask + (noise − 0.5) × `hairline.noise`) (`scalpStrands.js hairlineKeep`, `edgeNoise` at
+  `hairline.scale` 140 cycles a metre), else drawn again (up to `tries`: the count kept), and narrower towards the edge
+  (× `hairline.width` at `edge[0]`): fine strands thinning out unevenly over the skin. Strays fewer and nearer (2 %, 3 mm).
+Cost: the cap's fragments two value noises (16 hashes) at the close rung; no new uniform (`uHcStrand.z` was free), no new
+vertex output. The hair card program's key changes (a line in its patch). **Tests:** test/hairStrandsEdge.test.js,
+test/hairStrandsClose.test.js. **Bench shots that change:** human.html `?expr=frown&dist=0.5&age=70`, `?expr=disgust&dist=0.5`,
+`?age=75&dist=0.5`, `?dress=gym&dist=0.6`, on WebGL2 and WebGPU, medium to ultra: the short hair the hair's own colour with
+a sheen along it, grey evenly through it at 70, the hairline and temples soft and thinning; past 1.6 m unchanged.
 
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
@@ -619,9 +656,8 @@ and crowds with `personLooks` people (a few more short beards and moustaches, dr
 human.html with Beard set (`?quality=high&head=ict&dist=1`): a full beard as locks with a soft line on the cheeks and
 neck, the moustache over the lip, following the mouth.
 
-**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone (painting where the beard, the scalp's and
-the brows' hair grow, with each zone's own properties: [the hair growth brushes plan](../../plans/hair-growth-brushes.md),
-FEAT-417 to FEAT-419); the far-face bake does not read the cards; the moustache's own paint on the far head (it has
+Beards beyond the styles (a goatee, a chinstrap, sideburns) are painted as zones: [hair zones](hair-zones.md)
+(FEAT-417 to FEAT-422). **Left**: the far-face bake does not read the cards; the moustache's own paint on the far head (it has
 none: tiny there).
 
 **Files:** `src/operator/hairCards.js`, `src/operator/hairGroom.js`, `src/operator/hairStrands.js` (`ictBeardMask`
@@ -951,8 +987,8 @@ shows the picked guide and its mirrored partners. `&hair=short&strands=1` shows 
 
 ### Where hair grows, painted: hair zones (FEAT-417)
 
-Stage 1 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE1): the data. Nothing drawn changes
-yet; the generators read the zones from stage 2 (FEAT-418) on.
+WP-HAIRZONE1, round 288: the zones' data. The overview of hair zones (the hair grown from them, the body hair, the
+brush, the budgets) is [hair zones](hair-zones.md); this section is the mask's format in full.
 
 A **zone** is one hair system: where it grows (its mask) and what grows there. The zones are kept in the groom,
 `looks.groom.zones` (an object's `groom.zones`), cleaned by `sim/groom.js normalizeGroom` (`sim/hairMask.js
@@ -990,17 +1026,17 @@ normalizeZones`):
 - **The assistant**: `paintHair` (a preset, a spot or a point; shave, erase; mirrored) and `setHairZone` (made, its
   properties, cleared, removed); `listLooks` lists `hairZones` (built-in zones, bases, ranges, presets).
 
-**Left** (stages 2b–6): the scalp drawn from its zone (FEAT-418's second half: `strandArrays`, `scalpCapArrays`, a
-receding hairline), the brush and the panel in the Rig (FEAT-419), body hair from the mask (FEAT-420), the cold and wet
-(FEAT-421), objects (FEAT-422).
+The hair drawn from the zones: [the face's](#the-faces-hair-grown-from-its-zones-feat-418-stage-2a),
+[the scalp's](#the-scalp-grown-from-its-zones-feat-418-stage-2b), [the body's](body.md#body-hair-where-it-is-painted-feat-420),
+[an object's](../editor/objects-editor.md#hair-and-head).
 
 **Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
 (`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
 
 ### Painting where hair grows in the Rig (FEAT-419)
 
-Stage 3 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE3): the zones painted by hand in the
-Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stage 2 (FEAT-418).
+WP-HAIRZONE3, round 293 ([hair zones](hair-zones.md#one-brush-one-panel-feat-419)): the zones painted by hand in the
+Rig's sculpt mode. The panel edits the zones; the hair is grown again from them by the groom's key.
 
 - **Where**: the ✂ Groom tab (`rig/groomPanel.js`): **🌱 Grow here** and **🪒 Shave** in its brush row and the **🌱 Where it
   grows** block (`rig/hairZonePanel.js hairZoneBlock`); the 😀 Face tab's brush row has **🧔 Where hair grows**, which opens
@@ -1066,9 +1102,9 @@ and WebGPU alike draw the same attributes).
   `hairZones.json lab.beardFor` first) and `&beard=<style>`; `faceLab.hairZones { set(list, beard), paint(zone, strokes,
   opts), get() }`.
 
-Not covered here: the beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps
-the formula; the crowd's looks (`personLooks.json`) have no face presets yet; the Rig's live groom (`HairRig.live`) passes
-no zones (the panel's package).
+The beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps the formula:
+[known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422). The crowd's face presets:
+[the crowd's face and body hair](#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairCards.js`,
 `src/operator/hairStrands.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
@@ -1107,8 +1143,9 @@ As in stage 2a the masks are read on the CPU when the arrays are built: no shade
   base scalp too). The old long locks (`cardArrays`) skip triangles the scalp's own zone painted bare.
 - **human.html** `&hair=short&hairZone=recede` (and `widowsPeak`, `lowHairline`, `undercut`, `shavedNape`).
 
-Not covered: the painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the
-fragment's formula) and keeps it; the crowd's looks have no scalp zones.
+The painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the fragment's formula) and
+keeps it ([known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422)); the crowd's looks have no scalp
+zones.
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
 `src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**

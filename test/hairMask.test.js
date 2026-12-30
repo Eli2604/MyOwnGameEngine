@@ -1,4 +1,4 @@
-// FEAT-417 (WP-HAIRZONE1, stage 1 of docs/plans/hair-growth-brushes.md): the hair growth zones' masks (sim/hairMask.js),
+// FEAT-417 (WP-HAIRZONE1, stage 1 of docs/plans/history/hair-growth-brushes.md): the hair growth zones' masks (sim/hairMask.js),
 // kept in the groom (sim/groom.js normalizeGroom, resolveGroom's keys) and saved with the agent. Nothing painted: every
 // formula's value exactly as before; a stroke, its mirror, shave, erase, undo; the encoding's round trip; the presets.
 import { test } from 'node:test';

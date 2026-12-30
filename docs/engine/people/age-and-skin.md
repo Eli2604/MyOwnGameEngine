@@ -221,15 +221,15 @@ patches. The user's two reference photos (a man of about 75 and one of 85 or mor
 terms. The figure's fragment program has no room (87 945 of 88 000 characters), so **the shape is in the geometry** and the
 lines and tone are in the rules' numbers:
 
-- **The old face's shape** (headShape.json `aged`, 13 pulls, built into the ICT head at rest and so into its near and far
+- **The old face's shape** (headShape.json `aged`, 12 pulls, built into the ICT head at rest and so into its near and far
   rungs: operator/ictHead.js ictRest, operator/ictFar.js farShape): the temples and the cheeks under the cheekbones hollow;
   **the nasolabial fold as relief**, a groove from the nose's wing to past the mouth's corner with the cheek's pad bulging
   over it beside it; **the marionette lines**, a groove from the mouth's corner down towards the jaw, with the jowl beside
   them; the upper lids **hooded** (the skin above the crease moved down over it) and the brows' tails lower; the eye bags
-  fuller with a hollow under them (the tear trough); the eyes a little sunken (the eyeballs and lids back); the nose longer
+  fuller with a hollow under them (the tear trough); the eyes reading a little sunken by the hollows round them (the eyeballs never moved: test/headShape.test.js); the nose longer
   and larger, its tip down; the ears larger and longer. Its value comes from a new curve, ageLook.json `curves.aged` (0 up
   to 55 years, 0.65 at 75, 0.88 at 85, 1 at 95), through `ageFace` (the rules' `aged` section), so 85 and over read older
-  than 75 while `sag` is already at its full 1 by 75. `"sculpted": false` keeps it out of the old sculpted head's vertex
+  than 75 while `sag` is already at its full 1 by 75. `"sculpted": false` keeps it out of the sculpted head's uniform (sim/headShape.js HS_KEYS) and vertex
   program (only the fallback before the ICT head is read; ~4 100 characters of vertex text it would have cost).
 - **The old sliders stronger** (ageLook.json `old`): hood 0.35 → 0.5, brow height −0.2 → −0.3, lips −0.35/−0.3 → −0.45/−0.4,
   the mouth's corners −0.25 → −0.4.

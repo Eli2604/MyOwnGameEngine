@@ -736,7 +736,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   for strands and ~4 × the triangles). The step from cards to strands at 1.6 m is a switch, not a blend. Off the ICT head
   (the sculpted far head) none. The strands are at least 0.8 pixels wide (`minPx`, so the samples see each one): wider than a real
   hair (~0.07 mm), ~0.5 mm at 0.6 m and wider further out; they are fewer than a real scalp's (up to 7800 against ~100 000), the dark cap
-  filling between. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
+  filling between (WP-HAIRSTRANDS2: the cap drawn as their mass, their colour and sheen, not dark; at 70 the grey is mixed
+  evenly into every strand and the cap, not salt and pepper: no strand is wholly white). The cap's uneven edge is a value
+  noise on WebGL2 and WebGPU alike, soft only where it is blended (WebGL2's stage); with alpha to coverage or WebGPU's
+  still dither it is sharpened to the pixel, uneven but not soft. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
   cover term (the skin's program is at its size limit). Each strand is a flat ribbon at 45°: seen exactly along it, thinner.
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
@@ -824,3 +827,36 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   speed limit (Speed limit in Routes in this terrain) that their traffic keeps to, but no sign is stood along them.
   (WP-STREETKIT)
 - **Hydrants and signs are drawn, not bodies**: a car or a person goes through them; nothing knocks one over. (WP-STREETKIT)
+
+## Hair zones (FEAT-417 to FEAT-422)
+
+Where hair grows, painted: [hair zones](people/hair-zones.md). The skin's painted beard under the shells and the
+creatures' zones have their own lines under [People](#people).
+
+- **The far rungs draw formulas, not the painted zones**: the painted rung's skin hairline (render/tslFigure.js, past the
+  shells' reach) and the skin's painted beard under the shells (operator/garment.js `beardM`) keep their formulas
+  (the fragment budget), so a receding hairline or a shaved cheek shows only where the strands, cards and shells are
+  drawn. (WP-HAIRZONE2B, 694)
+- **The sculpted head grows a painted face zone as shells only**: it has no beard cards, so a goatee on it is a shell
+  patch. (WP-HAIRZONE2A)
+- **A painted hairline regrows every scalp guide** (a new seed): the guides edited by hand are found again by their roots
+  (12 mm), and those on skin painted bare are dropped. (WP-HAIRZONE1)
+- **The hair regrows when a stroke ends, not during it** in the Rig (the strands take 95–160 ms to build); on an
+  object at most every `objectHair.json redrawMs`. (WP-HAIRZONE3, WP-HAIRZONE6)
+- **The Rig's overlay on a body zone** follows each point's nearest bone (a preview, not skinned by weights): a point
+  between two bones follows one. (WP-HAIRZONE3)
+- **On a library object no brush ring and no tinted mask are shown while painting**: the brush's size is the slider's,
+  and the stroke is seen as the hair it grows. (WP-HAIRZONE6)
+- **Body hair painted where his region's amount is 0** (a woman's chest, a boy's) shows nothing: the chart is × the
+  region's amount by sex, age and growth (`sim/bodyHair.js bodyHairAmounts`). (WP-HAIRZONE4)
+- **The trunk's side strip** (|z| < 3 cm) blends the chest's and the back's amounts by the old formulas' blend, so a man
+  whose chest and back amounts differ has the strip a little off. (WP-HAIRZONE4)
+- **One body-hair colour**: the paint takes the head hair's colour × `look.dark` (or the looks' override); a body zone's
+  own colour is not drawn by the skin's shader. (WP-HAIRZONE4)
+- **A figure's own body-hair chart is baked on the page's thread** (a few tens of ms when his body zones change; no
+  worker). (WP-HAIRZONE4)
+- **The body hair cards' wet is by four groups** (trunk, arms, legs, hands), not left and right: a wet left forearm wets
+  the right's cards too (one vec4 uniform). (WP-HAIRCOLD)
+- **The cold lifts a whole body hair about its root** by the mean tilt (its own jitter kept on top), and the cold's fuzz
+  in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
+  the cold. (WP-HAIRCOLD)

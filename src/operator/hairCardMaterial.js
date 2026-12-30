@@ -88,6 +88,12 @@ import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
  * tip in its colours, the roots darker (rootDark), its value by its seed (cardVary), a whole share of the highlights; and the
  * cap under the strands darkened by uHcStrand.w × its cover (its opacity: the groom's density in the hairline) and its share of
  * the highlights by the same, so no pale scalp shows between them (0 where no strands are drawn: the cards' cap as before).
+ * **The cap as the strands' mass** (WP-HAIRSTRANDS2, round 401; hairCards.json strands.capUnder): drawn as the innermost roots
+ * (their colour × (1 − rootDark) × (1 − cover 0.55), the deepest self-shadow) the cap the strands half cover at 0.5 m read as a
+ * black sheet, its edge the scalp mask's per-vertex step (the ICT head's triangles: hard and jagged). Under the strands
+ * (uHcStrand.z 1, set with .w where they are drawn) it is their mass: towards their tip's colour (capUnder.tip; the cap's aTip
+ * now the groom's tip), shaded as a strand capUnder.depth out, capUnder.spec of the two highlights along its comb, cover 0.15;
+ * its edge at capUnder.mid ± a two-octave value noise on its own place (hcVN, capUnder.noise, .scale) over ± capUnder.soft.
  */
 let ATLAS = null;
 export function strandAtlasTexture() {
@@ -174,6 +180,8 @@ const CAP_STRIPES = (CARD_RULES.cap.stripes ?? 900).toFixed(1);
 const CAP_FINE = (CARD_RULES.cap.fine ?? [1.5, 4]).map((x) => x.toFixed(3));
 /** (WP-SCALPHAIR2) The TRT lobe's tint: the hair's colour to this power (hairCards.json shade.trtTint; was 0.5). */
 const TRT_TINT = (CARD_RULES.shade.trtTint ?? 0.5).toFixed(3);
+/** (WP-HAIRSTRANDS2) The cap under the close rung's strands: the strands' own mass (hairCards.json strands.capUnder). */
+export const CU = CARD_RULES.strands?.capUnder ?? { tip: 0, depth: 0, spec: CARD_RULES.cap.spec ?? 0.3, mid: 0.5, soft: 0.12, noise: 0, scale: [150, 410] };
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
 const NO_TRACE = 'float trWet = 0.0;float frz = 0.0;vTrW = vec2(0.0);vTrS = vec4(0.0);vTrX = vec2(0.0);';
@@ -256,6 +264,14 @@ vec2 hcDomOpacity(vec3 c) {
   return vec2(max(O, 0.0), e.x * e.y * step(0.0, c.z) * step(c.z, 1.0));
 }
 float hcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (WP-HAIRSTRANDS2: a smooth value noise in [0, 1]: the cap's uneven edge under the strands)
+float hcH3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float hcVN(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hcH3(i), hcH3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hcH3(i + vec3(0.0, 1.0, 0.0)), hcH3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(hcH3(i + vec3(0.0, 0.0, 1.0)), hcH3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hcH3(i + vec3(0.0, 1.0, 1.0)), hcH3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
 // (interleaved gradient noise: a dither that holds still on the screen)
 float hcIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
 
@@ -281,6 +297,16 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     // strands its own shift; whole, its R lobe was a broad even sheen between the cards that read as a pale bare scalp)
     hcSid = mix(0.5, hcR, hcFine);
     hcSpecK = uHcAlpha.w;
+    // (WP-HAIRSTRANDS2: under the close rung's strands (uHcStrand.z 1) the strands' own mass, not the innermost roots: its colour
+    // towards the tip (capUnder.tip), shaded as a strand that far out (capUnder.depth), the light along its comb (capUnder.spec);
+    // its edge uneven (a value noise on its own place, two octaves) and soft (blended: the skin through), not the head's triangles)
+    float hcOn = uHcStrand.z;
+    float hcEn = 0.65 * hcVN(vCapP * ${CU.scale[0].toFixed(1)}) + 0.35 * hcVN(vCapP * ${CU.scale[1].toFixed(1)});
+    float hcTe = ${CU.mid.toFixed(3)} + (hcEn - 0.5) * ${CU.noise.toFixed(3)} + (hcR - 0.5) * uHcSolid.w * hcFine;
+    hcA = mix(hcA, smoothstep(hcTe - ${CU.soft.toFixed(3)}, hcTe + ${CU.soft.toFixed(3)}, clamp(vLay.w, 0.0, 1.0)), hcOn);
+    hcC = mix(hcC, pow(mix(vRoot, vTip, ${CU.tip.toFixed(3)}), vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w), hcOn);
+    hcDepth = ${CU.depth.toFixed(3)} * hcOn;
+    hcSpecK = mix(hcSpecK, ${CU.spec.toFixed(3)}, hcOn);
     // (WP-HAIRSTRANDS: under the close rung's strands darker by the hair's cover, its opacity here, and its sheen with it)
     hcC *= 1.0 - uHcStrand.w * clamp(vLay.w, 0.0, 1.0);
     hcSpecK *= 1.0 - uHcStrand.w;
@@ -477,7 +503,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcEdge: { value: new THREE.Vector4(R.alpha.edge.aa, R.alpha.edge.spec[0], R.alpha.edge.spec[1], R.alpha.edge.crisp.mid) },
     uHcFade: { value: new THREE.Vector4(R.alpha.edge.fade[0], R.alpha.edge.fade[1], R.alpha.edge.sharp[0], R.alpha.edge.sharp[1]) },
     // (WP-HAIRSTRANDS: the strands' tip cut, x from where along, y cuts along it, hairCards.json strands.tip; w the cap's darkening
-    // under the strands, strands.cover where they are drawn (operator/hairGroom.js), else 0)
+    // under the strands, strands.cover where they are drawn (operator/hairGroom.js), else 0; WP-HAIRSTRANDS2: z 1 where they are
+    // drawn, the cap their mass (strands.capUnder), else 0)
     uHcStrand: { value: new THREE.Vector4(R.strands?.tip?.[0] ?? 0.6, R.strands?.tip?.[1] ?? 28, 0, 0) },
     // (the deep opacity map's, shared: render/hairOpacity.js)
     ...DOM_U,
@@ -493,6 +520,7 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     // (WP-SCALPHAIR: the program's key bumped with the cap's strands and highlights, cap.stripes and cap.spec)
     // (WP-SCALPHAIR2: and again with the blended edge (uHcMsaa 2), the cap's strands by cap.fine, the TRT by shade.trtTint)
     // (WP-HAIRSTRANDS: and again with the strands from the guides (aLay.z 3, uHcStrand) and the cap darkened under them)
+    // (WP-HAIRSTRANDS2: and again with the cap as the strands' mass under them, uHcStrand.z, its uneven soft edge hcVN)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)

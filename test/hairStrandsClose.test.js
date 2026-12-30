@@ -250,11 +250,13 @@ test('on his ICT head at 0.5 m: the strands drawn (high), the short cards and th
     assert.equal(St.clump, 0, 'the short cards off: the cap alone');
     assert.equal(f.hair.shells[0].visible, false);
     assert.equal(f.hair.clumpMat.userData.hair.uHcStrand.value.w, STRANDS.cover, 'the cap darkened under them');
+    assert.equal(f.hair.clumpMat.userData.hair.uHcStrand.value.z, 1, 'the cap the strands\' mass under them (WP-HAIRSTRANDS2)');
     assert.equal(St.strands, Math.round((f.hair.scalpStrands.geometry.userData.byLevel[3] / f.hair.scalpStrands.geometry.index.count) * f.hair.scalpStrands.geometry.userData.strands), 'high\'s share');
     f.hair.force = 3;
     f.update(1 / 60);
     assert.ok(!f.hair.scalpStrands?.visible && f.hair.stats().strands === 0);
     assert.equal(f.hair.clumpMat.userData.hair.uHcStrand.value.w, 0, 'the cap as before');
+    assert.equal(f.hair.clumpMat.userData.hair.uHcStrand.value.z, 0, 'the cap as before (WP-HAIRSTRANDS2)');
     f.dispose();
   } finally {
     Object.assign(LIVE, was);

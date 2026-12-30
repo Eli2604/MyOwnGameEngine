@@ -1,4 +1,4 @@
-// FEAT-419 (WP-HAIRZONE3, stage 3 of docs/plans/hair-growth-brushes.md): the Rig's 🌱 Where it grows block (rig/hairZonePanel.js)
+// FEAT-419 (WP-HAIRZONE3, stage 3 of docs/plans/history/hair-growth-brushes.md): the Rig's 🌱 Where it grows block (rig/hairZonePanel.js)
 // in the ✂ Groom tab (rig/groomPanel.js): 🌱 Grow here and 🪒 Shave paint a zone's mask (sim/hairMask.js) on his head, mirrored
 // across his middle; undo and redo by stroke; the zones, presets and properties; saved in his groom (looks.groom.zones) and
 // with the agent; the 😀 Face tab's 🧔 opening it in the sculpt mode.

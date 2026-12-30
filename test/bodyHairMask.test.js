@@ -1,4 +1,4 @@
-// Body hair grown where it is painted (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/hair-growth-brushes.md;
+// Body hair grown where it is painted (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/history/hair-growth-brushes.md;
 // docs/engine/people/body.md "Body hair where it is painted"): the body zones' masks baked into one texture laid out as the
 // trace map's chart (operator/bodyHairMask.js), read by the skin's shader on both paths in place of its formulas
 // (render/bodySkin.js, render/tslBody.js) and by the cards (operator/bodyHairCards.js through bodyHairFig.js).

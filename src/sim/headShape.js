@@ -207,8 +207,8 @@ export function deformHead(H, spec, vals, R = HEAD_SHAPE) {
 
 /* ------------------------------------------------------------------ the sculpted head (the fallback, the far meshes) */
 
-/** The region sliders the sculpted head takes, in its uniform's order (those with pulls; FEAT-349 WP-PERSONBODY). */
-export const HS_KEYS = SHAPE_KEYS.filter((k) => HEAD_SHAPE.fields[k].pulls?.length || HEAD_SHAPE.fields[k].neg?.length);
+/** The region sliders the sculpted head takes, in its uniform's order (those with pulls; FEAT-349 WP-PERSONBODY; WP-AGESKIN4: not those with sculpted false, the ICT head's only). */
+export const HS_KEYS = SHAPE_KEYS.filter((k) => (HEAD_SHAPE.fields[k].pulls?.length || HEAD_SHAPE.fields[k].neg?.length) && HEAD_SHAPE.fields[k].sculpted !== false);
 /** Its uniform's size (vec4s): uHS (operator/garment.js). */
 export const HS_N = Math.max(1, Math.ceil(HS_KEYS.length / 4));
 /** The sculpted head's landmarks (head-local m; the rules' sculpted: its eyes' middles, chin, nose tip, bridge). */
@@ -254,8 +254,6 @@ export function sculptedShapeGlsl(uName = 'uHS', eyeIds = [], R = HEAD_SHAPE) {
   let s = `if(!fIct&&(${Array.from({ length: HS_N }, (_, i) => `${uName}[${i}]!=vec4(0.)`).join('||')})){bool hsE=${isEye};vec3 hsR=hsE?vec3((r.x<0.?-1.:1.)*${gf(E[0])},${gf(E[1])},${gf(E[2])}):r;vec3 hq,hd=vec3(0.);float hg;\n`;
   HS_KEYS.forEach((k, i) => {
     const F = R.fields[k], V = `${uName}[${i >> 2}].${'xyzw'[i & 3]}`;
-    // (WP-AGESKIN4: sculpted false, the ICT head's only: its uniform's slot kept, no text)
-    if (F.sculpted === false) return;
     const lists = [[F.pulls, F.neg ? `max(${V},0.)` : V], [F.neg, `max(-${V},0.)`]];
     let body = '';
     for (const [list, val] of lists)
