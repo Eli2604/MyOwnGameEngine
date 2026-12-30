@@ -1890,7 +1890,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Look at the pirate's sash, then at &outfit=seaman and &outfit=period: where the shirt goes into the trousers or breeches a waistband lies over it, the shirt a little bloused above it, no hard jagged edge.
    - Add &yaw=180: the shirt stays inside the trousers at the back.
    - **Answer:** Is there nothing through his legs, and does the shirt go cleanly into a waistband, front and back?
-393. <a id="check-feat-361-7"></a>**The pirate's armhole: no shirt patch showing** · [FEAT-361](#feat-361) — [http://localhost:5174/human.html?quality=high&head=ict&dist=2.2&outfit=seaman](http://localhost:5174/human.html?quality=high&head=ict&dist=2.2&outfit=seaman)
+393. <a id="check-feat-361-7"></a>**The pirate's armhole: no shirt patch showing** · [FEAT-361](#feat-361) — [http://localhost:5174/human.html?quality=high&head=ict&dist=2.2&outfit=pirate](http://localhost:5174/human.html?quality=high&head=ict&dist=2.2&outfit=pirate)
    - Turn him to show his right side and armhole (Turn slider).
    - *Note:* The user's questions 360-362: 360 and 361 are in the WP-KITFIX2 checks above.
    - **Answer:** Does a small shirt patch (about 2.4 cm²) show through at his right armhole? Is it acceptable?

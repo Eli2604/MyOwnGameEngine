@@ -2382,7 +2382,7 @@ export const CHECKS = {
     { wp: 'WP-KITFIX3', title: 'His hand on his hip and his fingertips lit as skin', link: '/human.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest&yaw=180',
       steps: ['From behind: at his right hip past his elbow, no dark round knob; where his hand shows past his side it is skin-coloured, a little shaded, not black.', 'Remove &yaw=180 (the front): his fingertips and nails skin-coloured on both hands, not dark.'],
       answer: 'Is the knob gone from behind, and are his fingertips skin-coloured from the front?', state: 'waiting' },
-    { wp: null, title: 'The pirate\'s armhole: no shirt patch showing', link: '/human.html?quality=high&head=ict&dist=2.2&outfit=seaman',
+    { wp: null, title: 'The pirate\'s armhole: no shirt patch showing', link: '/human.html?quality=high&head=ict&dist=2.2&outfit=pirate',
       steps: ['Turn him to show his right side and armhole (Turn slider).'],
       answer: 'Does a small shirt patch (about 2.4 cm²) show through at his right armhole? Is it acceptable?', state: 'waiting', note: 'The user\'s questions 360-362: 360 and 361 are in the WP-KITFIX2 checks above.' },
   ],
