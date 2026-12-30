@@ -89,6 +89,8 @@ export function cardMsaa(U, r) {
 
 /** (WP-AGESKIN3) The edge's sharpening's ramp, pixels (hairCards.json alpha.edge.crisp.px), written into the program. */
 const CRISP_PX = CARD_RULES.alpha.edge.crisp.px.toFixed(3);
+/** (WP-SCALPHAIR) The cap's strands a metre across its comb (hairCards.json cap.stripes; was 900), written into the program. */
+const CAP_STRIPES = (CARD_RULES.cap.stripes ?? 900).toFixed(1);
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
 const NO_TRACE = 'float trWet = 0.0;float frz = 0.0;vTrW = vec2(0.0);vTrS = vec4(0.0);vTrX = vec2(0.0);';
@@ -179,10 +181,10 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   float hcA = 1.0;
   vec3 hcC = vec3(0.0);
   if (vLay.z > 0.5 && vLay.z < 1.5) {
-    // the cap: strands combed along it, about a millimetre apart; opaque inside the hairline, its edge broken into
-    // hairs (each strand its own threshold); the stripes' contrast gone where they are finer than a pixel
+    // the cap: strands combed along it, about half a millimetre apart (cap.stripes); opaque inside the hairline, its edge broken
+    // into hairs (each strand its own threshold); the stripes' contrast gone where they are finer than a pixel
     vec3 hcS = vCapS / max(length(vCapS), 1e-6);
-    float hcX = dot(vCapP, hcS) * 900.0;
+    float hcX = dot(vCapP, hcS) * ${CAP_STRIPES};
     float hcK = floor(hcX);
     float hcFine = clamp(1.6 - fwidth(hcX), 0.0, 1.0);
     float hcR = hcHash(vec2(hcK, 3.1));
@@ -190,6 +192,10 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcA = smoothstep(hcTh - 0.12, hcTh + 0.12, clamp(vLay.w, 0.0, 1.0));
     hcC = pow(vRoot, vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w);
     hcDepth = 0.0;
+    // (WP-SCALPHAIR: the roots under the cards, not a shiny shell: its share of the highlights (cap.spec, uHcAlpha.w), each of its
+    // strands its own shift; whole, its R lobe was a broad even sheen between the cards that read as a pale bare scalp)
+    hcSid = hcR;
+    hcSpecK = uHcAlpha.w;
   } else if (vLay.z > 1.5) {
     // a flyaway: one strand down the middle of its thin card, fading at its tip
     hcA = (1.0 - smoothstep(0.12, 0.5, abs(vCard.x - 0.5))) * (1.0 - smoothstep(0.6, 1.0, vCard.y));
@@ -357,8 +363,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     ...traceUniformValues(),
     uHairAtlas: { value: strandAtlasTexture() },
     uHcAtlas: { value: new THREE.Vector4(A.slots, A.w, A.h, R.alpha.mipBoost) },
-    // (z: WP-HAIRSOFT's least ramp of a card's coverage, alpha.edge.crisp.soft)
-    uHcAlpha: { value: new THREE.Vector4(R.alpha.cut, R.alpha.tipFade, R.alpha.edge.crisp.soft, 0) },
+    // (z: WP-HAIRSOFT's least ramp of a card's coverage, alpha.edge.crisp.soft; w: WP-SCALPHAIR's the cap's share of the highlights, cap.spec)
+    uHcAlpha: { value: new THREE.Vector4(R.alpha.cut, R.alpha.tipFade, R.alpha.edge.crisp.soft, R.cap.spec ?? 1) },
     uHcMsaa: { value: 1 },
     uHcShade: { value: new THREE.Vector4(SH.shiftR, SH.shiftTRT, SH.betaR, SH.betaTRT) },
     uHcSpec: { value: new THREE.Vector4(SH.specR, SH.specTRT, SH.scatter, SH.diffuse) },
@@ -380,6 +386,7 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
   m.userData.hair = U;
   const tr = trace ? trace.replace(/TR_OUT/g, 'ct') : NO_TRACE;
   patchShader(m, 'hairCards:card', (sh) => {
+    // (WP-SCALPHAIR: the program's key bumped with the cap's strands and highlights, cap.stripes and cap.spec)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)

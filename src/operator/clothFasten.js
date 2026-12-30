@@ -407,12 +407,29 @@ function liveOn(it, R) {
   }
   if (R.live.parent !== lm.parent) lm.parent.add(R.live);
   const g = R.live.geometry;
-  placeHardware(R.H, it.D, lm.geometry.attributes.position.array, lm.geometry.attributes.normal.array, g.attributes.position.array, g.attributes.normal.array, R.k);
-  g.attributes.position.needsUpdate = true;
-  g.attributes.normal.needsUpdate = true;
+  // (WP-CLOTHCOST: placed again only when the live cloth moved: its places' version, bumped by each step it is written)
+  const ver = lm.geometry.attributes.position.version;
   R.live.matrix.copy(lm.matrix);
   R.live.matrixWorldNeedsUpdate = true;
   R.live.visible = true;
+  if (R.placed === ver && R.placedOn === lm.geometry) return;
+  R.placed = ver;
+  R.placedOn = lm.geometry;
+  placeHardware(R.H, it.D, lm.geometry.attributes.position.array, lm.geometry.attributes.normal.array, g.attributes.position.array, g.attributes.normal.array, R.k);
+  g.attributes.position.needsUpdate = true;
+  g.attributes.normal.needsUpdate = true;
+}
+/**
+ * (WP-CLOTHCOST) Whether a garment has any fastening or pocket in its pattern (sim/clothFasten.js fastenItems): one without has
+ * no fastening work a frame. Kept by garment, looked at again when its pattern, kind, fastening or pockets change (refasten).
+ */
+const HAS = new WeakMap();
+export function hasFasten(g) {
+  if (!g) return false;
+  let h = HAS.get(g);
+  if (!h || h.panels !== g.panels || h.t !== g.t || h.fasten !== g.fasten || h.pockets !== g.pockets || h.shell !== g.shell)
+    HAS.set(g, (h = { panels: g.panels, t: g.t, fasten: g.fasten, pockets: g.pockets, shell: g.shell, on: !g.shell && fastenItems(g, CLOTH_TEMPLATES[g.t]).length > 0 }));
+  return h.on;
 }
 
 /**
@@ -424,6 +441,8 @@ export function fastenFrame(rig, dist, tier) {
   const fig = rig.fig;
   const rung = fastenRung(tier, dist, !!fig.detail && rig.on);
   for (const it of rig.items) {
+    // (WP-CLOTHCOST: a garment without fastenings or pockets: nothing, nor anything to hide)
+    if (!it.fasten && !hasFasten(it.g)) continue;
     const live = !!it.liveMesh?.visible;
     const baked = !!it.mesh.visible && !!it.mesh.parent;
     let F = it.fasten;

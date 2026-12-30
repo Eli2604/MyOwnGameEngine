@@ -22,7 +22,10 @@
     "lift": 0.0012,
     "minLen": 0.004,
     "edge": [0.12, 0.55],
-    "open": { "_": "WP-HAIRSOFT (the lead's shot: dark gaps of scalp between short grey hair's cards). The cap was shaded as the innermost layer under a full head of long hair (layer 0: the self-shadow's layer and strand terms, the indirect × self.ao) and drawn the roots' darker colour: under short hair, with little hair over it, a dark hole between the cards. open: under short hair the cap a layer further out (aLay.x: layer at len[0] and shorter, none from len[1], linear between; the groom's length there, m) and its colour drawn from the root towards the tip by tint × that share, so the gaps read as the hair's roots; long hair's cap as before.", "len": [0.03, 0.12], "layer": 0.6, "tint": 0.5 }
+    "open": { "_": "WP-HAIRSOFT (the lead's shot: dark gaps of scalp between short grey hair's cards). The cap was shaded as the innermost layer under a full head of long hair (layer 0: the self-shadow's layer and strand terms, the indirect × self.ao) and drawn the roots' darker colour: under short hair, with little hair over it, a dark hole between the cards. open: under short hair the cap a layer further out (aLay.x: layer at len[0] and shorter, none from len[1], linear between; the groom's length there, m) and its colour drawn from the root towards the tip by tint × that share, so the gaps read as the hair's roots; long hair's cap as before.", "len": [0.03, 0.12], "layer": 0.6, "tint": 0.5 },
+    "_scalp": "WP-SCALPHAIR (FEAT-289, the lead's shot of human.html?dress=gym&dist=0.6: the man's short hair separate flakes with a pale scalp between them, the hairline speckled). The cap took the strands' two highlights whole (hcSpecK 1) on one smooth surface: its R lobe (white, ~10 × the dark hair's diffuse) a broad even sheen over the crown, between the cards a pale shiny patch that read as bare scalp; and its hairline was cut into 1.1 mm stripes (4–5 pixels at 0.6 m), a comb of square teeth. spec: the cap's share of the two highlights (hairCardMaterial.js uHcAlpha.w, tslLook.js alphaI.w), each of its strands its own shift (hcSid by the stripe's hash): it is the roots under the cards, not a shiny shell. stripes: its strands a metre across the comb (was 900), so its hairline ends in hairs ~0.45 mm apart (2 pixels at 0.6 m), fading to their mean further off (the stripes' fine term: detail by distance, no switch).",
+    "spec": 0.15,
+    "stripes": 2200
   },
   "atlas": {
     "w": 1024,
@@ -83,7 +86,11 @@
     "tilt": 0.9,
     "whorl": [0, 0.085, -0.055],
     "minLen": 0.008,
-    "segs": 3
+    "segs": 3,
+    "_edge": "WP-SCALPHAIR: the cards rooted towards the hairline shorter and narrower (the scalp mask at the root, from edge[0] to edge[1]: × edgeLen and × edgeWidth at edge[0], whole at edge[1]), so the edge thins out into fewer, finer hairs and the front's cards do not hang a wall of flakes over the bare forehead.",
+    "edge": [0.3, 0.98],
+    "edgeLen": 0.4,
+    "edgeWidth": 0.55
   },
   "brows": {
     "len": [0.006, 0.0095],

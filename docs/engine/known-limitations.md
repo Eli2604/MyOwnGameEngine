@@ -578,6 +578,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the GPU dithers a partial coverage over a fixed pattern, so inside a card (over the hair or the cap behind it, little
   contrast) a faint still grain can show; the faint edge (under alpha 0.1), the cap's hairline and the single strands stay
   sharp, so the hairline's speckle does not come back. A larger `soft` is softer and grainier, a smaller one harder.
+- **A figure's hair comes in parts while it loads** (WP-SCALPHAIR): the cap and the cards are made on the page's thread at
+  once, the shells (and a long groom's lock cards) in the hair worker or read from the figure cache a moment later, so the
+  first frames of an open can show the cap and cards without the shells. human.html's `faceLab.ready` waits for them (at
+  most `&readyWait`, 60 s); the Rig and the scenes draw the hair as it comes. The cap's highlights are a fixed share
+  (`cap.spec`), not a light's path through the cards over it.
 - **The hair cards' sharpened coverage** (hairCards.json `alpha.edge.crisp`): a faint, even area of coverage (strands
   finer than a pixel, the atlas's coarse mips) is drawn wholly or not at all by `mid`, so a fringe far off reads as
   clumps with clean edges rather than a soft haze; the atlas's `mipBoost` keeps most of it in. On WebGPU (no alpha to

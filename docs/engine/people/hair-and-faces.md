@@ -436,6 +436,21 @@ a pixel and the atlas's mips average them) went all in or all out at `mid`. Two 
   colour is drawn from the root towards the tip by `tint` × that share (operator/hairCards.js `capOpen`, `capInto`):
   the gaps read as the hair's roots. Long hair's cap is as before.
 
+**The scalp hair whole close up** (WP-SCALPHAIR, FEAT-289; `hairCards.json cap.spec`, `cap.stripes`, `short.edge`): the
+lead's shot of `human.html?dress=gym&dist=0.6` (the default man, short hair, medium's level 2: the cap, one layer of short
+cards and the shells) showed the hair as separate flakes with a pale scalp between them and a speckled hairline, and the
+same head with `&cold=1&bodyHair=1` darker and fuller. What it was, against the code:
+
+| Seen | Cause | Now |
+|---|---|---|
+| A pale scalp between the flakes | The cap took the strands' two highlights whole (`hcSpecK` 1) on one smooth surface, each of its strands the same shift: its R lobe, white and ~10 × the dark hair's diffuse, lay as a broad even sheen over the crown, between the cards a pale shiny patch. The cap itself is opaque over the whole scalp (measured on the ICT head: 513 of 545 cm² at ≥ 0.8) | its share of the highlights `cap.spec` (0.15: it is the roots under the cards), each of its strands its own shift (`hcSid` the stripe's hash), both paths (`uHcAlpha.w`; tslLook.js `alphaI.w`) |
+| A speckled, ragged hairline | the cap's edge cut into 1.1 mm stripes (4–5 pixels at 0.6 m), each its own threshold: a comb of square teeth; the short cards rooted at the hairline as long and wide as the crown's, a wall of flakes over the bare forehead | the cap's strands `cap.stripes` 2200 a metre (~0.45 mm, 2 pixels at 0.6 m; fading to their mean further off, as before); the short cards rooted towards the hairline shorter (× `edgeLen` 0.4) and narrower (× `edgeWidth` 0.55) by the scalp mask at the root (`short.edge` 0.3–0.98: on the ICT head the cards within about a centimetre of the hairline), no extra random draw |
+| Different hair on two loads, and with `&cold=1&bodyHair=1` | not the seed (`cardSeed` is the style base's groom key, no body zones) nor the cache (keptOnIct's key has the groom's key, regions, zones, guides, seed, style, bones and the head's inputs; hairW's the whole worker job): the shot was taken at `faceLab.ready`, the fourth frame, while "sculpting…" still showed. The shells come from the hair worker or, on a later open, the figure cache, so the fourth frame had them or not by how fast that answered: without them the cap and one layer of cards, with them darker and fuller | `faceLab.ready` is set once the figure has settled (`faceLab.times.settled`: his head on, no hair or drape being made, his clothes on) and two frames drawn since, at most `&readyWait` s (60) after the fourth frame; `faceLab.settled` says which; `faceLab.times.ready` is still the fourth frame's time |
+
+The program's key changes with the patch (hairCardMaterial.js, a line in it); the hair cards are not in
+test/fixtures/webglMaterials.json. The cached hair (figure cache 'hairIct') builds afresh: hairCards.js and its rules are in its
+code's hash. **Tests:** test/scalpHair.test.js.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
@@ -1190,7 +1205,13 @@ way, and their root part still follows the jaw's triangle (`beardFollow`).
 
 **The bones**. A scalp rig has his bones, the ring's 60 (`RING_BONES`) and always `locks.max` (16) × 4 locks' bones
 (`LOCK_BONES`), so a rig's bone count never changes when its hair is grown again. A bob or a bun now gets a rig: before, it had
-no chains and stayed on his skeleton. A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
+no chains and stayed on his skeleton. Only the bones a chain moves are put under the rig's group (WP-CLOTHCOST). The still
+ones (the ring's, for a style without one, and the locks' past its own) stay in the skeleton with their identity matrices
+and no weight, so no world-matrix pass of his figure works them out or walks past them. Before this, a bun's one 4-link knot
+carried 124 bones into every such pass, several a frame. The step's colliders are moved into ones kept from the last step
+(`hairChains.js movedColliderInto`, `HairRig.stepColliders`), and the head's and chest's skinning matrices go into kept
+arrays, so a step makes nothing new. `chainColliders()` still returns new ones to whoever keeps them (the clippings, the
+tests). A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
 mesh's skinning is three's own; no shader change, so the figure's vertex outputs and fragment are as they were. The scalp's
 strands' overlay rides its locks too (`hairGuideOverlay.js skinRig`).
 

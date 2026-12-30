@@ -11,7 +11,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SIM, LOCKS, lockSims, lockSkin, lockRest, beardLockGroups, headColliders } from './hairChains.js';
+import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SIM, LOCKS, movedColliderInto, lockSims, lockSkin, lockRest, beardLockGroups, headColliders } from './hairChains.js';
 import { swingLevel, swingReach, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, faceGuideArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
@@ -600,6 +600,8 @@ const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Num
 
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
+/** (the step's colliders where it takes none: 'rigid') */
+const NO_COLS = Object.freeze([]);
 /** (WP-BARBER) A groom whose live grid has a stroke open (the Rig's Groom tab mid-stroke): always drawn again. */
 const G_OPEN = (G) => !!G?.doc?.cur;
 const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _fm = new THREE.Matrix4();
@@ -771,8 +773,10 @@ export class HairRig {
       const b = new THREE.Bone();
       b.name = name;
       b.matrixAutoUpdate = false;
-      if (mats) b.matrix.fromArray(mats, o16);
-      group.add(b);
+      // (WP-CLOTHCOST: a bone no chain moves (the ring's of a style without one, the locks' past its own) weighs nothing: kept
+      // in the skeleton, so its size never changes, but not under his group, so no frame works out its world matrix or walks
+      // past it. A knot's one lock cost 124 bones in every world-matrix pass of his figure, several a frame)
+      if (mats) (b.matrix.fromArray(mats, o16), group.add(b));
       bones.push(b);
       inv.push(restInv ? new THREE.Matrix4().fromArray(restInv) : new THREE.Matrix4());
     };
@@ -800,7 +804,7 @@ export class HairRig {
     return [...wornColliders(T, hairCapsules()), ...this.headCols()];
   }
   /** (WP-HAIR3) a bone's matrix in his figure's frame (its locals up to his group), and its skinning matrix (× its bind's inverse). */
-  figSkin(name) {
+  figSkin(name, out = undefined) {
     const bones = this.fig.skel.bones, i = (this.boneAt ??= Object.fromEntries(bones.map((b, k) => [b.name, k])))[name];
     if (i == null) return null;
     const b = bones[i];
@@ -810,7 +814,7 @@ export class HairRig {
       p.updateMatrix();
       M.premultiply(p.matrix);
     }
-    return M.multiply(this.fig.skel.boneInverses[i]).toArray();
+    return M.multiply(this.fig.skel.boneInverses[i]).toArray(out);
   }
   /** (WP-HAIR3) the colliders his hair rests on now: the body's, with what he wears (a collar, a coat's thickness), moved to his pose. */
   chainColliders(S = {}) {
@@ -818,6 +822,31 @@ export class HairRig {
     const key = T.join(',');
     if (this.wornKey !== key) (this.wornKey = key), (this.worn = wornColliders(T, hairCapsules()));
     return this.worn.map((k) => movedCollider(k, (S[k.bone] ??= this.figSkin(k.bone) ?? IDENT.elements)));
+  }
+  /**
+   * (WP-CLOTHCOST) chainColliders for the step each frame, and with the skull's and the chin's (head: the locks'): the same
+   * colliders, moved into ones kept from the last step (hairChains.js movedColliderInto), the bones' skins into kept arrays:
+   * nothing made a frame. Their lists are only the step's (chainColliders gives new ones to whoever keeps them).
+   */
+  stepColliders(S, head = false) {
+    if (!head) {
+      const c = this.fig.cloth, T = c && c.on !== false && c.cloth?.g ? c.cloth.g.map((g) => g.t) : [];
+      const key = T.join(',');
+      if (this.wornKey !== key) (this.wornKey = key), (this.worn = wornColliders(T, hairCapsules()));
+    }
+    const src = head ? this.headCols() : this.worn;
+    const P = head ? (this.stepHeadC ??= { of: null, list: [] }) : (this.stepWornC ??= { of: null, list: [] });
+    if (P.of !== src) (P.of = src), (P.list = []);
+    for (let i = 0; i < src.length; i++) {
+      const k = src[i];
+      P.list[i] = movedColliderInto(P.list[i], k, (S[k.bone] ??= this.skinNow(k.bone)));
+    }
+    return P.list;
+  }
+  /** (WP-CLOTHCOST) figSkin into an array kept for the bone (read again each step), or the identity. */
+  skinNow(name) {
+    const K = (this.skinKept ??= {});
+    return this.figSkin(name, (K[name] ??= new Array(16))) ?? IDENT.elements;
   }
   /**
    * (WP-HAIR3) Each frame: the chains of the card meshes drawn now stepped (hairChains.js HairChainSim) by his head's pose and
@@ -840,11 +869,13 @@ export class HairRig {
     this.chainMode = md;
     const step = this.chainDt;
     this.chainDt = 0;
-    const head = this.figSkin('head'), chest = this.figSkin('chest');
+    // (WP-CLOTHCOST: into kept arrays, and the colliders below moved into kept ones: nothing made a frame)
+    const K = (this.skinKept ??= {}), head = this.figSkin('head', (K.head ??= new Array(16)));
     if (!head) return;
+    const chest = this.figSkin('chest', (K.chest ??= new Array(16)));
     // (the bones' skinning matrices read once this step: figSkin reuses one matrix, so each is kept as an array)
     this.boneSk = { chest, head };
-    const cols = md === 'rigid' ? [] : this.chainColliders(this.boneSk);
+    const cols = md === 'rigid' ? NO_COLS : this.stepColliders(this.boneSk);
     // (WP-HAIRSWING: his motion through the world and the wind, by the level of detail: every link close up, one spring for
     // all on the middle rungs, none far off; sim/hairSwing.js)
     const env = this.swingEnv(md);
@@ -867,7 +898,15 @@ export class HairRig {
       }
       // (WP-HAIRCHAINS: the locks (a fringe, a bob's sides, a knot, a long beard) on the head, kept off the skull and the chin too)
       if (R.locks.length) {
-        lockCols ??= md === 'rigid' ? [] : cols.concat(this.headCols().map((k) => movedCollider(k, (this.boneSk[k.bone] ??= this.figSkin(k.bone) ?? IDENT.elements))));
+        if (!lockCols) {
+          lockCols = md === 'rigid' ? NO_COLS : (this.stepLockC ??= []);
+          if (md !== 'rigid') {
+            const hc = this.stepColliders(this.boneSk, true);
+            lockCols.length = 0;
+            for (let i = 0; i < cols.length; i++) lockCols.push(cols[i]);
+            for (let i = 0; i < hc.length; i++) lockCols.push(hc[i]);
+          }
+        }
         const NL = LOCKS.links;
         for (const L of R.locks) {
           const M = L.sim.step(step, head, chest, lockCols, md, env);
