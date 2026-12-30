@@ -54,6 +54,29 @@ const norm = (v) => {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
+/** (WP-HAIRSTRANDS2) A smooth value noise in [0, 1] (head-local p, cycles a metre k): the hairline's unevenness. */
+export function edgeNoise(p, k) {
+  const q = p.map((x) => x * k), i = q.map(Math.floor), f = q.map((x, m) => x - i[m]), w = f.map((x) => x * x * (3 - 2 * x));
+  const h = (x, y, z) => {
+    const s = Math.sin((i[0] + x) * 127.1 + (i[1] + y) * 311.7 + (i[2] + z) * 74.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const l = (a, b, t) => a + (b - a) * t;
+  return l(
+    l(l(h(0, 0, 0), h(1, 0, 0), w[0]), l(h(0, 1, 0), h(1, 1, 0), w[0]), w[1]),
+    l(l(h(0, 0, 1), h(1, 0, 1), w[0]), l(h(0, 1, 1), h(1, 1, 1), w[0]), w[1]),
+    w[2],
+  );
+}
+/**
+ * (WP-HAIRSTRANDS2) The chance a strand rooted at mask m (head-local h) is kept: smoothstep(edge[0], edge[1], m + (noise − 0.5) ×
+ * hairline.noise), the noise at hairline.scale cycles a metre: the hairline thinning out unevenly, not along the head's triangles.
+ */
+export function hairlineKeep(m, h, HL = STRANDS.hairline) {
+  if (!HL) return 1;
+  return sstep(HL.edge[0], HL.edge[1], m + (edgeNoise(h, HL.scale) - 0.5) * HL.noise);
+}
+
 /**
  * The strands of a short style's scalp (src as hairStrands.js strandArrays's: { P, N, I, H, tri, mask?, skull, bones }),
  * G the groom, style its name; o: { seed } (the guides' own: hairGroom.js cardSeed). null for a style that hangs as
@@ -63,9 +86,11 @@ export function scalpStrandArrays(src, G, style, o = {}) {
   if (!src || !G || strandStyle(style) || MAX_PER_GUIDE <= 0) return null;
   const g = shortGuideArrays(src, G, style, { seed: o.seed ?? 1 });
   if (!g?.guides?.length) return null;
-  const zs = scalpZoneSrc(src, G), T = shortTris(zs, G);
+  const S = STRANDS, HL = S.hairline ?? null;
+  // (WP-HAIRSTRANDS2: rooted down to hairline.from's mask, thinning out by the draw below; the cards' 0.3 without it)
+  const zs = scalpZoneSrc(src, G), T = shortTris(zs, G, { min: HL?.from ?? 0.3 });
   if (!T) return null;
-  const S = STRANDS, SR = CARD_RULES.short, ZS = zs.zones ?? null, R0 = G.regions?.scalp ?? ZS?.sys[0].R;
+  const SR = CARD_RULES.short, ZS = zs.zones ?? null, R0 = G.regions?.scalp ?? ZS?.sys[0].R;
   const guides = g.guides, nG = guides.length;
   // (each guide's shape from its root, head-local; its root's normal)
   const shape = guides.map((q) => q.pts.map((p) => [p[0] - q.pts[0][0], p[1] - q.pts[0][1], p[2] - q.pts[0][2]]));
@@ -83,18 +108,25 @@ export function scalpStrandArrays(src, G, style, o = {}) {
   const mark = () => {
     while (mi < marks.length && written >= marks[mi][1]) byLevel[marks[mi++][0]] = W.i;
   };
+  const maskAt = (a, b, c, u, v) => (zs.mask ? zs.mask(a) * (1 - u - v) + zs.mask(b) * u + zs.mask(c) * v : 1);
   for (let k = 0; k < want; k++) {
-    // a root, area-weighted where short hair grows
-    const x = rnd() * T.total;
-    let lo = 0, hi = T.tris.length - 1;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (T.tris[m][3] < x) lo = m + 1;
-      else hi = m;
+    // a root, area-weighted where short hair grows; (WP-HAIRSTRANDS2) kept by the hairline's thinning, else drawn again
+    let a = 0, b = 0, c = 0, sy = 0, u = 0, v = 0, mr = 1;
+    for (let tr = 0, tries = Math.max(1, HL?.tries ?? 1); tr < tries; tr++) {
+      const x = rnd() * T.total;
+      let lo = 0, hi = T.tris.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (T.tris[m][3] < x) lo = m + 1;
+        else hi = m;
+      }
+      [a, b, c, , sy] = T.tris[lo];
+      (u = rnd()), (v = rnd());
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      mr = maskAt(a, b, c, u, v);
+      const rKeep = rnd();
+      if (!HL || !zs.H || rKeep < hairlineKeep(mr, [0, 1, 2].map((m) => zs.H[a * 3 + m] * (1 - u - v) + zs.H[b * 3 + m] * u + zs.H[c * 3 + m] * v), HL)) break;
     }
-    const [a, b, c, , sy] = T.tris[lo];
-    let u = rnd(), v = rnd();
-    if (u + v > 1) (u = 1 - u), (v = 1 - v);
     const w0 = 1 - u - v;
     // (the draws of a strand all taken before any is skipped: the same roots and guides whatever is skipped)
     const rLen = rnd(), rId = rnd(), rSide = rnd(), rWave = rnd(), rPh = rnd(), rStray = rnd(), rDark = rnd(), rDir = rnd();
@@ -115,7 +147,6 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     }
     const gd = guides[j], sh = shape[j], segs = sh.length - 1, gr = gd.r.h;
     // its length: the groom's here against the guide's, ± lenJitter, shorter towards the hairline (short.edge)
-    const mr = zs.mask ? zs.mask(a) * w0 + zs.mask(b) * u + zs.mask(c) * v : 1;
     const ek = SR.edge ? sstep(SR.edge[0], SR.edge[1], mr) : 1, eLen = (SR.edgeLen ?? 1) + (1 - (SR.edgeLen ?? 1)) * ek;
     const lenK = (Math.min(f.len, SHELL_MAX) / Math.max(1e-4, gd.len)) * S.len * (1 + (rLen - 0.5) * 2 * S.lenJitter) * eLen;
     const clumpK = S.clump * (0.6 + 0.8 * clamp(f.clump ?? 0.5));
@@ -143,6 +174,8 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     const dk = rDark < S.dark.share ? S.dark.k : 1;
     const root = (Y?.look ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);
     const thick = Y?.look ? Y.look.thick ?? 1 : 1;
+    // (WP-HAIRSTRANDS2: finer towards the hairline, hairline.width at edge[0], whole at edge[1])
+    const hlW = HL ? HL.width + (1 - HL.width) * sstep(HL.edge[0], HL.edge[1], mr) : 1;
     const v0 = W.v;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
@@ -154,7 +187,7 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       on = Math.hypot(...on) < 1e-4 ? nh : norm(on);
       const sd = norm(cross(tn, on));
       // (45° between the scalp's plane and its side, alternating: cross(normal, side) is the strand's way either way)
-      const wd = (S.width[0] + (S.width[1] - S.width[0]) * t) * thick;
+      const wd = (S.width[0] + (S.width[1] - S.width[0]) * t) * thick * hlW;
       const side = norm([0, 1, 2].map((m) => sd[m] + on[m] * sgn)).map((x) => x * wd);
       const fp = fromHead(q), fn = fromHeadDir(on), fs = fromHeadDir(side);
       const lay = S.layer[0] + (S.layer[1] - S.layer[0]) * t;
