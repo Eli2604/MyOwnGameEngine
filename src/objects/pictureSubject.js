@@ -24,9 +24,12 @@
  *   pictureMeasures(pose, px, R)        → the person's measures in the picture (over his height; the face's over its ears)
  *   shapePerson(pose, px, o, R)         → { body, face, looks: { skin, hair, hairColour, beard }, numbers, faceColour }
  *   dressPerson(pose, px, shaped, R)    → { garments: [{ slot, t, object, n, col, ease, cut, length }], regions, top, legs, feet }
- *   personOver(shaped, dressed, o)      → the fields put over the blank person (ai/agents.js blankPerson)
+ *   readSexAge(pose, px, shaped, face)  → the face's sex and age read (FEAT-437: a heuristic, its confidence honest)
+ *   sexOptions(read)                    → the import's sex choice, the read one marked
+ *   personOver(shaped, dressed, o)      → the fields put over the blank person (ai/agents.js blankPerson; o.sexAge: his
+ *                                         sex and age)
  *   animalOf(id, px, o, R)              → { agent, coat, colour, size }
- *   subjectStep / shapeStep / dressStep / animalStep → the script's steps (objects/pictureSteps.js stepOf)
+ *   subjectStep / shapeStep / sexAgeStep / dressStep / animalStep → the script's steps (objects/pictureSteps.js stepOf)
  *   averagePose(R, size)                → the average man's pose in a size × size picture (the mock's)
  *   mockPicture(R)                      → { px, pose }: the average man drawn by code on white (the mock's picture)
  *
@@ -37,6 +40,7 @@ import RULES from '../files/rules/pictureSubject.json' with { type: 'json' };
 import { wholeBody } from './photoPose.js';
 import { stature, BODY_FIELDS } from '../sim/body.js';
 import { FACE_FIELDS } from '../sim/faceSculpt.js';
+import { ageOf, yearsOf } from '../sim/ageYears.js';
 import { SPECIES, COATS } from '../models/animal.js';
 import { stepOf, check, boundsOf } from './pictureSteps.js';
 
@@ -480,6 +484,135 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   };
 }
 
+/* ------------------------------------------------------------------ 2. a person: the face's sex and age (FEAT-437) */
+
+/** A piecewise line through knots [[x, y], …] at x (flat outside). */
+function knotsAt(K, x) {
+  if (!K?.length || !Number.isFinite(x)) return 0;
+  if (x <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++)
+    if (x <= K[i][0]) return K[i - 1][1] + ((K[i][1] - K[i - 1][1]) * (x - K[i - 1][0])) / Math.max(1e-9, K[i][0] - K[i - 1][0]);
+  return K[K.length - 1][1];
+}
+/** A colour's saturation and value (HSV, 0..1). */
+function satVal(c) {
+  const mx = Math.max(...c) / 255, mn = Math.min(...c) / 255;
+  return { sat: mx > 0 ? (mx - mn) / mx : 0, val: mx };
+}
+/** The cheeks' skin's roughness: the mean |Laplacian| of the luminance over 255, over pixels near the face's colour (null: none read). */
+function cheekRoughness(px, P, faceColour, R) {
+  const tol = R.dress.skinTol, lum = (k) => 0.299 * px.data[k] + 0.587 * px.data[k + 1] + 0.114 * px.data[k + 2];
+  const skin = (x, y) => {
+    if (x < 1 || y < 1 || x >= px.w - 1 || y >= px.h - 1 || bgAt(px, x, y, R.background)) return false;
+    const k = (y * px.w + x) * 4;
+    return dist3([px.data[k], px.data[k + 1], px.data[k + 2]], faceColour) <= tol;
+  };
+  const d = P.mouthMid[1] - P.eyeMid[1];
+  let sum = 0, n = 0;
+  for (const [outer, eye] of [[P.eyeOuterL, P.eyeL], [P.eyeOuterR, P.eyeR]]) {
+    const x0 = Math.round(Math.min(outer[0], eye[0])), x1 = Math.round(Math.max(outer[0], eye[0]));
+    const y0 = Math.round(P.eyeMid[1] + 0.35 * d), y1 = Math.round(P.eyeMid[1] + 0.8 * d);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (!skin(x, y) || !skin(x - 1, y) || !skin(x + 1, y) || !skin(x, y - 1) || !skin(x, y + 1)) continue;
+        const k = (y * px.w + x) * 4, w = px.w * 4;
+        sum += Math.abs(4 * lum(k) - lum(k - 4) - lum(k + 4) - lum(k - w) - lum(k + w));
+        n++;
+      }
+  }
+  return n ? sum / n / 255 : null;
+}
+/**
+ * The face's sex and age read from the picture (R.sexAge, a heuristic with an honest confidence: no open-licence classifier
+ * was found). pose: the Pose Landmarker's; px: the picture (or null); shaped: shapePerson's (its hair, beard, face colour,
+ * measures); face: the Face Landmarker's points ({ lm: [[x, y], …478] 0..1 of the picture }) or null. → { sex ('male' |
+ * 'female'), pMale, sexConfidence (0..1), sexSure ('sure' | 'unsure' | 'a guess'), ageYears, ageRange [lo, hi],
+ * ageConfidence (0..1), child, cues: [{ cue, value, effect }], from ('pose' | 'pose+face') }.
+ */
+export function readSexAge(pose, px, shaped, face = null, R = RULES) {
+  const S = R.sexAge.sex, G = R.sexAge.age;
+  const cues = [];
+  const capped = (C, ratio) => clamp(C.gain * (ratio - C.mid), -C.cap, C.cap);
+  // the sex: a score towards a man
+  let score = S.bias;
+  if (shaped?.looks?.beard === 'full') (score += S.beard), cues.push({ cue: 'a beard', value: 'full', effect: S.beard });
+  if (shaped?.looks?.hair === 'long') (score += S.longHair), cues.push({ cue: 'long hair', value: 'long', effect: S.longHair });
+  const m = shaped?.numbers?.measures ?? pictureMeasures(pose, px, R);
+  if (m.hips > 0 && m.shoulders > 0) {
+    const r = m.shoulders / m.hips, e = capped(S.shoulderHip, r);
+    score += e;
+    cues.push({ cue: 'shoulders over hips', value: r3(r), effect: r3(e) });
+  }
+  const F = Array.isArray(face?.lm) && face.lm.length >= 468 ? face.lm : null;
+  if (F) {
+    const w = px?.w ?? 1, h = px?.h ?? 1, I = S.points;
+    const p = (k) => [F[I[k]][0] * w, F[I[k]][1] * h];
+    const faceH = Math.max(1e-6, D(p('top'), p('chin')));
+    const ratios = {
+      jaw: D(p('jawL'), p('jawR')) / Math.max(1e-6, D(p('cheekL'), p('cheekR'))),
+      brow: ((p('lidL')[1] - p('browL')[1]) + (p('lidR')[1] - p('browR')[1])) / 2 / faceH,
+      lips: D(p('lipTop'), p('lipBottom')) / Math.max(1e-6, D(p('mouthL'), p('mouthR'))),
+    };
+    const words = { jaw: 'the jaw over the cheeks', brow: 'the brows over the lids', lips: 'the lips\' fullness' };
+    for (const [k, r] of Object.entries(ratios)) {
+      if (!Number.isFinite(r)) continue;
+      const e = capped(S[k], r);
+      score += e;
+      cues.push({ cue: words[k], value: r3(r), effect: r3(e) });
+    }
+  }
+  const told = cues.length > 0;
+  const pMale = told ? 1 / (1 + Math.exp(-score)) : 0.5;
+  const sex = pMale >= 0.5 ? 'male' : 'female';
+  const sexConfidence = r2(Math.abs(2 * pMale - 1));
+  const sexSure = sexConfidence >= S.sure ? 'sure' : sexConfidence >= S.unsure ? 'unsure' : 'a guess';
+  // the age: a child by his head's share of his height, else an adult and what greys, bares and lines him
+  const a = averageMeasures(R);
+  const headK = a.head > 0 && m.head > 0 ? m.head / a.head : 1;
+  let years, spread, child = false, ageCues = 0;
+  if (headK >= G.childFrom) {
+    child = true;
+    years = knotsAt(G.child, headK);
+    spread = G.childSpread;
+    cues.push({ cue: 'the head\'s share of the height (a child)', value: r3(headK), effect: `${Math.round(years)} years` });
+  } else {
+    years = G.adult;
+    const hc = shaped?.looks?.hairColour ? rgbOf(shaped.looks.hairColour) : null;
+    if (hc) {
+      const { sat, val } = satVal(hc);
+      const grey = clamp((G.grey.sat[0] - sat) / (G.grey.sat[0] - G.grey.sat[1]), 0, 1) * clamp((val - G.grey.val[0]) / (G.grey.val[1] - G.grey.val[0]), 0, 1);
+      const add = grey * G.grey.years;
+      years += add;
+      ageCues++;
+      cues.push({ cue: 'grey in the hair', value: r2(grey), effect: `+${Math.round(add)} years` });
+    }
+    if (shaped?.looks?.hair === 'none' && sex === 'male') (years += G.bald), ageCues++, cues.push({ cue: 'a bare head (a man)', value: 'none', effect: `+${G.bald} years` });
+    const P = px && shaped?.faceColour ? posePoints(pose, px.w, px.h) : null;
+    if (P && D(P.earL, P.earR) >= G.wrinkles.minFacePx) {
+      const rough = cheekRoughness(px, P, shaped.faceColour, R);
+      if (rough != null) {
+        const add = knotsAt(G.wrinkles.knots, rough);
+        years += add;
+        ageCues++;
+        cues.push({ cue: 'lines on the cheeks', value: r3(rough), effect: `${add >= 0 ? '+' : ''}${Math.round(add)} years` });
+      }
+    }
+    years = clamp(years, G.min, G.max);
+    spread = Math.max(G.minSpread, G.adultSpread - G.cueCut * ageCues);
+  }
+  const ageYears = Math.round(years);
+  return {
+    sex, pMale: r2(pMale), sexConfidence, sexSure,
+    ageYears, ageRange: [Math.max(0, ageYears - spread), ageYears + spread], ageConfidence: r2(clamp(1 - spread / G.adultSpread, 0, 1)), child,
+    cues, from: F ? 'pose+face' : 'pose',
+  };
+}
+/** The import's sex choice: the read one marked. */
+export function sexOptions(read) {
+  const mark = (k) => (read?.sex === k && read.sexConfidence > 0 ? ` (read: ${read.sexSure}, ${Math.round(100 * (k === 'male' ? read.pMale : 1 - read.pMale))} %)` : '');
+  return [['male', `Man${mark('male')}`], ['female', `Woman${mark('female')}`]];
+}
+
 /* ------------------------------------------------------------------ 2. a person: dressed */
 
 /**
@@ -555,17 +688,33 @@ export function dressPerson(pose, px, shaped, R = RULES) {
 
 /**
  * The fields put over the blank person (ai/agents.js blankPerson): his name, notes, body, and looks (the blank's own
- * looks under them: blankLooks), his clothes the garments read (none read: the blank's base layer kept).
+ * looks under them: blankLooks), his clothes the garments read (none read: the blank's base layer kept). sexAge (FEAT-437,
+ * WP-KITPIC: readSexAge's, or the user's choice over it): { sex ('male' | 'female'), ageYears }: a woman's body and head
+ * (body preset 'woman', face fem 1, no beard) or a man's, and his age (looks.age, sim/ageYears.js: it drives the whole
+ * person, sim/ageLook.js); none: the blank person's sex and age.
  */
-export function personOver(shaped, dressed, { name = 'Person from a picture', blankLooks = {}, from = null } = {}) {
+export function personOver(shaped, dressed, { name = 'Person from a picture', blankLooks = {}, from = null, sexAge = null } = {}) {
   const looks = { ...blankLooks, ...shaped.looks };
   if (shaped.face) looks.face = { ...(blankLooks.face ?? {}), ...shaped.face };
+  let body = shaped.body;
+  const said = [];
+  if (sexAge?.sex === 'female' || sexAge?.sex === 'male') {
+    const woman = sexAge.sex === 'female';
+    body = { ...body, preset: woman ? 'woman' : body?.preset === 'woman' ? 'average' : body?.preset ?? 'average' };
+    looks.face = { ...(looks.face ?? {}), fem: woman ? 1 : 0 };
+    if (woman) looks.beard = 'clean';
+    said.push(woman ? 'a woman' : 'a man');
+  }
+  if (Number.isFinite(sexAge?.ageYears)) {
+    looks.age = r3(ageOf(sexAge.ageYears));
+    said.push(`${yearsOf(looks.age)} years old`);
+  }
   if (dressed?.garments?.length) looks.cloth = { v: 1, g: dressed.garments.map((g) => ({ t: g.t, n: g.n, col: g.col, ease: g.ease })) };
   const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} (${g.col}, ${g.cut}, to the ${g.length}: ${g.object})`).join('; ');
   return {
     name: String(name).slice(0, 40),
-    notes: `Made from a picture${from ? ` (${from})` : ''} (WP-PICPERSON): the blank person sized and shaped by it, dressed in the library's garments matched to it${worn ? `: ${worn}` : ''}.`.slice(0, 500),
-    body: shaped.body,
+    notes: `Made from a picture${from ? ` (${from})` : ''} (WP-PICPERSON): the blank person sized and shaped by it${said.length ? ` (${said.join(', ')})` : ''}, dressed in the library's garments matched to it${worn ? `: ${worn}` : ''}.`.slice(0, 500),
+    body,
     looks,
   };
 }
@@ -625,12 +774,32 @@ export function subjectStep(c, { pose = null, poseFrom = 'none', shape = null } 
     check('an animal of the library\'s species', c.kind !== 'animal' || !!R.species[c.species], c.species ?? '-', 'a species of the rules'),
   ]);
 }
-/** Step: the blank person shaped (shapePerson's s; want: the height asked). */
-export function shapeStep(s, want, R = RULES) {
-  return stepOf('shape', 'The blank person, shaped by the picture', { height: s.numbers.height, stature: s.numbers.stature, build: s.numbers.build, guide: s.numbers.fromGuide, skin: s.looks.skin, hair: s.looks.hair ?? '-', hairColour: s.looks.hairColour ?? '-', beard: s.looks.beard ?? '-', face: s.face ?? {}, body: s.body }, [
+/**
+ * Step: the blank person shaped (shapePerson's s; want: the height asked). sexAge (FEAT-437): { read (readSexAge's), chosen
+ * ({ sex, ageYears } he is made with) }: sexAgeStep's numbers and checks in this step's.
+ */
+export function shapeStep(s, want, R = RULES, sexAge = null) {
+  const numbers = { height: s.numbers.height, stature: s.numbers.stature, build: s.numbers.build, guide: s.numbers.fromGuide, skin: s.looks.skin, hair: s.looks.hair ?? '-', hairColour: s.looks.hairColour ?? '-', beard: s.looks.beard ?? '-', face: s.face ?? {}, body: s.body };
+  const checks = [
     check('his stature his height', Math.abs(s.numbers.stature - want) <= R.person.height * 0.03, s.numbers.stature, `${want} ± ${r3(R.person.height * 0.03)} m`),
     check('his skin read from his face', !!s.faceColour, s.faceColour ? hex(s.faceColour) : 'no pixels', 'a colour'),
     check('his hair read', !!s.looks.hair, s.looks.hair ?? 'not read', 'none | short | long'),
+  ];
+  if (sexAge?.read) {
+    const X = sexAgeStep(sexAge.read, sexAge.chosen ?? {}, R);
+    numbers.sexAge = X.numbers;
+    checks.push(...X.checks);
+  }
+  return stepOf('shape', 'The blank person, shaped by the picture', numbers, checks);
+}
+/** Step: the face's sex and age (readSexAge's r; chosen: { sex, ageYears } the person is made with: the read ones unless given). */
+export function sexAgeStep(r, chosen = {}, R = RULES) {
+  const sex = chosen.sex ?? r.sex, years = chosen.ageYears ?? r.ageYears;
+  return stepOf('sexAge', 'The face\'s sex and age, read from the picture', { sex: r.sex, pMale: r.pMale, sexConfidence: r.sexConfidence, sexSure: r.sexSure, ageYears: r.ageYears, ageRange: r.ageRange, ageConfidence: r.ageConfidence, child: r.child, from: r.from, cues: r.cues.map((c) => `${c.cue} ${c.value}: ${c.effect}`), made: { sex, ageYears: years } }, [
+    check('a sex', sex === 'male' || sex === 'female', sex, 'male | female'),
+    check('an age in years', Number.isFinite(years) && years >= 0 && years <= 150, years, '0..150'),
+    check('its confidence said', Number.isFinite(r.sexConfidence) && Number.isFinite(r.ageConfidence), `sex ${r.sexConfidence}, age ${r.ageConfidence}`, '0..1 each'),
+    check('the age read within its range', r.ageYears >= r.ageRange[0] && r.ageYears <= r.ageRange[1] && r.ageYears >= 0 && r.ageYears <= R.sexAge.age.max, r.ageRange.join('..'), 'lo <= years <= hi'),
   ]);
 }
 /** Step: dressed from the picture (dressPerson's d; has(id): the library has that garment). */

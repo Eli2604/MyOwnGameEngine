@@ -149,7 +149,7 @@ test('the blank person\'s kits that wear an outfit of their own keep their helme
   // (a riot officer of the city: his kit's helmet and armour stop hits, his outfit's riot helmet is what is drawn)
   const src = read('src/world/life/police.js');
   assert.match(src, /kit: \{ base: 'person', primary: 'none', sidearm: kind === 'riot' \? 'none' : 'pistol'/);
-  assert.match(src, /gear: \{ holster: 'belt' \}/, 'the patrol officer\'s pistol in a holster on his belt');
+  assert.match(src, /gear: \{ holster: 'duty' \}/, 'the patrol officer\'s pistol in the duty holster on his belt (WP-KITPIC)');
   const riot = { base: 'person', primary: 'none', sidearm: 'none', armour: 'soft', helmet: true, medkit: 'ifak', water: 1 };
   const fig = figureOf(riot, { id: 'riotPolice', cloth: [0.06, 0.07, 0.09], mix: 1 });
   assert.deepEqual(soldierOn(fig).filter((x) => x !== 'helmet'), [], 'no soldier\'s carrier or pouches under the riot gear');
@@ -168,9 +168,10 @@ test('the blank person\'s kits that wear an outfit of their own keep their helme
   // the same kit with no outfit of its own: drawn as it says (Lena's helmet, medic's bag and canteen)
   const plain = figureOf(riot, null);
   for (const x of ['helmet', 'carrier', 'ifak', 'canteen']) assert.ok(soldierOn(plain).includes(x), `no outfit: his ${x}`);
-  // the patrol officer: his pistol in its belt holster
-  const off = figureOf({ base: 'person', primary: 'none', sidearm: 'pistol', gear: { holster: 'belt' } }, { id: 'police', cloth: [0.07, 0.09, 0.2], mix: 1 });
+  // the patrol officer: his pistol in the black polymer duty holster on his belt (WP-KITPIC, FEAT-436)
+  const off = figureOf({ base: 'person', primary: 'none', sidearm: 'pistol', gear: { holster: 'duty' } }, { id: 'police', cloth: [0.07, 0.09, 0.2], mix: 1 });
   assert.ok(off.loParts.ownHolster && shown(off.loParts.ownHolster, off), 'his holster on his belt');
+  assert.equal(off.loParts.ownHolster.userData.object, 'kit/tools/duty-holster', 'the duty holster, not the pirate\'s leather one');
   assert.ok(shown(off.parts.sidePistol, off), 'his pistol in it');
 });
 

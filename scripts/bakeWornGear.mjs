@@ -22,7 +22,12 @@
  *  - made here from numbers (WP-REBASE, FEAT-274): the pirate's own pistol and holster (kit/weapons/flintlock: a
  *    flintlock of the 1700s, its stock, barrel, lock and brass; kit/tools/holster: a leather holster for it on his belt),
  *    both authored in the pistol's own frame (rifle-local: x along the barrel, y up, the grip where the figure's 9 mm's
- *    is), drawn by operator/rig.js setPistolLook and setLoadout.
+ *    is), drawn by operator/rig.js setPistolLook and setLoadout;
+ *  - made here from numbers (WP-KITPIC, FEAT-436): the police's duty kit (kit/tools/duty-holster: a black polymer duty
+ *    holster for the 9 mm, its shell, trigger-guard cover, retention hood and lever, the drop mount on the belt; in the
+ *    pistol's frame as the leather holster is, kit.json holsters.duty; kit/tools/duty-belt: the black nylon duty belt
+ *    fitted round his hips with its buckle, keepers, the cuff case, the radio pouch with its radio and the torch pouch with
+ *    its torch, kit.json accessories.dutyBelt), worn by the patrol officer and the riot police.
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
@@ -31,7 +36,8 @@
  *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet, quiver,
  *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
  *                                             across the stock's deck and its string to the prod's tips, WP-XBOW;
- *                                             flintlock, holster: the pirate's own, WP-REBASE)
+ *                                             flintlock, holster: the pirate's own, WP-REBASE;
+ *                                             duty-holster, duty-belt: the police's, WP-KITPIC)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -194,7 +200,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster', 'duty-holster', 'duty-belt'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -431,6 +437,61 @@ if (REST_KEYS.some(want)) {
           ['Welt', [at(new THREE.BoxGeometry(0.012, 0.072, 0.052), welt, [0.292, 0.002, 0])]],
           ['Tip', [at(new THREE.BoxGeometry(0.014, 0.05, 0.04), brass, [0.544, 0.002, 0])]],
           ['Belt loop', [at(new THREE.BoxGeometry(0.06, 0.07, 0.008), lea, [0.33, 0.01, -0.027])]],
+        ];
+      },
+    },
+    // (the police's duty kit, WP-KITPIC, FEAT-436: made from numbers. The holster in the pistol's frame as the leather one
+    // (x along the barrel, y up, z his outside; the 9 mm's slide x 0.24..0.43, its frame under it, its trigger guard at x
+    // 0.315: operator/rig.js guns): the shell over the slide and the frame from just behind the trigger guard to past the
+    // muzzle, the guard covered, the rear of the slide and the grip out of its mouth under the retention hood)
+    'duty-holster': {
+      id: 'kit/tools/duty-holster', name: 'Duty holster (black polymer)', kg: 0.4, tags: ['gear', 'holster', 'polymer', 'plastic', 'police', 'tool', 'worn:belt'], levels: true,
+      notes: 'A modern police duty holster for the 9 mm (WP-KITPIC, FEAT-436: made by script from numbers, CC0): a black moulded polymer Shell over the slide and the frame, the Trigger guard cover, the closed Muzzle end, the Retention hood over the rear of the slide (its top bar and the arms down to its pivots) and the thumb\u2019s Retention lever, and the Drop mount on the side to his body that hangs it from the duty belt. Authored in the pistol\u2019s own frame (x along the barrel, y up: the grip stands out of its mouth), placed by operator/rig.js setLoadout where the pistol rides at his right hip (kit.json holsters.duty): the patrol officer\u2019s.',
+      pieces: () => {
+        const poly = mat('plastic', { color: '#141516', rough: 0.55 });
+        const box = (w, h, d, p, m = poly) => at(new THREE.BoxGeometry(w, h, d), m, p);
+        return [
+          ['Shell', [box(0.165, 0.066, 0.046, [0.3725, -0.001, 0])]],
+          ['Trigger guard cover', [box(0.06, 0.026, 0.04, [0.32, -0.045, 0])]],
+          ['Muzzle end', [box(0.016, 0.054, 0.038, [0.463, -0.003, 0])]],
+          ['Retention hood', [box(0.02, 0.008, 0.054, [0.28, 0.037, 0]), ...[-1, 1].map((s) => box(0.012, 0.04, 0.004, [0.284, 0.017, s * 0.026]))]],
+          ['Retention lever', [box(0.022, 0.012, 0.005, [0.31, 0.004, 0.0255])]],
+          ['Drop mount', [box(0.075, 0.07, 0.008, [0.335, 0.0, -0.028]), box(0.03, 0.03, 0.01, [0.335, 0.0, -0.035])]],
+        ];
+      },
+    },
+    // (the duty belt fitted round his hips in the bind pose, figure space: x his left, y up, z ahead; the leather belt's
+    // ring a little wider and taller, over his clothes; each pouch on the belt's ellipse at an angle from his front
+    // (+ to his left), its back on the belt, its face out: the radio on his left hip, the torch at his left front, the cuff
+    // case behind on his right, the holster (kit/tools/duty-holster) on his right hip by the pistol's place)
+    'duty-belt': {
+      id: 'kit/tools/duty-belt', name: 'Police duty belt (cuffs, radio, torch)', kg: 1.1, tags: ['gear', 'belt', 'nylon', 'polymer', 'police', 'worn:body'],
+      notes: 'A police officer\u2019s duty belt (WP-KITPIC, FEAT-436: made by script from numbers, CC0): the black nylon Duty belt round his hips over his clothes with its Buckle and four Keepers, the Cuff case behind on his right, the Radio pouch on his left hip with the Radio in it (its top and antenna out of the pouch), the Torch pouch at his left front with the Torch\u2019s head out of it. Fitted on the hips (each piece @hips, authored in the bind pose), worn as an accessory (kit.json accessories.dutyBelt; the police and riot police outfits). The pistol\u2019s holster is its own object (kit/tools/duty-holster).',
+      pieces: () => {
+        const nylon = mat('fabric', { color: '#111214', rough: 0.85 });
+        const poly = mat('plastic', { color: '#141516', rough: 0.55 });
+        const steel = mat('steel', { color: '#3c3e42', rough: 0.5 });
+        const RX = 0.193, RZ = 0.161, Z0 = 0.002, Y = 0.985, BH = 0.052, TOP = Y + BH / 2;
+        /** On the belt at angle a (degrees from his front, + to his left), out d from it: its place and its turn. */
+        const on = (a, d, y) => {
+          const r = (a * Math.PI) / 180, nx = Math.sin(r) / RX, nz = Math.cos(r) / RZ, nl = Math.hypot(nx, nz);
+          return { p: [RX * Math.sin(r) + (nx / nl) * d, y, Z0 + RZ * Math.cos(r) + (nz / nl) * d], rot: [0, Math.atan2(nx, nz), 0] };
+        };
+        const boxOn = (w, h, dp, a, y, m, out = 0.004) => {
+          const P = on(a, out + dp / 2, y);
+          return at(new THREE.BoxGeometry(w, h, dp), m, P.p, { rot: P.rot });
+        };
+        const cylOn = (r, h, a, y, m, out = 0.004, open = false) => at(new THREE.CylinderGeometry(r, r, h, 14, 1, open), m, on(a, out + r, y).p);
+        const ring = at(new THREE.CylinderGeometry(1, 1, BH, 48, 1, true), nylon, [0, Y, Z0], { scale: [RX, 1, RZ] });
+        return [
+          ['Duty belt @hips', [ring]],
+          ['Buckle @hips (small)', [boxOn(0.062, 0.05, 0.012, 0, Y, poly, 0)]],
+          ['Keepers @hips (small)', [-150, -35, 35, 150].map((a) => boxOn(0.024, 0.058, 0.005, a, Y, nylon, 0))],
+          ['Cuff case @hips', [boxOn(0.076, 0.09, 0.04, -150, TOP - 0.045, poly), boxOn(0.078, 0.024, 0.044, -150, TOP - 0.008, poly, 0.002)]],
+          ['Radio pouch @hips', [boxOn(0.066, 0.1, 0.044, 95, TOP - 0.05, nylon)]],
+          ['Radio @hips', [boxOn(0.058, 0.036, 0.036, 95, TOP + 0.016, poly, 0.008), (() => { const P = on(80, 0.008 + 0.018, TOP + 0.07); return at(new THREE.CylinderGeometry(0.005, 0.006, 0.075, 8), poly, P.p); })()]],
+          ['Torch pouch @hips', [cylOn(0.021, 0.085, 45, TOP - 0.042, nylon, 0.004, true)]],
+          ['Torch @hips', [cylOn(0.018, 0.034, 45, TOP + 0.014, steel, 0.007), cylOn(0.015, 0.06, 45, TOP - 0.03, steel, 0.01)]],
         ];
       },
     },

@@ -1,0 +1,1106 @@
+{
+ "id": "kit/tools/duty-belt",
+ "name": "Police duty belt (cuffs, radio, torch)",
+ "tags": [
+  "gear",
+  "belt",
+  "nylon",
+  "polymer",
+  "police",
+  "worn:body"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 27056
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Duty belt @hips",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#111214",
+    "draw": {
+     "color": "#111214",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Buckle @hips (small)",
+   "color": "#141516",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#141516",
+    "draw": {
+     "color": "#141516",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Keepers @hips (small)",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#111214",
+    "draw": {
+     "color": "#111214",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cuff case @hips",
+   "color": "#141516",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#141516",
+    "draw": {
+     "color": "#141516",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Radio pouch @hips",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#111214",
+    "draw": {
+     "color": "#111214",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Radio @hips",
+   "color": "#141516",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#141516",
+    "draw": {
+     "color": "#141516",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Torch pouch @hips",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#111214",
+    "draw": {
+     "color": "#111214",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Torch @hips",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#3c3e42",
+    "draw": {
+     "color": "#3c3e42",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.1,
+ "shape": {
+  "min": [
+   -0.19300000369548798,
+   0.9110000133514404,
+   -0.19579672813415527
+  ],
+  "max": [
+   0.24344584345817566,
+   1.118499994277954,
+   0.17499999701976776
+  ],
+  "size": [
+   0.43644584715366364,
+   0.20749998092651367,
+   0.37079672515392303
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.19477708011865616,
+   0.9097500038146973,
+   -0.20039836555719376
+  ],
+  "n": [
+   44,
+   21,
+   38
+  ],
+  "cells": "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",
+  "count": 6772,
+  "hull": [
+   [
+    0.99455,
+    0,
+    -0.10431,
+    0.24047
+   ],
+   [
+    0,
+    1,
+    0,
+    1.1185
+   ],
+   [
+    0.87132,
+    0,
+    0.49072,
+    0.21986
+   ],
+   [
+    0.27639,
+    0,
+    -0.96105,
+    0.16569
+   ],
+   [
+    0.32492,
+    -0.56535,
+    -0.75816,
+    -0.40037
+   ],
+   [
+    -0.1202,
+    -0.98308,
+    0.1382,
+    -0.90671
+   ],
+   [
+    0.01235,
+    -0.99297,
+    0.11774,
+    -0.89973
+   ],
+   [
+    0,
+    -1,
+    0,
+    -0.911
+   ],
+   [
+    -0.00591,
+    -0.99839,
+    -0.05639,
+    -0.90812
+   ],
+   [
+    0.26215,
+    0.7285,
+    0.6329,
+    0.89685
+   ],
+   [
+    -0.12903,
+    0.95477,
+    -0.26791,
+    1.03204
+   ],
+   [
+    0.38595,
+    -0.45702,
+    -0.80136,
+    -0.28509
+   ],
+   [
+    0.43392,
+    0,
+    -0.90095,
+    0.17069
+   ],
+   [
+    0.27035,
+    -0.03086,
+    -0.96227,
+    0.13584
+   ],
+   [
+    -0.43392,
+    0,
+    -0.90095,
+    0.21169
+   ],
+   [
+    -0.07441,
+    -0.99285,
+    0.0933,
+    -0.91618
+   ],
+   [
+    -0.06777,
+    -0.99392,
+    0.08675,
+    -0.91723
+   ],
+   [
+    -0.02402,
+    -0.99416,
+    0.10522,
+    -0.90833
+   ],
+   [
+    -0.10943,
+    -0.87072,
+    0.47945,
+    -0.74859
+   ],
+   [
+    -0.12079,
+    -0.98106,
+    0.15146,
+    -0.90295
+   ],
+   [
+    0,
+    0,
+    1,
+    0.175
+   ],
+   [
+    0.02935,
+    -0.99127,
+    0.12857,
+    -0.89387
+   ],
+   [
+    0.1636,
+    -0.96496,
+    0.20515,
+    -0.83602
+   ],
+   [
+    0,
+    0.5658,
+    0.82454,
+    0.71575
+   ],
+   [
+    0.1388,
+    0.78161,
+    0.60813,
+    0.92867
+   ],
+   [
+    -0.08445,
+    0.84576,
+    0.52684,
+    0.94903
+   ],
+   [
+    -0.1245,
+    -0.96906,
+    0.21315,
+    -0.88286
+   ],
+   [
+    -0.12444,
+    -0.90425,
+    0.40847,
+    -0.79274
+   ],
+   [
+    -0.39337,
+    0,
+    0.91938,
+    0.17309
+   ],
+   [
+    -0.50437,
+    0,
+    0.86349,
+    0.17644
+   ],
+   [
+    0.98773,
+    0.11684,
+    -0.10359,
+    0.35695
+   ],
+   [
+    -0.01717,
+    -0.99922,
+    -0.03564,
+    -0.91198
+   ],
+   [
+    -0.03024,
+    -0.99954,
+    0.00317,
+    -0.91655
+   ],
+   [
+    -0.03808,
+    -0.99911,
+    0.01834,
+    -0.91742
+   ],
+   [
+    -0.26606,
+    -0.9554,
+    0.12814,
+    -0.86064
+   ],
+   [
+    -0.16552,
+    0.90163,
+    0.39959,
+    0.98892
+   ],
+   [
+    -0.19466,
+    0.92252,
+    0.33325,
+    1.00353
+   ],
+   [
+    -0.14298,
+    0.88205,
+    0.44893,
+    0.97387
+   ],
+   [
+    -0.25583,
+    0.96651,
+    -0.0201,
+    1.02648
+   ],
+   [
+    -0.25774,
+    0.9603,
+    0.10676,
+    1.02361
+   ],
+   [
+    -0.22611,
+    0.96959,
+    -0.09366,
+    1.03358
+   ],
+   [
+    -0.25272,
+    0.96657,
+    -0.04323,
+    1.02639
+   ],
+   [
+    0.28907,
+    0.71913,
+    -0.63189,
+    0.84758
+   ],
+   [
+    0.56433,
+    0,
+    -0.82555,
+    0.17466
+   ],
+   [
+    0.31878,
+    0.67843,
+    -0.6619,
+    0.81333
+   ],
+   [
+    -0.86083,
+    0,
+    0.50889,
+    0.18587
+   ],
+   [
+    -0.23291,
+    -0.9627,
+    0.13769,
+    -0.87294
+   ],
+   [
+    -0.22516,
+    -0.96431,
+    0.13928,
+    -0.87565
+   ],
+   [
+    0.15419,
+    0,
+    0.98804,
+    0.17769
+   ],
+   [
+    0,
+    -0.49252,
+    0.8703,
+    -0.32052
+   ],
+   [
+    0.62349,
+    0,
+    0.78183,
+    0.22113
+   ],
+   [
+    0.86776,
+    0.09211,
+    0.48837,
+    0.31208
+   ],
+   [
+    0.22252,
+    0,
+    0.97493,
+    0.18606
+   ],
+   [
+    0.1523,
+    0.09675,
+    0.98359,
+    0.27456
+   ],
+   [
+    -0.99693,
+    0,
+    -0.07833,
+    0.19225
+   ],
+   [
+    -0.92625,
+    0,
+    0.37691,
+    0.18913
+   ],
+   [
+    -0.25791,
+    0.96045,
+    0.10495,
+    1.02368
+   ],
+   [
+    -0.11694,
+    0.95217,
+    -0.28231,
+    1.03124
+   ],
+   [
+    0.25721,
+    0.74043,
+    -0.62097,
+    0.86476
+   ],
+   [
+    0.17425,
+    0.78862,
+    -0.58967,
+    0.90174
+   ],
+   [
+    0.95678,
+    0.27296,
+    -0.10034,
+    0.51273
+   ],
+   [
+    0.79997,
+    0.50025,
+    -0.33136,
+    0.72422
+   ],
+   [
+    0.91646,
+    0.12652,
+    0.37961,
+    0.35701
+   ],
+   [
+    0.94842,
+    0.15176,
+    0.27834,
+    0.38871
+   ],
+   [
+    0.55935,
+    0.16364,
+    -0.81262,
+    0.33827
+   ],
+   [
+    -0.55566,
+    -0.70224,
+    0.44508,
+    -0.54386
+   ],
+   [
+    -0.73631,
+    0,
+    0.67664,
+    0.18041
+   ],
+   [
+    -0.78049,
+    0,
+    0.62516,
+    0.18203
+   ],
+   [
+    -0.25171,
+    0.95394,
+    0.1632,
+    1.01997
+   ],
+   [
+    -0.2537,
+    0.95558,
+    0.14998,
+    1.02087
+   ],
+   [
+    0.86534,
+    0.0967,
+    0.49177,
+    0.31682
+   ],
+   [
+    0.51802,
+    0.55652,
+    0.64957,
+    0.76118
+   ],
+   [
+    0.62064,
+    0.09546,
+    0.77826,
+    0.31667
+   ],
+   [
+    0.22151,
+    0.09546,
+    0.97048,
+    0.28177
+   ],
+   [
+    0.2215,
+    0.09546,
+    0.97048,
+    0.28176
+   ],
+   [
+    -0.97273,
+    0,
+    -0.23195,
+    0.19054
+   ],
+   [
+    -0.57117,
+    0.80945,
+    -0.1362,
+    0.93024
+   ],
+   [
+    -0.99693,
+    0,
+    0.07833,
+    0.19256
+   ],
+   [
+    -0.77943,
+    -0.62349,
+    -0.06124,
+    -0.44762
+   ],
+   [
+    -0.56133,
+    -0.82642,
+    0.0441,
+    -0.68411
+   ],
+   [
+    -0.96175,
+    0,
+    -0.27391,
+    0.19016
+   ],
+   [
+    -0.43374,
+    -0.02856,
+    -0.90058,
+    0.1833
+   ],
+   [
+    -0.97273,
+    0,
+    0.23195,
+    0.19147
+   ],
+   [
+    -0.40504,
+    -0.90919,
+    0.09658,
+    -0.79218
+   ],
+   [
+    -0.30029,
+    -0.94599,
+    0.12219,
+    -0.84589
+   ],
+   [
+    -0.2597,
+    0.9637,
+    0.06192,
+    1.02542
+   ],
+   [
+    -0.25895,
+    0.96568,
+    0.02035,
+    1.02632
+   ],
+   [
+    -0.55567,
+    0.70224,
+    0.44508,
+    0.83956
+   ],
+   [
+    -0.95925,
+    -0.02973,
+    -0.28098,
+    0.16146
+   ],
+   [
+    -0.95407,
+    -0.19492,
+    -0.2275,
+    -0.00004
+   ]
+  ],
+  "tris": 376
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 1,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Duty belt @hips",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Buckle @hips (small)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Keepers @hips (small)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cuff case @hips",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Radio pouch @hips",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Radio @hips",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Torch pouch @hips",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Torch @hips",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-duty-belt-hips",
+   "name": "Duty belt @hips",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-buckle-hips-small-",
+   "name": "Buckle @hips (small)",
+   "regions": [
+    1
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-keepers-hips-small-",
+   "name": "Keepers @hips (small)",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cuff-case-hips",
+   "name": "Cuff case @hips",
+   "regions": [
+    3
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-radio-pouch-hips",
+   "name": "Radio pouch @hips",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-radio-hips",
+   "name": "Radio @hips",
+   "regions": [
+    5
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-torch-pouch-hips",
+   "name": "Torch pouch @hips",
+   "regions": [
+    6
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-torch-hips",
+   "name": "Torch @hips",
+   "regions": [
+    7
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A police officer’s duty belt (WP-KITPIC, FEAT-436: made by script from numbers, CC0): the black nylon Duty belt round his hips over his clothes with its Buckle and four Keepers, the Cuff case behind on his right, the Radio pouch on his left hip with the Radio in it (its top and antenna out of the pouch), the Torch pouch at his left front with the Torch’s head out of it. Fitted on the hips (each piece @hips, authored in the bind pose), worn as an accessory (kit.json accessories.dutyBelt; the police and riot police outfits). The pistol’s holster is its own object (kit/tools/duty-holster).",
+ "savedAt": "2026-12-30T16:21:38.942Z"
+}

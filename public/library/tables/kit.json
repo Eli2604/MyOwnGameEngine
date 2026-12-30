@@ -501,6 +501,10 @@
       "label": "A belt with its buckle",
       "kg": 0.3
     },
+    "dutyBelt": {
+      "label": "A police duty belt (cuff case, radio and torch pouches)",
+      "kg": 1.1
+    },
     "pouch": {
       "label": "Belt pouches",
       "kg": 0.4
@@ -552,6 +556,10 @@
     "belt": {
       "label": "A leather holster on his belt",
       "object": "kit/tools/holster"
+    },
+    "duty": {
+      "label": "A black polymer duty holster (police)",
+      "object": "kit/tools/duty-holster"
     }
   },
   "ownKnife": {
@@ -678,6 +686,10 @@
     "acc": {
       "belt": {
         "object": "kit/garments/belt",
+        "at": "body"
+      },
+      "dutyBelt": {
+        "object": "kit/tools/duty-belt",
         "at": "body"
       },
       "harness": {

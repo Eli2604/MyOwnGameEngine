@@ -193,12 +193,25 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the Pose Landmarker's 33 points and the picture's colours between them (src/objects/pictureSubject.js): a person seen
   from the side or the back, sitting, or partly hidden is not a whole person (the mesh's shape then decides); the face's
   proportions are the eyes', mouth's, nose's and the ears' span only (no jaw, cheeks or brows: the pose's face points
-  are few); his sex and age are not read (the blank person's); a loose garment and a wide body look alike in a
+  are few); a loose garment and a wide body look alike in a
   silhouette (the TRELLIS mesh's depth weighs in, 0.4); legs held together read as no gap between the thighs, so
   trousers may read as a skirt; the same colour above and below the hips (a matching suit) reads as one long garment.
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **A person's sex and age from a picture are a rough heuristic (WP-KITPIC, FEAT-437).** No open-licence age or sex
+  classifier small enough for the browser was found: the usual ones are trained on UTKFace, Adience or IMDB-WIKI (their
+  licences for non-commercial research only), InsightFace's genderage model the same; MediaPipe's Face Landmarker
+  (Apache-2.0) gives points, not a sex or an age. So the sex is a score of capped cues (a beard, long hair, the shoulders'
+  span over the hips', and when the 📦 import's page found the face, the jaw over the cheeks, the brows' height and the
+  lips' fullness) and the age an adult's 35 years moved by grey hair, a man's bare head and the cheeks' lines, or a child's
+  by the head's share of the height (big hair reads as a bigger head: a younger child). The cues' numbers are rough guesses
+  at the average adult's, not fitted to data; the confidence is said (sex: a guess, unsure or sure; age: its range) and the
+  import's choice shows both for the user to change. A picture with no cue makes the blank person's sex; make-up, a
+  child's face shape, skin texture under ~90 px across and anyone seen from the side are not read. The script
+  (scripts/personFromPicture.mjs) reads the pose's points only (no face points: its page runs the Pose Landmarker), so
+  `--sex` and `--age` override it. See
+  [his sex and age](local-3d-generation.md#his-sex-and-age-read-from-the-face).
 - **An animal from a picture is matched by its mesh's shape only (WP-PICPERSON).** The legs' count and length, its
   length against its height and wings are compared with the 24 species of src/files/rules/pictureSubject.json: species
   of a like build (a deer and a goat, the eagle and the buzzard) are told apart by little, a bird with its wings
@@ -207,7 +220,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   to change. See [what the picture shows](local-3d-generation.md#what-the-picture-shows-a-person-an-animal-or-an-object).
 - **MediaPipe is fetched on a picture's import (WP-PICPERSON).** What the picture shows is found as it is imported, so
   the Pose Landmarker's runtime and model come from their CDNs then (once a session; it was only on 🧍 Rig as a
-  person). Offline it cannot run, and the mesh alone decides (no person is found).
+  person). Offline it cannot run, and the mesh alone decides (no person is found). A person found also fetches the Face
+  Landmarker (its sex and age, WP-KITPIC); offline his sex and age are read from the pose's points alone.
 - **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
   in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
   and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
@@ -229,9 +243,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   under their outfit the soldier's olive pouches are not drawn (operator/rig.js setLoadout, `ownOutfit`) and no pouch of
   their own is drawn either. A belt pouch or a water skin as a library object would be his kit's own.
   See [stage 2](people/clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
-- **The patrol officer's 9 mm rides in the flintlock's leather holster (WP-REBASE stage 2).** kit/tools/holster was made
-  for the pirate's flintlock; it holds the officer's pistol on his belt (`gear.holster: 'belt'`) in place of the
-  soldier's black thigh holster box. A modern duty holster would be another entry of kit.json `holsters`.
+- **The police's duty kit is rigid and one size (WP-KITPIC, FEAT-436).** The patrol officer's 9 mm rides in the black
+  polymer duty holster (kit/tools/duty-holster, `gear.holster: 'duty'`); the duty belt with its cuff case, radio and
+  torch pouches (kit/tools/duty-belt, the police and riot police outfits' `acc`) is fitted on the hips of the average man's
+  bind pose and moves with the hips bone only: on a much wider or narrower man it stands off or sinks in, and it does not
+  bend with the spine. The riot police wear the belt but no holster (their kit carries no pistol: arming them is their AI's
+  change); the cuffs, radio and torch are not taken out (no clip uses them), and the radio is drawn, not the kit's `radio`
+  field (the AI's comms).
 - **A squad's soldier's side colour far off is still painted (WP-REBASE stage 2).** Close up he wears his side's uniform
   as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
   colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come

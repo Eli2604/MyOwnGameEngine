@@ -6678,6 +6678,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/tools/duty-holster",
+   "name": "Duty holster (black polymer)",
+   "rev": 2,
+   "savedAt": "2026-12-30T16:21:38.914Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "nature/trees/dwarf-pine",
    "name": "Dwarf pine",
    "rev": 2,
@@ -8788,7 +8799,7 @@
   },
   {
    "id": "kit/outfits/riot-police",
-   "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield)",
+   "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield, the duty belt)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": []
@@ -9080,6 +9091,15 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tools/duty-belt",
+   "name": "Police duty belt (cuffs, radio, torch)",
+   "rev": 1,
+   "savedAt": "2026-12-30T16:21:38.942Z",
+   "files": [
+    "object.glb"
+   ]
   },
   {
    "id": "buildings/city/police-24x14-3x3_2-jd96ut",
