@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { textureUrl } from './assets.js';
 import { lcg } from '../sim/rng.js';
 import { openDb } from '../ui/store.js';
+import LODBAKE from '../files/rules/lodBake.json' with { type: 'json' };
 
 /**
  * Surface relief for materials that are more than a colour (dressed limestone
@@ -54,6 +55,8 @@ export const PATTERN_UNIFORMS = {
   uPatMap: { value: null },
   uPatHeight: { value: null },
   uPatOn: { value: 1 },
+  // the march by the eye's distance (FEAT-464, lodBake.json patterns): full within x m, none past y m (the relief's normal stays)
+  uPatPomF: { value: new THREE.Vector2(LODBAKE.patterns.near, LODBAKE.patterns.far) },
   uPatBase: { value: PATTERNS.map(() => new THREE.Vector3(0.5, 0.5, 0.5)) },
   uPhotoMap: { value: null },
   uPhotoNrm: { value: null },
@@ -684,6 +687,7 @@ varying vec3 vPatN;
 uniform sampler2D uPatMap;
 uniform sampler2D uPatHeight;
 uniform float uPatOn;
+uniform vec2 uPatPomF;
 uniform vec3 uPatBase[${PATTERNS.length}];
 // tile coordinates (1 = one tile) -> atlas uv of pattern id
 vec2 patUV(vec2 q, float id) {
@@ -729,7 +733,9 @@ if (patOn) {
   vec3 V = normalize(cameraPosition - vPatWorld);
   float vn = max(dot(V, Ng), 0.2);
   // tangential move of the ray per unit of depth (q grows along T and B)
-  vec2 shift = vec2(dot(V, T), dot(V, B)) / vn * (${RELIEF.toFixed(3)} / ${S});
+  // (by the eye's distance, FEAT-464: layered close, a flat wall with its relief's light further, none past uPatPomF.y)
+  float patK = 1.0 - smoothstep(uPatPomF.x, uPatPomF.y, length(cameraPosition - vPatWorld));
+  vec2 shift = vec2(dot(V, T), dot(V, B)) / vn * (${RELIEF.toFixed(3)} / ${S}) * patK;
   const int STEPS = 12;
   float layer = 1.0 / float(STEPS);
   vec2 dq = shift * layer;
@@ -738,7 +744,7 @@ if (patOn) {
   vec2 qPrev = q;
   float hPrev = hd;
   for (int s = 0; s < STEPS; s++) {
-    if (depth >= hd) break;
+    if (depth >= hd || patK < 0.01) break;
     qPrev = q;
     hPrev = hd;
     q -= dq;

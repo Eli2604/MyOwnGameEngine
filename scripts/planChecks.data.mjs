@@ -3643,6 +3643,16 @@ export const CHECKS = {
         'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
       answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
   ],
+  // ---- detail baked down the LOD ladder (WP-LODBAKE, round 389)
+  'FEAT-464': [
+    { wp: 'WP-LODBAKE', title: 'A brick wall, a building and the worn crate at 4, 18 and 60 m: detail by distance', link: '/?scenario=lodBake',
+      steps: ['Open the link on WebGL2 (the corner\'s switch). Three rows down the meadow, each a brick wall, a crate and an apartment block, at 4, 18 and 60 m.',
+        'The near wall: its bricks stand out of the mortar and shift against each other as you move your head (layered); the middle wall: flat with its bricks drawn on it; the far one: a brick wall, no shimmer.',
+        'The near crate: its full mesh, the worn pale edges. Walk back from it (or towards the far one): as it gets smaller it changes to its lighter rungs; its edges still worn and its boards still read (the baked normal and colour), no pop of colour or a flat grey box; far off its last rung keeps its colour and worn edges.',
+        'The building\'s brick from up close to far: layered near, flat with bricks mid, a brick wall far, without a visible line where it changes.',
+        'Then the same with ?gpu=webgpu (WebGPU): the same three looks; say where they differ.'],
+      answer: 'Does the detail fall off by distance without a visible jump (the wall\'s bricks, the crate\'s worn edges, the building)? Do the far crate\'s colour and wear hold? Same on WebGPU?', state: 'waiting' },
+  ],
   // ---- tack on animals (WP-TACK, round 383)
   'FEAT-461': [
     { wp: 'WP-TACK', title: 'A dog\'s collar, harness and leash, fitted to its breed', link: '/?mode=rig',

@@ -741,3 +741,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
+
+## Detail baked into the rungs (FEAT-464)
+
+- **No cage mesh**: the bake's rays start a fixed share of the object's size out from the rung (lodBake.json
+  `bake.cageOffset`) and fall back to the nearest point of the full mesh; detail deeper than `rayDistance` or a rung far
+  off the full mesh (a dropped part) is lost or smeared. (WP-LODBAKE)
+- **The colour from the script is the region's colour**: `scripts/optimizeModels.mjs` (node) decodes no images, so a
+  full mesh's image maps are not in the baked colour (its region colours and vertex colours are). (WP-LODBAKE)
+- **The Objects editor does not bake**: a ladder made or made again there has no baked maps (its old ones are dropped)
+  until `node scripts/optimizeModels.mjs --bake --only <id>` runs. (WP-LODBAKE)
+- **A billboard's card is baked from one direction** (its card's normal); its back shows the same. (WP-LODBAKE)
+- **A ladder with a locked level** (made by hand or imported) is not baked again by `--bake`. (WP-LODBAKE)
+- **The vehicles' lighter rungs** (render/objectFiles.js) draw their baked maps on a clone of the material, which the
+  vehicle's paint tint does not reach. (WP-LODBAKE)
+- **The walls' parallax on WebGPU** ignores the hex tiling's offset; the crypt's procedural stone
+  (render/patterns.js) fades its parallax by distance on WebGL only (its patch is not ported). (WP-LODBAKE)
+- **The worn edges' relief in the bake** is laid along the strip's frame, an estimate of the full mesh's. (WP-LODBAKE)
+- **The bake takes time**: 20–40 s an object in node; the library's ladders are baked by `--bake`, not on load.
+  (WP-LODBAKE)
