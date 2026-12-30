@@ -960,8 +960,8 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
     at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the
     finger (`followFingerJewels`, after the detail's step; back on the hand when the digits go).
   - Its metal: the entry's own (`id:metal`), else his looks' `metal` (gold, silver, steel, brass, bronze), else the
-    model's. Drawn at the close rung with the rest of his jewellery, no shadow. A garment over a wrist or a neck may hide
-    it.
+    model's. Drawn at the close rung with the rest of his jewellery, no shadow. Over or under his clothes: see
+    [Worn over the clothes or under them](#worn-over-the-clothes-or-under-them-wp-jewel3).
 - **His list** (`looks.jewellery`): the models by id beside the old kinds; an entry `id`, `id@point` (at another of its
   kind's points: `ring-signet@indexR1`, `wrist-cuff@wristR`) or `id:metal`; one model a kind's place (its kind and
   points: the last given wins; sim/headJewellery.js `normalizeJewellery`, `withJewel(list, kind, id, point)`,
@@ -983,7 +983,58 @@ query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`.
 `src/operator/kitGear.js`, `src/operator/rig.js`, `scripts/bakeHeadJewellery.mjs`, `src/rig/headJewelPanel.js`,
 `src/rig/agentKitPanel.js`, `src/rig/faceTest.js`, `src/sim/personLooks.js`, `src/files/rules/personLooks.json`,
 `faces.html`.
-**Tests:** test/headJewellery.test.js.
+**Tests:** test/headJewellery.test.js, test/jewelsUnder.test.js, test/jewel3.test.js.
+
+#### Several rings at once (WP-JEWEL3)
+
+The user's answer 339: one model a kind's *place*, and a ring's place is its finger's segment, so a person wears a
+different ring on each finger and several on one hand: `['ring-band@indexL1', 'ring-signet@middleL1', 'ring-stone@ringL1',
+'ring-thumb@thumbR1']` (the model's own place may be left out: `ring-stone` is at `ringL1`). Each is drawn on its own
+finger's bone. A second ring given for the same segment takes the first one's place; the second segment (`indexL2`) is
+another place. The pickers (rig/headJewelPanel.js, in the face lab and the Agent tab) list the rings worn under the
+Rings select, each with its finger: a click picks its finger in the *where* list, ✕ takes it off; the *where* list opens on
+the first finger with a ring. The assistant's listLooks says the same (one entry a finger).
+
+#### Worn over the clothes or under them (WP-JEWEL3)
+
+The user's answer 341: "a necklace is mostly worn over it, so how do you differentiate?" Each necklace, bracelet and arm
+band is worn **over** his clothes or **under** them (tucked), as its entry says (`neck-pendant~under`,
+`wrist-cuff@wristR:silver~over`, `chain~under` for the kit's old chain), else its kind's way (src/files/rules/
+headJewellery.json `layers.kinds`):
+
+| kind | its way | so |
+| --- | --- | --- |
+| neck (necklaces, pendants, chains, the choker) | over | on the shirt's surface at the chest and the collar, never hidden by it |
+| wrist (bracelets) | under | hidden in a long sleeve; a short or rolled sleeve (its cover ending before the wrist) shows it; `~over` lays it on the sleeve |
+| arm (upper-arm bands) | under | as a bracelet |
+| finger (rings) | none | always shown, hidden in gloves |
+| the head's pieces | none | hidden under a helmet or hood (the ears') and a mask (the face's) |
+
+- **Under** (operator/kitGear.js `jewelsUnder`): hidden where his garments by patterns cover his skin (sim/clothDrape.js
+  `coverOfDrapes`, the rules' `bodyPoints.under`), as before.
+- **Over**: never hidden by his garments; laid on their outer surface (operator/headJewels.js `overLift`). His garments'
+  drapes (their still vertices in his bind pose; not a sheer cloth, not one a blade cut) are sampled round the piece's axis
+  (the neck's up, a limb's length) at `bins` bearings, within `band` of the piece's span along it at that bearing
+  (where the cloth's surface crosses it: a shoulder sloping away below a necklace is not in its way) and no farther than
+  `reach` out from it; each such vertex's outer face is the drape's middle plus
+  half its cloth's thickness (the garment's own, else sim/clothPattern.js `CLOTH_MATERIALS`) and `clear` more. The piece
+  (sim/headJewellery.js `jewelProfile`: its radius at each bearing) is widened about its axis by the most any bearing
+  needs and, for a necklace, moved forward or back (up to `move.across`) and up (`move.along`), in `step`s, where that
+  moves it least (it lies on the chest in front and the collar behind, and rises onto the cloth over the shoulders rather
+  than spreading): `liftOver` → `{ s, d, h }`. A library model is widened across its own frame
+  (its chain's links a little flatter, not thicker); the kit's old objects all round about the point. Needing more than
+  `max` (a coat buttoned up over a choker) hides it. Worked out again only when his cover or drapes change.
+- **His list**: `jewelEntry` reads the layer (only where given, for a kind that has one: an old save's entries read as they
+  did and are written back the same); `jewelLayer(entry)` its layer or its kind's; `withJewelLayer(list, kind, point,
+  layer)` sets it ('' its kind's way); `withJewel` keeps the layer when another model takes the place.
+- **Use**: the pickers' *worn* select under Necklaces, Bracelets and Arm bands (Its kind's way, Over the clothes, Under the
+  clothes (tucked)) for the piece shown; the assistant: `setAgentLooks { looks: { jewellery: ['neck-pendant~under',
+  'wrist-cuff@wristR~over'] } }` (listLooks `jewellery.layers` the kinds' ways). faces.html has no layer control yet
+  (its `jewels=` passes entries through as given).
+
+**Files:** `src/files/rules/headJewellery.json` (`layers`), `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
+`src/operator/kitGear.js`, `src/rig/headJewelPanel.js`, `src/rig/agentKitPanel.js`, `src/editor/assistantStudio.js`.
+**Tests:** test/jewel3.test.js.
 
 ## Garments of other figures
 

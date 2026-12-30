@@ -330,11 +330,16 @@ export function mountKitSection(el, o) {
     d = group('jewellery', '💍 Jewellery and accessories');
     const jw = new Set(Array.isArray(L.jewellery) ? L.jewellery : typeof L.jewellery === 'string' ? L.jewellery.split(/[ ,]+/).filter(Boolean) : []);
     const jg = mk('div', 'agKitGrid');
-    for (const [k, label] of Object.entries(JEWELLERY)) jg.append(field(label, check(jw.has(k), (v) => setLook({ jewellery: (v ? [...jw, k] : [...jw].filter((x) => x !== k)).length ? (v ? [...jw, k] : [...jw].filter((x) => x !== k)) : undefined }), `jewel:${k}`)));
+    // (an old kind worn over or under his clothes is the same kind: 'chain~under', FEAT-368 WP-JEWEL3)
+    const base = (x) => x.split('~')[0];
+    for (const [k, label] of Object.entries(JEWELLERY)) {
+      const on = [...jw].some((x) => base(x) === k), next = (v) => (v ? [...jw, k] : [...jw].filter((x) => base(x) !== k));
+      jg.append(field(label, check(on, (v) => setLook({ jewellery: next(v).length ? next(v) : undefined }), `jewel:${k}`)));
+    }
     d.append(jg);
     d.append(field('Metal', sel(Object.entries(JEWEL_METALS), L.metal ?? 'gold', (v) => setLook({ metal: v }), 'jewelMetal')));
     // (FEAT-368: the head jewellery library: a model of each kind, rig/headJewelPanel.js)
-    d.append(mk('p', 'hint', 'Head jewellery (the library: many models a kind, at their places on the head):'));
+    d.append(mk('p', 'hint', 'Jewellery from the library (many models a kind, at their places: a different ring on each finger; necklaces over the clothes or tucked under):'));
     d.append(jewelPickers({ looks, setLook: (k, v) => setLook({ [k]: v }) }));
     const acc = new Set(G.acc ?? []);
     const ag = mk('div', 'agKitGrid');
