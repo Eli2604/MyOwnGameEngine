@@ -3471,6 +3471,14 @@ export const CHECKS = {
       steps: ['Open the link (WebGL2): across the nose\'s bridge a few soft creases, wider apart, fading out at their ends; no patch of hard, stacked short dashes with bright edges.',
         'Then `&expr=frown`: across the nose\'s root between the brows a soft band of creases, no stamped dashes. The same on WebGPU (`&stagegpu=webgpu`).'],
       answer: 'Do the nose\'s and the procerus\'s lines read as skin now? Too faint?', state: 'waiting' },
+    // (WP-AGESKIN5, round 408: the lead's shots at 75 and 90 after WP-AGESKIN4: orange discs, red-brown forehead stripes, 90 as 75)
+    { wp: 'WP-AGESKIN5', title: 'Old skin without make-up dabs: small soft age spots, forehead lines as creases, 90 older than 75', link: '/human.html?age=75&dist=0.9',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): no large round orange-tan patches anywhere (the nose\'s bridge, cheeks, temples, forehead, chin, the backs of the hands). Instead many small (a few mm), soft-edged, light-to-mid brown spots of uneven depth and a fine, faint unevenness of the tone.',
+        'The forehead\'s lines at 75: creases (a darker groove with a lighter lip above it in the light), not red or brown painted stripes.',
+        'Open 90 (`/human.html?age=90&dist=0.9`): clearly older than 75: deeper and wider forehead furrows, heavier hooded lids and bags, darker under the eyes, more and darker spots, deeper folds and hollows, more jowl.',
+        'At 2-4 m (`&dist=2`, `&dist=4`): no spots (too small to see there), no shimmer; the furrows\' shading still there.',
+        '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Do the spots read as age spots now, not dabs? Are the forehead lines creases? Is 90 visibly older than 75, or is anything overdone?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [

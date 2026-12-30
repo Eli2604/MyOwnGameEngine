@@ -13,8 +13,8 @@
  *    pores and fine lines have faded (skin.json spotFade);
  *  - the skin's own uneven colour at the hand's scale (every tier);
  *  - the elbows and knees rougher and darker, more with age;
- *  - (FEAT-455 stage 2, WP-AGESKIN2) the old skin by the old ramp kO (old.ramp over his skin's age: 0 at 45 years and under, 1 by
- *    ~75): age spots, the colour more uneven, the under-eye and the temples darker, the thin skin (the temples, under the eyes,
+ *  - (FEAT-455 stage 2, WP-AGESKIN2) the old skin by the old ramp kO (old.ramp over his skin's age: 0 at 45 years and under, ~0.77
+ *    at 75 and 1 at 90, WP-AGESKIN5): age spots, the colour more uneven, the under-eye and the temples darker, the thin skin (the temples, under the eyes,
  *    the backs of the hands) paler and bluish; the face's wrinkles read kO too (operator/faceWrinkles.js); and the sheen's
  *    brightness broken at a ~3 cm scale (breakup.oil) that still resolves at 4 m, where the 4 mm breakup does not.
  *
@@ -68,7 +68,7 @@ export function thinAt(h) {
   }
   return Math.min(1, t);
 }
-/** The old ramp kO for his skin's age (the GLSL's smoothstep(old.ramp, kA)): 0 at 45 years and under, 1 by ~75. */
+/** The old ramp kO for his skin's age (the GLSL's smoothstep(old.ramp, kA)): 0 at 45 years and under, ~0.77 at 75, 1 at 90 (WP-AGESKIN5). */
 export function oldOf(kA) {
   const t = clamp((Math.min(kA, 1) - OL.ramp[0]) / (OL.ramp[1] - OL.ramp[0]), 0, 1);
   return t * t * (3 - 2 * t);
@@ -95,9 +95,10 @@ export const SMS = 'smS';
 export const SKIN_LOOK_DECL = `uniform vec4 uSkG[${SKIN_LOOK_N * 3}];`;
 /**
  * skinSurf's base (after the pores; p, sc, sr in scope): his skin's age (kA) and its old ramp (kO), the oil's base broken at ~3 cm, the
- * breakup (tiers.breakup), the mottling (more uneven old), the age spots.
+ * breakup (tiers.breakup), the mottling (more uneven old), the age spots (WP-AGESKIN5: small, soft and many, by the band-limited
+ * vA, so none where they are under ~3 pixels; more and larger with kO: old.spots.more).
  */
-export const SKIN_LOOK_COMMON = `float kA=min(uSkL.z,1.),kO=${SMS}(${g(OL.ramp[0])},${g(OL.ramp[1])},kA);sOil=${g(O.base)}*(1.+${g(BU.oil.k)}*(vn(p*${g(BU.oil.f)})-.5));if(uA6.x>${g(T.breakup - 0.5)})sr+=${g(BU.k)}*(vA(p,${g(BU.f)})-.5);sc*=1.+${SMS}(${g(MO.e[0])},${g(MO.e[1])},vn(p*${g(MO.f)}))*(1.+${g(MO.old)}*kO)*${v3(MO.tint.map((x) => MO.k * (x - 1)))}-kO*${SMS}(${g(OL.spots.e[0])},${g(OL.spots.e[1])},vn(p*${g(OL.spots.f)}+7.))*${off(OL.spots.tint)};`;
+export const SKIN_LOOK_COMMON = `float kA=min(uSkL.z,1.),kO=${SMS}(${g(OL.ramp[0])},${g(OL.ramp[1])},kA);sOil=${g(O.base)}*(1.+${g(BU.oil.k)}*(vn(p*${g(BU.oil.f)})-.5));if(uA6.x>${g(T.breakup - 0.5)})sr+=${g(BU.k)}*(vA(p,${g(BU.f)})-.5);sc*=1.+${SMS}(${g(MO.e[0])},${g(MO.e[1])},vn(p*${g(MO.f)}))*(1.+${g(MO.old)}*kO)*${v3(MO.tint.map((x) => MO.k * (x - 1)))}-kO*${SMS}(${g(OL.spots.e[0])}-${g(OL.spots.more ?? 0)}*kO,${g(OL.spots.e[1])},vA(p,${g(OL.spots.f)}))*${off(OL.spots.tint)};`;
 /** skinSurf's body (in place of `if(!face)return;`): the elbows and knees rougher and darker, more with age; the backs of the hands thin old (kO). */
 export const SKIN_LOOK_BODY = `if(!face){float ek=abs(vG.x-1.5)<1.?exp(-sq((vG.y-${g(J.t)})/${g(J.wd)})):0.;sr+=ek*(${g(J.rough)}+${g(J.age)}*kA);sc*=1.-ek*(${g(J.dark)}+${g(J.ageDark)}*kA)*${off(J.tint)}-kO*step(abs(vG.x-4.),.5)*${off(OL.thin.hand)};return;}`;
 /**

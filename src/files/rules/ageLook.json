@@ -2,13 +2,15 @@
   "_": "Age on every part of a person (FEAT-455, WP-AGESKIN; src/sim/ageLook.js). One age (his looks' age, else his body's skin age: sim/ageYears.js's stored share) read through these curves into what each part shows, so the face, neck, body skin, body shape, hands and feet age together on WebGL and WebGPU at every rung. The user's check (2026-12-30): 'age does change the haircolour and hands a bit but not the other parts' (the body's skin read only the Body tab's own skin age, never the looks' age; the face's lips, brows and lashes nothing).",
   "curves": {
     "_": "Each a list of [years, amount] knots, straight between them, flat before the first and after the last. skin: the skin's ageing (the uniform uSkL.z every skin part reads: the blotches and age spots, a fine crepe, a drier skin, the hands' relief and wrinkles, the body's veins showing); face: the lips, brows and lashes thinning, the mouth's corners down, the lids hooded, the neck's cords; shape: the fat moving to the belly, the muscle lost; posture: the stoop, the head carried forward.",
-    "skin": [[0, 0], [30, 0], [45, 0.25], [60, 0.55], [75, 0.85], [90, 1], [150, 1.25]],
+    "skin_5": "WP-AGESKIN5 (the lead's shots at 75 and 90: 90 barely differs from 75): 75 years 0.85 → 0.78, so the skin's old ramp (skinLook.json old.ramp, now 0.3 to 1) is ~0.77 at 75 and 1 at 90 instead of full by 75; the old weights it drives (face.json wrinkles.old, skinLook.json) were raised by the same 1/0.77 so 75 reads as before and 90 ~30 % older.",
+    "skin": [[0, 0], [30, 0], [45, 0.25], [60, 0.55], [75, 0.78], [90, 1], [150, 1.25]],
     "face": [[0, 0], [40, 0], [55, 0.3], [70, 0.65], [85, 0.9], [150, 1.1]],
     "shape": [[0, 0], [35, 0], [50, 0.35], [65, 0.7], [80, 0.9], [150, 1]],
     "posture": [[0, 0], [55, 0], [70, 0.45], [85, 0.85], [150, 1]],
     "old": [[0, 0], [50, 0], [60, 0.35], [70, 0.7], [80, 0.95], [90, 1], [150, 1.1]],
     "aged_": "WP-AGESKIN4 (the user's check 827 at 75: 'still looks quite young'; his reference photos of a man ~75 and one 85+): the old face's own shape (headShape.json aged: the hollows, the folds and marionette lines as relief, the hooded lids, the bags and tear troughs, the nose and ears larger), 0 to 55 years (20 and 45 as they were), rising on past 75 so 85+ reads older than 75.",
-    "aged": [[0, 0], [55, 0], [65, 0.3], [75, 0.65], [85, 0.88], [95, 1], [150, 1]]
+    "aged_5": "WP-AGESKIN5 (90 barely differed from 75): headShape.json aged's pulls × 1.25 and this curve ÷ 1.25 up to 75 (0.3 → 0.24 at 65, 0.65 → 0.52 at 75), so 75's shape is as before; past it the curve rises to 0.8 at 85 and 1 at 95, so 90 is ~1.13 of the old full shape against 75's 0.65: deeper hollows and folds, heavier hooded lids and bags, more jowl.",
+    "aged": [[0, 0], [55, 0], [65, 0.24], [75, 0.52], [85, 0.8], [95, 1], [150, 1]]
   },
   "old": {
     "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'almost no jowls, nasolabial folds, eye bags or drooping lids; the lips barely thinner'). Added to his face's sliders over the face curve's (sim/ageLook.js ageFace) by the old curve (0 to 50 years, so 20 and 45 stay as they were): the sagging (headShape.json sag: the jowls, the folds beside the nose, the eye bags, the jaw's line softer; over his age's own, headShape.json age), a softer jaw under the chin (doubleChin), the lids hooded and the opening narrower, the brows lower, the lips thinner, the mouth's corners down, the lips' upright lines deeper and the lips drier and paler (sim/lipCracks.js lipLines, lipChapped).",

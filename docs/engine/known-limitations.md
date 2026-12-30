@@ -702,6 +702,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the ICT head's only (its rest, near and far rungs): the sculpted head, the fallback before the ICT head is read, keeps the
   younger shape (`"sculpted": false`). The folds' and marionette lines' grooves are as fine as the ICT mesh (a few mm); the
   sharper crease on them is the wrinkles' shading. The brows' long strays are straight cards, not curling hairs.
+- **The age spots are on every skin part alike** (WP-AGESKIN5): small, soft and of uneven depth, but not gathered on the
+  sun-exposed temples, forehead, cheekbones and backs of the hands (the face's regions are not read for them), and they are
+  one value noise cut by a band, not each its own irregular outline. They go with the pixel's size (none from ~2 m off) at
+  every rung, not by the rung itself. Gathering them by region would need the regions' weight in the common skin look
+  (more fragment text); the figure's program has 47 characters left (87 953 of 88 000) and its inlined size 64 (161 936 of
+  162 000). **75 is a little different from before** (WP-AGESKIN5, the old ramp ending at 90 instead of 75): the skin's
+  age at 75 is 0.78 (was 0.85), and what reads that age directly rather than the old ramp (the crepe and the dryness, the
+  elbows' and knees' darkening, the oil's loss) is ~8 % less at 75; the crow's feet reach a little less far under the eye at 75.
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared
