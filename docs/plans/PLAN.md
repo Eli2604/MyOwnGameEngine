@@ -4746,6 +4746,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **382 · WP-PHONECALL · a phone call: the cellphone at the ear, a text** ([FEAT-458](#feat-458); P1 · M): a rig clip holding a phone (a library object kept by the clip), talking and texting variants, used by the city's residents now and then. The user (2026-12-30). **Started 2026-12-30.**
 - **383 · WP-TACK · a dog's collar and leash, a horse's saddle and bridle** ([FEAT-461](#feat-461); P1 · M): animal kit fitted to the breed's or species' body by the people's tools: collar, leash to a hand or post, harness; saddle, pad, girth, stirrups, bridle, reins to the rider's hands, saddlebags. The user (2026-12-30). **Started 2026-12-30.**
 - **384 · WP-SIGHT · a sight slider: blindness and the eyes ageing** ([FEAT-460](#feat-460); P1 · M): a slider from sharp to blind with the eye's look following (cataract clouding with age, arcus at the iris, a milky blind eye, a slower pupil), and the same number as his sight in the game (the AI's view range and detail); by age by default, overridable. The user (2026-12-30). **Started 2026-12-30.**
+- **385 · WP-SCALPHAIR3 · the hair's outer edge and hairline without pixel speckle** ([FEAT-289](#feat-289); P0 · S): after WP-SCALPHAIR2 the lead's shots show the crown fixed but the silhouette and hairline still a band of single-pixel dither (dark hair and grey hair); find which layer still dithers (shells, flyaways, strand cards, the cap's fine fade) and blend it too. **Started 2026-12-30.**
 
 ## How a round runs
 
