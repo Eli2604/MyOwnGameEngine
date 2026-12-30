@@ -170,6 +170,15 @@ the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the
   the numbers in rules coats.json `feathers.trace`. Off the map a card takes the bird's own one value (its wet, its
   snow; its mud and stains only by a map). Mud on one wing shows on that wing's cards only, snow on its back
   (test/featherTrace.test.js).
+- **Shedding by covering** (WP-FEATHERMUD, 2026-12-30; sim/coatShed.js, numbers in rules coverings.json): a
+  creature's covering, `coveringOf` its species (its own `covering` if it names one, else by its name in the rules:
+  the bat furred; else a bird's feathers, a bird that swims (the mallard) waterfowl; dogs, beasts, apes fur), set on
+  its weather (`st.covering`, render/bodyWeatherFx.js). `shedOf` its rates: `dry` × the drying, `soak` × the water
+  taken up (rain, wading: a duck afloat is not soaked through, its preen oil), `flake` × the mud's flaking and
+  washing, `preen` and `stain`: a second, the share of the mud and of a stain lost whatever the wet (preening, the
+  vane's smooth surface). Both its one value (`stepCreatureWeather`) and its map (`feedCoat` sets `map.shed`, read by
+  sim/traceMap.js `stepOnce`) go by it: feathers lose mud, wet and stains faster than fur, a waterfowl's water
+  fastest. Fur's entry (1, 1, 1, 0, 0) is the old behaviour, unchanged (test/featherMud.test.js).
 - **Who gets one** (`CoatTraceFx`, run from render/bodyWeatherFx.js with the creatures' weather): the same tiers as
   the men's (`traceTiers`: the quality's near distance and count), 48 texels a side (64 at high and up);
   `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off.
@@ -191,8 +200,8 @@ itself; uploads only changed rows (about 75 of 512, ~75 KB, per step at 10 Hz at
 uniform array (18 vec4) a figure; far: nothing.
 
 **Files:** `src/sim/traceMap.js` (model, chart, tiers), `src/operator/traceFig.js` (on the figure),
-`src/render/traceFx.js` (who gets one); the coats `src/sim/coatTrace.js`, `src/render/coatTraceFx.js`. Tests:
-`test/traceMap.test.js`, `test/wineInFace.test.js`, `test/coatTrace.test.js`, `test/splatObject.test.js`.
+`src/render/traceFx.js` (who gets one); the coats `src/sim/coatTrace.js`, `src/sim/coatShed.js`, `src/render/coatTraceFx.js`. Tests:
+`test/traceMap.test.js`, `test/wineInFace.test.js`, `test/coatTrace.test.js`, `test/featherMud.test.js`, `test/splatObject.test.js`.
 
 History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 

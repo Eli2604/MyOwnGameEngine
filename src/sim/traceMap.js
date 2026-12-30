@@ -359,6 +359,9 @@ export class TraceMap {
     this.acc = 0;
     this.version = 0;
     this.env = { dry: 1 };
+    // (a creature's coat: how fast its covering sheds (sim/coatShed.js shedOf: feathers faster than fur; set by
+    // sim/coatTrace.js feedCoat); null: as it was)
+    this.shed = null;
     this.r = { v: (seed * 7919) % 2147483646 || 1 };
     this.cost = { steps: 0, texels: 0, ms: 0 };
   }
@@ -646,6 +649,10 @@ export class TraceMap {
     const dryK = this.env.dry ?? 1;
     // (the air's temperature, °C: snow melts above freezing, on skin at once)
     const airT = this.env.T ?? 10;
+    // (its covering's shedding, WP-FEATHERMUD: the drying, the water soaking in, the mud flaking, preening; none: 1, 1, 1, 0, 0)
+    const sh = this.shed;
+    const shDry = sh ? sh.dry : 1, shSoak = sh ? sh.soak : 1, shFlake = sh ? sh.flake : 1;
+    const shPreen = sh ? sh.preen : 0, shStain = sh ? sh.stain : 0;
     const fall = [];
     const base = L.base | 0;
     for (let i = 0; i < list.length; i++) {
@@ -661,7 +668,7 @@ export class TraceMap {
         // (cloth and hair soak it up till they are full: a soaked patch lets the rest run on down in streaks)
         const a = F[g] * Math.min(1, P.soak * h) * (layer === 1 || layer === 2 ? Math.max(0.04, 1 - W[g] * 1.08) : 1);
         F[g] -= a;
-        if (layer !== 3) W[g] = Math.min(1, W[g] + a * (0.4 + fl.water * 1.2));
+        if (layer !== 3) W[g] = Math.min(1, W[g] + a * (0.4 + fl.water * 1.2) * shSoak);
         // the pigment it leaves as it sits or passes: the soaked share, and a film
         if (fl.pig > 0 && fl.col) {
           const s = (a * 0.9 + F[g] * P.film * h * 1.5) * fl.pig;
@@ -746,7 +753,7 @@ export class TraceMap {
           const n = L.nb[t * 4 + k];
           if (n < 0 || !L.mask[li * NN + n] || W[li * NN + n] < W[g] * 0.6) edge++;
         }
-        W[g] = Math.max(0, W[g] - P.dry * dryK * h * (1 + edge * 0.6) * (F[g] > 0.05 ? 0.2 : 1));
+        W[g] = Math.max(0, W[g] - P.dry * dryK * h * (1 + edge * 0.6) * (F[g] > 0.05 ? 0.2 : 1) * shDry);
         if (W[g] < 1e-3) W[g] = 0;
       }
       // the stain drying to its colour (once the liquid is gone)
@@ -757,9 +764,15 @@ export class TraceMap {
       // mud: caked as it dries, flaking off in patches (a texel's cake goes at its own pace: cracks), cloth holding it longer
       if (M[g] > 0 && W[g] < 0.12) {
         const fk = 0.25 + 1.5 * (((Math.imul((t * 2654435761) ^ 0x5bd1e995, 1597334677) >>> 0) % 1000) / 1000);
-        M[g] = Math.max(0, M[g] - M[g] * h * fk * (layer === 1 ? 1 / 3600 : 1 / 1800));
+        M[g] = Math.max(0, M[g] - M[g] * h * fk * (layer === 1 ? 1 / 3600 : 1 / 1800) * shFlake);
         if (M[g] < 2e-3) M[g] = 0;
       }
+      // preening (feathers: the mud and the stain lost whatever the wet; fur none)
+      if (shPreen > 0 && M[g] > 0) {
+        M[g] *= Math.exp(-shPreen * h);
+        if (M[g] < 2e-3) M[g] = 0;
+      }
+      if (shStain > 0 && St[g] > 0) St[g] *= Math.exp(-shStain * h);
       // snow: slides off what is steep, melts into the wet (skin at once, above freezing the rest; glass sheds it)
       if (Sn[g] > 0) {
         const up = L.Ny[t];
@@ -785,7 +798,7 @@ export class TraceMap {
       }
       if (St[g] < 1e-3) St[g] = 0;
       // (still going on: kept in the active list)
-      const live = F[g] > 0 || W[g] > 0 || (St[g] > 0 && Ag[g] < 1) || (Sd[g] > 0 && holdS < 0.12) || (M[g] > 0 && W[g] < 0.12) || Sn[g] > 0 || Fz[g] > 0;
+      const live = F[g] > 0 || W[g] > 0 || (St[g] > 0 && Ag[g] < 1) || (Sd[g] > 0 && holdS < 0.12) || (M[g] > 0 && W[g] < 0.12) || Sn[g] > 0 || Fz[g] > 0 || (shPreen > 0 && M[g] > 0) || (shStain > 0 && St[g] > 0);
       if (!this.dirty[g]) (this.dirty[g] = 1), this.dirtyList?.push(g);
       if (live && !this.on[g]) (this.on[g] = 1), this.act.push(g);
     }
