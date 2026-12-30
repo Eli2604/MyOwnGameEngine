@@ -133,7 +133,7 @@ test('the editor: ⇔ Mirror off moves one side; the life, the ease and the shap
   const box = E.panel();
   assert.equal(E.state.name, 'joy');
   assert.equal(E.state.mirror, true, 'on for a built-in (no side of its own)');
-  for (const id of ['emoMirror', 'emoLife-flare', 'emoLife-flush', 'emoLife-tears', 'emoLife-red', 'emoLife-blush', 'emoEase', 'emoShape-cheekRaiser', 'emoShapePick', 'emoShapeAdd']) assert.ok(box.querySelector(`[data-id="${id}"]`), id);
+  for (const id of ['emoOneSide', 'emoLife-flare', 'emoLife-flush', 'emoLife-tears', 'emoLife-red', 'emoLife-blush', 'emoEase', 'emoShape-cheekRaiser', 'emoShapePick', 'emoShapeAdd']) assert.ok(box.querySelector(`[data-id="${id}"]`), id);
   assert.equal(box.querySelector('[data-id="emoCh-cornerL"]'), null, 'the sides\' sliders hidden with the mirror on');
   // (mirror on: as before, the channel both sides have)
   E.dragHandle('browOut_L', [0, 0.002]);
@@ -176,15 +176,16 @@ test('the editor: ⇔ Mirror off moves one side; the life, the ease and the shap
   assert.equal(saved.ease, 2);
   assert.equal(saved.pose.browInL, 0.7);
   assert.equal(saved.shapes.mouthDimple_L, 0.5);
-  // (↺ Revert: the built-in back, the mirror on again)
+  // (↺ Revert: the built-in back; WP-FACEEDIT: the switch as the user left it, turned back to both sides here)
   assert.equal(E.revert(), true);
+  E.oneSide(false);
   assert.deepEqual(LIFE.emotions.joy, SHIPPED.emotions.joy);
   assert.equal(FE.easeOf('joy'), 5);
   assert.ok(near(FACE_LIFE.joy.tears, 0));
   assert.equal(E.state.mirror, true);
-  // (picking a sided one: the mirror off)
+  // (WP-FACEEDIT: picking a sided one keeps both sides, its sides' sliders shown)
   E.select('smirk');
-  assert.equal(E.state.mirror, false);
+  assert.equal(E.state.mirror, true);
   E.select('calm');
   E.close();
 });
@@ -206,8 +207,10 @@ test('kept in this browser with its sides, life and shapes, and read back', () =
 test('the assistant: a side\'s own channel taken; listEmotions names the sides', () => {
   const L = emotionMethods.listEmotions();
   assert.deepEqual(L.sides.channels, FE.SIDE_KEYS);
-  const r = emotionMethods.defineEmotion({ name: 'halfSmile', from: 'calm', pose: { cornerL: 0.5 } });
+  // (WP-FACEEDIT: a side's own channel only with its side named)
+  const r = emotionMethods.defineEmotion({ name: 'halfSmile', from: 'calm', side: 'left', pose: { cornerL: 0.5 } });
   assert.equal(r.pose.cornerL, 0.5);
+  assert.throws(() => emotionMethods.defineEmotion({ name: 'halfSmile', pose: { cornerL: 0.5 } }), /side/);
   assert.throws(() => emotionMethods.defineEmotion({ name: 'halfSmile', pose: { jawL: 1 } }), /channels/);
   emotionMethods.defineEmotion({ name: 'halfSmile', remove: true });
 });

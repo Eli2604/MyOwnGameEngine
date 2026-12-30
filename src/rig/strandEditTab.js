@@ -3,6 +3,7 @@ import { h as el, slider } from '../ui/dom.js';
 import { HairGuideOverlay } from '../operator/hairGuideOverlay.js';
 import { GUIDE_EDIT, GUIDE_SECTIONS, normalizeGuideEdits } from '../sim/hairGuideEdits.js';
 import { rgbHex } from '../sim/groom.js';
+import { humanAgentNames, agentLooksOf, saveLooksToAgent } from '../ai/agentLooksSave.js';
 
 /**
  * The strands' editor (FEAT-374, WP-HAIRSTRAND): his hair's guide strands drawn as an overlay on his head
@@ -12,13 +13,19 @@ import { rgbHex } from '../sim/groom.js';
  * strands across the head's middle too). Short hair has guides too (WP-HAIRSTRAND2: hairBuild.js shortGuideArrays: combing or
  * lengthening them combs and lengthens the shells round them). Saved with his groom (its `guides`). The Rig's
  * Groom tab shows it as its 🧵 Strands block (rig/groomPanel.js); the face lab (human.html) as its own panel
- * (mountStrandPanel), the groom saved to and read from a file there.
+ * (mountStrandPanel). WP-FACEEDIT (the user's answer 384/387: "make uniform"): the face lab saves the groom as the Rig does,
+ * into a person of the Rig's library (ai/agentLooksSave.js: 💾 Save to agent, 📂 From agent, &agent=<name>; then every change
+ * kept in him at once, as the Rig's autosave), so an edit made on either page is read back on the other; a file (⇩ Export,
+ * 📂 Import groom.json) only an extra.
  *
  * strandEditTab(env) → { overlay, get on, setOn(b), draw(container), down(ray) → bool, move(ray), up(), close() }.
  *   env: { fig, scene, camera, viewH() (the view's pixels high), edits() (the groom's edits now: default his hair's looks'),
  *   apply(edits) (the edits drawn and kept: default fig.hair.setGuides), changed() (after each change: a readout) }.
- * mountStrandPanel({ fig, scene, camera, canvas, bar }) → the face lab's: a 🧵 Strands button on its bar, the panel, the
- *   pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom), save(), open(o) } (open: the panel
+ * mountStrandPanel({ fig, scene, camera, canvas, bar, agent, looks, applyLooks, storage }) → the face lab's: a 🧵 Strands
+ *   button on its bar, the panel, the pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom),
+ *   save(name) (into the agent: his groom and looks()'s, e.g. his face), fromAgent(name) (his groom on, applyLooks(his looks)),
+ *   touch() (a change: kept in the agent bound), agent (the one bound), exportFile(), open(o) } (agent: the one bound at
+ *   start, &agent=<name>; storage: the library's, default localStorage; open: the panel
  *   shown, o { mirror, pick (a guide's index) }; human.html &strands=1&mirror=1&strandPick=N).
  */
 export function strandEditTab(env) {
@@ -135,7 +142,7 @@ export function strandEditTab(env) {
 }
 
 /** The face lab's strands panel: a 🧵 Strands button on its bar, the panel below it, the pointer's picks on the canvas. */
-export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
+export function mountStrandPanel({ fig, scene, camera, canvas, bar, agent = null, looks = null, applyLooks = null, storage }) {
   const panel = el('div', { style: 'position:fixed;right:8px;top:50%;transform:translateY(-50%);width:280px;background:#202327ee;border:1px solid #444;border-radius:6px;padding:8px;display:none;color:#ddd;font:12px system-ui' });
   panel.dataset.id = 'strandPanel';
   const strandHandle = el('div', { style: 'cursor:move;padding:2px 4px;margin:-8px -8px 6px -8px;background:#2a2e33;border-bottom:1px solid #444;border-radius:6px 6px 0 0;user-select:none;font-weight:bold;display:flex;justify-content:space-between;align-items:center' });
@@ -162,7 +169,8 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
   });
   document.addEventListener('mouseup', () => (strandDragging = false));
   const box = el('div');
-  const tab = strandEditTab({ fig, scene, camera, viewH: () => canvas.clientHeight || innerHeight });
+  // (WP-FACEEDIT: a change kept in the agent bound, as the Rig's autosave keeps his groom)
+  const tab = strandEditTab({ fig, scene, camera, viewH: () => canvas.clientHeight || innerHeight, changed: () => touch() });
   const groom = () => fig.hair?.looks?.groom ?? fig.looks?.groom ?? null;
   const load = (g) => {
     const L = { ...(fig.hair?.looks ?? fig.looks ?? {}), groom: g ?? undefined };
@@ -171,7 +179,57 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
     if (tab.overlay) (tab.overlay.edits = g?.guides ?? []), tab.overlay.refresh();
     tab.draw(box);
   };
-  const save = () => {
+  /* ---------- (WP-FACEEDIT, the user's answer 384/387: saved as the Rig saves them, into an agent of the library) ---------- */
+  const status = el('div', { className: 'hint', style: 'margin-top:4px;color:#aaa' });
+  status.dataset.id = 'strandAgentStatus';
+  const say = (t) => (status.textContent = t);
+  const who = el('select', { title: 'A person of the Rig\'s library (this browser): his groom and face saved into him, as the Rig keeps them' });
+  who.dataset.id = 'strandAgent';
+  const fresh = el('input', { type: 'text', placeholder: 'or a new person', size: 12, title: 'A new person of the library by this name (the blank person, his groom and face from here)' });
+  fresh.dataset.id = 'strandAgentNew';
+  const people = () => {
+    let names = [];
+    try {
+      names = humanAgentNames(storage);
+    } catch {
+      /* (no library here) */
+    }
+    who.replaceChildren(...names.map((n) => new Option(n, n, false, n === bound)));
+    if (bound && !names.includes(bound)) who.add(new Option(bound, bound, true, true));
+  };
+  let bound = agent || null;
+  /** His groom (the strands edited in it) and the looks the page adds (his face) into the agent named. → its name, or null. */
+  const save = (name = String(fresh.value ?? '').trim() || who.value || bound) => {
+    if (!name) return say('Pick a person of the library, or name a new one'), null;
+    try {
+      const r = saveLooksToAgent(name, { groom: groom() ?? undefined, ...(looks?.() ?? {}) }, { storage });
+      bound = r.name;
+      fresh.value = '';
+      people();
+      say(`✓ Saved into “${r.name}”${r.created ? ' (a new person)' : ''}, the Rig's library: every change kept in him at once`);
+      return r.name;
+    } catch (e) {
+      say(`⚠ Not saved: ${e?.message ?? e}`);
+      return null;
+    }
+  };
+  /** The agent's groom (and his looks the page takes: his face) on him; the agent bound. → whether there was one. */
+  const fromAgent = (name = who.value || bound) => {
+    const L = name ? agentLooksOf(name, storage) : null;
+    if (!L) return say(`No person “${name ?? ''}” in the library`), false;
+    bound = name;
+    load(L.groom ?? null);
+    applyLooks?.(L);
+    people();
+    say(`“${name}”'s groom on him: every change kept in him at once`);
+    return true;
+  };
+  /** A change: kept in the agent bound (none bound: nothing, till 💾 Save to agent). */
+  function touch() {
+    if (bound) save(bound);
+  }
+  /** (an extra) his groom handed over as a file (groom.json), and one read from a file. */
+  const exportFile = () => {
     const a = el('a', { download: 'groom.json', href: URL.createObjectURL(new Blob([JSON.stringify(groom() ?? { v: 1 }, null, 1)], { type: 'application/json' })) });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -179,17 +237,23 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
   const file = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
-    if (f) load(JSON.parse(await f.text()));
+    if (f) (load(JSON.parse(await f.text())), touch());
     file.value = '';
   });
-  const files = el('div', { className: 'row', style: 'margin-top:6px;display:flex;gap:4px' });
+  const files = el('div', { style: 'margin-top:6px;display:flex;flex-wrap:wrap;gap:4px' });
   const fb = (t, fn, title, id) => {
     const b = el('button', { textContent: t, title });
     b.dataset.id = id;
-    b.addEventListener('click', fn);
+    b.addEventListener('click', () => fn());
     return b;
   };
-  files.append(fb('💾 Save groom', save, 'His groom, the strands edited with it, to a file (groom.json)', 'strandSave'), fb('📂 Load groom', () => file.click(), 'A groom from a file on him', 'strandLoad'), file);
+  people();
+  files.append(who, fresh,
+    fb('💾 Save to agent', () => save(), 'His groom (the strands edited) and his face saved into this person of the Rig\'s library, as the Rig keeps them (then every change at once)', 'strandSave'),
+    fb('📂 From agent', () => fromAgent(), 'This person\'s groom and face on him (then every change kept in him)', 'strandLoad'),
+    fb('⇩ Export', exportFile, 'An extra: his groom to a file (groom.json)', 'strandExport'),
+    fb('📂 Import', () => file.click(), 'An extra: a groom from a file on him', 'strandImport'), file, status);
+  if (bound) setTimeout(() => fromAgent(bound), 0);
   panel.append(box, files);
   document.body.append(panel);
   const b = el('button', { textContent: '🧵 Strands', title: 'His hair\'s guide strands as an overlay: pick and tweak them (move their points, lengthen them, thickness, cross-section), saved with his groom' });
@@ -237,5 +301,7 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar }) {
     tab.draw(box);
     return true;
   };
-  return { tab, groom, load, save, open, panel };
+  return { tab, groom, load, save, fromAgent, touch, exportFile, open, panel, get agent() {
+    return bound;
+  } };
 }
