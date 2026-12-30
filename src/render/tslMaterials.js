@@ -14,7 +14,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, faceRows, neckBlush, vec4s } from './tslFace.js';
+import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
 import { bumpNormal, curvNode, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
@@ -720,6 +720,8 @@ export function nodeMaterialFor(m, env = {}) {
     // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
     const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
     apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, curvNode()], [aoP, f.ao]] });
+    // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js)
+    withMouthLight(n);
     return litWith(n, { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } });
   }
   if (P.via === 'tsl:terrain') {
