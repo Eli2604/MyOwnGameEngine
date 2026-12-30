@@ -80,7 +80,7 @@ test('the code\'s states are the graphs\' stages: every C.state of the police, e
 
 test('the numbers moved into the rules files unchanged', () => {
   assert.deepEqual(POLICE, { patrols: { day: 2, night: 4 }, shifts: [6, 14, 22], felons: 0.03, crimeOdds: 0.02, walk: 1.5, run: 4.4, sight: 28, catchD: 1.2, surrender: 0.65, question: 40, search: 150, report: 60, custody: 12 * 3600, lose: 25 });
-  assert.deepEqual(PURSUIT, { replan: 1.5, ahead: 40, box: 12, block: 16, pitGap: 5.5, pitV: [4, 24], pitHold: 2, pitAfter: 12, lose: 90, loseD: 350, maxT: 900, margin: 4, tow: 900, spin: 1.4 });
+  assert.deepEqual(PURSUIT, { replan: 1.5, ahead: 40, box: 12, block: 16, pitGap: 5.5, pitV: [4, 24], pitHold: 2, pitAfter: 12, lose: 90, loseD: 350, maxT: 900, margin: 4, tow: 900, spin: 1.4, spinTurn: 2.6, pitKick: { yaw: 2.4, keep: 0.6, slide: 2 } });
   assert.equal(APE.alertAt, 24);
   assert.equal(APE.displayAt, 14);
   assert.equal(APE.stopShort, 2.6);
@@ -92,7 +92,8 @@ test('the numbers moved into the rules files unchanged', () => {
   assert.deepEqual([APE.frightDb, APE.frightReach, APE.alarmHold, APE.travelFor], [110, 90, 6, 60]);
   assert.deepEqual([WOLF.range, WOLF.shy, WOLF.bite, WOLF.pullDown, WOLF.preyFor, WOLF.preyFlees], [70, 28, 1.4, 5, 30, 1.3]);
   assert.deepEqual([HERD.alertHold, HERD.herdLook, HERD.spread, HERD.beat, HERD.reach], [5, 4, 30, 0.15, 90]);
-  assert.deepEqual(ALARM.reach, { explosion: 90, gunfire: 110, riot: 70, fire: 35, other: 35 });
+  // (WP-GROUPFLOW6: a crash and a fall dangers of their own)
+  assert.deepEqual(ALARM.reach, { explosion: 90, gunfire: 110, riot: 70, fire: 35, crash: 40, fall: 30, other: 35 });
   assert.deepEqual([ALARM.same, ALARM.sameFor, ALARM.refleeAfter, ALARM.riotRun, ALARM.dangerFor], [25, 600, 120, 25, 2700]);
   assert.equal(RIOT.fewest, 3);
   // (none of them left in the code)
@@ -166,7 +167,11 @@ test('a riot run by its graph (riot.json driver graph, the preset) is the riot t
   assert.equal(g.flow, true, 'run by the graph');
   assert.equal(a.flow, false);
   assert.ok(a.over, 'the riot played out');
-  assert.deepEqual(a.phases, RIOT_RULES.phases.map((p) => p.id), 'all four phases, in order');
+  // (WP-GROUPFLOW6: the police line may form before the fires, or the rampage: the phases the riot went through, in order)
+  const order = RIOT_RULES.phases.map((p) => p.id);
+  assert.deepEqual([a.phases[0], a.phases[1], a.phases.at(-1)], ['gathering', 'marching', 'dispersed'], a.phases.join(' → '));
+  assert.ok(a.phases.includes('confront'), 'the police line');
+  assert.ok(a.phases.every((p, i) => i === 0 || order.indexOf(p) > order.indexOf(a.phases[i - 1])), `in order: ${a.phases.join(' → ')}`);
   assert.deepEqual(g.phases, a.phases, 'the same phases');
   assert.deepEqual(g.events, a.events, 'the same events, at the same clock');
   assert.equal(g.end, a.end, 'over at the same time');

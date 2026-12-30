@@ -16,6 +16,7 @@ import { F_BURNING } from '../../sim/world.js';
 import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
+import { startAmbulance, stepAmbulances, hurtResident } from './ambulance.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../transport/rail/trains.js';
 import { railTrip } from '../transport/rail/riders.js';
@@ -1452,9 +1453,11 @@ function dangerAt(city, p, t) {
 }
 
 /**
- * A danger at p (kind fire | explosion | gunfire | riot | hurt: someone hurt): the residents within its reach run (a riot:
- * in off the street; the hurt: nobody runs); onlookers a little further off stop and watch (cityAlarm.json onlookers,
- * WP-GROUPFLOW3); the first calls for help (the fire brigade, the police, an ambulance: its kind's services).
+ * A danger at p (kind fire | explosion | gunfire | riot | hurt: someone hurt | crash: a car crash | fall: someone fell
+ * from height, WP-GROUPFLOW6): the residents within its reach run (a riot: in off the street; the hurt, a crash, a fall:
+ * nobody runs); onlookers a little further off stop and watch (cityAlarm.json onlookers, WP-GROUPFLOW3); the first calls
+ * for help (the fire brigade, the police, an ambulance: its kind's services). o: { r, why, suspect, noCall, hurt: the
+ * resident hurt there (the ambulance's crew carries him away: world/life/ambulance.js) }.
  */
 export function alarm(city, kind, p, o = {}) {
   const t = city.t;
@@ -1470,6 +1473,7 @@ export function alarm(city, kind, p, o = {}) {
     city.events.push({ type: 'incident', kind, pos: p.slice(), t });
   }
   if (o.suspect && !I.suspect) I.suspect = o.suspect;
+  if (o.hurt && !I.hurt) I.hurt = o.hurt;
   if (o.noCall) for (const s of ['fire', 'police']) I.called.add(s);
   // what they do (run; a riot: in, those right by it run) and whom they call: the graph's, or the code's own
   const how = alarmGraph(city, I, kind, o) ?? { respond: kind === 'riot' ? 'indoors' : ALARM.stay.includes(kind) ? null : 'flee', watch: ALARM.onlookers.kinds.includes(kind), services: ALARM.services[kind] ?? ALARM.services.other };
@@ -1563,6 +1567,70 @@ function call(city, r, service, I) {
   city.events.push(ev);
   r.log.push(`${clockText(city.t)} called the ${service}`);
   if (city.opts.dispatch !== false) I[service + 'Car'] = dispatch(city, service, I.p);
+  // (WP-GROUPFLOW6: the ambulance's crew there carries the hurt to it and takes him to the hospital)
+  if (service === 'ambulance' && I.ambulanceCar) startAmbulance(city, I, I.ambulanceCar);
+}
+
+/**
+ * A car crash a danger (WP-GROUPFLOW6; cityAlarm.json crash): a world 'crash' event (sim/occupants.js: a car under the
+ * world's dynamics, its crash pulse at least crash.dv m/s). The city's car there (within crash.near m) hit hard
+ * (crash.hurtDv): its driver, a resident, out of it and down beside his door (hurt), the wreck left where it stands,
+ * towed away after crash.tow s. Onlookers, an ambulance and the police (cityAlarm.json services.crash).
+ */
+function crashDanger(city, ev) {
+  const C = ALARM.crash;
+  if (!((ev.dv ?? 0) >= C.dv)) return null;
+  const p = fromView(city, ev.pos);
+  let car = null, bd = C.near;
+  for (const c of city.cars) {
+    const d = hyp(c.x - p[0], c.z - p[2]);
+    if (d < bd) {
+      bd = d;
+      car = c;
+    }
+  }
+  const r = car && ev.dv >= C.hurtDv ? city.residents.find((q) => q.inCar === car && !q.dead && !q.ctl) : null;
+  if (r) {
+    // (out of the world's car's seat first, as at the end of his drive)
+    const P = car.phys;
+    if (P && r.rec && P.seats?.some((s) => s.who === r.rec)) {
+      leaveCar(P, r.rec);
+      if (r.rec.inCar === P) r.rec.inCar = null;
+      if (car.driver === r.rec) car.driver = null;
+    }
+    if (car.state === 'drive') {
+      car.state = 'stop';
+      car.wait = Infinity;
+      car.v = 0;
+      car.onArrive = null;
+    }
+    car.towAt = city.t + C.tow;
+    hurtResident(city, r, { p: [car.x + Math.cos(car.yaw) * C.door, p[1], car.z - Math.sin(car.yaw) * C.door], why: 'a car crash' });
+  }
+  return alarm(city, 'crash', p, { why: `${ev.name ?? 'a car'} crashed`, hurt: r ?? null });
+}
+
+/** Is a world event a fall from height (cityAlarm.json fall: a landing at fall.speed m/s or more; a rope's fall, thrown off)? */
+const isFall = (ev) => (ev.type === 'impact' && ev.kind === 'landing' && (ev.speed ?? 0) >= ALARM.fall.speed) || ALARM.fall.events.includes(ev.type);
+/**
+ * Someone fell (WP-GROUPFLOW6): a resident there (within fall.near m, a person of the world) down, hurt; you, when you are
+ * there (the landing yours: nobody else hurt; the crew treat you on the spot); onlookers, an ambulance.
+ */
+function fallDanger(city, sim, ev) {
+  const p = fromView(city, ev.pos);
+  const me = sim?.ai?.player?.p;
+  const mine = me && hyp(me[0] - ev.pos[0], me[2] - ev.pos[2]) < ALARM.fall.near;
+  let r = null, bd = ALARM.fall.near;
+  if (!mine) for (const q of city.residents) {
+    if (!q.near || q.dead || q.ctl) continue;
+    const d = hyp(q.p[0] - p[0], q.p[2] - p[2]);
+    if (d < bd) {
+      bd = d;
+      r = q;
+    }
+  }
+  if (r) hurtResident(city, r, { why: 'a fall' });
+  return alarm(city, 'fall', p, { why: ev.name ?? 'a fall', hurt: r });
 }
 
 /** Run from danger I: out of the building he is in, along the pavements to safety; then wait there. */
@@ -1702,6 +1770,9 @@ function senseDangers(city, sim, dtSim) {
     if (!ev?.pos) continue;
     if (ev.type === 'explosion') alarm(city, 'explosion', fromView(city, ev.pos), { why: ev.name ?? 'explosion' });
     else if (ev.type === 'ignition' || ev.type === 'fire') alarm(city, 'fire', fromView(city, ev.pos), { why: 'fire' });
+    // (WP-GROUPFLOW6: a car crash, a fall from height)
+    else if (ev.type === 'crash') crashDanger(city, ev);
+    else if (isFall(ev)) fallDanger(city, sim, ev);
   }
   if ((w.noises?.length ?? 0) < city.noiseSeen) city.noiseSeen = 0;
   for (; city.noiseSeen < (w.noises?.length ?? 0); city.noiseSeen++) {
@@ -2097,6 +2168,8 @@ export function advanceCity(city, sim, dt, dtc) {
   // the police (patrols, crimes, calls, officers on foot) and the riots (src/world/life/police.js, riot.js)
   stepPolice(city, sim, dtc, dt);
   stepRiots(city, sim, dtc, dt);
+  // the ambulances' crews: the hurt carried away (src/world/life/ambulance.js, WP-GROUPFLOW6)
+  stepAmbulances(city, dtc);
   // (the people on foot round each other and the cars standing still: crowd.js avoidCrowd)
   avoidCrowd(city);
   P.police = (P.police ?? 0) + now() - tp;

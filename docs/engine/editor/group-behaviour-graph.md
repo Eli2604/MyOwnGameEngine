@@ -100,6 +100,10 @@ to, ctx?, extra?)` puts a choice to it: true when the graph is in stage `to` alr
 when it takes no link there (the code then does not take the choice). `machineRun(machine, seed, now)`
 (ai/groupFlowPresets.js) starts a run of the graph driving a machine, stepped once so a link can be taken at once.
 
+WP-GROUPFLOW6: a choice that keeps a machine in its stage (the car chase's roadblock and PIT) is put to the graph by
+`flowChoose(F, now, type, order, ctx?, extra?)`: told the moment, true when a rule of it fired an `order` act of that
+id (police.js `crimeChoice`, pursuit.js through its hooks' `choose`; sim/flowHost.js `choose`).
+
 ## The test arena
 
 ```json
@@ -118,9 +122,9 @@ view (src/ai/groupFlowWatch.js `flowInstances`) shows each running one in its st
 
 | preset | the code | rules file | stages |
 | --- | --- | --- | --- |
-| `riot` (City) | world/life/riot.js | riot.json | `gathering` → `marching` → `confront` (the police line) → `dispersed`; each stage's start sets what the crowd does (its phases' `flags`: `march`, `chant`, `vandal`, `disperse`); a rule of every stage calls the police after `call` s |
-| `alarm` (City) | world/life/life.js `alarm` | cityAlarm.json | `danger` → `called` (a `called` event) → `over` (flag `quiet`: nothing seen of it for `dangerFor` s); rules of every stage on each `danger` event: `run` (flee), `indoors` (a riot: move home), `call_fire`, `call_police` by the danger's kind (flags `fire`, `explosion`, `gunfire`, `riot`, `other`; `noCall`) |
-| `police` (City) | world/life/police.js, ai/commanders/pursuit.js | police.json | `crime` → `reported` → `dispatched` → `pursuit` (a stolen car; a speeder seen: `crime` → `pursuit`) or `onScene` → `footChase` ⇄ `lost` → `arrested`, `closed` (the report, a speeder's ticket): its links the code's moments (`callPolice`, `speeder`, `dispatch`, `pursuit`, `policeOnScene`, `pursuitLost`, `policeChase`, `lostOnFoot`, `arrest`, `report`) |
+| `riot` (City) | world/life/riot.js | riot.json | `gathering` → `marching` → `rampage` (windows smashed, shops looted; after `rampageAfter` s) → `fires` (cars and bins alight; after `firesAfter` s) → `confront` (the police line, from any of the three) → `dispersed`; each stage's start sets what the crowd does (its phases' `flags`: `march`, `chant`, `vandal`, `burn`, `disperse`); a rule of every stage calls the police after `call` s |
+| `alarm` (City) | world/life/life.js `alarm` | cityAlarm.json | `danger` → `called` (a `called` event) → `taken` (a `loaded` event: the ambulance has the hurt aboard, WP-GROUPFLOW6) → `over` (flag `quiet`: nothing seen of it for `dangerFor` s); rules of every stage on each `danger` event: `run` (flee), `watch` (onlookers), `indoors` (a riot: move home), `call_fire`, `call_police`, `call_ambulance` by the danger's kind (flags `fire`, `explosion`, `gunfire`, `riot`, `hurt`, `crash`, `fall`, `other`; `noCall`) |
+| `police` (City) | world/life/police.js, ai/commanders/pursuit.js | police.json | `crime` → `reported` → `dispatched` → `pursuit` (a stolen car; a speeder seen: `crime` → `pursuit`; its rules `block` and `pit` on the moments `roadblock` and `pit`, an order each: the chase's choices, WP-GROUPFLOW6) or `onScene` → `footChase` ⇄ `lost` → `arrested`, `closed` (the report, a speeder's ticket): its links the code's moments (`callPolice`, `speeder`, `dispatch`, `pursuit`, `policeOnScene`, `pursuitLost`, `policeChase`, `lostOnFoot`, `arrest`, `report`) |
 | `gangs` (City) | ai/factions.js, ai/enemies.js, ai/groupMorale.js | factions.json | `turf` → `fight` (a hostile rival seen) → `flight` (morale broken) → `rally` |
 | `apes` (Animals) | sim/apes.js | apes.json | `forage` (by rank round the silverback) ⇄ `travel`; `alarm` (a man within `alertAt`) ⇄ `display` (within `displayAt`: the bluff charge); `flee` (a shot, fire: a rule of every stage): its links the troop's moments (`moveOn`, `arrived`, `man`, `display`, `displayed`, `gone`, `fright`, `calm`) |
 | `wolves` (Animals) | sim/animalLife.js `wildDogStep` | wolfPack.json | `den` → `howl` → `roam` → `hunt` → `kill`; `off` (a man within `shy`) |
@@ -149,6 +153,12 @@ what the code does (test/groupFlow2.test.js compares them step by step):
   started with it); police.js `crimeTo(city, C, state, moment, choice)`: a choice (`callPolice`, `dispatch`,
   `pursuit`, `policeChase`, `speeder`) by `flowGate`, taken only when the graph goes to that state's stage; an outcome
   (`policeOnScene`, `pursuitLost`, `lostOnFoot`, `arrest`, `report`) by `flowTell`. The crime's stage is its graph's.
+  WP-GROUPFLOW6: `crimeChoice(city, C, 'roadblock' | 'pit')` (`flowChoose`): the second car sent ahead, the PIT done,
+  only when the pursuit stage's rule orders it.
+- **the ambulance** (WP-GROUPFLOW6; world/life/ambulance.js): the danger's run told `loaded` when the crew has the
+  hurt aboard (its stage `taken`); a crash (`crash`) and a fall (`fall`) are kinds of danger of their own (flags).
+- **the riot's rampage and fires** (WP-GROUPFLOW6): stages of their own whose flags `vandal` (a window smashed, a
+  shop looted) and `burn` (a car, a bin set alight) pick what riot.js `vandalise` may do.
 - **the apes** (WP-GROUPFLOW3; apes.json `driver`; the world's `flowDrivers.apes`): a run on each troop (`T.flow`,
   started when it is spawned); sim/apes.js `troopTo`: the choices (`fright`, `man`, `moveOn`, `display`) by the gate,
   the ends (`calm`, `gone`, `arrived`, `displayed`) told. sim/ imports nothing of ai/: it reaches the graphs through
