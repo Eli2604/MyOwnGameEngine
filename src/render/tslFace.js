@@ -256,7 +256,7 @@ export function neckBlush(U, b) {
   return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
 }
 
-const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus, WO = W.old ?? {};
+const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus, WO = W.old ?? {}, WNO = W.nose;
 // (WP-AGESKIN3: a line's cross-section, its variation, the crow's feet's fan: face.json wrinkles.crease, vary, fan)
 const WK = W.crease, WV = W.vary, WFA = W.fan;
 const TT = TEARS.trail, TB = TEARS.bead, MA = MAKEUP.mascara, SM = MA.smudge, MB = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
@@ -386,8 +386,10 @@ export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS]
  * linear colour), uv (aUV), W (optional: the joined rows, faceRows(U) first) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
  */
 export function faceSurface(U, b) {
-  const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
-  const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP'), SKL = U4('uSkL');
+  const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
+  const SKM = U4('uSkM'), EYP = U4('uEyP'), SKL = U4('uSkL');
+  // (WP-FACEFOLDS: the wrinkles' expression per side, uWrk's three vec4s: his left, his right, the middle; faceWrinkles.js foldWeights)
+  const WKL = U4At('uWrk', 0), WKR = U4At('uWrk', 1), WKC = U4At('uWrk', 2);
   const A6 = reference('value', 'vec4', A6_UNIFORM);
   // (the three arrays in one uniform buffer: uFX, then uTD, then uMK; on the figure's head material the weather's rows after them
   // in the same one, b.W: render/tslWeather.js weatherRows with faceRows(U) first, WP-WGPU3F)
@@ -492,9 +494,9 @@ export function faceSurface(U, b) {
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
       // (the T-zone's shine is the regions' oil now: skinLookFace above, FEAT-455)
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
-      // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
+      // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL; the expression's share per side, uWrk: WP-FACEFOLDS)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
-      const bIn = max(FB.x, 0), bOu = max(FB.y, 0);
+      const wS = select(h.x.greaterThan(0), WKL, WKR);
       // (FEAT-455 stage 2, WP-AGESKIN2: an old face's own lines by the skin's old ramp, render/skinLook.js; face.json wrinkles.old)
       const kO = smoothstep(SKIN_LOOK.old.ramp[0], SKIN_LOOK.old.ramp[1], kA);
       const wc = smoothstep(W.eyeClear * 0.8, W.eyeClear, length(vec3(ax, h.y, h.z).sub(vec3(...WRINKLE_EYE))));
@@ -518,7 +520,7 @@ export function faceSurface(U, b) {
         });
         return l;
       };
-      const qF = h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).add(wv).toVar('tsl_qF');
+      const qF = h.y.sub(WKC.w.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).add(wv).toVar('tsl_qF');
       const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
         .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp))).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
       // (the crow's feet: rays fanning out from the eye's outer corner, shallower where they reach in under the eye)
@@ -533,13 +535,12 @@ export function faceSurface(U, b) {
         .mul(one.sub(smoothstep(WR.halfX + COR.x2 - 0.006, WR.halfX + COR.x2 - 0.002, ax))).mul(wc);
       const wPr = exp(sq(h.y.sub(PRO.y).div(PRO.h)).negate()).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(wc);
       const wMid = one.sub(smoothstep(FRO.mid, FRO.mid + FRO.midFade, ax));
-      const bUp = max(max(max(FB.x, FB.y), 0), WRK.x), bSm = max(max(FB.z, 0), WRK.y), bLu = max(max(FB.w, 0), WRK.z), bDn = max(max(FB.x.negate(), 0), WRK.w);
-      const bX = select(bUp.greaterThan(max(bIn, bOu).add(0.001)), bUp, float(0));
-      const fIn = max(max(bIn, bOu.mul(FRO.spread)), bX), fOu = max(max(bOu, bIn.mul(FRO.spread)), bX);
-      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(kO.mul(WO.fore ?? 0)).add(mix(fOu, fIn, wMid).mul(WF.brows)))
-        .add(wCr.mul(0.6).mul(ag.mul(WC.rest).add(kO.mul(WO.crow ?? 0)).add(bSm.mul(WC.smile)).add(max(FG.z, 0).mul(WC.squint))))
-        .add(wNa.mul(0.8).mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(kO.mul(WO.naso ?? 0)).add(bSm.mul(WN.smile)).add(bLu.mul(WN.lipUp))))
-        .add(wFr.mul(ag.mul(WR.rest).add(bDn.mul(WR.down)))).add(wPr.mul(bDn.mul(PRO.down)));
+      // (WP-FACEFOLDS: the nose wrinkler's lines across the bridge's sides, face.json wrinkles.nose)
+      const wNo = pow(cos(h.y.add(ax.mul(WNO.slope)).mul(WNO.freq)).mul(0.5).add(0.5), WNO.sharp).mul(e2(vec2(ax.sub(WNO.c[0]), h.y.sub(WNO.c[1])).div(vec2(...WNO.r)))).mul(step(WNO.z, h.z)).mul(wc);
+      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(kO.mul(WO.fore ?? 0)).add(mix(wS.x, WKC.x, wMid)))
+        .add(wCr.mul(ag.mul(WC.rest).add(kO.mul(WO.crow ?? 0)).mul(0.6).add(wS.y)))
+        .add(wNa.mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(kO.mul(WO.naso ?? 0)).mul(0.8).add(wS.z)))
+        .add(wFr.mul(ag.mul(WR.rest).add(WKC.y))).add(wPr.mul(WKC.z)).add(wNo.mul(wS.w));
       // (WP-AGESKIN3: the fold's colour a little darker and its specular less (the crease's occlusion); its relief in the red's
       // normal too, as much as crease.redFollow (out.hr: tslMaterials.js puts it in n0, the GLSL's shM): without it each line's side
       // away from the light was a red stripe and the side towards it a bluish-white one)

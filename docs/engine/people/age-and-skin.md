@@ -154,6 +154,33 @@ room was made first without changing what is drawn: the eyes' clearing (`wc`) mu
 than into each mask, the corner's distance (`wr`) and the frown's and procerus's depth fade (`zF`) each worked out once.
 After it: 87 896 and 161 763.
 
+## Folds by the expression's action units (WP-FACEFOLDS)
+
+FEAT-463 stage 2 with FEAT-287, after the reference bust (its skin's fold strength driven each frame per side by FACS-like
+weights): the expression's lines deepen with the face's **action units**, each side its own, and fade at rest to the age's
+own lines.
+
+- **The action units** (operator/faceWrinkles.js `foldAUs`, face.json `wrinkles.folds.shapes`): at the close rung from his
+  own ICT head's expression shapes as mixed (the pose's rows, the emotions', speech: everything that moves his face), each
+  the largest of its shapes × a factor, `_L` on his left (head-local x > 0) and `_R` on his right: **inner** and **outer**
+  brow raisers (AU1, AU2), the **brow lowerer** (AU4), the **cheek raiser** with the squint (AU6), the **smile** (AU12), the
+  **upper lip** raised (AU10) and the **nose wrinkler** (AU9). At the near rung (the shared still copy of the head) from the
+  pose (`poseAUs`: both sides alike, as before); past `folds.rung` (1: the near rung) none: only the age's lines.
+- **The lines they drive** (`foldWeights`, three vec4s in the head's `uWrk`: his left, his right, the middle): the
+  forehead's lines by the outer brow raiser on each side and the inner in the middle (and the inner bows them up, the
+  worried omega); the frown's "11" and the procerus by the brow lowerer (the larger side); the crow's feet by the cheek
+  raiser and the smile; the nasolabial fold by the smile, the upper lip and the nose wrinkler; and the **nose's lines**
+  across the bridge's sides (the "bunny lines", face.json `wrinkles.nose`: a patch on each side of the bridge, lines
+  falling outwards) by that side's nose wrinkler, the procerus a little too.
+- **Worked out on the CPU** (operator/rig.js `updateFace`, every frame, 12 numbers a figure): the shader reads no pose of
+  its own for the lines any more (uFB, uFG, the A6 splice that took the larger of the pose's and the shapes'), so the
+  per-side weights cost the figure's program nothing: its WebGL fragment **87 972 → 87 796** characters of 88 000
+  (test/bodyFix.test.js), the Rig's program **95 895 → 95 719** characters and **161 852 → 161 697** inlined of 162 000
+  (test/figureCompile.test.js), with the nose's lines added. No new texture read, no vertex output (WebGPU's figure
+  outputs as they were). WebGPU's head (render/tslFace.js) reads the same three vec4s (`U4At('uWrk', i)`).
+
+The program's cache key is `operator-v28`. Tests: test/faceFolds.test.js.
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).
