@@ -513,7 +513,7 @@ export function skinnedDirection(d) {
  * WP-AGESKIN2 (the fringe's sparkly edge, hairCards.json alpha.edge, as hairCardMaterial.js): the lobes widened by how much the
  * strand's tangent (here from the screen's derivatives, noisy at a card's edge) turns across a pixel, the highlights by the
  * fragment's own coverage, each strand's shift faded where the strands are finer than a pixel, the coverage sharpened before the
- * still dither (no TAA on this path).
+ * still dither (no TAA on this path). WP-AGESKIN3 (alpha.edge.crisp): the coverage sharpened to its own pixel before that dither.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
@@ -605,6 +605,10 @@ export function hairCardNode(m, n) {
     // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha (WP-AGESKIN2: sharpened first)
     const sa = smoothstep(solid.y, solid.z, a);
     a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
+    // (WP-AGESKIN3: the coverage sharpened to its own pixel first, as hairCardMaterial.js (alpha.edge.crisp, uHcEdge.w): 0 or 1
+    // inside and between the strands, a pixel's ramp across each strand's edge, so the still dither below is on the edges only,
+    // not a speckle over the fringe's faint strands and the hairline)
+    a = clamp(a.sub(edge.w).div(max(fwidth(a).mul(HAIR_CARDS.alpha.edge.crisp.px), 1e-4)).add(0.5), 0.0, 1.0);
     If(a.lessThan(alphaI.x).or(smoothstep(fade.z, fade.w, a).lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
     // wet darker and glossier, snow on the strands facing up, rime on the tips
     const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);

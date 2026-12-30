@@ -85,6 +85,42 @@ read as one even sheet there. The specular's strength (the oil) is now broken at
 `wrinkleWeights` and `wrinkleLines` (operator/faceWrinkles.js) take kO as their last argument (0: as before). The WebGPU
 port reads the same numbers (render/tslSkin.js `skinLookBase`, `skinLookFace`; render/tslFace.js's wrinkles).
 
+## Wrinkles as creases, the hairline without speckle (WP-AGESKIN3)
+
+The lead's shot at 75 and 0.5 m after WP-AGESKIN2: the forehead's lines and the crow's feet were even, parallel stripes,
+red and bluish-white like a striped band; the grey hairline a salt-and-pepper speckle. The age spots and uneven tone read
+right and are kept.
+
+**Why the stripes were red and bluish-white.** The skin's light lights the red channel by the normal before the fine
+relief (operator/shader.js `sN0`, from `shM`: the light under the skin blurs the pores away) and green and blue by the
+normal after it (`sh`). The wrinkles' relief went into `sh` only, so on each line the side turned from the light lost its
+green and blue but kept its red (a red stripe) and the side turned to it gained them (a bluish-white one). WP-BODYFIX had
+fixed the same fault for the bones and veins (skinRelief.json `redFollow`). WP-AGESKIN2's `old` weights made the lines deep
+enough to show it. And the lines were one cosine: evenly spaced, parallel copies.
+
+What a line is now (operator/faceWrinkles.js, face.json `wrinkles`; WebGPU render/tslFace.js, its red share into
+tslMaterials.js `n0`):
+
+- **Shading, not paint**: its relief in the red's normal too (`crease.redFollow` 0.8 of it: a little softer in red, as the
+  light under the skin rounds it); its cross-section a fold with a low lit ridge each side (`crease.ridge`, `wide`); the
+  colour darker only in the fold and only a little (`dark` 0.18 → 0.09); the specular less in the fold (`crease.spec`: its
+  occlusion, on `sOil`).
+- **Varied** at the close and near rungs (uSkM.z not 1; the far rung keeps the regular lines and none of the variation): a warp of
+  sines bends the forehead's lines and the crow's feet (`vary.warp`, `bend`: the spacing and the curve vary), and each line has
+  its own wave along it, its rate and phase from a hash of the line (`vary.lenF`, `len`): broken lines of their own lengths
+  and depths. Sines and a hash, not value noise, and one crease call a pixel (the forehead's above, the crow's feet's below):
+  the figure's program inlined is at FXC's ceiling (shaderCompile.json `maxInlined`, test/figureCompile.test.js).
+- **The crow's feet fan** out from the eye's outer corner (`fan.c`, `rays`, `sharp`, `lenF`), a gap level with the corner
+  (`phase`) and fading in from 9 to 14 mm out (`r0`), so none lies on the lids or the squint's skin by the corner; where they reach in under the
+  eye (the old mask, `old.crowX`) they are shallower (`fan.under`): fine, short lines.
+
+The weights by age and expression are as before, so 20 and 45 keep their faint lines; they are drawn by the same crease.
+JS mirrors: `crease`, `wrinkleMasks(…, vary)`, `wrinkleLines(…, vary)`, `wrinkleShade`.
+
+**The hairline**: human.html's WebGL frame has MSAA, so the hair cards' edge was alpha to coverage, which the GPU dithers
+over a fixed pattern at partial coverage. The coverage is sharpened to its own pixel first (hairCards.json
+`alpha.edge.crisp`); see [hair-and-faces.md](hair-and-faces.md) ("The hairline without speckle").
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).
