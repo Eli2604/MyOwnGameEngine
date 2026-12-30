@@ -150,13 +150,13 @@ export const ARCHETYPES = {
     extra: ['medic', 'radio', 'rope', 'windowEntry'],
     style: { range: 'none' },
   },
-  // (the pirate, the jet pilot and the reveller carry what their agents did: no IFAK or canteen of the blank person's
-  // everyday kit, as the library's presets)
+  // (the pirate, the jet pilot and the reveller carry what their agents did: no IFAK or canteen (named none, so an old
+  // save of theirs keeps none either: ai/oldKits.js), as the library's presets)
   // a pirate (a seaman of the old sea with his sabre and flintlock): the sword, a shot of his pistol, the ship's posts,
   // swimming and jumping
   pirate: {
     label: 'Pirate',
-    kit: { base: 'person', primary: 'sabre', sidearm: 'pistol', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'none', water: 0, primary: 'sabre', sidearm: 'pistol', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     // (the pirate outfit's own shirt colour: its sash, breeches and bandana its file's)
     outfit: { id: 'pirate', cloth: [0.86, 0.84, 0.78], mix: 1 },
     skills: ['kendo', 'crew', 'swim', 'jump'],
@@ -167,7 +167,7 @@ export const ARCHETYPES = {
   // equipment, his pistol and the radio; no infantry's tree
   jetPilot: {
     label: 'Jet pilot',
-    kit: { base: 'person', primary: 'none', sidearm: 'pistol', armour: 'none', helmet: true, pack: 'none', radio: 'handheld', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'none', water: 0, primary: 'none', sidearm: 'pistol', armour: 'none', helmet: true, pack: 'none', radio: 'handheld', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'jetPilot', cloth: [0.42, 0.45, 0.34], mix: 1 },
     skills: ['vehicles', 'equipment', 'swim', 'jump'],
     // (a fighter pilot's focus at the top of his tree)
@@ -178,7 +178,7 @@ export const ARCHETYPES = {
   // jump and the parkour's first steps, swimming, the car; no fighting
   reveller: {
     label: 'Carnival reveller',
-    kit: { base: 'person', primary: 'rapier', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'none', water: 0, primary: 'rapier', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'reveller', cloth: [0.48, 0.09, 0.19], mix: 1 },
     skills: ['jump', 'swim', 'vehicles'],
     extra: ['vault'],

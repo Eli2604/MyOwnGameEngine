@@ -168,7 +168,9 @@ export function fromOldKit(a, o = {}) {
     const T = templateOf(r, Object.keys(own).length === 0);
     const ab = ARCHETYPES[r.archetype]?.kit?.base;
     const inOwn = ownOutfit(r);
-    if (T) kit = personKit(own, T, true, inOwn);
+    // (FEAT-468: an archetype built from the blank person names what he carries, so the rifleman's IFAK and canteen are
+    // not kept for an outfit of his own where his archetype names none: the pirate's)
+    if (T) kit = personKit(own, ab === 'person' ? { ...ARCHETYPES[r.archetype].kit, ...T } : T, true, inOwn);
     else if (ab === 'person') kit = personKit(own, null, false);
     else if (ab && BASES.includes(ab)) kit = { base: ab, ...own };
     else if (!inOwn && soldiersKit(own)) kit = { base: 'soldier', ...own };

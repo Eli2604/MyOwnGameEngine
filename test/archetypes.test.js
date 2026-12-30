@@ -97,7 +97,7 @@ test('the rescuer, the pirate, the jet pilot, the reveller: archetypes of their 
   assert.ok(R.skills.includes('rescue') && !R.skills.some((s) => ['infantry', 'firearms', 'kendo'].includes(s)), 'no fighting');
   assert.equal(R.style.range, 'none');
   assert.equal(ARCHETYPES.reveller.style.range, 'none', 'a costume\'s rapier: no fighting');
-  for (const k of ['pirate', 'jetPilot', 'reveller']) assert.equal(ARCHETYPES[k].kit.medkit, undefined, `${k}: no IFAK of the everyday kit`);
+  for (const k of ['pirate', 'jetPilot', 'reveller']) assert.deepEqual([ARCHETYPES[k].kit.medkit, ARCHETYPES[k].kit.water], ['none', 0], `${k}: no IFAK or canteen of the everyday kit`);
   const agentOf = (n) => JSON.parse(fs.readFileSync(new URL(`../public/examples/agents/${n}.agent.json`, import.meta.url), 'utf8')).agents[0];
   for (const n of ['lena', 'tom', 'ines', 'ravi']) assert.equal(agentOf(n).archetype, 'rescue', n);
   assert.equal(agentOf('jonas').archetype, 'civilian', 'Jonas, the farmer they dig out');
