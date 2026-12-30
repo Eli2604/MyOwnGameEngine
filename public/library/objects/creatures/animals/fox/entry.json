@@ -2953,7 +2953,7 @@
  "rev": 3,
  "rig": {
   "kind": "quadruped",
-  "like": "deer",
+  "like": "fox",
   "forward": "+z",
   "yaw": 0,
   "scale": 1,
@@ -3222,7 +3222,7 @@
   ],
   "rig": {
    "kind": "quadruped",
-   "like": "deer",
+   "like": "fox",
    "forward": "+z",
    "yaw": 0,
    "scale": 1,

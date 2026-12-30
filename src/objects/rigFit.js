@@ -21,6 +21,7 @@
 import { normalizeSkeleton } from '../rig/rigSkeleton.js';
 import { boneSegments, autoWeights } from '../rig/skinWeights.js';
 import { normalizeHuman, humanWeights, humanSummary, describeHuman, HUMAN_BONES, HUMAN_PARENT, HUMAN_CLIPS } from './humanFit.js';
+import TRUNK from '../files/rules/trunkFit.json' with { type: 'json' };
 
 export const RIG_BONES = ['body', 'hips', 'chest', 'neck', 'neck2', 'head', 'jaw', 'earL', 'earR', 'tail0', 'tail1', 'tail2', 'tail3'];
 export const RIG_LEGS = ['LF', 'RF', 'LH', 'RH'];
@@ -30,10 +31,11 @@ export const RIG_PARENT = { trunk0: 'head', trunk1: 'trunk0', trunk2: 'trunk1', 
 for (const L of RIG_LEGS) for (let k = 0; k < 4; k++) RIG_PARENT[L + k] = k ? L + (k - 1) : L[1] === 'F' ? 'chest' : 'hips';
 
 /**
- * The animals a rig can move as (their gaits and acts: render/beasts.js poseBeast, sim/animals.js); a boar and an
- * elephant their own (FEAT-215: not a sheep's and a cow's; their gait numbers in rigs/animals.rig.json hoofed).
+ * The animals a rig can move as (their gaits and acts: render/beasts.js poseBeast, sim/animals.js); a boar, an
+ * elephant, a goat and a fox their own (FEAT-215: not a sheep's, a cow's, a sheep's and a deer's; their gait numbers in
+ * rigs/animals.rig.json hoofed).
  */
-export const RIG_LIKE = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'elephant'];
+export const RIG_LIKE = ['horse', 'deer', 'cattle', 'sheep', 'boar', 'elephant', 'goat', 'fox'];
 
 // the horse's legs (render/beasts.js BODIES.horse fore.j, hind.j): each joint's height as a share of
 // the leg's (hoof 0, top 1) and how far ahead of the hoof it is (× the leg's length)
@@ -239,6 +241,9 @@ export function fitQuadruped(pos, o = {}) {
   for (let k = 0; k < n; k++) if (Math.abs(Z(k) - zMid) < 0.12 * span && Y(k) > belly) wx = Math.max(wx, Math.abs(X(k)));
   const bones = {};
   for (const name of RIG_BONES) bones[name] = r3([B[name][0] + xMid, B[name][1], B[name][2]]);
+  // (an elephant's trunk: its four bones down it, found from its points, FEAT-215; else they sit at its head)
+  const trunk = o.like === 'elephant' ? fitTrunk(P, { bones, length: len, height: H }) : null;
+  if (trunk) for (let j = 0; j < 4; j++) bones['trunk' + j] = r3(trunk.bones[j]);
   return {
     kind: 'quadruped',
     like: RIG_LIKE.includes(o.like) ? o.like : 'horse',
@@ -254,7 +259,44 @@ export function fitQuadruped(pos, o = {}) {
     bones,
     nose: r3([xMid, B.nose[1], B.nose[2]]),
     tailTip: r3([xMid, tip[1], tip[2]]),
+    ...(trunk ? { trunkTip: r3(trunk.tip) } : {}),
   };
+}
+
+/**
+ * An elephant's trunk in its fit (FEAT-215: a fitted elephant's trunk had no bones of its own, it moved with its head):
+ * pos its vertices in the bones' frame (as fitQuadruped has them: turned, scaled), rig its fit so far ({ bones: its head,
+ * jaw, body, front feet; length, height }). The trunk: the points ahead of its front feet, near its middle line, below
+ * its jaw (src/files/rules/trunkFit.json); its tip the lowest of them (objects/rigFit.js feetOnly already keeps it from
+ * the feet); then up it, four bones at even heights from the jaw to the tip, each the middle of the trunk's points at
+ * its height near the one below. → { bones: [trunk0..trunk3 as [x, y, z]], tip: [x, y, z] }, or null (no trunk hangs
+ * there). Its bones swung and curled: render/beasts.js swingTrunk; its weights: rigWeights.
+ */
+export function fitTrunk(pos, rig) {
+  const B = rig.bones, H = rig.height ?? 1, len = rig.length ?? 1, T = TRUNK;
+  const xMid = B.body[0], rootY = B.jaw[1];
+  const z0 = Math.max(B.LF3[2], B.RF3[2]) + T.ahead * len;
+  const n = pos.length / 3, zone = [];
+  for (let k = 0; k < n; k++) if (pos[k * 3 + 2] > z0 && Math.abs(pos[k * 3] - xMid) < T.across * len && pos[k * 3 + 1] < rootY) zone.push(k);
+  if (zone.length < 8) return null;
+  let lo = zone[0];
+  for (const k of zone) if (pos[k * 3 + 1] < pos[lo * 3 + 1]) lo = k;
+  const tip = [pos[lo * 3], pos[lo * 3 + 1], pos[lo * 3 + 2]];
+  if (rootY - tip[1] < T.hang * H) return null;
+  // (up from its tip: each bone the middle of the trunk at its height, near the one below it: not the tusks, the chin)
+  const out = [];
+  let prev = [tip[0], tip[2]];
+  for (let j = 3; j >= 0; j--) {
+    const y = rootY + ((tip[1] - rootY) * j) / 4;
+    let sx = 0, sz = 0, c = 0;
+    for (const k of zone) {
+      const x = pos[k * 3], z = pos[k * 3 + 2];
+      if (Math.abs(pos[k * 3 + 1] - y) < T.slab * H && Math.hypot(x - prev[0], z - prev[1]) < T.reach * H) (sx += x), (sz += z), c++;
+    }
+    if (c) prev = [sx / c, sz / c];
+    out[j] = [prev[0], y, prev[1]];
+  }
+  return { bones: out, tip };
 }
 
 /**
@@ -283,6 +325,7 @@ export function normalizeRig(r) {
     ...(Number.isFinite(r.belly) && r.belly > 0 ? { belly: r.belly } : {}),
     ...(Array.isArray(r.nose) && r.nose.length === 3 ? { nose: r.nose.map(Number) } : {}),
     ...(Array.isArray(r.tailTip) && r.tailTip.length === 3 ? { tailTip: r.tailTip.map(Number) } : {}),
+    ...(Array.isArray(r.trunkTip) && r.trunkTip.length === 3 && r.trunkTip.every(Number.isFinite) ? { trunkTip: r.trunkTip.map(Number) } : {}),
     bones: Object.fromEntries(RIG_BONES.map((b) => [b, r.bones[b].map(Number)])),
   };
 }
@@ -330,6 +373,20 @@ export function rigWeights(pos, rig, o = {}) {
   const tailR2 = (0.035 * (rig.length ?? 1)) ** 2;
   for (let j = 0; j < 3; j++) seg.push({ bone: 'tail' + j, a: B['tail' + j], b: B['tail' + (j + 1)], thin: tailR2 });
   seg.push({ bone: 'tail3', a: B.tail3, b: rig.tailTip ?? on(B.tail2, B.tail3, 0.5), thin: tailR2 });
+  // (an elephant's trunk where its fit found one, FEAT-215: only what is close to its line, ahead, below its root, not its legs)
+  const trunk = hasTrunk(rig);
+  if (trunk) {
+    const tr2 = (TRUNK.thin * (rig.length ?? 1)) ** 2;
+    for (let j = 0; j < 4; j++) seg.push({ bone: 'trunk' + j, a: B['trunk' + j], b: j < 3 ? B['trunk' + (j + 1)] : rig.trunkTip, thin: tr2, trunk: true });
+  }
+  const trunkZ = trunk ? Math.min(B.trunk0[2], B.trunk1[2], B.trunk2[2], B.trunk3[2], rig.trunkTip[2]) - TRUNK.behind * (rig.length ?? 1) : 0;
+  const trunkY = trunk ? B.trunk0[1] + TRUNK.over * H : 0;
+  const inLeg = (L, p) => {
+    const a = B[L + 0], f = B[L + 3];
+    if (p[1] > a[1]) return false;
+    const t = Math.min(1, Math.max(0, (a[1] - p[1]) / Math.max(1e-6, a[1] - f[1])));
+    return (p[0] - (a[0] + (f[0] - a[0]) * t)) ** 2 + (p[2] - (a[2] + (f[2] - a[2]) * t)) ** 2 <= legR2 * (1 + t);
+  };
   const n = pos.length / 3;
   const index = new Uint16Array(n * 4), weight = new Float32Array(n * 4);
   const soft = (0.03 * H) ** 2;
@@ -355,6 +412,7 @@ export function rigWeights(pos, rig, o = {}) {
         const lx = a[0] + (f[0] - a[0]) * t, lz = a[2] + (f[2] - a[2]) * t;
         if ((p[0] - lx) ** 2 + (p[2] - lz) ** 2 > legR2 * (1 + t)) continue;
       }
+      if (s.trunk && (p[2] < trunkZ || p[1] > trunkY || inLeg('LF', p) || inLeg('RF', p))) continue;
       const d2 = segD2(p, s.a, s.b);
       if (s.thin && d2 > s.thin) continue;
       best.push([s.bone, d2]);
@@ -386,6 +444,13 @@ export function rigWeights(pos, rig, o = {}) {
     });
   }
   return { index, weight };
+}
+
+/** Whether a four-legged rig has a trunk of its own (its fit found one: its tip, its bones off its head), FEAT-215. */
+export function hasTrunk(rig) {
+  const B = rig?.bones, t = rig?.trunkTip;
+  if (!Array.isArray(t) || !B?.trunk0 || !B.head) return false;
+  return Math.hypot(B.trunk3[0] - B.head[0], B.trunk3[1] - B.head[1], B.trunk3[2] - B.head[2]) > 1e-3;
 }
 
 /**

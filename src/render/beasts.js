@@ -486,7 +486,7 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
  * down: the nose to the ground).
  */
 const HT = tuned('animals#hoofed');
-const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble'];
+const GAIT_NAMES = ['walk', 'trot', 'canter', 'gallop', 'amble', 'bound'];
 
 function legCycle(F, id, p, G, k = 1) {
   const front = id[1] === 'F';
@@ -570,6 +570,31 @@ function poseTrunk(F, a, anim, t) {
   for (let k = 0; k < 4; k++) chain[k].rotation.z = 0.04 * sw * (k + 1);
 }
 
+/**
+ * A fitted elephant's trunk (FEAT-215; its four bones down its trunk: objects/rigFit.js fitTrunk): on the move, swung fore
+ * and aft with its stride, a wave down it (each bone lagging the one above), swaying a little; at rest, curled a little
+ * towards its mouth, swaying slowly. No reaching for things (no IK: the drawn elephant's poseTrunk does that). The
+ * numbers: the rig file's elephant.trunkSwing, trunkSway, trunkLag, trunkCurl, trunkCurlMove, trunkRate. ph: the
+ * stride's phase (rad) on the move, null at rest.
+ */
+export function swingTrunk(F, a, t, ph = null) {
+  const b = F.b, K = kindGait('elephant');
+  const chain = [b.trunk0, b.trunk1, b.trunk2, b.trunk3];
+  const curl = K.trunkCurl ?? [0, 0, 0, 0], N = chain.length;
+  const seed = a.seed ?? 0, lag = K.trunkLag ?? 0;
+  chain.forEach((o, k) => {
+    const share = (k + 1) / N;
+    if (ph != null) {
+      o.rotation.x += (curl[k] ?? 0) * (K.trunkCurlMove ?? 0) + ((K.trunkSwing ?? 0) / N) * Math.sin(ph - k * lag);
+      o.rotation.z += ((K.trunkSway ?? 0) / N) * Math.sin(ph + 1.3 - k * lag);
+    } else {
+      const w = Math.sin(t * (K.trunkRate ?? 0) + seed * 7 - k * lag);
+      o.rotation.x += (curl[k] ?? 0) * (1 + 0.25 * w);
+      o.rotation.z += (K.trunkSway ?? 0) * 0.5 * share * Math.sin(t * (K.trunkRate ?? 0) * 0.6 + seed * 3 - k * lag) / N;
+    }
+  });
+}
+
 /** Pose figure F for animal a at time t (dt since the last). */
 export function poseBeast(F, a, t, dt) {
   const b = F.b;
@@ -582,7 +607,7 @@ export function poseBeast(F, a, t, dt) {
   }
   const v = a.speed ?? 0;
   const anim = a.anim ?? 'stand';
-  const gait = gaitOf(sp, v);
+  const gait = gaitOf(sp, v, a);
   const moving = gait !== 'stand' && anim !== 'jump' && anim !== 'pounce';
   F.downOn = false;
   // (its stride's phase the simulation's where it keeps one, so its prints are made where and when its hooves land:
@@ -620,11 +645,12 @@ export function poseBeast(F, a, t, dt) {
     }
     F.downOn = !!down;
     if (gait === 'walk') {
-      b.body.position.y -= 0.01 * s * Math.abs(Math.cos(2 * ph));
+      b.body.position.y -= gaitValue(sp, 'walkBob') * s * Math.abs(Math.cos(2 * ph));
       b.neck.rotation.x += 0.06 * Math.sin(2 * ph);
     } else if (gait === 'trot') {
-      b.body.position.y += 0.018 * s * Math.sin(2 * ph);
-      b.tail0.rotation.x += 0.2;
+      // (the rig file's trotBob, trotTail: a fox's level trot its own, FEAT-215)
+      b.body.position.y += gaitValue(sp, 'trotBob') * s * Math.sin(2 * ph);
+      b.tail0.rotation.x += gaitValue(sp, 'trotTail');
     } else if (gait === 'amble') {
       // (an elephant's fast walk, FEAT-215: smooth, no moment in the air, no bound: its body bobbing a little twice a
       // stride, its head nodding; the rig file's ambleBob (× shoulder), ambleNod (rad))
@@ -635,19 +661,23 @@ export function poseBeast(F, a, t, dt) {
       b.neck.rotation.x += -0.12 * Math.sin(ph + 0.6);
       b.tail0.rotation.x += 0.35;
     } else {
+      // (a gallop, or a goat's bound: FEAT-215, thrown up by the rig file's gallopLift, boundLift)
       b.body.rotation.x = 0.06 * Math.sin(ph);
-      b.body.position.y += 0.045 * s * Math.max(0, Math.sin(ph + 1.2));
+      b.body.position.y += gaitValue(sp, gait === 'bound' ? 'boundLift' : 'gallopLift') * s * Math.max(0, Math.sin(ph + 1.2));
       if (flexy) {
         b.chest.rotation.x = 0.12 * Math.sin(ph + 0.4);
         b.hips.rotation.x = -0.14 * Math.sin(ph + 0.4);
       }
       b.neck.rotation.x += 0.18 - 0.14 * Math.sin(ph + 0.8);
-      b.tail0.rotation.x += sp === 'fox' ? 0.9 : 0.55;
+      b.tail0.rotation.x += gaitValue(sp, 'gallopTail');
       b.earL.rotation.x = b.earR.rotation.x = -0.6;
     }
     // (its head carried as its kind carries it on the move: a boar's low; the rig file's <species>.moveHead: the neck, the head)
     const mh = kindGait(sp).moveHead;
     if (mh && anim !== 'charge') (b.neck.rotation.x += mh[0] ?? 0), (b.head.rotation.x += mh[1] ?? 0);
+    // (its tail carried so: a fox's brush held out behind it; the rig file's <species>.moveTail, its root, middle, tip)
+    const mt = kindGait(sp).moveTail;
+    if (mt) (b.tail0.rotation.x += mt[0] ?? 0), (b.tail1.rotation.x += mt[1] ?? 0), (b.tail2.rotation.x += mt[2] ?? 0);
     if (a.fear) {
       if (sp === 'deer') b.tail0.rotation.x += 1.1;
       if (sp === 'boar') b.tail0.rotation.x += 1.6;
@@ -854,13 +884,15 @@ export function poseBeast(F, a, t, dt) {
       }
   }
   if (sp === 'elephant') {
-    // (a rigged object moving as an elephant has no trunk of its own in its rig (objects/rigFit.js): its trunk with its head)
+    // (a rigged object moving as an elephant: its trunk's four bones as its fit found them (objects/rigFit.js fitTrunk),
+    // swung and curled (swingTrunk); one fitted before it has none: its trunk with its head)
     // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
     const wide = anim === 'alert' || anim === 'trumpet' || anim === 'charge' || anim === 'look';
     const flap = wide ? 0.75 + 0.08 * Math.sin(t * 3) : a.fear && moving ? -0.15 : 0.18 + 0.22 * Math.max(0, Math.sin(t * 1.2 + seed * 4)) ** 2;
     b.earL.rotation.set(0, flap, 0);
     b.earR.rotation.set(0, -flap, 0);
     if (F.T.trunkTip) poseTrunk(F, a, anim, t);
+    else if (F.T.trunkChain) swingTrunk(F, a, t, moving ? ph : null);
   }
   // a knight's lance and shield: on his horse's frame while he rides it; the lance upright, couched (level) in a charge
   const armed = !!a.rider && a.tack === 'barding';
