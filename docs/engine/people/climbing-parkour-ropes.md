@@ -770,9 +770,12 @@ group of src/files/rules/climbSteep.json; walls up to `from` (15°) are unchange
   set the user accepted). Only the holds turned into slopers change.
 - *The holds* (models/climbRock.js extractHolds): past `from`, a sloper's top is judged against the face's up, as the
   cave's jugs are. In the world's up, a ball on a 16°-25° face has too little top facing up, and no hold was found.
+  The points on the ball itself (within `onBall` of it) form a patch of their own. On the cave the holds are 0.25 m
+  apart up the face, and the ball's patch ran into its neighbours' patches (a foot chip, a taped start jug, the top
+  jug). The merged hold was then no sloper, or a start jug lost its tape.
 - *The grip* (ai/climb.js `sloperHold`, applied in bodyPosition): a sloper has no edge, so the open hand holds it by
   friction. Its strength is multiplied by three factors:
-  - the hand's contact angle: the pull along his arm (shoulder to hold) must stay within atan μ + `wrap` (34°) of the
+  - the hand's contact angle: the pull along his arm (shoulder to hold) must stay within atan μ + `wrap` (42°) of the
     way the hold faces. Past that the grip fades to nothing over `fade` (20°);
   - body tension: full with his feet on and his hips within `hipsIn` (0.3 m) of the face, `tensionOut` at `hipsOut`
     (0.45 m), and `feetOff` when he hangs from it;

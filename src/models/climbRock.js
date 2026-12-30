@@ -655,11 +655,15 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
           const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean) - F.off(hit[0], hit[1]);
-          const pu = f.type === 'sloper' ? PUs : PU;
+          // (a point on a sloper's ball itself (not a neighbour's hold its rays reached), past SLOPER.from°: judged against the
+          // face's up and kept a patch of its own (sep): on the cave, holds 0.25 m apart up the face, the ball's patch ran into its
+          // neighbours' (a foot chip, a taped start jug, the top jug) and the merged hold was no sloper, or lost its start tape)
+          const onBall = PUs !== PU && f.type === 'sloper' && sh.d(hit[0], hit[1], hit[2]) < SLOPER.onBall;
+          const pu = onBall ? PUs : PU;
           const cls = n[1] * pu[1] + n[2] * pu[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
           if (!cls || Math.abs(off) > 0.25) continue;
           void name;
-          pts.push({ p: hit, n, off, cls, f });
+          pts.push({ p: hit, n, off, cls, f, sep: onBall && cls === 'up' });
         }
       }
   }
@@ -669,12 +673,13 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   const cells = [];
   for (const q of pts) {
     const gx = Math.floor(q.p[0] / G), gy = Math.floor(q.p[1] / G), gz = Math.floor(q.p[2] / G);
-    const k = cellKey(gx, gy, gz, CLS[q.cls]);
+    const c0 = q.sep ? SEP : CLS[q.cls];
+    const k = cellKey(gx, gy, gz, c0);
     let ci = cellOf.get(k);
     if (ci === undefined) {
       ci = cells.length;
       cellOf.set(k, ci);
-      cells.push({ gx, gy, gz, c: CLS[q.cls], pts: [] });
+      cells.push({ gx, gy, gz, c: c0, pts: [] });
     }
     cells[ci].pts.push(q);
   }
@@ -819,8 +824,10 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
 }
 
 const CLS = { up: 0, down: 1, sideL: 2, sideR: 3 };
+/** A patch class of its own for the points on a steep wall's sloper ball (extractHolds sep). */
+const SEP = 4;
 /** A number for a grid cell and a class. */
-const cellKey = (i, j, k, c) => (((i + 8192) * 16384 + (j + 8192)) * 16384 + (k + 8192)) * 4 + c;
+const cellKey = (i, j, k, c) => (((i + 8192) * 16384 + (j + 8192)) * 16384 + (k + 8192)) * 8 + c;
 const norm = (v) => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];

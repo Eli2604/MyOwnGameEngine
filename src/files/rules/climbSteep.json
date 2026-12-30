@@ -18,8 +18,8 @@
     "_seed": "the slopers' own draw: seeded by the wall's seed × this + 1",
     "size": 1.15,
     "_size": "× a sloper's size there: setters put bigger slopers on steep walls",
-    "wrap": 34,
-    "_wrap": "deg: the open hand wrapped over a ball holds this much past its friction cone (atan μ of HOLD_KIND.sloper): the pull along his arm (shoulder to hold) within atan μ + wrap of the hold's facing holds fully",
+    "wrap": 42,
+    "_wrap": "deg: the open hand wrapped over a ball holds this much past its friction cone (atan μ of HOLD_KIND.sloper): the pull along his arm (shoulder to hold) within atan μ + wrap of the hold's facing holds fully. The hold's facing is its patch's mean, ~10° flatter than the ball's best contact under his palm (34 gave 0.8 of the grip with the hips in and the arm straight on the 25° overhang: 75° measured, 67° by hand); 42: full there, ~0.2 with the hips out",
     "fade": 20,
     "_fade": "deg: past that the grip falls off to nothing this much further (the hand rolls off the ball)",
     "hipsIn": 0.3,
@@ -33,6 +33,8 @@
     "_armStraight": "× his arm: the shoulder to the hold this long or more, the arm straight below it: full grip; bent to its least (ai/climb.js climbJoints armMin) armBent of it",
     "armBent": 0.55,
     "least": 0.02,
+    "onBall": 0.01,
+    "_onBall": "m: a point within this of a sloper's ball is the sloper's own (models/climbRock.js extractHolds: its patch kept apart from its neighbours' on the steep walls)",
     "_least": "the least share of the grip kept (a hand on it that holds nothing: the statics overload it and it slips first, ai/climb.js solveForces slip)"
   }
 }
