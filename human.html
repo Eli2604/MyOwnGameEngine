@@ -59,6 +59,9 @@
     &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
               them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
     &eyes=2|1   the close eye forced on (2) or off (1) whatever the tier
+    &readyWait=<s>   (WP-SCALPHAIR) faceLab.ready (a shot's signal) is set once his head, hair and clothes are all in
+              (faceLab.times.settled) and two frames drawn since, or this many seconds after the fourth frame at most (60);
+              faceLab.settled says which. faceLab.times.ready is still the fourth frame's time
     &teethClose=1|0   the teeth close up (FEAT-233 T2: a mesh a tooth and the gums) forced on (1) or off (0: the painted
               strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
@@ -1724,6 +1727,9 @@ const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
 let frames = 0, fpsT = performance.now(), fps = 0;
+// (WP-SCALPHAIR: the longest faceLab.ready waits for his head, hair and clothes after the fourth frame, &readyWait=<s>; default 60)
+const READY_WAIT_MS = num('readyWait', 60) * 1000;
+let settledFrame = null;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
@@ -1743,10 +1749,15 @@ function tick() {
   anatomy.update(camera);
   renderer.render(scene, camera);
   perf.update(raw, renderer);
-  if (++frames === 4) (lab.ready = true), (lab.times.ready = Math.round(performance.now() - lab.times.t0));
+  if (++frames === 4) lab.times.ready = Math.round(performance.now() - lab.times.t0);
   // (WP-SCULPTCACHE2: when everything is in: his head, his hair and his clothes, none of them still being made; the steps then)
   if (frames >= 4 && lab.times.settled == null && !hairPending() && !drapesPending() && lab.figs.every((f) => f.ictOn && !f.hair?.waiting && !f.cloth?.dressing))
     (lab.times.settled = Math.round(performance.now() - lab.times.t0)), (lab.times.stepsSettled = loadStats());
+  // (WP-SCALPHAIR: ready, for a shot, once settled and two frames drawn since (his hair's shells from the worker or the cache in,
+  // on the ICT head), not at the fourth frame: a shot then caught the hair half made, cap and cards without the shells, and
+  // two loads of the same link differed by how fast the worker or the cache answered. readyWait s after the fourth frame at most)
+  if (lab.times.settled != null) settledFrame ??= frames;
+  if (!lab.ready && frames >= 4 && ((settledFrame != null && frames - settledFrame >= 2) || performance.now() - lab.times.t0 - lab.times.ready > READY_WAIT_MS)) (lab.ready = true), (lab.settled = settledFrame != null);
   if (frames % 30 === 0) {
     const now = performance.now();
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));

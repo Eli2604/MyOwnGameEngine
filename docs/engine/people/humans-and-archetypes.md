@@ -369,7 +369,10 @@ version | the inputs' hash:
 - **The same figure**: a hit is the first open's arrays, copied when they were built; nothing about the first open
   changes (test/sculptCache2.test.js: the ICT head's and the digit skin's attributes to the bit).
 - **Measuring**: human.html's `faceLab.times.ready` (the fourth frame) and `faceLab.times.settled` (his head shown, no
-  hair or drape being made, his clothes on) with `faceLab.times.stepsSettled` (`loadStats` then).
+  hair or drape being made, his clothes on) with `faceLab.times.stepsSettled` (`loadStats` then). `faceLab.ready`, a
+  shot's signal, waits for that settle and two frames after it (WP-SCALPHAIR: a shot at the fourth frame caught his hair
+  half made, its shells in or not by how fast the worker or this cache answered), at most `&readyWait` s (60) after the
+  fourth frame; `faceLab.settled` says whether it settled.
 
 Not kept: the ICT head's far rung (`ictFar.js ictFarRest`: decimated, built a few a frame), the clothes fitted to his
 body (`clothFigure.js fittedFor`, ~0.1 s), the neck's correctives (`neckBend.js`), the hands' design meshes and the body's

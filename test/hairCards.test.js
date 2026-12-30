@@ -347,7 +347,7 @@ test('the brows at ultra: soft at the inner end, the two sides alike (roots, nor
   for (let i = 0; i < lay.length; i += 4) if (Math.abs(lay[i + 3] - BR.spec) > 1e-6) assert.fail('the brows\' highlight share');
   assert.match(HAIR_CARD_COLOUR, /hcSpecK = clamp\(vLay\.w/);
   assert.match(HAIR_CARD_LIGHT, /hcSpecK \*/);
-  assert.match(readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8'), /specK\.assign\(select\(fly, clamp\(vLay\.w/);
+  assert.match(readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8'), /specK\.assign\(select\(cap, alphaI\.w, select\(fly, clamp\(vLay\.w/);
   // the painted band under them fades in at the inner end (was a hard step: a square block)
   const gsrc = readFileSync(new URL('../src/operator/garment.js', import.meta.url), 'utf8');
   assert.ok(!/float brow=step\(/.test(gsrc), 'no hard step at the painted brow\'s inner end');

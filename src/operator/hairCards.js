@@ -248,14 +248,19 @@ function shortInto(src, G, T, c, W, rnd, segs) {
     d = norm(d.map((x2) => x2 + (rnd() - 0.5) * 0.25 * Math.hypot(...d)));
     const dn2 = dot(d, nh);
     d = norm(d.map((x2, m) => x2 - nh[m] * dn2));
-    const len = f.len * SR.len * (1 + (rnd() - 0.5) * 2 * SR.lenJitter) * (1 + 0.12 * c);
+    // (WP-SCALPHAIR: towards the hairline shorter and narrower, short.edge by the scalp mask at the root: the edge thins out
+    // into finer hairs, not a wall of flakes over the forehead; no extra random draw, so the cards elsewhere are as before)
+    const mr = src.mask ? src.mask(a) * w0 + src.mask(b) * u + src.mask(cc) * v : 1;
+    const ek = SR.edge ? sstep(SR.edge[0], SR.edge[1], mr) : 1;
+    const eLen = (SR.edgeLen ?? 1) + (1 - (SR.edgeLen ?? 1)) * ek, eWid = (SR.edgeWidth ?? 1) + (1 - (SR.edgeWidth ?? 1)) * ek;
+    const len = f.len * SR.len * (1 + (rnd() - 0.5) * 2 * SR.lenJitter) * (1 + 0.12 * c) * eLen;
     const tilt = SR.tilt * (1 - (f.lie ?? 0.7)) * (0.6 + 0.8 * rnd());
     const sd = norm(cross(d, nh));
     const lift = RULES.cap.lift + SR.lift * c;
     const root0 = f.root ?? Rc.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = Y?.look ? rootShade(root0, Y.look.rootDark) : root0;
     const id = rnd(), slot = slotOf(rnd(), curly), wav = curly ? (rnd() - 0.5) * 2 : 0;
     if (check && ZS.at(h, baryOf(ZS.def, a, b, cc, w0, u, v), sy) < ZS.least) continue;
-    const thick = Y?.look ? Y.look.thick : 1;
+    const thick = (Y?.look ? Y.look.thick : 1) * eWid;
     const v0 = W.v;
     for (let s = 0; s <= segs; s++) {
       const tt = s / segs;
