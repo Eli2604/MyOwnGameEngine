@@ -17,7 +17,8 @@ import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow
 import { ownZoneNames } from './hairZones.js';
 import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { cardsShown } from '../sim/crowdHair.js';
-import { hairCardMaterial, cardMsaa, blendsEdges, edgeDraw, HAIR_ORDER } from './hairCardMaterial.js';
+import { hairCardMaterial, cardMsaa, blendsEdges, edgeDraw, strandDraw, HAIR_ORDER } from './hairCardMaterial.js';
+import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS } from './scalpStrands.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, workerCached, loadStat } from './figureCache.js';
@@ -348,7 +349,7 @@ export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0, chainSteps: 0, k
  * style, seed and bones, the body's capsules). A groom painted by the brush (its grid: G.doc) is built as before.
  */
 defineBuilder('hairW', { v: 1, sources: ['operator/hairBuild.worker.js'] });
-defineBuilder('hairIct', { v: 1, sources: ['operator/hairStrands.js', 'operator/hairCards.js'], parts: [geometryOf, ictSrc, keptOnIct, clumpOnIct, browsOnIct, strandsOnIct, beardCardsOnIct, ictBeard] });
+defineBuilder('hairIct', { v: 1, sources: ['operator/hairStrands.js', 'operator/hairCards.js', 'operator/scalpStrands.js'], parts: [geometryOf, ictSrc, keptOnIct, clumpOnIct, browsOnIct, strandsOnIct, beardCardsOnIct, ictBeard, scalpStrandsOnIct] });
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /** (what is being made in a worker: face mesh → key → the callbacks waiting for it) */
 const PENDING = new WeakMap();
@@ -548,6 +549,18 @@ function strandsOnIct(R, D, G, style, key, seed, bones) {
   if (g) (R.hairOwn ??= []).push(g);
   return g;
 }
+/**
+ * (WP-HAIRSTRANDS) The close rung's scalp strands on an ICT rest head (operator/scalpStrands.js: short hair as strands from its
+ * guides), kept with the rest head (freed with it, R.hairOwn) and between opens (keptOnIct).
+ */
+function scalpStrandsOnIct(R, D, G, style, key, seed, bones) {
+  const M = (R.hairScalpStrands ??= new Map());
+  if (M.has(key)) return M.get(key);
+  const g = geometryOf(keptOnIct('scalpStrands', R, G, [style, seed, bones], () => (HAIR_STATS.built++, scalpStrandArrays(ictSrc(R, D, bones), G, style, { seed }))), false);
+  M.set(key, g);
+  if (g) (R.hairOwn ??= []).push(g);
+  return g;
+}
 /** (FEAT-357) The beard's cards and strands on an ICT rest head for a groom (hairCards.js beardCardArrays; shared by every figure wearing both). */
 function beardCardsOnIct(R, D, G) {
   const M = (R.hairBeardCards ??= new Map());
@@ -626,6 +639,8 @@ export class HairRig {
     this.level = 0; // (FEAT-342) the cards' level drawn now (render/quality.js figureLadder.hairCards, hairCards.js cardLevel)
     this.chainRigs = null; // (WP-HAIR3) the long hair's chains: key → { ch, sim, bones, skel, group, mode }
     this.chainTick = 0;
+    this.scalpStrands = null; // (WP-HAIRSTRANDS) the close rung's strands from the guides on his ICT head: a mesh, false where none, null not made yet
+    this.strandNear = false; // (WP-HAIRSTRANDS) whether they are drawn now
   }
   /** His looks (ai/agents.js LOOKS, with `groom`): the groom resolved, the meshes made again where it changed. */
   set(looks) {
@@ -980,6 +995,55 @@ export class HairRig {
     this.ictR = undefined;
     return m;
   }
+  /**
+   * (WP-HAIRSTRANDS, FEAT-463 stage 1) short hair's strands from its guides on his ICT head (operator/scalpStrands.js), the hair
+   * cards' material in its strand branch (its own instance: its width floored to the pixels by distance), opaque, never blended
+   * (hairCardMaterial.js strandDraw: its edges the MSAA samples'), casting its shadow by the cards' depth (cardShadows.js), in the
+   * deep opacity map; made when first drawn; null while his ICT head is not ready (asked again when it is: fitIct).
+   */
+  ensureScalpStrands() {
+    if (this.scalpStrands !== null) return this.scalpStrands;
+    const R = this.ictRest(), D = R ? ictHeadReady() : null, bodyM = this.bodyMesh();
+    if (!R || !D || !this.cardFace || !bodyM?.parent || !this.G) return null;
+    const g = scalpStrandsOnIct(R, D, this.G, this.style, this.cardKey, this.cardSeed(), this.boneIdx());
+    if (!g) return (this.scalpStrands = false);
+    const mat = (this.strandMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
+    const U = mat.userData.hair;
+    const m = new THREE.SkinnedMesh(g, mat);
+    m.frustumCulled = false;
+    m.receiveShadow = true;
+    m.customDepthMaterial = this.strandDepth ??= hairCardDepth(U);
+    cardShadow(m);
+    hairDomCaster(m);
+    m.userData.hair = 'strands';
+    m.onBeforeRender = (r) => strandDraw(U, r);
+    m.renderOrder = HAIR_ORDER.strands;
+    bodyM.parent.add(m);
+    m.bind(this.fig.skel, IDENT);
+    this.meshes.push(m);
+    this.scalpStrands = m;
+    return m;
+  }
+  /** (WP-HAIRSTRANDS) the strands' mesh taken off (the head he wears changed): made again when next drawn. */
+  dropScalpStrands() {
+    const m = this.scalpStrands;
+    if (m) {
+      m.parent?.remove(m);
+      this.meshes = this.meshes.filter((x) => x !== m);
+    }
+    this.scalpStrands = null;
+    this.strandNear = false;
+  }
+  /**
+   * (WP-HAIRSTRANDS) Whether the close rung's strands are drawn now: within strands.near (m, the reference view's), a hair-card level
+   * with strands (medium's 2 and up: medium's groom is at shells there, its level 2 the cards' and cap's; the tier sets how many, the
+   * distance whether), short hair (a style that hangs keeps its cards), on his ICT head. mode: the groom's level of detail (painted: none).
+   */
+  strandsWanted(mode, level) {
+    if (mode === 'painted' || strandsPerGuide(level) <= 0 || strandStyle(this.style) || this.scalpStrands === false) return false;
+    if (!(this.distance() < STRANDS.near)) return false;
+    return !!(this.ictRest() && ictHeadReady());
+  }
   /** (FEAT-342) the ICT rest head he wears now (his own or the near rung's shared one), or null. */
   ictRest() {
     const f = this.fig;
@@ -1244,6 +1308,8 @@ export class HairRig {
     this.shells = null;
     this.cards = null;
     this.clump = null;
+    this.scalpStrands = null;
+    this.strandNear = false;
   }
   /** Taken off (looks none, the figure disposed): the materials freed (the geometry is the cache's). */
   dispose() {
@@ -1252,6 +1318,8 @@ export class HairRig {
     this.shellMat?.dispose();
     this.cardMat?.dispose();
     this.clumpMat?.dispose();
+    this.strandMat?.dispose();
+    this.strandDepth?.dispose();
   }
   /** The camera, as it draws him (operator/rig.js: before his body is drawn): his distance next frame. */
   seen(cam) {
@@ -1285,6 +1353,8 @@ export class HairRig {
     this.ictDrawn = drawn;
     this.ictGKey = gk;
     const D = R ? ictHeadReady() : null;
+    // (WP-HAIRSTRANDS: the strands grown on the head he wore: made again on this one when next drawn)
+    this.dropScalpStrands();
     for (const m of this.meshes) {
       if (m === this.beardIct || m === this.browCards?.mesh || m === this.beardCards?.mesh) continue;
       const src = (m.userData.src ??= m.geometry);
@@ -1370,7 +1440,9 @@ export class HairRig {
     // (WP-HAIR2: low's level 1, opaque cards, near him in the painted reach too: hairCards.json lowNear × hairNear)
     const near = this.distance() < (LIVE.hairNear ?? 3) * CARD_RULES.lowNear;
     const level = cardLevel(LIVE.figureLadder?.hairCards ?? 0, L.mode, near), LR = levelRules(level);
-    if (!this.lodNow || this.lodNow.mode !== L.mode || this.lodNow.shells !== L.shells || this.level !== level) {
+    // (WP-HAIRSTRANDS: the close rung's strands from the guides, by distance within the strands' mode)
+    const sNear = this.strandsWanted(L.mode, level);
+    if (!this.lodNow || this.lodNow.mode !== L.mode || this.lodNow.shells !== L.shells || this.level !== level || this.strandNear !== sNear) {
       this.lodNow = L;
       this.level = level;
       for (const m of this.shells) {
@@ -1398,7 +1470,21 @@ export class HairRig {
         this.cardMat.userData.hair.uStrands.value = c.geometry.userData.strands ?? 14;
         this.cardMat.userData.hair.uCardW.value = Math.min(3, 1 / Math.sqrt(Math.max(0.05, want)));
       }
+      // (WP-HAIRSTRANDS, FEAT-463 stage 1: close up short hair as strands from its guides (a prefix by level), over the cap darkened
+      // under them (uHcStrand.w); its short cards (the clump past the cap) and the scalp's shells not drawn there; further as before)
+      const st = sNear ? this.ensureScalpStrands() : this.scalpStrands;
+      const on = !!st && sNear;
+      this.strandNear = on;
+      if (st) {
+        st.visible = on;
+        if (on) st.geometry.setDrawRange(0, st.geometry.userData.byLevel?.[level] ?? Infinity);
+      }
+      if (on && k && LR) k.geometry.setDrawRange(0, k.geometry.userData.capIndex ?? Infinity);
+      if (this.clumpMat) this.clumpMat.userData.hair.uHcStrand.value.w = on ? STRANDS.cover : 0;
+      if (on && this.shells?.[0] && this.shells[0] !== this.beardIct) this.shells[0].visible = false;
     }
+    // (WP-HAIRSTRANDS: the strands never thinner than strands.minPx pixels of the reference view: the samples see each one)
+    if (this.strandNear && this.strandMat) this.strandMat.userData.hair.uCardW.value = strandWidthK(this.distance());
     // (WP-HAIR3: the long hair's chains, following his head and resting on his body and what he wears)
     this.chainStep(dt, L.mode);
     // (FEAT-342: the brow cards at the close rung on high and ultra, following his face's shapes)
@@ -1421,13 +1507,13 @@ export class HairRig {
       const o = this.spring.update(_hp.divideScalar(k), dt, _q, this.fig.windLocal ?? null);
       // (WP-HAIRSWING: the cards on swinging chains keep only a share of the shader's bend: the chains carry the rest, kept out of the body)
       const kc = this.swingNow && this.swingNow !== 'none' ? SWING.flowOnChains : 1;
-      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) if (M) (M.userData.hair.uFlow.value.copy(o).multiplyScalar(M === this.shellMat ? 1 : kc), (M.userData.hair.uTime.value = this.spring.t));
+      for (const M of [this.shellMat, this.cardMat, this.clumpMat, this.strandMat]) if (M) (M.userData.hair.uFlow.value.copy(o).multiplyScalar(M === this.shellMat ? 1 : kc), (M.userData.hair.uTime.value = this.spring.t));
     }
     // the weather: his head's mask (sculptLayers.js skinMasks: head is region 0, the face's lower half
     // (the beard) 1; wet, mud, snow, sweat; a sweating brow damp), the rime (uWxE: sim/bodyWeather.js frost)
     const W = this.fig.mat?.userData?.uWx?.value, E = this.fig.mat?.userData?.uWxE?.value;
     if (W)
-      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) {
+      for (const M of [this.shellMat, this.cardMat, this.clumpMat, this.strandMat]) {
         if (!M) continue;
         M.userData.hair.uFurWx.value.set(Math.max(W[0], W[4], W[3] * 0.5), W[2]);
         if (M.userData.hair.uFurRime) M.userData.hair.uFurRime.value = E?.[6] ?? 0;
@@ -1450,7 +1536,10 @@ export class HairRig {
       const s = R.sim ?? R.locks[0].sim;
       return { links: (R.sim ? R.ch.K * R.ch.N : 0) + R.locks.reduce((x, L) => x + L.sim.ch.K * L.sim.ch.N, 0), locks: R.locks.map((L) => L.cls + ':' + L.sim.ch.K), beard: !!R.beard, mode: R.mode, swing: s.swingLevel ?? 'none', swingSteps: s.swing?.steps ?? 0 };
     });
-    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains };
+    // (WP-HAIRSTRANDS: the close rung's strands from the guides drawn now)
+    const sg = this.scalpStrands?.visible ? this.scalpStrands.geometry : null;
+    const strands = sg ? Math.round((Math.min(sg.drawRange.count, sg.index.count) / Math.max(1, sg.index.count)) * sg.userData.strands) : 0;
+    return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains, strands };
   }
 }
 

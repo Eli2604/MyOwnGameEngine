@@ -78,6 +78,16 @@ import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
  *   edgeDraw(material, blend)               the material's blending and alpha to coverage for one draw (the shells' too)
  *   HAIR_ORDER                              the meshes' renderOrder ({ cards, shells }: hairCards.json alpha.blend.order)
  *   strandAtlasTexture()                    → the atlas (shared, made once)
+ *   strandDraw(U, renderer)                 (WP-HAIRSTRANDS) the close rung's strands' draw: opaque, never blended, no alpha to
+ *                                            coverage; uHcMsaa by the target's samples (the meshes' onBeforeRender)
+ *
+ * **Strands from the guides** (WP-HAIRSTRANDS, round 386; FEAT-463 stage 1; operator/scalpStrands.js, hairCards.json strands):
+ * aLay.z 3, a strand on a thin ribbon: opaque across it (its edges the geometry's, resolved by the frame's MSAA samples: the
+ * stage's canvas or its 4-sample SSS target, never a coverage the GPU dithers over a fixed pattern, nor blended), its tip thinned
+ * by a hash cut along its own length (uHcStrand.x from where, .y cuts along it: in the strand's space, not the screen's), root to
+ * tip in its colours, the roots darker (rootDark), its value by its seed (cardVary), a whole share of the highlights; and the
+ * cap under the strands darkened by uHcStrand.w × its cover (its opacity: the groom's density in the hairline) and its share of
+ * the highlights by the same, so no pale scalp shows between them (0 where no strands are drawn: the cards' cap as before).
  */
 let ATLAS = null;
 export function strandAtlasTexture() {
@@ -95,7 +105,8 @@ export function strandAtlasTexture() {
 }
 
 /** (WP-SCALPHAIR2) The hair meshes' draw order: after the opaque things they blend over (hairCards.json alpha.blend.order). */
-export const HAIR_ORDER = Object.freeze({ cards: 1, shells: 2, ...(CARD_RULES.alpha.blend?.order ?? {}) });
+// (WP-HAIRSTRANDS: strands, the close rung's opaque strands from the guides: hairCards.json strands.order)
+export const HAIR_ORDER = Object.freeze({ cards: 1, shells: 2, strands: CARD_RULES.strands?.order ?? 0, ...(CARD_RULES.alpha.blend?.order ?? {}) });
 
 /**
  * (WP-SCALPHAIR2) Whether this draw blends the hair's edges by their coverage: on WebGL2 unless the TAA is writing the velocity
@@ -136,6 +147,22 @@ export function cardMsaa(U, r) {
   U.uHcMsaa.value = blend ? 2 : on ? 1 : 0;
   const m = MAT_OF.get(U);
   if (m && r?.isWebGLRenderer) edgeDraw(m, blend);
+  if (U.uHcFrame) U.uHcFrame.value = (r?.info?.render?.frame ?? 0) % 64;
+}
+
+/**
+ * (WP-HAIRSTRANDS) The close rung's strands (operator/scalpStrands.js) for one draw: opaque (their alpha is 0 or 1: the tip's
+ * hash cut), never blended (WP-SCALPHAIR2's blend is for the cards' partial coverage), no alpha to coverage (nothing for the GPU
+ * to dither over its fixed pattern): their edges are the triangles', resolved by the target's MSAA samples. uHcMsaa by those
+ * samples (1: the sharpening, a no-op on 0 or 1; 0: the dither, which never cuts an alpha of 1). Set in the mesh's onBeforeRender.
+ */
+export function strandDraw(U, r) {
+  const t = r?.getRenderTarget?.();
+  const on = t ? (t.samples ?? 0) > 0 : !!r?.getContext?.()?.getContextAttributes?.()?.antialias;
+  U.uHcMsaa.value = on ? 1 : 0;
+  const m = MAT_OF.get(U);
+  if (m && r?.isWebGLRenderer) edgeDraw(m, false);
+  if (m) m.alphaToCoverage = false;
   if (U.uHcFrame) U.uHcFrame.value = (r?.info?.render?.frame ?? 0) % 64;
 }
 
@@ -192,6 +219,7 @@ uniform float uHcFrame;
 uniform float uHcReact;
 uniform vec4 uHcEdge;
 uniform vec4 uHcFade;
+uniform vec4 uHcStrand;
 uniform sampler2D uHcDomMap;
 uniform vec4 uHcDom;
 uniform vec4 uHcDomB;
@@ -253,12 +281,22 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     // strands its own shift; whole, its R lobe was a broad even sheen between the cards that read as a pale bare scalp)
     hcSid = mix(0.5, hcR, hcFine);
     hcSpecK = uHcAlpha.w;
+    // (WP-HAIRSTRANDS: under the close rung's strands darker by the hair's cover, its opacity here, and its sheen with it)
+    hcC *= 1.0 - uHcStrand.w * clamp(vLay.w, 0.0, 1.0);
+    hcSpecK *= 1.0 - uHcStrand.w;
   } else if (vLay.z > 1.5) {
+    if (vLay.z > 2.5) {
+      // (WP-HAIRSTRANDS) a strand grown from a guide: opaque across its ribbon (its edges the geometry's, resolved by the MSAA
+      // samples), its tip thinned by a hash cut along its own length (not the screen's: no speckle), root to tip, the roots darker
+      hcA = step(hcHash(vec2(vHcId * 97.3, floor(vCard.y * uHcStrand.y))), 1.0 - smoothstep(uHcStrand.x, 1.0, vCard.y));
+      hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y)) * (1.0 - uHcVary.w * (1.0 - smoothstep(0.0, 0.3, vCard.y)));
+    } else {
     // a flyaway: one strand down the middle of its thin card, fading at its tip
     hcA = (1.0 - smoothstep(0.12, 0.5, abs(vCard.x - 0.5))) * (1.0 - smoothstep(0.6, 1.0, vCard.y));
+    hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), 0.5 + 0.5 * vCard.y);
+    }
     hcDepth = 1.0;
     hcSid = vHcId;
-    hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), 0.5 + 0.5 * vCard.y);
     // (its share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2)
     hcSpecK = clamp(vLay.w, 0.0, 1.0);
   } else {
@@ -438,6 +476,9 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     // (WP-AGESKIN3: w the coverage's sharpening's mid, alpha.edge.crisp)
     uHcEdge: { value: new THREE.Vector4(R.alpha.edge.aa, R.alpha.edge.spec[0], R.alpha.edge.spec[1], R.alpha.edge.crisp.mid) },
     uHcFade: { value: new THREE.Vector4(R.alpha.edge.fade[0], R.alpha.edge.fade[1], R.alpha.edge.sharp[0], R.alpha.edge.sharp[1]) },
+    // (WP-HAIRSTRANDS: the strands' tip cut, x from where along, y cuts along it, hairCards.json strands.tip; w the cap's darkening
+    // under the strands, strands.cover where they are drawn (operator/hairGroom.js), else 0)
+    uHcStrand: { value: new THREE.Vector4(R.strands?.tip?.[0] ?? 0.6, R.strands?.tip?.[1] ?? 28, 0, 0) },
     // (the deep opacity map's, shared: render/hairOpacity.js)
     ...DOM_U,
   };
@@ -451,6 +492,7 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
   patchShader(m, 'hairCards:card', (sh) => {
     // (WP-SCALPHAIR: the program's key bumped with the cap's strands and highlights, cap.stripes and cap.spec)
     // (WP-SCALPHAIR2: and again with the blended edge (uHcMsaa 2), the cap's strands by cap.fine, the TRT by shade.trtTint)
+    // (WP-HAIRSTRANDS: and again with the strands from the guides (aLay.z 3, uHcStrand) and the cap darkened under them)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)
