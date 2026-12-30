@@ -152,6 +152,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
   colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come
   from the garments.
+- **Game saves are not migrated (WP-REBASE stage 3).** An old save's people are read as the blank person with their own
+  kit, or as the soldier, in agent, group, scene and project files and the browser's agents, presets and groups
+  (ai/oldKits.js `fromOldKit`, through normalizeAgent and readSceneFile). A game saved in Play (ui/saveStore.js, the
+  running world's snapshot) holds its men's kits made whole (ai/loadout.js fullKit), not records, and is restored as it
+  was. See [stage 3](people/clothes-and-kit.md#stage-3-old-saves).
+- **An old person is told a soldier by his kit (WP-REBASE stage 3).** Deployed as a soldier, in the soldier's outfit, he
+  is read as the soldier when he holds a firearm or wears the soldier's helmet, plates or pack (a field his kit left out
+  read as the rifleman's base has it); else as the blank person. An old file of someone else who carried a rifle in the
+  soldier's outfit (a hunter, a guard of a scene of your own) stays a soldier, with the soldier's webbing; give his kit
+  `"base": "person"` in the Rig's Loadout panel ("Starts from") to make him the blank person. Only the pirate and the
+  ships' crews are known by name or role (src/files/rules/oldKits.json `byName`, `byRole`).
+- **An old person in the soldier's outfit read as the blank person loses the rifleman's IFAK and water (WP-REBASE
+  stage 3).** A soldier's archetype's old person read as the blank person keeps what the rifleman's base gave him that his
+  kit left out only where it does not show as the soldier's: what he holds and its magazines always, his IFAK and litre
+  of water under an outfit of his own (carried unseen, as stage 2's), not in the soldier's outfit, where they would be the
+  soldier's olive pouches at his belt (oldKits.json `keep`; as the library's pirate, civilian and climber lost theirs
+  with WP-BLANKBODY). He is a little lighter and has no first aid of his own.
 
 - **Shaved hair falls as short clippings**, not as whole long locks: a shave or a cut on long hair drops hairs of at most 6 cm (barber.json clippings.len) from the hair drawn under the brush; the hair itself goes when the stroke ends. See [at the barber](people/hair-and-faces.md#at-the-barber-shaved-hair-falls-one-undo-history-wp-barber). (WP-BARBER, 668)
 - **Clippings collide with his hair's colliders** (the head, the torso padded by what he wears, a collar, the upper arms), not his exact skin or cloth mesh, and they land on his feet's floor (his frame's y = 0), not on props or the terrain round him. They are 1-pixel lines and are stepped only while drawn. (WP-BARBER, 668)
