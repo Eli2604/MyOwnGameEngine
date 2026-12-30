@@ -32,7 +32,7 @@
               head (the default: the ICT head on the bench's man, no body of his own); male, female the sex's body
               (sim/bodyDesign.js sexBody) and head preset (anatomy/heads/male, female), a woman's hair unless &hair; dog the
               dog's head, its mesh the library object anatomy/animal-heads/dog (objects/animalHead.js), its skin as cloth
-              (as &clothHead=dog); &head=ict the default (generic), &head=sculpted the old sculpted head as before
+              (as &clothHead=dog); &head=ict the default (generic); an old link's &head=sculpted the default too (WP-NOSCULPTHEAD)
     human.html?who=sailor|soldier&hair=beard&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1&clay=2
     &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
               them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
@@ -41,7 +41,7 @@
               strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…&missing=<strip 0..19>,…&crooked=0..1   (FEAT-376) a tooth's own moves (each
-              -1..1), the missing teeth; the ICT head's and (WP-TEETH3) the sculpted head's close-up teeth (&head=sculpted&teethClose=1).
+              -1..1), the missing teeth; the ICT head's own teeth.
               A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which; WP-HUMANTEETH the
               🦷 teeth tab opened on it)
     🦷 teeth tab   (WP-HUMANTEETH) the Rig's 😀 Face tab's 🦷 Teeth group (rig/teethGroup.js teethControls, one builder for
@@ -65,9 +65,12 @@
     &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
               before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
               (faceLab.hands(name) live)
-    &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
-              default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
-              hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    the head: the ICT-FaceKit head of real proportions, every figure's only head (operator/ictHead.js; WP-NOSCULPTHEAD,
+              FEAT-373: the old sculpted head removed, &head=sculpted and faceLab.head('sculpted') give this one); his hair,
+              brows and beard on the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    &far=1   every figure drawn as past the near rung (his figure rung: fig.detail false): the ICT head's far rung
+              (operator/ictFar.js: decimated, its look and painted cap of hair baked), in place of the old sculpted head's
+              low mesh; the read-out says 'ICT head (far rung)'
     &lashes=own|mh&brows=own|mh   the ICT head's lashes and brows to compare (FEAT-268 (1)): own (the default) its lash
               cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
               mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
@@ -165,6 +168,7 @@ import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
+import { loadIctFar } from './src/operator/ictFar.js';
 import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
@@ -259,7 +263,7 @@ lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
-// (WP-HUMANPAGE: the head chosen, ui/humanHeads.js: &head=generic|male|female|dog, the old &head=ict|sculpted and
+// (WP-HUMANPAGE: the head chosen, ui/humanHeads.js: &head=generic|male|female|dog, the old &head=ict (and sculpted) and
 // &clothHead=dog; its head preset read before the figures are made, so the first frame has it)
 let headChoice = humanHeadOf(qs);
 const headPresetRead = (H) => (H.face ? loadHeadPreset(H.face).catch(() => null) : null);
@@ -285,6 +289,8 @@ lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
 for (let i = 0; i < n; i++) {
   const fig = new OperatorFigure(A, { zones: false, loadout: who === 'soldier' ? 'rifle' : 'unarmed' });
   fig.autoDetail = false;
+  // (WP-NOSCULPTHEAD: &far=1 the figure rung on the bench, his head the ICT head's far rung)
+  if (qs.get('far') === '1') fig.detail = false;
   if (who !== 'soldier') {
     stripKit(fig, A);
     // (&outfit=<id>: another outfit from the kit's outfits, e.g. pirate, seaman, gentleman, period: worn fully, as its
@@ -342,10 +348,10 @@ if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish'].some((k) => qs.
 /** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
 lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
-/** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
+/** The head on every face: the ICT-FaceKit head (AAA-1 A5, FEAT-248; the only one since WP-NOSCULPTHEAD: any kind gives it). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
-// (&head=ict|sculpted as before; the other choices keep the ICT head, WP-HUMANPAGE)
-if (headChoice.model !== 'ict' || qs.get('head') === 'ict') await lab.head(headChoice.model);
+// (&head=ict as before: his own copy attached at once)
+if (qs.get('head') === 'ict') await lab.head('ict');
 // (FEAT-418, WP-HAIRZONE2A: the face's hair grown where its zones are painted: presets painted into his groom's zones,
 // sim/hairMask.js paintZone; his beard's style first, &beard; a shave of the beard's own zone on a clean face gives him
 // hairZones.json lab.beardFor to shave)
@@ -387,9 +393,9 @@ lab.hairZones = {
   },
 };
 if (qs.get('hairZone') || qs.get('beard')) lab.hairZones.set(qs.get('hairZone') ?? '', qs.get('beard'));
-// (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
-// sculpted head stood in for the ICT one that came in after them)
-if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
+// (the ICT head's files and its far rung read before the first frame (FEAT-286): with &still=1 the figures stop after three
+// frames, and the far rung stood in for the ICT one that came in after them)
+await Promise.all([loadIctHead().catch(() => {}), loadIctFar().catch(() => {})]);
 /**
  * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
  * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
@@ -726,8 +732,7 @@ if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
 if (qs.get('lick') === '1') lab.lick();
 // (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
 // clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } }, missing: [strip 0..19] }); the query's
-// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…; on the sculpted head's
-// close-up teeth too (WP-TEETH3: &head=sculpted&teethClose=1))
+// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…)
 lab.teethLook = async (o = {}) => {
   for (const f of lab.figs) {
     let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
@@ -883,14 +888,13 @@ headCloth.box?.remove();
 if (headCloth.box) headCloth.box.style.cssText = 'display:flex;flex-direction:column;gap:4px';
 // (WP-HUMANPAGE: the head chosen in the top bar's Head select instead of the cloth's own human/dog one)
 headCloth.headSelect?.remove();
-/** The head on every figure live (WP-HUMANPAGE): 'generic', 'male', 'female', 'dog' (rules humanHeads.json; 'sculpted' too). → Promise of its id. */
+/** The head on every figure live (WP-HUMANPAGE): 'generic', 'male', 'female', 'dog' (rules humanHeads.json). → Promise of its id. */
 lab.humanHead = async (id) => {
   const H = humanHead(id);
   headChoice = H;
   headSel.value = HUMAN_HEAD_MENU.some((o) => o.id === H.id) ? H.id : '';
   await headPresetRead(H);
   if (who !== 'soldier') lab.figs.forEach((f, i) => (headOn(f, H), bodyOn(f, 7 + i * 13)));
-  await lab.head(H.model);
   await lab.headCloth.preset(H.cloth ?? 'human');
   return H.id;
 };
@@ -1360,7 +1364,7 @@ function tick() {
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
     fpsT = now;
   }
-  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${!fig.ictOn ? 'no head yet' : fig.ictMesh?.geometry?.userData?.ictFar ? 'ICT head (far rung)' : 'ICT head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

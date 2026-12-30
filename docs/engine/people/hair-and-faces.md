@@ -985,6 +985,9 @@ beard's guides), `…&browLong=3&dist=0.4` (long brows).
 
 **Left**: the sculpted head has no face guides (its beard is shells); the far-face bake and the painted far rung keep the
 painted length; a long beard swings on locks of its own since WP-HAIRCHAINS ([below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains)); the colour and the
+
+**Left**: the sculpted head (his hair's scaffold, never drawn: WP-NOSCULPTHEAD) has no face guides; the far-face bake and the painted far rung keep the
+painted length; a long beard does not swing on chains (it hangs at rest and follows the bones); the colour and the
 cross-section of an edit are the scalp's only.
 
 **Files:** `src/operator/hairCards.js` (`faceGuideArrays`, `faceHang`, `hangCollide`, `beardSystem`, `mergeBeards`,
@@ -1482,7 +1485,8 @@ changes.
 ## The head of real proportions (ICT-FaceKit)
 
 AAA-1 step A5 (WP-HEAD, WP-HEADP): a head of real proportions in place of the sculpted one, every figure's default
-since FEAT-248 (2026-12-24).
+since FEAT-248 (2026-12-24), his only head since WP-NOSCULPTHEAD (FEAT-373, 2026-12-30: the user, after side-by-side
+shots, "remove the old sculpted head"; [its far rung](#the-far-rung-wp-nosculpthead) where the sculpted head was drawn).
 
 - **The source:** the ICT Face Model Light (USC Institute for Creative Technologies, github.com/USC-ICT/ICT-FaceKit,
   MIT; its licence in `LICENSE.txt` beside the files). Not a scan of one person: a neutral, 53 expression shapes
@@ -1517,11 +1521,13 @@ since FEAT-248 (2026-12-24).
   own copy, its shapes mixed on the CPU by delta (about 0.17 ms a frame when the face moves, nothing when still); at
   the near rung a **still copy shared** by every figure of the same face and body (`ictRest`: built once, the
   mouth's inside, gums and teeth left out of its index), so there is no pop between the rungs; his own freed
-  `head.ownKeep` s after he leaves the close rung. His far meshes keep the sculpted head (a few pixels there).
-- **Every figure's default** (FEAT-248): human.rig.json `head.model` 'ict'. Every OperatorFigure wears it (the
-  scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the first figure that wants them;
-  until they are in, and wherever they cannot be read (a node test, a page without the library), the sculpted head.
-  `figure.setHeadModel('sculpted')`, `human.html?head=sculpted`, `rig.html?head=sculpted` for the old head.
+  `head.ownKeep` s after he leaves the close rung. His far meshes wear [its far rung](#the-far-rung-wp-nosculpthead)
+  (WP-NOSCULPTHEAD; the sculpted head before it).
+- **Every figure's head** (FEAT-248; WP-NOSCULPTHEAD the only one: human.rig.json's `head.model` gone). Every
+  OperatorFigure wears it (the scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the
+  first figure that wants them; until they are in, its far rung. `figure.setHeadModel(kind)` attaches his own copy at
+  once whatever kind says; an old save's, scene's or link's `sculpted` (`human.html?head=sculpted`,
+  `rig.html?head=sculpted`, humanHeads.json's alias) gets the ICT head, read without error.
 - **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
   ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
   difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
@@ -1712,6 +1718,49 @@ for now: a figure's looks do not name a set yet.
 `src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
 `src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
 
+### The far rung (WP-NOSCULPTHEAD)
+
+The user's answer 559 (2026-12-30), after the side-by-side shots: "remove the old sculpted head". Up close it looked much
+worse, and with one figure it was no faster. Where a figure still drew it (his low meshes past the near rung, i.e. the
+figure rung; a game figure before the ICT head's files are read), he now wears the ICT head's own far rung
+(`src/operator/ictFar.js`):
+
+- **The bake** (`node scripts/bakeIctFar.mjs [--dry]`, numbers in `src/files/rules/ictFar.json`): the face, the back of
+  the head and neck, the eye sockets and the eyeballs of the default man's head (the mouth's inside, gums, teeth and lash
+  strips left out: unseen there), decimated to `faces` triangles by objects/decimate.js's half-edge collapses (no new
+  positions: each vertex one of the head's own, its index kept), the skin's vertices first; their ids, uv, occlusion and
+  the lips' outline (`ictLipLoops`) as the head's; the painted cap of hair taken over from the old sculpted head's scalp
+  (each skin vertex its nearest sculpted vertex's id 19: `cap.id` 19, `cap.v` 0.998, under the lash cards' 0.999).
+  `public/library/objects/anatomy/heads/ict-face/far/rung.json` and `rung.bin` (101 kB).
+- **Built for a figure** (`ictFarRest`), as the near copy is: his identity once the ICT files are in (preset,
+  `face.ident`, sliders, region moves, the irregular variant: over the whole head, then the rung's vertices picked), the
+  neck's foot fitted to the body he is drawn with (his low meshes), skinned to his skeleton (`ictSkin`, `seamSkin`),
+  normals, curvature and thinness (`bakeSkin`); the near copy's attributes, so the same program and vertex outputs
+  (WebGL and WebGPU). Shared by every figure of the same face, body and cap; freed with its last wearer. His own
+  identity's built at most `build.perFrame` a frame across all figures, the default man's meanwhile; before the files are
+  read the default man's (the bake's shape). Bald (`cap.bald`: his looks' hair none) another head without the cap.
+- **On the figure** (operator/rig.js `farStep`, from `ictStep`): past the near rung (`detail` false) and while the ICT
+  files are not in, the ICT mesh draws the far head; his own moving copy is freed after `head.ownKeep` s as at the near
+  rung, the near copy put by (`ictNearKept`: his hair fits to the head he wears, operator/hairGroom.js `ictRest`, so
+  none while the far rung is drawn; it is painted there) and let go after `head.ownKeep` s. The old sculpted head's mesh
+  (`A.person[2]`) is never drawn: it stays as his hair's, brows' and beard's scaffold ([a limit](../known-limitations.md#people)).
+  The sculpted jaw's beard shell (rig.js `beardGeometry`) is gone: his groom grows the beard on the ICT head.
+- **human.html** `&far=1`: every figure on the figure rung (the read-out says 'ICT head (far rung)').
+
+| Where | Before (the sculpted head) | After (the ICT head) |
+|---|---|---|
+| Close rung (his own copy) | hidden; 72 444 triangles (soldier) / 60 796 (bare) built at 'game' | 50 996 triangles, 1 draw (unchanged) |
+| Near rung (the shared still copy) | hidden | 32 328 triangles, 1 draw (unchanged) |
+| Figure rung (his low meshes) | 6 496 (soldier) / 5 392 (bare) triangles, 1 draw | 3 999 triangles, 2 041 vertices, 1 draw |
+| Before the ICT files are read | the sculpted head (72 444 / 60 796 close, 6 496 / 5 392 far), 1 draw | the far rung, 3 999 triangles, 1 draw |
+| The crowd (render/crowdFigures.js) | its own instanced low-poly human (~400 triangles), no sculpted head | unchanged |
+
+The shadow pass the same (the ICT mesh casts it; the hidden sculpted mesh none). Memory: a far head per face and body
+(about 150 kB) where the sculpted low head was one mesh shared by all; the 100 kB bake read once.
+
+Tests: `test/ictFar.test.js`, `test/ictHeadDefault.test.js`, `test/ictHead.test.js`, `test/ictHair.test.js`,
+`test/headClothGame.test.js`, `test/humanPage.test.js`.
+
 ### A5 against the code (FEAT-337)
 
 The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
@@ -1725,7 +1774,7 @@ The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked 
 | MakeHuman CC0 brows and lashes | Done (WP-ANS, human.html `brows=mh`, `lashes=mh`) | Kept |
 | MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted; WP-HEADID: on a figure's looks (`face.mhEyes`, `face.mhTeeth`; human.html `mhEyes=1`, `mhTeeth=1`), the teeth painted from his looks, the iris his ([below](#makehumans-eyes-and-teeth-feat-337)) |
 | The nose's width, bridge and tip, the cheekbones | The shader's fields (the identity modes explain too little of them) | WP-HEADID: the head's own shape modes, `headShape.json` `sliders` ([below](#the-nose-and-the-cheekbones-as-shape-modes)) |
-| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
+| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
 
 ### The face sliders behind the identity
 
@@ -1751,7 +1800,7 @@ up and forward (`cheekbones`, both sides), each a few mm at ±1, as the fields w
 `faceValue` (a woman's deltas in, as the field had it). `operator/ictHead.js` `ictShapeValues` adds them to the region
 values, so the shared rest head carries them (built once per face; nothing per frame) and its key has them
 (`ictShapeKey`); `ictCarries` says they are carried, so rig.js zeroes their slots in the ICT head's uniforms. The
-sculpted head (the fallback, the far meshes) keeps the fields. The eyeballs, teeth and gums are not moved.
+sculpted head (never drawn since WP-NOSCULPTHEAD: his hair's scaffold) keeps the fields. The eyeballs, teeth and gums are not moved.
 
 ### The face's life on its 53 shapes
 
@@ -1850,7 +1899,7 @@ the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` in
   Adam's apple and the neck's muscles more on men, the brow ridge heavier), a little asymmetry for everyone, the teeth's
   shade by his age (`base + age × age + sd × a normal draw`); drawn from a stream of their own, so the rest of a seed's
   person is as it was.
-- **The sculpted head** (the fallback where the ICT files cannot be read, and the far meshes; WP-PERSONBODY): the same
+- **The sculpted head** (WP-PERSONBODY; never drawn since WP-NOSCULPTHEAD, its mesh his hair's scaffold): the same
   pulls in its vertex shader, written from the rules once (`sculptedShapeGlsl`: each pull its numbers, operator/garment.js
   after the face's own shape; the ICT head, built with them at rest, left out). His values in one uniform of his material,
   `uHS` (`headShapeUniforms`, 5 vec4s in `HS_KEYS`' order, set by rig.js `applyFace`: his age's sag and his seed's asymmetry
@@ -1909,7 +1958,7 @@ roll + his left ear to his left shoulder.
   and the pitch's in thousandths with the roll's beside it in one number, the rest exactly 0) into FaceAnim `E[2]`,
   `E[3]`, the material's `uFE.z`, `uFE.w`, every frame from the near rung up (0 at the far rung: none of it runs).
   The same maths in JS for the tests: `sculptNeckMove`, `neckCrease`, `trapMove`.
-  - **The sculpted head's neck** (the fallback head, `sculpted`; the ICT head has its own above): moved along its normal
+  - **The sculpted head's neck** (the old head, never drawn since WP-NOSCULPTHEAD; the ICT head has its own above): moved along its normal
     in the vertex stage (garment.js FACE_SHAPE, ids 1 and 2, not the ICT's): the sternocleidomastoid standing out on the
     side turned and tilted from (a ridge by direction about the neck from behind the ear to the breastbone; on both
     sides looking up), a crease under the chin and the skin bunched below it looking down, the throat pulled in looking
@@ -1958,7 +2007,7 @@ from the editor. Its numbers: `src/files/rules/faceTest.json`.
 | Head turn | – | yaw, pitch, roll | linked (its sliders stay where they are) |
 | Eyes | `&look` | – | gaze, focus distance, at the camera, his own; Light × and the read-out (lux, pupil) |
 | Quality | `&quality`, `&eyes`, `&teethClose` | – | Quality (people): the tier's LIVE numbers |
-| Head model | `&head=ict` or `sculpted` | the head preset | the Rig's `&head` |
+| Head model | `&head=ict` (an old `sculpted` the same: WP-NOSCULPTHEAD), `&far=1` the far rung | the head preset | the Rig's `&head` |
 | Teeth and tongue | `&jaw`, `&teeth`, `&tongueSet`, `&tongueMotion` | teeth and tongue sets | the tongue's motions; the sets below |
 | Lashes and brows sets | `&lashes=mh`, `&brows=mh` | – | – (the lab's comparison) |
 | FPS | the corner read-out | – | in the read-out |
@@ -2154,7 +2203,7 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
   seed's person is as it was): each make-up by its chance for his sex (most often women's mascara, lipstick, blush), its
   colour by weight; pimples more often young (`chance × (1 − fall × age)`), warts more often old (`chance + rise × age`);
   the freckles' density and size where he has freckles.
-- **Left**: the sculpted head (the fallback, the far meshes) gets the colours but no bumps; a mark placed by hand is put
+- **Left**: the far rung ([WP-NOSCULPTHEAD](#the-far-rung-wp-nosculpthead)) gets the colours but no bumps; a mark placed by hand is put
   by its place seen from the front (the front-most skin there), not clicked on the head.
 
 **Files:** `src/files/rules/makeup.json`, `src/sim/faceMakeup.js`, `src/operator/faceMakeup.js`, `src/operator/garment.js`
@@ -2533,14 +2582,14 @@ working. The **Head** select first in its top bar (and `&head=`; `faceLab.humanH
 | 👨 Male (`male`) | the man's body (sim/bodyDesign.js `sexBody('male')`), the head preset `anatomy/heads/male` (`looks.face.head`), `looks.sex` man, short hair |
 | 👩 Female (`female`) | the woman's body (`sexBody('female')`: its preset a woman's, so the ICT head's woman's deltas), the head preset `anatomy/heads/female`, `looks.sex` woman, a bob unless `&hair` |
 | 🐕 Dog (`dog`) | the dog's head (its library object, `anatomy/animal-heads/dog`, below) in place of the figures, its skin as cloth (`&clothHead=dog` means it too) |
-| (`sculpted`, the query only) | the old sculpted head, as `&head=sculpted` was |
+| (`sculpted`, an old link's) | the one size fits all head (an alias since WP-NOSCULPTHEAD: the old sculpted head removed) |
 
 The choices and their numbers are rules (src/files/rules/humanHeads.json; src/ui/humanHeads.js `humanHeadOf(qs)`,
 `headLooks`). Each is laid over the figure's own body and looks as they were made (`fig.headBase`), so switching back
 to the one size fits all head gives him back as he was; the query's own `&body`, `&fatness`, `&muscle`, `&dress` go over
 the choice, and with people (`&person=1` or `n` > 1) the choice's sex draws them (unless `&sex`), their own hair kept. The
 head preset is read before the figures are made, the dog's object before the first frame, so a bench shot has them.
-↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`, `sculpted`).
+↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`; an old `sculpted` gives the ICT head).
 **Tests:** test/humanPage.test.js.
 
 **Wind and the arms** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust>]]` blows his hair on its chains

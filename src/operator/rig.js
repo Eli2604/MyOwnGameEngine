@@ -56,6 +56,7 @@ import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
+import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
@@ -100,7 +101,6 @@ import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
-import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
@@ -5236,36 +5236,6 @@ function bareHands(g) {
   return h;
 }
 
-/** A beard's shell for a face's geometry (figure space, skinned: A.person[2]); cached per geometry. null: none. */
-const BEARDS = new WeakMap();
-export function beardGeometry(face) {
-  if (!face?.attributes?.aId || !face.index) return null;
-  if (BEARDS.has(face)) return BEARDS.get(face);
-  const P = face.attributes.position.array, N = face.attributes.normal.array, F = SC.P.H;
-  const toHead = (i) => {
-    const q0 = P[i * 3] - F.o[0], q1 = P[i * 3 + 1] - F.o[1], q2 = P[i * 3 + 2] - F.o[2];
-    return [q0 * F.x[0] + q1 * F.x[1] + q2 * F.x[2], q0 * F.y[0] + q1 * F.y[1] + q2 * F.y[2], q0 * F.z[0] + q1 * F.z[1] + q2 * F.z[2]];
-  };
-  const S = beardShell(P, N, face.index.array, face.attributes.aId.array, toHead);
-  let g = null;
-  if (S) {
-    g = new THREE.BufferGeometry();
-    const nv = S.verts.length;
-    for (const [k, a] of Object.entries(face.attributes)) {
-      const w = a.itemSize, src = a.array, out = new src.constructor(nv * w);
-      for (let j = 0; j < nv; j++) for (let c = 0; c < w; c++) out[j * w + c] = src[S.verts[j] * w + c];
-      if (k === 'position') for (let j = 0; j < nv; j++) for (let c = 0; c < 3; c++) out[j * 3 + c] += N[S.verts[j] * 3 + c] * S.off[j];
-      if (k === 'aId') out.fill(2);
-      if (k === 'aUV') for (let j = 0; j < nv; j++) out[j * 2 + 1] = 1; // (all beard: garment.js blends by it)
-      g.setAttribute(k, new THREE.BufferAttribute(out, w));
-    }
-    g.setIndex(nv > 65535 ? S.idx : new THREE.BufferAttribute(new Uint16Array(S.idx), 1));
-    g.computeBoundingSphere();
-  }
-  BEARDS.set(face, g);
-  return g;
-}
-
 function assemble(R) {
   toFigure(P.H, R.face);
   toFigure(P.R, R.hands);
@@ -6141,8 +6111,11 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
   return jewelParts(kinds, metal, head);
 }
 
-/** The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: the sculpted head stays. */
-export const ICT_LOAD = { tried: false, failed: false };
+/**
+ * The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: his far rung stays
+ * (operator/ictFar.js). far: the far rung's bake, asked for the same way (WP-NOSCULPTHEAD).
+ */
+export const ICT_LOAD = { tried: false, failed: false, far: { tried: false, failed: false } };
 
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
@@ -6192,6 +6165,9 @@ export class OperatorFigure {
       this.lod.push([m, 'person', i]);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (WP-NOSCULPTHEAD: the old sculpted head (A.person[2]) never drawn: the ICT head at every rung (ictStep, farStep); its
+      // mesh stays as his hair's, brows' and beard's scaffold, operator/hairGroom.js faceGeo)
+      if (i === 2) m.visible = false;
       person.add(m);
       m.bind(skel, BIND_I);
     });
@@ -6902,7 +6878,7 @@ export class OperatorFigure {
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
-    // (FEAT-349 WP-PERSONBODY: the head's region moves on his sculpted head too, the fallback and his far meshes: garment.js uHS)
+    // (FEAT-349 WP-PERSONBODY: the head's region moves on the old sculpted head's mesh too, his hair's scaffold: garment.js uHS)
     const HSU = this.mat?.userData?.garment?.uHS;
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
@@ -6940,24 +6916,20 @@ export class OperatorFigure {
     return this;
   }
   /**
-   * His head (AAA-1 step A5, WP-HEAD; FEAT-248 every figure's default: human.rig.json tuning head.model): 'ict' the
-   * ICT-FaceKit head of real proportions (operator/ictHead.js) in place of the sculpted one wherever he is drawn whole (the
-   * close rung his own moving copy, the near rung a still copy shared by every figure of his face; his far meshes the
-   * sculpted head's); 'sculpted' (or null) the sculpted head at every rung. The ICT files loaded once for all; not to be
-   * read (a node test, a page without the library): the sculpted head, the fallback. → a Promise of the head (null: none).
+   * His head (AAA-1 step A5, WP-HEAD; FEAT-248; WP-NOSCULPTHEAD, FEAT-373: the only head since the user's "remove the old
+   * sculpted head", 2026-12-30): the ICT-FaceKit head of real proportions (operator/ictHead.js) at every rung: the close rung
+   * his own moving copy, the near rung a still copy shared by every figure of his face, his far meshes (and wherever its
+   * files are not read yet) its far rung, decimated with its look baked (operator/ictFar.js). Attaches his own copy now.
+   * kind: none, 'ict', or an old save's or link's 'sculpted': the ICT head all the same. → a Promise of his own copy.
    */
   setHeadModel(kind = null) {
-    this.headModel = kind === 'ict' ? 'ict' : 'sculpted';
-    if (this.headModel !== 'ict') {
-      this.dropIct();
-      return Promise.resolve(null);
-    }
+    this.headModel = 'ict';
     return loadIctHead().then((D) => {
-      if (this.headModel === 'ict' && !this.gone && !this.ictHead) this.attachIct(D);
+      if (!this.gone && !this.ictHead) this.attachIct(D);
       return this.ictHead;
     });
   }
-  /** (setHeadModel's, dispose's) the ICT head off him: his own copy freed, the shared one let go, the sculpted head shown. */
+  /** (dispose's) the ICT head off him: his own copy freed, the shared ones (the near copy, the far rung) let go. */
   dropIct() {
     if (this.ictMesh) {
       this.showIct(false);
@@ -6967,11 +6939,13 @@ export class OperatorFigure {
     this.mhET = null;
     this.ictHead?.dispose();
     ictRelease(this.ictNear);
-    this.ictHead = this.ictNear = this.ictMesh = this.ictMat = null;
+    ictRelease(this.ictNearKept);
+    ictFarRelease(this.ictFar);
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
   }
-  /** His head's model now: his own (setHeadModel) or the default (human.rig.json head.model). */
+  /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
-    return this.headModel ?? (ICT_USE.model === 'ict' ? 'ict' : 'sculpted');
+    return 'ict';
   }
   /**
    * The body his ICT head goes into: the mesh he is drawn with close up (his bake of his build's muscle and fat, the bare
@@ -6981,9 +6955,13 @@ export class OperatorFigure {
     const m = this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
     return this.detail && m?.geometry?.getAttribute('aG') ? m.geometry : this.A.person?.[0] ?? null;
   }
-  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
-  ictSpec() {
-    const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
+  /** (farStep's) the body his far rung goes into: the mesh he is drawn with now (his low meshes far off), else his assets' own. */
+  farBody() {
+    return this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry ?? this.A.person?.[0] ?? null;
+  }
+  /** (attachIct's, the shared copy's, the far rung's) what the ICT head is built from for him: his skeleton's indices, his body's (body: ictBody's) bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
+  ictSpec(body = this.ictBody()) {
+    const G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
     return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null, ...seamOf(body) } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
   }
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
@@ -7019,19 +6997,15 @@ export class OperatorFigure {
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
-   * whole (else his far meshes: the sculpted head); the files read once for every figure, the sculpted head meanwhile and
+   * whole (else his far meshes: the far rung, farStep); the files read once for every figure, the far rung meanwhile and
    * where they cannot be read. → whether the ICT head shows.
    */
   ictStep(lv, dt) {
-    if (this.headModelNow() !== 'ict' || !this.detail) {
-      if (this.ictOn) this.showIct(false);
-      return false;
-    }
     const D = ictHeadReady();
-    if (!D) {
-      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
-      return false;
-    }
+    if (!D && !ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
+    if (!this.detail || !D) return this.farStep(D, dt);
+    // (back from the far rung: the near copy he wore before it, if it is still his face's)
+    if (!this.ictNear && this.ictNearKept) (this.ictNear = this.ictNearKept), (this.ictNearKept = null), (this.ictNearIdle = 0);
     if (lv === 2) this.attachIct(D);
     else {
       // (his own kept a while after the close rung, then freed; meanwhile, or without it, the shared still copy)
@@ -7051,21 +7025,60 @@ export class OperatorFigure {
         if (expired) (this.ictHead.dispose(), (this.ictHead = null));
       } else {
         if (expired) (this.ictHead.dispose(), (this.ictHead = null));
-        if (this.ictOn) this.showIct(false);
-        return false;
+        return this.farStep(D, 0);
       }
     }
     if (!this.ictOn) this.showIct(true);
     return true;
   }
-  /** The ICT head shown (the sculpted head's mesh hidden) or the sculpted one. */
+  /**
+   * (ictStep's) his far rung (WP-NOSCULPTHEAD, operator/ictFar.js): past the near rung (his low meshes), and before the ICT
+   * head's files are read, the ICT head decimated with its look baked, in place of the old sculpted head. His own identity
+   * once the files are in (built at most rules build.perFrame a frame across all figures: the default man's meanwhile),
+   * shared by every figure of his face and body. His own moving copy freed after head.ownKeep s as at the near rung; the
+   * near copy put by (his hair fits to the head he wears, operator/hairGroom.js ictRest) and let go after head.ownKeep s.
+   * → whether a head shows (false: the far rung's bake not read yet, or unreadable).
+   */
+  farStep(D, dt) {
+    if (this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep) (this.ictHead.dispose(), (this.ictHead = null));
+    if (this.ictNear) {
+      if (this.ictNearKept && this.ictNearKept !== this.ictNear) ictRelease(this.ictNearKept);
+      (this.ictNearKept = this.ictNear), (this.ictNear = null), (this.ictNearIdle = 0);
+    }
+    if (this.ictNearKept && (this.ictNearIdle = (this.ictNearIdle ?? 0) + dt) > ICT_USE.ownKeep) (ictRelease(this.ictNearKept), (this.ictNearKept = null));
+    const F = ictFarReady();
+    if (!F) {
+      const L = ICT_LOAD.far;
+      if (!L.tried) (L.tried = true), loadIctFar().catch((e) => ((L.failed = true), (L.error = String(e?.message ?? e))));
+      if (this.ictOn) this.showIct(false);
+      return false;
+    }
+    const body = this.farBody(), cap = farCapOf(this.looks), face = this.faceNow ?? this.looks?.face ?? null, ctx = this.faceCtxNow ?? {};
+    const ready = face?.head ? headPresetReady(face.head) : 0;
+    let M = this.farMemo;
+    if (!M || M.face !== face || M.ctx !== ctx || M.body !== body || M.cap !== cap || M.D !== D || M.ready !== ready) {
+      const spec = { ...this.ictSpec(body), cap };
+      M = this.farMemo = { face, ctx, body, cap, D, ready, spec, key: ictFarKey(F, D, spec) };
+    }
+    if (this.ictFar?.key !== M.key) {
+      // (his own identity built in its turn; the default man's meanwhile)
+      const old = this.ictFar;
+      if (!D || ictFarRests().has(M.key) || FAR_BUILD.take()) this.ictFar = ictFarRest(F, D, M.spec);
+      else if (!old) this.ictFar = ictFarRest(F, null, M.spec);
+      if (this.ictFar !== old) ictFarRelease(old);
+    }
+    const fresh = !this.ictMesh;
+    this.ictMeshOn(this.ictFar.geometry);
+    if (fresh) this.applyFace(false);
+    if (!this.ictOn) this.showIct(true);
+    return true;
+  }
+  /** The ICT head shown or not (WP-NOSCULPTHEAD: the old sculpted head's mesh is never drawn: his hair's scaffold only). */
   showIct(on) {
     this.ictOn = on;
     if (this.ictMesh) this.ictMesh.visible = on;
     const fm = this.lod.find(([, k, i]) => k === 'person' && i === 2)?.[0];
-    if (fm) fm.visible = !on;
-    // (the sculpted jaw's beard shell off with it: on the ICT head his groom grows the beard on its own skin, FEAT-289)
-    if (this.beardMesh) this.beardMesh.visible = this.detail && !(on && this.hair);
+    if (fm) fm.visible = false;
   }
   setLooks(L) {
     // (what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; on by default since WP-PERSON2, looks.person
@@ -7074,7 +7087,6 @@ export class OperatorFigure {
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
-    this.beardMesh = null;
     const U = this.mat?.userData ?? {};
     const hex = (h, d) => {
       const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
@@ -7131,23 +7143,8 @@ export class OperatorFigure {
         tail.rotation.x = 0.35;
       }
     }
-    // a beard: a shell over his jaw's own skin (faceRig.js beardShell: the same both sides, its thickness
-    // fuller at the chin), skinned as his face and moved by its rig (the jaw); on his far meshes it is the
-    // painted one only (garment.js: uBuild.w). (A sphere's band on the head bone was a beard on one jaw.)
-    this.beardMesh = null;
-    if (L.hair === 'beard' || L.beard === true || L.beard === 'full') {
-      const geo = beardGeometry(this.A.person?.[2]);
-      const body = this.lod?.[0]?.[0];
-      if (geo && body?.parent) {
-        const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
-        b.frustumCulled = false;
-        b.castShadow = b.receiveShadow = true;
-        b.visible = this.detail && !(this.ictOn && groomed);
-        body.parent.add(b);
-        b.bind(this.skel, BIND_I);
-        this.looksParts.push(b);
-      }
-    }
+    // (a beard: his groom's on the ICT head's own skin, operator/hairGroom.js; the old sculpted jaw's shell went with that head,
+    // WP-NOSCULPTHEAD; far off the painted one, garment.js uBuild.w)
     return this;
   }
 
@@ -7865,10 +7862,6 @@ export class OperatorFigure {
         const src = this.detail || !A.lo ? A : A.lo;
         for (const [m, k, i] of this.lod ?? []) if (k === 'person') m.geometry = src.person[i];
       }
-      if (this.beardMesh) {
-        const g = beardGeometry(A.person[2]);
-        if (g) this.beardMesh.geometry = g;
-      }
     };
     if (!want) return put(null);
     const lod = this.A0?.lod ?? this.A.lod;
@@ -7904,7 +7897,6 @@ export class OperatorFigure {
     }
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
-    if (this.beardMesh) this.beardMesh.visible = hi && !(this.ictOn && this.hair);
     this.cloth?.carrier();
     // (his clothes' state for the rung he is on now, not at his next posing: far off that can be frames away, FEAT-262)
     this.cloth?.update(0);
@@ -8190,9 +8182,9 @@ export class OperatorFigure {
     // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
     stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
-    // the near rung; his far meshes' sculpted head beyond)
+    // the near rung; its far rung beyond, and before its files are read: WP-NOSCULPTHEAD, operator/ictFar.js)
     const ictShown = this.ictStep(lv, dt);
-    if (ictShown && lv === 2) {
+    if (ictShown && lv === 2 && this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) {
       // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
       if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) (followHeadJewels(this), followBraces(this));
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and

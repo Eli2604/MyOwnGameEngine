@@ -191,8 +191,8 @@ is there, from 6 m to `blow.range` (`ai/blowpipe.js` `prefersBlowpipe`), six dar
 **A patrol put to sleep** (`test/blowpipeFinish.test.js`): a ninja darts two guards of three
 (12 m and 11.7 m off); both sleep after the onset; the third, 15 m from him and 7.8 m from the
 nearer sleeper, hears neither the puffs nor the pricks and stays on his patrol.
-**Limits:** the sculpted head's cheeks do not bulge (its lips press and purse; the bulge is the
-ICT head's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
+**Limits:** the ICT head's far rung's cheeks do not bulge (the old sculpted head's did not either,
+removed by WP-NOSCULPTHEAD; the bulge is the close rung's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
 where it went in as he stood; the guards do not yet find a sleeping comrade or a dart in him;
 the AI does not blow darts at the player (a dart that reaches him does its work).
 **Files:** `src/ai/blowpipe.js`, `src/sim/darts.js`, `src/operator/blowpipeRig.js`,

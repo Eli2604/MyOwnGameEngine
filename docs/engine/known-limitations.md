@@ -63,6 +63,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
   changes nothing.
 
+- **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
+  but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick
+  still grow on (or read) the sculpted head's mesh (sculpt.js `face`, `faceBare`, their baked files) and are moved onto the
+  ICT skull from there. Its code (faceRig.js's face parts, faceTeeth.js's close-up teeth, tslTeeth.js, the painted
+  face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
+  See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
+- **The far rung is one shape for all of a face's sliders until his own is built**: his own identity's far head (about 3-5
+  ms each, `ictFar.json` `build.perFrame` a frame across all figures) waits its turn behind the default man's; a crowd
+  of new faces fills in over a second or so. Each far head is its own geometry of about 2000 vertices (about 150 kB), not
+  one shared mesh as the sculpted low head was. Before the far rung's 100 kB bake is read a figure shows no head (a
+  frame or two); where it cannot be read at all, none. Its painted cap of hair is the sculpted head's scalp, not his
+  hairline or style (as the sculpted far head's was).
+
 ## Weapons
 
 - **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js
