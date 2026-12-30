@@ -8,13 +8,12 @@
       "label": "Elephant: going limp",
       "object": "creatures/animals/elephant",
       "ragdoll": {
-        "note": "The elephant going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a huge stiff body on columns of legs, almost no neck, a heavy head with its trunk hanging free from it; the fore leg folds at the wrist (it kneels on it), the hind ankle only a little (its knee is inside the upper part, as a horse's stifle). Its hindquarters, barrel, neck, head, trunk and tail as capsules on ball joints (the spine's cone 0.12, the neck's 0.25, the head's 0.35, the trunk's 1.2, the tail's 0.7 rad), four legs each an upper part on a ball joint (cone 0.5) and a lower one on a hinge: the fore knee -0.05…1.3 rad (folding back, +), the hock -0.6…0.05 rad (folding forward, −). Lengths at k = 1 (2.8 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4500 kg at k = 1, by k³. Solved in 6 substeps a step (substeps: its heavy, long parts would drift apart at their joints in 3), its head no heavier than its neck.",
+        "note": "The elephant going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a huge stiff body on columns of legs, almost no neck, a heavy head with its trunk hanging free from it; the fore leg folds at the wrist (it kneels on it), the hind ankle only a little (its knee is inside the upper part, as a horse's stifle). Its hindquarters, barrel, neck, head, trunk and tail as capsules on ball joints (the spine's cone 0.12, the neck's 0.25, the head's 0.35, the trunk's 1.2, the tail's 0.7 rad), four legs each an upper part on a ball joint (cone 0.5) and a lower one on a hinge: the fore knee -0.05…1.3 rad (folding back, +), the hock -0.6…0.05 rad (folding forward, −). Lengths at k = 1 (2.8 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4500 kg at k = 1, by k³. Its head no heavier than its neck (their shares 0.07 and 0.08).",
         "mass": 4500,
         "material": "flesh",
         "root": "barrel",
         "frictionScale": 2,
-        "substeps": 6,
-        "parts": {
+  "parts": {
           "hindquarters": {
             "bone": "pelvis",
             "a": [0,1.93,-1.653],

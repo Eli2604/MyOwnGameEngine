@@ -11,7 +11,7 @@ import { createRagdoll, rigRagdoll, limpRigs } from '../src/physics/ragdoll.js';
 import { rigOf, rigFileOfItem, RIG_FILE_NAMES } from '../src/rig/rigFiles.js';
 import { beastLimits } from '../src/rig/beastGround.js';
 import { BEAST_SPECIES } from '../src/render/beasts.js';
-import { qaxis, vdot } from '../src/physics/math.js';
+import { qaxis, qrot, vdot } from '../src/physics/math.js';
 
 const OWN = ['deer', 'cattle', 'sheep', 'goat', 'boar', 'fox', 'elephant'];
 /** Each beast's ragdoll: [label, rig file, rig id]. */
@@ -95,8 +95,6 @@ test('their hinges bend the anatomical way; the necks, tails and spines by their
   assert.ok(P('elephant').foreLUp.joint.cone < P('deer').foreLUp.joint.cone);
   assert.ok(P('elephant').hindLLo.joint.lower > -1, 'the elephant\'s hind ankle folds little');
   assert.equal(P('elephant').trunk.parent, 'head');
-  assert.equal(rigRagdoll('elephant').substeps, 6, 'the elephant solved in 6 substeps (its file)');
-  assert.equal(rigRagdoll('deer').substeps, null, 'the others the world\'s own');
   // (the dog's and the cat's legs as the rules have their parts' ranges: groundIK.json parted.joints low)
   const G = JSON.parse(readFileSync(new URL('../src/files/rules/groundIK.json', import.meta.url), 'utf8')).parted.joints;
   for (const id of ['dog', 'parted']) {
@@ -127,12 +125,16 @@ for (const [label, f, id] of BEASTS) {
     const S = sectionOf(f, id);
     const barrel = S.parts.barrel;
     const yc = barrel.rest[1], r = barrel.radius;
-    // (its solver's substeps its file's, as the Rig's Go limp has them: the elephant's 6)
-    const w = new PhysicsWorld({ collider: floor(), substeps: spec.substeps ?? 3 });
-    // standing, tipped a little to its left and pushed (a shot from its right): it falls over
+    const w = new PhysicsWorld({ collider: floor(), substeps: 3 });
+    // standing, tipped a little sideways as one rigid body (about the line of its right feet, as the Rig's Go limp poses it:
+    // its rest frame turned whole, so every joint's two anchors meet at step 0; turning each part about its own rest point
+    // would open a joint by the tilt × the distance between its parts' rest points: 13 cm at the elephant's long thigh)
+    // and pushed: it falls over
     const q = qaxis([], [0, 0, 1], 0.15);
+    const pivot = [S.parts.foreRUp.rest[0], 0, 0];
+    const tilt = (p) => { const d = qrot([], q, [p[0] - pivot[0], p[1], p[2]]); return [d[0] + pivot[0], d[1], d[2]]; };
     const vx = 0.75 * (S.parts.foreLUp.rest[1] + 0.1);
-    const rd = createRagdoll(w, spec, { pose: (b) => ({ position: spec.rest[b].slice(), quaternion: q }), velocity: [vx, 0, 0] });
+    const rd = createRagdoll(w, spec, { pose: (b) => ({ position: tilt(spec.rest[b]), quaternion: q }), velocity: [vx, 0, 0] });
     assert.ok(Math.abs(massOf(rd) - spec.mass) < 1e-6 * spec.mass, `${spec.mass} kg`);
     let maxV = 0, gap = 0, over = 0, swing = 0, swung = '';
     for (let i = 0; i < 420; i++) {
