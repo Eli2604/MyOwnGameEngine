@@ -739,6 +739,13 @@ coming in) is the same on both paths:
   Mikkelsen's surface gradient from the pattern's derivatives), the specular AA (garments.json `specAA`), a sheer cloth's
   light through its weave (three's `opacityNode`); then the library's look (render/materials.js MAT_FRAG) as on WebGL.
   The sheen by fabric is the physical material's own (three's node material reads `sheen`, `sheenRoughness`).
+- **Faux fur and glitter** (FEAT-408, garments.json `fur`, `glitter`; ported by WP-MAINFIX): the fur's pile in fabW
+  (clumps leaning their own way, each strand a little its own, the lean bending the normal), its rim where the cloth
+  turns away and its darker wet (uFur.w, 0 on every other cloth: their wet darkening stays .45); the glitter's flecks
+  glinting by the sun's way and the view's, added as the material's emissive (the GLSL adds them at
+  `opaque_fragment`). The sun's way (uGltSun) is set by the GLSL material's `onBeforeRender` from the scene's first
+  directional light at any depth (the editor's stage keeps its key in its studio group); the node material reads the
+  value last set there.
 
 On the figure's body (render/tslWeather.js): skinShader.js `wxSurf` (`wxSurfNode`: the water line, rime on the beard
 and brows, the map's wet, mud, snow and stains, glass's beads, wet cloth darker and glossier, mud caked and cracking,

@@ -646,9 +646,9 @@ export function clothMaterial(g) {
   // sharpness; garments.json glitter. uGltSun: towards the sun in view space, set as the mesh draws (onBeforeRender))
   const GLT = GARMENTS.glitter;
   // (FEAT-408: the faux fur's pile: hair length m, clump size m, the rim's strength, the extra dark of wet fur, the
-  // strands' light and dark, the lean's slope; garments.json fur. uFur.x is 0 on every other cloth)
+  // strands' light and dark, the lean's slope; garments.json fur. uFur.x and uFur.w are 0 on every other cloth: its wet the cloths' own .45 and no more, WP-MAINFIX)
   const FUR = GARMENTS.fur;
-  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(g.mat === 'fauxFur' ? FUR.hair : 0, FUR.clump, FUR.rim, FUR.wet) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(g.mat === 'fauxFur' ? FUR.hair : 0, FUR.clump, FUR.rim, g.mat === 'fauxFur' ? FUR.wet : 0) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
@@ -713,8 +713,8 @@ ${FABRIC_GLSL}`)
    float ch=step(-.02,vBP.z)*(1.-smoothstep(.02,.09,ax))*smoothstep(1.12,1.2,vBP.y)*(1.-smoothstep(1.38,1.44,vBP.y));
    float pt=max(max(pit,bk),ch)*(.75+.5*clN(bq*30.));pt=smoothstep(1.-clW.w,1.15-clW.w*.9,pt);
    diffuseColor.rgb*=1.-.33*pt;clW.x=max(clW.x,pt*.6);}
-  // wet: darker (faux fur mats and holds the water: darker still)
-  diffuseColor.rgb*=1.-uFur.w*clW.x;
+  // wet: darker (faux fur mats and holds the water: darker still, uFur.w more; 0 on every other cloth: WP-MAINFIX)
+  diffuseColor.rgb*=1.-(.45+uFur.w)*clW.x;
   // mud: blotches in the ground's colour (uWxE[0]), paler as it dries
   if(clW.y>0.){float mn=clN(bq*20.)*.6+clN(bq*55.+5.)*.4;float mf=smoothstep(.35,.75,clW.y*(.55+.9*mn));
    vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?pow(uWxE[0].rgb,vec3(2.2)):vec3(.15,.1,.06);float dr=uWxE[0].w;
@@ -771,11 +771,12 @@ ${FABRIC_GLSL}`)
  if(uOpen.x>0.){float cs=max(uOpen.y,abs(dot(normal,normalize(vViewPosition))));diffuseColor.a*=1.-pow(min(.95,uOpen.x*(1.+.35*clW.x)),1./cs);}`,
       );
   });
-  // (the sun's way in view space, as each mesh of it draws: the glitter's flecks glint by it and the view's)
+  // (the sun's way in view space, as each mesh of it draws: the glitter's flecks glint by it and the view's; the scene's
+  // first directional light at any depth: the editor's stage keeps its key in its studio group, WP-MAINFIX)
   if (g.mat === 'glitter') {
     mat.onBeforeRender = (r, scene, cam) => {
       let L = SUN_LIGHT.get(scene);
-      if (L === undefined || (L && !L.parent)) L = (SUN_LIGHT.set(scene, scene.children.find((c) => c.isDirectionalLight) ?? null).get(scene));
+      if (L === undefined || (L && !L.parent)) L = (SUN_LIGHT.set(scene, scene.getObjectByProperty('isDirectionalLight', true) ?? null).get(scene));
       const p = L ? L.position : SUN_FALLBACK, t = L ? L.target?.position ?? ZERO3 : ZERO3;
       const X = p.x - t.x, Y = p.y - t.y, Z = p.z - t.z;
       const e = cam.matrixWorldInverse.elements, W = U.uGltSun.value;

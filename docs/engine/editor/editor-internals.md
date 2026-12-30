@@ -32,6 +32,9 @@ S.stats();                               // { views, drawn, thumbs, queued, canv
   at exposure 1.0, PCF shadows. Made once and moved into the scene being drawn (`studio`): the light count never
   changes, so no shader compiles going from one module to another. The Rig's vehicles, dragon, phoenix and helicopter
   hide the stage's other things while they play: never the studio.
+  A view that lets its user move the light moves the key, not a light of its own: its way from the subject is the
+  view's `keyDir` (set it, the stage places the key and its shadow along it each draw), its colour and strength
+  `S.key.color`, `S.key.intensity` (faces.html's light marker and its Lighting group, WP-MAINFIX).
 - **The light rig** (`render/lightRig.js`): one `LightRig` (6 point and 4 spot slots, one spot with a shadow) in the
   studio, `retarget(scene, camera)` before each draw: the stand-ins under that scene lit (the Rig's flash-bang and
   grenade, the soldiers' flashlights, the tank's and rocket truck's muzzle flash, the jet's afterburner, a wreck's

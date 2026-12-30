@@ -129,7 +129,7 @@
     "sharp": 120
   },
   "fur": {
-    "_": "FEAT-408: the faux fur's pile (operator/clothFigure.js clothMaterial: FABRIC_GLSL fabW, the colour block and the normal block). A pile of hairs in clumps: each clump leans one way (clump: its size, m), each hair a little its own way, strands 2 mm apart and the clump's outlines lighter and darker (dark: x the cloth's colour); the lean bends the normal (tip: its slope). rim: the pile's fuzz standing out where the cloth turns away; wet: darker still where wet (the rim flattened). Fades where a strand is under ~2 pixels.",
+    "_": "FEAT-408: the faux fur's pile (operator/clothFigure.js clothMaterial: FABRIC_GLSL fabW, the colour block and the normal block). A pile of hairs in clumps: each clump leans one way (clump: its size, m), each hair a little its own way, strands 2 mm apart and the clump's outlines lighter and darker (dark: x the cloth's colour); the lean bends the normal (tip: its slope). rim: the pile's fuzz standing out where the cloth turns away; wet: darker still where wet, on top of every cloth's own wet darkening (the rim flattened; operator/clothFigure.js uFur.w, 0 on every other cloth: WP-MAINFIX). Fades where a strand is under ~2 pixels.",
     "hair": 0.01,
     "clump": 0.025,
     "rim": 0.6,
