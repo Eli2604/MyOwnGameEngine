@@ -588,6 +588,16 @@ texels' bytes, the layer's mean colour). A layer read back with gpuPath.json `pb
 bytes at 0 or 255 is taken as misread (the harbour's quay: `gpuSurf=tex` white with black streaks): a console warning,
 not marked ready, its mean colour drawn.
 
+The WebGPU world's fill (view.js `nodePbrFill`, every gpuPath.json `pbrContext.fillEveryMs`) passes `wait: false`: it
+never waits for a bake. It used to wait up to 8 s for each layer not baked yet, one after another, so after 50 s only
+four of the voxel surface's ~40 layers were in (the harbour's quay not among them). Now every wanted layer is asked of
+the baker (`pbrWant`), and a stalled bake is started again (layers wanted and not baked, no bake under way: `wantNew` set,
+`pbrTick`). Then only the layers already baked in the arrays drawn are read back, until `pbrContext.fillBudgetMs` is spent
+(at least one layer a call), and only those layers are uploaded again (three's `addLayerUpdate`). A layer is marked
+ready (`uPbrLRdy`) once its bytes are in; until then it draws its mean colour. Where the fill stands is in pbr.js
+`PBR_FILL_STATE`: wanted, filled, ready, pending, baked, the arrays' size and the bigger ones', busy, kicked, calls. The
+editor stage's fills (pbrDrawsWith, objects/layerTextures.js) still wait, as before.
+
 The voxel surface (tslMaterials.js `terrainSurface`) follows WebGL's pbrMain in two more places (WP-GPUWORLD3): the
 projections weighted by the face's own normal where the smoothed one leans far off it (WebGL's `pbrWN`, from
 `cross(dFdx(p), dFdy(p))`: pbrLookup's `wn`, also the large-scale variation's plane), which kept the top projection from

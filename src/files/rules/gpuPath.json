@@ -20,7 +20,9 @@
     "maxSize": 512,
     "badExtremeShare": 0.6,
     "badExtremeShare_": "a layer read back from the baker whose colour bytes are this share or more at 0 or 255 is taken as misread (WP-GPUWORLD3: the quay's copy white with black streaks): not marked ready, its mean colour drawn, and logged (pbr.js PBR_FILL_LOG)",
-    "fillEveryMs": 400
+    "fillEveryMs": 400,
+    "fillBudgetMs": 12,
+    "fillBudgetMs_": "the WebGPU world's fill (render/view.js nodePbrFill → pbr.js pbrContextFill, wait false): layers already baked are read back from the baker until this many ms are spent in a call (at least one a call), the rest at the next call, every fillEveryMs; a layer not baked yet is never waited for (WP-GPUWORLD3, sixth pass: 8 s waited per layer, four of ~40 in after 50 s)"
   },
   "post": {
     "_": "The node post-processing's numbers where they are not the WebGL chain's own (render/post.js): the bloom's (UnrealBloom's strength, radius, threshold in the WebGL chain), the firefly cap is post.js FIREFLY_CAP.",

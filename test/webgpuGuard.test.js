@@ -347,7 +347,41 @@ test('the copies\' fill: pixelStats, the misread threshold in the rules, the vie
   const share = GPU_RULES.pbrContext.badExtremeShare;
   assert.ok(share > 0 && share < 1);
   const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
-  assert.match(view, /pbrContextFill\(P\.ctx, P\.baker, \{ badExtremeShare: this\.nodes\.RULES\.pbrContext\.badExtremeShare \}\)/);
+  assert.match(view, /pbrContextFill\(P\.ctx, P\.baker, \{ badExtremeShare: R\.badExtremeShare, wait: false, budgetMs: R\.fillBudgetMs \}\)/);
   const pbr = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(pbr, /if \(bad\) \{[\s\S]*?C\.filled\.add\(k\);\n\s*continue;/, 'a misread layer filled (not asked again) but not ready');
+});
+
+// WP-GPUWORLD3, sixth pass: the WebGPU world's fill never waits for a bake (it waited 8 s a layer, one after another:
+// four of the voxel surface's ~40 layers in after 50 s, the quay's not among them).
+test('the WebGPU fill: no wait for a bake, every wanted layer asked of the baker, a stalled bake started again', async () => {
+  const pbr = await import('../src/render/pbr.js');
+  const src = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const body = src.slice(src.indexOf('export async function pbrContextFill'), src.indexOf('// ---- a renderer that draws every library material'));
+  assert.ok(body.length > 100, 'pbrContextFill found');
+  assert.match(body, /const now = opts\.wait === false;/);
+  assert.match(body, /if \(now\) for \(const k of todo\) pbrWant\(k\);/, 'every wanted layer asked of the baker');
+  assert.match(body, /wantNew = true;[\s\S]*?PBR_FILL_STATE\.kicked\+\+/, 'a stalled bake started again');
+  assert.match(body, /if \(now && !arrays\?\.done\[k\]\) continue;/, 'a layer not baked yet skipped, not waited for');
+  assert.match(body, /now \? readLayer\(renderer, k, C\.size\) : await pbrLayerPixels\(renderer, k, C\.size\)/, 'the waiting read kept for the editor stage');
+  assert.match(body, /performance\.now\(\) - t0 > budget/, 'a budget a call');
+  assert.match(body, /if \(now\) t\.addLayerUpdate\?\.\(k\);/, 'only the layer put in uploaded again');
+  assert.match(body, /C\.uniforms\.uPbrLRdy\.value\[k\] = 1;/, 'ready per layer, once its bytes are in');
+  assert.doesNotMatch(body.slice(0, body.indexOf('const px =')), /pbrEnsure/, 'no pbrEnsure before the read');
+  // readLayer: no wait, null where the arrays drawn lack the layer
+  const rl = src.slice(src.indexOf('function readLayer('), src.indexOf('export function pbrContext('));
+  assert.match(rl, /if \(!a \|\| !a\.done\[k\]\) return null;/);
+  assert.doesNotMatch(rl, /await|pbrEnsure/);
+  // the state, and the rules' budget
+  for (const key of ['wanted', 'filled', 'ready', 'pending', 'baked', 'arrays', 'next', 'busy', 'kicked', 'calls']) assert.ok(key in pbr.PBR_FILL_STATE, key);
+  assert.ok(GPU_RULES.pbrContext.fillBudgetMs > 0 && GPU_RULES.pbrContext.fillBudgetMs < GPU_RULES.pbrContext.fillEveryMs);
+  // no baker yet (node): a fill with wait false returns at once, nothing filled, every wanted layer pending
+  const C = pbr.pbrContext(4);
+  C.want('stoneAshlar');
+  C.want('net');
+  const n = await pbr.pbrContextFill(C, {}, { wait: false, budgetMs: 1 });
+  assert.equal(n, 0);
+  assert.deepEqual(pbr.PBR_FILL_STATE.pending, ['stoneAshlar', 'net']);
+  assert.deepEqual(pbr.PBR_FILL_STATE.ready, []);
+  assert.deepEqual([...C.uniforms.uPbrLRdy.value].filter((v) => v), [], 'nothing ready: every layer its mean colour');
 });

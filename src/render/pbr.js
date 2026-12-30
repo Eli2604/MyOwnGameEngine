@@ -1348,6 +1348,14 @@ export async function pbrLayerPixels(renderer, name, size = 256) {
   const a = arrays;
   const key = `${k}|${size}|${a.size}|${a.A.texture.uuid}`;
   if (pixelsCache.has(key)) return pixelsCache.get(key);
+  const out = readLayer(renderer, k, size);
+  pixelsCache.set(key, out);
+  return out;
+}
+/** Layer k's bytes read back from the arrays drawn, now (no bake, no wait, not cached): null if it is not baked there. */
+function readLayer(renderer, k, size) {
+  const a = arrays;
+  if (!a || !a.done[k]) return null;
   const s = a.size;
   const read = (rt) => {
     const buf = new Uint8Array(s * s * 4);
@@ -1358,9 +1366,7 @@ export async function pbrLayerPixels(renderer, name, size = 256) {
     return buf;
   };
   const t = Math.min(size, s);
-  const out = { size: t, A: shrink(read(a.A), s, t), B: shrink(read(a.B), s, t), k, tile: PBR_LAYERS[k].tile, relief: PBR_LAYERS[k].relief ?? 0.004, base: PBR_LAYERS[k].base };
-  pixelsCache.set(key, out);
-  return out;
+  return { size: t, A: shrink(read(a.A), s, t), B: shrink(read(a.B), s, t), k, tile: PBR_LAYERS[k].tile, relief: PBR_LAYERS[k].relief ?? 0.004, base: PBR_LAYERS[k].base };
 }
 /** The textures and tables for another renderer: its layers filled as they are wanted (pbrContextFill). */
 export function pbrContext(size = 256) {
@@ -1422,19 +1428,50 @@ export function pixelStats(px) {
   return { mean: m.map((v) => Math.round(v / Math.max(1, n))), extreme: ext / Math.max(1, n * 3) };
 }
 /**
+ * Where the fill stands (WP-GPUWORLD3, sixth pass), after each pbrContextFill: wanted, filled, ready (layer names),
+ * pending (wanted, not filled: not baked yet, or baked and over this call's budget), baked (wanted and baked in the arrays
+ * drawn), the arrays' size and the bigger ones' baking (next), busy (a bake under way), kicked (times a stalled bake was
+ * started again), calls. In the console: `(await import('/src/render/pbr.js')).PBR_FILL_STATE`.
+ */
+export const PBR_FILL_STATE = { wanted: [], filled: [], ready: [], pending: [], baked: 0, arrays: null, next: null, busy: false, kicked: 0, calls: 0 };
+/**
  * The layers another renderer's context wants, read back from the world's renderer and put in. → how many new.
+ * By default each layer not baked yet is waited for (pbrLayerPixels: up to 8 s each; the editor stage's pictures wait on
+ * it). opts.wait false (the WebGPU world, render/view.js nodePbrFill) never waits for a bake (WP-GPUWORLD3, sixth pass:
+ * waiting up to 8 s for each layer not yet baked, one after another, left four of the voxel surface's ~40 layers in after
+ * 50 s and the rest drawn as their mean colour): every wanted layer
+ * is asked of the baker (pbrWant) and a stalled bake started again (wanted, not baked, no bake under way: wantNew set,
+ * pbrTick), then only the layers baked in the arrays drawn are read back, within opts.budgetMs (at least one a call);
+ * the rest at the next call. A layer is marked ready (uPbrLRdy) only once its bytes are in: until then its mean colour
+ * is drawn (tslMaterials.js pbrLookup).
  * opts.badExtremeShare (gpuPath.json pbrContext): a layer read back with that share of its colour bytes at 0 or 255 is
  * taken as misread: not marked ready (its mean colour drawn), logged.
  */
 export async function pbrContextFill(C, renderer, opts = {}) {
+  const now = opts.wait === false;
+  const budget = opts.budgetMs ?? Infinity;
+  const todo = [...C.wanted].filter((k) => !C.filled.has(k));
+  if (now) for (const k of todo) pbrWant(k);
+  if (now && arrays && !job) {
+    const mine = next ?? arrays;
+    let stalled = false;
+    for (let k = 0; k < N; k++) if (WANT[k] && !mine.done[k]) stalled = true;
+    if (stalled && !wantNew) {
+      wantNew = true;
+      PBR_FILL_STATE.kicked++;
+    }
+    if (stalled) pbrTick(renderer);
+  }
+  const t0 = performance.now();
   let n = 0;
-  for (const k of [...C.wanted]) {
-    if (C.filled.has(k)) continue;
-    const px = await pbrLayerPixels(renderer, k, C.size);
+  for (const k of todo) {
+    if (now && !arrays?.done[k]) continue;
+    if (n > 0 && performance.now() - t0 > budget) break;
+    const px = now ? readLayer(renderer, k, C.size) : await pbrLayerPixels(renderer, k, C.size);
     if (!px || px.size !== C.size) continue;
     const st = pixelStats(px.A);
     const bad = opts.badExtremeShare != null && st.extreme >= opts.badExtremeShare;
-    PBR_FILL_LOG.push({ layer: PBR_LAYERS[k].name, k, size: px.size, from: arrays?.size ?? null, mean: st.mean, extreme: +st.extreme.toFixed(3), first: Array.from(px.A.slice(0, 16)), base: PBR_BASE_LINEAR[k], bad });
+    PBR_FILL_LOG.push({ layer: PBR_LAYERS[k].name, k, size: px.size, from: arrays?.size ?? null, mean: st.mean, extreme: +st.extreme.toFixed(3), first: Array.from(px.A.slice(0, 16)), base: PBR_BASE_LINEAR[k], bad, ms: Math.round(performance.now() - t0) });
     if (bad) {
       console.warn(`pbr layers for WebGPU: ${PBR_LAYERS[k].name} read back misread (${Math.round(st.extreme * 100)}% of its colour bytes at 0 or 255, mean ${st.mean}): its mean colour drawn`);
       C.filled.add(k);
@@ -1443,12 +1480,27 @@ export async function pbrContextFill(C, renderer, opts = {}) {
     for (const [u, src] of [['uPbrA', px.A], ['uPbrB', px.B]]) {
       const t = C.uniforms[u].value;
       t.image.data.set(src, k * C.size * C.size * 4);
+      // (only this layer uploaded again, not all ~40: three's layerUpdates)
+      if (now) t.addLayerUpdate?.(k);
       t.needsUpdate = true;
     }
     C.uniforms.uPbrLRdy.value[k] = 1;
     C.filled.add(k);
     n++;
   }
+  const name = (k) => PBR_LAYERS[k].name;
+  const wanted = [...C.wanted];
+  Object.assign(PBR_FILL_STATE, {
+    wanted: wanted.map(name),
+    filled: [...C.filled].map(name),
+    ready: wanted.filter((k) => C.uniforms.uPbrLRdy.value[k]).map(name),
+    pending: wanted.filter((k) => !C.filled.has(k)).map(name),
+    baked: wanted.filter((k) => arrays?.done[k]).length,
+    arrays: arrays?.size ?? null,
+    next: next?.size ?? null,
+    busy: !!job,
+    calls: PBR_FILL_STATE.calls + 1,
+  });
   return n;
 }
 
