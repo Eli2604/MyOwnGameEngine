@@ -15,7 +15,8 @@ Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the
 the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it
 from its start: the world's events go through it each frame (`story/runner.js`), the path taken lights up
 in the graph, and an ending keeps the playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import
-as JSON, and as library files (`*.story.json`, see [projects and files](projects-and-files.md)).
+as JSON, and as library files (`*.story.json`, see [projects and files](projects-and-files.md)). A scene file can start a
+storyline as it plays (`start.story`, FEAT-475; the [movie scene](../world/movie-scene.md) writes one).
 
 **A choice's condition** (*When*):
 

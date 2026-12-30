@@ -9,9 +9,11 @@
  *     "format": "fireSim.scene", "version": 1,
  *     "id": "suvTrack",                    the example's key (?scenario=…); a scene of your own: none
  *     "name": "…", "description": "…",
- *     "start": { "as": "environment" | "movie" | "edit", "walk": false, "zone": null },
+ *     "start": { "as": "environment" | "movie" | "edit", "walk": false, "zone": null, "story": null },
  *                                          how it starts by default (startOf): played as a place
- *                                          (walk: walking in it), its movie played, or opened to edit
+ *                                          (walk: walking in it), its movie played, or opened to edit;
+ *                                          story: a storyline of its library (its id or name) run as it
+ *                                          starts in Play (WP-MOVIESCENE: editor/fileMenu.js play)
  *     "scene": { world, weather, timeScale, view, objects | zones + startZone, places, … }
  *                                          the scene's description: the
  *                                          engine's models (src/models/index.js MODELS) with their
@@ -75,12 +77,14 @@ export function defaultStart(scene) {
   return { as: 'environment' };
 }
 
-/** A file's start, made sound: { as, walk, zone }. */
+/** A file's start, made sound: { as, walk, zone, story } (zone and story only when given). */
 export function startOf(file) {
   const s = file?.start ?? {};
   const as = START_MODES.includes(s.as) ? s.as : defaultStart(file?.scene).as;
   const o = { as, walk: !!s.walk };
   if (typeof s.zone === 'string' && s.zone) o.zone = s.zone;
+  // (WP-MOVIESCENE: the storyline run as it starts in Play, a story of its library by id or name)
+  if (typeof s.story === 'string' && s.story) o.story = s.story;
   return o;
 }
 
@@ -111,7 +115,7 @@ export function toSceneFile(scene, opts = {}) {
   f.name = s.name ?? 'Untitled scene';
   if (s.description) f.description = s.description;
   const st = startOf({ start: { ...defaultStart(s), ...(opts.start ?? {}) }, scene: s });
-  f.start = { as: st.as, ...(st.walk ? { walk: true } : {}), ...(st.zone ? { zone: st.zone } : {}) };
+  f.start = { as: st.as, ...(st.walk ? { walk: true } : {}), ...(st.zone ? { zone: st.zone } : {}), ...(st.story ? { story: st.story } : {}) };
   f.scene = s;
   const lib = opts.library && libraryEmpty(opts.library) ? null : opts.library;
   if (lib) f.library = clone(lib);

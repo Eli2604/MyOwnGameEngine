@@ -119,7 +119,9 @@ Version 1:
   (models/citySaved.js: its streets' layout, its buildings' files and furniture, each with what it is `of`), so the
   file is read the next time and nothing is generated ([port city](../world/port-city.md#the-citys-files)).
 - `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it a film starts as a movie,
-  anything else as a place.
+  anything else as a place. `start.story` (optional, FEAT-475): a storyline's id or name, started with the Story
+  runner once the file plays (its `library.stories` merged first; one not there gives a message and the scene plays
+  without it); the [movie scene](../world/movie-scene.md#playing-it-the-scenes-start-story) writes it.
 - A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:
   the old scenario keys that are now a place of a world (`temple`: the Fantasy world, starting at the temple).
 - `library`: what of the editor's libraries the scene uses: the agents and groups it names, the stories with a node of

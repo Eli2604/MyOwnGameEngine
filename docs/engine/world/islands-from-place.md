@@ -5,7 +5,8 @@ the cover, the towns with their houses and streets, the harbours with their pier
 routes between the islands ([FEAT-474](../../plans/PLAN.md#feat-474), WP-GEOISLANDS, stage 1). It works like
 [a person from a picture](../local-3d-generation.md#a-person-from-a-picture-step-by-step): every step is checked
 (a PASS or FAIL line with its numbers), every step gets a 1280 × 720 picture from one map camera, and the pictures,
-then a flight over the result, are numbered as one frame sequence for a movie.
+then a flight over the result, are numbered as one frame sequence for a movie. The [movie scene](movie-scene.md)
+(FEAT-475) takes its scene on: the people from pictures, the library's objects, a storyline and groups, then play.
 
 ```
 node scripts/islandsFromPlace.mjs                       the Falkland Islands (--preset falklands, the default)
