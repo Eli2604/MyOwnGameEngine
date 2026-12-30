@@ -3855,6 +3855,13 @@ export const CHECKS = {
         'The ambulance comes; the paramedics draw the stretcher out of the van\'s back doors (behind the van, not out of its side), carry him on it between them into the van by the back doors, along the van, and drive off with him with the siren on.',
         'A blast near someone already down: the ambulance takes the one down nearest it.'],
       answer: 'Does the ring of onlookers look natural (distance, spacing, how long they stay)? Does the stretcher now go in and out by the back doors?', state: 'waiting' },
+    // (WP-FIRECREW, round 422: the fire crew by the engine\'s real heading)
+    { wp: 'WP-FIRECREW', title: 'The fire crew get out at the engine\'s sides and back; the hose from its back', link: '/?scenario=portCity&quality=high',
+      steps: ['In the Port city, set something alight near a street (or wait for a riot\'s burning car) and stay close: a fire engine comes.',
+        'It stops at the kerb; its four get out beside it, two at the cab doors (one each side) and two at its back; none appear ahead of its nose or inside it.',
+        'With a hydrant in reach the hose goes from the hydrant. Try a fire with no hydrant near (far out on a street): the hoseman couples the hose at the engine\'s back, the pump man beside him behind it, and the hose runs from there to the fire.',
+        'When they are done they walk back to the same spots at its sides and back and get in.'],
+      answer: 'Do the crew\'s spots by the engine look right (cab doors, back)? Should the pump outlet be at its back or on its side panel (real engines have both)?', state: 'waiting' },
   ],
   'FEAT-467': [
     { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
