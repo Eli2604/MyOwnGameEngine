@@ -22,6 +22,7 @@ import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS } from './sca
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, workerCached, loadStat } from './figureCache.js';
+import { pressGroom, tieScale } from '../sim/hairAccessories.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -618,6 +619,27 @@ const NO_COLS = Object.freeze([]);
 /** (WP-BARBER) A groom whose live grid has a stroke open (the Rig's Groom tab mid-stroke): always drawn again. */
 const G_OPEN = (G) => !!G?.doc?.cur;
 const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _fm = new THREE.Matrix4();
+const _tw = new THREE.Matrix4(), _tb = new THREE.Matrix4(), _tp = new THREE.Matrix4(), _tx = new THREE.Vector3(), _ty = new THREE.Vector3(), _tz = new THREE.Vector3(), _ts = new THREE.Vector3();
+/**
+ * (FEAT-459) A hair tie drawn where the hair is tied (its mesh's onBeforeRender, after the frame's bones): its place's skin (the
+ * hair's own bones there, blended by their weights as the cards' vertices are) × its place at the bind, scaled across to the
+ * hair's radius there.
+ */
+function tieDraw() {
+  const T = this.userData.tieOn, sk = T?.mesh?.skeleton;
+  if (!sk) return;
+  const e = _tw.elements.fill(0);
+  for (const [i, w] of T.t.W) {
+    const b = sk.bones[i];
+    if (!b) continue;
+    _tb.multiplyMatrices(b.matrixWorld, sk.boneInverses[i]);
+    for (let k = 0; k < 16; k++) e[k] += _tb.elements[k] * w;
+  }
+  const t = T.t;
+  _tp.makeBasis(_tx.fromArray(t.x), _ty.fromArray(t.y), _tz.fromArray(t.z)).scale(_ts.set(T.s, T.s, 1)).setPosition(t.p[0], t.p[1], t.p[2]);
+  this.matrixWorld.multiplyMatrices(_tw, _tp);
+  if (this.parent) this.matrix.copy(this.parent.matrixWorld).invert().multiply(this.matrixWorld);
+}
 export class HairRig {
   constructor(fig) {
     this.fig = fig;
@@ -646,7 +668,8 @@ export class HairRig {
   set(looks) {
     const L = looks ?? {};
     this.style = L.hair ?? 'short';
-    this.G = resolveGroom('human', L, L.groom ?? null);
+    // (FEAT-459: his hair accessories pressing it)
+    this.G = pressGroom(resolveGroom('human', L, L.groom ?? null), L.jewellery);
     this.looks = L;
     // (WP-CROWDHAIR: a crowd person's class (sim/crowdHair.js crowdHairLooks) where he has face zones of the crowd's: his beard's
     // cards only at the cards class within the tier's cardsNear; anyone else as before)
@@ -688,7 +711,7 @@ export class HairRig {
     // (FEAT-374: the guides edited by hand kept with it; FEAT-419: and the hair growth zones his looks' groom has, so a brush of
     // the groom's does not drop the zones painted in the Rig's 🌱 block while it is drawn live)
     const zones = looks?.groom?.zones ?? null;
-    this.G = resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc);
+    this.G = pressGroom(resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc), looks?.jewellery);
     this.looks = null;
     this.mode = 'live';
     // (WP-BARBER: a brush's stroke still open is drawn as it goes; else only when it changed what is made)
@@ -1518,6 +1541,38 @@ export class HairRig {
         M.userData.hair.uFurWx.value.set(Math.max(W[0], W[4], W[3] * 0.5), W[2]);
         if (M.userData.hair.uFurRime) M.userData.hair.uFurRime.value = E?.[6] ?? 0;
       }
+    // (FEAT-459: his hair ties where his hair is tied)
+    this.placeTies();
+  }
+  /**
+   * (FEAT-459, WP-HAIRACC) His hair ties (his jewellery's meshes of a tie model: operator/headJewels.js) hung where his hair is
+   * tied: the tie places of the cards' mesh drawn (hairStrands.js strandArrays userData.ties: a ponytail's tie, a bun's base,
+   * each braid's end), each tie's mesh under that mesh's parent, drawn by tieDraw (the hair's own bones there: the head's, the
+   * chains', the knot's lock). A style with no tie, or none made yet: the tie not drawn (userData.unplaced).
+   */
+  placeTies() {
+    const J = this.fig.jewels, parts = J?.userData?.parts;
+    if (!parts?.length) return;
+    let hm = null;
+    for (const m of parts) {
+      const u = m.userData.hairAcc;
+      if (u?.kind !== 'tie') continue;
+      hm ??= [this.clump, this.cards].find((x) => x?.geometry?.userData?.ties?.length && x.parent) ?? false;
+      const t = hm ? hm.geometry.userData.ties[u.slot] : null;
+      const was = !!m.userData.unplaced;
+      if (!t) {
+        m.userData.unplaced = true;
+        m.userData.tieOn = null;
+      } else {
+        m.userData.unplaced = false;
+        if (m.userData.tieOn?.t !== t || m.userData.tieOn.mesh !== hm) m.userData.tieOn = { mesh: hm, t, s: tieScale(t, u.hair) };
+        if (m.parent !== hm.parent) hm.parent.add(m);
+        m.matrixAutoUpdate = false;
+        m.frustumCulled = false;
+        m.onBeforeRender = tieDraw;
+      }
+      if (was !== !!m.userData.unplaced) m.visible = J.shownOf ? J.shownOf(m) : !m.userData.unplaced;
+    }
   }
   /** What is drawn now: { mode, shells, cards (how many), draws }. */
   stats() {

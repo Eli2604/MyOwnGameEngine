@@ -1,0 +1,24 @@
+{
+  "_": "Hair accessories worn in the hair (FEAT-459, WP-HAIRACC; sim/hairAccessories.js, operator/headJewels.js, operator/hairStrands.js, operator/hairGroom.js). Their models are the jewellery library's (headJewellery.json kinds hairCrown, hairband, hairClip, hairTie; a model's hair: band (its band here), patch { len, w } (m: a clip's or pins' length along the hair and width across) or tie { R0 } (m: its ring's inner radius as made)). labels: the crown's and the tie's labels (the pickers' places). All head-local metres (the head's frame: x his left, y up from the eyes' line, z forward). lod: rung, the last rung of the human ladder they are drawn at (render/people.js RUNG: 0 close, 1 near; none past it: the hair is a painted cap there); the hair pressed under them is the hair's own geometry, at every rung its cards and strands are drawn. press: the hair under a band or a patch held to the skull's radius plus gap (a clip's clipGap) under its line, rising by rise over soft past its edges (its width across its plane, its arc's ends), a point more than reach out from the skull not held (hair hanging well away); the band drawn at the skull's distance in its plane plus gap and clear (clear: the band's inner side over the pressed hair; a tie's ring as far over its hair's radius). fit: a band bent to his own skull (ICT head): in rows across its width (rows, from one edge to the other along its normal: the head curves under a wide band), at bins angles round its middle, the skull found by halving iters times between t[0] and t[1] m out. bands: each a plane (c its middle, n its normal, u the way to its arc's middle, arc [from, to] deg round n from u, w its width m across the plane), fitted against the ICT head (its arc ends above or behind the ears, clear of the ear). points: a clip's or pins' places (at: on the default ICT skull; along: the way the hair runs there, the clip laid along it; mirror: <name>L his left as written, <name>R x negated). ties: where a tie sits on a tied style (hairStyles.json): tail (a ponytail: a tie and no knot or braid) its tie moved along along m down the tail, R the tail's radius there; knot (a bun, an updo) at its tie moved along m out along the knot's axis, R round the bun's base; braid each braid's end (its plaited share of toTie m less than the groom's length from the tie), R the plait's radius there; ring the tie's press: w its width along the hair, soft and rise past it, reach (m out from its radius: hair farther not drawn in).",
+  "labels": { "crown": "On the crown", "tie": "Round the tied hair (where the style ties it)" },
+  "lod": { "rung": 1 },
+  "press": { "gap": 0.004, "clipGap": 0.003, "clear": 0.0025, "soft": 0.012, "rise": 0.02, "reach": 0.035 },
+  "fit": { "bins": 72, "rows": 5, "t": [0.01, 0.24], "iters": 22 },
+  "bands": {
+    "tiara": { "c": [0, 0.03, 0], "n": [0, -0.7133, 0.7008], "u": [0, 0.7008, 0.7133], "arc": [-80, 80], "w": 0.004, "R0": 0.1 },
+    "diadem": { "c": [0, 0.0642, -0.0156], "n": [0, -0.974, 0.2264], "u": [0, 0.2264, 0.974], "arc": [-180, 180], "w": 0.006, "R0": 0.1 },
+    "hairband": { "c": [0, 0.0444, -0.023], "n": [0, -0.7421, 0.6703], "u": [0, 0.6703, 0.7421], "arc": [-112, 112], "w": 0.01, "R0": 0.1 },
+    "hairbandWide": { "c": [0, 0.0444, -0.023], "n": [0, -0.7421, 0.6703], "u": [0, 0.6703, 0.7421], "arc": [-112, 112], "w": 0.03, "R0": 0.1 }
+  },
+  "points": {
+    "clipSide": { "label": "Above the ear", "mirror": true, "at": [0.0852, 0.0668, -0.0075], "along": [0, -0.25, -1] },
+    "clipBack": { "label": "At the back (across)", "at": [0, 0.0452, -0.0969], "along": [1, 0, 0] },
+    "pinTemple": { "label": "Above the temple", "mirror": true, "at": [0.0678, 0.0797, 0.0569], "along": [0.2, -0.2, -1] }
+  },
+  "ties": {
+    "tail": { "along": 0.014, "R": 0.0105 },
+    "knot": { "along": 0.006, "R": 0.031 },
+    "braid": { "toTie": 0.12, "R": 0.0065 },
+    "ring": { "w": 0.012, "soft": 0.012, "rise": 0.02, "reach": 0.03 }
+  }
+}

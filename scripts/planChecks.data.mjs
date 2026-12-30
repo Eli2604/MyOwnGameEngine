@@ -3550,6 +3550,21 @@ export const CHECKS = {
         'Scene editor: an **Actor** with act **phone** (or **phoneText**): he takes a call (a text) again every **Again every** s.'],
       answer: 'Is it often enough, but not too often (src/files/rules/phoneCalls.json city.every)? Does it look natural in the street?', state: 'waiting' },
   ],
+  // ---- hair accessories: a tiara, a hairband, clips, a hair tie (WP-HAIRACC, round 391)
+  'FEAT-459': [
+    { wp: 'WP-HAIRACC', title: 'A tiara, a diadem and hairbands on long hair, the hair pressed under them', link: '/human.html?hair=longWoman&jewels=hair-tiara&dist=0.6&yaw=20',
+      steps: ['A silver tiara sits on her crown on the long hair: the hair under it lies flat against her head, none comes through the band, and in front of it the hair is as before.',
+        'Turn round her (drag): the tiara is open at the back; the hair there is untouched.',
+        'Right pane, jewellery: take the tiara off and choose **hair-diadem** (a gold circlet round the head), then **hairband-plain**, **hairband-tortoise** and **hairband-velvet** (wide, red): each sits on the hair with the hair pressed under it, none through it.',
+        'Zoom out to the far rung: the bands are gone with the hair\'s other close detail; closer in they come back.'],
+      answer: 'Do the bands sit on the hair (not floating, not sunk in it)? Is the hair under them pressed enough? Is the diadem where you meant one (a circlet on the crown)?', state: 'waiting' },
+    { wp: 'WP-HAIRACC', title: 'Clips and pins in the hair; a scrunchie or tie round a ponytail, a bun and braids', link: '/human.html?hair=ponytail&jewels=hair-scrunchie&yaw=160&dist=0.8',
+      steps: ['A red scrunchie sits round the ponytail where it is tied, the hair drawn into it. Move her head (&neck=1.2,0,0 or the Rig\'s clips): the scrunchie moves with the tail.',
+        'Choose the bun (&hair=bun&jewels=hair-tie-elastic): a black tie sits round the bun\'s knot. With braids (&hair=braids&jewels=hair-scrunchie): one at each braid\'s end, swinging with it. With loose hair the tie is not shown.',
+        'Choose **hair-clip-barrette** at his left side, **hair-pins** at the right temple (&jewels=hair-clip-barrette,hair-pins@pinTempleR&yaw=-70), **hair-clip-pearl** at the back: each lies on the hair, the hair under it flat.',
+        'With &agent=<a name> and 💾 Save to agent, reload: the accessories come back with her looks. Put a helmet or hood on: they are hidden under it.'],
+      answer: 'Do the ties sit round the tied hair and move with it? Are the clips where you would put them? Which more (a hair comb, a bow, a flower) would you like?', state: 'waiting' },
+  ],
   'FEAT-462': [
     { wp: 'WP-BODYSCARS', title: 'Scars on the belly, chest, knees, legs and arms', link: '/human.html?dress=gym&dist=2.2&bodyScars=belly:0.1;chest:1;kneeL:0.5;foreArmR:0.9',
       steps: ['Four scars show on his skin: a fresh red one on the belly, an old pale one on the chest, a healing one on the left knee, an old one on the right forearm.',

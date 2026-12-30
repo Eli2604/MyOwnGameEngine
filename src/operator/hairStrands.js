@@ -5,6 +5,7 @@ import { lcg } from '../sim/rng.js';
 import { paintedZones, strongestAt, rootShade, scalpZoneSrc, scalpShare, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin, hairSkin, headColliders, scalpLockGroups, knotGroup, lockRest } from './hairChains.js';
+import { HAIR_ACC, hairPress } from '../sim/hairAccessories.js';
 
 /**
  * Hair that hangs as hair (FEAT-289, WP-HAIR): long hair, a bob, curls, a tied tail as many fine cards (2–3 mm wide at the
@@ -20,6 +21,7 @@ import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin, hair
  *   scalpMask(h)                           → 0..1 where hair grows on a head (head-local m)
  *   skullField(H, keep)                    → { at(h) } the head's radius by direction (head-local)
  *   strandArrays(src, G, style, o)         → the cards' arrays (as hairBuild.js cardArrays: attrs, index, userData)
+ *   tiePlaces(C, ties, braidAxes, len)     → where a hair tie sits on a tied style (FEAT-459): [{ c, z, R }] head-local
  *   bodyCapsules(ragdoll)                  → the capsules the hair rests on (figure space, the bind)
  *   ictBeardMask(h, B, jawLine, zone)      → 0..1 where the beard grows on the ICT head (head-local m; its line soft over edge.band, a style's zone)
  *   beardEdge(m)                           → [density, length] shares out to the beard's line (FEAT-357)
@@ -163,6 +165,12 @@ export function combAt(S, h) {
  * rootDark into its roots' colour), the count × the painted scalp's area against the unpainted one's (scalpShare); each
  * strand beside its guide (the close rung's detail) drawn only where its own root's system grows (hairZones.json
  * scalp.rootLeast). Nothing painted: exactly as before.
+ * FEAT-459 (WP-HAIRACC): the hair accessories he wears pressing it (G.press: sim/hairAccessories.js pressOf, from his looks'
+ * jewellery): under a band's or a clip's line every point (the guides', the cards', the strands': all through collide) held
+ * to the skull plus the band's gap, rising out past its edges; round a tie the hair drawn in to its ring. Its places on a
+ * tied style (tiePlaces: a ponytail's tie, a bun's base, each braid's end) given the cards' skin there as userData.ties
+ * ([{ p, x, y, z (figure space at the bind), R, W (the skin: [[bone, weight]…]) }]: operator/hairGroom.js HairRig hangs the
+ * tie there). Nothing worn: exactly as before.
  */
 export function strandArrays(src, G, style, o = {}) {
   const S = strandStyle(style);
@@ -217,6 +225,8 @@ export function strandArrays(src, G, style, o = {}) {
     return r;
   };
   const pad0 = C.layers[0], pad1 = C.layers[1], bodyPad = RULES.collide.pad, F = RULES.collide.face;
+  // (FEAT-459: the hair accessories' press: none worn, none)
+  const press = G?.press?.length ? hairPress(G.press) : null;
   // (the head's frame at the root, figure ↔ head-local: the ICT head's shape is turned back to the body's down the neck,
   // so its head-local is read from its own positions at the root and the path is walked in the head's frame above the neck)
   const collide = (h, pad, side) => {
@@ -226,9 +236,15 @@ export function strandArrays(src, G, style, o = {}) {
   // (→ whether it moved: the skull, the face's guard and the capsules pushing one another back, done again till none moves)
   const collideOnce = (h, pad, side) => {
     let moved = false;
-    const r = Math.hypot(h[0], h[1], h[2]), want = src.skull.at(h) + pad;
+    const r = Math.hypot(h[0], h[1], h[2]), sk = src.skull.at(h);
+    // (FEAT-459: under a band's or a clip's line no farther out than its press allows, nor held off the skull past it)
+    const lim = press ? press.radial(h, sk) : Infinity, want = Math.min(sk + pad, lim);
     if (r < want - 1e-5) moved = true;
     if (r < want && r > 1e-6) for (let k = 0; k < 3; k++) h[k] *= want / r;
+    else if (r > lim + 1e-5) {
+      for (let k = 0; k < 3; k++) h[k] *= lim / r;
+      moved = true;
+    }
     // (the face's guard: in front of the cheeks, below the brows, kept to the face's sides)
     if (h[2] > F.z && h[1] < F.y && Math.abs(h[0]) < F.x) {
       const k = sstep(F.y, F.y - 0.02, h[1]);
@@ -241,11 +257,16 @@ export function strandArrays(src, G, style, o = {}) {
       for (let k = 0; k < 3; k++) h[k] = q[k];
       moved = true;
     }
+    // (FEAT-459: drawn in through a tie's ring)
+    if (press?.ties.length && press.ring(h)) moved = true;
     return moved;
   };
   const tie = C.tie ?? null, ties = C.ties ?? (tie ? [tie] : null), tied = !!ties;
   // (WP-HAIR3: a braid's axis a tie, shared by its strands: hanging from the tie, kept off the body by the plait's width)
   const braidAxes = C.braid ? ties.map((t) => braidAxis(t, C, collide)) : null;
+  // (FEAT-459: a tie worn: where it sits on this style, its ring pressing the hair through it from here on)
+  const tieAt = press?.tie && tied ? tiePlaces(C, ties, braidAxes, R.len ?? S.groom?.len ?? 0.3) : null;
+  if (tieAt) press.setTies(tieAt);
   /** A path (head-local points, segs + 1) from a root, for len (m), its layer's pad, glen its groom's length (a braid's plaited share). */
   const walk = (r, len, pad, glen = len) => {
     const pts = [];
@@ -362,8 +383,10 @@ export function strandArrays(src, G, style, o = {}) {
   // coil on one from its tie; hairChains.js lockRest, kept off the skull and the chin's neck too)
   const locks = onChains ? scalpLocks(figPolys, C, ringOn, src.caps) : null;
   const skinOf = chains || locks ? (q) => hairSkin(q, chains, locks, src.bones) : (q) => heightSkin(q, src.bones);
+  // (FEAT-459: the tie's places in figure space, each skinned as the hair there: it rides the head, the chains or the knot's lock)
+  const tiesOut = tieAt && src.bones ? tieAt.map((t) => tieFrame(t, skinOf)) : null;
   // (FEAT-342, AAA A7: the guides alone, for the clump cards of operator/hairCards.js: head-local paths, the style, how a point is kept off the head and body)
-  if (o.guides) return { guides, collide, style: S, tris, rnd, chains, locks, skinOf: src.bones ? skinOf : null };
+  if (o.guides) return { guides, collide, style: S, tris, rnd, chains, locks, skinOf: src.bones ? skinOf : null, ties: tiesOut };
   const nv = full * perV;
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), sideA = new Float32Array(nv * 3), card = new Float32Array(nv * 4);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), c0 = new Uint8Array(nv * 3), c1 = new Uint8Array(nv * 3);
@@ -441,7 +464,39 @@ export function strandArrays(src, G, style, o = {}) {
     }
   }
   const attrs = { position: [pos, 3, false], normal: [nrm, 3, false], aSide: [sideA, 3, false], aCard: [card, 4, false], skinIndex: [si, 4, false], skinWeight: [sw, 4, false], aRoot: [c0, 3, true], aTip: [c1, 3, true] };
-  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style, chains, locks } };
+  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style, chains, locks, ...(tiesOut ? { ties: tiesOut } : {}) } };
+}
+/** (the way a ponytail's tail leaves its tie: the walk's own) */
+const TAIL_DIR = norm([0, -0.35, -1]);
+/**
+ * (FEAT-459, WP-HAIRACC) Where a hair tie sits on a tied style (head-local; src/files/rules/hairAccessories.json ties): a
+ * ponytail's tie moved down its tail, a bun's or an updo's tie moved out along its knot's axis, each braid's end (its plaited
+ * share of the groom's length len less ties.braid.toTie, on its axis). → [{ c, z (along the hair through it), R (its radius
+ * there) }].
+ */
+export function tiePlaces(C, ties, braidAxes, len) {
+  const T = HAIR_ACC.ties;
+  if (C.knot) {
+    const a = norm(C.knot.axis), t = ties[0];
+    return [{ c: t.map((v, k) => v + a[k] * T.knot.along), z: a, R: T.knot.R }];
+  }
+  if (C.braid && braidAxes) {
+    const s = C.braid.end * Math.max(0.02, len - T.braid.toTie);
+    return braidAxes.map((X) => {
+      const A = X.at(s), a = X.at(Math.max(0, s - 0.005)).p, b = X.at(s + 0.005).p;
+      return { c: A.p.slice(), z: norm(b.map((v, k) => v - a[k])), R: T.braid.R };
+    });
+  }
+  const t = ties[0];
+  return [{ c: t.map((v, k) => v + TAIL_DIR[k] * T.tail.along), z: TAIL_DIR.slice(), R: T.tail.R }];
+}
+/** (FEAT-459) A tie's place in figure space at the bind (z along the hair, x and y across), skinned as the hair there (skinOf). */
+function tieFrame(t, skinOf) {
+  const p = fromHead(t.c), z = norm(fromHeadDir(t.z));
+  let x = cross([0, 1, 0], z);
+  if (Math.hypot(...x) < 1e-3) x = cross([1, 0, 0], z);
+  x = norm(x);
+  return { p, x, y: cross(z, x), z, R: t.R, W: skinOf(p).filter((w) => w && w[1] > 0).map((w) => [w[0], w[1]]) };
 }
 /**
  * (WP-HAIR3) A braid's axis from its tie (head-local): first along braid.hang (x by the tie's side), turning down under the

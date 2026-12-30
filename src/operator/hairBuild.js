@@ -5,6 +5,7 @@ import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
 import { hasZoneMask } from '../sim/hairMask.js';
+import { pressGroom, hairPress } from '../sim/hairAccessories.js';
 import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, scalpZoneSrc, scalpShare, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
@@ -118,6 +119,7 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
   const n = P.length / 3;
   const reg = new Array(n), wt = new Float32Array(n), F = new Array(n);
   const f = {};
+  const PR = G.press?.length ? hairPress(G.press) : null;
   for (let i = 0; i < n; i++) {
     const h = toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
     const [r, w] = regionOf(i, h) ?? [null, 0];
@@ -129,6 +131,8 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     if (r === 'beard' && R.zone && !hasZoneMask(G.zones?.beard) && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
+    // (FEAT-459: under a band or a clip the scalp's shells no longer than its gap: the hair pressed there, not through it)
+    if (PR && r === 'scalp') f.len = Math.min(f.len, PR.lenCap(h));
     // (WP-HAIRSTRAND2: short hair's guides edited by hand: longer, denser, combed towards the moved tip; guideField)
     f.gf = r === 'scalp' ? guideField(G, h, style) : null;
     if (f.gf) {
@@ -458,7 +462,8 @@ export function hairArrays(m) {
   const a = (k, w, n = false) => (m.geo[k] ? { array: m.geo[k], itemSize: w, normalized: n } : undefined);
   const geo = { attributes: { position: a('position', 3), normal: a('normal', 3), aId: a('aId', 1), skinIndex: a('skinIndex', 4), skinWeight: a('skinWeight', 4, m.geo.skinWeightN) }, index: m.geo.index ? { array: m.geo.index } : null };
   const L = m.looks ?? {};
-  const G = resolveGroom('human', L, L.groom ?? null);
+  // (FEAT-459: his hair accessories' press, as operator/hairGroom.js HairRig.set takes it)
+  const G = pressGroom(resolveGroom('human', L, L.groom ?? null), L.jewellery);
   if (m.kind === 'cards') return cardArrays(geo, G, m.style, m.full, m.seed);
   return shellArrays(geo, G, faceRegions(geo, m.X, G), m.style, m.X);
 }

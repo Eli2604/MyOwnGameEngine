@@ -249,7 +249,7 @@ import { answerOf } from './src/operator/faceAnswer.js';
 import { createBodyWeather } from './src/sim/bodyWeather.js';
 import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
-import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
+import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel, pointLabel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
 import { BODY_SCARS, BODY_SCAR_MAX, normalizeBodyScars, bodyZoneOf, bodyScarAdd, bodyScarAt as bodyScarOnZone } from './src/sim/bodyScars.js';
 import { normalizeBandages } from './src/sim/bandages.js';
@@ -1481,10 +1481,12 @@ function jewelKindRows(kind, K) {
   if (kind === 'finger') points = K.points ?? [];
   else if (kind === 'brow') points = ['browL', 'browR'];
   else if (kind === 'ear') points = ['helixL', 'helixR', 'industrialL', 'industrialR'];
+  // (FEAT-459: a clip or pins at one of the hair's points: several at once, one a place)
+  else if (kind === 'hairClip') points = K.points ?? [];
   if (points && points.length > 1) {
     pointSel = document.createElement('select');
     for (const p of points) {
-      const o = document.createElement('option'); o.value = p; o.textContent = (JEWEL_POINTS[p]?.label ?? p); pointSel.append(o);
+      const o = document.createElement('option'); o.value = p; o.textContent = pointLabel(p); pointSel.append(o);
     }
     const pl = Object.assign(document.createElement('label'), { className: 'sl ag' });
     pl.append(Object.assign(document.createElement('span'), { textContent: 'Place' }), pointSel);
