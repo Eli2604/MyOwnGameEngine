@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import {
   Fn, Loop, float, vec2, vec3, vec4, uniform, uniformArray, screenUV, screenCoordinate, getViewPosition, cameraProjectionMatrixInverse,
   cameraWorldMatrix, cameraPosition, exp, exp2, pow, max, min, clamp, mix, dot, length, normalize, fract, smoothstep, select,
-  abs,
+  abs, floor, textureLoad,
 } from 'three/tsl';
 import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
-import { VFOG_RULES, VFOG_TERMS, VFOG_MAX_LAMPS, weatherMedium } from './froxelFog.js';
+import { VFOG_RULES, VFOG_TERMS, VFOG_MAX_LAMPS, weatherMedium, FogGround } from './froxelFog.js';
 import { SO_RULES } from './specularOcclusion.js';
 
 /**
@@ -18,6 +18,9 @@ import { SO_RULES } from './specularOcclusion.js';
  *              the ground, the far fade, the fire's smoke), the sun by Henyey-Greenstein's phase, the sky, the lamps and
  *              the fire; summed front to back as WebGL's integrate pass → colour × T + S. No shadow map on this path yet
  *              (no shafts, no carve: gpuPath.json postLeft), no froxel grid (a compute pass's work)
+ *              WP-FOG2: the ground under the ray from WebGL's map round the eye (froxelFog.js FogGround), read at the ray's
+ *              two ends (the eye, the scene's point or the far end) and lerped along it: fog in a valley seen from a hill
+ *              sits in the valley (WebGL's grid reads it under each cell); the lamps' shadows not on this path
  *   fogUniforms()  the uniforms it reads; setFogUniforms(U, o) fills them from render/froxelFog.js setScene's inputs
  *   soNode(NdotV, ao, rough, metal, strength)  the factor the frame is multiplied by: Lagarde's specular occlusion on the
  *              specular share (the AO three's GTAONode's); clamped to [0, 1] (it only darkens)
@@ -43,12 +46,16 @@ export function fogUniforms() {
     lampP: uniformArray(Array.from({ length: VFOG_MAX_LAMPS }, v4), 'vec4'),
     lampC: uniformArray(Array.from({ length: VFOG_MAX_LAMPS }, v4), 'vec4'),
     lampD: uniformArray(Array.from({ length: VFOG_MAX_LAMPS }, v4), 'vec4'),
+    // (WP-FOG2: the ground map round the eye, as WebGL's: its texture, its box, the pool toward the low ground)
+    ground: new FogGround(),
+    groundBox: uniform(new THREE.Vector4(0, 0, 1, 0)),
+    pool: uniform(VFOG_RULES.ground.pool),
   };
   return U;
 }
 
 /** The uniforms from the frame's inputs (as FroxelFogPass.setScene's). */
-export function setFogUniforms(U, { weather, groundY = 0, wind = null, time = 0, sunDir = null, sunCol = null, skyCol = null, lamps = [], fire = null, far = null, lights = VFOG_MAX_LAMPS } = {}) {
+export function setFogUniforms(U, { weather, groundY = 0, wind = null, time = 0, sunDir = null, sunCol = null, skyCol = null, lamps = [], fire = null, far = null, lights = VFOG_MAX_LAMPS, eye = null, groundAt = null, groundKey = null } = {}) {
   const L = VFOG_RULES.light;
   const terms = weatherMedium(weather ?? {});
   for (let i = 0; i < VFOG_TERMS; i++) {
@@ -76,11 +83,40 @@ export function setFogUniforms(U, { weather, groundY = 0, wind = null, time = 0,
   const S = VFOG_RULES.smoke;
   if (fire && fire.strength > 0) U.fireP.value.set(fire.pos.x, fire.pos.y, fire.pos.z, S.density * Math.min(1, fire.strength));
   else U.fireP.value.w = 0;
+  // (WP-FOG2) the ground map round the eye (refilled as it moves), else the ground under the eye
+  if (U.ground) {
+    if (!groundAt || !eye) U.ground.box.w = 0;
+    else U.ground.update({ eye, far: U.far.value, heightAt: groundAt, key: groundKey, time, fallback: groundY });
+    U.groundBox.value.copy(U.ground.box);
+    U.pool.value = VFOG_RULES.ground.pool;
+  }
   return U;
 }
 
 /** Henyey-Greenstein (per sr), as froxelFog.js hgPhase. */
 export const hgNode = (g, mu) => float(1).sub(g.mul(g)).div(pow(max(float(1).add(g.mul(g)).sub(g.mul(2).mul(mu)), 1e-6), 1.5).mul(4 * Math.PI));
+
+/**
+ * The medium's ground at the world point xz (a vec2 node) from the map (WP-FOG2; as froxelFog.js vfGround and FogGround
+ * groundAt): bilinear by four texel loads (a float texture, nearest), lowered toward the low ground by pool; the ground
+ * under the eye outside the map. The loads are made whatever the box says (clamped), the choice after them.
+ */
+export function groundNode(xz, U) {
+  const B = U.groundBox;
+  const n = B.w;
+  const top = max(n.sub(1), 0);
+  const q = xz.sub(B.xy).mul(B.z).sub(0.5);
+  const qc = clamp(q, vec2(0), vec2(top, top));
+  const i0 = floor(qc);
+  const i1 = min(i0.add(1), vec2(top, top));
+  const fq = qc.sub(i0);
+  const ld = (x, y) => textureLoad(U.ground.tex, vec2(x, y)).xy;
+  const g = mix(mix(ld(i0.x, i0.y), ld(i1.x, i0.y), fq.x), mix(ld(i0.x, i1.y), ld(i1.x, i1.y), fq.x), fq.y);
+  const pooled = mix(g.x, min(g.y, g.x), U.pool);
+  const lo = float(-0.5), hi = n.sub(0.5);
+  const inside = n.greaterThan(0.5).and(q.x.greaterThanEqual(lo)).and(q.y.greaterThanEqual(lo)).and(q.x.lessThanEqual(hi)).and(q.y.lessThanEqual(hi));
+  return select(inside, pooled, U.groundY);
+}
 
 /**
  * The fog over the colour (vec4 node) by the scene's depth (a texture node of it): see the head. steps and lights are
@@ -108,10 +144,13 @@ export function fogMarchNode(color, depth, U, { steps = 16, lights = 4 } = {}) {
     const S = vec3(0).toVar();
     const Tr = float(1).toVar();
     const phase = hgNode(U.phaseG, dot(rd, U.sunDir));
+    // (WP-FOG2: the ground at the ray's two ends, lerped along it; the ground under the eye where there is no map)
+    const gEye = U.ground ? groundNode(eye.xz, U).toVar() : U.groundY;
+    const gEnd = U.ground ? groundNode(eye.xz.add(rd.xz.mul(tMax)), U).toVar() : U.groundY;
     Loop(nS, ({ i }) => {
       const t = float(i).add(jit).mul(dt);
       const p = eye.add(rd.mul(t));
-      const h = p.y.sub(U.groundY);
+      const h = p.y.sub(mix(gEye, gEnd, t.div(max(tMax, 1e-4))));
       let sig = float(0);
       let sca = vec3(0);
       for (let k = 0; k < VFOG_TERMS; k++) {

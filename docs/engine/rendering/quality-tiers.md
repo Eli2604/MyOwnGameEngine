@@ -69,9 +69,10 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   nothing: [reflections-and-mirrors.md](reflections-and-mirrors.md#screen-space-reflections-aaa-14).
 - **`preset.vfog`** (render/froxelFog.js, its pass in render/post.js; render/tslFog.js on WebGPU;
   src/files/rules/volumetricFog.json `tiers`; AAA-24, WP-FOG): the volumetric fog's froxel grid (`rows` down, `slices`,
-  `far` m, `lights`, `history`; `steps` of the WebGPU march): off at low and lowest, medium 45 rows × 32 slices to 64 m,
+  `far` m, `lights`, `shadowLamps` (WP-FOG2: the lamps whose shadow maps carve their shafts, 4 / 2 / 1), `history`; `steps` of the WebGPU march): off at low and lowest, medium 45 rows × 32 slices to 64 m,
   high 72 × 48 to 96 m, ultra 90 × 64 to 128 m; Graphics › Volumetric fog turns it off. **`preset.specOcc`** (0..1,
-  render/specularOcclusion.js): the specular occlusion's strength, on where the AO is (high, ultra):
+  render/specularOcclusion.js): the specular occlusion's strength, on where the AO is (high, ultra); **`preset.aoBent`**
+  (0..1, WP-FOG2): GTAO's bent normals' strength (the diffuse and the specular occlusion by the bent cone; high, ultra; WebGL):
   [lighting-and-frame.md](lighting-and-frame.md#volumetric-fog).
 - **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
   FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their

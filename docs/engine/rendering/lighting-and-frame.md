@@ -74,12 +74,12 @@ code: `render/froxelFog.js` (WebGL), `render/tslFog.js` (WebGPU); tests: `test/f
   scene, between the screen-space reflections and the media pass:
   - **inject** (a cell a texel): the cell's centre in the world, jittered along its slice each frame; the weather's
     local medium there (`weatherMedium`: fog, mist from the humidity past `mistFrom`, rain, dust, falling snow, each
-    with its density and its height scale over the ground under the eye; a haze floor everywhere; the fire's smoke in
-    a column over it), broken up by a drifting noise; lit by the sun through its shadow map with Henyey-Greenstein's
-    phase (`phaseG`: the shafts through the trees and the windows brightest toward the sun), the sky (even) and the
-    nearest lamps (the light rig's point and spot lights, the fire: intensity / d², their cones; the tier's
-    `lights` at most, no lamp shadows). Blended with the last frame's cell at the same place in the world
-    (reprojected: the jitter averaged; thrown away at a cut)
+    with its density and its height scale over the ground under the cell (see the ground below); a haze floor
+    everywhere; the fire's smoke in a column over it), broken up by a drifting noise; lit by the sun through its shadow
+    map with Henyey-Greenstein's phase (`phaseG`: the shafts through the trees and the windows brightest toward the
+    sun), the sky (even) and the nearest lamps (the light rig's point and spot lights, the fire: intensity / d², their
+    cones; the tier's `lights` at most; the lamps' shadows below). Blended with the last frame's cell at the same place
+    in the world (reprojected: the jitter averaged; thrown away at a cut)
   - **integrate** (a cell a texel): the cells in front summed front to back, energy-conserving
     (S += T × L × (1 − e^(−σ dz)) / σ, T ×= e^(−σ dz))
   - **apply** (full resolution): the scene's depth → its slice → colour × T + S (two slices lerped, bilinear in
@@ -94,14 +94,40 @@ code: `render/froxelFog.js` (WebGL), `render/tslFog.js` (WebGPU); tests: `test/f
   before.
 - **Tiers**: off at low and lowest; medium 80×45×32 cells to 64 m, 2 lamps; high 128×72×48 to 96 m, 4 lamps; ultra
   160×90×64 to 128 m, 8 lamps. **Graphics › Volumetric fog** (`graphics.volumetricFog`) turns it off on every tier.
+- **The lamps' shadows** (WP-FOG2; `lampShadows`, the tier's `shadowLamps`; `lampShadowOf`, `lampShadowSlots`): a
+  point or spot lamp among the tier's `lights` whose shadow map is drawn (the light rig's shadow slots: `castShadow`,
+  `shadow.intensity` > 0, three's PCF comparison map) lights the cells through that map, so its shaft is carved where
+  a pillar, a beam or a man stands between it and the cell. A point light's cube map is read as three's
+  `getPointShadow` reads it (the depth along the face's axis), a spot light's 2D map through its shadow matrix; one
+  lookup a cell a lamp (no filter: the cells and the temporal blend soften it), the light's own bias plus `bias`
+  toward the light. The shader holds `points` cube and `spots` 2D slots (two each); the tier's `shadowLamps` at most:
+  ultra 4, high 2, medium 1, none below; the strongest lamps that cast shadows get them first. Each map a uniform of
+  its own (a sampler array is read with a constant index only); an unused slot three's empty shadow texture.
+- **The ground under each cell** (WP-FOG2; `ground`; `FogGround`, `groundGrid`, render/view.js `fogGroundAt`):
+  the medium's height is over the ground under the cell, not under the eye. A map round the eye (`cells` × `cells`,
+  48, over a square of side 2 × far × `margin`: about 4.4 m a cell at high) holds in each cell the lowest of
+  `sub` × `sub` columns in it (each column's top of the ground's materials, `materials`: soil, rock, sand, water…,
+  under a house or a tree standing on it, scanned down at most `scan` cells) and the lowest cell within
+  `poolRadius` m (30) round it. The medium's ground is the cell's ground lowered toward that low by `pool` (0.5): fog
+  in a valley sits in the valley and thins on the hills round it, half as thick as a layer laid over every hill would
+  leave it, and no longer depends on where the eye stands (before, from a hill the valley filled up to the hill's
+  level). Read bilinear in the inject shader (four texel loads of an RG float map); refilled when the eye has moved
+  `refreshCells` cells (2), the world changed or `everyS` s (3) passed (48² × 2² column scans, ~0.5 ms on the CPU at
+  a refill); outside the map or in a world without columns (the smooth city) the ground under the eye as before.
 - **Indoors** (a dark place) none of the weather's medium: the haze floor and the fire's smoke, lit by the fire and
   the lamps (a fire-lit hall).
 - **The WebGPU path** (`render/nodePost.js`): a march a pixel instead of the grid (the tier's `steps`, jittered,
   resolved by TRAA), the same medium, phase, lamps and smoke, summed the same way; no shadow map there yet (no
-  shafts, no carve).
-- **Left**: the bench shots; the costs measured (estimates: medium ~0.4 ms, high ~0.8 ms, ultra ~1.5 ms at 1080p);
-  the GLSL compiled on a GPU; the lamps' shadows in the fog; the ground under the eye only (a valley seen from a hill
-  has the hill's level); the WebGPU path's shadows and froxels (compute).
+  shafts, no carve, no lamps' shadows). The ground map is the same (`FogGround`, render/tslFog.js `groundNode`), read
+  at the ray's two ends (the eye, the scene's point or the far end) and lerped along the ray: eight texel loads a
+  pixel, not one a step.
+- **Costs** (estimates, not measured): the lamps' shadows one comparison lookup a cell a shadowed lamp: high (2 lamps,
+  166 k cells) ~0.05-0.1 ms, ultra (4, 518 k) ~0.2-0.3 ms; the ground four texel loads a cell (~0.03 ms at high) and
+  the map's refill on the CPU (~0.5 ms every few seconds of walking); WebGPU's ground eight loads a pixel (~0.05 ms at
+  1080p).
+- **Left**: the bench shots; the costs measured (estimates: medium ~0.4 ms, high ~0.8 ms, ultra ~1.5 ms at 1080p,
+  plus WP-FOG2's above); the GLSL compiled on a GPU; the lamps' shadows soft (one lookup, no filter) and on WebGPU;
+  the WebGPU path's sun shadows and froxels (compute).
 
 ## Specular occlusion
 
@@ -120,6 +146,24 @@ ultra, where the AO is).
   an aoMap; **the large scale**: the irradiance probes' visibility toward the reflection ([probe-gi.md](probe-gi.md)).
 - **The WebGPU path**: three's GTAONode (half resolution) where the tier has it, the frame × so on its specular share
   (the SSR's reflection with it); its diffuse AO still left (gpuPath.json `postLeft`).
+- **Bent normals** (WP-FOG2; `volumetricFog.json` `bent`, the tier's `aoBent`: high and ultra; `installBentNormals`,
+  `bentDiffuse`, `conesSO`): three's GTAO shader is patched (once, at the pass's making; nothing changed if its text is
+  not the expected) to find each pixel's bent normal, the mean of its unoccluded directions: in each slice the
+  bisector of its two horizons, weighted by the normal's share in the slice, summed. It goes beside the AO in the
+  AO's own target (red the AO as before, green and blue the bent normal in a frame round the view ray: the bent
+  normal always faces the eye, so two numbers hold it) and is denoised with it (the denoiser's luminance the AO alone,
+  so the AO comes out as before). No new target, no new draw. GTAO's blend then uses it:
+  - **diffuse**: the AO × the sky's light through the open cone round the bent normal (aperture cos = √(1 − ao))
+    against the whole hemisphere round the normal, the sky taken as L(ω) = 1 + `skyTilt` (ω · up): an opening toward
+    the sky a little lighter, the underside of an eave or a table darker than the AO alone; 1 where open;
+  - **specular**: the cone-cone occlusion (Jimenez et al. 2016, the caps' intersection as Oat & Sander's smoothed
+    approximation): the visibility cone round the bent normal against the reflection's cone from the roughness (cos =
+    2^(−3.32 α²)), over the same for the open hemisphere round the normal, so an open surface is 1 at any angle (the
+    wet street's grazing reflection kept); a mirror (α < 0.01) left alone. In place of Lagarde's (mixed by the
+    strength); the SSR's found reflection the same.
+  WebGL only: the WebGPU scene pass's colour targets are near the adapter's limit (40 bytes a sample) and three's
+  GTAONode gives no bent normal (gpuPath.json `postLeft`). Cost: a few instructions a slice in GTAO, the blend's
+  normal from the depth read when the material output is not (estimate < 0.05 ms at 1080p).
 
 ## A fire's light in a big place
 
