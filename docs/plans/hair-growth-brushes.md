@@ -329,6 +329,30 @@ receding hairline: a later package, on the same hook).
 - human.html `&hairZone=<preset>[:shave|:grow],…`, `&beard=<style>`, `faceLab.hairZones`.
 - [The face's hair grown from its zones in the engine docs](../engine/people/hair-and-faces.md#the-faces-hair-grown-from-its-zones-feat-418-stage-2a).
 
+### What stage 2b delivered (WP-HAIRZONE2B, round 312, 2026-12-30)
+
+The scalp, on the same hook: `strandArrays`, `scalpCapArrays` (and the cap under `clumpCardArrays`), `shortGuideArrays`,
+the sculpted head's `faceRegions` and the old locks' `cardArrays`.
+
+- `hairZones.js scalpZoneSrc(src, G)` wraps the src every scalp generator reads (its `tri` and `mask` the scalp's grow,
+  `zones` which system grows where); nothing painted: the src itself, every array byte for byte (an empty paint layer, a
+  zone of his own with no mask). The generators pick triangles and the cap's opacity from the one wrapped src, so the
+  cap and the strands follow the same mask at every level: a receding hairline has no cap and no roots there.
+- Choices:
+  - the user's zones of base scalp grow with their own fields (`len`, `dens`, colours, `thick`, `rootDark`), each
+    triangle the system growing most; **an own zone wins a tie** over the built-in scalp (else a zone painted inside the
+    hairline could never take it: the built-in grows 1 there);
+  - the counts (strands, short cards a layer, short guides) × the painted area's share against the unpainted scalp's
+    (`scalpShare`, held within `hairZones.json scalp.share`);
+  - **level of detail** (the user's rule): the far levels use the triangles' pick and the cap; cards drawn only from
+    `scalp.rootLevel` (3) on and the fine strands beside their guides look their own roots up (`rootLeast` = the cap's clear
+    edge). The strands, cards and cap stay one geometry each: no draw added.
+  - `hairGroom.js` srcs say which vertices are skin (`skin(i)`): an own zone grows on no eye or tooth.
+- Not covered: the painted rung's skin hairline (`tslFigure.js`'s formula; the shaders were another package's);
+  the crowd's looks.
+- human.html `&hair=short&hairZone=recede` (the presets were stage 1's).
+- [The scalp grown from its zones in the engine docs](../engine/people/hair-and-faces.md#the-scalp-grown-from-its-zones-feat-418-stage-2b).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;

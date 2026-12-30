@@ -409,24 +409,24 @@ function dropShared(g) {
   g.setIndex(null);
   g.dispose();
 }
-/** The sculpted head as the strands and cards grow on it: its scalp (id 19), its skull. */
+/** The sculpted head as the strands and cards grow on it: its scalp (id 19), its skull; skin (FEAT-418 stage 2b): where a painted scalp zone may grow (its skin and scalp). */
 function sculptSrc(face, bones) {
   const P = face.attributes.position.array, id = face.attributes.aId.array, n = P.length / 3;
   const H = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) H.set(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), i * 3);
   const skull = skullField(H, (i) => id[i] < 19.5 || id[i] > 23.5);
-  return { P, N: face.attributes.normal.array, I: face.index.array, H, tri: (a, b, c) => (id[a] === 19 && id[b] === 19 && id[c] === 19 ? 1 : 0), mask: (i) => (id[i] === 19 ? 1 : 0), skull, caps: hairCapsules(), bones };
+  return { P, N: face.attributes.normal.array, I: face.index.array, H, tri: (a, b, c) => (id[a] === 19 && id[b] === 19 && id[c] === 19 ? 1 : 0), mask: (i) => (id[i] === 19 ? 1 : 0), skin: (i) => id[i] === 19 || id[i] === 1 || id[i] === 2, skull, caps: hairCapsules(), bones };
 }
 /** The strands on the sculpted head: rooted on its scalp (id 19), over its skull. */
 function strandsOnSculpt(face, G, style, seed, bones) {
   return geometryOf(strandArrays(sculptSrc(face, bones), G, style, { seed }), false);
 }
-/** The ICT rest head as the strands and cards grow on it: its own skin within the hairline, its skull. */
+/** The ICT rest head as the strands and cards grow on it: its own skin within the hairline, its skull; skin (FEAT-418 stage 2b): its skin's vertices (a painted scalp zone grows on no eye or tooth). */
 function ictSrc(R, D, bones) {
   const se = skinEndOf(D), H = R.H;
   R.hairSkull ??= ictSkull(H, se);
   const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
-  return { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skull: R.hairSkull, caps: hairCapsules(), bones };
+  return { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skin: (i) => i < se, skull: R.hairSkull, caps: hairCapsules(), bones };
 }
 /* ---------- the cards from the guides (FEAT-342, AAA A7: operator/hairCards.js, their material hairCardMaterial.js) ---------- */
 /** The clump cards and the scalp's cap on the sculpted head (cached as its strands are). */
