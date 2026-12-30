@@ -168,3 +168,56 @@ test('FEAT-213: playback is attached to a head piece', () => {
   handle.stop();
   assert.equal(root.userData.headPlayback, undefined, 'stopped and detached');
 });
+
+test('FEAT-211/213 (WP-HEADHINT): the split proposal tags a head, its eyes and teeth; headFace finds them; each piece says what work it starts', async () => {
+  const { proposePieces, hintForName, PIECE_TAGS } = await import('../src/objects/pieces.js');
+  const { pieceWork, proposalWork, describeWork } = await import('../src/objects/pieceWork.js');
+  // (the hints: a head, face, skull or jaw tagged head beside creature part; eyes and teeth their own)
+  for (const n of ['Head', 'Face', 'Skull', 'Jaw', 'head_mesh']) assert.ok(hintForName(n)?.tags.includes('head'), n);
+  for (const n of ['Head', 'Face', 'Skull']) assert.ok(hintForName(n).tags.includes('creature part'), n);
+  assert.deepEqual(hintForName('Eyes')?.tags, ['creature part', 'eyes']);
+  assert.deepEqual(hintForName('Eye_L')?.tags, ['creature part', 'eyes']);
+  assert.deepEqual(hintForName('Teeth')?.tags, ['creature part', 'teeth']);
+  assert.equal(hintForName('Teeth').material, 'bone');
+  assert.equal(hintForName('Skull').material, 'bone');
+  assert.equal(hintForName('Face').material, 'skin');
+  assert.deepEqual(hintForName('Headlight')?.tags, ['light'], 'a headlight is a light, not a head');
+  assert.ok(!hintForName('Surface')?.tags.includes('head'), 'a surface is not a face');
+  assert.ok(!hintForName('Glasses')?.tags.includes('eyes'), 'glasses are not eyes');
+  assert.ok(!hintForName('Eyebrow')?.tags.includes('eyes'), 'brows are hair');
+  assert.deepEqual(PIECE_TAGS, ['head', 'eyes', 'teeth']);
+  // (a figure's regions: the proposal tags its pieces, not the object)
+  const mesh = primitive('box', { size: 0.4 });
+  const names = ['Head', 'Eyes', 'Teeth', 'Hair', 'Coat', 'Region 6'];
+  mesh.regions = names.map((name) => ({ name, color: '#888888', material: 'wood' }));
+  mesh.reg = new Uint8Array(mesh.idx.length / 3);
+  for (let t = 0; t < mesh.reg.length; t++) mesh.reg[t] = t % names.length;
+  const r = proposePieces({ name: 'Head bust', tags: [] }, mesh);
+  const by = Object.fromEntries(r.pieces.map((p) => [p.name, p]));
+  assert.ok(by.Head.tags.includes('head') && by.Head.tags.includes('creature part'));
+  assert.ok(by.Eyes.tags.includes('eyes'));
+  assert.ok(by.Teeth.tags.includes('teeth'));
+  assert.ok(!by['Region 6'].tags.includes('head'), 'a piece with only the object’s name hint is not a head');
+  assert.ok(by['Region 6'].tags.includes('creature part'), 'it keeps the object’s other tags');
+  for (const t of PIECE_TAGS) assert.ok(!r.tags.includes(t), `the object not tagged ${t}`);
+  // (headFace picks them up: by its tag first, whatever its name)
+  const H = headPiecesOf({}, r.pieces);
+  assert.equal(H.get('head')?.piece.name, 'Head');
+  assert.equal(H.get('eyes')?.piece.name, 'Eyes');
+  assert.equal(H.get('teeth')?.piece.name, 'Teeth');
+  assert.equal(headKindOfPiece({ name: 'Region 3', tags: ['creature part', 'eyes'] }), 'eyes');
+  assert.equal(headKindOfPiece({ name: 'Region 4', tags: ['teeth'] }), 'teeth');
+  // (the work each piece starts: styling and animation, and where)
+  const W = Object.fromEntries(proposalWork(r.pieces).map((w) => [w.piece, w.starts]));
+  assert.ok(W.Head.some((w) => w.work === 'styling' && w.section === 'head'));
+  assert.ok(W.Head.some((w) => w.work === 'animation' && /speech/.test(w.what)));
+  assert.ok(W.Eyes.some((w) => w.work === 'animation' && /blink/.test(w.what)));
+  assert.ok(W.Teeth.some((w) => w.work === 'styling' && /teeth set/.test(w.what)));
+  assert.ok(W.Hair.some((w) => w.work === 'styling' && w.section === 'groom'), 'hair: its groom');
+  assert.ok(W.Hair.some((w) => w.work === 'animation' && /flutter/.test(w.what)), 'hair: flutters (its rig use)');
+  assert.ok(W.Coat.some((w) => w.work === 'styling' && /garment/.test(w.what)));
+  assert.ok(W.Coat.some((w) => w.work === 'animation' && /worn/.test(w.what)));
+  assert.equal(W['Region 6'], undefined, 'a plain rigid piece starts nothing');
+  assert.deepEqual(pieceWork({ name: 'Eyebrow', phys: { role: 'hair' } }).filter((w) => w.section === 'head'), [], 'brows: a groom, not a face');
+  assert.match(describeWork(proposalWork(r.pieces)), /^Head: styling the face/);
+});

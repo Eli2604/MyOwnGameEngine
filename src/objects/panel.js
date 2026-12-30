@@ -55,6 +55,7 @@ import { normalizeLod, LOD_METHODS, LOD_METHOD_KEYS, LOD_MAX_LEVELS } from './lo
 import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
+import { pieceWork, proposalWork, describeWork } from './pieceWork.js';
 import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored } from './hairGroom.js';
 import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf } from './headFace.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
@@ -380,13 +381,14 @@ export function mountObjectsPanel(root, o = {}) {
     return prep;
   }
   const rigName = () => String(D.entry?.name ?? 'object').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'object';
-  function saveRigFile() {
+  /** The prepared rig saved as a rig file (FEAT-211: the assistant's saveObjectRig too; download: false keeps it in this browser only). */
+  function saveRigFile({ download = true } = {}) {
     const prep = D.rigPrep?.object === D.entry?.id ? D.rigPrep : prepRig();
     if (!prep) return null;
     const file = rigFileOfObject(prep);
     const name = rigName();
     const kept = keepRigFile(name, file);
-    o.download?.(`${name}${RIG_FILE_EXT}`, rigFileText(file), 'application/json');
+    if (download) o.download?.(`${name}${RIG_FILE_EXT}`, rigFileText(file), 'application/json');
     D.rigFile = name;
     // (its motion map reads the rig in, FEAT-165: its skeleton by the file, its parts' forces by their use; the Rig lists it, FEAT-169)
     const rid = Object.keys(file.rigs)[0];
@@ -394,8 +396,10 @@ export function mountObjectsPanel(root, o = {}) {
     say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}; its motion map reads it.`);
     return { name, file };
   }
-  function makeRigGroup() {
-    const F = D.rigFile ? { name: D.rigFile } : saveRigFile();
+  /** A group of three of it with its rig (FEAT-211: the assistant's makeObjectRigGroup too); its rig file saved first when it has none. */
+  function makeRigGroup({ download = true } = {}) {
+    // (its rig file as saved, when it is this object's and its prepared rig is still there)
+    const F = D.rigFile === rigName() && D.rigPrep?.object === D.entry?.id ? { name: D.rigFile } : saveRigFile({ download });
     if (!F) return null;
     const prep = D.rigPrep;
     const g = groupOfRig(prep, { file: F.name, rig: Object.keys(rigFileOfObject(prep).rigs)[0], name: `${D.entry.name} group` });
@@ -686,7 +690,9 @@ export function mountObjectsPanel(root, o = {}) {
         const row = mk('div', 'row');
         const b = mk('button', '', `▣ ${p.name}${p.tags?.length ? ` · ${p.tags.join(', ')}` : ''}${p.phys?.role ? ` (${p.phys.role})` : ''}`);
         b.type = 'button';
-        b.title = `${pieceFaces(D.mesh, p).size} triangles${p.material ? `, ${p.material}` : ''}; right-click for its tools`;
+        // (the work it starts, FEAT-211: styling, animation)
+        const starts = pieceWork(p);
+        b.title = `${pieceFaces(D.mesh, p).size} triangles${p.material ? `, ${p.material}` : ''}${starts.length ? `; starts ${starts.map((w) => `${w.work} ${w.what} (${w.where})`).join(', ')}` : ''}; right-click for its tools`;
         b.addEventListener('click', () => say(`Piece ${p.name}: ${pieceFaces(D.mesh, p).size} triangles, ${p.material ?? 'material as its region'}${p.phys ? `, physics ${p.phys.role ?? p.phys.hit}` : ''}.`));
         const pieceToObject = async () => {
           try {
@@ -759,7 +765,9 @@ export function mountObjectsPanel(root, o = {}) {
           const r = proposePieces(E, D.mesh);
           D.entry = normalizeEntry({ ...D.entry, pieces: r.pieces, tags: [...new Set([...(E.tags ?? []), ...r.tags])] });
           touch(true);
-          say(`Proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.note})${r.tags.length ? `, tags: ${r.tags.join(', ')}` : ''}.`);
+          // (and what work each piece starts, FEAT-211: its face in §Head, its groom in §Hair, its part of the rig)
+          const work = describeWork(proposalWork(r.pieces));
+          say(`Proposed ${r.pieces.length} piece${r.pieces.length === 1 ? '' : 's'} (${r.note})${r.tags.length ? `, tags: ${r.tags.join(', ')}` : ''}.${work ? ` Starts: ${work}.` : ''}`);
           draw();
         }, 'Propose how it splits into pieces from its parts names, materials and shape', '', 'objPiecePropose'),
         btn('Separate plant', () => {
