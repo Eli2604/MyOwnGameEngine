@@ -185,7 +185,7 @@ export function rockSpec(p = {}) {
   let relief = Array.isArray(p.relief) ? p.relief.map((r) => ({ ...r })) : null;
   let routes = null;
   if (gym && !p.features) {
-    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none' }, R);
+    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none', seed: p.seed ?? 1 }, R);
     relief ??= G.relief;
     features.push(...G.features);
     routes = G.routes;
@@ -241,8 +241,19 @@ const ROUTE_MIX = [
  */
 /** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
 export const SIT_START = { lean: 30, low: 0.3 };
-function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
+/** Slopers on the walls leaning out past SLOPER.from° (src/files/rules/climbSteep.json sloper): set, found and held there. */
+export const SLOPER = STEEP.sloper;
+/** The share of a route mix's slopers on a wall leaning `lean`° (SLOPER.share: straight between its points, held past its ends). */
+export function sloperShare(lean) {
+  const T = SLOPER.share;
+  if (lean <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (lean <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (lean - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+  return T[T.length - 1][1];
+}
+function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false, seed = 1 }, R) {
   const features = [], relief = [], routes = [];
+  // (the slopers' own draw on a wall leaning past SLOPER.from°: the set's draw R untouched)
+  const SR = lean > SLOPER.from ? rng(seed * SLOPER.seed + 1) : null;
   for (let k = 0; k < volumes; k++) {
     const r = 0.38 + R() * 0.35;
     relief.push({ type: 'volume', shape: R() < 0.4 ? 'tri' : 'pyramid', u: +(-w / 2 + r + R() * (w - 2 * r)).toFixed(3), v: +(0.9 + R() * Math.max(0.2, h - 1.8)).toFixed(3), r: +r.toFixed(3), a: +(0.12 + R() * 0.16).toFixed(3), rot: +((R() - 0.5) * 1.2).toFixed(3), long: +(0.8 + R() * 0.6).toFixed(3) });
@@ -260,9 +271,10 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const room = w / n / 2 - 0.12;
     const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
     const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
-    // (no slopers on a wall leaning past 15°: a ball on a face that steep has no top to hold, extractHolds
-    // finds no hold on it, and the route had a gap there: FEAT-306)
+    // (the mix's draw on a wall leaning past 15° without slopers, as WP-GYM3 set it (the accepted set kept); slopers put back
+    // there below, by their own draw: SR)
     const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]).filter(([t]) => !(steep && t === 'sloper'));
+    const pSloper = SR ? sloperShare(lean) * (SLOPER.byGrade[d] ?? 1) : 0;
     const tot = mix.reduce((s, [, k]) => s + k, 0);
     const pick = () => {
       let q = R() * tot;
@@ -288,13 +300,18 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
     for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
-      const type = v < 1.0 ? 'jug' : pick();
+      let type = v < 1.0 ? 'jug' : pick();
+      // (slopers back on a wall leaning past SLOPER.from°: a hand hold made a sloper by the wall's share, by a draw of its own
+      // so the rest of the set stays as it was; its top judged against the face's up (extractHolds) and held in a good body
+      // position (ai/climb.js sloperHold): FEAT-306, the user's 379b. WP-GYM3 had taken them off: in the world's up a ball
+      // that steep had no top and no hold was found, a gap in the route)
+      if (SR && v >= 1.0 && SR() < pSloper) type = 'sloper';
       // (none crowding the start holds)
       if (Math.abs(v - (1.7 - low)) < 0.35 * along && Math.abs(line(v) + s * side - u0) < 0.42) {
         s = -s;
         continue;
       }
-      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, 0.85 + 0.3 * R());
+      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, (0.85 + 0.3 * R()) * (type === 'sloper' && lean > SLOPER.from ? SLOPER.size : 1));
       // (a foot chip at every move: one left out at random, as it was, left the feet 0.6–0.9 m below the next
       // and the planner at a dead end, FEAT-306; the draw kept so the rest of the set stays where it was)
       R();
@@ -607,8 +624,13 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   // (on a face leaning out past STEEP.steep° a hand pulls on a hold along the face, his body hanging under it with his
   // feet on: a hold's top judged against the face's up, not the world's; a jug there was found as a crimp or a sloper, its
   // lip's top, turned out with the face, not 60° from level: FEAT-306, the 45° cave)
-  const steep = S.lean > (STEEP.steep * Math.PI) / 180;
+  // (typed in the face's frame from STEEP.typeFrom° (the 25° overhang too: 6 of its jugs, a taped start jug among them, were
+  // crimps a regular may not use, so his hands were not on the taped start holds); his moves from STEEP.steep°)
+  const steep = S.lean > ((STEEP.typeFrom ?? STEEP.steep) * Math.PI) / 180;
   const PU = steep ? [0, F.U[1], F.U[2]] : [0, 1, 0];
+  // (a sloper on a face leaning out past SLOPER.from°: its top judged against the face's up too; in the world's up a ball
+  // on the 16° lead wall or the 25° overhang has too little top facing up and no hold was found: FEAT-306, the user's 379b)
+  const PUs = S.lean > (SLOPER.from * Math.PI) / 180 ? [0, F.U[1], F.U[2]] : PU;
   const STEP = 0.01;
   const dirs = {
     front: [0, -F.N[1], -F.N[2]],
@@ -619,6 +641,9 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   };
   const pts = [];
   const seen = new Set();
+  // (the steep walls' sloper balls: each point on one is that sloper's, whichever feature's rays reached it)
+  const balls = PUs !== PU ? S.features.filter((f) => f.type === 'sloper').map((f) => featureShape(f, F)) : [];
+  const onABall = (q) => balls.some((b) => b.d(q[0], q[1], q[2]) < SLOPER.onBall);
   for (const f of S.features) {
     const sh = featureShape(f, F);
     const RU = sh?.ru ?? 0.2, RV = sh?.rv ?? 0.2;
@@ -631,14 +656,23 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           if (!hit) continue;
           const key = cellKey(Math.round(hit[0] / 0.006), Math.round(hit[1] / 0.006), Math.round(hit[2] / 0.006), 0);
           if (seen.has(key)) continue;
+          // (on a steep wall a point is its own feature's: a sloper's scan takes only its ball (the rest, a neighbour's hold's top
+          // or the crease, left for the neighbour's own scan: the fragments it took were typed as slopers or jugs and a taped
+          // start jug lost its tape), another's scan leaves a ball's points to the ball's: FEAT-306)
+          if (balls.length && (f.type === 'sloper') !== onABall(hit)) continue;
           seen.add(key);
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
           const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean) - F.off(hit[0], hit[1]);
-          const cls = n[1] * PU[1] + n[2] * PU[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
+          // (a point on a sloper's ball itself (not a neighbour's hold its rays reached), past SLOPER.from°: judged against the
+          // face's up and kept a patch of its own (sep): on the cave, holds 0.25 m apart up the face, the ball's patch ran into its
+          // neighbours' (a foot chip, a taped start jug, the top jug) and the merged hold was no sloper, or lost its start tape)
+          const onBall = PUs !== PU && f.type === 'sloper' && sh.d(hit[0], hit[1], hit[2]) < SLOPER.onBall;
+          const pu = onBall ? PUs : PU;
+          const cls = n[1] * pu[1] + n[2] * pu[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
           if (!cls || Math.abs(off) > 0.25) continue;
           void name;
-          pts.push({ p: hit, n, off, cls, f });
+          pts.push({ p: hit, n, off, cls, f, sep: onBall && cls === 'up' });
         }
       }
   }
@@ -648,12 +682,13 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   const cells = [];
   for (const q of pts) {
     const gx = Math.floor(q.p[0] / G), gy = Math.floor(q.p[1] / G), gz = Math.floor(q.p[2] / G);
-    const k = cellKey(gx, gy, gz, CLS[q.cls]);
+    const c0 = q.sep ? SEP : CLS[q.cls];
+    const k = cellKey(gx, gy, gz, c0);
     let ci = cellOf.get(k);
     if (ci === undefined) {
       ci = cells.length;
       cellOf.set(k, ci);
-      cells.push({ gx, gy, gz, c: CLS[q.cls], pts: [] });
+      cells.push({ gx, gy, gz, c: c0, pts: [] });
     }
     cells[ci].pts.push(q);
   }
@@ -728,7 +763,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     // (on a steep face the grip's facing the lip's top, where the fingers hook it (its normals within lipBand of its most
     // upward): the patch's mean faces out of the face as much as up and no hand held on it)
     let nn = norm(n);
-    if (steep && cls0 === 'up') {
+    if (steep && cls0 === 'up' && !g[0].sep) {
       const top = [0, 0, 0];
       for (const q of g) if (q.n[1] >= maxUp - STEEP.lipBand) for (let k = 0; k < 3; k++) top[k] += q.n[k];
       nn = norm(top);
@@ -744,6 +779,8 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       else if (curv < 7) kind = 'sloper';
       else if (depth >= 0.022) kind = size >= 0.26 ? 'ledge' : 'jug';
       else kind = 'crimp';
+      // (a steep wall's sloper ball's own patch: a sloper, whatever its blend into the face does to its curvature)
+      if (g[0].sep) kind = 'sloper';
     } else if (cls === 'down') kind = 'undercling';
     else kind = g[0].f.type === 'crack' ? 'crack' : 'sidepull';
     if (kind === 'undercling' && (depth < 0.018 || size < 0.05 || nn[1] > -0.75)) continue;
@@ -798,8 +835,10 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
 }
 
 const CLS = { up: 0, down: 1, sideL: 2, sideR: 3 };
+/** A patch class of its own for the points on a steep wall's sloper ball (extractHolds sep). */
+const SEP = 4;
 /** A number for a grid cell and a class. */
-const cellKey = (i, j, k, c) => (((i + 8192) * 16384 + (j + 8192)) * 16384 + (k + 8192)) * 4 + c;
+const cellKey = (i, j, k, c) => (((i + 8192) * 16384 + (j + 8192)) * 16384 + (k + 8192)) * 8 + c;
 const norm = (v) => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];

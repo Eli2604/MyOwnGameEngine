@@ -298,6 +298,36 @@ export function solveForces(contacts, c, { handW = 1, footW = 0.08 } = {}) {
   };
 }
 
+/* ------------------------------------------------------------------ slopers on steep ground */
+/**
+ * How much of a sloper's grip a hand keeps on a face leaning out past STEEP.sloper.from° (FEAT-306, the user's 379b: round
+ * slopers back on the steep walls, held only in a good body position). A sloper has no edge: the open hand holds it by
+ * friction, so it holds where three things are right:
+ *  - the hand's contact angle: the pull along his arm (from his shoulder to the hold) within atan μ + wrap of the way the
+ *    hold faces (its normal, n): his arm straight up the face below it, his shoulder in close, not pulling in from out
+ *    under it; past that the hand rolls off over `fade`°;
+ *  - body tension: his feet on, his hips no further out than hipsIn (his core holding him in); at hipsOut only tensionOut
+ *    of it; his feet off (hanging from it), feetOff;
+ *  - his arm straight (hanging from his skeleton, the palm pressed flat): the shoulder to the hold armStraight × his arm
+ *    or more; bent to its least, armBent.
+ * The product, at least `least` (a hand on it that holds nothing: the statics overload it and it slips first). On faces
+ * up to `from`° 1 (unchanged). contact: its hold (p, n) and its kind; sh: his shoulder; d: his hips out from the face.
+ */
+export function sloperHold(contact, sh, d, feetOn, F, D = BODY) {
+  const G = STEEP.sloper;
+  if (contact.kind !== 'sloper' || Math.atan(F.t) <= (G.from * Math.PI) / 180) return 1;
+  const a = unit(sub(contact.p, sh));
+  const n = unit(contact.n);
+  const ang = (Math.acos(Math.max(-1, Math.min(1, dot(a, n)))) * 180) / Math.PI;
+  const full = (Math.atan(HOLD_KIND.sloper.mu) * 180) / Math.PI + G.wrap;
+  const kAng = Math.max(0, Math.min(1, 1 - (ang - full) / G.fade));
+  const kTen = !feetOn ? G.feetOff : d <= G.hipsIn ? 1 : 1 - (1 - G.tensionOut) * Math.min(1, (d - G.hipsIn) / (G.hipsOut - G.hipsIn));
+  const reach = len(sub(contact.p, sh)) / D.arm;
+  const lo = climbJoints()?.armMin ?? 0.3;
+  const kArm = reach >= G.armStraight ? 1 : G.armBent + (1 - G.armBent) * Math.max(0, Math.min(1, (reach - lo) / (G.armStraight - lo)));
+  return Math.max(G.least, kAng * kTen * kArm);
+}
+
 /* ------------------------------------------------------------------ the body */
 /**
  * The line of his torso (a unit vector from his hips up his spine) for hips at com, d out from the
@@ -463,6 +493,8 @@ export function bodyPosition(contacts, F, opts = {}) {
   // (a face leaning out past STEEP.steep°: his body along it, his feet below his hips up the face, not in height; in height
   // a foot had to be 0.6 m below his hips up the 45° cave, and he cut loose to reach on: FEAT-306)
   const steepF = F.t > Math.tan((STEEP.steep * Math.PI) / 180);
+  // (a face leaning out past STEEP.sloper.from° with a hand on a sloper: its grip by his body, sloperHold)
+  const sloperFace = F.t > Math.tan((STEEP.sloper.from * Math.PI) / 180) && hands.some((k) => k.kind === 'sloper');
   const feetOn = feet.length > 0;
   let cy;
   if (hy != null && fy != null) cy = fy + Math.max(0.45, Math.min(0.95, (hy - fy) * 0.55));
@@ -515,6 +547,8 @@ export function bodyPosition(contacts, F, opts = {}) {
   };
   const tryAt = (com, flag = null) => {
     const d = outOf(com);
+    // (his hips held this far out from the face (m): a test's or a forced stance's)
+    if (opts.dRange && (d < opts.dRange[0] - 1e-9 || d > opts.dRange[1] + 1e-9)) return null;
     const { tech, twist } = footTech(feet, com, F);
     const drop = Object.values(tech).includes('drop');
     // (inside the rock; on an overhang with his feet on, his core holds his hips in, no further)
@@ -532,17 +566,26 @@ export function bodyPosition(contacts, F, opts = {}) {
       const across = [Math.sign(k.p[0] - com[0]), 0, 0];
       return { ...k, n: unit(add(add(mul(across, 0.8), mul(F.U, 0.5)), mul(F.N, -0.35))), mu: 0.7, cap: 0.6, kind: tech[k.limb] };
     });
+    // (a hand on a sloper on steep ground: its grip by his body here, sloperHold; the search finds the hips that make it hold)
+    let slopers = null;
+    if (sloperFace)
+      cs = cs.map((k) => {
+        if (!HANDS.has(k.limb) || k.kind !== 'sloper') return k;
+        const g = sloperHold(k, add(add(com, mul(up, BD.shoulderUp)), [sideX(k.limb) * BD.shoulderW, 0, 0]), d, feetOn, F, BD);
+        (slopers ??= {})[k.limb] = +g.toFixed(3);
+        return { ...k, cap: k.cap * g };
+      });
     // close to a face that is not overhanging: his body rests on it (a little below his hips)
     if (d < 0.22 && !overhang) cs = [...cs, { limb: 'body', p: onFace(com[0], com[1] - 0.25, 0), n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }];
     // (his weight acts at his centre of mass: his hips, moved by a flagged leg's weight, ai/climbTech.js)
     const sol = solveForces(cs, flag ? add(com, flag.shift) : com, opts);
-    if (!sol.ok) return { reach: true, sol };
+    if (!sol.ok) return { reach: true, sol, slopers };
     // (a turned pelvis is work too: a drop knee only where it pays; a flag a little, an inside flag more)
     // (and his weight over his support: his centre of mass's line inside the span of his holds, over
     // his feet where he can: the support model of ai/climbTech.js supportOf)
     const sup = supportOf(contacts, flag ? add(com, flag.shift) : com);
     const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist) + (flag ? (flag.kind === 'flagIn' ? 0.06 : 0.02) : 0) + 0.8 * sup.offAll + 0.1 * Math.min(0.5, sup.offFeet);
-    return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost, flag: flag ? { limb: flag.limb, kind: flag.kind, p: flag.foot } : null };
+    return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost, slopers, flag: flag ? { limb: flag.limb, kind: flag.kind, p: flag.foot } : null };
   };
   let best = null;
   let anyReach = false;

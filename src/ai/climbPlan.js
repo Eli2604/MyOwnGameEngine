@@ -169,7 +169,7 @@ export function planJob(H, start, opts = {}) {
         const cost = 1 + 1.2 * b.sol.armForce + (grip ? gripCost(grip, level) : 0) + (1 - (h.quality ?? 0.5)) * 0.4 + (KIND_COST[kind] ?? 0) + (b.cut ? 2 : 0) + rank * 0.25 + (last && last.slice(0, 4) === limb.slice(0, 4) ? 0.8 : 0) + (b.flag ? 0.08 : 0);
         out.push({
           limbs, body: b, last: limb, g: st.g + cost, key, gain, flagged: flagOff ?? (limbs[st.flagged] ? null : st.flagged ?? null),
-          path: [...st.path, { limb, hold: h, grip, kind, flagOff, cut: b.cut ?? null, cost: +cost.toFixed(3), gain: +gain.toFixed(3), com: b.com, up: b.up, d: b.d, twist: b.twist, tech: b.tech, edge: b.edge, flag: b.flag, hang: !!b.hang, arm: +b.sol.armForce.toFixed(3), sol: b.sol }],
+          path: [...st.path, { limb, hold: h, grip, kind, flagOff, cut: b.cut ?? null, cost: +cost.toFixed(3), gain: +gain.toFixed(3), com: b.com, up: b.up, d: b.d, twist: b.twist, tech: b.tech, edge: b.edge, flag: b.flag, hang: !!b.hang, arm: +b.sol.armForce.toFixed(3), sol: b.sol, slopers: b.slopers ?? null }],
         });
       }
     });

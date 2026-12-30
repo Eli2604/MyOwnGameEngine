@@ -731,6 +731,7 @@ export function poseOf(m, dt = 0) {
     }
   }
   legIn(com, up, pts, C.pose, W, cl, air);
+  armIn(com, up, C.pose, W, cl, air);
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
   return C.pose;
@@ -888,6 +889,23 @@ function legIn(com, up, pts, P, W, cl, air) {
     const a = W.toLocal(P.feet[s]), h = hipAt(com, up, l, D, P.twist ?? 0), d = len(sub(a, h));
     if (d > R) P.feet[s] = W.toWorld(add(h, mul(sub(a, h), R / d)));
   }
+}
+/**
+ * A hand in the air (on its way to its hold) drawn in along the line to its drawn shoulder to within his drawn arm's reach
+ * to the grip (ai/climb.js climbJoints armReach, less handLand; shoulderAt): it starts where it was drawn (a shaken-out arm
+ * hanging, its hold below), and his hips moved on meanwhile (legRoom up for the other hand), so it was left past his reach.
+ * The rig then moved his hips down towards it (operator/rig.js landFeet takes a hand with a grip as one to land) and took
+ * the hand on its hold off it by 13 cm (the lead wall, WP-GYMCAVE round 304).
+ */
+function armIn(com, up, P, W, cl, air) {
+  const J = climbJoints();
+  if (!J?.armReach || !air?.startsWith('hand')) return;
+  const D = cl.dims ?? BODY;
+  const Ra = J.armReach * D.arm - J.handLand;
+  const s = air.slice(-1);
+  if (!P.hands?.[s]) return;
+  const a = W.toLocal(P.hands[s]), h = shoulderAt(com, up, air, D, P.twist ?? 0), d = len(sub(a, h));
+  if (d > Ra) P.hands[s] = W.toWorld(add(h, mul(sub(a, h), Ra / d)));
 }
 /** His hips (com, local) moved, if they must, so no foot is nearer its hip and no hand its shoulder than the joints let it be. */
 function jointRoom(com, up, pts, cl, tech = {}) {

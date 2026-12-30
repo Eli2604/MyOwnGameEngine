@@ -984,7 +984,7 @@ export const CHECKS = {
       steps: ['Evening (18:30), 🧗 Routes on: watch climbers on the three high walls (auto-belay, top rope, lead).',
         'Each rope climber\'s route line goes from the taped start holds (hands there, not on a chip above them) to the top anchor, with no stop part-way where he hangs and reads again.',
         'Climbers on the lead wall (the overhanging one) get past 1.9 m; on the top-rope wall past 3.4, 5.0 and 5.7 m; they reach the top and are lowered.',
-        'Every route has a small foot chip of its colour beside each hand hold; the lead wall has no round slopers on it.'],
+        'Every route has a small foot chip of its colour beside each hand hold; the lead wall\'s round slopers are back since round 304 (the WP-GYMCAVE slopers check).'],
       answer: 'Do the rope climbers get to the top of their routes, and does anything on the walls look newly wrong?', state: 'waiting' },
     { wp: 'WP-GYMCAVE', title: 'The 45° cave\'s routes climbed to the top', link: '/?scenario=climbGym',
       steps: ['Evening (18:30), 🧗 Routes on: watch the bouldering climbers on the cave (the steepest bouldering wall, between the 25° overhang and the competition wall).',
@@ -992,6 +992,12 @@ export const CHECKS = {
         'He climbs with his feet on the wall, knees drawn up under him, no swinging off his hands, and gets to the top jug.',
         'The cave\'s holds sit closer together up the wall than before; the system board (training area) climbers get to its top too.'],
       answer: 'Do climbers get up the cave with their feet on, and does any pose look wrong (a knee or hip bent oddly, a body in the wall)?', state: 'waiting' },
+    { wp: 'WP-GYMCAVE', title: 'Round slopers back on the steep walls, held with the hips in', link: '/?scenario=climbGym',
+      steps: ['Evening (18:30), 🧗 Routes on: on the 25° overhang, the 45° cave, the 40° system board and the 16° lead wall, look for the round slopers (big rounded holds) among the routes\' holds again, a few per wall, fewer on the steepest.',
+        'Watch a climber take a sloper on the overhang: an open hand over its top, his arm straight below it, his hips drawn in close to the wall and his feet on (not hanging out from the wall on a bent arm).',
+        'Now and then one comes off a sloper (his hips out, or pumped): his hand slides off and he drops onto the mats, lying on them, not in them.',
+        'The rest of the walls\' holds are where they were (only some hand holds on the steep walls are now slopers); the cave is still climbed to its top.'],
+      answer: 'Do the slopers look held (hips in, arm straight) and does anyone fall off one in a way that looks wrong?', state: 'waiting', date: '2026-12-30' },
   ],
 
   // ---- the Open dialog's pictures (WP-THUMB)
