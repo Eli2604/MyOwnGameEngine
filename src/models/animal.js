@@ -26,6 +26,8 @@ import { parkMiller } from '../sim/rng.js';
 import GOAT from '../files/rules/goat.json' with { type: 'json' };
 import BIRDS from '../files/rules/birds.json' with { type: 'json' };
 import { ENTRY_COAT_COLOURS } from '../files/coatColours.js';
+import TACK from '../files/rules/animalTack.json' with { type: 'json' };
+import { tackParam, rides } from '../sim/animalTack.js';
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes; the mice's tail
 // (its bare tail and ears); the snakes' scales (render/animals.js snakeMaterial: pattern 4 a viper's zigzag, 5 a grass
 // snake's bars, mane its collar); the plumages (render/animals.js featherMaterial: base the back and the upper wing, stripe
@@ -149,6 +151,8 @@ export default {
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
     tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
+    kit: { value: '', label: 'Tack (a horse: saddle, bridle, reins, saddlebags; empty: by Saddled; FEAT-461)', group: 'Tack' },
+    lead: { value: 'auto', options: ['auto', 'post', 'loose'], label: 'Its reins (auto: in its rider’s hands, else on its neck; post: tied to a post in front of it)', group: 'Tack' },
     perched: { value: false, label: 'Perched (a bird: stays on what it is set on, a rock, a post, a stump, preening and looking round, until something frightens it)' },
     nest: { value: false, label: 'Nest (an eagle: its eyrie of sticks where it is set)' },
     dead: { value: false, label: 'Dead (a carcass on its side: the flies come to it, sim/insects.js)' },
@@ -179,6 +183,13 @@ export default {
       if (S.kind === 'bird' && p.moult && p.moult !== 'auto') an.moultSet = MOULT_SET[p.moult] ?? null;
       if (an.male && S.maleCoat && !(p.coat && p.coat !== 'auto' && S.coats.includes(p.coat))) an.coat = S.maleCoat;
       if (S.rideable && p.tack) an.tack = true;
+      // (its tack: the kit's words as gear, sim/animalTack.js; saddled: rideable)
+      const gear = p.gear && typeof p.gear === 'object' ? p.gear : tackParam(p.kit, p.lead);
+      if (gear && TACK.kinds.horse.species.includes(sp)) {
+        an.gear = gear;
+        if (S.rideable) an.tack = rides(an) || undefined;
+        if (!an.tack) delete an.tack;
+      }
       if (p.dead) Object.assign(an, { dead: true, health: 0, anim: 'lie', speed: 0, aloft: false });
       animals.push(an);
     }
@@ -192,6 +203,14 @@ export default {
       }
       prims.push({ shape: 'cylinder', a: [0, 0, 0], b: [0, 0.14, 0], r: 0.7, ...wood });
       for (const an of animals) (an.p[1] = 0.35), (an.home = [0, 0.35, 0]);
+    }
+    // (tied: the first one's reins to a wooden post in front of it, src/files/rules/animalTack.json post.horse)
+    const A0 = animals[0];
+    if (A0?.gear?.lead === 'post' && A0.gear.tack?.includes('reins')) {
+      const P = TACK.post.horse;
+      A0.yaw = 0;
+      prims.push({ shape: 'cylinder', a: P.at, b: [P.at[0], P.at[1] + P.h, P.at[2]], r: P.r, material: 'wood', moisture: 0.15, color: [0.42, 0.31, 0.2], anchored: true });
+      A0.tieAt = [P.at[0], P.at[1] + P.ring, P.at[2]];
     }
     return { prims, animals };
   },

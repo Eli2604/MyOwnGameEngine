@@ -12,6 +12,7 @@ import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechF
 import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
+import { tackKind } from '../sim/animalTack.js';
 import { fail } from '../ui/dialogs.js';
 import { RIG_NAV } from './rigWorkbench.js';
 import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigReferences.js';
@@ -275,6 +276,8 @@ export function mountAgentPanel(el, o) {
       stats: () => o.kitStats?.() ?? null,
       openSculpt: o.openSculpt ? () => o.openSculpt() : null,
       openTab: o.openTab ?? null,
+      // (a dog's or a horse's tack offered by its kind: FEAT-461, sim/animalTack.js)
+      creature: () => (A.kind === 'dog' ? 'dog' : A.kind === 'animal' ? tackKind({ species: A.animal?.species }) : null),
     });
     kitUIs.push(ui);
   }

@@ -14,6 +14,7 @@ import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { FUR_CLOSE_GLSL, FC_U, furCloseGlsl, furCloseMaterial, shellPlaces, closeShellCount } from './furClose.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
+import { TACK } from '../sim/animalTack.js';
 import { hoofDigitTemplate, beastDigitState, CREATURE_DIGITS } from './creatureDigits.js';
 
 /**
@@ -519,7 +520,9 @@ const IDENTITY = new THREE.Matrix4();
 export function buildBeast(species, coatName, size = 1, a = {}) {
   const S = SPECIES[species];
   const coat = COATS[coatName] ? coatName : S.coats[0];
-  const T = template(species, coat, !!a.male, a.tack === true ? 'saddle' : a.tack || (a.howdah ? 'howdah' : 0));
+  // (a horse's saddle and bridle its kit's, drawn over its untacked hide: render/animalTack.js, FEAT-461; others' saddles their figure's)
+  const saddle = a.tack === true || a.tack === 'saddle' ? (TACK.kinds.horse.species.includes(species) ? 0 : 'saddle') : a.tack;
+  const T = template(species, coat, !!a.male, saddle || (a.howdah ? 'howdah' : 0));
   if (!T) return null;
   const root = new THREE.Group();
   root.scale.setScalar(size);

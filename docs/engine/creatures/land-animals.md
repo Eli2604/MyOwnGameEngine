@@ -432,6 +432,46 @@ field.
 **Limits:** you are not drawn in the saddle; agents do not mount by themselves (they start mounted); a cavalry group's
 route is not turned with its object.
 
+## Tack on animals (FEAT-461)
+
+A dog wears a **collar**, a **leash** and a **harness**. A horse wears a **saddle** (its pad, seat, flaps, girth,
+stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddlebags**. They use the people's kit tools:
+
+- **What it wears** is its kit's gear (ai/agentKit.js `normalizeGear`): `tack` (a list: collar, leash, saddle, bridle,
+  reins), `lead` (auto, hand, post, loose), and its `cloth` (the harness) and `bags` (the saddlebags) as before. The
+  tables are in public/library/tables/kit.json (`animalTack`, `animalLeads`). A lead without its collar or harness and
+  reins without a bridle are not drawn. A saddle makes a horse rideable (`a.tack`, ai/riding.js).
+- **Where you set it:** the 🦴 Rig, Gear & loadout of a dog or horse agent (the *Tack* group: checkboxes and where the
+  lead goes; saved with the agent, carried by the creature it becomes: ai/agents.js `tackOwn`, sim/companions.js). A
+  placed *Dog* or *Animal* object has the *Tack* params `kit` (words: "collar, leash", "saddle bridle reins
+  saddlebags") and `lead`; *post* places a wooden post in front of it (src/files/rules/animalTack.json `post`). In 📦
+  Objects a horse or dog creature entry has a *Tack* row (its entry's `wears.tack`); *+ Place* puts the animal down
+  wearing what is ticked. The assistant sets it with `setAgentKit` (`kit.gear.tack`, `kit.gear.lead`).
+- **The objects** are 📦 library objects made from numbers (scripts/bakeAnimalTack.mjs, CC0): `kit/tack/dog-collar`,
+  `kit/tack/dog-harness`, `kit/tack/dog-leash`, `kit/tack/horse-saddle`, `kit/tack/horse-bridle`,
+  `kit/tack/horse-reins`, `kit/tack/saddlebags` (kit.json `kitObjects.tack`, `animalCloth`, `animalBags`). Each strap is
+  a sheet laid on the body where rays meet its skin. Each piece is named for its bone ("Collar @neck", "Reins
+  @head~neck2~neck~chest"); "(small)" pieces (buckles, rings, the tag) are on the close level only. An edit in 📦 Objects
+  is worn at once (operator/wornObjects.js).
+- **Fitted and moving with it** (render/animalTack.js): on a dog, skinned to its parts' nodes (body, neck, head),
+  scaled by its breed's withers and size, and grown round the neck or chest by the breed's build and fur
+  (animalTack.json `kinds.dog`). On a horse, skinned to its figure's bones, a piece on several bones blended by
+  distance. The old saddled horse variant of the figure is no longer used for horses; the kit draws it (an old
+  scene's `tack: true` horse wears saddle, bridle and reins).
+- **The lead and the reins are lines** of the one line simulation (sim/animalTack.js, sim/lines.js; drawn by
+  render/ropes.js). A dog's lead runs from its collar's ring to its handler's hand. Past `letGo` m the hand lets go
+  (the event `leadSlipped`), the lead trails, and it is clipped on again when the dog is back at heel. The reins run
+  from the bit's rings to the rider's hands; tied, to the post. A tied animal stays within reach of its post. The lines
+  are made within `lines.sim.within` m of the eye. Further off, or with nobody holding them, the lead hangs from the
+  collar and the reins rest on the neck as part of the object.
+- **Detail by distance** (animalTack.json `lod`): the close rung draws the full object with its small pieces, nearer
+  and far rungs the lod1 level; past each item's `far` m (× its size) it is not drawn; shadows from the close and near
+  rungs only. No Graphics switch.
+
+**Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/files/rules/animalTack.json`,
+`scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`.
+**Limits:** see [known limitations](../known-limitations.md#animal-tack-feat-461).
+
 ## Predators, and what scares them off
 
 A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather/sea-life.md#sea-life)) goes for

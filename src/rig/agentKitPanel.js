@@ -12,6 +12,8 @@ import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
 import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
+import { tackOffer } from '../sim/animalTack.js';
+import { ANIMAL_LEADS, ANIMAL_TACK } from '../ai/agentKit.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -174,7 +176,7 @@ export function mountKitSection(el, o) {
   function refresh() {
     root.replaceChildren();
     const part = o.part ?? null;
-    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth and bags' : 'Kit: what he carries and wears'));
+    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth, bags and tack' : 'Kit: what he carries and wears'));
     const K = kit();
     const G = gear();
     const L = looks();
@@ -371,7 +373,18 @@ export function mountKitSection(el, o) {
     if (G.cloth) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
     d = group('animalBags', '🎒 Bags');
     d.append(field('Bags', sel(Object.entries(ANIMAL_BAGS).map(([k, B]) => [k, B.label]), G.bags ?? 'none', (v) => setGear({ bags: v === 'none' ? undefined : v }), 'bags')));
-    root.append(mk('p', 'hint', 'Its cloth and bags are saved with the agent.'));
+    /* its tack (FEAT-461): a dog's collar and leash, a horse's saddle, bridle and reins, by its kind (sim/animalTack.js) */
+    const ck = o.creature?.() ?? null;
+    const offer = ck ? tackOffer(ck).filter((t) => t.table === 'tack') : [];
+    if (offer.length) {
+      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle and reins');
+      const on = new Set(G.tack ?? []);
+      for (const t of offer) d.append(field(t.label, check(on.has(t.key), (v) => setGear({ tack: v ? [...on, t.key] : [...on].filter((k) => k !== t.key) }), 'tack:' + t.key), ANIMAL_TACK[t.key]?.needs ? 'Drawn with its ' + ANIMAL_TACK[t.key].needs.join(' or ') : ''));
+      const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => ck === 'dog' || k !== 'hand');
+      d.append(field(ck === 'dog' ? 'Its leash' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
+      d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.'));
+    }
+    root.append(mk('p', 'hint', 'Its cloth, bags and tack are saved with the agent.'));
     }
 
     if (!part || part === 'looks') {

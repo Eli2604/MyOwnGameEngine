@@ -650,3 +650,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
 - **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
   impostors keep one specular and roughness. (WP-AGESKIN)
+
+## Animal tack (FEAT-461)
+
+- **The rider's hands are an estimate**: the reins' middle is pinned to a point above the withers (animalTack.json
+  `anchors.horse.hands`), not to the rider's posed hands. (WP-TACK)
+- **A led horse**: a horse following its handler keeps its reins on its neck; only a dog's lead goes to a hand.
+  (WP-TACK)
+- **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
+  over it. (WP-TACK)
+- **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
+  (WP-TACK)
+- **Only dogs and horses wear tack**: the elephant's howdah and the knights' barding are still the figure's own
+  variants; a donkey, a camel or cattle have none. (WP-TACK)
+- **A dog's blanket and coat, a horse's blanket, harness, pack and pouches are still not drawn** (data only, as before);
+  only the dog's harness and the horse's saddlebags are objects. (WP-TACK)
+- **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
+- **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
+  figure's. (WP-TACK)

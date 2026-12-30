@@ -37,8 +37,8 @@ function hashOf(v) {
 /** What the stand-in is built from (a change in it, its groom too: built again). */
 export function standInKey(A) {
   if (!standsIn(A)) return null;
-  if (A.kind === 'dog') return `dog:${A.dog?.breed}:${A.dog?.size}:${hashOf(A.dog?.groom)}`;
-  if (A.kind === 'animal') return `animal:${A.animal?.species}:${A.animal?.coat}:${A.animal?.size}:${A.animal?.body ?? ''}:${hashOf(A.animal?.groom)}`;
+  if (A.kind === 'dog') return `dog:${A.dog?.breed}:${A.dog?.size}:${hashOf(A.dog?.groom)}:${hashOf(A.kit?.gear)}`;
+  if (A.kind === 'animal') return `animal:${A.animal?.species}:${A.animal?.coat}:${A.animal?.size}:${A.animal?.body ?? ''}:${hashOf(A.animal?.groom)}:${hashOf(A.kit?.gear)}`;
   // (a rigged object: its entry, and its rig as it is: fitted again, built again)
   if (A.kind === 'rigged') return `rigged:${A.rigged?.entry ?? A.entry}:${A.rigged?.rev ?? 0}:${A.rigged?.kind ?? ''}`;
   // (a creature of a renderer of its own: rig/creatureStandIns.js)
@@ -224,6 +224,19 @@ function rigItemMarker(THREE) {
   g.add(plinth, post, ring);
   return g;
 }
+/**
+ * Its tack on it as the world draws it (FEAT-461, render/animalTack.js: its kit's gear; the lead hanging, the reins on its
+ * neck: no line on the stage), after each pose. → the pose.
+ */
+async function withTack(F, e, pose) {
+  if (!e.gear) return pose;
+  const T = await import('../render/animalTack.js');
+  if (!T.wearTack(F, e)) return pose;
+  return (m, t, dt) => {
+    pose(m, t, dt);
+    T.updateTack(F, e, { rung: 0, dist: 0 });
+  };
+}
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
@@ -244,6 +257,7 @@ export async function buildStandIn(A) {
     root = F.root;
     tall = (BREEDS[A.dog?.breed]?.withers ?? 0.6) * (A.dog?.size ?? 1);
     poseFn = (m, t, dt) => dogs.poseDog(F, { anim: m.anim, speed: m.speed }, t, dt);
+    poseFn = await withTack(F, { breed: A.dog?.breed ?? 'shepherd', size: A.dog?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'animal') {
     const animals = await import('../render/animals.js');
     const { COATS } = await import('../models/animal.js');
@@ -263,6 +277,7 @@ export async function buildStandIn(A) {
     root = F.root;
     tall = (SPECIES[sp]?.shoulder ?? 0.4) * (A.animal?.size ?? 1);
     poseFn = animalPoser(F, sp, tall, animals.poseAnimal, root);
+    if (F.beast && !F.fitted) poseFn = await withTack(F, { species: sp, size: A.animal?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'rigged') {
     // (a rigged object of the library, no four-legged one: its own mesh on its skeleton, fitted to the stage)
     const { getEntry } = await import('../models/modelLibrary.js');

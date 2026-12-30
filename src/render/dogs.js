@@ -18,6 +18,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { groundParted } from '../rig/beastGround.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { BeastLimp } from './beastLimp.js';
+import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 import { FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
 import { layQuadDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, CREATURE_DIGITS } from './creatureDigits.js';
@@ -516,6 +517,8 @@ export class DogRenderer {
       // (its toes up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
       poseDogDigits(F, d, eye ? dist : null, pdt);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
+      // (its collar, harness and lead, its kit's, fitted to its breed: render/animalTack.js, FEAT-461)
+      if (wearTack(F, d)) updateTack(F, d, { rung: eye ? animalLod(dist) : 0, dist });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);
       updateCreatureFur(F, dt, d.wx);
@@ -528,6 +531,7 @@ export class DogRenderer {
     for (const [d, F] of this.figs)
       if (!seen.has(d)) {
         this.limp.drop(F);
+        dropTack(F); // (its tack's geometries shared: out before the rest is disposed)
         this.parent.remove(F.root);
         F.root.traverse((o) => o.geometry?.dispose());
         this.figs.delete(d);
