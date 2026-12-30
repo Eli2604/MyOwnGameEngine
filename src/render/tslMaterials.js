@@ -38,6 +38,7 @@ import { apeShellNode } from './tslApeShell.js';
 import { clothNode } from './tslCloth.js';
 import { weatherRows, traceLookups, TRACE_ROWS } from './tslWeather.js';
 import { defaultChartTexture } from '../operator/bodyHairMaskFig.js';
+import { RIV_ROWS } from '../sim/bodyWet.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -585,7 +586,7 @@ export function figureSurface(m = null) {
   const FU0 = m?.userData?.U;
   const headM = !!m?.userData?.head;
   const full = !!FU0?.uWx && patchesOf(m).includes('shader:39');
-  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, 5]] : [])]) : null;
+  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, RIV_ROWS]] : [])]) : null;
   // (WP-RIVULETS: the rivulets' rows (uRv: sim/bodyWet.js rivuletFlow's phases and gate) in the same one array)
   const Rv = WX && FU0.uRv ? (i) => WX.node.element(i.add(WX.at.uRv)) : null;
   const skinK = FP.skin, tone = FP.tone;
@@ -613,12 +614,28 @@ export function figureSurface(m = null) {
     if (FU.uScA && FU.uScB && FU.uSkL && FU.uSkM) {
       const SkR = FU.uSkR ? U('uSkR') : vec4(0);
       const Hd = FU.uHd ? U('uHd') : vec4(0);
+      // (WP-GPUVEINS: skinDetail's relief and veins first, as the GLSL orders them: the bones and veins through the skin of the
+      // head's own region (render/skinRelief.js lines whose region its aG.x 3.25 is within .5 of, as bodyRelief's range: none in
+      // skinRelief.json today, the clavicles and the neck's foot being the trunk's), then the external jugular down the neck's
+      // side (render/tslBody.js skinVeinsNode head: by uSkL.x or the neck's strain uVn.z); their heights into both normals)
+      let vh = null;
+      if (FU.uSkR && HEAD_RELIEF.length) {
+        const R = skinReliefNode(HEAD_RELIEF, vObj, vG.x, SkR);
+        const on = skinK.mul(step(1e-4, SkR.x.add(SkR.y).add(SkR.z).add(SkR.w)));
+        vh = R.h.mul(on);
+        col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+      }
+      if (FU.uVn) {
+        const V = skinVeinsNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR, head: true });
+        col = mix(col, V.color, skinK);
+        vh = vh ? vh.add(V.h.mul(skinK)) : V.h.mul(skinK);
+      }
       const M = skinMarksNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), SkM: U('uSkM'), SkR, Hd });
       pre.push([M.color, M.run()]);
       col = mix(col, M.color, skinK);
       sr = mix(sr, M.rough, skinK);
       // (the tendons' height into both normals, the GLSL's sh and shM: the red's normal, n0, by them)
-      rh = M.hr.mul(skinK);
+      rh = vh ? vh.add(M.hr.mul(skinK)) : M.hr.mul(skinK);
       h = h.add(M.h.mul(skinK)).add(rh);
     }
     // (WP-WGPU3F: a wet face, skinShader.js wxSurf's wet skin under the weather's masks (uSkM.y): darker, glossier, sweat's sheen,
@@ -678,7 +695,7 @@ export function figureSurface(m = null) {
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
       // (WP-HAIRZONE4: the trace chart's rows the body hair's chart is read by: the weather's one array's (WX), else after uWx's)
-      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
+      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, RIV_ROWS]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
       const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : W0.element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
@@ -762,6 +779,11 @@ function figureNeckPack(m) {
   return { FE, vGN: varying(vec4(g, nk.x, nk.y)), vON: varying(vec4(rest, nk.z)) };
 }
 /** (WP-GPUVARY) The surface's world up from the view normal's varying (shader.js wxSurf's transformDirectionByInverseViewMatrix(vNormal).y), not one more varying (three's normalWorldGeometry). */
+/**
+ * (WP-GPUVEINS) The relief's lines on the ICT head's material: those whose region its aG.x (3.25, operator/ictHead.js ICT_AG)
+ * is within .5 of, as the GLSL's bodyRelief picks them by its range (render/skinRelief.js reliefGLSL). None today.
+ */
+const HEAD_RELIEF = RELIEF_FEATURES.filter((f) => Math.abs(3.25 - f.region) < 0.5);
 const upOf = () => normalize(vec4(normalViewGeometry, 0).mul(cameraViewMatrix).xyz).y;
 
 /**

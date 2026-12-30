@@ -34,6 +34,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The hair shadow map's 'sum' material** compiles on its first draw (a small hitch). (745)
 - **The blood colour setting** does not recolour a wound's own wet red in the skin shader (it keeps the shader keys). (753)
 - **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
+- **The wrist band's rivulets run by the forearm's slope** (WP-GPUVEINS): the arm mesh's band past the wrist has its own
+  phase (sim/bodyWet.js `RIV_WRIST`), wet as the hand's region and run along the forearm's bone, so with the wrist bent
+  hard it runs as the forearm does, not as the hand's back past the joint; the hand's own mesh runs by the hand's bone. (767)
+- **The WebGPU head's jugular is worked out on every head fragment** (WP-GPUVEINS): one small function (`tsl_jugular`, its
+  window by head-local height a select) where WebGL's branch skips it off the neck; no bone or vein lines of the head's
+  own region exist in skinRelief.json, so the head's relief draws nothing on either path (the clavicles and the neck's
+  foot are the trunk's, on the body's mesh). (671)
 - **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
 - **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
 - **The head skin collides node against node** (WP-SKINCOLLIDE): its self-collision keeps the cloth's nodes (a 14 mm grid)

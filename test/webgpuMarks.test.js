@@ -81,8 +81,10 @@ test('the face\'s scars and moles: compiled on the ICT head\'s material (the loo
   assert.equal(h.via, 'tsl:figure');
   assert.deepEqual(h.errors, []);
   for (const mark of ['tsl_scar', 'tsl_scarC', 'tsl_spot']) assert.match(h.fs, new RegExp(mark), mark);
-  // (the head is the face's: the body's veins are not on it)
-  assert.doesNotMatch(h.fs, /tsl_skinVeins/);
+  // (WP-GPUVEINS: the jugular on the head's neck as on WebGL, the head's program being the body's; the arms' and hands'
+  // networks not compiled in: the ICT head (aG.x 3.25) never reaches them)
+  assert.match(h.fs, /tsl_jugular/);
+  for (const no of ['tsl_skinVeins', 'tsl_armVeins0', 'tsl_armVeins1', 'tsl_handVeins0']) assert.doesNotMatch(h.fs, new RegExp(no), no);
 });
 
 test('the scars\' inputs: the slots snapScars fills (a scar, then a mole as a point) are the ones the port reads, from the WebGL uniform\'s value', async () => {
@@ -140,6 +142,35 @@ test('the arms\' own veins and the jugular: compiled on the body\'s material, re
   U.uVn.value = [0.9, 0.8, 0.7, 0.6];
   o.update();
   assert.ok(uniformsWith(o, [0.9, 0.8, 0.7, 0.6]).length >= 1, 'uVn followed');
+});
+
+test('the WebGPU head\'s jugular (WP-GPUVEINS, 671): on the ICT head\'s material as WebGL draws it, by the body\'s uSkL and the neck\'s strain, its relief in both normals', async () => {
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  const body = makeOperatorMaterial();
+  const head = makeOperatorHeadMaterial(body);
+  // (the head's uniforms are the body's: one write drives both, at the same rungs, operator/sculptLayers.js applySkin)
+  for (const k of ['uSkL', 'uVn', 'uSkM', 'uSkR']) assert.equal(head.userData.U[k], body.userData.U[k], k);
+  body.userData.U.uSkL.value = [0.57, 0.11, 0.05, 0];
+  body.userData.U.uVn.value = [0.21, 0.23, 0.29, 0.31];
+  const h = onWebGPU(head, withAttrs(new THREE.BoxGeometry(), [['aId', 1], ['aG', 2], ['aAO', 1], ['aUV', 2], ['aRest', 3]]));
+  assert.equal(h.via, 'tsl:figure');
+  assert.deepEqual(h.errors, []);
+  assert.match(h.fs, /tsl_jugular/);
+  assert.ok(uniformsWith(h, [0.57, 0.11, 0.05, 0]).length >= 1, 'uSkL sent from the material');
+  assert.ok(uniformsWith(h, [0.21, 0.23, 0.29, 0.31]).length >= 1, 'uVn sent from the material');
+  // the port's head branch: the veins (head: the jugular alone, by uVn.z: skinDetail's vS off the arms and hands) before the marks,
+  // their heights into the red's normal (rh) as the GLSL's sh and shM; the relief's lines of the head's region as bodyRelief's range
+  const M = read('src/render/tslMaterials.js'), T = read('src/render/tslBody.js');
+  const hb = M.slice(M.indexOf('if (FU && m.userData.head) {'), M.indexOf('} else {', M.indexOf('if (FU && m.userData.head) {')));
+  assert.ok(hb.includes('skinVeinsNode(') && hb.includes('head: true'), 'the head\'s veins');
+  assert.ok(hb.indexOf('skinVeinsNode(') < hb.indexOf('skinMarksNode('), 'veins before the tendons, age and scars, as the GLSL');
+  assert.ok(hb.includes('skinReliefNode(HEAD_RELIEF') && /rh = vh \? vh\.add\(M\.hr/.test(hb), 'the relief, and the heights into n0');
+  assert.match(M, /const HEAD_RELIEF = RELIEF_FEATURES\.filter\(\(f\) => Math\.abs\(3\.25 - f\.region\) < 0\.5\);/);
+  assert.ok(T.includes('const vS = head ? Vn.z :'), 'the neck\'s strain');
+  assert.ok(!/\bnormalView\b/.test(M.replace(/surfaceNormalView|normalViewGeometry/g, '')), 'no normalView: the normal from surfaceNormalView()');
+  // the WebGL program draws the jugular on the head's part (aG.x 2.5..3.5) with the same numbers (VEIN_GLSL, below)
+  const S = read('src/operator/skinShader.js');
+  assert.ok(S.includes('else if(rg<.5||(rg>2.5&&rg<3.5)){vec3 h=headL(p);'), 'WebGL: the jugular on the head\'s part');
 });
 
 test('the veins\' numbers: the GLSL\'s own shapes the port repeats are in operator/skinShader.js as written', () => {
