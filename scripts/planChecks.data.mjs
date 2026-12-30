@@ -3339,4 +3339,23 @@ export const CHECKS = {
         'Choose the preset **Riot** in the graph\'s bar: its stages (gathering, marching, the police line, dispersed) shown read-only; **⧉ Copy into this group** makes it editable for the group.'],
       answer: 'Is the graph clear to draw a group\'s behaviour, and does the arena play it as you expect (the moves round the obstacles, the lit nodes)? What is missing or wrong?', state: 'waiting' },
   ],
+  // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
+  'FEAT-456': [
+    { wp: 'WP-SKILLDOOR', title: 'The climber is his own man: lean build, climbing kit and skill set, no soldier skills', link: '/?mode=rig',
+      steps: ['Open the agents\' library and choose **Climber**: his build is lean (long forearms, narrow waist), his kit a harness, chalk bag, rope and climbing shoes; no rifle.',
+        'His **Skills** tab: a 🪢 Climbing tree (chalk up, bouldering, tie in, belaying, abseil, lead climbing, training) beside jump, swim and parkour\'s climbing nodes; no Military.',
+        'Choose Tom, Jonas or Lena: their archetype now reads **civilian** (swim, jump, vehicles), not soldier.',
+        'If your library had a Climber from before: he is updated to the new archetype and build, unless you had changed those yourself.'],
+      answer: 'Does the climber look and act like a climber now? Are the other archetypes\' skill sets what you expect (see the table in Humans and archetypes)?', state: 'waiting' },
+    { wp: 'WP-SKILLDOOR', title: 'Clips that hold their object: the curtain, the doors, the car', link: '/?mode=rig',
+      steps: ['In the Rig\'s clip list play **Curtain: draw it aside, step through**: a curtain on its rail stands before him; he stands while he draws it aside and steps through only after; the curtain stays where it hangs.',
+        'Play **doorPush**, **doorPull**, **doorSlideL** and **doorCloseR**: a door stands with him; his hand goes to its handle, the door swings or slides with the hand, and he walks through (a pull door: he steps back first).',
+        'Play **carEnter** and **carExit**: the car stands beside him and its door opens and closes with the clip.'],
+      answer: 'Do the objects show and move with the clips? Is his hand on the handle as the door moves?', state: 'waiting' },
+    { wp: 'WP-SKILLDOOR', title: 'Climbers walk through the gym\'s door; people open doors on their way', link: '/?project=climbGym',
+      steps: ['Play the climbing gym and watch a member come in: he walks to the door, takes the handle, opens it, walks through and closes it behind him (or leaves it open; a left-open door shuts again a few seconds later).',
+        'Watch one leave: the same from the inside (a pulled door: a step back while it opens).',
+        'In a scene with enemies and buildings with doors, watch one go through a door: the same, not a shove; far away the door just swings.'],
+      answer: 'Is the door walk-through believable from both sides? Anything that looks wrong (hand off the handle, walking through the leaf)?', state: 'waiting' },
+  ],
 };

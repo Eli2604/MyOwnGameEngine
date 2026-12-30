@@ -22,6 +22,7 @@ import { fromOldLooks } from './oldLooks.js';
 import { fromOldKit } from './oldKits.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
+import UPDATES from '../files/rules/presetUpdates.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -444,7 +445,50 @@ export function ensureLibrary(storage = globalThis.localStorage) {
       /* (storage off: seeded again next time) */
     }
   }
+  // (the presets changed in their files since: the copies left as they were brought up to them, once a version: FEAT-456)
+  let ver = 0;
+  try {
+    ver = +(storage?.getItem(UPDATED) ?? 0) || 0;
+  } catch {
+    ver = 0;
+  }
+  if (ver < (UPDATES.version ?? 1)) {
+    if (updateFromPresets(lib)) saveLibrary(lib, storage);
+    try {
+      storage?.setItem(UPDATED, String(UPDATES.version ?? 1));
+    } catch {
+      /* (storage off: looked at again next time) */
+    }
+  }
   return lib;
+}
+const UPDATED = 'fireSim.agents.presetUpdates';
+/**
+ * The library's copies of the presets brought up to their files where the user left them as they were (FEAT-456
+ * WP-SKILLDOOR: the climber deployed as a climber with his own build and tree, the civilians as civilians, not soldiers;
+ * src/files/rules/presetUpdates.json): each entry's fields are taken from the preset's file where the copy still has
+ * what the preset had before (`was`); a field the user changed is his and kept. In place; → how many copies changed.
+ */
+export function updateFromPresets(lib, presets = AGENT_PRESETS, R = UPDATES) {
+  const J = (v) => JSON.stringify(v ?? null);
+  let n = 0;
+  for (const [name, U] of Object.entries(R?.agents ?? {})) {
+    const P = presets.find((a) => a?.name === name);
+    if (!P) continue;
+    const now = normalizeAgent(P);
+    for (const a of lib) {
+      if (a?.name !== name || a.kind !== 'human') continue;
+      const was = normalizeAgent({ ...a, ...U.was });
+      let changed = false;
+      for (const f of U.fields ?? []) {
+        if (J(a[f]) !== J(was[f]) || J(a[f]) === J(now[f])) continue;
+        a[f] = now[f] == null ? null : JSON.parse(J(now[f]));
+        changed = true;
+      }
+      if (changed) n++;
+    }
+  }
+  return n;
 }
 /** The library by kind, as the picker lists it: [{ kind, label, agents }] (kinds with none left out). */
 export function agentMenu(lib) {

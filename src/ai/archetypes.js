@@ -113,6 +113,29 @@ export const ARCHETYPES = {
     extra: ['horse', 'closeOrder', 'horseArchery', 'knife', 'trailTrace', 'trackTrace', 'bloodTrace', 'brushTrace', 'castLost', 'scentTrace'],
     style: { range: 'bow' },
   },
+  // the climber (FEAT-456 WP-SKILLDOOR, the user's browser check 2026-12-30: "the climber is still modeled from soldier? And
+  // has the same skillset?"): a person of his own, nothing of the soldier's: no weapon, armour, helmet, pack or radio; his
+  // rope at the belt, his climbing shoes, a chalk bag and a harness; the climbing discipline (chalk, bouldering, the ropes,
+  // belaying, abseiling, leading, training, multi-pitch) with the parkour that climbing is (vaults, mantles, the jump and
+  // climb, rock climbing, crimps, overhangs, dynos: the gym's and the crag's levels), jumping and swimming; no fighting
+  climber: {
+    label: 'Climber',
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { tools: [{ id: 'rope', at: 'belt' }], feet: 'climbing', acc: ['chalkBag', 'harness'] } },
+    outfit: { id: 'climber', cloth: [0.24, 0.48, 0.26], mix: 1 },
+    skills: ['climbing', 'jump', 'swim'],
+    extra: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'],
+    style: { range: 'none' },
+  },
+  // a civilian (FEAT-456: the house's family, the gym's staff, the city's people as agents were deployed as soldiers, the
+  // Skills tab's preset the soldier's): his everyday kit (the blank person's), his own clothes, swimming, jumping, the
+  // bicycle, the car and the motorbike; no fighting
+  civilian: {
+    label: 'Civilian',
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 },
+    skills: ['swim', 'jump', 'vehicles'],
+    style: { range: 'none' },
+  },
 };
 
 export const ARCHETYPE_KEYS = Object.keys(ARCHETYPES);
@@ -241,6 +264,15 @@ export const SCULPTS = {
     // (the linen chiton under the linothorax, sandals)
     outfit: [G('breeches', { n: 'Short breeches', mat: 'cotton', col: '#c8bca0' }), G('shirt', { n: 'Chiton', mat: 'cotton', col: '#ddd4bc', ease: 0.16 }), G('boots', { n: 'Sandals', col: '#5a3e24', h: 0.05 })],
     skin: 'tan',
+  },
+  // (FEAT-456: a lean climber's build: long arms for his height, strong forearms and back, light legs; little fat)
+  climber: {
+    label: 'Climber',
+    build: { bones: 'average', layers: 'lean', over: { torsoW: 0.93, waist: 0.92, shoulders: 1.03, upperArm: 1.03, upperArmW: 0.97, foreArm: 1.04, foreArmW: 1.08, hand: 1.04, thighW: 0.9, shinW: 0.9 } },
+    groom: { hair: 'short', beard: 'stubble', hairColour: '#7a5a3a', age: 0.3, regions: { scalp: { len: 0.05, curl: 0.4 } } },
+    // (light stretch trousers, a bright T-shirt, tight climbing shoes)
+    outfit: [G('trousers', { n: 'Climbing trousers', col: '#56606c', ease: 0.05 }), G('tshirt', { col: '#3a8a4a' }), G('boots', { n: 'Climbing shoes', col: '#d8a820', h: 0.06 })],
+    skin: 'light',
   },
   horseArcher: {
     label: 'Horse archer',

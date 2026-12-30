@@ -136,6 +136,7 @@ import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
+import { clipObjectOf, clipLength, travelAt, handTarget } from '../sim/clipObjects.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3722,7 +3723,10 @@ export const CLOTH_CLIPS = { curtainAside: 1.25, clothSlash: 1.25 };
 function curtainAsidePose(t) {
   const D = CLOTH_CLIPS.curtainAside;
   const f = (TAU * t) / 1.1;
-  const p = walkLegs(pose0(), f, 0.34);
+  // (FEAT-456 WP-SKILLDOOR: standing while the hand draws it aside, then the step through, as far as the clip's travel
+  // carries him (src/files/rules/clipObjects.json); it walked on the spot the whole clip, so in the Rig he walked
+  // while he drew it, and in the world he walked into it at the walk's pace)
+  const p = travelLegs(pose0(), 'curtainAside', t);
   const out = env(t, 0, 0.18, D - 0.3, D), sw = sm01((t - 0.18) / 0.62);
   p.spine = [0.06, -0.06 * sin(f) + 0.1 * sw * out, 0];
   p.chest = [0.03, 0.16 * sw * out, 0];
@@ -3766,7 +3770,67 @@ const CLOTH_ACT_CLIPS = {
   curtainAside: [CLOTH_CLIPS.curtainAside, (t) => curtainAsidePose(t)],
   clothSlash: [CLOTH_CLIPS.clothSlash, (t) => clothSlashPose(t)],
 };
-const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside (walking)', clothSlash: 'Cut a way through canvas' };
+const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside, step through', clothSlash: 'Cut a way through canvas' };
+
+/* ---------- doors opened and walked through (FEAT-456 WP-SKILLDOOR; sim/doorWalk.js, src/files/rules/clipObjects.json) ---------- */
+/** A clip's length (s): its tracks' last key. */
+const objectClipLength = (name) => clipLength(name) || 1;
+/** The path walked by t along the clip's travel (m): his strides keep pace with it, so the feet do not slide. */
+function travelled(K, t) {
+  let s = 0, a = travelAt(K, 0);
+  const n = Math.max(2, Math.ceil(t / 0.05));
+  for (let i = 1; i <= n; i++) {
+    const b = travelAt(K, (t * i) / n);
+    s += Math.hypot(b[0] - a[0], b[1] - a[1]) * (b[1] < a[1] - 1e-6 ? -1 : 1);
+    a = b;
+  }
+  return s;
+}
+/**
+ * His legs as the clip carries him (its travel, clipObjects.json): standing where it holds him, walking where it moves
+ * him, as fast as it does (the stride by the path walked, backwards for a step back); stance and walk blended by speed.
+ */
+function travelLegs(p, name, t) {
+  const C = clipObjectOf(name);
+  const L = objectClipLength(name);
+  const a = travelAt(C?.travel, Math.max(0, t - 0.04)), b = travelAt(C?.travel, Math.min(L, t + 0.04));
+  const v = Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(1e-3, Math.min(L, t + 0.04) - Math.max(0, t - 0.04));
+  const k = sm01(v / 0.55);
+  const S = stance(pose0()), W = walkLegs(pose0(), (TAU * travelled(C?.travel, t)) / 1.4, 0.34);
+  for (const q of ['hipsPos', 'hips', 'thighR', 'shinR', 'footR', 'thighL', 'shinL', 'footL']) p[q] = lerpA(S[q], W[q], k);
+  return p;
+}
+/**
+ * A door's clip (doorPush, doorPull, doorSlideL/R, doorCloseR, doorSlideCloseR/L): his legs as the clip carries him,
+ * the hand on its side on the door's handle where the handle is (sim/clipObjects.js handTarget: the leaf's swing or
+ * slide keyed in the clip, the arm's reach kept), the other arm at his side swinging with the walk; his chest and eyes
+ * after the hand, turned back over his shoulder for a door closed behind him.
+ */
+function doorPose(name, t) {
+  const p = travelLegs(pose0(), name, t);
+  const H = handTarget(name, t);
+  const s = H?.s ?? 'R', o = s === 'L' ? 'R' : 'L', sg = s === 'L' ? 1 : -1;
+  const w = H?.w ?? 0;
+  const f = (TAU * travelled(clipObjectOf(name)?.travel, t)) / 1.4;
+  p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+  const rest = (q) => [q === 'L' ? 0.23 : -0.23, 0.93, 0.03 + (q === 'L' ? -1 : 1) * 0.1 * sin(f)];
+  p[o + 'TW'] = rest(o);
+  p[s + 'TW'] = H ? lerpA(rest(s), H.p, w) : rest(s);
+  p.lPole = [1, -0.6, -0.5];
+  p.rPole = [-1, -0.6, -0.5];
+  // (behind him: the chest turned back over the hand's shoulder, the head further; else a little towards it, leant in)
+  const back = H ? H.p[2] < -0.05 : false;
+  const turn = back ? 0.75 * w : 0.18 * w * Math.sign(H?.p[0] ?? 0);
+  p.spine = [0.05 + (back ? 0 : 0.08 * w), 0.4 * turn * (back ? sg : 1), 0];
+  p.chest = [0.02, 0.6 * turn * (back ? sg : 1), 0];
+  p.head = [-0.06, 0.5 * turn * (back ? sg : 1), 0];
+  return p;
+}
+const DOOR_CLIP_NAMES = ['doorPush', 'doorPull', 'doorSlideL', 'doorSlideR', 'doorCloseR', 'doorSlideCloseR', 'doorSlideCloseL'].filter((n) => clipObjectOf(n));
+/** The door clips' lengths (s): sim/doorWalk.js keeps time with them. */
+export const DOOR_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
+const DOOR_ACT_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, [DOOR_CLIPS[n], (t) => doorPose(n, t)]]));
+const DOOR_LABELS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
 
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
@@ -4246,13 +4310,15 @@ const CLIPS = {
   // peeking over a wall and round corners, slicing the pie; the hand torch drawn and put away
   ...PEEK_TORCH_CLIPS,
   ...CLOTH_ACT_CLIPS,
+  // a door by its handle or slid, walked through, closed behind him (FEAT-456: sim/doorWalk.js)
+  ...DOOR_ACT_CLIPS,
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])) };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4261,7 +4327,7 @@ export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stair
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
-  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...PEEK_TORCH_LABELS };
+  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...DOOR_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
 // the retreat's clips (ai/retreat.js): the one-shots, their walking speeds, the aimed one, their names
 Object.assign(ONCE, RETREAT_ONCE);

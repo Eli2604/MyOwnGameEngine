@@ -563,6 +563,28 @@ file. **The fallbacks** (only for a kind with no ranges of its own): a skinned b
 in the library, a fitted body moving as one) the horse's (`beasts.joints.fallback`); an animal of parts with none
 the house cat's (`parted.fallback`). Every quadruped in the library has its own, so none uses them today.
 
+## Clips that keep their object
+
+An interaction clip names the object it works on, so the Rig's stage shows it and moves it with the clip
+(WP-SKILLDOOR). The clips and their objects are in `src/files/rules/clipObjects.json`: per clip the object type
+(`curtain`, `door`, `doorSliding`, `car`), its pivot or attach point in the figure frame (x his left, y up,
+z ahead), whether it faces him (`turn` 180), and three tracks against time: how far it is open (`open` 0..1 or
+`gather`), where his feet are (`travel` [t, x, z]) and which hand is on the handle (`hand` {s, w}).
+
+- `src/sim/clipObjects.js` reads it (pure): `clipObjectState(name, t)` gives the open amount and the travel,
+  `handleAt` the handle's place as the leaf swings or slides, `handTarget` the hand's target clamped to his reach.
+- The figure clips in `operator/rig.js` follow it: `curtainAside` and the door clips (`doorPush`, `doorPull`,
+  `doorSlideL`, `doorSlideR`, `doorCloseR`, `doorSlideCloseL`, `doorSlideCloseR`) put the hand on the handle from
+  the same numbers, and the legs walk only while the travel track moves, so he stands while he opens.
+- `src/rig/clipObjectPreview.js` draws the object on the Rig's stage beside the selected figure: the door rigs of
+  `parts.rig.json` (built by `partsModel` in `rig/partsRig.js`), a stand-in curtain (rail and panels), and for
+  `carEnter`, `carDoorClose`, `carSit` and `carExit` the car rig played by its own part clips (`car.getIn`,
+  `car.getOut`) at the clip's time. The object moves back by the travel, so it stays put while he walks.
+- **The curtain** no longer walks him forward while he draws it: he stands for `curtain.stepFrom` s (at
+  `curtain.standPace` in the world's cloth act, `sim/clothCut.js`) and steps through after.
+
+The world uses the same clips for doors: see [The door walk-through](../people/humans-and-archetypes.md#the-door-walk-through).
+
 ## Hands on what they touch
 
 AAA-23 stage 2 (WP-ANIM2). **The contact hook** (sim/handContacts.js): the action a person is at puts a contact on

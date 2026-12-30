@@ -9,7 +9,7 @@
    "kind": "human",
    "notes": "Search-and-rescue team: a rescuer.",
    "nodeClips": null,
-   "archetype": "soldier",
+   "archetype": "civilian",
    "role": "rifleman",
    "skill": "recruit",
    "rank": "",

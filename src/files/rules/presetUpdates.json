@@ -1,0 +1,91 @@
+{
+  "format": "fireSim.presetUpdates",
+  "version": 1,
+  "note": "The library's copies of the preset agents brought up to their files where the user left them as they were (FEAT-456 WP-SKILLDOOR; ai/agents.js updateFromPresets, run once per version by ensureLibrary). The library is seeded once and never replaced, so a preset changed in its file stays old in a browser that has the library: each entry names the preset (by name), the fields taken from its file (fields) and what they were before (was); a field of the copy that still has its old value is taken from the file, one the user changed is his and kept.",
+  "agents": {
+    "Climber": {
+      "fields": [
+        "archetype",
+        "sculpt",
+        "skills",
+        "body",
+        "notes"
+      ],
+      "was": {
+        "archetype": "soldier",
+        "sculpt": "civilian",
+        "skills": null,
+        "body": {
+          "preset": "shortStocky",
+          "head": 0.98,
+          "neck": 0.8,
+          "neckW": 1.25,
+          "chest": 0.92,
+          "waist": 0.88,
+          "torsoW": 1.18,
+          "shoulders": 1.1,
+          "hips": 1.08,
+          "upperArm": 0.9,
+          "upperArmW": 1.22,
+          "foreArm": 0.9,
+          "foreArmW": 1.2,
+          "hand": 0.95,
+          "thigh": 0.86,
+          "thighW": 1.2,
+          "shin": 0.86,
+          "shinW": 1.18,
+          "foot": 0.93
+        },
+        "notes": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS)."
+      }
+    },
+    "Civilian": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Tom": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Jonas": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Lena": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Ines": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Ravi": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    }
+  }
+}

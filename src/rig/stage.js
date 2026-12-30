@@ -70,6 +70,7 @@ import { ROLLS, rollPoint } from '../ai/evade.js';
 import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
 import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
+import { clipObjectPreview } from './clipObjectPreview.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { openSkillsOverlay, openAnimsOverlay, openAnimEditor, drawTreeSummary } from './overlays.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -4540,6 +4541,11 @@ export function mountRig(root, opts = {}) {
   var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
   stageObj = stageObjects({ scene, camera, renderer, controls, bench: () => bench, props: () => propsStage, propsWire: () => propsWire, panel: () => globalThis.__rigWorkbenchPanel });
   globalThis.__rigStageObjects = stageObj;
+  // (FEAT-456 WP-SKILLDOOR: the object a clip keeps, the curtain, the door in its wall, the car, drawn with it and moving
+  // with it while the picked person plays it: rig/clipObjectPreview.js)
+  // eslint-disable-next-line no-var
+  var clipObj = clipObjectPreview(scene);
+  globalThis.__rigClipObject = clipObj;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -5805,6 +5811,7 @@ export function mountRig(root, opts = {}) {
     }
     // (WP-RIGFIX5: the picked object's gizmo and ✕ kept on it)
     stageObj?.update();
+    clipObj?.update(people() && selected && !standInFor ? selected : null);
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);

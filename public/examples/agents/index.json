@@ -87,7 +87,7 @@
    "thumbnail": "agents/civilian.svg",
    "file": "agents/civilian.agent.json",
    "summary": "No weapon, no kit, everyday clothes: he swims, jumps, drives.",
-   "bytes": 2986
+   "bytes": 2987
   },
   {
    "id": "legionary",
@@ -276,8 +276,8 @@
    "preset": true,
    "thumbnail": "agents/climber.svg",
    "file": "agents/climber.agent.json",
-   "summary": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS).",
-   "bytes": 3283
+   "summary": "Climber: his own (FEAT-456): deployed as a climber, not a soldier: a lean climber's build, his climbing kit (rope at the belt, climbing shoes, a chalk bag, a harness), the climbing tree (chalk,…",
+   "bytes": 4780
   },
   {
    "id": "ninja",
@@ -356,7 +356,7 @@
    "thumbnail": "agents/lena.svg",
    "file": "agents/lena.agent.json",
    "summary": "Search-and-rescue team leader, a paramedic and dog handler.",
-   "bytes": 10210
+   "bytes": 10211
   },
   {
    "id": "tom",
@@ -365,7 +365,7 @@
    "thumbnail": "agents/tom.svg",
    "file": "agents/tom.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10183
+   "bytes": 10184
   },
   {
    "id": "ines",
@@ -374,7 +374,7 @@
    "thumbnail": "agents/ines.svg",
    "file": "agents/ines.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10089
+   "bytes": 10090
   },
   {
    "id": "ravi",
@@ -383,7 +383,7 @@
    "thumbnail": "agents/ravi.svg",
    "file": "agents/ravi.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10129
+   "bytes": 10130
   },
   {
    "id": "kaya",
@@ -401,7 +401,7 @@
    "thumbnail": "agents/jonas.svg",
    "file": "agents/jonas.agent.json",
    "summary": "The casualty: the farmer, hurt in a fall inside his house.",
-   "bytes": 4630
+   "bytes": 4631
   }
  ]
 }
