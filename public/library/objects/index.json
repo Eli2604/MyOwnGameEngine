@@ -11770,7 +11770,13 @@
    "files": [
     "object.glb",
     "lod1.glb",
-    "lod2.glb"
+    "lod2.glb",
+    "lod1.normal.png",
+    "lod1.orh.png",
+    "lod1.color.png",
+    "lod2.normal.png",
+    "lod2.orh.png",
+    "lod2.color.png"
    ],
    "thumb": "thumb.webp"
   },

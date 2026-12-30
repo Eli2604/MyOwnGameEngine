@@ -312,7 +312,8 @@ export function meanEdge(m) {
 /** The angle (degrees) over which an edge is drawn sharp by default (its normals split: creasedMesh). */
 export const CREASE_DEFAULT = 35;
 /** Per-vertex arrays a mesh may carry, and their sizes (copied to the twins a split makes). */
-export const VERTEX_ARRAYS = [['col', 3], ['uv', 2], ['base', 3]];
+// (uv1: a lighter rung's own atlas, objects/lodBake.js, FEAT-464: split and welded with the others)
+export const VERTEX_ARRAYS = [['col', 3], ['uv', 2], ['base', 3], ['uv1', 2]];
 
 /**
  * Its normals for drawing, split at sharp edges: each corner of a face takes the faces round its

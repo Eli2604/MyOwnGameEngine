@@ -12,7 +12,9 @@
  * of the faces it is made from); billboard { planes }), `from` (the level it is made from: 0 the full mesh), `drop` (small pieces dropped:
  * a connected part smaller than this share of the object's size), `materials` (at most this many, the rest
  * merged into the nearest in colour; 0: all kept), `locked` (not made again when the full mesh changes: a
- * hand-made or imported level, or one fixed by hand) and `stale` (locked, and the full mesh changed since).
+ * hand-made or imported level, or one fixed by hand) and `stale` (locked, and the full mesh changed since). A level
+ * made with its detail baked from the full mesh (FEAT-464, objects/lodBake.js) keeps `bake` (normalizeBake: its maps' files
+ * beside its .glb, their size, the uv's metres and the height's range), drawn by render/lodDetail.js.
  * An entry of before (no method) reads as decimate at the ratios it was made with.
  *
  * Level 0 is the object's full mesh (its main file). The thresholds follow render/lod.js pickLevel:
@@ -64,6 +66,20 @@ export function normalizeLodSpec(q = {}, k = 0) {
   };
 }
 
+/**
+ * A level's baked maps (FEAT-464, objects/lodBake.js bakeRung) cleaned: { size, normal, orh, color (file names beside
+ * its .glb), uvScale (m a uv unit of its atlas), height (m: the height map's 0..1 is -height..+height), cutout (a
+ * billboard's: the colour's alpha cuts the card out) }, or null.
+ */
+export function normalizeBake(b) {
+  if (!b || typeof b !== 'object') return null;
+  const name = (v) => (typeof v === 'string' && /^[\w.-]+\.png$/i.test(v) ? v : null);
+  const files = { normal: name(b.normal), orh: name(b.orh), color: name(b.color) };
+  if (!files.normal || !files.orh || !files.color) return null;
+  const pos = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
+  return { size: Math.round(pos(b.size, 256)), ...files, uvScale: pos(b.uvScale, 1), height: pos(b.height, 0.01), ...(b.cutout ? { cutout: true } : {}) };
+}
+
 /** A clean LOD description ({ thresholds, levels }) or null. */
 export function normalizeLod(l) {
   if (!l || typeof l !== 'object' || !Array.isArray(l.levels)) return null;
@@ -74,7 +90,8 @@ export function normalizeLod(l) {
     const triangles = Number.isFinite(+q.triangles) ? Math.max(0, Math.round(+q.triangles)) : 0;
     const vertices = Number.isFinite(+q.vertices) ? Math.max(0, Math.round(+q.vertices)) : 0;
     const S = normalizeLodSpec(q, levels.length);
-    levels.push({ file, triangles, vertices, ...S, ...(S.locked && q.stale ? { stale: true } : {}) });
+    const bake = normalizeBake(q.bake);
+    levels.push({ file, triangles, vertices, ...S, ...(S.locked && q.stale ? { stale: true } : {}), ...(bake ? { bake } : {}) });
   }
   if (!levels.length) return null;
   const src = Array.isArray(l.thresholds) ? l.thresholds : [];

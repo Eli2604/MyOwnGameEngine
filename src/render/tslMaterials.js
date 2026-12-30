@@ -4,12 +4,13 @@ import {
   Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry, normalViewGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
-  vertexColor, mod,
+  vertexColor, mod, Loop, Break, cameraPosition,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { patchesOf } from './shaderPatch.js';
 import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
+import { POM, wallPomDepth, WALL_POM } from './groundBlend.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
@@ -26,6 +27,8 @@ import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, 
 import './tslHairDom.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
+// (a lighter rung's baked detail over its look, FEAT-464)
+import { lodBakeSurface } from './tslLodBake.js';
 import { seaWaves, seaNode } from './tslShore.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
 import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } from './tslPbr.js';
@@ -76,8 +79,9 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port; 'tsl:beast': the hoofed beasts' and the
 // fox's hide shells, render/tslBeastShell.js, WP-BEASTSHELL; 'tsl:ape': the apes' and monkeys' coat, render/tslApeShell.js, WP-APESHELL)
+// ('tsl:lodbake' after it: a lighter rung's baked detail over whichever port draws its look, FEAT-464: render/tslLodBake.js)
 // ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:ape', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:ape', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:lodbake', 'tsl:dust', 'tsl:arch'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -333,6 +337,53 @@ function pbrTap(T, uv, gx, gy, li) {
   return { a: A.div(ks).toVar(), b: B.div(ks).toVar() };
 }
 
+// the wall layers' march depth a layer (constants: no uniform buffer of their own; groundBlend.js wallPomDepth)
+const WALL_DEPTHS = PBR_LAYERS.map((l, i) => [i, wallPomDepth(l.name, l.relief, l.tile)]).filter(([, d]) => d > 0);
+let WALL_U = null;
+/**
+ * The walls' parallax (FEAT-464; render/pbr.js pbrPom on a side projection, WebGL's): on what stands up, the projection
+ * it faces most (x: zy, else z: xy), its uv as its tap reads it (f flips u), the eye in its plane's frame, marched in
+ * uPbrPomW.x steps into the layer's height, the depth × (1 − smoothstep(near, far, the eye's distance)) and faded by the
+ * footprint (horizon.json pom.fade), refined between the last two. → { useX, off (the move in the unflipped uv) }.
+ */
+function wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) {
+  WALL_U ??= reference('value', 'vec4', PBR_UNIFORMS.uPbrPomW);
+  const W = WALL_U;
+  let dep = float(0);
+  for (const [i, d] of WALL_DEPTHS) dep = select(li.equal(i), float(d), dep);
+  const useX = w.x.greaterThanEqual(w.z).toVar();
+  const fx = select(useX, sgn.x, sgn.z.negate()).toVar();
+  const f = vec2(fx, 1);
+  const uv = select(useX, q.zy, q.xy).mul(f).toVar();
+  const gx = select(useX, dqx.zy, dqx.xy).mul(f).toVar(), gy = select(useX, dqy.zy, dqy.xy).mul(f).toVar();
+  const V = eye.V;
+  const Vp = select(useX, vec3(V.z.mul(fx), V.x.mul(sgn.x), V.y), vec3(V.x.mul(fx), V.z.mul(sgn.z), V.y)).toVar();
+  const k = float(1).sub(smoothstep(W.y, W.z, eye.D));
+  const depth = dep.mul(k).mul(float(1).sub(smoothstep(POM.fade[0], POM.fade[1], max(length(gx), length(gy))))).toVar();
+  const off = vec2(0).toVar();
+  If(W.x.greaterThan(0.5).and(abs(n.y).lessThan(0.5)).and(depth.greaterThan(1e-5)).and(Vp.y.greaterThan(0.05)).and(max(w.x, w.z).greaterThan(0.03)), () => {
+    const dir = Vp.xz.negate().div(max(Vp.y, 0.25)).mul(depth).toVar();
+    const stepD = float(1).div(W.x).toVar();
+    const d = float(0).toVar(), prevD = float(0).toVar(), prevGap = float(0).toVar();
+    Loop({ start: 0, end: Math.max(1, WALL_POM.steps | 0), condition: '<=' }, ({ i }) => {
+      If(float(i).greaterThan(W.x), () => {
+        Break();
+      });
+      const gap = float(1).sub(texture(T.A, uv.add(dir.mul(d))).depth(li).grad(gx, gy).w).sub(d).toVar();
+      If(gap.lessThanEqual(0), () => {
+        d.assign(select(i.equal(0), float(0), mix(prevD, d, prevGap.div(max(prevGap.sub(gap), 1e-5)))));
+        Break();
+      });
+      prevD.assign(d);
+      prevGap.assign(gap);
+      d.assign(min(1, d.add(stepD)));
+    });
+    // (back to the unflipped uv: f is ±1 on u)
+    off.assign(dir.mul(d).mul(f));
+  });
+  return { useX, off };
+}
+
 /**
  * pbrSampleD (render/pbr.js): layer L at p (metres) with the unit normal n in the same space, triplanar, each
  * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
@@ -340,8 +391,11 @@ function pbrTap(T, uv, gx, gy, li) {
  * WebGL's (render/tslPbr.js, WP-WGPU3D); the parallax occlusion on paths and paving is not ported (gpuPath.json).
  * wn: the normal the projections are weighted by where not n (WebGL's pbrWN: the voxel surface's face normal where its
  * smoothed normal leans far off it), also the large-scale variation's plane, as WebGL's.
+ * eye (the world's frame only: { V towards the eye, D its distance }): the walls' parallax by distance (FEAT-464, WebGL's
+ * pbrPom on a side projection): a wall layer (brick, ashlar: groundBlend.js wallPomDepth) marched into its height on
+ * what stands up, in full within lodBake.json walls.near m, none past far (wallPom).
  */
-export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
+export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null, eye = null) {
   const T = tablesOf(ctx);
   const li = int(L.add(0.5)).toVar();
   const its = float(1).div(T.rows.element(li).x.mul(scale)).toVar();
@@ -353,10 +407,12 @@ export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
   w = w.mul(w);
   w = w.div(w.x.add(w.y).add(w.z)).toVar();
   const sgn = vec3(sgnOf(n.x), sgnOf(n.y), sgnOf(n.z));
+  // (the walls' march: the side projection the face looks along most, its move in the flipped uv its tap reads)
+  const WP = eye ? wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) : null;
   const AX = [
-    { uv: q.zy, gx: dqx.zy, gy: dqy.zy, np: n.zy, fx: sgn.x, w: w.x, nk: n.x, sw: (t) => t.zyx },
+    { uv: WP ? q.zy.add(select(WP.useX, WP.off, vec2(0))) : q.zy, gx: dqx.zy, gy: dqy.zy, np: n.zy, fx: sgn.x, w: w.x, nk: n.x, sw: (t) => t.zyx },
     { uv: q.xz, gx: dqx.xz, gy: dqy.xz, np: n.xz, fx: sgn.y, w: w.y, nk: n.y, sw: (t) => t.xzy },
-    { uv: q.xy, gx: dqx.xy, gy: dqy.xy, np: n.xy, fx: sgn.z.negate(), w: w.z, nk: n.z, sw: (t) => t.xyz },
+    { uv: WP ? q.xy.add(select(WP.useX, vec2(0), WP.off)) : q.xy, gx: dqx.xy, gy: dqy.xy, np: n.xy, fx: sgn.z.negate(), w: w.z, nk: n.z, sw: (t) => t.xyz },
   ];
   let A = vec4(0), B = vec4(0), nn = vec3(0);
   for (const ax of AX) {
@@ -403,7 +459,9 @@ export function pbrSurface(m, ctx) {
     n = normalize(normalLocal);
     toView = (v) => normalize(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(v, 0))).xyz);
   }
-  const s = pbrLookup(ctx, L, p, n, scale);
+  // (the walls' parallax by distance in the world's frame, FEAT-464)
+  const eye = space === 'world' && WALL_DEPTHS.length ? { V: normalize(cameraPosition.sub(positionWorld)), D: length(cameraPosition.sub(positionWorld)) } : null;
+  const s = pbrLookup(ctx, L, p, n, scale, null, eye);
   const metal = refF(P('uPbrMetal'));
   // (the relief's share: the material's normalScale, as injectPBR's mesh pbrMain)
   let w = { color: s.a, rough: s.r, metal: s.m, h: s.h, n: normalize(mix(n, s.n, refF(P('uPbrNrm')))) };
@@ -974,6 +1032,8 @@ export function nodeMaterialFor(m, env = {}) {
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
+  // (a lighter rung's detail baked from the full mesh: its normal, occlusion, colour and wear, its parallax close, FEAT-464)
+  if (P.patches.includes('lodBake')) s = lodBakeSurface(s, m);
   // (the settled dust's live layer: lifted by its thickness, seen as thick as it is, WP-GPUWORLD3)
   if (P.patches.includes('dustLayer') && m.userData?.dustU) s = dustSurface(s, n, m.userData.dustU);
   // (the islands round the zone: cut out over the zone, coloured by height and slope, WP-GPUWORLD3)

@@ -17,12 +17,42 @@
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 2892
+   "size": 3684
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 1940
+   "size": 2732
+  },
+  {
+   "name": "lod1.normal.png",
+   "type": "image/png",
+   "size": 5206
+  },
+  {
+   "name": "lod1.orh.png",
+   "type": "image/png",
+   "size": 22686
+  },
+  {
+   "name": "lod1.color.png",
+   "type": "image/png",
+   "size": 8109
+  },
+  {
+   "name": "lod2.normal.png",
+   "type": "image/png",
+   "size": 1627
+  },
+  {
+   "name": "lod2.orh.png",
+   "type": "image/png",
+   "size": 6373
+  },
+  {
+   "name": "lod2.color.png",
+   "type": "image/png",
+   "size": 2923
   }
  ],
  "main": "object.glb",
@@ -174,7 +204,7 @@
    {
     "file": "lod1.glb",
     "triangles": 76,
-    "vertices": 85,
+    "vertices": 73,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -182,12 +212,20 @@
     "from": 0,
     "locked": false,
     "drop": 0,
-    "materials": 0
+    "materials": 0,
+    "bake": {
+     "size": 512,
+     "normal": "lod1.normal.png",
+     "orh": "lod1.orh.png",
+     "color": "lod1.color.png",
+     "uvScale": 1.8338,
+     "height": 0.02078
+    }
    },
    {
     "file": "lod2.glb",
     "triangles": 22,
-    "vertices": 33,
+    "vertices": 34,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -195,7 +233,15 @@
     "from": 1,
     "locked": false,
     "drop": 0.03,
-    "materials": 3
+    "materials": 3,
+    "bake": {
+     "size": 256,
+     "normal": "lod2.normal.png",
+     "orh": "lod2.orh.png",
+     "color": "lod2.color.png",
+     "uvScale": 1.8338,
+     "height": 0.02078
+    }
    }
   ]
  },
