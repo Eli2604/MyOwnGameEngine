@@ -506,8 +506,11 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
   `&dress=gym` the body shows.
 - human.html `&arm=raise|raiseL|raiseR|down` (WP-HUMANPOSE, round 315; the controls tab's arm buttons,
   `faceLab.arm(id)`, null the clip's arms): his arms held so the rivulets' way can be seen, e.g.
-  `human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise`: the upper arms out about
-  level and the forearms up (the hands over the elbows), so the forearms' water runs towards the elbows; `raiseL`,
+  `human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise`: the upper arms about
+  level, ahead of him and out to the sides, and the forearms rising before him (the hands over the elbows), so the
+  forearms' water runs towards the elbows (not the surrender's arms out sideways with the forearms straight up: from the
+  figure's rest, the forearm across in front of him, that needs the shoulder past its 90° twist, and the IK then swung the
+  elbow up over the shoulder; ahead of him the twist stays 15° or more within it); `raiseL`,
   `raiseR` one arm (the other the clip's); `down` both hanging nearly straight, the water to the fingers. Each hand is
   put by the climbers' IK within the human joint ranges (operator/rig.js `setIKPose({ hands, elbow, limits: true })`:
   operator/jointLimits.js `hingeIK`, the elbow bent about its own hinge within its range, the shoulder's swing and twist
