@@ -1373,6 +1373,10 @@ function openDoor(city, r, L, m) {
 export const ALARM = JSON.parse(JSON.stringify(ALARM_RULES.alarm));
 const alarmDriver = (city) => city.opts?.alarmDriver ?? ALARM_RULES.driver;
 const SERVICES = new Set(Object.values(ALARM.services).flat());
+/** The kinds of danger its graph knows as flags (cityAlarm.json reach's and services' kinds; 'other' apart). */
+const ALARM_KINDS = [...new Set([...Object.keys(ALARM.reach), ...Object.keys(ALARM.services)])].filter((k) => k !== 'other');
+/** Whom a call goes to, in words. */
+const SERVICE_WORDS = { fire: 'fire brigade', police: 'police', ambulance: 'ambulance' };
 
 /** Is p in reach of a danger still going on (an incident of the last ALARM.dangerFor s)? */
 function dangerAt(city, p, t) {
@@ -1380,7 +1384,11 @@ function dangerAt(city, p, t) {
   return null;
 }
 
-/** A danger at p (kind fire | explosion | gunfire): the residents within its reach run; the first calls for help. */
+/**
+ * A danger at p (kind fire | explosion | gunfire | riot | hurt: someone hurt): the residents within its reach run (a riot:
+ * in off the street; the hurt: nobody runs); onlookers a little further off stop and watch (cityAlarm.json onlookers,
+ * WP-GROUPFLOW3); the first calls for help (the fire brigade, the police, an ambulance: its kind's services).
+ */
 export function alarm(city, kind, p, o = {}) {
   const t = city.t;
   const r0 = o.r ?? ALARM.reach[kind] ?? ALARM.reach.other;
@@ -1397,13 +1405,17 @@ export function alarm(city, kind, p, o = {}) {
   if (o.suspect && !I.suspect) I.suspect = o.suspect;
   if (o.noCall) for (const s of ['fire', 'police']) I.called.add(s);
   // what they do (run; a riot: in, those right by it run) and whom they call: the graph's, or the code's own
-  const how = alarmGraph(city, I, kind, o) ?? { respond: kind === 'riot' ? 'indoors' : 'flee', services: ALARM.services[kind] ?? ALARM.services.other };
+  const how = alarmGraph(city, I, kind, o) ?? { respond: kind === 'riot' ? 'indoors' : ALARM.stay.includes(kind) ? null : 'flee', watch: ALARM.onlookers.kinds.includes(kind), services: ALARM.services[kind] ?? ALARM.services.other };
   for (const r of city.residents) {
     if (r.dead || r.ctl || (r.trip?.flee && t - r.trip.fleeT < ALARM.refleeAfter)) continue;
     if (r.trip?.legs[r.trip.li]?.kind === 'drive' || r.inBus) continue; // (driving, or on a bus: on, away)
     const q = posNow(city, r, t);
     const d = hyp(q[0] - p[0], q[2] - p[2]);
-    if (d > I.r) continue;
+    if (d > I.r) {
+      // (onlookers: a little further off, out of doors, some stop and watch)
+      if (how.watch && d <= I.r + ALARM.onlookers.beyond) onlooker(city, r, I, t, q);
+      continue;
+    }
     // (a riot: those right by it run; the others out of doors go in, those in stay in)
     if (how.respond === 'indoors') {
       if (r.inside) continue;
@@ -1411,6 +1423,7 @@ export function alarm(city, kind, p, o = {}) {
         if (!r.shelterFrom || r.shelterFrom !== I.id) goIndoors(city, r, I, t);
       } else flee(city, r, I, t);
     } else if (how.respond === 'flee') flee(city, r, I, t);
+    else if (how.watch) onlooker(city, r, I, t, q);
     for (const service of how.services) {
       if (I.called.has(service)) continue;
       I.called.add(service);
@@ -1422,10 +1435,11 @@ export function alarm(city, kind, p, o = {}) {
 
 /**
  * The graph of a danger (cityAlarm.json driver 'graph'): its run on the incident (I.flow), stepped with this alarm
- * (a 'danger' event; its kind as flags: fire, explosion, gunfire, riot, other (a kind cityAlarm.json's services do not
- * name), noCall), and what its acts that fired ask: respond 'flee' (a flee act), 'indoors' (a move act: in off the
- * street, those within riotRun m running) or null; services: its call acts' groups ('fire', 'police'), in order.
- * null: the code runs it (driver 'code').
+ * (a 'danger' event; its kind as flags: fire, explosion, gunfire, riot, hurt, other (a kind cityAlarm.json's services
+ * do not name), noCall), and what its acts that fired ask: respond 'flee' (a flee act), 'indoors' (a move act: in off
+ * the street, those within riotRun m running) or null; watch: an order 'watch' (onlookers stop and watch,
+ * WP-GROUPFLOW3); services: its call acts' groups ('fire', 'police', 'ambulance'), in order. null: the code runs it
+ * (driver 'code').
  */
 function alarmGraph(city, I, kind, o) {
   if (alarmDriver(city) !== 'graph') return null;
@@ -1434,15 +1448,15 @@ function alarmGraph(city, I, kind, o) {
     I.flowT = city.t;
   }
   const F = I.flow;
-  for (const k of Object.keys(ALARM.reach)) if (k !== 'other') F.flags[k] = kind === k;
+  for (const k of ALARM_KINDS) F.flags[k] = kind === k;
   F.flags.other = !ALARM.services[kind];
   if (o.noCall) I.noCall = true;
   F.flags.noCall = !!I.noCall;
   const did = stepIncident(city, I, [{ type: 'danger', kind, why: I.why, pos: I.p.slice() }]);
   const services = [];
-  // (whom the city can call: the services cityAlarm.json names; another (an ambulance) not yet)
+  // (whom the city can call: the services cityAlarm.json names: the fire brigade, the police, an ambulance)
   for (const a of did) if (a.call !== undefined && SERVICES.has(String(a.call)) && !services.includes(String(a.call))) services.push(String(a.call));
-  return { respond: did.some((a) => a.move !== undefined) ? 'indoors' : did.some((a) => a.flee !== undefined) ? 'flee' : null, services };
+  return { respond: did.some((a) => a.move !== undefined) ? 'indoors' : did.some((a) => a.flee !== undefined) ? 'flee' : null, watch: did.some((a) => a.order === 'watch'), services };
 }
 /** A danger's graph on to the city's clock (the calls made since, as 'called' events; 'quiet' once nothing is seen of it for dangerFor s): the acts that fired. */
 function stepIncident(city, I, events = []) {
@@ -1464,7 +1478,7 @@ function stepIncidents(city) {
   }
 }
 
-/** A resident calls the fire brigade or the police (world.events) and they come. */
+/** A resident calls the fire brigade, the police or an ambulance (world.events) and they come. */
 function call(city, r, service, I) {
   const w = city.sim?.world;
   I.callN = (I.callN ?? 0) + 1;
@@ -1476,7 +1490,7 @@ function call(city, r, service, I) {
     r.log.push(`${clockText(city.t)} called the police`);
     return;
   }
-  const name = `${r.name} calls the ${service === 'fire' ? 'fire brigade' : 'police'}: ${I.why === 'gunfire' ? 'shots fired' : I.kind} near ${I.p[0].toFixed(0)}, ${I.p[2].toFixed(0)}`;
+  const name = `${r.name} calls the ${SERVICE_WORDS[service] ?? service}: ${I.why === 'gunfire' ? 'shots fired' : I.kind === 'hurt' ? 'someone hurt' : I.kind} near ${I.p[0].toFixed(0)}, ${I.p[2].toFixed(0)}`;
   const ev = { type: 'call', service, pos: I.p.slice(), time: w?.time ?? 0, name, by: r.id };
   w?.events?.push(ev);
   city.events.push(ev);
@@ -1542,6 +1556,21 @@ function flee(city, r, I, t) {
   // (the near ones: on from where they are)
   if (r.near) leg.s = 0;
   r.log.push(`${clockText(t)} flees the ${I.kind}`);
+}
+
+/**
+ * An onlooker (WP-GROUPFLOW3; cityAlarm.json onlookers): out of doors, not watching this one already, cityAlarm.json's
+ * share of them stop where they are, turned to the danger, and watch a while (an activity 'watching'), then on with
+ * their day.
+ */
+function onlooker(city, r, I, t, here) {
+  const O = ALARM.onlookers;
+  if (r.inside || r.watching === I.id || r.trip?.flee) return;
+  if (city.rand() >= O.share) return;
+  r.watching = I.id;
+  const yaw = Math.atan2(I.p[0] - here[0], I.p[2] - here[2]);
+  sendResident(city, r, { kind: 'out', p: here.slice(), yaw, anim: 'idle' }, 'watching', O.watch[0] + city.rand() * O.watch[1]);
+  r.log.push(`${clockText(t)} stops and watches (${I.why ?? I.kind})`);
 }
 
 /** In off the street (a riot near): home if it is near, else the nearest shop; a while there. */

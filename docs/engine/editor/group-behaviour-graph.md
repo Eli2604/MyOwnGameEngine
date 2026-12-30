@@ -4,7 +4,7 @@ A group's behaviour drawn as a graph in the 👥 Groups editor's Behaviour secti
 ([the behaviour graph and the arena](groups.md#the-behaviour-graph-and-the-arena-wp-groupflow-feat-448)), saved in the
 group as `behaviour.graph`, and its test arena as `arena` (WP-GROUPFLOW, FEAT-448). The code: src/ai/groupFlow.js (the
 format, the node graph view, the interpreter), src/ai/groupArena.js (the arena), src/ai/groupFlowPresets.js (the city's and the animals'
-graphs), src/ai/groupFlowWatch.js (the live view), src/files/rules/groupFlow.json (the numbers). Back to [Groups](groups.md).
+graphs), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js (the sim's way to them), src/files/rules/groupFlow.json (the numbers). Back to [Groups](groups.md).
 
 ## The graph
 
@@ -90,8 +90,14 @@ seen: `{ kind, p }`), `noises()` and `events()` (new since the last step), `mome
 WP-GROUPFLOW2: `newFlowRun(flow, { strict: true })` crosses its times rather than reaching them (`inStage`, `after`,
 `time`: `>` not `>=`, the city's own tests); `run.did` the group acts that fired in the last step; `stepFlowSettled(run,
 dt, ctx)` steps again (dt 0, no new events) while it moved on to a stage, so the new stage's start rules have run in the
-same step: what a host that drives the city by the graph reads. A flow's `drives` (`'riot'` | `'alarm'`) marks a group's
-copy of a city graph set to drive that machine.
+same step: what a host that drives the city by the graph reads. A flow's `drives` (`'riot'` | `'alarm'` | `'police'` |
+`'apes'`) marks a group's copy of a city graph set to drive that machine.
+
+WP-GROUPFLOW3: a machine whose code decides its moments puts them to its graph. `flowTell(F, now, type, ctx?, extra?)`
+tells it one (the run on to `now` on its own clock `F.clock`, an event of that type, settled); `flowGate(F, now, type,
+to, ctx?, extra?)` puts a choice to it: true when the graph is in stage `to` already or goes there once told, false
+when it takes no link there (the code then does not take the choice). `machineRun(machine, seed, now)`
+(ai/groupFlowPresets.js) starts a run of the graph driving a machine, stepped once so a link can be taken at once.
 
 ## The test arena
 
@@ -113,9 +119,9 @@ view (src/ai/groupFlowWatch.js `flowInstances`) shows each running one in its st
 | --- | --- | --- | --- |
 | `riot` (City) | world/life/riot.js | riot.json | `gathering` → `marching` → `confront` (the police line) → `dispersed`; each stage's start sets what the crowd does (its phases' `flags`: `march`, `chant`, `vandal`, `disperse`); a rule of every stage calls the police after `call` s |
 | `alarm` (City) | world/life/life.js `alarm` | cityAlarm.json | `danger` → `called` (a `called` event) → `over` (flag `quiet`: nothing seen of it for `dangerFor` s); rules of every stage on each `danger` event: `run` (flee), `indoors` (a riot: move home), `call_fire`, `call_police` by the danger's kind (flags `fire`, `explosion`, `gunfire`, `riot`, `other`; `noCall`) |
-| `police` (City) | world/life/police.js, ai/commanders/pursuit.js | police.json | `crime` → `reported` → `dispatched` → `pursuit` (a stolen car) or `onScene` → `footChase` → `arrested`, `closed` (the report) or `lost`: its links the code's events (`callPolice`, `dispatch`, `pursuit`, `pursuitEnd`, `policeChase`, `arrest`, `report`) |
+| `police` (City) | world/life/police.js, ai/commanders/pursuit.js | police.json | `crime` → `reported` → `dispatched` → `pursuit` (a stolen car; a speeder seen: `crime` → `pursuit`) or `onScene` → `footChase` ⇄ `lost` → `arrested`, `closed` (the report, a speeder's ticket): its links the code's moments (`callPolice`, `speeder`, `dispatch`, `pursuit`, `policeOnScene`, `pursuitLost`, `policeChase`, `lostOnFoot`, `arrest`, `report`) |
 | `gangs` (City) | ai/factions.js, ai/enemies.js, ai/groupMorale.js | factions.json | `turf` → `fight` (a hostile rival seen) → `flight` (morale broken) → `rally` |
-| `apes` (Animals) | sim/apes.js | apes.json | `forage` (by rank round the silverback) ⇄ `travel`; `alarm` (a man within `alertAt`) → `display` (within `displayAt`: the bluff charge); `flee` (a shot, fire) |
+| `apes` (Animals) | sim/apes.js | apes.json | `forage` (by rank round the silverback) ⇄ `travel`; `alarm` (a man within `alertAt`) ⇄ `display` (within `displayAt`: the bluff charge); `flee` (a shot, fire: a rule of every stage): its links the troop's moments (`moveOn`, `arrived`, `man`, `display`, `displayed`, `gone`, `fright`, `calm`) |
 | `wolves` (Animals) | sim/animalLife.js `wildDogStep` | wolfPack.json | `den` → `howl` → `roam` → `hunt` → `kill`; `off` (a man within `shy`) |
 | `herd` (Animals) | sim/herds.js | herds.json (its species' distances: models/animal.js SPECIES) | `graze` → `alert` → `flight` (a man within `fleeAt`, a shot, a hunting pack) → `lookBack` |
 
@@ -134,5 +140,19 @@ what the code does (test/groupFlow2.test.js compares them step by step):
   in off the street, those within `riotRun` running; none → stay) and whom the first of them calls (`call`: `fire`,
   `police`; a service cityAlarm.json does not name is not called).
 
-The others (`police`, `gangs`, `apes`, `wolves`, `herd`) are shown and watched, not run from the graph (stages 3 and 4:
-[the city's behaviour](groups.md#the-citys-behaviour-as-graphs-wp-groupflow2-feat-449)).
+- **a danger's onlookers and the ambulance** (WP-GROUPFLOW3): an order `watch` that fired (the preset's rule `watch`
+  on a fire, a blast, someone hurt: cityAlarm.json `onlookers.kinds`) has some of those a little past its reach stop
+  and watch (someone hurt: within it too); someone hurt (`hurt`) is a kind nobody runs from (`stay`); a `call` to
+  `ambulance` sends one from the hospital.
+- **the police** (WP-GROUPFLOW3; police.json `driver`; `city.opts.policeDriver`): a run on each crime (`C.flow`,
+  started with it); police.js `crimeTo(city, C, state, moment, choice)`: a choice (`callPolice`, `dispatch`,
+  `pursuit`, `policeChase`, `speeder`) by `flowGate`, taken only when the graph goes to that state's stage; an outcome
+  (`policeOnScene`, `pursuitLost`, `lostOnFoot`, `arrest`, `report`) by `flowTell`. The crime's stage is its graph's.
+- **the apes** (WP-GROUPFLOW3; apes.json `driver`; the world's `flowDrivers.apes`): a run on each troop (`T.flow`,
+  started when it is spawned); sim/apes.js `troopTo`: the choices (`fright`, `man`, `moveOn`, `display`) by the gate,
+  the ends (`calm`, `gone`, `arrived`, `displayed`) told. sim/ imports nothing of ai/: it reaches the graphs through
+  sim/flowHost.js, set by ai/groupFlowPresets.js when it loads (no host: the code's own).
+
+The others (`gangs`, `wolves`, `herd`) are shown and watched, not run from the graph (`FLOW_PRESETS[id].why`: the gangs
+are the squad AI's men each choosing on his own, a pack's wolves and a herd's beasts each in their own moment; wolfPack.json
+and herds.json `driver` 'code'): [the city's behaviour](groups.md#the-citys-behaviour-as-graphs-wp-groupflow2-feat-449).

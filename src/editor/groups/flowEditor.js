@@ -248,7 +248,7 @@ export function mountFlowEditor(box, o = {}) {
     if (!presetId && own) {
       const dr = mk('select');
       dr.dataset.id = 'grpFlowDrives';
-      dr.title = 'This graph drives the city’s machine (its riots, its dangers) in place of its preset: from the next one on';
+      dr.title = 'This graph drives the city’s or the animals’ machine (its riots, dangers, crimes and chases, ape troops) in place of its preset: from the next one on';
       dr.add(new Option('Drives nothing in the city', '', false, !own.drives));
       for (const m of CITY_MACHINES) dr.add(new Option(`Drives the city: ${FLOW_PRESETS[m].label}`, m, false, own.drives === m));
       dr.value = own.drives ?? '';
@@ -327,10 +327,10 @@ export function mountFlowEditor(box, o = {}) {
   function drawNote(F = null) {
     note.classList.toggle('bad', problems.length > 0);
     const P = presetId ? FLOW_PRESETS[presetId] : null;
-    const drv = P?.machine ? ` It drives the city (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : ' Shown, not run from the graph yet.';
+    const drv = P?.machine ? ` It drives the ${P.cat === 'animals' ? 'animals' : 'city'} (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : P?.why ? ` Shown and watched, run by its code: ${P.why}.` : ' Shown, not run from the graph yet.';
     const own = presetId ? null : flowShown();
     if (watching) note.textContent = watchNote();
-    else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the city’s ${own.drives === 'alarm' ? 'dangers' : `${own.drives}s`} from the next one on.` : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do.';
+    else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the ${FLOW_PRESETS[own.drives]?.cat === 'animals' ? 'animals’' : 'city’s'} ${FLOW_PRESETS[own.drives]?.runs ?? (own.drives === 'alarm' ? 'dangers' : `${own.drives}s`)} from the next one on.` : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do.';
   }
   function preset(id) {
     presetId = id && FLOW_PRESETS[id] ? id : null;

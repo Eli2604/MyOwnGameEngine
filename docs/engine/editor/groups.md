@@ -344,9 +344,11 @@ it."* The graph's preset menu (the bar above the graph) lists the city's and the
 code unchanged into those files, so a number changed there shows here):
 
 - **City**: *a riot* (gathering → marching: chants and vandalism → the police line → dispersed; riot.json), *a danger:
-  they run, someone calls for help* (a fire, a blast, gunfire, a riot: those in its reach run or go in, the first calls
-  the fire brigade or the police → help on the way → over; cityAlarm.json), *a crime, the police and a car chase* (called
-  in → a patrol car sent → the car chase or the scene → the chase on foot → arrested, the report, or lost; police.json),
+  they run or watch, someone calls for help* (a fire, a blast, gunfire, a riot, someone hurt: those in its reach run or
+  go in, onlookers further off stop and watch, the first calls the fire brigade, the police or an ambulance → help on the
+  way → over; cityAlarm.json), *a crime, the police and a car chase; a speeder chased* (called in, or a speeder seen by a
+  patrol → a patrol car sent → the car chase or the scene → the chase on foot → arrested, the report (a ticket), or lost;
+  police.json),
   *rival gangs meet* (their turf → the fight → broken: flight → rallied; factions.json and the groups' morale).
 - **Animals**: *apes: the troop and its silverback* (foraging by rank round him ⇄ on to another spot; a man near: the
   alert → the display, a bluff charge; flight; apes.json), *wolves: the pack hunts* (the den → the howl → roaming → the
@@ -359,15 +361,25 @@ code unchanged into those files, so a number changed there shows here):
   troops, the wolf packs, the herds), one picked in the menu beside it; its stage marked in the graph (and, where the
   graph runs it, the nodes that fire lit), looked at again every `flow.watchEvery` s (groupFlow.json). Read-only; the
   world is the editor's (a scene or the city playing).
-- **Graphs driving the city**: the riot and the danger-and-call run by their graph (riot.json and cityAlarm.json
-  `driver`: `'graph'`, the default; `'code'`: their code's own): the preset, or a group's copy set to drive it with the
-  bar's **Drives the city** menu (one undo step; the copy's edits drive the next riot or danger; saved in the group as
-  `behaviour.graph.drives`, taken up again when the editor loads). Unchanged, the graph does exactly what the code did
-  (test/groupFlow2.test.js). The format: [the city's graphs](group-behaviour-graph.md#the-citys-graphs).
-- **Stage 3** (not yet): the police, the gangs and the animals run by their graphs too; the reactions the city lacks: a
-  speeder seen by a patrol and chased (only a stolen car is chased now), onlookers who gather and watch, a crash, a fall
-  or a threat as a danger, the ambulance; a riot's fire and vandalism and the police on site as stages of their own.
-  Stage 4: apes among each other (a challenge for the rank), species against species beyond wolves and the hoofed. Stage 5: the
+- **Graphs driving the city**: the riot, the danger-and-call, the police and the apes' troops run by their graph
+  (riot.json, cityAlarm.json, police.json and apes.json `driver`: `'graph'`, the default; `'code'`: their code's own):
+  the preset, or a group's copy set to drive it with the bar's **Drives the city** menu (one undo step; the copy's edits
+  drive the next riot, danger, crime or troop; saved in the group as `behaviour.graph.drives`, taken up again when the
+  editor loads). Unchanged, the graph does exactly what the code did (test/groupFlow2.test.js, test/groupFlow3.test.js).
+  The format: [the city's graphs](group-behaviour-graph.md#the-citys-graphs).
+- **Stage 3** (WP-GROUPFLOW3): the police and the apes run by their graphs: the code's choices (a call made, a patrol
+  car sent, the car chase, the chase on foot, a speeder chased; a troop's flight, alert, moving on, the silverback's
+  display) are taken only where the graph has the link for them, the outcomes (there, stopped, lost, caught, the
+  report; calm, the man gone, there, the display done) told to it: a copy without the chase on foot has nobody run down,
+  one without the display a silverback that only watches. The wolves, the herds and the gangs stay their code's (the
+  note under the graph says why: no machine of their own to run, each wolf, beast or man choosing on his own; wolfPack.json
+  and herds.json `driver` 'code'). New in the city: onlookers who stop and watch a fire, a blast or someone hurt from a
+  little way off; someone hurt (an assault's victim) a danger nobody runs from, an ambulance called from the hospital;
+  a speeder seen by a patrol on its beat and chased, stopped (pulled over, boxed in, the PIT), the ticket written
+  ([police and crime](../people/city-and-crowds.md#police-and-crime)).
+- **Later**: a riot's fire and vandalism and the police on site as stages of their own; the roadblock and the PIT as
+  the graph's choices; a crash and a fall as dangers of their own; the ambulance taking the hurt away. Stage 4: apes
+  among each other (a challenge for the rank), species against species beyond wolves and the hoofed. Stage 5: the
   scenes' groups running their graphs in Play (the interpreter is pure and takes any world through its context).
 
 ## Used everywhere
@@ -391,9 +403,11 @@ code unchanged into those files, so a number changed there shows here):
 
 - src/files/rules/groupsUx.json (the layout: sections, the right pane's foldable groups, the picker, the stage's menu)
 - src/files/rules/groupFlow.json (the behaviour graph and the arena), src/files/rules/riot.json (the riot's numbers and phases),
-  src/files/rules/cityAlarm.json, police.json, apes.json, wolfPack.json, herds.json (the machines' numbers and stages, WP-GROUPFLOW2)
+  src/files/rules/cityAlarm.json, police.json, apes.json, wolfPack.json, herds.json (the machines' numbers and stages, WP-GROUPFLOW2;
+  their drivers, the speeders, the onlookers and the ambulance, WP-GROUPFLOW3)
 - src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
-  (the city's and the animals' graphs; which drives the city), src/ai/groupFlowWatch.js (the live view),
+  (the city's and the animals' graphs; which drives the city), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
+  (how the sim reaches the graphs),
   src/editor/groups/flowEditor.js (the graph editor)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
@@ -403,7 +417,7 @@ code unchanged into those files, so a number changed there shows here):
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
-  test/groupFlow.test.js, test/groupFlow2.test.js
+  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js
 
 ## Limits
 

@@ -28,11 +28,15 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  *    the scene there, the roadblock back on patrol; the stolen car left where it stopped, towed
  *    away after PURSUIT.tow s.
  *  - Lost: further than PURSUIT.loseD m for PURSUIT.lose s, or over PURSUIT.maxT s: back on patrol.
+ *  - A speeder (WP-GROUPFLOW3: police.js speederSeen, a crime 'speeding'): chased the same while he flees (T.speeding);
+ *    one who pulls over (T.pulledOver) is stopped once he stands at the kerb ('pulledOver'); his car not towed: the
+ *    ticket written, he drives on (police.js).
+ *  - The crime's state on the way: H.crimeTo (police.js; its graph told the car lost, WP-GROUPFLOW3).
  *
  * Events: 'pursuit', 'roadblock', 'pit', 'boxedIn', 'pursuitLost', 'pursuitEnd' (world.events and
  * city.events). The pursuit on the crime: C.pursuit = { car, lead, block, t0, state, how }.
  *
- *   startPursuit(city, u, C, H)       H: police.js's hooks { onScene, resumePatrol, freeUnit, leaveAt, log, event }
+ *   startPursuit(city, u, C, H)       H: police.js's hooks { onScene, resumePatrol, freeUnit, leaveAt, log, event, crimeTo }
  *   stepPursuits(city, sim, dtc, H)   (stepPolice, each step)
  */
 // (its numbers in src/files/rules/police.json pursuit, WP-GROUPFLOW2; a copy: a test may change one)
@@ -164,8 +168,10 @@ function stepPursuit(city, sim, C, P, dtc, H) {
   const t = city.t, T = P.car, u = P.lead, c = u.car;
   // (the unit taken off it: its crew out on foot, gone in)
   if (!city.cars.includes(c) || u.state !== 'pursuit') return end(city, C, P, 'lost', H);
+  // a speeder pulled over: stopped at the kerb (WP-GROUPFLOW3)
+  if (T.pulledOver && T.state === 'stop') return stopped(city, sim, C, P, 'pulledOver', H);
   // parked where it was going (the thief out of it): the officers there
-  if (T.state === 'in' || T.state === 'parked' || !T.thief) return stopped(city, sim, C, P, 'parked', H);
+  if (T.state === 'in' || T.state === 'parked' || !(T.thief || T.speeding || T.pulledOver)) return stopped(city, sim, C, P, 'parked', H);
   // way after it
   if (t - P.replanT >= PURSUIT.replan || c.state !== 'drive' || c.e === T.e && c.dir === T.dir && c.s > T.s) {
     if (chaseTo(city, c, T)) P.replanT = t;
@@ -240,7 +246,8 @@ function stopped(city, sim, C, P, how, H) {
   }
   T.flee = false;
   T.chased = null;
-  T.towAt = city.t + PURSUIT.tow;
+  // (a speeder's car is not towed: on his way after the ticket, police.js)
+  T.towAt = C.kind === 'speeding' ? null : city.t + PURSUIT.tow;
   // the thief out of it, on foot (the police's chase on foot: police.js)
   if (r && r !== 'player' && r.drivingCar === T) {
     T.thief = null;
@@ -275,6 +282,7 @@ function end(city, C, P, state, H) {
   const u = P.lead;
   u.car.pursuing = null;
   if (u.state === 'pursuit') H.resumePatrol(city, u);
-  C.state = state;
+  if (H.crimeTo) H.crimeTo(city, C, state, 'pursuitLost', false);
+  else C.state = state;
   H.log(`the pursuit of car ${T.id}: ${state}`);
 }

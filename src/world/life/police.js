@@ -3,12 +3,14 @@ import { buildingIn, entranceFor } from '../gen/city/indoor.js';
 import { pedNear, freeSlot } from '../gen/city/streets.js';
 import { carOnRoad, patrolLoop, sendCar, lanePointNear, removeCar, driveCar } from '../transport/routes/traffic.js';
 import { hourOfDay as hourOf } from '../../sim/clock.js';
-import { posNow, clockText, sendResident, runFrom, releaseResident, holdResident, homeSpotOf, shopNear } from './life.js';
+import { posNow, clockText, sendResident, runFrom, releaseResident, holdResident, homeSpotOf, shopNear, alarm } from './life.js';
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
 import { resolveMelee, applyMelee } from '../../ai/melee.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { startPursuit, stepPursuits } from '../../ai/commanders/pursuit.js';
 import { cursor } from '../../sim/events.js';
+import { flowGate, flowTell } from '../../ai/groupFlow.js';
+import { machineRun } from '../../ai/groupFlowPresets.js';
 import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
 
 /**
@@ -53,9 +55,27 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  *
  * The officers on foot are agents of src/world/life/crowd.js (people of the world near the player, in
  * the police's uniform); in their car they ride in it.
+ *
+ * A speeder (WP-GROUPFLOW3; police.json speeder): now and then (speeder.every s) a private car on the road drives too
+ * fast (speeder.vf × its road's limit, speeder.for s). A patrol car on its beat that sees one within speeder.sight m
+ * going over speeder.over × the limit goes after it (a crime 'speeding', 'speeder' in world.events): the car chase of
+ * src/ai/commanders/pursuit.js (he flees, speeder.flee of them; the others pull over within speeder.pullOver m);
+ * stopped, the officers write the ticket at the car (the report), and he drives on to where he was going.
+ * Someone hurt (an assault's victim) is a danger of kind 'hurt' (life.js alarm): those near call an ambulance.
+ *
+ * Who decides (WP-GROUPFLOW3): police.json `driver` 'graph' (each crime runs the Groups editor's police graph,
+ * ai/groupFlowPresets.js policeFlow, or a group's copy set to drive the city's police: C.flow; its stage the crime's
+ * stage) or 'code'. crimeTo: the choices (called in, a car sent, the car chase, the chase on foot, a speeder seen) are
+ * taken only when the graph takes the link for them; the outcomes (there, stopped, lost on foot or in the car, caught,
+ * the report) are told to it. The same as the code with the preset's graph. city.opts.policeDriver overrides the file's.
  */
 // (its numbers in src/files/rules/police.json, WP-GROUPFLOW2: the Groups editor's police graph reads them there too, ai/groupFlowPresets.js)
 export const POLICE = JSON.parse(JSON.stringify(POLICE_RULES.police));
+/** A speeder's numbers (police.json speeder, WP-GROUPFLOW3). */
+export const SPEEDER = { ...POLICE_RULES.speeder };
+/** The police graph's stage of each of the crime's states (police.json stages). */
+const STAGE_OF = new Map(POLICE_RULES.stages.flatMap((s) => s.states.map((q) => [q, s.id])));
+const policeDriver = (city) => city.opts?.policeDriver ?? POLICE_RULES.driver;
 const NAMES = ['Jansen', 'Peeters', 'Maes', 'Claes', 'Willems', 'Wouters', 'Smit', 'Visser', 'De Vries', 'Mertens', 'Dubois', 'Lambert', 'Hendrickx', 'Bos', 'Vos', 'Mulder', 'Goossens', 'Jacobs'];
 const LOOT = ['a laptop', 'jewellery', 'cash', 'a television', 'a camera', 'a games console', 'watches', 'a bicycle'];
 const hyp = Math.hypot;
@@ -121,6 +141,27 @@ function pushEvent(city, ev) {
   w?.events?.push(e);
   city.events.push(e);
   return e;
+}
+
+/**
+ * Crime C on to the code's state `state` at its moment `type` (WP-GROUPFLOW3). Driven by its graph (C.flow): a choice
+ * (`choice` true) is taken only when the graph is, or once told goes, in that state's stage (ai/groupFlow.js flowGate):
+ * false, and the code does not take it; an outcome is told to the graph (flowTell) and taken all the same. The code's:
+ * at once. Returns whether it was taken.
+ */
+export function crimeTo(city, C, state, type, choice = true) {
+  const F = C.flow;
+  if (!F) {
+    C.state = state;
+    return true;
+  }
+  const to = STAGE_OF.get(state) ?? 'crime';
+  const ctx = { name: 'police', members: () => [], centre: C.at?.slice(), threat: C.at ? [C.at[0], C.at[2]] : null };
+  if (choice) {
+    if (!flowGate(F, city.t, type, to, ctx, { crime: C.kind })) return false;
+  } else if (F.stage !== to) flowTell(F, city.t, type, ctx, { crime: C.kind });
+  C.state = state;
+  return true;
 }
 
 /* ------------------------------------------------------------------ the patrol units */
@@ -238,9 +279,10 @@ export function policeCall(city, { crime = 'disturbance', at, by = null, suspect
     C.state = 'committed';
   }
   if (C.called) return C;
+  // (the graph's choice: no link to its call, and nobody calls)
+  if (!crimeTo(city, C, 'reported', 'callPolice')) return C;
   C.called = t;
   C.caller = by;
-  C.state = 'reported';
   const sus = C.suspect === 'player' ? 'player' : C.suspect?.id ?? null;
   const name = `${by?.name ?? 'A passer-by'} calls the police: ${CRIME_WORDS[crime] ?? crime} near ${at[0].toFixed(0)}, ${at[2].toFixed(0)}`;
   pushEvent(city, { type: 'call', service: 'police', crime, at: at.slice(), pos: at.slice(), suspect: sus, by: by?.id ?? null, name });
@@ -257,6 +299,8 @@ export const CRIME_WORDS = { burglary: 'a break-in', carTheft: 'a car stolen', r
 function newCrime(city, kind, at, o = {}) {
   const P = city.police;
   const C = { id: ++P.crimeN, kind, at: at.slice(), t: city.t, state: 'planned', suspect: o.suspect ?? null, victim: o.victim ?? null, caller: null, unit: null, closed: false, log: [] };
+  // (its graph: police.json driver 'graph', WP-GROUPFLOW3)
+  if (policeDriver(city) === 'graph') C.flow = machineRun('police', C.id, city.t);
   P.crimes.push(C);
   if (P.crimes.length > 80) P.crimes.splice(0, P.crimes.findIndex((q) => !q.closed) > 0 ? 20 : 0);
   return C;
@@ -279,14 +323,15 @@ function freeUnit(city, at) {
 /** Unit u sent to crime C now (a test, a story): to its scene, or after the stolen car. */
 export const dispatchTo = (city, u, C) => dispatchUnit(city, u, C);
 function dispatchUnit(city, u, C) {
-  // (a car theft whose thief is still at the wheel: after the car itself, src/ai/commanders/pursuit.js)
-  if (C.kind === 'carTheft' && C.drivingCar?.thief && C.drivingCar.state !== 'parked') return startPursuit(city, u, C, hooks(city));
+  // (a car theft whose thief is still at the wheel: after the car itself, src/ai/commanders/pursuit.js; the graph's choice)
+  if (C.kind === 'carTheft' && C.drivingCar?.thief && C.drivingCar.state !== 'parked' && crimeTo(city, C, 'pursuit', 'pursuit')) return startPursuit(city, u, C, hooks(city));
+  // (a car sent: the graph's choice; not taken, the call waits)
+  if (!crimeTo(city, C, 'assigned', 'dispatch')) return null;
   const c = u.car;
   u.state = 'toCall';
   u.crime = C;
   u.retire = false;
   C.unit = u;
-  C.state = 'assigned';
   C.waiting = false;
   c.siren = c.emergency = true;
   const to = lanePointNear(city.S, C.at[0], C.at[2]);
@@ -318,10 +363,15 @@ function onScene(city, u) {
   u.sceneT = city.t;
   getOut(city, u);
   u.car.siren = false; // (the lights on, the siren off: render/cityLife.js)
-  C.state = 'onScene';
+  crimeTo(city, C, 'onScene', 'policeOnScene', false);
   logP(city, `unit ${u.id} on the scene of the ${C.kind}`);
   pushEvent(city, { type: 'policeOnScene', crime: C.kind, pos: C.at.slice(), unit: u.id });
   const [q, s] = u.crew;
+  // (a speeder stopped: both at his car, the ticket written: the report)
+  if (C.kind === 'speeding') {
+    for (const a of u.crew) a.task = 'report';
+    return;
+  }
   q.task = C.caller ? 'question' : 'search';
   if (s) s.task = 'search';
 }
@@ -371,11 +421,14 @@ function stepUnit(city, sim, u, dt) {
     if (a.downed) continue;
     // anyone who sees the suspect gives chase (both of them)
     if (sus?.out && !C.caught && a.task !== 'chase' && a.task !== 'escort' && a.task !== 'board' && hyp(sus.p[0] - a.p[0], sus.p[2] - a.p[2]) < POLICE.sight) {
-      for (const b of u.crew) if (!b.inCar) b.task = 'chase';
-      if (C.state !== 'chase') {
-        C.state = 'chase';
-        logP(city, `unit ${u.id}: the suspect seen, a chase on foot`);
-        pushEvent(city, { type: 'policeChase', crime: C.kind, pos: sus.p.slice(), unit: u.id, suspect: sus.player ? 'player' : sus.r.id });
+      // (the chase on foot: the graph's choice)
+      const was = C.state;
+      if (was === 'chase' || crimeTo(city, C, 'chase', 'policeChase')) {
+        for (const b of u.crew) if (!b.inCar) b.task = 'chase';
+        if (was !== 'chase') {
+          logP(city, `unit ${u.id}: the suspect seen, a chase on foot`);
+          pushEvent(city, { type: 'policeChase', crime: C.kind, pos: sus.p.slice(), unit: u.id, suspect: sus.player ? 'player' : sus.r.id });
+        }
       }
     }
     officerTask(city, sim, u, a, C, sus, dt);
@@ -471,7 +524,7 @@ function officerTask(city, sim, u, a, C, sus, dt) {
           a.lostT = null;
           a.task = 'search';
           if (C.state === 'chase') {
-            C.state = 'lost';
+            crimeTo(city, C, 'lost', 'lostOnFoot', false);
             logP(city, `unit ${u.id}: lost him`);
           }
           break;
@@ -535,9 +588,10 @@ function officerTask(city, sim, u, a, C, sus, dt) {
           a.repT = 0;
           if (!C.closed) {
             C.closed = true;
-            C.state = C.caught ? 'arrested' : 'report';
+            crimeTo(city, C, C.caught ? 'arrested' : 'report', 'report', false);
             pushEvent(city, { type: 'report', crime: C.kind, pos: C.at.slice(), unit: u.id, found: !!C.caught });
-            logP(city, `unit ${u.id}: report written (${C.kind}${C.caught ? ', arrested' : ', no one found'})`);
+            logP(city, `unit ${u.id}: ${C.kind === 'speeding' ? 'the ticket' : 'report'} written (${C.kind}${C.caught ? ', arrested' : C.kind === 'speeding' ? '' : ', no one found'})`);
+            if (C.kind === 'speeding') speederOn(city, C);
           }
           a.task = 'board';
         }
@@ -557,7 +611,7 @@ function collar(city, sim, u, a, C, sus) {
     pushEvent(city, { type: 'arrest', suspect: 'player', name: 'You are under arrest', crime: C.kind, pos: sus.p.slice(), unit: u.id, by: a.name });
     logP(city, `${a.name} arrests you (${C.kind})`);
     if (sim?.ai?.player) sim.ai.player.arrestedAt = sim.world?.time ?? 0;
-    C.state = 'arrested';
+    crimeTo(city, C, 'arrested', 'arrest', false);
     for (const b of u.crew) if (!b.inCar) b.task = 'report';
     return;
   }
@@ -578,7 +632,7 @@ function collar(city, sim, u, a, C, sus) {
 function arrest(city, u, a, C, resisted) {
   const r = C.suspect;
   C.caught = true;
-  C.state = 'arrested';
+  crimeTo(city, C, 'arrested', 'arrest', false);
   const pl = holdResident(city, r, 'arrested', 'boundIdle');
   u.prisoner = { resident: r, escort: a, inCar: false };
   for (const b of u.crew) if (!b.inCar) b.task = b === a ? 'escort' : 'report';
@@ -843,6 +897,8 @@ function doStreetCrime(city, C, v) {
   const wit = witness(city, p, 25, 0.5, [r, v]);
   C.callAt = t + (wit ? 8 : 40 + P.rand() * 50);
   C.callBy = wit ?? v;
+  // (someone hurt: a danger of its own, those near call an ambulance and some stop and watch: life.js alarm, WP-GROUPFLOW3)
+  if (C.kind === 'assault') alarm(city, 'hurt', p, { why: `${v.name} hurt (an assault)` });
 }
 
 /* ------------------------------------------------------------------ the player's crimes */
@@ -917,6 +973,113 @@ function leaveAt(city, r, p) {
   r.log.push(`${clockText(city.t)} out of the stolen car`);
 }
 
+/* ------------------------------------------------------------------ speeders (WP-GROUPFLOW3) */
+
+/** A car of the residents' that may speed: a private car on its way somewhere, nobody else's business. */
+const mayspeed = (c) => c.state === 'drive' && (c.kind === 'car' || c.kind === 'suv') && c.dest && !c.emergency && !c.siren && !c.flee && !c.thief && !c.stolen && !c.pursuing && !c.patrol && !c.police && !c.player && !c.phys && !c.speeding && !c.chased;
+
+/** Car c drives too fast from now (SPEEDER.vf × its road's limit, SPEEDER.for s): a test's, a story's; else stepSpeeders'. */
+export function startSpeeding(city, c) {
+  c.vf0 ??= c.vf;
+  c.vf = SPEEDER.vf;
+  c.speeding = { until: city.t + SPEEDER.for };
+  c.log?.push('speeding');
+  return c;
+}
+function stopSpeeding(c) {
+  if (c.vf0 != null) c.vf = c.vf0;
+  c.vf0 = null;
+  c.speeding = null;
+}
+
+/**
+ * The speeders: one now and then (SPEEDER.every s, its own random numbers: the rest of the city's unchanged), slowing
+ * again in time; a patrol car on its beat (its crew aboard) seeing one within SPEEDER.sight m over SPEEDER.over × the
+ * limit goes after it (speederSeen).
+ */
+function stepSpeeders(city) {
+  const P = city.police, t = city.t, S = city.S;
+  if (city.opts.speeders === false) return;
+  P.speedRand ??= rng(city.seed * 977 + 13);
+  P.nextSpeeder ??= t + SPEEDER.every * (0.5 + P.speedRand());
+  if (t >= P.nextSpeeder) {
+    P.nextSpeeder = t + SPEEDER.every * (0.5 + P.speedRand());
+    const can = city.cars.filter(mayspeed);
+    if (can.length) startSpeeding(city, can[Math.floor(P.speedRand() * can.length)]);
+  }
+  for (const c of city.cars) {
+    if (!c.speeding) continue;
+    if (c.chased) continue;
+    if (t > c.speeding.until || c.state !== 'drive') {
+      stopSpeeding(c);
+      continue;
+    }
+    if (c.speedingSeen != null) continue; // (seen, and let go: the graph took no chase)
+    const E = S.edges[c.e];
+    if (!E || c.v <= E.speed * SPEEDER.over) continue;
+    for (const u of P.units) {
+      if (u.kind !== 'patrol' || u.state !== 'patrol' || !u.crew.every((a) => a.inCar)) continue;
+      if (hyp(u.car.x - c.x, u.car.z - c.z) > SPEEDER.sight) continue;
+      speederSeen(city, u, c);
+      break;
+    }
+  }
+}
+
+/**
+ * Patrol u has seen speeder c: a crime 'speeding' (no one called: the patrol saw it), the car chase if the graph takes
+ * it ('speeder': its link from the crime to the chase); he flees (SPEEDER.flee) or pulls over. Returns the crime, or
+ * null (the graph took no chase: the patrol lets him go).
+ */
+export function speederSeen(city, u, c) {
+  const P = city.police, S = city.S;
+  const C = newCrime(city, 'speeding', [c.x, S.y, c.z], { suspect: null });
+  C.state = 'committed';
+  C.drivingCar = c;
+  C.called = city.t;
+  if (!crimeTo(city, C, 'pursuit', 'speeder')) {
+    C.closed = true;
+    c.speedingSeen = city.t;
+    return null;
+  }
+  const E = S.edges[c.e];
+  pushEvent(city, { type: 'speeder', crime: 'speeding', car: c.id, unit: u.id, pos: [c.x, S.y, c.z], v: +c.v.toFixed(1), limit: E?.speed ?? null, name: `a car at ${(c.v * 3.6).toFixed(0)} km/h seen by a patrol car` });
+  logP(city, `unit ${u.id} sees car ${c.id} at ${(c.v * 3.6).toFixed(0)} km/h`);
+  // (where he was going: on his way there again after the ticket)
+  C.resume = { dest: c.dest, onArrive: c.onArrive };
+  startPursuit(city, u, C, hooks(city));
+  if (P.speedRand() >= SPEEDER.flee) {
+    // he pulls over: to the kerb a little ahead, and stops
+    c.flee = false;
+    stopSpeeding(c);
+    c.pulledOver = true;
+    const L = E?.laneLen ?? 0;
+    let to = null;
+    if (L - 2 > Math.max(0, c.s) + 4) to = { e: c.e, dir: c.dir, s: Math.min(L - 2, Math.max(0, c.s) + SPEEDER.pullOver) };
+    else if (c.route?.[c.ri + 1]) {
+      const [e2, d2] = c.route[c.ri + 1];
+      to = { e: e2, dir: d2, s: Math.min(SPEEDER.pullOver, Math.max(2, S.edges[e2].laneLen - 2)) };
+    }
+    if (to) driveCar(city, c, to);
+  }
+  return C;
+}
+
+/** The ticket written: the speeder back to his normal pace and on his way to where he was going. */
+function speederOn(city, C) {
+  const c = C.drivingCar;
+  if (!c || !city.cars.includes(c)) return;
+  stopSpeeding(c);
+  c.pulledOver = false;
+  c.towAt = null;
+  const D = C.resume?.dest;
+  if (c.state === 'stop' && D) {
+    c.wait = 0;
+    driveCar(city, c, D.slot ?? { e: D.e, dir: D.dir, s: D.s }, { onArrive: C.resume.onArrive });
+  }
+  logP(city, `car ${c.id} on its way again`);
+}
+
 export function stepPolice(city, sim, dtc, dt) {
   const P = city.police;
   if (!P) return;
@@ -956,7 +1119,9 @@ export function stepPolice(city, sim, dtc, dt) {
   // the units (in chunks of at most a second of the clock: a chase is quick)
   const n = Math.max(1, Math.ceil(dtc / 1));
   for (let k = 0; k < n; k++) for (const u of P.units.slice()) stepUnit(city, sim, u, dtc / n);
-  // a stolen car chased on the road (src/ai/commanders/pursuit.js)
+  // a speeder now and then; seen by a patrol on its beat, chased (WP-GROUPFLOW3)
+  stepSpeeders(city);
+  // a stolen car (a speeder) chased on the road (src/ai/commanders/pursuit.js)
   stepPursuits(city, sim, dtc, hooks(city));
   // the victims let go (a quarter of an hour), the cells emptied in time
   if (P.victims?.length) {
@@ -989,6 +1154,7 @@ function hooks(city) {
     remove: (cy, c) => removeCar(cy, c),
     log: (s) => logP(city, s),
     event: (ev) => pushEvent(city, ev),
+    crimeTo: (cy, C, state, type, choice) => crimeTo(cy, C, state, type, choice),
   }));
   return H;
 }
