@@ -7,7 +7,8 @@
  *
  *   pupilMm(lux, P)                 → the pupil's diameter (mm) the light asks for (Moon and Spencer)
  *   nearPupil(d, P)                 → how much (mm) a focus at d m narrows it (the near response)
- *   pupilStep(cur, target, dt, P)   → the diameter after dt s (constriction faster than dilation)
+ *   pupilArousal(ew, P)             → mm the emotions widen it by (WP-FACELIFE: fear, anger, pain, eyes.json pupil.emotion)
+ *   pupilStep(cur, target, dt, P, aroused) → the diameter after dt s (constriction faster than dilation; arousal quicker)
  *   vergence(d, A)                  → each eye's turn in (rad) toward a point d m away
  *   eyeAim(verg, lazy, A, out)      → [his left eye's yaw, pitch, his right's yaw, pitch] over the shared gaze (rad, + to his left, up)
  *   lazyOf(face)                    → { left, x, y } the sculpt's lazy eye (sim/faceSculpt.js lazyX, lazyY, lazyLeft)
@@ -30,9 +31,26 @@ export function nearPupil(d, P = EYES.pupil) {
   const N = P.near;
   return N.mm * clamp((N.far - d) / (N.far - N.close), 0, 1);
 }
-/** The pupil after dt s on its way to target: constriction (narrower) by its own, shorter time constant. */
-export function pupilStep(cur, target, dt, P = EYES.pupil) {
-  const tau = target < cur ? P.constrict : P.dilate;
+/**
+ * (WP-FACELIFE) The pupil widened by arousal (mm): each emotion's share of the face (faceAnim.js FaceAnim.ew: { name: 0..1.5 })
+ * × its mm (eyes.json pupil.emotion.mm: fear, anger, pain, a fright…), the sum within 0..max.
+ */
+export function pupilArousal(ew, P = EYES.pupil) {
+  const E = P.emotion;
+  if (!E || !ew) return 0;
+  let mm = 0;
+  for (const n in ew) {
+    const w = ew[n];
+    if (w > 0 && E.mm[n]) mm += w * E.mm[n];
+  }
+  return clamp(mm, 0, E.max);
+}
+/**
+ * The pupil after dt s on its way to target: constriction (narrower) by its own, shorter time constant; widening by
+ * arousal (aroused: WP-FACELIFE) by pupil.emotion.tau when that is quicker than the light's dilate.
+ */
+export function pupilStep(cur, target, dt, P = EYES.pupil, aroused = false) {
+  const tau = target < cur ? P.constrict : aroused && P.emotion ? Math.min(P.dilate, P.emotion.tau) : P.dilate;
   return cur + (target - cur) * (1 - Math.exp(-dt / Math.max(1e-4, tau)));
 }
 /** Each eye's turn in (rad) toward a point d m in front: atan(ipd / 2 / d), at most A.max. */
@@ -94,17 +112,20 @@ export class EyeLife {
   }
   /**
    * dt s on: lux at his eyes (null: kept), focus (m: what he looks at; null: idleFocus), tired and cryRed 0..1 (where they
-   * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on), scale (FEAT-355: his pupil's own size over the eye's, 1).
+   * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on), scale (FEAT-355: his pupil's own size over the eye's, 1),
+   * arousal (WP-FACELIFE: mm the emotions widen it by, pupilArousal's; 0 none).
    */
-  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false, scale = 1 } = {}) {
+  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false, scale = 1, arousal = 0 } = {}) {
     const P = EYES.pupil, A = EYES.aim;
     // (FEAT-352: what is not a number kept out: a NaN here stays in the pupil and the aim for good, and the shader's eye with it)
     const ok = (v) => typeof v === 'number' && Number.isFinite(v);
     if (ok(lux)) this.lux = Math.max(0, lux);
     if (!(dt > 0)) dt = 0;
     const d = ok(focus) && focus > 0 ? focus : P.idleFocus;
-    const want = Math.max(P.min, pupilMm(this.lux ?? 300, P) - nearPupil(d, P));
-    this.mm = pupilStep(this.mm, want, dt, P);
+    // (WP-FACELIFE: fear, anger, pain widen it over what the light and the focus ask for, within min..max)
+    const ar = ok(arousal) && arousal > 0 ? arousal : 0;
+    const want = clamp(pupilMm(this.lux ?? 300, P) - nearPupil(d, P) + ar, P.min, P.max);
+    this.mm = pupilStep(this.mm, want, dt, P, ar > 0);
     this.verg += (vergence(d, A) - this.verg) * Math.min(1, dt * A.ease);
     this.tired += (clamp(ok(tired) ? tired : 0, 0, 1) - this.tired) * Math.min(1, dt * EYES.tired.ease);
     if (!ok(this.mm)) this.mm = P.base;

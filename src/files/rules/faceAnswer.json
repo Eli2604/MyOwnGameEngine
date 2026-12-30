@@ -1,0 +1,45 @@
+{
+  "_": "The face answering what it hears and whom it faces (WP-FACELIFE, AAA-1; operator/faceAnswer.js the logic, operator/faceAnim.js FaceAnim the face that reads it, audio/voiceTap.js the sound's tap). The pupils' answer to the emotions is eyes.json pupil.emotion. docs/engine/people/hair-and-faces.md#the-face-answering.",
+  "voice": {
+    "_": "The mouth from the voice's sound: while his voice plays through WebAudio (a vocal sound of the SoundScape, audio/sound.js vocal; a sound file or a vocal on faces.html) an AnalyserNode on it (fft samples, no smoothing of its own) gives each frame its loudness (the RMS in dB between floor and ceil, 0..1) and the energy's shares in four bands (Hz: b0 the low first formant of oo and ee, b1 the open vowels' first formant, b2 the second formant of ee and eh, b3 the hiss of s, sh, f; a bin under binFloor dB is silence, not counted). Eased: the loudness up by attack s and down by release s, the shares by shares s. gate: the loudness below which the mouth is shut. Each viseme of visemes (faceLife.json visemes' names) has its shares' centre: its weight exp(-d²/sigma²) by the distance d of the frame's shares from it, the weights summed to 1 (the mouth's channels the visemes' blended, the ICT head's own shapes the two weightiest crossfaded). The jaw: open^gamma × jawGain × (jawBase + the blended jaw), within 0..1; the other channels × min(1, open × shapeGain). blend: with a line's spelling going too (the line said and heard), the share of the sound's in the jaw and in the other channels (the spelling's the rest); with no spelling, the sound's alone; with no sound, the spelling's alone (as before). stale: s after the sound's last frame that it still counts.",
+    "fft": 1024,
+    "floor": -52,
+    "ceil": -14,
+    "bands": [[200, 600], [600, 1200], [1200, 3000], [3500, 8000]],
+    "binFloor": -130,
+    "attack": 0.025,
+    "release": 0.09,
+    "shares": 0.05,
+    "gate": 0.06,
+    "gamma": 0.8,
+    "jawGain": 1.1,
+    "jawBase": 0.45,
+    "shapeGain": 2.5,
+    "sigma": 0.28,
+    "visemes": {
+      "OO": [0.62, 0.28, 0.07, 0.03],
+      "OH": [0.38, 0.45, 0.14, 0.03],
+      "AA": [0.18, 0.5, 0.27, 0.05],
+      "EH": [0.3, 0.3, 0.33, 0.07],
+      "EE": [0.46, 0.1, 0.37, 0.07],
+      "S": [0.08, 0.1, 0.27, 0.55],
+      "FV": [0.2, 0.2, 0.3, 0.3]
+    },
+    "blend": { "jaw": 0.7, "shape": 0.35 },
+    "stale": 0.2
+  },
+  "toward": {
+    "_": "Expressions that answer whom or what he faces (operator/faceAnswer.js answerOf, read by faceAnim.js faceStateOf: his answer, the expression's name and amount). The one he faces: whom he is told to look at (lookAtWho), talks to (talkingTo), aims at (aimAt) or targets (target), within near m. The rules in order, the first that holds: when 'wounded' (his own wounds: any of e.wounds, bleeding, or pain over painMin of sim/physiology.js's 0..100; the fresh hit is faceAnim.js's 'hurt' already), 'beast' (the one he faces a beast: ai/sides.js 'beast'), 'hostile' (an enemy: ai/sides.js hostile), 'friendDown' (one of his own down or dead), 'friend' (not an enemy: his side, or one he talks to). expr: the expression; for a hostile, brave (his courage at or over courage) or afraid. His courage 0..1: his own (e.courage), else k over his nerve (ai/experience.js nerveOf: a recruit's larger, a veteran's smaller) plus (aggression - 0.5) × aggression. amount: how strongly it shows (faceAnim.js setState's amount). Shown only where nothing stronger holds (dead, asleep, hurt, shouting, fear of fire, surprise, disgust, anger in a fight, strain, crying, a mood): faceAnim.js expressionOf. ease: how fast (1/s) the face goes to an answer and back from it to calm.",
+    "near": 12,
+    "painMin": 8,
+    "ease": 1.6,
+    "courage": { "k": 0.5, "aggression": 0.4 },
+    "rules": [
+      { "when": "wounded", "expr": "pain", "amount": 0.55 },
+      { "when": "beast", "expr": "fear", "amount": 0.9 },
+      { "when": "hostile", "courage": 0.5, "brave": "anger", "afraid": "fear", "amount": 0.75 },
+      { "when": "friendDown", "expr": "sad", "amount": 0.85 },
+      { "when": "friend", "expr": "joy", "amount": 0.3 }
+    ]
+  }
+}

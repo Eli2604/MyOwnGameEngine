@@ -5,10 +5,13 @@
  *  - Speech: a line's text → visemes (visemesOf: mouth shapes from its letters, English spelling
  *    read roughly: vowels open or round the mouth, m/b/p close it, f/v bring the lip to the teeth,
  *    commas and full stops pause), timed over the line's duration (lipTrack), sampled per frame
- *    (mouthAt). No sound is needed, and none is analysed.
+ *    (mouthAt). No sound is needed; WP-FACELIFE: while his voice plays through WebAudio (a vocal sound, a sound file) its
+ *    loudness and bands move the jaw and pick the visemes (operator/faceAnswer.js, audio/voiceTap.js), blended with the
+ *    spelling's; with no sound the spelling's alone.
  *  - Expressions: calm, strain, fear, pain, anger, shout, dead, ... (faceLife.json emotions): a pose each (EXPRESSIONS); which
  *    one from the owner's state (expressionOf: dead, hurt, shouting, suppressed / afraid, firing /
- *    straining, angry, crying, sad, embarrassed, worried, frowning); an agent's state read off the simulation's fields (faceStateOf).
+ *    straining, angry, crying, sad, embarrassed, worried, frowning; WP-FACELIFE: else his answer to whom he faces, faceAnswer.json
+ *    toward); an agent's state read off the simulation's fields (faceStateOf).
  *  - FEAT-347 (WP-FACEEMO): the emotions' life besides the pose: crying's tears (operator/faceTears.js runs them down his face
  *    close up), the eyes and lids reddened, blushing (E[0]: rising over seconds, fading slower, coming and going), the
  *    brows' action units lining the forehead (operator/faceWrinkles.js). For the eye's own shader (WP-EYES2) the named
@@ -35,6 +38,9 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
 import { EMOTION_KEYS, onEmotionChange, easeOf } from '../sim/faceEmotions.js';
+// (WP-FACELIFE: the mouth from the voice's sound, the face answering whom he faces: operator/faceAnswer.js; the sound's tap)
+import { FACE_ANSWER, easeSound, soundMouth, blendMouth, answerOf } from './faceAnswer.js';
+import { voiceTapOf } from '../audio/voiceTap.js';
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
@@ -187,7 +193,9 @@ for (const n in EXPRESSIONS) EXPRESSIONS[n] = Object.fromEntries(EKEYS.map((k) =
  * fear). Talking has no face of its own (the lips move
  * over whichever it is).
  */
+let byAnswer = false;
 export function expressionOf(s = {}) {
+  byAnswer = false;
   if (s.dead) return 'dead';
   // (one the scene or a script sets: e.expression)
   if (s.expression && EXPRESSIONS[s.expression]) return s.expression;
@@ -205,7 +213,10 @@ export function expressionOf(s = {}) {
   if (s.embarrassed) return 'embarrassed';
   if (s.worried) return 'worried';
   if (s.frowning) return 'frown';
+  // (WP-FACELIFE) his answer to whom he faces (operator/faceAnswer.js answerOf: anger or fear at an enemy by his courage,
+  // a slight smile at a friend, pain at a wound, sad at a friend down), where nothing stronger holds; a mood of joy first
   if (s.joy) return 'joy';
+  if (s.answer?.expr && EXPRESSIONS[s.answer.expr]) return (byAnswer = true), s.answer.expr;
   return 'calm';
 }
 
@@ -339,6 +350,8 @@ export function faceStateOf(e, time = 0) {
     worried: !!e.worried || e.mood === 'worried',
     frowning: !!e.frowning || e.mood === 'frown',
     expression: e.expression ?? null,
+    // (WP-FACELIFE) his face's answer to whom he faces (faceAnswer.json toward), or null
+    answer: answerOf(e, time),
   };
 }
 
@@ -492,6 +505,18 @@ export class FaceAnim {
     this.track = null;
     this.speechT = 0;
     this.mouth = {};
+    // (WP-FACELIFE) the spelling's mouth (mouthAt's), the sound's (faceAnswer.js soundMouth's), its features raw and eased;
+    // his voice (speak's, vocal's: its tap found by it, audio/voiceTap.js) or a tap given (hear); whether the expression is
+    // his answer to whom he faces (setState: eased by faceAnswer.json toward.ease, and back to calm by it)
+    this.spell = {};
+    this.sndM = {};
+    this.sndRaw = { loud: 0, b: [0, 0, 0, 0], on: false };
+    this.snd = { loud: 0, b: [0, 0, 0, 0], on: false };
+    this.sndT = -1;
+    this.voice = null;
+    this.tap = null;
+    this.fromAnswer = false;
+    this.wasAnswer = false;
     this.dirty = true;
   }
 
@@ -501,12 +526,28 @@ export class FaceAnim {
    */
   setState(s, amount = 1) {
     const e = typeof s === 'string' ? s : expressionOf(s);
+    // (WP-FACELIFE: his answer to whom he faces shows at its own amount)
+    const ans = typeof s !== 'string' && byAnswer && EXPRESSIONS[e] ? s.answer : null;
+    if (ans) amount = (Number.isFinite(+amount) ? +amount : 1) * (ans.amount ?? 1);
     const a = Math.max(0, Math.min(1.5, Number.isFinite(+amount) ? +amount : 1));
     if (a !== this.amount) (this.amount = a), (this.dirty = true);
     if (e !== this.expr && EXPRESSIONS[e]) {
+      // (an answer let go eases back to calm as slowly as it came; anything else at its own ease)
+      this.wasAnswer = this.fromAnswer && e === 'calm';
       this.expr = e;
       this.dirty = true;
     }
+    this.fromAnswer = !!ans;
+    return this;
+  }
+
+  /**
+   * (WP-FACELIFE) His voice's sound heard from now: a tap (audio/voiceTap.js tapVoice's: { live, read(out) }) whose loudness
+   * and bands move his mouth while it is live (blended with a line's spelling, if one is said); null: none (his voice's own
+   * tap, found by the voice speak or vocal was given, still counts).
+   */
+  hear(tap) {
+    this.tap = tap ?? null;
     return this;
   }
 
@@ -522,6 +563,7 @@ export class FaceAnim {
     // (his voice, audio/voice.js: its rate sets the line's pace when no length is given, its loudness the jaw's opening)
     if (dur == null && voice?.rate) dur = speechDuration(text) / Math.max(0.5, voice.rate);
     this.loud = voice?.loud ? Math.max(0.75, Math.min(1.3, voice.loud)) : 1;
+    if (voice && typeof voice === 'object') this.voice = voice;
     this.track = text ? lipTrack(text, dur) : null;
     this.speechT = 0;
     return this;
@@ -538,6 +580,7 @@ export class FaceAnim {
     this.track = lipTrack(V.say, Math.max(0.25, dur));
     this.speechT = 0;
     this.loud = voice?.loud ? Math.max(0.75, Math.min(1.3, voice.loud)) : 1;
+    if (voice && typeof voice === 'object') this.voice = voice;
     this.vocalExpr = { expr: V.expr, until: this.t + dur + 0.25, red: V.red ?? 0, tears: V.tears ?? 0 };
     this.dirty = true;
     return this;
@@ -578,7 +621,7 @@ export class FaceAnim {
     return this;
   }
   get speaking() {
-    return !!this.track && this.speechT <= this.track.dur;
+    return (!!this.track && this.speechT <= this.track.dur) || this.snd.on;
   }
 
   /** Where the eyes turn: yaw (+ to his left) and pitch (+ up) in the head's frame, or null. */
@@ -688,6 +731,19 @@ export class FaceAnim {
     return 1 - smooth(u);
   }
 
+  /** (WP-FACELIFE, update's at level 2) his voice's tap read and eased, its mouth made (sndM); silence past stale: shut. */
+  listen(dt) {
+    const tap = this.tap?.live ? this.tap : voiceTapOf(this.voice);
+    if (this.tap && !this.tap.live) this.tap = null;
+    const R = FACE_ANSWER.voice, S = this.snd;
+    const raw = tap ? tap.read(this.sndRaw) : null;
+    if (raw) this.sndT = this.t;
+    else if (S.loud > 0 && this.t - this.sndT > R.stale) S.loud = 0;
+    if (!raw && S.loud <= 0) return void ((S.on = false), (this.sndM.on = false));
+    easeSound(S, raw ?? (this.sndRaw.loud = 0, (this.sndRaw.on = false), this.sndRaw), dt, R);
+    soundMouth(S, R, this.sndM);
+  }
+
   /**
    * A frame: level (faceLod) 2 everything, 1 blinks, 0 nothing. → whether the pose changed (the
    * figure writes it to its material then).
@@ -728,7 +784,8 @@ export class FaceAnim {
     const ex = VE ? VE.expr : this.expr;
     const E = EXPRESSIONS[ex] ?? EXPRESSIONS.calm, C = this.cur;
     // (how fast: the emotion's ease, faceEmotions.json life.ease; WP-EMOTE2: edited in the ✎ Emotions editor)
-    const k = Math.min(1, dt * easeOf(ex));
+    // (WP-FACELIFE: his answer to whom he faces, and the calm after it, by faceAnswer.json toward.ease)
+    const k = Math.min(1, dt * (!VE && (this.fromAnswer || (this.wasAnswer && ex === 'calm')) ? FACE_ANSWER.toward.ease : easeOf(ex)));
     // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
     const amt = VE ? 1 : this.amount;
     for (const key of EKEYS) C[key] += (E[key] * amt - C[key]) * k;
@@ -741,12 +798,16 @@ export class FaceAnim {
     const live = ex === 'pain' ? FACE_REST.livePain : ex === 'strain' || ex === 'fear' || ex === 'crying' ? FACE_REST.liveStrain : FACE_REST.live;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
-    const M = this.mouth;
+    const M = this.mouth, SP = this.spell;
     if (this.track) {
       this.speechT += dt;
-      mouthAt(this.track, this.speechT, M);
+      mouthAt(this.track, this.speechT, SP);
       if (this.speechT > this.track.dur + 0.2) this.track = null;
-    } else M.on = false;
+    } else SP.on = false;
+    // (WP-FACELIFE) his voice's sound, while it plays through WebAudio: its loudness and bands (audio/voiceTap.js), eased,
+    // → a mouth of its own (faceAnswer.js soundMouth), blended with the spelling's; none: the spelling's alone
+    this.listen(dt);
+    blendMouth(SP, this.snd.on ? this.sndM : null, FACE_ANSWER.voice, M);
     const dead = this.expr === 'dead';
     const asleep = this.expr === 'asleep';
     const stillFace = dead || asleep;
