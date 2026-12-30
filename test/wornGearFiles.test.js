@@ -136,7 +136,9 @@ test('the figure made from them: his helmet and pack the files\' levels, what ha
   for (const k of ['aId', 'aUV', 'aAO']) assert.ok(A.helmet.attributes[k] && A.pack.attributes[k], `his shader's ${k}`);
   const fig = new OperatorFigure(A, { zones: false });
   assert.equal(fig.parts.helmet.children[0].geometry, A.helmet);
-  assert.equal(fig.parts.helmet.children[0].material, fig.mat, 'drawn by his own material');
+  // (WP-SHADERCOST: his kit's material, his uniforms in its own small program: operator/shader.js makeOperatorKitMaterial)
+  assert.equal(fig.parts.helmet.children[0].material, fig.kitMat, 'drawn by his kit\'s material');
+  assert.equal(fig.kitMat.userData.U, fig.mat.userData.U, 'his own uniforms');
   assert.equal(fig.parts.pack.children[0].geometry, A.pack);
   fig.setLoadout(fullKit(undefined, { pack: 'rucksack', radio: 'manpack', rope: true }));
   const geos = [];

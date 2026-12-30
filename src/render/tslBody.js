@@ -322,7 +322,7 @@ export const MARKS_GLSL = [
   'if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.45);',
   'sh+=.00005*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}',
   'float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;',
-  'for(int i=0;i<4;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;',
+  'for(int i=0;i<uOpN;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;',
   'float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);',
   'if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;',
   'vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));',

@@ -51,7 +51,7 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears } from './faceTears.js';
@@ -6169,6 +6169,8 @@ export class OperatorFigure {
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
     const opMat = (this.mat = makeOperatorMaterial());
+    // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
+    const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
     const person = new THREE.Group();
     person.name = 'person';
     g.add(person);
@@ -6196,7 +6198,7 @@ export class OperatorFigure {
     person.add(this.sling);
     this.sling.bind(skel, BIND_I);
     const mk = (geo, key) => {
-      const m = this.rigidSkin ? new RigidSkinnedMesh(geo, opMat) : new THREE.Mesh(geo, opMat);
+      const m = this.rigidSkin ? new RigidSkinnedMesh(geo, kitMat) : new THREE.Mesh(geo, kitMat);
       this.lod.push([m, key, -1]);
       m.castShadow = m.receiveShadow = true;
       return m;
@@ -7339,7 +7341,7 @@ export class OperatorFigure {
     const rifle = this.parts.rifle;
     for (const g of Object.values(this.guns)) g.removeFromParent();
     const own = PRIMARY_MESH[kind] === 'own' || PRIMARY_MESH[kind] === 'ownMag';
-    rifle.material = own ? HIDDEN : this.mat;
+    rifle.material = own ? HIDDEN : this.kitMat;
     this.parts.mag.visible = PRIMARY_MESH[kind] !== 'own';
     const g = this.gunMesh(kind);
     if (g) rifle.add(g);
@@ -9918,6 +9920,7 @@ export class OperatorFigure {
     this.group.parent?.remove(this.group);
     disposeBodyHair(this);
     this.mat.dispose();
+    this.kitMat?.dispose();
   }
 }
 // (what is hung on him later, his looks, his kit, his clothes, his weapons put back: fitted to his body too, setBody)

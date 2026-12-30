@@ -390,9 +390,11 @@ test('the second pass: a found surface on or behind the start\'s own plane is a 
   assert.equal(ssrHitOK({ ...ok, Hp: null }), false);
 });
 
-test('the second pass: every miss of the trace blends nothing (the probe or the sky stays); the guard in the trace, the composite and the blended surfaces\' trace', () => {
+test('the second pass: every miss of the trace blends nothing (the probe or the sky stays); the guard in the trace and the composite; the blended surfaces\' misses their own reflection', () => {
   for (const k of [`#define SSRG_PLANE ${SSR_RULES.guard.plane}`, `#define SSRG_PLANE_GROW ${SSR_RULES.guard.planeGrow}`, 'bool ssrHitOK(vec3 P, vec3 Ng, vec3 Hp, float w, vec3 col)', 'isnan(w)', 'isinf(w)']) assert.ok(SSR_GUARD_GLSL.includes(k), k);
-  assert.ok(SSR_TRACE.includes(SSR_GUARD_GLSL) && SSR_BLEND_GLSL.includes(SSR_GUARD_GLSL));
+  assert.ok(SSR_TRACE.includes(SSR_GUARD_GLSL));
+  // (not in the blended surfaces' trace yet: the sea's program text stays as test/pond.test.js pins it)
+  assert.ok(!SSR_BLEND_GLSL.includes('ssrHitOK'));
   const main = SSR_TRACE.slice(SSR_TRACE.indexOf('void main() {'));
   // the misses: the sky, no mask or too rough, no hit, a refused hit; each writes nothing to blend
   assert.equal((main.match(/gl_FragColor = vec4\(0\.0\); return;/g) || []).length, 3);
@@ -407,8 +409,7 @@ test('the second pass: every miss of the trace blends nothing (the probe or the 
   assert.ok(main.includes('vec3 tint = bl > 1e-3 ? clamp(base / bl, 0.0, 2.0) : vec3(1.0);'));
   // the composite: not a number blends nothing (both ways)
   assert.equal((SSR_COMPOSITE.match(/any\(isnan\((r|b)\)\) \|\| any\(isinf\((r|b)\)\) \? vec4\(0\.0\)/g) || []).length, 2);
-  // the blended surfaces (the glass, the sea): a refused hit is a miss, and a miss is their own reflection as it was
-  assert.ok(SSR_BLEND_GLSL.includes('if (dh >= 1.0 || !ssrHitOK(P, N, ssrbView(h, dh), conf, col) || !(conf > 0.0)) return vec4(0.0);'));
+  // the blended surfaces (the glass, the sea): a miss is their own reflection as it was
   assert.ok(SSR_BLEND_GLSL.includes('if (hitT < 0.0) return vec4(0.0);'));
   assert.ok(SSR_BLEND_GLSL.includes('if (uSsrB.x < 0.5) return vec4(0.0);'), 'no copy: none');
   assert.ok(SSR_BLEND_GLSL.includes('return mix(refl, hb.rgb, hb.a);'), 'confidence 0: the reflection it had');

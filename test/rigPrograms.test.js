@@ -32,23 +32,30 @@ async function rigSoldier(rigidSkin) {
   return fig;
 }
 
-test("the default soldier at the Rig's open: his programs under the rules' ceilings, his own physical program once", async () => {
+test("the default soldier at the Rig's open: his programs under the rules' ceilings, his own physical program once, his kit's once", async () => {
   const fig = await rigSoldier(RULES.rig.rigidSkin);
   const V = programVariants(fig.group);
   const list = [...V].map(([k, e]) => `${k} (${e.objects.length})`).join('\n');
   const phys = [...V.values()].filter((e) => e.physical);
   assert.ok(phys.length <= RULES.rig.maxFigurePhysical, `his physical programs: ${phys.length} > ${RULES.rig.maxFigurePhysical}\n${list}`);
   assert.ok(V.size <= RULES.rig.maxFigurePrograms, `his programs: ${V.size} > ${RULES.rig.maxFigurePrograms}\n${list}`);
-  // (and it is the skinned one: his rifle, magazine, carbine, helmet and pack in it with his body)
-  const op = [...V].find(([k]) => k.includes('operator-'));
+  // (his body's the skinned one; WP-SHADERCOST: his rifle, magazine, carbine, helmet and pack in his kit's own small program
+  // (operator/shader.js makeOperatorKitMaterial), skinned as rigid parts, not in his body's)
+  const op = [...V].find(([k]) => k.includes('operator-v'));
   assert.ok(op && op[0].includes('|skin|'), 'his program skinned');
-  for (const n of ['rifle', 'mag', 'secondary']) assert.ok(op[1].objects.includes(n), `${n} drawn with his skinned program`);
+  const kit = [...V].find(([k]) => k.includes('operator-kit-'));
+  assert.ok(kit && kit[0].includes('|skin|'), 'his kit\'s program skinned (rigid parts)');
+  for (const n of ['rifle', 'mag', 'secondary']) assert.ok(kit[1].objects.includes(n) && !op[1].objects.includes(n), `${n} drawn with his kit's program`);
 });
 
-test('without the rigid skin his program was asked for twice (skinned and not): what the ceiling keeps from coming back', async () => {
+test('without the rigid skin: his body\'s program once (skinned), his kit\'s once (unskinned); his whole program never twice', async () => {
   const fig = await rigSoldier(false);
-  const phys = [...programVariants(fig.group).values()].filter((e) => e.physical);
+  const V = [...programVariants(fig.group)];
+  const phys = V.filter(([, e]) => e.physical);
   assert.equal(phys.length, 2);
+  // (WP-SHADERCOST: until then the second was his whole program unskinned, for what hangs on a bone)
+  assert.equal(phys.filter(([k]) => k.includes('operator-v')).length, 1, 'his own program once');
+  assert.ok(phys.some(([k]) => k.includes('operator-kit-') && !k.includes('|skin|')), 'his kit\'s unskinned');
 });
 
 test('a rigid skinned part: every vertex where it is in its own frame, wherever it hangs; its bounds and ray casts its geometry\'s', () => {

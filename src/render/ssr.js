@@ -316,8 +316,9 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 /**
- * (WP-SSR2, second pass) ssrHitOK's GLSL, shared by the trace and the blended surfaces' own: the found surface in front
- * of the start's plane (the depth's normal), the weight and the colour finite numbers. false: a miss.
+ * (WP-SSR2, second pass) ssrHitOK's GLSL, in the trace: the found surface in front of the start's plane (the depth's
+ * normal), the weight and the colour finite numbers. false: a miss. (Not yet in the blended surfaces' own trace: the
+ * sea's program text is pinned by test/pond.test.js; a later pass with the lead re-pinning it.)
  */
 export const SSR_GUARD_GLSL = /* glsl */ `
 #define SSRG_PLANE ${f(RULES.guard.plane)}
@@ -689,7 +690,6 @@ export const SSR_BLEND_GLSL = /* glsl */ `
 #define SSRB_FAR ${f(RULES.fade.far)}
 #define SSRB_TOWARD ${f(RULES.fade.toward)}
 #define SSRB_EDGE ${f(RULES.fade.edge)}
-${SSR_GUARD_GLSL}
 uniform sampler2D tSsrBColor;
 uniform highp sampler2D tSsrBDepth;
 uniform mat4 uSsrBProj, uSsrBProjInv;
@@ -749,12 +749,7 @@ vec4 ssrBlendV(vec3 P, vec3 N) {
   float thh = SSRB_THICK + SSRB_THICK_GROW * -(O + R * hitT).z;
   float conf = smoothstep(0.0, SSRB_SCREEN, e) * (1.0 - smoothstep(1.0 - SSRB_FAR, 1.0, hitT / uSsrB.w))
     * (1.0 - smoothstep(SSRB_TOWARD, SSRB_TOWARD + 0.3, R.z)) * (1.0 - SSRB_EDGE * clamp(hs.w / thh, 0.0, 1.0));
-  vec3 col = textureLod(tSsrBColor, h, 0.0).rgb;
-  // (WP-SSR2, second pass: the found surface in front of the surface's own plane (not the wall round a pane, nor the
-  // room behind it), the confidence and colour finite numbers; else a miss: its own reflection stays)
-  float dh = textureLod(tSsrBDepth, h, 0.0).r;
-  if (dh >= 1.0 || !ssrHitOK(P, N, ssrbView(h, dh), conf, col) || !(conf > 0.0)) return vec4(0.0);
-  return vec4(clamp(col, vec3(0.0), vec3(6.0e4)), clamp(conf, 0.0, 1.0));
+  return vec4(clamp(textureLod(tSsrBColor, h, 0.0).rgb, vec3(0.0), vec3(6.0e4)), conf);
 }
 vec3 ssrOverV(vec3 refl, vec3 P, vec3 N) {
   vec4 hb = ssrBlendV(P, N);

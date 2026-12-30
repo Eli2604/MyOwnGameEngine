@@ -149,8 +149,9 @@ the sky or the probe (render/ssr.js `SSRPass`, one pass of [the frame's chain](l
   cannot meet that wall again or what is behind it (the hierarchical march's false candidates on big flat walls; a
   pane's ray on the wall round it, or a placed window's on the room behind it), and only with a finite weight and
   colour. Anything else is a miss, and a miss writes nothing to blend: the pixel keeps the probe's or the sky's
-  reflection it was drawn with (the trace, the composite, which also drops a value that is not a number, and the
-  window glass's and the sea's own trace alike). The Fresnel, the wet lift and the start's offset are the depth's
+  reflection it was drawn with (the trace, and the composite, which also drops a value that is not a number; the
+  window glass's and the sea's own trace already keep their own reflection on a miss, the plane guard not yet in it:
+  the sea's program text is pinned by test/pond.test.js). The Fresnel, the wet lift and the start's offset are the depth's
   normal's: the normal map's detail bends the ray alone (a bend toward grazing made a dull wall a 92 % mirror), and a
   ray it bends under the surface's plane is mirrored about the depth's normal. A metal drawn black gives its
   reflection no hue (its tint once put the reflection out). Where the chain's levels cannot be set (its texture not
