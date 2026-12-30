@@ -190,6 +190,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Weapons
 
+- **The archer's draw grip is a pose, not a grip solved on the string** (WP-BOW3): the human rig's `bowString` hand pose (a
+  fist hooked on the string) at the bow's `draw.handRung` or closer, a plain fist further; the fingers are not closed on
+  the string's mesh, and the arrow carried from the quiver to the string is in the relaxed hand, not pinched. See
+  [Bows](people/combat-and-weapons.md#bows).
+- **The sim does not know the archer walked on with his bow in hand** (WP-BOW3): the figure keeps it in his hand on the
+  move past `draw.stowAfter` (operator/bowRig.js), but the act's and the soldier's `m.bowHeldUntil` runs out by the clock,
+  so his next shot plays `bowTake` with the bow already in his hand; the figure keeps it in the hand through that take
+  (the hand's reach over his shoulder still plays).
+
 - **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js
   `GUNS.carbine`, the clips baked from them). A man with the 5.56 mm carbine as his primary is held as it and weighs 2.7 kg
   in `HANDLING` (his own gun is 3.49 kg loaded); his rounds, wound and recoil are the 5.56 carbine's and the rifle's. Renaming

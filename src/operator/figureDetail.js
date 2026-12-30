@@ -44,6 +44,7 @@ import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 import { tuned } from '../rig/rigTuning.js';
 import { heldGripRadius, gunGrip } from './heldItems.js';
+import { drawHandPose } from './bowRig.js';
 import { handState, shapedRig, clearPalm, handsMesh } from './handSculpt.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
@@ -410,6 +411,11 @@ export function handPoseOf(fig, s) {
   const own = fig.handPose?.[s];
   if (own) return own;
   if (fig.ikHand?.[s]) return fig.ikHand[s];
+  // (the bow's string in the right hand: a fist hooked on it, the draw grip close up, a plain fist further: WP-BOW3)
+  if (s === 'R') {
+    const d = drawHandPose(fig, !fig.detail ? RUNG.FIGURE : fig.rung ?? RUNG.NEAR);
+    if (d) return d;
+  }
   if (onGrip(fig, s)) {
     const r = gunGrip(fig.styleKind ?? fig.primaryKind, s);
     return r ? `grip:${r}` : 'grip:bind';

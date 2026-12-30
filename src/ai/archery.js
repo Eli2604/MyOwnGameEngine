@@ -9,9 +9,11 @@
  * hand back to the anchor under the jaw, the string with it, the limbs bending), hold (aimed), loose (the arrow away
  * from the nock, the string snapping back), recover (the bow lowered).
  *
- *   BOW                    { length, brace, bend, take, nock, draw, hold, loose, recover, stowAfter, arrow, anchor, jaw,
+ *   BOW                    { length, brace, bend, take, nock, draw, hold, loose, recover, stowAfter, every, handRung, arrow, anchor, jaw,
  *                          turnHips, turnChest, turnNeck, turnHead, nod, wristL, wristR } (live; WP-ARMS2: the anchor under
- *                          the jaw and the side-on turn by the numbers: test/archery.test.js measures the draw hand at it)
+ *                          the jaw and the side-on turn by the numbers: test/archery.test.js measures the draw hand at it;
+ *                          WP-BOW3: every, the least s between a soldier's arrows (ai/soldier.js); handRung, the furthest
+ *                          rung (render/people.js RUNG) his draw hand is the draw grip on the string at, a plain fist past it)
  *   CARRY                  where it is carried and the hands' points about it (the file's carry.*, live): back (the bow's
  *                          grip on his back, figure space), backUp (its limbs' way there), backHand, lowHand, quiverHand,
  *                          set (the wrists' and the grip's points of the take, the nock and the stow), quiver (the quiver
@@ -29,7 +31,7 @@
 import { gearRigs } from './gearRigs.js';
 import { tuned } from '../rig/rigTuning.js';
 
-const DEF = { length: 0.71, brace: 0.17, bend: 0.1, take: 0.7, nock: 0.55, draw: 0.7, hold: 0.45, loose: 0.08, recover: 0.55, stowAfter: 3, arrow: 0.78, anchor: [-0.018, 1.495, 0.066], jaw: [-0.012, -0.105, 0.06], turnHips: -1.1, turnChest: -0.1, turnNeck: 0.35, turnHead: 0.43, nod: 0.06, wristL: [0.034, 0.012, -0.0954], wristR: [-0.0265, -0.068, -0.0694] };
+const DEF = { length: 0.71, brace: 0.17, bend: 0.1, take: 0.7, nock: 0.55, draw: 0.7, hold: 0.45, loose: 0.08, recover: 0.55, stowAfter: 3, every: 2.5, handRung: 0, arrow: 0.78, anchor: [-0.018, 1.495, 0.066], jaw: [-0.012, -0.105, 0.06], turnHips: -1.1, turnChest: -0.1, turnNeck: 0.35, turnHead: 0.43, nod: 0.06, wristL: [0.034, 0.012, -0.0954], wristR: [-0.0265, -0.068, -0.0694] };
 const CARRY_DEF = { back: [0.02, 1.24, -0.21], backUp: [0.55, 0.83, 0], backHand: [0.17, 1.56, -0.1], lowHand: [0.2, 1.02, 0.24], quiverHand: [-0.24, 1.0, -0.06], set: [-0.04, 1.45, 0.47], quiver: [-0.275, 0.83, -0.03], quiverUp: [0.1, 1, 0.25] };
 const REF = gearRigs('weapon').find((r) => r.id === 'bow');
 /** The bow's draw, from its rig file (defaults where it says nothing). */

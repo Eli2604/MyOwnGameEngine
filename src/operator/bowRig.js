@@ -8,7 +8,9 @@
  *   in the left hand from the moment the hand closes on it in bowTake (TAKE_GRAB) through bowDraw, and BOW.stowAfter s
  *                    after; then put back on his back by the bowStow clip (the take backwards: the hand over his left
  *                    shoulder, letting go of it there; WP-ARMS2), which this plays itself when the time is up and he is
- *                    not busy with another clip of his own (a moving or busy man: eased back over a quarter second)
+ *                    not busy with another clip of his own (a moving or busy man keeps it in his hand until he is free
+ *                    to play it, WP-BOW3: it never glides onto his back on the move; only a figure with no bowStow clip
+ *                    has it eased back over a quarter second)
  *   in the fist      its grip where the left fist's grip point is, along the fist's way through it (the knife's,
  *                    mirrored): the handle in the fist always; on the aim the hand (not the bow) turned so the bow is
  *                    upright with its back to the target, within the wrist's limits (operator/heldItems.js clampWrist),
@@ -16,7 +18,9 @@
  *   on the aim       raised (bowPhase raise): its limbs upright, its back towards the target (his figure's +z)
  *   the string       on the draw hand's fingers (the right hand's grip point) from the arrow on the string to the loose:
  *                    the nock where the hand is, to the millimetre; the limbs bent by how far it is drawn past the
- *                    brace (BOW.bend at the full draw, BOW.length); at the loose it snaps back and quivers out
+ *                    brace (BOW.bend at the full draw, BOW.length); at the loose it snaps back and quivers out. The
+ *                    draw hand a fist hooked on it (drawHandPose: the human rig's pose bowString at the bow's
+ *                    draw.handRung or closer, a plain fist further; WP-BOW3)
  *   the arrow        from the quiver in the string hand, then on the string along the aim (from the nock to the bow's
  *                    grip); gone at the loose (the act's arrow flies from the nock: sim/acts.js shootBow)
  *
@@ -130,8 +134,9 @@ function setString(S, N) {
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 /** Whether he may put it back with its clip now: not moving, not in a clip of his own (a draw, a reload, a fall), not dead. */
+const hasStow = (fig) => !!(fig.play && fig.actions?.[fig.clipName?.('bowStow') ?? 'bowStow']);
 function stowFree(fig) {
-  if (!fig.play || !fig.actions?.[fig.clipName?.('bowStow') ?? 'bowStow']) return false;
+  if (!hasStow(fig)) return false;
   const n = fig.shown ?? '';
   if (n === 'die' || n === 'bowStow' || n === 'bowTake' || n === 'bowDraw' || HELD_CLIPS.test(n)) return false;
   if (/^(walk|run|sprint|jog|crawl|swim|climb|rope|rappel|stairs|horse|bike|car|sit|slide|jump)/.test(n)) return false;
@@ -151,7 +156,8 @@ export function bowStep(fig, dt) {
   const a = fig.current, t = a?.time ?? 0;
   const T = bowTimes();
   let held, phase = null;
-  if (fig.shown === 'bowTake') held = !!a && t >= TAKE_GRAB * T.take;
+  // (taken while it is still in his hand: he went on with it in hand past draw.stowAfter (walking, WP-BOW3): it stays there)
+  if (fig.shown === 'bowTake') held = S.at === 'hand' || (!!a && t >= TAKE_GRAB * T.take);
   // (put back: in the hand until it is over his shoulder, where it lets go: the take's grab, backwards)
   else if (fig.shown === 'bowStow') held = !!a && t < (1 - TAKE_GRAB) * T.stow;
   else if (fig.shown === 'bowDraw' && a) {
@@ -164,10 +170,14 @@ export function bowStep(fig, dt) {
     fig.bowHeldUntil = fig.clock + T.stowAfter;
   } else {
     held = (fig.bowHeldUntil ?? -Infinity) > fig.clock;
-    // (the time is up with it in his hand: put back on his back by the stow clip, when he is free to play it)
-    if (!held && S.at === 'hand' && stowFree(fig)) {
-      fig.play('bowStow', { fade: 0.15 });
-      held = fig.shown === 'bowStow';
+    // (the time is up with it in his hand: put back on his back by the stow clip, when he is free to play it; walking,
+    // running, busy: it stays in his hand until he is (WP-BOW3: it no longer glides onto his back on the move). A figure
+    // with no stow clip (none made for him) lets it go as before.)
+    if (!held && S.at === 'hand') {
+      if (stowFree(fig)) {
+        fig.play('bowStow', { fade: 0.15 });
+        held = fig.shown === 'bowStow';
+      } else held = hasStow(fig);
     }
   }
   // (a dead figure lets it lie where it is: in his hand)
@@ -231,6 +241,8 @@ export function bowStep(fig, dt) {
   }
   setString(S, N);
   S.drawn = onString ? Math.max(0, -S.nock.x) : 0;
+  // (the draw hand's fingers: a fist hooked on the string from the arrow's nocking to the loose: drawHandPose)
+  S.onString = !!(phase && phase.nocked && !phase.loosed && phase.fetch > 1.5);
   // the arrow: in the string hand from the quiver, then on the string along the aim (from the nock to the grip)
   const showArrow = !!(phase && phase.nocked && !phase.loosed);
   S.arrow.visible = showArrow;
@@ -242,6 +254,19 @@ export function bowStep(fig, dt) {
     if (dir.lengthSq() < 1e-6) dir.set(1, 0, 0);
     S.arrow.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize());
   }
+}
+
+/** The draw hand's pose on the string (the human rig's hand poses): the draw grip close up, a plain fist further. */
+export const DRAW_POSE = 'bowString', DRAW_POSE_FAR = 'fist';
+/**
+ * The string hand's pose now (operator/figureDetail.js handPoseOf, the right hand): null when it is not on the string;
+ * on it, by his rung (WP-BOW3, level of detail): at the bow's draw.handRung or closer the draw grip (DRAW_POSE: a fist
+ * hooked on the string, each finger posed), past it a plain fist (its baked whole hand shared with every fist).
+ */
+export function drawHandPose(fig, rung = fig?.rung ?? 1) {
+  const S = fig?.sword?.userData?.bow;
+  if (!S?.onString) return null;
+  return rung <= BOW.handRung ? DRAW_POSE : DRAW_POSE_FAR;
 }
 
 /** The left fist's way through its grip in the world (the bow's grip frame's y in the hand: the handle's way in the fist). */

@@ -30,8 +30,10 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **Stow** (`bowStow`, [WP-ARMS2](../../plans/PLAN.md#feat-216)): the take played backwards: the bow
   lifted from low in front of him over his left shoulder and let go onto his back (`carry.back`,
   `carry.backUp`: `operator/rig.js` `bowBack()`). `operator/bowRig.js` `bowStep` plays it when the
-  hold time runs out, he is standing (not moving) and in no other one-off clip; on the move the bow
-  still glides onto his back.
+  hold time runs out, he is standing (not moving) and in no other one-off clip. Walking, running or
+  busy, the bow stays in his hand until he is free to play it ([WP-BOW3](../../plans/PLAN.md#feat-216)):
+  it never glides onto his back on the move (only a figure that has no `bowStow` clip eases it
+  there). A take while it is still in his hand keeps it there.
 - **The shot** (`bowDraw`): **nock** (the right hand to the quiver at his hip, the arrow onto the
   string; he turns side-on, his left shoulder to the target, his head turned back along the aim,
   the bow set upright before his chest), **draw** (the string hand back to the anchor under the
@@ -53,7 +55,13 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
   (`carry.quiver`, `carry.quiverUp`), worn whenever a bow is his weapon (`bowRig.js` `wearQuiver`).
   The nock's fetch reaches into it (`carry.quiverHand`).
 - **The string** follows the draw hand: its nock is the right hand's grip point (where the fingers
-  hook it) from the arrow on the string to the loose, to the millimetre. **The limbs** are one
+  hook it) from the arrow on the string to the loose, to the millimetre. **The draw hand** is a fist
+  hooked on the string from the nock to the loose (WP-BOW3; `bowRig.js` `drawHandPose`, read by
+  `operator/figureDetail.js` `handPoseOf`): by level of detail, at the bow's `draw.handRung` (0, the
+  close rung) or closer the human rig's hand pose `bowString` (the index, middle and ring fingers
+  closed round the string in their first joints' crease, the knuckles less bent than a fist's, the
+  little finger tucked, the thumb curled under; each finger posed), further a plain `fist` (its
+  baked whole hand shared with every fist). Past the near rung the hands have no fingers anyway. **The limbs** are one
   bent tube whose curve deepens with how far the string is drawn past the brace (`draw.bend` at the
   full `draw.length`), the string running tip to tip through the nock (a cord in the library's rope,
   `operator/drawnString.js`, the crossbow's string the same). **The arrow** comes from the
@@ -61,10 +69,16 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **The arrow in flight** leaves from the nock at full draw (`ai/archery.js` `nockWorld`: under his
   jaw), along the aim, at the arrow's speed off the string (its munition, `v0`) (`sim/acts.js`
   `shootBow`).
+- **The soldier's bow** (a squad member with a bow, `ai/soldier.js` `bowShotTurn`, WP-BOW3) shoots on
+  the same clips: `bowTake` when the bow is not in his hand (`m.bowHeldUntil`), then `bowDraw`; his
+  arrow leaves at the loose (`sq.host.loose`, from the string's nock: `nockWorld`), `m.loosedAt` its
+  time; his arrows at most every `draw.every` s (2.5). A draw another clip cuts off (a flinch, a fall)
+  looses nothing.
 - **Parameters, in the bow's rig file** (`public/examples/rigs/bows.rig.json`, the bow's
   `draw.*` tuning; live, the Rig's edit plays): `length` (draw length, m), `brace` (brace height),
   `bend` (each tip's travel at full draw), the times `take`, `nock`, `draw`, `hold`, `loose`,
-  `recover`, `stowAfter`, and the arrow's `arrow` length; the pose: `anchor`, `jaw`, `turnHips`,
+  `recover`, `stowAfter`, `every` (a soldier's arrows at most this often), `handRung` (the draw grip's
+  furthest rung), and the arrow's `arrow` length; the pose: `anchor`, `jaw`, `turnHips`,
   `turnChest`, `turnNeck`, `turnHead`, `nod`, `wristL`, `wristR`; the carry (`carry.*`): `back`,
   `backUp`, `backHand`, `lowHand`, `quiverHand`, `set`, `quiver`, `quiverUp`. The clips' lengths are
   read when they are baked; the act reads them at each shot.
@@ -72,11 +86,12 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 **Use:** the pet yard's archer (an *Actor* with *Act* bow and *In his hands* bow): he takes the bow
 off his back, nocks, draws and looses at the range target every 7 s. The formations' volley line
 draws with the same `bowDraw` clip.
-**Limits:** on the move the bow goes onto his back without a clip (it glides there); the string hand
-is a fist, not two fingers hooked on the string; the quiver has no picture in the library yet
-(`node scripts/objectThumbs.mjs --only kit/tools/quiver`); the aim is level (the arrow's arc is the act's).
+**Limits:** the quiver's library picture is the lead's to bake
+(`node scripts/objectThumbs.mjs --only kit/tools/quiver`); the aim is level (the arrow's arc is the act's);
+the arrow in the string hand between the quiver and the string is held by the relaxed hand, not pinched.
 **Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/drawnString.js`, `src/operator/rig.js` (`bowTakePose`,
-`bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
+`bowDrawPose`), `src/sim/acts.js` (`shootBow`), `src/ai/soldier.js` (`bowShotTurn`), `public/examples/rigs/bows.rig.json`,
+`public/examples/rigs/human.rig.json` (the hand pose `bowString`).
 
 ### The crossbow's string
 

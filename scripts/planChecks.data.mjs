@@ -304,6 +304,13 @@ export const CHECKS = {
     { wp: 'WP-ARMS2', title: 'The archer: drawn to the jaw, the bow in his fist, stowed, a quiver', link: '/?scenario=petYard',
       steps: ['The archer at x 34, z 29.5: at full draw his string hand is under the right of his jaw, his face looking along the arrow at the target, his hips turned side-on.', 'His left fist closed round the bow\'s handle, the bow upright, its back to the target.', 'A leather quiver with arrows at his right hip; on the nock his right hand reaches into it.', 'When he stops shooting and stands, he lifts the bow over his left shoulder onto his back (a clip, not a glide); on his back it is clear of his body.'],
       answer: 'Is the draw at his jaw, the bow in his closed fist, the quiver at his hip, and the bow put back on his back by hand?', state: 'waiting' },
+    { wp: 'WP-BOW3', title: 'The archer\'s draw hand a fist on the string; the bow kept in hand on the move', link: '/?scenario=petYard&quality=high',
+      steps: ['The archer at x 34, z 29.5; go close (a metre or two from his right hand): from the nock to the loose his string hand is a fist hooked on the string (the index, middle and ring fingers closed round it, the thumb curled under), not two fingers.', 'A few metres back: still a closed fist on the string.', 'The Rig (`/?mode=rig`), the Agent tab with a bow as his weapon: play bowTake, then walk or run for a while (longer than 3 s): the bow stays in his left hand, it does not glide onto his back; stop (idle): he lifts it over his left shoulder onto his back with the stow clip.'],
+      answer: 'Is the draw hand a closed fist on the string, and does the bow stay in his hand on the move and go onto his back only by the clip once he stands?', state: 'waiting' },
+    { wp: 'WP-BOW3', title: 'A soldier\'s bow shot on its clips', link: '/?scenario=armoury',
+      steps: ['The armoury\'s crossbowman (he shoots at more than 4 m): his kit\'s primary set to the bow in the Agent tab (or the assistant: `setAgentKit`), with the bow\'s skill (The bow: shootBow).', 'He takes the bow off his back (only the first time), nocks, draws to under his jaw, holds, looses: the arrow leaves the string at the loose, from under his jaw, not when the shot begins.', 'His next shots without taking the bow again, one every 2.5 s or so.'],
+      answer: 'Does the soldier\'s arrow leave at the loose of a full draw, and does he shoot again without re-taking the bow?', state: 'waiting',
+      note: 'No scene has a foot archer in a squad yet: the crossbowman with his kit changed stands in.' },
   ],
   'FEAT-217': [
     { wp: null, title: 'Trees: none floating, none capped', link: '/?project=pasture',

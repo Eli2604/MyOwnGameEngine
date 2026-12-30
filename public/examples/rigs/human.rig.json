@@ -2498,6 +2498,41 @@
       "thumbR": 0.6
      }
     },
+    "bowString": {
+     "label": "Bow string (the draw hand: a fist hooked on the string, the index, middle and ring fingers closed round it in their first joints' crease, the knuckles less bent than a fist's so the back of the hand lies along the forearm, the little finger tucked, the thumb curled under; WP-BOW3, operator/bowRig.js drawHandPose)",
+     "curl": {
+      "finger": [
+       1.05,
+       1.65,
+       0.9
+      ],
+      "little": [
+       1.45,
+       1.7,
+       0.95
+      ],
+      "indexR": [
+       1.0,
+       1.6,
+       0.85
+      ],
+      "thumb": [
+       -0.3,
+       1,
+       1.1
+      ],
+      "thumbR": [
+       -0.12,
+       0.42,
+       0.6
+      ]
+     },
+     "oppose": {
+      "thumb": 0.25,
+      "indexR": 0.483,
+      "thumbR": 0.6
+     }
+    },
     "crimp": {
      "label": "Crimp (a climber’s: the middle joints bent, the last ones straight, not by the middle ones; none past straight: WP-HANDS3)",
      "uncouple": true,
