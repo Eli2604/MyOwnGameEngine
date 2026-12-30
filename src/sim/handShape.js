@@ -32,8 +32,9 @@
  *   splitHands(h)              → { body, looks }: hands h (an old save's looks.hands) split
  *   mergeHands(body, looks)    → the hands drawn (normalized, or null): the looks' own anatomy (an old save's, a lab's),
  *                                else the body's; the looks' styling
- *   handLod(rung, rules)       → { design, relief }: at a figure's rung (0 close .. 3 crowd; none: near), his own hands'
- *                                design (the shaped mesh) and the relief through the skin (hands.json lod)
+ *   handLod(rung, rules)       → { design, relief, skin }: at a figure's rung (0 close .. 3 crowd; none: near), his own hands'
+ *                                design (the shaped mesh), the relief through the skin and the skin's fine relief (the
+ *                                knuckles' wrinkles, the palm's lines, WP-HANDSKIN: the close rung) (hands.json lod)
  */
 import RULES from '../files/rules/hands.json' with { type: 'json' };
 
@@ -119,7 +120,7 @@ export function mergeHands(body, looks) {
 /** At a figure's rung (0 close, 1 near, 2 figure, 3 crowd; none: near): his own hands' design shaped, the relief through the skin (hands.json lod). */
 export function handLod(rung, rules = RULES) {
   const L = rules.lod ?? {}, r = Number.isFinite(rung) ? rung : 1;
-  return { design: r <= (L.design ?? 3), relief: r <= (L.relief ?? 3) };
+  return { design: r <= (L.design ?? 3), relief: r <= (L.relief ?? 3), skin: r <= (L.skin ?? 0) };
 }
 
 /** A digit's length and thickness × the sculpt's: its id's, else its role's, else all's. */
