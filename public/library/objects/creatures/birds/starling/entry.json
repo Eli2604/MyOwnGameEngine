@@ -1366,7 +1366,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.411Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The starling the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1374,6 +1374,44 @@
  "coats": {
   "starling": {
    "label": "Starling — starling",
+   "colours": {
+    "base": [
+     0.03,
+     0.035,
+     0.04
+    ],
+    "stripe": [
+     0.6,
+     0.55,
+     0.45
+    ],
+    "belly": [
+     0.04,
+     0.045,
+     0.05
+    ],
+    "pattern": 10,
+    "mane": [
+     0.08,
+     0.18,
+     0.12
+    ],
+    "beak": [
+     0.6,
+     0.5,
+     0.12
+    ],
+    "legs": [
+     0.35,
+     0.22,
+     0.2
+    ],
+    "eye": [
+     0.02,
+     0.02,
+     0.02
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

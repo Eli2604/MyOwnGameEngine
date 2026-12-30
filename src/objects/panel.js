@@ -328,8 +328,9 @@ export function mountObjectsPanel(root, o = {}) {
     selection.hitZone = null;
     o.onRegionSelect?.(null);
     o.onHitZoneSelect?.(null);
-    // (opened as it is: its default look, PLAN3 HL)
+    // (opened as it is: its default look, PLAN3 HL; no coat's fur shown, WP-COATS2)
     o.onLook?.(E, null);
+    o.onCoat?.(E, null);
     remeshT.preview = null;
     remeshT.of = null;
     mods.reset();
@@ -3624,7 +3625,8 @@ export function mountObjectsPanel(root, o = {}) {
   function setCoat(key) {
     const CT = objectCoats(D.entry);
     D.coat = CT && key && key !== CT.default && CT.list.some((l) => l.key === key) ? key : null;
-    o.onCoat?.(D.entry, D.coat);
+    // (the coat picked shown with its fur, its default too (WP-COATS2: objects/coatPreview.js); placed in it when not its default)
+    o.onCoat?.(D.entry, D.coat, CT && CT.list.some((l) => l.key === key) ? key : null);
     drawList();
     if (active === 'place') draw();
     return D.coat;

@@ -126,7 +126,14 @@ no cards. The rungs by distance × √size: **near** (within `near` m) the cards
 
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
-groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+colours?, groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+**The coat shaders' colours** (models/animal.js `COATS`: base, stripe, belly, pattern; mane, tail; a bird's beak, legs,
+eye; linear) are in the same entries since WP-COATS2, beside the groom: `coats.<coat>.colours` (41 coats in 26 entries),
+read at load through `src/files/coatColours.js` (the entries imported, not fetched: the renderers read `COATS` as they
+draw; a test, test/coats2.test.js, keeps every entry with colours in its list and the colours as the code had them).
+Where no entry has a coat's colours its rules file's stand: the goats' breeds (goat.json), the magpie, the mallard and
+the cock (birds.json; the chickens' entry has the hen's coat only). An entry's save keeps them (models/modelLibrary.js
+`normalizeCoats`; the Rig's Save as species preset, `entryWithCoat`, keeps a coat's other fields).
 The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
 tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
 (async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
@@ -134,7 +141,12 @@ tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures
   (`keepGroomPreset`, kept in this browser, and written into the creature's entry: `saveCoatToEntry`, this browser's
   library then the dev server's object save, as 📦 Objects' Save to project) and **Forget**.
 - 📦 Objects shows a creature's coats as its looks (the **Coat** row, objects/objectLooks.js `objectCoats`): picked,
-  the stage tints its parts with the coat's colours; **Place** puts the animal of the coat's species in it.
+  the stage draws the animal in that coat with its groom's own fur (WP-COATS2, objects/coatPreview.js): the world's
+  renderers (render/animals.js for the animals and birds, render/dogs.js for a dog's breed, render/apes.js for an
+  ape) draw one member standing on the turntable, the mesh hidden meanwhile, its shells and guard-hair cards by the
+  stage camera's distance as at that rung in the world (`animalLod`, `CoatCardRung`, `shellsAt`); framed once drawn.
+  A coat no renderer draws (the monkeys') still tints the mesh's parts with the coat's root colours. **Place** puts the
+  animal of the coat's species in it.
 - AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
   (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
   groom's six patterns only approximate their markings).

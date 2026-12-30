@@ -1192,7 +1192,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.420Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The noctule bat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1200,6 +1200,44 @@
  "coats": {
   "noctule": {
    "label": "Noctule bat — noctule",
+   "colours": {
+    "base": [
+     0.2,
+     0.11,
+     0.05
+    ],
+    "stripe": [
+     0.05,
+     0.035,
+     0.03
+    ],
+    "belly": [
+     0.26,
+     0.15,
+     0.07
+    ],
+    "pattern": 10,
+    "mane": [
+     0.04,
+     0.03,
+     0.025
+    ],
+    "beak": [
+     0.04,
+     0.03,
+     0.03
+    ],
+    "legs": [
+     0.04,
+     0.03,
+     0.03
+    ],
+    "eye": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

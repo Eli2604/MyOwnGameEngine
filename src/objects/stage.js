@@ -43,6 +43,7 @@ import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 import { objectLooks, lookedId, coatColors } from './objectLooks.js';
+import { coatPreview } from './coatPreview.js';
 import { objectSplat } from './splatTool.js';
 import { objectCables } from './objCableTool.js';
 import { forceStage } from './forceStage.js';
@@ -256,14 +257,27 @@ export function mountObjects(root, opts = {}) {
    * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
    * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
    */
-  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {} };
-  /** One of a creature's coats shown (FEAT-275): its parts tinted with the coat's colours (objects/objectLooks.js coatColors). */
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {}, fur: false, furFit: false, coatSeq: 0 };
+  /**
+   * One of a creature's coats shown (FEAT-275): drawn with its groom's own fur by the world's renderers, as the animal
+   * in it, the mesh hidden meanwhile (WP-COATS2: objects/coatPreview.js; its shells and cards by the camera's distance,
+   * as at that rung in the world); a coat no renderer draws (the monkeys') its parts tinted with the coat's root colours
+   * as before (objects/objectLooks.js coatColors). key null: the object as it is.
+   */
   async function setCoat(E, key) {
-    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key ? coatColors(E, key) : {} });
+    const s = ++look.coatSeq;
+    const fur = key ? await coatFur.show(E, key).catch((e) => (console.warn('objects: the coat’s fur', key, e), false)) : (coatFur.clear(), false);
+    if (s !== look.coatSeq) return look.coat;
+    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key && !fur ? coatColors(E, key) : {}, fur, furFit: fur });
+    if (view) view.visible = !look.variant && !look.fur;
     const D = panel?.doc?.();
     if (D?.mesh) await redraw(D, 'regions');
     return look.coat;
   }
+  // (the coat's fur: its own group in the scene, standing on the floor; objects/coatPreview.js)
+  const coatFur = coatPreview(scene);
+  /** The mesh's place taken by a figure: a variant's, or the coat's fur (its regions, groom and decals not drawn). */
+  const replaced = () => !!look.variant || look.fur;
   const coatColor = (r) => (look.coatId && panel?.doc?.()?.entry?.id === look.coatId ? look.coatColors[partOf(r)] : undefined);
   const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
   async function setLook(E, key) {
@@ -293,7 +307,7 @@ export function mountObjects(root, opts = {}) {
       const b = new THREE.Box3().setFromObject(variant);
       if (!b.isEmpty()) fit({ entry: { id: `${E.id}#${key}` } }, { size: b.getSize(new THREE.Vector3()).toArray(), center: b.getCenter(new THREE.Vector3()).toArray() });
     }
-    if (view) view.visible = !variant;
+    if (view) view.visible = !variant && !look.fur;
     const D = panel?.doc?.();
     if (D?.mesh) await redraw(D, 'regions');
     return look.key;
@@ -655,7 +669,7 @@ export function mountObjects(root, opts = {}) {
       holder.add(view);
     }
     // (a figure's variant shown in its place: PLAN3 HL)
-    view.visible = !look.variant;
+    view.visible = !replaced();
     tools.applyView(view, rm);
     syncEdgeDecals(dm);
     tools.mesh(what);
@@ -684,7 +698,7 @@ export function mountObjects(root, opts = {}) {
       edgeGroup.dispose();
       edgeGroup = null;
     }
-    if (!m || look.variant) return;
+    if (!m || replaced()) return;
     edgeGroup = objectEdgeDecals(m, { always: true });
     if (edgeGroup) holder.add(edgeGroup);
   }
@@ -697,7 +711,7 @@ export function mountObjects(root, opts = {}) {
       groomGroup = null;
     }
     const E = D?.entry;
-    if (!E?.groom || !D.mesh || look.variant) return;
+    if (!E?.groom || !D.mesh || replaced()) return;
     const pieces = piecesOf(E, D.mesh);
     const live = D.groomLive;
     const stored = live ? { ...E.groom, regions: live.regions } : E.groom;
@@ -717,7 +731,7 @@ export function mountObjects(root, opts = {}) {
       headPlayback = null;
     }
     const E = D?.entry;
-    if (!E?.headFace || !D?.mesh || look.variant) return;
+    if (!E?.headFace || !D?.mesh || replaced()) return;
     const pieces = piecesOf(E, D.mesh);
     if (!headPiecesOf(E, pieces).size) return;
     const H = resolveObjectHead(E, pieces, D.mesh);
@@ -1014,6 +1028,12 @@ export function mountObjects(root, opts = {}) {
     forces.tick(dt);
     // (WP-ANATOMY2: a creature object's anatomy view: its skin and x-ray)
     objAnatomy?.update();
+    // (a creature's coat shown with its fur: its renderer's frame, its rung by the camera's distance; framed once drawn)
+    if (look.fur) {
+      coatFur.update(dt, camera.position);
+      const b = look.furFit ? coatFur.box() : null;
+      if (b) (look.furFit = false), fit({ entry: { id: `${look.coatId}~coat:${look.coat}` } }, { size: b.getSize(new THREE.Vector3()).toArray(), center: b.getCenter(new THREE.Vector3()).toArray() });
+    }
     // (another object opened: its own force elements)
     if (forcesFor !== objId()) (forcesFor = objId()), forces.sync(), (fieldCache = null), applyField(true);
     controls.update();
@@ -1024,7 +1044,7 @@ export function mountObjects(root, opts = {}) {
   const objAnat = () => (objAnatomy ??= anatomyGroup({
     target: () => {
       const E = panel?.doc?.()?.entry;
-      const g = look.variant ?? view;
+      const g = look.variant ?? (look.fur ? coatFur.group : view);
       return E?.design?.creature && g ? { group: g, label: E.name ?? E.design.creature } : null;
     },
     camera: () => camera,
@@ -1074,8 +1094,8 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
     // (one of its looks picked in the panel: shown here, PLAN3 HL)
     onLook: (E, key) => void (look.pending = setLook(E, key)),
-    // (one of a creature's coats picked: its parts tinted so here, FEAT-275)
-    onCoat: (E, key) => void (look.pending = setCoat(E, key)),
+    // (one of a creature's coats picked: drawn here with its groom's fur, FEAT-275, WP-COATS2)
+    onCoat: (E, key, shown = key) => void (look.pending = setCoat(E, shown)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);
@@ -1152,6 +1172,10 @@ export function mountObjects(root, opts = {}) {
     setLook: (key) => (panel.setLook(key), look.pending),
     /** The look shown: { key, maps (parts), variant (drawn in its place) }. */
     lookShown: () => ({ key: look.key, maps: [...look.maps.keys()], variant: look.variant?.name ?? null, meshShown: !!view?.visible }),
+    /** The coat shown (WP-COATS2): { coat, fur (drawn with its groom's fur), kind (its renderer: animals, dogs, apes), tinted (its parts tinted: no renderer draws it) }. */
+    coatShown: () => ({ coat: look.coat, fur: look.fur, kind: look.fur ? coatFur.kind : null, tinted: Object.keys(look.coatColors).length > 0 }),
+    /** The coat's fur group (WP-COATS2: objects/coatPreview.js; the captures, the tests). */
+    coatFur: () => coatFur,
     section: (k) => panel.section(k),
     selectHitZone: (id) => {
       hitZoneSelected = id;

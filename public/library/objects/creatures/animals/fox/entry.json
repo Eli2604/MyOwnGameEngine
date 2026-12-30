@@ -3617,13 +3617,36 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
  "species": "fox",
  "coats": {
   "fox": {
    "label": "Red fox — fox",
+   "colours": {
+    "base": [
+     0.74,
+     0.34,
+     0.1
+    ],
+    "stripe": [
+     0.07,
+     0.055,
+     0.045
+    ],
+    "belly": [
+     0.94,
+     0.91,
+     0.86
+    ],
+    "mane": [
+     0.96,
+     0.95,
+     0.92
+    ],
+    "pattern": 20
+   },
    "groom": {
     "v": 1,
     "regions": {
