@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { LIVE } from '../render/quality.js';
-import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
-import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, CARD_RULES_BH } from './bodyHairCards.js';
+import { hairCardMaterial, cardMsaa, HAIR_ORDER } from './hairCardMaterial.js';
+import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, groupWet, CARD_RULES_BH } from './bodyHairCards.js';
 import { skinCover, skinCovered } from './clothFigure.js';
 import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
+import { FurSpring } from '../render/furShade.js';
+import { cardsShown } from '../sim/crowdHair.js';
 
 /**
  * A figure's short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): the
@@ -18,7 +20,16 @@ import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHai
  *  - **how many**: the tier's budget (cards.budget by render/quality.js figureLadder.hairCards), a prefix of the cards, less
  *    those whose roots his garments by patterns cover (operator/clothFigure.js skinCover, skinCovered): the index rebuilt only
  *    when the budget or what covers him changes;
- *  - **wet** as his skin is (his body weather's wettest region, uWx: clumped darker and glossier, the hair cards' own wet).
+ *  - **wet** as his skin is: (WP-HAIRCOLD, FEAT-421) each card as its own part of him (uBhWet: the trunk's, arms', legs' and hands'
+ *    wettest region of his body weather, uWx, its sweat × 0.8; bodyHairCards.js groupWet), clumped darker and glossier (the hair
+ *    cards' own wet); before, all of them as his wettest region.
+ *  - (WP-HAIRCOLD) **raised in the cold**: his goose bumps (his material's uSkM.w: operator/rig.js applyLadder, his chill or fear,
+ *    0 past the near rung) into uBhUp (x; y the lift at full chill, cards.coldTilt − cards.tilt): each hair turned about its root
+ *    off the skin by y × max(0, x − its own wet) (operator/hairCardMaterial.js; render/tslLook.js hairCardNode).
+ *  - (WP-HAIRWIND) **blown** by the wind at him (his windLocal, else the view's FUR_WIND: the scenes' weather, human.html's
+ *    Wind) and his motion: their own spring (render/furShade.js FurSpring, as his head hair's) in his frame into the cards'
+ *    uFlow, bending each by its length × cards.wind (its aCard.w: operator/bodyHairCards.js; hairCardMaterial.js); still air
+ *    and still him: no bend.
  *  - (WP-HAIRZONE4, FEAT-420) **his body hair's chart** bound first, every frame at every rung (operator/bodyHairMaskFig.js
  *    bodyHairChartOn: the shared default, or his own when his body zones are painted; the paint reads it at every distance); the
  *    cards rooted, lengthened and turned by it when it is his own (operator/bodyHairMask.js chartDensity), built again when it changes.
@@ -28,6 +39,9 @@ import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHai
  *    cards.hands of the budget, his body's the rest; built again when his hands' geometry changes (shaped, attached to the digit bones, a pose baked).
  *
  *   stepBodyHair(fig, close, d)   → the meshes' state this frame (operator/rig.js ladderStep: close his rung is CLOSE, d m to the camera)
+ *   bodyHairFlow(fig, S, H, dt?)  (WP-HAIRWIND) the wind and his motion into his cards' uFlow (each frame from stepBodyHair)
+ *   bodyHairWeather(H, W, chill)  (WP-HAIRCOLD) the cards' wet by group (uBhWet) and lift in the cold (uBhUp); each frame from stepBodyHair
+ *   coldLift()                    (WP-HAIRCOLD) the lift at full chill (rad)
  *   bodyHairStats(fig)            → { cards (drawn now), built (cards made), shown, hands (drawn on his hands) }
  *   disposeBodyHair(fig)          → his cards freed
  */
@@ -77,6 +91,8 @@ function build(fig, S, P, srcM, BH, BH2, root, key, max, seed, density = null) {
     m.userData.hair = 'bodyCards';
     const U = mat.userData.hair;
     m.onBeforeRender = (rr) => cardMsaa(U, rr);
+    // (WP-SCALPHAIR2: after the skin it blends over where no TAA averages it: hairCardMaterial.js cardMsaa, edgeDraw)
+    m.renderOrder = HAIR_ORDER.cards;
     P.mesh = m;
   } else P.mesh.geometry = g;
 }
@@ -110,7 +126,7 @@ const hide = (P) => {
  */
 export function stepBodyHair(fig, close, d = 0) {
   // (WP-HAIRZONE4: his body hair's chart on his material, whatever his rung: the paint reads it at every distance)
-  const chart = bodyHairChartOn(fig);
+  const chart = bodyHairChartOn(fig, d);
   let S = fig.bodyHairCards ?? null;
   const C = CARD_RULES_BH, U = fig.mat?.userData;
   const n = close && fig.detail !== false && d < C.near ? cardBudget(LIVE.figureLadder?.hairCards ?? 0) : 0;
@@ -124,8 +140,10 @@ export function stepBodyHair(fig, close, d = 0) {
   }
   const root = bodyHairColour(arr(U?.garment?.uHair?.value));
   // (his painted chart's key too: the cards built again when his body zones change)
-  const key = bodyHairKey(BH, BH2, root) + (chart?.key ? '|' + chart.key.length + ':' + hashKey(chart.key) : '');
-  const density = chartDensityOf(fig, BH, BH2);
+  // (WP-CROWDHAIR: a crowd person's cards rooted by his chart only at the cards class within the tier's cardsNear; else the formulas')
+  const byChart = cardsShown(fig.looks?.crowdHair ?? null, d, LIVE.crowdHair);
+  const key = bodyHairKey(BH, BH2, root) + (byChart && chart?.key ? '|' + chart.key.length + ':' + hashKey(chart.key) : '');
+  const density = byChart ? chartDensityOf(fig, BH, BH2) : null;
   if (!S) S = fig.bodyHairCards = { mat: null, body: part(), hands: part() };
   // (WP-HANDBACKS: his hands' cards first, their own mesh on his hands' mesh, at most the share cards.hands of the budget;
   // his body's the rest of it)
@@ -139,14 +157,48 @@ export function stepBodyHair(fig, close, d = 0) {
   const onHands = S.hands.mesh?.visible ? S.hands.count : 0;
   if (S.body.geo !== bodyM.geometry || S.body.key !== key) build(fig, S, S.body, bodyM, BH, BH2, root, key, maxBudget(), C.seed, density);
   show(fig, S.body, bodyM, Math.max(0, n - onHands), skinCover(fig));
-  // (wet as his skin: the wettest region of his body weather, its sweat a little less; uWx: wet, mud, snow, sweat a region)
-  const W = U?.uWx?.value, H = S.mat?.userData?.hair;
-  if (W && H) {
-    let wet = 0;
-    for (let i = 0; i + 3 < W.length; i += 4) wet = Math.max(wet, W[i], W[i + 3] * 0.8);
-    H.uFurWx.value.set(Math.min(1, wet), 0);
-  }
+  // (WP-HAIRCOLD: wet as his skin, each card its own part of him (uWx: wet, mud, snow, sweat a region; the four groups' wettest,
+  // its sweat a little less), not all as his wettest region; raised by his goose bumps less that wet)
+  const H = S.mat?.userData?.hair;
+  if (H) bodyHairWeather(H, U?.uWx?.value ?? null, fig.goose ?? U?.uSkM?.value?.[3] ?? 0);
+  if (H?.uFlow) bodyHairFlow(fig, S, H);
   return S;
+}
+
+/** (WP-HAIRCOLD) How far a hair is lifted about its root at full chill (rad): cards.coldTilt − cards.tilt, none below. */
+export const coldLift = (C = CARD_RULES_BH) => Math.max(0, (C.coldTilt ?? C.tilt) - C.tilt);
+/**
+ * (WP-HAIRCOLD, FEAT-421) His body hair's cards' weather: H their material's uniforms, W his uWx (or null: dry), chill his goose
+ * bumps 0..1 (uSkM.w). uFurWx's wet 0 (the cards' own group's wet in uBhWet instead), uBhUp (the chill, the lift at full chill).
+ */
+export function bodyHairWeather(H, W, chill = 0) {
+  if (!H) return H;
+  const g = groupWet(W);
+  if (H.uFurWx) H.uFurWx.value.set(0, 0);
+  H.uBhWet?.value.set(g[0], g[1], g[2], g[3]);
+  H.uBhUp?.value.set(Math.max(0, Math.min(1, +chill || 0)), coldLift());
+  return H;
+}
+
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+/**
+ * (WP-HAIRWIND) The wind and his motion on his body hair's cards: their spring (FurSpring) in his frame into H.uFlow (his cards'
+ * material's uniforms); S his cards' state (the spring kept on it); dt the step (s; default the time since the last call).
+ */
+export function bodyHairFlow(fig, S, H, dt = null) {
+  const g = fig?.group;
+  if (!g || !H?.uFlow) return null;
+  const now = (globalThis.performance?.now?.() ?? Date.now()) / 1000;
+  if (dt == null) dt = S.flowT != null ? Math.min(0.1, Math.max(0, now - S.flowT)) : 0;
+  S.flowT = now;
+  const sp = (S.spring ??= new FurSpring());
+  g.getWorldPosition(_p);
+  g.getWorldQuaternion(_q).invert();
+  const k = g.getWorldScale(_s).x || 1;
+  const o = sp.update(_p.divideScalar(k), dt, _q, fig.windLocal ?? null);
+  H.uFlow.value.copy(o);
+  if (H.uTime) H.uTime.value = sp.t;
+  return H.uFlow.value;
 }
 
 /** What is drawn now: { cards (drawn), built (made), shown, hands (of them on his hands: drawn) }. */

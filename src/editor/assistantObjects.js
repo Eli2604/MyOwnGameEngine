@@ -474,7 +474,9 @@ export const objectPlans = {
       const keys = [...ZONE_PROPS, 'root', 'tip', 'flow'];
       const bad = Object.keys(props).filter((k) => !keys.includes(k));
       if (bad.length) throw new Error(`props: ${bad.join(', ')} (a zone’s: ${keys.join(', ')}).`);
-      if (OBJECT_REGIONS.includes(zone) && Object.keys(props).length) throw new Error(`${zone}’s length and colours are its groom region’s (the Hair section’s brushes); paint a zone of its own (beardZone…) for its own properties.`);
+      // (WP-FURBRUSH, the user's 693: a built-in's thickness and root darkness are its own, its length and colours its groom region's)
+      const notOwn = Object.keys(props).filter((k) => !['thick', 'rootDark'].includes(k));
+      if (OBJECT_REGIONS.includes(zone) && notOwn.length) throw new Error(`${zone}’s ${notOwn.join(', ')} are its groom region’s (the Hair section’s brushes); its thick and rootDark its own; paint a zone of its own (beardZone…) for all its own properties.`);
     }
     const had = !!E.groom?.zones?.[zone];
     let g = E.groom ?? null, cells = 0;
@@ -490,7 +492,7 @@ export const objectPlans = {
       else throw new Error('Each stroke: at (a spot) or point ([x, y, z] in the object’s frame, m).');
       const r = s.radius ?? objectZoneRadius(m, tris);
       const pts = Array.isArray(s.along) ? [p, p.map((v, j) => v + (s.along[j] ?? 0))] : [p];
-      const res = paintObjectZone(g, zone, [{ pts, ...(n && pts.length === 1 ? { n } : {}), r, strength: s.strength ?? 1, falloff: 'smooth', op }], { mirror: a.symmetry === false ? false : 'x', base: a.base ?? null, props, h: objectZoneCell(m, tris, r) });
+      const res = paintObjectZone(g, zone, [{ pts, ...(n && pts.length === 1 ? { n } : {}), r, strength: s.strength ?? 1, falloff: 'smooth', op }], { mirror: a.symmetry === false ? false : 'x', base: a.base ?? null, props, h: objectZoneCell(m, tris, r), pieces: tris ? [on] : null });
       g = res.groom;
       cells += res.cells;
       words.push(`${op === 'grow' ? 'grown' : op === 'shave' ? 'shaved' : 'erased'} at ${s.at ?? 'a point'}${s.along ? ' along a line' : ''}`);

@@ -46,7 +46,9 @@
  *           heater, lookout, axle …; `origin`: where its maker's origin is (a building made about its floor, its
  *           footing below: its prims and points are given back in that frame, as its scenes place it)
  *   ctx     what a scene says of it (a mill's { high, race }): its layout's `when` read against it; `open`: the names of
- *           its doors that stand open at the start (a temple's great door)
+ *           its doors that stand open at the start (a temple's great door); `rigs`: { door name: 'double' | 'sliding' } the
+ *           rig a door is drawn and opened on (a temple's great double door: render/doors.js, sim/doorWalk.js; its
+ *           `door` point's `rig` says the same)
  *   spaces  its floor plan's rooms ({ type: 'room', min, max, storey })
  *   The older table, an array [{ id, at, rot (radians), scale, part }] (the tiled shed's), is read as parts.
  *
@@ -75,7 +77,7 @@ import VOXELS from '../files/rules/buildingVoxels.json' with { type: 'json' };
 const MEMO = voxelMemo(VOXELS.memoCells);
 
 /** The houses the scenes place (written by the house generator: tools/authoring/makeBuildingFiles.mjs, models/houseGenerator.js). */
-/** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
+/** The harbour village's houses (models/villageHousePlan.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
@@ -84,7 +86,7 @@ export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'bui
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The drone camp's bastion and tents (models/droneCamp.js lays them; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
-/** The water works' structures, library objects with parameters (models/waterWorks.js; FEAT-235 W2). */
+/** The water works' structures, library objects with parameters (their model files in library/models/; FEAT-235 W2). */
 export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert', 'flume', 'cistern'].map((k) => `props/water/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
@@ -359,6 +361,9 @@ export function buildingPrims(id, h, ctx = {}) {
     if (D?.style) q.doorStyle = D.style;
     if (D?.open) q.doorOpen = true;
     if (door && (ctx.open?.includes(q.door) || ctx.open?.includes(door))) q.doorOpen = true;
+    // (its rig: a double door's two leaves, a sliding one; FEAT-456 WP-DOORS2)
+    const rig = door ? ctx.rigs?.[q.door] ?? ctx.rigs?.[door] ?? D?.rig : null;
+    if (rig) q.doorRig = rig;
     const fin = finishName(tag('finish'));
     if (tags.includes('carve')) carves.push({ material: 'air', regions: P.regions, mode: 'carve' });
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);

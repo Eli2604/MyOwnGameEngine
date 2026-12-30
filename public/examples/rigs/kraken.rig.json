@@ -6,6 +6,7 @@
     "kraken": {
       "id": "kraken",
       "label": "Kraken",
+      "forcesOnOpen": true,
       "object": "creatures/fantasy/kraken",
       "driver": "sim/kraken.js, render/kraken.js",
       "tuning": {

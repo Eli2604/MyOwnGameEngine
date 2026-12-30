@@ -133,6 +133,13 @@ material draws, with the same helpers in render/tslLook.js:
   out)^`shadow.fade`. Both only where the mesh casts its shells' depth now: `shellCastOn`, a uniform read per object from
   its `customDepthMaterial`, which render/furShadow.js `setFurShadow` sets on the tiers whose cards cast (high and
   ultra), so below them the hide's own shape, as on WebGL.
+- **A garment's pile** (WP-PILELOOK; render/tslGroom.js `pileCast`, on the groom's shells port when its material is a
+  pile's, `userData.pileShadow`, operator/clothPile.js): `shellCastPosition` with the pile's offset, the sway after; in
+  the pass `shellShadow` with a cover (the cloth's strand share), and only every ceil(drawn ÷ clothKinds.json
+  `pileShadow.shells`)-th shell from the innermost, as the WebGL depth material `pileDepth` (render/furShadow.js
+  `furShellDepth` with its `cover` and `keep`). Its uniforms are `uniform` nodes on the shell material's own uniform
+  objects (the count read each draw), not references. The hair's shells cast none. See
+  [the pile's shadow](../people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance).
 - **The feathers** (`featherCardNode`): `castShadowPositionNode` is the vane bent as VERT_BEGIN (`vaneAt`: the arch,
   the bend, the lift and flutter, wet) and then the card's own matrix; in the pass a shell's card none and the
   feather's cut-out (`featherCut`), no dither, as `'feathers:depth'`.

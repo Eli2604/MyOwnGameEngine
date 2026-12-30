@@ -138,6 +138,11 @@ export class StatueDrawing {
         m.visible = false; // (our own flames burn there)
         continue;
       }
+      // its own sails where its cloth sails hang instead (models/objectLines.js: drawn by render/ropes.js; WP-OBJCABLE)
+      if (pr.hideParts?.includes(m.material?.name) && w.lines?.some((N) => N.type === 'cloth' && N.sail)) {
+        m.visible = false;
+        continue;
+      }
       // its own candles cut out, where ours stand instead (`pr.cut`: candles of their own, sim/patches.js)
       if (pr.cut && /_candles$/i.test(m.material?.name ?? '')) {
         m.visible = false;

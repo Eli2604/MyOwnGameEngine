@@ -282,11 +282,12 @@ test('the Groups’ members: a tile dragged onto the stage lands at the nearest 
   const P = mountGroupsPanel(div(), { groups: () => loadGroups(S), agents: () => lib, save: (L) => saveGroups(L, S), groupId: 'preset-fireteam' });
   const n0 = () => P.el.list.querySelectorAll('[data-member]').length;
   assert.equal(n0(), 4, 'an officer, two riflemen, a medic');
-  // the palette: the library's agents and the species, by kind
-  assert.ok(P.el.props.querySelector('[data-id="grpPalette"]'));
-  assert.ok(P.el.props.querySelector('.mtile[data-member="Rex"]'));
+  // the picker (＋ Add members under the list, WP-GROUPSUX): the library's agents and the species, by kind
+  P.openPicker();
+  assert.ok(P.el.list.querySelector('[data-id="grpPalette"]'));
+  assert.ok(P.el.list.querySelector('.mtile[data-agent="Rex"]'));
   // a click on a tile: one more at the end
-  P.el.props.querySelector('.mtile[data-member="Medic"]').click();
+  P.el.list.querySelector('.mtile[data-agent="Medic"]').click();
   assert.equal(n0(), 5);
   assert.deepEqual(P.group().members.map((m) => [m.agent, m.count]), [['Officer', 1], ['Foot soldier', 2], ['Medic', 2]], 'one more medic (merged)');
   // dropped on the stage: where the nearest place is
@@ -498,7 +499,7 @@ test('GA: the Groups’ members change places (a figure dragged on the stage ont
   // the list's menu: make the leader, a place forward or back, take out
   const menu = P.memberMenu({ clientX: 10, clientY: 10 }, 2);
   const labels = menu.querySelectorAll('.ctxItem').map((b) => b.dataset.label);
-  assert.deepEqual(labels, ['★ Make the leader', '↑ A place forward', '↓ A place back', '↶ Undo', 'Take out']);
+  assert.deepEqual(labels, ['＋ Add members…', '★ Make the leader', '↑ A place forward', '↓ A place back', '↶ Undo', 'Take out']);
   menu.querySelectorAll('.ctxItem').find((b) => b.dataset.label === '↓ A place back').click();
   assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 1], ['Medic', 1], ['Foot soldier', 1]]);
   P.dispose();

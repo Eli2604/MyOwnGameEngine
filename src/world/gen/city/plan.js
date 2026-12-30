@@ -7,7 +7,7 @@
  * (models/cityBuilding.js) builds its walls, stairs, doors and furniture from it; so what the
  * city's people are told is in a building is what is in it.
  *
- * The building's own frame (as models/house.js and the headquarters): x along its front
+ * The building's own frame (as library/models/house.json and the headquarters): x along its front
  * (-W/2..W/2), z across it (-D/2..D/2), its front, with the entrance, at +z, y up from the
  * ground. The plan is drawn in (u, v): u = x + W/2 along the front, v = D/2 - z, the depth from
  * the front wall in. Rooms are rectangles that tile the inside of the outer walls (their edges on

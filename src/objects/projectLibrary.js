@@ -7,7 +7,10 @@
  *   loadProjectLibrary(store)   at start: the index read, each object's entry put in this browser's library (one it
  *                               doesn't have, or an older one: the project's rev is newer), made known to the world;
  *                               its files (the .glb, textures) fetched only when it is first needed (opened, placed,
- *                               previewed, exported: editor/modelStore.js files, one place, cached, shared requests)
+ *                               previewed, exported: editor/modelStore.js files, one place, cached, shared requests);
+ *                               then the local library's (LOCAL_LIBRARY: local-assets/library/, served by the dev server
+ *                               only; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell, never
+ *                               in git), the same way, their files from there
  *
  * A scene that places a project object (placeObject { object }, + Add › From 📦 Objects) finds it by id on any
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
@@ -16,6 +19,12 @@
 import { resolveObjectId, objectPath, isOldObjectId } from './libraryIds.js';
 
 export const PROJECT_LIBRARY = { base: 'library/objects/', endpoint: '/__dev/objects', format: 'fireSim.projectObjects' };
+/**
+ * The local library (WP-SHELLWORLD): what may not be shared (a picture of the user's made a mesh), kept in the git-ignored
+ * local-assets/library/ (its index.json and a folder an entry, as the project's), served by the dev server
+ * (scripts/devObjects.mjs localLibraryHandler); none there, or no dev server: nothing.
+ */
+export const LOCAL_LIBRARY = { base: '/__dev/local-library/' };
 
 const b64 = (u8) => {
   let s = '';
@@ -126,7 +135,7 @@ export async function migrateOldIds(store) {
  * known to the world, a few at a time. No .glb is fetched here. → { loaded: [names], kept: [names]
  * (this browser's is as new or newer), missing: [ids] (listed, not readable) }. No index: nothing.
  */
-export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base, parallel = 8 } = {}) {
+export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base, parallel = 8, local: local0 = null } = {}) {
   const out = { loaded: [], kept: [], missing: [] };
   let I;
   try {
@@ -139,9 +148,17 @@ export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, b
   if (I?.format !== PROJECT_LIBRARY.format || !Array.isArray(I.items)) return out;
   // (kept here under an old id, before the library was in folders: moved to its id now, as edited, PLAN3 HC)
   out.renamed = await migrateOldIds(store);
-  store.setRemote?.(projectSource(I.items, { fetch: F, base }));
+  // (the local library's too, its files from there: WP-SHELLWORLD)
+  // (local: its base; false: none; by default the dev server's, in a page only: node and the tests have none)
+  const local = local0 === false || (local0 == null && typeof document === 'undefined') ? [] : await localItems(F, local0 ?? LOCAL_LIBRARY.base);
+  const ids = new Set(I.items.map((it) => it.id));
+  const L = local.filter((it) => !ids.has(it.id));
+  const proj = projectSource(I.items, { fetch: F, base });
+  const loc = L.length ? projectSource(L, { fetch: F, base: local0 ?? LOCAL_LIBRARY.base }) : null;
+  store.setRemote?.(loc ? { has: (id) => proj.has(id) || loc.has(id), files: (id, names) => (proj.has(id) ? proj : loc.has(id) ? loc : proj).files(id, names) } : proj);
+  const baseOf = new Map(L.map((it) => [it.id, local0 ?? LOCAL_LIBRARY.base]));
   const todo = [];
-  for (const it of I.items) {
+  for (const it of [...I.items, ...L]) {
     const have = await store.get(it.id);
     // (this browser's is as new: kept; edited here after it was saved, it stays as edited)
     if (have && (have.rev ?? 0) >= (it.rev ?? 0) && (have.savedAt ?? '') >= (it.savedAt ?? '')) out.kept.push(have.name);
@@ -155,7 +172,7 @@ export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, b
     while (next < todo.length) {
       const [it, have] = todo[next++];
       try {
-        const E = await fetchEntry(it, { F, base });
+        const E = await fetchEntry(it, { F, base: baseOf.get(it.id) ?? base });
         // (an older copy's files dropped: the new ones are fetched when needed)
         if (have) await store.dropFiles?.(it.id);
         const e = await store.save(E, { register: !batch });
@@ -170,4 +187,16 @@ export async function loadProjectLibrary(store, { fetch: F = globalThis.fetch, b
   await Promise.all(Array.from({ length: Math.min(parallel, todo.length) }, worker));
   if (batch) store.register(saved);
   return out;
+}
+
+/** The local library's items (its index.json at base; none, or not an index: none). */
+async function localItems(F, base) {
+  try {
+    const r = await F(`${base}index.json`, { cache: 'no-cache' });
+    if (!r.ok) return [];
+    const I = await r.json();
+    return I?.format === PROJECT_LIBRARY.format && Array.isArray(I.items) ? I.items : [];
+  } catch {
+    return [];
+  }
 }

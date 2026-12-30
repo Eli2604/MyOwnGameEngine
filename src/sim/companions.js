@@ -12,6 +12,8 @@
  */
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
+import { normalizeGear } from '../ai/agentKit.js';
+import { rides } from './animalTack.js';
 
 /**
  * The spot at a man's side (h { p, yaw }): `lat` m out to his left (or right) and `back` m behind; the
@@ -30,6 +32,18 @@ export function heelOffset(species) {
 
 /** Its agent's own tracking override (ai/agents.js companionSpec: spec.tracking), carried by it (sim/tracking.js signSkill; WP-TRACK2). */
 const ownTracking = (spec) => (spec.tracking && typeof spec.tracking === 'object' ? { tracking: { ...spec.tracking } } : {});
+/**
+ * Its agent's tack, carried by it (ai/agents.js companionSpec: spec.gear, its kit's gear; FEAT-461, sim/animalTack.js): a dog's
+ * scale for its collar's ring (its breed's withers over the figure's × its size), a saddled horse rideable (e.tack, ai/riding.js).
+ */
+function ownGear(spec, c) {
+  const gear = spec.gear && typeof spec.gear === 'object' ? normalizeGear(spec.gear) : null;
+  if (!gear) return c;
+  c.gear = gear;
+  if (c.breed) c.tackS = (BREEDS[c.breed].withers / 0.62) * (c.size ?? 1);
+  else if (SPECIES[c.species]?.rideable && rides(c)) c.tack = true;
+  return c;
+}
 
 /**
  * The creature a man's companion spec makes (companionSpec's), at his heel: { list: 'dogs' | 'animals', c }
@@ -44,7 +58,7 @@ export function companionCreature(spec, man, owner = -1) {
     const p = heelSpot(man, side);
     return {
       list: 'dogs',
-      c: { p, home: p.slice(), yaw: man.yaw ?? 0, breed, size, name: spec.name ?? B.label, side: man.side ?? 'red', unit: man.unit ?? null, mode: 'heel', handler: man, heelSide: side, companion: true, skills: { tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(spec.skills ?? {}) }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, owner, ...(man.group ? { group: man.group } : {}), ...(spec.groom ? { groom: spec.groom } : {}), ...ownTracking(spec) },
+      c: ownGear(spec, { p, home: p.slice(), yaw: man.yaw ?? 0, breed, size, name: spec.name ?? B.label, side: man.side ?? 'red', unit: man.unit ?? null, mode: 'heel', handler: man, heelSide: side, companion: true, skills: { tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(spec.skills ?? {}) }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, owner, ...(man.group ? { group: man.group } : {}), ...(spec.groom ? { groom: spec.groom } : {}), ...ownTracking(spec) }),
     };
   }
   if (spec.kind === 'animal' && SPECIES[spec.species]) {
@@ -55,7 +69,7 @@ export function companionCreature(spec, man, owner = -1) {
     const coat = spec.coat && S.coats.includes(spec.coat) ? spec.coat : S.coats[0];
     return {
       list: 'animals',
-      c: { p, home: p.slice(), yaw: man.yaw ?? 0, species: spec.species, coat, size, range: 4, hunts: false, hunger: 0.3, health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: 0.5, name: spec.name ?? S.label, handler: man, heelSide: side, companion: true, owner, ...(man.group ? { group: man.group } : {}), ...(spec.groom ? { groom: spec.groom } : {}), ...ownTracking(spec) },
+      c: ownGear(spec, { p, home: p.slice(), yaw: man.yaw ?? 0, species: spec.species, coat, size, range: 4, hunts: false, hunger: 0.3, health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: 0.5, name: spec.name ?? S.label, handler: man, heelSide: side, companion: true, owner, ...(man.group ? { group: man.group } : {}), ...(spec.groom ? { groom: spec.groom } : {}), ...ownTracking(spec) }),
     };
   }
   return null;

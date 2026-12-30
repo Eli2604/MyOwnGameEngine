@@ -17,7 +17,8 @@
       "label": "Bob, chin length",
       "sex": "woman",
       "groom": { "len": 0.17, "dens": 0.95, "clump": 0.35, "curl": 0.08, "lie": 0.93 },
-      "cards": { "count": 2400, "segs": 10, "width": [0.0024, 0.0011], "strands": 4, "lenJitter": 0.08, "layers": [0.0015, 0.008], "gravity": 0.55, "parting": { "kind": "side", "x": -0.02 }, "fringe": "side", "clump": 0.35, "locks": 6, "curl": { "amp": 0.002, "wave": 8, "from": 0.4 } }
+      "cards": { "count": 2400, "segs": 10, "width": [0.0024, 0.0011], "strands": 4, "lenJitter": 0.08, "layers": [0.0015, 0.008], "gravity": 0.55, "parting": { "kind": "side", "x": -0.02 }, "fringe": "side", "clump": 0.35, "locks": 6, "curl": { "amp": 0.002, "wave": 8, "from": 0.4 } },
+      "sim": { "ring": false }
     },
     "curly": {
       "label": "Curly, to the shoulders",
@@ -72,6 +73,32 @@
     }
   },
   "sim": { "chains": 12, "links": 5, "rootY": 1.56, "axis": [0, -0.01], "rootR": 0.075, "minDrop": 0.04, "minWeight": 0.05, "band": 0.03, "follow": [0.85, 0.35], "twist": [1, 0.8], "anchor": [0.1, 0.8], "stiff": [0.55, 0.18], "lag": 0.015, "iters": 1, "stretch": 2, "lenK": 0, "pad": 0.008, "spread": 0.004, "modes": { "strands": "dyn", "shells": "settle", "painted": "rigid" }, "every": { "dyn": 1, "settle": 1, "rigid": 3 } },
+  "locks": {
+    "_": "WP-HAIRCHAINS (FEAT-374, round 333): the hair that hangs above the nape's ring of chains swings on short chains of its own, rooted on the head (operator/hairChains.js lockRest, lockSkin; operator/hairGroom.js steps them with the ring's). Classes: fringe (the front's hair that falls over the forehead), lock (a bob's sides and back, any other hair not reaching the ring), knot (a bun's or an updo's coil on its tie), beard (a long beard's hanging cards, WP-BEARDGROOM). links: a chain's links (every class). max: the most chains a scalp rig has bones for (always that many: a rig's bone count never changes), beardMax the beard's. Scalp: a guide not reaching the ring (or every guide of a style whose sim.ring is false: the bob) longer than minLen m whose tip hangs minDrop m below its point at from (of its length: the root's share stays on the head) is binned by its root's angle round the head (bins; |angle| under fringeArc rad from the front: fringe), a bin of at least minGuides guides a chain: the mean of their paths from that point to the tip. A tied style's hair has no scalp locks; a knot (knot rules of its style) one chain from the tie through the coil's middle, past it by knot.past × its radius. Beard: its hanging cards (WP-BEARDGROOM hang over hang) binned by their root's head-local x across the chin (beard.bins over ± beard.x m), from where each first hangs. reach [full, none] m: a card vertex's share on its nearest chains by its distance from them (two nearest blended), band m: the share fading in from the chain's root along it (the root's part stays on the head). classes.*.sim: that class's chain simulation over hairStyles.json sim (follow, twist, anchor, stiff, lag: see sim). colliders (head-local, figure space on bone through the sculpted head's frame): skull an elliptic section on the head (a, b its axis, rx across, rz deep, ry its caps' height), chin the neck under the jaw (an open cylinder: hairGuideEdit.json face.long.neck's), each on its bone; with the body's (sim colliders, a worn collar) they keep the hanging hair off the face, the neck, the chest and the shoulders.",
+    "links": 4,
+    "max": 16,
+    "beardMax": 6,
+    "bins": 12,
+    "from": 0.3,
+    "minLen": 0.05,
+    "minDrop": 0.02,
+    "minGuides": 2,
+    "fringeArc": 0.9,
+    "reach": [0.02, 0.045],
+    "band": 0.025,
+    "knot": { "past": 1.2, "reach": [0.045, 0.07] },
+    "beard": { "bins": 5, "x": 0.07, "hang": 0.5, "reach": [0.02, 0.045] },
+    "classes": {
+      "fringe": { "sim": { "follow": [1, 0.75], "twist": [1, 1], "anchor": [0, 0], "stiff": [0.6, 0.35], "lag": 0.008 } },
+      "lock": { "sim": { "follow": [1, 0.55], "twist": [1, 0.9], "anchor": [0, 0], "stiff": [0.55, 0.25], "lag": 0.012 } },
+      "knot": { "sim": { "follow": [1, 1], "twist": [1, 1], "anchor": [0, 0], "stiff": [0.8, 0.6], "lag": 0.004 } },
+      "beard": { "sim": { "follow": [1, 0.5], "twist": [1, 0.85], "anchor": [0, 0.3], "stiff": [0.55, 0.2], "lag": 0.012 } }
+    },
+    "colliders": {
+      "skull": { "bone": "head", "a": [0, -0.04, 0.015], "b": [0, 0.05, 0.015], "rx": 0.084, "rz": 0.098, "ry": 0.075 },
+      "chin": { "bone": "neck", "a": [0, -0.075, -0.012], "b": [0, -0.3, -0.012], "rx": 0.042, "rz": 0.042, "ry": 0.042, "cap": false }
+    }
+  },
   "skin": { "head": [1.5, 1.57], "chest": [1.47, 1.41] },
   "beard": {
     "top": [[0, -0.033], [0.022, -0.035], [0.034, -0.03], [0.05, -0.016], [0.066, 0.006], [0.08, 0.032]],

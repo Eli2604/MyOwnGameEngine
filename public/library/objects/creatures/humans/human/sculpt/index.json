@@ -41,7 +41,7 @@
    "file": "face@0.003.glb",
    "part": "face",
    "h": 0.003,
-   "code": "1pny9fs",
+   "code": "ew5xf8",
    "v": 36962,
    "t": 72444,
    "bytes": 1914612
@@ -50,7 +50,7 @@
    "file": "face@0.0095.glb",
    "part": "face",
    "h": 0.0095,
-   "code": "1pny9fs",
+   "code": "ew5xf8",
    "v": 3248,
    "t": 6496,
    "bytes": 170280
@@ -59,7 +59,7 @@
    "file": "faceBare@0.003.glb",
    "part": "faceBare",
    "h": 0.003,
-   "code": "1pny9fs",
+   "code": "ew5xf8",
    "v": 31139,
    "t": 60796,
    "bytes": 1611816
@@ -68,10 +68,10 @@
    "file": "faceBare@0.0095.glb",
    "part": "faceBare",
    "h": 0.0095,
-   "code": "1pny9fs",
+   "code": "ew5xf8",
    "v": 2694,
    "t": 5392,
-   "bytes": 141520
+   "bytes": 141516
   },
   "gun@0.0035": {
    "file": "gun@0.0035.glb",

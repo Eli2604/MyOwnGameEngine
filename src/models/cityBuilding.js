@@ -37,8 +37,16 @@ const cityBuildingFileFor = async (p) => (await import('./cityBuildingDesign.js'
  * loadCityFiles, as the scene opens; one asked for later is made and the scene rebuilt: onCityFile).
  *
  * Its frame: x along its front (width), z across (depth), the front with the entrance at +z, y
- * up from the ground (models/house.js's). The build returns, besides its prims, `city`: what is
+ * up from the ground (the house model's). The build returns, besides its prims, `city`: what is
  * in it (items: every bed, desk, bookshelf… with its room and floor; the plan's units and doors).
+ *
+ * Kept in code (FEAT-200 WP-MODELFILES3, docs/plans/history/code-to-files.md): its fabric is its file already; what
+ * stays is a generator of what is in it: each room furnished by its kind and the placement's seed (world/gen/city/
+ * furnish.js: hundreds of pieces a building, a different set a seed), its portals and stairs between bands of floors,
+ * and a file made in memory for a parameter set the library has not got (the editor's buildings, the city's 583
+ * placements share a few dozen files). It is also the city's API (cityPlanOf, floorBand, loadCityFiles, cityBuildingsOf:
+ * main.js, sim/createSimulation.js, the prebuild worker, tools/authoring/makeCity.mjs). Its numbers (labels, curtain
+ * colours, portal offsets) go to a rules file in stage 8.
  */
 const WALLS = CITY_WALLS;
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.004, m / h));

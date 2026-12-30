@@ -179,3 +179,68 @@ test('the snow under a wash blows the way its air goes (read from the grid): sco
   stepSnowDrift(F.fake, 1.5, { clear: 0.5 });
   assert.ok(S.drift.moving > 0, 'drawn blowing (render/snowDrift.js reads S.drift.active)');
 });
+
+// FEAT-364 (WP-WASH4): with the air on the GPU the wings' push is written into the GPU grid (the velocity its kernel
+// adds to the cells, sim/gpu/airPush.js), as the CPU writes it into vx, vy, vz: bounded, decaying, cleared once gone.
+import { gpuAirPush } from '../src/sim/gpu/airPush.js';
+import { packWorld, airStepParams, packParams, unpackParams, F as GF, FLAG_SUCK } from '../src/sim/gpu/airLayout.js';
+import { emuVelocity } from '../src/sim/gpu/airEmulation.js';
+
+test("with the air on the GPU the wings' push goes into the GPU grid: its velocity kernel adds what the CPU writes", () => {
+  const F = withDragon(3);
+  const { w } = F;
+  // the CPU's push (into vx, vy, vz)
+  stir(w);
+  const cpu = [Float32Array.from(w.vx), Float32Array.from(w.vy), Float32Array.from(w.vz)];
+  // the GPU's: the same push into w.airPush (3 a cell), the cells marked as carrying it, the kernel told to add it
+  const P = gpuAirPush(w);
+  assert.ok(P && w.airPushOn);
+  let most = 0, diff = 0;
+  for (let a = 0; a < w.NA; a++)
+    for (let k = 0; k < 3; k++) {
+      most = Math.max(most, Math.abs(cpu[k][a]));
+      diff = Math.max(diff, Math.abs(P[a * 3 + k] - cpu[k][a]));
+    }
+  assert.ok(most > 3 && diff < 1e-3 * most, `the same push (off by ${diff.toExponential(2)} of ${most.toFixed(2)} m/s)`);
+  const s = w.wingSrc[0];
+  const a = Math.floor((s.p[0] + 9) / w.ah) + w.anx * (Math.floor((s.p[1] + 0.5) / w.ah) + w.any * Math.floor(s.p[2] / w.ah));
+  assert.ok(wingCarried(w, a), 'marked: airAt does not add it again there');
+  // the GPU's velocity kernel (its JS emulation, the GPU's layout): the cell's velocity with the push minus without
+  const W = { ambient: 18, fog: 0 }, D = { windX: 0, windZ: 0, rainFrac: 0, rh: 0.6 };
+  const kernel = () => {
+    const b = packWorld(w);
+    const Pm = unpackParams(packParams(airStepParams(w, W, D, 0.05, b.tables)));
+    emuVelocity(Pm, b);
+    return { b, flags: Pm.flags };
+  };
+  const on = kernel();
+  assert.ok(on.flags & FLAG_SUCK, 'the kernel adds the pushed velocity');
+  w.airPushOn = false;
+  const off = kernel();
+  assert.ok(!(off.flags & FLAG_SUCK));
+  w.airPushOn = true;
+  const vx = (r) => r.b.fields[GF.VX * w.NA + a];
+  assert.ok(Math.abs(vx(on) - vx(off) - P[a * 3]) < 1e-3 * Math.abs(P[a * 3]) + 1e-4, `the GPU grid's cell blows out with it (${(vx(on) - vx(off)).toFixed(2)} m/s)`);
+  assert.ok(vx(on) - vx(off) > 3);
+  // bounded as on the CPU: no cell pushed past maxU (one source)
+  for (let c = 0; c < w.NA; c++) assert.ok(Math.hypot(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]) <= G.maxU * (1 + 1e-5) + 1e-4, `cell ${c} pushed past maxU`);
+  // decaying: held, faded, then gone: the push cleared, the kernel adds nothing
+  w.wingSrc = [];
+  w.time += G.hold + G.fade;
+  gpuAirPush(w);
+  assert.ok(w.airPushOn, 'fading');
+  let left = 0;
+  for (let c = 0; c < w.NA; c++) left = Math.max(left, Math.abs(P[c * 3]));
+  assert.ok(left > 0 && left < 0.5 * most, `fading (${left.toFixed(2)} m/s)`);
+  w.time += 20 * G.fade;
+  gpuAirPush(w);
+  assert.ok(!w.airPushOn && P.every((v) => v === 0), 'gone: cleared');
+  assert.ok(!(airStepParams(w, W, D, 0.05, packWorld(w).tables).flags & FLAG_SUCK));
+});
+
+test('a world with nothing flying makes no GPU push (the air on the GPU as before)', () => {
+  const F = field(null, 20);
+  assert.equal(gpuAirPush(F.w), null);
+  assert.equal(F.w.airPush, undefined);
+  assert.ok(!(airStepParams(F.w, { ambient: 18, fog: 0 }, { windX: 0, windZ: 0, rainFrac: 0, rh: 0.6 }, 0.05, packWorld(F.w).tables).flags & FLAG_SUCK));
+});

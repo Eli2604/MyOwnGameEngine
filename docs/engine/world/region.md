@@ -6,7 +6,8 @@ station and a bus stop, an airport over each, the country between them and the c
 coastal ones, all linked by routes with stations and run by the [service](transport.md#the-service) on a timetable. It
 is written once by `node tools/authoring/makeRegion.mjs` (then `node scripts/scenes.mjs export region` for the index and
 the thumbnail) from its design in `src/files/rules/region.json`: nothing is generated when it opens. The airfield scene
-stays the airport's small test scene.
+stays the airport's small test scene. A region made from a real island group's place on Earth (its heights,
+OpenStreetMap's towns, harbours and ferries) is [islands-from-place.md](islands-from-place.md).
 
 ## The places
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_IK_RULES, feetFitAt } from '../operator/groundIK.js';
+import { GROUND_IK_RULES, feetFitAt, feetFitWithin } from '../operator/groundIK.js';
 import { ikHandles } from './beastClips.js';
 import { rigOf } from './rigFiles.js';
 
@@ -16,8 +16,10 @@ import { rigOf } from './rigFiles.js';
  * the fore knee or the hock; a species whose rig has none takes the rules' beasts.joints.fallback's, the horse's); never
  * past where the clip itself has the joint: beastLimits), the hoof turned to the ground where it is down. Over A10-style
  * foot locking (rig/beastClips.js footLock: a hoof held where it came down in x and z, this sets its height there).
- * Eased on and off over beasts.blend s; only at the close rungs of detail (F.lodRung, render/animals.js animalLod; the
- * rules' lod.beasts: operator/groundIK.js feetFitAt, WP-ANIM3), upright (no pitch of its own: a leap, the air).
+ * Eased on and off over beasts.blend s; only close up: within the tier's close range of the eye (F.fitDist, set by
+ * render/animals.js; operator/groundIK.js feetFitWithin, the rules' lod.close by render/quality.js figureLadder.close:
+ * WP-HANDLOD), else (no eye: a test, a lab) at the close rungs (F.lodRung; the rules' lod.beasts: feetFitAt, WP-ANIM3);
+ * upright (no pitch of its own: a leap, the air).
  *
  *   groundBeast(F, a, probe, dt)   after poseAnimal (render/animals.js); → whether it changed the pose. Its state F._gik:
  *                                  w, pitch, dy, o { leg: m over its level floor }, stats { probes, frames }
@@ -57,7 +59,7 @@ export function groundBeast(F, a, probe, dt, rules = GROUND_IK_RULES) {
   const R = rules.beasts;
   if (!R?.enabled || !F?.beast || !F.b?.body) return false;
   const S = (F._gik ??= { w: 0, fresh: true, pitch: 0, dy: 0, o: {}, n: {}, E: {}, stats: { probes: 0, frames: 0 } });
-  const on = !!probe && feetFitAt(F.lodRung ?? (F.footLock === false ? null : 0), 'beasts', rules) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
+  const on = !!probe && closeFit(F, F.lodRung ?? (F.footLock === false ? null : 0), 'beasts', rules) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
   const legs = on ? legsOf(F) : F._gikLegs;
   if ((!on || !legs) && S.w <= 0) {
     S.fresh = true;
@@ -429,15 +431,18 @@ function partedLegs(F) {
  * An animal of parts' paws on uneven ground (a cat, a big cat, a rabbit, a squirrel, a dog: the rules' parted.kinds),
  * a mouse, a dog: the rules' parted.kinds), after its pose (and its foot locking). rung: its level of detail (render/animals.js
  * animalLod, F.lodRung; render/dogs.js the same rungs by its distance; 0 the nearest, true 0, false or null none), fitted
- * at the rules' lod.parted and nearer (operator/groundIK.js feetFitAt, WP-ANIM3). → whether it changed the pose. Its
- * state F._gik (as groundBeast's).
+ * at the rules' lod.parted and nearer (operator/groundIK.js feetFitAt, WP-ANIM3); where its distance from the eye is known
+ * (F.fitDist: render/animals.js, render/dogs.js) within the tier's close range instead (feetFitWithin, WP-HANDLOD).
+ * → whether it changed the pose. Its state F._gik (as groundBeast's).
  */
+/** Close enough to fit (WP-HANDLOD): by its distance from the eye where known (F.fitDist, the tier's close range), else its rung. */
+const closeFit = (F, rung, family, rules) => (Number.isFinite(F?.fitDist) ? feetFitWithin(F.fitDist, family, rules) : feetFitAt(rung, family, rules));
 export function groundParted(F, a, probe, dt, rung = F?.lodRung ?? (F?.footLock === false ? null : 0), rules = GROUND_IK_RULES) {
   const R = rules.parted;
   if (!R?.enabled || !F || F.beast || F.world || !F.legs || !F.body) return false;
   const S = (F._gik ??= { w: 0, fresh: true, pitch: 0, dy: 0, o: {}, n: {}, E: {}, clip: {}, stats: { probes: 0, frames: 0 } });
   const kind = partedKind(F);
-  const on = !!probe && feetFitAt(rung, 'parted', rules) && R.kinds.includes(kind) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && !R.skipByKind?.[kind]?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
+  const on = !!probe && closeFit(F, rung, 'parted', rules) && R.kinds.includes(kind) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && !R.skipByKind?.[kind]?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
   const legs = on ? partedLegs(F) : F._gikLegs;
   if ((!on || !legs) && S.w <= 0) {
     if (!S.fresh && legs) for (const h of legs) pawRest(h.paw); // (its paws back as the clip has them)

@@ -7,13 +7,20 @@
  *   node scripts/optimizeModels.mjs --only a,b c    those objects only (ids, comma or space separated)
  *   node scripts/optimizeModels.mjs --check         fails (exit 1) where a file it can optimise is not, or a rung is missing
  *   node scripts/optimizeModels.mjs --no-rungs      no detail ladders made
+ *   node scripts/optimizeModels.mjs --bake          every ladder made by code whose levels have no baked maps yet made again
+ *                                                   with them (FEAT-464; with --only: those objects' ladders, baked or not)
+ *   node scripts/optimizeModels.mjs --no-bake       ladders made without their maps
  *
  * For each object: where it has no detail ladder, is of the engine's own files and has at least rules.rungs.minTriangles
  * triangles, its ladder is made by the library's own recipe (objects/library.js saveLod: objects/lodMake.js, decimate.js),
  * from its file as it was; then each of its .glb files the pipeline can take (objects/meshOpt.js glbEligible: the
  * engine's own, unskinned) is optimised (objects/meshOpt.js optimizeGlb: merged vertices, vertex-cache order,
  * quantised attributes). Its entry's file sizes and levels' counts follow, its rev and savedAt kept (the object looks the
- * same); the library's index lists new rung files. The numbers: src/files/rules/modelPipeline.json. The report (sizes,
+ * same); the library's index lists new rung files. The numbers: src/files/rules/modelPipeline.json.
+ *
+ * A ladder made here has the full mesh baked into each of its levels (FEAT-464, objects/lodBake.js through saveLod's
+ * bake; numbers: src/files/rules/lodBake.json bake.onMake): its own atlas (TEXCOORD_1) and <rung>.normal.png, .orh.png and
+ * .color.png beside it, drawn by render/lodDetail.js. The report (sizes,
  * triangles, vertices and cache misses before and after, a model a line): rules.report.
  */
 import fs from 'node:fs';
@@ -24,6 +31,7 @@ import { optimizeGlb, glbEligible, isOptimizedGlb, glbStats, verifyOptimized, dr
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = path.join(ROOT, 'public', 'library', 'objects');
 export const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'files', 'rules', 'modelPipeline.json'), 'utf8'));
+export const BAKE_RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'files', 'rules', 'lodBake.json'), 'utf8'));
 
 /** Every object's folder: [{ id, dir, entry }]. */
 export function libraryEntries(lib = LIB) {
@@ -56,26 +64,46 @@ export function wantsRungs(O, R = RULES) {
   return t >= (R.rungs?.minTriangles ?? Infinity) ? t : 0;
 }
 
-/** Its ladder made by the library's recipe (objects/library.js saveLod), in a store in memory. → { lod, files: [{ name, data }] }. */
-export async function makeRungs(O, R = RULES) {
+/**
+ * Its ladder made by the library's recipe (objects/library.js saveLod), in a store in memory; bake: each level's maps baked
+ * too (FEAT-464); levels, thresholds: these recipes (its own ladder made again), else the rules'. → { lod, files: [{ name, data }] }.
+ */
+export async function makeRungs(O, R = RULES, { bake = BAKE_RULES.bake.onMake, levels = null, thresholds = null } = {}) {
   const { ModelStore } = await import('../src/editor/modelStore.js');
   const { saveLod } = await import('../src/objects/library.js');
   const store = new ModelStore();
   await store.save(O.entry, { register: false });
   await store.putFiles(O.id, (O.entry.files ?? []).filter((f) => fs.existsSync(path.join(O.dir, f.name))).map((f) => ({ name: f.name, data: new Uint8Array(fs.readFileSync(path.join(O.dir, f.name))) })));
-  const E = await saveLod(store, O.id, { levels: R.rungs.levels, thresholds: R.rungs.thresholds });
-  const names = new Set(E.lod.levels.map((l) => l.file));
+  const E = await saveLod(store, O.id, { levels: levels ?? R.rungs.levels, thresholds: thresholds ?? R.rungs.thresholds, bake });
+  const names = new Set(E.lod.levels.flatMap((l) => [l.file, ...(l.bake ? [l.bake.normal, l.bake.orh, l.bake.color] : [])]));
   const files = (await store.files(O.id)).filter((f) => names.has(f.name)).map((f) => ({ name: f.name, data: new Uint8Array(f.data) }));
   return { lod: E.lod, files };
 }
 
+/**
+ * Does the object's ladder want its maps baked (--bake, FEAT-464)? Its own files, a ladder of levels made by code (not
+ * locked: those made by hand or imported are kept as they are), some level without its maps (any: forced, --only).
+ */
+export function wantsBake(O, { forced = false } = {}) {
+  const L = O.entry.lod?.levels ?? [];
+  if (!L.length || !L.every((l) => ['decimate', 'quad', 'voxel', 'billboard'].includes(l.method ?? 'decimate') && !l.locked)) return false;
+  const main = mainOf(O);
+  if (!main || !/\.glb$/i.test(main) || !fs.existsSync(path.join(O.dir, main))) return false;
+  // (the engine's own file, as written or optimised already: objects/glbRead.js reads both)
+  const b = new Uint8Array(fs.readFileSync(path.join(O.dir, main)));
+  if (glbEligible(b) && !isOptimizedGlb(b)) return false;
+  return forced || L.some((l) => !l.bake);
+}
+
 function parseArgs(argv) {
-  const o = { dry: false, check: false, rungs: true, only: null };
+  const o = { dry: false, check: false, rungs: true, only: null, bake: BAKE_RULES.bake.onMake, rebake: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry') o.dry = true;
     else if (a === '--check') o.check = true;
     else if (a === '--no-rungs') o.rungs = false;
+    else if (a === '--bake') (o.rebake = true), (o.bake = true);
+    else if (a === '--no-bake') o.bake = false;
     else if (a === '--only') {
       o.only = new Set();
       while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) for (const id of argv[++i].split(',')) id.trim() && o.only.add(id.trim());
@@ -103,7 +131,7 @@ export function checkLibrary({ only = null, R = RULES, lib = LIB } = {}) {
 }
 
 /** The pipeline over the library (or the ids in only). → the report. */
-export async function optimizeLibrary({ dry = false, rungs = true, only = null, R = RULES, lib = LIB, log = console.log } = {}) {
+export async function optimizeLibrary({ dry = false, rungs = true, only = null, bake = BAKE_RULES.bake.onMake, rebake = false, R = RULES, lib = LIB, log = console.log } = {}) {
   const models = [];
   const total = { before: { bytes: 0, triangles: 0, vertices: 0 }, after: { bytes: 0, triangles: 0, vertices: 0 }, files: 0, optimised: 0, skipped: {}, rungsAdded: 0, rungBytes: 0, rungTriangles: 0 };
   const indexAdds = new Map();
@@ -114,23 +142,33 @@ export async function optimizeLibrary({ dry = false, rungs = true, only = null, 
     const E = O.entry;
     const changed = new Map(); // file name → bytes to write
     let rungLine = null;
-    if (rungs && wantsRungs(O, R)) {
+    const again = rungs && rebake && !wantsRungs(O, R) && wantsBake(O, { forced: !!only });
+    if (rungs && (wantsRungs(O, R) || again)) {
       try {
         const t0 = Date.now();
-        const made = await makeRungs(O, R);
+        // (its own ladder made again with its maps baked, --bake: its recipes and thresholds as they are)
+        const made = await makeRungs(O, R, again ? { bake: true, levels: E.lod.levels, thresholds: E.lod.thresholds } : { bake });
         for (const f of made.files) changed.set(f.name, f.data);
         E.lod = made.lod;
-        for (const f of made.files) if (!E.files.some((q) => q.name === f.name)) E.files.push({ name: f.name, type: 'model/gltf-binary', size: f.data.length });
+        for (const f of made.files) {
+          const had = E.files.find((q) => q.name === f.name);
+          if (had) had.size = f.data.length;
+          else E.files.push({ name: f.name, type: /\.png$/i.test(f.name) ? 'image/png' : 'model/gltf-binary', size: f.data.length });
+        }
+        // (a level made again without maps: its old ones gone from the entry, FEAT-464)
+        const names = new Set(made.files.map((f) => f.name));
+        E.files = E.files.filter((q) => !/^lod\d+\.(normal|orh|color)\.png$/i.test(q.name) || names.has(q.name));
         indexAdds.set(O.id, made.files.map((f) => f.name));
-        rungLine = { levels: made.lod.levels.map((l) => ({ file: l.file, triangles: l.triangles })), ms: Date.now() - t0 };
+        rungLine = { levels: made.lod.levels.map((l) => ({ file: l.file, triangles: l.triangles, ...(l.bake ? { baked: l.bake.size } : {}) })), ms: Date.now() - t0 };
         total.rungsAdded += made.files.length;
-        log(`${O.id}: ladder made (${rungLine.levels.map((l) => `${l.file} ${l.triangles}`).join(', ')}) in ${rungLine.ms} ms`);
+        log(`${O.id}: ladder made (${rungLine.levels.map((l) => `${l.file} ${l.triangles}${l.baked ? ` baked ${l.baked}²` : ''}`).join(', ')}) in ${rungLine.ms} ms`);
       } catch (e) {
         log(`${O.id}: its ladder could not be made: ${e.message}`);
         rungLine = { error: e.message };
       }
     }
-    for (const n of glbsOf(O).concat([...changed.keys()].filter((k) => !glbsOf(O).includes(k)))) {
+    // (the baked maps are written as they were made: only the .glb files are optimised)
+    for (const n of glbsOf(O).concat([...changed.keys()].filter((k) => /\.glb$/i.test(k) && !glbsOf(O).includes(k)))) {
       const fresh = changed.has(n);
       const b = changed.get(n) ?? new Uint8Array(fs.readFileSync(path.join(O.dir, n)));
       // (its main file's triangles kept in their order where its drawing takes them in runs: WP-FIX5)
@@ -207,7 +245,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(bad.length ? `${bad.length} problem(s)` : 'every model optimised');
     process.exit(bad.length ? 1 : 0);
   }
-  const r = await optimizeLibrary({ dry: A.dry, rungs: A.rungs, only: A.only });
+  const r = await optimizeLibrary({ dry: A.dry, rungs: A.rungs, only: A.only, bake: A.bake, rebake: A.rebake });
   const T = r.total;
   const mb = (x) => (x / 1048576).toFixed(1) + ' MB';
   console.log(`${A.dry ? '(dry) ' : ''}${T.files} files, ${T.optimised} optimised; ${mb(T.before.bytes)} → ${mb(T.after.bytes)} (${mb(T.saved)} saved, ${Math.round(T.savedShare * 100)} %; the rungs made: ${T.rungsAdded} files, ${mb(T.rungBytes)}, ${T.rungTriangles} triangles, counted in what is saved); triangles ${T.before.triangles} → ${T.after.triangles}, vertices ${T.before.vertices} → ${T.after.vertices}`);

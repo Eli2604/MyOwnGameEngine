@@ -113,9 +113,11 @@ function num(v, ctx, d = 0) {
 
 /**
  * A layout's arithmetic on its context (PLAN3 HN: a part laid by a length, a count): numbers, $name (the context's),
- * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi). "=-$length/2 + 2*$bay". NaN when wrong.
+ * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi), sqrt, sin, cos; mod(a, b) (a % b) and
+ * pick(i, x0, x1, …) (the i-th of the x, the last past them): a model file's hooks, the k-th of a list in turn.
+ * "=-$length/2 + 2*$bay". NaN when wrong.
  */
-const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos };
+const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, mod: (a, b) => a % b, pick: (i, ...xs) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(i)))] };
 export function layoutExpr(src, ctx = {}) {
   const T = String(src).match(/\$?[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
   let i = 0;

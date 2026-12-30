@@ -17,6 +17,7 @@ export default {
   build(p) {
     const skills = { regular: ['vault', 'mantle', 'climbJump', 'rockClimb'], veteran: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping'], elite: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'] }[p.level] ?? null;
     const k = ['regular', 'veteran', 'elite'].indexOf(p.level) + Math.max(0, p.lane);
-    return { prims: [], enemies: [{ p: [0, 0, 0], climber: { lane: p.lane, rest: p.rest }, guardCtl: true, skills, loadout: 'unarmed', ...dressedAs('climber', k) }] };
+    // (a climber, not a soldier: ai/archetypes.js climber, FEAT-456)
+    return { prims: [], enemies: [{ p: [0, 0, 0], climber: { lane: p.lane, rest: p.rest }, guardCtl: true, skills, loadout: 'unarmed', archetype: 'climber', ...dressedAs('climber', k) }] };
   },
 };

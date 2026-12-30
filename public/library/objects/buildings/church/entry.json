@@ -17376,7 +17376,7 @@
      ],
      "yaw": 0
     },
-    "note": "mid-flight on the crypt’s stairs: the scene names the zone it leads to (models/church.js crypt)"
+    "note": "mid-flight on the crypt’s stairs: the scene names the zone it leads to (library/models/church.json crypt)"
    },
    "torch1": {
     "type": "heater",

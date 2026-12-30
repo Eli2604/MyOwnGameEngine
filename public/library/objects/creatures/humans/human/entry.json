@@ -40,6 +40,7 @@
   "kit/outfits/seaman",
   "kit/outfits/soldier",
   "kit/outfits/civilian",
+  "kit/outfits/climber",
   "kit/outfits/knight",
   "kit/outfits/king",
   "kit/outfits/magician",
@@ -56,6 +57,9 @@
   "kit/outfits/period",
   "kit/outfits/gentleman",
   "kit/outfits/royal",
-  "kit/outfits/jester"
+  "kit/outfits/jester",
+  "kit/outfits/rescue",
+  "kit/outfits/jet-pilot",
+  "kit/outfits/reveller"
  ]
 }

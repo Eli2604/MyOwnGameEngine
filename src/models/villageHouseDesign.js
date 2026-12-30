@@ -2,7 +2,7 @@
  * The harbour village's house as a file (FEAT-200, PLAN3 HI group 3): its drawing (render/villageHouse.js buildHouse:
  * walls in pieces, quoins, timbers, infill, windows, shutters, the roof's timbers, chimney, furniture) stored in its
  * file part by part, and its voxels made from the same parts (each drawn part's palette key a sim material: LOOK_MATERIAL).
- * Written by tools/authoring/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by models/villageHouse.js (its voxels:
+ * Written by tools/authoring/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by library/models/villageHouse.json (its voxels:
  * models/buildingFile.js buildingPrims) and render/villageDrawing.js (its drawing: buildingDrawing, render/villageKit.js
  * partsFromDrawing), which ties each part to the voxels under it as before (its charring).
  *
@@ -19,7 +19,7 @@
  */
 import * as THREE from 'three';
 import { Building, standBuilding } from './buildingDesign.js';
-import { housePlan, wallPoint } from './villageHouse.js';
+import { housePlan, wallPoint } from './villageHousePlan.js';
 import { buildHouse } from '../render/villageHouse.js';
 import { decomposeMatrix } from '../rig/rigLayout.js';
 
@@ -30,7 +30,7 @@ export const LOOK_MATERIAL = {
   rope: 'fabric', net: 'fabric', sack: 'fabric', leather: 'fabric', coal: 'charcoal', cobble: 'stone', weed: 'seaweed', barnacle: 'stone', water: 'water', brick: 'brick',
 };
 
-/** The model's defaults (models/villageHouse.js params), as a scene's house was given them. */
+/** The model's defaults (library/models/villageHouse.json params), as a scene's house was given them. */
 export const VILLAGE_HOUSE_DEFAULTS = { width: 6, depth: 4.5, storeys: 2, ground: 'stone', roof: 'tiles', pitch: 0, jetty: 0.3, chimney: true, plasterColor: 'cream', sag: 0.04, furnished: true, seed: 1 };
 
 /** The pieces the repeated shapes are stored as (an instance key → its piece). */

@@ -6,7 +6,7 @@ import { templateGarment } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
 import { SC } from './sculpt.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS, OWN_KNIFE,
 } from '../ai/agentKit.js';
 import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
@@ -401,10 +401,11 @@ const SCABBARD_L = 0.9;
  * length, the blade's way up +y: its sheath stretched to the blade (about its mouth's end), its chape moved to the end;
  * a katana's and a wakizashi's black lacquer. null: no blade with a scabbard.
  */
-function scabbardModel(kind) {
+function scabbardModel(kind, black = null) {
   const L = { dagger: 0.26, shortsword: 0.64, twoHander: 1.1, sabre: 0.84, rapier: 1.0, wakizashi: 0.52, longsword: 0.9, katana: 0.76, gladius: 0.52, machete: 0.47 }[kind];
   if (!L) return null;
-  const lacquer = kind === 'katana' || kind === 'wakizashi';
+  // (black: lacquered whatever its blade, a samurai's tanto beside his katana: OWN_KNIFE.lacquerWith)
+  const lacquer = black ?? (kind === 'katana' || kind === 'wakizashi');
   const g = kitFileModel(GEAR_OBJECTS.scabbard, (s) => {
     const body = s.getObjectByName('Scabbard'), chape = s.getObjectByName('Chape');
     if (body) {
@@ -423,8 +424,9 @@ const SHEATH_AT = {
   back: { bone: 'chest', at: [-0.12, 1.5, -0.16], down: [0.52, -0.85, 0.05], edge: [0, 0, -1] },
   thigh: { bone: 'thighR', at: [-0.19, 0.95, 0.0], down: [0.0, -1, 0.06], edge: [0, 0, 1] },
 };
-const sheathFrame = (where, flip = false) => {
-  const S = SHEATH_AT[where] ?? SHEATH_AT.hip;
+const sheathFrame = (where, flip = false) => frameOfSheath(SHEATH_AT[where] ?? SHEATH_AT.hip, flip);
+/** A scabbard's frame on its bone from its place (SHEATH_AT's, or a table's: kit.json ownKnife): { bone, p, q }. */
+function frameOfSheath(S, flip = false) {
   // (the blade's +y up out of the mouth: the frame's y the reverse of its way down; x along the edge)
   const y = V(...S.down).normalize().negate();
   const xRaw = V(...S.edge);
@@ -434,7 +436,7 @@ const sheathFrame = (where, flip = false) => {
   // (the blade's own y points down into the scabbard: turned over)
   const down = flip ? q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI)) : q;
   return { bone: S.bone, p: V(...S.at).sub(REST[S.bone]), q: down };
-};
+}
 
 /* ---------------------------------------------------------------- shields */
 
@@ -517,6 +519,11 @@ function kitFileModel(id, dress = null, { merge = false } = {}) {
     return merge ? mergeByMaterial(g) : g;
   });
 }
+/**
+ * A kit object of the library drawn whole, its meshes merged by material (a group now, the object in it when its file
+ * comes): the pirate's holster and flintlock (WP-REBASE: operator/rig.js setLoadout puts them in the pistol's frame).
+ */
+export const kitObjectModel = (id) => kitFileModel(id, null, { merge: true });
 /** The kit objects a tool or a wand is (ai/agentKit.js TOOLS, WANDS keys). */
 const toolObject = (id) => `kit/tools/${id}`;
 const wandObject = (kind) => (kind === 'staff' ? 'kit/weapons/staff' : 'kit/weapons/wand');
@@ -1039,8 +1046,16 @@ export function wearJewellery(fig, list = null, metal = null, head = null) {
     J.userData.parts.push(mesh);
   }
   // (shown and hidden together; a piece under his clothes or kit never: jewelsUnder)
-  let shown = J.userData.parts[0]?.visible ?? false;
-  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = shown && !m.userData.under))) });
+  // (FEAT-459: what he wears in his hair by its own rungs, hairAccessories.json lod (setHair: the close and near ones); a tie
+  // not drawn till his hair hangs it where it is tied, operator/hairGroom.js placeTies)
+  let shown = J.userData.parts[0]?.visible ?? false, hairShown = shown;
+  J.shownOf = (m) => (m.userData.hairAcc ? hairShown : shown) && !m.userData.under && !m.userData.unplaced;
+  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = J.shownOf(m)))) });
+  J.setHair = (v) => {
+    if (hairShown === !!v) return;
+    hairShown = !!v;
+    for (const m of J.userData.parts) if (m.userData.hairAcc) m.visible = J.shownOf(m);
+  };
   fig.jewels = J;
   jewelsUnder(fig);
   return J;
@@ -1082,7 +1097,9 @@ export function jewelsUnder(fig) {
   for (const m of J.userData.parts) {
     let under = false;
     const bone = m.parent === fig.headFrame ? 'headFrame' : m.parent?.name ?? '';
-    if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
+    // (FEAT-459: in his hair: under a helmet, a hood or a coif)
+    if (m.userData.hairAcc) under = helm;
+    else if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
     else if (m.userData.digit || /^hand[LR]$/.test(bone)) under = !bare;
     else if (REST[bone]) {
       _jp.copy(REST[bone]).add(m.position);
@@ -1101,7 +1118,7 @@ export function jewelsUnder(fig) {
       }
     }
     m.userData.under = under;
-    m.visible = J.visible && !under;
+    m.visible = J.shownOf ? J.shownOf(m) : J.visible && !under;
   }
   if (!over.size) return;
   const cloth = C ? clothUnder(fig) : [];
@@ -1200,7 +1217,9 @@ export function removeKitGear(fig) {
  */
 export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
-  const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
+  // (a knife of his own: a kit from the blank person that has one, WP-REBASE)
+  const ownKnife = kit?.base === 'person' && !!kit?.knife && !!OWN_KNIFE;
+  const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null, ownKnife]);
   fig.kitGearKit = kit;
   // (a blowpipe carried on his back from the start, FEAT-240: operator/blowpipeRig.js draws it from its file, his clips take it)
   if (G?.pipe) fig.carriesPipe = true;
@@ -1370,6 +1389,24 @@ export function wearKitGear(fig, kit) {
     K.sheath = { frame: F, where: 'hip' };
   }
   K.drawn = G.drawn !== false;
+  /* --- a knife of his own (WP-REBASE, FEAT-274: a kit from the blank person that has one, the knight's, the king's, the
+     samurai's; the soldier's fighting knife and its sheath on his thigh are the soldier's): the library's dagger in its
+     scabbard at his belt (kit.json ownKnife: where, and black lacquer beside a katana); the blade hidden while it is in
+     his hand (operator/rig.js holdKnife) --- */
+  if (ownKnife) {
+    const F = frameOfSheath(OWN_KNIFE);
+    const down = F.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI));
+    const sc2 = scabbardModel(OWN_KNIFE.blade, (OWN_KNIFE.lacquerWith ?? []).includes(prim));
+    const bl = weaponModel(OWN_KNIFE.blade);
+    for (const m of [sc2, bl]) {
+      if (!m) continue;
+      m.position.copy(F.p);
+      m.quaternion.copy(down);
+      fig.bones[F.bone]?.add(m);
+      K.parts.push(m);
+    }
+    K.ownKnife = { scabbard: sc2, blade: bl };
+  }
 
   /* --- tools: on the belt, or in the hand that is free --- */
   let slot = 0;

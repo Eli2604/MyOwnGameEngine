@@ -31,7 +31,7 @@ import { shotThroughSails, sailNetTier } from './sails.js';
 
 /**
  * The frigate in the simulation's world (src/vehicles/ship/frigateSim.js): every 'frigate' prop
- * (models/frigate.js) gets a ship, stepped with the world's weather (its wind, its sea's waves:
+ * (library/models/frigate.json) gets a ship, stepped with the world's weather (its wind, its sea's waves:
  * sim/waveSpray.js seaWaves), the sea bed under her (the voxels), the camera's distance (w.eye:
  * cloth sails near it). On w.frigates: [{ pr, ship }]; the drawing follows it
  * (src/render/frigateSail.js).

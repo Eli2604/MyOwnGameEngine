@@ -40,6 +40,11 @@
  *   dragPose(pose, handle, dh, { sided })  sided: a handle on one side moves that side's own channel (the mirror off)
  *   LIFE_RANGES, LIFE_KEYS, EASE   the life's ranges, the ease (1/s) and its range;  easeOf(name) → an emotion's ease
  *   SHAPE_CHOICES                  the ICT shapes an emotion's own shapes can add (pairs, then each side)
+ *
+ * WP-TONGUESNEEZE (FEAT-457): an emotion's tongue held out (tongue: out, up, side; TONGUE_RANGES), its head's turn (head:
+ * [yaw, pitch, roll] rad; HEAD_RANGE) and a time-based one's keys (once: the sneeze, faceLife.json once) kept through a
+ * tweak (normalizeEmotion: given, else the built-in's).
+ *   TONGUE_RANGES, HEAD_RANGE      the file's tongue and head;  onceOf(name) → an emotion's once (its keys) or null
  */
 import FILE from '../files/rules/faceEmotions.json' with { type: 'json' };
 import LIFE from '../files/rules/faceLife.json' with { type: 'json' };
@@ -63,6 +68,9 @@ export const LIFE_RANGES = Object.fromEntries(LIFE_KEYS.map((k) => [k, FILE.life
 export const EASE = FILE.life.ease;
 /** The ICT shapes an emotion's own shapes can add: each pair's name (both sides), then each side's. */
 export const SHAPE_CHOICES = [...FILE.shapeNames.names, ...FILE.shapeNames.sided.flatMap((n) => [n + '_L', n + '_R'])];
+/** (WP-TONGUESNEEZE) an emotion's tongue's ranges (out, up, side) and its head turn's (rad, each angle). */
+export const TONGUE_RANGES = { out: FILE.tongue?.out ?? [-1, 2], up: FILE.tongue?.up ?? [-1, 1], side: FILE.tongue?.side ?? [-1, 1] };
+export const HEAD_RANGE = FILE.head?.range ?? [-0.6, 0.6];
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -85,6 +93,11 @@ export const emotionOf = (n) => (typeof n === 'string' && !n.startsWith('_') && 
 export const customEmotions = () => clone(CUSTOM);
 /** How fast a face goes to an emotion (1/s): its own ease, else the file's for its name, else the default. */
 export const easeOf = (n) => emotionOf(n)?.ease ?? EASE.of[n] ?? EASE.default;
+/** (WP-TONGUESNEEZE) a time-based emotion's once (its keys: faceLife.json emotions' once, the sneeze), or null. */
+export const onceOf = (n) => {
+  const O = emotionOf(n)?.once;
+  return O && Array.isArray(O.keys) && O.keys.length ? O : null;
+};
 
 /** A name for an emotion: a letter, then letters and digits (camelCase as faceLife.json's), at most 32. */
 export function emotionName(s) {
@@ -97,7 +110,8 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 /**
  * An emotion's entry from what was given (def: { pose, life, shapes, voice, about }), over base's (a built-in's, or the
  * emotion it was made from; its pose whole, not merged): the pose's channels kept in their ranges (0 left out; a side's own,
- * SIDED_KEYS, in SIDE_RANGE), life in the file's ranges (LIFE_RANGES), shapes 0..1, ease (1/s) in its range.
+ * SIDED_KEYS, in SIDE_RANGE), life in the file's ranges (LIFE_RANGES), shapes 0..1, ease (1/s) in its range; WP-TONGUESNEEZE:
+ * tongue in TONGUE_RANGES, head in HEAD_RANGE, once (a time-based one's keys) as given.
  */
 export function normalizeEmotion(def = {}, base = null) {
   const out = { pose: {} };
@@ -114,6 +128,17 @@ export function normalizeEmotion(def = {}, base = null) {
   if (S && typeof S === 'object') for (const [k, v] of Object.entries(S)) if (/^[a-zA-Z_]+$/.test(k) && finite(v) && v > 0) out.shapes[k] = r3(Math.min(1, v));
   const ease = def.ease ?? base?.ease;
   if (finite(ease)) out.ease = r3(Math.max(EASE.range[0], Math.min(EASE.range[1], ease)));
+  // (WP-TONGUESNEEZE) the tongue held out, the head's turn, a time-based one's keys: given, else the base's
+  const T = def.tongue ?? base?.tongue;
+  if (T && typeof T === 'object') {
+    const t = {};
+    for (const k of ['out', 'up', 'side']) if (finite(T[k]) && T[k] !== 0) t[k] = r3(Math.max(TONGUE_RANGES[k][0], Math.min(TONGUE_RANGES[k][1], T[k])));
+    if (Object.keys(t).length) out.tongue = t;
+  }
+  const H = def.head ?? base?.head;
+  if (Array.isArray(H) && H.length === 3 && H.every(finite) && H.some((v) => v !== 0)) out.head = H.map((v) => r3(Math.max(HEAD_RANGE[0], Math.min(HEAD_RANGE[1], v))));
+  const O = def.once ?? base?.once;
+  if (O && typeof O === 'object' && Array.isArray(O.keys) && O.keys.length) out.once = clone(O);
   const voice = def.voice ?? base?.voice;
   if (typeof voice === 'string' && voice) out.voice = voice;
   const about = def.about ?? base?.about;
