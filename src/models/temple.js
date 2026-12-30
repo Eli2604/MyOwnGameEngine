@@ -62,7 +62,8 @@ export default {
     const id = templeFileFor(p);
     if (!id) console.warn(`temple: no file has a hall of these sizes (${SIZES.map((k) => p[k]).join(', ')}): TEMPLE_FILES`);
     const open = [...(p.mainDoorOpen ? ['great door'] : []), ...(p.backDoorOpen ? ['back door'] : [])];
-    const prims = buildingPrims(id ?? 'buildings/temple', h, { open });
+    // (the great door a double door: its two leaves drawn and opened together, FEAT-456 WP-DOORS2)
+    const prims = buildingPrims(id ?? 'buildings/temple', h, { open, rigs: { 'great door': 'double' } });
     if (!prims) console.warn(`temple: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
     return { prims: prims ?? [], heaters: [] };
   },

@@ -567,23 +567,48 @@ the house cat's (`parted.fallback`). Every quadruped in the library has its own,
 
 An interaction clip names the object it works on, so the Rig's stage shows it and moves it with the clip
 (WP-SKILLDOOR). The clips and their objects are in `src/files/rules/clipObjects.json`: per clip the object type
-(`curtain`, `door`, `doorSliding`, `car`), its pivot or attach point in the figure frame (x his left, y up,
+(`curtain`, `door`, `doorSliding`, `doorDouble`, `car`), its pivot or attach point in the figure frame (x his left, y up,
 z ahead), whether it faces him (`turn` 180), and three tracks against time: how far it is open (`open` 0..1 or
 `gather`), where his feet are (`travel` [t, x, z]) and which hand is on the handle (`hand` {s, w}).
 
 - `src/sim/clipObjects.js` reads it (pure): `clipObjectState(name, t)` gives the open amount and the travel,
   `handleAt` the handle's place as the leaf swings or slides, `handTarget` the hand's target clamped to his reach.
 - The figure clips in `operator/rig.js` follow it: `curtainAside` and the door clips (`doorPush`, `doorPull`,
-  `doorSlideL`, `doorSlideR`, `doorCloseR`, `doorSlideCloseL`, `doorSlideCloseR`) put the hand on the handle from
-  the same numbers, and the legs walk only while the travel track moves, so he stands while he opens.
+  `doorSlideL`, `doorSlideR`, `doorCloseR`, `doorSlideCloseL`, `doorSlideCloseR`; WP-DOORS2: `doorCloseL`, a pulled door
+  shut from the far side, and `doorPushDouble`, `doorPullDouble`, both leaves of a double door) put the hand (a
+  double's two: `hand` and `hand2`, `handTargets`) on the handle from the same numbers, and the legs walk only while
+  the travel track moves, so he stands while he opens. A hand may take the leaf elsewhere than its handle (`hand.r`
+  along it from the hinge, `hand.y` high). Each door clip says how its door is laid for a leaf of another width
+  (`widen`: `pivotFor`), so the world's walk stands at any leaf by its own width.
 - `src/rig/clipObjectPreview.js` draws the object on the Rig's stage beside the selected figure: the door rigs of
-  `parts.rig.json` (built by `partsModel` in `rig/partsRig.js`), a stand-in curtain (rail and panels), and for
-  `carEnter`, `carDoorClose`, `carSit` and `carExit` the car rig played by its own part clips (`car.getIn`,
-  `car.getOut`) at the clip's time. The object moves back by the travel, so it stays put while he walks.
+  `parts.rig.json` (built by `partsModel` in `rig/partsRig.js`; the double door's two leaves), the library's cloth
+  curtain (`furniture/curtain`: its rail, posts and cloth, the cloth gathered to his left as he draws it; a rail and
+  panels while it loads), and for `carEnter`, `carDoorClose`, `carSit` and `carExit` the scene's own vehicle (the
+  car, suv or van last on the Rig's parts pane or vehicles' stage, else the person's squad's, else the car: clipObjects.json
+  `vehicles`) played by its own part clips (`car.getIn` → `suv.getIn`, `van.getOut` …, the stretch's times scaled by
+  the two clips' lengths: sim/clipObjects.js `vehicleClip`) at the clip's time. The object moves back by the travel, so
+  it stays put while he walks.
 - **The curtain** no longer walks him forward while he draws it: he stands for `curtain.stepFrom` s (at
   `curtain.standPace` in the world's cloth act, `sim/clothCut.js`) and steps through after.
 
 The world uses the same clips for doors: see [The door walk-through](../people/humans-and-archetypes.md#the-door-walk-through).
+
+### The object's tracks in the clip editor
+
+WP-DOORS2. A clip that keeps its object opens in the animation editor (✏️ Edit) with a section **The object (its tracks,
+keyed over the clip)** (editor/animEditor.js `drawObject`; its handle `rig/clipObjectEdits.js` `clipObjectEdits`):
+
+- each track the clip has (how far open or drawn aside, his feet's travel x and z, each hand's weight on it) as curves
+  over the clip, its keys as dots (a click goes to that time), the playhead with the Rig's transport;
+- a slider per channel at the time shown: moving it keys it there (a key within 0.02 s: its value); **✕ Key** takes the
+  key at that time out (not the last);
+- the Rig's stage shows the object moving by the edit at once (sim/clipObjects.js `setClipObjectTracks`, laid over the
+  rules' tracks; the world's door walk in this page reads it too);
+- **💾 Keep in this browser** (localStorage `rig.clipObjects.v1`, laid over the rules again as the Rig opens:
+  `loadClipObjectEdits`), **↺ The rules'** (the edit dropped), **⧉ As JSON** (the clip's entry with its tracks as they
+  are now, copied, for src/files/rules/clipObjects.json).
+
+A car clip's object is its vehicle's own part clip: edited in the parts pane, not here.
 
 ## Hands on what they touch
 

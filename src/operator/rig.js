@@ -138,7 +138,7 @@ import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
-import { clipObjectOf, clipLength, travelAt, handTarget } from '../sim/clipObjects.js';
+import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3989,25 +3989,30 @@ function travelLegs(p, name, t) {
  */
 function doorPose(name, t) {
   const p = travelLegs(pose0(), name, t);
-  const H = handTarget(name, t);
-  const s = H?.s ?? 'R', o = s === 'L' ? 'R' : 'L', sg = s === 'L' ? 1 : -1;
+  // (each hand on its grip: one, or a double door's two, WP-DOORS2; the first leads the chest)
+  const HS = handTargets(name, t);
+  const H = HS[0] ?? null;
+  const s = H?.s ?? 'R', sg = s === 'L' ? 1 : -1;
   const w = H?.w ?? 0;
   const f = (TAU * travelled(clipObjectOf(name)?.travel, t)) / 1.4;
   p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
   const rest = (q) => [q === 'L' ? 0.23 : -0.23, 0.93, 0.03 + (q === 'L' ? -1 : 1) * 0.1 * sin(f)];
-  p[o + 'TW'] = rest(o);
-  p[s + 'TW'] = H ? lerpA(rest(s), H.p, w) : rest(s);
+  // (the pose's wrist targets are lTW / rTW: WP-SKILLDOOR wrote LTW / RTW, so the hand never went to the handle)
+  p.lTW = rest('L');
+  p.rTW = rest('R');
+  for (const h of HS) p[h.s === 'L' ? 'lTW' : 'rTW'] = lerpA(rest(h.s), h.p, h.w);
   p.lPole = [1, -0.6, -0.5];
   p.rPole = [-1, -0.6, -0.5];
   // (behind him: the chest turned back over the hand's shoulder, the head further; else a little towards it, leant in)
   const back = H ? H.p[2] < -0.05 : false;
-  const turn = back ? 0.75 * w : 0.18 * w * Math.sign(H?.p[0] ?? 0);
+  const turn = back ? 0.75 * w : HS.length > 1 ? 0 : 0.18 * w * Math.sign(H?.p[0] ?? 0);
   p.spine = [0.05 + (back ? 0 : 0.08 * w), 0.4 * turn * (back ? sg : 1), 0];
   p.chest = [0.02, 0.6 * turn * (back ? sg : 1), 0];
   p.head = [-0.06, 0.5 * turn * (back ? sg : 1), 0];
   return p;
 }
-const DOOR_CLIP_NAMES = ['doorPush', 'doorPull', 'doorSlideL', 'doorSlideR', 'doorCloseR', 'doorSlideCloseR', 'doorSlideCloseL'].filter((n) => clipObjectOf(n));
+// (WP-DOORS2: a pulled door shut behind him from the far side; a double door's both leaves pushed or pulled)
+const DOOR_CLIP_NAMES = ['doorPush', 'doorPull', 'doorSlideL', 'doorSlideR', 'doorCloseR', 'doorSlideCloseR', 'doorSlideCloseL', 'doorCloseL', 'doorPushDouble', 'doorPullDouble'].filter((n) => clipObjectOf(n));
 /** The door clips' lengths (s): sim/doorWalk.js keeps time with them. */
 export const DOOR_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
 const DOOR_ACT_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, [DOOR_CLIPS[n], (t) => doorPose(n, t)]]));

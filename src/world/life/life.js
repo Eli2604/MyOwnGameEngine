@@ -11,6 +11,7 @@ import { boardSequence, exitSequence } from '../../sim/occupants.js';
 import { leaveCar } from '../../sim/cars.js';
 import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
 import { toggleDoor } from '../../sim/doors.js';
+import { DOOR_WALK, startDoorWalk, stepDoorWalk } from '../../sim/doorWalk.js';
 import { F_BURNING } from '../../sim/world.js';
 import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
@@ -1159,7 +1160,7 @@ function legS(r, L, t) {
 }
 
 /** A resident at clock second t, dtc clock seconds since the last step. */
-function stepResident(city, r, t, dtc) {
+function stepResident(city, r, t, dtc, dt = 0) {
   if (r.dead) return;
   if (r.rec?.dead) {
     r.dead = true;
@@ -1211,6 +1212,10 @@ function stepResident(city, r, t, dtc) {
     }
     return;
   }
+  // (near the camera, at a door of the world: up to it, by its handle, through, closed behind him or left; his walk on
+  // from where that left him: sim/doorWalk.js, FEAT-456 WP-DOORS2)
+  if (r.near && r.rec?.doorWalk) return stepResidentDoor(city, r, L, dt);
+  if (r.near && residentDoorAhead(city, r, L, dtc)) return;
   if (r.near) walkNear(city, r, L, t, dtc);
   else L.s = legS(r, L, t);
   // the marks passed (the doors, logged; the crossings)
@@ -1218,7 +1223,8 @@ function stepResident(city, r, t, dtc) {
     const m = L.marks[L.mi++];
     if (m.kind === 'door') {
       r.log.push(`${clockText(t)} door ${m.dir} ${city.layout.buildings[m.bi]?.id ?? m.bi}`);
-      if (r.near) openDoor(city, r, L, m);
+      // (one he walked through by its handle is as he left it)
+      if (r.near && !m.through) openDoor(city, r, L, m);
     }
   }
   // (near his car, near the camera: round it to its door himself, and in by the world's car: FEAT-328)
@@ -1314,6 +1320,60 @@ function walkNear(city, r, L, t, dtc) {
   L.s = Math.min(L.len, L.s + ds);
 }
 
+/**
+ * A near resident coming to a shut door of the world on his walk (its door mark within doorWalk.json residents.lead m):
+ * his walk through it begun (sim/doorWalk.js, FEAT-456 WP-DOORS2; at the world's own pace only: a fast clock opens it as
+ * before). → whether it has him now.
+ */
+function residentDoorAhead(city, r, L, dtc) {
+  const sim = city.sim, w = sim?.world, e = r.rec;
+  if (!e || e.dead || !w?.doors?.length || (city.rate ?? 1) > 1.5 || L.kind !== 'walk') return false;
+  const m = L.marks[L.mi];
+  if (m?.kind !== 'door' || m.walked || L.s + L.speed * dtc < m.s - (DOOR_WALK.residents?.lead ?? 1.4)) return false;
+  m.walked = true;
+  const k = worldDoorOf(city, L, m);
+  const d = k >= 0 ? w.doors[k] : null;
+  if (!d || d.open || d.locked) return false;
+  // (his own seed: the same resident closes the same doors behind him)
+  const u = (((r.seed ?? 0) * 0.6180339887 + L.mi * 0.371) % 1 + 1) % 1;
+  if (!startDoorWalk(sim, e, k, { rand: () => u })) return false;
+  r.doorAt = { m, k };
+  r.waiting = false;
+  return true;
+}
+
+/** His walk through the door on; through it: on along his walk from where it left him (the walk's nearest point past it). */
+function stepResidentDoor(city, r, L, dt) {
+  const e = r.rec, plan = e.doorWalk;
+  const res = stepDoorWalk(city.sim, e, dt);
+  e.state = 'calm';
+  if (!res.done) return;
+  const m = r.doorAt?.m;
+  if (m) {
+    m.through = true;
+    L.s = Math.max(L.s, sAlong(L, fromView(city, e.p), m.i));
+  }
+  if (res.left && plan) (city.doorsOpened ??= []).push({ k: plan.k, until: city.t + (DOOR_WALK.residents?.closer ?? 4) });
+  r.doorAt = null;
+}
+
+/** How far along walk L the point p is (its nearest point from point i0 on, the next few segments). */
+function sAlong(L, p, i0 = 0) {
+  const n = L.cum.length - 1;
+  let best = L.cum[Math.min(n, Math.max(0, i0))], bd = Infinity;
+  for (let i = Math.max(0, i0 - 1); i < Math.min(n, i0 + 6); i++) {
+    const ax = L.x[i], az = L.z[i], bx = L.x[i + 1], bz = L.z[i + 1];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+    const u = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[2] - az) * dz) / l2));
+    const d = hyp(ax + dx * u - p[0], az + dz * u - p[2]) + Math.abs(L.y[i] + (L.y[i + 1] - L.y[i]) * u - p[1]) * 0.5;
+    if (d < bd) {
+      bd = d;
+      best = L.cum[i] + (L.cum[i + 1] - L.cum[i]) * u;
+    }
+  }
+  return best;
+}
+
 /** May one step onto this crossing now (lit: his phase; a zebra: no car coming within 3 s or in the junction)? */
 function mayCross(city, m, t) {
   const S = city.S, N = S.nodes[m.node];
@@ -1335,10 +1395,10 @@ function mayCross(city, m, t) {
   return true;
 }
 
-/** A near resident at a door of the world: opened as he comes, closed behind him (if it was closed). */
-function openDoor(city, r, L, m) {
-  const sim = city.sim, w = sim?.world;
-  if (!w?.doors?.length) return;
+/** The door of the world at a walk's door mark (the nearest within 1.6 m of its point), or −1. */
+function worldDoorOf(city, L, m) {
+  const w = city.sim?.world;
+  if (!w?.doors?.length) return -1;
   if (m.wdoorW !== w) {
     m.wdoorW = w;
     m.wdoor = -1;
@@ -1354,7 +1414,13 @@ function openDoor(city, r, L, m) {
       }
     });
   }
-  if (m.wdoor < 0) return;
+  return m.wdoor;
+}
+
+/** A near resident at a door of the world: opened as he comes, closed behind him (if it was closed). */
+function openDoor(city, r, L, m) {
+  const sim = city.sim, w = sim?.world;
+  if (worldDoorOf(city, L, m) < 0) return;
   const d = w.doors[m.wdoor];
   if (!d.open && !d.locked) {
     toggleDoor(sim, m.wdoor, true);
@@ -1809,6 +1875,9 @@ function toFar(city, r, t, w) {
   if (L?.kind === 'walk' || L?.kind === 'run') L.t0 = t - L.s / L.speed;
   r.near = false;
   r.waiting = false;
+  // (off his walk through a door: the clock has him again, the door as it is)
+  if (r.rec?.doorWalk) r.rec.doorWalk = null;
+  r.doorAt = null;
   if (r.rec && w) {
     const k = w.enemies.indexOf(r.rec);
     if (k >= 0) w.enemies.splice(k, 1);
@@ -1823,8 +1892,8 @@ function updateRecs(city, sim, t) {
   for (const r of city.residents) {
     const e = r.rec;
     if (!e || e.dead) continue;
-    // (getting into or out of a world car: sim/occupants.js moves him, FEAT-328)
-    if (e.boarding || e.alighting) continue;
+    // (getting into or out of a world car: sim/occupants.js moves him, FEAT-328; through a door: sim/doorWalk.js, WP-DOORS2)
+    if (e.boarding || e.alighting || e.doorWalk) continue;
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
     if (L?.kind === 'drive' && !L.phase) {
@@ -2008,7 +2077,7 @@ export function advanceCity(city, sim, dt, dtc) {
     }
   }
   planAhead(city, t);
-  for (const r of city.residents) stepResident(city, r, t, dtc);
+  for (const r of city.residents) stepResident(city, r, t, dtc, dt);
   P.residents += now() - tp;
   tp = now();
   // (the ordinary cars far from the focus as flow: world/transport/routes/traffic.js on world/transport/routes/flow.js's far model)

@@ -16,16 +16,16 @@
   "preset-palm-grove": "7a29b8618d7f0ddd"
  },
  "crews": {
-  "ship-frigate-crew": "2b0664bb0130e0ea",
-  "ship-gun-crew": "dcaa67303b01d805"
+  "ship-frigate-crew": "0d17e323dc1f44f2",
+  "ship-gun-crew": "ea80829605a408b2"
  },
  "shipAgents": {
-  "Gunner": "0e97d287b7845306",
-  "Topman": "6bc50aa903afa941",
-  "Able seaman": "6c96e691a03af00d",
-  "Helmsman": "5f20aa08d17da96d",
-  "Ship's carpenter": "a0e42eb2d3ecbfe3",
-  "Ship's boy": "3cc71ddfeb52427e"
+  "Gunner": "4bfc3703e9141969",
+  "Topman": "4bb0bbf8bc91f3e3",
+  "Able seaman": "dabd0e500e1508e5",
+  "Helmsman": "015eca6a420bfce9",
+  "Ship's carpenter": "5622efefaf7f77a4",
+  "Ship's boy": "0b2a8ef72b4a57ba"
  },
  "stories": {
   "example-gate": "8060c0db55b72db6",

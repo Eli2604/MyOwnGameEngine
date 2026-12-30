@@ -9,7 +9,7 @@ import { presetTree, DISCIPLINES } from '../src/ai/skills.js';
 import { updateFromPresets } from '../src/ai/agents.js';
 
 test('every clip with an object names a known type and has tracks', () => {
-  const types = new Set(['curtain', 'door', 'doorSliding', 'car']);
+  const types = new Set(['curtain', 'door', 'doorSliding', 'doorDouble', 'car']); // (doorDouble: WP-DOORS2)
   assert.ok(CLIP_OBJECT_CLIPS.length >= 10);
   for (const n of CLIP_OBJECT_CLIPS) {
     const C = clipObjectOf(n);

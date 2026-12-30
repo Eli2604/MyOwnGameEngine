@@ -65,7 +65,11 @@ while `world.city` is there.
   - The nearest outdoors (within 80 m of the player, or of the camera when nobody walks; height
     difference counted double; at most 32: `LIFE` in `src/world/life/life.js`) are also people of the world
     (`world.enemies` records, `civilian`, drawn by `render/enemies.js` in their clothes' colours, hurt
-    like anyone), who wait at crossings and open doors they pass. Switching near/far keeps s.
+    like anyone), who wait at crossings and open doors they pass. A shut door of the world on the walk (its door
+    mark within `residents.lead` m) is walked through by its handle at the world's pace ([the door
+    walk-through](humans-and-archetypes.md#the-door-walk-through), WP-DOORS2): the walk's s held meanwhile, then on
+    from the walk's nearest point past it; a door he left open shut by the city after `residents.closer` s
+    (src/files/rules/doorWalk.json). A fast clock (over 1.5×) opens it as before. Switching near/far keeps s.
   - The nearest cars (within 70 m, at most 4, clock at real time) are world cars (`sim/cars.js`
     dynamics, `ai/carDriver.js` driving along the lane's points at the lane model's speed); the rest
     move on their lanes.

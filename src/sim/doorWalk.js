@@ -21,9 +21,19 @@
  *                                      moving, left (the door left open) }; o.open(k) / o.close(k) to open and shut it
  *                                      (default sim/doors.js toggleDoor)
  *   pastDoor(w, plan, pts, at?)        how many of a way's first points are still on his starting side (to drop)
+ *
+ * Stage 2 (WP-DOORS2; who uses it: the gym's climbers, the enemies' AI, squads (ai/squad.js), the city's residents near
+ * the camera (world/life/life.js), the actors, the house's family (sim/acts.js)):
+ *  - a double door (its rig doorDouble: both leaves) pushed or pulled open by both hands (doorPushDouble,
+ *    doorPullDouble), from its middle; left to its closer behind him (no close clip for two leaves at once);
+ *  - a leaf of any width stood at by its own width: the clip's door laid for it (sim/clipObjects.js pivotFor: in from
+ *    the handle, the middle of a double), and before the close clip he walks to where it starts (rules reposition);
+ *  - a pulled door shut behind him from the far side: back into the doorway, the leaf taken and pulled to (doorCloseL);
+ *  - the hands on the leaf while he closes it too, a double's two by the clip's grips.
+ *   walkDoorAhead(sim, e, pts, o?)     the door on his way (doorOnWay) and his walk through it begun → the plan or null
  */
 import RULES from '../files/rules/doorWalk.json' with { type: 'json' };
-import { CLIP_OBJECT_RULES, clipObjectOf, clipLength, travelAt, keyAt, startOf } from './clipObjects.js';
+import { CLIP_OBJECT_RULES, clipObjectOf, clipLength, travelAt, keyAt, startOf, pivotFor, handleAt } from './clipObjects.js';
 import { toggleDoor } from './doors.js';
 import { closedLeaf, doorLeaf, toLeaf, fromLeaf, touchHand, startDoorFollow } from './handContacts.js';
 import { doorRigOf } from '../rig/rigParts.js';
@@ -38,10 +48,12 @@ export function doorWay(w, k, p) {
   const L = closedLeaf(w, k);
   if (!d || !L || !p) return null;
   const side = Math.sign(toLeaf(L, p)[2]) || -1;
-  const sliding = doorRigOf(d) === 'doorSliding';
-  const clip = sliding ? (side < 0 ? 'doorSlideL' : 'doorSlideR') : side < 0 ? 'doorPush' : 'doorPull';
-  const close = sliding ? (side < 0 ? 'doorSlideCloseR' : 'doorSlideCloseL') : side < 0 ? 'doorCloseR' : null;
-  return { k, L, side, sliding, clip: clipObjectOf(clip) ? clip : null, close: close && clipObjectOf(close) ? close : null };
+  const rig = doorRigOf(d);
+  const sliding = rig === 'doorSliding', double = rig === 'doorDouble';
+  // (a double: both leaves, by both hands, left to its closer; a pulled leaf shut from the far side: WP-DOORS2)
+  const clip = double ? (side < 0 ? 'doorPushDouble' : 'doorPullDouble') : sliding ? (side < 0 ? 'doorSlideL' : 'doorSlideR') : side < 0 ? 'doorPush' : 'doorPull';
+  const close = double ? null : sliding ? (side < 0 ? 'doorSlideCloseR' : 'doorSlideCloseL') : side < 0 ? 'doorCloseR' : 'doorCloseL';
+  return { k, L, W: L.W, side, sliding, double, clip: clipObjectOf(clip) ? clip : null, close: close && clipObjectOf(close) ? close : null };
 }
 
 /** The shut door between p and one of the next points of his way (within the rules' trigger of its middle), or −1. */
@@ -79,17 +91,24 @@ function yawOf(P) {
   return Math.atan2(b[0] - a[0], b[2] - a[2]);
 }
 
+/** Where a clip starts (his feet) in the leaf's frame, for a leaf W wide, from side (−1, +1): the clip's pivot turned round. */
+function startIn(name, side, W) {
+  const q = pivotFor(name, W);
+  // (the walk's frame: s = −side; leaf = o + s × clip, so the hinge (clip pivot) at leaf x 0 puts him at −s × pivot)
+  return [side * q[0], 0, side * q[2]];
+}
+
 /** His walk through door k begun (e.doorWalk), or null (no door there, nothing to do). */
 export function startDoorWalk(sim, e, k, o = {}) {
   const w = sim?.world;
   const way = doorWay(w, k, e?.p);
   if (!way?.clip || e.dead) return null;
-  const W = way.L.W;
-  const x = Math.max(W / 2, W - D.standFromHandle);
   const rand = o.rand ?? Math.random;
   const P = {
     ...way, t: 0, phase: 'to', wait: 0,
-    o: [x, 0, way.side * D.stand],
+    // (where the clip starts, the leaf's frame: the clip's door laid for this leaf's width, sim/clipObjects.js pivotFor;
+    // a 1 m leaf's handle 0.42 m in from him, a wider one's too, a double's middle)
+    o: startIn(way.clip, way.side, way.L.W),
     closeIt: !!way.close && (o.close ?? rand() < RULES.closeChance),
     y0: e.p[1],
   };
@@ -100,13 +119,27 @@ export function startDoorWalk(sim, e, k, o = {}) {
   return P;
 }
 
-/** The door's handle where it is now, and its face's normal towards him (world). */
-function handleNow(w, P) {
+/** The door's handle (or the hand's grip H: hand.r along the leaf, hand.y high) where it is now, and its face's normal towards him (world). */
+function handleNow(w, P, H = {}) {
   const L = doorLeaf(w, P.k) ?? P.L;
-  const q = [P.L.W - D.handleIn, D.handleY, P.side * D.face];
+  // (closing it behind him he is on its other face)
+  const side = P.phase === 'close' ? -P.side : P.side;
+  const y = H.y ?? D.handleY;
+  const q = [H.r ?? P.L.W - D.handleIn, y, side * D.face];
   const p = fromLeaf(L, q);
-  p[1] = P.y0 + D.handleY;
-  const a = fromLeaf(L, [0, 0, 0]), b = fromLeaf(L, [0, 0, P.side]);
+  p[1] = P.y0 + y;
+  const a = fromLeaf(L, [0, 0, 0]), b = fromLeaf(L, [0, 0, side]);
+  return { p, n: [b[0] - a[0], 0, b[2] - a[2]] };
+}
+/** A double's grip at t by the clip (its leaves as the clip swings them, laid for its width), in the world. */
+function clipGripNow(P, name, which, t) {
+  const h = handleAt(name, t, { W: P.W, hand: which });
+  if (!h) return null;
+  const tr = travelAt(clipObjectOf(name)?.travel, t);
+  const p = frameToWorld(P, [h[0] + tr[0], 0, h[2] + tr[1]]);
+  p[1] = P.y0 + h[1];
+  // (its face towards him: back along his walk's ahead)
+  const a = frameToWorld(P, [0, 0, 0]), b = frameToWorld(P, [0, 0, -1]);
   return { p, n: [b[0] - a[0], 0, b[2] - a[2]] };
 }
 
@@ -145,7 +178,12 @@ export function stepDoorWalk(sim, e, dt, o = {}) {
       e.p[0] = P.stand[0];
       e.p[2] = P.stand[2];
       e.yaw = P.yaw;
-      if (d.open) {
+      if (P.next) {
+        // (at where the close clip starts: WP-DOORS2 reposition)
+        P.phase = P.next;
+        P.next = null;
+        P.t = 0;
+      } else if (d.open) {
         // (open already: straight through, as far as the clip would have taken him)
         P.phase = 'through';
         P.t = 0;
@@ -212,20 +250,31 @@ export function stepDoorWalk(sim, e, dt, o = {}) {
   e.anim = name;
   e.moving = moved > 1e-4;
   e.speed = moved / Math.max(1e-3, dt);
-  // (his hand on the handle where it is, while the clip has it on: the figure reaches for it on its close rungs)
-  const hw = keyAt(C.hand?.w, P.t);
-  if (hw > 0.5 && P.phase === 'open') {
-    const H = handleNow(w, P);
-    const s = C.hand?.s === 'R' ? 'R' : 'L';
-    if (!e.doorTouch || e.doorTouch.k !== P.k) startDoorFollow(w, P.k, e, s, H.p, H.n);
+  // (his hands on the leaf where it is, while the clip has them on: the figure reaches for it on its close rungs; a
+  // double's two by the clip's grips, WP-DOORS2)
+  for (const which of ['hand', 'hand2']) {
+    const Hs = C[which];
+    if (!Hs || keyAt(Hs.w, P.t) <= 0.5) continue;
+    const s = Hs.s === 'R' ? 'R' : 'L';
+    const H = P.double ? clipGripNow(P, name, which, P.t) : handleNow(w, P, Hs);
+    if (!H) continue;
+    if (!P.double && P.phase === 'open' && (!e.doorTouch || e.doorTouch.k !== P.k)) startDoorFollow(w, P.k, e, s, H.p, H.n);
     else touchHand(e, s, H.p, H.n, 'door', w.time ?? 0, 0.25);
   }
   if (P.t < L) return { done: false, moving: e.moving };
   if (P.phase === 'open' && P.closeIt && P.close) {
-    // (the close clip's frame starts where the walk's clip ended: his place and facing then)
-    P.phase = 'close';
-    P.o = [P.o[0] - P.side * tr[0], 0, P.o[2] - P.side * tr[1]];
+    // (the close clip's frame starts where the walk's clip ended: his place and facing then; laid for this leaf's width,
+    // he walks to where it starts first if that is elsewhere: WP-DOORS2)
+    const here = [P.o[0] - P.side * tr[0], 0, P.o[2] - P.side * tr[1]];
+    const want = startIn(P.close, P.side, P.W);
+    P.o = want;
     P.t = 0;
+    if (hyp(want[0] - here[0], want[2] - here[2]) > (RULES.reposition ?? 0.12)) {
+      P.stand = frameToWorld(P, [0, 0, 0]);
+      P.stand[1] = e.p[1];
+      P.phase = 'to';
+      P.next = 'close';
+    } else P.phase = 'close';
     return { done: false, moving: false };
   }
   return end({ left: !!d.open, through: true });
@@ -241,4 +290,15 @@ export function pastDoor(w, plan, pts, at = (q) => (q.length === 2 ? [q[0], 0, q
     else break;
   }
   return n;
+}
+
+/**
+ * The door on his way and his walk through it begun (WP-DOORS2: the squads', the residents', the actors' one call):
+ * pts the next points of his way ([x, y, z] or [x, z]); o: doorOnWay's (trigger, ahead, only) and startDoorWalk's
+ * (close, rand). → the plan (e.doorWalk) or null.
+ */
+export function walkDoorAhead(sim, e, pts, o = {}) {
+  if (!e?.p || e.doorWalk || e.dead) return null;
+  const k = doorOnWay(sim?.world, e.p, pts, o);
+  return k >= 0 ? startDoorWalk(sim, e, k, o) : null;
 }
