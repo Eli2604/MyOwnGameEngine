@@ -19,7 +19,7 @@
  * hard (stageAct: rig/stage.js turns the gesture into a zone, a direction and a strength); the old fields (each zone's
  * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced. With 💥 Hit on a
  * person, ▸ Wounds (WP-WOUNDTUNE, FEAT-273: rig/woundTune.js): the hit marks' numbers per weapon (the holes on the skin
- * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, ⤓ hitMarks.json, ↺ the file's.
+ * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, 💾 Save to project (WP-WOUNDSAVE), ↺ the file's.
  *
  * Test physics has the Splat (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at

@@ -248,7 +248,9 @@ however he moves. The numbers are in src/files/rules/hitMarks.json.
   sRGB; it was the fluid's own, `FLUIDS.blood.col`, and is still that red) and how it soaks into cloth are set in the
   Rig's Test physics › 💥 Hit › [▸ Wounds](../editor/rig.md#wounds-the-hit-marks-numbers) and by the assistant's
   `tuneHitMarks`. sim/hitMarks.js changes the rules in place (`setHitMarkValue`, ranges in `tune.fields`), keeps the
-  edits in the browser (`tune.store`, read when a page opens) and writes the file (`hitMarksFileText`). A mark keeps its
+  edits in the browser (`tune.store`, read when a page opens). 💾 Save to project writes them into the file through the
+  dev server (WP-WOUNDSAVE: `hitMarksToSave`, then `hitMarksSaved` marks them written); with no dev server the file is
+  handed over instead (`hitMarksFileText`). A mark keeps its
   damage factor (`dmg`), so the marks already shown take new sizes at their next look (`retuneMarks`, when
   `hitMarksTuneV` moved). The blood already on the map stays as painted. The wound's own wet red in the skin's
   program is still its constant.

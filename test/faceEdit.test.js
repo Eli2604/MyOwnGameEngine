@@ -99,7 +99,8 @@ test('the human page\'s strands panel: 💾 Save to agent, 📂 From agent, ever
 test('the dev server writes the emotions key of faceEmotions.json only, in the file\'s own layout', async () => {
   // (the file as it is: its layout written back unchanged)
   assert.equal(formatRules(FILE), RULES_TEXT.replace(/\r\n/g, '\n'));
-  assert.deepEqual(Object.keys(WRITABLE), ['faceEmotions.json']);
+  assert.deepEqual(Object.keys(WRITABLE), ['faceEmotions.json', 'hitMarks.json', 'factions.json']); // (WP-WOUNDSAVE: the wounds' numbers, the factions)
+  assert.deepEqual(Object.keys(WRITABLE['faceEmotions.json']), ['emotions']);
   const root = mkdtempSync(join(tmpdir(), 'faceedit-'));
   try {
     mkdirSync(join(root, 'src', 'files', 'rules'), { recursive: true });
