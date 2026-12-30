@@ -153,7 +153,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-ironHoops",
+     "name": "Worn iron",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#c9c4bc",
+     "color2": "#9d9993",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.8,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 9,
+      "concave": false,
+      "mix": {
+       "chips": 0.3,
+       "bevel": 0.6,
+       "dents": 0.1
+      },
+      "width": 0.008
+     }
+    }
+   ]
   },
   {
    "name": "object / Head (board, drawn, when not lids off)",
@@ -173,7 +214,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-wornWood",
+     "name": "Worn edges (wood)",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#e6d2b0",
+     "color2": "#b3a489",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.85,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 0.85,
+      "seed": 3,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.5,
+       "dents": 0.3
+      },
+      "width": 0.018,
+      "concaveWidth": 0.014
+     }
+    }
+   ]
   },
   {
    "name": "object / Hoops (iron, drawn, when count ≥ 2)",
@@ -193,7 +275,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-ironHoops",
+     "name": "Worn iron",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#c9c4bc",
+     "color2": "#9d9993",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.8,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 9,
+      "concave": false,
+      "mix": {
+       "chips": 0.3,
+       "bevel": 0.6,
+       "dents": 0.1
+      },
+      "width": 0.008
+     }
+    }
+   ]
   },
   {
    "name": "object / Inside (water, drawn, when count ≥ 2 and not lids on)",
@@ -233,7 +356,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-ironHoops",
+     "name": "Worn iron",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#c9c4bc",
+     "color2": "#9d9993",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.8,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 9,
+      "concave": false,
+      "mix": {
+       "chips": 0.3,
+       "bevel": 0.6,
+       "dents": 0.1
+      },
+      "width": 0.008
+     }
+    }
+   ]
   },
   {
    "name": "object / Inside (water, drawn, when count ≥ 3 and not lids on)",
@@ -273,7 +437,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-ironHoops",
+     "name": "Worn iron",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#c9c4bc",
+     "color2": "#9d9993",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.8,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 9,
+      "concave": false,
+      "mix": {
+       "chips": 0.3,
+       "bevel": 0.6,
+       "dents": 0.1
+      },
+      "width": 0.008
+     }
+    }
+   ]
   },
   {
    "name": "object / Head (board, drawn, when count ≥ 4 and not lids off)",
@@ -293,7 +498,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-wornWood",
+     "name": "Worn edges (wood)",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#e6d2b0",
+     "color2": "#b3a489",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.85,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 0.85,
+      "seed": 3,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.5,
+       "dents": 0.3
+      },
+      "width": 0.018,
+      "concaveWidth": 0.014
+     }
+    }
+   ]
   },
   {
    "name": "object / Inside (water, drawn, when lids off)",
@@ -333,7 +579,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-wornWood",
+     "name": "Worn edges (wood)",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#e6d2b0",
+     "color2": "#b3a489",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.85,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 0.85,
+      "seed": 3,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.5,
+       "dents": 0.3
+      },
+      "width": 0.018,
+      "concaveWidth": 0.014
+     }
+    }
+   ]
   },
   {
    "name": "object / Head (board, drawn, when count ≥ 3 and lids on)",
@@ -353,7 +640,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-wornWood",
+     "name": "Worn edges (wood)",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#e6d2b0",
+     "color2": "#b3a489",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.85,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 0.85,
+      "seed": 3,
+      "mix": {
+       "chips": 0.2,
+       "bevel": 0.5,
+       "dents": 0.3
+      },
+      "width": 0.018,
+      "concaveWidth": 0.014
+     }
+    }
+   ]
   },
   {
    "name": "object / Inside (water, drawn, when count ≥ 4 and lids off)",
@@ -1986,8 +2314,8 @@
  "design": {
   "from": "example"
  },
- "rev": 5,
- "savedAt": "2026-12-19T08:11:16.099Z",
+ "rev": 6,
+ "savedAt": "2026-12-30T07:23:20.377Z",
  "kind": "thing",
  "layout": {
   "points": {

@@ -133,6 +133,15 @@ each rule's `occlusion`.
   are where they were on the wall. The piece patch's text is its own function (`vpPatchPiece`), so it never shares a
   program with the whole (render/shaderPatch.js keys a program by its patches' sources).
 
+## Edge decals and seams
+
+[FEAT-366](../../plans/PLAN.md#feat-366) (WP-EDGEKIT). Every stone part of the kit carries an edge-decal layer
+(*Chipped stone*: chips, a bevel's highlight and dents on the arrises, grime in the inside corners), the window's frame
+*Worn edges (wood)*; the numbers are in `src/files/rules/edgeDecals.json` `library`, and makeModularKit.mjs puts them
+on the pieces it writes. In a scene, the joints where placed pieces meet get a seam strip (render/kitSeams.js): two
+walls end to end, a trim on a wall's top, a wall on a floor tile. See
+[edge decals](../rendering/materials.md#edge-decals). A wall run into a corner column gets no seam there.
+
 ## Files
 
 - `src/objects/vertexPaint.js`: the data, the rules, the strokes, the kit's grid. Pure.

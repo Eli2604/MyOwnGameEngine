@@ -18,6 +18,7 @@ import { writeObject } from '../../scripts/devObjects.mjs';
 import { BUILTIN_LOOKS, keepLook } from '../../src/objects/looks.js';
 import { MATERIALS, MAT } from '../../src/sim/materials.js';
 import RULES from '../../src/files/rules/vertexPaint.json' with { type: 'json' };
+import { withEdgeKitLayers } from './addEdgeDecals.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
 const K = RULES.kit;
@@ -123,7 +124,9 @@ for (const id of want.filter((i) => B[i])) {
   const old = await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8').then(JSON.parse).catch(() => null);
   const { entry, files } = await bakeBuilding(id, { b: P.b, kg: P.kg(), hp: 3000, zones: 1, kind: 'thing', category: 'Buildings: modular kit', levels: false, ...R }, old);
   // (each part's look: the kit's shared tiling stone, the frame's oak, the pane's glass)
-  const E = { ...entry, parts: entry.parts.map((p) => ({ ...p, look: P.looks[p.name.split(' / ').pop().replace(/ \d+$/, '')] ?? LOOKS.stone })) };
+  const E0 = { ...entry, parts: entry.parts.map((p) => ({ ...p, look: P.looks[p.name.split(' / ').pop().replace(/ \d+$/, '')] ?? LOOKS.stone })) };
+  // (its edge decals, FEAT-366 WP-EDGEKIT: the file's edge-decal layer on each stone part and the frame, src/files/rules/edgeDecals.json library)
+  const E = withEdgeKitLayers(E0).entry;
   await writeObject(ROOT, { entry: E, files });
   console.log(id, E.parts.map((p) => `${p.name}=${p.material}/${p.look?.name}`).join(', '), files.map((f) => `${f.name} ${Math.round((f.data.length * 3) / 4 / 1024)} KB`).join(', '), `${E.kg} kg`, `${E.shape?.tris} tris`);
 }

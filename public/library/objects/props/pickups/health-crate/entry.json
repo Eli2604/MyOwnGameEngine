@@ -59,7 +59,48 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
-   }
+   },
+   "layers": [
+    {
+     "id": "edge-scuffedPlastic",
+     "name": "Scuffed edges",
+     "kind": "edgeDecal",
+     "on": true,
+     "color": "#f4f0ea",
+     "color2": "#bebbb7",
+     "rough": 0.5,
+     "metal": 0,
+     "relief": 0,
+     "grain": 0,
+     "grainScale": 0.1,
+     "blend": "normal",
+     "opacity": 0.6,
+     "mask": {
+      "src": "edge",
+      "amount": 1,
+      "breakup": 0,
+      "soft": 0.15,
+      "scale": 0.08,
+      "width": 0.03,
+      "lo": 0,
+      "hi": 1,
+      "invert": false,
+      "seed": 1
+     },
+     "edge": {
+      "angle": 35,
+      "density": 1,
+      "seed": 11,
+      "mix": {
+       "chips": 0,
+       "bevel": 0.6,
+       "dents": 0.4
+      },
+      "width": 0.012,
+      "concaveWidth": 0.01
+     }
+    }
+   ]
   },
   {
    "name": "object / Cross",
@@ -178,7 +219,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -286,7 +327,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.195Z",
+ "savedAt": "2026-12-30T07:23:20.377Z",
  "notes": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and the agent gets +25 health (capped by maxHealth).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2

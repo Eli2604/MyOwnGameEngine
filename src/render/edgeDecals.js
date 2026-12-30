@@ -102,6 +102,7 @@ export function stripsGeometry(S) {
 }
 
 const sphere = new THREE.Sphere();
+const noPick = () => {};
 /**
  * An object's strips merged into one mesh, drawn only near: three's renderer calls update(camera) on it as on a level
  * of detail (isLOD) before it looks at its children; its mesh shown while the eye is within the tier's far of its
@@ -121,8 +122,11 @@ export class EdgeDecals extends THREE.Group {
       m.receiveShadow = true;
       m.renderOrder = 2;
       // (not picked: the object under it is)
-      m.raycast = () => {};
+      m.raycast = noPick;
       m.userData.noCollide = true;
+      // (a decal: no shadow of its own (render/props.js place); render/statue.js leaves it as it is, not one of the object's meshes)
+      m.userData.decal = true;
+      m.userData.edgeDecal = true;
       this.add(m);
     }
   }
@@ -138,6 +142,8 @@ export class EdgeDecals extends THREE.Group {
   copy(source, recursive) {
     super.copy(source, recursive);
     this.always = source.always;
+    // (a clone's mesh not picked either: a library object's model is cloned for each copy drawn, render/statue.js)
+    for (const c of this.children) c.raycast = noPick;
     return this;
   }
   dispose() {

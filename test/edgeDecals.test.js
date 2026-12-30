@@ -3,7 +3,7 @@
 // made from the file's numbers, the layer kind kept and not baked, the cut-off by distance and tier.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boxPiece, meshEdges, selectEdges, edgeStrips, objectEdgeStrips, seamStrips, edgeAtlas, atlasCells, edgeDecalShown, edgeTierOf, normalizeEdgeRule, EDGE_RULES, EDGE_CELLS } from '../src/objects/edgeDecals.js';
+import { boxPiece, meshEdges, selectEdges, edgeStrips, objectEdgeStrips, seamStrips, splitStrips, libraryEdgeLook, libraryEdgeIds, edgeAtlas, atlasCells, edgeDecalShown, edgeTierOf, normalizeEdgeRule, EDGE_RULES, EDGE_CELLS } from '../src/objects/edgeDecals.js';
 import { newLayer, normalizeLayer, hasLayers, bakeRegion, LAYER_KINDS } from '../src/objects/materialLayers.js';
 import { primitive } from '../src/objects/design.js';
 import { unwrap } from '../src/objects/uv.js';
@@ -229,4 +229,153 @@ test('drawn: one merged mesh an object, shown within the tier\'s far of its near
   const E = mesh.children.find((c) => c instanceof EdgeDecals);
   assert.equal(E.children[0].geometry.getAttribute('position').count, 12 * 6);
   assert.equal(addModelEdgeDecals(root, { parts: [{ name: 'object / crate', layers: [newLayer('rust')] }] }), 0, 'no edge layer, none');
+});
+
+// ---------------- WP-EDGEKIT: the library's crates, barrels and kit pieces; a scene's kit seams ----------------
+/** A box cut into quads of at most step (the modular kit's, tools/authoring/makeModularKit.mjs), as a piece { pos, idx }. */
+async function cutBox(min, max, step = 0.25) {
+  const THREE = await import('three');
+  const s = [0, 1, 2].map((a) => max[a] - min[a]);
+  const g = new THREE.BoxGeometry(s[0], s[1], s[2], ...s.map((v) => Math.max(1, Math.ceil(v / step - 1e-6))));
+  g.translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+  return { pos: Float32Array.from(g.getAttribute('position').array), idx: Uint32Array.from(g.index.array) };
+}
+const joinPieces = (...L) => {
+  let n = 0;
+  const pos = [], idx = [];
+  for (const p of L) {
+    pos.push(...p.pos);
+    idx.push(...[...p.idx].map((i) => i + n));
+    n += p.pos.length / 3;
+  }
+  return { pos: Float32Array.from(pos), idx: Uint32Array.from(idx) };
+};
+
+test('buried edges: a face back to back against another of the mesh gives its edges no strip by the rule; the brush still can', () => {
+  // two boxes side by side in one mesh, the second taller: the first's end face lies against the second's
+  const m = joinPieces(boxPiece([0, 0, 0], [1, 1, 1]), boxPiece([1, 0, 0], [2, 1.3, 1]));
+  const E = meshEdges(m);
+  const buried = E.filter((e) => e.buried);
+  assert.ok(buried.length >= 3, 'the joint\'s edges');
+  for (const e of buried) assert.ok(Math.abs(e.a[0] - 1) < 1e-6 && Math.abs(e.b[0] - 1) < 1e-6, 'all on the joint (x = 1)');
+  // the taller box's top edge over the joint is seen: kept
+  assert.ok(E.some((e) => !e.buried && Math.abs(e.a[1] - 1.3) < 1e-6 && Math.abs(e.a[0] - 1) < 1e-6 && Math.abs(e.b[0] - 1) < 1e-6));
+  const sel = selectEdges(m, {});
+  assert.ok(!sel.some((e) => e.buried), 'none by the rule');
+  const b = buried[0], mid = b.a.map((v, k) => (v + b.b[k]) / 2);
+  assert.ok(selectEdges(m, {}, { strokes: [[...mid, 0.01, 1]] }).some((e) => e.buried), 'the brush adds one');
+  // a plain box has none
+  assert.equal(meshEdges(boxPiece([0, 0, 0], [1, 1, 1])).filter((e) => e.buried).length, 0);
+});
+
+test('the library\'s own: crates, barrels and the kit\'s pieces carry the file\'s edge-decal layer on the parts it names', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ids = libraryEdgeIds();
+  for (const want of ['props/containers/crate', 'props/containers/barrel', 'props/village/barrel', 'buildings/modular/stone-wall', 'buildings/modular/stone-window', 'buildings/modular/stone-floor']) assert.ok(ids.includes(want), want);
+  assert.equal(libraryEdgeLook('props/village/barrel', 'object / Hoops (iron, drawn, when count ≥ 2)').look, 'ironHoops', 'by the start of its name');
+  assert.equal(libraryEdgeLook('props/village/barrel', 'object / Inside (water, drawn, when lids off)'), null, 'the water none');
+  assert.equal(libraryEdgeLook('buildings/modular/stone-window', 'object / Glass'), null, 'the pane none');
+  assert.equal(libraryEdgeLook('scans/barrel', 'Barrel_01 / Barrel_01'), null, 'a scan none');
+  for (const id of ids) {
+    const E = JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+    let n = 0;
+    for (const p of E.parts) {
+      const L = libraryEdgeLook(id, p.name);
+      const layers = (p.layers ?? []).filter((l) => l.kind === 'edgeDecal');
+      if (!L) {
+        assert.equal(layers.length, 0, `${id} ${p.name}: none`);
+        continue;
+      }
+      n++;
+      assert.equal(layers.length, 1, `${id} ${p.name}: one`);
+      const l = normalizeLayer(layers[0]);
+      assert.equal(l.color, L.color);
+      assert.equal(l.opacity, L.opacity);
+      const r = normalizeEdgeRule(l.edge), want = normalizeEdgeRule(L.edge);
+      assert.deepEqual(r, want, `${id} ${p.name}: the file's rule`);
+    }
+    assert.ok(n > 0, `${id}: a part given one`);
+  }
+});
+
+test('the kit\'s pieces: chipped arrises on a quad-cut wall; two walls end to end a seam across the joint, a trim on top one folded', async () => {
+  const L = libraryEdgeLook('buildings/modular/stone-wall', 'object / Wall');
+  const W = await cutBox([-1, 0, -0.15], [1, 3, 0.15]);
+  const S = edgeStrips(W, L.edge);
+  // the box's 12 edges cut every 25 cm (or less): every piece of them a strip, none on the flat faces' cuts
+  const total = S.edges.reduce((s, e) => s + e.len, 0);
+  assert.ok(Math.abs(total - (4 * 2 + 4 * 3 + 4 * 0.3)) < 1e-3, `the arrises' length (${total})`);
+  // two walls end to end, and a trim laid on them
+  const A = W, B = await cutBox([1, 0, -0.15], [3, 3, 0.15]);
+  const T = await cutBox([-1, 3, -0.23], [1, 3.22, 0.23]);
+  const t0 = Date.now();
+  const J = seamStrips([A, B, T]);
+  assert.ok(Date.now() - t0 < 4000, 'quick on quad-cut pieces');
+  let flat = 0, folded = 0;
+  for (let i = 0; i < J.count; i++) {
+    const p = v3(J.pos, i * 6 + 2), d = dot(v3(J.nrm, i * 6), v3(J.nrm, i * 6 + 4));
+    if (d > 0.99) {
+      flat++;
+      assert.ok(Math.abs(p[0] - 1) < 0.01, 'flat: on the walls\' joint');
+    } else {
+      folded++;
+      assert.ok(Math.abs(p[1] - 3) < 0.01, 'folded: under the trim');
+    }
+  }
+  assert.equal(flat, 2 * 12 + 2 * 2, 'the joint up both faces cut as they are (12 a face), over the top and under the foot (2 each)');
+  assert.equal(folded, 2 * 8, 'under the trim along both faces (8 a face)');
+  // cut into squares: every strip kept once
+  const parts = splitStrips(J, 1);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.reduce((s, q) => s + q.strips.count, 0), J.count);
+  for (const { strips } of parts) {
+    assert.equal(strips.idx.length, strips.count * 12);
+    assert.ok([...strips.idx].every((i) => i < strips.count * 6));
+  }
+  assert.deepEqual(splitStrips(null), []);
+});
+
+test('a scene\'s kit seams: each placed piece in the props\' frame, its pane left out, the joints laid once its mesh is in', async () => {
+  const THREE = await import('three');
+  const { KitSeams, kitPieceOf } = await import('../src/render/kitSeams.js');
+  const { EdgeDecals } = await import('../src/render/edgeDecals.js');
+  // a wall piece as statue.js draws it: its group placed (turned a quarter), its meshes under it
+  const wall = async () => {
+    const c = await cutBox([-1, 0, -0.15], [1, 3, 0.15]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3));
+    g.setIndex(new THREE.BufferAttribute(c.idx, 1));
+    return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'object / Wall' }));
+  };
+  const props = new THREE.Group();
+  const placed = async (x, z, turn) => {
+    const grp = new THREE.Group();
+    grp.position.set(x, 0, z);
+    grp.rotation.y = turn;
+    const m = await wall();
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 1), new THREE.MeshStandardMaterial({ name: 'object / Glass', transparent: true, opacity: 0.3 }));
+    grp.add(m, pane);
+    props.add(grp);
+    return { grp, drawing: { drawnByLevel: [[m, pane]] } };
+  };
+  const a = await placed(10, 5, Math.PI / 2), b = await placed(10, 7, Math.PI / 2);
+  const P = kitPieceOf(a.grp, a.drawing.drawnByLevel[0]);
+  let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.pos.length; i += 3) for (let k = 0; k < 3; k++) (mn[k] = Math.min(mn[k], P.pos[i + k])), (mx[k] = Math.max(mx[k], P.pos[i + k]));
+  assert.ok(Math.abs(mn[2] - 4) < 1e-4 && Math.abs(mx[2] - 6) < 1e-4, 'turned: along z, 4..6');
+  assert.ok(Math.abs(mn[0] - 9.85) < 1e-4 && Math.abs(mx[0] - 10.15) < 1e-4, 'the pane left out (its box would be wider)');
+  const K = new KitSeams();
+  props.add(K.group);
+  K.add(a.grp, a.drawing);
+  K.add(b.grp, b.drawing);
+  assert.equal(typeof a.drawing.onBuilt, 'function', 'told when its mesh is in');
+  const st = K.rebuild();
+  assert.equal(st.pieces, 2);
+  assert.equal(st.strips, 2 * 12 + 2 * 2, 'the joint at z = 6');
+  assert.ok(K.group.children.length >= 1 && K.group.children.every((c) => c instanceof EdgeDecals));
+  // one taken out of the world: no seams left
+  b.grp.userData.prop = { gone: true };
+  assert.equal(K.rebuild().strips, 0);
+  assert.equal(K.group.children.length, 0);
+  K.dispose();
 });
