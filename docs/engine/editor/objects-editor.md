@@ -523,8 +523,20 @@ sails* holds the tool (`objects/objCableTool.js`); its picking is the scene's �
     sail's sheet. The point under the cursor and the next segment are previewed.
   - **⛵ Hang a sail on a part**: click a part (a yard): a cloth sail laced along its longest level side, just under
     it, its foot *Drop* m below. Then tie its clews down with lines from its foot corners.
+  - **📐 Lay a line along edges** (WP-CABLES3, FEAT-397): click an edge of the mesh: a line along that edge alone, its
+    chain (on through its straightest next edge, to an end or a sharp turn) or its loop, tied at each vertex to the
+    part clicked. *Every edge* takes the edges between faces that do not bend too (a grid); else only where the
+    faces bend more than the feature angle (`files/rules/cableShapes.json` `edges`).
+  - **〰 Hang a line** (FEAT-398): click a part (or several), then **Enter** or a double click: from one part a line
+    hanging *its drop* down to a free end (*its length* longer coils the rest at its foot with *coiled*); from several,
+    a line hanging between them in its catenary, *slack* a share of each span (`entry.lines[k].hang`).
+  - **🪝 Hooks on a line** (FEAT-407): click on a line: a hook there (a node put in): *tied there*, *a load* of kg, or
+    *free*; click a hook: it is taken off (the node put in for it goes with it). A line hanging off the mesh is found
+    by the pointer's ray.
 - **Kind** (rope, stay, shroud, sheet, chain, wire: `files/rules/objectLines.json` `kinds`, each a rope of the line
   solver), **Slack** (a share of its length; −1 its kind's) and **Diameter** (0: its kind's) are the new line's.
+- **All lines at once** (FEAT-403, with two lines or more): *All lines* or *the picked one's kind*, a kind, a diameter
+  (0: its kind's) and a slack (−1: its kind's), **Apply**: one save (`models/objectLines.js` `editObjectLines`).
 - The list below: each line (pick it to light it in the view; change its kind; ✕ removes it) and each sail (✕ removes
   it and its sheets). The object's lines are drawn over it in their kind's colour, its sails as see-through cloth.
 - **Saved with the object** (`entry.lines`, `entry.sails`: `models/objectLines.js`); an object without them is as
@@ -532,6 +544,9 @@ sails* holds the tool (`objects/objCableTool.js`); its picking is the scene's �
   sails cloth on the line simulation in Play, their ends tied to the parts where they were drawn
   (`sim/hangingCloth.js` `addBuiltNets`). A sail that stands for a part of the mesh (`replaces`: the frigate's
   *Fore sails*) hides that part where the cloth hangs and leaves it out of the object's voxels.
+- A line's node may carry a **hook** (`{ type: 'free' | 'load', load }`: not tied, or a weight on it; none: tied there)
+  and a line a **hang** (`{ slack, length, coil }`), laid by the same shapes as a scene cable's
+  (`models/cableShapes.js` `hangLayout`, `insertAt`): the Scene editor's 🔌 Cable tool and this tool share them.
 - Far off they cost little (`objectLines.json` `lod`): past `solveWithin` m a line or sail is not stepped, past
   `stripBeyond` m a line is drawn as a flat strip facing the eye (`render/ropes.js` `drawStrip`), not a tube.
 

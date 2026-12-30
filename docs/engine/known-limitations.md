@@ -270,6 +270,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
+- **A cable follows the objects and curves it is on in the editor, not in Play** (WP-CABLES3, models/cableSources.js):
+  an attached point, an object hook, an edges node and a curve node are worked out again when the scene is built
+  (a move with the gizmo, a curve's handle dragged); in Play their pins stay where they were built, so a vehicle
+  driven off leaves the cable's end behind.
+- **Edges are read from the drawn mesh round the click** (WP-CABLES3, cableShapes.json `edges`): only the triangles
+  within `radius` m of the click (at most `maxTris`), so a chain stops at that reach; skinned meshes (people, animals)
+  and the instanced voxels give no edges (their box's then).
+- **A hook put on a hanging cable pins it on the line between its anchors** (WP-CABLES3): the hook's node lies on the
+  straight line through the strand's nodes, not on the sagging cable drawn, so an anchor hook there lifts the cable to
+  it; a load or free hook is not pinned and hangs where the solver puts it.
+- **Curves are for cables only in the Scene editor** (WP-CABLES3): the Objects editor's lines take edges, hanging
+  and hooks, but no curve object of their own yet.
 - **An object's own lines are tied where they were drawn, not to its moving parts** (WP-OBJCABLE, models/objectLines.js):
   each node is a fixed pin of the line solver at its point in the placed copy's frame. A part on a pivot (the frigate's
   yards braced round, her gaff swung) moves without its lines; a copy moved in Play (a floating ship, a carried object)

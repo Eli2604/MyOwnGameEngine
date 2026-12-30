@@ -56,6 +56,7 @@ import { LightTool } from './lightTool.js';
 import { LightMarkers } from './lightMarkers.js';
 import { lightParamFolders } from './lightPanel.js';
 import { cableFolder } from './cablePanel.js';
+import { CurveMarkers, curveFolder } from './curveMarkers.js';
 import { resolveCableSources } from '../models/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
@@ -299,6 +300,8 @@ export class Editor {
     // the 💡 Light button (placing a light) and every light's icon (click, move, aim, cone: editor/lightTool.js, lightMarkers.js; WP-LIGHTUX)
     this.lightTool = new LightTool(this);
     this.lights = new LightMarkers(this);
+    // the scene's curves (no voxels): drawn, picked by their line, their points' handles dragged (editor/curveMarkers.js, WP-CABLES3)
+    this.curves = new CurveMarkers(this);
     // film cameras: drawn with their view and path, their lens and keys, the movie (editor/cinemaPanel.js)
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
@@ -570,6 +573,7 @@ export class Editor {
     this.lightTool.setMode(m);
     this.cinema.setMode(m);
     this.lights.setMode(m);
+    this.curves.setMode(m);
     this.box.visible = editing && this.sel >= 0;
     C.playGui.domElement.style.display = m === 'play' ? '' : 'none';
     if (editing) {
@@ -1583,7 +1587,8 @@ export class Editor {
       this.terrain.folder(gui, ob, change);
       gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
     }
-    if (ob.type === 'cable') cableFolder(this, gui, ob, change); // (hooks, and bulk width/profile of all cables: FEAT-407, 403)
+    if (ob.type === 'cable') cableFolder(this, gui, ob, change); // (hooks, hanging, attach, and many cables at once: FEAT-398, 403, 404, 407)
+    if (ob.type === 'curve') curveFolder(this, gui, ob, change); // (its points, and a cable along it: FEAT-395)
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)
     if (ob.type === 'agentGroup' && ob.params?.groupId) gui.add({ open: () => this.selectGroup(ob.params.groupId) }, 'open').name('👥 Open the group in Groups');
     if (RIG_TYPES[ob.type] && rigTargetFor(ob)) gui.add({ rig: () => this.setMode('rig', this.rigTarget()) }, 'rig').name(RIG_BUTTON[RIG_TYPES[ob.type]]);
@@ -1737,6 +1742,8 @@ export class Editor {
     if (!this.placing && this.cinema.click(e)) return;
     // a light (no voxels): picked by its icon (editor/lightMarkers.js, WP-LIGHTUX)
     if (!this.placing && this.lights.click(e)) return;
+    // a curve (no voxels): picked by its line (editor/curveMarkers.js, WP-CABLES3)
+    if (!this.placing && this.curves.click(e)) return;
     // a world of places: a click on another place's box or name goes there
     if (!this.placing && C.pickPlace?.(e)) return;
     const hit = C.view.pick(e.clientX, e.clientY);
@@ -1819,6 +1826,7 @@ export class Editor {
     this.patrol.draw();
     this.cinema.draw();
     this.lights?.draw();
+    this.curves?.draw();
     if (fromUser || this.mode === 'edit') this.refresh();
     if (this.mode === 'terrain') this.terrainMode.refresh();
   }

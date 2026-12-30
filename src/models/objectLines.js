@@ -7,7 +7,11 @@
  *
  *   lines: [{ id, name, kind ('rope' | 'stay' | 'shroud' | 'sheet' | 'chain' | 'wire'),
  *             nodes: [{ part, at: [x, y, z] } | { sail, corner: 'footL' | 'footR' | 'headL' | 'headR', at }],
- *             slack? (a share of its length: else its kind's), diameter? (m: else its kind's) }]
+ *             slack? (a share of its length: else its kind's), diameter? (m: else its kind's),
+ *             hang? { slack, length, coil } (WP-CABLES3, FEAT-398: it hangs in its catenary between its tied nodes,
+ *             or one end free straight down) }]
+ *   a node's hook? (FEAT-407, the scene cable's: models/cableData.js normalizeCableHook): none or anchor: tied
+ *             there; free: not tied (a hanging end, a guide); load: a weight of kg there, not tied
  *   sails: [{ id, name, part (the yard it is laced to), corners: { headL, headR, footL, footR },
  *             material? (sim/lines.js CLOTHS), spacing? (m), replaces?: [part names: the mesh's own
  *             sails it stands for, hidden where it is simulated] }]
@@ -27,6 +31,8 @@
 import RULES from '../files/rules/objectLines.json' with { type: 'json' };
 import { cableKind } from './cable.js';
 import { polyLength } from './cablePick.js';
+import { normalizeCableHook, normalizeHang } from './cableData.js';
+import { hangLayout, insertAt } from './cableShapes.js';
 
 export const LINE_RULES = RULES;
 /** The line kinds an object's line can be. */
@@ -51,7 +57,10 @@ export function normalizeLineNode(n) {
   if (!at) return null;
   const sail = str(n.sail, 80);
   if (sail && SAIL_CORNERS.includes(n.corner)) return { sail, corner: n.corner, at, ...(str(n.part, 80) ? { part: str(n.part, 80) } : {}) };
-  return { part: str(n.part, 80), at };
+  // (a hook, FEAT-407: anchor is the default, not kept; an object hook is an anchor here (its part ties it))
+  const hk = normalizeCableHook(n.hook);
+  const hook = hk && (hk.type === 'free' || hk.type === 'load') ? hk : null;
+  return { part: str(n.part, 80), at, ...(hook ? { hook } : {}), ...(n.hookAdded && hook ? { hookAdded: true } : {}) };
 }
 
 /** One line made whole (at least two nodes apart), or null. */
@@ -69,6 +78,7 @@ export function normalizeObjectLine(l, k = 0) {
     nodes: kept,
     ...(Number.isFinite(+l.slack) && +l.slack >= 0 && l.slack !== null && l.slack !== '' ? { slack: Math.min(1, r4(+l.slack)) } : {}),
     ...(Number.isFinite(+l.diameter) && +l.diameter > 0 ? { diameter: Math.min(0.5, r4(+l.diameter)) } : {}),
+    ...(normalizeHang(l.hang) ? { hang: normalizeHang(l.hang) } : {}),
   };
 }
 
@@ -132,10 +142,78 @@ export function freshId(prefix, taken = []) {
 }
 
 /** A new line from picked nodes ({ part, at } or a sail's corner), its kind and settings: made whole, or null. */
-export function newObjectLine(nodes, { kind = RULES.tool.kind, name = null, slack = null, diameter = 0 } = {}, existing = []) {
+export function newObjectLine(nodes, { kind = RULES.tool.kind, name = null, slack = null, diameter = 0, hang = null } = {}, existing = []) {
   const id = freshId('line', existing.map((l) => l.id));
   const n = existing.length;
-  return normalizeObjectLine({ id, name: name ?? `${RULES.kinds[kind]?.label.split(' (')[0] ?? 'Line'} ${n + 1}`, kind, nodes, ...(slack != null && slack >= 0 ? { slack } : {}), ...(diameter > 0 ? { diameter } : {}) }, n);
+  return normalizeObjectLine({ id, name: name ?? `${RULES.kinds[kind]?.label.split(' (')[0] ?? 'Line'} ${n + 1}`, kind, nodes, ...(slack != null && slack >= 0 ? { slack } : {}), ...(diameter > 0 ? { diameter } : {}), ...(hang ? { hang } : {}) }, n);
+}
+
+/**
+ * A hook anywhere along an object's line (FEAT-407, as a scene cable's: models/cableShapes.js insertAt): at the
+ * point nearest p (the object's frame), a node put in (or the node there) with the hook (free or load; anchor:
+ * tied there). → the line changed (a copy) and the node's index.
+ */
+export function lineWithHook(line, p, hook = { type: 'anchor' }, sails = []) {
+  const L = normalizeObjectLine(line);
+  if (!L) return null;
+  const pts = linePoints(L, sails);
+  const nodes = L.nodes.map((n, i) => ({ ...n, at: pts[i] }));
+  const r = insertAt(nodes, p, (n) => n.at, (q) => ({ part: null, at: q, hookAdded: true }));
+  if (!r) return null;
+  const hk = normalizeCableHook(hook);
+  const node = { ...r.path[r.index] };
+  if (hk && (hk.type === 'free' || hk.type === 'load')) node.hook = hk;
+  else delete node.hook;
+  // (an anchor put in for its own sake: kept as a tied node)
+  if (!node.hook) delete node.hookAdded;
+  r.path[r.index] = node;
+  const out = normalizeObjectLine({ ...L, nodes: r.path });
+  return out ? { line: out, index: r.index, added: r.added } : null;
+}
+
+/** A hook taken off a line's node (FEAT-407): a node put in for its hook goes; else it is tied there again. */
+export function lineWithoutHook(line, index) {
+  const L = normalizeObjectLine(line);
+  const n = L?.nodes[index];
+  if (!n) return null;
+  const inner = index > 0 && index < L.nodes.length - 1;
+  const nodes = L.nodes.slice();
+  if (n.hookAdded && inner) nodes.splice(index, 1);
+  else if (L.hang && inner) nodes[index] = { ...n, hook: { type: 'free' } };
+  else {
+    const q = { ...n };
+    delete q.hook;
+    delete q.hookAdded;
+    nodes[index] = q;
+  }
+  return normalizeObjectLine({ ...L, nodes });
+}
+
+/**
+ * Many lines changed at once (FEAT-403, as the scene's Many cables): those with the ids given (all: null) take
+ * the patch's kind, diameter (0: its kind's), slack (null: its kind's) and hang. → the whole list, changed.
+ */
+export function editObjectLines(lines, ids, patch = {}) {
+  const L = normalizeObjectLines(lines) ?? [];
+  const pick = ids ? new Set(ids) : null;
+  return L.map((l) => {
+    if (pick && !pick.has(l.id)) return l;
+    const q = { ...l };
+    if (patch.kind !== undefined && OBJ_LINE_KINDS.includes(patch.kind)) q.kind = patch.kind;
+    if (patch.diameter !== undefined) {
+      if (+patch.diameter > 0) q.diameter = +patch.diameter;
+      else delete q.diameter;
+    }
+    if (patch.slack !== undefined) {
+      if (patch.slack != null && +patch.slack >= 0) q.slack = +patch.slack;
+      else delete q.slack;
+    }
+    if (patch.hang !== undefined) {
+      if (patch.hang) q.hang = normalizeHang(patch.hang) ?? {};
+      else delete q.hang;
+    }
+    return normalizeObjectLine(q);
+  }).filter(Boolean);
 }
 
 /** The piece (objects/pieces.js) a region belongs to: its id, or null. */
@@ -308,12 +386,28 @@ export function objectLinesBuilt(entry, k = 1, rules = RULES) {
     let gap = Infinity;
     for (let i = 1; i < pts.length; i++) gap = Math.min(gap, Math.hypot(...sub(pts[i], pts[i - 1])));
     const seg = Math.max(0.02, Math.min(kind.seg ?? 0.25, gap / 2));
-    let s = 0;
-    const pins = pts.map((p, i) => {
-      if (i) s += Math.hypot(...sub(p, pts[i - 1])) * (1 + slack);
-      return { s: i === pts.length - 1 ? 'end' : s, at: p, kind: 'tie', strength: 0 };
+    // (a node's hook, FEAT-407: free not tied, load a weight; a hanging line, FEAT-398: laid in its catenary
+    // between its tied nodes, the scene cable's way: models/cableShapes.js hangLayout)
+    const tied = L.nodes.map((n) => !n.hook || n.hook.type === 'anchor' || n.hook.type === 'object');
+    let laid = pts, length, sAt;
+    if (L.hang) {
+      const H = hangLayout(pts, tied, { ...L.hang, ...(L.hang.length ? { length: L.hang.length * k } : {}) });
+      laid = H.points;
+      length = H.length;
+      sAt = H.s;
+    } else {
+      sAt = [0];
+      for (let i = 1; i < pts.length; i++) sAt.push(sAt[i - 1] + Math.hypot(...sub(pts[i], pts[i - 1])) * (1 + slack));
+      length = L0 * (1 + slack);
+    }
+    const pins = [], loads = [];
+    pts.forEach((p, i) => {
+      const hk = L.nodes[i].hook;
+      if (hk?.type === 'load') loads.push({ s: sAt[i], kg: hk.load ?? 10 });
+      if (!tied[i]) return;
+      pins.push({ s: i === pts.length - 1 && !L.hang ? 'end' : sAt[i], at: p, kind: 'tie', strength: 0 });
     });
-    out.lines.push({ id: `objline:${L.id}`, name: L.name, kind, points: pts, length: L0 * (1 + slack), seg, pins, voxels: false, stripBeyond: rules.lod.stripBeyond, solveWithin: rules.lod.solveWithin });
+    out.lines.push({ id: `objline:${L.id}`, name: L.name, kind, points: laid, length, seg, pins, ...(loads.length ? { loads } : {}), voxels: false, stripBeyond: rules.lod.stripBeyond, solveWithin: rules.lod.solveWithin });
   }
   for (const S of sails) {
     out.cloths.push(sailCloth(S, k, rules));
