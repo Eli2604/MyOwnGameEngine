@@ -30,6 +30,14 @@ import { MAT } from './materials.js';
  *                                             the ladder's frame): { L: { p, n, kind }, R: … } (its rungs, a steep
  *                                             one; its hand ropes, a companion ladder)
  *   touchLadder(w, e, Ld)                     both hands on it (ladderGrip at e.p, world)
+ *   ladderFeet(Ld, p, fwd?)                   his feet (their ankles) on a steep ladder's rungs where he is: { L, R }
+ *                                             points, or null (a companion ladder: its treads are the clip's)
+ *   doorLeaf(w, k)                            door k's leaf as it is now: { pivot, yaw, slide, W, T } (a city
+ *                                             building's on its hinge, w.cityRig; as drawn, d.leafDrawn by
+ *                                             render/doors.js; else measured from its voxels; AAA-23 stage 4)
+ *   followDoor(w, e)                          his hand kept where it took door k's leaf as the leaf swings (set by
+ *                                             touchDoor: e.doorTouch), each step until he lets go (the swing over,
+ *                                             the handle out of his reach, door.follow s)
  *
  * Pure data on the entity: no figure, no three.js.
  */
@@ -139,7 +147,107 @@ export function touchDoor(w, k, e, R = RULES) {
   const sg = Math.sign(ax[0] * rx + ax[1] * rz) || 1;
   const off = Math.min(D.handleOut, half * 0.8) * sg;
   const p = [c[0] + ax[0] * off + n[0] * D.faceOff, e.p[1] + D.handleY, c[2] + ax[1] * off + n[2] * D.faceOff];
-  return touchHand(e, 'R', p, n, 'door', w.time ?? 0, D.hold);
+  const t = touchHand(e, 'R', p, n, 'door', w.time ?? 0, D.hold);
+  startDoorFollow(w, k, e, 'R', p, n, R);
+  return t;
+}
+
+/* ---------------------------------------------------------------- a rigged door's swinging leaf (AAA-23 stage 4) */
+/**
+ * Door k's leaf as it is now: a frame on it (pivot, world; yaw about y; slide, m a sliding one has run along its −x),
+ * its width W and thickness T. Where it is from, first found first:
+ *  - a city building's door on its hinge (world/gen/city/cityRig.js: w.cityRig.doors, the leaf a body the physics
+ *    engine swings): the body's place and turn;
+ *  - the door as drawn (render/doors.js publishes d.leafDrawn each frame: its pivot at the hinge edge, the hinge's angle
+ *    from the Rig's door clip, a sliding leaf's run);
+ *  - nothing drawing it (a test, a headless run): measured from its voxels as render/doors.js measures them, swung by
+ *    door.openAngle rad over door.swing s from where it was when F (a follow) began.
+ * → { pivot, yaw, slide, W, T } or null.
+ */
+export function doorLeaf(w, k, F = null, R = RULES) {
+  const d = w?.doors?.[k];
+  if (!d) return null;
+  const G = (d.leafGeo ??= measureLeaf(w, d));
+  const C = w.cityRig?.doors?.find((c) => c.state === k);
+  if (C?.body?.pos && C.body.quat) {
+    const q = C.body.quat;
+    return { pivot: C.body.pos, yaw: 2 * Math.atan2(q[1], q[3]), slide: 0, W: G?.W ?? 0.9, T: G?.T ?? 0.05 };
+  }
+  const L = d.leafDrawn;
+  if (L?.pivot && L.yaw != null) return { pivot: L.pivot, yaw: L.yaw, slide: L.slide ?? 0, W: L.W ?? G?.W ?? 0.9, T: G?.T ?? 0.05 };
+  if (!G) return null;
+  let u = d.open ? 1 : 0;
+  if (F && F.k === k) {
+    const k2 = Math.min(1, Math.max(0, ((w.time ?? 0) - F.t0) / Math.max(1e-3, R.door.swing)));
+    u = F.u0 + (u - F.u0) * k2 * k2 * (3 - 2 * k2);
+  }
+  return { pivot: G.pivot, yaw: G.yaw0 - R.door.openAngle * u, slide: 0, W: G.W, T: G.T };
+}
+
+/** A door's leaf measured from its voxels (render/doors.js measure, build: the hinge at the low end of its wide axis). */
+function measureLeaf(w, d) {
+  if (!d.voxels?.length || !w.coords) return null;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const i of d.voxels) {
+    const c = w.coords(i);
+    for (let a = 0; a < 3; a++) {
+      lo[a] = Math.min(lo[a], c[a]);
+      hi[a] = Math.max(hi[a], c[a]);
+    }
+  }
+  const h = w.h ?? 0.05;
+  const size = [0, 1, 2].map((a) => (hi[a] - lo[a] + 1) * h);
+  const thin = size[0] < size[2] ? 0 : 2, wide = thin === 0 ? 2 : 0;
+  const mid = ((lo[thin] + hi[thin] + 1) * h) / 2;
+  const pivot = wide === 0 ? [lo[0] * h, lo[1] * h, mid] : [mid, lo[1] * h, lo[2] * h];
+  return { pivot, yaw0: wide === 0 ? 0 : -Math.PI / 2, W: size[wide], T: size[thin] };
+}
+
+/** A world point into the leaf's frame (its pivot, its yaw: three's turn about y, a slide), and back; a direction. */
+export function toLeaf(L, p) {
+  const dx = p[0] - L.pivot[0], dz = p[2] - L.pivot[2], c = Math.cos(L.yaw), s = Math.sin(L.yaw);
+  return [dx * c - dz * s + (L.slide ?? 0), p[1] - L.pivot[1], dx * s + dz * c];
+}
+export function fromLeaf(L, q) {
+  const x = q[0] - (L.slide ?? 0), c = Math.cos(L.yaw), s = Math.sin(L.yaw);
+  return [L.pivot[0] + x * c + q[2] * s, L.pivot[1] + q[1], L.pivot[2] - x * s + q[2] * c];
+}
+const turnY = (v, a) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)];
+
+/** His hand s taking door k's leaf at p (world, n its normal; the leaf where it was as it starts to swing). */
+function startDoorFollow(w, k, e, s, p, n, R = RULES) {
+  const d = w?.doors?.[k];
+  if (!d || !e) return null;
+  const F = { k, s, t0: w.time ?? 0, u0: d.open ? 0 : 1, at: null, n: null, yaw: null, still: 0, t: w.time ?? 0 };
+  const L = doorLeaf(w, k, F, R);
+  if (!L) return (e.doorTouch = null);
+  F.at = toLeaf(L, p);
+  F.n = turnY(n, -L.yaw);
+  F.yaw = L.yaw;
+  return (e.doorTouch = F);
+}
+
+/**
+ * His hand kept on door k's leaf where it took it (e.doorTouch, set by touchDoor), turned with the leaf as it swings on
+ * its hinge (doorLeaf: the hinge's angle as the drawing or the city's rig has it), set again each step until he lets
+ * go: the leaf has not moved for door.settle s, the point is farther than door.letGo m from him (he walked on
+ * through), or door.follow s have gone by. → the contact, or null (let go: the hand eases off by its kind's out).
+ */
+export function followDoor(w, e, R = RULES) {
+  const F = e?.doorTouch;
+  if (!F) return null;
+  const D = R.door, t = w?.time ?? 0;
+  const stop = () => (e.doorTouch = null);
+  if (e.dead || !w?.doors?.[F.k] || t - F.t0 > D.follow) return stop();
+  const L = doorLeaf(w, F.k, F, R);
+  if (!L) return stop();
+  F.still = Math.abs(L.yaw - F.yaw) < 1e-4 ? F.still + Math.max(0, t - F.t) : 0;
+  F.t = t;
+  F.yaw = L.yaw;
+  if (t - F.t0 > D.settle && F.still > D.settle) return stop();
+  const p = fromLeaf(L, F.at);
+  if (Math.hypot(p[0] - e.p[0], p[2] - e.p[2]) > D.letGo) return stop();
+  return touchHand(e, F.s, p, turnY(F.n, L.yaw), 'door', t, D.hold);
 }
 
 /** A hand on a rail's top (a ship's railing, a balcony's) while he leans on it: s his hand (default the left). */
@@ -273,10 +381,11 @@ export function ladderGrip(Ld, p, fwd = null, R = RULES) {
     const n = [-hx * Math.sin(pitch), Math.cos(pitch), -hz * Math.sin(pitch)];
     if (run <= 1e-4) (n[0] = -hx), (n[1] = 0), (n[2] = -hz);
     const lo = Math.min(f[1], t[1]), hi = Math.max(f[1], t[1]);
-    const k0 = Math.round((p[1] + G.reach - lo) / G.step);
-    const odd = Math.floor((p[1] - lo) / G.step) % 2 === 1;
+    const step = Ld.step ?? G.step;
+    const k0 = Math.round((p[1] + G.reach - lo) / step);
+    const odd = Math.floor((p[1] - lo) / step) % 2 === 1;
     for (const [s, sg, k] of [['L', fl, odd ? k0 : k0 - 1], ['R', -fl, odd ? k0 - 1 : k0]]) {
-      const y = Math.min(hi, Math.max(lo + G.step, lo + k * G.step));
+      const y = Math.min(hi, Math.max(lo + step, lo + k * step));
       out[s] = { p: at(y, sg * (half - G.inset)), n: n.slice(), kind: 'rung' };
     }
   } else {
@@ -287,6 +396,38 @@ export function ladderGrip(Ld, p, fwd = null, R = RULES) {
       const side = sg * (half + G.ropeOut);
       out[s] = { p: [f[0] + hx * u + ax * side, y, f[2] + hz * u + az * side], n: [0, 1, 0], kind: 'rail' };
     }
+  }
+  return out;
+}
+
+/**
+ * His feet on a steep ladder's rungs where he is (AAA-23 stage 4; Ld and p as ladderGrip's, Ld.step its rungs' spacing,
+ * else ladder.step): each foot's ankle (the IK's foot point) ladder.footUp over a rung at or under his feet and
+ * ladder.footBack back from its face towards him, ladder.footOut either side of its middle; the left and the right a
+ * rung apart by turns as he climbs, as his hands are. → { L, R } points, or null (a companion ladder: its treads are the
+ * walk's).
+ */
+export function ladderFeet(Ld, p, fwd = null, R = RULES) {
+  const G = R.ladder;
+  const f = Ld.foot, t = Ld.top;
+  const rise = t[1] - f[1];
+  let hx = t[0] - f[0], hz = t[2] - f[2];
+  const run = Math.hypot(hx, hz);
+  if ((Math.atan2(Math.abs(rise), run) * 180) / Math.PI < G.steep) return null;
+  if (run > 1e-4) (hx /= run), (hz /= run);
+  else [hx, hz] = fwd ?? [0, 1];
+  const ax = -hz, az = hx;
+  const fl = fwd ? Math.sign(fwd[1] * ax - fwd[0] * az) || -1 : -1;
+  const step = Ld.step ?? G.step;
+  const lo = Math.min(f[1], t[1]), hi = Math.max(f[1], t[1]);
+  const j = Math.max(0, Math.floor((p[1] - lo) / step + 1e-6));
+  const odd = j % 2 === 1;
+  const out = {};
+  for (const [s, sg, k] of [['L', fl, odd ? j : j - 1], ['R', -fl, odd ? j - 1 : j]]) {
+    const y = Math.min(hi, lo + Math.max(0, k) * step);
+    const u = Math.abs(rise) > 1e-4 ? ((y - f[1]) / rise) * run : 0;
+    // (back from the rung's face towards him: against the ladder's lean, level)
+    out[s] = [f[0] + hx * (u - G.footBack) + ax * sg * G.footOut, y + G.footUp, f[2] + hz * (u - G.footBack) + az * sg * G.footOut];
   }
   return out;
 }

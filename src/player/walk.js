@@ -91,7 +91,8 @@ import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leave
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
 import { ScopeView } from './view/scopeView.js';
-import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER, supportOffset } from './view/viewModel.js';
+import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER, supportOffset, vmLeftRest } from './view/viewModel.js';
+import { vmTouchOf, stepVmReach, VM_REACH_RULES } from './view/vmReach.js';
 import { makeOperatorMaterial } from '../operator/shader.js';
 import { nextView } from './view/viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
@@ -106,7 +107,7 @@ import { weatherWind } from '../sim/wind.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { groundProbeOf } from '../operator/groundIK.js';
-import { touchDoor, leanOn, liveTouch, HAND_CONTACT_RULES } from '../sim/handContacts.js';
+import { touchDoor, leanOn, liveTouch, followDoor, HAND_CONTACT_RULES } from '../sim/handContacts.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
@@ -1034,12 +1035,22 @@ export class Walkthrough {
     f.groundProbe = groundProbeOf(w);
     // (and your hands on what they touch: a door you push open; standing still a while, a wall or a railing beside
     // you: sim/handContacts.js leanOn, the same hook as the people's, operator/handReach.js; AAA-23 stage 3)
+    f.handTouch = this.handsOn(w, dt, name === 'idle' && !throwing && !reloading);
+    f.update(dt);
+  }
+
+  /**
+   * What your hands are on now (the contact hook, sim/handContacts.js; your figure in third person, the view model's
+   * free hand in first: walk.js updateGun): standing still (idle) a while, a wall or a railing beside you (leanOn); a
+   * door you pushed, your hand kept on its leaf as it swings (followDoor, AAA-23 stage 4). → liveTouch of you, or null.
+   */
+  handsOn(w, dt, idle) {
     const me = this.touchMe();
-    this.stillFor = name === 'idle' && !throwing && !reloading ? (this.stillFor ?? 0) + dt : 0;
+    this.stillFor = idle ? (this.stillFor ?? 0) + dt : 0;
     if (this.stillFor > HAND_CONTACT_RULES.lean.after && !this.crawl) leanOn(w, me);
     else me.leanSpot = null;
-    f.handTouch = liveTouch(me, w.time);
-    f.update(dt);
+    if (me.doorTouch) followDoor(w, me);
+    return liveTouch(me, w.time);
   }
 
   /**
@@ -1711,11 +1722,36 @@ export class Walkthrough {
     }
     g.position.set(hip[0] + (eye[0] - hip[0]) * a + sway, hip[1] + (eye[1] - hip[1]) * a - lower - 0.06 * rl + Math.abs(sway) * 0.5, hip[2] + (eye[2] - hip[2]) * a + 0.035 * this.kick);
     g.rotation.set(0.05 * this.kick * (1 - 0.5 * a) - 0.35 * rl - lower, 0.06 * (1 - a), 0.5 * rl + (vm ? g.userData.cant ?? 0 : 0));
+    if (vm) this.vmHandOn(g, vm, dt, !RL && a < VM_REACH_RULES.aimMax && !this.trigger);
     this.flashT = Math.max(0, (this.flashT ?? 0) - dt);
     if (this.flashK > 0) this.flashK *= Math.exp(-dt / 1.8); // the flashbang's white fades
     this.gunFlash.visible = this.flashT > 0;
     if (this.gunFlash.visible) this.gunFlash.rotation.y = Math.random() * Math.PI;
     this.gunLight.intensity = this.flashT > 0 ? 6 : 0;
+  }
+
+  /**
+   * The view model's free hand on what your hands touch (AAA-23 stage 4: player/view/vmReach.js): the contact the hook
+   * has on you (handsOn: a door you open, a wall or a railing you stand by, a rung), its world point brought into the
+   * camera's frame, within the view model's arm (rules viewModel), then into the gun group's (g, the camera's child):
+   * the left bone's offset there less where its grip sits (viewModel.js vmLeftRest), blended over the reload's and the
+   * pistol's offset by the eased weight. The right hand and the weapon as they are. ok: not aiming, reloading or firing.
+   */
+  vmHandOn(g, vm, dt, ok) {
+    const w = this.hooks.getSim()?.world;
+    if (!w) return;
+    const T = this.handsOn(w, dt, !this.moving);
+    const cam = this.view.camera;
+    cam.updateMatrixWorld();
+    const v = (this._vmV ??= new THREE.Vector3());
+    const S = (this.vmReach ??= { w: 0, p: null, kind: null });
+    const k = stepVmReach(S, vmTouchOf(T), (p) => cam.worldToLocal(v.set(p[0], p[1], p[2])).toArray(), dt, ok);
+    if (k <= 0 || !S.p) return;
+    g.updateMatrix();
+    const inv = (this._vmM ??= new THREE.Matrix4()).copy(g.matrix).invert();
+    const q = v.set(S.p[0], S.p[1], S.p[2]).applyMatrix4(inv);
+    const r = vmLeftRest(vm.kind), b = vm.bones.left.position;
+    b.set(b.x + (q.x - r[0] - b.x) * k, b.y + (q.y - r[1] - b.y) * k, b.z + (q.z - r[2] - b.z) * k);
   }
 
   /**

@@ -522,8 +522,38 @@ its normal, towards him; `handleOut` off its middle on his right, `handleY` up).
   render/frigateCrew.js `touchWorld` turns it to the world for `fig.handTouch`, `fig.handNear`).
 - **The player's own hands** (player/walk.js `touchMe`: you as the hook has a person, your feet and your heading;
   `thirdView` hands `liveTouch` of it to your figure): a door you open (`touchDoor` from `use`); standing still
-  (idle) for `lean.after` 1.5 s, a wall or a railing beside you (`leanOn`). Your figure in third person; the
-  first-person hands (the view model) are left as they are.
+  (idle) for `lean.after` 1.5 s, a wall or a railing beside you (`leanOn`). Your figure in third person (`handsOn`);
+  in first person the view model's free hand (stage 4, below).
+
+**A swinging leaf, the first-person hands, the shipyard's ladders** (stage 4, WP-ANIM4; the numbers `door`, `ladder`
+and `viewModel` in handReach.json):
+
+- **A door's leaf followed as it swings** (`followDoor`, `doorLeaf`): `touchDoor` also starts a follow on him
+  (`e.doorTouch`): the point his hand took, in the leaf's own frame. Each step (ai/enemies.js for the people,
+  player/walk.js `handsOn` for you) it is turned with the leaf to the world again and set as his contact, its normal
+  with it, so the palm stays where it took the leaf as it opens. The leaf as it is: a city building's door on its
+  physics hinge (world/gen/city/cityRig.js, `w.cityRig`: the leaf's body), else the door as drawn (render/doors.js
+  publishes `d.leafDrawn` each frame: its pivot at the hinge edge, the hinge's angle from the Rig's door clip, a
+  sliding leaf's run), else (nothing draws it: a test, a headless run) measured from its voxels as render/doors.js
+  measures them and swung `door.openAngle` 1.55 rad over `door.swing` 0.9 s. He lets go when the leaf has not moved
+  for `door.settle` 0.35 s, the point is `door.letGo` 0.8 m from him (he walked on through) or after `door.follow`
+  2.5 s; the hand then eases off by the kind's `out`.
+- **The first-person hands** (player/view/vmReach.js; walk.js `vmHandOn` from `updateGun`): the view model's free
+  hand (its left bone; the right stays on the weapon's grip, the weapon where it is) goes to the contact the hook has
+  on you (`handsOn`: a door you open and its swinging leaf, a wall or a railing you stand by, a rung), the left contact
+  first, else the right. The point brought into the camera's frame and within the view model's own arm
+  (`viewModel.shoulder` in camera space, at most `reach` 0.62 m from it; one farther than `letGo` × reach is not
+  reached), then into the gun group's frame: the left bone's offset is that point less where its grip sits
+  (viewModel.js `vmLeftRest`), blended over the reload's and the pistol's offsets by the weight, eased on and off by
+  the kind's `in` and `out` and following it (`follow`). Not while aiming (over `aimMax` 0.5), reloading or firing.
+- **The shipyard's men on her ladders** (world/transport/sea/shipyard.js `onLadder`, from `go`): going up or down
+  a ladder (her entry's battens, a stage's ladder over her side: `climb`; a companion ladder between her decks), the
+  ladder from where that leg began to where it goes (her entry's own: `ENTRY_LADDER`, a batten a step), his hands on
+  its rungs or hand ropes (`ladderGrip`, which now takes a ladder's own `step`: `pose.touch`, mapped from her frame
+  into the yard's with the rest of his pose; render/frigateCrew.js `touchWorld`), his feet on a steep one's rungs
+  (`ladderFeet`: each ankle `ladder.footUp` 0.08 m over a rung at or under his feet, `footBack` towards him,
+  `footOut` either side, a rung apart by turns: `pose.feet`, the figure's leg IK), and on a steep one he faces it going
+  down as going up. Feet only in an IK pose leave his hands to the hook (`handsFree`: operator/handReach.js).
 
 ### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
@@ -580,7 +610,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - Feet on uneven ground: src/operator/groundIK.js, src/rig/beastGround.js, src/files/rules/groundIK.json;
   test/groundIK.test.js, test/groundIKBeasts.test.js, test/anim3.test.js (paws, the lock's reach, the setting)
 - Hands on what they touch: src/operator/handReach.js, src/sim/handContacts.js, src/files/rules/handReach.json;
-  test/handReach.test.js, test/anim3.test.js (leaning, ladders); the Graphics setting: src/ui/settings.js `graphics.bodyIK`
+  test/handReach.test.js, test/anim3.test.js (leaning, ladders), test/anim4.test.js (a door's leaf, the view model's hand,
+  the shipyard's ladders); the first-person hands: src/player/view/vmReach.js; the Graphics setting: src/ui/settings.js `graphics.bodyIK`
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -607,10 +638,11 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   it lets go a little early; no settings pane entry (the tiers decide); only the horse's rig file has a ragdoll, so
   the other beasts' ranges are the horse's; the parted animals' joints' ranges are the rules', not a rig file's; a
   mouse and the birds are not fitted; a dog's or a cat's paw is not turned to the ground.
-- Hands on what they touch: the bar, a door being opened are wired; no action leans on a railing or a wall, or holds a
-  ladder's rung, yet (the hook and its kinds are there: `touchRail`, `touchWall`, `touchHand`); the door's contact is
-  where its face was (its voxels go at once as it opens; a swinging leaf of a rigged door is not followed); the
-  player's own figure has none; the fingers keep their own pose on a flat surface (no spread palm).
+- Hands on what they touch: the fingers keep their own pose on a flat surface (no spread palm); the door's hand is put
+  where `touchDoor` puts it (its middle and `handleOut` on his right) and kept there on the leaf, not on the drawn
+  handle's own place; the first-person hands are the rifle view model's (other tools show no hands); you have no
+  ladder to climb in the walk (a hatch or a ladder takes you to another zone), so the view model reaches a rung only
+  where something sets one; the shipyard's men's feet on a companion ladder's treads are the walk's.
 - Figure sound cues play only for custom clips and edited built-ins (the built-ins as made have none); an imported
   audio file is decoded on its first play (a moment's delay).
 
@@ -627,3 +659,5 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - [AAA-23](../../plans/PLAN.md#aaa-23) stage 1 (WP-ANIM1): feet on uneven ground, a person's and a beast's.
 - [AAA-23](../../plans/PLAN.md#aaa-23) stage 2 (WP-ANIM2): hands on what they touch (the contact hook), the beasts'
   legs within their rig files' ranges, dogs and cats on uneven ground.
+- [AAA-23](../../plans/PLAN.md#aaa-23) stage 4 (WP-ANIM4): a door's swinging leaf followed, the first-person hands on
+  what they touch, the shipyard's men's hands and feet on her ladders.

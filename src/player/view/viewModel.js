@@ -566,6 +566,22 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   return { group, mesh, bones, hasMag, kind: pk, muzzle, draws: 1, hip: hold.hip, eye: hold.eye };
 }
 
+/**
+ * Where the left hand's grip sits in the viewmodel's frame with its bone at rest (buildViewModel's toL: on the handguard,
+ * or cupped round the pistol's grip, raised with it), for a hand sent to a point (walk.js updateGun: the bone's offset is
+ * the point less this; player/view/vmReach.js, AAA-23 stage 4).
+ */
+export function vmLeftRest(kind = 'rifle') {
+  const pk = { secondary: 'carbine' }[kind] ?? kind;
+  if (pk === 'pistol') {
+    const r = localToVM([RIG_P.pg.c[0] + 0.02, RIG_P.pg.c[1] - 0.012, -0.012]);
+    r[1] += PISTOL_LIFT;
+    return r;
+  }
+  const sup = SUPPORT[pk] ?? SUPPORT.rifle;
+  return localToVM([sup[0], sup[1], 0]);
+}
+
 const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
