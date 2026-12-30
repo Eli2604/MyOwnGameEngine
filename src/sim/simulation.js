@@ -618,7 +618,7 @@ export class Simulation {
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     stepMagicAI(this, dt);
     stepSupport(this, dt); // fire missions: ETA, danger close, the strike (ai/fireSupport.js) // the magicians cast in a fight: bolts, gusts, fog, rain on fire, wind, night (ai/magicAI.js)
-    if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
+    if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (library/models/climber.json)
     // (gravity and time zones: the rigid bodies, the vehicles' and debris' shared world feel them too: sim/timeZones.js)
     if (w.gravityZones || w.timeZones) {
       zonePhysics(this.rigid?.physics, w);
@@ -629,7 +629,7 @@ export class Simulation {
     if (this.world.gunRests) stepGunRests(this, dt); // a range's firing points (sim/gunRest.js, PLAN3 BN)
     stepCatapults(this, dt); // catapults and their crews, the arm's swing, the bolts loosed (sim/catapult.js)
     if (w.cenotes) stepCenotes(this, dt); // a cenote's weather: the pours and drips off its rim, its mist, the sun in its shaft (sim/cenote.js)
-    stepActors(this, dt); // the scene's actors start their acts (models/actor.js)
+    stepActors(this, dt); // the scene's actors start their acts (library/models/actor.json)
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
@@ -686,7 +686,7 @@ export class Simulation {
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
     if (w.cars?.length) stepCarWipers(this, dt, D); // their wipers by the rain on the glass or as set, clearing it (sim/carWipers.js, FEAT-356)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
-    if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
+    if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (library/models/throwPair.json)
     lap('close combat');
     stepClose(this, dt); // close combat (sim/closeCombat.js, PLAN3 ES): weapons on the floor, pins, the fight pairs
     stepWallMoves(this, dt); // a parkour course's runners (sim/wallMoves.js, PLAN3 FB): nothing with none

@@ -9,7 +9,7 @@ import { cullStatic } from './culling.js';
 export const TREE_MAT = Uint8Array.from(MATERIALS, (m) => (['bark', 'oak', 'willow', 'pine', 'leaves', 'needles', 'twigs', 'deadWood'].includes(m.name) ? 1 : 0));
 
 /**
- * Weather zones as seen (models/weatherZone.js): a fog zone's bank lying over its ground and,
+ * Weather zones as seen (library/models/weatherZone.json): a fog zone's bank lying over its ground and,
  * walking into it, the air thick round you.
  *
  * With the post-processing on (render/post.js) the bank is a volume (GroundFogPass): along each

@@ -216,7 +216,7 @@ export function stepCenotes(sim, dt) {
   }
 }
 
-/* ------------------------------------------------------------------ its people (sim/acts.js: models/actor.js) */
+/* ------------------------------------------------------------------ its people (sim/acts.js: library/models/actor.json) */
 
 const G = 9.81;
 const SWIM_Y = 0.5; // (ai/swim.js: lying along the surface, his feet this far under it)

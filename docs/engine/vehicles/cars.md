@@ -415,7 +415,7 @@ that each vehicle's own dynamics reads (the axle model of `sim/carPhysics.js` an
   (`sim/suvParts.js crashDamage`'s flag); lying glass (`sim/windows.js shardsNear`, the one grid of lying
   shards `sim/glassHurt.js` reads for feet: a float shard or stained piece under the patch cuts it by
   chance, ~1.5 % for a shard of 8 cm, by size; tempered cubes do not; the crash's glass and the mirrors'
-  shards are these); a spike strip or nail board (`models/spikeStrip.js`: no voxels, `w.tyreHazards`: once
+  shards are these); a spike strip or nail board (`library/models/spikeStrip.json`: no voxels, `w.tyreHazards`: once
   each time a wheel rolls over it); broken glass laid by the same model is lying shards in `w.shards`.
 - **AI drivers** (`tyreDriver`, after `ai/carDriver.js`'s input): a moment after a tyre goes soft
   (f < 0.55) or blows: on a lap he limps on at 6 m/s to the pit (new tyres there, `sim/cars.js`'s lap); on

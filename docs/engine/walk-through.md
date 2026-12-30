@@ -161,7 +161,7 @@ History: [PLAN3 phase S](../plans/history/plan3-m-az.md#phase-s--mud-after-rain)
 
 How you climb (holds, statics, the pump, the dyno) is in
 [Climbing, parkour and ropes](people/climbing-parkour-ropes.md#rock-climbing). The *Crag* scene has
-climbers of its own (`models/climber.js`: a veteran, a regular and an elite, each on a lane of a rock:
+climbers of its own (`library/models/climber.json`: a veteran, a regular and an elite, each on a lane of a rock:
 up it, a rest on top, an abseil down and again; `sim/climbers.js`). A climber on a rock face
 (`ai/climb.js`, `ai/climbAI.js`; you: `player/climb.js`) keeps his body off the rock as climbers are
 taught:
@@ -190,7 +190,7 @@ again (`sim/climbers.js`).
 **Use:** the *Crag* scene.
 
 **Files:** `ai/climb.js` (the body on the face), `ai/climbAI.js`, `player/climb.js` (you),
-`models/climber.js`, `sim/climbers.js` (the Crag's climbers).
+`library/models/climber.json`, `sim/climbers.js` (the Crag's climbers).
 
 ## Enemies
 

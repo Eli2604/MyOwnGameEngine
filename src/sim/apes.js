@@ -10,7 +10,7 @@ import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
 import { flowHost, flowDriver } from './flowHost.js';
 
 /**
- * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
+ * Great apes (library/models/apes.json: a troop where it lives; drawn by render/apes.js): gorillas (and
  * chimpanzees), on the ground, a troop that follows its silverback (w.apes; w.apeTroops).
  *
  * The troop. A silverback, females, a blackback in a big troop, the young. The silverback leads:
@@ -45,7 +45,7 @@ import { flowHost, flowDriver } from './flowHost.js';
  *   w.apes: [{ p, yaw, pitch, anim, phase, speed, size, role, species, troop, act, look, carry, dead }]
  *   w.apeTroops: [{ members, leader, mode, home, range, goal, threat, flow }]
  *   stepApes(sim, dt)             (sim/forestLife.js)
- *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: models/apes.js)
+ *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: library/models/apes.json)
  *                                 (o.flow: its group's own copy of the apes graph, o.group its name: WP-GROUPFLOW5)
  */
 // (its numbers in src/files/rules/apes.json, moved from here unchanged: WP-GROUPFLOW2; the Groups editor's apes graph reads them there too)

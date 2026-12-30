@@ -253,7 +253,7 @@ export const cuesForEvent = (B, event) => (B?.cues ?? []).filter((c) => c.on !==
 /**
  * The species a group's members may be (besides the library's agents): the animals
  * (models/animal.js SPECIES), a wolf and a sheepdog (models/dog.js BREEDS: drawn and run as dogs),
- * the great apes (models/apes.js), the schooling fish (models/seaLife.js SEA_SPECIES).
+ * the great apes (library/models/apes.json), the schooling fish (models/seaLife.js SEA_SPECIES).
  * as: 'animal' | 'dog' | 'ape' | 'fish'; ref: its species, breed or kind there.
  */
 export const GROUP_SPECIES = {

@@ -161,9 +161,13 @@ assistant's, as `MODELS[type].params` gave them), `free`, `flags` and `bake` (as
 `entry` with its `id` and `h`, one library object such as `buildings/church`; or `layout` with its `file`, a library object with
 parameters laid for any value, [below](#layouts-with-parameters-a-library-object-for-any-value), its `derive` (more of
 its layout's context worked out first: a wheel's axle by its kind) and `also` (another layout laid with it on a
-condition: a sluice's own pond); a `generated` one's `bare`, a condition on which it lays nothing: a frigate at sea) and
+condition: a sluice's own pond); a `generated` one's `bare`, a condition on which it lays nothing: a frigate at sea; or
+`records`, no voxels at all: what it makes is what its hooks emit, an agent, a zone or a drawn thing, WP-MODELFILES4) and
 its **behaviour hooks as data**. A parameter may take its value and range from a rig file's tuning key (`tuning: [rig,
-key]`: the fairground's run times) or its options from a named list (`optionsFrom: 'nations'`: the frigate's flag).
+key]`: the fairground's run times) or its options from a named list (`optionsFrom: 'nations'`: the frigate's flag; `formations`, `furniturePieces`: models/recordModel.js); a
+file's `paramSets` (`['patrol']`: the drawn path and area every patrolling man has, ai/patrol.js PATROL_PARAMS) are
+appended to its own parameters, and a file may be `hidden` from the palette (the flowers, the ground cover: the vegetation
+places them).
 `src/files/modelFiles.js` reads them before anything that imports it runs (top-level await, the pattern of
 files/simFiles.js); `src/models/fileModel.js` (`fileModel(name)`) makes each a model, one generic loader for all; the
 registry (models/index.js) names them by one line each. The hooks:
@@ -179,7 +183,7 @@ registry (models/index.js) names them by one line each. The hooks:
 | `doors [{ door, open }]` | the prims of a door shut or open by a condition | the castle's portcullis and gates; the castle court's drawbridge (its deck and its raised leaf) |
 | `set [{ in, where, index, first, keepIf, fields, remove, last, when, unless }]` | what the baked file built changed in place: `in` a path (`heaters[]` each item, `fountains[].spouts[]`, `settle` an object), `where` items by their fields (equal, `{ not }`, `{ truthy }`), `keepIf` a matched item dropped when false, `fields` set (`gasPipe.power` into a copy of that object), `remove` fields deleted, `last` moved to the end; an item's own fields are `$its_<field>`, its index `$i` | the hallway's burst, way out and extinguisher; the castle court's spouts and drawing; the dusty altar's dust; the spaceship's fire and her voxels shown at another size; the guard post's gate; the waystone's portal and start |
 | `drop [{ key, when, unless, delete }]` | a list emptied (or the key deleted) when it holds | the colossus's torch put out; the hallway's sprinklers; the spaceship's cargo |
-| `emit [{ into, when, unless, repeat, let, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns |
+| `emit [{ into, when, unless, repeat, let, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns; every model of records' agents, zones, props, stirrers, webs, flights, cups and furniture (WP-MODELFILES4) |
 
 A hook's **value**: a number, a string, an array or an object of values; `"$name"` (the placement's parameter, `h`, a
 `let`, a repeat's name, as it is), `"=…"` (a sum of them: rig/rigLayout.js `layoutExpr`, which has `mod` and `pick`
@@ -189,7 +193,14 @@ for this), `"…${name}…"` (a string with it in); `{ "@if": cond, then, else }
 where }` (the water wheel's frame boxes and axle), `{ "@point": 'kind.name' }` (a kind's point its own code works out,
 rig/kindPoints.js: `frigate.entryPort`, registered by src/vehicles/ship/register.js), `{ "@make": maker, args }` (drawing
 or physics data from numbers, engine code: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record from
-its leaf and the library entry's gate block; `officeDress`, the office block's finishes' record, models/officeBlockFile.js). An
+its leaf and the library entry's gate block; `officeDress`, the office block's finishes' record, models/officeBlockFile.js; a model of records's, models/recordModel.js:
+`dressedAs` (a man's clothes, ai/archetypes.js), `drawnPatrol` (a drawn patrol's area, ai/patrol.js), `placed` (a furniture
+piece's bodies, files/furniturePieces.js), `livingRoomPrims` (models/furniture.js), `hexToRgb`). Since WP-MODELFILES4 also
+`"$name.key"` (a path into a name: `"$clothes.kit"`, `"$t0.0"`), `{ "@params": true }` (a copy of the placement's parameters:
+a time zone's record, a troop's prop), `{ "@or": [v, …], else }` (the first that is not null: the code's `??`), `{ "@key": k,
+from, else }` (a table's entry: a dragon's age, a fight pair's skills by style), `{ "@merge": [obj, …] }` (objects merged in
+turn: a spread), `{ "@each": repeat, let, item }` (a list made by a repeat: the patrol's round) and `{ "@rule": 'file.path' }`
+(a rules file's number: a log's size, waterPaths.json; models/recordModel.js RULE_FILES); and `hypot` in the sums. An
 **entry's own values** (models/entryModel.js, WP-MODELFILES3): `{ "@filePoint": type, name, field, else }` and
 `{ "@filePoints": type, field }` (its file's layout points, laid by its context: the deck's lookouts and stairs, the
 mill's axle, the brazier's fire), `{ "@ignite": true, else }` (where its fire starts), `{ "@furniture": ctx }` (its
@@ -226,7 +237,14 @@ models/officeBlockFile.js; the drone camp, the village props and the city buildi
 inventory). Each built the same as its code did, to the bit, for its defaults, every scene's
 placement and each parameter changed in turn (prims, heaters, portals, records, softs, mills, gates: compared; the one
 difference a ship section's heater without `blast` rather than `blast: undefined` at a 0 J burst, which the voxelizer
-makes the same; stage 3's all the same but the furnished house built with no voxel size, now 0.1 m). Their `src/models/*.js` are deleted; the water wheel's drawing is models/wheelDrawn.js. The models still
+makes the same; stage 3's all the same but the furnished house built with no voxel size, now 0.1 m). **Records** (`records`
+shapes; WP-MODELFILES4 stage 4, 2026-12-31): the gravity, time and weather zones, the wind jet, the wind hose, the water
+vortex, the cup of tea, the flowers, the ground cover, the spike strip, the loose props, the jet flight, the spider web, the
+monkeys, the apes, the giant spider, the kraken, the submarine, the dragon, the climber, the throw pair, the wall runner,
+the fight pair, the actor, the patrol (`campPatrol`), the furniture piece and the living room's furniture: 27 placements
+that lay no voxels, each emitting the same records as its code for its defaults, every example scene's placement and
+each parameter changed in turn (1533 cases at two voxel sizes, all identical); the broken glass a spike strip lays is
+sim/tyres.js `glassPatch`. Their `src/models/*.js` are deleted; the water wheel's drawing is models/wheelDrawn.js. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

@@ -142,7 +142,7 @@ function finish(e) {
   e.anim = 'idle'; // (his act done: he stands)
 }
 
-/* ------------------------------------------------------------------ actors (models/actor.js) */
+/* ------------------------------------------------------------------ actors (library/models/actor.json) */
 /** His target in the world: `target` [across, up, ahead] from where he stood, turned with him. */
 function actorTarget(e) {
   const [tx, ty, tz] = e.actor.target;

@@ -26,7 +26,7 @@ import { simRandom } from './rng.js';
  *    vehicles/core/damage.js), a crash that breaks the wheel (sim/suvParts.js crashDamage), the lying glass
  *    (sim/windows.js w.shards, the crash glass, the mirrors' shards: a float shard or a piece edge-up
  *    under the patch, by its size; tempered cubes do not), a spike strip or a nail board on the road
- *    (models/spikeStrip.js: w.tyreHazards).
+ *    (its model file public/library/models/spikeStrip.json: w.tyreHazards; broken glass: glassPatch, w.shards).
  *
  * c.tyre[i] (FL, FR, RL, RR; a bike's front, rear): { kind, P0, P, V, wall, holes (m² of hole), f, kt
  * (× the tyre's vertical stiffness), mu (× its grip), ca (× its cornering stiffness), defl (m it is squashed under its load), drop (m lower than at full pressure), rim (the
@@ -41,6 +41,7 @@ import { simRandom } from './rng.js';
  *   stepTyres(w, cars, dt)           each step: the air out, the heat, what lies under each wheel, the effects
  *   tyreShot(w, from, d, max)        a ray against every vehicle's tyres: { c, i, t, p } or null
  *   tyreDriver(c, dt)                an AI driver's reaction (limp or pull over); returns what he does
+ *   glassPatch(H, rng)               a patch of broken glass's shards (a spike strip of kind glass: models/voxelizer.js)
  *   wheelSpots(c)                    each wheel's place in its frame [x forward, y up, z right] and its radius
  */
 export const TYRE = {
@@ -269,7 +270,7 @@ export function stepTyres(w, cars, dt) {
 
 /** What lies under the wheel at p (world, on the ground): a strip's spikes, nails, the lying glass. */
 function underWheel(w, c, T, p, v, dt) {
-  // a spike strip, a nail board (models/spikeStrip.js): once each time it rolls over one
+  // a spike strip, a nail board (library/models/spikeStrip.json): once each time it rolls over one
   let on = null;
   for (const H of w?.tyreHazards ?? []) {
     const dx = p[0] - H.c[0], dz = p[2] - H.c[2];
@@ -435,4 +436,15 @@ export function tyreDraw(c, i) {
   const own = S.dyn === 'multibody';
   const lowerBy = !own && S.dyn !== 'bike' ? Math.max(0, defl - drop) : 0;
   return { defl, sink: own ? defl : drop + lowerBy, lowerBy, wall: T?.shred ? 0.005 : K.wall, rim: !!T?.rim, f: T?.f ?? 1, sparks: T?.sparks ?? 0, shred: !!T?.shred };
+}
+
+/** Broken glass over a patch (a spike strip of kind glass: its frame x along it, z across), lying: the shards for w.shards (float glass, by a seeded rng; models/voxelizer.js lays them). Moved from library/models/spikeStrip.json (WP-MODELFILES4: its model file emits the hazard). */
+export function glassPatch(H, rng = Math.random) {
+  const n = Math.round(Math.min(600, 40 * H.len * H.width * (H.density ?? 1)));
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const x = (rng() - 0.5) * H.len, z = (rng() - 0.5) * H.width;
+    out.push({ x, z, size: 0.025 + 0.11 * rng() ** 1.8, rot: [rng() * 0.3, rng() * 6.28, rng() * 0.3], shape: Math.floor(rng() * 4), colour: rng() < 0.5 ? [0.3, 0.45, 0.25] : rng() < 0.5 ? [0.45, 0.3, 0.15] : null });
+  }
+  return out;
 }

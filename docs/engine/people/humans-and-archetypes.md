@@ -71,7 +71,7 @@ is reviewed the same way, and two are new: the **climber** and the **civilian** 
 - **The presets** moved: the Climber is deployed as a climber, his sculpt the climber's, a lean climber's build, his tree
   the climber's veteran preset; the Civilian is deployed as a civilian (his own tree as it was).
   The rescue team: see the rescuer below (FEAT-468). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
-  the crag's climber (models/climber.js) a climber.
+  the crag's climber (library/models/climber.json) a climber.
 - **Old saves still load**: an archetype a save names is read as before (soldier, knight …); the archetypes are only
   added to. A browser's library keeps its own copies of the presets (seeded once, never replaced): once, the copies the
   user left as they were are brought up to the files (ai/agents.js `updateFromPresets`, src/files/rules/presetUpdates.json:
@@ -123,14 +123,14 @@ sculpt's face and groom, each with his own hair, skin and age, clothes by patter
 | `climber` | light trousers, a bright T-shirt, climbing shoes |
 | `gym` | shorts and trainers (`{ top }` option) |
 
-**Use:** the furnished house's family (models/actor.js `dress: 'civilian'`), a civilian car crew (ai/battle.js; a
-coat under 5 °C, e.g. the winter morning's driver), the crag's climbers (models/climber.js) and a portrait sitter's
+**Use:** the furnished house's family (library/models/actor.json `dress: 'civilian'`), a civilian car crew (ai/battle.js; a
+coat under 5 °C, e.g. the winter morning's driver), the crag's climbers (library/models/climber.json) and a portrait sitter's
 `gym` dress (models/portrait.js) wear them.
 
 **Limits:** no sculpted body for them (a man's `body` is also his ragdoll's in a crash).
 
-**Files:** `src/ai/archetypes.js` (`dressedAs`, `CIVIL_KIT`), `src/models/actor.js`, `src/ai/battle.js`,
-`src/models/climber.js`
+**Files:** `src/ai/archetypes.js` (`dressedAs`, `CIVIL_KIT`), `public/library/models/actor.json`, `src/ai/battle.js`,
+`public/library/models/climber.json`
 
 ## The door walk-through
 
@@ -171,7 +171,7 @@ missing? While climbers do enter and leave the gym?" A person at a shut door in 
     on from where it left him. The same resident closes the same doors (a seed of his). A fast clock opens it as before.
   - **the house's family and every actor** (sim/acts.js: a shut door across an act's walk to its place, the act's clock
     held meanwhile; a run goes on as before): a member going to a seat or to another room. The actor's act `visit`
-    (models/actor.js) goes to the target and back again and again, through the doors between.
+    (library/models/actor.json) goes to the target and back again and again, through the doors between.
 - **Double doors** (WP-DOORS2): a door whose rig is `double` (a building file's door point `rig`, or the ctx's `rigs`:
   the temple's great door; rig/rigParts.js `doorDouble`) is drawn as two leaves of half its width, hinged at its two
   sides, swinging open together (render/doors.js). He opens both from its middle with both hands: pushed
@@ -196,7 +196,7 @@ missing? While climbers do enter and leave the gym?" A person at a shut door in 
 `src/files/rules/clipObjects.json`, `src/operator/rig.js` (`doorPose`, `DOOR_CLIPS`), `src/sim/climbGym.js` (`gymDoor`),
 `src/ai/enemies.js` (`move`), `src/render/enemies.js`; stage 2: `src/ai/squad.js` (`doorOnHisWay`, `doorStep`,
 `doorClosers`), `src/sim/simulation.js` (the squad host's `doorSim`, `navSolid`), `src/world/life/life.js`
-(`residentDoorAhead`, `stepResidentDoor`), `src/sim/acts.js` (`visit`), `src/models/actor.js`, `src/render/doors.js`
+(`residentDoorAhead`, `stepResidentDoor`), `src/sim/acts.js` (`visit`), `public/library/models/actor.json`, `src/render/doors.js`
 (the double's two leaves), `src/models/buildingFile.js` (`rigs`), `src/models/temple.js`
 
 `doorPose` (operator/rig.js) put the hand's target in `LTW` / `RTW` in stage 1, which the pose does not read (its
@@ -237,7 +237,7 @@ it, and either holds it to his ear and talks or writes a text, then puts it back
   a call's talk `city.callFor`, a text's `city.textFor` s; none started unless his plan keeps him there for all of it.
   The draw is a hash of the resident and the tick (no random stream taken from). Moved on (a danger, the police) the phone
   is gone at once.
-- **Actors** (`models/actor.js`): the acts `phone` and `phoneText` (`sim/acts.js`, `sim/phoneCalls.js` `actorPhone`),
+- **Actors** (`library/models/actor.json`): the acts `phone` and `phoneText` (`sim/acts.js`, `sim/phoneCalls.js` `actorPhone`),
   again every `every` s.
 
 **Limits:** see [known limitations › people](../known-limitations.md#people): only a standing resident takes a call (not
