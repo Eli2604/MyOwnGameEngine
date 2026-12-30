@@ -1749,8 +1749,9 @@ export function mountObjectsPanel(root, o = {}) {
   function zoneUp() {
     const S = zoneStroke;
     if (!S) return;
-    zoneStroke = null;
+    // (the last paint while the stroke is still open: zonePaint reads it)
     zonePaint(true);
+    zoneStroke = null;
     if (!S.cells) {
       D.entry = normalizeEntry({ ...D.entry, groom: S.g0 ?? undefined });
       return;
