@@ -56,12 +56,24 @@
  *   the top bar's View menu            what was the View section (rig/stage.js viewGroups: viewMenu())
  * Without o.left (a floating panel, the tests) the left pane's sections sit at the panel's foot.
  *
- * mountRigWorkbenchPanel({ host, dock, left, subnav, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
+ * WP-RIGLAYOUT (FEAT-446, the user's Rig check 2026-12-30), stage 1:
+ *   sub navigation's panes (rig/rigSubPanes.js, rigLayout.json panes)   📦 Objects (Objects with it: propsBlock), ✏️ Clip
+ *                                      (the clip editor with its soundtrack under the keys and his voice beside his
+ *                                      emotions: the stage's, o.paneBody('clip')), 〰 Flow (the flow of the moves:
+ *                                      o.paneBody('flow')), ⚡ Events (eventsBlock): each a pane of its own, docked or
+ *                                      floating, opened by its button, closed by ✕ or Esc, kept open between visits
+ *   left pane                          🎬 Animations and 🎯 Hit zones only
+ *   right pane's head                  🤚 Physics (rigLayout.json physicsGroup): 🫠 Go limp, ✋ Pull the cloth, 🤏 Pull the
+ *                                      skin (the stage's switches: o.physicsTools()), ➡ Apply force (⚛ Physics' ➡ Push)
+ *   right pane, under its tabs         🎯 Hit damage: what the last hit on a zone did (this.last, and the stage's own
+ *                                      Damage on click and its read-out: o.hitReadout()), not in the left pane
+ *
+ * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, RIG_NAV, sectionApplies, rigNav, rigLayoutOf, sectionPlace, leftSections, subnavSections, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, RIG_NAV, sectionApplies, rigNav, rigLayoutOf, sectionPlace, leftSections, subnavSections, paneSections, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -97,6 +109,7 @@ import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSk
 import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
 import { woundTuneBlock } from './woundTune.js';
 import { bandageEditor } from './bandagePanel.js';
+import { mountSubPanes } from './rigSubPanes.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -170,12 +183,21 @@ export function mountRigWorkbenchPanel(o = {}) {
   // (FEAT-381: the sub navigation's sections: Import/Export, Physics, Environment, in the bar under the top bar)
   const subnav = el('span', { class: 'rigSubNav', 'data-id': 'wbSubNav' });
   if (o.subnav) o.subnav.append(subnav);
+  // (WP-RIGLAYOUT: the sub navigation's panes: Objects, Clip, Flow, Events; in the stage's root when given, else the page's)
+  const subPanes = mountSubPanes({
+    host: o.paneHost ?? document.body,
+    storage,
+    sections: () => paneSections(api.curItem().kind),
+    fill: (id, body) => api.fillPane(id, body),
+    onOpen: (id, on) => api.paneOpened(id, on),
+  });
 
   const api = {
     panel,
     button,
     left,
     subnav,
+    subPanes,
     storage,
     docked,
     open: docked,
@@ -267,11 +289,13 @@ export function mountRigWorkbenchPanel(o = {}) {
     show(section = null, id = null) {
       if (id) this.id = id;
       if (section && sectionPlace(section) === 'left') (this.leftFocus = section), this.leftOpen.add(section);
+      else if (section && sectionPlace(section) === 'pane') this.paneAsked = section;
       else if (section) this.section = section;
       this.open = true;
       panel.hidden = false;
       button.classList.add('on');
       this.render();
+      if (this.paneAsked) this.openPane(this.paneAsked), (this.paneAsked = null);
       this.showLayout();
     },
     setId(id) {
@@ -287,6 +311,12 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     /** A section opened (quiet: the stage asked for it, not told back). */
     openSection(s, { quiet = false } = {}) {
+      // (WP-RIGLAYOUT: a pane of the sub navigation's: opened, the right pane as it was)
+      if (sectionPlace(s) === 'pane') {
+        this.openPane(s);
+        if (!quiet) o.onSection?.(s, this.section);
+        return;
+      }
       if (!this.sections().some((x) => x.id === s)) return;
       // (FEAT-381: the animations, events and hit zones are the left pane's: that fold opened and in view; the right pane as it was)
       if (sectionPlace(s) === 'left') {
@@ -1685,6 +1715,42 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
+    /* ---------- WP-RIGLAYOUT: the sub navigation's panes (rig/rigSubPanes.js) ---------- */
+    /** A pane of the sub navigation's (objects, clip, flow, events) opened (on) or closed. → whether it is open. */
+    openPane(id, on = true) {
+      if (!RIG_NAV.panes.sections.some((s) => s.id === id)) return this.fail(`No pane “${id}”.`), false;
+      return subPanes.open(id, on);
+    },
+    closePane(id) {
+      return subPanes.close(id);
+    },
+    togglePane(id) {
+      return subPanes.toggle(id);
+    },
+    paneOpen(id) {
+      return subPanes.isOpen(id);
+    },
+    /** Its pane's element (made when first asked for). */
+    paneEl(id) {
+      return subPanes.el(id);
+    },
+    /** What a pane holds: the workbench's (Objects with it, the events) or the stage's (the clip editor, the flow). */
+    fillPane(id, body) {
+      const it = this.curItem(), D = this.curRig();
+      if (id === 'objects') return body.replaceChildren(this.propsBlock());
+      if (id === 'events') return body.replaceChildren(this.eventsBlock(D));
+      const n = o.paneBody?.(id, it) ?? null;
+      if (n) {
+        if (n.parentNode !== body || body.children.length !== 1) body.replaceChildren(n);
+        return;
+      }
+      body.replaceChildren(el('p', { class: 'wbSmall' }, id === 'clip' ? 'Its clip editor is a person’s: play a clip on him and pause it; another kind’s keys: 🎬 Animations › 🦴 Keys & IK (the left pane).' : 'The flow of the moves is drawn for a person’s clips.'));
+    },
+    /** A pane opened or closed: its button lit; the clip's panes put the stage on his clips (the transport with them). */
+    paneOpened(id, on) {
+      if (on && (id === 'clip' || id === 'flow')) o.onSection?.('animations', this.section);
+      this.renderSubnav();
+    },
     render() {
       if (!this.open) return;
       const it = this.curItem();
@@ -1694,9 +1760,10 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('h3', {}, '🧩 Rig workbench'),
         el('input', { type: 'text', value: this.id, title: 'The rig item', style: 'width:110px', onchange: (e) => this.setId(e.target.value) }),
         el('span', { class: 'wbSmall' }, ENVIRONMENTS[it.environment.environment].label),
-        el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
         this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
+      // (WP-RIGLAYOUT: going limp, pulling the cloth and the skin, a force applied: one group, rigLayout.json physicsGroup)
+      panel.append(this.physicsRow(it));
       // (FEAT-273: its sections by what rigging is, grouped, only those its kind's layout shows: src/files/rules/rigLayout.json)
       const nav = rigNav(it.kind, this.sections());
       // (FEAT-381: the right pane's tabs; the sub navigation's and the View menu's sections open in it too, without a tab)
@@ -1712,6 +1779,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         tabs.append(grp);
       }
       panel.append(tabs);
+      // (WP-RIGLAYOUT: a hit zone's damage read out here, a section of the selected item, not in the left pane)
+      if (sectionApplies('hitZones', it.kind)) panel.append(this.hitBlock());
       const cur = all.find((s) => s.id === this.section);
       // (a section of the sub navigation open: its name heads the pane, the bar's button lit)
       const sub = subnavSections(it.kind).find((s) => s.id === this.section);
@@ -1728,6 +1797,51 @@ export function mountRigWorkbenchPanel(o = {}) {
       panel.append(el('div', { class: 'wbOut' }, this.status));
       this.renderSubnav(it);
       this.renderLeft(it, D);
+      // (the sub navigation's panes its kind has, shown and filled again; the others kept open for an item that has them)
+      subPanes.allow(paneSections(it.kind).map((s) => s.id));
+      subPanes.refresh();
+    },
+    /**
+     * WP-RIGLAYOUT (the user: "go limp is similar to pull cloth, skin and apply force so group these"): 🤚 Physics, one
+     * group at the head of the right pane (rigLayout.json physicsGroup): 🫠 Go limp, ✋ Pull the cloth and 🤏 Pull the
+     * skin (the stage's own switches, o.physicsTools(): a person's; else shown off, with why), ➡ Apply force.
+     */
+    physicsRow(it = this.curItem()) {
+      const G = RIG_NAV.physicsGroup;
+      const ext = o.physicsTools?.(it) ?? {};
+      const row = el('div', { class: 'wbRow', 'data-id': 'wbPhysics', title: G.note }, el('strong', {}, G.label));
+      for (const T of G.tools) {
+        let b;
+        if (T.id === 'limp') b = el('button', { type: 'button', class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: T.note, onclick: () => this.limp() }, this.limping ? '↺ Stand up' : T.label);
+        else if (T.id === 'force') b = el('button', { type: 'button', class: this.tool === 'push' && this.section === 'hit' ? 'on' : '', 'data-id': 'wbApplyForce', title: T.note, onclick: () => this.applyForce() }, T.label);
+        else b = ext[T.id] ?? el('button', { type: 'button', disabled: true, title: `${T.note} (${G.noPerson})` }, T.label);
+        b.setAttribute('data-physics', T.id);
+        row.append(b);
+      }
+      return row;
+    },
+    /** ➡ Apply force: ⚛ Physics' ➡ Push tool chosen and its section open: a click or a drag on the figure pushes it there. */
+    applyForce() {
+      this.tool = 'push';
+      this.splatClick = false;
+      this.openSection('hit');
+      this.status = `${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').label}: ${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').note}.`;
+      this.render();
+      return this.tool;
+    },
+    /**
+     * WP-RIGLAYOUT (the user: "clicking on hit region shows damage on click, but not left pane but in right pane"): the
+     * damage of the last hit on one of its zones (Test physics' 💥, a zone's right-click Hit it) and the stage's own Damage
+     * on click with its read-out (o.hitReadout(): a person's), under the right pane's tabs.
+     */
+    hitBlock() {
+      const T = RIG_NAV.text;
+      const ext = [].concat(o.hitReadout?.() ?? []).filter(Boolean);
+      const B = el('div', { class: 'wbRow', 'data-id': 'wbHitDamage', style: 'display:grid;gap:3px' }, el('strong', {}, T.hitHead));
+      if (this.last?.text) B.append(el('div', { class: 'wbOut', 'data-id': 'wbHitLast' }, `💥 ${this.last.text}${this.last.own ? ` ${this.last.own}` : ''}`));
+      B.append(...ext);
+      if (!this.last?.text && !ext.length) B.append(el('span', { class: 'wbSmall' }, T.hitNone));
+      return B;
     },
     /**
      * FEAT-381: ＋ New animation, one for every kind: a person's opens his clip form beside him (o.newAnimation: blank,
@@ -1797,8 +1911,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
         B.append(row);
       }
-      // (FEAT-316: other objects on the bench, animated with it: a crate he picks up; WP-BENCHOBJ's block, mounted here)
-      B.append(this.propsBlock());
+      // (FEAT-316's Objects with it, WP-BENCHOBJ's block: the sub navigation's 📦 Objects pane now, WP-RIGLAYOUT)
       return B;
     },
     /** FEAT-381: the left pane's ⚡ Events: what starts an animation. */
@@ -1931,6 +2044,9 @@ export function mountRigWorkbenchPanel(o = {}) {
     /** FEAT-381: the sub navigation's buttons (Import/Export, Physics, Environment): each opens its section in the right pane. */
     renderSubnav(it = this.curItem()) {
       subnav.replaceChildren(...subnavSections(it.kind).map((s) => el('button', { type: 'button', class: `tool${s.id === this.section ? ' on' : ''}`, 'data-subnav': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label)));
+      // (WP-RIGLAYOUT: then its panes, each opened and closed by its button: lit while open)
+      const ps = paneSections(it.kind);
+      if (ps.length) subnav.append(el('span', { class: 'rspSep' }), ...ps.map((s) => el('button', { type: 'button', class: `tool${subPanes.isOpen(s.id) ? ' on' : ''}`, 'data-subpane': s.id, 'aria-pressed': String(subPanes.isOpen(s.id)), title: `${s.note} (a pane of its own: again, ✕ or Esc closes it)`, onclick: () => this.togglePane(s.id) }, s.label)));
     },
     /**
      * FEAT-381: the left pane: 🎬 Animations, ⚡ Events, 🎯 Hit zones (those its kind has), each a fold under what is on

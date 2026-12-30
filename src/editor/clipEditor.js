@@ -56,6 +56,8 @@ import { FEEL } from '../sim/emotionKeys.js';
  *              in and out and side set below it (rig/emotionLane.js; src/files/rules/emotionLane.json)
  * o.seek(u) (optional): how a click on a lane goes to phase u (the Rig: held there, rig/stage.js trSeek);
  * o.cut() (optional): an edit's step ends here (a drag let go, a button: the Rig's undo, rig/clipHistory.js).
+ * o.after(section, el) (optional, WP-RIGLAYOUT): called after the 'keys' and 'emotions' sections are drawn, to put the
+ * owner's own rows there (the Rig's 🔊 soundtrack as a lane under the keys, his 🎙 voice beside his emotions: rig/stage.js).
  * o.transport (true): the Rig's transport bar plays it (rig/clipTransport.js: one bar for the Clips
  * folder and the docked editors): the Preview has no play, step or scrub of its own, and no keys.
  * o.baseOf(kind, name) (optional): the built-in's own motion under the keys, sampled (ai/customAnims.js
@@ -970,7 +972,10 @@ export function mountClipEditor(el, o) {
     if (on('clip')) drawClip(section('Clip'));
     if (on('preview')) drawPreview(section('Preview'));
     if (on('keys')) drawKeys(section('Keys (several at once: move, copy, delete, scale in time)'));
+    // (WP-RIGLAYOUT: the owner's rows after a section: the Rig's soundtrack as a lane under the keys, his voice beside his emotions)
+    if (on('keys')) o.after?.('keys', el);
     if (on('emotions')) drawEmotions(section('😀 Emotions (his face\'s keys: add, move, copy, delete; the blend)'));
+    if (on('emotions')) o.after?.('emotions', el);
     if (on('bones')) drawBones(section(o.sections ? 'Bones (turned at the frame shown)' : 'Bones (keyed over the whole body)'));
     if (on('root')) drawRoot(section(o.sections ? 'Root (moved and turned at the frame shown)' : 'Root (moved and turned: jumps, rolls, steps)'));
     if (on('ik')) drawIK(section(o.sections ? 'IK (a hand or foot pinned at the frame shown)' : 'IK (hands and feet on points, keyed)'));
