@@ -413,6 +413,9 @@ test('tool groups: every tool in one; a question picks the groups its words call
   assert.ok(pickToolGroups('make it rain at dusk').includes('world'));
   assert.ok(pickToolGroups('give the soldier a beard').includes('body') && pickToolGroups('give the soldier a beard').includes('agents'));
   assert.ok(pickToolGroups('a new cue in the script').includes('scripts'));
+  // (FEAT-417: where hair grows: paintHair, setHairZone in body)
+  for (const q of ['paint him a goatee', 'shave his armpits', 'give him sideburns', 'a pencil mustache']) assert.ok(pickToolGroups(q).includes('body'), q);
+  assert.ok(TOOL_GROUPS.body.tools.includes('paintHair') && TOOL_GROUPS.body.tools.includes('setHairZone'));
   const more = moreToolsTool(['look', 'scene']).function;
   assert.equal(more.name, 'moreTools');
   assert.ok(!more.parameters.properties.groups.items.enum.includes('look') && more.parameters.properties.groups.items.enum.includes('world'));

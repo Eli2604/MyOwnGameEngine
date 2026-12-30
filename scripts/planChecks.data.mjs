@@ -2860,4 +2860,10 @@ export const CHECKS = {
       steps: ['The page as linked (the railway between the Port city and Eastgate): the two tracks, the bridge over the river and the level crossing as before; a train passes each way on the quarter hour.', 'Ride a train from the Port city\'s station to Eastgate (/?scenario=cityStation, board at the platform): it stops at the platform\'s end, the doors open on the platform side, the signals change as before.'],
       answer: 'Do the tracks, stations and signals stand and the trains run, stop and open their doors as before?', state: 'waiting' },
   ],
+  // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
+  'FEAT-417': [
+    { wp: 'WP-HAIRZONE1', title: 'The assistant paints where a man\'s hair grows (a goatee, shaved cheeks), kept with him; nothing drawn changes yet', link: '/?mode=rig',
+      steps: ['Open the Assistant pane (or Claude through the MCP bridge) with a human agent in the Rig and ask: "paint him a goatee and shave his cheeks". It calls paintHair (strokes at: goatee, then cheeks with shave) and shows a preview; Apply.', 'Ask: "make the goatee 3 cm long and a little thicker": setHairZone { zone: goatee, props: { len: 0.03, thick: 1.3 } }.', 'getAgent (or 📁 the agent\'s file): his looks.groom.zones has goatee (base beard, preset goatee, a mask, len 0.03) and beard (a mask). Close and reopen the editor: still there.', 'His face and hair look exactly as before (the zones are drawn from the next stage): no change on WebGL or WebGPU.', 'listLooks: a hairZones entry with the presets (goatee, chinstrap, sideburns, recede, chest, armL…).'], 
+      answer: 'Did paintHair and setHairZone keep a goatee and shaved cheeks with him (in looks.groom.zones, after reopening), with his look unchanged? Any error the assistant got: which words?', state: 'waiting' },
+  ],
 };

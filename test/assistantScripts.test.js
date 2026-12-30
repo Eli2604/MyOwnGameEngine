@@ -74,7 +74,7 @@ test('the lists the tools take are the engine’s own', async () => {
   assert.deepEqual([...CLIP_BONES].sort(), [...ADJ_BONES].sort());
   assert.deepEqual(ML.LOOK_KINDS, MATERIAL_KIND_NAMES);
   assert.deepEqual(ML.PATTERNS.slice(1), PBR_NAMES);
-  for (const n of ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply', 'sculptFace', 'groomBrush', 'getGarment', 'editGarment', 'getClip', 'keyClip', 'setAgentSculpt', 'editGroup', 'deleteGroup', 'makeMaterial', 'deleteMaterial', 'assignMaterial'])
+  for (const n of ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply', 'sculptFace', 'groomBrush', 'paintHair', 'setHairZone', 'getGarment', 'editGarment', 'getClip', 'keyClip', 'setAgentSculpt', 'editGroup', 'deleteGroup', 'makeMaterial', 'deleteMaterial', 'assignMaterial'])
     assert.ok(toolNamed(n), n);
   assert.ok(TOOLS.length >= 90);
 });
@@ -314,6 +314,18 @@ test('authoring: the groom painted, a garment’s pattern cut (a dart, a seam), 
   assert.ok(gr.cells, 'its cells kept');
   assert.ok(G.GroomDoc.decode(gr.cells, gr.h).size > 10);
   assert.match((await api.call('groomBrush', { name: 'Mara', strokes: [{ brush: 'paint', at: 'crown' }] })).error, /colour/);
+  // where hair grows, painted per zone (FEAT-417, WP-HAIRZONE1: sim/hairMask.js; data only): a goatee, the beard's cheeks shaved, its properties
+  const hp = ok(await api.call('paintHair', { name: 'Mara', strokes: [{ at: 'goatee' }, { at: 'cheeks', shave: true }], apply: true }));
+  assert.ok(hp.cells > 100, hp.summary);
+  const hz = agent('Mara').looks.groom.zones;
+  assert.ok(hz.goatee.mask && hz.goatee.preset === 'goatee' && hz.goatee.base === 'beard' && hz.beard.mask, JSON.stringify(Object.keys(hz)));
+  ok(await api.call('paintHair', { name: 'Mara', zone: 'goatee', strokes: [{ point: [0, -0.1, 0.08], radius: 0.006 }], apply: true }));
+  ok(await api.call('setHairZone', { name: 'Mara', zone: 'goatee', props: { len: 0.03, thick: 1.4, root: '#2a1a10' }, apply: true }));
+  assert.equal(agent('Mara').looks.groom.zones.goatee.len, 0.03);
+  assert.match((await api.call('setHairZone', { name: 'Mara', zone: 'beard', props: { len: 0.03 } })).error, /setAgentLooks/);
+  assert.match((await api.call('paintHair', { name: 'Mara', zone: 'chest', strokes: [{ at: 'chin' }] })).error, /spot on the head/);
+  ok(await api.call('setHairZone', { name: 'Mara', zone: 'goatee', remove: true, apply: true }));
+  assert.ok(!agent('Mara').looks.groom.zones.goatee);
   // a garment's pattern
   const list = ok(await api.call('getGarment', { name: 'Mara' }));
   const gi = list.garments.findIndex((q) => q.template === 'jacket' || q.template === 'shirt');

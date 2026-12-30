@@ -37,6 +37,7 @@
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { normalizeGuideEdits, guideEditsKey } from './hairGuideEdits.js';
+import { FALLOFFS, normalizeZones, zonesKey } from './hairMask.js';
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -141,8 +142,9 @@ export function groomBare(g, below) {
 /**
  * A stored groom cleaned: { v: 1, regions: { name: partial fields } (only what differs from the
  * base), cells: string (the brushes' grid, GroomDoc.encode) | absent, h: its cell, guides: the guide strands edited
- * by hand (FEAT-374: sim/hairGuideEdits.js) | absent, flow: an animal's own flow by region (WP-GROOM2) | absent }.
- * null: none (the base alone).
+ * by hand (FEAT-374: sim/hairGuideEdits.js) | absent, flow: an animal's own flow by region (WP-GROOM2) | absent, zones: where
+ * each hair system grows, painted, and its properties (FEAT-417: sim/hairMask.js normalizeZones; a man's and an object's) |
+ * absent }. null: none (the base alone).
  */
 export function normalizeGroom(g, kind = 'human') {
   if (!g || typeof g !== 'object') return null;
@@ -173,7 +175,10 @@ export function normalizeGroom(g, kind = 'human') {
     for (const k of names) if (Array.isArray(fl[k]) && fl[k].length === 3 && fl[k].every(Number.isFinite)) f[k] = fl[k].slice();
     if (Object.keys(f).length) out.flow = f;
   }
-  return out.regions || out.cells || out.guides || out.flow ? out : null;
+  // (FEAT-417: the hair growth zones, a man's or an object's (its own frame); none in an old save: nothing added)
+  const zones = kind === 'human' ? normalizeZones(g.zones, { object: g.object === true }) : null;
+  if (zones) out.zones = zones;
+  return out.regions || out.cells || out.guides || out.flow || out.zones ? out : null;
 }
 
 /**
@@ -188,20 +193,25 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   // (FEAT-374: the guides edited by hand drawn with it. shapeKey its key without them: the shells' cache, not made again for an
   // edit; seedKey the style base's alone: the strands' seed, so brushing or editing grows the same guides again and an edit
   // finds its own)
-  const guides = g?.guides ?? null, ek = guides ? '|ge' + guideEditsKey(guides) : '', seedKey = groomKey(kind, ctx, null);
+  // (FEAT-417: a painted hairline grows the guides anew: the scalp zone's mask in the seed's key; none painted, the key as before)
+  const guides = g?.guides ?? null, ek = guides ? '|ge' + guideEditsKey(guides) : '', sz = g?.zones?.scalp?.mask ? '|sz' + zonesKey(g.zones.scalp.mask) : '', seedKey = groomKey(kind, ctx, null) + sz;
+  const zones = g?.zones ?? null;
   // (WP-HAIRSTRAND2: short hair's guides are drawn by its shells, operator/hairBuild.js guideField: their edits in the shells' key)
   const sk = kind === 'human' && !HAIR_RULES.styles[ctx?.hair] ? ek : '';
   if (doc) {
     const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size + sk;
-    return { kind, regions, doc, guides, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
+    return { kind, regions, doc, guides, zones, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
   }
   const shapeKey = groomKey(kind, ctx, g) + sk;
-  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
+  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, zones, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
 }
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {
   const c = kind === 'human' ? [ctx.hair, ctx.beard, ctx.hairColour, Math.round((ctx.age ?? 0) * 20)] : [ctx.breed ?? ctx.species, ctx.coat, ctx.size];
-  return JSON.stringify([kind, c, g?.regions ?? null, g?.cells ? hashStr(g.cells) : 0]);
+  const k = [kind, c, g?.regions ?? null, g?.cells ? hashStr(g.cells) : 0];
+  // (FEAT-417: the zones only when there are some: an old groom's key as before)
+  if (g?.zones) k.push(zonesKey(g.zones));
+  return JSON.stringify(k);
 }
 function hashStr(s) {
   let h = 2166136261;
@@ -239,12 +249,8 @@ export const GROOM_BRUSHES = {
   reset: { label: '↺ Reset', note: 'back to the style or coat' },
 };
 export const GROOM_BRUSH_KEYS = Object.keys(GROOM_BRUSHES);
-export const GROOM_FALLOFFS = {
-  smooth: (x) => (1 - x * x) ** 2,
-  linear: (x) => 1 - x,
-  sharp: (x) => (1 - x) ** 3,
-  constant: (x) => (x < 0.85 ? 1 : (1 - x) / 0.15),
-};
+// (the same table as the hair growth zones' brush: sim/hairMask.js FALLOFFS)
+export const GROOM_FALLOFFS = FALLOFFS;
 const OFF = 1 << 16; // (a cell's index offset: keys stay positive; within 2^51, exact as a number)
 const SPAN = 1 << 17;
 const keyOf = (i, j, k) => (i + OFF) + (j + OFF) * SPAN + (k + OFF) * SPAN * SPAN;
