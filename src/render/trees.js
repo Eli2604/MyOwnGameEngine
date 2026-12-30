@@ -949,8 +949,9 @@ export class TreeRenderer {
     this.group = new THREE.Group();
     // the grass close by as a fur of fine blades (render/grassFur.js)
     this.fur = new GrassFur(this.group, this.windU);
-    // the far trees as octahedral impostors (render/impostors.js; their atlases from the bake, none before it)
-    this.impostors = new ImpostorField(this.group);
+    // the far trees as octahedral impostors (render/impostors.js; their atlases from the bake, none before it), swaying
+    // in the trees' wind (WP-IMPOSTORS)
+    this.impostors = new ImpostorField(this.group, this.windU);
     this.impostors.load();
     scene.add(this.group);
     this.items = [];
@@ -1646,7 +1647,8 @@ export class TreeRenderer {
 
   /**
    * Is tree item `it`, at (equivalent) distance d, drawn as its impostor? Only a kind baked for (its atlas loaded:
-   * render/impostors.js), standing (not falling), past its tier's distance (src/files/rules/crowns.json impostor.tiers).
+   * render/impostors.js), its pictures in (ImpostorField.has: until they are, or when one is missing, its cards: the far
+   * level unchanged), standing (not falling), past its tier's distance (src/files/rules/crowns.json impostor.tiers).
    */
   impostorOf(it, d) {
     const I = this.impostors;
@@ -1659,7 +1661,7 @@ export class TreeRenderer {
       if (!A) it.impKey = null;
       else it.impE = { key: it.impKey, centre: [it.foot[0], it.foot[1] + H * (A.centreK ?? 0.5), it.foot[2]], size: H * (A.sizeK ?? 1.1), yaw: hash(it.t.owner ?? 0, 5, 9) * Math.PI * 2 };
     }
-    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn);
+    return !!it.impKey && onImpostor(d, crownTier(), !!it.impOn) && I.has(it.impKey);
   }
 
   /** The fine grass (render/grassFur.js) at k × its density (0: off; the tufts all the way in). */
