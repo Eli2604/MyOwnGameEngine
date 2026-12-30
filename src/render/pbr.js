@@ -1401,13 +1401,45 @@ export function pbrContext(size = 256) {
   };
   return C;
 }
-/** The layers another renderer's context wants, read back from the world's renderer and put in. → how many new. */
-export async function pbrContextFill(C, renderer) {
+/**
+ * What each fill read back (WP-GPUWORLD3): { layer, k, size, from (the baker's arrays' size), mean (the colour bytes'
+ * mean, 0..255), extreme (their share at 0 or 255), first (the first four texels' bytes), base (the layer's mean colour,
+ * linear), bad }. In the console: `(await import('/src/render/pbr.js')).PBR_FILL_LOG`.
+ */
+export const PBR_FILL_LOG = [];
+/** The colour bytes of RGBA pixels: their mean (r, g, b, 0..255) and the share at 0 or 255. */
+export function pixelStats(px) {
+  const m = [0, 0, 0];
+  let ext = 0, n = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const v = px[i + c];
+      m[c] += v;
+      if (v === 0 || v === 255) ext++;
+    }
+    n++;
+  }
+  return { mean: m.map((v) => Math.round(v / Math.max(1, n))), extreme: ext / Math.max(1, n * 3) };
+}
+/**
+ * The layers another renderer's context wants, read back from the world's renderer and put in. → how many new.
+ * opts.badExtremeShare (gpuPath.json pbrContext): a layer read back with that share of its colour bytes at 0 or 255 is
+ * taken as misread: not marked ready (its mean colour drawn), logged.
+ */
+export async function pbrContextFill(C, renderer, opts = {}) {
   let n = 0;
   for (const k of [...C.wanted]) {
     if (C.filled.has(k)) continue;
     const px = await pbrLayerPixels(renderer, k, C.size);
     if (!px || px.size !== C.size) continue;
+    const st = pixelStats(px.A);
+    const bad = opts.badExtremeShare != null && st.extreme >= opts.badExtremeShare;
+    PBR_FILL_LOG.push({ layer: PBR_LAYERS[k].name, k, size: px.size, from: arrays?.size ?? null, mean: st.mean, extreme: +st.extreme.toFixed(3), first: Array.from(px.A.slice(0, 16)), base: PBR_BASE_LINEAR[k], bad });
+    if (bad) {
+      console.warn(`pbr layers for WebGPU: ${PBR_LAYERS[k].name} read back misread (${Math.round(st.extreme * 100)}% of its colour bytes at 0 or 255, mean ${st.mean}): its mean colour drawn`);
+      C.filled.add(k);
+      continue;
+    }
     for (const [u, src] of [['uPbrA', px.A], ['uPbrB', px.B]]) {
       const t = C.uniforms[u].value;
       t.image.data.set(src, k * C.size * C.size * 4);

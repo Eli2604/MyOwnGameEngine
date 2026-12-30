@@ -253,7 +253,16 @@ test('the specular occlusion\'s factor in [0, 1] whatever its inputs, WebGL\'s w
   const n = new W.NodeMaterial();
   n.fragmentNode = vec4(soNode(u.x, u.y, u.z, u2.x, u2.y), finiteOr(u.x, 7), 0, 1);
   const built = compile(n, new THREE.BoxGeometry(), false);
-  assert.doesNotMatch(built.b.fragmentShader, /bitcast<u32>/, 'plain comparisons, no bit tests (the fourth pass: the third\'s black frame)');
+  assert.doesNotMatch(built.b.fragmentShader, /bitcast<u32>/, 'no bit tests');
+  // (no branch in the factor: with finiteOr's selects in it the lead's frame went black (third and fourth passes); a branch
+  // around a texture read is the suspect)
+  const n1 = new W.NodeMaterial();
+  n1.fragmentNode = vec4(soNode(u.x, u.y, u.z, u2.x, u2.y), 0, 0, 1);
+  const fs1 = compile(n1, new THREE.BoxGeometry(), false).b.fragmentShader;
+  assert.doesNotMatch(fs1.slice(fs1.indexOf('@fragment')), /\bif\s*\(/, 'soNode branch-free');
+  const tsrc = readFileSync(new URL('../src/render/tslFog.js', import.meta.url), 'utf8');
+  const body = tsrc.slice(tsrc.indexOf('export function soNode'), tsrc.indexOf('\n}', tsrc.indexOf('export function soNode')));
+  assert.doesNotMatch(body, /finiteOr|select\(/, 'soNode by clamp alone');
   const odd = [NaN, Infinity, -Infinity, -3, 0, 0.5, 1, 4, 1e30];
   for (const nv of odd) for (const ao of odd) for (const r of [NaN, -1, 0, 0.4, 1, 2]) for (const m of [NaN, 0, 1, 3]) for (const k of [NaN, 0, 1, 2]) {
     u.value.set(nv, ao, r);
@@ -302,12 +311,14 @@ test('the voxel surface as WebGL\'s pbrMain: the projections by the face (pbrWN)
 });
 
 // WP-GPUWORLD3, fourth pass: the guards before the occlusion and the TAA by plain comparisons, and ?gpuSurf= for the quay.
-test('safeColor: a number kept in [0, guardMax), +Inf the largest, NaN, -Inf and negatives 0, every finite colour itself', () => {
+test('safeColor: clamped to [0, guardMax] (+Inf the largest, -Inf and negatives 0, a NaN 0 by GPU min/max), branch-free', () => {
   const u = uniform(new THREE.Vector3());
   const n = new W.NodeMaterial();
   n.fragmentNode = vec4(safeColor(u), 1);
   const built = compile(n, new THREE.BoxGeometry(), false);
   assert.doesNotMatch(built.b.fragmentShader, /bitcast<u32>/);
+  const fsc = built.b.fragmentShader;
+  assert.doesNotMatch(fsc.slice(fsc.indexOf('@fragment')), /\bif\s*\(/, 'no branch: the frame is a texture read');
   const top = GPU_RULES.post.guardMax;
   for (const [c, want] of [[[0.2, 0.5, 1], [0.2, 0.5, 1]], [[1e-30, 0, 3], [1e-30, 0, 3]], [[NaN, 1, 2], [0, 1, 2]], [[Infinity, -Infinity, -2], [top, 0, 0]], [[7e4, 100, 5e4], [top, 100, 5e4]]]) {
     u.value.set(...c);
@@ -321,4 +332,22 @@ test('?gpuSurf= names (the voxel surface\'s inputs as its albedo)', () => {
   assert.equal(surfDebug('?gpuSurf=bogus'), null);
   assert.equal(surfDebug(''), null);
   for (const k of ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile']) assert.ok(SURF_DEBUG.includes(k), k);
+});
+
+// WP-GPUWORLD3, fifth pass: the layers' copies read back from the baker, each fill logged, a misread one not marked ready.
+test('the copies\' fill: pixelStats, the misread threshold in the rules, the view passing it', async () => {
+  const { pixelStats, PBR_FILL_LOG } = await import('../src/render/pbr.js');
+  assert.ok(Array.isArray(PBR_FILL_LOG));
+  const st = pixelStats(new Uint8Array([0, 255, 10, 9, 20, 30, 40, 0]));
+  assert.deepEqual(st.mean, [10, 143, 25]);
+  assert.ok(Math.abs(st.extreme - 2 / 6) < 1e-9, 'two of six colour bytes at 0 or 255 (alpha not counted)');
+  // (a concrete-like grey: none at the ends; a binary white/black copy: all)
+  assert.equal(pixelStats(new Uint8Array(64).fill(120)).extreme, 0);
+  assert.equal(pixelStats(new Uint8Array([255, 255, 255, 7, 0, 0, 0, 7])).extreme, 1);
+  const share = GPU_RULES.pbrContext.badExtremeShare;
+  assert.ok(share > 0 && share < 1);
+  const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  assert.match(view, /pbrContextFill\(P\.ctx, P\.baker, \{ badExtremeShare: this\.nodes\.RULES\.pbrContext\.badExtremeShare \}\)/);
+  const pbr = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(pbr, /if \(bad\) \{[\s\S]*?C\.filled\.add\(k\);\n\s*continue;/, 'a misread layer filled (not asked again) but not ready');
 });

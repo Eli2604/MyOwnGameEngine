@@ -2806,7 +2806,7 @@ export class View {
     P.at = t;
     if ([...P.ctx.wanted].every((k) => P.ctx.filled.has(k))) return;
     P.running = this.nodes
-      .pbrContextFill(P.ctx, P.baker)
+      .pbrContextFill(P.ctx, P.baker, { badExtremeShare: this.nodes.RULES.pbrContext.badExtremeShare })
       .catch((e) => console.warn('pbr layers for WebGPU', e))
       .finally(() => (P.running = null));
   }

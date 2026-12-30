@@ -1,5 +1,5 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uint, select, abs, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
+import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -108,14 +108,14 @@ export function guardSafe(c, cap = FIREFLY_CAP) {
 }
 
 /**
- * A colour made safe by plain comparisons (WP-GPUWORLD3, fourth pass; no bit tests): each channel kept where it is a number
- * in [0, gpuPath.json post.guardMax), +Inf and what is over it the largest, a NaN, -Inf and a negative 0. For the frame
- * before the specular occlusion's factor and before the TAA (whose history keeps a bad pixel).
+ * A colour clamped to [0, gpuPath.json post.guardMax] (WP-GPUWORLD3): +Inf the largest, -Inf and negatives 0, a NaN what the
+ * GPU's max and min make of it (the other operand: 0). Clamp alone, no select (a branch around a texture read is a suspect
+ * for the third and fourth passes' black frame: tslFog.js finiteOr). For the frame before the specular occlusion's factor
+ * and before the TAA.
  */
 export function safeColor(c) {
   const top = float(RULES.post.guardMax);
-  const ch = (x) => select(abs(x).lessThan(top), max(x, 0), select(x.greaterThan(0), top, float(0)));
-  return vec3(ch(c.x), ch(c.y), ch(c.z));
+  return clamp(c, vec3(0), vec3(top));
 }
 
 export const GRADE_DEFAULTS ={ contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };

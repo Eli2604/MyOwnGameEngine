@@ -565,14 +565,15 @@ For bisecting a look only the higher tiers break, `?gpuPost=` (nodePost.js `post
 metalness (g). E.g. `/?scenario=harbour&gpu=webgpu&gpuPost=-ssr`, `…&gpuPost=show:albedo`.
 
 The specular occlusion only darkens (WP-GPUWORLD3: the harbour's sparkles were gone with `?gpuPost=-so`): tslFog.js
-`soNode` makes its inputs safe (the GTAO's occlusion, the roughness and the metalness in 0..1, N·V in 0..1; a NaN or an
-Inf, found by a plain comparison with `finiteOr`, |x| < gpuPath.json `post.finiteMax`, the neutral value) and clamps the factor to [0, 1], a NaN 1. The node post takes
+`soNode` clamps its inputs (the GTAO's occlusion, the roughness, the metalness, N·V) and the factor to [0, 1], by clamp
+alone, no branch (with `finiteOr`'s selects in it, the third and fourth passes, the frame went black but for sparks;
+the cause not pinned down, a branch around the texture reads the suspect). The node post takes
 the view ray by the scene camera's own inverse projection (a uniform of `camera.projectionMatrixInverse`, as three's GTAO
 and SSR do: its graph is drawn on a quad whose camera `cameraProjectionMatrixInverse` would be), the normal unit, and
 guards the frame before it is multiplied (a sun peak over the half-float target is +Inf, and Inf × a factor of 0 NaN)
 and again before the TAA, whose history feeds itself: one NaN or Inf pixel there stays and spreads frame on frame, the
-guard after it too late for the history. Those two guards are nodePost.js `safeColor`, plain comparisons (the third
-pass used the bit tests there and the lead's frame went black but for sparks); `?gpuPost=-preguard` leaves them out and
+guard after it too late for the history. Those two guards are nodePost.js `safeColor`, a clamp to [0, `post.guardMax`]
+(no branch either); `?gpuPost=-preguard` leaves them out and
 `?gpuPost=-soview` takes the old view ray, for bisecting. `show:output`, `show:normal`, `show:metalrough`,
 `show:velocity`, `show:albedo` and `show:rm` return straight from the scene pass, before any effect or guard is built.
 
@@ -580,6 +581,12 @@ The voxel surface's inputs one at a time: `?gpuSurf=` (tslMaterials.js `surfDebu
 see with `?gpuPost=show:albedo`: `on` (uPbrOn's step), `ready` (the corner's layer in the node path's copies), `tex`
 (that layer's raw albedo texel, mip 0, projected from above), `a` (the blended albedo before the vertex colour), `vc`
 (the vertex colour alone), `ids` (the layer's index over the layers' count), `tile` (its tile over 8 m).
+
+The layers' copies are read back from the hidden baker (pbr.js `pbrContextFill`); each fill is logged in pbr.js
+`PBR_FILL_LOG` (the layer, the copy's and the baker's sizes, the colour bytes' mean and the share at 0 or 255, the first
+texels' bytes, the layer's mean colour). A layer read back with gpuPath.json `pbrContext.badExtremeShare` of its colour
+bytes at 0 or 255 is taken as misread (the harbour's quay: `gpuSurf=tex` white with black streaks): a console warning,
+not marked ready, its mean colour drawn.
 
 The voxel surface (tslMaterials.js `terrainSurface`) follows WebGL's pbrMain in two more places (WP-GPUWORLD3): the
 projections weighted by the face's own normal where the smoothed one leans far off it (WebGL's `pbrWN`, from

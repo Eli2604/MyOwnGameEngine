@@ -18,6 +18,8 @@
   "pbrContext": {
     "_": "On the WebGPU path the PBR library's layers are baked by a small hidden WebGL2 renderer (render/pbr.js as ever) and read back into texture arrays the node materials sample (pbr.js pbrContext): their size a side, at most, whatever the tier's bake size.",
     "maxSize": 512,
+    "badExtremeShare": 0.6,
+    "badExtremeShare_": "a layer read back from the baker whose colour bytes are this share or more at 0 or 255 is taken as misread (WP-GPUWORLD3: the quay's copy white with black streaks): not marked ready, its mean colour drawn, and logged (pbr.js PBR_FILL_LOG)",
     "fillEveryMs": 400
   },
   "post": {
