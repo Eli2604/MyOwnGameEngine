@@ -1292,7 +1292,8 @@ export class ClothRig {
     // (its fastenings and pockets by the rung for his distance, on the cloth as it was just stepped: FEAT-409,
     // operator/clothFasten.js; again after a late step)
     this.fastenDist = dist;
-    fastenFrame(this, dist, LIVE.name);
+    // (WP-CLOTHCOST: where the step waits for late(), placed there once, on the cloth as stepped; not here as well)
+    if (this.lateDt == null) fastenFrame(this, dist, LIVE.name);
   }
   /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
   step(dt, L) {

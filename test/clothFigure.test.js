@@ -328,8 +328,11 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
   try {
     const plain = new OperatorFigure({ ...A, lo: A }), dressed = new OperatorFigure({ ...A, lo: A });
     for (const f of [plain, dressed]) f.play('walk', { fade: 0 });
-    dressed.setLooks({ cloth: { g: [templateGarment('shirt'), templateGarment('cargo'), templateGarment('boots')] } });
+    // (WP-CLOTHCOST: no hair, as the plain man has none: setLooks gave the dressed one the looks' default bun, whose knot swings
+    // on its own chain since WP-HAIRCHAINS; that is the hair's cost, not his clothes'. The limit below is unchanged)
+    dressed.setLooks({ hair: 'none', cloth: { g: [templateGarment('shirt'), templateGarment('cargo'), templateGarment('boots')] } });
     await settle(dressed);
+    assert.ok(!plain.hair && !dressed.hair?.chainRigs?.size, 'neither with hair on chains: the cloth alone compared');
     const time = (f, n = 30) => {
       const t0 = performance.now();
       for (let i = 0; i < n; i++) f.update(1 / 30);

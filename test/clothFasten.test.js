@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { CLOTH_TEMPLATES, templateGarment, normalizeCloth, normalizeGarment, encodeCloth, decodeCloth, refasten, sewn, garmentKey, fastenState } from '../src/sim/clothPattern.js';
 import { FASTEN, fastenItems, pocketReach, openOf, splitAtCentre, buttonVs, bulgeOf } from '../src/sim/clothFasten.js';
 import { drapeGarment, drapeCloth } from '../src/sim/clothDrape.js';
-import { fastenRung, fastenHardware, fastenGeometry, fastenFrame, fastenClear, pocketPlaces, locate } from '../src/operator/clothFasten.js';
+import { fastenRung, fastenHardware, fastenGeometry, fastenFrame, fastenClear, pocketPlaces, locate, hasFasten } from '../src/operator/clothFasten.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const names = (g) => g.panels.map((p) => p.n);
@@ -339,6 +339,14 @@ test('each frame on his garments: skinned over the baked drape, placed on the li
   assert.equal(close.visible, false);
   const lp = L.geometry.attributes.position.array, sp = close.geometry.attributes.position.array;
   assert.ok(Math.abs(lp[2] - sp[2] - 0.05) < 1e-3, 'where the live cloth is');
+  // (WP-CLOTHCOST) placed again only when the live cloth moved (its places' version), not every frame
+  const ver = L.geometry.attributes.position.version;
+  fastenFrame(rig, 0.8, 'medium');
+  assert.equal(L.geometry.attributes.position.version, ver, 'the cloth still: not placed again');
+  for (let i = 2; i < lg.attributes.position.array.length; i += 3) lg.attributes.position.array[i] += 0.01;
+  lg.attributes.position.needsUpdate = true;
+  fastenFrame(rig, 0.8, 'medium');
+  assert.ok(L.geometry.attributes.position.version > ver && Math.abs(lp[2] - sp[2] - 0.06) < 1e-3, 'the cloth moved: placed again');
   // his far meshes, his clothes off
   rig.fig.detail = false;
   fastenFrame(rig, 0.8, 'medium');
@@ -347,6 +355,14 @@ test('each frame on his garments: skinned over the baked drape, placed on the li
   assert.equal(it.fasten, null);
   assert.equal(close.parent, null);
   assert.equal(L.parent, null);
+  // (WP-CLOTHCOST) a garment without fastenings or pockets: no fastening work a frame, nothing made
+  const plainG = templateGarment('tshirt');
+  assert.equal(hasFasten(plainG), false);
+  assert.equal(hasFasten(g), true);
+  const it2 = { g: plainG, D: drapeGarment(plainG), i: 0, mesh, liveMesh: null };
+  mesh.visible = true;
+  fastenFrame({ fig: { detail: true, skel }, on: true, items: [it2] }, 0.8, 'medium');
+  assert.equal(it2.fasten, undefined, 'none on a plain T-shirt');
 });
 
 test('in the Rig\'s Cloth tab, the assistant, the outfits\' files and the rules', async () => {

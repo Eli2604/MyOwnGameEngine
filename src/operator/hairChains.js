@@ -97,6 +97,30 @@ export function movedCollider(c, M) {
   const a = P(c.a), b = P(c.b);
   return { ...c, a, b, u: D(c.u), ex: D(c.ex), ez: D(c.ez) };
 }
+/**
+ * (WP-CLOTHCOST) movedCollider written into o (made from c the first time; then only its a, b, u, ex, ez rewritten, the same
+ * sums): the hair's step moves its colliders each frame without making new ones. → o.
+ */
+export function movedColliderInto(o, c, M) {
+  o ??= { ...c, a: [0, 0, 0], b: [0, 0, 0], u: [0, 0, 0], ex: [0, 0, 0], ez: [0, 0, 0] };
+  pointInto(c.a, o.a, M);
+  pointInto(c.b, o.b, M);
+  dirInto(c.u, o.u, M);
+  dirInto(c.ex, o.ex, M);
+  dirInto(c.ez, o.ez, M);
+  return o;
+}
+function pointInto(s, d, M) {
+  const x = s[0], y = s[1], z = s[2];
+  d[0] = M[0] * x + M[4] * y + M[8] * z + M[12];
+  d[1] = M[1] * x + M[5] * y + M[9] * z + M[13];
+  d[2] = M[2] * x + M[6] * y + M[10] * z + M[14];
+}
+function dirInto(s, d, M) {
+  const x = M[0] * s[0] + M[4] * s[1] + M[8] * s[2], y = M[1] * s[0] + M[5] * s[1] + M[9] * s[2], z = M[2] * s[0] + M[6] * s[1] + M[10] * s[2];
+  const l = Math.hypot(x, y, z) || 1;
+  (d[0] = x / l), (d[1] = y / l), (d[2] = z / l);
+}
 // (p in the collider's frame, normalized by its radii: e < 1 inside)
 function local(p, c, pad) {
   const d = [p[0] - c.a[0], p[1] - c.a[1], p[2] - c.a[2]];

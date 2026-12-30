@@ -492,6 +492,13 @@ design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's gri
 (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against
 172).
 
+The test compares like with like (WP-CLOTHCOST, round 375): the plain man has no hair, so the dressed one is given
+`hair: 'none'`. `setLooks` had given him the looks' default bun, and since WP-HAIRCHAINS its knot swings on a chain of its
+own. That cost is the hair's (docs/engine/people/hair-and-faces.md), and it pushed the test over its limit. The limit
+(`baked < plain × 1.25 + 0.05` ms) is unchanged. Measured on 2026-12-30 (six runs): plain 0.131-0.162 ms, baked 0.184-0.228
+ms. The rest of the dressed man's frame, above the plain one: his kit refitted to his body (`kitNow`, ~10 µs, which walks
+his figure for its pieces every `kitFit.every` frames) and his bare body's hair under the clothes (~5 µs).
+
 **Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
 capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
 `src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/operator/kitFit.js` (the kit fitted to his body), `src/rig/clothPanel.js` (the Cloth
@@ -583,6 +590,13 @@ Limits: [known limitations](../known-limitations.md).
 FEAT-409, WP-FASTEN (round 371). The numbers are in src/files/rules/fastenings.json. The pattern's side is
 sim/clothFasten.js (pure, no three.js); the pieces drawn on the drape are operator/clothFasten.js, called each frame from
 operator/clothFigure.js `ClothRig.update`.
+
+**What it costs a frame** (WP-CLOTHCOST, round 375). A garment with no fastening and no pockets in its pattern
+(`hasFasten`, kept per garment until its pattern, kind, fastening or pockets change) is skipped: nothing made, nothing to
+hide. Past the mid rung nothing is drawn, and only the pieces made before are hidden. Over the baked drape the pieces
+are a skinned mesh, made once per rung and drape, so a frame only sets what is visible. On the live cloth they are placed
+again only when the cloth moved (its positions' `version`, which each step's write bumps), and only once a frame: when
+the step waits for a ragdoll's late pose, `late()` places them and `update` does not.
 
 **In the look.** A garment has three fields of its own, saved with it as every other field (sim/clothPattern.js
 `encodeCloth`; an outfit's `wear` entry, the assistant's `dressAgent` and the Rig take them):
