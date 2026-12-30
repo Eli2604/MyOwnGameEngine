@@ -185,7 +185,7 @@ export function rockSpec(p = {}) {
   let relief = Array.isArray(p.relief) ? p.relief.map((r) => ({ ...r })) : null;
   let routes = null;
   if (gym && !p.features) {
-    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none' }, R);
+    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none', seed: p.seed ?? 1 }, R);
     relief ??= G.relief;
     features.push(...G.features);
     routes = G.routes;
@@ -241,8 +241,19 @@ const ROUTE_MIX = [
  */
 /** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
 export const SIT_START = { lean: 30, low: 0.3 };
-function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
+/** Slopers on the walls leaning out past SLOPER.from° (src/files/rules/climbSteep.json sloper): set, found and held there. */
+export const SLOPER = STEEP.sloper;
+/** The share of a route mix's slopers on a wall leaning `lean`° (SLOPER.share: straight between its points, held past its ends). */
+export function sloperShare(lean) {
+  const T = SLOPER.share;
+  if (lean <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (lean <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (lean - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+  return T[T.length - 1][1];
+}
+function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false, seed = 1 }, R) {
   const features = [], relief = [], routes = [];
+  // (the slopers' own draw on a wall leaning past SLOPER.from°: the set's draw R untouched)
+  const SR = lean > SLOPER.from ? rng(seed * SLOPER.seed + 1) : null;
   for (let k = 0; k < volumes; k++) {
     const r = 0.38 + R() * 0.35;
     relief.push({ type: 'volume', shape: R() < 0.4 ? 'tri' : 'pyramid', u: +(-w / 2 + r + R() * (w - 2 * r)).toFixed(3), v: +(0.9 + R() * Math.max(0.2, h - 1.8)).toFixed(3), r: +r.toFixed(3), a: +(0.12 + R() * 0.16).toFixed(3), rot: +((R() - 0.5) * 1.2).toFixed(3), long: +(0.8 + R() * 0.6).toFixed(3) });
@@ -260,9 +271,10 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     const room = w / n / 2 - 0.12;
     const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
     const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
-    // (no slopers on a wall leaning past 15°: a ball on a face that steep has no top to hold, extractHolds
-    // finds no hold on it, and the route had a gap there: FEAT-306)
+    // (the mix's draw on a wall leaning past 15° without slopers, as WP-GYM3 set it (the accepted set kept); slopers put back
+    // there below, by their own draw: SR)
     const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]).filter(([t]) => !(steep && t === 'sloper'));
+    const pSloper = SR ? sloperShare(lean) * (SLOPER.byGrade[d] ?? 1) : 0;
     const tot = mix.reduce((s, [, k]) => s + k, 0);
     const pick = () => {
       let q = R() * tot;
@@ -288,13 +300,18 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
     for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
-      const type = v < 1.0 ? 'jug' : pick();
+      let type = v < 1.0 ? 'jug' : pick();
+      // (slopers back on a wall leaning past SLOPER.from°: a hand hold made a sloper by the wall's share, by a draw of its own
+      // so the rest of the set stays as it was; its top judged against the face's up (extractHolds) and held in a good body
+      // position (ai/climb.js sloperHold): FEAT-306, the user's 379b. WP-GYM3 had taken them off: in the world's up a ball
+      // that steep had no top and no hold was found, a gap in the route)
+      if (SR && v >= 1.0 && SR() < pSloper) type = 'sloper';
       // (none crowding the start holds)
       if (Math.abs(v - (1.7 - low)) < 0.35 * along && Math.abs(line(v) + s * side - u0) < 0.42) {
         s = -s;
         continue;
       }
-      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, 0.85 + 0.3 * R());
+      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, (0.85 + 0.3 * R()) * (type === 'sloper' && lean > SLOPER.from ? SLOPER.size : 1));
       // (a foot chip at every move: one left out at random, as it was, left the feet 0.6–0.9 m below the next
       // and the planner at a dead end, FEAT-306; the draw kept so the rest of the set stays where it was)
       R();
@@ -609,6 +626,9 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   // lip's top, turned out with the face, not 60° from level: FEAT-306, the 45° cave)
   const steep = S.lean > (STEEP.steep * Math.PI) / 180;
   const PU = steep ? [0, F.U[1], F.U[2]] : [0, 1, 0];
+  // (a sloper on a face leaning out past SLOPER.from°: its top judged against the face's up too; in the world's up a ball
+  // on the 16° lead wall or the 25° overhang has too little top facing up and no hold was found: FEAT-306, the user's 379b)
+  const PUs = S.lean > (SLOPER.from * Math.PI) / 180 ? [0, F.U[1], F.U[2]] : PU;
   const STEP = 0.01;
   const dirs = {
     front: [0, -F.N[1], -F.N[2]],
@@ -635,7 +655,8 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
           const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean) - F.off(hit[0], hit[1]);
-          const cls = n[1] * PU[1] + n[2] * PU[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
+          const pu = f.type === 'sloper' ? PUs : PU;
+          const cls = n[1] * pu[1] + n[2] * pu[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
           if (!cls || Math.abs(off) > 0.25) continue;
           void name;
           pts.push({ p: hit, n, off, cls, f });

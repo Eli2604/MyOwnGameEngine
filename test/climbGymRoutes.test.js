@@ -55,11 +55,15 @@ test('every set rope route of the gym planned to its top by each level that clim
   assert.ok(n >= 15, `${n} routes and levels`);
 });
 
-test('the set: a foot chip at every move, no slopers on a wall leaning past 15°, the hands started on the taped holds', () => {
+test('the set: a foot chip at every move, every sloper on a wall leaning past 15° found as a hold, the hands started on the taped holds', () => {
   for (const Wd of GYM_WALLS) {
     const S = rockSpec({ ...Wd.p, surface: 'gym', depth: 0.3 });
-    if (Math.abs(Wd.p.lean) > 15) assert.ok(!S.features.some((f) => f.type === 'sloper'), `${Wd.id}: no slopers at ${Wd.p.lean}°`);
     const H = holdsOf({ spec: S });
+    // (WP-GYMCAVE round 304, the user's 379b: slopers back on the steep walls, their tops judged against the face's up so
+    // each is a hold: WP-GYM3 had taken them off, no hold found on a ball that steep: test/gymCave.test.js)
+    if (Wd.p.lean > 15)
+      for (const f of S.features.filter((q) => q.type === 'sloper'))
+        assert.ok(H.holds.some((h) => h.kind === 'sloper' && h.route === f.route && Math.abs(h.p[0] - f.u) < 0.2 && Math.abs(h.p[1] - f.v) < 0.2), `${Wd.id}: the sloper at ${f.u}, ${f.v} a hold`);
     for (const rt of S.routes) {
       // (the line's holds, past the start's feet and hands: a chip with each)
       const mine = S.features.filter((f) => f.route === rt.id && f.v > 0.4 && !f.top && !f.start);
