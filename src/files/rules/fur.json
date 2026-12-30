@@ -34,6 +34,18 @@
     "tipMax": 1.25,
     "long": 0.25
   },
+  "hideShell": {
+    "about": "The hoofed beasts' and the fox's hide shells (render/beasts.js hideMaterial's GLSL and its WebGPU port render/tslBeastShell.js, WP-BEASTSHELL: both read these): winter the winter coat's length over the summer's (1 + winter × the season), droop how far the shells hang (s² × length × (droop[0] + droop[1] × the hair's long share)), sway a long hair's stir (k × s × long × length × sin(speed × t + z × pos.z + y × pos.y)), stretch the strands' cells drawn out down a mane (over mane[0] of long: y × mane[1]) and long hair (over long[0]: y × long[1]), cut the strand's length past which a shell is cut (len < s × cut[0] + cut[1]), fine the strands' cell over a pixel where they even out (smoothstep fine[0]..fine[1]), strand each strand's shade (strand[0] + strand[1] × its hash; strand[2] finer than a pixel), root the root's darkening (root[0], on hair longer than root[1] m), bump the bump's slope scale.",
+    "winter": 0.5,
+    "droop": [0.25, 0.9],
+    "sway": { "k": 0.6, "speed": 2.3, "z": 9, "y": 5 },
+    "stretch": { "mane": [0.75, 0.07], "long": [0.25, 0.4] },
+    "cut": [0.9, 0.08],
+    "fine": [0.35, 1.1],
+    "strand": [0.86, 0.24, 0.98],
+    "root": [0.3, 0.006],
+    "bump": 60
+  },
   "own": {
     "about": "A beast's own groom over its kind's coat (WP-GROOM2; sim/kindGroom.js beastGroom, render/beasts.js setBeastGroom): an animal whose groom sets fields of its own (a scene's, an agent's, the Rig's brushes) draws its hide's shells from a set of groom arrays of its own, shared by every animal of its kind, coat and variant with the same own fields; cache how many such sets a template keeps (past it the oldest dropped, its animals keeping theirs).",
     "cache": 24

@@ -286,9 +286,14 @@ export function setBeastGroom(F, own = null) {
  * The shells' place (the colour pass's and the fur's shadow's, render/furShadow.js): out along the normal and along its
  * kind's flow (rules fur.json hide.lean), its length the groom's (aKindG.x), long hair falling, the winter coat longer.
  */
+// (the shells' numbers, rules fur.json hideShell: read by the WebGPU port too, render/tslBeastShell.js, WP-BEASTSHELL)
+const HS = FUR_RULES.hideShell;
+const gl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 export const BEAST_HAIR_OFFSET = `// (the shells out along the normal and the coat's flow, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
-float hairL = aHair.x * aKindG.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
+float hairL = aHair.x * aKindG.x * (1.0 + ${gl(HS.winter)} * clamp(uCoatWx.z, 0.0, 1.0));
 transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * hairL;`;
+/** The shells hanging (after BEAST_HAIR_OFFSET; the colour pass's and the shadow's). */
+const BEAST_HAIR_DROOP = `transformed.y -= aShell * aShell * hairL * (${gl(HS.droop[0])} + ${gl(HS.droop[1])} * aHair.z);`;
 
 /** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
 function hideMaterial(B, coat) {
@@ -306,6 +311,7 @@ function hideMaterial(B, coat) {
     uCoatWx: CREATURE_WX,
   };
   // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
+  // (its uniforms, read by its WebGPU port too: render/tslBeastShell.js beastShellNode, WP-BEASTSHELL)
   patchShader(m, 'beasts:1257', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
@@ -319,9 +325,9 @@ vFP = position;
 vHair = aHair;
 vKindG = aKindG;
 ${BEAST_HAIR_OFFSET}
-transformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);
+${BEAST_HAIR_DROOP}
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
-transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
+transformed.x += aShell * aHair.z * aHair.x * ${gl(HS.sway.k)} * sin(uTime * ${gl(HS.sway.speed)} + position.z * ${gl(HS.sway.z)} + position.y * ${gl(HS.sway.y)});`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -378,7 +384,7 @@ float worley(vec3 p) {
     h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065) * AA(90.0);
   }
   h *= uBump * (1.0 - vShell);
-  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 60.0, faceDirection);
+  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)}, faceDirection);
 }`,
       )
       .replace(
@@ -388,15 +394,15 @@ float worley(vec3 p) {
   // the strands: a cell of the surface a strand (a mane's, a tail's drawn out downwards); past the
   // first shell only where it is long enough (wool in clumps)
   vec3 cp = vFP * uDensity;
-  if (vHair.z > 0.75) cp *= vec3(1.0, 0.07, 1.0);
-  else if (vHair.z > 0.25) cp *= vec3(1.0, 0.4, 1.0);
+  if (vHair.z > ${gl(HS.stretch.mane[0])}) cp *= vec3(1.0, ${gl(HS.stretch.mane[1])}, 1.0);
+  else if (vHair.z > ${gl(HS.stretch.long[0])}) cp *= vec3(1.0, ${gl(HS.stretch.long[1])}, 1.0);
   vec3 q = floor(cp);
   float len = fh(q);
   if (uCurl > 0.0) len *= 0.3 + 0.95 * vn(vFP * uCurl);
   // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
-  float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
-  if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;
+  float fine = smoothstep(${gl(HS.fine[0])}, ${gl(HS.fine[1])}, length(fwidth(cp)));
+  if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;
   // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
   if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
   beastCover = 1.0 - fine;
@@ -417,8 +423,8 @@ float worley(vec3 p) {
     c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, d) * vHair.y);
   }
   // (each strand its own shade; darker at the root)
-  c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);
-  c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
+  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fh(q + 3.7), ${gl(HS.strand[2])}, fine);
+  c *= 1.0 - ${gl(HS.root[0])} * (1.0 - vShell) * step(${gl(HS.root[1])}, vHair.x) * (1.0 - fine);
   // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
   c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
   diffuseColor.rgb = c;
@@ -441,7 +447,7 @@ function beastShellDepth() {
   return (BEAST_DEPTH ??= furShellDepth({
     key: 'beast',
     decl: 'attribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\n' + COAT_WX_DECL,
-    vertex: BEAST_HAIR_OFFSET + '\ntransformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);',
+    vertex: BEAST_HAIR_OFFSET + '\n' + BEAST_HAIR_DROOP,
     uniforms: { uCoatWx: CREATURE_WX },
   }));
 }

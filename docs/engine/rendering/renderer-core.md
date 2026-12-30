@@ -604,11 +604,36 @@ in step by their versions (`packableInstanced`; a plan has a vertex part and an 
 five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
 14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
 their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
-undisplaced place, so the flat cards' and the skin's), the apes' and the hoofed beasts' coats and the birds' feathered
-panels. The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
+undisplaced place, so the flat cards' and the skin's), the apes' coats and the birds' feathered panels (the hoofed
+beasts' hide shells are ported since: [below](#the-hoofed-beasts-hide-shells-on-webgpu)). The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
 very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
 skinned, the cards' pools of 400 and 2400), checks the uniforms and attributes they read, the coat's map followed, the
 uniform buffers, vertex buffers (packed) and inter-stage variables within the limits, and the GLSL's numbers line by line.
+
+### The hoofed beasts' hide shells on WebGPU
+
+(WP-BEASTSHELL, AAA-10) The hoofed beasts' and the fox's hide (render/beasts.js `hideMaterial`: 'beasts:1257', tsl:beast:
+the horse, cattle, sheep, goat, deer, boar, fox, the elephant's bare hide) has its TSL port in render/tslBeastShell.js
+(`beastShellNode`), sharing tslFur.js's hash, noise, Worley and coat-map helpers (`fh`, `vn`, `worley`, `lum`,
+`coatTrace('coatU')`) and tslCaustics.js's direct light. Until now three's plain node material there (its colour, no
+strands). It reads the material's own uniforms (`userData.U`: uPatch, uPattern, uDensity, uCurl, uBump, uTime, uCoatWx)
+and the hide's attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so the season, the weather, the sway's time and an
+animal's own groom (render/beasts.js `setBeastGroom`: its own `aKindG`, `aKindF` on geometries of its own, WP-GROOM2)
+drive both paths alike; its numbers (fur.json `hideShell`) are the GLSL's too. Each instance one shell out along the
+normal and the kind's flow before skinning, its length the hide's own hair × the groom's, hanging, a long hair's sway;
+the coat's map at the vertex on a near one's own copy (`userData.coatU`, render/coatTraceFx.js), none on the kind's
+shared material; the bump (the muscle's swell, the coat's lie, an elephant's creases) on the surface's own normal
+(`surfaceNormalView`), its derivatives taken before any discard; the strands cut out of each shell, thinned by the
+groom's density; the colour by vertex (taken in before the pattern: the node material's `vertexColors` off), a
+Holstein's patches, a dapple grey's dapples, each strand its shade, the root darker, the groom's tip; coatWeather and
+coatLook; three's light with the physical material's sheen, the probes and the caustics, each directional light's
+diffuse by the coat's own shade (furSelfShadow with the contact at the root, by that light's direction: WebGL's by the
+first light's). Its inter-stage variables: two vec4s and a float of its own (two vec4s more with the coat's map);
+its vertex buffers nine (position, normal, colour, the skin's two, aHair, aKindG, aKindF, the instanced aShell; ten with
+the map's aCtUv), packed by render/gpuVertexBuffers.js where over the device's. Left as the other shells: its
+own shadow shape (three's shadow pass draws it undisplaced). A region's clump, curl, pattern and patCol are the coat
+cards' (tsl:coat) on both paths, not the hide's. test/beastShellGpu.test.js compiles a deer's, a fox's, a horse's with a
+groom of its own and a near horse's own copy with its coat's map.
 
 ### The figure's skin on WebGPU
 
