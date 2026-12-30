@@ -18,6 +18,7 @@ import { clothAhead } from '../sim/clothCut.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
 import { touchDoor, leanOn, followDoor } from '../sim/handContacts.js';
+import { startDoorWalk, stepDoorWalk, pastDoor } from '../sim/doorWalk.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -871,6 +872,18 @@ export class EnemyAI {
   move(e, dt, speed) {
     const route = e.route;
     e.moving = false;
+    // (through a door by its handle at a walk, FEAT-456 WP-SKILLDOOR: sim/doorWalk.js has him till he is through; then
+    // the route's points behind him dropped)
+    if (e.doorWalk) {
+      const plan = e.doorWalk;
+      const r = stepDoorWalk(this.sim, e, dt, { open: (k) => (this.useDoor(k, true), this.world.doors[k]?.open), close: (k) => this.useDoor(k, false) });
+      if (!r.done) return;
+      if (route?.length) route.splice(0, Math.min(route.length - 1, pastDoor(this.world, plan, route)));
+      // (left open: closed behind him as before when he is clear of it, most of the time, without the clip)
+      e.openedDoor = r.left ? plan.k : -1;
+      if (r.failed) e.repath = 0;
+      return;
+    }
     if (!route || !route.length) return;
     // (just through a wall: the speed it left him, a moment: sim/crush.js bargeBlocked)
     if (e.bargeSlow) speed *= bargeSlowK(e, this.world.time);
@@ -917,6 +930,9 @@ export class EnemyAI {
       }
       // a closed door in the way: open it (unless it is locked)
       const k = this.doorAhead(e, nx, nz, dx / d, dz / d);
+      // (at a walk, not alerted: up to it, his hand on its handle, pushed or pulled open by his side, walked through,
+      // closed behind him or left: sim/doorWalk.js, FEAT-456; in a hurry he shoves it open as before)
+      if (k >= 0 && !running && e.state !== 'flee' && !e.aiming && startDoorWalk(this.sim, e, k, { rand: simRandom })) return;
       if (k >= 0) {
         this.useDoor(k, true);
         e.openedDoor = k;

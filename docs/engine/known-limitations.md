@@ -143,6 +143,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+- **The door walk-through's clips are made for a 1 m leaf** (WP-SKILLDOOR, `clipObjects.json` door.W): on a wider leaf
+  the hand reaches the handle by IK (clamped to his reach), but he stands where a 1 m door's handle would be. A double
+  door is opened by one leaf. Squads on the march, the city's residents and the family do not use the walk-through yet
+  (the enemies' AI and the gym's climbers do); far away (past `handReach.json` lod.maxRung) the door just swings,
+  without hand IK.
+- **The Rig's clip objects are stand-ins** (WP-SKILLDOOR): the curtain is a rail and panels, not the library's cloth
+  curtain; the car is the car rig only (not the suv or van the scene may hold).
 
 ## Weapons
 

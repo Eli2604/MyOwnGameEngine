@@ -1140,6 +1140,8 @@ export class EnemyRenderer {
     }
     // at a cloth in his way (sim/clothCut.js): his hand drawing it aside as he walks, his blade slitting a tent's wall
     else if (e.clothAct && e.clothClip && f.A?.clips?.[e.clothClip.clip]) name = e.clothClip.clip;
+    // through a door by its handle (sim/doorWalk.js, FEAT-456): its clip, pushed, pulled, slid, closed behind him
+    else if (e.doorWalk && e.anim && f.A?.clips?.[e.anim]) name = e.anim;
     else if (sq) name = e.anim ?? 'crouchAim';
     // (alight, his own body's run and stop-drop-roll: sim/bodyHarm.js e.bodyCtl)
     else if (e.bodyCtl && e.anim && f.A?.clips?.[e.anim]) name = e.anim;

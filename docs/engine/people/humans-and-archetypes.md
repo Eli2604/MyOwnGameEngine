@@ -41,6 +41,48 @@ fights.
   in them named in their kit: their first aid and weight as they were), carried in their outfit, not drawn as the
   soldier's pouches; [stage 2](clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
 
+### Body, kit, skills and clips by archetype (WP-SKILLDOOR)
+
+The user's browser check ([FEAT-456](../../plans/PLAN.md#feat-456), 2026-12-30): "the climber is still modeled from
+soldier? And has the same skillset?" He was: the Climber agent (public/examples/agents/climber.agent.json) had been made
+from the climber kit (WP-KITS) with the agent's defaults, deployed as a soldier, a rifleman, no tree of his own (no tree:
+`can()` lets him do everything, and the Skills tab's preset is the soldier's), and a short, stocky build. Now each archetype
+is reviewed the same way, and two are new: the **climber** and the **civilian** (ai/archetypes.js).
+
+| Archetype | Body (its sculpt: `SCULPTS`) | Kit | Skills (disciplines; `extra` nodes) | Its own clips |
+| --- | --- | --- | --- | --- |
+| Soldier | average, athletic | the soldier's load (rifle, carrier, helmet, pack, radio) | military, cloak, swim, jump, parkour, equipment, vehicles; trail trace | every firearm clip, the rope clips, the breach |
+| Knight | heavy, athletic, broad shoulders | longsword, soft armour, a dagger at the belt | kendo, grappling, equipment, jump; knife, horse | the sword's guard, cut, thrust, parry |
+| King | heavy | longsword, soft armour | kendo, equipment; knife, horse | the sword's |
+| Magician | tall and lean, skinny | nothing in his hands; first aid, water | magic, cloak | the spells |
+| Kung-fu fighter | average, lean | bare hands | kungfu, grappling, parkour, jump | the strikes, kicks, sweeps |
+| Samurai | short and stocky, athletic | katana, soft armour, knife | kendo, grappling, jump, cloak; knife | the sword's, the quick draw |
+| Ninja | average, lean | shuriken, the hood, the rope, the blowpipe | ninja, cloak, parkour, jump; knife, trail/track/brush trace | the shuriken, the wall climb, the blowpipe |
+| Legionary | average, athletic | gladius, scutum, pilum | drill, kendo, jump | the shield wall, the testudo, the pilum |
+| Pikeman | short and stocky, lean | the sarissa | drill, jump | the pike drill, the square |
+| Horse archer | average, lean | the composite bow | archery, kendo, jump; horse, horse archery, tracking | the bow, the Parthian shot |
+| **Climber** (new) | **average bones, lean (10 % fat): long, strong forearms, light legs** | **no weapon, armour, helmet, pack or radio; the rope at the belt, climbing shoes, a chalk bag, a harness** | **climbing (chalk, bouldering, tying in, belaying, abseiling, leading, training, multi-pitch), jump, swim; vault, mantle, climb-jump, rock climbing, crimps, overhangs, dyno** | chalkUp, tieIn, belay, the climb on the holds (ai/climbAI.js), the doors |
+| **Civilian** (new) | the civilian sculpt (his own looks over it) | the everyday kit (first aid, water) | swim, jump, vehicles (bicycle, car, horse, motorbike, off road, stunts, advanced driving) | walk, sit, the doors, the car's |
+
+- **The climbing discipline** (ai/skills.js `climbing`): the sport beyond the moves on the holds (those stay parkour's,
+  which the gym's and the crag's climbers have by their level: sim/climbGym.js SKILLS). Tier 1 chalk and a route read,
+  bouldering, tying in; tier 2 belaying, abseiling; tier 3 leading, training; tier 4 multi-pitch. The vehicles discipline
+  has a tier-4 node, advanced driving (the civilian's elite).
+- **The presets** moved: the Climber is deployed as a climber, his sculpt the climber's, a lean climber's build, his tree
+  the climber's veteran preset; the Civilian is deployed as a civilian (his own tree as it was).
+  The rescue team (Lena, Tom, Ines, Ravi, Kaya, Jonas) stays as its scene has it (soldiers: their files are made from
+  the rescueTeam scene). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
+  the crag's climber (models/climber.js) a climber.
+- **Old saves still load**: an archetype a save names is read as before (soldier, knight …); the archetypes are only
+  added to. A browser's library keeps its own copies of the presets (seeded once, never replaced): once, the copies the
+  user left as they were are brought up to the files (ai/agents.js `updateFromPresets`, src/files/rules/presetUpdates.json:
+  the fields taken, and what they had been: a field he changed is his and kept).
+- **Left as they are, reviewed**: the Guard, the Rifleman, the Foot soldier, the Medic, the Officer, the Sniper and the
+  Veteran are soldiers; the Riot officer and the Miner soldiers with trees of their own (police, explosives); the Pirate,
+  the Jet pilot and the Carnival reveller soldiers with no tree (a question to the user: their own archetypes later).
+- **The outfit** of the climber: a 📦 entry, kit/outfits/climber (his far meshes his top's colour; his climbing shoes and
+  chalk bag); the civilian's is the existing kit/outfits/civilian.
+
 **Use:** the squad model's *Deployed as* sets a team's archetype; each man can be another in the Men list
 (*Deployed as*). In the Rig: the **Skills** tab's *Deployed as* (kit, outfit and preset skill tree).
 
@@ -70,6 +112,49 @@ coat under 5 °C, e.g. the winter morning's driver), the crag's climbers (models
 
 **Files:** `src/ai/archetypes.js` (`dressedAs`, `CIVIL_KIT`), `src/models/actor.js`, `src/ai/battle.js`,
 `src/models/climber.js`
+
+## The door walk-through
+
+WP-SKILLDOOR ([FEAT-456](../../plans/PLAN.md#feat-456)), the user's browser check: "the animation to open a door at a
+wall (either slide it, or open it by handle) and then walking through it (and closing it or leaving it open) is still
+missing? While climbers do enter and leave the gym?" A person at a shut door in a wall on his way (`sim/doorWalk.js`):
+
+1. walks up to it (to a stand point before the leaf, in from its handle) and turns to face it;
+2. takes the handle with the hand on the handle's side and opens it: a hinged leaf from the side it swings away from is
+   **pushed** (`doorPush`, the left hand), from the side it swings to it is **pulled** (`doorPull`, the right hand: he
+   steps back and aside as it comes, then goes round it); a sliding leaf is **slid** aside (`doorSlideL` / `doorSlideR`,
+   by his side);
+3. walks through, as far as the clip carries him (its travel);
+4. closes it behind him, reaching back over his shoulder (`doorCloseR`; a sliding one `doorSlideCloseR` / `doorSlideCloseL`),
+   or leaves it open (by the rules' `closeChance`, seeded per person; a door he pulled he always leaves: it swung back the
+   way he came). It is not shut on anyone in the doorway.
+
+- **In sync**: the door is opened (sim/doors.js `toggleDoor`) when the clip's open track first rises, so the leaf's swing
+  (the door's own clip, rig/rigParts.js `doorSwing`, drawn by render/doors.js) keeps time with his hand; shut when the
+  close clip's falls. His hand is on the handle where it is (sim/handContacts.js `startDoorFollow`, `touchHand`: the leaf
+  as drawn), and the clip's own wrist target follows the handle too (sim/clipObjects.js `handTarget`: within the arm's
+  reach), so far off, without the IK, the hand is still near it.
+- **Both sides**: which side he is on (the shut leaf's frame: `closedLeaf`) picks push, pull or the sliding side.
+- **Detail by distance**: the hand's IK on the handle only on the figure's close rungs (src/files/rules/handReach.json
+  `lod.maxRung`, as every contact); past it the clip and the door's swing alone. The simulation does the same for all
+  (a few numbers a step).
+- **Locked or held**: he waits at it (`giveUp` s), then goes round (his route planned again).
+- **Where**: the climbing gym's members, in and out by its front door (sim/climbGym.js `gymDoor`; a door left open swings
+  shut by its closer after `closer` s, as the player's does), and the world's people walking a route through a shut door
+  (ai/enemies.js `move`, at a walk; in a hurry or alerted they shove it open as before).
+- **Numbers**: src/files/rules/doorWalk.json (trigger, approach, turn, closeChance, closer, giveUp), the clips' geometry and
+  timing src/files/rules/clipObjects.json (the door they are made for, the stand, the handle, the open, travel and hand
+  tracks).
+- **In the Rig**: the clips are among the Clips; each shows its door in its wall, opening and closing with it
+  ([clips that keep their object](../editor/animation-editor.md#clips-that-keep-their-object)).
+
+**Files:** `src/sim/doorWalk.js`, `src/sim/clipObjects.js`, `src/files/rules/doorWalk.json`,
+`src/files/rules/clipObjects.json`, `src/operator/rig.js` (`doorPose`, `DOOR_CLIPS`), `src/sim/climbGym.js` (`gymDoor`),
+`src/ai/enemies.js` (`move`), `src/render/enemies.js`
+
+**Limits:** the door the clips are made for is 1 m wide; a wider leaf (the gym's 2.2 m glass door) is stood before in
+from its handle and the IK takes the hand there, the clip's own target being the 1 m door's. Squads (ai/squad.js), the
+city's residents and the house's family do not use it yet (stage 2). Double doors are taken by one leaf.
 
 ## Sculpted for the role
 
