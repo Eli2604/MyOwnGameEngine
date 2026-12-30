@@ -5,6 +5,7 @@ import { faceView } from '../src/operator/faceAnim.js';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, radialMap, LASH, SKULL } from '../src/operator/ictHead.js';
 import { SC } from '../src/operator/sculpt.js';
 import HAIR_CARDS from '../src/files/rules/hairCards.json' with { type: 'json' };
+import { browShare } from '../src/operator/browPaint.js';
 const BROWS_ULTRA = HAIR_CARDS.levels[4].brows;
 
 // FEAT-254 (WP-HEADP): the ICT head's lashes (cards on its lash strips, moving with the lids) and the hair, brows and
@@ -144,7 +145,9 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     assert.equal(k.geometry.drawRange.count, k.geometry.userData.byLevel[4], 'every card a guide');
     assert.ok(St.cap && St.clump === k.geometry.userData.cards + k.geometry.userData.fly.reduce((x, y) => x + y, 0), 'the scalp\'s cap under them, the flyaways over');
     assert.ok(c.geometry.drawRange.count < c.geometry.index.count * 0.5, 'a share of the fine strands');
-    assert.ok(f.hair.browCards?.mesh.visible && St.brows === BROWS_ULTRA * 2, `the brow cards (${St.brows})`);
+    // (WP-BROWHAIRS: as many as his brows' thinning by his age keeps, browShare: the default figure's body has an age past 45)
+    console.log(`# the brow cards: ${St.brows} (his groom's age ${f.hair.G.age}, share ${browShare(f.hair.G).toFixed(3)})`);
+    assert.ok(f.hair.browCards?.mesh.visible && St.brows === Math.round(BROWS_ULTRA * browShare(f.hair.G)) * 2 && St.brows > BROWS_ULTRA, `the brow cards (${St.brows})`);
     await farRung(f);
     f.update(1 / 60);
     assert.equal(f.hair.cards.geometry, f.hair.cards.userData.src);
