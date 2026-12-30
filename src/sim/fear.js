@@ -175,6 +175,8 @@ export function hurtAnimal(w, a, dmg, from = null) {
     a.dead = true;
     a.anim = 'lie';
     a.speed = 0;
+    // (the killing blow: where it came from and how hard, for its fall: render/beastLimp.js, WP-BEASTLIMP)
+    a.killHit = { from: from ? from.slice() : null, dmg, t: w.time ?? 0 };
     (w.events ??= []).push({ type: 'animalDown', pos: a.p.slice(), time: w.time ?? 0, name: a.species });
   }
 }

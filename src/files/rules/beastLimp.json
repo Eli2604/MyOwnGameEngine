@@ -1,0 +1,56 @@
+{
+  "about": "A beast killed in play going limp (WP-BEASTLIMP, AAA-23; render/beastLimp.js, docs/engine/creatures/land-animals.md#dying): its death clip's first frames (clipDelay s), or none when it was hit hard (the killing blow's damage at least hardHit), then its ragdoll (its rig file's: public/examples/rigs/<species>.rig.json, or the rig named here) from the pose it is in and the hit's push; its skinned bones follow the ragdoll's bodies; come to rest (every part slower than settle.speed m/s for settle.time s, or settle.maxAge s gone) it is frozen: it holds still and its bodies are dropped. No more than max limp at once (the next keeps its death clip), none beyond range m of the camera. kick: the hit's push, perDmg m/s a point of damage up to max m/s, on share of its mass, at bone, up its share of it upward; nudge: m/s sideways on its upper parts (over top × its height), so it goes over. maps: which of its figure's bones (skinned: render/beasts.js F.b) or parts (parted: the cat's) each ragdoll bone carries, the first of each the one its pose is read from.",
+  "on": true,
+  "max": 4,
+  "range": 80,
+  "clipDelay": 0.2,
+  "hardHit": 60,
+  "kick": { "perDmg": 0.03, "max": 3, "share": 0.35, "up": 0.25, "bone": "chest" },
+  "nudge": 0.9,
+  "top": 0.6,
+  "settle": { "speed": 0.12, "time": 0.6, "maxAge": 8 },
+  "physics": { "substeps": 3 },
+  "species": {
+    "horse": { "rig": "horse" },
+    "deer": { "rig": "deer" },
+    "cattle": { "rig": "cattle" },
+    "sheep": { "rig": "sheep" },
+    "goat": { "rig": "goat" },
+    "boar": { "rig": "boar" },
+    "fox": { "rig": "fox" },
+    "elephant": { "rig": "elephant" },
+    "cat": { "rig": "animals#parted", "shoulder": 0.25 }
+  },
+  "maps": {
+    "skinned": {
+      "pelvis": ["b.hips", "b.body"],
+      "chest": ["b.chest"],
+      "neck": ["b.neck", "b.neck2"],
+      "head": ["b.head"],
+      "tail": ["b.tail0"],
+      "trunk0": ["b.trunk0"],
+      "foreLUp": ["b.LF0", "b.LF1"],
+      "foreLLo": ["b.LF2"],
+      "foreRUp": ["b.RF0", "b.RF1"],
+      "foreRLo": ["b.RF2"],
+      "hindLUp": ["b.LH0", "b.LH1"],
+      "hindLLo": ["b.LH2"],
+      "hindRUp": ["b.RH0", "b.RH1"],
+      "hindRLo": ["b.RH2"]
+    },
+    "parted": {
+      "pelvis": ["body"],
+      "neck": ["neck"],
+      "head": ["head"],
+      "tail": ["tail.0"],
+      "foreLUp": ["legs.LF.top"],
+      "foreLLo": ["legs.LF.low"],
+      "foreRUp": ["legs.RF.top"],
+      "foreRLo": ["legs.RF.low"],
+      "hindLUp": ["legs.LH.top"],
+      "hindLLo": ["legs.LH.low"],
+      "hindRUp": ["legs.RH.top"],
+      "hindRLo": ["legs.RH.low"]
+    }
+  }
+}

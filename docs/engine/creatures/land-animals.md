@@ -299,11 +299,26 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   rabbits and squirrels (their nearest level) with their paws on the ground too, each leg of two parts bent in its
   own plane within `parted.joints` (rig/beastGround.js `groundParted`).
 
+- <a id="dying"></a>**Dying** (WP-BEASTLIMP, AAA-23): a beast killed in play goes limp on its own ragdoll (its rig
+  file's, [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls); render/beastLimp.js, as a man goes
+  limp when he dies: operator/ragdoll.js). Its death clip plays its first frames on its feet (`clipDelay` s), then the
+  ragdoll is built from the pose its bones are in and pushed by the blow (sim/fear.js `hurtAnimal` keeps it:
+  `a.killHit`, where it came from and its damage; its upper parts nudged the same way so it goes over); one hit hard
+  (`hardHit`: a head shot, a blast) goes limp at once from the pose it was in alive. Each of its skinned bones (the
+  horse, deer, cattle, sheep, goat, boar, fox, elephant) or a cat's parts follows the ragdoll body the rules' `maps`
+  give it, held to it as it was at the hand-over (no pop); the jaw, ears, hooves and the tail's tip keep their pose on
+  their parent. Come to rest (every part slower than `settle.speed` for `settle.time` s, or `settle.maxAge` s) it is
+  frozen: it holds still where it lies and its bodies leave the physics world. No more than `max` limp at once (one
+  waiting in its clip counts); the next, one beyond `range` m, one dead when its scene began, a fitted body of the
+  library and a beast with no rig file (a rabbit, a squirrel, the big cats) keep the death clip on its side as before.
+  The ragdolls lie on the world's voxels and its ground (VoxelGridCollider.fromWorld, as the dead men's); the sim's
+  record does not move (a.p stays where it fell). Numbers: src/files/rules/beastLimp.json. Test: test/beastLimp.test.js.
+
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
 **Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
-`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`.
+`ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`, `render/beastLimp.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)
