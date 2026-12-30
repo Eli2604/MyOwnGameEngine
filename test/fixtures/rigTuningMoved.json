@@ -1109,6 +1109,51 @@
   "burn": 4.5,
   "strength": 1
  },
+ "src/ai/heliArms.js#ARMAMENTS": {
+  "none": null,
+  "gunship": {
+   "gun": "m230",
+   "gunAmmo": 1200,
+   "rockets": 38,
+   "atgm": 0,
+   "aam": 0,
+   "flares": 60
+  },
+  "attack": {
+   "gun": "m230",
+   "gunAmmo": 1200,
+   "rockets": 19,
+   "atgm": 8,
+   "aam": 2,
+   "flares": 60
+  },
+  "escort": {
+   "gun": "m197",
+   "gunAmmo": 750,
+   "rockets": 14,
+   "atgm": 0,
+   "aam": 2,
+   "flares": 30
+  }
+ },
+ "src/ai/mountedGuns.js#MOUNTS": {
+  "mg": {
+   "round": "mg",
+   "burst": 10,
+   "pause": 0.8,
+   "ammo": 800,
+   "range": 900,
+   "label": "7.62 mm on a pintle"
+  },
+  "hmg": {
+   "round": "hmg",
+   "burst": 7,
+   "pause": 0.9,
+   "ammo": 400,
+   "range": 1500,
+   "label": "12.7 mm on a pintle"
+  }
+ },
  "src/sim/reaction.js#ROUND_MASS": {
   "he": {
    "m": 23,

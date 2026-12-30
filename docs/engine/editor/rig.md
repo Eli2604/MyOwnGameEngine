@@ -784,7 +784,9 @@ src/files/rules/rigLayout.json `seat`), so its height, facing and room show at o
 The rig file's numbers, what it fires and its layout, edited by hand: see
 [Rig files › tuning](rig-files.md#tuning-a-kinds-numbers), [Rig files › munitions](rig-files.md#munitions-what-it-fires-as-data)
 (each munition's calibre, mass, v0, drag, motor and game numbers as inputs, live like the tuning: the frigate's round
-shot, the launchers' rocket and missile, the artillery's shells) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
+shot, the launchers' rocket and missile, the artillery's shells, the tank's rounds, the helicopter's rounds, rockets and
+missiles and the rounds' recoil; the helicopter's armament presets and the pintle guns' bursts are its Tuning's
+`armament.*` and `pintle.*`, FEAT-206 WP-MUN2) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
 
 ## Exporting a figure: ⤓ .glb
 
