@@ -3230,4 +3230,14 @@ export const CHECKS = {
         '**➡ Apply force**: ⚛ Physics opens with ➡ Push chosen; drag on him: he is pushed.'],
       answer: 'Is the hit damage where you expect it, and are the four physics tools together and working?', state: 'waiting' },
   ],
+  // ---- a group's behaviour as a graph, played in a small arena (WP-GROUPFLOW, round 347)
+  'FEAT-448': [
+    { wp: 'WP-GROUPFLOW', title: 'The group\'s behaviour as a graph beside a small arena that plays it', link: '/?mode=groups&group=preset-fireteam',
+      steps: ['Choose **Behaviour** in the bar. The panel shows a graph (stages, When, If, Do nodes) and beside it a small 3D arena where the fireteam moves; the readout says the stage.',
+        'Add a **Do** node from the palette, wire it under a rule, change its act to Flee: the arena\'s group follows the new graph; Ctrl+Z undoes it in one step, Ctrl+Y redoes it. Copy, Paste and Fit in the graph\'s bar work.',
+        'Add a second **Stage**, link the first to it with ⇢ and set the link\'s When (e.g. in stage 5 s): after 5 s the second stage\'s node lights and the group does its rules.',
+        'In the arena\'s bar place a wall, a low wall and a fire; drag one to move it, shift-drag to turn it, Delete to remove it. The members walk round the wall, vault the low wall and keep away from the fire. Reload: the graph and the arena are still there.',
+        'Choose the preset **Riot** in the graph\'s bar: its stages (gathering, marching, the police line, dispersed) shown read-only; **⧉ Copy into this group** makes it editable for the group.'],
+      answer: 'Is the graph clear to draw a group\'s behaviour, and does the arena play it as you expect (the moves round the obstacles, the lit nodes)? What is missing or wrong?', state: 'waiting' },
+  ],
 };

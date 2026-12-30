@@ -1,0 +1,41 @@
+{
+ "format": "fireSim.riot",
+ "version": 1,
+ "note": "A riot's numbers (world/life/riot.js RIOT and SHUTTER; moved here from the code unchanged, WP-GROUPFLOW) and its phases as the Groups editor shows them read-only as a graph (ai/groupFlowPresets.js riotFlow). riot: size (people in the crowd), gather (s gathering before it marches), call (s before someone calls the police), march (m/s), chant (s between chants), vandal (s between acts of vandalism), vans [fewest, most], perVan (officers), gap (m between officers in the line), advance (m/s of the line), hold (m the line keeps from the crowd's front), gasEvery (s), gasR (m), gasT (s a cloud lasts), snatch (s between snatches), throwEvery [s, s], dispersed (the share of the crowd left when it is over), gone (m off when a rioter has gone), tire (s before the crowd tires), endAfter (s at least before it can be over), chantLoud (m a chant carries), chantDb (its loudness). shutter: the shops' roller shutters (width, height m; down s; reopen s after the riot). phases: riot.js's phases in order (its riot.phase values), each with the label the graph shows and what it does there, in words.",
+ "riot": {
+  "size": 60,
+  "gather": 60,
+  "call": 45,
+  "march": 0.7,
+  "chant": 4,
+  "vandal": 15,
+  "vans": [2, 4],
+  "perVan": 4,
+  "gap": 1.3,
+  "advance": 0.45,
+  "hold": 9,
+  "gasEvery": 25,
+  "gasR": 9,
+  "gasT": 45,
+  "snatch": 15,
+  "throwEvery": [3, 9],
+  "dispersed": 0.2,
+  "gone": 85,
+  "tire": 2400,
+  "endAfter": 20,
+  "chantLoud": 120,
+  "chantDb": 90
+ },
+ "shutter": {
+  "width": 7,
+  "height": 3.2,
+  "down": 8,
+  "reopen": 1800
+ },
+ "phases": [
+  { "id": "gathering", "label": "Gathering", "does": "they come in along the avenue from both ways; the residents go in, the shops shut; someone calls the police" },
+  { "id": "marching", "label": "Marching: chants and vandalism", "does": "the crowd walks the avenue chanting, and smashes, burns and loots as it goes" },
+  { "id": "confront", "label": "The police line", "does": "the riot police form a line, advance, gas the crowd and snatch the bold ones; stones and bottles thrown at them" },
+  { "id": "dispersed", "label": "Dispersed", "does": "one by one they run off down the side streets; the police go back to their vans, the shutters go up" }
+ ]
+}

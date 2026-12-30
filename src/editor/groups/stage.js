@@ -14,6 +14,12 @@
  *   (files: editor/libraryFileMenu.js, its Export and Import; without it: exportJson(text, name), importJson(take))
  *   st.show(); st.hide(); st.select(id); st.panel
  *
+ * WP-GROUPFLOW (FEAT-448): in the Behaviour section the view between the docks is the group's behaviour graph
+ * (editor/groups/flowEditor.js), and this stage shrinks to the small arena in its corner (the rules' flow.view size):
+ * ▶ Preview plays the graph there (ai/groupBehaviour.js stepGroupFlow), its moves drawn as a trail, the nodes that fire
+ * lit in the graph; the arena's obstacles (walls, low walls, doors, cover, fires, cars: the strip's palette) put down
+ * with a click on its ground, dragged to move (shift-drag turns one), ✕ or Delete taken out; saved with the group.
+ *
  * PLAN3 FY: the camera is the Rig's and the Objects' (render/stageControls.js: left drag turns, right
  * pans, the wheel zooms; framed between the docks open; a right click without a drag: the group's menu,
  * WP-GROUPSUX); members dragged in from the Add members
@@ -30,7 +36,11 @@
  */
 import * as THREE from 'three';
 import { mountGroupsPanel } from './panel.js';
-import { previewWorld, stepGroup } from '../../ai/groupBehaviour.js';
+import { previewWorld, stepGroupFlow } from '../../ai/groupBehaviour.js';
+import { newFlowRun, flowOf } from '../../ai/groupFlow.js';
+import { FLOW_PRESETS } from '../../ai/groupFlowPresets.js';
+import { ARENA_KINDS, boxOf } from '../../ai/groupArena.js';
+import FLOW_RULES from '../../files/rules/groupFlow.json' with { type: 'json' };
 import { moraleLabel } from '../../ai/groupMorale.js';
 import { homePolygon } from '../../ai/groups.js';
 import { EnemyRenderer } from '../../render/enemies.js';
@@ -101,6 +111,29 @@ const CSS = `
 .grpst .ed-outliner .ftree input.cnt{width:46px;background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px}
 .grpst .ed-outliner .ftree button.tlabel.leader{color:#ffd27a}
 #modebar .grpTabs{display:flex;gap:4px}
+.grpst .grp-flow{position:absolute;left:var(--dockL);right:var(--dockR);top:8px;bottom:calc(var(--dockB,8px) + 48px);display:flex;flex-direction:column;z-index:5;background:#1b1f23;border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden;color:#eceae6;font:12px/1.35 system-ui,sans-serif}
+.grpst .grp-flow[hidden]{display:none}
+.grpst[data-section="behaviour"] canvas.grp-view{left:auto;top:auto;right:calc(var(--dockR) + 12px);bottom:calc(var(--dockB,8px) + 56px);width:${FLOW_RULES.flow.view.w}px;height:${FLOW_RULES.flow.view.h}px;z-index:6;border:1px solid rgba(255,255,255,.25);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.grpst .grp-flowBar,.grpst .grp-flowEdge{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.grpst .grp-flowEdge:empty{display:none}
+.grpst .grp-flow button,.grpst .grp-flow select,.grpst .grp-flow input{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 6px;font:inherit}
+.grpst .grp-flowGraph{flex:1;overflow:auto;position:relative}
+.grpst .grp-flowNote{padding:3px 8px;color:#a9a6a0;font-size:11.5px;border-top:1px solid rgba(255,255,255,.08)}
+.grpst .grp-flowNote.bad{color:#e8c05a}
+.grpst .grp-ff{display:flex;gap:3px;align-items:center;width:100%}
+.grpst .grp-ff>span{min-width:46px;color:#a9a6a0;font-size:10.5px}
+.grpst .grp-xz{display:flex;gap:2px}
+.grpst .grp-xz input{width:52px!important}
+.grpst .nodeGraph .ngLink{fill:none;stroke:#c58af9;stroke-width:2;stroke-dasharray:6 4;cursor:pointer;pointer-events:stroke}
+.grpst .nodeGraph .ngLink.ngLit{stroke:#ffd27a;stroke-width:3.5}
+.grpst .nodeGraph .ngLinkLabel{fill:#d9c2f5;font:11px system-ui,sans-serif;cursor:pointer}
+.grpst .nodeGraph .ngLinkBtn{padding:0 4px!important;font-size:11px}
+.grpst .nodeGraph .ngLinking{box-shadow:0 0 0 2px #c58af9}
+.grpst .nodeGraph .ngSel{outline:2px solid var(--accent);outline-offset:1px}
+.grpst .nodeGraph .ngLit{box-shadow:0 0 0 3px #ffd27a,0 0 14px #ffd27a}
+.grpst .nodeGraph .ngCurrent{background:rgba(70,40,100,.95)}
+.grpst .grp-flowEd.readOnly .ngNode{opacity:.92}
+.grpst .grp-arenaBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 #modebar .grp-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
 
@@ -178,6 +211,14 @@ export function mountGroups(root, opts = {}) {
   const threatMark = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 12), new THREE.MeshStandardMaterial({ color: 0xd8432e, emissive: 0x501008 }));
   threatMark.visible = false;
   scene.add(threatMark);
+  // (WP-GROUPFLOW) the arena's obstacles, the moves' trail, the one picked
+  const arenaG = new THREE.Group();
+  scene.add(arenaG);
+  const arenaMats = Object.fromEntries(Object.entries(ARENA_KINDS).map(([k, K]) => [k, new THREE.MeshStandardMaterial({ color: K.colour, roughness: 0.8, ...(K.fire ? { emissive: K.colour, emissiveIntensity: 0.8 } : {}), ...(K.door ? { transparent: true, opacity: 0.45 } : {}) })]));
+  let pickBox = null;
+  const trailMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85 });
+  let trail = null, trailPts = [], trailT = 0;
+  let presetFlow = null; // (a read-only graph of the city's shown: the preview plays it)
   // the members: the world's renderers
   const figures = new THREE.Group();
   scene.add(figures);
@@ -270,6 +311,45 @@ export function mountGroups(root, opts = {}) {
     fishMesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** The arena's obstacles drawn (WP-GROUPFLOW): a box each (a fire: a cone and its fear ring), the one picked boxed. */
+  function drawArena(G) {
+    for (const c of [...arenaG.children]) {
+      arenaG.remove(c);
+      c.geometry?.dispose();
+      if (c.isLine) c.material?.dispose(); // (the fear rings' own; the boxes' are the kinds', kept)
+    }
+    if (pickBox) (scene.remove(pickBox), pickBox.geometry.dispose(), (pickBox = null));
+    for (const o of G?.arena?.obstacles ?? []) {
+      const B = boxOf(o);
+      const mesh = B.K.fire ? new THREE.Mesh(new THREE.ConeGeometry(B.K.radius, B.h, 10), arenaMats[o.kind]) : new THREE.Mesh(new THREE.BoxGeometry(B.hw * 2, B.h, B.hd * 2), arenaMats[o.kind]);
+      mesh.position.set(o.x, B.h / 2, o.z);
+      mesh.rotation.y = (o.yaw * Math.PI) / 180;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.obstacle = o.id;
+      arenaG.add(mesh);
+      if (B.K.fire) {
+        const ring = lineOf(Array.from({ length: 33 }, (_, k) => [o.x + Math.sin((k / 32) * Math.PI * 2) * B.K.fear, o.z + Math.cos((k / 32) * Math.PI * 2) * B.K.fear]), B.K.colour, 0.07, false);
+        ring.userData.obstacle = o.id;
+        arenaG.add(ring);
+      }
+      if (panel?.arenaPicked?.() === o.id) {
+        pickBox = new THREE.BoxHelper(mesh, 0xffb347);
+        scene.add(pickBox);
+      }
+    }
+  }
+  /** The moves the group takes: its centre's way, a line on the ground (the rules' flow.trail). */
+  function drawTrail(reset = false) {
+    if (reset) trailPts = [];
+    if (trail) (scene.remove(trail), trail.geometry.dispose(), (trail = null));
+    if (trailPts.length < 2) return;
+    trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(trailPts.map(([x, z]) => new THREE.Vector3(x, 0.09, z))), trailMat);
+    scene.add(trail);
+  }
+  /** The graph the preview plays: a city's shown read-only, else the group's own (or the one made from its behaviour). */
+  const runOf = (W) => (W.flow ??= newFlowRun(presetFlow ?? flowOf(W.group), { seed: 1 }));
+  const small = () => root.dataset.section === 'behaviour';
+
   /** What the figures drawn depend on (a change of anything else only moves them). */
   const castOf = (G) => (G ? JSON.stringify([G.id, G.kind, G.side, G.members]) : '');
   let cast = '';
@@ -290,6 +370,13 @@ export function mountGroups(root, opts = {}) {
     });
     W.threat = null;
     W.time = 0;
+    // (WP-GROUPFLOW: its graph from its start again, its arena as it is now)
+    W.arena = G.arena ?? null;
+    W.flow = null;
+    W.directive = null;
+    for (const m of W.members) m.task = null;
+    drawArena(G);
+    drawTrail(true);
     drawMarks(G);
     threatMark.visible = false;
     playing = false;
@@ -331,6 +418,8 @@ export function mountGroups(root, opts = {}) {
     groundMat.color.set(wet ? 0xc9b98a : 0x5f7a3e);
     if (W) for (const f of W.fish) f.p[1] += 0.6;
     buildFish();
+    drawArena(G);
+    drawTrail(true);
     drawMarks(G);
     threatMark.visible = false;
     playing = false;
@@ -352,9 +441,12 @@ export function mountGroups(root, opts = {}) {
     controls.update();
   }
   function resize() {
-    const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight - RIG_LAYOUT.bar;
+    // (WP-GROUPFLOW: in the Behaviour section the small arena in the graph's corner, the rules' flow.view)
+    const sm = small();
+    const w = sm ? FLOW_RULES.flow.view.w : root.clientWidth || innerWidth, h = sm ? FLOW_RULES.flow.view.h : root.clientHeight || innerHeight - RIG_LAYOUT.bar;
     sv.setSize(w, h);
     camera.aspect = w / h;
+    if (sm) return void (camera.clearViewOffset(), camera.updateProjectionMatrix());
     // (framed between the docks: the left's outliner, the right's properties)
     // (a dock folded to its tab gives the view its room: render/stageControls.js)
     if (panel) frameBetweenDocks(camera, root, [panel.el.list, panel.el.props], w, h);
@@ -364,9 +456,24 @@ export function mountGroups(root, opts = {}) {
     if (W && playing) {
       // (in small steps: a flock of sixty stays smooth)
       const n = Math.max(1, Math.ceil(dt / 0.034));
-      for (let k = 0; k < n; k++) stepGroup(W, dt / n);
+      // (WP-GROUPFLOW: its graph stepped, then its behaviour as the graph says)
+      const F = runOf(W);
+      for (let k = 0; k < n; k++) stepGroupFlow(W, dt / n, F);
       const mr = root.querySelector('[data-id="grpMoraleRead"]');
-      if (mr) mr.textContent = W.morale ? `Morale ${moraleLabel(W.morale)}` : '';
+      const stage = F.flow.stages.find((q) => q.id === F.stage);
+      if (mr) mr.textContent = [W.morale ? `Morale ${moraleLabel(W.morale)}` : '', stage ? `Stage: ${stage.name} · ${F.directive.kind}` : ''].filter(Boolean).join(' · ');
+      if (small()) panel.flow.mark(F);
+      // (its moves: the centre's way)
+      trailT += dt;
+      if (trailT >= FLOW_RULES.flow.trail.every) {
+        trailT = 0;
+        const M = W.members.filter((m) => !m.dead);
+        if (M.length) {
+          trailPts.push([M.reduce((a, m) => a + m.p[0], 0) / M.length, M.reduce((a, m) => a + m.p[2], 0) / M.length]);
+          if (trailPts.length > FLOW_RULES.flow.trail.points) trailPts.shift();
+          drawTrail();
+        }
+      }
     }
     if (W) {
       // (a renderer that fails is said once, not every frame, and stops neither the panel nor the view)
@@ -415,6 +522,12 @@ export function mountGroups(root, opts = {}) {
   panel = mountGroupsPanel(root, {
     ...opts,
     onChange: (G) => changed(G),
+    // (WP-GROUPFLOW) the section shown: the small arena or the whole view; a city's graph shown: the preview plays it
+    onSection: (k) => (opts.onSection?.(k), shown && resize()),
+    onFlowPreset: (id) => {
+      presetFlow = id ? FLOW_PRESETS[id]?.make() ?? null : null;
+      if (W) (W.flow = null), (W.directive = null);
+    },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
     preview: {
@@ -513,6 +626,58 @@ export function mountGroups(root, opts = {}) {
     const k = panel?.picked?.();
     showRing(pickRing, k == null ? null : slotsNow().find((q) => q.k === k)?.slot);
   };
+  // (WP-GROUPFLOW) the arena in the Behaviour section: the palette's kind put down where the ground is clicked; an obstacle
+  // clicked picked (✕ or Delete takes it out), dragged moved, shift-dragged turned (one undo step when let go)
+  const obstacleAt = (e) => {
+    if (!groundAt(e)) return null;
+    const hits = ray.intersectObjects(arenaG.children, false);
+    const id = hits.find((h) => h.object.userData.obstacle)?.object.userData.obstacle;
+    return id ? panel.group()?.arena?.obstacles.find((o) => o.id === id) ?? null : null;
+  };
+  root.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.target !== canvas || e.button !== 0 || !small() || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tool = panel.arenaTool();
+      const at = groundAt(e);
+      if (!at) return;
+      if (tool) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const o = panel.addObstacle(tool, at[0], at[1], 0);
+        if (o) panel.arenaPick(o.id);
+        return;
+      }
+      const o = obstacleAt(e);
+      panel.arenaPick(o?.id ?? null);
+      drawArena(panel.group());
+      if (!o) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      const mesh = arenaG.children.find((c) => c.userData.obstacle === o.id && c.isMesh);
+      const x0 = e.clientX, g0 = at, turn = e.shiftKey;
+      let moved = false, to = [o.x, o.z], yaw = o.yaw;
+      const move = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - e.clientY) < 4) return;
+        moved = true;
+        if (turn) yaw = o.yaw + (ev.clientX - x0);
+        else {
+          const g = groundAt(ev);
+          if (g) to = [o.x + g[0] - g0[0], o.z + g[1] - g0[1]];
+        }
+        if (mesh) (mesh.position.x = to[0]), (mesh.position.z = to[1]), (mesh.rotation.y = (yaw * Math.PI) / 180);
+        pickBox?.update();
+      };
+      const up = () => {
+        globalThis.removeEventListener('pointermove', move, true);
+        globalThis.removeEventListener('pointerup', up, true);
+        if (moved) panel.moveObstacle(o.id, to[0], to[1], yaw);
+      };
+      globalThis.addEventListener('pointermove', move, true);
+      globalThis.addEventListener('pointerup', up, true);
+    },
+    true,
+  );
   let memberDrag = null;
   root.addEventListener(
     'pointerdown',
@@ -600,7 +765,8 @@ export function mountGroups(root, opts = {}) {
     /** Steps of the preview at once (the captures: a flock after a few seconds). */
     advance(s, dt = 1 / 30) {
       if (!W) return;
-      for (let t = 0; t < s; t += dt) stepGroup(W, dt);
+      const F = runOf(W);
+      for (let t = 0; t < s; t += dt) stepGroupFlow(W, dt, F);
       frame(0);
     },
     camera,

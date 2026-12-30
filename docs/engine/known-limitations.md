@@ -198,6 +198,25 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   pane ✕ in its corner (ui/panes.js) folds it to a tab at its edge, as every pane's does. Esc closes the pane used last,
   not one chosen, and not while typing in a field.
 
+- **A group's behaviour graph runs in the Groups preview only** (WP-GROUPFLOW stage 1, ai/groupFlow.js): a placed group
+  in Play is still run by the world's own AIs (the squad AI, sim/herds.js …), not by its graph, until stage 5 wires the
+  scenes' groups to it. The interpreter is pure and takes any world through its context, so it is ready for the sim.
+- **The graph's moves are the group's, not each member's** (WP-GROUPFLOW): an act moves the whole group (the leader to
+  the point, the others in their places behind him, or all fleeing together); a member does not act on his own, and
+  *play an order* only marks whom it takes (ai/orders.js `pickMembers`: `task`), it does not run the order's steps.
+- **The arena's way round is planned on a 1 m grid round the origin** (groupFlow.json `arena.grid`: 120 m across, at
+  most 24 members planning their own way in a step, again every second): a gap narrower than a cell and the body's
+  pad is shut, a member past the grid's edge goes straight, and the others beyond the planners slide along what is in
+  their way. A follower whose place falls inside a wall waits at its side.
+- **A vault in the arena is the man's vault clip played in place** (groupFlow.json `arena.vault.anim`): his feet are not
+  fitted to the wall (the parkour's `trav` is not set) and a dog's body is lifted on a sine over it; flying birds and
+  fish pass over everything.
+- **The arena is flat and 2D** (ai/groupArena.js): an obstacle is a box on the ground; seeing is blocked by one taller
+  than the eye (1.5 m) whatever its height, a fire is a circle that burns nothing and does not spread.
+- **The city's graph (the riot) is shown, not run by the city** (ai/groupFlowPresets.js): it is made from riot.json's
+  numbers and riot.js's phases and checked against them (test/groupFlow.test.js), but riot.js still runs its own state
+  machine; a change to the copied graph changes the group's preview, not the city's riots.
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
