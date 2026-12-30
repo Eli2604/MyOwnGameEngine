@@ -1668,9 +1668,24 @@ the **Scar** slider (a scar down every face's left cheek at that age; the far le
 `scars=x,y,len,rot,age[,w];…`. The assistant: `setAgentLooks { looks: { face: { scars: [{ x, y, len, rot, age }] } } }`
 (listLooks `faceScars` gives the ranges).
 
+**A scar by a click on the head** (WP-SCARBRUSH): the Face tab's 🖌 brush (the brush of [the head's
+settings](#the-heads-settings-by-editor-and-agent-feat-355)) has a **〰 Scar** tool. Picked, it shows its own four sliders
+(length, width, turn: 0 across, 90 up, and age), their starting values and steps in faceScars.json `brush`; each click
+on his head lays one scar there (sim/faceMakeup.js `brushFace` → sim/faceScars.js `scarAdd`), its depth `z` kept so
+it snaps to the skin where it was clicked (a cheek's side, under the jaw), up to six. The click finds his **ICT head** as
+drawn (posed, its expression on it: rig/headBrush.js `headPointOf`, its place on the same triangle at rest); with no ICT
+head shown, the **sculpted head**: the sculpt's own pick (a bind-space point) taken into the head's frame (operator/sculpt.js
+`P.H`, sim/faceScars.js `headLocal`) and kept inside the head's box (`inHeadBox`; rig/headBrush.js `headPointAt`). The
+marks are drawn on the realistic head only, so one laid on the sculpted head is saved and said to show close up. **⌫ Erase**
+takes the hand-placed mark nearest first, else the scar whose line passes within `brush.erase` of the click
+(`scarNear`). Each scar is saved in his looks at once, listed by the face test's Scars on the face, and drawn on WebGL and
+WebGPU alike: nothing new in the shaders, the same `uMK` slots. faces.html: `lab.scarAt(x, y, { len, w, rot, age })` lays
+one at a screen point on the nearest figure's ICT head (for the bench).
+
 **Files:** `src/files/rules/faceScars.json`, `src/sim/faceScars.js`, `src/operator/faceMakeup.js`, `src/sim/faceMakeup.js`
-(`MK_SCAR`, `MK_N`), `src/rig/headJewelPanel.js`, `src/rig/faceTest.js`, `faces.html`.
-**Tests:** test/headJewellery.test.js, test/faceMakeup.test.js.
+(`MK_SCAR`, `MK_N`, `brushFace`), `src/rig/headJewelPanel.js`, `src/rig/faceTest.js`, `src/rig/facePanel.js`,
+`src/rig/headBrush.js`, `src/rig/sculptPanel.js`, `faces.html`.
+**Tests:** test/headJewellery.test.js, test/faceMakeup.test.js, test/scarBrush.test.js.
 
 ### The lips' lines and cracks, chapped in the cold (FEAT-373)
 
