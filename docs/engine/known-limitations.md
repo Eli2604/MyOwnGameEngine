@@ -33,12 +33,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   head, foot and hand joints at the blank person's offsets × his size (anatomy.json `frame`), not from his mesh, so tall
   hair or a helmet's top can sit just above the whole-body frame (the margin, 8 %, covers most).
 
-- **A figure's first open in a browser builds as before** (WP-SCULPTCACHE): the curvature, skin weights and bare feet are
-  kept in IndexedDB (`fire-figure`, `operator/figureCache.js`) only after they are built once; a private window, a
-  browser that refuses storage or a full quota keeps them for that page only. Still built on every open: the hair's
-  cards and shells (`hairGroom.js`, kept per face mesh in memory), the clothes' drapes (a worker, kept in memory), the
-  close detail (`figureDetail.js` fineSkin) and the ICT head's own processing: they depend on each person's looks and
-  build, so a cache of them would be keyed per person. See [the build kept between opens](people/humans-and-archetypes.md#the-build-kept-between-opens).
+- **A figure's first open in a browser builds as before** (WP-SCULPTCACHE, WP-SCULPTCACHE2): the curvature, skin
+  weights, bare feet, the ICT head at rest, the digit skin, the hair and the drapes are kept in IndexedDB (`fire-figure`,
+  `operator/figureCache.js`) only after they are built once, one entry per person's looks and build; a private window, a
+  browser that refuses storage or a full quota keeps them for that page only. A code change to a builder's modules or
+  anything they import builds it afresh on the next open (the first open after a merge is slow again). See
+  [the build kept between opens](people/humans-and-archetypes.md#the-build-kept-between-opens).
+- **What is built on the page's thread is read by recency** (WP-SCULPTCACHE2): the ICT head at rest, the digit skin and
+  the hair on the ICT head are needed the moment they are built, but their inputs are known only then, so the latest
+  entries of each (rules `figureCache.json recent`: 6, 12, 12) are read before the figure is made. A scene of more people
+  than that builds the rest as before; the read entries not used stay in memory for the page (an ICT head's ~2 MB).
+- **Not kept between opens** (WP-SCULPTCACHE2): the ICT head's far rung (decimated, a few a frame), the clothes fitted to
+  his body (~0.1 s a design and body), the neck's correctives, the hands' design meshes and the body's bake of his build
+  (their own workers), a groom painted with the brush (its grid: G.doc; built as before), and on a built page (one
+  bundle) everything of WP-SCULPTCACHE2: its version is its modules' text, which a bundle does not serve.
+- **The digit skin's cache trusts its version** (WP-SCULPTCACHE2): `fine` hashes only `figureDetail.js`'s own functions
+  (its module imports the whole of `rig.js`): a change to something else they call needs its `v` bumped by hand.
 - **A clip is baked when it is first played** (WP-SCULPTCACHE): the operator's ~1300 clips are no longer all baked
   before the first figure shows, so the first play of a clip costs its bake (a few ms; a burst of new moves, more) in
   that frame, and a clip first played after the Rig's tuning changed is baked with the new tuning (before, all were

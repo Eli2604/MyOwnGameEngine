@@ -1,5 +1,6 @@
 import RULES from '../files/rules/figureCache.json' with { type: 'json' };
 import { openDb } from '../ui/store.js';
+import { codeClosureVersion } from '../files/figureSculpt.js';
 
 /**
  * The figures' build kept in this browser between opens (WP-SCULPTCACHE, FEAT-453; rules: files/rules/figureCache.json).
@@ -26,8 +27,27 @@ import { openDb } from '../ui/store.js';
  *   takeCached(key, inH) → value | null        one warmed entry, if its inputs are these (taken: once)
  *   keepCached(key, inH, value)                 kept (copied now: the figure turns its arrays afterwards), the cache bounded
  *   FIGURE_CACHE                                switches and counts (hits, misses, kept, evicted, readMs); db: a store (tests)
+ *
+ * WP-SCULPTCACHE2: the rest of a figure's build kept the same way, by builders named here (defineBuilder): the ICT head at
+ * rest on his body (operator/ictHead.js ictRest, 'ict'), the close detail's skin on the digit bones (operator/
+ * figureDetail.js fineSkin, 'fine'), the hair grown on the ICT head (operator/hairGroom.js, 'hairIct'), the hair's shells
+ * and cards from its worker ('hairW') and the clothes' drapes from theirs (operator/clothFigure.js drapesFor, 'drape').
+ * A builder's version is the hash of its modules and everything they import (files/figureSculpt.js codeClosureVersion) and
+ * of its own functions and numbers; its entry's key builder | version | the inputs' hash (one entry per inputs). Built on
+ * this thread (ict, fine, hairIct): the latest entries of each read before the figure is made (warmRecent, from rig.js
+ * sculptParts with the parts' own); from a worker (hairW, drape): read when the job comes (workerCached), the worker only
+ * on a miss.
+ *
+ *   defineBuilder(name, { v, sources, parts })  a builder: its hand-bumped v, its modules (paths under src/), its functions
+ *   builderCode(name) → Promise<version | null>  its version (null: its sources cannot be read, a built page: not kept)
+ *   cacheSlot(name, inH) → key | null           its entry's key for these inputs, once its version is known (sync)
+ *   describe(v) → string                        a value's text for a hash: typed arrays, Maps and Sets as their contents
+ *   warmRecent(R) → Promise                     every builder's version worked out; the latest entries of those on this
+ *                                               thread (R: how many each) read into memory
+ *   readCached(key, inH) → Promise<value|null>  one entry read now (a worker's job: no warming)
+ *   workerCached(name, msg, arrays) → Promise<{ key, inH, value } | null>   a worker's job looked up by its whole message
  */
-export const FIGURE_CACHE_RULES = { on: RULES.on !== false, maxMB: RULES.maxMB.v, maxEntries: RULES.maxEntries.v };
+export const FIGURE_CACHE_RULES = { on: RULES.on !== false, maxMB: RULES.maxMB.v, maxEntries: RULES.maxEntries.v, recent: Object.fromEntries(Object.entries(RULES.recent ?? {}).filter(([k]) => k !== '_')) };
 export const FIGURE_CACHE = { off: false, db: null, stats: { hits: 0, misses: 0, kept: 0, evicted: 0, readMs: 0, warmed: 0 } };
 
 const DB_NAME = 'fire-figure';
@@ -77,8 +97,40 @@ export function builderVersion(name, v, parts = []) {
   return `${name}.${v}.${strHash(text).toString(36)}`;
 }
 
+/* ---- the builders of WP-SCULPTCACHE2 (their code: their modules' closure and their own functions) ---- */
+const BUILDERS = new Map();
+/** A builder: v bumped by hand, sources its modules (paths under src/: what they import is followed), parts its functions and numbers. */
+export function defineBuilder(name, { v = 1, sources = [], parts = [] } = {}) {
+  BUILDERS.set(name, { v, sources, parts, p: null, now: null });
+}
+/** A builder's version (its sources' closure, its parts, its v), or null: its sources cannot be read (a built page). */
+export function builderCode(name) {
+  const B = BUILDERS.get(name);
+  if (!B) return Promise.resolve(null);
+  return (B.p ??= (B.sources.length ? codeClosureVersion(B.sources) : Promise.resolve('')).then(
+    (c) => (B.now = c == null ? null : builderVersion(name, B.v, [c, ...B.parts])),
+    () => null,
+  ));
+}
+/** (tests) a builder's version forgotten: worked out again (its sources re-read: files/figureSculpt.js forgetSources). */
+export function forgetBuilderCode(name) {
+  const B = BUILDERS.get(name);
+  if (B) (B.p = null), (B.now = null);
+}
+/** A builder's entry key for inputs inH, or null (the cache off, its version not known yet or unknowable). */
+export function cacheSlot(name, inH) {
+  const v = figureCacheOn() ? BUILDERS.get(name)?.now : null;
+  return v && inH ? `${name}|${v}|${inH}` : null;
+}
+/** A value's text for a hash (JSON, with typed arrays, Maps and Sets as their contents; functions as their source). */
+export function describe(v) {
+  return JSON.stringify(v, (k, x) => (ArrayBuffer.isView(x) ? [x.constructor.name, Array.from(x)] : x instanceof Map ? ['Map', [...x]] : x instanceof Set ? ['Set', [...x]] : typeof x === 'function' ? String(x) : x));
+}
+
 /* ---- the entries warmed (read for the build about to run) ---- */
 const MEM = new Map();
+// (the entries taken on this page: not read into memory again by warmRecent, their builds are in the page's own caches)
+const TAKEN = new Set();
 /** The entries for these keys read into memory (missing ones: nothing); their use noted (the least recently used go first). */
 export async function warmFigureCache(keys) {
   if (!figureCacheOn() || !keys.length) return;
@@ -106,6 +158,77 @@ export async function warmFigureCache(keys) {
   FIGURE_CACHE.stats.readMs += nowMs() - t0;
   loadStat('figureCache', nowMs() - t0);
 }
+/**
+ * The latest entries of the builders built on the page's thread read into memory (R: { builder: how many }, the rules'
+ * recent): their inputs are known only as they are built, so the ones used last are read, before the figure is made.
+ */
+export async function warmRecent(R = FIGURE_CACHE_RULES.recent) {
+  if (!figureCacheOn()) return;
+  const t0 = nowMs();
+  // (every builder's version worked out now, the workers' too: their jobs look up their entries at once, cacheSlot)
+  const all0 = await Promise.all([...BUILDERS.keys()].map(builderCode)).catch(() => null);
+  const names = Object.keys(R ?? {}).filter((n) => R[n] > 0 && BUILDERS.has(n));
+  if (!names.length || !all0) return;
+  try {
+    const V = await Promise.all(names.map(builderCode));
+    const d = await db();
+    const all = ((await d.all('meta')) ?? []).filter((m) => m?.key);
+    const keys = [];
+    names.forEach((n, i) => {
+      if (!V[i]) return;
+      const pre = `${n}|${V[i]}|`;
+      keys.push(...all.filter((m) => m.key.startsWith(pre) && !TAKEN.has(m.key)).sort((a, b) => b.used - a.used).slice(0, R[n]).map((m) => m.key));
+    });
+    loadStat('figureCache', nowMs() - t0);
+    await warmFigureCache(keys);
+  } catch {
+    // (no store: built as before)
+  }
+}
+/** One entry read now (warmed: from memory) whose inputs were inH (its value), or null; its use noted. */
+export async function readCached(key, inH) {
+  if (!figureCacheOn() || !key) return null;
+  if (MEM.has(key)) return takeCached(key, inH);
+  const t0 = nowMs();
+  let e = null;
+  try {
+    const d = await db();
+    e = await d.get('derived', key);
+    if (e) {
+      const m = await d.get('meta', key);
+      await d.put('meta', key, { ...(m ?? { key, bytes: sizeOf(e) }), key, used: Date.now() });
+    }
+  } catch {
+    e = null;
+  }
+  FIGURE_CACHE.stats.readMs += nowMs() - t0;
+  loadStat('figureCache', nowMs() - t0);
+  if (e && e.in === inH) {
+    FIGURE_CACHE.stats.hits++;
+    TAKEN.add(key);
+    return e.value;
+  }
+  FIGURE_CACHE.stats.misses++;
+  return null;
+}
+/**
+ * A worker's job looked up (WP-SCULPTCACHE2): msg is all it is built from (its arrays apart: hashed as bytes), so its hash
+ * and the builder's code are the key. → { key, inH, value (null: not kept: send it, then keepCached(key, inH, result)) },
+ * or null (the cache off, the code not readable).
+ */
+export async function workerCached(name, msg, arrays = []) {
+  if (!figureCacheOn()) return null;
+  const v = await builderCode(name);
+  if (!v) return null;
+  let inH;
+  try {
+    inH = inputHash(arrays, describe(msg));
+  } catch {
+    return null;
+  }
+  const key = cacheSlot(name, inH);
+  return key ? { key, inH, value: await readCached(key, inH) } : null;
+}
 /** A warmed entry for key whose inputs were inH (its value), or null; taken (once: the arrays are the figure's now). */
 export function takeCached(key, inH) {
   if (!figureCacheOn()) return null;
@@ -113,6 +236,7 @@ export function takeCached(key, inH) {
   MEM.delete(key);
   if (e && e.in === inH) {
     FIGURE_CACHE.stats.hits++;
+    TAKEN.add(key);
     return e.value;
   }
   FIGURE_CACHE.stats.misses++;
@@ -177,6 +301,9 @@ export async function bound(d, R = FIGURE_CACHE_RULES) {
  * files (the baked parts read and decoded), partCache (parts sculpted live, read back: operator/sculptCache.js), sculpt
  * (parts sculpted: workers or the page), figureCache (this cache read), skinA6 / skinWeights / bareFeet (built: misses),
  * assemble (the rest of putting the assets together), clips (the animation clips baked as they are first played).
+ * WP-SCULPTCACHE2, after the assets (lab.loadStats() later; human.html lab.times.stepsSettled): ict (the ICT head at rest
+ * built on his body), fine (the close detail's skin on the digit bones), hairIct (the hair grown on the ICT head), each
+ * with its …Kept (taken from this cache instead); hairWKept, drapeKept (a worker's job read from it, not sent).
  */
 export const LOAD_STATS = { ms: {}, n: {} };
 export function loadStat(k, ms) {
@@ -194,4 +321,5 @@ export function loadStats() {
 /** Forget the warmed entries (tests). */
 export function forgetWarm() {
   MEM.clear();
+  TAKEN.clear();
 }

@@ -128,7 +128,7 @@ import { fleshFigure, fleshDetail, skinAgeOn } from './sculptLayers.js';
 import { ageFace } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
-import { figureCacheOn, inputHash, builderVersion, warmFigureCache, takeCached, keepCached, loadStat } from './figureCache.js';
+import { figureCacheOn, inputHash, builderVersion, warmFigureCache, warmRecent, takeCached, keepCached, loadStat } from './figureCache.js';
 import { vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES } from './skinA6.js';
 import { loadWornGear } from './wornGear.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
@@ -5238,9 +5238,10 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
       if (Object.keys(results).length === names.length) {
         finished = true;
         if (tSculpt != null) loadStat('sculpt', nowMs() - tSculpt);
-        // (what an earlier open kept of their build read first, in one go: WP-SCULPTCACHE)
+        // (what an earlier open kept of their build read first, in one go: WP-SCULPTCACHE; WP-SCULPTCACHE2: and the latest
+        // entries of the builders on this thread, the ICT head at rest, the close detail's skin, the hair on the ICT head)
         const R = Object.values(results);
-        (figureCacheOn() ? sculptId().then(() => warmFigureCache(R.flatMap(derivedSlots))) : Promise.resolve()).then(() => resolve(results), () => resolve(results));
+        (figureCacheOn() ? sculptId().then(() => Promise.all([warmFigureCache(R.flatMap(derivedSlots)), warmRecent()])) : Promise.resolve()).then(() => resolve(results), () => resolve(results));
       }
     };
     const runSync = (n) => {

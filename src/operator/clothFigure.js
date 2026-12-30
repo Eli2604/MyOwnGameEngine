@@ -9,6 +9,7 @@ import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { workers } from '../ui/workers.js';
+import { defineBuilder, cacheSlot, workerCached, keepCached, loadStat } from './figureCache.js';
 import { rigLayout, REST } from './rig.js';
 import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
@@ -115,13 +116,20 @@ export function paintedOn(fig, on) {
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
-export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0, fits: 0, fitMs: 0 };
+export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0, fits: 0, fitMs: 0, kept: 0 };
 /** The drape worker (sim/clothDrape.worker.js), where there are workers; off: on this thread (the tests set it). */
 export const DRAPE_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('../sim/clothDrape.worker.js', import.meta.url), { type: 'module' }) };
 // (one of the page's workers, ui/workers.js; two at most, each keeps the body's field it sampled; not the scene's: a drape is kept by design)
 workers.kind('drape', { make: () => DRAPE_WORKER.make(), on: () => DRAPE_WORKER.on, max: 2, perWorker: 1, scene: false });
 /** (the drapes being made in a worker: key → the callbacks waiting for it) */
 const PENDING = new Map();
+/**
+ * (WP-SCULPTCACHE2, FEAT-453) The drapes kept in this browser between opens (operator/figureCache.js, builder 'drape': the
+ * drape worker's modules, sim/clothDrape.js and all it imports, the patterns' too): keyed by the worker's whole job (the
+ * clothes, his build's layers, the kit), looked up before it is sent. Only here, at the cache's door: what drapes them is
+ * untouched.
+ */
+defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js'] });
 /**
  * The drapes of these clothes on this build: taken from the cache, or made. With ready (a function), where
  * there are workers, made in one and null returned: ready() is called when they are in (or made here, if the
@@ -146,16 +154,40 @@ function drapesFor(cloth, L, kit, ready = null) {
       PENDING.delete(key);
       for (const f of waiting) f();
     };
-    const id = workers.send('drape', { cloth, L, kit: !!kit }, [], {
-      done: (r) => {
-        CLOTH_STATS.inWorker++;
-        CLOTH_STATS.workerMs += r.ms ?? 0;
-        keep(key, r.D);
-        call();
-      },
-      // (the worker failed or could not take it: made here, a moment later; cancelled (the page hidden): asked again)
-      fail: (err) => (err?.cancelled ? call() : setTimeout(() => (drapesFor(cloth, L, kit), call()), 0)),
-    });
+    const msg = { cloth, L, kit: !!kit };
+    let slot = null;
+    const send = () =>
+      workers.send('drape', msg, [], {
+        done: (r) => {
+          CLOTH_STATS.inWorker++;
+          CLOTH_STATS.workerMs += r.ms ?? 0;
+          // (kept for the next open: WP-SCULPTCACHE2; a copy taken now)
+          if (slot) keepCached(slot.key, slot.inH, r.D);
+          keep(key, r.D);
+          call();
+        },
+        // (the worker failed or could not take it: made here, a moment later; cancelled (the page hidden): asked again)
+        fail: (err) => (err?.cancelled ? call() : setTimeout(() => (drapesFor(cloth, L, kit), call()), 0)),
+      });
+    // (WP-SCULPTCACHE2: as an earlier open's worker draped them for the same job, read first; the worker only if not)
+    if (DRAPE_WORKER.on && cacheSlot('drape', 'x') !== null) {
+      PENDING.set(key, waiting);
+      const t0 = performance.now();
+      workerCached('drape', msg)
+        .catch(() => null)
+        .then((S) => {
+          if (S?.value) {
+            CLOTH_STATS.kept++;
+            keep(key, S.value);
+            loadStat('drapeKept', performance.now() - t0);
+            return call();
+          }
+          slot = S;
+          if (!send()) setTimeout(() => (drapesFor(cloth, L, kit), call()), 0);
+        });
+      return null;
+    }
+    const id = send();
     if (id) {
       PENDING.set(key, waiting);
       return null;

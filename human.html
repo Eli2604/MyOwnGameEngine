@@ -213,6 +213,8 @@ import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
 import { loadIctFar } from './src/operator/ictFar.js';
+import { hairPending } from './src/operator/hairGroom.js';
+import { drapesPending } from './src/operator/clothFigure.js';
 import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
@@ -1741,7 +1743,10 @@ function tick() {
   anatomy.update(camera);
   renderer.render(scene, camera);
   perf.update(raw, renderer);
-  if (++frames === 4) lab.ready = true;
+  if (++frames === 4) (lab.ready = true), (lab.times.ready = Math.round(performance.now() - lab.times.t0));
+  // (WP-SCULPTCACHE2: when everything is in: his head, his hair and his clothes, none of them still being made; the steps then)
+  if (frames >= 4 && lab.times.settled == null && !hairPending() && !drapesPending() && lab.figs.every((f) => f.ictOn && !f.hair?.waiting && !f.cloth?.dressing))
+    (lab.times.settled = Math.round(performance.now() - lab.times.t0)), (lab.times.stepsSettled = loadStats());
   if (frames % 30 === 0) {
     const now = performance.now();
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
