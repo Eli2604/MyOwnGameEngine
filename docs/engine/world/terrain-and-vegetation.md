@@ -448,6 +448,47 @@ clumps apart with sky between them, the limbs reaching into them and the trunk f
 lean; the crown's shade; the levels per tier and the fade; a tree in the band drawn as both), test/crowns.test.js
 (the budget).
 
+### Far trees as baked, lit impostors (WP-IMPOSTORS)
+
+AAA-8's Left (plan round 258): the impostors were one albedo atlas a kind and age class, lit by an even white in the
+bake and drawn as a flat picture on the foliage material (its normal a guess facing the camera). Now (the numbers:
+src/files/rules/crowns.json `impostor`; the code: render/impostors.js, tools/impostorBake.js,
+scripts/bakeImpostors.mjs):
+
+- **The bake** (`node scripts/bakeImpostors.mjs --gpu`, run by hand: it starts headless Edge or Chrome as
+  scripts/objectThumbs.mjs does, opens tools/impostorBake.html and calls `window.impostorBake.bake(entry)` for each
+  kind and age class of `bakePlan`; `--only oak-grown,pine-old` for some, `--dry` to list the files). The tree is
+  grown and drawn by its near rung (render/trees.js: every leaf card, its kind's own leaf card by `leafCard(t)`,
+  WP-TREES3; its crown's shade; no wind) and pictured from frames × frames directions over the upper hemisphere
+  (hemi-octahedral) for each of `bakeSets` (12 × 12 and 8 × 8 frames of 128 px), twice, by one shader patch on the
+  tree's own materials (`impostorBake`, so the instancing and the cards' alpha are as drawn):
+  - `<kind>-<age>-f<frames>.webp`: its **albedo** (the materials' colour after their patches, not lit), its cover in
+    alpha;
+  - `<kind>-<age>-f<frames>-n.webp`: its **normal** in the tree's frame, octahedral over the whole sphere
+    (`octEncode`) in red and green, its **depth** towards the eye against the tree's middle in blue (0.5 ± half the
+    quad's size), its cover in alpha.
+
+  assets/impostors/manifest.json becomes version 2: per atlas its `sizeK`, `centreK` and `sets` [{ frames, cell,
+  albedo, normal }]. A key baked again has its version 1 file (`<kind>-<age>.webp`) removed.
+- **Per tier** (`tierAtlas`): the frames and the texture size drawn (ultra and high 12 frames at 1536 px, medium 8 at
+  1024, low 8 at 768, lowest 8 at 512; a bigger atlas is scaled down as it loads); the switch distance as before
+  (`tiers`). `pickSet` takes the tier's frames, else the nearest baked (a lit set first). A new tier lets go of the
+  field's meshes and pictures and loads its own.
+- **Drawn** (`ImpostorField`): past the crowns' far level one instanced quad a tree, the three frames nearest the view
+  blended (`impostorFrames`, the vertex shader's twin), dissolving in over its cards as before (`impostorFade`). A set
+  with its normal-depth picture is **lit by its baked normal** (turned by the tree's yaw into the world, the
+  material's own sun, sky and shadows: `IMP_LIT`) with its albedo as baked; each pixel's **depth** moved onto the
+  crown's surface (`IMP_DEPTH`, `depthOffset`), so it meets the ground, its neighbours and its own dissolving cards
+  there. The quad's top **sways** down the trees' wind (render/trees.js `windU`: `sway` [0.04 × its size, 0.9 rad/s]
+  in its gusts, each tree on its own beat), as the trees' own lean.
+- **The fallback** (`readManifest`, `ImpostorField.has`): no manifest, an atlas not usable, or its pictures not loaded
+  yet or not found: the tree keeps its cards however far (the far level unchanged); an atlas of version 1 drawn as
+  before (unlit). The pictures are asked for when a tree first passes its switch; until both are in, its cards.
+
+Tests: test/impostors.test.js (the frame picking, the normals' code, the rules per tier, the manifest of version 1 and
+2, the set a tier takes, the bake's files and manifest, the fallback with no manifest or a picture missing, an atlas of
+version 1 unlit, the sway's uniforms, a new tier).
+
 ## Trees close up (AAA-12)
 
 AAA-12 ([PLAN](../../plans/PLAN.md#aaa-12), WP-TREES2): walking up to a trunk, its bark was the texture's normal and
@@ -557,11 +598,13 @@ varied).
   before). The impostors bake one tree (seed 1) a kind and age
   class, so a far forest is less varied than a near one (each turned by its own yaw). A tree's crown shading is laid
   in when it is built: a crown thinned by fire or the autumn keeps the shade it had.
-- **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the impostors not baked yet (they need a
-  browser: `node scripts/bakeImpostors.mjs`). A tier change reaches the grass when the place is next built. The fine
+- **Grass clumps, crowns, impostors** (FEAT-333): checked in node only; the lit impostors (WP-IMPOSTORS) not baked yet
+  (they need a browser: `node scripts/bakeImpostors.mjs --gpu`; until then the atlases of version 1, unlit). A tier change reaches the grass when the place is next built. The fine
   blades close by (render/grassFur.js) and the ground cover's tufts (render/groundCover.js) are not varied by clump.
-  The impostors cast no shadow of their own (the depth pass would draw the plain quad) and are lit with one normal
-  (towards the camera, tilted up), not their baked normals; one tree's shape (seed 1) stands for every tree of its
+  The impostors cast no shadow of their own (the depth pass would draw the plain quad); those of version 1 are lit
+  with one normal (towards the camera, tilted up), the baked sets by their normals. The frames are blended without
+  the depth's parallax correction (a frame's picture not shifted by its depth towards the view), and the baked sets' light,
+  depth and sway are WebGL only (the WebGPU path: left); one tree's shape (seed 1) stands for every tree of its
   kind and age class (turned by its own yaw). The leaf pictures of the oak, willow and pine families are scanned (AAA-12); the sakura's, bamboo's and grass's drawn.
 - **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
   flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the voxels'); no dew on the mushrooms and

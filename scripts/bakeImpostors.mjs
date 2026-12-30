@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * The far trees' octahedral impostors baked (FEAT-333, AAA roadmap A9): for every kind and age class of
+ * The far trees' octahedral impostors baked (FEAT-333, AAA roadmap A9; WP-IMPOSTORS): for every kind and age class of
  * src/files/rules/crowns.json `impostor` (render/impostors.js bakePlan), the tree grown and drawn by its near rung in a
- * headless browser's page (tools/impostorBake.html: render/trees.js, frames × frames views over the upper hemisphere)
- * and its atlas written to assets/impostors/<kind>-<age>.webp, listed in assets/impostors/manifest.json (frames, cell,
- * the quad's size and middle against the tree's height). render/impostors.js ImpostorField reads the manifest; a kind
- * with no atlas keeps its leaf cards however far. The atlases are pictures of our own procedural trees (no scan).
+ * headless browser's page (tools/impostorBake.html: render/trees.js with its own leaf card, frames × frames views over
+ * the upper hemisphere) and, for each of `impostor.bakeSets` (12 × 12 and 8 × 8 frames), two atlases written to
+ * assets/impostors/: <kind>-<age>-f<frames>.webp (albedo, its cover in alpha) and <kind>-<age>-f<frames>-n.webp (normal
+ * and depth), listed in assets/impostors/manifest.json (version 2: the sets, the quad's size and middle against the
+ * tree's height). render/impostors.js ImpostorField reads the manifest (readManifest); a kind with no atlas, or whose
+ * pictures are missing, keeps its leaf cards however far. The atlases are pictures of our own procedural trees (no scan).
  *
  *   node scripts/bakeImpostors.mjs                      every kind and age class
  *   node scripts/bakeImpostors.mjs --only oak-grown,pine-old
@@ -18,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { IMPOSTOR, bakePlan } from '../src/render/impostors.js';
+import { IMPOSTOR, bakePlan, setFiles } from '../src/render/impostors.js';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -50,12 +52,36 @@ export function planBake(o, plan = bakePlan()) {
   return o.only ? plan.filter((e) => o.only.includes(e.key)) : plan;
 }
 
-/** The manifest with these atlases in it (those baked before kept). */
+/**
+ * The manifest with these atlases in it (those baked before kept, a version 1 entry as it was). done: [{ key, sizeK,
+ * centreK, sets: [{ frames, cell, albedo, normal }] }] (the files written), or version 1's { key, file, frames, cell, … }.
+ */
 export function manifestWith(was, done) {
   const atlases = { ...(was?.atlases ?? {}) };
-  for (const r of done) atlases[r.key] = { file: r.file, frames: r.frames, cell: r.cell, sizeK: r.sizeK, centreK: r.centreK };
+  for (const r of done)
+    atlases[r.key] = r.sets
+      ? { sizeK: r.sizeK, centreK: r.centreK, sets: r.sets.map((s) => ({ frames: s.frames, cell: s.cell, albedo: s.albedo, normal: s.normal ?? null })) }
+      : { file: r.file, frames: r.frames, cell: r.cell, sizeK: r.sizeK, centreK: r.centreK };
   const sorted = Object.fromEntries(Object.keys(atlases).sort().map((k) => [k, atlases[k]]));
-  return { format: 'fireSim.impostors', version: 1, note: 'Octahedral impostors of the far trees (scripts/bakeImpostors.mjs; render/impostors.js). Pictures of our own procedural trees.', atlases: sorted };
+  const v2 = Object.values(sorted).some((a) => a.sets);
+  return { format: 'fireSim.impostors', version: v2 ? 2 : 1, note: 'Octahedral impostors of the far trees (scripts/bakeImpostors.mjs; render/impostors.js readManifest): per kind and age class a set per frame count, albedo (cover in alpha) and normal-depth (octahedral normal in red and green, depth in blue). Pictures of our own procedural trees.', atlases: sorted };
+}
+
+/** A set's two pictures (data URLs from the page) → the files to write: [{ name, data }] and the set as the manifest lists it. */
+export function setOut(key, S, parse) {
+  const F = setFiles(key, S.frames);
+  const out = [];
+  const one = (url, name) => {
+    if (!url) return null;
+    // (webp asked for; a browser that cannot write it gives png: written as it is, the manifest says which)
+    const { ext, data } = parse(url);
+    const file = name.replace(/\.webp$/, '.' + ext);
+    out.push({ name: file, data });
+    return file;
+  };
+  const albedo = one(S.albedo, F.albedo);
+  const normal = one(S.normal, F.normal);
+  return { files: out, set: { frames: S.frames, cell: S.cell, albedo, normal } };
 }
 
 const write = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 1).replace(/\n/g, '\r\n') + '\r\n');
@@ -65,9 +91,10 @@ async function main(argv) {
   if (O.help) return void console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
   const todo = planBake(O);
   const dir = path.join(ROOT, IMPOSTOR.dir);
-  console.log(`impostors: ${todo.length} atlases of ${IMPOSTOR.frames} × ${IMPOSTOR.frames} frames, ${IMPOSTOR.cell} px each → ${IMPOSTOR.dir}/`);
+  const SETS = IMPOSTOR.bakeSets ?? [{ frames: IMPOSTOR.frames, cell: IMPOSTOR.cell }];
+  console.log(`impostors: ${todo.length} trees × ${SETS.map((S) => `${S.frames} × ${S.frames} frames of ${S.cell} px`).join(' and ')}, albedo and normal-depth each → ${IMPOSTOR.dir}/`);
   if (O.dry) {
-    for (const e of todo) console.log(`  ${e.file.padEnd(22)} ${e.kind} ${e.age}: ${e.params.height} m, crown ${e.params.crownRadius} m`);
+    for (const e of todo) console.log(`  ${e.key.padEnd(16)} ${e.kind} ${e.age}: ${e.params.height} m, crown ${e.params.crownRadius} m → ${SETS.map((S) => Object.values(setFiles(e.key, S.frames)).join(', ')).join(', ')}`);
     console.log(`  manifest.json`);
     return;
   }
@@ -99,17 +126,19 @@ async function main(argv) {
       }
       if (!ok) throw new Error(`${page}: not ready in ${IMPOSTOR.pageTimeoutSec} s`);
       const r = await tab.evaluate(`window.impostorBake.bake(${JSON.stringify(e)})`, IMPOSTOR.treeTimeoutSec * 1000).catch((err) => ({ error: err.message }));
-      if (!r?.url) {
+      if (!r?.sets?.length || r.sets.some((S) => !S.albedo || !S.normal)) {
         failed.push([e.key, r?.error ?? 'no picture']);
         log('FAIL', e.key, r?.error);
         continue;
       }
-      // (webp asked for; a browser that cannot write it gives png: written as it is, the manifest says which)
-      const { ext, data } = T.parseDataUrl(r.url);
-      const file = e.file.replace(/\.webp$/, '.' + ext);
-      fs.writeFileSync(path.join(dir, file), data);
-      done.push({ ...r, file });
-      log(file);
+      const sets = [];
+      for (const S of r.sets) {
+        const o = setOut(e.key, S, T.parseDataUrl);
+        for (const f of o.files) fs.writeFileSync(path.join(dir, f.name), f.data);
+        sets.push(o.set);
+        log(o.files.map((f) => f.name).join(', '));
+      }
+      done.push({ key: e.key, sizeK: r.sizeK, centreK: r.centreK, sets });
     }
     tab.close();
   } finally {
@@ -118,6 +147,11 @@ async function main(argv) {
   const mp = path.join(dir, 'manifest.json');
   const was = fs.existsSync(mp) ? JSON.parse(fs.readFileSync(mp, 'utf8')) : null;
   if (done.length) write(mp, manifestWith(was, done));
+  // (a key baked again: its version 1 atlas, <kind>-<age>.webp, no longer listed, removed)
+  for (const r of done) {
+    const old = was?.atlases?.[r.key]?.file;
+    if (old && !r.sets.some((S) => S.albedo === old || S.normal === old) && fs.existsSync(path.join(dir, old))) fs.unlinkSync(path.join(dir, old));
+  }
   console.log(`impostors: ${done.length} written${failed.length ? `; ${failed.length} failed:` : ''}`);
   for (const [k, err] of failed) console.log(`  ${k}: ${err}`);
   if (!done.length) process.exitCode = 1;

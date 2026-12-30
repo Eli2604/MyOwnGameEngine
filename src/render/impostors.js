@@ -13,7 +13,17 @@
  *   ageClassOf(kind, height)                  its age class by its height against its kind's full height
  *   impostorKey(kind, age), impostorSwitch(tier), bakePlan()
  *   impostorFade(d, tier)                     how far its impostor has dissolved in (AAA-8: the cross-fade, no pop)
+ *   octEncode(n) / octDecode(u, v)            a normal ↔ a point of the square (the whole sphere: the bake's normals)
+ *   setFiles(key, frames)                     an atlas set's two pictures' file names
+ *   readManifest(json) / manifestEntry(raw)   the bake's manifest (version 1: albedo only; 2: sets with normal-depth)
+ *   tierAtlas(tier) / pickSet(entry, tier)    the frames and texture size a tier draws; the baked set it takes
  *   ImpostorField                             the far trees drawn (three.js; the atlases from assets/impostors/)
+ *
+ * WP-IMPOSTORS (AAA-8): the bake makes, per kind and age class, a set of pictures for each of `bakeSets` (frames ×
+ * frames views, e.g. 12 × 12 and 8 × 8): its albedo with its cover in alpha, and its normal (octahedral, red and green)
+ * with its depth against the tree's middle (blue). A set with its normal-depth picture is drawn lit by its baked
+ * normal under the sun and sky, each pixel's depth on the crown's surface, swaying a little; an atlas of version 1
+ * (albedo only) as before; no manifest, or its pictures missing: the tree keeps its cards (the far level unchanged).
  *
  * The numbers: src/files/rules/crowns.json `impostor`.
  */
@@ -132,12 +142,112 @@ export function bakePlan(R = IMPOSTOR) {
   return out;
 }
 
+const sgn = (x) => (x >= 0 ? 1 : -1);
+
+/**
+ * A unit normal [x, y, z] (y up, any way) → [u, v] on the square [-1, 1]² (octahedral over the whole sphere: the upper
+ * half as hemiOctEncode's diamond, the lower folded out to the corners). The bake writes it as red and green.
+ */
+export function octEncode(n) {
+  const s = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]);
+  if (!(s > 0)) return [0, 0];
+  const x = n[0] / s, y = n[1] / s, z = n[2] / s;
+  if (y >= 0) return [x, z];
+  return [(1 - Math.abs(z)) * sgn(x), (1 - Math.abs(x)) * sgn(z)];
+}
+
+/** [u, v] on the square → the unit normal it stands for (octEncode's inverse; the shader's impNd the same). */
+export function octDecode(u, v) {
+  let x = u, z = v;
+  const y = 1 - Math.abs(u) - Math.abs(v);
+  if (y < 0) {
+    x = (1 - Math.abs(v)) * sgn(u);
+    z = (1 - Math.abs(u)) * sgn(v);
+  }
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+
+/** An atlas set's pictures: { albedo: <key>-f<frames>.webp, normal: <key>-f<frames>-n.webp }. */
+export const setFiles = (key, frames) => ({ albedo: `${key}-f${frames}.webp`, normal: `${key}-f${frames}-n.webp` });
+
+const posNum = (x) => typeof x === 'number' && Number.isFinite(x) && x > 0;
+const goodSet = (s) => s && posNum(s.frames) && s.frames >= 2 && typeof s.albedo === 'string' && s.albedo.length > 0;
+
+/**
+ * One atlas of the manifest, as the field takes it: { sizeK, centreK, sets: [{ frames, cell, albedo, normal | null }] }
+ * (sorted by frames, most first), or null when it is not usable. Version 1's ({ file, frames, cell, sizeK, centreK })
+ * becomes one set without its normal; version 2's ({ sizeK, centreK, sets }) is checked set by set (a set without its
+ * albedo or frames dropped; its normal null when not given). Already read: the same back.
+ */
+export function manifestEntry(raw, R = IMPOSTOR) {
+  if (!raw || typeof raw !== 'object') return null;
+  let sets;
+  if (Array.isArray(raw.sets)) sets = raw.sets.filter(goodSet).map((s) => ({ frames: s.frames, cell: posNum(s.cell) ? s.cell : R.cell, albedo: s.albedo, normal: typeof s.normal === 'string' && s.normal ? s.normal : null }));
+  else if (typeof raw.file === 'string' && raw.file) sets = [{ frames: posNum(raw.frames) ? raw.frames : R.frames, cell: posNum(raw.cell) ? raw.cell : R.cell, albedo: raw.file, normal: null }];
+  else return null;
+  if (!sets.length) return null;
+  sets.sort((a, b) => b.frames - a.frames);
+  return { sizeK: posNum(raw.sizeK) ? raw.sizeK : 1.1, centreK: posNum(raw.centreK) ? raw.centreK : 0.5, sets };
+}
+
+/**
+ * The bake's manifest (assets/impostors/manifest.json, its JSON parsed) → { version, atlases: { key: manifestEntry } },
+ * or null when there is nothing to draw (no manifest, not ours, no usable atlas): the trees keep their cards.
+ */
+export function readManifest(json, R = IMPOSTOR) {
+  if (!json || typeof json !== 'object' || !json.atlases || typeof json.atlases !== 'object') return null;
+  const atlases = {};
+  for (const [k, raw] of Object.entries(json.atlases)) {
+    const e = manifestEntry(raw, R);
+    if (e) atlases[k] = { ...raw, ...e };
+  }
+  return Object.keys(atlases).length ? { version: json.version ?? 1, atlases } : null;
+}
+
+/** The frames and texture size (px a side at most) a tier draws its impostors with (crowns.json impostor.tierAtlas). */
+export function tierAtlas(tier = crownTier(), R = IMPOSTOR) {
+  const T = R.tierAtlas?.[tier] ?? R.tierAtlas?.medium;
+  return { frames: T?.frames ?? R.frames, px: T?.px ?? R.frames * R.cell };
+}
+
+/**
+ * The set of an atlas (manifestEntry's, or a raw one) a tier draws: the one of its frames, else the nearest in frames
+ * (a lit one before an unlit one at the same distance); px: the texture size it is drawn at (the tier's, never above
+ * the set's own). null: no set.
+ */
+export function pickSet(entry, tier = crownTier(), R = IMPOSTOR) {
+  const E = entry?.sets && entry.sets.every?.((s) => 'normal' in s) ? entry : manifestEntry(entry, R);
+  if (!E) return null;
+  const want = tierAtlas(tier, R);
+  let best = null;
+  for (const s of E.sets) {
+    const d = Math.abs(s.frames - want.frames);
+    if (!best || d < best.d || (d === best.d && !best.s.normal && s.normal)) best = { s, d };
+  }
+  const s = best.s;
+  return { ...s, px: Math.min(want.px, s.frames * s.cell) };
+}
+
 /** The atlases' folder, served (as render/pbrScans.js serves assets/textures). */
 const atlasBase = () => new URL('../../' + IMPOSTOR.dir + '/', import.meta.url).href;
 
+/** An image scaled down to px a side at most (a canvas; the image itself when it is no bigger or there is no DOM). */
+function fitImage(img, px) {
+  const w = img?.width ?? 0;
+  if (!(w > px) || typeof document === 'undefined') return img;
+  const c = document.createElement('canvas');
+  c.width = c.height = px;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, px, px);
+  return c;
+}
+
 // the frame chosen in the vertex shader (the view from the tree's middle towards the eye, in its frame turned by its
-// yaw, hemi-octahedral), its three frames' atlas cells and weights passed on; the quad faces the camera
-const IMP_VERT_HEAD = `attribute vec4 aImp;\nattribute float aYaw;\nattribute float aFade;\nuniform float uFrames;\nuniform vec3 uEye;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\nvarying float vFade;\n`;
+// yaw, hemi-octahedral), its three frames' atlas cells and weights passed on; the quad faces the camera, its top swung
+// a little down the wind (WP-IMPOSTORS: the tree's own sway, render/trees.js TREE_WIND_GLSL, each on its own beat)
+const IMP_VERT_HEAD = `attribute vec4 aImp;\nattribute float aYaw;\nattribute float aFade;\nuniform float uFrames, uImpTime, uImpWindStr;\nuniform vec2 uImpWindDir, uImpSway;\nuniform vec3 uEye;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad, vYaw;\nvarying float vFade, vSize;\n`;
 const IMP_VERT = `
 vec3 centre = aImp.xyz;
 float size = aImp.w;
@@ -156,54 +266,211 @@ vW = f.x >= f.y ? vec3(1.0 - f.x, f.x - f.y, f.y) : vec3(1.0 - f.y, f.y - f.x, f
 vCell0 = c0; vCell1 = c1; vCell2 = c2;
 vQuad = position.xy + 0.5;
 vFade = aFade;
+vYaw = vec2(cy, sy);
+vSize = size;
 vec3 fw = normalize(toEye);
 vec3 rt = cross(vec3(0.0, 1.0, 0.0), fw);
 rt = length(rt) < 1e-3 ? vec3(1.0, 0.0, 0.0) : normalize(rt);
 vec3 up = cross(fw, rt);
 transformed = centre + (rt * position.x + up * position.y) * size;
+{
+  float hq = position.y + 0.5;
+  float ph = fract(sin(dot(centre.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+  float sw = (uImpWindStr * (0.55 + 0.45 * sin(uImpTime * uImpSway.y + ph)) + 0.06) * uImpSway.x * size * hq * hq;
+  transformed.xz += uImpWindDir * sw;
+}
 vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
 gl_Position = projectionMatrix * mvPosition;
 #ifndef FLAT_SHADED
 vNormal = normalize((modelViewMatrix * vec4(normalize(fw + vec3(0.0, 0.6, 0.0)), 0.0)).xyz);
 #endif
 `;
-const IMP_FRAG_HEAD = `uniform sampler2D uAtlas;\nuniform float uFrames;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad;\nvarying float vFade;\nvec4 impAt(vec2 cell) { return texture2D(uAtlas, (cell + vQuad) / uFrames); }\n`;
+// the normal-depth picture (IMP_LIT): red and green the normal (octEncode, in the tree's frame as baked), blue its
+// depth towards the eye against the tree's middle (0.5; ± half the quad's size), alpha its cover
+const IMP_FRAG_HEAD = `uniform sampler2D uAtlas;\nuniform float uFrames;\nvarying vec2 vCell0, vCell1, vCell2;\nvarying vec3 vW;\nvarying vec2 vQuad, vYaw;\nvarying float vFade, vSize;\nvec4 impAt(vec2 cell) { return texture2D(uAtlas, (cell + vQuad) / uFrames); }
+#ifdef IMP_LIT
+uniform sampler2D uImpNormal;
+#endif
+#if defined(IMP_DEPTH) && !defined(USE_TRANSMISSION)
+uniform mat4 projectionMatrix;
+#endif
+#ifdef IMP_LIT
+void impNd(vec2 cell, float w, inout vec3 n, inout float b, inout float a) {
+  vec4 t = texture2D(uImpNormal, (cell + vQuad) / uFrames);
+  vec2 p = t.rg * 2.0 - 1.0;
+  vec3 q = vec3(p.x, 1.0 - abs(p.x) - abs(p.y), p.y);
+  if (q.y < 0.0) q.xz = (1.0 - abs(q.zx)) * vec2(q.x >= 0.0 ? 1.0 : -1.0, q.z >= 0.0 ? 1.0 : -1.0);
+  float k = w * t.a;
+  n += normalize(q) * k;
+  b += t.b * k;
+  a += k;
+}
+#endif
+`;
 const IMP_FRAG = `vec4 imp = impAt(vCell0) * vW.x + impAt(vCell1) * vW.y + impAt(vCell2) * vW.z;
 if (imp.a < 0.5) discard;
 // (dissolving in over the tree's cards, AAA-8: an even dither, the share vFade of the pixels)
 if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vFade) discard;
+#ifdef IMP_LIT
+// (its albedo as baked, the leaves' own colour and their shade inside the crown: lit below by its normal)
+diffuseColor.rgb = imp.rgb;
+vec3 impAlb = imp.rgb;
+vec3 impN = vec3(0.0);
+float impB = 0.0, impA = 0.0;
+impNd(vCell0, vW.x, impN, impB, impA);
+impNd(vCell1, vW.y, impN, impB, impA);
+impNd(vCell2, vW.z, impN, impB, impA);
+impN = impA > 1e-4 ? normalize(impN) : vec3(0.0, 1.0, 0.0);
+impB = impA > 1e-4 ? impB / impA : 0.5;
+#ifdef IMP_DEPTH
+// (the pixel's depth on the crown's surface, not on the quad: it meets the ground, its neighbours and its own cards there)
+{
+  vec3 ivp = -vViewPosition;
+  ivp += normalize(-ivp) * (impB - 0.5) * vSize;
+  vec4 icp = projectionMatrix * vec4(ivp, 1.0);
+  gl_FragDepth = clamp(0.5 * icp.z / icp.w + 0.5, 0.0, 1.0);
+}
+#endif
+#else
 diffuseColor.rgb *= imp.rgb;
+#endif
 `;
+// (the baked normal, turned from the tree's frame by its yaw into the world's and on into the view's; and its albedo
+// as baked: just before the light is worked out, after the material library's own patches, render/pbr.js, which set
+// the normal from its scan and scale the colour by it)
+const IMP_NORMAL = `#ifdef IMP_LIT
+{
+  vec3 inW = vec3(vYaw.x * impN.x + vYaw.y * impN.z, impN.y, -vYaw.y * impN.x + vYaw.x * impN.z);
+  normal = normalize((viewMatrix * vec4(inW, 0.0)).xyz);
+  diffuseColor.rgb = impAlb;
+}
+#endif
+#include <lights_physical_fragment>`;
+
+const STILL = { uTime: { value: 0 }, uWindStr: { value: 0 }, uWindDir: { value: new THREE.Vector2(1, 0) } };
 
 /**
- * The far trees of a renderer drawn as impostors: per atlas (kind × age class) one instanced quad draw (and its
- * shadow). The atlases are loaded from assets/impostors/manifest.json (written by the bake); a kind with no atlas
- * keeps its cards. `set(list)`: [{ key, centre: [x, y, z], size, yaw }] the trees on their impostors now.
+ * The far trees of a renderer drawn as impostors: per atlas (kind × age class) one instanced quad draw. The atlases are
+ * loaded from assets/impostors/manifest.json (written by the bake; readManifest); a kind with no atlas, or whose
+ * pictures did not load, keeps its cards. The tier's set (pickSet: its frames, its texture size) is taken as the tier
+ * changes (its pictures loaded again). `set(list)`: [{ key, centre: [x, y, z], size, yaw, fade }] the trees on their
+ * impostors now. wind: the trees' uniforms (render/trees.js windU: uTime, uWindStr, uWindDir) for the sway.
  */
 export class ImpostorField {
-  constructor(group) {
+  constructor(group, wind = null) {
     this.group = group;
     this.manifest = null;
     this.meshes = new Map();
     this.textures = new Map();
+    this.pending = new Set();
+    this.broken = new Set();
     this.loading = null;
+    this.spec = null;
+    this.gen = 0;
+    // (each atlas's entry read once, its set once a tier)
+    this.entries = new WeakMap();
+    this.sets = new Map();
     // (the camera in the trees' frame: render/trees.js update)
     this.eye = { value: new THREE.Vector3() };
+    const W = wind ?? STILL;
+    this.windU = { uImpTime: W.uTime ?? STILL.uTime, uImpWindStr: W.uWindStr ?? STILL.uWindStr, uImpWindDir: W.uWindDir ?? STILL.uWindDir, uImpSway: { value: new THREE.Vector2(...(IMPOSTOR.sway ?? [0, 0.9])) } };
   }
 
-  /** The atlases baked (the manifest's keys), loaded once (none in node, or before the bake). */
+  /** The atlases baked (the manifest's keys), loaded once (none in node, or before the bake: the trees keep their cards). */
   load(fetcher = globalThis.fetch) {
     if (this.loading || typeof fetcher !== 'function' || typeof document === 'undefined') return this.loading;
     this.loading = fetcher(atlasBase() + 'manifest.json')
       .then((r) => (r.ok ? r.json() : null))
-      .then((m) => (this.manifest = m?.atlases ? m : null))
+      .then((m) => (this.manifest = readManifest(m)))
       .catch(() => (this.manifest = null));
     return this.loading;
   }
 
-  /** Is there an atlas for this key? */
+  /** An atlas's entry (manifestEntry: version 1 or 2), null when there is none. */
+  entry(key) {
+    const raw = this.manifest?.atlases?.[key];
+    if (!raw || typeof raw !== 'object') return null;
+    if (!this.entries.has(raw)) this.entries.set(raw, manifestEntry(raw));
+    return this.entries.get(raw);
+  }
+
+  /** The set of an atlas the tier draws (pickSet), null when there is none. */
+  setOf(key) {
+    this.retier();
+    const E = this.entry(key);
+    if (!E) return null;
+    let S = this.sets.get(key);
+    if (!S || S.entry !== E) this.sets.set(key, (S = { entry: E, set: pickSet(E) }));
+    return S.set;
+  }
+
+  /** The tier's set changed (render/view.js setQuality → crownTier): its meshes and pictures let go, taken again. */
+  retier() {
+    const T = tierAtlas();
+    const spec = `${T.frames}|${T.px}`;
+    if (this.spec === spec) return;
+    if (this.spec !== null) {
+      this.dispose();
+      this.gen++;
+      this.pending.clear();
+      // (the new set's pictures may be there where the last one's were not)
+      this.broken.clear();
+    }
+    this.sets.clear();
+    this.spec = spec;
+  }
+
+  /**
+   * Is there an atlas for this key, its pictures in? Its pictures are asked for the first time it is (in a browser);
+   * until they are in, or when one failed, false: the tree keeps its cards.
+   */
   has(key) {
-    return !!this.manifest?.atlases?.[key];
+    if (this.broken.has(key)) return false;
+    const S = this.setOf(key);
+    if (!S) return false;
+    const lit = !!(S.normal && IMPOSTOR.lit !== false);
+    const got = this.textures.has(key) && (!lit || this.textures.has(key + '|n'));
+    if (got) return !this.pending.has(key);
+    if (typeof document === 'undefined' || this.pending.has(key)) return false;
+    this.fetch(key, S, lit);
+    return false;
+  }
+
+  /** Its set's pictures loaded (scaled to the tier's size): albedo in sRGB, the normal-depth as data. */
+  fetch(key, S, lit) {
+    const gen = this.gen;
+    let left = lit ? 2 : 1;
+    this.pending.add(key);
+    const done = () => {
+      if (gen !== this.gen) return;
+      if (--left === 0) this.pending.delete(key);
+    };
+    const fail = () => {
+      if (gen !== this.gen) return;
+      this.broken.add(key);
+      this.pending.delete(key);
+      const m = this.meshes.get(key);
+      if (m) m.count = 0;
+    };
+    const one = (file, name, srgb) => {
+      const tex = new THREE.TextureLoader().load(
+        atlasBase() + file,
+        (t) => {
+          const img = fitImage(t.image, S.px);
+          if (img !== t.image) {
+            t.image = img;
+            t.needsUpdate = true;
+          }
+          done();
+        },
+        undefined,
+        fail,
+      );
+      tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      this.textures.set(name, tex);
+    };
+    one(S.albedo, key, true);
+    if (lit) one(S.normal, key + '|n', false);
   }
 
   mesh(key, cap) {
@@ -212,15 +479,13 @@ export class ImpostorField {
     if (m) {
       this.group.remove(m);
       m.geometry.dispose();
+      m.material.dispose();
       m.dispose();
     }
-    const A = this.manifest.atlases[key];
-    let tex = this.textures.get(key);
-    if (!tex) {
-      tex = new THREE.TextureLoader().load(atlasBase() + A.file);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      this.textures.set(key, tex);
-    }
+    const S = this.setOf(key);
+    const tex = this.textures.get(key);
+    const ntex = this.textures.get(key + '|n') ?? null;
+    const lit = !!(S.normal && ntex && IMPOSTOR.lit !== false);
     const g = new THREE.PlaneGeometry(1, 1);
     const size = Math.max(16, cap);
     g.setAttribute('aImp', new THREE.InstancedBufferAttribute(new Float32Array(size * 4), 4));
@@ -230,11 +495,15 @@ export class ImpostorField {
     const mat = matUnique('foliage', {});
     mat.side = THREE.DoubleSide;
     mat.userData.impostor = true;
-    const U = { uAtlas: { value: tex }, uFrames: { value: A.frames ?? IMPOSTOR.frames }, uEye: this.eye };
+    if (lit) mat.defines = { ...(mat.defines ?? {}), IMP_LIT: '', ...(IMPOSTOR.depthOffset ? { IMP_DEPTH: '' } : {}) };
+    const U = { uAtlas: { value: tex }, uImpNormal: { value: ntex }, uFrames: { value: S.frames }, uEye: this.eye, ...this.windU };
     patchShader(mat, 'impostor', (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + IMP_VERT_HEAD).replace('#include <project_vertex>', IMP_VERT);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + IMP_FRAG_HEAD).replace('#include <map_fragment>', '#include <map_fragment>\n' + IMP_FRAG);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + IMP_FRAG_HEAD)
+        .replace('#include <map_fragment>', '#include <map_fragment>\n' + IMP_FRAG)
+        .replace('#include <lights_physical_fragment>', IMP_NORMAL);
     });
     m = new THREE.InstancedMesh(g, mat, size);
     m.frustumCulled = false;
@@ -244,6 +513,7 @@ export class ImpostorField {
     m.receiveShadow = true;
     m.count = 0;
     m.userData.impostorKey = key;
+    m.userData.impostorLit = lit;
     this.group.add(m);
     this.meshes.set(key, m);
     return m;
