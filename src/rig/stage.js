@@ -2150,7 +2150,8 @@ export function mountRig(root, opts = {}) {
    */
   function frameCreatureCloseUp(R) {
     const S = standIn;
-    const F = S && ['dog', 'animal'].includes(S.kind) ? S.figure : null;
+    // (WP-ANIMALEYES: a creature's stand-in too, an ape's or a monkey's: its bones by their names, rig/beastClips.js bonesOf)
+    const F = S && ['dog', 'animal', 'creature'].includes(S.kind) ? S.figure : null;
     if (!F?.root) return 'A close-up of an animal needs the animal on the stage.';
     F.root.updateMatrixWorld(true);
     const named = {};
@@ -5621,7 +5622,15 @@ export function mountRig(root, opts = {}) {
       let tries = 0;
       const most = Math.max(1, (CLOSE_UP.urlWaitS ?? 60) * 10);
       const beast = /^(dog|sp):/.test(qs.get('pick') ?? '');
+      // (WP-ANIMALEYES: a creature of a renderer of its own, ?pick=cr:gorilla: its workbench item its rig file's (no close-up
+      // row of an animal's), so the stage framed on its region once its stand-in is up: frameCreatureCloseUp at its bones)
+      const creature = /^cr:/.test(qs.get('pick') ?? '');
       const go = () => {
+        if (creature) {
+          if (standIn?.kind === 'creature' && standIn.figure) return void frameCloseUp(closeUpRegion(qs.get('closeUp'), 'animal').id);
+          if (++tries < most) setTimeout(go, 100);
+          return;
+        }
         const P = globalThis.__rigWorkbenchPanel;
         const up = !beast || (standIn?.figure?.root && ['dog', 'animal'].includes(P?.curItem?.()?.kind));
         if (P?.setCloseUp && up) return void P.setCloseUp(qs.get('closeUp'));

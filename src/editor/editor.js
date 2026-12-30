@@ -243,10 +243,15 @@ export function placeFacts(z) {
   };
 }
 
-/** The Rig's object the page's address asks for (rig/stage.js reads ?obj=, ?dragon, ?phoenix, ?tab=dragon|phoenix|heli), or null. */
+/**
+ * The Rig's object the page's address asks for (rig/stage.js reads ?obj=, ?dragon, ?phoenix, ?tab=dragon|phoenix|heli,
+ * ?pick=<a value of its Object list>), or null. WP-ANIMALEYES: ?pick= too, else the Rig's selection kept in this browser
+ * was put over the pick once the stage was up (?pick=cr:gorilla opened Soldier 1: a creature's stand-in is no agent the
+ * agent panel keeps, as a species' is).
+ */
 function urlRigKind() {
   const q = new URLSearchParams(location.search);
-  return q.get('obj') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
+  return q.get('obj') || q.get('pick') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
 }
 
 export class Editor {

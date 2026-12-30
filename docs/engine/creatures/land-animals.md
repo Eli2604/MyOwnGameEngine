@@ -342,6 +342,49 @@ program keys changed. Limits: [known limitations](../known-limitations.md). **Fi
 `render/animals.js` (`buildBird`), `render/apes.js`, `render/monkeys.js`, `render/fittedBeast.js` (`skinParts`,
 `faceProbe`), `src/files/rules/creatureFace.json`; test/animalHeads3.test.js.
 
+### The eyes before the skin (WP-ANIMALEYES)
+
+FEAT-470, round 428 (the lead's close-up shots at the close rung: a tiger's eyes under a dark band like a mask with only
+thin yellow crescents at its edges; a horse's only a thin dark crescent on the side of its head; an eagle's near eye
+right but a yellow crescent sticking out of its head's side). One cause for the eyes: a figure's eye ball is mostly
+sunk in its head, only a cap showing, about as wide as the limbus, and the close eye set its iris back under the limbus
+(`eye.recess`), so the iris lay behind the head's (or the hide's) skin and the fur over it. Measured along the eye's
+axis at the iris's middle (× the eye's radius r): the tiger's head surface at 0.44 r out from the ball's middle, its
+limbus at 0.39 r, its iris at 0.21 r; the horse's hide at 0.41 r, its limbus at 0.28 r, its iris at 0.16 r (the cap
+that showed was its dark rim); the cat, the lion, the leopard, the rabbit, the deer, the cattle, the goat, the sheep, the
+fox, the boar and the elephant alike. The birds' eyes stand out of their heads (0.16 r), the dogs' and the squirrel's at
+their surface or before it: unchanged.
+
+- **The close eye moved out** (render/creatureFace.js `eyeOut`, `surfaceOut`, `trisNear`): the head's own surface (a
+  parted creature's head parts but its eyes, pupils and close parts; a skinned beast's hide triangles on its head bone,
+  beastFaceTemplate `hide.tris`) found by rays down the eye's axis at its middle and round it at `fit.eyeRing` × the
+  limbus (`fit.eyeRays` of them); the surface there the middle's or, further out, the ring's mean (a cat's head side is
+  oblique to its eyes, which look ahead: the iris's inner edge stays under the skin there, as the figure's own ball's
+  did). The ball, cornea, pupil, ring and membrane moved out along the axis by what the iris lacks of `fit.eyeClear` × r
+  before it, at most `fit.eyeMost` × r: the tiger's and the lion's by 0.28 r (5.6 and 6.1 mm), the horse's 0.29 r
+  (7.5 mm), the cat's 0.32 r (2 mm), the deer's, the goat's and the sheep's about 0.3 r, the rabbit's 0.2 r, the
+  elephant's 0.14 r, the boar's 0.09 r; the birds, the dogs, the squirrel and the mouse not at all. The eye's plain
+  twin (drawn past the close rungs) stays where it was.
+- **A slit pupil no wider than its iris**: a pupil's width is held by `eye.max` × the limbus, none named the limbus
+  itself (the house cat's slit, opened by the dark and fright, could grow past its ball; now `max` 0.9).
+- **A bird's cere and nares on its beak where it is out of the feathers** (`birdBeak`): the beak's surface found by
+  slices across it (its triangles, not an ellipsoid from its box's middle: an eagle's beak is a low cone of two rings, and
+  the cere laid on it from there stood out of the head's sides, 6.4 cm wide on an 11.6 cm head); its base sits in the
+  head's feathers (an eagle's first third), so the cere and nares are put on the part out of them (`wOn`), the cere
+  reaching `fit.beakTuck` back under them, their sizes × the beak's half width where it comes out (the eagle's cere now
+  3.7 cm wide, hugging the beak; its nares, buried before, now seen). An owl's beak (as long as it is wide) is its beak,
+  not the small hook at its tip.
+
+Tests (test/animalHeads3.test.js): at the close rung every eyed species' pupil (its iris's middle) and cornea before the
+head's surface along the eye's axis, its pupil smaller than its iris however wide it opens, nothing dark of the eye wider
+than its ball (merged, as the Rig's stand-in and the world draw it), the eye ring on the eye's axis and round it; a
+bird's nares out of its head's feathers, its cere no wider than its beak. Close-ups:
+`/?mode=rig&pick=sp:<species>&closeUp=animalHead`; the primates `/?mode=rig&pick=cr:<gorilla|chimpanzee|macaque|capuchin|langur>&closeUp=animalHead`
+(before, a `cr:` pick was undone by the Rig's selection kept in this browser once the stage was up, editor/editor.js
+`urlRigKind`; the stage frames a creature's region at its bones, rig/stage.js `frameCreatureCloseUp`).
+**Files:** `render/creatureFace.js`, `src/files/rules/creatureFace.json` (`fit`, the cat's `eye.max`),
+`editor/editor.js`, `rig/stage.js`; test/animalHeads3.test.js.
+
 ## Mice, snakes and birds
 
 More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):

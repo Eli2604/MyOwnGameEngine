@@ -49,6 +49,11 @@
  * sculptCreatureFace): human-like eyes with their whites (eye.sclera) on followers of their eyes' bones, the painted
  * eyeballs at nothing close up, round pupils by the light, nostrils found on the sculpted nose, lips on the lips' bones.
  *
+ * WP-ANIMALEYES (round 428; the lead's close-ups: a tiger's eyes under a dark band, a horse's a dark crescent, an eagle's
+ * cere out of its head's side): a figure's eye ball is mostly sunk in its head, so the iris set back under the limbus lay
+ * behind the skin; the close eye is moved out along its axis till its iris is before the head's own surface (eyeOut, the
+ * rules' fit), and a bird's cere and nares lie on its beak's own surface where it is out of the feathers (birdBeak).
+ *
  *   CREATURE_FACE                       the rules
  *   faceRules(species)                  → a species' entry (its `as` resolved; 'species:variant' else the species'), or null
  *   ellipsoidOf(geometry, tol?)         → { c, h } an axis-aligned ellipsoid (its box's, else fitted), or null
@@ -64,6 +69,8 @@
  *   beastCreatureFace(F, face, sp, bones)       its close face on its head bone (F.face; F.face.hide its face bones) → bool
  *   sculptCreatureFace(F, sp, face, rest, prims, BI)  a sculpted primate's close face → a holder { root, face, gaze } or null
  *   sculptFaceFollow(holder)            its eyes' followers set to its eyes' bones as posed
+ *   surfaceOut(tris, c, axis, r, ring, rays)  how far out along axis a surface lies: { mid, ring (mean), each }
+ *   eyeOut(tris, c, axis, r, ball)      how far a close eye moves out so its iris is before the surface (≥ 0)
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/creatureFace.json' with { type: 'json' };
@@ -519,11 +526,89 @@ function pupilLens(hw, hh, d, n = 2) {
  */
 function pupilShape(R, r, rl) {
   const kind = R.pupil === 'round' || R.pupil === 'bar' ? R.pupil : 'slit';
-  const lim = (R.max ?? 1e6) * rl;
+  // (WP-ANIMALEYES: none named, the limbus: a cat's slit opened by the dark and fright no wider than its iris)
+  const lim = (R.max ?? 1) * rl;
   if (kind === 'round') return { kind, hw: R.w * r, hh: R.w * r, n: 2, max: lim / (R.w * r), along: 0 };
   if (kind === 'bar') return { kind, hw: R.w * rl, hh: R.h * rl, n: R.square ?? 4, max: lim / (R.h * rl), along: R.along ?? 0.1 };
   return { kind, hw: R.w * r, hh: R.h * rl, n: R.square ?? 2, max: lim / (R.w * r), along: 0 };
 }
+/* ─────────── the close parts on the figure's surface (WP-ANIMALEYES) ─────────── */
+
+/**
+ * The triangles (9 floats each) of meshes in a frame (to: that frame's world matrix inverted), those with a corner or their
+ * middle within reach of p (in that frame). → Float32Array
+ */
+function trisNear(meshes, to, p, reach) {
+  const out = [], M = new THREE.Matrix4(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3();
+  const r2 = reach * reach;
+  for (const o of meshes) {
+    const P = o.geometry?.attributes?.position;
+    if (!P) continue;
+    M.multiplyMatrices(to, o.matrixWorld);
+    const I = o.geometry.index?.array, n = I ? I.length : P.count;
+    for (let t = 0; t + 2 < n; t += 3) {
+      a.fromBufferAttribute(P, I ? I[t] : t).applyMatrix4(M);
+      b.fromBufferAttribute(P, I ? I[t + 1] : t + 1).applyMatrix4(M);
+      c.fromBufferAttribute(P, I ? I[t + 2] : t + 2).applyMatrix4(M);
+      m.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+      if (a.distanceToSquared(p) < r2 || b.distanceToSquared(p) < r2 || c.distanceToSquared(p) < r2 || m.distanceToSquared(p) < r2) out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+  }
+  return Float32Array.from(out);
+}
+const _ray = new THREE.Ray(), _ta = new THREE.Vector3(), _tb = new THREE.Vector3(), _tc = new THREE.Vector3(), _th = new THREE.Vector3();
+/**
+ * How far out along axis (unit) from c a surface (tris: trisNear's) lies: rays down the axis at c and at ring round it
+ * (rays of them), each its outermost hit within [-r, r] of c (a surface past the ball's front is another part's). → the
+ * middle's and the ring's mean ({ mid, ring }; -Infinity: none hit), the ring's rays each its own (each, -Infinity a miss).
+ */
+export function surfaceOut(T, c, axis, r, ring, rays) {
+  const u = new THREE.Vector3().crossVectors(axis, Math.abs(axis.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+  const w = new THREE.Vector3().crossVectors(axis, u);
+  const each = [];
+  for (let k = -1; k < rays; k++) {
+    let best = -Infinity;
+    const an = (k / rays) * Math.PI * 2;
+    _ray.origin.copy(c);
+    if (k >= 0) _ray.origin.addScaledVector(u, Math.cos(an) * ring).addScaledVector(w, Math.sin(an) * ring);
+    _ray.origin.addScaledVector(axis, 2 * r);
+    _ray.direction.copy(axis).negate();
+    for (let i = 0; i + 8 < T.length; i += 9) {
+      _ta.set(T[i], T[i + 1], T[i + 2]);
+      _tb.set(T[i + 3], T[i + 4], T[i + 5]);
+      _tc.set(T[i + 6], T[i + 7], T[i + 8]);
+      if (!_ray.intersectTriangle(_ta, _tb, _tc, false, _th)) continue;
+      const t = 2 * r - _th.distanceTo(_ray.origin);
+      if (t <= r && t >= -r && t > best) best = t;
+    }
+    each.push(best);
+  }
+  const hit = each.slice(1).filter(Number.isFinite);
+  return { mid: each[0], ring: hit.length ? hit.reduce((a, b) => a + b, 0) / hit.length : -Infinity, each: each.slice(1) };
+}
+/**
+ * How far a close eye moves out along its axis so its iris lies before the surface (CREATURE_FACE.fit: eyeClear, eyeRing,
+ * eyeRays, eyeMost): T the surface's triangles and c its middle in one frame, r its radius, ball its eyeBall. The surface
+ * at the iris's middle, or round it on average where that lies further out (a head's side oblique to an eye looking
+ * ahead, a cat's: the iris's inner edge under the skin there, as the figure's own ball is). → ≥ 0
+ */
+export function eyeOut(T, c, axis, r, ball) {
+  const G = RULES.fit ?? {};
+  if (!T?.length) return 0;
+  const S = surfaceOut(T, c, axis, r, (G.eyeRing ?? 0.9) * ball.rLimb, G.eyeRays ?? 8);
+  const s = Math.max(S.mid, S.ring);
+  if (!Number.isFinite(s)) return 0;
+  return clamp(s + (G.eyeClear ?? 0.05) * r - ball.zIris, 0, (G.eyeMost ?? 0.6) * r);
+}
+/** The meshes of a figure's head (its own surface: fur, feathers, plain parts) but those of skip. */
+function headMeshes(F, skip) {
+  const out = [];
+  (F.head?.isObject3D ? F.head : F.root).traverse((o) => {
+    if (o.isMesh && !o.isSkinnedMesh && !skip.has(o) && !F.faceParts?.has(o)) out.push(o);
+  });
+  return out;
+}
+
 /** An eye's turn from looking straight ahead: aim [out, up] (rad), out to its own side (s ±1). */
 const eyeTurn = (aim, s) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-(aim?.[1] ?? 0), s * (aim?.[0] ?? 0), 0, 'YXZ'));
 /** The eyes of a figure: its own (F.eyes), else (a squirrel's, a rabbit's, a mouse's) the two glowing plain balls of its head. */
@@ -673,7 +758,12 @@ export function closeCreatureFace(F, species) {
   // (WP-ANIMALHEADS3: a bird's pupils its figure's dark balls on its eyes (eye.findPupils), not posed by it: their width the light's)
   const found = R.eye?.findPupils && !F.pupils?.length ? pairedEyes(F)?.pupils ?? [] : null;
   const pupilsOf = found ?? F.pupils ?? [];
-  if (R.eye) for (const e of eyesOf(F)) {
+  const eyes = R.eye ? eyesOf(F) : [];
+  // (WP-ANIMALEYES: the head's own surface round the eyes: not the eyes, their pupils, the close parts)
+  const skip = new Set(pupilsOf);
+  for (const e of eyes) e.traverse((o) => skip.add(o));
+  const surface = eyes.length ? headMeshes(F, skip) : [];
+  for (const e of eyes) {
     const E = ellipsoidOf(e.geometry, 0.05);
     if (!E) continue;
     const r = Math.max(E.h.x, E.h.y, E.h.z);
@@ -681,7 +771,12 @@ export function closeCreatureFace(F, species) {
     // (WP-ANIMALHEADS2: turned out to its side and up by the species' aim: a rabbit's, a mouse's eyes on the sides of its head)
     const q = eyeTurn(R.eye.aim, Math.sign(e.position.x + E.c.x) || 1);
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    ball.geo.applyQuaternion(q).translate(E.c.x, E.c.y, E.c.z);
+    // (WP-ANIMALEYES: its iris before the head's skin: the figure's ball sunk in its head shows a cap about as wide as the
+    // limbus, so the iris set back under it lay behind the skin, the fur over it; the close eye moved out along its axis)
+    e.updateMatrixWorld(true);
+    const out = eyeOut(trisNear(surface, new THREE.Matrix4().copy(e.matrixWorld).invert(), E.c, 3 * r), E.c, axis, r, ball);
+    const C = E.c.clone().addScaledVector(axis, out);
+    ball.geo.applyQuaternion(q).translate(C.x, C.y, C.z);
     const farGeo = e.geometry, farMat = e.material;
     // (its iris's colour: the species' where it names one (a dog's eyes, a squirrel's, drawn dark balls far off), else the figure's)
     const colour = R.eye.colour ?? (farMat.color ? [farMat.color.r, farMat.color.g, farMat.color.b] : [0.3, 0.4, 0.1]);
@@ -697,7 +792,7 @@ export function closeCreatureFace(F, species) {
     F.face.twins.push(twin);
     const cornea = closePart(F, new THREE.Mesh(corneaDome(r, ball.rLimb, ball.zLimb, R.eye), corneaMat(R.eye.cornea?.rough ?? 0.03)), e);
     cornea.name = 'cornea';
-    cornea.position.copy(E.c);
+    cornea.position.copy(C);
     cornea.quaternion.copy(q);
     cornea.renderOrder = 1;
     // (its pupil: the nearest of the figure's, a child of the eye now so it closes with it; none (a dog's, a squirrel's):
@@ -714,7 +809,7 @@ export function closeCreatureFace(F, species) {
       closePart(F, pupil, e);
       made = true;
     }
-    const rec = { mesh: e, farGeo, farMat, closeGeo: ball.geo, closeMat, twin, cornea, axis, pupil: null, pupilFar: null, pupilClose: null, made, lit: !!found };
+    const rec = { mesh: e, farGeo, farMat, closeGeo: ball.geo, closeMat, twin, cornea, axis, pupil: null, pupilFar: null, pupilClose: null, made, lit: !!found, c: C, r, rLimb: ball.rLimb, out };
     if (pupil?.isMesh) {
       if (!made) e.attach(pupil);
       const P = pupilShape(R.eye, r, ball.rLimb);
@@ -723,13 +818,13 @@ export function closeCreatureFace(F, species) {
       old.dispose?.();
       F.face.pupilOf.set(pupil, P);
       rec.pupil = pupil;
-      const on = E.c.clone().addScaledVector(axis, ball.zIris + r * 0.03);
+      const on = C.clone().addScaledVector(axis, ball.zIris + r * 0.03);
       rec.pupilFar = made ? on : pupil.position.clone();
-      rec.pupilClose = R.eye.aim ? on : new THREE.Vector3(rec.pupilFar.x, rec.pupilFar.y, E.c.z + ball.zIris + r * 0.03);
+      rec.pupilClose = R.eye.aim ? on : new THREE.Vector3(rec.pupilFar.x, rec.pupilFar.y, C.z + ball.zIris + r * 0.03);
       if (made || R.eye.aim) pupil.quaternion.copy(q);
     }
     // (WP-ANIMALHEADS3: a bird's eye ring round it, its nictitating membrane at its front corner)
-    eyeRims(F, R.eye, e, E.c, q, r, ball);
+    eyeRims(F, R.eye, e, C, q, r, ball);
     F.face.eyes.push(rec);
   }
   // the whiskers and the lips on the muzzle (its pads' shape: shapeCreatureFace)
@@ -927,7 +1022,10 @@ function inHead(F, o) {
   g.computeBoundingBox();
   return { g, E: { c: g.boundingBox.getCenter(new THREE.Vector3()), h: g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5) }, head };
 }
-/** A bird's beak: the plain part in the head's middle, longest along it (not a comb's blade, a wattle, an eagle's hook). */
+/**
+ * A bird's beak: the plain part in the head's middle, longest along it (not a comb's blade, a wattle, an eagle's hook); as
+ * long as it is wide will do (WP-ANIMALEYES: an owl's short hooked cone, not the tiny hook at its tip).
+ */
 function beakOf(F) {
   const head = F.head?.isObject3D ? F.head : null;
   let best = null, bz = 0;
@@ -936,7 +1034,7 @@ function beakOf(F) {
     if (!o.isMesh || Array.isArray(m) || m?.userData?.feather || m?.userData?.fur || (F.face?.eyes ?? []).some((e) => e.mesh === o)) return;
     const { g, E } = inHead(F, o);
     g.dispose();
-    if (Math.abs(E.c.x) < E.h.x * 0.2 && E.h.z > E.h.x && E.c.z > 0 && E.h.z > bz) (bz = E.h.z), (best = o);
+    if (Math.abs(E.c.x) < E.h.x * 0.2 && E.h.z > 0.95 * E.h.x && E.c.z > 0 && E.h.z > bz) (bz = E.h.z), (best = o);
   });
   return best;
 }
@@ -950,20 +1048,36 @@ function birdBeak(F, B) {
   const beak = beakOf(F);
   if (!beak) return;
   const { g, E, head } = inHead(F, beak);
-  const surf = radialSurface(g, E);
-  const out = (p) => _v.copy(p).sub(E.c).divide(E.h).divide(E.h).normalize().clone();
+  const toHead = new THREE.Matrix4().copy(head.matrixWorld).invert();
+  // (WP-ANIMALEYES: the beak's surface as it is, by slices across it: at z (its frame, the head's) and a turn a round its
+  // middle line, its outermost point (a low cone's points, an eagle's two rings, are no ellipsoid: the cere and nares
+  // seen from its box's middle stood out of the head's sides); none hit: the middle line)
+  const BT = trisNear([beak], toHead, E.c, 3 * Math.max(E.h.x, E.h.y, E.h.z)), reach = 3 * Math.max(E.h.x, E.h.y);
+  const slice = (z, a) => {
+    const d = new THREE.Vector3(Math.cos(a), Math.sin(a), 0), at = new THREE.Vector3(E.c.x, E.c.y, z);
+    const s = surfaceOut(BT, at, d, reach, 0, 0).mid;
+    return { p: at.addScaledVector(d, Number.isFinite(s) ? Math.max(0, s) : 0), n: d };
+  };
+  // (a beak's base sits in the head's feathers (an eagle's its first third): its cere and nares on the part out of them,
+  // wOn(w) a place along the whole beak (-1 its base, 1 its tip) put on that part, the cere reaching fit.beakTuck back
+  // under them, their sizes × its half width where it comes out. Where: the head's coat met going back from its tip.)
+  const coat = headMeshes(F, new Set()).filter((o) => o.material?.userData?.feather || o.material?.userData?.fur);
+  const tip = new THREE.Vector3(E.c.x, E.c.y, E.c.z + E.h.z);
+  const zs = surfaceOut(trisNear(coat, toHead, tip, 2.5 * E.h.z), tip, new THREE.Vector3(0, 0, 1), 2 * E.h.z, 0, 0).mid;
+  const wExit = Number.isFinite(zs) ? clamp((tip.z + zs - E.c.z) / E.h.z, -1, 0.6) : -1;
+  const wOn = (w) => wExit + ((w + 1) * (1 - wExit)) / 2, zOf = (w) => E.c.z + w * E.h.z;
+  const zx = zOf(Math.max(-0.98, wExit)), hw = clamp((slice(zx, 0).p.x - slice(zx, Math.PI).p.x) / 2, 0.3 * E.h.x, E.h.x);
   if (B.cere) {
     const C = B.cere, na = 24, nw = 5, pos = [], idx = [];
-    const w0 = -0.98, w1 = -0.98 + 2 * (C.len ?? 0.3);
+    const w0 = Math.max(-0.98, wOn(-0.98) - (RULES.fit?.beakTuck ?? 0.06)), w1 = wOn(-0.98 + 2 * (C.len ?? 0.3));
     for (let j = 0; j <= nw; j++) {
-      const w = w0 + ((w1 - w0) * j) / nw, s = Math.sqrt(Math.max(0, 1 - w * w));
+      const w = w0 + ((w1 - w0) * j) / nw;
       for (let i = 0; i <= na; i++) {
         const a = (i / na) * Math.PI * 2;
-        const u = new THREE.Vector3(Math.cos(a) * s, Math.sin(a) * s, w).normalize();
-        const p = surf(u);
+        const { p, n } = slice(zOf(w), a);
         // (thicker on top, thinning to its front edge and under the beak)
-        const t = (C.thick ?? 0.12) * E.h.x * (0.5 + 0.5 * Math.max(0, u.y)) * (1 - 0.6 * (j / nw) ** 2);
-        p.addScaledVector(out(p), t);
+        const t = (C.thick ?? 0.12) * hw * (0.5 + 0.5 * Math.max(0, n.y)) * (1 - 0.6 * (j / nw) ** 2);
+        p.addScaledVector(n, t);
         pos.push(p.x, p.y, p.z);
       }
     }
@@ -978,7 +1092,7 @@ function birdBeak(F, B) {
     cg.computeVertexNormals();
     // (its normals out of the beak)
     const N = cg.attributes.normal, P = cg.attributes.position, mid = Math.floor(N.count / 2);
-    if (_v.set(P.getX(mid), P.getY(mid), P.getZ(mid)).sub(E.c).dot(new THREE.Vector3(N.getX(mid), N.getY(mid), N.getZ(mid))) < 0) {
+    if (_v.set(P.getX(mid) - E.c.x, P.getY(mid) - E.c.y, 0).dot(new THREE.Vector3(N.getX(mid), N.getY(mid), N.getZ(mid))) < 0) {
       for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
       cg.setIndex(idx);
       cg.computeVertexNormals();
@@ -991,11 +1105,11 @@ function birdBeak(F, B) {
     const N = { rim: false, ...B.nares };
     for (const s of [-1, 1]) {
       const at = N.at ?? [0.55, 0.35, -0.6];
-      const p = surf(new THREE.Vector3(s * at[0], at[1], at[2]).normalize());
-      const n = out(p);
-      const lift = B.cere ? (B.cere.thick ?? 0.12) * E.h.x * (0.5 + 0.5 * Math.max(0, n.y)) : 0;
+      // (at: [across, up] its turn round the beak, its third its place along it)
+      const { p, n } = slice(zOf(wOn(at[2])), Math.atan2(at[1], s * at[0]));
+      const lift = B.cere ? (B.cere.thick ?? 0.12) * hw * (0.5 + 0.5 * Math.max(0, n.y)) : 0;
       p.addScaledVector(n, lift);
-      for (const m of nostrilSlit(N, p, n, E.h.x, s, N.skin ?? [0.1, 0.08, 0.06])) {
+      for (const m of nostrilSlit(N, p, n, hw, s, N.skin ?? [0.1, 0.08, 0.06])) {
         m.name = 'naris';
         closePart(F, m, head);
       }
@@ -1120,6 +1234,14 @@ export function beastFaceTemplate(species, bones, plain, hide) {
       col.push(HC ? HC[i * 3] : 0.3, HC ? HC[i * 3 + 1] : 0.2, HC ? HC[i * 3 + 2] : 0.15);
     }
     out.hide = { pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), col: Float32Array.from(col) };
+    // (WP-ANIMALEYES: its hide's triangles on its head (a corner on it), for the close eyes' place before its skin: eyeOut;
+    // a fitted beast's hide its plain parts too, its eyes on their face bones now, not on its head)
+    const HI = hide.index?.array, nt = HI ? HI.length : HP.length / 3, on = (i) => HS[i * 4] === head && (!HW || HW[i * 4] >= 0.5), tris = [];
+    for (let t = 0; t + 2 < nt; t += 3) {
+      const a = HI ? HI[t] : t, b = HI ? HI[t + 1] : t + 1, c = HI ? HI[t + 2] : t + 2;
+      if (on(a) || on(b) || on(c)) for (const i of [a, b, c]) tris.push(HP[i * 3], HP[i * 3 + 1], HP[i * 3 + 2]);
+    }
+    out.hide.tris = Float32Array.from(tris);
   }
   // (WP-ANIMALHEADS3: nostrils at the end of a chain of bones, an elephant's trunk tip (nostrils.bone): its hide's end
   // there, the way the chain runs, its middle, its radius and colour)
@@ -1251,8 +1373,16 @@ export function beastCreatureFace(F, FT, species, bones) {
     if (e.axis) aim = [Math.atan2(Math.abs(e.axis[0]), e.axis[2]), Math.asin(clamp(e.axis[1], -1, 1))];
     const q = eyeTurn(aim, e.side);
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    const c = local(e.c);
-    if (!ball.placed) (ball.placed = true), ball.geo.applyQuaternion(q).translate(c.x, c.y, c.z);
+    // (WP-ANIMALEYES: its iris before its hide: its plain ball sunk in its head shows a cap about as wide as the limbus, the
+    // iris set back under it lay behind the skin; the close eye moved out along its axis, once for its template)
+    if (!ball.placed) {
+      ball.placed = true;
+      const ec = new THREE.Vector3(...e.c);
+      ball.out = eyeOut(FT.hide?.tris ?? null, ec, axis, r, ball);
+      const C0 = local(e.c).addScaledVector(axis, ball.out);
+      ball.geo.applyQuaternion(q).translate(C0.x, C0.y, C0.z);
+    }
+    const c = local(e.c).addScaledVector(axis, ball.out ?? 0);
     const closeMat = irisMat(R.eye.colour ?? e.colour, R.eye);
     const mesh = closePart(F, new THREE.Mesh(ball.geo, closeMat), headBone);
     mesh.name = 'eye';
@@ -1267,7 +1397,7 @@ export function beastCreatureFace(F, FT, species, bones) {
     const at = c.clone().addScaledVector(axis, ball.zIris + r * 0.03);
     pupil.quaternion.copy(q);
     F.face.pupilOf.set(pupil, PS);
-    F.face.eyes.push({ mesh, farGeo: null, closeGeo: ball.geo, closeMat, cornea, axis, pupil, pupilFar: at, pupilClose: at, made: true });
+    F.face.eyes.push({ mesh, farGeo: null, closeGeo: ball.geo, closeMat, cornea, axis, pupil, pupilFar: at, pupilClose: at, made: true, c, r, rLimb: ball.rLimb, out: ball.out ?? 0 });
   });
   // the nostrils: soft flared slits on the skin where its plain ones were, else on its nose
   const N = R.nostrils;
