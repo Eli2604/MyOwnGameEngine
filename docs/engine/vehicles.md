@@ -163,7 +163,7 @@ Now in [The sea battle](vehicles/sea-battle.md#the-fallen-ragdolls-on-her-deck).
 
 Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended).
 
-## The submarine (src/vehicles/sub/: layout.js, sim.js, world.js, torpedo.js; models/submarine.js, render/submarine.js)
+## The submarine (src/vehicles/sub/: layout.js, sim.js, world.js, torpedo.js; library/models/submarine.json, render/submarine.js)
 
 Now in [The submarine](vehicles/submarine.md#the-submarine).
 

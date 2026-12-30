@@ -11,9 +11,12 @@
  *   layout      a library object with parameters laid for any value (models/layoutModel.js), `file`; `derive` { name:
  *               value } more of its layout's context worked out first (a wheel's axle by its kind); `also` [{ file, when }]
  *               another layout laid with it (a sluice's own pond)
+ *   records     no voxels (WP-MODELFILES4): what it makes, its hooks emit (an agent, a zone, a drawn thing: a time zone's
+ *               record, a troop's prop, the men of a fight pair); its file may be `hidden` from the palette
  *
  * Its parameters: as the editor's (value, min, max, step, options, label), or `tuning: [rig, key]` (the value and range
- * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations).
+ * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
+ * (['patrol']: parameters shared with code, models/recordModel.js PARAM_SETS) are appended to its own.
  *
  * Its hooks, applied in this order (WP-MODELFILES2 added let, doors, set, drop, emit and the values below):
  *   let { name: value }                    names for the values below, worked out in turn (an array also gives name0…)
@@ -41,13 +44,17 @@
  *   record { key, data, params }           a record for the simulation (built[key]: `data` and the placement's `params`)
  *
  * A value: a number, a string, an array or object of values; "$name" (the placement's parameter, h, a let, a repeat's
- * name: as it is), "=…" (a sum of them: rig/rigLayout.js layoutExpr, with mod), "…${name}…" (a string with it in);
+ * name: as it is; "$name.key", "$name.0": a path into it), "=…" (a sum of them: rig/rigLayout.js layoutExpr, with mod), "…${name}…" (a string with it in);
  * { "@if": cond, then?, else? } (a branch missing: the field left out), { "@pick": i, from: list } (the i-th, round
  * again), { "@entry": 'block.key', else } (the layout's library entry's), { "@out": 'list[0].p', else } (what its file
  * built), { "@collect": list, where, item } (an item for each of its file's that match), { "@find": list, where } (the
  * first), { "@point": 'kind.name' } (a kind's point its code works out: rig/kindPoints.js), { "@make": maker, args }
  * (drawing or physics data from numbers: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record
- * from its leaf), { "@literal": v }. A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
+ * from its leaf; a model of records's makers: dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb, models/recordModel.js),
+ * { "@literal": v }, and (WP-MODELFILES4) { "@params": true } (a copy of the placement's parameters), { "@or": [v, …], else? }
+ * (the first that is not null), { "@key": k, from: table, else? } (a table's entry), { "@merge": [obj, …] } (objects
+ * merged in turn: what a spread did), { "@each": repeat, let?, item } (a list made by a repeat, as emit's), { "@rule":
+ * 'file.path' } (a rules file's number: models/recordModel.js RULE_FILES). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
  * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that).
  * An entry's own values (models/entryModel.js): { "@filePoint": type, name?, field?, else? } and { "@filePoints": type,
  * field? } (its file's layout points, laid by its context), { "@ignite": true, else? } (where its fire starts),
@@ -71,6 +78,8 @@ import { NATION_IDS } from '../ai/nations.js';
 // (an entry's own values (@filePoint, @ignite, @furniture, @cell …), its makers, and the entry laid by a context or
 // picked by the placement: models/entryModel.js, WP-MODELFILES3)
 import { entryModel, ENTRY_VALUES, ENTRY_MAKERS } from './entryModel.js';
+// (a model of records' makers, lists, shared parameters and rules files: models/recordModel.js, WP-MODELFILES4)
+import { RECORD_MAKERS, RECORD_LISTS, PARAM_SETS, RULE_FILES } from './recordModel.js';
 
 let REGISTRY = {};
 /** The models a `with` hook may build (models/index.js MODELS). */
@@ -186,13 +195,47 @@ function val(v, c) {
   if (typeof v === 'string') {
     if (v.includes('${')) return v.replace(/\$\{(\w+)\}/g, (_, k) => String(c.ctx[k]));
     if (v.startsWith('=')) return layoutExpr(v.slice(1), c.ctx);
-    if (v.startsWith('$')) return c.ctx[v.slice(1)];
+    if (v.startsWith('$')) {
+      // (a name, or a path into one: "$dress.kit", "$t0.0")
+      const k = v.slice(1);
+      return k in c.ctx || !k.includes('.') ? c.ctx[k] : pathGet(c.ctx, k);
+    }
     return v;
   }
   if (Array.isArray(v)) return v.map((x) => val(x, c)).filter((x) => x !== OMIT);
   if (!isObj(v)) return v;
   if ('@if' in v) return holds(v['@if'], c) ? ('then' in v ? val(v.then, c) : OMIT) : 'else' in v ? val(v.else, c) : OMIT;
   if ('@literal' in v) return clone(v['@literal']);
+  // (WP-MODELFILES4: the placement's parameters, the first value given, a table's entry, objects merged, a list made by
+  // repeats, a rules file's number)
+  if ('@params' in v) return { ...(c.p ?? {}) };
+  if ('@or' in v) {
+    for (const x of v['@or']) {
+      const y = val(x, c);
+      if (y != null && y !== OMIT) return y;
+    }
+    return 'else' in v ? val(v.else, c) : undefined;
+  }
+  if ('@key' in v) {
+    const T = val(v.from, c), y = T?.[val(v['@key'], c)];
+    return y === undefined ? ('else' in v ? val(v.else, c) : undefined) : y;
+  }
+  if ('@merge' in v) return Object.assign({}, ...val(v['@merge'], c).filter(isObj));
+  if ('@each' in v) {
+    const L = [];
+    for (const rc of repeats(v['@each'], c)) {
+      const y = val(v.item, withLets(rc, v.let));
+      if (y !== OMIT) L.push(y);
+    }
+    return L;
+  }
+  if ('@rule' in v) {
+    const s = String(v['@rule']), dot = s.indexOf('.');
+    const R = RULE_FILES[dot < 0 ? s : s.slice(0, dot)]?.();
+    const x = R && dot >= 0 ? pathGet(R, s.slice(dot + 1)) : R;
+    if (x === undefined) console.warn(`fileModel: no rule '${s}' (models/recordModel.js RULE_FILES)`);
+    return clone(x);
+  }
   if ('@pick' in v) {
     const L = val(v.from, c) ?? [], k = Math.round(+val(v['@pick'], c));
     return L.length ? L[((k % L.length) + L.length) % L.length] : undefined;
@@ -217,7 +260,7 @@ function val(v, c) {
     return p;
   }
   if ('@make' in v) {
-    const f = MAKERS[v['@make']] ?? ENTRY_MAKERS[v['@make']];
+    const f = MAKERS[v['@make']] ?? ENTRY_MAKERS[v['@make']] ?? RECORD_MAKERS[v['@make']];
     if (!f) {
       console.warn(`fileModel: no maker '${v['@make']}'`);
       return null;
@@ -314,7 +357,7 @@ function setOp(out, S, c) {
 
 /** The hooks of a model file applied to what its shape built, for a placement's parameters p. */
 export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx } = {}) {
-  let c = { ctx: { ...p, h: p.h ?? h }, out, entry, file, layoutCtx };
+  let c = { ctx: { ...p, h: p.h ?? h }, out, entry, file, layoutCtx, p };
   c = withLets(c, hooks.let);
   for (const D of hooks.doors ?? []) {
     const open = holds(D.open, c);
@@ -404,8 +447,21 @@ function paramsOf(P = {}) {
       return [k, { value: T?.value, min: T?.min, max: T?.max, step: T?.step, label: S.label }];
     }
     if (S.optionsFrom == null) return [k, S];
-    return [k, Object.fromEntries(Object.entries(S).map(([f, v]) => (f === 'optionsFrom' ? ['options', LISTS[v] ?? []] : [f, v])))];
+    const list = LISTS[S.optionsFrom] ?? RECORD_LISTS[S.optionsFrom]?.();
+    if (!list) console.warn(`fileModel: no list '${S.optionsFrom}'`);
+    return [k, Object.fromEntries(Object.entries(S).map(([f, v]) => (f === 'optionsFrom' ? ['options', list ?? []] : [f, v])))];
   }));
+}
+
+/** A model file's parameters with its `paramSets` (parameters shared with code: models/recordModel.js) after them. */
+function allParamsOf(D) {
+  const params = paramsOf(D.params);
+  for (const s of D.paramSets ?? []) {
+    const P = PARAM_SETS[s]?.();
+    if (!P) console.warn(`fileModel: no parameter set '${s}' (models/recordModel.js PARAM_SETS)`);
+    Object.assign(params, P ?? {});
+  }
+  return params;
 }
 
 /** A model from its file (public/library/models/<name>.json): null when it has none. */
@@ -416,7 +472,20 @@ export function fileModel(name) {
     return null;
   }
   const S = D.shape ?? { kind: 'generated' };
-  const params = paramsOf(D.params);
+  const params = allParamsOf(D);
+  if (S.kind === 'records') {
+    // (no voxels: what it makes is what its hooks emit, WP-MODELFILES4)
+    return {
+      label: D.label,
+      about: D.about,
+      ...(D.hidden ? { hidden: true } : {}),
+      params,
+      fromFile: true,
+      build(p = {}, { h = 0.1 } = {}) {
+        return applyHooks({ prims: [] }, D.hooks, p, { h });
+      },
+    };
+  }
   if (S.kind === 'entry' && (S.ctx || S.idParam || S.pick || S.derive || D.clamp || D.generator)) return entryModel(name, D, params);
   if (S.kind === 'entry') {
     return {

@@ -750,7 +750,7 @@ The Fantasy world's forests have their own life (sim/forestLife.js, stepped afte
 
 ### The giant spider
 
-models/giantSpider.js places it; sim/giantSpider.js; render/giantSpider.js. It lives in the fog valley's forest: a
+library/models/giantSpider.json places it; sim/giantSpider.js; render/giantSpider.js. It lives in the fog valley's forest: a
 hunting orb-weaver with legs spanning 3.4 m (`span`), its lair a huge orb web strung between the two pines at the
 stand's east end (2.5 × 4 m, from a hand's breadth over the ground to ~4 m up), its prey hanging wrapped in it
 (`cocoons`).
@@ -791,7 +791,7 @@ stand's east end (2.5 × 4 m, from a hand's breadth over the ground to ~4 m up),
 
 ### Monkeys
 
-models/monkeys.js (a troop); sim/monkeys.js; render/monkeys.js. Macaques in the fog forest's pines, capuchins in the
+library/models/monkeys.json (a troop); sim/monkeys.js; render/monkeys.js. Macaques in the fog forest's pines, capuchins in the
 great forest's rainforest, langurs in its broadleaf woods.
 
 - **The canopy**: per troop, once, a graph of the trees round its home: each tree's foot, the points up its trunk where
@@ -841,8 +841,8 @@ watch you, a burst of alarm calls as they flush.
   and calms again; shot dead, it falls, legs curled; a troop moves between the trees and flees up them; the Fantasy
   forests have them; no NaN, drawn, cost bounded).
 
-**Files:** `sim/forestLife.js`, `models/giantSpider.js`, `sim/giantSpider.js`, `render/giantSpider.js`,
-`models/monkeys.js`, `sim/monkeys.js`, `render/monkeys.js`, `audio/forestSounds.js`.
+**Files:** `sim/forestLife.js`, `library/models/giantSpider.json`, `sim/giantSpider.js`, `render/giantSpider.js`,
+`library/models/monkeys.json`, `sim/monkeys.js`, `render/monkeys.js`, `audio/forestSounds.js`.
 **Limits:** the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no
 path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), and it does
 not leap from tree to tree; its web does not catch arrows or burn, and a cocoon cannot be cut open; a person caught and

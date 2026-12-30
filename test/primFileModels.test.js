@@ -59,3 +59,80 @@ test('the cenote: a terrain feature, its numbers in src/files/rules/cenote.json'
   assert.equal(c.record.roof, Math.floor((6 - R.roof) / 0.25 + 1e-6) * 0.25);
   assert.equal(c.prims.length, 2, 'the bell and the passage carved');
 });
+
+/* ---- stage 4 (WP-MODELFILES4): the placements of records, no voxels ---- */
+
+const RECORDS = ['gravityZone', 'timeZone', 'weatherZone', 'windJet', 'windHose', 'waterVortex', 'teaCup', 'flowerBed', 'groundCover', 'spikeStrip', 'looseProps', 'jetFlight', 'spiderWeb', 'monkeys', 'apes', 'giantSpider', 'kraken', 'submarine', 'dragon', 'climber', 'throwPair', 'wallRunner', 'fightPair', 'actor', 'campPatrol', 'furniturePiece', 'livingRoom'];
+const built = (m, given = {}, h = 0.1) => MODELS[m].build(resolveParams(MODELS[m], given), { h });
+
+test('the 27 placements of records: model files with a records shape, no code of their own, nothing laid but their records', () => {
+  for (const m of RECORDS) {
+    assert.equal(MODEL_DEFS[m]?.shape?.kind, 'records', `${m}: its model file, shape records`);
+    assert.ok(!existsSync(new URL(`src/models/${m}.js`, ROOT)), `${m}: no src/models/${m}.js`);
+    assert.equal(MODELS[m].label, MODEL_DEFS[m].label);
+    if (m !== 'livingRoom') assert.deepEqual(built(m).prims, [], `${m}: no voxels`);
+  }
+  assert.ok(MODELS.flowerBed.hidden && MODELS.groundCover.hidden, 'the vegetation\'s own: hidden from the palette');
+  assert.ok(!MODELS.teaCup.hidden);
+  // (its options from a named list, a parameter set shared with code)
+  assert.ok(MODELS.submarine.params.nation.options.includes('britain'));
+  assert.ok(MODELS.jetFlight.params.formation.options.includes('fingerFour'));
+  assert.ok(MODELS.furniturePiece.params.kind.options.includes('chair') && !MODELS.furniturePiece.params.kind.options.includes('book'));
+  assert.ok(MODELS.campPatrol.params.patrolPath && MODELS.campPatrol.params.leash, 'the patrol\'s drawn path and area (ai/patrol.js)');
+});
+
+test('records: a zone is its parameters, a troop its prop, a stirrer and its crates', () => {
+  const g = built('gravityZone', { strength: 1.6 });
+  assert.deepEqual(g.gravityZone, resolveParams(MODELS.gravityZone, { strength: 1.6 }));
+  const a = built('apes', { count: 5 });
+  assert.equal(a.props[0].type, 'apes');
+  assert.equal(a.props[0].params.count, 5);
+  const v = built('waterVortex', { flotsam: 3, direction: 'clockwise' });
+  assert.equal(v.stirrers[0].dir, -1);
+  assert.equal(v.loose.length, 3);
+  assert.ok(v.loose.every((q) => q.kind === 'crate' && q.onWater));
+  assert.equal(built('windHose', { debris: 0 }).loose.length, 0);
+  const s = built('spikeStrip', { kind: 'spikes', width: 2 });
+  assert.equal(s.tyreHazard.width, 0.5, 'a strip no wider than half a metre; glass its patch');
+  assert.equal(built('spikeStrip', { kind: 'glass', width: 2 }).tyreHazard.width, 2);
+});
+
+test('records: logs by the rules file, a dragon\'s age by its table, the web\'s dew', () => {
+  const R = JSON.parse(readFileSync(new URL('src/files/rules/waterPaths.json', ROOT), 'utf8')).log;
+  const L = built('looseProps', { kind: 'log', count: 2 });
+  assert.equal(L.loose.length, 2);
+  assert.equal(L.loose[0].r, R.r);
+  assert.equal(L.loose[0].mass, Math.round(R.density * Math.PI * R.r * R.r * 2 * R.half));
+  assert.equal(built('looseProps', { kind: 'crate', count: 3, stack: true }).loose.length, 5, 'three crates, two on top');
+  const old = built('dragon', { age: 'ancient', health: 600 }).dragons[0];
+  assert.equal(old.health, 960);
+  assert.equal(old.scaleArmour, 0.2);
+  assert.equal(built('spiderWeb', { dew: 'heavy' }).webs[0].dew, 1);
+  assert.equal(built('spiderWeb', { dew: 'weather' }).webs[0].dew, null);
+});
+
+test('records: the men of a fight pair, an actor, a climber and a patrol', () => {
+  const F = built('fightPair', { style: 'kungfu', heavyB: 10 }).enemies;
+  assert.deepEqual(F.map((e) => e.name), ['Red', 'Blue']);
+  assert.ok(F[0].skills.includes('horseStance') && F[1].bodyKg === 90 && !('bodyKg' in F[0]));
+  const act = built('actor', { act: 'caveDive', dress: 'civilian' }).enemies[0];
+  assert.equal(act.kit.breather, 'scuba');
+  assert.ok(act.looks, 'dressed in his own clothes (ai/archetypes.js dressedAs)');
+  assert.equal(built('actor', { weapon: 'bow' }).enemies[0].kit.primary, 'bow');
+  const c = built('climber', { level: 'regular' }).enemies[0];
+  assert.deepEqual(c.skills, ['vault', 'mantle', 'climbJump', 'rockClimb']);
+  assert.equal(c.archetype, 'climber');
+  const P = built('campPatrol', { count: 4, corners: 4, radius: 10 }).enemies;
+  assert.equal(P.length, 4);
+  assert.equal(P[0].area.corners.length, 4);
+  assert.deepEqual(P.map((e) => e.skill), ['veteran', 'regular', 'regular', 'recruit']);
+  const drawn = built('campPatrol', { patrolPath: '0,0; 10,0; 10,10' }).enemies[0];
+  assert.equal(drawn.area.corners.length, 3, 'a drawn path is the round');
+});
+
+test('records: a furniture piece as bodies, the living room\'s furniture with its fire', () => {
+  const off = built('furniturePiece', { kind: 'chair', lit: false });
+  assert.ok(off.furniture.length && off.furniture.every((f) => f.on === false));
+  const room = built('livingRoom', {}, 0.1);
+  assert.ok(room.prims.length > 0 && room.ignite);
+});

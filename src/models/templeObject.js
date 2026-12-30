@@ -38,7 +38,7 @@ function nicheXs(p) {
  * its children (models/composite.js), each placed in the temple's frame: candles (models/candle.js)
  * on the altar and in the niches, candelabras (models/candelabra.js) either side of the altar and
  * down the nave, braziers (library/models/brazier.json) inside the great door, spider webs
- * (models/spiderWeb.js) in the upper corners and across the openings at the back.
+ * (library/models/spiderWeb.json) in the upper corners and across the openings at the back.
  *   templeObject({ length: 14 }, { x, z, y: 'auto', rotation })
  */
 export function templeObject(params = {}, at = {}) {

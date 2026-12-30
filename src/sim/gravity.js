@@ -1,5 +1,5 @@
 /**
- * Gravity zones (PLAN2 F, models/gravityZone.js): the pull at a point, the world's (9.81 m/s² down)
+ * Gravity zones (PLAN2 F, library/models/gravityZone.json): the pull at a point, the world's (9.81 m/s² down)
  * with the zones over it blended in (a box or a sphere, its edge soft). What falls and flies asks
  * gravityAt: loose pieces and debris (sim/vessels.js), shards (sim/windows.js), leaves and petals
  * (sim/foliage.js), the rigid bodies, the vehicles and the ragdolls (a force on each: installGravity

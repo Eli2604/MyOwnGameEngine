@@ -5,7 +5,9 @@ import { APE, spawnApeTroop, stepApes } from '../src/sim/apes.js';
 import { emitSound } from '../src/ai/perception.js';
 import { MAT } from '../src/sim/materials.js';
 import { depthAt } from '../src/sim/waterShy.js';
-import apesModel from '../src/models/apes.js';
+// (the apes' model is a file since WP-MODELFILES4: public/library/models/apes.json)
+import { MODELS } from '../src/models/index.js';
+const apesModel = MODELS.apes;
 import { costOf, budgetNow, PARALLEL_SLACK } from './costBudget.js';
 
 /**

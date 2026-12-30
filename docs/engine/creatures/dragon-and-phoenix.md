@@ -95,7 +95,7 @@ and stamps' impacts); under *Nature* `age` (young ×0.6 health, thin scales; anc
 scales), `fireCapacity`, `aggression` (how long it fights before it flees), `scaleArmour`. The Rig page's Dragon tab has the wing acts *Wing hit: lands* and *Wing shot: falls*.
 Its numbers (body plan, wings, snatch, blows, walls) are the tuning of
 `public/examples/rigs/dragon.rig.json`, live in the Rig workbench's Tuning.
-**Files:** `src/models/dragon.js` (lair, route, options), `src/ai/dragon.js` (how it moves and
+**Files:** `public/library/models/dragon.json` (lair, route, options), `src/ai/dragon.js` (how it moves and
 hunts, `WING`), `src/render/dragon.js` (its look, `poseBody`, `filesReady`),
 `public/library/objects/creatures/fantasy/dragon/figure.glb`, `public/examples/rigs/dragon.rig.json`.
 History: [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures),
@@ -129,7 +129,7 @@ Without an action it crawls; where there is no way on foot, it flies. The island
 
 Seeing prey, a noise or a wound interrupts the round; afterwards it goes on. With an empty route
 it rests in its lair, now and then flies round the island, lands somewhere to crawl about, and
-goes home. *At the start: route* (`models/dragon.js` `start`) sends it off on its round at once.
+goes home. *At the start: route* (`library/models/dragon.json` `start`) sends it off on its round at once.
 
 ## It breaks walls
 

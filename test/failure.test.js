@@ -143,7 +143,7 @@ test('cloth and crush agree at their boundary: a curtain and a plaster sheet of 
   }
 });
 
-test('in the world: a wall runner barging (models/wallRunner.js move barge) runs through a plasterboard wall, a walker is stopped', () => {
+test('in the world: a wall runner barging (library/models/wallRunner.json move barge) runs through a plasterboard wall, a walker is stopped', () => {
   for (const [speed, through] of [[5, true], [1.4, false]]) {
     const sim = createSimulation({
       world: { size: [12, 4, 8], h: 0.1, ground: 'soil' },

@@ -71,7 +71,7 @@ Before starting, seed the flaky tests listed in [TODO.md](TODO.md). Every featur
 - Props come from `build() → props:[{type}]` and are drawn by a `case` in [render/props.js](../../../src/render/props.js), with `PROP_LOD`.
 
 **Design.**
-- **Model `spiderWeb`** ([models/spiderWeb.js](../../../src/models/spiderWeb.js)). Params:
+- **Model `spiderWeb`** ([models/spiderWeb.js](../../../public/library/models/spiderWeb.json)). Params:
   - kind (orb, sheet, cobweb tangle)
   - radius
   - radial count

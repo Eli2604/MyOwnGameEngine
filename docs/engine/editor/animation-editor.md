@@ -733,7 +733,7 @@ src/files/rules/handReach.json, the kind `stile` (a ladder's side gripped: the f
   shifts his body under them; `endIdle` (or the act no longer called) lets go, the hands eased off by their kind's
   `out`. The hold found once a place (`e.idleHold`, again past `idle.moved`); none tagged: railLean and wallLean
   take what the voxels show (`findLean`). `opts.face` turns him to a rail, a wall or a ladder.
-- **Wired**: the actor's acts (models/actor.js, sim/acts.js `stepActors`): **railLean**, **wallLean**, **barRest**,
+- **Wired**: the actor's acts (library/models/actor.json, sim/acts.js `stepActors`): **railLean**, **wallLean**, **barRest**,
   **ladderHold**, on for `idle.actor.lean` 12 s then free `rest` 4 s, again (the scene *Men at work*, actsYard: a man
   at the fence's rail, one with a hand on a brick wall). **The frigate's crew at her rail** (ai/crews/crew.js
   `IDLE_POSE.rail`): his spot's rail found in `frigateHolds`, his hands on it through the hook (`pose.touch`; no IK

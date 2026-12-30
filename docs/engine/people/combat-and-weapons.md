@@ -475,10 +475,10 @@ frame on the sim's body: render/enemies.js):
   tumbles with you, into the wall or down the drop, then you get up.
 - **Cost**: nothing unless someone is in the air; ~0.03 ms a thrown man a step.
 
-**Use:** the *Dojo yard* scene (`?scenario=dojo`): three sparring pairs (`models/throwPair.js`),
+**Use:** the *Dojo yard* scene (`?scenario=dojo`): three sparring pairs (`library/models/throwPair.json`),
 thrown into a brick wall, off a terrace and onto open ground, again and again.
 **Files:** `src/ai/thrown.js`, `src/sim/thrown.js`, `src/operator/ragdoll.js`, `src/render/enemies.js`,
-`src/models/throwPair.js`.
+`public/library/models/throwPair.json`.
 
 ## Close combat beyond the blow: disarms, kicks, takedowns, counters
 
@@ -552,7 +552,7 @@ knife you take: G stabs with it (sim/wounds.js, where the plates are not); a pis
 with the rounds it had; E picks one up off the floor. A man's disarm takes yours (into his hand, or
 onto the floor); his takedown sends you down as a body.
 
-**Use (scenes):** the fight pairs (models/fightPair.js, sim/closeCombat.js `stepFightPairs`): two
+**Use (scenes):** the fight pairs (library/models/fightPair.json, sim/closeCombat.js `stepFightPairs`): two
 men fighting bout after bout, a style each (knife, pistol, holster, kicks, grapple), their
 experience and trees set by it, the second man heavier by a parameter; a bout ends with one beaten
 (health under 30), held at gunpoint, or after 45 s; then they walk back to their marks, whole again.
@@ -566,7 +566,7 @@ a man hold (m.ccHeld: the rig's knife in his fist, a pistol; m.ccHolster: the ri
 holster).
 
 **Files:** `src/ai/closeCombat.js`, `src/sim/closeCombat.js`, `src/sim/flung.js`,
-`src/render/closeCombat.js`, `src/models/fightPair.js`, `src/operator/rig.js`.
+`src/render/closeCombat.js`, `public/library/models/fightPair.json`, `src/operator/rig.js`.
 **Tests:** test/closeCombat.test.js (balance, the odds by skill, weight and a hurt arm, the disarms,
 the kicks, the takedowns, the pin and the turn-over, the counters, the AI's choice by situation, the
 tree and the clips, the player's keys, the flung body, the dropped knife sliding and kicked, a
@@ -609,9 +609,9 @@ square on his feet), `air` ([from, to] s off the floor), `spin`, `low` (hands on
   Alt+G / V / B.
 - **Clips** (operator/rig.js `MARTIAL_CLIPS`): one per move; `ginga` and `horseStance` loop.
 
-**Use:** you: Alt+G / Alt+V / Alt+B. Fight pairs (models/fightPair.js): styles `tricking`,
+**Use:** you: Alt+G / Alt+V / Alt+B. Fight pairs (library/models/fightPair.json): styles `tricking`,
 `capoeira`, `kungfu`, `arts`. Scene: `?scenario=martialYard`.
 **Files:** `src/ai/martialArts.js`, `src/ai/closeCombat.js`, `src/sim/closeCombat.js`,
-`src/operator/rig.js` (MARTIAL_CLIPS), `src/models/fightPair.js`.
+`src/operator/rig.js` (MARTIAL_CLIPS), `public/library/models/fightPair.json`.
 **Tests:** test/moves.test.js.
 History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)

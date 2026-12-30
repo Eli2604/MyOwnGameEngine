@@ -36,7 +36,7 @@ models/temple.js, scene `temple`: an object of objects ([models](models.md#objec
 (`templeObject(params, at)`): candles on the altar and in the wall niches (models/candle.js), candelabras either side
 of the altar and down the nave (models/candelabra.js), braziers inside the great door (models/brazier.js: its shape
 the file props/lights/bronze-brazier, its legs and bowl laid for its height and radius, its fire at the file's heater
-point), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of them can be moved,
+point), spider webs in the corners and across the back openings (library/models/spiderWeb.json). Any of them can be moved,
 removed or changed in the editor like any other object.
 
 ## The sea colossus

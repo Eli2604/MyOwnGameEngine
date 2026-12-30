@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { clipObjectOf, clipObjectState, clipLength, clipObjectTracks } from '../src/sim/clipObjects.js';
 import { PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS, phonePlace, phonePlaceAt, phoneSteps, stepsLength, phoneAnimAt, phoneHandPose, murmurLine, residentPhone, actorPhone, hash01 } from '../src/sim/phoneCalls.js';
-import { ACTOR_ACTS } from '../src/models/actor.js';
+// (the actor's acts: its model file's act options, public/library/models/actor.json, WP-MODELFILES4)
+import { MODELS } from '../src/models/index.js';
+const ACTOR_ACTS = MODELS.actor.params.act.options;
 import { clipObjectEdits } from '../src/rig/clipObjectEdits.js';
 
 const len = (v) => Math.hypot(...v);

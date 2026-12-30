@@ -39,7 +39,7 @@
   },
   "types": {
     "wind": { "label": "Wind", "icon": "🌬", "colour": "#4fc3f7", "law": "jet", "speed": 8, "nozzle": 0.8, "spread": 14, "range": 6, "note": "a broad wind (sim/stirrers.js jetWind): m/s at its mouth, its mouth's radius m, its spread ° and reach m" },
-    "fan": { "label": "Fan", "icon": "🌀", "colour": "#26c6da", "law": "jet", "speed": 12, "nozzle": 0.25, "spread": 10, "range": 3, "note": "a fan or blower (models/windJet.js's jet)" },
+    "fan": { "label": "Fan", "icon": "🌀", "colour": "#26c6da", "law": "jet", "speed": 12, "nozzle": 0.25, "spread": 10, "range": 3, "note": "a fan or blower (library/models/windJet.json's jet)" },
     "blast": { "label": "Blast", "icon": "💥", "colour": "#ff7043", "law": "blast", "kg": 0.02, "note": "kg of TNT (sim/blastLaw.js blastAt: its side-on overpressure, out from it)" },
     "well": { "label": "Gravity well", "icon": "🧲", "colour": "#ba68c8", "law": "well", "pa": 120, "radius": 0.6, "note": "a pull towards it: pa Pa at it, falling off past radius m (1 / (1 + (r/radius)^2))" }
   }

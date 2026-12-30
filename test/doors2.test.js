@@ -7,7 +7,9 @@ import { CLIP_OBJECT_RULES, clipObjectOf, clipLength, handTargets, pivotFor, set
 import { DOOR_WALK, doorWay, startDoorWalk, stepDoorWalk, walkDoorAhead, pastDoor } from '../src/sim/doorWalk.js';
 import { clipObjectEdits, loadClipObjectEdits, CLIP_OBJECT_EDITS_KEY } from '../src/rig/clipObjectEdits.js';
 import { SquadAI } from '../src/ai/squad.js';
-import { ACTOR_ACTS } from '../src/models/actor.js';
+// (the actor's acts: its model file's act options, public/library/models/actor.json, WP-MODELFILES4)
+import { MODELS } from '../src/models/index.js';
+const ACTOR_ACTS = MODELS.actor.params.act.options;
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { visit } from '../src/sim/acts.js';
 

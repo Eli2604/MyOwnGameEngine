@@ -172,7 +172,7 @@ export class World {
     this.dragons = []; // dragons (see ai/dragon.js): flying, crawling, fire-breathing predators
     this.dogs = []; // working dogs (sim/dogs.js)
     this.animals = []; // cats, squirrels, rabbits (sim/animals.js)
-    this.flights = []; // flights of jets in formation (ai/flight.js, models/jetFlight.js)
+    this.flights = []; // flights of jets in formation (ai/flight.js, library/models/jetFlight.json)
     this.helis = []; // helicopters (ai/helicopter.js, models/helicopter.js): spec, and its Helicopter as .ai
     this.phoenixes = []; // a phoenix locked in the catacombs (see ai/phoenix.js)
     this.sprinklers = []; // { p, bulb, actT, rti, rate, radius, active }

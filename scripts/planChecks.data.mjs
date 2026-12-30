@@ -3175,6 +3175,13 @@ export const CHECKS = {
         'Open `/?scenario=squadRange`: a gunner climbs the raised deck\'s stairs as overwatch. Open `/?scenario=furnishedHouse` and `/?scenario=officeMovie`: the furniture as bodies, the office block\'s finishes (panels, ceilings, doors) as before.',
         'In Edit world pick a house: the House panel (writes its file) still shows the generator\'s parameters; change Storeys: a new file is written and the scene names it. Pick a brazier, set its radius to 0.5: a wider bowl and a bigger fire. Pick the temple: Its file shows buildings/temple.'],
       answer: 'Do these scenes look and play as before? Does the house panel still write a new house?', state: 'waiting' },
+    { wp: 'WP-MODELFILES4', title: 'The zones, the forest\'s creatures, the kraken, the submarine, the dragon and the showcase men from their model files, as before', link: '/?scenario=timeLab',
+      steps: ['Open the link: the time zones (a stasis, a slow one) hold what crosses them as before; open `/?scenario=gravityLab`: the gravity zones as before.',
+        'Open `/?scenario=apeGlade` and `/?scenario=spiderForest`: the gorillas behind their silverback, the giant spider in its web between two trunks, the monkeys in the trees.',
+        'Open `/?scenario=kraken` and `/?scenario=submarine`: the kraken takes a ship; the submarine dives and attacks. Open `/?scenario=dragonSiege`: the dragon rests, flies its round and attacks the walls.',
+        'Open `/?scenario=fightYard`, `/?scenario=martialYard`, `/?scenario=wallCourse` and `/?scenario=actsYard`: the fight pairs, the wall runners and the actors (sitting, a bow, leaning on the rail, a phone call) as before; `/?scenario=heliBattle`: the cup of tea steaming.',
+        'In Edit world add a Soldier squad on patrol: its Parameters as before, with the drawn path and area at the end (draw a path: they walk it); add a Furniture piece: its Kind lists the pieces (no book); a Jet flight: its Formation lists the formations.'],
+      answer: 'Do these scenes look and play as before? Are the patrol\'s, the furniture piece\'s and the jet flight\'s parameters as before?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

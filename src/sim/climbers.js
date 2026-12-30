@@ -4,7 +4,7 @@ import { rockFrame } from '../ai/climb.js';
 import { bodyLanding } from './impact.js';
 
 /**
- * The climbers of a scene (models/climber.js): each at the foot of a lane of the nearest rock,
+ * The climbers of a scene (library/models/climber.json): each at the foot of a lane of the nearest rock,
  * up it (ai/climbAI.js: his pose drawn by render/enemies.js), a rest on top, an abseil down its
  * face, and again. A climber is held (guardCtl): no guard or squad AI moves him. One who comes
  * off falls limp (ai/climbAI.js: a ragdoll in render/enemies.js), lands (sim/impact.js

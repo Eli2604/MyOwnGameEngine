@@ -19,7 +19,7 @@
  *   murmurLine(clock)            what his lips say on the call now
  *   residentPhone(e, now, o)     a city resident's calls (src/world/life/life.js): the clip to show (e.anim) or null;
  *                                o: { standing (at a place, idle), left (s he stays there), id, age }
- *   actorPhone(kind)             an actor's act (sim/acts.js: models/actor.js's phone, phoneText): its steps
+ *   actorPhone(kind)             an actor's act (sim/acts.js: library/models/actor.json's phone, phoneText): its steps
  */
 import RULES from '../files/rules/phoneCalls.json' with { type: 'json' };
 import { clipLength } from './clipObjects.js';
@@ -163,7 +163,7 @@ export function residentPhone(e, now, o = {}) {
   return steps[0].anim;
 }
 
-/** An actor's phone act (sim/acts.js: models/actor.js's phone, phoneText): its steps, the talk the rules' actor's. */
+/** An actor's phone act (sim/acts.js: library/models/actor.json's phone, phoneText): its steps, the talk the rules' actor's. */
 export function actorPhone(kind = 'call') {
   const A = RULES.actor;
   return phoneSteps(kind, (kind === 'text' ? A.textFor : A.callFor)[0]);

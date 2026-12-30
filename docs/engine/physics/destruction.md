@@ -45,7 +45,7 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   size (~100 cells at 0.1 m), its lumps and dust falling, at √(v² − 2W/m); short of it the wall cracks (the work done
   counts the next time) and he is stopped. A thick wall stops him whole. 12.5 mm plasterboard takes 198 J, 2 cm plaster
   317 J: an 80 kg man at 5 m/s (1000 J) goes through both (4.5 and 4.1 m/s after), at a walk (1.4 m/s, 63 J) neither.
-  Event `wallBroken` { through, v, vOut, work }. The parkour course's runners (models/wallRunner.js) with the move
+  Event `wallBroken` { through, v, vOut, work }. The parkour course's runners (library/models/wallRunner.json) with the move
   `barge` run straight on into a thin wall (sim/wallMoves.js).
 - **The AI and the player** (sim/crush.js `bargeBlocked(sim, m, dir, v)`, FEAT-363 stage 2): a man whose step is
   blocked at a run (v ≥ `body.bargeSpeed` 2 m/s: the AI's run 2.6 m/s, the player's sprint 2.2 m/s) shoulders the thin
@@ -388,7 +388,7 @@ it climbs ~600 kN):
   wrecked; the tank rides up over what is left (`c.td.over`, sim/tankDynamics.js: its hull pitches over
   it).
 - **Loose things** (world.loose: crates, drums): flattened and broken under its tracks (`o.broken`, drawn
-  flat by render/loose.js; a rigid body taken out of the world). models/looseProps.js puts a row of them
+  flat by render/loose.js; a rigid body taken out of the world). library/models/looseProps.json puts a row of them
   (or a stack of crates) in a scene.
 - **Trees**: a small one (trunk ≤ 0.22 m radius, `SNAP_R`) snapped at its foot and felled forward
   (sim/trees.js `fellTree`); one of 0.4 m or more stops it.
@@ -438,7 +438,7 @@ wall).
     built once and when a pane breaks (5–25 ms each).
 - **The shafts** between glass and floor are drawn only where the air scatters light (`shaftAir`):
   outdoors fog, mist (air near saturation), rain, falling snow, smoke (the air grid's), a sandstorm's or
-  a blast's dust (sim/senses.js `dustAt`); indoors a weather zone's `dust` (models/weatherZone.js, 0..1).
+  a blast's dust (sim/senses.js `dustAt`); indoors a weather zone's `dust` (library/models/weatherZone.json, 0..1).
   In clean air no shaft. Then 6 (beam tier 1) or 10 (tier 2) additive slices between window and patch,
   each the window's transmission (coloured, with the came lattice, through stained glass), fading
   toward the floor; none at beam tier 0.

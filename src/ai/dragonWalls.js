@@ -47,7 +47,7 @@ import { tuned } from '../rig/rigTuning.js';
  * The AI (ai/dragon.js): hunting on the ground with a wall between it and its prey it plans a
  * breach (`planBreach`: timber: its fire; masonry its charge can break: a charge, else its fire
  * first to weaken it; prey up on a wall top within its tail's reach: a sweep); attacking a castle
- * its route says what to do where (`charge`, `sweep`, `burn` at a waypoint: models/dragon.js).
+ * its route says what to do where (`charge`, `sweep`, `burn` at a waypoint: library/models/dragon.json).
  *
  *   wallAhead(sim, from, dir, range, lo, hi)   the first thing built along a line → { p, i, s, M, thick, timber, work }
  *   planBreach(ai, d, w, T)                    → { kind, at, ... } | null

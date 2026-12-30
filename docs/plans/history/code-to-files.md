@@ -331,6 +331,38 @@ the furnished house's file id to its design. **Kept in code from this stage, wit
   sim/createSimulation.js, the prebuild worker, tools/authoring/makeCity.mjs). Its labels, curtain colours and portal
   offsets to a rules file in stage 8.
 
+**Done in stage 4** (WP-MODELFILES4, round 416, 2026-12-31: the first half of the 45 record placements): 27 placements
+that lay no voxels are **model files** with a new shape, `records` (nothing laid: what it makes is what its hooks
+`emit`), on the one runner: the zones and stirrers (gravityZone, timeZone, weatherZone, windJet, windHose, waterVortex),
+the drawn things (teaCup, flowerBed and groundCover, `hidden` as their code was, spikeStrip, looseProps, spiderWeb), the
+creatures and craft a prop or record stands for (monkeys, apes, giantSpider, kraken, submarine, dragon, jetFlight), the
+showcase men (climber, throwPair, wallRunner, fightPair, actor, campPatrol) and the furniture as bodies (furniturePiece,
+livingRoom). The runner gained (models/fileModel.js) `{ "@params": true }` (the placement's parameters: a zone's record,
+a troop's prop), `@or` (the code's `??`), `@key` (a table's entry), `@merge` (a spread), `@each` (a list made by a
+repeat: the patrol's round), `@rule` (a rules file's number: a log's, waterPaths.json), paths into a name (`"$clothes.kit"`)
+and `hypot` in the sums (rig/rigLayout.js); a file's `paramSets` (the patrol's drawn path and area, shared with every
+patrolling man: ai/patrol.js PATROL_PARAMS) and `hidden`; the engine code the files name is listed in one small module,
+models/recordModel.js (makers `dressedAs`, `drawnPatrol`, `placed`, `livingRoomPrims`, `hexToRgb`; lists `formations`,
+`furniturePieces`; the parameter set `patrol`; the rules file `waterPaths`). What was a table in the code is the file's
+data now: the dragon's ages (health and scales by age), the fight pair's skill trees by style, the climber's skills by
+level, the web's dew. Behaviour stayed where it was already (the sim/ and ai/ modules each record names: sim/apes.js,
+sim/thrown.js, ai/closeCombat.js …; the men's skills and clothes from ai/skills.js and ai/archetypes.js): what the deleted
+code held was placement and the tables above, no behaviour of its own. The broken glass a spike strip lays moved to the
+sim (sim/tyres.js `glassPatch`, read by models/voxelizer.js). Built the same, compared with a throwaway script against
+integrate-dec24 (every record the build makes, the parameter list and label; defaults, every placement in public/ (scenes,
+groups, rigs), each parameter at its min, max, a step on and each option, at 0.1 and 0.25 m voxels: 1533 cases): all
+identical. The 27 src/models/*.js deleted; the tests that imported them read the model (`MODELS.actor.params.act.options`,
+the web's record from `MODELS.spiderWeb`).
+**Left for stage 4b** (18): agentGroup, formation, squad, enemy, animal, dog, seaLife, cavalry, helicopter, suv, camera,
+light, portrait, imported, scannedProp, statue, groundProp, treeObjects. Not kept for a reason of their own but because
+each module is more than its placement: tables and functions other code imports (animal's and dog's species and breeds:
+some 50 modules of sim/, render/, ai/, rig/; seaLife's SEA_SPECIES: sim/ and render/; squad's squadMen and enemy's guardKit
+and trackSpecOf: the editor, rig/stage.js, the tests; agentGroup's expandGroup and formation's drillTree; suv's SUV_PARTS:
+render/cars.js, sim/ordnance.js; light's LIGHT_KINDS and LIGHT_WHEN: the editor's light tools; portrait's portraitStep:
+sim/acts.js; imported's importedParams and embedDef: the editor, the story; scannedProp's ASSETS), so each table moves to a
+data, rules or creature file first; and the few that lay prims (statue, scannedProp, imported, groundProp) from their
+objects. treeObjects is the trees' palette (the user's decision 2026-12-19: trees stay procedural), not records: it stays.
+
 **The 201 files of src/models after stage 1**, by kind, and the plan for each (counts: 27 over baked files, 45
 records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 45 not models, 25 kept in code):
 
@@ -339,7 +371,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Param list over a baked file** (`primModel`, 12) | castle, castleCourt, cryptChapel, dustyAltar, fairground, frigate, hallway, riverCamp, seaColossus (+causeway, waystone), shipSection, spaceship, waterWorks (spout, hoseJet, sluice, waterWheel, tipFrame; layouts, and flume, cistern, weir, canalLock, culvert with them) | **done in stage 2**: model files, their passes as hooks; the .js deleted |
 | **Param list over an entry or layout** (12) | brazier, deck, droneCamp, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse, villageProp, cityBuilding | params into the entry's `params` (the layout models' way) or a model file; their fires, lights and doors as hooks; the .js deleted (stage 3). Done (round 415): nine model files; droneCamp, villageProp and cityBuilding kept, the reasons above |
 | **Mixed** (3) | carrier (carrierBelow a file; the jet and the flight deck lay 16 shapes), militaryBase (four files; blast walls and roads any length), surveillance (the guarded office a file; cameras, cabinets, racks, monitors, mirrors 10 shapes) | the files' halves **done in stage 2** (model files: carrierBelow, hqBuilding, barracks, helipad, guardPost, guardedOffice); the rest as layouts with parameters (the brazier's way: a library object for any value, stage 6) |
-| **Records, no voxels** (45: a placement that makes agents, zones or drawn things) | actor, agentGroup, animal, apes, camera, campPatrol, cavalry, climber, dog, dragon, enemy, fightPair, flowerBed, formation, furniturePiece, giantSpider, gravityZone, groundCover, groundProp, helicopter, imported, jetFlight, kraken, light, livingRoom, looseProps, monkeys, portrait, scannedProp, seaLife, spiderWeb, spikeStrip, squad, statue, submarine, suv, teaCup, throwPair, timeZone, treeObjects, wallRunner, waterVortex, weatherZone, windHose, windJet | model files with a generic `emit` hook (the record under its key, the placement's parameters in it); the agents' behaviour in their rig and agent files (FEAT-206); the few prims some lay (animal, dog, imported, scannedProp, statue) from their objects (stage 4) |
+| **Records, no voxels** (45: a placement that makes agents, zones or drawn things) | actor, agentGroup, animal, apes, camera, campPatrol, cavalry, climber, dog, dragon, enemy, fightPair, flowerBed, formation, furniturePiece, giantSpider, gravityZone, groundCover, groundProp, helicopter, imported, jetFlight, kraken, light, livingRoom, looseProps, monkeys, portrait, scannedProp, seaLife, spiderWeb, spikeStrip, squad, statue, submarine, suv, teaCup, throwPair, timeZone, treeObjects, wallRunner, waterVortex, weatherZone, windHose, windJet | model files with a generic `emit` hook (the record under its key, the placement's parameters in it); the agents' behaviour in their rig and agent files (FEAT-206); the few prims some lay (animal, dog, imported, scannedProp, statue) from their objects (stage 4). Done (round 416): 27 model files with a `records` shape (above); the other 18 stage 4b, the reasons above |
 | **Small props laid in code** (29) | alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, furniture, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window, windTurbine, woodPile | library objects; those sized by their parameters (a wall, a fence, a window, a woodpile) layouts with parameters; their fires and lights hooks (stage 5) |
 | **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5) |
 | **Vehicles laid in code** (6) | car, motorcycle, rocketTruck, navalLauncher, rowBoat, tank | layouts with parameters per kind (colour, size, load as numbers in the layout), the hull format agreed with the frigate's for the boats (stage 6) |
@@ -349,13 +381,15 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Kept in code, with the reason** (25, +1 in stage 2) | voxelizer, primFile, fileModel, layoutModel, buildingFile, composite, index, generatedFiles, meshVoxels, meshTools, util | the engine's loaders: they read the files (no content) |
 | | droneCamp, villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (no polar repeat in the layout format); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city's in stage 8) |
 | | entryModel, modelGenerators (stage 3) | the runner's entry values and the house's generator (an authoring panel that writes files): engine code, no content |
+| | recordModel (stage 4) | the engine code a model file of records names (makers, lists, a shared parameter set, a rules file): engine code, no content |
 | | wheelDrawn (stage 2, from waterWorks) | a water wheel's drawn shapes from its numbers and its library entry's wheel block: drawing code the water wheel's model file (`@make`) and the mill share, not a model |
 | | tree, treeKinds, treeFoot, treeGrowth, vegetation, climbRock | the user's decision (2026-12-19): trees, plants and the climbing rock stay procedural; their numbers to rules files (stage 8) |
 | | terrain, terrainLayer, terrainCharacter, terrainHeightmap, terrainRebuild | the terrain engine: it lays a land's voxels from its heightmap and layers (data), sculpted in the editor; to world/gen/terrain (stage 8) |
 | | rope, cable, curve | swept along the placement's own path between its ends (any run): a file a run would be absurd; their profiles and numbers in rules (cableShapes.json exists) |
 
 **Later stages** (one agent each, rounds 414–420 in [PLAN.md](../PLAN.md), FEAT-200): 2 the twelve `primModel` lists and
-the mixed models' baked halves to model files; 3 the entry and layout models' lists; 4 the record placements; 5 the
+the mixed models' baked halves to model files; 3 the entry and layout models' lists; 4 the record placements (4a done in round 416: 27 of them; 4b the other 18,
+their tables moved out first); 5 the
 small props and the places laid in code; 6 the vehicles, the port, docks and cloth works as layouts with parameters,
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
 to their folders and the kept generators' numbers to rules files.
