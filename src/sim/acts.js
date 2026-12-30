@@ -12,6 +12,7 @@ import { blowDart } from './darts.js';
 import { idleReach, endIdle, IDLE_RULES } from './handHolds.js';
 import { walkDoorAhead, stepDoorWalk } from './doorWalk.js';
 import { simRandom } from './rng.js';
+import { actorPhone } from './phoneCalls.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -32,6 +33,8 @@ import { simRandom } from './rng.js';
  *    hands on it (a railing, a wall, a bar top or a table's edge, a ladder's sides) for idle.actor.lean s, then free
  *    for idle.actor.rest s, again and again.
  *  - visit: to the target and back (a room of the house and home again), again every `every` s.
+ *  - phone, phoneText: a call taken (the phone from his pocket, at his ear, talking, put away) or a text written (both
+ *    thumbs on its screen), again every `every` s (sim/phoneCalls.js, FEAT-458 WP-PHONECALL).
  * A shut door across a walk to its place (the house's family going to a seat or a room, any act's walk): up to it, by
  * its handle, through, closed behind him or left (sim/doorWalk.js, FEAT-456 WP-DOORS2); at a run he goes on as before.
  * e.act: { kind, steps, k (the step), t (in it), done }.
@@ -153,7 +156,7 @@ function actorTarget(e) {
 export const IDLE_ACTS = Object.keys(IDLE_RULES.acts);
 
 /** The acts done again and again (every `every` s): the others once. */
-const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive', 'visit'];
+const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive', 'visit', 'phone', 'phoneText'];
 /** The actors of a scene: each starts his act when it is time (a spear, a bow, a jump, a dive: again and again). */
 export function stepActors(sim, dt) {
   const w = sim.world;
@@ -192,6 +195,8 @@ export function stepActors(sim, dt) {
     else if (R.act === 'sit') sit(sim, e, seatNear(w, e.p, 8));
     else if (R.act === 'bound') bind(sim, e, 'zip');
     else if (R.act === 'visit') visit(sim, e, T, R);
+    // (a call or a text, standing where he is: its clips in turn, FEAT-458)
+    else if (R.act === 'phone' || R.act === 'phoneText') startAct(sim, e, 'phone', actorPhone(R.act === 'phoneText' ? 'text' : 'call').map((s) => ({ anim: s.anim, dur: s.dur })));
     else if (R.act === 'cutter') {
       const across = [-n[2], 0, n[0]];
       laserCutAct(sim, e, [T[0] - across[0] * 0.6, T[1], T[2] - across[2] * 0.6], [T[0] + across[0] * 0.6, T[1], T[2] + across[2] * 0.6], { n, time: 60 });

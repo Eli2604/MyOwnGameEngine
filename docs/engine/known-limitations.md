@@ -228,6 +228,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The Rig's curtain is the library's Curtains object** (WP-DOORS2): its cloth is gathered by a scale towards his left,
   not draped (the world's curtains, models/clothWorks.js, are simulated cloth).
 
+- **A phone call is taken standing** (FEAT-458, sim/phoneCalls.js): a city resident takes a call or writes a text only
+  standing about at his place, not seated (a café, a desk, a bench) nor on his way; there is no seated or walking phone
+  clip. Off his place mid-call the phone is gone at once (no stow played). The phone's place in his hand and his hand's
+  turn are the rules' numbers (phoneCalls.json inHand, places), set without a look in a browser: the lead's shot tunes them.
+  A child and an old man use the same clips. (WP-PHONECALL)
+
 ## Weapons
 
 - **The archer's draw grip is a pose, not a grip solved on the string** (WP-BOW3): the human rig's `bowString` hand pose (a

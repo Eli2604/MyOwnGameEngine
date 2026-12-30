@@ -1,7 +1,8 @@
 /**
  * The object's tracks of a clip that keeps one, keyed in the Rig's clip editor (FEAT-456 WP-DOORS2;
  * docs/engine/editor/animation-editor.md#the-objects-tracks-in-the-clip-editor): how far the door is open (or the curtain
- * drawn aside), where his feet go (the travel) and how much each hand is on it, against the clip's time. Read from
+ * drawn aside), where his feet go (the travel), how much each hand is on it and whether a held thing (the phone, FEAT-458) is
+ * in his hand, against the clip's time. Read from
  * src/files/rules/clipObjects.json; an edit is laid over it (sim/clipObjects.js setClipObjectTracks: the Rig's stage
  * shows the object moving so at once, rig/clipObjectPreview.js) and kept in this browser (localStorage), or copied out
  * as the rules file's entry.
@@ -25,6 +26,8 @@ export const OBJECT_TRACKS = [
   { id: 'open', label: 'Open (0 shut … 1 open)', ch: ['open'], min: 0, max: 1 },
   { id: 'gather', label: 'Drawn aside (0 hanging … 1 gathered)', ch: ['gather'], min: 0, max: 1 },
   { id: 'travel', label: 'His feet (the step the clip carries him, m)', ch: ['x (his left)', 'z (ahead)'], min: -2, max: 4 },
+  // (FEAT-458 WP-PHONECALL: a thing held in his hand, the phone: shown from 0.5)
+  { id: 'held', label: 'In his hand (0 in his pocket … 1 in his hand)', ch: ['held'], min: 0, max: 1 },
   { id: 'hand', label: 'The hand on it (its weight)', ch: ['hand'], min: 0, max: 1 },
   { id: 'hand2', label: 'The other hand on it (a double door)', ch: ['hand 2'], min: 0, max: 1 },
 ];
@@ -61,7 +64,7 @@ export function clipObjectEdits(name, o = {}) {
   const storage = o.storage ?? globalThis.localStorage;
   const cur = () => clipObjectTracks(name) ?? {};
   const length = clipLength(name) || 1;
-  const put = (T) => setClipObjectTracks(name, { open: T.open, gather: T.gather, travel: T.travel, hand: T.hand, hand2: T.hand2 });
+  const put = (T) => setClipObjectTracks(name, { open: T.open, gather: T.gather, travel: T.travel, held: T.held, hand: T.hand, hand2: T.hand2 });
   return {
     name,
     length,
@@ -101,7 +104,7 @@ export function clipObjectEdits(name, o = {}) {
     save() {
       const all = readAll(storage);
       const T = cur();
-      all[name] = { open: T.open, gather: T.gather, travel: T.travel, hand: T.hand, hand2: T.hand2 };
+      all[name] = { open: T.open, gather: T.gather, travel: T.travel, held: T.held, hand: T.hand, hand2: T.hand2 };
       for (const k of Object.keys(all[name])) if (!all[name][k]) delete all[name][k];
       return writeAll(storage, all);
     },

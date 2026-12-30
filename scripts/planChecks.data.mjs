@@ -3525,6 +3525,22 @@ export const CHECKS = {
       answer: 'Do the placed groups do what their graphs say (and as before with none)? Is the choice of which graph runs in Play clear? What should a graph in Play drive next (each man on his own, the dogs, the formation act)?', state: 'waiting' },
   ],
   // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
+  // ---- a phone call and a text (WP-PHONECALL, round 382)
+  'FEAT-458': [
+    { wp: 'WP-PHONECALL', title: 'The phone clips in the Rig: taken out, at the ear, a text, put away', link: '/?mode=rig',
+      steps: ['In the Rig\'s clip list play **Phone: out of the trouser pocket, a look at its screen**: his right hand goes down to his right trouser pocket, comes up with a phone (a black smartphone, rounded corners, a glass screen) and he looks at its screen.',
+        'Play **Phone: up to the ear**, then **Phone call: at the ear …** (it loops): the phone against his right ear, its screen to his cheek, the elbow up and out, the head tilted a little to it; his left hand makes its point before him; close up his lips move.',
+        'Play **Phone: a text written …** (it loops): the phone in both hands before his chest, his head down; close up (zoom in on the hands) both thumbs over its screen, pressing in turn.',
+        'Play **Phone: back into the trouser pocket**: the phone goes back into the pocket and is gone; the hand comes back to his side.',
+        'With a phone clip playing, ✏️ Edit: the section **The object (its tracks…)** shows **In his hand** (0 in the pocket, 1 in the hand).'],
+      answer: 'Does the phone sit in his hand and move with it (not floating, not through his fingers or his head)? Do the call and the text look natural?', state: 'waiting',
+      note: 'The phone\'s place in the hand and the hand\'s turn are numbers in src/files/rules/phoneCalls.json (inHand, places), set without a browser: if the screen faces his palm, inHand.rot\'s 3.14159 is the one to flip.' },
+    { wp: 'WP-PHONECALL', title: 'The city\'s residents take a call or write a text now and then', link: '/?scenario=city',
+      steps: ['Walk among the residents standing about (outside a shop, in the park, at a place they wait): now and then one takes his phone out of his pocket, holds it to his ear and talks a while (his free hand making its point), or writes a text with his head down, then puts it away.',
+        'One that moves on (his day goes on, a danger) puts no phone in his pocket first: it is just gone.',
+        'Scene editor: an **Actor** with act **phone** (or **phoneText**): he takes a call (a text) again every **Again every** s.'],
+      answer: 'Is it often enough, but not too often (src/files/rules/phoneCalls.json city.every)? Does it look natural in the street?', state: 'waiting' },
+  ],
   'FEAT-456': [
     { wp: 'WP-SKILLDOOR', title: 'The climber is his own man: lean build, climbing kit and skill set, no soldier skills', link: '/?mode=rig',
       steps: ['Open the agents\' library and choose **Climber**: his build is lean (long forearms, narrow waist), his kit a harness, chalk bag, rope and climbing shoes; no rifle.',

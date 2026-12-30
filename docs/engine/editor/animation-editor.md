@@ -593,6 +593,12 @@ z ahead), whether it faces him (`turn` 180), and three tracks against time: how 
 
 The world uses the same clips for doors: see [The door walk-through](../people/humans-and-archetypes.md#the-door-walk-through).
 
+- **A thing held in the hand** (FEAT-458 WP-PHONECALL): the phone clips (`phoneTake`, `phoneToEar`, `phoneCall`,
+  `phoneFromEar`, `phoneText`, `phoneStow`) keep the phone (`object.type` `phone`, `object.id` its library object) with a
+  `held` track (0 in his pocket .. 1 in his hand). The stage draws nothing for it: the figure holds it on his hand's grip
+  (operator/phoneHold.js), so it moves with the hand wherever the clip is played. See
+  [A phone call and a text](../people/humans-and-archetypes.md#a-phone-call-and-a-text).
+
 ### The object's tracks in the clip editor
 
 WP-DOORS2. A clip that keeps its object opens in the animation editor (✏️ Edit) with a section **The object (its tracks,
