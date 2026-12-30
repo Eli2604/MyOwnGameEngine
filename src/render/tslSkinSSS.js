@@ -126,7 +126,9 @@ export class StageNodeSSS {
   build(scene, camera, n) {
     this.pipeline?.dispose?.();
     this.scenePass?.dispose?.();
-    const P = (this.scenePass = pass(scene, camera, { samples: 0 }));
+    // (WP-HAIRSTRANDS: with MSAA, skin.json sss.stageSamples (4); it was 0, so on high and ultra the WebGPU stage drew without
+    // the canvas's samples: the hair's strands, cut along their length and opaque, need them for their edges)
+    const P = (this.scenePass = pass(scene, camera, { samples: S.stageSamples ?? 4 }));
     P.setMRT(withSkinOutput({ output }));
     const col = skinSSSNode(P.getTextureNode('output'), P.getTextureNode('depth'), P.getTextureNode(SSS_OUTPUT), this.cam, n);
     this.pipeline = new RenderPipeline(this.renderer);

@@ -8,15 +8,17 @@
  *   pupilMm(lux, P)                 → the pupil's diameter (mm) the light asks for (Moon and Spencer)
  *   nearPupil(d, P)                 → how much (mm) a focus at d m narrows it (the near response)
  *   pupilArousal(ew, P)             → mm the emotions widen it by (WP-FACELIFE: fear, anger, pain, eyes.json pupil.emotion)
- *   pupilStep(cur, target, dt, P, aroused) → the diameter after dt s (constriction faster than dilation; arousal quicker)
+ *   pupilStep(cur, target, dt, P, aroused, slow) → the diameter after dt s (constriction faster than dilation; arousal quicker;
+ *                                   slow × its time constants: a failing eye's, FEAT-460)
  *   vergence(d, A)                  → each eye's turn in (rad) toward a point d m away
  *   eyeAim(verg, lazy, A, out)      → [his left eye's yaw, pitch, his right's yaw, pitch] over the shared gaze (rad, + to his left, up)
  *   lazyOf(face)                    → { left, x, y } the sculpt's lazy eye (sim/faceSculpt.js lazyX, lazyY, lazyLeft)
  *   tiredOf(e)                      → an agent's tiredness 0..1 (an explicit fatigue, else his stamina's lack)
  *   irisOfSeed(w)                   → the seed's iris (sRGB hex, its bin's name): garment.js irisC's seed branch the same
- *   new EyeLife()                   .step(dt, { lux, focus, tired, cryRed, lazy }) → this; .aim, .P (the uniforms' values)
+ *   new EyeLife()                   .step(dt, { lux, focus, tired, cryRed, lazy, sight, arcus }) → this; .aim, .P (the uniforms' values)
  */
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
+import { pupilSight } from '../sim/eyeSight.js';
 
 export const EYE_RULES = EYES;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -49,8 +51,8 @@ export function pupilArousal(ew, P = EYES.pupil) {
  * The pupil after dt s on its way to target: constriction (narrower) by its own, shorter time constant; widening by
  * arousal (aroused: WP-FACELIFE) by pupil.emotion.tau when that is quicker than the light's dilate.
  */
-export function pupilStep(cur, target, dt, P = EYES.pupil, aroused = false) {
-  const tau = target < cur ? P.constrict : aroused && P.emotion ? Math.min(P.dilate, P.emotion.tau) : P.dilate;
+export function pupilStep(cur, target, dt, P = EYES.pupil, aroused = false, slow = 1) {
+  const tau = (target < cur ? P.constrict : aroused && P.emotion ? Math.min(P.dilate, P.emotion.tau) : P.dilate) * (slow > 0 ? slow : 1);
   return cur + (target - cur) * (1 - Math.exp(-dt / Math.max(1e-4, tau)));
 }
 /** Each eye's turn in (rad) toward a point d m in front: atan(ipd / 2 / d), at most A.max. */
@@ -113,9 +115,11 @@ export class EyeLife {
   /**
    * dt s on: lux at his eyes (null: kept), focus (m: what he looks at; null: idleFocus), tired and cryRed 0..1 (where they
    * ease to), lazy (lazyOf's), probe (the cornea's scene reflection on), scale (FEAT-355: his pupil's own size over the eye's, 1),
-   * arousal (WP-FACELIFE: mm the emotions widen it by, pupilArousal's; 0 none).
+   * arousal (WP-FACELIFE: mm the emotions widen it by, pupilArousal's; 0 none), sight (FEAT-460, WP-SIGHT: his eyes, 1 sharp .. 0
+   * blind, sim/eyeSight.js: the pupil slower and swinging less about the base), arcus (its ring's amount, 0..0.95: on the
+   * uniform's w after the probe's flag, uEyP.w = probe + arcus; garment.js reads its fraction).
    */
-  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false, scale = 1, arousal = 0 } = {}) {
+  step(dt, { lux = null, focus = null, tired = 0, cryRed = 0, lazy = null, probe = false, scale = 1, arousal = 0, sight = 1, arcus = 0 } = {}) {
     const P = EYES.pupil, A = EYES.aim;
     // (FEAT-352: what is not a number kept out: a NaN here stays in the pupil and the aim for good, and the shader's eye with it)
     const ok = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -124,8 +128,11 @@ export class EyeLife {
     const d = ok(focus) && focus > 0 ? focus : P.idleFocus;
     // (WP-FACELIFE: fear, anger, pain widen it over what the light and the focus ask for, within min..max)
     const ar = ok(arousal) && arousal > 0 ? arousal : 0;
-    const want = clamp(pupilMm(this.lux ?? 300, P) - nearPupil(d, P) + ar, P.min, P.max);
-    this.mm = pupilStep(this.mm, want, dt, P, ar > 0);
+    // (FEAT-460: a failing eye's pupil swings less about the base and slower, sim/eyeSight.js pupilSight)
+    const ps = pupilSight(ok(sight) ? sight : 1);
+    const raw = clamp(pupilMm(this.lux ?? 300, P) - nearPupil(d, P) + ar, P.min, P.max);
+    const want = ps.swing === 1 ? raw : P.base + (raw - P.base) * ps.swing;
+    this.mm = pupilStep(this.mm, want, dt, P, ar > 0, ps.tau);
     this.verg += (vergence(d, A) - this.verg) * Math.min(1, dt * A.ease);
     this.tired += (clamp(ok(tired) ? tired : 0, 0, 1) - this.tired) * Math.min(1, dt * EYES.tired.ease);
     if (!ok(this.mm)) this.mm = P.base;
@@ -136,7 +143,8 @@ export class EyeLife {
     this.P[0] = this.mm * (ok(scale) && scale > 0 ? scale : 1);
     this.P[1] = this.tired;
     this.P[2] = clamp(ok(cryRed) ? cryRed : 0, 0, 1);
-    this.P[3] = probe ? 1 : 0;
+    // (the probe's flag, and the arcus's ring in its fraction: FEAT-460)
+    this.P[3] = (probe ? 1 : 0) + (ok(arcus) ? clamp(arcus, 0, 0.95) : 0);
     return this;
   }
 }

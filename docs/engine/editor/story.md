@@ -66,13 +66,16 @@ editor's *Faction*, [groups](groups.md#a-group)); the AI fights a hostile one, n
 (`ai/sides.js` `hostile`). A story's choice changes a pair while the game runs (above).
 
 The edits are kept in the browser (`localStorage` `fireSim.factions`: `ai/factions.js` `loadFactions` puts them in
-place when the page loads, `saveFactions`, `resetFactions`); **💾 Save to project** writes them into
+place when the page loads, `saveFactions`, `resetFactions`); **💾 Save to the project** writes them into
 `src/files/rules/factions.json` (WP-WOUNDSAVE: through the dev server, files/rulesToProject.js `saveFactionsToProject`,
 `POST /__dev/rules`, as every rules file the editors change is saved; only its `factions` and `relations`, the file
-in its own layout), the browser's copy then dropped. With no dev server the file is handed over as a download instead,
-to put there. **↺ The file's** drops the edits. The file starts with one example alliance: Spain and France
+in its own layout), the browser's copy then dropped. With no dev server it says so (run `npm run dev`) and the
+edits stay in this browser; **⇩ Export** hands factions.json over, to put there; nothing is downloaded by itself
+([one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)).
+**↺ The file's** drops the edits. The file starts with one example alliance: Spain and France
 allied (the Bourbon Family Compact of the 1780s, against Great Britain). The assistant reads and sets them too:
-`listFactions`, `setFactions { faction, remove, pairs }`.
+`listFactions`, `setFactions { faction, remove, pairs, save }` (`save: true` writes factions.json the same way once the
+change is in place, or answers `notSaved` with no dev server).
 
 ## The board: menus, keys, zoom and pan
 

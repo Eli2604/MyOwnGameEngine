@@ -11,6 +11,7 @@ import { CREATURE_STAND_INS } from './creatureStandIns.js';
 import { mappedInRig, normalizeMotion, MOTION_MODELS, isPlantEntry } from '../objects/motionMap.js';
 import { rigsOfObject } from './rigFiles.js';
 import { skeletonRigOf } from '../objects/rigFit.js';
+import { RESCUE, carryGap } from '../sim/rescueGear.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -81,7 +82,7 @@ export function rigTargetFor(o) {
   if (kind === 'human') return { kind, loadout: p.flameTrooper ? 'torch' : 'rifle' };
   if (kind === 'squad') return { kind, unit: p.unit, flameTrooper: !!p.flameTrooper, droneOperator: !!p.droneOperator };
   if (VEHICLES.includes(kind) || VEHICLE_GROUPS[kind]) return { kind, params: { ...p } };
-  // the catacombs' phoenix (models/catacombs.js `phoenix`, on unless switched off)
+  // the catacombs' phoenix (library/models/catacombs.json `phoenix`, on unless switched off)
   if (kind === 'phoenix') return p.phoenix === false ? null : { kind };
   if (kind === 'helicopter') return { kind, params: { ...p } };
   return { kind };
@@ -247,6 +248,9 @@ export const CASUALTY_ACTS = {
   fireCarry: { label: "Fireman's carry (carrier + casualty)", partner: 'carried', off: 0, turn: Math.PI / 2, speed: 0.85 },
   putDownCasualty: { label: 'Put casualty down', partner: 'setDown', off: 0, turn: Math.PI / 2 },
   setTripwire: { label: 'Set a tripwire (kneel, fix the charge, string the wire)' },
+  // the stretcher's two-man carry (FEAT-467, world/life/ambulance.js): the head end leads, the foot end carryGap() m
+  // behind him, both facing the way they walk, at the carry's pace
+  stretcherHead: { label: 'Stretcher carry (head end + foot end)', partner: 'stretcherFoot', off: -carryGap(), turn: 0, speed: RESCUE.carry.walk },
 };
 
 /* ---------- peeking and the hand torch (soldier and squad): ai/peek.js, ai/flashlight.js ---------- */

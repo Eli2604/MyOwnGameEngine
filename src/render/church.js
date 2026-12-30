@@ -9,7 +9,7 @@ import { mat } from './materials.js';
 import { cullStatic } from './culling.js';
 
 /**
- * The gothic church (models/church.js) drawn over its voxels:
+ * The gothic church (library/models/church.json) drawn over its voxels:
  *  - windows: bar tracery (two lancets and an oculus with a quatrefoil, single lancets,
  *    a rose of twelve petals) set in the window reveals, stained glass (painted on a
  *    canvas: blue grounds, ruby medallions, borders, leading) with its iron saddle bars;

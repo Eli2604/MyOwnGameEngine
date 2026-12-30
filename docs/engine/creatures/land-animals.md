@@ -208,6 +208,89 @@ and white scut).
 and a wall, a tiger at the far end that hunts you).
 **Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
 
+### A face close up (WP-ANIMALHEADS)
+
+FEAT-470 stage 1, round 403 (the user's answer 885: every animal close up as the dog; the lead's shot of the cat's head in
+the Rig, `/?mode=rig&pick=sp:cat&closeUp=animalHead`: the nose a shiny brown ball, the eyes flat green discs with black
+dots, the fur stippled). A creature's face close up is one code for every creature of parts (render/creatureFace.js;
+render/animals.js `buildParted`, the dogs' renderer switches its rung too) and each species only its data
+(src/files/rules/creatureFace.json `species`). Stage 1 gives the house cat its data; stage 2 the others
+([every species' face](#every-species-face-wp-animalheads2)); a species not named keeps its face as it was.
+
+- **The head and muzzle** (`shapeCreatureFace`, as it is built, before the face's short fur): a part of the figure that is
+  an ellipsoid is remade finer (its `segments`), so its outline and what is shaped on it hold close up. The muzzle gets
+  two whisker pads (bulges at `pads.at`, `r`, `out`), a philtrum (a groove down its middle) and a flatter front. The
+  ears' fronts are drawn in the pale part with their fur `ears.len` × longer (their inner fur).
+- **The nose leather** (`closeCreatureFace`, after the nose's leather): the nose's sphere shaped as a cat's leather. It
+  is wide at the top and tilted back, narrowing to its tip over the philtrum, with two comma nostrils pushed in, a dark
+  nostril inside each, and the notch under it. Matte: the cat's roughness in fur.json `nose.species` (0.45 → 0.68). Its
+  far twin keeps the plain ball.
+- **The eyes**: each eye's ball remade with the iris a flat disc set back under the limbus (`recess`). Its colours come
+  from the figure's eye colour: a radial grain of fibres, a lighter inner ring and a darker limbal ring (a texture made
+  once per colour). A clear cornea is domed over it (`dome`): black, its reflection added, so the highlight and the sky
+  sit on a bulge in front of an iris with real depth under it. On WebGL and WebGPU alike: plain materials, no shader of
+  their own.
+- **The pupil** is the figure's own, posed by the cat's mood (wide in fear, shut asleep). It is now a child of its eye (it
+  closes with the eye) and a lens on the iris: a vertical slit (`pupil` 'slit', `w`, `h`) or round. Its width follows
+  the light at the eyes (`creatureFaceLight`): the people's tools (operator/eyeAim.js `eyeLuxAt`, operator/eyeLife.js
+  `pupilMm`) give the pupil's diameter for that light, mapped on the species' widths (`light.wide`: bright, dark) and eased
+  by `light.tau`. The Rig's stand-in has no world light: its pupil is the base width.
+- **Whiskers** in rows on the pads (`whiskers.rows`), tapered, fanned, drooping and swept back; **the lips'** dark line
+  down the philtrum and out under the pads.
+
+Detail by distance: the shapes are the creature's at every rung (cheap). The close eyes, the corneas, the nostrils, the
+lips and the whiskers are drawn at the close rungs only (`lodMax` 1: render/animals.js `animalLod`, close and near).
+Merged (render/animals.js `mergeCreature`: `F.faceParts` each material a draw of its own, `F.faceDraws`) those draws are
+hidden past them and the eyes' plain twins (the figure's own balls) are drawn with the plain parts. Not merged, the
+eyes' geometry and material are swapped. A merged cat draws four more draws close up (eyes, corneas, whiskers, the lips
+and nostrils). Its fur close up: [the fur close up without stipple or hatching](fur.md#no-stipple-no-hatching-close-up-wp-animalheads).
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js`, `render/animals.js`
+(`buildParted`, `mergeCreature`, `poseCatMood`), `render/dogs.js`, `src/files/rules/creatureFace.json`,
+`src/files/rules/fur.json` (`nose.species.cat`); test/animalHeads.test.js.
+
+### Every species' face (WP-ANIMALHEADS2)
+
+FEAT-470 stage 2, round 404: every other species its face data, one family at a time, by the same code; the code grew
+only where a figure asked for it. Close-up in the Rig: `/?mode=rig&pick=sp:<species>&closeUp=animalHead`.
+
+- **The dogs** (render/dogs.js, `dog` and each breed's `dog:<breed>`, an entry over the dog's object by object): their
+  head remade finer, their nose a dog's leather (broad, comma nostrils at its sides, the groove down its middle, the
+  pebbled leather of before kept), eyes with the iris in the breed's colour (the figure's eyes are dark balls: a
+  shepherd's brown, a malinois' amber-brown, a labrador's dark, a husky's blue, a wolf's amber) under a cornea and a
+  ROUND pupil made (the figure has none), whiskers and the lips on its muzzle as it is (a tapered shape, not an
+  ellipsoid: kept, its surface read from its points).
+- **The big cats** (the lion, the tiger, the leopard: the cat's figure, each its own entry, not an alias of the cat's; the
+  user's question 905): ROUND pupils (the figure's own, posed by the mood, now larger all round and never past the iris:
+  `pupilScale`), broader muzzles and whisker pads with four rows of longer whiskers, a broader nose leather, matte
+  (fur.json `nose.species` 0.42 → 0.6).
+- **The squirrel, the rabbit and the mouse**: their eyes found (the figure names none: its two glowing balls), turned out
+  to the sides of the head (`eye.aim`), dark brown irises (`eye.colour`) with large round pupils made; the squirrel's
+  and the rabbit's muzzles with pads and a cleft, a rodent's nose and a rabbit's slit nostrils, long whiskers; the mouse
+  has no muzzle of its own: its whiskers on its head's front (`whiskers.on` 'head').
+- **The hoofed animals and the fox** (render/beasts.js: one skinned hide, its plain parts one skinned geometry): their face
+  found once per template (`beastFaceTemplate`): the eyes the highest pair of balls mirrored across the head bone (a
+  goat's and a fox's figure's pupil on them gives the way they look), the nostrils the front-most pair below them (a
+  horse's, a cow's), else the nose the front-most piece in the middle. Those pieces are moved onto bones of their own
+  under the head (`face:eyeL` and so on), put at nothing close up, and the close face drawn on the head bone
+  (`beastCreatureFace`): each eye an iris under a cornea with its pupil made, a lying BAR (the horse's large eye; a
+  goat's and a sheep's squarer, `square`) or the fox's upright SLIT, by the light at the brighter eye; the nostrils soft
+  flared slits (a dark slit and a soft rim in the skin's colour, fuller at its outer side) where the plain ones were, or
+  on the nose (a deer's, a goat's, a sheep's, the fox's); the muzzle's hair on the hide round the lips (`whiskers.beast`).
+- **Whiskers** off-white for every coat (the user's question 906).
+
+Detail by distance as stage 1: the close eyes, corneas, pupils made, nostrils and hair at the close rungs only (`lodMax`);
+a beast's through its `setLod` (its plain eyes' and nostrils' bones at nothing there, its own scale past it); the made
+pupils' and beasts' geometry made once per template. A merged dog or small animal draws four more draws close up (the
+eyes, the corneas, the whiskers, one dark for its nostrils, lips and pupils); a beast eleven (its
+close parts each a mesh, not merged). Plain materials: WebGL and WebGPU alike, no program keys changed. Left for stage 3: the apes, the birds, the
+boar, the elephant, a beast drawn from its own rigged library body.
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js` (`faceRules`, `ellipsoidOf`,
+`pupilScale`, `beastFaceTemplate`, `beastCreatureFace`), `render/beasts.js` (`template`, `buildBeast`),
+`render/dogs.js`, `render/animals.js` (`poseCatMood`), `src/files/rules/creatureFace.json`, `src/files/rules/fur.json`;
+test/animalHeads2.test.js.
+
 ## Mice, snakes and birds
 
 More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):
@@ -431,6 +514,99 @@ field.
 **Files:** `models/cavalry.js`, `sim/mounts.js`, `render/beasts.js`, `operator/rig.js`, `ai/enemies.js`.
 **Limits:** you are not drawn in the saddle; agents do not mount by themselves (they start mounted); a cavalry group's
 route is not turned with its object.
+
+## Tack on animals (FEAT-461)
+
+A dog wears a **collar**, a **leash** and a **harness**. A horse wears a **saddle** (its pad, seat, flaps, girth,
+stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddlebags**. They use the people's kit tools:
+
+- **What it wears** is its kit's gear (ai/agentKit.js `normalizeGear`): `tack` (a list: collar, leash, saddle, bridle,
+  reins), `lead` (auto, hand, post, loose), and its `cloth` (the harness) and `bags` (the saddlebags) as before. The
+  tables are in public/library/tables/kit.json (`animalTack`, `animalLeads`). A lead without its collar or harness and
+  reins without a bridle are not drawn. A saddle makes a horse rideable (`a.tack`, ai/riding.js).
+- **Where you set it:** the 🦴 Rig, Gear & loadout of a dog or horse agent (the *Tack* group: checkboxes and where the
+  lead goes; saved with the agent, carried by the creature it becomes: ai/agents.js `tackOwn`, sim/companions.js). A
+  placed *Dog* or *Animal* object has the *Tack* params `kit` (words: "collar, leash", "saddle bridle reins
+  saddlebags") and `lead`; *post* places a wooden post in front of it (src/files/rules/animalTack.json `post`). In 📦
+  Objects a horse or dog creature entry has a *Tack* row (its entry's `wears.tack`); *+ Place* puts the animal down
+  wearing what is ticked. The assistant sets it with `setAgentKit` (`kit.gear.tack`, `kit.gear.lead`).
+- **The objects** are 📦 library objects made from numbers (scripts/bakeAnimalTack.mjs, CC0): `kit/tack/dog-collar`,
+  `kit/tack/dog-harness`, `kit/tack/dog-leash`, `kit/tack/horse-saddle`, `kit/tack/horse-bridle`,
+  `kit/tack/horse-reins`, `kit/tack/saddlebags` (kit.json `kitObjects.tack`, `animalCloth`, `animalBags`). Each strap is
+  a sheet laid on the body where rays meet its skin. Each piece is named for its bone ("Collar @neck", "Reins
+  @head~neck2~neck~chest"); "(small)" pieces (buckles, rings, the tag) are on the close level only. An edit in 📦 Objects
+  is worn at once (operator/wornObjects.js).
+- **Fitted and moving with it** (render/animalTack.js): on a dog, skinned to its parts' nodes (body, neck, head),
+  scaled by its breed's withers and size, and grown round the neck or chest by the breed's build and fur
+  (animalTack.json `kinds.dog`). On a horse, skinned to its figure's bones, a piece on several bones blended by
+  distance. The old saddled horse variant of the figure is no longer used for horses; the kit draws it (an old
+  scene's `tack: true` horse wears saddle, bridle and reins).
+- **The lead and the reins are lines** of the one line simulation (sim/animalTack.js, sim/lines.js; drawn by
+  render/ropes.js). A dog's lead runs from its collar's ring to its handler's hand. Past `letGo` m the hand lets go
+  (the event `leadSlipped`), the lead trails, and it is clipped on again when the dog is back at heel. Ridden, each
+  rein runs from its bit ring to the rider's hand on its side, held `lines.reins.hold` m from the bit, the bight
+  hanging between his hands. Tied, to the post. A tied animal stays within reach of its post. The lines are made within
+  `lines.sim.within` m of the eye. Further off, or with nobody holding them, the lead hangs from the collar and the
+  reins rest on the neck as part of the object.
+- **A horse led on foot** (WP-TACKREINS): a horse following its handler (a man's companion: sim/companions.js) with
+  its lead `auto` or `hand` has its reins off its neck, their middle in his hand on its side, and walks at his
+  right (`kinds.horse.ledSide`: he leads it from its left, as a horse is led; a dog keeps its heel on his left) at his
+  shoulder (`lines.reins.led`: lat m out, back m behind, × its size; sim/animals.js `followStep` with
+  sim/animalTack.js `ledOffset`) instead of a big beast's wider heel. `loose` keeps the reins on its neck.
+- **The posed hands by rung** (WP-TACKREINS, `hand.posed`): a man who holds a lead or reins (`m.tackHold`, set by
+  the simulation) drawn at his figure's close rung has his posed hands put on him each frame (render/enemies.js →
+  render/animalTack.js `publishHands`: his hand bones as his clip and riding IK pose them, `grip` m on past the wrist;
+  `m.handPose`). The lines hang from them while they are fresh (`stale` s). Further off: the reins go to the fixed
+  point above the withers (`anchors.horse.hands`, `handGap` m apart), a lead to the rules' hand estimate.
+- **A Dog placed with its lead** (WP-TACKREINS, `seek`): a dog with a leash, its lead `auto` or `hand`, at heel with
+  no squad and no handler (a Dog from 📦 Objects' *+ Place* or the Scene with its default params) is taken by the
+  nearest living man of its side within `seek.near` m (on foot, not another leashed dog's handler): it starts at his
+  heel, its lead in his hand (sim/animalTack.js `seekHandler`). With no one near at its first look its lead is tied to
+  the nearest post within `seek.postNear` m (another creature's post, or `world.tiePosts`); with none, it trails. A
+  man of its side who comes near later takes it, untied.
+- **Detail by distance** (animalTack.json `lod`): the close rung draws the full object with its small pieces, nearer
+  and far rungs the lod1 level; past each item's `far` m (× its size) it is not drawn; shadows from the close and near
+  rungs only. No Graphics switch.
+
+**Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/files/rules/animalTack.json`,
+`scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`,
+`test/animalTackReins.test.js` (the led horse, the rider's hands, the placed dog).
+**Limits:** see [known limitations](../known-limitations.md#animal-tack-feat-461).
+
+### A knight's horse cloth (FEAT-465)
+
+A knight's horse wears a cloth over the kit's saddle, bridle and reins: the **barding** (a cloth trapper to its
+knees) or the **caparison** (a long cloth over its neck, its scalloped hem near the ground). Both are kit cloth like
+the saddlebags: kit.json `animalCloth.barding` and `animalCloth.caparison`, their objects in `kitObjects.animalCloth`
+(marked `heraldic`).
+
+- **The objects** `kit/tack/horse-barding` and `kit/tack/horse-caparison` are made from numbers by
+  scripts/bakeAnimalTack.mjs (CC0; animalTack.json `bake.horseBarding`, `bake.horseCaparison`). Each is one sheet,
+  drawn on both sides (the library's fabric). It hangs from a line along the spine, a ring round the neck and the croup,
+  with a slit for the tail. Each column runs down the skin to where the body is widest and then straight down to the
+  hem, flaring a little. The saddle, girth, bridle, reins and bags lie over it.
+- **Its colours and device** (sim/animalTack.js `tackHeraldry`, animalTack.json `heraldry`): the horse's own gear
+  first (`clothColour` the field, `clothColour2` the charge, `clothDevice`), then its rider's (his kit's `overColour`,
+  his tabard's or surcoat's colours and print: ai/archetypes.js `SCULPTS`), then its unit's side (`e.cav.side`), then
+  the default. It is drawn as a repeated tile: the field, the device (cross, saltire, pale, fess, chevron, roundel or
+  plain) and a band along the hem (render/animalTack.js `heraldryTexture`).
+- **Detail by rung** (animalTack.json `lod`): at the close rung, within `lod.cloth.within` m and for at most
+  `lod.cloth.max` horses, the cloth is **simulated**. It uses the cloth the people's clothes use (sim/clothDrape.js
+  `LiveCloth` on the one line simulation). Its points below `liveFrom` move with the horse's motion and the wind,
+  tethered to where its bones carry them; the horse's barrel, neck and upper legs are its capsules. Elsewhere at the
+  close and near rungs the **baked drape** (object.glb) is skinned to the bones; far, the **lighter mesh** (lod1.glb).
+  Shadows come from the close and near rungs. No Graphics switch.
+- **Old scenes:** a knight's barded horse (`tack: 'barding'`, models/cavalry.js) wears the saddle, bridle, reins and
+  barding by default (animalTack.json `old.barding`), as old saddled horses got the saddle. The figure's baked
+  barding variant is no longer used for horses. The knight's lance and shield on the horse's frame are still taken from
+  it, alone (render/beasts.js `knightArms`). Other species keep their figure's variants (the elephant's howdah).
+- **Where you set it:** the 🦴 Rig's *Tack* group of a horse (Barding, Caparison, and its field, charge and device),
+  the *Cavalry* object's *Horse cloth* (barding or caparison), the *Animal* object's `kit` words ("saddle bridle reins
+  caparison"), and the 📦 Objects *Tack* row of the horse (its entry's `wears.cloth`). The assistant sets it through
+  `setAgentKit` (`kit.gear.cloth`, `clothColour`, `clothColour2`, `clothDevice`).
+
+**Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/render/beasts.js`,
+`src/files/rules/animalTack.json`, `scripts/bakeAnimalTack.mjs`, `test/animalTack2.test.js`.
 
 ## Predators, and what scares them off
 

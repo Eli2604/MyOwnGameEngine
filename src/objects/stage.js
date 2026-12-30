@@ -9,6 +9,9 @@
  * left dock, the section's panel in the right dock, the sections in the top bar's second row; the view
  * is framed between the docks.
  *
+ * Its 🔌 Lines tool (objects/objCableTool.js, WP-OBJCABLE: Physics › 🔌 Lines and sails): a click on a part, then another,
+ * ties a line between them; its lines and sails drawn over the object.
+ *
  * Its tools beside the brush (objects/stageTools.js, PLAN3 FZ): the view modes (Z), the boolean's
  * ghost and live result, the edit mode's picking and gizmo, the looks (each region drawn with its look,
  * objects/looks.js; the material browser's balls and hover).
@@ -40,10 +43,13 @@ import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 import { objectLooks, lookedId, coatColors } from './objectLooks.js';
+import { coatPreview } from './coatPreview.js';
 import { objectSplat } from './splatTool.js';
+import { objectCables } from './objCableTool.js';
 import { forceStage } from './forceStage.js';
 import { FORCE_RULES, createForceSet, fieldPushed, pushOfDrag, placeElement } from './forceElements.js';
 import { objectEdgeDecals } from '../render/edgeDecals.js';
+import { anatomyGroup } from '../ui/anatomyGroup.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -251,14 +257,27 @@ export function mountObjects(root, opts = {}) {
    * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
    * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
    */
-  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {} };
-  /** One of a creature's coats shown (FEAT-275): its parts tinted with the coat's colours (objects/objectLooks.js coatColors). */
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {}, fur: false, furFit: false, coatSeq: 0 };
+  /**
+   * One of a creature's coats shown (FEAT-275): drawn with its groom's own fur by the world's renderers, as the animal
+   * in it, the mesh hidden meanwhile (WP-COATS2: objects/coatPreview.js; its shells and cards by the camera's distance,
+   * as at that rung in the world); a coat no renderer draws (the monkeys') its parts tinted with the coat's root colours
+   * as before (objects/objectLooks.js coatColors). key null: the object as it is.
+   */
   async function setCoat(E, key) {
-    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key ? coatColors(E, key) : {} });
+    const s = ++look.coatSeq;
+    const fur = key ? await coatFur.show(E, key).catch((e) => (console.warn('objects: the coat’s fur', key, e), false)) : (coatFur.clear(), false);
+    if (s !== look.coatSeq) return look.coat;
+    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key && !fur ? coatColors(E, key) : {}, fur, furFit: fur });
+    if (view) view.visible = !look.variant && !look.fur;
     const D = panel?.doc?.();
     if (D?.mesh) await redraw(D, 'regions');
     return look.coat;
   }
+  // (the coat's fur: its own group in the scene, standing on the floor; objects/coatPreview.js)
+  const coatFur = coatPreview(scene);
+  /** The mesh's place taken by a figure: a variant's, or the coat's fur (its regions, groom and decals not drawn). */
+  const replaced = () => !!look.variant || look.fur;
   const coatColor = (r) => (look.coatId && panel?.doc?.()?.entry?.id === look.coatId ? look.coatColors[partOf(r)] : undefined);
   const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
   async function setLook(E, key) {
@@ -288,7 +307,7 @@ export function mountObjects(root, opts = {}) {
       const b = new THREE.Box3().setFromObject(variant);
       if (!b.isEmpty()) fit({ entry: { id: `${E.id}#${key}` } }, { size: b.getSize(new THREE.Vector3()).toArray(), center: b.getCenter(new THREE.Vector3()).toArray() });
     }
-    if (view) view.visible = !variant;
+    if (view) view.visible = !variant && !look.fur;
     const D = panel?.doc?.();
     if (D?.mesh) await redraw(D, 'regions');
     return look.key;
@@ -585,6 +604,8 @@ export function mountObjects(root, opts = {}) {
     else if (fieldShown) (fieldShown = false), showPos(D.mesh.pos) || redraw(D, 'mesh');
   }
   let forces = null;
+  // (the 🔌 Lines tool: made below, with the panel)
+  let cables = null;
   /** The remesh preview's wire (its quads' edges, the diagonals left out; else every edge) over the view, or none. */
   let remeshWire = null;
   function showRemeshWire(pv) {
@@ -648,7 +669,7 @@ export function mountObjects(root, opts = {}) {
       holder.add(view);
     }
     // (a figure's variant shown in its place: PLAN3 HL)
-    view.visible = !look.variant;
+    view.visible = !replaced();
     tools.applyView(view, rm);
     syncEdgeDecals(dm);
     tools.mesh(what);
@@ -666,6 +687,8 @@ export function mountObjects(root, opts = {}) {
     }
     syncGroom(D);
     syncHeadFace(D);
+    // (its own lines and sails over it: objects/objCableTool.js)
+    cables?.sync();
   }
   /* ---------------- the edge decals drawn (FEAT-366: objects/edgeDecals.js, render/edgeDecals.js; always, not by distance) ---------------- */
   let edgeGroup = null;
@@ -675,7 +698,7 @@ export function mountObjects(root, opts = {}) {
       edgeGroup.dispose();
       edgeGroup = null;
     }
-    if (!m || look.variant) return;
+    if (!m || replaced()) return;
     edgeGroup = objectEdgeDecals(m, { always: true });
     if (edgeGroup) holder.add(edgeGroup);
   }
@@ -688,7 +711,7 @@ export function mountObjects(root, opts = {}) {
       groomGroup = null;
     }
     const E = D?.entry;
-    if (!E?.groom || !D.mesh || look.variant) return;
+    if (!E?.groom || !D.mesh || replaced()) return;
     const pieces = piecesOf(E, D.mesh);
     const live = D.groomLive;
     const stored = live ? { ...E.groom, regions: live.regions } : E.groom;
@@ -708,7 +731,7 @@ export function mountObjects(root, opts = {}) {
       headPlayback = null;
     }
     const E = D?.entry;
-    if (!E?.headFace || !D?.mesh || look.variant) return;
+    if (!E?.headFace || !D?.mesh || replaced()) return;
     const pieces = piecesOf(E, D.mesh);
     if (!headPiecesOf(E, pieces).size) return;
     const H = resolveObjectHead(E, pieces, D.mesh);
@@ -768,7 +791,10 @@ export function mountObjects(root, opts = {}) {
     const p = holder.worldToLocal(h.point.clone());
     const n = h.face.normal.clone();
     if (n.clone().transformDirection(view.matrixWorld).dot(ray.ray.direction) > 0) n.negate();
-    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point.toArray() };
+    // (WP-FURBRUSH: the mesh's own triangle under it, when the view is drawn from the mesh: the piece the brush is on)
+    const order = view.geometry.userData.order;
+    const tri = order && Number.isInteger(h.faceIndex) ? order[h.faceIndex] ?? null : null;
+    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point.toArray(), ...(tri != null ? { tri } : {}) };
   }
   function showRing(h) {
     const B = panel.brush;
@@ -859,6 +885,8 @@ export function mountObjects(root, opts = {}) {
   }
   canvas.addEventListener('pointermove', (e) => {
     if (!panel) return;
+    // (the 🔌 Lines tool on: where a click would tie, previewed)
+    if (cables?.wants() && !stroking) cables.hover(hitAt(e) ?? cables.pickRay(pushRay(e)));
     if (pushDrag) {
       const q = pushRay(e).ray.intersectPlane(pushDrag.plane, new THREE.Vector3());
       const px = Math.hypot(e.clientX - pushDrag.x, e.clientY - pushDrag.y);
@@ -946,6 +974,11 @@ export function mountObjects(root, opts = {}) {
         return;
       }
     }
+    // (Physics › 🔌 Lines: a click on a part ties the line there, a drag turns the view; WP-OBJCABLE)
+    if (cables?.wants()) {
+      if (wasClick(e)) cables.click(hitAt(e) ?? cables.pickRay(pushRay(e)), e);
+      return;
+    }
     // (Physics › Splat it: a click throws it there)
     if (splat.wants()) {
       const h = hitAt(e);
@@ -967,6 +1000,7 @@ export function mountObjects(root, opts = {}) {
     // (typing in a text field: its own; a drop-down, a slider, a box just changed keep Ctrl+Z for the object)
     const ae = document.activeElement;
     if (ae?.tagName === 'TEXTAREA' || ae?.isContentEditable || (ae?.tagName === 'INPUT' && !/^(range|checkbox|radio|color|button|submit|file)$/.test(ae.type))) return;
+    if (cables?.key(e)) return void e.preventDefault();
     if (tools.key(e)) return void e.preventDefault();
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') (e.preventDefault(), e.shiftKey ? panel.redo() : panel.undo());
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') (e.preventDefault(), panel.redo());
@@ -992,24 +1026,51 @@ export function mountObjects(root, opts = {}) {
     tickAnimatedTextures(dt);
     splat.tick(dt);
     forces.tick(dt);
+    // (WP-ANATOMY2: a creature object's anatomy view: its skin and x-ray)
+    objAnatomy?.update();
+    // (a creature's coat shown with its fur: its renderer's frame, its rung by the camera's distance; framed once drawn)
+    if (look.fur) {
+      coatFur.update(dt, camera.position);
+      const b = look.furFit ? coatFur.box() : null;
+      if (b) (look.furFit = false), fit({ entry: { id: `${look.coatId}~coat:${look.coat}` } }, { size: b.getSize(new THREE.Vector3()).toArray(), center: b.getCenter(new THREE.Vector3()).toArray() });
+    }
     // (another object opened: its own force elements)
     if (forcesFor !== objId()) (forcesFor = objId()), forces.sync(), (fieldCache = null), applyField(true);
     controls.update();
     renderer.render(scene, camera);
   }
 
+  let objAnatomy = null;
+  const objAnat = () => (objAnatomy ??= anatomyGroup({
+    target: () => {
+      const E = panel?.doc?.()?.entry;
+      const g = look.variant ?? (look.fur ? coatFur.group : view);
+      return E?.design?.creature && g ? { group: g, label: E.name ?? E.design.creature } : null;
+    },
+    camera: () => camera,
+    controls: () => controls,
+  }));
   leftForTool(controls, canvas, (e) => {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
     if (panel?.active?.() === 'physics' && forces.pick(pushRay(e))) return true;
     if (panel?.pushArmed?.() && hitAt(e)) return true;
     if (splat.wants() && hitAt(e)) return true;
+    if (cables?.wants() && (hitAt(e) || cables.pickRay(pushRay(e)))) return true;
     if (sec === 'groom' && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
   // the Splat tool (FEAT-197: objects/splatTool.js): its stand-in in the object's place while on
   const splat = objectSplat({ camera, view: () => view, doc: () => panel?.doc?.(), say: (t) => panel?.say?.(t), onArm: () => panel?.pushArmed?.() && panel.armPush(false) });
+  // the 🔌 Lines tool (WP-OBJCABLE: objects/objCableTool.js): the object's own lines and sails, kept on its entry
+  cables = objectCables({
+    holder,
+    doc: () => panel?.doc?.(),
+    save: (patch) => panel?.saveMeta?.(patch),
+    say: (t) => panel?.say?.(t),
+    onArm: () => (panel?.pushArmed?.() && panel.armPush(false), splat.wants() && splat.arm?.(false)),
+  });
   let forcesFor = null;
   forces = forceStage({
     scene, holder, camera, renderer, controls, set: forceSet, objectId: objId,
@@ -1033,8 +1094,8 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
     // (one of its looks picked in the panel: shown here, PLAN3 HL)
     onLook: (E, key) => void (look.pending = setLook(E, key)),
-    // (one of a creature's coats picked: its parts tinted so here, FEAT-275)
-    onCoat: (E, key) => void (look.pending = setCoat(E, key)),
+    // (one of a creature's coats picked: drawn here with its groom's fur, FEAT-275, WP-COATS2)
+    onCoat: (E, key, shown = key) => void (look.pending = setCoat(E, shown)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);
@@ -1043,6 +1104,7 @@ export function mountObjects(root, opts = {}) {
     onRegionSelect: (k) => (highlightRegion(k), opts.onRegionSelect?.(k)),
     testForce,
     splatTool: splat,
+    cableTool: cables,
     // (the camera's way, the Push it's "into the surface" off a click: the hit zone's push)
     viewDir: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
     // (the force elements: the panel's 🌬 Forces in the view group — FEAT-382)
@@ -1071,7 +1133,10 @@ export function mountObjects(root, opts = {}) {
     },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
-    onSection: (k) => (tools.section(k), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
+    // (WP-ANATOMY2, FEAT-439 stage 2: a creature object's 🦴 Anatomy view, as a person's: no anatomy data for an animal yet,
+    // so its skin and the x-ray fade its mesh (or its look's variant drawn in its place) and the group says so; ui/anatomyGroup.js)
+    anatomyGroup: (E) => (E?.design?.creature ? objAnat().el : null),
+    onSection: (k) => (tools.section(k), k !== 'physics' && cables?.wants() && cables.arm(false), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
     onGroomLive: (D) => syncGroom(D),
     onHeadLive: (D) => syncHeadFace(D),
     groomScene: () => ({ scene, camera }),
@@ -1107,6 +1172,10 @@ export function mountObjects(root, opts = {}) {
     setLook: (key) => (panel.setLook(key), look.pending),
     /** The look shown: { key, maps (parts), variant (drawn in its place) }. */
     lookShown: () => ({ key: look.key, maps: [...look.maps.keys()], variant: look.variant?.name ?? null, meshShown: !!view?.visible }),
+    /** The coat shown (WP-COATS2): { coat, fur (drawn with its groom's fur), kind (its renderer: animals, dogs, apes), tinted (its parts tinted: no renderer draws it) }. */
+    coatShown: () => ({ coat: look.coat, fur: look.fur, kind: look.fur ? coatFur.kind : null, tinted: Object.keys(look.coatColors).length > 0 }),
+    /** The coat's fur group (WP-COATS2: objects/coatPreview.js; the captures, the tests). */
+    coatFur: () => coatFur,
     section: (k) => panel.section(k),
     selectHitZone: (id) => {
       hitZoneSelected = id;
@@ -1117,6 +1186,8 @@ export function mountObjects(root, opts = {}) {
     forces: { set: forceSet, stage: forces, apply: () => applyField(true), objectId: objId },
     /** The Splat tool (objects/splatTool.js: Physics › Splat it; the assistant's splat on an object). */
     splat,
+    /** The 🔌 Lines tool (objects/objCableTool.js: Physics › 🔌 Lines and sails; WP-OBJCABLE). */
+    cables,
     /** A dab where the view's pixel (x, y) falls (the captures): { p, n } or null. */
     dabAt(x, y, brush = {}) {
       const r = canvas.getBoundingClientRect();

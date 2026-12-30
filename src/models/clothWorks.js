@@ -15,6 +15,7 @@
  * along z).
  */
 import { dressedAs } from '../ai/archetypes.js';
+import { fullKit } from '../ai/loadout.js';
 
 const CLOTH_MATS = ['cotton', 'linen', 'canvas', 'silk', 'wool', 'nylon', 'polyester', 'leather', 'pvc'];
 const WOOD = { material: 'wood', color: [0.42, 0.32, 0.22], anchored: true };
@@ -303,6 +304,9 @@ export const clothWalker = {
     blade: { value: true, label: 'A knife on him (a tent wall in his way: he cuts through it)' },
     dress: { value: 'traveller', options: ['traveller', 'home', 'winter', 'soldier'], label: 'Dressed as (a cloak over his clothes, his own clothes, a coat and scarf, a soldier in kit)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Who he is (his looks)' },
+    // (WP-SHELLWORLD: an agent as designed in the Rig, ai/agents.js agentToMan's man, instead of the dress: his name, looks,
+    // clothes and kit's gear (bare-handed on his round); a person made from a picture walks as his shell, render/shellFigure.js)
+    agent: { value: null, list: true, label: 'As designed in the Rig (an agent of the library: his looks, clothes and kit; instead of Dressed as)' },
   },
   build(p) {
     const pts = [[0, 0]];
@@ -311,9 +315,14 @@ export const clothWalker = {
     const route = p.then === 'back' ? [...pts.slice(1, last), [...pts[last], p.wait], ...pts.slice(1, last).reverse(), [...pts[0], p.wait]] : [...pts.slice(1, last), [...pts[last], p.wait], ...(p.then === 'loop' ? [[...pts[0], p.wait]] : [])];
     const dress = p.dress === 'soldier' ? null : dressedAs(p.dress, Math.round(p.seed));
     const yaw = Math.atan2(pts[1][0], pts[1][1]);
+    const A = p.agent && typeof p.agent === 'object' ? p.agent : null;
+    // (an agent of the library: as he was designed, bare-handed on his round)
+    const own = A
+      ? { name: A.name || 'the man', archetype: A.archetype ?? 'soldier', ...(A.looks ? { looks: { ...A.looks } } : {}), ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), kit: fullKit(A.role, { ...(A.kit ?? {}), primary: 'none' }) }
+      : null;
     return {
       prims: [],
-      enemies: [{ p: [0, 0, 0], yaw, clothWalk: { route, pace: p.pace, wait: p.delay, loop: p.then !== 'once', blade: !!p.blade }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, ...(dress ? { ...dress, kit: { ...dress.kit, primary: 'none' } } : {}), name: p.dress === 'soldier' ? 'the soldier' : 'the man' }],
+      enemies: [{ p: [0, 0, 0], yaw, clothWalk: { route, pace: p.pace, wait: p.delay, loop: p.then !== 'once', blade: !!p.blade }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, ...(own ? own : dress ? { ...dress, kit: { ...dress.kit, primary: 'none' }, name: 'the man' } : { name: p.dress === 'soldier' ? 'the soldier' : 'the man' }) }],
     };
   },
 };

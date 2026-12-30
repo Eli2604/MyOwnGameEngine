@@ -9,7 +9,7 @@
    "kind": "human",
    "notes": "Jet pilot: the baked figure of the library (creatures/humans/jet-pilot) built from scratch (WP-KITS): his own body and head, a sage flight suit (a jacket and cargo trousers), a yellow life vest, boots and gloves as cloth garments, a harness, a helmet and a pistol. (No ejection seat or parachute: they were the model's.)",
    "nodeClips": null,
-   "archetype": "soldier",
+   "archetype": "jetPilot",
    "role": "rifleman",
    "skill": "veteran",
    "rank": "",

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { makeCloth, makeMeshCloth, stepNet, stepLines, addNet, sweepCut, cutAlong, cellSides, cellWhole, clothHit, roundThroughLines, strokeThroughLines, slideRings, drawnOpen, boxOf, envOf, CLOTH_TIERS, LINE_TIERS, CLOTHS, WHY } from '../src/sim/lines.js';
 import { bladeStroke, clothAhead, clothInWay, tugCloth, stepClothWorld, bladeOf, CLOTH_ACT } from '../src/sim/clothCut.js';
 import { drapeGarment, LiveCloth, bodyCapsules } from '../src/sim/clothDrape.js';
+import { CLIP_OBJECT_RULES } from '../src/sim/clipObjects.js';
 import { templateGarment, CLOTH_MATERIALS } from '../src/sim/clothPattern.js';
 import { QUALITY_PRESETS, TIER_SECTIONS } from '../src/render/quality.js';
 import { MODELS } from '../src/models/index.js';
@@ -324,7 +325,8 @@ test('a man at cloth in his way: at a walk his hand draws the curtain aside, a t
   const man = (o = {}) => ({ p: [B[0] + 0.6, a.p[1], (B[2] + B[5]) / 2], yaw: -Math.PI / 2, name: 'He', ...o });
   const m1 = man();
   assert.ok(clothInWay(w, m1)?.N === flap);
-  assert.equal(clothAhead(sim, m1, 1 / 60, { speed: 1.3 }), CLOTH_ACT.draw.pace);
+  // (FEAT-456 WP-SKILLDOOR: he stands while his hand draws it aside, then steps through: clipObjects.json curtain)
+  assert.equal(clothAhead(sim, m1, 1 / 60, { speed: 1.3 }), CLIP_OBJECT_RULES.curtain.standPace);
   assert.equal(m1.clothAct.kind, 'draw');
   assert.equal(m1.clothClip.clip, 'curtainAside');
   const m2 = man();

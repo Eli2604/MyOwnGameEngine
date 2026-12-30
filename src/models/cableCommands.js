@@ -15,6 +15,9 @@
  */
 import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, normalizeCableNode, normalizeCableParams, normalizeCableHook, cableFrame, cableLocalToWorld, worldToCableLocal } from './cableData.js';
 import { cableObjectFromStrands, cableObject, strandParams } from './cable.js';
+import { findSceneObject, objectRef, worldToObject, attachNode, curveNode, curveStretchNodes } from './cableSources.js';
+import { insertAt, hangDropEnd } from './cableShapes.js';
+import { normalizeHang } from './cableData.js';
 export { cableFrame, cableLocalToWorld, worldToCableLocal };
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -589,4 +592,221 @@ export function blenderImportArgs(a = {}) {
     return parseBlenderCables(text, opts);
   }
   throw new Error('Give cables (a list of { name, points, … }) or data (the JSON export from Blender, as text, a data URL or base64); through MCP, file (a path on this machine).');
+}
+
+/* ---------------- WP-CABLES3: curves, edges, hanging, attach, segments, hooks anywhere ---------------- */
+
+const kindsOnly = (a = {}) => {
+  const opts = {};
+  if (a.name !== undefined) opts.name = cableFieldPatch({ name: a.name }).name;
+  for (const k of ['kind', 'diameter', 'slack', 'colour', 'width', 'profile', 'material']) if (a[k] !== undefined) opts[k] = cableFieldPatch({ [k]: a[k] })[k];
+  return opts;
+};
+
+/**
+ * A cable along a curve (FEAT-395): from t0 to t1 (0..1 along it; default its whole length) of a curve object
+ * (a curve, a path, a patrol path, a lap: models/cableSources.js curveOf), every node a curve node, so the
+ * cable follows the curve when its points move. Or between two curves: `to` { curve, t } for its other end.
+ */
+export function cableFromCurve(scene, a = {}, h = 0.25) {
+  const ref = a.curve ?? a.object ?? a.id;
+  if (ref == null) throw new Error('Give curve: the curve object (its id or name).');
+  if (!findSceneObject(scene, ref)) throw new Error(`No object ${String(ref)} in the scene.`);
+  const t0 = finite(a.t0) ? Math.max(0, Math.min(1, +a.t0)) : 0;
+  const t1 = finite(a.t1) ? Math.max(0, Math.min(1, +a.t1)) : 1;
+  if (Math.abs(t1 - t0) < 1e-4 && a.to == null) throw new Error('t0 and t1 are the same point: give two points of the curve.');
+  let nodes;
+  if (a.to != null) {
+    const to = a.to;
+    if (!findSceneObject(scene, to.curve ?? to.object)) throw new Error(`No curve ${String(to.curve ?? to.object)} for the other end.`);
+    nodes = [curveNode(scene, ref, t0, h), curveNode(scene, to.curve ?? to.object, finite(to.t) ? +to.t : 0, h)];
+    if (a.hang) return createHangingCable(scene, { ...a, anchors: nodes }, h);
+  } else nodes = curveStretchNodes(scene, ref, t0, t1, h);
+  return cableObjectFromStrands([{ path: nodes }], h, { name: 'Cable on a curve', ...kindsOnly(a) });
+}
+
+/**
+ * A cable laid along mesh edges (FEAT-397): its points (world) in order, each a node on the object they are
+ * on (an edges node: it follows the object when it moves; no object, a plain point), pinned at each vertex
+ * and its ends; closed: back to its first point (a loop).
+ */
+export function cableFromEdgePoints(scene, objRef, points, a = {}, h = 0.25) {
+  const pts = pointsOf(points, 'edges');
+  if (pts.length < 2) throw new Error('A cable along edges needs at least two vertices.');
+  if (a.closed) pts.push(pts[0].slice());
+  return cableObjectFromStrands([{ path: edgePointNodes(scene, objRef, pts, h) }], h, { name: 'Cable along edges', ...kindsOnly(a) });
+}
+
+/** An edge chain's vertices (world) as path nodes on the object they are on (each follows it), or plain points with none. */
+export function edgePointNodes(scene, objRef, pts, h = 0.25, extra = {}) {
+  const target = objRef != null ? findSceneObject(scene, objRef) : null;
+  const ref = target ? objectRef(scene, target) : null;
+  return pts.map((p, i) => {
+    const n = target ? { point: p.slice(), source: { type: 'edges', object: ref, edges: [i], local: worldToObject(target, p, h) } } : { point: p.slice() };
+    const hk = typeof extra.hook === 'function' ? extra.hook(i, pts.length) : extra.hook;
+    if (hk != null) {
+      const q = normalizeCableHook(hk);
+      if (q) n.hook = q;
+    }
+    return n;
+  });
+}
+
+/**
+ * A hanging cable (FEAT-398) from one or more anchors: each { point (world), object? (it is hooked to that
+ * object and follows it) } or a path node already made. Two or more: it hangs between them in its catenary
+ * (hang.slack: a share of each span, the rules' by default); one: it hangs straight down `drop` m from it to a
+ * free end (length: its whole length; coil: the rest coiled at its foot).
+ */
+export function createHangingCable(scene, a = {}, h = 0.25) {
+  const list = Array.isArray(a.anchors) ? a.anchors : Array.isArray(a.points) ? a.points.map((p) => ({ point: p })) : [];
+  if (!list.length) throw new Error('A hanging cable needs one anchor at least: anchors [{ point [x, y, z], object? }].');
+  const nodes = list.map((q, i) => {
+    const raw = Array.isArray(q) ? { point: q } : q;
+    if (raw?.source || raw?.attach || raw?.hook) return clone(raw);
+    const p = vec3(raw?.point ?? raw?.p);
+    if (!p) throw new Error(`anchor ${i + 1}: point [x, y, z] (world metres).`);
+    if (raw.object != null && scene) return attachNode(scene, p, raw.object, h);
+    return { point: p };
+  });
+  const hang = normalizeHang({ slack: a.hangSlack ?? a.sag, length: a.length, coil: a.coil }) ?? {};
+  if (nodes.length === 1) nodes.push({ point: hangDropEnd(nodes[0].point, a.drop), hook: { type: 'free' } });
+  return cableObjectFromStrands([{ path: nodes, hang }], h, { name: 'Hanging cable', ...kindsOnly(a) });
+}
+
+/** A node's index on a strand by `point`, `end` ('start' | 'end') or `near` (a world point). */
+function nodeIndex(norm, a, h) {
+  const k = a.strand === undefined ? 0 : Number(a.strand);
+  const S = norm.cable.strands[k];
+  if (!Number.isInteger(k) || !S) throw new Error(`No strand ${a.strand ?? 0} (the cable has ${norm.cable.strands.length}).`);
+  if (a.end === 'start' || a.end === 0) return { k, S, i: 0 };
+  if (a.end === 'end' || a.end === 1) return { k, S, i: S.path.length - 1 };
+  return findPathNode(norm, a, h);
+}
+
+/**
+ * Attach a point of a cable to an object (FEAT-404): its end (`end`: start | end), a node (`point`) or the node
+ * nearest `near`; at the world point `at` on the object (default where the node is). The node then follows
+ * the object (attach + an object hook), and is drawn where the object takes it.
+ */
+export function attachCablePoint(node, scene, a = {}, h = 0.25) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  if (a.object == null) throw new Error('Give object: the object (its id or name) to attach the point to.');
+  if (!findSceneObject(scene, a.object)) throw new Error(`No object ${String(a.object)} in the scene.`);
+  const { k, S, i } = nodeIndex(norm, a, h);
+  const world = vec3(a.at) ?? cableLocalToWorld(norm, S.path[i].point, h);
+  const made = attachNode(scene, world, a.object, h, a.part !== undefined ? { part: a.part } : {});
+  const hk = made.hook;
+  S.path[i] = { ...S.path[i], point: worldToCableLocal(norm, world, h), attach: made.attach, source: made.source, hook: { ...hk, ...(hk.at ? { at: worldToCableLocal(norm, hk.at, h) } : {}) } };
+  const out = normalizeCableNode(norm);
+  replaceNode(node, out);
+  return { strand: k, index: i, object: made.attach.object };
+}
+
+/** Let a point go of the object it is attached to (FEAT-404): a plain anchored point where it is. */
+export function detachCablePoint(node, a = {}, h = 0.25) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  const { k, S, i } = nodeIndex(norm, a, h);
+  const n = S.path[i];
+  if (!n.attach && n.hook?.type !== 'object' && n.source?.type !== 'attach') throw new Error(`Path node ${i} is not attached to an object.`);
+  delete n.attach;
+  delete n.source;
+  if (n.hook?.type === 'object') delete n.hook;
+  replaceNode(node, normalizeCableNode(norm));
+  return { strand: k, index: i };
+}
+
+/** Hold the stretch from a node to the next along what it lies on (FEAT-404: a straight segment; several running: bent), or let it go (on false). */
+export function setCableSegment(node, a = {}, h = 0.25) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  const { k, S, i } = nodeIndex(norm, a, h);
+  if (i >= S.path.length - 1) throw new Error('A segment runs from a node to the next: not from the last node.');
+  const on = a.on !== false;
+  if (on) S.path[i].segment = true;
+  else delete S.path[i].segment;
+  replaceNode(node, normalizeCableNode(norm));
+  return { strand: k, from: i, to: i + 1, on };
+}
+
+/**
+ * A hook anywhere along a cable (FEAT-407): at the point of the strand nearest the world point `near` (or `s` m
+ * along it): a node put in there (or the node already there) given the hook (anchor, load kg, object, free).
+ */
+export function insertCableHook(node, a = {}, h = 0.25) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  const k = a.strand === undefined ? 0 : Number(a.strand);
+  const S = norm.cable.strands[k];
+  if (!Number.isInteger(k) || !S) throw new Error(`No strand ${a.strand ?? 0} (the cable has ${norm.cable.strands.length}).`);
+  let p;
+  if (vec3(a.near)) p = worldToCableLocal(norm, vec3(a.near), h);
+  else if (finite(a.s)) {
+    const pts = S.path.map((n) => n.point);
+    let acc = 0;
+    p = pts[pts.length - 1];
+    for (let i = 1; i < pts.length; i++) {
+      const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+      if (acc + L >= +a.s) {
+        const u = L > 0 ? (+a.s - acc) / L : 0;
+        p = pts[i - 1].map((v, q) => r4(v + (pts[i][q] - v) * u));
+        break;
+      }
+      acc += L;
+    }
+  } else throw new Error('Give near ([x, y, z] world point on the cable) or s (m along it).');
+  const raw = { type: a.type ?? (a.load != null ? 'load' : 'anchor') };
+  for (const f of ['load', 'strength', 'voxel', 'object']) if (a[f] !== undefined) raw[f] = a[f];
+  if (raw.type === 'object' && raw.object == null) throw new Error('An object hook needs object (the target object id or name).');
+  const hk = normalizeCableHook(raw);
+  if (!hk) throw new Error('hook type must be anchor, object, load or free.');
+  const r = insertAt(S.path, p, (n) => n.point, (q) => ({ point: q, hookAdded: true }));
+  S.path = r.path;
+  S.path[r.index] = { ...S.path[r.index], hook: hk };
+  const out = normalizeCableNode(norm);
+  replaceNode(node, out);
+  return { strand: k, index: r.index, added: r.added, hook: hk, path: out.cable.strands[k].path.length };
+}
+
+/**
+ * A hook taken off (FEAT-407): a node that was put in for its hook goes with it; on a hanging strand an inner
+ * node is let hang free; elsewhere the node is a plain anchor again (removeCableHook).
+ */
+export function removeCableHookAt(node, a = {}, h = 0.25) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  const { k, S, i } = findPathNode(norm, a, h);
+  const n = S.path[i];
+  const inner = i > 0 && i < S.path.length - 1;
+  let what;
+  if (n.hookAdded && inner) {
+    S.path.splice(i, 1);
+    what = 'node';
+  } else if (S.hang && inner) {
+    if (n.hook?.type === 'free') throw new Error(`No hook at path node ${i}: it hangs free.`);
+    n.hook = { type: 'free' };
+    what = 'free';
+  } else {
+    if (!n.hook) throw new Error(`No hook at path node ${i} on strand ${k} (it is a plain anchor).`);
+    delete n.hook;
+    what = 'anchor';
+  }
+  const out = normalizeCableNode(norm);
+  replaceNode(node, out);
+  return { strand: k, index: i, removed: what, path: out.cable.strands[k].path.length };
+}
+
+/** Change how a strand hangs (FEAT-398): hang { slack, length, coil }, or false to lay it straight again. */
+export function setCableHang(node, a = {}) {
+  const norm = normalizeCableNode(clone(node));
+  if (!norm || norm.type !== 'cable') throw new Error('That object is not a cable.');
+  const k = a.strand === undefined ? 0 : Number(a.strand);
+  const S = norm.cable.strands[k];
+  if (!S) throw new Error(`No strand ${a.strand ?? 0}.`);
+  if (a.hang === false) delete S.hang;
+  else S.hang = normalizeHang({ ...(S.hang ?? {}), ...(a.hang ?? {}) }) ?? {};
+  replaceNode(node, normalizeCableNode(norm));
+  return { strand: k, hang: S.hang ?? null };
 }

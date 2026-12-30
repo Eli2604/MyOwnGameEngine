@@ -3132,6 +3132,10 @@
   "bags": [
    "pack",
    "pouches"
+  ],
+  "tack": [
+   "collar",
+   "leash"
   ]
  },
  "groomFlow": {

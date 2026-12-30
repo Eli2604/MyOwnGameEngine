@@ -15,6 +15,8 @@
  *   GARMENT_KINDS, GARMENT_KIND_KEYS, BODY_REGIONS
  */
 
+import { CLOTH_MATERIAL_KEYS } from '../sim/clothPattern.js';
+
 /** Where on the body a garment can be (the covers list). */
 export const BODY_REGIONS = ['head', 'eyes', 'neck', 'torso', 'arms', 'hands', 'waist', 'hips', 'legs', 'feet', 'back'];
 
@@ -40,7 +42,8 @@ export const GARMENT_KINDS = {
   scarf: { label: 'Scarf or neckcloth', covers: ['neck'], fit: 'cloth', layer: 3, slot: 'neck', off: 0.012, ease: 0.02, cloth: 'wool' },
 };
 export const GARMENT_KIND_KEYS = Object.keys(GARMENT_KINDS);
-const CLOTHS = ['cotton', 'wool', 'leather', 'canvas', 'denim', 'silk', 'nylon'];
+// (every cloth of sim/clothPattern.js: the weaves, the sheer cloths and those beyond the weaves, FEAT-408 WP-CLOTHMAT)
+const CLOTHS = CLOTH_MATERIAL_KEYS;
 
 /** Its kind by its name (the first rule that says: a waistcoat before a coat, a shirt before a jacket). */
 const NAME_RULES = [
@@ -63,6 +66,11 @@ function clothOf(name, material, kind) {
   const n = String(name ?? '');
   if (/leather|boot|belt|glove/i.test(n) || material === 'leather') return 'leather';
   if (/denim|jeans/i.test(n)) return 'denim';
+  // (FEAT-408, WP-CLOTHMAT: the cloths beyond the weaves by name, before the weaves they could be read as)
+  if (/sequin|glitter|spangle|lam[eé](?![a-z])/i.test(n)) return 'glitter';
+  if (/mohair/i.test(n)) return 'mohair';
+  if (/angora/i.test(n)) return 'angora';
+  if (/faux.?fur|\bfur\b|fake.?fur|shearling|plush/i.test(n)) return 'fauxFur';
   if (/silk|satin/i.test(n)) return 'silk';
   if (/canvas|smock/i.test(n) || material === 'canvas') return 'canvas';
   if (/linen|cotton/i.test(n) || material === 'cotton') return 'cotton';

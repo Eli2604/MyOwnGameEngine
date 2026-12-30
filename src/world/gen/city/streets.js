@@ -1,5 +1,7 @@
 import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 import { search } from '../../../sim/navSearch.js';
+// (its hydrants and speed limit signs, and the roads' limits: FEAT-412)
+import { layStreetKit, limitOf, speedOfKmh } from './streetKit.js';
 /**
  * The city's streets as its people and its traffic use them (no three.js, no DOM): built once
  * from the layout (src/world/gen/city/layout.js cityLayout) in the world's frame (the layout's frame moved
@@ -19,6 +21,9 @@ import { search } from '../../../sim/navSearch.js';
  *    round each corner and across each crossing: a graph to route people over (Dijkstra).
  *  - Parking: the car parks' bays (layout.parking) and kerb bays along the streets (cars half on
  *    the kerb, clear of the lane): each with the way in from its lane and out to it.
+ *  - The street kit (FEAT-412, src/world/gen/city/streetKit.js): each road's posted limit (E.limit, km/h; its speed
+ *    E.speed that limit's), its fire hydrants (S.hydrants; the kerb bays by one kept clear) and its speed limit signs
+ *    (S.signs).
  *
  * Positions are [x, z] (y: the place's ground, S.y); a lane position is (edge, dir, lane, s): dir
  * +1 from the edge's node a to b, -1 back; lane 0 the inner (by the centre line); s the distance
@@ -32,9 +37,6 @@ export const CYCLE = RULES.streets.cycle;
 export const CYCLE_T = 2 * (CYCLE.green + CYCLE.amber + CYCLE.allRed);
 
 const hyp = Math.hypot;
-
-/** km/h or m/s (the layout's are m/s; a value over 40 is taken for km/h). */
-const mps = (v) => (!(v > 0) ? 8.3 : v > 40 ? v / 3.6 : v);
 
 export function buildStreets(layout, origin = [0, 0, 0]) {
   const [ox, oy, oz] = origin;
@@ -51,9 +53,12 @@ export function buildStreets(layout, origin = [0, 0, 0]) {
     const lanes = Math.max(2, e.lanes ?? 2);
     const width = e.width ?? lanes * 3.4;
     const kind = e.kind ?? 'street';
+    // (its posted limit, km/h (the layout's speed m/s; over 40: km/h), its speed that limit's: what its signs say is
+    // what its drivers keep to; streetKit.js, FEAT-412)
+    const limit = limitOf(e);
     const E = {
       id: e.id, i: edges.length, a, b, kind, lanes, perDir: Math.max(1, Math.floor(lanes / 2)), width, halfW: width / 2,
-      laneW: width / lanes, pave: e.pavement ?? (kind === 'avenue' ? 4 : 3), speed: mps(e.speed),
+      laneW: width / lanes, pave: e.pavement ?? (kind === 'avenue' ? 4 : 3), limit, speed: speedOfKmh(limit),
       ux: (B.x - A.x) / len, uz: (B.z - A.z) / len, len,
     };
     edges.push(E);
@@ -123,6 +128,7 @@ export function buildStreets(layout, origin = [0, 0, 0]) {
   }
   buildPavements(S);
   buildParking(S);
+  layStreetKit(S);
   return S;
 }
 

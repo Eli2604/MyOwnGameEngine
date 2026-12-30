@@ -1,0 +1,33 @@
+{
+  "_": "How well a person sees (FEAT-460, WP-SIGHT; src/sim/eyeSight.js; docs/engine/people/eyes.md 'Sight'): one number, 1 sharp .. 0 blind, his looks' sight (looks.sight) or, left out, his age's (age.loss: none in a child or a young man, presbyopia and the lens clouding from the mid-forties, faster after 60). The same number draws his eyes (look) and is his sight in the game (game: ai/perception.js senses).",
+  "age": {
+    "_": "The sight lost by his age (years: sim/ageYears.js yearsOf of his stored age; [years, loss] knots, straight between them, flat outside): sight = 1 - loss. A child's and a young man's eyes sharp.",
+    "loss": [[0, 0], [45, 0], [55, 0.03], [65, 0.08], [75, 0.18], [85, 0.32], [95, 0.45], [150, 0.6]]
+  },
+  "look": {
+    "_": "His eyes by his sight (loss = 1 - sight): haze, the lens clouding (a cataract: a milky haze over the pupil, spreading over the iris as it thickens; 1 the blind eye's milky white-grey over the iris and pupil, garment.js's clouded blind eye), its knots over the loss; hazeR [from, by, soft]: the haze's edge in the eyeball's uv radius (the iris's edge .425) at from + by x haze, soft wide. arcus, the grey-white ring inside the iris's edge (arcus senilis): the larger of arcusAge (by his years) and arcusLoss (by the loss), x arcus.mix; r, width its ring (uv radius), color sRGB. On the close eyeball only (lod).",
+    "haze": [[0, 0], [0.04, 0], [0.15, 0.12], [0.35, 0.35], [0.7, 0.75], [1, 1]],
+    "hazeR": [0.1, 0.3, 0.12],
+    "arcusAge": [[0, 0], [45, 0], [55, 0.2], [65, 0.45], [75, 0.7], [85, 0.85], [150, 0.9]],
+    "arcusLoss": [[0, 0], [0.3, 0.3], [1, 0.6]],
+    "arcus": { "r": 0.4, "width": 0.018, "color": "#d6d3cc", "mix": 0.7 }
+  },
+  "lod": {
+    "_": "Detail by distance (the user's rule): the graded haze and the arcus at the face's level close (operator/faceAnim.js faceLod: 2, the close rung; operator/eyeAim.js); further out only a haze of farHaze or more (the painted eye's milky blind look, garment.js), no arcus.",
+    "close": 2,
+    "farHaze": 0.5
+  },
+  "pupil": {
+    "_": "The pupil of a failing eye (operator/eyeLife.js EyeLife.step): its time constants x (1 + slow x loss), its swing about the eye's base x (1 - less x loss): slower and less.",
+    "slow": 2.5,
+    "less": 0.85
+  },
+  "game": {
+    "_": "His sight in the game (ai/perception.js senses, the guards' and every AI's): range, his sight range's share by his sight ([sight, share] knots: a short-sighted man sees less far); blindBelow: below it he sees nothing (sight range 0) and goes by his ears; hearing: his hearing x (1 + hearing x loss) (the blind lean on it); react: his time to notice x (1 + react x loss); acuity ([sight, k] knots): the detail he makes out (perceive: a target's size x k, small or far things harder).",
+    "range": [[0, 0], [0.05, 0], [0.2, 0.06], [0.4, 0.2], [0.6, 0.42], [0.8, 0.7], [0.95, 0.93], [1, 1]],
+    "blindBelow": 0.05,
+    "hearing": 0.35,
+    "react": 1,
+    "acuity": [[0, 0.15], [0.5, 0.55], [1, 1]]
+  }
+}

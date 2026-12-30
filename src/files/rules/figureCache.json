@@ -1,0 +1,18 @@
+{
+  "_": "The figures' build kept in this browser between opens (WP-SCULPTCACHE, FEAT-453; operator/figureCache.js): what operator/rig.js still works out at run time from the baked sculpt parts (each skinned part's curvature and thinness, operator/skinA6.js bakeSkin; its skin weights and body regions, rig.js skinWeights; the seaman's bare feet, rig.js bareFeet) is kept in IndexedDB ('fire-figure') and read back on the next open of human.html, the Rig, the Groups stage or a scene's people. Keyed by the code that builds it (each builder's own source and numbers) and by its inputs (a hash of the part's arrays): either changing builds it afresh. ?figureCache=0 for one visit: none. WP-SCULPTCACHE2: also the ICT head at rest, the close detail's skin, the hair and the clothes' drapes, keyed by the code of their modules and everything they import.",
+  "on": true,
+  "maxMB": {
+    "_": "the most the cache holds (MB of arrays); past it the entries used longest ago are dropped (one figure's game, low and bare sets with the bare body for clothes: ~60 MB)",
+    "v": 256
+  },
+  "maxEntries": {
+    "_": "the most entries it holds (one a part and spacing, one a pair of bare legs); past it, the same: the least recently used dropped",
+    "v": 400
+  },
+  "recent": {
+    "_": "WP-SCULPTCACHE2: how many of the latest entries of each builder built on the page's thread are read into memory before a figure is made (their inputs are known only as they are built): ict the ICT head at rest on a body (~2 MB each, one a face and body), fine the close detail's skin on the digit bones (one a mesh), hairIct the hair grown on the ICT head (one a kind of hair and head)",
+    "ict": 6,
+    "fine": 12,
+    "hairIct": 12
+  }
+}

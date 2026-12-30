@@ -106,7 +106,8 @@ export function stepEyes(fig, dt, lv, eyeAt, fwd) {
   // (further out only his lazy eye, kept: no light, no focus, nothing eased)
   // (FEAT-355: his own pupil's size at every rung: the uniform the eye is drawn with)
   const scale = pupilScaleOf(fig.faceNow ?? fig.looks?.face);
-  if (lv < 2) return void ((E.P[0] = E.mm * scale), eyeAim(E.verg, lazyOf(fig.looks?.face), EYE_RULES.aim, E.aim));
+  // (FEAT-460: the arcus's ring on the close eye only: further out its fraction dropped, the probe's flag kept)
+  if (lv < 2) return void ((E.P[0] = E.mm * scale), (E.P[3] = Math.floor(E.P[3])), eyeAim(E.verg, lazyOf(fig.looks?.face), EYE_RULES.aim, E.aim));
   const hb = fig.bones?.head;
   let lux = null, focus = null;
   if (hb) {
@@ -122,5 +123,6 @@ export function stepEyes(fig, dt, lv, eyeAt, fwd) {
   if (probe) PROBE.want = faceView.frame;
   // (WP-FACELIFE: fear, anger, pain widen his pupils, by each emotion's share of his face now: eyeLife.js pupilArousal)
   const arousal = pupilArousal(fig.face.ew);
-  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value, scale, arousal });
+  // (FEAT-460, WP-SIGHT: his sight, the pupil slower and less as it fails; the arcus's ring: operator/rig.js setLooks, sim/eyeSight.js)
+  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value, scale, arousal, sight: fig.eyeSight ?? 1, arcus: fig.eyeArcus ?? 0 });
 }

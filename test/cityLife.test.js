@@ -225,9 +225,21 @@ test('fleeing a fire: out of the building, away along the pavements; a call brin
   const dist = Math.hypot(r.p[0] - fire[0], r.p[2] - fire[2]);
   assert.ok(dist > 35, `away from it (${dist.toFixed(0)} m)`);
   assert.ok(r.log.some((l) => l.includes('door out office')), r.log.join('\n'));
-  // it does not go back in while the fire is on
-  for (let k = 0; k < 2000; k++) stepCity(sim, 1);
-  assert.ok(Math.hypot(r.p[0] - fire[0], r.p[2] - fire[2]) > 30 || r.cur.kind !== 'work', describe(city, r));
+  // it does not go back in while the fire is on; once the fire crew has put it out (fireOut, WP-RESCUEGEAR) he goes back to work
+  const isOut = () => sim.world.events.some((e) => e.type === 'fireOut');
+  let k = 0;
+  for (; k < 4000 && !isOut(); k++) {
+    stepCity(sim, 1);
+    if (isOut()) break;
+    assert.ok(Math.hypot(r.p[0] - fire[0], r.p[2] - fire[2]) > 30 || r.cur?.kind !== 'work', `before the fire is out (${k} s): ${describe(city, r)}`);
+  }
+  assert.ok(isOut(), 'the fire crew put the fire out');
+  let back = false;
+  for (let j = 0; j < 4000 && !back; j++) {
+    stepCity(sim, 1);
+    back = r.cur?.kind === 'work';
+  }
+  assert.ok(back, `back to work after the fire is out: ${describe(city, r)}`);
 });
 
 test('the level of detail: a resident switching between a person of the world and a point on his way, without a jump', () => {
