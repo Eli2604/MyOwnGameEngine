@@ -162,8 +162,8 @@ test('FEAT-213: playback is attached to a head piece', () => {
   assert.ok(handle, 'a playback handle is returned');
   assert.equal(handle.playing, true, 'playing');
   assert.equal(root.userData.headPlayback, handle, 'playback attached to the root');
-  // a frame drives the jawOpen morph target
-  root.onBeforeRender();
+  // a frame drives the jawOpen morph target (the hook on the drawn mesh: three.js calls it on what it draws, WP-LIPAUDIO)
+  mesh.onBeforeRender();
   assert.ok(mesh.morphTargetInfluences[0] >= 0, 'jawOpen driven');
   handle.stop();
   assert.equal(root.userData.headPlayback, undefined, 'stopped and detached');

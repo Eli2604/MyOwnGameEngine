@@ -57,7 +57,7 @@ import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
 import { pieceWork, proposalWork, describeWork } from './pieceWork.js';
 import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored } from './hairGroom.js';
-import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf } from './headFace.js';
+import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf, jawVertices, normalizeSpeechTrack } from './headFace.js';
 import { generateTreeMesh, TREE_DEFAULTS } from './treeGen.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { groomTab } from '../rig/groomPanel.js';
@@ -1701,7 +1701,7 @@ export function mountObjectsPanel(root, o = {}) {
       const view = typeof o.view === 'function' ? o.view() : null;
       if (view) {
         if (D.headPlayback) disposeObjectHead(D.headPlayback);
-        D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true });
+        D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true, jaw: jawVertices(D.entry, pieces, D.mesh) });
       }
     } catch {}
     o.onMesh?.(D, 'regions');
@@ -1755,12 +1755,12 @@ export function mountObjectsPanel(root, o = {}) {
         const view = typeof o.view === 'function' ? o.view() : null;
         if (view) {
           if (D.headPlayback) disposeObjectHead(D.headPlayback);
-          D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true });
+          D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true, speech: t, jaw: jawVertices(D.entry, pieces, D.mesh) });
         }
       } catch {}
       o.onMesh?.(D, 'regions');
       o.onHeadLive?.(D);
-      say(`Said: “${t}” (${track.keys.length} visemes over ${track.dur.toFixed(1)} s).`);
+      say(`Said: “${t}” (${track.keys.length} visemes over ${track.dur.toFixed(1)} s).${D.entry.headFace?.audioTrack ? ' A recording’s track is saved: it plays on the stage in place of the line (Remove it under Speech from a recording).' : ''}`);
     }, 'Visemes → jawOpen and the mouth shapes, played on the stage', '', 'objHeadSay'));
     to.append(mk('div', 'lab', 'Lip-sync track'));
     const tr = mk('input'); tr.type = 'text'; tr.value = HF.track ?? ''; tr.placeholder = 'a stored track name';
@@ -1772,7 +1772,101 @@ export function mountObjectsPanel(root, o = {}) {
     });
     to.append(tr);
     to.append(mk('p', 'hint', 'Play a stored track (assistant: playLipSyncTrack) on this head piece. Morph targets and the simple rig are saved with the object.'));
+    drawSpeechFromRecording(to, pieces);
     to.append(mk('p', 'hint', 'Head section (FEAT-213): morph targets listed; a stored track or a recorded speech line played on the Objects stage.'));
+  }
+  /**
+   * Speech from a recording (FEAT-213, WP-LIPAUDIO): a WAV (a Voicebox line saved as one too) read in the browser →
+   * Rhubarb's mouth shapes → viseme keys (audio/lipAudio.js), optionally on its words; previewed with its sound on the
+   * stage; saved with the object as headFace.audioTrack (keys only: playback needs no sound and no analysis).
+   */
+  function drawSpeechFromRecording(to, pieces) {
+    to.append(mk('div', 'lab', 'Speech from a recording'));
+    const L = D.lipRec ?? null;
+    const saved = D.entry.headFace?.audioTrack ?? null;
+    const analyse = async () => {
+      const R = D.lipRec;
+      if (!R?.data) return;
+      const { lipTrackFromAudio, shapesLine } = await import('../audio/lipAudio.js');
+      R.track = lipTrackFromAudio(R.data, R.sr, { text: R.text ?? '', src: R.name });
+      say(`${R.name}: ${R.track.keys.length} keys over ${R.track.dur.toFixed(1)} s${R.text ? ' on its words' : ''}; shapes ${shapesLine(R.track, 24)}.`);
+      draw();
+    };
+    to.append(filePick('Pick a recording (WAV)…', '.wav,audio/wav,audio/x-wav,audio/*', false, async ([f]) => {
+      try {
+        const { decodeRecording } = await import('../audio/lipAudio.js');
+        const rec = await decodeRecording(await f.arrayBuffer());
+        D.lipRec = { name: f.name, sr: rec.sr, data: rec.data, text: D.lipRec?.text ?? '', track: null };
+        await analyse();
+      } catch (e) {
+        say(`Could not read ${f.name}: ${e?.message ?? e}`);
+      }
+    }, 'objHeadRecPick', 'A recorded line (WAV; another format the browser decodes): its sound read here, no program installed'));
+    const words = mk('input');
+    words.type = 'text';
+    words.placeholder = 'Its words (optional: the mouth follows their spelling, timed by the sound)';
+    words.value = L?.text ?? saved?.text ?? '';
+    words.dataset.id = 'objHeadRecText';
+    words.addEventListener('change', () => {
+      D.lipRec = { ...(D.lipRec ?? {}), text: words.value.trim() };
+      analyse();
+    });
+    to.append(words);
+    const T = L?.track ?? null;
+    if (T) to.append(mk('p', 'hint', `${L.name}: ${T.keys.length} keys over ${T.dur.toFixed(2)} s; Rhubarb shapes ${T.shapes.map((r) => r.s).slice(0, 30).join(' ')}${T.shapes.length > 30 ? ' …' : ''}`));
+    const preview = (track, data, sr) => {
+      const view = typeof o.view === 'function' ? o.view() : null;
+      if (!view) return say('Open the object on the stage first.');
+      let t0 = performance.now();
+      try {
+        const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+        if (data && AC) {
+          D.lipCtx ??= new AC();
+          const ctx = D.lipCtx;
+          ctx.resume?.();
+          const buf = ctx.createBuffer(1, data.length, sr);
+          buf.copyToChannel(data, 0);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start();
+          t0 += (ctx.baseLatency ?? 0) * 1000;
+        }
+      } catch (e) {
+        console.warn('recording preview sound', e);
+      }
+      const H = resolveObjectHead(D.entry, pieces, D.mesh);
+      D.lipPreview?.stop?.();
+      D.lipPreview = attachHeadPlayback(view, H, { loop: false, track, t0, jaw: jawVertices(D.entry, pieces, D.mesh) });
+    };
+    const row = mk('div', 'row');
+    row.append(btn('▶ Preview', () => {
+      if (T) preview(T, L.data, L.sr);
+      else if (saved) preview(saved, null, 0);
+      else say('Pick a recording first.');
+    }, 'Its sound and the mouth once on the stage (a saved track: the mouth only, its sound is not kept)', '', 'objHeadRecPreview'));
+    row.append(btn('Save with the object', () => {
+      const S = normalizeSpeechTrack(T);
+      if (!S) return say('Pick a recording first (nothing heard in it?).');
+      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: S }) });
+      touch(true);
+      o.onMesh?.(D, 'regions');
+      o.onHeadLive?.(D);
+      say(`Saved: ${S.keys.length} mouth keys over ${S.dur.toFixed(1)} s from ${S.src ?? 'the recording'}; it plays on the head in place of the speech line.`);
+      draw();
+    }, 'The track (its keys, not the sound) kept on the object: the head plays it wherever the object stands', '', 'objHeadRecSave'));
+    if (saved) {
+      row.append(btn('Remove', () => {
+        const { audioTrack, ...rest } = D.entry.headFace ?? {};
+        D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead(rest) });
+        touch(true);
+        o.onMesh?.(D, 'regions');
+        o.onHeadLive?.(D);
+        draw();
+      }, 'The saved recording track taken off (the speech line plays again)', '', 'objHeadRecRemove'));
+    }
+    to.append(row);
+    to.append(mk('p', 'hint', saved ? `Saved track: ${saved.keys.length} keys over ${saved.dur.toFixed(1)} s${saved.src ? ` (${saved.src})` : ''}${saved.text ? `, on “${saved.text.slice(0, 60)}”` : ''}.` : 'No recording saved: the speech line plays.'));
   }
   function drawGroom(to) {
     if (!D.entry || !D.mesh) {

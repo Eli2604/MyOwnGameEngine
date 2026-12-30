@@ -24,7 +24,7 @@ import { toGeometry, meshBounds, cloneMesh } from './design.js';
 import { explodedMesh, piecesOf } from './pieces.js';
 import { hairPiecesOf, objectHairFaces, resolveObjectGroom } from './hairGroom.js';
 import { buildObjectGroom, disposeObjectGroom } from '../operator/objectGroom.js';
-import { headPiecesOf, resolveObjectHead } from './headFace.js';
+import { headPiecesOf, resolveObjectHead, jawVertices } from './headFace.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { loadLodMesh } from './library.js';
 import { download } from './glb.js';
@@ -713,7 +713,8 @@ export function mountObjects(root, opts = {}) {
     const pieces = piecesOf(E, D.mesh);
     if (!headPiecesOf(E, pieces).size) return;
     const H = resolveObjectHead(E, pieces, D.mesh);
-    const handle = attachHeadPlayback(view, H, { loop: true });
+    // (a head with no morph targets opens its jaw by its vertices: headFace.js jawVertices, WP-LIPAUDIO)
+    const handle = attachHeadPlayback(view, H, { loop: true, jaw: jawVertices(E, pieces, D.mesh) });
     if (handle) headPlayback = handle;
   }
   function fit(D, B) {

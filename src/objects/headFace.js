@@ -17,13 +17,19 @@
  *  - its teeth and tongue sets by name (FEAT-233 T6: `headFace.teeth`, `headFace.tongue`; models/teethSet.js,
  *    tongueSet.js): resolveObjectHead gives them resolved (teethSet, tongueSet: null while not read or none);
  *  - a recorded speech line becomes visemes (faceAnim's visemesOf / lipTrack) → jawOpen and
- *    the mouth shapes (mouthAt).
+ *    the mouth shapes (mouthAt);
+ *  - a recording's track (WP-LIPAUDIO: audio/lipAudio.js lipTrackFromAudio, a WAV → Rhubarb's shapes → visemes) kept as
+ *    `headFace.audioTrack` { dur, keys: [{ t, v, amp }], text, src } (normalizeSpeechTrack): played as it is, no audio;
+ *  - a head with no morph targets opens its jaw by turning its vertices (jawVertices: a jaw piece whole, else the head
+ *    piece's under the mouth, faded), numbers in src/files/rules/lipAudio.json jaw.
  */
 
 import { pieceFaces } from './pieces.js';
 import { lcg } from '../sim/rng.js';
 import { teethSetId, teethSet } from '../models/teethSet.js';
 import { tongueSetId, tongueSet } from '../models/tongueSet.js';
+import { VISEMES as FACE_VISEMES } from '../operator/faceAnim.js';
+import LIP_AUDIO from '../files/rules/lipAudio.json' with { type: 'json' };
 
 // Re-export the face / lip-sync helpers so callers need only this module.
 export {
@@ -148,7 +154,31 @@ export function objectHeadContext(entry, pieces, mesh) {
   return { hasEyes, hasTeeth, colour: colour ?? '#c8a88a', morphs: DEFAULT_MORPHS.slice() };
 }
 
-/** A stored object head face cleaned: { v: 1, morphs, rig, track, speech, expression, teeth, tongue } or null. */
+/**
+ * A recording's viseme track cleaned (audio/lipAudio.js lipTrackFromAudio's, saved with the object): { dur, keys: [{ t, v,
+ * amp }], text, src } with known visemes, times in order within its length, at most lipAudio.json maxKeys keys; null when
+ * it has none.
+ */
+export function normalizeSpeechTrack(T) {
+  if (!T || typeof T !== 'object' || !Array.isArray(T.keys)) return null;
+  const dur = Math.min(LIP_AUDIO.maxSeconds, Math.max(0, +T.dur || 0));
+  if (!(dur > 0)) return null;
+  const keys = [];
+  for (const k of T.keys) {
+    const t = +k?.t, v = String(k?.v ?? '');
+    if (!Number.isFinite(t) || t < 0 || t > dur || !FACE_VISEMES[v]) continue;
+    const amp = Number.isFinite(+k.amp) ? Math.max(0, Math.min(2, +k.amp)) : 1;
+    keys.push({ t: Math.round(t * 1000) / 1000, v, amp: Math.round(amp * 1000) / 1000 });
+    if (keys.length >= LIP_AUDIO.maxKeys) break;
+  }
+  if (!keys.length) return null;
+  keys.sort((a, b) => a.t - b.t);
+  const text = typeof T.text === 'string' ? T.text.slice(0, 2000) : '';
+  const src = typeof T.src === 'string' ? T.src.slice(0, 200) : '';
+  return { dur: Math.round(dur * 1000) / 1000, keys, ...(text ? { text } : {}), ...(src ? { src } : {}) };
+}
+
+/** A stored object head face cleaned: { v: 1, morphs, rig, track, speech, audioTrack, expression, teeth, tongue } or null. */
 export function normalizeObjectHead(h) {
   if (!h || typeof h !== 'object') return null;
   const morphs = Array.isArray(h.morphs) ? h.morphs.map((s) => String(s)).filter(Boolean) : [];
@@ -157,8 +187,9 @@ export function normalizeObjectHead(h) {
   const speech = typeof h.speech === 'string' ? h.speech : null;
   const expr = typeof h.expression === 'string' ? h.expression : null;
   const teeth = teethSetId(h.teeth), tongue = tongueSetId(h.tongue);
-  if (!morphs.length && !rig && !track && !speech && !expr && !teeth && !tongue) return null;
-  return { v: 1, morphs, ...(rig ? { rig } : {}), ...(track ? { track } : {}), ...(speech ? { speech } : {}), ...(expr ? { expression: expr } : {}), ...(teeth ? { teeth } : {}), ...(tongue ? { tongue } : {}), object: true };
+  const audioTrack = normalizeSpeechTrack(h.audioTrack);
+  if (!morphs.length && !rig && !track && !speech && !audioTrack && !expr && !teeth && !tongue) return null;
+  return { v: 1, morphs, ...(rig ? { rig } : {}), ...(track ? { track } : {}), ...(speech ? { speech } : {}), ...(audioTrack ? { audioTrack } : {}), ...(expr ? { expression: expr } : {}), ...(teeth ? { teeth } : {}), ...(tongue ? { tongue } : {}), object: true };
 }
 
 /** The head face the brushes/UI produce kept with its marker on the entry. */
@@ -175,6 +206,7 @@ export function resolveObjectHead(entry, pieces, mesh, stored = null) {
     rig: s?.rig ?? null,
     track: s?.track ?? null,
     speech: s?.speech ?? null,
+    audioTrack: s?.audioTrack ?? null,
     expression: s?.expression ?? 'calm',
     teeth: s?.teeth ?? null,
     tongue: s?.tongue ?? null,
@@ -187,7 +219,8 @@ export function resolveObjectHead(entry, pieces, mesh, stored = null) {
 /** A head identity for caches. */
 export function objectHeadKey(entry, H) {
   const h = normalizeObjectHead(entry?.headFace ?? null);
-  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', h?.expression ?? '', h?.teeth ?? '', h?.tongue ?? '']);
+  const A = h?.audioTrack;
+  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', A ? [A.dur, A.keys.length, A.src ?? '', A.keys.at(-1).t] : '', h?.expression ?? '', h?.teeth ?? '', h?.tongue ?? '']);
 }
 
 /** The head pieces' triangles by kind. */
@@ -209,10 +242,48 @@ export function objectHeadFaces(entry, pieces, mesh) {
 
 /** A viseme → a small pose for a morph-target-less head: { jaw, wide, lipUp }. */
 export function visemePose(v) {
-  // Re-derive from faceAnim's VISEMES without importing the object (already imported above).
-  // We import lazily to avoid a circular value; use the re-exported VISEMES.
-  const V = VISEMES?.[v] ?? VISEMES?.rest ?? { jaw: 0, wide: 0, lipUp: 0 };
+  // (faceAnim's VISEMES, imported by name: a re-export binds no local name)
+  const V = FACE_VISEMES[v] ?? FACE_VISEMES.rest ?? { jaw: 0, wide: 0, lipUp: 0 };
   return { jaw: V.jaw, wide: V.wide, lipUp: V.lipUp };
+}
+
+/**
+ * The jaw of a head with no morph targets (WP-LIPAUDIO): the mesh's vertices that turn with it and how much, and the hinge
+ * they turn about (the x axis; +z the face's front, as simpleHeadRig's eyes). A jaw piece (its kind `jaw`) turns whole
+ * about its top's back edge; else the head piece's vertices under J.mouth × its height from its bottom, faded over
+ * J.fade × its height downwards and over J.back × its depth towards its back. → { verts: Int32Array, w: Float32Array,
+ * hinge: [x, y, z], maxRad } or null (no head piece, no vertices). Numbers: src/files/rules/lipAudio.json jaw.
+ */
+export function jawVertices(entry, pieces, mesh, J = LIP_AUDIO.jaw) {
+  const H = headPiecesOf(entry, pieces);
+  const P = mesh?.pos, I = mesh?.idx;
+  if (!H.size || !P || !I) return null;
+  const jawPiece = H.get('jaw')?.piece ?? null;
+  const piece = jawPiece ?? H.get('head')?.piece ?? null;
+  if (!piece) return null;
+  const b = pieceBounds(mesh, piece);
+  if (!b) return null;
+  const vs = new Set();
+  for (const t of pieceFaces(mesh, piece)) for (let q = 0; q < 3; q++) vs.add(I[t * 3 + q]);
+  const verts = [], w = [];
+  const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  let hinge;
+  if (jawPiece) {
+    hinge = [b.center[0], b.max[1], b.min[2]];
+    for (const v of vs) verts.push(v), w.push(1);
+  } else {
+    const mouthY = b.min[1] + b.size[1] * J.mouth;
+    const backZ = b.center[2] - b.size[2] * J.back;
+    hinge = [b.center[0], mouthY, b.center[2] - b.size[2] * J.hinge];
+    const fy = Math.max(1e-6, b.size[1] * J.fade), fz = Math.max(1e-6, b.size[2] * J.back);
+    for (const v of vs) {
+      const y = P[v * 3 + 1], z = P[v * 3 + 2];
+      const k = clamp01((mouthY - y) / fy) * clamp01((z - backZ) / fz);
+      if (k > 0) verts.push(v), w.push(k);
+    }
+  }
+  if (!verts.length) return null;
+  return { verts: Int32Array.from(verts), w: Float32Array.from(w), hinge, maxRad: (J.maxDeg * Math.PI) / 180 };
 }
 
 // keep lcg referenced (used by callers via card-style seeding if needed)
