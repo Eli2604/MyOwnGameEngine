@@ -53,6 +53,7 @@ import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 import { dressGate, undressed } from '../operator/dressing.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { liveTouch } from '../sim/handContacts.js';
+import { publishHands } from './animalTack.js';
 import { mat, matUnique } from './materials.js';
 import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 
@@ -1140,6 +1141,8 @@ export class EnemyRenderer {
     }
     // at a cloth in his way (sim/clothCut.js): his hand drawing it aside as he walks, his blade slitting a tent's wall
     else if (e.clothAct && e.clothClip && f.A?.clips?.[e.clothClip.clip]) name = e.clothClip.clip;
+    // through a door by its handle (sim/doorWalk.js, FEAT-456): its clip, pushed, pulled, slid, closed behind him
+    else if (e.doorWalk && e.anim && f.A?.clips?.[e.anim]) name = e.anim;
     else if (sq) name = e.anim ?? 'crouchAim';
     // (alight, his own body's run and stop-drop-roll: sim/bodyHarm.js e.bodyCtl)
     else if (e.bodyCtl && e.anim && f.A?.clips?.[e.anim]) name = e.anim;
@@ -1349,6 +1352,14 @@ export class EnemyRenderer {
     if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
+    // (FEAT-468, WP-PEOPLEREAL: a time-based emotion's sound (the sneeze's, faceLife.json once.sound: its own, audio/voice.js)
+    // heard in a scene too, in his voice, as loud as his distance lets a voice be (speechVolumeAt; played as the groups' cues
+    // are, audio/radio.js playVocal: not placed); his face plays it only near the camera, so only a near man's is heard)
+    const cue = f.face?.takeCue?.();
+    if (cue?.vocal && !hid && !e.dead) {
+      const V = voiceOf(e), d = lod.cam ? Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) : 0;
+      if (V) playVocal(cue.vocal, { ...V, loud: (V.loud ?? 1) * speechVolumeAt(d) }, null);
+    }
     // (FEAT-355: from the rung the head turns at, neckTurn.json look.level: the near rung's head and neck too, bones only; the eyes close up)
     if (f.faceLevel >= NECK_TURN.look.level && (f.faceLevel < 2 || f.face.eyes) && !e.dead && !hid) {
       // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)
@@ -1360,6 +1371,8 @@ export class EnemyRenderer {
       f.lodDt = 0;
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
+    // (a lead or reins in his hands: his posed hands for the line to hang from, at the close rung; WP-TACKREINS)
+    if (e.tackHold != null || e.handPose) publishHands(f, e, { rung: f.lodRung ?? 0, now: world.time ?? 0, space: this.scene });
     // (FEAT-316: a Rig bench clip he plays on a placed object: his clip at its time, the object in his hands, render/benchPlayDraw.js)
     if (e.benchPlay) (this.benchDraw ??= benchPlayDraw(this.scene)).figure(f, e);
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)

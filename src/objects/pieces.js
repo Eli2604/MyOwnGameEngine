@@ -37,18 +37,24 @@ const HINTS = [
   { re: /light\b|lamp\b|lantern|bulb\b|headlight|taillight|tail light|beacon|spotlight|torch|candle|flame|glow|emitter|signal\b/i, tags: ['light'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
   { re: /cloth|fabric|cape|cloak|coat|shirt|trouser|dress|garment|robe|skirt|sash|apron|hood|sleeve|scarf|boot|glove|hat\b|helmet|uniform|tabard|waistcoat|tunic|poncho|shawl|armou?r/i, tags: ['garment'], material: 'fabric', phys: { role: 'body' } },
   { re: /beard|moustache|mustache|eyebrow|hair\b|mane|fur\b|whisker/i, tags: ['creature part'], material: 'cotton', phys: { role: 'hair', wind: 'flutter', stiffness: 0.2, hit: 'normal' } },
+  // (WP-FURBRUSH, the user's 649: the face's parts are skin, each its own region: the lids, the lips, the mouth, the nose; a box's
+  // lid and an aircraft's nose are not: those two only by an eye's lid, a nostril or a snout, else when the piece is skin already)
+  { re: /eye ?lids?/i, tags: ['creature part', 'skin', 'skin:lids'], material: 'skin', phys: { role: 'body' } },
+  { re: /(?<![a-z])lips?(?![a-z])/i, tags: ['creature part', 'skin', 'skin:lips'], material: 'skin', phys: { role: 'body' } },
+  { re: /(?<![a-z])mouth/i, tags: ['creature part', 'skin', 'skin:mouth'], material: 'skin', phys: { role: 'body' } },
+  { re: /(?<![a-z])(nostrils?|snout)(?![a-z])/i, tags: ['creature part', 'skin', 'skin:nose'], material: 'skin', phys: { role: 'body' } },
   // (FEAT-213: eyes, teeth and a head tagged so objects/headFace.js finds them; tagged on the piece, not on the object)
   { re: /eye(s|ball|balls)?(?![a-z])|iris|pupil/i, tags: ['creature part', 'eyes'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
   { re: /eye|lens|glasses|goggle/i, tags: ['creature part'], material: 'glass', phys: { role: 'glass', hit: 'weak' } },
   { re: /knife|blade|sword|dagger|rifle|gun\b|pistol|axe|spear|bow\b|arrow|quiver|scabbard|magazine|gears?\b|tool\b/i, tags: ['gear'], material: 'steel', phys: { role: 'metal part', hit: 'armour' } },
   { re: /handle|grip|hilt|knob/i, tags: [], material: 'steel', phys: { role: 'handle' } },
   { re: /tooth|teeth|fangs?\b|tusks?\b/i, tags: ['creature part', 'teeth'], material: 'bone', phys: { role: 'body' } },
-  { re: /skull|cranium/i, tags: ['creature part', 'head'], material: 'bone', phys: { role: 'body' } },
+  { re: /skull|cranium/i, tags: ['creature part', 'skin', 'skin:head'], material: 'bone', phys: { role: 'body' } },
   { re: /claw|nail|horn|bone|skeleton/i, tags: ['creature part'], material: 'bone', phys: { role: 'body' } },
   { re: /leaf|leaves|frond|foliage|needle|petal/i, tags: [], material: 'cotton', phys: { role: 'leaves' } },
   { re: /trunk|bark|stem|branch|twig/i, tags: [], material: 'wood', phys: { role: 'trunk' } },
   { re: /wheel|tyre|tire|rim\b/i, tags: ['gear'], material: 'rubber', phys: { role: 'wheel' } },
-  { re: /(?<![a-z])(head|face|jaw)(?![a-z])|forehead/i, tags: ['creature part', 'head'], material: 'skin', phys: { role: 'body' } },
+  { re: /(?<![a-z])(head|face|jaw)(?![a-z])|forehead/i, tags: ['creature part', 'skin', 'skin:head'], material: 'skin', phys: { role: 'body' } },
   { re: /skin|flesh|arm\b|leg\b|hand\b|foot\b|tail\b|body\b|\b(dog|cat|horse|bird|fish|wolf|bear|cow|deer|human|person|agent|creature|monster|dragon|animal|beast|fox|rabbit)\b/i, tags: ['creature part'], material: 'skin', phys: { role: 'body' } },
 ];
 
@@ -60,12 +66,43 @@ export function hintForName(name) {
 }
 
 /**
- * Tags a piece has from its own name, not the object (FEAT-211, FEAT-213): a head, its eyes and teeth
- * (objects/headFace.js headKindOfPiece reads them). An object is not tagged with them, nor are the pieces
- * that only took the object's name hint (a "Head" object's tunic is not a head).
+ * Skin by region (WP-FURBRUSH, the user's answer 649, 2026-12-30: "then 'head' isn't a proper tag but rather skin"): a head's
+ * piece is skin, its region the head, with the face's parts kept apart as their own regions (the mouth, the lips, the nose, the
+ * lids). Tagged `skin` and `skin:<region>`. Hair painting (objects/hairGroom.js: no hair on the lips, the mouth, the lids:
+ * objectHair.json bareSkin) and the head hint (objects/headFace.js) read the skin's region, not a body part. An old file's
+ * `head` tag reads as `skin`, `skin:head` (normalizePiece).
  */
-export const PIECE_TAGS = ['head', 'eyes', 'teeth'];
-const objectTags = (tags) => (tags ?? []).filter((t) => !PIECE_TAGS.includes(t));
+export const SKIN_REGIONS = ['head', 'mouth', 'lips', 'nose', 'lids'];
+export const skinTag = (r) => 'skin:' + r;
+/**
+ * Tags a piece has from its own name, not the object (FEAT-211, FEAT-213): its skin and its region (once `head`), its eyes and
+ * teeth (objects/headFace.js headKindOfPiece reads them). An object is not tagged with them, nor are the pieces that only took
+ * the object's name hint (a "Head" object's tunic is not a head).
+ */
+export const PIECE_TAGS = ['skin', ...SKIN_REGIONS.map(skinTag), 'eyes', 'teeth'];
+const objectTags = (tags) => (tags ?? []).filter((t) => !PIECE_TAGS.includes(t) && t !== 'head');
+/** A piece's skin region (SKIN_REGIONS), or null when it is not skin: its `skin:<region>` tag, else its `skin` (or old `head`) tag's region by its name (the head by default). */
+export function skinRegionOf(p) {
+  const tags = (p?.tags ?? []).map((t) => String(t).toLowerCase());
+  for (const t of tags) if (t.startsWith('skin:') && SKIN_REGIONS.includes(t.slice(5))) return t.slice(5);
+  if (!tags.includes('skin') && !tags.includes('head')) return null;
+  const name = String(p?.name ?? '');
+  for (const [re, r] of SKIN_NAMES) if (re.test(name)) return r;
+  return 'head';
+}
+/** A skin piece's region by its name (it is skin already: its lid is an eye's, its nose a face's). */
+const SKIN_NAMES = [
+  [/lids?(?![a-z])|eyelid/i, 'lids'],
+  [/(?<![a-z])lips?(?![a-z])/i, 'lips'],
+  [/mouth/i, 'mouth'],
+  [/nose|nostril|snout|muzzle/i, 'nose'],
+];
+/** Tags with the skin's region (an old `head` tag made `skin`, `skin:head`; a `skin` tag given its region by the name). */
+function skinTags(tags, name) {
+  if (!tags.includes('head') && !tags.includes('skin') && !tags.some((t) => t.startsWith('skin:'))) return tags;
+  const r = skinRegionOf({ name, tags });
+  return [...new Set([...tags.filter((t) => t !== 'head' && !(t.startsWith('skin:') && t !== skinTag(r))), 'skin', skinTag(r)])];
+}
 
 const tagList = (v) => (Array.isArray(v) ? [...new Set(v.map((s) => String(s).trim().toLowerCase()).filter(Boolean))] : []);
 const intList = (v, max) => (Array.isArray(v) ? [...new Set(v.map((x) => Number(x)).filter((x) => Number.isInteger(x) && x >= 0 && (max == null || x < max)))] : []);
@@ -85,7 +122,7 @@ export function normalizePiece(p = {}, k = 0) {
     ...(phys ? { phys } : {}),
     ...(p.light && typeof p.light === 'object' ? { light: normalizeLight(p.light) } : {}),
     ...(normalizePieceRig(p.rig) ? { rig: normalizePieceRig(p.rig) } : {}),
-    tags: tagList(p.tags),
+    tags: skinTags(tagList(p.tags), name),
   };
 }
 

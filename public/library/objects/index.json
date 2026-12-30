@@ -18,7 +18,7 @@
    "id": "creatures/animals/adder",
    "name": "Adder",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.399Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -678,7 +678,7 @@
    "id": "creatures/animals/bat",
    "name": "Bat",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.420Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -1174,7 +1174,7 @@
    "id": "creatures/birds/buzzard",
    "name": "Buzzard",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.284Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -1425,7 +1425,7 @@
    "id": "creatures/animals/cat",
    "name": "Cat",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.362Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -1598,7 +1598,7 @@
    "id": "creatures/birds/chicken",
    "name": "Chicken",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.426Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6331,7 +6331,7 @@
    "id": "creatures/animals/cattle",
    "name": "Cow",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6390,7 +6390,7 @@
    "id": "creatures/birds/crow",
    "name": "Crow",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.275Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6678,6 +6678,18 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/tools/duty-holster",
+   "name": "Duty holster (black polymer)",
+   "rev": 2,
+   "savedAt": "2026-12-30T16:21:38.914Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "nature/trees/dwarf-pine",
    "name": "Dwarf pine",
    "rev": 2,
@@ -6726,7 +6738,7 @@
    "id": "creatures/animals/elephant",
    "name": "Elephant",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6984,6 +6996,18 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/weapons/flintlock",
+   "name": "Flintlock pistol",
+   "rev": 2,
+   "savedAt": "2026-12-30T12:40:28.009Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/lights/flood-light-pole",
    "name": "Flood light (pole)",
    "rev": 4,
@@ -7101,7 +7125,7 @@
    "id": "ships/ships/frigate",
    "name": "Frigate",
    "rev": 2,
-   "savedAt": "2026-12-18T11:48:02.533Z",
+   "savedAt": "2026-12-30T15:30:00.000Z",
    "files": [
     "object.glb",
     "flag-spain-ensign.png",
@@ -7343,7 +7367,7 @@
    "id": "creatures/birds/eagle",
    "name": "Golden eagle",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.286Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -7379,7 +7403,7 @@
    "id": "creatures/animals/grass-snake",
    "name": "Grass snake",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.403Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -7466,7 +7490,7 @@
    "id": "creatures/birds/gull",
    "name": "Gull",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.277Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -7782,7 +7806,7 @@
    "id": "creatures/animals/horse",
    "name": "Horse",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -8160,7 +8184,7 @@
    "id": "creatures/animals/lion",
    "name": "Lion",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.382Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -8441,7 +8465,7 @@
    "id": "creatures/animals/mouse",
    "name": "Mouse",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.394Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -8684,6 +8708,34 @@
    "files": []
   },
   {
+   "id": "kit/outfits/climber",
+   "name": "Outfit: climber (light stretch trousers, a bright T-shirt, climbing shoes; a chalk bag)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/rescue",
+   "name": "Outfit: rescuer (a signal-red rescue jacket, work trousers, boots and gloves)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/jet-pilot",
+   "name": "Outfit: jet pilot (a sage flight suit, flying boots and gloves)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/reveller",
+   "name": "Outfit: carnival reveller (breeches, a silk shirt, a doublet, riding boots, a mantle)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "kit/outfits/gentleman",
    "name": "Outfit: gentleman of the 1780s (long coat, brocade waistcoat, shirt and stock, breeches, buckled shoes; a tricorne or a round hat)",
    "rev": 0,
@@ -8769,7 +8821,7 @@
   },
   {
    "id": "kit/outfits/riot-police",
-   "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield)",
+   "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield, the duty belt)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": []
@@ -8820,7 +8872,7 @@
    "id": "creatures/birds/owl",
    "name": "Owl",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.415Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -8937,7 +8989,7 @@
    "id": "creatures/birds/pigeon",
    "name": "Pigeon",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.281Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -8988,6 +9040,18 @@
    "name": "Pistol",
    "rev": 2,
    "savedAt": "2026-12-17T07:09:53.031Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tools/holster",
+   "name": "Pistol holster (leather)",
+   "rev": 2,
+   "savedAt": "2026-12-30T12:40:28.043Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -9047,6 +9111,16 @@
    "files": [
     "object.glb",
     "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tools/duty-belt",
+   "name": "Police duty belt (cuffs, radio, torch)",
+   "rev": 1,
+   "savedAt": "2026-12-30T16:21:38.942Z",
+   "files": [
+    "object.glb"
    ],
    "thumb": "thumb.webp"
   },
@@ -9146,7 +9220,7 @@
    "id": "creatures/animals/rabbit",
    "name": "Rabbit",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.391Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -9251,7 +9325,7 @@
    "id": "creatures/animals/deer",
    "name": "Red deer",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -9264,7 +9338,7 @@
    "id": "creatures/animals/fox",
    "name": "Red fox",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -9723,7 +9797,7 @@
    "id": "creatures/animals/sheep",
    "name": "Sheep",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -10070,6 +10144,18 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/tools/cellphone",
+   "name": "Smartphone",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:23:12.161Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/smithy",
    "name": "Smithy",
    "rev": 8,
@@ -10121,7 +10207,7 @@
    "id": "creatures/birds/songbird",
    "name": "Songbird",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.407Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -10266,7 +10352,7 @@
    "id": "creatures/animals/squirrel",
    "name": "Squirrel",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.388Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -10323,7 +10409,7 @@
    "id": "creatures/birds/starling",
    "name": "Starling",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.411Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -10604,7 +10690,7 @@
    "id": "creatures/birds/swallow",
    "name": "Swallow",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.423Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -10863,7 +10949,7 @@
    "id": "creatures/animals/tiger",
    "name": "Tiger",
    "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.369Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -11594,7 +11680,7 @@
    "id": "creatures/animals/boar",
    "name": "Wild boar",
    "rev": 3,
-   "savedAt": "2026-12-23T15:00:00.000Z",
+   "savedAt": "2026-12-30T12:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -11705,7 +11791,13 @@
    "files": [
     "object.glb",
     "lod1.glb",
-    "lod2.glb"
+    "lod2.glb",
+    "lod1.normal.png",
+    "lod1.orh.png",
+    "lod1.color.png",
+    "lod2.normal.png",
+    "lod2.orh.png",
+    "lod2.color.png"
    ],
    "thumb": "thumb.webp"
   },
@@ -11752,6 +11844,249 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/dog-collar",
+   "name": "Dog collar",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.905Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/dog-harness",
+   "name": "Dog harness",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.947Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/dog-leash",
+   "name": "Dog leash (hanging)",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.961Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-saddle",
+   "name": "Riding saddle",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:06.560Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-bridle",
+   "name": "Bridle and bit",
+   "rev": 8,
+   "savedAt": "2026-12-30T18:33:11.413Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-reins",
+   "name": "Reins (resting on the neck)",
+   "rev": 4,
+   "savedAt": "2026-12-30T18:32:57.288Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/saddlebags",
+   "name": "Saddlebags",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:07.034Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-tiara",
+   "name": "Tiara",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.796Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-diadem",
+   "name": "Diadem (a circlet)",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.922Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hairband-plain",
+   "name": "Plain hairband",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.961Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hairband-tortoise",
+   "name": "Tortoiseshell hairband",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.004Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hairband-velvet",
+   "name": "Wide velvet hairband",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.135Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-clip-barrette",
+   "name": "Barrette",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.196Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-clip-pearl",
+   "name": "Pearl slide",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.306Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-pins",
+   "name": "Hair pins (a pair)",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.399Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-scrunchie",
+   "name": "Scrunchie",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.572Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/jewellery/hair-tie-elastic",
+   "name": "Elastic hair tie",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.640Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-barding",
+   "name": "Barding (cloth trapper)",
+   "rev": 4,
+   "savedAt": "2026-12-30T19:06:46.232Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-caparison",
+   "name": "Caparison (long cloth over the neck)",
+   "rev": 4,
+   "savedAt": "2026-12-30T19:06:59.882Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/fire-hydrant",
+   "name": "Fire hydrant",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.153Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/speed-limit-sign",
+   "name": "Speed limit sign",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.174Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/sign-digits",
+   "name": "Sign digits",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.239Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/rescue/stretcher",
+   "name": "Stretcher",
+   "rev": 2,
+   "savedAt": "2026-12-30T20:01:59.840Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
    ],
    "thumb": "thumb.webp"
   }

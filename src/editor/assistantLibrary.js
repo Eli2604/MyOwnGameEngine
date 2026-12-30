@@ -5,7 +5,8 @@
  * (editor/libraryFileMenu.js, editor/libraryFiles.js). The two edits are previewed (what would come
  * in, what would be renamed or replaced) and applied as one undo step over every library they touch
  * (the agents, groups, stories, clips, the archetypes' adjustments, and the objects they bring:
- * assistantApi.js's 'items' library).
+ * assistantApi.js's 'items' library). duplicate (WP-DUPLICATE): the item's own file (or a built-in's), its main item
+ * named "<name> (copy)" with a fresh id (editor/libraryFileMenu.js copyText), taken in the same way.
  */
 import { readItemFile, applyImport, ITEM_KINDS, nameOf, objectRecord, resolveItemFiles, hasFileRefs } from './libraryFiles.js';
 import { LibraryFileMenu } from './libraryFileMenu.js';
@@ -13,7 +14,7 @@ import { LibraryFileMenu } from './libraryFileMenu.js';
 const words = (q) => String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 
 /** The edits of the libraries (their own undo entry: assistantApi.js target, putter). */
-export const LIBRARY_FILE_EDITS = { openExample: 'items', importItem: 'items' };
+export const LIBRARY_FILE_EDITS = { openExample: 'items', importItem: 'items', duplicate: 'items' };
 
 /** The File menus' code (the editor's, else one of the assistant's own: its storage). */
 export function filesOf(api) {
@@ -28,7 +29,8 @@ export function filesOf(api) {
 export async function itemsTarget(api, args, live) {
   const LF = filesOf(api);
   const L = await LF.libs();
-  const text = args?.json ?? (args?.id && args?.kind ? await LF.exampleText(args.kind, args.id).catch(() => null) : null);
+  // (duplicate: a name, no id: the item's copy as a file, WP-DUPLICATE)
+  const text = args?.json ?? (args?.id && args?.kind ? await LF.exampleText(args.kind, args.id).catch(() => null) : args?.name && args?.kind ? (await LF.copyText(args.kind, args.name).catch(() => null))?.text ?? null : null);
   let names = new Set();
   try {
     const R = readItemFile(text, { want: args?.kind ?? null });
@@ -122,5 +124,11 @@ export const libraryFilePlans = {
   },
   importItem(a, T) {
     return importPlan(this, { ...a, json: undefined }, T, 'Import');
+  },
+  /** (WP-DUPLICATE) ⧉ Duplicate: the copy taken in (what it carries that is there already: kept), opened. */
+  duplicate(a, T) {
+    if (!['agent', 'group', 'object'].includes(a.kind)) throw new Error('kind: agent, group or object (a scene: File › ⧉ Duplicate…).');
+    if (!T.text) throw new Error(`No ${a.kind} "${a.name}" to duplicate (yours or an example's: listExamples).`);
+    return importPlan(this, { kind: a.kind, onClash: { default: 'skip' } }, T, '⧉ Duplicate');
   },
 };

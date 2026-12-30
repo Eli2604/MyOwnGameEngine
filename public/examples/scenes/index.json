@@ -204,7 +204,7 @@
    "movie": true,
    "summary": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up,…",
    "showcase": "rescueTeam",
-   "bytes": 89415
+   "bytes": 90577
   },
   {
    "id": "windowEntry",
@@ -413,7 +413,7 @@
    },
    "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
    "showcase": "armoury",
-   "bytes": 58585
+   "bytes": 58921
   },
   {
    "id": "riverPatrol",
@@ -923,7 +923,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 135987
+   "bytes": 136227
   },
   {
    "id": "feast",
@@ -2002,6 +2002,21 @@
    },
    "summary": "A summer evening in a quiet valley, the clock running (a minute of the day every second). Three groups each keep to a place drawn on the ground (FEAT-232): a squad at home in its military camp…",
    "bytes": 19714
+  },
+  {
+   "id": "lodBake",
+   "title": "Detail by distance: a brick wall, a building and a worn crate at 4, 18 and 60 m",
+   "category": "Other examples",
+   "thumbnail": "lodBake/thumbnail.svg",
+   "scene": "lodBake.scene.json",
+   "scenes": [
+    "lodBake.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Detail baked into the lighter rungs (FEAT-464): a brick wall, a city building and the worn crate, each at 4, 18, 60 metres from the camera, down a meadow. Up close the brick is layered (parallax,…",
+   "bytes": 4406
   },
   {
    "id": "teaGarden",

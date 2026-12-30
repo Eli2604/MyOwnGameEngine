@@ -256,7 +256,7 @@ Against the voxel world of that size (~2 s a simulated second on the CPU) a few 
 
 ## A cenote
 
-models/cenote.js, sim/cenote.js, render/cenote.js. A sinkhole in an island's limestone with the sea's water in
+world/gen/terrain/cenote.js (its numbers src/files/rules/cenote.json), sim/cenote.js, render/cenote.js. A sinkhole in an island's limestone with the sea's water in
 it and a flooded passage out to the sea. **Use it**: `?scenario=cenote`; the `island` model's `cenote`,
 `cenoteX`, `cenoteZ`, `cenoteRadius`, `cenoteRim`, `cenoteDepth`, `cenoteHeading`, `cenoteBend`, `cenoteFish`,
 `cenoteWet`. It adds no water, weather or renderer of its own kind: each part goes through the shared one.

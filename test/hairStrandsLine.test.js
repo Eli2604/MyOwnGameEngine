@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure } from '../src/operator/ictHead.js';
+import { scalpMask, ictSkull, bodyCapsules, skullField, tableAt, HAIR_RULES } from '../src/operator/hairStrands.js';
+import { scalpCapArrays } from '../src/operator/hairCards.js';
+import { HAIR_CARD_COLOUR } from '../src/operator/hairCardMaterial.js';
+import { scalpStrandArrays, STRANDS, hairlineIn } from '../src/operator/scalpStrands.js';
+import { hairlineDist, recedeOf, HAIRLINE } from '../src/operator/hairline.js';
+import { toHead } from '../src/operator/hairBuild.js';
+import { resolveGroom } from '../src/sim/groom.js';
+import { ageOf } from '../src/sim/ageYears.js';
+
+// WP-HAIRLINE (round 409, FEAT-463): the lead's shots after WP-HAIRSTRANDS2 (human.html?expr=frown&dist=0.5&age=70, ?dist=0.9&age=75,
+// &age=90, WebGL2): the hairline a clean, hard-cut curve, and a fringe of straight strands round the cap's outline at the temples.
+// The cap's edge was ~1.3 mm of height along the head's triangles; the strands stood on the skull field, 7-9 mm over the skin at the
+// temples. Now the hairline is a distance in metres (operator/hairline.js) the cap and the strands both thin out over, and the
+// strands lie on the skin (test/hairStrandsClose.test.js: none far over the cap).
+
+const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);
+const META = JSON.parse(readFileSync(new URL('head.json', DIR), 'utf8'));
+const BIN = readFileSync(new URL('head.bin', DIR));
+const D = setIctHead(parseIctHead(META, BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength)));
+const H = ictShape(D, ictCoeffs(D)), n = D.n, se = skinEndOf(D), I = D.idx;
+const P = headToFigure(H, n);
+const N = new Float32Array(n * 3);
+for (let t = 0; t < I.length; t += 3) {
+  const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+  const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
+  const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+  for (const v of [a, b, c]) for (let k = 0; k < 3; k++) N[v * 3 + k] += nn[k];
+}
+for (let i = 0; i < n; i++) {
+  const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
+  for (let k = 0; k < 3; k++) N[i * 3 + k] /= l;
+}
+const RAG = JSON.parse(readFileSync(new URL('../public/examples/rigs/human.rig.json', import.meta.url), 'utf8')).rigs.human.ragdoll;
+const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
+const src = { P, N, I, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skin: (i) => i < se, skull: ictSkull(H, se), caps: bodyCapsules(RAG), bones: { head: 5, neck: 4, chest: 3 } };
+const MAN = resolveGroom('human', { hair: 'short', hairColour: '#3b2a1a' }, null);
+const S = scalpStrandArrays(src, MAN, 'short', { seed: 1 });
+const L = STRANDS.hairline;
+
+/** Each strand's root and tip (head-local) by its vertex range. */
+function strands(R) {
+  const card = R.attrs.aCard[0], pos = R.attrs.position[0], nv = card.length / 4, roots = [];
+  for (let v = 0; v < nv; v += 2) if (card[v * 4] === 0) roots.push(v);
+  const mid = (v) => toHead(...[0, 1, 2].map((k) => (pos[v * 3 + k] + pos[(v + 1) * 3 + k]) / 2));
+  return roots.map((v0, i) => ({ root: mid(v0), tip: mid((roots[i + 1] ?? nv) - 2) }));
+}
+
+test('the rules: a band of millimetres, lone hairs in front, the temple corners receding with age, the strands hugging the head', () => {
+  assert.equal(HAIRLINE, L);
+  assert.ok(L.band[1] - L.band[0] >= 0.005 && L.band[1] - L.band[0] <= 0.015, 'a 5-15 mm band');
+  assert.ok(L.front < L.band[0] && L.lone > 0 && L.lone < 0.5);
+  assert.ok(L.len > 0 && L.len < 1 && L.width > 0 && L.width < 1);
+  assert.ok(L.recede.mm > 0 && L.recede.mm < 0.015 && L.recede.years[0] < 70 && L.recede.years[1] <= 90);
+  const C = STRANDS.capUnder;
+  assert.ok(C.band[1] - C.band[0] >= 0.005 && C.streak.across > C.streak.along && C.streak.soft > 0 && C.streak.soft < 0.5);
+  assert.ok(STRANDS.hug.out[0] < STRANDS.hug.out[1] && STRANDS.hug.out[1] <= 0.005);
+});
+
+test('hairlineDist: metres inside the hairline, square to it at the temples, a painted bald patch nearer, the noise millimetres', () => {
+  const front = [0, 0.094 + 0.005, 0.09];
+  assert.ok(Math.abs(hairlineDist(front, undefined, { noise: false }) - 0.005) < 3e-4, 'over the line at the front');
+  assert.ok(hairlineDist([0, 0.094 - 0.004, 0.09], undefined, { noise: false }) < -0.0035, 'in front of it');
+  // (the temples' corner: the line falls fast round the head, the distance square to it less than the height over it)
+  const az = 1.7, y = tableAt(HAIR_RULES.hairline.y, az), h = [Math.sin(az) * 0.08, y + 0.006, Math.cos(az) * 0.08];
+  const d = hairlineDist(h, undefined, { noise: false });
+  assert.ok(d > 0 && d < 0.006 * 0.9, `${(d * 1000).toFixed(2)} mm square to the line`);
+  assert.ok(hairlineDist(front, 0.2, { noise: false }) < 0, 'a painted grow lower than the line\'s: its own distance');
+  let lo = 1, hi = -1;
+  for (let i = 0; i < 100; i++) {
+    const p = [Math.sin(i * 0.05) * 0.08, 0.09, Math.cos(i * 0.05) * 0.08], dn = hairlineDist(p, undefined, {}) - hairlineDist(p, undefined, { noise: false });
+    (lo = Math.min(lo, dn)), (hi = Math.max(hi, dn));
+  }
+  assert.ok(hi - lo > L.noise * 0.5 && hi <= L.noise + 1e-9 && lo >= -L.noise - 1e-9, `uneven along it by ${((hi - lo) * 1000).toFixed(1)} mm`);
+});
+
+test('the temple corners recede with age: from recede.years, round recede.az, not at the front', () => {
+  assert.equal(recedeOf(ageOf(40), L.recede.az), 0);
+  assert.ok(recedeOf(ageOf(75), L.recede.az) > L.recede.mm * 0.5 && recedeOf(ageOf(90), L.recede.az) <= L.recede.mm + 1e-9);
+  assert.ok(recedeOf(ageOf(75), 0) < L.recede.mm * 0.01, 'not at the front');
+  const OLD = resolveGroom('human', { hair: 'short', hairColour: '#3b2a1a', age: ageOf(75) }, null);
+  assert.equal(OLD.age, ageOf(75), 'the groom keeps his age');
+  const h = [Math.sin(L.recede.az) * 0.08, 0.06, Math.cos(L.recede.az) * 0.08];
+  assert.ok(hairlineDist(h, undefined, { age: OLD.age }) < hairlineDist(h, undefined, {}) - 0.003);
+  // (fewer strands rooted at his temple corners)
+  const So = scalpStrandArrays(src, OLD, 'short', { seed: 1 });
+  const corner = (R) => strands(R).filter(({ root: r }) => Math.abs(Math.abs(Math.atan2(r[0], r[2])) - L.recede.az) < 0.2 && r[1] < 0.07).length;
+  assert.ok(corner(So) < corner(S), `${corner(So)} at 75 against ${corner(S)}`);
+});
+
+test('the cap carries the hairline in metres (aCard.x), its strands\' own', () => {
+  const C = scalpCapArrays(src, MAN, 'short', {});
+  const card = C.attrs.aCard[0], lay = C.attrs.aLay[0], pos = C.attrs.position[0];
+  let k = 0, inside = 0, front = 0;
+  for (let v = 0; v < card.length / 4; v++) {
+    if (lay[v * 4 + 2] !== 1) continue;
+    const d = card[v * 4];
+    assert.ok(d >= -0.05 - 1e-6 && d <= 0.05 + 1e-6);
+    if (d > L.band[1]) inside++;
+    if (d < 0) front++;
+    k++;
+  }
+  assert.ok(inside > k * 0.5 && front > 20, `${inside} inside, ${front} in front of ${k}`);
+  assert.ok(pos.length > 0);
+});
+
+test('the strands at the hairline: a few lone ones in front, thinning in over the band, shorter and finer there', () => {
+  const all = strands(S).map((s) => ({ ...s, d: hairlineDist(s.root, scalpMask(s.root), {}) }));
+  const lone = all.filter((s) => s.d < L.band[0]).length, mid = all.filter((s) => s.d >= L.band[0] && s.d < (L.band[0] + L.band[1]) / 2).length;
+  const inner = all.filter((s) => s.d >= L.band[1] && s.d < L.band[1] + (L.band[1] - L.band[0]) / 2).length;
+  assert.ok(lone > 3 && lone < all.length * 0.01, `${lone} lone strands in front of the band`);
+  assert.ok(lone < mid && mid < inner * 2, `thinning: ${lone} in front, ${mid} in the band's outer half, ${inner} over as wide inside`);
+  assert.ok(all.every((s) => s.d >= L.front - L.fine - 0.001), 'none far in front');
+  const len = (s) => Math.hypot(...[0, 1, 2].map((k) => s.tip[k] - s.root[k]));
+  const mean = (l) => l.reduce((x, s) => x + len(s), 0) / l.length;
+  const edge = all.filter((s) => hairlineIn(s.d) < 0.3), deep = all.filter((s) => hairlineIn(s.d) >= 1);
+  assert.ok(mean(edge) < mean(deep) * 0.8, `shorter at the hairline (${(mean(edge) * 1000).toFixed(1)} against ${(mean(deep) * 1000).toFixed(1)} mm)`);
+});
+
+test('the skin by direction: the skull field without its neighbours\' growth, never over it', () => {
+  const keep = (i) => i < se && H[i * 3 + 1] > -0.09;
+  const F1 = skullField(H, keep, n), F0 = skullField(H, keep, n, 64, 32, 0);
+  for (let i = 0; i < F1.R.length; i++) assert.ok(F0.R[i] <= F1.R[i] + 1e-9);
+});
+
+test('the shader (WebGL and WebGPU): under the strands the cap fades by its metres inside the hairline, in streaks along its comb', () => {
+  assert.match(HAIR_CARD_COLOUR, /float hcDn = vCard\.y \+ \(hcVN\(vCapP \* /);
+  assert.match(HAIR_CARD_COLOUR, /float hcSf = smoothstep\([0-9.]+, [0-9.]+, 1\.0 \/ max\(fwidth\(hcXs \* /);
+  const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.match(tsl, /const dn = vCard\.y\.add\(cN\(vCapP\.mul\(CU\.scale\[0\]\)\)/);
+  assert.match(tsl, /const ra = smoothstep\(CU\.band\[0\], CU\.band\[1\], dn\);/);
+});

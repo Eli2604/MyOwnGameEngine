@@ -164,8 +164,9 @@ test('WP-BENCHOBJ: the workbench: moved by the gizmo, grips edited, his own clip
   });
   P.setItem('human', 'human');
   P.addAnimation({ name: 'Lift', length: 3 });
-  P.openSection('animations');
-  const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
+  // (WP-RIGLAYOUT: Objects with it, the sub navigation's 📦 Objects pane)
+  P.openPane('objects');
+  const byAttr = (k, v) => P.paneEl('objects').querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
   const p = P.addProp(CRATE.id);
   const anim = P.propAnim();
   // (moved with nothing keyed: put there; keyed: keyed at the transport's time)

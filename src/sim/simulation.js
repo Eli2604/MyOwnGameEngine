@@ -48,6 +48,7 @@ import { laySigns, stepGroundSigns } from './groundSigns.js';
 import { stepSand } from './sand.js';
 import { footfall, stampMark, stepMarks } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
+import { nockWorld } from '../ai/archery.js';
 import { stepDust } from './groundDust.js';
 import { stepDustLayer } from './dustLayer.js';
 import { stepOccupants } from './occupants.js';
@@ -58,6 +59,7 @@ import { stepVoyages } from '../world/transport/sea/voyages.js';
 import { stepTransit } from '../world/transport/routes/service.js';
 import { stepTravellers } from '../world/life/travellers.js';
 import { stepAnimals, birdWing } from './animals.js';
+import { stepGroupFlows } from './groupFlows.js';
 import { stepGroundProps, groundLoadOf } from './groundProps.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
@@ -112,11 +114,13 @@ import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from './lines.js';
+import { stepAnimalTack } from './animalTack.js';
 import { stepSoftBodies } from './softBodies.js';
 import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
 import { sheetAhead, bargeBlocked, bargeSlowK } from './crush.js';
 import { nearestDoor } from './doors.js';
+import { DOOR_WALK } from './doorWalk.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, ambientLight, beamsIn, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
@@ -664,6 +668,9 @@ export class Simulation {
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/vehicles/sub/world.js)
     runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/transport/sea/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
+    // the scenes' groups running their behaviour graphs: their stages driving their squads', patrols' and herds' own AIs;
+    // the scene's copies driving the city (sim/groupFlows.js, WP-GROUPFLOW5): nothing in a world with none
+    if (!w._groupFlowScan || w.groupFlows?.length) stepGroupFlows(this, dt);
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.homeCamps?.length) stepHomeCamps(this, dt); // a group at home in its camp: asleep in the tents, eating round the fire, sentries at the posts (sim/homeCamp.js, FEAT-251)
@@ -748,6 +755,7 @@ export class Simulation {
     if (w.dogs?.length || w.animals?.length) stepAnimalLife(this, dt), stepMoods(this, dt); // their days, years and moods: sleep, hunt, graze, the seasons; ears, tails, hackles (sim/animalLife.js)
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
+    if (w.dogs?.length || w.animals?.length) stepAnimalTack(this, dt); // a dog's lead, a horse's reins as lines; a tied one by its post (sim/animalTack.js, FEAT-461)
     if (w.groundProps?.length) stepGroundProps(this, dt); // carts behind their horses, balls kicked, crates pushed and dragged: their traces (sim/groundProps.js, FEAT-258)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
     stepInsects(this, dt); // bees round the flowers and their hive, flies round the herds, the dung and the dead (sim/insects.js)
@@ -2464,6 +2472,18 @@ export class Simulation {
       rappel: (m, dir) => lowerRope(ai, m, dir),
       // "this way is blocked" (ai/blockedWay.js): a door closed and locked just ahead; a place too
       // hot or smoky to go through (the guard AI's hazard: heat, flames, smoke); loose debris
+      // (the doors they walk through: sim/doorWalk.js, ai/squad.js doorOnHisWay; FEAT-456 WP-DOORS2) and their nav grid
+      // taking an unlocked shut door for no wall (doorWalk.json squads.passDoors), as the guards' routes do
+      doorSim: () => this,
+      navSolid: (x, y, z) => {
+        const A = this.ai, was = A.passDoors;
+        A.passDoors = DOOR_WALK.squads?.passDoors !== false;
+        try {
+          return A.solidAt(x, y, z);
+        } finally {
+          A.passDoors = was;
+        }
+      },
       doorAhead: (p, q) => {
         const k = nearestDoor(w, [q[0], q[1] + 1, q[2]], 1.2);
         const d = k >= 0 ? w.doors[k] : null;
@@ -2605,7 +2625,8 @@ export class Simulation {
       // projectile of the formations' missiles (sim/formations.js loose), led a little on a moving man
       loose: (e, h, kind = 'arrow') => {
         if (!h?.p) return false;
-        const from = [e.p[0], e.p[1] + 1.45, e.p[2]];
+        // (an archer's arrow from his string's nock at full draw, under his jaw on the aim: ai/archery.js, WP-BOW3)
+        const from = kind === 'arrow' && e.kit?.primary === 'bow' ? nockWorld(e) : [e.p[0], e.p[1] + 1.45, e.p[2]];
         const spread = { elite: 0.25, veteran: 0.4, regular: 0.6, recruit: 0.9 }[e.skill] ?? 0.6;
         const to = [h.p[0] + (simRandom() - 0.5) * spread, h.p[1] + 1.2 + (simRandom() - 0.5) * spread * 0.6, h.p[2] + (simRandom() - 0.5) * spread];
         looseMissile(this, e, from, to, { kind });

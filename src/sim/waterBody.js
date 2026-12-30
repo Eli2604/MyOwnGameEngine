@@ -46,7 +46,7 @@ import { PATCH, patchRadius, surfaceClutter, patchShow, patchOf } from './bubble
  *    up after depth / rise as a patch of foam rings (w.bubblePatches; sim/bubblePatches.js) that those
  *    looking at the water may notice (ai/perception.js noticePatch), drawn on the one surface.
  *  - floodedAt(w, x, z): the water of a flooded cave under the land (a cenote's passage to the sea,
- *    models/cenote.js): the sea's, its top the cave's roof.
+ *    world/gen/terrain/cenote.js): the sea's, its top the cave's roof.
  */
 export const RHO_W = 1000;
 const G = 9.81;
@@ -164,7 +164,7 @@ export function waterBody(w, x, z, opts = {}) {
 export { waterBody as waterAt };
 
 /**
- * The water of a flooded cave at (x, z): a cenote's passage under the land (w.cenotes, models/cenote.js),
+ * The water of a flooded cave at (x, z): a cenote's passage under the land (w.cenotes, world/gen/terrain/cenote.js),
  * where the column from above finds the land and no water. { kind: 'cave', surface (the water's top
  * there: the cave's roof), bed, depth, level (the sea's: what its pressure is by), cave: true, mat, i };
  * under the rim's overhang, where the pool is open to the air, the sea's own column (cave: false); or null. The fish and a diver ask this where waterAt says dry (sim/seaLife.js waterColumn, sim/cenote.js).

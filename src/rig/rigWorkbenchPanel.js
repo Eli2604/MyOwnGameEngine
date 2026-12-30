@@ -19,7 +19,11 @@
  * hard (stageAct: rig/stage.js turns the gesture into a zone, a direction and a strength); the old fields (each zone's
  * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced. With 💥 Hit on a
  * person, ▸ Wounds (WP-WOUNDTUNE, FEAT-273: rig/woundTune.js): the hit marks' numbers per weapon (the holes on the skin
- * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, 💾 Save to project (WP-WOUNDSAVE), ↺ the file's.
+ * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, 💾 Save to the project (WP-WOUNDSAVE), ⇩ Export, ↺ the file's.
+ * WP-SAVEUNIFORM (one way to save everywhere, ui/projectSave.js): the rig file (its Tuning, layout, weights, every table
+ * edited here) is kept in this browser and written into the project (public/examples/rigs/<name>.rig.json) only by
+ * 💾 Save to the project, through the dev server (files/rulesToProject.js saveRigFileToProject); ⇩ Export hands it over;
+ * nothing is downloaded by itself.
  *
  * Test physics has the Splat (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
@@ -30,7 +34,7 @@
  * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
  * rig/rigForcesBench.js), the arrows and the pressure drawn on the stage (onForces: rig/rigBench.js drawForces), what
  * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
- * edited here and saved with the rig file (💾 Save the rig file).
+ * edited here and saved with the rig file (💾 Save to the project).
  *
  * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
  * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
@@ -52,12 +56,38 @@
  *   the top bar's View menu            what was the View section (rig/stage.js viewGroups: viewMenu())
  * Without o.left (a floating panel, the tests) the left pane's sections sit at the panel's foot.
  *
- * mountRigWorkbenchPanel({ host, dock, left, subnav, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
+ * WP-RIGLAYOUT (FEAT-446, the user's Rig check 2026-12-30), stage 1:
+ *   sub navigation's panes (rig/rigSubPanes.js, rigLayout.json panes)   📦 Objects (Objects with it: propsBlock), ✏️ Clip
+ *                                      (the clip editor with its soundtrack under the keys and his voice beside his
+ *                                      emotions: the stage's, o.paneBody('clip')), 〰 Flow (the flow of the moves:
+ *                                      o.paneBody('flow')), ⚡ Events (eventsBlock): each a pane of its own, docked or
+ *                                      floating, opened by its button, closed by ✕ or Esc, kept open between visits
+ *   left pane                          🎬 Animations and 🎯 Hit zones only
+ *   right pane's head                  🤚 Physics (rigLayout.json physicsGroup): 🫠 Go limp, ✋ Pull the cloth, 🤏 Pull the
+ *                                      skin (the stage's switches: o.physicsTools()), ➡ Apply force (⚛ Physics' ➡ Push)
+ *   right pane, under its tabs         🎯 Hit damage: what the last hit on a zone did (this.last, and the stage's own
+ *                                      Damage on click and its read-out: o.hitReadout()), not in the left pane
+ *
+ * WP-RIGLAYOUT2 (FEAT-446 stage 2, the user's Rig check 2026-12-30), the close-ups by region (rig/closeUp.js, rigLayout.json
+ * closeUp; a person's):
+ *   right pane, under its tabs         🔍 Close-up: Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet. A region picked
+ *                                      frames the stage's camera on it (o.onCloseUp(region): rig/stage.js frameCloseUp) and the
+ *                                      pane shows that region's settings only: Looks, Gear & loadout, Skeleton & IK, Body and
+ *                                      Tuning one under the other, each filtered (closeUpBlock); a tab or Whole: every section
+ *                                      by its tab again (Whole: the camera back). The row keeps a spot for the anatomy view's
+ *                                      switch (o.anatomyToggle(): WP-ANATOMY2's).
+ *                                      WP-RIGCLOSE: in a region the stage's outlines (collision boxes, bones, IK handles, hit
+ *                                      areas) are hidden (o.onOutlines(shown): rig/stage.js), ✏ Outlines in the row brings them
+ *                                      back, and so does opening the hit zones, Test physics, Skeleton & IK or View, or editing
+ *                                      a Skeleton & IK row in the close-up (rigLayout.json closeUp.outlines; outlinesShown(),
+ *                                      setOutlines(on)).
+ *
+ * mountRigWorkbenchPanel({ host, dock, left, subnav, paneHost, paneBody, physicsTools, hitReadout, onCloseUp, onOutlines, anatomyToggle, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow, newAnimation, openClips, zoneScreen }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, RIG_NAV, sectionApplies, rigNav, rigLayoutOf, sectionPlace, leftSections, subnavSections, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, RIG_NAV, sectionApplies, rigNav, rigLayoutOf, sectionPlace, leftSections, subnavSections, paneSections, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -71,6 +101,8 @@ import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIEL
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
 import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS, SEAT_POSES } from './rigLayoutEdit.js';
 import { rigFileActions } from './rigFileMenu.js';
+import { saveRigFileToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject, exportFile } from '../ui/projectSave.js';
 import { openContextMenu } from '../ui/contextMenu.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import {
@@ -90,6 +122,9 @@ import { grabMoment } from './benchClips.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
 import { woundTuneBlock } from './woundTune.js';
+import { bandageEditor } from './bandagePanel.js';
+import { mountSubPanes } from './rigSubPanes.js';
+import { CLOSE_UP, CLOSE_UP_SECTIONS, CLOSE_UP_OUTLINES, closeUpOffered, closeUpRegion, closeUpRegions, closeUpCss, closeUpOutlines, outlinesBackFor, keyRegions, filterNames, regionShowsName } from './closeUp.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -127,6 +162,11 @@ const CSS = `
 .rigWbLeft .wbItem .n{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rigSubNav{display:inline-flex;gap:4px;align-items:center;margin:0 6px}
 .rigSubNav button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a}
+.rigWbPanel .wbCloseRow button.on{background:#ff9a4a;color:#1a1208;border-color:#ff9a4a;font-weight:600}
+.rigWbPanel .wbTabs button.wbInClose{outline:1px dashed #ff9a4a}
+.rigWbPanel .wbCloseUp{display:grid;gap:6px}
+.rigWbPanel .wbCloseHead{font-weight:600;color:#ffcc88;border-bottom:1px solid #3a3f47;padding:2px 0;margin-top:4px}
+${closeUpCss('.rigWbPanel .wbCloseUp')}
 `;
 
 /** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
@@ -163,16 +203,33 @@ export function mountRigWorkbenchPanel(o = {}) {
   // (FEAT-381: the sub navigation's sections: Import/Export, Physics, Environment, in the bar under the top bar)
   const subnav = el('span', { class: 'rigSubNav', 'data-id': 'wbSubNav' });
   if (o.subnav) o.subnav.append(subnav);
+  // (WP-RIGLAYOUT: the sub navigation's panes: Objects, Clip, Flow, Events; in the stage's root when given, else the page's)
+  const subPanes = mountSubPanes({
+    host: o.paneHost ?? document.body,
+    storage,
+    sections: () => paneSections(api.curItem().kind),
+    fill: (id, body) => api.fillPane(id, body),
+    onOpen: (id, on) => api.paneOpened(id, on),
+  });
 
   const api = {
     panel,
     button,
     left,
     subnav,
+    subPanes,
     storage,
     docked,
     open: docked,
     section: 'animations',
+    /** WP-RIGLAYOUT2: the close-up's region ('all': none; rig/closeUp.js). */
+    closeUp: 'all',
+    /**
+     * WP-RIGCLOSE: the close-up's ✏ Outlines pressed (outlinesOn), or brought back by a section of rigLayout.json
+     * closeUp.outlines.backFor opened or a Skeleton & IK row edited in it (outlinesAuto: till another region is picked).
+     */
+    outlinesOn: false,
+    outlinesAuto: false,
     /** FEAT-381: the left pane's folds open (animations, events, hit zones) and the one asked for last. */
     leftOpen: new Set(['animations', 'hitZones']),
     leftFocus: null,
@@ -238,11 +295,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
       // (FEAT-316: the objects on its bench, on the stage)
       o.onProps?.(this.curRig(), this.id);
-      // (an item that applies forces from its rig file, with no animations of its own, shows them once when opened: the kraken)
+      // (an item whose rig file asks for it (forcesOnOpen: the kraken, which has nothing else to show) plays its first force
+      // clip once when opened. WP-RIGFIX5: not every rig with forces and no animations of its file: the human (his clips are
+      // his figure's), the dragon, the dogs, the tank had opened on a force clip against the 0.6 m test crate, a box at his
+      // feet nobody had asked for)
       if (this.autoForcesFor !== this.id) {
         const R = this.fileOf()?.rig;
         const clips = Object.keys(this.forceDef().forces ?? {});
-        if (clips.length && !(R?.animations ?? []).length) {
+        if (clips.length && R?.forcesOnOpen === true) {
           this.autoForcesFor = this.id;
           this.playForces(clips[0]);
         }
@@ -260,11 +320,13 @@ export function mountRigWorkbenchPanel(o = {}) {
     show(section = null, id = null) {
       if (id) this.id = id;
       if (section && sectionPlace(section) === 'left') (this.leftFocus = section), this.leftOpen.add(section);
+      else if (section && sectionPlace(section) === 'pane') this.paneAsked = section;
       else if (section) this.section = section;
       this.open = true;
       panel.hidden = false;
       button.classList.add('on');
       this.render();
+      if (this.paneAsked) this.openPane(this.paneAsked), (this.paneAsked = null);
       this.showLayout();
     },
     setId(id) {
@@ -280,6 +342,14 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     /** A section opened (quiet: the stage asked for it, not told back). */
     openSection(s, { quiet = false } = {}) {
+      // (WP-RIGCLOSE: the hit zones, Test physics, Skeleton & IK or View opened in a close-up: its outlines back)
+      if (this.closeUp !== 'all' && outlinesBackFor(s)) this.outlinesAuto = true;
+      // (WP-RIGLAYOUT: a pane of the sub navigation's: opened, the right pane as it was)
+      if (sectionPlace(s) === 'pane') {
+        this.openPane(s);
+        if (!quiet) o.onSection?.(s, this.section);
+        return;
+      }
       if (!this.sections().some((x) => x.id === s)) return;
       // (FEAT-381: the animations, events and hit zones are the left pane's: that fold opened and in view; the right pane as it was)
       if (sectionPlace(s) === 'left') {
@@ -292,6 +362,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         return;
       }
       const was = this.section;
+      // (WP-RIGLAYOUT2: a right-pane section no close-up holds (Agent, Skills …) shown whole: the close-up left)
+      if (this.closeUp !== 'all' && !CLOSE_UP_SECTIONS.includes(s) && sectionPlace(s) === 'right') this.closeUp = 'all';
       this.section = s;
       if (s === 'layout' || was === 'layout') this.showLayout();
       this.render();
@@ -439,24 +511,26 @@ export function mountRigWorkbenchPanel(o = {}) {
       return this.rigs[this.id];
     },
     /**
-     * The item's changes saved into its rig file: kept in this browser (its driver reads it from the next load)
-     * and handed over as <file>.rig.json. → the file.
+     * The item's changes saved into its rig file: kept in this browser (its driver reads it from the next load); with
+     * project, 💾 Save to the project: written into public/examples/rigs/<file>.rig.json through the dev server
+     * (WP-SAVEUNIFORM: none, said so); with download, ⇩ Export: handed over as <file>.rig.json (o.save: tests'). Never
+     * a download unless asked. → the file.
      */
-    async saveToFile({ download = true } = {}) {
+    async saveToFile({ download = false, project = false } = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const D = this.curRig();
       const file = withRigEdits(rigFile(F.file), { [F.id]: D });
       const kept = keepRigFile(F.file, file, storage);
-      if (download) {
-        try {
-          const { saveFile } = await import('../ui/saveFile.js');
-          await saveFile(new Blob([rigFileText(file)], { type: 'application/json' }), `${F.file}${RIG_FILE_EXT}`);
-        } catch (e) {
-          console.warn('[rig] the rig file not downloaded', e);
-        }
+      const name = `${F.file}${RIG_FILE_EXT}`;
+      const said = [`Saved ${name}${kept ? ' (kept in this browser: played from the next load)' : ''}.`];
+      if (project) {
+        const R = await saveToProject(o.saveRigFile ?? (() => saveRigFileToProject(F.file, rigFileText(file))), { file: `public/examples/rigs/${name}` });
+        said.push(R.msg);
+        this.projectSaved = R.out;
       }
-      this.status = `Saved ${F.file}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`;
+      if (download) said.push((await exportFile(rigFileText(file), name, { save: o.save, dir: 'public/examples/rigs/' })).msg);
+      this.status = said.join(' ');
       this.render();
       return file;
     },
@@ -493,7 +567,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.saveRig();
         const n = this.retuneLive(T);
         const E = T[key];
-        this.status = `${key} = ${JSON.stringify(E.value)}${E.unit ? ` ${E.unit}` : ''}${n ? ' (live)' : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${key} = ${JSON.stringify(E.value)}${E.unit ? ` ${E.unit}` : ''}${n ? ' (live)' : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -570,7 +644,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), munitions: T };
         this.saveRig();
         const n = this.remunitionLive(T);
-        this.status = `${id}.${path} = ${JSON.stringify(path.split('.').reduce((a, k) => a?.[k], T[id]) ?? null)}${n ? ' (live)' : ''}${bad.length ? ` (check: ${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${id}.${path} = ${JSON.stringify(path.split('.').reduce((a, k) => a?.[k], T[id]) ?? null)}${n ? ' (live)' : ''}${bad.length ? ` (check: ${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -640,7 +714,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (k && this.rigs[k]) this.rigs[k] = { ...this.rigs[k], layout: L };
       this.saveRig();
       const bad = checkLayout(L);
-      this.status = `${what}${bad.length ? ` (${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.status = `${what}${bad.length ? ` (${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.showLayout();
       this.render();
       return L;
@@ -707,7 +781,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       B.append(el('div', { class: 'wbRow', title: RIG_NAV.text.layoutNote }, el('strong', {}, 'Layout'),
         el('button', { title: 'Undo the last layout change', 'data-id': 'wbLayoutUndo', onclick: () => this.undoLayout() }, '↶'),
         el('button', { title: 'Redo', onclick: () => this.redoLayout() }, '↷'),
-        el('button', { title: 'Save the rig file', onclick: () => this.saveToFile() }, '💾'),
+        el('button', { title: this.fileOf() ? saveTitle(`public/examples/rigs/${this.fileOf().file}${RIG_FILE_EXT}`) : 'It has no rig file', 'data-id': 'wbLayoutSave', onclick: () => this.saveToFile({ project: true }) }, SAVE_LABEL),
+        el('button', { title: this.fileOf() ? exportTitle(`${this.fileOf().file}${RIG_FILE_EXT}`, 'public/examples/rigs/') : 'It has no rig file', 'data-id': 'wbLayoutExport', onclick: () => this.saveToFile({ download: true }) }, EXPORT_LABEL),
         el('span', { class: 'wbSmall' }, 'context'), ctxIn,
         el('button', { title: 'Move the picked one (the gizmo)', onclick: () => o.onLayoutMode?.('translate') }, '✥'),
         el('button', { title: 'Turn the picked one', onclick: () => o.onLayoutMode?.('rotate') }, '⟳'),
@@ -801,7 +876,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.rigs[this.id] = normalizeRigDef(D);
       this.saveRig();
       o.onProps?.(this.rigs[this.id], this.id);
-      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.render();
       return this.rigs[this.id];
     },
@@ -1072,7 +1147,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), attach: T };
         this.saveRig();
         o.onAttach?.(T, this.id);
-        this.status = `Attach point “${pointLabel(T, key)}” changed${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `Attach point “${pointLabel(T, key)}” changed${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -1090,7 +1165,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.saveRig();
       o.onRagdoll?.(sec);
       this.limping = false;
-      this.status = `Ragdoll: ${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.status = `Ragdoll: ${what}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.render();
       return sec;
     },
@@ -1281,14 +1356,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       return true;
     },
     /** The painted weights kept on the rig (and with Save into its rig file: its `weights`). */
-    async keepWeights({ save = true, download = true } = {}) {
+    async keepWeights({ save = true, download = false, project = true } = {}) {
       const W = this.weightsApi();
       if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
       const w = W.encode();
       this.rigs[this.id] = { ...this.curRig(), weights: w, ...(this.curRig().skeleton ? {} : { skeleton: this.skeleton() }) };
       this.saveRig();
       this.status = `Weights kept: ${w.count} points, ${w.bones.length} bones.`;
-      if (save && this.fileOf()) return this.saveToFile({ download });
+      if (save && this.fileOf()) return this.saveToFile({ download, project });
       this.render();
       return w;
     },
@@ -1310,7 +1385,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const D = fn(this.forceDef());
         this.rigs[this.id] = { ...this.curRig(), contacts: D.contacts, forces: D.forces };
         this.saveRig();
-        this.status = `${what} (💾 Save the rig file to keep it in the file).`;
+        this.status = `${what} (💾 Save to the project writes it into its rig file).`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
       }
@@ -1606,7 +1681,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), bones: R.bones, digits: R.digits, chains: R.chains, poses: R.poses, muscles: R.muscles };
         this.saveRig();
         o.onDetail?.(this.detailDef(), this.id);
-        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       } catch (e) {
         return this.fail(e.message);
       }
@@ -1620,7 +1695,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), poses: R.poses };
         this.saveRig();
         o.onDetail?.(this.detailDef(), this.id);
-        this.status = `Pose “${pose}”: the ${key}'s opposition ${(+rad || 0).toFixed(2)} rad${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `Pose “${pose}”: the ${key}'s opposition ${(+rad || 0).toFixed(2)} rad${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       } catch (e) {
         return this.fail(e.message);
       }
@@ -1675,6 +1750,42 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
+    /* ---------- WP-RIGLAYOUT: the sub navigation's panes (rig/rigSubPanes.js) ---------- */
+    /** A pane of the sub navigation's (objects, clip, flow, events) opened (on) or closed. → whether it is open. */
+    openPane(id, on = true) {
+      if (!RIG_NAV.panes.sections.some((s) => s.id === id)) return this.fail(`No pane “${id}”.`), false;
+      return subPanes.open(id, on);
+    },
+    closePane(id) {
+      return subPanes.close(id);
+    },
+    togglePane(id) {
+      return subPanes.toggle(id);
+    },
+    paneOpen(id) {
+      return subPanes.isOpen(id);
+    },
+    /** Its pane's element (made when first asked for). */
+    paneEl(id) {
+      return subPanes.el(id);
+    },
+    /** What a pane holds: the workbench's (Objects with it, the events) or the stage's (the clip editor, the flow). */
+    fillPane(id, body) {
+      const it = this.curItem(), D = this.curRig();
+      if (id === 'objects') return body.replaceChildren(this.propsBlock());
+      if (id === 'events') return body.replaceChildren(this.eventsBlock(D));
+      const n = o.paneBody?.(id, it) ?? null;
+      if (n) {
+        if (n.parentNode !== body || body.children.length !== 1) body.replaceChildren(n);
+        return;
+      }
+      body.replaceChildren(el('p', { class: 'wbSmall' }, id === 'clip' ? 'Its clip editor is a person’s: play a clip on him and pause it; another kind’s keys: 🎬 Animations › 🦴 Keys & IK (the left pane).' : 'The flow of the moves is drawn for a person’s clips.'));
+    },
+    /** A pane opened or closed: its button lit; the clip's panes put the stage on his clips (the transport with them). */
+    paneOpened(id, on) {
+      if (on && (id === 'clip' || id === 'flow')) o.onSection?.('animations', this.section);
+      this.renderSubnav();
+    },
     render() {
       if (!this.open) return;
       const it = this.curItem();
@@ -1684,9 +1795,10 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('h3', {}, '🧩 Rig workbench'),
         el('input', { type: 'text', value: this.id, title: 'The rig item', style: 'width:110px', onchange: (e) => this.setId(e.target.value) }),
         el('span', { class: 'wbSmall' }, ENVIRONMENTS[it.environment.environment].label),
-        el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
         this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
+      // (WP-RIGLAYOUT: going limp, pulling the cloth and the skin, a force applied: one group, rigLayout.json physicsGroup)
+      panel.append(this.physicsRow(it));
       // (FEAT-273: its sections by what rigging is, grouped, only those its kind's layout shows: src/files/rules/rigLayout.json)
       const nav = rigNav(it.kind, this.sections());
       // (FEAT-381: the right pane's tabs; the sub navigation's and the View menu's sections open in it too, without a tab)
@@ -1695,18 +1807,31 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (an own section of another kind, or one its kind does not show, left open: back to the first of its tabs)
       if (!all.some((s) => s.id === this.section)) this.section = nav[0]?.sections[0]?.id ?? all[0]?.id;
       const L = rigLayoutOf(it.kind);
+      // (WP-RIGLAYOUT2: a close-up by region, a person's: its sections one under the other, filtered; another kind: none.
+      // WP-ANIMALTOOLS: an animal's too, its own regions: a region of another layout's left for Whole)
+      if (this.closeUp !== 'all' && (!closeUpOffered(L.id) || !closeUpRegions(L.id).some((r) => r.id === this.closeUp))) (this.closeUp = 'all'), o.onCloseUp?.('all', it);
+      const region = closeUpRegion(this.closeUp, L.id).id;
+      const inClose = (id) => region !== 'all' && CLOSE_UP_SECTIONS.includes(id);
       const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
       for (const g of nav) {
         const grp = el('span', { class: 'wbGroup', 'data-group': g.id }, el('span', { class: 'wbGroupHead', title: g.note }, g.label));
-        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section && region === 'all' ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}${inClose(s.id) ? ' wbInClose' : ''}`, role: 'tab', 'data-section': s.id, title: inClose(s.id) ? `${s.note} (in the close-up below, by region; a click: the whole section)` : s.note, onclick: () => this.tabClick(s.id) }, s.label));
         tabs.append(grp);
       }
       panel.append(tabs);
+      if (closeUpOffered(L.id)) panel.append(this.closeUpRow(region, L.id));
+      // (WP-RIGLAYOUT: a hit zone's damage read out here, a section of the selected item, not in the left pane)
+      if (sectionApplies('hitZones', it.kind)) panel.append(this.hitBlock());
+      // (WP-ANATOMY2: o.anatomyGroup(it), the stage's 🦴 Anatomy view on the selected agent, a group of its own: ui/anatomyGroup.js)
+      const anat = o.anatomyGroup?.(it);
+      if (anat) panel.append(anat);
       const cur = all.find((s) => s.id === this.section);
       // (a section of the sub navigation open: its name heads the pane, the bar's button lit)
       const sub = subnavSections(it.kind).find((s) => s.id === this.section);
       if (sub) panel.append(el('div', { class: 'wbRow', 'data-id': 'wbSubHead' }, el('strong', {}, sub.label), el('span', { class: 'wbSmall' }, sub.note)));
-      if (!cur) {
+      if (region !== 'all' && !sub) {
+        panel.append(this.closeUpBlock(it, D, region, all));
+      } else if (!cur) {
         panel.append(el('p', { class: 'wbSmall' }, 'Nothing to show for it here.'));
       } else if (cur.own) {
         panel.append(this.ownBody(cur, it));
@@ -1716,8 +1841,168 @@ export function mountRigWorkbenchPanel(o = {}) {
         panel.append(this.bodyFor(it, D));
       }
       panel.append(el('div', { class: 'wbOut' }, this.status));
+      // (WP-RIGCLOSE: the stage's outlines as the close-up has them: hidden in a region, back when asked)
+      o.onOutlines?.(this.outlinesShown(), it);
       this.renderSubnav(it);
       this.renderLeft(it, D);
+      // (the sub navigation's panes its kind has, shown and filled again; the others kept open for an item that has them)
+      subPanes.allow(paneSections(it.kind).map((s) => s.id));
+      subPanes.refresh();
+    },
+    /**
+     * WP-RIGLAYOUT (the user: "go limp is similar to pull cloth, skin and apply force so group these"): 🤚 Physics, one
+     * group at the head of the right pane (rigLayout.json physicsGroup): 🫠 Go limp, ✋ Pull the cloth and 🤏 Pull the
+     * skin (the stage's own switches, o.physicsTools(): a person's; else shown off, with why), ➡ Apply force.
+     */
+    physicsRow(it = this.curItem()) {
+      const G = RIG_NAV.physicsGroup;
+      const ext = o.physicsTools?.(it) ?? {};
+      const row = el('div', { class: 'wbRow', 'data-id': 'wbPhysics', title: G.note }, el('strong', {}, G.label));
+      for (const T of G.tools) {
+        let b;
+        if (T.id === 'limp') b = el('button', { type: 'button', class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: T.note, onclick: () => this.limp() }, this.limping ? '↺ Stand up' : T.label);
+        else if (T.id === 'force') b = el('button', { type: 'button', class: this.tool === 'push' && this.section === 'hit' ? 'on' : '', 'data-id': 'wbApplyForce', title: T.note, onclick: () => this.applyForce() }, T.label);
+        else b = ext[T.id] ?? el('button', { type: 'button', disabled: true, title: `${T.note} (${G.noPerson})` }, T.label);
+        b.setAttribute('data-physics', T.id);
+        row.append(b);
+      }
+      return row;
+    },
+    /** ➡ Apply force: ⚛ Physics' ➡ Push tool chosen and its section open: a click or a drag on the figure pushes it there. */
+    applyForce() {
+      this.tool = 'push';
+      this.splatClick = false;
+      this.openSection('hit');
+      this.status = `${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').label}: ${RIG_NAV.physicsGroup.tools.find((t) => t.id === 'force').note}.`;
+      this.render();
+      return this.tool;
+    },
+    /* ---------- WP-RIGLAYOUT2: the close-ups by region (rig/closeUp.js, rigLayout.json closeUp) ---------- */
+    /** A tab clicked: its section as the whole of it (a close-up left; the camera stays where it is). */
+    tabClick(id) {
+      if (this.closeUp !== 'all') {
+        this.closeUp = 'all';
+        this.section = id;
+        this.render();
+        o.onSection?.(id, null);
+        return id;
+      }
+      this.openSection(id);
+      return id;
+    },
+    /**
+     * The close-up of a region (face, head, body, hands, feet; 'all' the whole of him): the camera framed on it (o.onCloseUp:
+     * the stage; 'all' puts it back) and the right pane showing that region's settings only. Only where the item's kind has
+     * close-ups (a person; WP-ANIMALTOOLS an animal: its head, body, front and hind paws, a person's region its alias). →
+     * the region now.
+     */
+    setCloseUp(region = 'all') {
+      const it = this.curItem();
+      const lay = rigLayoutOf(it.kind).id;
+      const R = closeUpRegion(region, lay).id;
+      if (R !== 'all' && !closeUpOffered(lay)) return this.fail('Close-ups by region are a person’s or an animal’s.'), this.closeUp;
+      // (another region: the outlines a section or an edit brought back hidden again; the button's choice kept)
+      if (R !== this.closeUp) this.outlinesAuto = false;
+      this.closeUp = R;
+      const r = o.onCloseUp?.(R, it);
+      if (typeof r === 'string' && r) this.status = r;
+      this.render();
+      return this.closeUp;
+    },
+    /** 🔍 Close-up: Whole and the regions, the one on lit; a spot kept for the anatomy view's switch (WP-ANATOMY2). */
+    closeUpRow(region = this.closeUp, layoutId = 'person') {
+      const row = el('div', { class: 'wbRow wbCloseRow', 'data-id': 'wbCloseUp', 'data-closeup-layout': layoutId, title: CLOSE_UP.note }, el('strong', {}, CLOSE_UP.label));
+      for (const R of closeUpRegions(layoutId)) row.append(el('button', { type: 'button', class: R.id === region ? 'on' : '', 'data-closeup-pick': R.id, title: R.note, onclick: () => this.setCloseUp(R.id) }, R.label));
+      // (WP-RIGCLOSE: ✏ Outlines, in a region that hides them: the boxes, bones, IK handles and hit areas back over him)
+      if ((CLOSE_UP_OUTLINES.hideIn ?? []).includes(closeUpRegion(region).id)) {
+        const on = this.outlinesShown();
+        row.append(el('button', { type: 'button', class: on ? 'on' : '', 'data-id': 'wbOutlines', 'aria-pressed': String(on), title: CLOSE_UP_OUTLINES.note, onclick: () => this.setOutlines(!on) }, CLOSE_UP_OUTLINES.label));
+      }
+      // (WP-ANATOMY2's switch goes here: o.anatomyToggle() its element; none: the spot left empty)
+      const spot = el('span', { 'data-id': CLOSE_UP.anatomySpot, style: 'margin-left:auto' });
+      const A = o.anatomyToggle?.();
+      if (A) spot.append(A);
+      row.append(spot);
+      return row;
+    },
+    /** WP-RIGCLOSE: whether the stage draws its outlines now (rig/closeUp.js closeUpOutlines: Whole always). */
+    outlinesShown() {
+      return closeUpOutlines(this.closeUp, { on: this.outlinesOn, editing: this.outlinesAuto });
+    },
+    /** WP-RIGCLOSE: ✏ Outlines on or off in the close-up (off also takes back what a section or an edit brought). → shown now. */
+    setOutlines(on = true) {
+      this.outlinesOn = !!on;
+      if (!on) this.outlinesAuto = false;
+      this.render();
+      return this.outlinesShown();
+    },
+    /** WP-RIGCLOSE: a Skeleton & IK row edited in a close-up: its outlines back (the button lit, the pane not drawn again: the field keeps its focus). */
+    outlinesForEdit() {
+      if (this.outlinesShown()) return;
+      this.outlinesAuto = true;
+      const b = panel.querySelector?.('[data-id="wbOutlines"]');
+      if (b) b.classList?.add('on'), b.setAttribute?.('aria-pressed', 'true');
+      o.onOutlines?.(true, this.curItem());
+    },
+    /**
+     * A close-up's body: the sections of the region (rigLayout.json closeUp.sections that its kind shows: Looks, Gear &
+     * loadout, Skeleton & IK, Body, Tuning) one under the other, each under its header; their parts not in the region hidden
+     * (the agent's panes by the CSS of closeUpCss, as they draw themselves again; the workbench's by name, filterNames); the
+     * kit's groups shown in it unfolded.
+     */
+    closeUpBlock(it, D, region, all = []) {
+      const R = closeUpRegion(region);
+      const box = el('div', { class: 'wbCloseUp', 'data-closeup-region': R.id, 'data-id': 'wbCloseUpBody' });
+      box.append(el('p', { class: 'wbSmall' }, `${R.label}: ${R.note}. Whole, or a tab above: every setting.`));
+      const secs = CLOSE_UP_SECTIONS.map((id) => all.find((x) => x.id === id)).filter(Boolean);
+      // (the workbench's own sections first: their stage hook puts the agent's panes back, which are then taken all at once)
+      const bodies = new Map();
+      this.regionNow = R.id;
+      try {
+        for (const S of secs) {
+          if (S.own) continue;
+          const b = this.bodyFor(it, D, S.id);
+          filterNames(b, R.id);
+          // (WP-RIGCLOSE: a bone, chain, target or limit of the region edited: the outlines back over him)
+          if (S.id === 'skeleton') for (const ev of ['input', 'change', 'focusin']) b.addEventListener?.(ev, () => this.outlinesForEdit());
+          bodies.set(S.id, b);
+        }
+      } finally {
+        this.regionNow = null;
+      }
+      // (the first taken as a section's would be, its others put back; the rest kept out beside it)
+      let first = bodies.size === 0;
+      for (const S of secs) {
+        if (!S.own) continue;
+        const own = o.ownPane?.(S.id, it, { keep: !first });
+        first = false;
+        bodies.set(S.id, own ? el('div', { class: 'wbRow wbOwn', 'data-closeup-own': S.id }, own) : null);
+      }
+      for (const S of secs) {
+        const b = bodies.get(S.id);
+        if (!b) continue;
+        box.append(el('div', { class: 'wbCloseHead', 'data-closeup-section': S.id, title: S.note }, S.label), b);
+      }
+      // (the kit's groups of the region unfolded: a click on Feet shows the footwear, not its folded title)
+      for (const d of box.querySelectorAll?.('details[data-kit-group]') ?? []) {
+        const rs = keyRegions('kit:' + d.dataset.kitGroup, R.layout);
+        if (rs && rs.includes(R.id) && !d.open) d.open = true;
+      }
+      return box;
+    },
+    /**
+     * WP-RIGLAYOUT (the user: "clicking on hit region shows damage on click, but not left pane but in right pane"): the
+     * damage of the last hit on one of its zones (Test physics' 💥, a zone's right-click Hit it) and the stage's own Damage
+     * on click with its read-out (o.hitReadout(): a person's), under the right pane's tabs.
+     */
+    hitBlock() {
+      const T = RIG_NAV.text;
+      const ext = [].concat(o.hitReadout?.() ?? []).filter(Boolean);
+      const B = el('div', { class: 'wbRow', 'data-id': 'wbHitDamage', style: 'display:grid;gap:3px' }, el('strong', {}, T.hitHead));
+      if (this.last?.text) B.append(el('div', { class: 'wbOut', 'data-id': 'wbHitLast' }, `💥 ${this.last.text}${this.last.own ? ` ${this.last.own}` : ''}`));
+      B.append(...ext);
+      if (!this.last?.text && !ext.length) B.append(el('span', { class: 'wbSmall' }, T.hitNone));
+      return B;
     },
     /**
      * FEAT-381: ＋ New animation, one for every kind: a person's opens his clip form beside him (o.newAnimation: blank,
@@ -1787,8 +2072,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
         B.append(row);
       }
-      // (FEAT-316: other objects on the bench, animated with it: a crate he picks up; WP-BENCHOBJ's block, mounted here)
-      B.append(this.propsBlock());
+      // (FEAT-316's Objects with it, WP-BENCHOBJ's block: the sub navigation's 📦 Objects pane now, WP-RIGLAYOUT)
       return B;
     },
     /** FEAT-381: the left pane's ⚡ Events: what starts an animation. */
@@ -1921,6 +2205,9 @@ export function mountRigWorkbenchPanel(o = {}) {
     /** FEAT-381: the sub navigation's buttons (Import/Export, Physics, Environment): each opens its section in the right pane. */
     renderSubnav(it = this.curItem()) {
       subnav.replaceChildren(...subnavSections(it.kind).map((s) => el('button', { type: 'button', class: `tool${s.id === this.section ? ' on' : ''}`, 'data-subnav': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label)));
+      // (WP-RIGLAYOUT: then its panes, each opened and closed by its button: lit while open)
+      const ps = paneSections(it.kind);
+      if (ps.length) subnav.append(el('span', { class: 'rspSep' }), ...ps.map((s) => el('button', { type: 'button', class: `tool${subPanes.isOpen(s.id) ? ' on' : ''}`, 'data-subpane': s.id, 'aria-pressed': String(subPanes.isOpen(s.id)), title: `${s.note} (a pane of its own: again, ✕ or Esc closes it)`, onclick: () => this.togglePane(s.id) }, s.label)));
     },
     /**
      * FEAT-381: the left pane: 🎬 Animations, ⚡ Events, 🎯 Hit zones (those its kind has), each a fold under what is on
@@ -1932,7 +2219,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       for (const S of leftSections(it.kind)) {
         const open = this.leftOpen.has(S.id);
         const box = el('div', { 'data-left': S.id, style: 'display:grid;gap:4px' });
-        box.append(el('button', { type: 'button', class: `wbFold${this.leftFocus === S.id ? ' on' : ''}`, 'data-left-fold': S.id, title: S.note, onclick: () => (open ? this.leftOpen.delete(S.id) : (this.leftOpen.add(S.id), (this.leftFocus = S.id), o.onSection?.(S.id, null)), this.render()) }, `${open ? '▾' : '▸'} ${S.label}`));
+        box.append(el('button', { type: 'button', class: `wbFold${this.leftFocus === S.id ? ' on' : ''}`, 'data-left-fold': S.id, title: S.note, onclick: () => (open ? this.leftOpen.delete(S.id) : (this.leftOpen.add(S.id), (this.leftFocus = S.id), this.closeUp !== 'all' && outlinesBackFor(S.id) && (this.outlinesAuto = true), o.onSection?.(S.id, null)), this.render()) }, `${open ? '▾' : '▸'} ${S.label}`));
         if (open) {
           const body = el('div', { class: 'wbLeftBody' });
           if (S.id === 'animations') body.append(this.animationsBlock(it, D));
@@ -2007,9 +2294,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       B.append(own ? el('div', { class: 'wbRow wbOwn' }, own) : el('p', { class: 'wbSmall' }, `Nothing of its own here for a ${it.kind}.`));
       return B;
     },
-    bodyFor(it, D) {
+    bodyFor(it, D, sec = this.section) {
       const B = el('div', { style: 'display:grid;gap:6px' });
-      const sec = this.section;
       // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
       const own = o.ownPane?.(sec, it);
       if (sec === 'tuning') B.append(this.tuningBlock());
@@ -2023,7 +2309,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)')));
         const R = rigFileActions(this, o.pickRigFile ? { pick: o.pickRigFile } : {});
         B.append(el('div', { class: 'wbRow', 'data-id': 'wbIo' }, ...R.items.map((x) => el('button', { type: 'button', 'data-io': x.id, title: x.title, onclick: () => Promise.resolve(x.run()).catch((e) => this.fail(e)) }, x.label))));
-        B.append(el('p', { class: 'wbSmall' }, F ? 'Save keeps it in this browser (played from the next load); Export downloads it; Import puts a .rig.json of your own in its place.' : 'It has no rig file of its own: Import makes one for it (kept in this browser).'));
+        B.append(el('p', { class: 'wbSmall' }, F ? '💾 Save to the project keeps it in this browser (played from the next load) and writes it into public/examples/rigs/ (the dev server: npm run dev); ⇩ Export hands it over; Import puts a .rig.json of your own in its place.' : 'It has no rig file of its own: Import makes one for it (kept in this browser).'));
       } else if (sec === 'view') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'View')));
         const noGround = this.groundWhyNot();
@@ -2075,6 +2361,9 @@ export function mountRigWorkbenchPanel(o = {}) {
         if (tool === 'hit') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'with'), fSel));
         // (WP-WOUNDTUNE, FEAT-273: on a person, the hit marks' numbers: the holes, a bruise, the blood's colour and amount; rig/woundTune.js)
         if (tool === 'hit' && it.kind === 'human') B.append(woundTuneBlock({ force: this.force, storage, rerender: () => this.render() }));
+        // (FEAT-435: his bandages put on beside his wounds, a click on him where each goes: rig/bandagePanel.js, rig/stage.js __rigBandage)
+        const RB = globalThis.__rigBandage;
+        if (tool === 'hit' && it.kind === 'human' && RB) B.append(bandageEditor({ looks: RB.looks, setLooks: RB.setLooks, pick: RB.pick, place: RB.place }));
         if (tool === 'force') B.append(this.forcesBlock());
         if (tool === 'limp') B.append(this.ragdollBlock());
         const adv = el('div', { 'data-id': 'wbTestAdvanced', style: 'display:grid;gap:6px' });
@@ -2133,15 +2422,18 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Skeleton & IK'), el('span', { class: 'wbSmall' }, `${S.bones.length} bones, ${S.ik.length} with IK`),
           el('button', { type: 'button', 'data-id': 'wbSkelReset', title: 'Its bones, limits and IK as its rig file has them (your changes here dropped)', onclick: () => this.resetSkeleton() }, '↺ Reset')));
         B.append(el('p', { class: 'wbSmall' }, RIG_NAV.text.skeletonNote));
-        if (S.bones.length) {
-          const pb = S.bones.find((x) => x.name === this.bonePicked) ?? S.bones[0];
+        // (WP-RIGLAYOUT2: in a close-up, the region's bones only: rig/closeUp.js; the rest of the section filtered after)
+        const inR = (x) => !this.regionNow || regionShowsName(this.regionNow, x.name);
+        const shown = S.bones.filter(inR);
+        if (shown.length) {
+          const pb = shown.find((x) => x.name === this.bonePicked) ?? shown[0];
           this.bonePicked = pb.name;
           const turns = pb.type !== 'slide';
           const show = (v) => (v == null ? '' : turns ? Math.round((v * 1800) / Math.PI) / 10 : v);
           const keep = (v) => (v === '' ? undefined : turns ? (+v * Math.PI) / 180 : +v);
           B.append(el('div', { class: 'wbRow', 'data-id': 'wbBonePick' },
             el('span', { class: 'wbSmall' }, 'Bone'),
-            el('select', { 'data-id': 'wbBoneSel', title: 'The bone to set (or click its line on the stage)', onchange: (e) => ((this.bonePicked = e.target.value), this.render()) }, ...S.bones.map((x) => el('option', { value: x.name, selected: x.name === pb.name }, x.label ?? x.name))),
+            el('select', { 'data-id': 'wbBoneSel', title: 'The bone to set (or click its line on the stage)', onchange: (e) => ((this.bonePicked = e.target.value), this.render()) }, ...shown.map((x) => el('option', { value: x.name, selected: x.name === pb.name }, x.label ?? x.name))),
             el('select', { title: 'It turns about an axis, or slides along it', onchange: (e) => this.updateBone(pb.name, { type: e.target.value }) }, ...[['hinge', 'turns'], ['slide', 'slides']].map(([t, l]) => el('option', { value: t, selected: t === (pb.type ?? 'hinge') }, l))),
             el('span', { class: 'wbSmall' }, turns ? 'about' : 'along'),
             el('select', { title: 'Its axis', onchange: (e) => this.updateBone(pb.name, { axis: e.target.value }) }, ...['x', 'y', 'z'].map((t) => el('option', { value: t, selected: t === pb.axis }, t))),
@@ -2150,7 +2442,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, turns ? '°' : 'm'),
             pb.drive ? el('span', { class: 'wbSmall', title: 'What drives it: a value of the simulation (physics, its AI)' }, `driven by ${[].concat(pb.drive).join(' | ')}`) : ''));
           // (IK on or off per limb: each end of the skeleton (a bone with no child), and any bone an IK chain ends at)
-          const ends = S.bones.filter((x) => !S.bones.some((y) => y.parent === x.name) || S.ik.some((k) => k.end === x.name));
+          const ends = shown.filter((x) => !S.bones.some((y) => y.parent === x.name) || S.ik.some((k) => k.end === x.name));
           B.append(el('div', { class: 'wbRow', 'data-id': 'wbIkLimbs' }, el('span', { class: 'wbSmall', title: 'IK on: the limb’s end follows a handle on the stage and the bones above it bend to reach it' }, 'IK'),
             ...ends.map((x) => {
               const C = S.ik.find((k) => k.end === x.name);
@@ -2204,7 +2496,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             B.append(el('div', { class: 'wbRow' },
               el('button', { title: 'Each vertex’s weights adding up to 1', onclick: () => this.weightsDo('normalize') }, 'Normalize all'),
               el('button', { title: 'Forget the painting: by the bones’ nearness again', onclick: () => this.weightsDo('nearness') }, 'By nearness'),
-              el('button', { title: 'Keep the weights on the rig and save its rig file', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
+              el('button', { title: 'Keep the weights on the rig and its rig file (in this browser), written into the project (💾 Save to the project, the dev server)', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
               Sm ? el('span', { class: 'wbSmall', 'data-id': 'wbWeightsOut' }, `${Sm.vertices} vertices${Sm.fromFile ? ` (${Math.round(Sm.fromFile * 100)}% from the file)` : ''}: ${Object.entries(Sm.bones).filter(([, n]) => n).map(([b, n]) => `${b} ${n}`).join(', ')}`) : ''));
           }
         }

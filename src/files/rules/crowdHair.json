@@ -1,0 +1,38 @@
+{
+  "_": "The crowd's face and body hair (WP-CROWDHAIR, round 328, FEAT-419; src/sim/crowdHair.js; docs/engine/people/hair-and-faces.md 'The crowd's face and body hair'). draw: what sim/personLooks.js personOf gives a person of the crowd, by sex, on a stream of its own (the rest of him drawn as before): face, by chance, one face preset of src/files/rules/hairMask.json presets picked by weight from the table for his beard style (byBeard: clean, stubble, short, full, moustache), its amount evenly in amt; body, by chance, 1 to most body presets by weight (one a zone: a second pick of a zone already drawn is skipped), each its amount evenly in amt plus ageAmt × his age (at most 1). Each is kept as the preset's reference (its id and amount: sim/hairMask.js zoneIsRef), the mask made once and shared by everyone who has it. tiers: by render/quality.js tier (TIER_SECTIONS.crowdHair, LIVE.crowdHair): which share of the crowd (by a hash of each person's own seed) draws his drawn hair as cards (cards: the share; within cardsNear m of the camera, at the close rung the ladder gives: his face zones' cards with his beard's, his body hair's cards rooted by his painted chart), as paint only (painted: the share of the crowd at least painted, cards included: his body zones baked into his skin's chart within paintNear m, his face zones as shells; no zone cards) or only the tint his beard style and his body hair's amounts give (the rest: his drawn zones dropped, nothing made for them). Past paintNear even a painted person's skin reads the shared default chart (no texture of his own bound). A person who keeps a groom of his own (the Rig's, an agent's saved looks) is never cut by these: they are the crowd's own zones only.",
+  "v": 1,
+  "draw": {
+    "man": {
+      "face": {
+        "chance": 0.4,
+        "byBeard": {
+          "clean": { "goatee": 3, "soulPatch": 1, "pencilMoustache": 1, "sideburns": 2, "chinstrap": 1, "horseshoe": 1 },
+          "stubble": { "goatee": 2, "chinstrap": 1, "sideburns": 2, "soulPatch": 1 },
+          "short": { "sideburns": 2, "muttonChops": 1 },
+          "full": { "sideburns": 1, "muttonChops": 1 },
+          "moustache": { "sideburns": 1, "soulPatch": 1 }
+        },
+        "amt": [0.6, 1]
+      },
+      "body": {
+        "chance": 0.55,
+        "presets": { "chest": 3, "belly": 2, "back": 0.5, "shoulders": 0.5, "arms": 1.5, "forearms": 1.5, "legs": 2, "handsBack": 1 },
+        "most": 2,
+        "amt": [0.35, 0.9],
+        "ageAmt": 0.2
+      }
+    },
+    "woman": {
+      "_": "FEAT-468 (WP-PEOPLEREAL, the user's 817: realism): women in the crowd get light body hair too, a share like the men's (chance), mostly the forearms' fine hair, an armpit's light regrowth now and then, the shins less (most shave them), each light (amt; the age adding a little)",
+      "face": null,
+      "body": { "chance": 0.45, "presets": { "forearms": 4, "armpits": 1.5, "shins": 1 }, "most": 2, "amt": [0.1, 0.3], "ageAmt": 0.05 }
+    }
+  },
+  "tiers": {
+    "ultra": { "cards": 1, "painted": 1, "cardsNear": 6, "paintNear": 40 },
+    "high": { "cards": 0.6, "painted": 1, "cardsNear": 4, "paintNear": 25 },
+    "medium": { "cards": 0.25, "painted": 0.7, "cardsNear": 3, "paintNear": 15 },
+    "low": { "cards": 0, "painted": 0.35, "cardsNear": 0, "paintNear": 8 },
+    "lowest": { "cards": 0, "painted": 0, "cardsNear": 0, "paintNear": 0 }
+  }
+}

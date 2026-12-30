@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure, jawLine } from '../src/operator/ictHead.js';
 import { HAIR_RULES, scalpMask, ictSkull, bodyCapsules, insideCapsules, ictBeardMask, beardEdge, lipDistance } from '../src/operator/hairStrands.js';
-import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, browDensity, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow } from '../src/operator/hairCards.js';
+import { CARD_RULES, cardLevel, levelRules, clumpCardArrays, scalpCapArrays, bakeStrandAtlas, atlasCoverage, pixelCover, browCardArrays, browDensity, BROW_LAY, browTint, isCurly, MAX_LEVEL, beardCardArrays, beardFollow, capOpen } from '../src/operator/hairCards.js';
 import { HAIR_CARD_FRAG, HAIR_CARD_COLOUR, HAIR_CARD_LIGHT, HAIR_CARD_VERT, HAIR_CARD_NORMAL, hairCardMaterial, cardMsaa, cardWetPeak } from '../src/operator/hairCardMaterial.js';
 import { wetGloss } from '../src/render/furShade.js';
 import { BEARD_STYLES } from '../src/sim/groom.js';
@@ -165,6 +165,15 @@ test('the cap covers the groom\'s scalp: every scalp triangle where hair grows, 
   const stubble = scalpCapArrays(src, resolveGroom('human', { hair: 'short', groom: { v: 1, regions: { scalp: { len: 0.004 } } } }, { v: 1, regions: { scalp: { len: 0.004 } } }), 'short');
   assert.ok(stubble && stubble.userData.cards === 0 && stubble.userData.capIndex > 0, 'stubble: the cap alone');
   assert.equal(scalpCapArrays(src, resolveGroom('human', { hair: 'none' }, null), 'none'), null, 'bald: none');
+  // (WP-HAIRSOFT, cap.open: under long hair the cap the innermost layer as before; under short hair a layer further out and
+  // drawn towards the tip's colour, so the gaps between short cards read as the roots, not dark holes)
+  assert.ok(capVerts.every((v) => lay[v * 4] === 0), 'long hair: the cap at layer 0');
+  const sLay = short.attrs.aLay[0], sCap = Array.from(new Set(Array.from(short.index.subarray(0, short.userData.capIndex))));
+  const O = CARD_RULES.cap.open;
+  assert.ok(sCap.every((v) => Math.abs(sLay[v * 4] - O.layer) < 1e-6), 'short hair (2.2 cm): the cap open, its layer cap.open.layer');
+  assert.equal(capOpen(O.len[0]), 1);
+  assert.equal(capOpen(O.len[1]), 0);
+  assert.ok(capOpen(0.45) === 0 && capOpen(0.022) === 1 && Math.abs(capOpen((O.len[0] + O.len[1]) / 2) - 0.5) < 1e-9);
 });
 
 test('the strand atlas: drawn from strands, covering most of a card at the root, thinning to the tips; depth, root-tip and ids', () => {
@@ -338,7 +347,7 @@ test('the brows at ultra: soft at the inner end, the two sides alike (roots, nor
   for (let i = 0; i < lay.length; i += 4) if (Math.abs(lay[i + 3] - BR.spec) > 1e-6) assert.fail('the brows\' highlight share');
   assert.match(HAIR_CARD_COLOUR, /hcSpecK = clamp\(vLay\.w/);
   assert.match(HAIR_CARD_LIGHT, /hcSpecK \*/);
-  assert.match(readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8'), /specK\.assign\(select\(fly, clamp\(vLay\.w/);
+  assert.match(readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8'), /specK\.assign\(select\(cap, alphaI\.w, select\(fly, clamp\(vLay\.w/);
   // the painted band under them fades in at the inner end (was a hard step: a square block)
   const gsrc = readFileSync(new URL('../src/operator/garment.js', import.meta.url), 'utf8');
   assert.ok(!/float brow=step\(/.test(gsrc), 'no hard step at the painted brow\'s inner end');
@@ -673,4 +682,21 @@ test('the wet highlight capped (hair cards: the beard\'s and the head hair\'s): 
   assert.match(HAIR_CARD_LIGHT, new RegExp(`min\\(1\\.0, ${max.toFixed(3).replace('.', '\\.')} / max\\(\\(1\\.0 \\+ hcWet\\) \\* furGloss`));
   const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   assert.match(tsl, /wMax\.div\(max\(wet\.add\(1\)\.mul\(gloss\)/, 'the WebGPU port capped too');
+});
+
+test('WP-AGESKIN2: the fringe\'s edge without sparkle (alpha.edge) on both paths: specular AA, highlights by coverage, the strand shift faded, the coverage sharpened before the still dither', () => {
+  const E = CARD_RULES.alpha.edge;
+  assert.ok(E.aa > 0 && E.spec[0] < E.spec[1] && E.fade[0] < E.fade[1] && E.sharp[0] < E.sharp[1]);
+  const m = hairCardMaterial(), U = m.userData.hair;
+  assert.deepEqual([U.uHcEdge.value.x, U.uHcEdge.value.y, U.uHcEdge.value.z], [E.aa, E.spec[0], E.spec[1]]);
+  assert.deepEqual([U.uHcFade.value.x, U.uHcFade.value.y, U.uHcFade.value.z, U.uHcFade.value.w], [...E.fade, ...E.sharp]);
+  assert.ok(HAIR_CARD_FRAG.includes('uniform vec4 uHcEdge;') && HAIR_CARD_FRAG.includes('uniform vec4 uHcFade;'));
+  assert.ok(HAIR_CARD_COLOUR.includes('hcSpecK *= smoothstep(uHcEdge.y, uHcEdge.z, hcA);'));
+  assert.ok(HAIR_CARD_COLOUR.includes('hcSid = mix(hcT.a, 0.5, smoothstep(uHcFade.x, uHcFade.y, max(hcD.x, hcD.y)));'));
+  assert.ok(HAIR_CARD_COLOUR.includes('if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);'));
+  assert.ok(HAIR_CARD_LIGHT.includes('bR = sqrt(bR * bR + hcAa * hcAa);') && HAIR_CARD_LIGHT.includes('fwidth(hcTn)'));
+  const gpu = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.match(gpu, /U\('uHcEdge', 'vec4'\)/);
+  assert.match(gpu, /length\(fwidth\(Tn\)\)\.mul\(edge\.x\)/);
+  assert.match(gpu, /smoothstep\(fade\.z, fade\.w, a\)\.lessThan\(hcIgn/);
 });

@@ -644,7 +644,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // a weather zone (models/weatherZone.js): its settings and its place (sim/weatherZones.js)
   if (built.weatherZone) (world.weatherZones ??= []).push({ params: built.weatherZone, owner: ownerIndex, c: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]) });
   // a flood light, an alarm, a gravity zone (models/floodLight.js, alarm.js, gravityZone.js: sim/alarms.js, sim/gravity.js)
-  // a catapult (models/catapult.js): its parts' places in the world, the way it throws (sim/catapult.js)
+  // a catapult (library/models/catapult.json): its parts' places in the world, the way it throws (sim/catapult.js)
   if (built.catapult) {
     const C = built.catapult;
     (world.catapults ??= []).push({ ...C, pivot: toWorld(...C.pivot), pile: toWorld(...C.pile), brazier: toWorld(...C.brazier), windlass: toWorld(...C.windlass), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
@@ -855,7 +855,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       fall: F && { ...F, lip: toWorld(...F.lip), dir: dirToWorld(F.dir), across: dirToWorld(F.across), pool: toWorld(...F.pool), ledge: F.ledge && { ...F.ledge, y: oy + F.ledge.y, ceil: oy + F.ledge.ceil, mid: toWorld(...F.ledge.mid) } },
     });
   }
-  // a cenote (models/cenote.js): its shaft, pool and passage in the world; the humid air in its shaft a weather zone of
+  // a cenote (world/gen/terrain/cenote.js): its shaft, pool and passage in the world; the humid air in its shaft a weather zone of
   // its own (the mist the sun's shafts show in: sim/cenote.js drives it, render/media.js draws it)
   for (const cn of built.cenotes ?? []) {
     const P3 = (q) => toWorld(q[0], q[1], q[2]);

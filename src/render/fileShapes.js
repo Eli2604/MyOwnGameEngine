@@ -13,6 +13,8 @@ import { drawsFrom } from './objectFiles.js';
  *   fileShapes(id)             → Map(piece name → BufferGeometry) once read, else null (its reading started);
  *                                node reads it at once (render/fileModels.js fileModelNow)
  *   fileShape(id, piece)       → that piece's geometry, or null
+ *   fileShapeAt(id, piece, k)  → that piece's geometry at the file's level k (lod<k>.glb; the last it has), or null:
+ *                                a renderer drawing it by rung (render/streetKit.js, FEAT-412)
  *   fileShapesReady(...ids)    → each read (or given up on: a missing file draws nothing, it does not hold the scene)
  *   loadFileShapes(...ids)     → a promise, when each is read
  *   fileShapesSettled()        → every one asked for read (or given up on): main.js waits for it before a scene shows
@@ -23,10 +25,13 @@ import { drawsFrom } from './objectFiles.js';
  */
 const SHAPES = new Map(); // id → Map
 const WAIT = new Map(); // id → promise
+const MODELS = new Map(); // id → the file read (its levels: fileShapeAt)
+const AT_LEVEL = new Map(); // 'id|piece|level' → BufferGeometry
 
 const keep = function () {};
 
-function shapesOf(M) {
+function shapesOf(M, id) {
+  MODELS.set(id, M);
   const out = new Map();
   for (const p of M.entry.pieces ?? []) {
     // (a piece on a pivot in its pivot's frame: a kit laid out side by side, each thing about its own origin)
@@ -47,14 +52,14 @@ export function fileShapes(id) {
   if (!WAIT.has(id)) {
     const now = fileModelNow(id);
     if (now) {
-      const m = shapesOf(now);
+      const m = shapesOf(now, id);
       SHAPES.set(id, m);
       return m;
     }
     WAIT.set(
       id,
       fileModel(id).then(
-        (M) => SHAPES.set(id, shapesOf(M)),
+        (M) => SHAPES.set(id, shapesOf(M, id)),
         (e) => {
           console.warn(`render/fileShapes: ${id} not read`, e);
           SHAPES.set(id, new Map());
@@ -66,6 +71,26 @@ export function fileShapes(id) {
 }
 
 export const fileShape = (id, piece) => fileShapes(id)?.get(piece) ?? null;
+/** A piece's geometry at the file's level k (its last level if it has fewer; level 0: fileShape's), shared as fileShape's. */
+export function fileShapeAt(id, piece, level = 0) {
+  if (!(level > 0)) return fileShape(id, piece);
+  if (!fileShapes(id)) return null;
+  const M = MODELS.get(id);
+  if (!M || !M.entry.pieces?.some((p) => p.name === piece)) return null;
+  const k = Math.min(level, M.levels.length - 1);
+  if (k === 0) return fileShape(id, piece);
+  const key = `${id}|${piece}|${k}`;
+  let g = AT_LEVEL.get(key);
+  if (!g) {
+    const at = M.entry.rig?.pivots?.find((q) => q.parts?.includes(piece))?.at ?? null;
+    g = pieceGeometry(M, piece, { level: k, at });
+    if (!M.levels[0].col) g.deleteAttribute('color');
+    g.userData.shared = true;
+    g.dispose = keep;
+    AT_LEVEL.set(key, g);
+  }
+  return g;
+}
 export const fileShapesReady = (...ids) => ids.flat(Infinity).every((id) => fileShapes(id));
 export const loadFileShapes = (...ids) => Promise.all(ids.flat(Infinity).map((id) => (fileShapes(id) ? null : WAIT.get(id))));
 /** Every file asked for so far read (or given up on): the scene waits for them (main.js files.ready). */

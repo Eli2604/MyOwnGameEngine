@@ -1,0 +1,8 @@
+{
+ "format": "fireSim.sideUniforms",
+ "version": 1,
+ "about": "WP-REBASE stage 2 (FEAT-274, the user's answer to 713-716, 2026-12-30: every person modelled from the general human with his own clothes): a squad's or a side's soldier without looks of his own wears his side's uniform as garments, not the soldier's painted uniform with the side's colour over it. ai/friendlyFire.js sideUniform: his sculpt's garments by patterns (ai/archetypes.js SCULPTS: the soldier's cargo trousers and combat smock, the marksman's, the medic's, the officer's jacket and trousers) whose template is in `garments` take his side's colour (ai/friendlyFire.js TEAM: blue, red, green) mixed into their own, `amount` of it into the cloth's colour, `amount2` into the print's second colour (the camouflage's dark patches), so each garment keeps its shade and its camouflage reads. render/people.js dressNow puts it on him close up; the crowd far off takes its colours from the same garments (render/crowdFigures.js garmentLook); his own far meshes keep the side's colour painted (the shader's uCloth, teamLooks), as before. test/rebase2.test.js.",
+ "garments": ["smock", "cargo", "jacket", "trousers"],
+ "amount": 0.6,
+ "amount2": 0.4
+}

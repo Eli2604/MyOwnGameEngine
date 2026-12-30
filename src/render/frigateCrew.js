@@ -5,6 +5,7 @@ import { normalizeClip } from '../ai/customAnims.js';
 import { customClipDefs, CREW_CLIPS } from '../ai/crews/crewClips.js';
 import { CrowdFigures, FIG_FLAG, seedOf, CROWD_FIG } from './crowdFigures.js';
 import { applyBones } from '../operator/ragdoll.js';
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 import { FrigateOrders } from '../ui/frigateOrders.js';
 import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
@@ -345,11 +346,10 @@ export class CrewDrawing {
     const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
     figureCulled(fig, 'crew'); // (his parts by their bones; behind a quay's sheds as the eye sees him: not drawn, render/culling.js)
     fig.autoFlash = false;
-    fig.setArmour?.(false);
-    // (none of the soldier's kit on a seaman: the knife's sheath on his thigh, the flash-bang on his belt)
-    for (const o of fig.bones.thighR.children) if (!o.isBone) o.visible = false;
-    fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
-    if (fig.flashBelt) fig.flashBelt.visible = false;
+    // (the blank person with a seaman's kit, FEAT-274 WP-REBASE stage 2: src/files/rules/blankPerson.json everyday, as a
+    // voyage's seamen carry; nothing of the soldier's, no armour, knife's sheath, flash-bang or torch on his belt: it was
+    // those pieces hidden one by one)
+    fig.setLoadout(BLANK.everyday);
     const k = m.look;
     // (WP-PERSON2: a person by his id, a man: the crew's bodies are men's)
     fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id, sex: 'man' });

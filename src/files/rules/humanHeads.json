@@ -1,13 +1,12 @@
 {
-  "_": "human.html's head choice (WP-HUMANPAGE, FEAT-354; the user, 2026-12-30: \"allow choosing a male or female head, besides dogs head and current one size fits all head so we can see and test it\"; ui/humanHeads.js humanHeadOf, the page's Head select in its top bar and &head=<choice>). Each choice: label (the select's), menu (false: by the query only), model (the figure's head: 'ict' the ICT-FaceKit head every figure has by default since FEAT-248, 'sculpted' the old one, operator/rig.js setHeadModel), body (sim/bodyDesign.js sexBody: 'male' or 'female' proportions, fat and muscle; none: the figure's own, the bench's man), face (a head preset, objects/headPreset.js: public/library/objects/anatomy/heads/<id>), sex (looks.sex: 'man' or 'woman'; a person's draw (&person=1, n > 1) by it unless &sex), hair (the hair style a figure that is no person is given unless &hair), cloth (the head's skin as cloth's preset shown instead of the figures, ui/headClothLab.js: 'dog' the dog's head, its mesh the library object anatomy/animal-heads/dog). default: the choice with no &head; aliases: the older values of &head (ict: the default head) and of &clothHead (dog).",
+  "_": "human.html's head choice (WP-HUMANPAGE, FEAT-354; the user, 2026-12-30: \"allow choosing a male or female head, besides dogs head and current one size fits all head so we can see and test it\"; ui/humanHeads.js humanHeadOf, the page's Head select in its top bar and &head=<choice>). Each choice: label (the select's), menu (false: by the query only), model (the figure's head: 'ict' the ICT-FaceKit head, every figure's only head since WP-NOSCULPTHEAD, operator/rig.js setHeadModel), body (sim/bodyDesign.js sexBody: 'male' or 'female' proportions, fat and muscle; none: the figure's own, the bench's man), face (a head preset, objects/headPreset.js: public/library/objects/anatomy/heads/<id>), sex (looks.sex: 'man' or 'woman'; a person's draw (&person=1, n > 1) by it unless &sex), hair (the hair style a figure that is no person is given unless &hair), cloth (the head's skin as cloth's preset shown instead of the figures, ui/headClothLab.js: 'dog' the dog's head, its mesh the library object anatomy/animal-heads/dog). default: the choice with no &head; aliases: the older values of &head (ict: the default head; sculpted: the old sculpted head, removed (WP-NOSCULPTHEAD, FEAT-373): an old link gets the default head) and of &clothHead (dog).",
   "default": "generic",
   "heads": {
     "generic": { "label": "🙂 One size fits all", "model": "ict" },
     "male": { "label": "👨 Male", "model": "ict", "body": "male", "face": "anatomy/heads/male", "sex": "man", "hair": "short" },
     "female": { "label": "👩 Female", "model": "ict", "body": "female", "face": "anatomy/heads/female", "sex": "woman", "hair": "bob" },
-    "dog": { "label": "🐕 Dog", "model": "ict", "cloth": "dog" },
-    "sculpted": { "label": "🗿 Old sculpted", "model": "sculpted", "menu": false }
+    "dog": { "label": "🐕 Dog", "model": "ict", "cloth": "dog" }
   },
-  "aliases": { "ict": "generic" },
+  "aliases": { "ict": "generic", "sculpted": "generic" },
   "clothHead": { "dog": "dog" }
 }

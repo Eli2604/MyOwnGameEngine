@@ -1,0 +1,80 @@
+{
+  "_": "human.html's labelled controls and its feet and body panes (WP-HUMANLABUX, round 352, FEAT-454; the user's check, 2026-12-30: \"give the selection box for focus area a label: 'focus on'; the selectionbox with wounded,... in it doesn't do a thing and is unclear what it is for. The vocal is also unclear. Feet pane should allow us to switch between different footwear, or barefooted. Body pane similar\"). ui/humanLabUx.js reads it. labels and hints: each top-bar control's visible label and its one-line hint (the hint also its tooltip). answer: his face answering whom he faces (operator/faceAnswer.js answerOf on a made-up meeting, faceAnswer.json toward): labels each case's words in the menu; minShown the least amount the lab shows an answer at (faceAnswer.json's own amounts are the game's, a friend's smile 0.3 hardly seen on the bench: the lab shows it at least this, faceAnim.js setState's amount, 1.5 at most). vocal: the vocal sounds (audio/voice.js VOCALS) by their menu words. feet: the Feet pane's footwear (the kit's footwear, public/library/tables/kit.json footwear: ai/agentKit.js FOOTWEAR, worn by operator/kitGear.js wearKitGear as the Rig's Gear & loadout 🥾 Footwear does): menu the ones offered, in order ('auto' his outfit's own; 'combat' left out: the soldier's own boots, nothing to put on a bare body); shoesOff the ones that take his outfit's own shoes off (its cloth garments of slot feet, people/kit/outfits.js outfitDress, and the shoes painted far off, operator/garment.js garmentOf), so bare feet are bare and kit footwear is not worn over boots; &feet=<id>. body: the Body pane's outfit (people/kit/outfits.js, the library's kit/outfits): default the page's own dress when none is chosen (the villager of the 1780s in these colours, linear), defaultLabel its menu words, bareLabel the bare body's (the blank person's, no garments: &bare=1), skip the outfits not offered (soldier: setOutfit's 'as he was', no dress on a bare body), labels the menu words of an outfit (else its id); &outfit=<id>.",
+  "pane": {
+    "_": "The right pane's tabs by Focus on (WP-HUMANLABUX, the user's second check: \"controls stays for all focus selections in the pane\"; beard & moustache a group of its own, the head's only; an eyes group with the retina, glasses and the brows; emotions in facial and body expressions; the rings set on the hands, the braces in the teeth): head its tabs; any other focus its own tab (the focus's name: hands, body, feet) then these (other). jewelSkip: the jewellery kinds not on the jewelry tab (finger: the hands focus sets the rings; brow: on the eyes tab). dogHide: the head's tabs not shown while the dog is (a man's beard and moustache, jewellery, scars, teeth and braces, bandages: they act on the man; his strands give way to the dog's coat, its groom tab: ui/headClothLab.js; emotions, eyes and controls' hair colour act on the dog: creature). labels: a tab's words (else its name). FEAT-462 WP-BODYSCARS: scars in other too (the scars tab's Where: body, its scars on the belly, chest, back, arms, thighs, knees and shins), Where: body by default there.",
+    "head": ["emotions", "eyes", "beard", "jewelry", "scars", "teeth", "bandages", "controls", "actions"],
+    "other": ["scars", "controls"],
+    "jewelSkip": ["finger", "brow"],
+    "dogHide": ["beard", "jewelry", "scars", "teeth", "bandages"],
+    "labels": { "teeth": "🦷 teeth", "bandages": "🩹 bandages", "eyes": "👁 eyes", "beard": "🧔 beard & moustache", "hands": "✋ hands", "body": "🧍 body", "feet": "🦶 feet" }
+  },
+  "creature": {
+    "_": "The lab's creature (WP-HUMANLABUX: \"we also had emotions for animals … nor can we change the hair colour, retina\"; ui/humanLabCreature.js): with 🐕 Dog chosen the game's whole dog (render/dogs.js buildDog of breed, its moods by poseDogMood) stands at at (m, the man's place) turned yaw degrees; the dog's head as cloth (ui/headClothLab.js) shows instead while the actions tab (its skin, its strands) is open. base: its mood at rest (sim/animalLife.js moodStep's fields: fear, anger, joy, alert, rest 0..1; earYaw the ears turned; prick, flat, droop the ears; wag, tuck, high, lash the tail; hackles; snarl the lips off the teeth; eyes 0 shut .. 1 open). face: the facial expressions (the emotions tab's), each the fields it sets; body: the body expressions; labels: their words. coat: the coat from one colour (the hair colour's): its back, belly and mask × the colour. eyes: the eye colour the eyes tab starts at. seed: its ears' twitch's phase.",
+    "breed": "shepherd",
+    "at": [0, 0, 0.1],
+    "yaw": 0,
+    "seed": 0.3,
+    "base": { "fear": 0, "anger": 0, "joy": 0, "alert": 0, "rest": 0, "earYaw": 0, "prick": 0.3, "flat": 0, "droop": 0.3, "tail": "low", "wag": 0, "tuck": 0, "lash": 0, "high": 0, "hackles": 0, "arch": 0, "snarl": 0, "eyes": 0.85 },
+    "face": {
+      "calm": {},
+      "alert": { "alert": 1, "prick": 1, "droop": 0, "eyes": 1 },
+      "joy": { "joy": 1, "prick": 0.4, "droop": 0.2, "eyes": 0.8 },
+      "fear": { "fear": 1, "flat": 1, "droop": 0, "eyes": 1 },
+      "anger": { "anger": 1, "snarl": 1, "prick": 0.7, "droop": 0, "eyes": 0.55 },
+      "sleepy": { "rest": 1, "droop": 0.8, "prick": 0, "eyes": 0.15 }
+    },
+    "body": {
+      "still": {},
+      "wag": { "wag": 1 },
+      "tailHigh": { "high": 1 },
+      "tuck": { "tuck": 1 },
+      "hackles": { "hackles": 1 },
+      "cower": { "fear": 0.8, "tuck": 0.7 }
+    },
+    "labels": { "calm": "calm", "alert": "alert (ears up)", "joy": "joy", "fear": "fear (ears flat)", "anger": "anger (snarl)", "sleepy": "sleepy", "still": "↺ still", "wag": "wag the tail", "tailHigh": "tail high", "tuck": "tail tucked", "hackles": "hackles up", "cower": "cower" },
+    "coat": { "back": 0.7, "belly": 1.25, "mask": 0.45 },
+    "eyes": "#6b4a22",
+    "frame": {
+      "_": "(WP-HUMANLABFIX, the lead's shot: the dog under the head focus framed so close its head filled the view) how the camera frames the dog, by its own bounds (ui/humanLabCreature.js framing): head (Focus on: head) its head with its ears and muzzle, body (any other focus) its whole body, its tail and ears too; fill the share of the view's height (or width, whichever is tighter) the bounds take, yaw the view's yaw on that framing (degrees; null: the page's own). The camera's distance then from the bounds' centre, as the human's head and body foci are framed by his.",
+      "head": { "fill": 0.55, "yaw": null },
+      "body": { "fill": 0.8, "yaw": 55 }
+    }
+  },
+  "labels": { "focus": "Focus on", "head": "Head", "vocal": "Vocal sound", "answer": "His face answers" },
+  "hints": {
+    "focus": "The part of him the camera frames and the right pane edits: head, hands, body or feet",
+    "head": "The head to see and test: one size fits all, a man's, a woman's or the dog's (&head=)",
+    "vocal": "Plays a sound in his voice (WebAudio) and moves his mouth to it; ▶ plays it again (&vocal=)",
+    "answer": "The look his face takes toward whom he faces, as in the game (faceAnswer.json); none: calm (&answer=)"
+  },
+  "answer": {
+    "minShown": 0.8,
+    "labels": {
+      "hostile": "an enemy (brave: anger)",
+      "coward": "an enemy (afraid: fear)",
+      "friend": "a friend (a smile)",
+      "friendDown": "a friend down (sad)",
+      "wounded": "his own wound (pain)",
+      "beast": "a beast (fear)"
+    }
+  },
+  "feet": {
+    "menu": ["auto", "barefoot", "sandals", "climbing", "riding"],
+    "shoesOff": ["barefoot", "sandals", "climbing", "riding"],
+    "autoLabel": "His outfit's own shoes"
+  },
+  "body": {
+    "default": { "id": "period", "cloth": [0.62, 0.58, 0.5], "waistcoat": [0.3, 0.22, 0.16], "breeches": [0.32, 0.27, 0.2] },
+    "defaultLabel": "Villager (the page's default)",
+    "bareLabel": "Bare (no clothes)",
+    "skip": ["soldier"],
+    "labels": {
+      "period": "Villager of the 1780s",
+      "sailor": "Seaman",
+      "gentleman": "Gentleman of the 1780s",
+      "horseArcher": "Horse archer",
+      "riotPolice": "Riot police",
+      "kungfu": "Kung-fu fighter"
+    }
+  }
+}

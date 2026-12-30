@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer, animalLod, SHELL_LOD } from '../src/render/animals.js';
+import { shellsAt } from '../src/render/furClose.js';
 import { SPECIES } from '../src/models/animal.js';
 
 const drawn = (root) => {
@@ -35,7 +36,8 @@ test('a creature merged: a few draws where its parts were each one, every vertex
       const S = m.geometry.attributes.skinIndex;
       for (let i = 0; i < P.count; i += 5) {
         m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
-        w.fromBufferAttribute(P, i).applyMatrix4(m.skeleton.bones[S.getX(i)].matrixWorld);
+        // (its first bone with its inverse: a part's own is identity; a digit's its place in the part, WP-CREATUREDIGITS)
+        w.fromBufferAttribute(P, i).applyMatrix4(new THREE.Matrix4().multiplyMatrices(m.skeleton.bones[S.getX(i)].matrixWorld, m.skeleton.boneInverses[S.getX(i)]));
         err = Math.max(err, v.distanceTo(w));
       }
       // (culled by a sphere round the whole creature: every vertex inside it)
@@ -68,7 +70,8 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   const gull = R.figs.get(animals[3]);
   assert.equal(animalLod(2), 0);
   assert.equal(animalLod(50), 2);
-  assert.equal(cat.shells[0].geometry.instanceCount, SHELL_LOD[0]);
+  // (WP-FURCLOSE2: within fur.json close.shells.near, the shells between them too)
+  assert.equal(cat.shells[0].geometry.instanceCount, shellsAt(SHELL_LOD[0], Math.hypot(2, 1)));
   assert.ok(cat.casters.every((m) => m.castShadow), 'a cat close by casts its shadow');
   assert.ok(gull.casters.every((m) => !m.castShadow), 'a gull far off none');
   assert.ok(gull.details.every((m) => !m.visible), "a far bird's small parts not drawn");
@@ -107,7 +110,8 @@ test('a working dog merged as the animals are: its fur one draw, its parts where
     const before = drawn(F.root);
     mergeCreature(F);
     const after = drawn(F.root);
-    assert.ok(after <= 4 && after * 5 <= before, `${breed}: ${before} -> ${after}`);
+    assert.ok(after <= 5 && after * 5 <= before, // (WP-FURCLOSE3: the nose's leather its own material, one draw more)
+      `${breed}: ${before} -> ${after}`);
     assert.ok(F.shells.length === 1 && F.shells[0].geometry.instanceCount > 1, 'its fur: shells in one instanced draw');
   }
   const root = new THREE.Group();

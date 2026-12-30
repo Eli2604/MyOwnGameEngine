@@ -1,0 +1,51 @@
+{
+  "_": "Detail baked down the LOD ladder (FEAT-464; objects/lodBake.js, render/lodDetail.js, render/tslLodBake.js; docs/engine/rendering/model-pipeline.md#detail-baked-into-the-lighter-rungs and materials.md#detail-by-rung). Each lighter rung made by code gets its own atlas (TEXCOORD_1) and three maps beside its .glb, made offline from the full mesh (scripts/optimizeModels.mjs): <rung>.normal.png (the full mesh's normal in the rung's tangent space), <rung>.orh.png (R occlusion, G roughness where wear lies, B height), <rung>.color.png (the full mesh's colour with the edge decals' wear over it; A the wear's cover). Shares are of the object's diagonal; sizes in texels a side.",
+  "bake": {
+    "_": "onMake: a ladder the pipeline makes is baked; size: by rung (lod1, lod2, …; the last one for any further); billboard: a billboard rung's (crossed cards: the object seen along each card's normal); rayDistance: how far from the rung's surface the full mesh is looked for, along its normal both ways; cageOffset: the ray starts this far out along the rung's normal (the cage) and the height map's range is ± this; maxSteps: a ray's sphere-tracing steps at most (an unsigned distance: never past a surface); uvAngle: the atlas's charts' angle (objects/uv.js smart); padding: texels the islands are grown by (the filter and the mip levels read their own)",
+    "onMake": true,
+    "size": [512, 256, 256, 256],
+    "billboard": 256,
+    "rayDistance": 0.05,
+    "cageOffset": 0.02,
+    "maxSteps": 48,
+    "uvAngle": 50,
+    "padding": 4,
+    "ao": {
+      "_": "the occlusion of the full mesh at each texel: samples rays (cosine-weighted, a fixed pattern) out to distance, started start off the surface; strength: how dark a fully closed point goes (1 black)",
+      "samples": 8,
+      "distance": 0.06,
+      "start": 0.004,
+      "strength": 0.85
+    },
+    "decals": {
+      "_": "the object's edge decals (FEAT-366, objects/edgeDecals.js: its parts' edge-decal layers' strips) baked into the rung's colour, roughness and normal: a strip's triangle within reach m of the full mesh's point there counts (the strips lie a hair off the surface); live decals (blood, bullet marks, the city's marks) are never baked",
+      "reach": 0.006
+    }
+  },
+  "look": {
+    "_": "how a baked rung is drawn (render/lodDetail.js, the patch 'lodBake'; WebGPU render/tslLodBake.js): by its place in the ladder (rungs[k] for lod k+1, the last entry for any further), the farthest rung always `last`. pom: parallax occlusion into the baked height (steps a pixel, more on the nearer rung), the baked normal, occlusion and wear over the rung's own look; normal: the baked normal, occlusion and wear over its look; baked: the baked colour (wear in it) in place of its look's, its normal and occlusion. pom.maxSteps: the loop's bound (WebGPU's too); fade: the march's depth fades out as a texel of the atlas shrinks under a pixel (its uv footprint, from .. to); minView: the eye's slant kept off the plane",
+    "rungs": [
+      { "mode": "pom", "steps": 12 },
+      { "mode": "normal", "steps": 0 },
+      { "mode": "baked", "steps": 0 }
+    ],
+    "last": "baked",
+    "pom": { "maxSteps": 16, "fade": [0.0015, 0.006], "minView": 0.25 }
+  },
+  "walls": {
+    "_": "the PBR library's walls by distance (render/pbr.js pbrPomW, WebGPU render/tslMaterials.js wallPom): a layer listed (its gain × its relief over its tile is the march's depth) is marched into its height on what stands up: in full within near m of the eye, fading out by far m, none past it (the flat wall with its normal map, then its colour). steps: a pixel's at most. A city building's brick (render/cityDrawing.js: the library's 'brick') reads as layered brick close, a flat wall with bricks mid, a brick wall far",
+    "layers": { "brick": 1, "stoneAshlar": 0.8 },
+    "steps": 12,
+    "near": 8,
+    "far": 22
+  },
+  "patterns": {
+    "_": "the stone walls' procedural relief (render/patterns.js: the crypts' limestone and ashlar, the voxels' patterns): their parallax by distance as the walls': full within near m, none past far m",
+    "near": 10,
+    "far": 28
+  },
+  "stage": {
+    "_": "the scene lodBake (public/examples/scenes/lodBake/): a brick wall, a city building and a worn crate at three distances (m) from the camera, each set side by side",
+    "distances": [4, 18, 60]
+  }
+}

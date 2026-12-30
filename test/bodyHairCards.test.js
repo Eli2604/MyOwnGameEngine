@@ -121,7 +121,9 @@ test('the cards on a forearm: as many as its density-weighted area × perM2, on 
       assert.equal(SI[v * 4], 3);
       assert.ok(Math.abs(SW[v * 4] - 1) < 1e-6);
       assert.equal(lay[v * 4 + 2], 2, 'the single strand (hairCardMaterial.js aLay.z 2)');
-      assert.equal(card[v * 4 + 3], 0, 'no wind bend: short hair lies on the skin');
+      // (WP-HAIRWIND: its bend weight in the wind its length × cards.wind, the same along the card)
+      assert.ok(card[v * 4 + 3] > 0 && card[v * 4 + 3] <= C.len.arms[1] * 1.5 * C.wind + 1e-9, `card ${k}: its wind bend ${card[v * 4 + 3]}`);
+      assert.equal(card[v * 4 + 3], card[v0 * 4 + 3]);
     }
     assert.equal(r.roots[k * 3], 1);
   }

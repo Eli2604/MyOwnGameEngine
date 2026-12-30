@@ -46,7 +46,7 @@ test('the library: seeded once with the presets, listed under its three headings
   assert.equal(b.formation.shape, 'cloud', 'a blank flock: a cloud, flocking');
   assert.equal(b.behaviour.mode, 'flock');
   const c = duplicateGroup(lib, a.id);
-  assert.equal(c.name, 'Gate guards copy');
+  assert.equal(c.name, 'Gate guards (copy)' /* WP-DUPLICATE: files/duplicate.js copyName */);
   assert.equal(lib.indexOf(c), lib.indexOf(a) + 1, 'beside it');
   assert.deepEqual(c.behaviour.route, a.behaviour.route);
   assert.equal(renameGroup(lib, c.id, 'Gate guards'), false, 'a name taken');
@@ -248,8 +248,8 @@ test('the top bar: 👥 Groups after the Rig; its sections in the second row; Gr
   T.setActive('groups');
   const P = mountGroupsPanel(box, { toolbar: T.tools('groups'), groups: () => (lib = loadGroups(S)), agents: () => agents, save: (L) => saveGroups(L, S), groupId: 'preset-deer' });
   T.own('groups', P.el.list, P.el.props, P.el.strip);
-  assert.deepEqual(T.tools('groups').querySelectorAll('[data-section]').map((b) => b.textContent), ['Members', 'Formation', 'Behaviour', 'Home area', 'Place']);
-  assert.deepEqual(GROUP_SECTIONS.map((s) => s[0]), ['members', 'formation', 'behaviour', 'home', 'place']);
+  assert.deepEqual(T.tools('groups').querySelectorAll('[data-section]').map((b) => b.textContent), ['Members', 'Behaviour', 'Place'], 'WP-GROUPSUX: Formation and Home area are foldable groups of the right pane');
+  assert.deepEqual(GROUP_SECTIONS.map((s) => s[0]), ['members', 'behaviour', 'place']);
   assert.equal(P.group().name, 'Red deer herd');
   assert.equal(P.el.list.querySelectorAll('[data-member]').length, 8, 'its members in the left dock');
   // the section's panel only, in the right dock; the strip in Behaviour only
@@ -276,16 +276,17 @@ test('the top bar: 👥 Groups after the Rig; its sections in the second row; Gr
   assert.equal(visible()[0], ov.back);
   closeOverlays();
   // edits: autosaved to the library (at once on flush)
-  T.tools('groups').querySelector('[data-section="formation"]').click();
+  T.tools('groups').querySelector('[data-section="members"]').click();
+  P.fold('formation', false);
   P.el.props.querySelector('[data-id="grpShape-line"]').click();
   assert.equal(P.group().formation.shape, 'line');
   P.flush();
   assert.equal(loadGroups(S).find((g) => g.id === 'preset-deer').formation.shape, 'line');
-  // the Members section: the library's agents with counts (the squad designer's), species with counts
-  T.tools('groups').querySelector('[data-section="members"]').click();
-  assert.ok(P.el.props.querySelector('[data-member="Rex"]'), 'the library’s agents');
-  assert.ok(P.el.props.querySelector('[data-species="deer"]'), 'its species');
-  P.el.props.querySelector('[data-id="grpAddSpecies"]').click();
+  // ＋ Add members (the left pane, WP-GROUPSUX): the library's agents with counts (the squad designer's), species with counts
+  P.el.list.querySelector('[data-id="grpAddMembers"]').click();
+  assert.ok(P.el.list.querySelector('[data-agent="Rex"]'), 'the library’s agents');
+  assert.ok(P.el.list.querySelector('[data-species="deer"]'), 'its species');
+  P.el.list.querySelector('[data-id="grpAddSpecies"]').click();
   assert.equal(P.group().members.length, 2);
   // the Place section: one object into the scene
   let placed = null;
