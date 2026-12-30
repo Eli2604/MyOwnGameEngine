@@ -331,7 +331,42 @@ test('?gpuSurf= names (the voxel surface\'s inputs as its albedo)', () => {
   assert.equal(surfDebug('?gpuSurf=tex'), 'tex');
   assert.equal(surfDebug('?gpuSurf=bogus'), null);
   assert.equal(surfDebug(''), null);
-  for (const k of ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile']) assert.ok(SURF_DEBUG.includes(k), k);
+  for (const k of ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile', 'k']) assert.ok(SURF_DEBUG.includes(k), k);
+  // (sixth pass: vc shown as three multiplies it, not 1 / vc × vc; ids red out of range; k in bands)
+  const src = readFileSync(new URL('../src/render/tslMaterials.js', import.meta.url), 'utf8');
+  assert.match(src, /color = dbg === 'vc' \? pick : pick\.div\(vc\);/);
+  assert.match(src, /ids: select\(ids\.x\.lessThan\(-0\.5\)\.or\(ids\.x\.greaterThan\(PBR_LAYERS\.length - 0\.5\)\), vec3\(1, 0, 0\)/);
+});
+
+// WP-GPUWORLD3, sixth pass: the voxel surface's layer indices and vertex colours as the CPU gives them to the GPU.
+test('surfIdsStats: per layer by the first corner, the vertex colour\'s mean and least, the bad indices', async () => {
+  const { WorldSurface, surfIdsStats } = await import('../src/render/worldSurface.js');
+  const ws = new WorldSurface(new THREE.Group());
+  const g = new THREE.BufferGeometry();
+  // three triangles: paving (38) at the origin, concrete (22) at the origin, a bad index (57) 100 m off
+  const pos = new Float32Array(27), ids = new Float32Array(27), col = new Float32Array(27).fill(0.5);
+  for (let v = 18; v < 27; v += 3) pos[v] = 100;
+  ids.fill(38, 0, 9);
+  ids.fill(22, 9, 18);
+  ids.fill(57, 18, 27);
+  col.fill(0.2, 0, 3);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aPbrIds', new THREE.BufferAttribute(ids, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  ws.batches = [{ mesh: new THREE.Mesh(g) }];
+  const all = surfIdsStats();
+  assert.equal(all.tris, 3);
+  assert.equal(all.bad, 1);
+  assert.deepEqual(all.badIds, [57]);
+  const pv = all.layers.find((e) => e.layer === 'paving');
+  assert.equal(pv.k, 38);
+  assert.equal(pv.tris, 1);
+  assert.ok(Math.abs(pv.vc[0] - 0.4) < 1e-3, 'the first corner 0.2, the others 0.5: mean 0.4');
+  assert.ok(Math.abs(pv.vcMin - 0.4) < 1e-3);
+  const near = surfIdsStats([0, 0, 0], 6);
+  assert.equal(near.tris, 2, 'the far triangle left out');
+  assert.equal(near.bad, 0);
+  ws.batches = [];
 });
 
 // WP-GPUWORLD3, fifth pass: the layers' copies read back from the baker, each fill logged, a misread one not marked ready.

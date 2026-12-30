@@ -4,7 +4,7 @@ import {
   Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
-  vertexColor,
+  vertexColor, mod,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { patchesOf } from './shaderPatch.js';
@@ -382,10 +382,12 @@ export function pbrSurface(m, ctx) {
 /**
  * `?gpuSurf=` read (pure; WP-GPUWORLD3): the voxel surface draws one of its inputs as its albedo (see it with
  * `?gpuPost=show:albedo`): on (uPbrOn's step), ready (the corner's layer in this copy), tex (that layer's raw albedo
- * texel, mip 0, from above), a (the blended albedo before the vertex colour), vc (the vertex colour alone), ids (the
- * layer's index / the layers' count), tile (its tile / 8 m). → the name or null.
+ * texel, mip 0, from above), a (the blended albedo before the vertex colour), vc (the vertex colour alone, as three
+ * multiplies it in: it was 1 / vc × vc, always white, before the sixth pass), ids (the layer's index / the layers' count,
+ * pure red where the index is out of range), tile (its tile / 8 m), k (the index in bands: red (k mod 4) / 3, green
+ * (floor(k / 4) mod 4) / 3, blue floor(k / 16) / 2). → the name or null.
  */
-export const SURF_DEBUG = ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile'];
+export const SURF_DEBUG = ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile', 'k'];
 export function surfDebug(search = '') {
   const v = new URLSearchParams(search).get('gpuSurf');
   return SURF_DEBUG.includes(v) ? v : null;
@@ -474,12 +476,13 @@ export function terrainSurface(ctx) {
       tex: tap,
       a,
       vc: vec3(1),
-      ids: vec3(ids.x.div(PBR_LAYERS.length)),
+      ids: select(ids.x.lessThan(-0.5).or(ids.x.greaterThan(PBR_LAYERS.length - 0.5)), vec3(1, 0, 0), vec3(ids.x.div(PBR_LAYERS.length))),
       tile: vec3(tile0.div(8)),
+      k: vec3(mod(float(li0), 4).div(3), mod(floor(float(li0).div(4)), 4).div(3), floor(float(li0).div(16)).div(2)),
     }[dbg];
     // (divided by the vertex colour, which three multiplies the albedo by after this: the albedo shown is the value itself;
-    // vc: the vertex colour alone)
-    color = pick.div(vc);
+    // vc: 1, so what is shown is the vertex colour three multiplies in)
+    color = dbg === 'vc' ? pick : pick.div(vc);
   }
   return {
     color,

@@ -581,6 +581,13 @@ The voxel surface's inputs one at a time: `?gpuSurf=` (tslMaterials.js `surfDebu
 see with `?gpuPost=show:albedo`: `on` (uPbrOn's step), `ready` (the corner's layer in the node path's copies), `tex`
 (that layer's raw albedo texel, mip 0, projected from above), `a` (the blended albedo before the vertex colour), `vc`
 (the vertex colour alone), `ids` (the layer's index over the layers' count), `tile` (its tile over 8 m).
+Since the sixth pass, `vc` shows the vertex colour as three multiplies it in; before, it drew 1 / vc × vc, white
+whatever the colour. `ids` is pure red where the index is out of range. `k` draws the index in bands: red (k mod 4) / 3,
+green (⌊k / 4⌋ mod 4) / 3, blue ⌊k / 16⌋ / 2. On the CPU side, worldSurface.js `surfIdsStats(near, r)` counts the
+surfaces' triangles per layer, taken from each triangle's first corner. For each layer it gives the vertex colour's mean
+and least, and it counts the indices out of range. The ids are a Float32 vec3, the same on all three corners of a
+triangle (non-indexed) and a flat varying: a triangle fan of different layers shows as a starburst in `ids`. Paving (38
+of 42) draws at 0.9 there, nearly white.
 
 The layers' copies are read back from the hidden baker (pbr.js `pbrContextFill`); each fill is logged in pbr.js
 `PBR_FILL_LOG` (the layer, the copy's and the baker's sizes, the colour bytes' mean and the share at 0 or 255, the first
