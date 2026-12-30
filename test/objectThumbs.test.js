@@ -219,3 +219,11 @@ test('an animal head (FEAT-354, WP-DOGTHUMB): the picture page builds the dog\'s
   // (not an animal head: null, the other paths draw it)
   assert.equal(await animalHeadModel({ id: 'props/city/alarm-bell', files: [] }), null);
 });
+
+test('an animal head entry keeps its animalHead through the library (normalizeEntry): the picture page draws it', async () => {
+  const { normalizeEntry } = await import('../src/models/modelLibrary.js');
+  const { readFileSync } = await import('node:fs');
+  const E = JSON.parse(readFileSync(new URL('../public/library/objects/anatomy/animal-heads/dog/entry.json', import.meta.url), 'utf8'));
+  assert.deepEqual(normalizeEntry(E).animalHead, E.animalHead);
+  assert.equal(normalizeEntry({ id: 'x' }).animalHead, undefined);
+});

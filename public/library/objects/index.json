@@ -7641,7 +7641,8 @@
    "name": "Head: a dog (low poly; its skin as cloth)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hqBuilding/3bd316e5-h50",
