@@ -23,11 +23,13 @@ function doorWorld(W = 1, rig = null) {
   return { w, sim: { world: w } };
 }
 const fake = (w) => ({ open: (k) => (w.doors[k].open = true), close: (k) => ((w.doors[k].open = false), true) });
-/** His walk through it from z, run out: the phases and clips seen, where he ended, the door's state, the result. */
+/** His walk through it from z, run out: the phases and clips seen, where he ended, the door's state, the result, where the open clip started (o0). */
 function walk(W, rig, z, o = {}) {
   const { w, sim } = doorWorld(W, rig);
   const e = { p: [2 + W / 2, 0, z], yaw: 0, handTouch: null };
   const P = startDoorWalk(sim, e, 0, { close: true, ...o });
+  // (where the open clip starts: P.o is set again to the close clip's start when the close begins)
+  const o0 = P?.o.slice();
   const seen = new Set(), phases = [];
   let r = null, both = false;
   for (let i = 0; i < 3000 && !r?.done; i++) {
@@ -38,7 +40,7 @@ function walk(W, rig, z, o = {}) {
     if (ph && phases[phases.length - 1] !== ph) phases.push(ph);
     if (e.handTouch?.L?.until > w.time && e.handTouch?.R?.until > w.time) both = true;
   }
-  return { P, e, w, r, seen, phases, both };
+  return { P, o0, e, w, r, seen, phases, both };
 }
 
 test('a double door: both leaves, by both hands, from either side; left to its closer', () => {
@@ -47,7 +49,7 @@ test('a double door: both leaves, by both hands, from either side; left to its c
     const R = walk(1.8, 'double', z);
     assert.equal(R.P.clip, clip, `from z ${z}`);
     assert.equal(R.P.close, null, 'no close clip for two leaves');
-    assert.ok(Math.abs(R.P.o[0] - 0.9) < 1e-6, 'he stands at its middle');
+    assert.ok(Math.abs(R.o0[0] - 0.9) < 1e-6, 'he stands at its middle');
     assert.ok(R.seen.has(clip), 'its clip played');
     assert.ok(R.both, 'both hands on the leaves');
     assert.ok(R.r.done && R.r.left && R.w.doors[0].open, 'through, the door left open');
@@ -55,7 +57,7 @@ test('a double door: both leaves, by both hands, from either side; left to its c
   }
   // (a wider double: still its middle)
   const R = walk(2.4, 'double', 3.5);
-  assert.ok(Math.abs(R.P.o[0] - 1.2) < 1e-6);
+  assert.ok(Math.abs(R.o0[0] - 1.2) < 1e-6);
   // (the clip's two hands each on its leaf's handle while it opens)
   const t = 0.6;
   const H = handTargets('doorPushDouble', t);
@@ -78,7 +80,7 @@ test('a leaf of any width stood at by its own width: in from its handle; the clo
   assert.ok(Math.abs(pivotFor('doorPull', 2.2)[0] - (2.2 - D.standFromHandle)) < 1e-9);
   assert.ok(pivotFor('doorCloseR', 2.2)[2] < pivotFor('doorCloseR', 1)[2] - 1.1, 'closing: the open leaf longer behind him');
   const R = walk(2.2, null, 3.5);
-  assert.ok(Math.abs(R.P.o[0] - (2.2 - D.standFromHandle)) < 1e-6, 'he stands in from its handle');
+  assert.ok(Math.abs(R.o0[0] - (2.2 - D.standFromHandle)) < 1e-6, 'he stands in from its handle');
   assert.ok(R.phases.includes('close'), 'and closes it');
   assert.ok(R.phases.indexOf('to', 1) > 0, 'walking first to where the close clip starts for a 2.2 m leaf');
   assert.equal(R.w.doors[0].open, false, 'shut behind him');
