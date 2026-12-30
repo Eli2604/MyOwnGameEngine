@@ -18,8 +18,13 @@ import { pushAll } from './hairChains.js';
  *   begin() / end()        a stroke (each hair vertex drops once a stroke)
  *   cut({ bind, radius, strength, world, camera, colour, len, mirror }) → clippings dropped (bind: the brush in his bind pose,
  *                          the hair meshes' own frame; mirror: the same across his middle too)
+ *   spray({ world, radius, strength, camera, colour, len }) → clippings dropped (WP-FURBRUSH, the user's 657: a creature's coat
+ *                          or the dog head's, whose shells are not cut vertex by vertex: barber.json clippings.coat.perDab × the
+ *                          strength (doubled, at most 1) at random under the brush, coloured as the coat there)
  *   tick(dt)               stepped and drawn (each frame it is drawn: its onBeforeRender)
  *   lines, count, dispose()
+ * fig: a man's figure, or any { group } (a creature's root: then no colliders, only its floor); floor: the floor's height in
+ * its group's frame (the rules' by default: his feet).
  */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color();
 const GRID = new WeakMap();
@@ -59,9 +64,10 @@ export function hairMeshes(H) {
 }
 
 export class HairClippings {
-  constructor(fig, { rules = CLIP, seed = 7 } = {}) {
+  constructor(fig, { rules = CLIP, seed = 7, floor = null } = {}) {
     this.fig = fig;
     this.R = rules;
+    this.floor = Number.isFinite(floor) ? floor : rules.floor;
     this.sim = new ClipSim({ rules, seed });
     this.rand = this.sim.rand;
     this.taken = null;
@@ -140,6 +146,28 @@ export class HairClippings {
     }
     return n;
   }
+  /** (WP-FURBRUSH) Clippings from a coat under the brush at world (m): at random within the radius, falling from there. */
+  spray({ world, radius = 0.02, strength = 1, camera = null, colour = null, len = null } = {}) {
+    const R = this.R, g = this.fig?.group;
+    if (!world || !g) return 0;
+    const w = Array.isArray(world) ? _w.fromArray(world) : _w.copy(world);
+    if (camera && camera.getWorldPosition(_v).distanceTo(w) > R.maxDist) return 0;
+    const n = Math.round((R.coat?.perDab ?? 20) * Math.min(1, Math.max(0, strength) * 2));
+    if (!n) return 0;
+    g.updateMatrixWorld(true);
+    const k = g.getWorldScale(new THREE.Vector3()).x || 1;
+    const c = g.worldToLocal(w.clone()), r = radius / k;
+    const rgb = Array.isArray(colour) ? colour.slice(0, 3) : _c.set(colour ?? R.colour).toArray();
+    const L0 = (Number.isFinite(len) && len > 0 ? len * R.lenShare : (R.len[0] + R.len[1]) * 0.25) / k;
+    const rnd = this.rand;
+    if (!this.lines.parent) g.add(this.lines);
+    for (let i = 0; i < n; i++) {
+      const p = [c.x + (rnd() - 0.5) * 1.6 * r, c.y + (rnd() - 0.5) * 1.6 * r, c.z + (rnd() - 0.5) * 1.6 * r];
+      this.sim.spawn(p, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], L0 * (0.5 + rnd() * 0.7), rgb, [(rnd() - 0.5) * 0.05, -0.02, (rnd() - 0.5) * 0.05]);
+    }
+    this.lines.visible = true;
+    return n;
+  }
   /** One clipping from a hair vertex: where it is drawn now (skinned), in his frame; falling from its place, turned at random. */
   drop(m, i, tip, fallback, L0) {
     const p = m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld);
@@ -165,7 +193,7 @@ export class HairClippings {
       cols = [];
     }
     const pad = this.R.pad;
-    this.sim.step(dt, cols.length ? (p) => pushAll(p, cols, pad, 2) : null, this.R.floor);
+    this.sim.step(dt, cols.length ? (p) => pushAll(p, cols, pad, 2) : null, this.floor);
     const n = this.sim.write(this.pos, this.col);
     this.geo.setDrawRange(0, n * 2);
     this.geo.attributes.position.needsUpdate = true;

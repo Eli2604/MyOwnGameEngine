@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HairMask, HAIR_MASK, HAIR_PRESETS, HAIR_PRESET_KEYS, BUILT_IN_ZONES, ZONE_BASES, presetStrokes, strokeDabs, zoneFrame, frameCell, zoneFields, strandsPerCm2 } from '../sim/hairMask.js';
+import { HairMask, HAIR_MASK, HAIR_PRESETS, HAIR_PRESET_KEYS, BUILT_IN_ZONES, ZONE_BASES, CREATURE_BUILT_IN, CREATURE_ZONE_BASES, BUILT_IN_LOOK, presetStrokes, strokeDabs, zoneFrame, frameCell, zoneFields, strandsPerCm2 } from '../sim/hairMask.js';
 import { fromHead } from '../operator/hairBuild.js';
 import { softPoints } from '../render/softPoints.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
@@ -35,6 +35,15 @@ import PANEL from '../files/rules/hairZonePanel.json' with { type: 'json' };
  *   hair under it falls off him: rig/groomPanel.js, operator/hairClippings.js), cutEnd() (the stroke's end) }.
  * Its numbers: src/files/rules/hairZonePanel.json (the brush's ranges, the overlay's look) and hairMask.json (the brush's
  * defaults, the zones' ranges).
+ *
+ * WP-FURBRUSH (the user's answers 657, 693, 698; 2026-12-30):
+ *  - **A creature's** (env.kind 'creature': a dog, a horse, any animal on its stand-in, the dog head object): the same block on
+ *    its coat, in its rest frame (frame coat; env.bodyPick its pick, env.cell its mask's cell by its size): the built-in **coat**
+ *    (shaved away or grown back over the coat its kind has) and zones of its own (base coat: their length, density, clump,
+ *    curl, lie, colours); no presets (they are a man's places). Drawn by sim/coatZones.js.
+ *  - **The built-in scalp, brows and beard** show the same properties as a zone of his own: length, density, clump, curl, lie
+ *    and the colours are its groom Region's (env.setRegion writes them there: one field, one place), thickness and root
+ *    darkness its zone's own (hairMask.json builtInLook), baked into its cards as a zone of his own's are.
  */
 const RULES = HAIR_MASK;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
@@ -52,18 +61,19 @@ export function zoneName(s) {
     .slice(0, 32);
   return NAME_RE.test(t) ? t : '';
 }
-/** A name not taken by a zone of Z nor a built-in one: base, base2, base3… */
-export function freeZoneName(Z, base) {
+/** A name not taken by a zone of Z nor a built-in one (a creature's: creature true): base, base2, base3… */
+export function freeZoneName(Z, base, creature = false) {
   const n = zoneName(base) || 'zone';
-  const taken = (k) => !!Z?.[k] || !!RULES.builtIn[k];
+  const taken = (k) => !!Z?.[k] || !!RULES.builtIn[k] || (creature && !!CREATURE_BUILT_IN[k]);
   if (!taken(n)) return n;
   for (let i = 2; ; i++) {
     const k = n.slice(0, 32 - String(i).length) + i;
     if (!taken(k)) return k;
   }
 }
-/** The zones in the list's order: the head's built-in ones, his own, the body's built-in ones. */
-export function zoneOrder(Z) {
+/** The zones in the list's order: the head's built-in ones, his own, the body's built-in ones (a creature's: its coat, then its own). */
+export function zoneOrder(Z, creature = false) {
+  if (creature) return [...Object.keys(CREATURE_BUILT_IN), ...Object.keys(Z ?? {}).filter((k) => !CREATURE_BUILT_IN[k])];
   const head = BUILT_IN_ZONES.filter((k) => RULES.bases[RULES.builtIn[k]].frame === 'head');
   const body = BUILT_IN_ZONES.filter((k) => !head.includes(k));
   return [...head, ...Object.keys(Z ?? {}).filter((k) => !RULES.builtIn[k]), ...body];
@@ -191,26 +201,32 @@ export function zoneOverlay({ scene = null, fig = null } = {}) {
 /* ---------- the block ---------- */
 export function hairZoneBlock(env = {}) {
   const B = PANEL.brush;
-  const st = { zone: PANEL.faceZone, op: 'grow', on: false, show: true, radius: RULES.brush.radius.head, strength: RULES.brush.strength[2], falloff: 'smooth', mirror: true };
+  // (WP-FURBRUSH: a creature's coat zones, or a man's)
+  const creature = env.kind === 'creature';
+  const BUILT = creature ? CREATURE_BUILT_IN : RULES.builtIn, BASES = creature ? CREATURE_ZONE_BASES : ZONE_BASES, ZONE0 = creature ? PANEL.creatureZone : PANEL.faceZone;
+  const BASE0 = creature ? BASES[0] : 'beard';
+  const st = { zone: ZONE0, op: 'grow', on: false, show: true, radius: creature ? RULES.brush.radius.coat : RULES.brush.radius.head, strength: RULES.brush.strength[2], falloff: 'smooth', mirror: true };
   // (each zone's fields as saved, its mask kept apart as a HairMask once touched)
   let Z = JSON.parse(JSON.stringify(env.stored?.() ?? {}));
   const masks = new Map();
   const hist = [], fut = [];
-  const isBuiltIn = (k) => !!RULES.builtIn[k];
-  const zoneOf = (k) => Z[k] ?? { base: RULES.builtIn[k] ?? 'beard' };
+  const isBuiltIn = (k) => !!BUILT[k];
+  const zoneOf = (k) => Z[k] ?? { base: BUILT[k] ?? (creature ? BASES[0] : 'beard') };
   const frameOf = (k) => zoneFrame(zoneOf(k));
   const maskOf = (k) => {
     let M = masks.get(k);
     if (!M) {
       const fr = frameOf(k);
-      M = HairMask.decode(Z[k]?.mask ?? '', frameCell(fr, Z[k]?.h), fr);
+      // (a creature's: its zone's own cell, else the one its size gives: env.cell)
+      M = HairMask.decode(Z[k]?.mask ?? '', frameCell(fr, Z[k]?.h ?? (creature ? env.cell : null)), fr);
       masks.set(k, M);
     }
     return M;
   };
   const ensure = (k, spec = {}) =>
     (Z[k] ??= {
-      base: RULES.builtIn[k] ?? (ZONE_BASES.includes(spec.base) ? spec.base : 'beard'),
+      base: BUILT[k] ?? (BASES.includes(spec.base) ? spec.base : BASE0),
+      ...(creature && Number.isFinite(env.cell) && env.cell > 0 ? { h: env.cell } : {}),
       ...(spec.label ? { label: spec.label } : {}),
       ...(spec.preset ? { preset: spec.preset } : {}),
       ...(spec.props ?? {}),
@@ -237,6 +253,7 @@ export function hairZoneBlock(env = {}) {
     overlay.show(st.on && st.show);
   };
   const radiusRange = (fr = frameOf(st.zone)) => B.radius[fr] ?? B.radius.head;
+  const region = (k) => (creature ? null : RULES.builtIn[k]);
   // (WP-BARBER, the user's 699: the ring shown on him where the brush was last as its radius changes: [ and ], the slider)
   let lastHit = null;
   const ringAgain = () => st.on && lastHit && env.ring?.(lastHit, ringColour(st.op), st.radius);
@@ -363,10 +380,10 @@ export function hairZoneBlock(env = {}) {
       return ch;
     },
     /** A zone of his own, empty: its name from the label (a free one), its base. → its name. */
-    newZone(label = '', base = 'beard') {
-      const b = ZONE_BASES.includes(base) ? base : 'beard';
-      const k = freeZoneName(Z, label || b);
-      Z[k] = { base: b, ...(label.trim() ? { label: label.trim().slice(0, RULES.maxLabel) } : {}) };
+    newZone(label = '', base = BASE0) {
+      const b = BASES.includes(base) ? base : BASE0;
+      const k = freeZoneName(Z, label || b, creature);
+      Z[k] = { base: b, ...(label.trim() ? { label: label.trim().slice(0, RULES.maxLabel) } : {}), ...(creature && Number.isFinite(env.cell) && env.cell > 0 ? { h: env.cell } : {}) };
       toZone(k);
       commit(true);
       showMask();
@@ -394,7 +411,7 @@ export function hairZoneBlock(env = {}) {
       delete Z[k];
       masks.delete(k);
       for (const H of [hist, fut]) for (let i = H.length - 1; i >= 0; i--) if (H[i] === k) H.splice(i, 1);
-      if (st.zone === k) st.zone = PANEL.faceZone;
+      if (st.zone === k) st.zone = ZONE0;
       commit(true);
       after();
       draw();
@@ -408,8 +425,18 @@ export function hairZoneBlock(env = {}) {
       after();
       return ch;
     },
-    /** A property of the zone brushed (null: its base's again); saved when done. */
+    /**
+     * A property of the zone brushed (null: its base's again); saved when done. (WP-FURBRUSH, the user's 693, 698) A built-in
+     * scalp's, brows' or beard's length, density, clump, curl, lie and colours are its groom Region's (env.setRegion), its
+     * thickness and root darkness its zone's own.
+     */
     setProp(key, v, done = true) {
+      const reg = region(st.zone);
+      if (reg && RULES.builtInRegion.includes(st.zone) && !BUILT_IN_LOOK.includes(key)) {
+        env.setRegion?.(reg, key, v ?? undefined, done);
+        if (done) draw();
+        return;
+      }
       const z = ensure(st.zone);
       if (v === null || v === undefined) delete z[key];
       else z[key] = v;
@@ -453,7 +480,7 @@ export function hairZoneBlock(env = {}) {
       }
       hist.length = 0;
       fut.length = 0;
-      if (!isBuiltIn(st.zone) && !Z[st.zone]) st.zone = PANEL.faceZone;
+      if (!isBuiltIn(st.zone) && !Z[st.zone]) st.zone = ZONE0;
       after();
       draw();
       return zones();
@@ -520,26 +547,29 @@ export function hairZoneBlock(env = {}) {
     box.append(head('Zones'));
     const zs = el('select');
     zs.dataset.id = 'zoneList';
-    for (const k of zoneOrder(Z)) {
+    for (const k of zoneOrder(Z, creature)) {
       const z = zoneOf(k), n = masks.get(k)?.size ?? (z.mask ? maskOf(k).size : 0);
       zs.add(new Option(`${z.label ?? k}${isBuiltIn(k) ? '' : ' ★'} · ${z.base}${n ? ` · ${n} painted` : ''}`, k, false, k === st.zone));
     }
     zs.addEventListener('change', () => api.select(zs.value));
     box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Zone' }), zs));
     // a preset into its zone; a new zone of his own
-    const ps = el('select');
-    ps.dataset.id = 'zonePreset';
-    ps.add(new Option('Preset…', ''));
-    for (const k of HAIR_PRESET_KEYS) ps.add(new Option(`${HAIR_PRESETS[k].label} (${HAIR_PRESETS[k].zone})`, k));
-    ps.addEventListener('change', () => ps.value && api.applyPreset(ps.value));
-    box.append(el('label', { className: 'sl ag', title: 'A named area painted into its zone (a goatee, sideburns, a receding hairline…): made when not there' }, el('span', { textContent: 'Fill from a preset' }), ps));
+    // (a man's places: none on a creature's coat)
+    if (!creature) {
+      const ps = el('select');
+      ps.dataset.id = 'zonePreset';
+      ps.add(new Option('Preset…', ''));
+      for (const k of HAIR_PRESET_KEYS) ps.add(new Option(`${HAIR_PRESETS[k].label} (${HAIR_PRESETS[k].zone})`, k));
+      ps.addEventListener('change', () => ps.value && api.applyPreset(ps.value));
+      box.append(el('label', { className: 'sl ag', title: 'A named area painted into its zone (a goatee, sideburns, a receding hairline…): made when not there' }, el('span', { textContent: 'Fill from a preset' }), ps));
+    }
     const nm = el('input', { type: 'text', placeholder: 'name', size: 10 });
     nm.dataset.id = 'zoneNewName';
     const nb = el('select');
     nb.dataset.id = 'zoneNewBase';
-    for (const b of ZONE_BASES) nb.add(new Option(b, b, false, b === 'beard'));
+    for (const b of BASES) nb.add(new Option(b, b, false, b === BASE0));
     const row = el('div', { className: 'row' });
-    row.append(btn('＋ New zone', () => api.newZone(nm.value, nb.value), 'An empty zone of his own, drawn as its base’s hair', false, 'zoneNew'), nm, nb);
+    row.append(btn('＋ New zone', () => api.newZone(nm.value, nb.value), creature ? 'An empty zone of its own, drawn as its coat with its own length, density and colours' : 'An empty zone of his own, drawn as its base’s hair', false, 'zoneNew'), nm, nb);
     box.append(row);
     const zrow = el('div', { className: 'row' });
     zrow.append(btn('↺ Zone default', () => (api.clearZone(), draw()), 'Its painting cleared: the formula’s alone (a zone of his own: none)', false, 'zoneClear'));
@@ -552,11 +582,17 @@ export function hairZoneBlock(env = {}) {
     box.append(zrow);
     // its properties
     const k = st.zone, z = zoneOf(k);
-    if (REGION_ONLY.has(k)) {
-      box.append(el('p', { className: 'hint', textContent: `The ${k}’s length, density and colours are its Region’s (below); its mask here says where it grows over its formula.` }));
-      if (env.pickRegion) box.append(el('div', { className: 'row' }, btn(`Region: ${k}`, () => env.pickRegion(k), 'The Region block on this one', false, 'zoneRegion')));
+    if (creature && isBuiltIn(k)) {
+      // (a creature's coat: its length, density and colours its regions' by part; the paint shaves it or grows it back)
+      box.append(el('p', { className: 'hint', textContent: 'The coat’s length, density and colours are its Regions’ (below); its mask here shaves it away or grows it back. A zone of its own has its own.' }));
     } else {
       const F = zoneFields(k, z, env.regions?.() ?? {});
+      // (WP-FURBRUSH, the user's 693, 698: a built-in scalp, brows or beard the same properties as a zone of his own; its length, density,
+      // clump, curl, lie and colours its Region's, so the Region block and this one show the same)
+      if (REGION_ONLY.has(k)) {
+        box.append(el('p', { className: 'hint', textContent: `The ${k}’s length, density, clump, curl, lie and colours are its Region’s (set here or below); its thickness and root darkness its zone’s; its mask says where it grows over its formula.` }));
+        if (env.pickRegion) box.append(el('div', { className: 'row' }, btn(`Region: ${k}`, () => env.pickRegion(k), 'The Region block on this one', false, 'zoneRegion')));
+      }
       const RG = (key) => (key === 'len' ? RULES.bases[z.base]?.len ?? [0, 0.08] : RULES.props[key] ?? [0, 1]);
       box.append(head(`Its hair (${z.base})`));
       const [l0, l1] = RG('len');
@@ -572,7 +608,7 @@ export function hairZoneBlock(env = {}) {
         c.addEventListener('change', () => api.setProp(key, c.value));
         box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label + (z[key] ? '' : ' (his hair’s)') }), c));
       }
-      if (z.base === 'beard') {
+      if (z.base === 'beard' && !REGION_ONLY.has(k)) {
         const fl = el('select');
         fl.dataset.id = 'zone-flow';
         for (const f of RULES.flows) fl.add(new Option(f === 'beard' ? 'the beard’s flow' : 'the comb’s', f, false, f === (z.flow ?? 'beard')));
@@ -580,10 +616,11 @@ export function hairZoneBlock(env = {}) {
         box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Flow' }), fl));
       }
       box.append(el('div', { className: 'row' }, btn('↺ Its base’s hair', () => {
+        if (REGION_ONLY.has(k)) for (const key of ['len', 'dens', 'clump', 'curl', 'lie', 'root', 'tip']) env.setRegion?.(region(k), key, undefined, true);
         for (const key of ['len', 'dens', 'clump', 'curl', 'lie', 'thick', 'rootDark', 'turn', 'root', 'tip', 'flow']) delete ensure(k)[key];
         commit(true);
         draw();
-      }, 'Its properties back to its base’s', false, 'zonePropsReset')));
+      }, REGION_ONLY.has(k) ? 'Its Region and its look back to the style’s' : 'Its properties back to its base’s', false, 'zonePropsReset')));
     }
     readOut();
   }

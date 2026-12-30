@@ -1,5 +1,5 @@
 {
-  "_": "The Rig's 🌱 Where it grows block (FEAT-419, WP-HAIRZONE3, stage 3 of docs/plans/hair-growth-brushes.md; src/rig/hairZonePanel.js): the hair growth zones (sim/hairMask.js) painted with 🌱 Grow here and 🪒 Shave in the ✂ Groom tab. brush: the radius slider's range by frame (m), the default radius and strength are hairMask.json brush's; step: a new dab once the pointer moved this × the radius; key: [ and ] scale the radius by it. overlay: the mask shown on the skin while the tool is on (THREE.Points with render/softPoints.js, depth-tested): grow and shave colours, the alpha at the least and the most painted cell, a point's size × the frame's cell (m), its lift off the skin by frame (m: head along the head's centre normal), its size on screen (px), the most points drawn. ring: the brush ring's colour by op. len: lengths shown in mm under mmBelow (m), else cm. faceZone: the zone the 😀 Face tab's 🧔 opens (the beard: its cheeks and chin painted over the formula); faceZones: the zones offered first there.",
+  "_": "The Rig's 🌱 Where it grows block (FEAT-419, WP-HAIRZONE3, stage 3 of docs/plans/hair-growth-brushes.md; src/rig/hairZonePanel.js): the hair growth zones (sim/hairMask.js) painted with 🌱 Grow here and 🪒 Shave in the ✂ Groom tab. brush: the radius slider's range by frame (m), the default radius and strength are hairMask.json brush's; step: a new dab once the pointer moved this × the radius; key: [ and ] scale the radius by it. overlay: the mask shown on the skin while the tool is on (THREE.Points with render/softPoints.js, depth-tested): grow and shave colours, the alpha at the least and the most painted cell, a point's size × the frame's cell (m), its lift off the skin by frame (m: head along the head's centre normal), its size on screen (px), the most points drawn. ring: the brush ring's colour by op. len: lengths shown in mm under mmBelow (m), else cm. faceZone: the zone the 😀 Face tab's 🧔 opens (the beard: its cheeks and chin painted over the formula); faceZones: the zones offered first there. WP-FURBRUSH (the user's 657): a creature's block (a dog, a horse, any animal on its stand-in, the dog head object) in its rest frame (coat): its radius range, its overlay's lift (0: its points on its skin, among its hair), creatureZone the zone picked first (its coat).",
   "v": 1,
   "brush": {
     "radius": {
@@ -14,6 +14,10 @@
       "object": [
         0.003,
         0.2
+      ],
+      "coat": [
+        0.004,
+        0.3
       ]
     },
     "step": 0.25,
@@ -30,7 +34,8 @@
     "lift": {
       "head": 0.0015,
       "bind": 0.002,
-      "object": 0.0015
+      "object": 0.0015,
+      "coat": 0
     },
     "px": [
       2,
@@ -47,6 +52,7 @@
     "mmBelow": 0.1
   },
   "faceZone": "beard",
+  "creatureZone": "coat",
   "faceZones": [
     "beard",
     "scalp",

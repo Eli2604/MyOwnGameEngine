@@ -27,7 +27,7 @@
  *    piece's under the mouth, faded), numbers in src/files/rules/lipAudio.json jaw.
  */
 
-import { pieceFaces } from './pieces.js';
+import { pieceFaces, skinRegionOf } from './pieces.js';
 import { lcg } from '../sim/rng.js';
 import { teethSetId, teethSet } from '../models/teethSet.js';
 import { tongueSetId, tongueSet } from '../models/tongueSet.js';
@@ -55,13 +55,17 @@ const KIND_OF_NAME = [
 export const HEAD_KINDS = ['head', 'eyes', 'teeth', 'jaw'];
 const DEFAULT_MORPHS = ['jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'eyeBlinkLeft', 'eyeBlinkRight'];
 
-/** The kind a piece is (`head`, `eyes`, `teeth`, `jaw`), or null when it is not a head piece. */
+/**
+ * The kind a piece is (`head`, `eyes`, `teeth`, `jaw`), or null when it is not a head piece. (WP-FURBRUSH, the user's 649) A
+ * piece of skin (objects/pieces.js skinRegionOf: tagged `skin`, its region the head or a face part; an old `head` tag the same)
+ * is a head piece.
+ */
 export function headKindOfPiece(p) {
   if (!p) return null;
   const name = String(p.name ?? '');
   const tags = (p.tags ?? []).join(' ');
   const isHead =
-    (p.tags ?? []).includes('head') ||
+    !!skinRegionOf(p) ||
     (p.tags ?? []).includes('face') ||
     p.phys?.role === 'body' && HEAD_PIECE_RE.test(name) ||
     HEAD_PIECE_RE.test(name) ||
@@ -79,7 +83,9 @@ export function headPiecesOf(entry, pieces) {
   const out = new Map();
   for (const [index, piece] of (pieces ?? []).entries()) {
     const kind = headKindOfPiece(piece);
-    if (kind && !out.has(kind)) out.set(kind, { kind, piece, index });
+    // (WP-FURBRUSH: the head's own skin before a face part's: the lips, the nose are of the head, not it)
+    const was = out.get(kind);
+    if (kind && (!was || (kind === 'head' && skinRegionOf(was.piece) !== 'head' && skinRegionOf(piece) === 'head'))) out.set(kind, { kind, piece, index });
   }
   return out;
 }

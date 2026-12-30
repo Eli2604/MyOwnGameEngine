@@ -45,6 +45,13 @@ import BARBER from '../files/rules/barber.json' with { type: 'json' };
  *    disc inside it; shown again where it was as the radius changes ([ and ], the slider).
  *  - The hair is not made again when a stroke changed nothing (the groom saved and drawn only when it changed).
  *
+ * WP-FURBRUSH (the user's answer 657, 2026-12-30: "make uniform"): a dog, a horse, any animal on its stand-in and the dog head
+ * object get the same set: the 🌱 Where it grows block on their coat (rig/hairZonePanel.js, kind 'creature': the built-in coat
+ * shaved away or grown back, zones of its own; env.pick in its rest frame, env.h its cell), 🪒 Shave with its clippings falling
+ * (operator/hairClippings.js spray on env.clipFig, a { group }: its root; env.clipFloor its floor there), the groom's brushes
+ * (length: grow and cut, fill, thin…), the same ring, overlay and one history. A creature's coat is drawn by env.live(regions,
+ * doc, guides, zones) at each stroke's end and each zone's change.
+ *
  * groomTab(env) → { draw(container), down(ray) → bool, move(ray), up(), undo(), redo(), close(),
  *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
  *   mirror(hit), ctx() (looks, { breed, size } or { species, coat }), stored() (the groom saved),
@@ -65,7 +72,7 @@ export function groomTab(env) {
   const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null, dries: true, drySpeed: WET_TEST.speed.start };
   // (FEAT-360: an animal's wet fur dries over time, sim/headWet.js dryFur; a man's head: the 😀 Face tab's face test)
   let dryT = null;
-  // (FEAT-419: the hair growth zones, a man's: the 🌱 block keeps them; saved with the rest)
+  // (FEAT-419: the hair growth zones, a man's: the 🌱 block keeps them; saved with the rest; WP-FURBRUSH: a creature's too)
   let Zb = null;
   const zones0 = st0?.zones ?? null;
   const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined, zones: (Zb ? Zb.zones() : zones0) ?? undefined }, kind);
@@ -112,7 +119,7 @@ export function groomTab(env) {
     const go = () => {
       liveRaf = 0;
       liveT = performance.now();
-      env.live?.(regions, doc, guides);
+      env.live?.(regions, doc, guides, Zb ? Zb.zones() : zones0);
       readOut();
     };
     if (now || kind !== 'human') return go();
@@ -128,14 +135,26 @@ export function groomTab(env) {
     else saveT = setTimeout(go, 200);
   };
   let stroke = null;
-  // (WP-BARBER: the cut hair falling off him, a man's: ✂ Cut, ▢ Thin and 🪒 Shave; the close rungs only)
-  const clips = kind === 'human' && env.fig ? new HairClippings(env.fig) : null;
+  // (WP-BARBER: the cut hair falling off him, a man's: ✂ Cut, ▢ Thin and 🪒 Shave; the close rungs only. WP-FURBRUSH: a creature's
+  // coat too, sprayed under the brush: env.clipFig its root, env.clipFloor its floor)
+  const clips = kind === 'human' && env.fig ? new HairClippings(env.fig) : kind !== 'human' && env.clipFig ? new HairClippings(env.clipFig, { floor: env.clipFloor ?? null }) : null;
   const clipBrush = () => BARBER.clippings.brushes.includes(state.brush.kind);
   let clipLook = null;
+  /** (WP-FURBRUSH) A creature's coat cut at hit: its clippings sprayed (the mirrored side's at its own world point when known). */
+  const sprayAt = (hit, radius, strength, mirror = false) => {
+    const o = { radius, strength, camera: env.camera, colour: env.clipColour?.(hit) ?? null, len: env.clipLen?.(hit) ?? null };
+    let n = clips.spray({ ...o, world: hit.world });
+    // (the mirrored side: its rest point put in the world by env.restWorld, when given)
+    const w = mirror && hit.p && env.restWorld ? env.restWorld([-hit.p[0], hit.p[1], hit.p[2]]) : null;
+    if (w) n += clips.spray({ ...o, world: w });
+    return n;
+  };
   const clipAt = (hit) => {
     if (!clips || !clipBrush() || !hit?.p) return;
+    const B = state.brush;
+    if (kind !== 'human') return sprayAt(hit, B.radius, B.strength, B.mirror);
     clipLook ??= { colour: env.ctx?.()?.hairColour ?? null };
-    const B = state.brush, o = { radius: B.radius, strength: B.strength, world: hit.world, camera: env.camera, colour: clipLook.colour };
+    const o = { radius: B.radius, strength: B.strength, world: hit.world, camera: env.camera, colour: clipLook.colour };
     clips.cut({ ...o, bind: hit.p });
     if (B.mirror && env.mirror) clips.cut({ ...o, bind: env.mirror({ ...hit, n: hit.n ?? [0, 1, 0] }).p });
   };
@@ -149,18 +168,24 @@ export function groomTab(env) {
   const drawsOnSave = kind === 'human' && !!env.fig;
   // (FEAT-374: the strands' overlay, a man's; a pick on a guide is the strands', not a brush stroke)
   const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true), step('🧵 Strands')), undo: () => api.undo(), redo: () => api.redo() }) : null;
-  // (FEAT-419: the 🌱 block: its ring is the tab's, its strokes saved into the groom's zones)
-  Zb = kind === 'human'
+  // (FEAT-419: the 🌱 block: its ring is the tab's, its strokes saved into the groom's zones; WP-FURBRUSH: a creature's coat too,
+  // in its rest frame, drawn again by env.live as each change ends)
+  Zb = kind === 'human' || env.pick
     ? hairZoneBlock({
+        kind: kind === 'human' ? 'human' : 'creature',
+        cell: kind === 'human' ? null : h,
         scene: env.scene,
-        fig: env.fig,
+        fig: kind === 'human' ? env.fig : env.clipFig ?? null,
         stored: () => zones0,
-        changed: (_z, done) => done && (save(true), step(`🌱 ${Zb?.state.zone ?? 'zone'}`)),
+        changed: (_z, done) => done && (save(true), drawsOnSave || live(true), step(`🌱 ${Zb?.state.zone ?? 'zone'}`)),
         // (WP-BARBER: the groom's one history; a 🪒 Shave dab's hair falls off him)
         undo: () => api.undo(),
         redo: () => api.redo(),
+        // (WP-FURBRUSH, the user's 693, 698: the built-in scalp's, brows' and beard's fields in the 🌱 block are their Region's)
+        setRegion: (r, f, v, done) => (api.setRegion(r, f, v, done), done && draw()),
         cut: (c) => {
           if (!clips) return;
+          if (kind !== 'human') return sprayAt(c, c.radius, c.strength, c.mirror);
           if (!clipLook) {
             const z = Zb.zones()?.[c.zone] ?? { base: 'beard' };
             const F = zoneFields(c.zone, z, resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {}).regions);
@@ -455,7 +480,7 @@ export function groomTab(env) {
     if (Zb)
       br.append(
         btn('🌱 Grow here', () => api.zoneTool('grow'), 'Paint where the zone picked in 🌱 Where it grows has hair (Shift: back to its default)', state.brush.kind === 'zoneGrow', 'groom-zoneGrow'),
-        btn('🪒 Shave', () => api.zoneTool('shave'), 'Paint where it has none (Shift: back to its default)', state.brush.kind === 'zoneShave', 'groom-zoneShave'),
+        btn('🪒 Shave', () => api.zoneTool('shave'), kind === 'human' ? 'Paint where it has none (Shift: back to its default)' : 'Shave its coat away (Shift: back to its default); the clippings fall', state.brush.kind === 'zoneShave', 'groom-zoneShave'),
       );
     box.append(br);
     // (FEAT-419) the 🌱 block: the zones, their brush and properties
@@ -624,7 +649,10 @@ export function openGroom(env) {
  * merged), standing, beside what the camera looks at; its groom applied at each dab (furGroom.js).
  * env: openGroom's (renderer, camera, controls, scene, host, reframe) and A (the agent: kind 'dog'
  * or 'animal'), setGroom(groom, { breed | coat }) (the agent's), onClose. A creature with no fur
- * (a bird, a snake) or one drawn skinned (the hoofed beasts, the fox: render/beasts.js) gets none.
+ * (a bird, a snake) gets none. WP-FURBRUSH (the user's 657): one drawn skinned (the hoofed beasts, the fox: render/beasts.js) is
+ * brushed on its hide (furGroom.js pickCreature: its bind point) and drawn by its own groom over its kind's (setBeastGroom: the
+ * regions and the painted zones; the brushes' grid its hide does not read); the 🌱 block and 🪒 Shave on every one, its clippings
+ * falling to the ground under it.
  */
 /** A dog's or an animal's name for the panel: its own, or its breed's or species' (a new agent is called by the human default, "Soldier"). */
 export function creatureTitle(A, { BREEDS = {}, SPECIES = {} } = {}) {
@@ -662,6 +690,7 @@ export async function openCreatureGroom(env) {
   const { BREEDS } = await import('../models/dog.js');
   const { SPECIES, COATS } = await import('../models/animal.js');
   const presets = await import('../sim/groomPresets.js');
+  const beasts = await import('../render/beasts.js');
   // (the species' coats, read from the creatures' 📦 entries: FEAT-275)
   await presets.loadSpeciesPresets().catch((e) => console.warn('groom: the creatures’ coats not read', e));
   const isDog = A.kind === 'dog';
@@ -683,6 +712,8 @@ export async function openCreatureGroom(env) {
     (isDog ? dogs.poseDog : animals.poseAnimal)(F, isDog ? { anim: 'stand', speed: 0 } : { species: sp, anim: 'stand', speed: 0 }, 0, 0);
     F.root.updateMatrixWorld(true);
     fg.applyCreatureGroom(F, A.kind, ctx(), stored, models);
+    // (WP-FURBRUSH: a hoofed beast's or the fox's hide its own groom over its kind's)
+    if (F.beast && !F.T?.bare) beasts.setBeastGroom(F, stored);
     // (its fur's wind and weather each frame it is drawn)
     let last = performance.now();
     for (const m of F.shells ?? [])
@@ -705,11 +736,23 @@ export async function openCreatureGroom(env) {
   env.camera.lookAt(c);
   env.controls.update?.();
   const h = Math.max(0.004, 0.012 * (isDog ? A.dog.size ?? 1 : Math.min(1, (SPECIES[sp]?.shoulder ?? 0.5) / 0.6)));
+  // (WP-FURBRUSH: its root holds the clippings; a groom's regions and zones on a beast's hide)
+  const holder = {
+    get group() {
+      return F.root;
+    },
+  };
+  const regionAt = (hit) => resolveGroom(A.kind, ctx(), stored, models).regions[CREATURE_REGIONS[hit?.part] ?? 'trunk'] ?? null;
   const G = openGroom({
     ...env,
     kind: A.kind,
     h,
     models,
+    clipFig: holder,
+    clipFloor: 0,
+    clipColour: (hit) => regionAt(hit)?.root ?? null,
+    clipLen: (hit) => regionAt(hit)?.len ?? null,
+    restWorld: (p) => new THREE.Vector3(...p).applyMatrix4(F.root.matrixWorld).toArray(),
     title: `Groom: ${creatureTitle(A, { BREEDS, SPECIES })}`,
     pick: (R) => fg.pickCreature(F, R.origin.toArray(), R.direction.toArray()),
     mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
@@ -719,7 +762,7 @@ export async function openCreatureGroom(env) {
       stored = g;
       env.setGroom?.(g, isDog ? { breed: A.dog.breed } : { coat: A.animal.coat });
     },
-    live: (regions, doc) => fg.applyCreatureGroom(F, A.kind, ctx(), { regions }, models, doc),
+    live: (regions, doc, _g, zones) => (F.beast ? (F.T?.bare ? 0 : beasts.setBeastGroom(F, { v: 1, regions, ...(zones ? { zones } : {}) })) : fg.applyCreatureGroom(F, A.kind, ctx(), { regions, ...(zones ? { zones } : {}) }, models, doc)),
     // (an animal's species preset: sim/groomPresets.js)
     ...(isDog ? {} : {
       presets: {
