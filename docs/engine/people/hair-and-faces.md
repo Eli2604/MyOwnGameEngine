@@ -2575,6 +2575,12 @@ with the rest of that head. No vertex output added (the figure stays within 14).
 open mouth in the lead's WebGPU shot (`&mouthDbg=id`: region 22) was not found in the ICT head's geometry (its 32 teeth all
 in place, no teeth triangle shared with another part, the same on both paths); the cut above removes any unplaced
 close-up part, and the test plan's `&mouthDbg=id` shot says whether it is gone.
+Its surface is chosen by `select(close-up tooth, the teeth's, the body's)`; a select of a long value is an if/else in WGSL,
+which put the body's own look (the hand's fine fade `tsl_handFine`, the smoothstep of `fwidth` fades, the veins' `tsl_bsVn`)
+inside the else branch, once per select: derivatives in non-uniform control flow, which WebGPU's uniformity rule forbids
+(test/wgpu3e.test.js). WP-GPUDERIV works the body's colour, roughness, metalness, emission and height out first, at the
+fragment's top (`figureSurface`'s `pre`: properties `tsl_tb0..4`), and the selects read those: the derivatives in uniform
+control flow, each once (the body's WGSL fragment 362 519 -> 293 794 characters), the look unchanged on both paths.
 
 **Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
 **Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
