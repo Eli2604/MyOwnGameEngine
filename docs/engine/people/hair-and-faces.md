@@ -2471,7 +2471,8 @@ dented old: the normal follows). The **body's scars** (sim/bodyLayers.js `skin.s
 ends lie on the head (the rules' `body` box) are taken into the head's frame and drawn the same way, as old scars
 (`bodyScarsOnFace`). On the WebGPU path the same (WP-GPUMARKS: render/tslFace.js `faceSurface` reads the same slots and
 rules, the moles too: [the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); the body's own scars
-there (`uScA`) are not yet.
+there (`uScA`) are not yet. Scars on the rest of the body (belly, chest, back, arms, thighs, knees, shins; FEAT-462):
+[scars on the body](body.md#scars-on-the-body-feat-462); human.html's scars tab chooses Where: head (these) or body.
 
 **Use:** the Rig's 😀 Face tab, 🎬 Face test, **Scars on the face**: **+ Add a scar** (down the left cheek), then each
 scar's sliders (across, up, length, width, turn, age) and **✕ Remove** (rig/headJewelPanel.js `scarEditor`). human.html:

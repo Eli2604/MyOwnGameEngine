@@ -147,6 +147,7 @@ export const studioMethods = {
     const NT = await import('../sim/neckTurn.js');
     const HJ = await import('../sim/headJewellery.js');
     const FS = await import('../sim/faceScars.js');
+    const BS = await import('../sim/bodyScars.js');
     const TV = await import('../sim/teethVary.js');
     const { JEWELLERY } = await import('../ai/agentKit.js');
     const HM = await import('../sim/hairMask.js');
@@ -163,6 +164,8 @@ export const studioMethods = {
       // (FEAT-417: where hair grows, painted per zone: sim/hairMask.js, src/files/rules/hairMask.json; paintHair, setHairZone)
       hairZones: { use: 'paintHair paints a zone (grow, shave, erase) at a preset or a spot; setHairZone makes one and sets its properties. Built-in zones keep their formula, the paint adds or takes away; scalp, brows and beard: setHairZone sets their len, dens, clump, curl, lie and colours in their groom region, thick and rootDark their own. Head frame: m, x his left, y up from the eyes, z forward; body zones: the bind pose (m, x his left).', builtIn: HM.BUILT_IN_ZONES, bases: Object.fromEntries(Object.entries(HM.HAIR_MASK.bases).filter(([, B]) => !B.creature).map(([k, B]) => [k, { frame: B.frame, len: B.len, strandsPerCm2: B.perCm2 }])), props: { len: 'm (by its base)', ...Object.fromEntries(Object.entries(HM.HAIR_MASK.props).map(([k, r]) => [k, r])), root: '#rrggbb', tip: '#rrggbb', flow: HM.HAIR_MASK.flows }, presets: Object.fromEntries(Object.entries(HM.HAIR_PRESETS).map(([k, P]) => [k, { label: P.label, zone: P.zone, base: P.base, ...(P.op ? { op: P.op } : {}) }])) },
       faceScars: { use: 'looks.face.scars: [{ x, y (head-local m: x his left, y up from the eyes), len, w (m), rot (deg, 0 across), age (0 fresh red .. 1 pale silver) }]', max: FS.SCAR_MAX, range: FS.FACE_SCARS.range },
+      // (FEAT-462 WP-BODYSCARS: scars on the body, sim/bodyScars.js)
+      bodyScars: { use: 'looks.bodyScars: [{ zone, x, y, z (a bind-pose point on his skin, m: x his left, y up, z ahead), len, w (m), rot (deg about the skin\'s normal: 0 round the limb or across the trunk, 90 along it), age (0 fresh red .. 1 old, pale and sunken) }]; the skin\'s four slots shared with wounds and bruises', max: BS.BODY_SCAR_MAX, zones: Object.fromEntries(Object.entries(BS.BODY_SCARS.zones).map(([k, Z]) => [k, Z.label])), range: BS.BODY_SCARS.range },
     };
   },
   async exportScene({ id } = {}) {

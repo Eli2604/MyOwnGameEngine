@@ -124,7 +124,7 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
-import { fleshFigure, fleshDetail, skinAgeOn } from './sculptLayers.js';
+import { fleshFigure, fleshDetail, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
 import { ageFace } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
@@ -8749,9 +8749,11 @@ export class OperatorFigure {
   /**
    * His wounds where he was hit (this.woundSlots: sim/hitMarks.js woundSlots, operator/hitMarksFig.js; FEAT-273) and then his
    * bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free
-   * (skinShader.js: a wound b.w > 0, a bruise a width < 0).
+   * (skinShader.js: a wound b.w > 0, a bruise a width < 0). (FEAT-462 WP-BODYSCARS) The slots are four: a wound takes the last
+   * scar's slot while it shows (the scars put back when it goes: operator/sculptLayers.js bodyScarsOn); a bruise only a free one.
    */
   showBruises() {
+    if (this.scarsDisplaced) (this.scarsDisplaced = false), bodyScarsOn(this);
     this.bruisesShown = this.bruises;
     this.woundsShown = this.woundSlots;
     const U = this.mat?.userData;
@@ -8761,6 +8763,8 @@ export class OperatorFigure {
     let n = 0;
     if (U.scarBase != null) n = Math.min(4, U.scarBase);
     else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
+    const nw = Math.min(4, this.woundSlots?.length ?? 0);
+    if (n > 4 - nw) (n = 4 - nw), (this.scarsDisplaced = true);
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
     for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
       a.set(W[0], n * 4);

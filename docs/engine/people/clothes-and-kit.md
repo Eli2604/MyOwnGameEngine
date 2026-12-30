@@ -937,8 +937,9 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
   wakizashi, hand axe, battle axe, war axe, spear with a banner, halberd, goedendag, mace, war hammer, crossbow, besides
   the longsword, katana, gladius, machete, spear, pike, bow and the firearms).
 - His looks keep the skin's marks: `marks` (tattoos: up to four, `normalizeMarks`), `jewellery` (with a bracelet and nose,
-  brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars go into his body's skin layer
-  (`body.layers.skin.scars`, sim/bodyLayers.js, sculpt mode's own; `scarAt` makes one at a spot).
+  brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars on the body (FEAT-462: `bodyScars`, a zone, its
+  size and age, sim/bodyScars.js `bodyScarAt`: [scars on the body](body.md#scars-on-the-body-feat-462)); the sculpt mode's
+  scars still go into his body's skin layer (`body.layers.skin.scars`, sim/bodyLayers.js).
 - So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
   scene files and the world's man.
 
