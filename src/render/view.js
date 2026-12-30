@@ -2393,10 +2393,12 @@ export class View {
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
     // (a program over the GPU's texture units named once in the console, when the programs change: render/textureUnits.js)
+    // (WP-SHADERCOST2: only the programs whose compile is done are read, never one still compiling: that read waited for
+    // the driver, the pasture's page held 104 s on the figure's; those still compiling looked at again each frame till read)
     const np = this.renderer.info?.programs?.length ?? 0;
-    if (np !== this._unitsChecked) {
+    if (np !== this._unitsChecked || this._unitsWaiting) {
       this._unitsChecked = np;
-      overBudget(this.renderer);
+      this._unitsWaiting = overBudget(this.renderer).waiting ?? 0;
     }
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.pbrRenderer);

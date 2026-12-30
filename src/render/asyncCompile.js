@@ -186,6 +186,9 @@ export function installAsyncCompile(renderer, opts = {}) {
     renderer.render = function (scene, camera) {
       const was = drawing;
       drawing = scene;
+      // (WP-SHADERCOST2: the scene known before its shadow pass, which three draws first: the very first frame's casters, the
+      // figure's among them, were drawn with no scene known yet and their depth programs compiled at once, the page waiting)
+      if (scene?.isScene && gate(scene)) lastScene = scene;
       try {
         return origRender.call(this, scene, camera);
       } finally {
