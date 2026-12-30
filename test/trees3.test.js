@@ -150,7 +150,7 @@ test('a tree’s moss is saved with the world', () => {
   const bytes = snapshotGraph({ world: sim.world });
   // (into a world built afresh: its trees with no moss yet)
   const fresh = { world: { trees: [tree(0, 0), tree(3, 0), tree(40, 40)] } };
-  const back = restoreGraph(bytes, fresh);
+  const back = restoreGraph(bytes, fresh).root;
   for (let i = 0; i < 3; i++) assert.deepEqual(back.world.trees[i].moss, sim.world.trees[i].moss);
   assert.deepEqual(back.world.moss.cover, sim.world.moss.cover);
 });
