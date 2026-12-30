@@ -318,7 +318,8 @@ test('authoring: the groom painted, a garment’s pattern cut (a dart, a seam), 
   const hp = ok(await api.call('paintHair', { name: 'Mara', strokes: [{ at: 'goatee' }, { at: 'cheeks', shave: true }], apply: true }));
   assert.ok(hp.cells > 100, hp.summary);
   const hz = agent('Mara').looks.groom.zones;
-  assert.ok(hz.goatee.mask && hz.goatee.preset === 'goatee' && hz.goatee.base === 'beard' && hz.beard.mask, JSON.stringify(Object.keys(hz)));
+  // (WP-CROWDHAIR: a preset painted as it is is kept as the preset's reference: its id and amount, no mask of its own)
+  assert.ok((hz.goatee.mask || hz.goatee.amt > 0) && hz.goatee.preset === 'goatee' && hz.goatee.base === 'beard' && hz.beard.mask, JSON.stringify(Object.keys(hz)));
   ok(await api.call('paintHair', { name: 'Mara', zone: 'goatee', strokes: [{ point: [0, -0.1, 0.08], radius: 0.006 }], apply: true }));
   ok(await api.call('setHairZone', { name: 'Mara', zone: 'goatee', props: { len: 0.03, thick: 1.4, root: '#2a1a10' }, apply: true }));
   assert.equal(agent('Mara').looks.groom.zones.goatee.len, 0.03);

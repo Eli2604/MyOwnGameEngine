@@ -398,6 +398,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
   its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
   man. (WP-HUMANLABUX)
+- **A crowd person's hair class is set with his looks**: a change of quality tier while he stands there changes his
+  distance limits (paintNear, cardsNear) at once, but which share of the crowd keeps its drawn face and body zones changes
+  only when his looks are set again (a new figure, a scene loaded). (WP-CROWDHAIR)
+- **A man's body hair masks are kept on a 16 mm grid** (hairMask.json pack.coarse.bind): a body zone painted in the Rig is
+  saved at that grid, each coarse cell the strongest of the fine ones it covers, so a stroke's soft edge widens by up to a
+  cell. The body hair's chart reads them no finer. (WP-CROWDHAIR)
+- **A preset's reference with the 🌱 eraser goes back to the default**, not to the preset: the eraser works on the whole
+  mask and the reference keeps what is left as his changes. There are no coat presets yet, so an animal's zones are never
+  references. (WP-CROWDHAIR)
 
 ## Age and skin (FEAT-455)
 

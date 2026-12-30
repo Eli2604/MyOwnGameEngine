@@ -93,6 +93,7 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
+import { crowdHairLooks } from '../sim/crowdHair.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
@@ -7221,6 +7222,8 @@ export class OperatorFigure {
     // (what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; on by default since WP-PERSON2, looks.person
     // false off, a number that person; his freckles on his face)
     L = personLooks(L);
+    // (WP-CROWDHAIR: the crowd's face and body hair cut to his class at the tier: sim/crowdHair.js, render/quality.js crowdHair)
+    L = crowdHairLooks(L, LIVE.crowdHair);
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];

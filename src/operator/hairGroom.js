@@ -16,6 +16,7 @@ import { swingLevel, swingReach, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, faceGuideArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
 import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
+import { cardsShown } from '../sim/crowdHair.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -565,6 +566,9 @@ export class HairRig {
     this.style = L.hair ?? 'short';
     this.G = resolveGroom('human', L, L.groom ?? null);
     this.looks = L;
+    // (WP-CROWDHAIR: a crowd person's class (sim/crowdHair.js crowdHairLooks) where he has face zones of the crowd's: his beard's
+    // cards only at the cards class within the tier's cardsNear; anyone else as before)
+    this.crowdCls = L.crowdHair && Object.entries(L.groom?.zones ?? {}).some(([n, z]) => (HAIR_MASK.builtIn[n] ?? z?.base) !== 'body') ? L.crowdHair : null;
     this.mode = 'set';
     // (WP-BARBER, the user's 669: what his hair is made from as it was last made, and drawn: nothing made again)
     if (this.unchanged()) return this;
@@ -1285,7 +1289,7 @@ export class HairRig {
       this.browsFollow();
     }
     // (FEAT-357: the beard's cards and strands at the cards' level, over its shells; following his jaw and lips)
-    if (this.beardCards) this.beardCardsAt(level);
+    if (this.beardCards) this.beardCardsAt(cardsShown(this.crowdCls, this.distance(), LIVE.crowdHair) ? level : 0);
     // the wind and his head's motion, sprung; in his frame
     const head = this.fig.bones?.head;
     if (head && dt > 0) {

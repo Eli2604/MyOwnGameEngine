@@ -1,4 +1,4 @@
-import { zoneMask, zoneGrow, zoneFields, HAIR_MASK } from '../sim/hairMask.js';
+import { zoneMask, zoneGrow, zoneFields, HAIR_MASK, hasZoneMask } from '../sim/hairMask.js';
 import { groomAt } from '../sim/groom.js';
 import CARD_RULES from '../files/rules/hairCards.json' with { type: 'json' };
 import RULES from '../files/rules/hairZones.json' with { type: 'json' };
@@ -50,8 +50,9 @@ export function paintedZones(G, base) {
     if (b !== base) continue;
     // (WP-FURBRUSH, the user's 693, 698: the base's own zone with a look of its own counts too, painted or not: its mask null)
     const look = name === base ? builtInLookOf(z) : null;
-    if (!z?.mask && !look) continue;
-    const M = z?.mask ? zoneMask(z) : null;
+    // (WP-CROWDHAIR: a preset's reference counts as painted: hasZoneMask, zoneMask its shared view)
+    if (!hasZoneMask(z) && !look) continue;
+    const M = hasZoneMask(z) ? zoneMask(z) : null;
     if ((!M || M.empty) && !look) continue;
     if (HAIR_MASK.builtIn[name]) {
       if (name === base) builtIn = { name, M: M && !M.empty ? M : null, look };

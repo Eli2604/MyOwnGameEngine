@@ -31,6 +31,7 @@ import { crowdBandages } from './bandages.js';
 import { handsOnly, withHands } from './body.js';
 import { sexBody } from './bodyDesign.js';
 import { setBodyHair, personGrowth } from './bodyHair.js';
+import { crowdZones } from './crowdHair.js';
 import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 export const PERSON_RULES = RULES;
@@ -201,6 +202,10 @@ export function personOf(seed, rules = RULES, o = {}) {
   // (WP-PERSON2: the scalp's stubble, shaved or cut close by his hair style; a stream of its own)
   const scalp = scalpStubble(rng(variant * 2654435761 + 2097143), sex, age, looks.hair, rules.scalp);
   if (scalp) looks.groom = { v: 1, regions: { scalp } };
+  // (WP-CROWDHAIR: his face and body hair as the presets' references (src/files/rules/crowdHair.json draw), the masks shared by
+  // everyone who has them; a stream of its own, the rest as before)
+  const zones = crowdZones(rng(variant * 668265263 + 4194301), sex, looks.beard, age);
+  if (zones) looks.groom = { ...(looks.groom ?? { v: 1 }), zones };
   return { variant, sex, body, build, looks, life };
 }
 
@@ -301,6 +306,8 @@ export function personLooks(L, rules = RULES) {
   const out = { ...P.looks, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v != null)) };
   out.face = { ...P.looks.face, ...(L.face ?? {}) };
   out.sex = looksSex(L, rules) ?? P.sex;
+  // (WP-CROWDHAIR: the groom his person's, not one of his own: its zones are the crowd's, cut by the tier: sim/crowdHair.js)
+  if (L.groom == null && P.looks.groom?.zones) out.personGroom = true;
   // (FEAT-435: a share of the crowd wounded and bandaged by the rules' bandages block (his looks' wounded: a preset or a
   // share; none: the default, nobody), by his own seed, not his person's; his own bandages (even none: []) win)
   if (L.bandages === undefined) {
