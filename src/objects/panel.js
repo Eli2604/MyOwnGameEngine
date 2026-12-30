@@ -3641,6 +3641,9 @@ export function mountObjectsPanel(root, o = {}) {
     }
     const way = headSculptWay(active, D.entry);
     if (way) panel.append(btn(way.label, () => (o.openSculpt ?? ((u) => globalThis.location?.assign?.(u)))(way.url, way), way.title, 'big', 'objSculptHeadWay'));
+    // (WP-ANATOMY2: a creature object's 🦴 Anatomy view, as a person's (objects/stage.js, ui/anatomyGroup.js): its skin and x-ray)
+    const anat = o.anatomyGroup?.(D.entry);
+    if (anat) panel.append(anat);
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }

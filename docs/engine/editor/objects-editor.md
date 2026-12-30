@@ -177,6 +177,11 @@ object like any other. Opened again, the object made from it opens (the card say
 copy** makes another; **↗ Open in 🦴 Rig** opens it on its stand-in (`rig/objects.js` `rigTargetForCreature`). A
 human's figure needs the Rig's sculpt assets (`operator/rig.js`), so his card opens the Rig.
 
+A creature object's properties start with the **🦴 Anatomy view** (WP-ANATOMY2, `ui/anatomyGroup.js`), as a person's in
+the Rig and human.html: a toggle, then Skin, X-ray and Frame. There is no anatomy data for an animal yet (BodyParts3D is
+a human body), so its Muscles and Skeleton are off and the group says so; its skin and the x-ray fade its mesh (or its
+look's variant) the same way. See [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects).
+
 ## The picker
 
 **📦 Objects: *name* ▾** in the top bar (after the Groups; `editor/editor.js` `objectsMenu`): a search (name,
