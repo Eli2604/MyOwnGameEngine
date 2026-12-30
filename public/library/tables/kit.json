@@ -482,6 +482,12 @@
     },
     "harness": {
       "label": "A harness"
+    },
+    "barding": {
+      "label": "Barding (a knight's cloth trapper in his colours, to the knees)"
+    },
+    "caparison": {
+      "label": "A caparison (a knight's long cloth in his colours, over the neck, near the ground)"
     }
   },
   "animalBags": {
@@ -858,6 +864,22 @@
         "kinds": [
           "dog"
         ]
+      },
+      "barding": {
+        "object": "kit/tack/horse-barding",
+        "at": "body",
+        "kinds": [
+          "horse"
+        ],
+        "heraldic": true
+      },
+      "caparison": {
+        "object": "kit/tack/horse-caparison",
+        "at": "body",
+        "kinds": [
+          "horse"
+        ],
+        "heraldic": true
       }
     },
     "animalBags": {

@@ -326,8 +326,20 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   blast or someone hurt, half of those out of doors up to 60 m past its reach stop where they are, turned to it, and
   watch for one to three minutes (an activity `watching`). Someone hurt (an assault's victim, `alarm(city, 'hurt',
   p)`): nobody runs, the first near calls an **ambulance**: a van (`traffic.js` `dispatch(city, 'ambulance', p)`,
-  kind `ambulance`) out of the hospital with its lights and siren, at the scene a quarter of an hour, then back. A
-  blast calls one too.
+  kind `ambulance`) out of the hospital with its lights and siren. A blast calls one too.
+- **The ambulance takes the hurt away** (WP-GROUPFLOW6; `src/world/life/ambulance.js`, cityAlarm.json `ambulance`):
+  there, its two paramedics (green, `role: 'paramedic'`) get out and run to the hurt, kneel and give first aid (45–90 s),
+  lift him, and the lead carries him over his shoulders to its back (the other at his side), sets him down and he is
+  aboard (`ambulanceThere`, `ambulanceLoaded`); it drives to the hospital with its siren on, where he stays four hours
+  (`hospital`) before going home. Nobody to carry (the player, a soldier, the hurt already up): they treat at the spot
+  and drive back. The danger's graph is told (`loaded`: its stage *the hurt taken away*). Near the focus they walk
+  and run with the clips; far off they are where they are going at once (the same times).
+- **A car crash and a fall** (WP-GROUPFLOW6; `life.js` `crashDanger`, `fallDanger`; cityAlarm.json `crash`, `fall`):
+  a world car's crash of 6 m/s or more (sim/occupants.js `crash`) is a danger `crash`: nobody runs, onlookers stop and
+  watch, the police and an ambulance are called; hit hard (9 m/s) the city's car there stops for good (towed a quarter of
+  an hour on) and its driver, a resident, lies hurt beside his door. A landing at 7 m/s or more (about a 2.5 m drop,
+  sim/impact.js `bodyLanding`), a fall from a rope, a rider thrown, is a danger `fall`: a resident who fell lies hurt,
+  an ambulance comes.
 - **On the scene**: the officers get out; one questions the caller (who waits outdoors, or at his
   building's door) for 40 s; the other searches the pavements within 30 m (after a robbery or assault,
   once the victim says which way he ran: round there). An officer who sees the suspect outdoors within
@@ -360,11 +372,15 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   - After 45 s someone at a window calls it in (`callPolice`, crime `riot`): two to four vans of four
     riot police are sent, by its size.
 - **Marching**: along the avenue at 0.7 m/s, chanting (a noise every 4 s), turning back at the end of
-  its run, stopping short of the police. Every ~15 s something: a shop window smashed (the shop's glass
-  voxels by its door knocked out where the world has them, with their sound, `sim/impact.js`;
-  `shopSmashed`), a smashed shop looted (three go in: `shopLooted`, `unit.looted`), a parked car set on
-  fire (burnt black; a 1.2 MW world fire for a quarter of an hour via `sim.addTorch`; `carBurning`; the
-  `fire` event calls the fire brigade), a bin set on fire.
+  its run, stopping short of the police.
+- **The rampage** (WP-GROUPFLOW6: a stage of its own, 20 s into the march; riot.json `rampageAfter`): on along the
+  avenue, every ~15 s a shop window smashed (the shop's glass voxels by its door knocked out where the world has
+  them, with their sound, `sim/impact.js`; `shopSmashed`) or a smashed shop looted (three go in: `shopLooted`,
+  `unit.looted`).
+- **The fire-setting** (45 s into the rampage; `firesAfter`): among the smashing and looting a parked car set on
+  fire (burnt black; a 1.2 MW world fire for a quarter of an hour via `sim.addTorch`; `carBurning`; the `fire` event
+  calls the fire brigade), a bin set on fire. The police line, when it forms, ends either; the crowd at the line
+  smashes and burns as before.
 - **The police line**: the vans stop ~50 m ahead of the crowd; riot police form a shield line across
   the avenue and pavements (`policeLine`), advance at 0.45 m/s to 9 m from the crowd's front and hold.
   Bold rioters come forward and throw stones and bottles (near the player a world stone,

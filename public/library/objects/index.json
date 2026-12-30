@@ -11902,6 +11902,28 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-barding",
+   "name": "Barding (cloth trapper)",
+   "rev": 4,
+   "savedAt": "2026-12-30T19:06:46.232Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/horse-caparison",
+   "name": "Caparison (long cloth over the neck)",
+   "rev": 4,
+   "savedAt": "2026-12-30T19:06:59.882Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }

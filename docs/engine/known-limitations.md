@@ -490,8 +490,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   so a copy can drop a choice or send it elsewhere, but when a moment comes (the distances, the times) stays the rules
   file's; an outcome (there, stopped, lost, caught, the report; calm, the man gone, there, the display done) is the
   code's and only told to the graph: a copy without its link leaves the graph's stage behind the code's. Within the car
-  chase the roadblock and the PIT stay the code's (rules of the chase's stage, not choices). A moment told in a stage
-  with no link out on it stays among the stage's events, and a link on it added by a copy fires later on.
+  chase the roadblock and the PIT are the graph's choices (WP-GROUPFLOW6: its pursuit stage's rules `block` and `pit`,
+  an order each; a copy can drop them), but where the roadblock stands (the first point ahead on the fleeing car's route
+  the second car reaches police.json `margin` s before him) and when the PIT is tried stay the code's; a refused PIT
+  is asked again `pitHold` s on. A moment told in a stage with no link out on it stays among the stage's events, and a
+  link on it added by a copy fires later on.
 - **The apes reach their graph only once the presets have loaded** (sim/flowHost.js): the sim imports nothing of ai/,
   ai/groupFlowPresets.js sets the hook as it loads (the city's code and the scene's models load it with the simulation:
   models/agentGroup.js, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
@@ -501,17 +504,34 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the city only while the editor is open. With the editor open its copies go before the scene's.
 - **The riot's share of the crowd still in it is measured after the crowd's step** (riot.js `riotFlowStep`), as the
   code did: an edge on `share` fires at the end of the step, other edges at its start.
+- **The riot's rampage and fire-setting are stages by time** (WP-GROUPFLOW6; riot.json `rampageAfter`, `firesAfter`):
+  the crowd escalates after so many seconds of marching, not by its mood or by what it met; a police line that forms
+  sooner skips them (the line's stage smashes and burns as before). The windows broken are the shops' by their doors
+  (their glass voxels where the world has them), not the flats' above; the fires are the parked cars and the pavement's
+  bins (sim.addTorch where the world has its air; the 'fire' event either way).
 - **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`: the fire brigade, the police,
   an ambulance): a `call` act for another service is ignored.
-- **The ambulance only comes** (WP-GROUPFLOW3; traffic.js `dispatch` 'ambulance'): it drives from the hospital to the
-  road nearest the hurt, stands there a quarter of an hour with its lights on and drives back, like the fire engine; no
-  one gets out, the hurt are not carried to it (an assault's victim is let go by the police's own timer). It is drawn
-  as a white van with the emergency lights (render/carBodies.js family 'van'), not an ambulance of its own.
+- **The ambulance's crew carry the hurt over the shoulder, not on a stretcher** (WP-GROUPFLOW6; world/life/ambulance.js):
+  the rig has no stretcher prop nor a two-man carry clip, so the lead carries him in the fireman's carry (the clips
+  `liftCasualty` / `lifted`, `fireCarry` / `carried`, `putDownCasualty` / `setDown`, as the squads' retreat) with
+  the other at his side; the back doors do not open, he is put out of sight as he is set down. Only a resident is
+  carried away (someone hurt in an assault, a crash's driver, a resident who fell): the player, a soldier or guard of
+  the world and a crash's car the player drove are treated on the spot and left there. The hospital is a door (the
+  patient out of sight inside for cityAlarm.json `ambulance.stay` s), not a ward. Far from the focus the crew are where
+  they are going at once (the same stages and times, nothing walked). The ambulance is drawn as a white van with the
+  emergency lights (render/carBodies.js family 'van'), not an ambulance of its own.
+- **A crash and a fall are dangers where the world sees them** (WP-GROUPFLOW6; life.js `crashDanger`, `fallDanger`):
+  a crash is a car under the world's dynamics near the focus (sim/occupants.js 'crash' events); the city's cars further
+  off, on their lanes, do not crash. A fall is a landing at cityAlarm.json `fall.speed` m/s or more (sim/impact.js
+  `bodyLanding`: the player, a guard, a climber), a fall from a rope, a rider thrown; the residents of the city never
+  fall of their own. Who fell is found by place (a resident within `fall.near` m, a person of the world), not by the
+  event, which does not say; at your own landing nobody else is taken to be hurt.
 - **Onlookers stop where they are** (WP-GROUPFLOW3; life.js `onlooker`): those up to cityAlarm.json `onlookers.beyond`
   m past a danger's reach, out of doors and on foot, stand still facing it (their idle pose) for a while; they do not
   walk up to a good place, gather round, film it or talk, and someone coming by later stops only if the danger is
-  raised again. Someone hurt comes only from a felon's assault in the city's own life (or a story's `alarm(city,
-  'hurt', p)`): a fall, a car hitting someone, the player's blows are not dangers of their own.
+  raised again. Someone hurt comes from a felon's assault in the city's own life (or a story's `alarm(city,
+  'hurt', p)`), a car crash and a fall (WP-GROUPFLOW6); a car hitting someone on foot and the player's blows are not
+  dangers of their own.
 - **A speeder is the city's own cars only** (WP-GROUPFLOW3; police.js `stepSpeeders`): a resident's car on the road,
   now and then; the player driving fast is not seen as speeding. The patrol sees him by distance (police.json
   `speeder.sight`), not by its officers' eyes; the ticket is the officers' report by their own car, nobody walks to the
@@ -689,8 +709,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs and horses wear tack**: the elephant's howdah and the knights' barding are still the figure's own
-  variants; a donkey, a camel or cattle have none. (WP-TACK)
+- **Only dogs and horses wear tack**: the elephant's howdah is still the figure's own variant; a donkey, a camel or
+  cattle have none. (WP-TACK; the knights' barding is the kit's since WP-TACK2)
+- **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
+  horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
+  it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
+- **A horse cloth's head**: the caparison stops behind the ears; there is no cloth hood with eye holes, no crinet
+  armour or chanfron. (WP-TACK2)
+- **The knight's lance and shield** are still the old barding variant's mesh on the horse's frame (render/beasts.js
+  `knightArms`), not kit objects. (WP-TACK2)
+- **One sheet, two sides**: the cloth is a single surface drawn both sides (no thickness at its hem); its heraldry is a
+  repeated tile, one device a tile, not a coat of arms placed on each flank. (WP-TACK2)
 - **A dog's blanket and coat, a horse's blanket, harness, pack and pouches are still not drawn** (data only, as before);
   only the dog's harness and the horse's saddlebags are objects. (WP-TACK)
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)

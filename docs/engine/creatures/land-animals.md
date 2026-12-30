@@ -472,6 +472,41 @@ stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddleba
 `scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`.
 **Limits:** see [known limitations](../known-limitations.md#animal-tack-feat-461).
 
+### A knight's horse cloth (FEAT-465)
+
+A knight's horse wears a cloth over the kit's saddle, bridle and reins: the **barding** (a cloth trapper to its
+knees) or the **caparison** (a long cloth over its neck, its scalloped hem near the ground). Both are kit cloth like
+the saddlebags: kit.json `animalCloth.barding` and `animalCloth.caparison`, their objects in `kitObjects.animalCloth`
+(marked `heraldic`).
+
+- **The objects** `kit/tack/horse-barding` and `kit/tack/horse-caparison` are made from numbers by
+  scripts/bakeAnimalTack.mjs (CC0; animalTack.json `bake.horseBarding`, `bake.horseCaparison`). Each is one sheet,
+  drawn on both sides (the library's fabric). It hangs from a line along the spine, a ring round the neck and the croup,
+  with a slit for the tail. Each column runs down the skin to where the body is widest and then straight down to the
+  hem, flaring a little. The saddle, girth, bridle, reins and bags lie over it.
+- **Its colours and device** (sim/animalTack.js `tackHeraldry`, animalTack.json `heraldry`): the horse's own gear
+  first (`clothColour` the field, `clothColour2` the charge, `clothDevice`), then its rider's (his kit's `overColour`,
+  his tabard's or surcoat's colours and print: ai/archetypes.js `SCULPTS`), then its unit's side (`e.cav.side`), then
+  the default. It is drawn as a repeated tile: the field, the device (cross, saltire, pale, fess, chevron, roundel or
+  plain) and a band along the hem (render/animalTack.js `heraldryTexture`).
+- **Detail by rung** (animalTack.json `lod`): at the close rung, within `lod.cloth.within` m and for at most
+  `lod.cloth.max` horses, the cloth is **simulated**. It uses the cloth the people's clothes use (sim/clothDrape.js
+  `LiveCloth` on the one line simulation). Its points below `liveFrom` move with the horse's motion and the wind,
+  tethered to where its bones carry them; the horse's barrel, neck and upper legs are its capsules. Elsewhere at the
+  close and near rungs the **baked drape** (object.glb) is skinned to the bones; far, the **lighter mesh** (lod1.glb).
+  Shadows come from the close and near rungs. No Graphics switch.
+- **Old scenes:** a knight's barded horse (`tack: 'barding'`, models/cavalry.js) wears the saddle, bridle, reins and
+  barding by default (animalTack.json `old.barding`), as old saddled horses got the saddle. The figure's baked
+  barding variant is no longer used for horses. The knight's lance and shield on the horse's frame are still taken from
+  it, alone (render/beasts.js `knightArms`). Other species keep their figure's variants (the elephant's howdah).
+- **Where you set it:** the 🦴 Rig's *Tack* group of a horse (Barding, Caparison, and its field, charge and device),
+  the *Cavalry* object's *Horse cloth* (barding or caparison), the *Animal* object's `kit` words ("saddle bridle reins
+  caparison"), and the 📦 Objects *Tack* row of the horse (its entry's `wears.cloth`). The assistant sets it through
+  `setAgentKit` (`kit.gear.cloth`, `clothColour`, `clothColour2`, `clothDevice`).
+
+**Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/render/beasts.js`,
+`src/files/rules/animalTack.json`, `scripts/bakeAnimalTack.mjs`, `test/animalTack2.test.js`.
+
 ## Predators, and what scares them off
 
 A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather/sea-life.md#sea-life)) goes for

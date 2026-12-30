@@ -32,6 +32,10 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  *    one who pulls over (T.pulledOver) is stopped once he stands at the kerb ('pulledOver'); his car not towed: the
  *    ticket written, he drives on (police.js).
  *  - The crime's state on the way: H.crimeTo (police.js; its graph told the car lost, WP-GROUPFLOW3).
+ *  - The roadblock and the PIT are the police graph's choices (WP-GROUPFLOW6): H.choose(city, C, 'roadblock' | 'pit')
+ *    (police.js crimeChoice: a rule of its pursuit stage fires the order) before a second car is sent ahead, and before
+ *    the PIT is done; refused, the chase goes on without (a PIT asked again after PURSUIT.pitHold s more). The PIT's
+ *    push under the world's car dynamics: PURSUIT.pitKick (police.json).
  *
  * Events: 'pursuit', 'roadblock', 'pit', 'boxedIn', 'pursuitLost', 'pursuitEnd' (world.events and
  * city.events). The pursuit on the crime: C.pursuit = { car, lead, block, t0, state, how }.
@@ -97,6 +101,8 @@ function blockAhead(city, b, P, C, H) {
       const tB = (hyp(q[0] - b.car.x, q[1] - b.car.z) * 1.4) / (E.speed * 1.25);
       const tT = (along + s) / vT;
       if (tB + PURSUIT.margin < tT) {
+        // (the graph's choice: its pursuit stage's roadblock rule, WP-GROUPFLOW6)
+        if (H.choose && !H.choose(city, C, 'roadblock', 'roadblock')) return false;
         b.state = 'block';
         b.crime = C;
         b.retire = false;
@@ -155,7 +161,7 @@ export function stepPursuits(city, sim, dtc, H) {
   for (const c of city.cars) {
     if (c.spun && !c.phys) {
       const k = Math.min(1, (city.t - c.spun.t0) / PURSUIT.spin);
-      c.yaw += c.spun.dir * (1 - (1 - k) ** 2) * 2.6;
+      c.yaw += c.spun.dir * (1 - (1 - k) ** 2) * PURSUIT.spinTurn;
     }
     if (c.towAt != null && city.t >= c.towAt && !c.thief) {
       c.towAt = null;
@@ -206,7 +212,11 @@ function stepPursuit(city, sim, C, P, dtc, H) {
   const fast = T.v > PURSUIT.pitV[0] && T.v < PURSUIT.pitV[1] && c.v > PURSUIT.pitV[0];
   if (close && straight && fast && t - P.t0 > PURSUIT.pitAfter) {
     P.pitT += dtc;
-    if (P.pitT >= PURSUIT.pitHold) return pit(city, sim, C, P, H);
+    if (P.pitT >= PURSUIT.pitHold) {
+      // (the graph's choice: its pursuit stage's PIT rule, WP-GROUPFLOW6; refused: asked again pitHold s on)
+      if (!H.choose || H.choose(city, C, 'pit', 'pit')) return pit(city, sim, C, P, H);
+      P.pitT = 0;
+    }
   } else P.pitT = Math.max(0, P.pitT - dtc);
   // lost
   P.farT = d > PURSUIT.loseD ? P.farT + dtc : 0;
@@ -223,10 +233,10 @@ function pit(city, sim, C, P, H) {
   T.spun = { t0: city.t, dir };
   if (T.phys) {
     // (its rear quarter pushed: a yaw kick and a slide; the brakes then: traffic.js followPhysics holds it)
-    const Q = T.phys;
-    Q.wz = (Q.wz ?? 0) + dir * 2.4;
-    Q.vx = (Q.vx ?? 0) * 0.6 + Math.sin(Q.yaw) * dir * 2;
-    Q.vz = (Q.vz ?? 0) * 0.6 + Math.cos(Q.yaw) * dir * 2;
+    const Q = T.phys, K = PURSUIT.pitKick;
+    Q.wz = (Q.wz ?? 0) + dir * K.yaw;
+    Q.vx = (Q.vx ?? 0) * K.keep + Math.sin(Q.yaw) * dir * K.slide;
+    Q.vz = (Q.vz ?? 0) * K.keep + Math.cos(Q.yaw) * dir * K.slide;
   }
   P.how = 'pit';
   H.event({ type: 'pit', crime: C.kind, car: T.id, unit: P.lead.id, pos: [T.x, city.S.y, T.z], name: 'the patrol car spins the stolen car out (a PIT)' });

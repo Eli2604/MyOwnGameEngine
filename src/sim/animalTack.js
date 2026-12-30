@@ -1,6 +1,7 @@
 import TACK_RULES from '../files/rules/animalTack.json' with { type: 'json' };
 import { ANIMAL_TACK, ANIMAL_CLOTH, ANIMAL_BAGS, ANIMAL_LEADS, KIT_OBJECTS, normalizeGear } from '../ai/agentKit.js';
 import { makeLine, setPin, unpin, addNet, removeNet } from './lines.js';
+import { SCULPTS, sculptKeyOf } from '../ai/archetypes.js';
 
 /**
  * Tack on animals (FEAT-461, WP-TACK; the user: "animals: can have a leash on their neck, saddle on the back, … e.g. dog,
@@ -12,11 +13,13 @@ import { makeLine, setPin, unpin, addNet, removeNet } from './lines.js';
  *   TACK                       the rules (src/files/rules/animalTack.json)
  *   tackKind(e)                'dog' (a dog of world.dogs: e.breed), 'horse' (an animal of the rules' species), or null
  *   tackOffer(kind)            what that kind may wear: [{ key, table ('tack' | 'cloth' | 'bags'), label, object }]
- *   tackGear(e)                its gear (e.gear, normalized); a saddled horse of an old scene (e.tack true or 'saddle')
- *                              with no tack of its own: the rules' default (a saddle, a bridle, reins); a knight's
- *                              barding drawn by its figure as before (none here)
- *   tackWorn(e)                what it wears that is drawn: [{ key, table, object, far }] (a lead without its collar or
- *                              harness, reins without a bridle, left off; only the kind's own)
+ *   tackGear(e)                its gear (e.gear, normalized); a horse of an old scene with no tack of its own: the rules'
+ *                              old (saddled, e.tack true or 'saddle': a saddle, a bridle, reins; a knight's barded horse,
+ *                              e.tack 'barding': the same and the barding, FEAT-465)
+ *   tackWorn(e)                what it wears that is drawn: [{ key, table, object, far, heraldic }] (a lead without its
+ *                              collar or harness, reins without a bridle, left off; only the kind's own)
+ *   tackHeraldry(e)            a heraldic cloth's colours and device (FEAT-465: the barding's, the caparison's):
+ *                              { field, charge, device, key } from its gear, else its rider's, its side's, the default
  *   tackParam(s) / tackKitParam(gear)  a placed dog's or animal's `kit` text ('collar, leash' …) to gear and back
  *   rides(e)                   a saddle on: it can be ridden (ai/riding.js reads e.tack, set from it)
  *   anchorOf(e, name)          an anchor's world place: the renderer's posed one (e.tackPose, render/animalTack.js), else
@@ -61,12 +64,16 @@ export function tackOffer(kind) {
   return out;
 }
 
-/** A saddled horse of an old scene (tack true or 'saddle', no tack of its own): the rules' default. */
-const OLD_SADDLED = ['saddle', 'bridle', 'reins'];
-/** Its gear (normalized), the old saddled horse's default where it has none of its own. */
+/** A horse of an old scene's tack (no gear of its own): 'saddle' (tack true or 'saddle'), 'barding' (a knight's), or null. */
+const oldTack = (e) => (e?.tack === true || e?.tack === 'saddle' ? 'saddle' : e?.tack === 'barding' ? 'barding' : null);
+/** Its gear (normalized), an old scene's horse's default (the rules' old) where it has none of its own. */
 export function tackGear(e) {
   const g = normalizeGear(e?.gear) ?? {};
-  if (!g.tack && (e?.tack === true || e?.tack === 'saddle') && tackKind(e) === 'horse') g.tack = OLD_SADDLED.slice();
+  const old = oldTack(e);
+  if (!old || tackKind(e) !== 'horse') return g;
+  const O = TACK.old[old];
+  if (!g.tack && O?.tack) g.tack = O.tack.slice();
+  if (!g.cloth && O?.cloth) g.cloth = O.cloth;
   return g;
 }
 
@@ -83,9 +90,31 @@ export function tackWorn(e) {
     if (!on.has(o.key) || !o.object) continue;
     const needs = o.table === 'tack' ? ANIMAL_TACK[o.key]?.needs : null;
     if (needs?.length && !needs.some((n) => on.has(n))) continue;
-    out.push({ key: o.key, table: o.table, object: o.object, far: TACK.lod.far[o.key] ?? null });
+    out.push({ key: o.key, table: o.table, object: o.object, far: TACK.lod.far[o.key] ?? null, heraldic: !!OBJ[o.table]()[o.key]?.heraldic });
   }
   return out;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const hexOf = (c) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : Array.isArray(c) && c.length === 3 && c.every(Number.isFinite) ? '#' + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('') : null);
+const deviceOf = (d) => (TACK.heraldry.devices.includes(d) ? d : null);
+/**
+ * A heraldic cloth's colours and device (FEAT-465; the rules' heraldry): each field from the first that has it, its own
+ * gear's (clothColour the field, clothColour2 the charge, clothDevice), its rider's (his kit's overColour the field, his
+ * sculpt's tabard or surcoat: its col, col2, print), its side's (a knight's unit, e.cav.side, else its rider's), the
+ * default. → { field, charge, device, key } (key: the three, for a cache).
+ */
+export function tackHeraldry(e) {
+  const H = TACK.heraldry;
+  const g = tackGear(e);
+  const r = e?.rider ?? e?.riders?.find((m) => m && !m.dead) ?? null;
+  const over = r ? (SCULPTS[sculptKeyOf(r)]?.outfit ?? []).find((q) => q?.t === 'tabard' || q?.t === 'surcoat') ?? null : null;
+  const side = H.sides[e?.cav?.side ?? r?.side] ?? null;
+  const pick = (...v) => v.find((x) => x != null) ?? null;
+  const field = pick(hexOf(g.clothColour), hexOf(r?.kit?.gear?.overColour ?? r?.gear?.overColour), hexOf(over?.col), side?.field, H.default.field);
+  const charge = pick(hexOf(g.clothColour2), hexOf(over?.col2), side?.charge, H.default.charge);
+  const device = pick(deviceOf(g.clothDevice), deviceOf(over?.print), side?.device, H.default.device);
+  return { field, charge, device, key: `${field}|${charge}|${device}` };
 }
 
 /** A saddle on: it can be ridden. */

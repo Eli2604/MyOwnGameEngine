@@ -85,14 +85,16 @@ export function coatColors(E, key) {
 
 /**
  * The tack a creature of the library may be placed wearing (FEAT-461): its entry's wears.tack (a horse's saddle, bridle,
- * reins; a dog's collar, leash), its kind's (sim/animalTack.js tackOffer) → { kind ('dog' | 'horse'), breed, list:
- * [{ key, label }] } or null.
+ * reins; a dog's collar, leash) and the cloth of its wears.cloth that is a kit object (a knight's horse's barding and
+ * caparison, FEAT-465), its kind's (sim/animalTack.js tackOffer) → { kind ('dog' | 'horse'), breed, list: [{ key, label }] }
+ * or null.
  */
 export function objectTack(E) {
   const W = E?.wears?.tack;
   if (!E?.id || !Array.isArray(W) || typeof E.species !== 'string') return null;
   const kind = E.species === 'dog' ? 'dog' : tackKind({ species: E.species });
-  const list = tackOffer(kind).filter((t) => t.table === 'tack' && W.includes(t.key)).map((t) => ({ key: t.key, label: t.label }));
+  const C = Array.isArray(E.wears.cloth) ? E.wears.cloth : [];
+  const list = tackOffer(kind).filter((t) => (t.table === 'tack' && W.includes(t.key)) || (t.table === 'cloth' && t.object && kind !== 'dog' && C.includes(t.key))).map((t) => ({ key: t.key, label: t.label }));
   if (!list.length) return null;
   const breed = kind === 'dog' ? Object.keys(BREEDS).find((b) => E.id.endsWith('-' + b)) ?? 'shepherd' : null;
   return { kind, breed, list };
