@@ -3259,6 +3259,14 @@ export const CHECKS = {
         '**actions**: the dog\'s close-up head (its skin as cloth) in place of the whole dog; ✂ strands (the dog\'s coat): the dog\'s groom panel (the same brushes as people, its coat\'s zones), not the man\'s hair. Open /human.html?head=dog&strands=1: the dog\'s head with its groom panel open.',
         'Head back to one size fits all: the man again, every tab back, his strands his hair.'],
       answer: 'Does the dog show as soon as you choose it? Do its emotions, eyes and coat change as you expect, and do the strands work on its coat?', state: 'waiting' },
+    // ---- human.html's top bar, the dog framed and its coat close up (WP-HUMANLABFIX, round 357)
+    { wp: 'WP-HUMANLABFIX', title: 'human.html: the top bar in one column; the dog framed by its size; its coat as fur close up, its eyes and nose clear', link: '/human.html?head=dog',
+      steps: ['Open /human.html (npm run dev) at 1280×800, then narrow the window to about 900 px wide. Top left, one column: **Head:**, **Focus on:**, **Vocal sound:** with its hint, **His face answers:** with its hint and → calm. Nothing drawn over anything else, and the column never runs under the right pane.',
+        'Open the link (&head=dog). The dog\'s whole head seen with room round it (its ears, its muzzle), not filling the screen. **Focus on: body**: the whole dog, nose to tail, seen from the side. Back to head: its head again. The wheel still zooms; a double click goes back to the framing.',
+        'Zoom in on its face (the wheel). Its coat reads as fur: fine strands ending in points, soft at their edges, no squares. Its eyes and its nose show clearly, the fur round them short. Zoom out (body focus): the coat looks as it did before.',
+        'Add &stagegpu=webgpu to the address and check the same: the column, the framing, the coat close up and its eyes and nose.',
+        'Head: one size fits all: the man, framed as before.'],
+      answer: 'Is the top left clear at every width? Is the dog framed as you want, head and body? Does its coat read as fur close up, with its eyes and nose clear, on WebGL and WebGPU?', state: 'waiting' },
   ],
   'FEAT-447': [
     { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',

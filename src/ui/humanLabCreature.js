@@ -11,7 +11,10 @@
  *   creatureMood(face, body)    → the mood (sim/animalLife.js moodStep's fields) for a facial and a body expression
  *   coatOf(hex)                 → { back, body, belly, mask } linear rgb: the coat from one colour (rules creature.coat)
  *   labCreature({ scene })      → { show(on) (→ Promise: built the first time), get shown, face(id), body(id), coat(hex),
- *                                 eyes(hex), focus(v) (its head's world point into v), update(t, dt), state() }
+ *                                 eyes(hex), focus(v) (its head's world point into v), framing(focus, camera), update(t, dt),
+ *                                 state() }
+ *   frameBounds(box, camera, o)  → { centre, dist }: the camera's distance from the box's centre at which the box takes o.fill
+ *                                 of the view's height or width (the tighter), plus its half depth (WP-HUMANLABFIX)
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/humanLabUx.json' with { type: 'json' };
@@ -27,6 +30,19 @@ export function coatOf(hex) {
   const c = lin(hex), K = CREATURE.coat;
   const by = (k) => c.map((v) => Math.min(1, v * k));
   return { back: by(K.back), body: c, belly: by(K.belly), mask: by(K.mask) };
+}
+
+/**
+ * (WP-HUMANLABFIX) The distance at which box fills o.fill of a perspective camera's view: its height by the vertical field of
+ * view, its width (the larger of its x and z extents: the view turns round it) by the aspect, the tighter of the two, plus
+ * half its depth (the near side of the box is nearer the camera than its centre). → { centre, dist }.
+ */
+export function frameBounds(box, camera, { fill = 0.6 } = {}) {
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const t = Math.tan(((camera?.fov ?? 24) * Math.PI) / 360), aspect = camera?.aspect ?? 1.6;
+  const across = Math.max(size.x, size.z), deep = Math.min(size.x, size.z);
+  const dist = Math.max(size.y / 2 / t, across / 2 / (t * aspect)) / Math.max(0.05, fill) + deep / 2;
+  return { centre, dist };
 }
 
 export function labCreature({ scene }) {
@@ -80,6 +96,19 @@ export function labCreature({ scene }) {
     eyes(hex) {
       for (const e of F?.eyes ?? []) e.traverse?.((o) => o.isMesh && o.material?.color?.set(hex));
       return hex;
+    },
+    /**
+     * (WP-HUMANLABFIX, the lead's shot: under the head focus the dog was framed at the man's head distance, its head filling
+     * the view) its framing by its own bounds: Focus on head its head (with its ears and muzzle), any other its whole body
+     * (rules creature.frame). → { centre, dist, yaw } or null (not shown).
+     */
+    framing(focus, camera) {
+      if (!on || !F) return null;
+      const R = CREATURE.frame[focus === 'head' ? 'head' : 'body'];
+      F.root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(focus === 'head' ? F.head ?? F.root : F.root);
+      if (box.isEmpty()) return null;
+      return { ...frameBounds(box, camera, R), yaw: R.yaw ?? null };
     },
     focus(v) {
       const H = F?.head ?? F?.neck ?? F?.root;

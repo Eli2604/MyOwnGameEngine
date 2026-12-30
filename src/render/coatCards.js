@@ -9,6 +9,7 @@ import { coatZones, coatAt } from '../sim/coatZones.js';
 import { HAIR_MASK } from '../sim/hairMask.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
+import { FUR_FACE } from './furClose.js';
 
 /**
  * The furred creatures' guard-hair cards close up (AAA roadmap A14, FEAT-334; sim/coatCards.js the layout and the
@@ -274,7 +275,10 @@ export function buildMergedCards(F, regions, seed = 1) {
   if (!fur) return false;
   const g = fur.geometry, GR = g.userData.groomRest, R = GR.rot;
   const Z = coatZones(F.groom?.zones);
-  const geo = coatCardGeometry(g.attributes, regionsByPart(GR, regions), regions, MAX_COAT_CARDS, {
+  // (WP-HUMANLABFIX: no card where the fur is short round the eyes and the nose, render/furClose.js shortFaceFur: they show)
+  const byPart = regionsByPart(GR, regions), face = GR.face;
+  const regionOf = face ? (i) => (face[i] < FUR_FACE.card ? null : byPart(i)) : byPart;
+  const geo = coatCardGeometry(g.attributes, regionOf, regions, MAX_COAT_CARDS, {
     seed,
     ...(Z ? { zones: Z, rest: (i) => [GR.rest[i * 3], GR.rest[i * 3 + 1], GR.rest[i * 3 + 2]] } : {}),
     restNormal: (i, out) => ((out[0] = GR.nrm[i * 3]), (out[1] = GR.nrm[i * 3 + 1]), (out[2] = GR.nrm[i * 3 + 2])),

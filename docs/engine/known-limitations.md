@@ -102,6 +102,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   hide under the shells.
 - **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
   changes nothing.
+- **The face's short fur is the dogs' and the parted animals'** (WP-HUMANLABFIX, render/furClose.js `shortFaceFur`): found by
+  the eyes among a creature's parts; the hoofed beasts' and the fox's hide (render/beasts.js) keep their hide's own hair
+  round the eyes, and a parted animal whose figure names no eyes (the rabbit's) keeps its parts' lengths. The shortening is
+  by vertex, so on a coarse head (a dog's, ~3 cm between vertices) it eases over a vertex or two.
+- **The close strands are balls in a 3-D grid sliced by the shell** (WP-HUMANLABFIX): a strand's width at the root varies
+  with where the surface cuts its ball (some thin, a few missing), and the hand-over to the far rung's cells between
+  `fur.json` `close.near` and `close.far` is a dither, not a blend.
 
 - **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
   but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick

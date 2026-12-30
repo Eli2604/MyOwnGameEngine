@@ -9,6 +9,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
 import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
+import { furCloseTsl } from './furClose.js';
 
 /**
  * The creatures' fur shells and the birds' feather cards on the WebGPU path (WP-WGPU3A, FEAT-332 stage 3;
@@ -140,7 +141,8 @@ export function furShellNode(m, n, kind = 'dog') {
   const vA = varying(vec4(pos, aShell)); // (vFP, vShell)
   let vB, vGroom = null, vGCol = null, vCtA = null, vCtB = null, vE = null, vFurA = null, vPb = null, vHT = null;
   if (!merged) {
-    const uFur = FN('uFur', 'float');
+    // (× its own share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
+    const uFur = FN('uFur', 'float').mul(attribute('aFurK', 'float'));
     disp = nrm.mul(aShell).mul(uFur).sub(vec3(0, aShell.mul(aShell).mul(uFur).mul(K.droop), 0));
     vB = varying(vec4(nrm, 0));
   } else {
@@ -217,9 +219,11 @@ export function furShellNode(m, n, kind = 'dog') {
       const gc = floor(g0.mul(cD)).add(0.5).div(cD);
       gP = gc.add(g0.sub(gc).div(max(0.25, float(1).sub(vGroom.z.mul(vShell).mul(CLUMP.pull)))));
     }
-    const q = floor(gP.mul(D));
-    const len = fh(q);
-    let cut = vShell.greaterThan(0.01).and(len.lessThan(vShell.mul(0.92).add(0.06)).or(vShell.greaterThan(float(1.05).sub(fineS))));
+    const q = floor(gP.mul(D)).toVar('tsl_furQ');
+    const len = fh(q).toVar('tsl_furLen');
+    // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, q and len the fine cell's; else as they were)
+    const FC = furCloseTsl(gP, D, vShell, q, len);
+    let cut = FC.close.not().and(vShell.greaterThan(0.01).and(len.lessThan(vShell.mul(0.92).add(0.06)).or(vShell.greaterThan(float(1.05).sub(fineS))))).or(FC.cut);
     if (merged) cut = cut.or(vShell.greaterThan(0.01).and(fh(q.add(9.1)).greaterThan(vGroom.y)));
     If(cut, () => Discard());
     const N = normalize(vFN);

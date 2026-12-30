@@ -12,6 +12,7 @@ import { groomBare, resolveGroom } from '../sim/groom.js';
 import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
 import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
+import { FUR_CLOSE_GLSL, furCloseGlsl } from './furClose.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
@@ -352,6 +353,7 @@ varying vec3 vHair;
 varying vec4 vKindG;
 float beastCover = 0.0;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+${FUR_CLOSE_GLSL}
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -406,7 +408,8 @@ float worley(vec3 p) {
   // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
   float fine = smoothstep(${gl(HS.fine[0])}, ${gl(HS.fine[1])}, length(fwidth(cp)));
-  if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;
+  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were)
+  ${furCloseGlsl('cp', '1.0', 'vShell', 'q', 'len', `if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;`)}
   // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
   if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
   beastCover = 1.0 - fine;
@@ -440,7 +443,7 @@ float worley(vec3 p) {
       // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v5';
+  m.customProgramCacheKey = () => 'beast-hide-v6';
   m.userData.U = U;
   return m;
 }

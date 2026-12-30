@@ -27,7 +27,9 @@ test('the labels: Focus on, Head, Vocal sound, His face answers; each control wr
   assert.equal(R.labels.focus, 'Focus on');
   for (const k of ['focus', 'head', 'vocal', 'answer']) assert.ok(R.labels[k] && R.hints[k], k);
   assert.match(html, /const focusBox = labelled\('focus', focusSel\)/);
-  assert.match(html, /document\.body\.append\(focusBox\)/);
+  // (WP-HUMANLABFIX: in the bar's one column under Head, not a box of its own at a fixed place over the answer row)
+  assert.match(html, /if \(headBox\) headBox\.after\(focusBox\);/);
+  assert.ok(!html.includes('document.body.append(focusBox)') && !html.includes('top:76px'), 'no fixed Focus on box');
   assert.match(html, /bar\.prepend\(labelled\('head', \[headSel, headOut\]\)\)/);
   assert.match(html, /bar\.append\(labelled\('vocal', \[vocalSel, vocalPlay\], \{ hint: true \}\)\)/);
   assert.match(html, /bar\.append\(labelled\('answer', \[answerSel, answerOut\], \{ hint: true \}\)\)/);
@@ -286,7 +288,9 @@ test('the dog shown: the pane follows it (its facial and body expressions, its e
   assert.match(html, /lab\.headCloth\?\.hideHead\?\.\(dog && !close\)/);
   assert.match(html, /return creature\.show\(dog && !close\)/);
   assert.match(html, /creature\.update\(performance\.now\(\) \/ 1000, dt\)/);
-  assert.match(html, /if \(lab\.creature\?\.shown\) lab\.creature\.focus\(head\)/);
+  // (WP-HUMANLABFIX: framed by its own bounds, not at the man's head distance)
+  assert.match(html, /const CF = lab\.creature\?\.shown \? lab\.creature\.framing\(focusPart, camera\) : null;/);
+  assert.equal(cr.framing('head', null), null, 'not shown: no framing');
   assert.match(read('src/ui/headClothLab.js'), /hideHead: \(on\) => \(\(headHidden = !!on\), show\(\), headHidden\)/);
   const src = read('src/ui/humanLabCreature.js');
   assert.match(src, /D\.poseDogMood\(F, d, t, L\)/, 'drawn as the game draws a dog\'s mood');
