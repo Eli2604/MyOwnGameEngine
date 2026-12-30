@@ -3922,6 +3922,13 @@ export const CHECKS = {
         'Back the camera off: the horse\'s highlight softens to about a third where the hairs are too fine to see; the coat still reads sleek.',
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
+    { wp: 'WP-PILELOOK', title: 'The faux fur mantle and the sequinned dress from the library; the fur\'s pile casts its shadow close up', link: '/?mode=rig&quality=ultra',
+      steps: ['In the 🦴 Rig, on a man in the sun, Gear › garments: put on **Faux fur mantle** (kit/garments/fur-mantle), with no change in Objects. Close up (under 2 m) its pile stands off the cloth in strands.',
+        'Look at his chest and upper arms under the mantle\'s edge and at the ground shadow: the fur\'s edge casts a soft, fuzzy shadow a little beyond the cloth\'s (not a hard cloth edge). Step back past 3 m: the shells and their shadow go together; the mantle\'s own shadow stays.',
+        'The same with `&quality=high` (the same soft fringe), then `&quality=medium`: the shells are still drawn within 1.6 m but cast no shadow (the garment\'s own only). Note the frame time on ultra with and without the mantle: no big jump.',
+        'Take the mantle off and put on **Sequinned dress** (kit/garments/sequin-dress) on a woman: its sequins glint by the tier, the dust between them close up on ultra and high.',
+        'The same with `&stagegpu=webgpu`: the same shadow fringe on high and ultra.'],
+      answer: 'Does the fur\'s pile shadow read as fur (soft, fuzzy) and is its strength right (too dark, too faint)? Do the mantle and the dress look good as library garments (colour, cut, fit)?', state: 'waiting' },
   ],
   // ---- every animal close up as the dog (WP-ANIMALHEADS, round 403)
   'FEAT-470': [

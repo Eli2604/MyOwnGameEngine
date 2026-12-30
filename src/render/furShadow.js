@@ -15,30 +15,35 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
  *
  *   furShellDepth({ key, decl, vertex, uniforms, shell })   the shells' depth material: decl the vertex declarations,
  *                                                           vertex the offset (in begin_vertex, as the colour pass's),
- *                                                           shell the GLSL of how far out (0 the skin .. 1 the tips)
+ *                                                           shell the GLSL of how far out (0 the skin .. 1 the tips);
+ *                                                           optional (WP-PILELOOK, a garment's pile): cover, a vertex
+ *                                                           GLSL 0..1 times the opacity (its strands' share); keep, a
+ *                                                           vertex GLSL bool: false, the shell left out of the pass
  *   furShadow(mesh, depth, { own })                         a coat's mesh given it (now and on each switch); own: its
  *                                                           castShadow follows the switch too (an ape's fur, none before)
  *   furDepthAlpha(shell)                                    a shell's opacity in the shadow (the tests; the shader's)
  */
 export const FUR_SHADOW = FUR_RULES.shadow;
 /** A shell's opacity in the shadow map: the skin whole, past it opacity × (1 − how far out)^fade. */
-export const furDepthAlpha = (shell) => (shell <= 0.001 ? 1 : FUR_SHADOW.opacity * Math.pow(Math.max(0, 1 - shell), FUR_SHADOW.fade));
+export const furDepthAlpha = (shell, cover = 1) => (shell <= 0.001 ? 1 : FUR_SHADOW.opacity * Math.pow(Math.max(0, 1 - shell), FUR_SHADOW.fade) * cover);
 
-export function furShellDepth({ key, decl, vertex, uniforms = {}, shell = 'aShell' }) {
+export function furShellDepth({ key, decl, vertex, uniforms = {}, shell = 'aShell', cover = null, keep = null }) {
   const m = new THREE.MeshDepthMaterial();
   m.name = 'furShellDepth';
   patchShader(m, 'fur:depth:' + key, (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${decl}\nvarying float vFurSh;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}\nvFurSh = ${shell};`);
+      .replace('#include <common>', `#include <common>\n${decl}\nvarying float vFurSh;${cover ? '\nvarying float vFurCv;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex}\nvFurSh = ${shell};${cover ? `\nvFurCv = ${cover};` : ''}`);
+    // (WP-PILELOOK: a shell left out of the pass, its triangle collapsed to one point off the map: no fragment drawn)
+    if (keep) sh.vertexShader = sh.vertexShader.replace('#include <clipping_planes_vertex>', `#include <clipping_planes_vertex>\nif (!(${keep})) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFurSh;\nfloat furIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }')
+      .replace('#include <common>', (cover ? '#include <common>\nvarying float vFurCv;' : '#include <common>') + '\nvarying float vFurSh;\nfloat furIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }')
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
 // (the skin whole; a shell past it at its opacity, less the farther out: rules fur.json shadow)
-if (vFurSh > 0.001 && ${FUR_SHADOW.opacity.toFixed(3)} * pow(max(0.0, 1.0 - vFurSh), ${FUR_SHADOW.fade.toFixed(3)}) <= furIgn(gl_FragCoord.xy)) discard;`,
+if (vFurSh > 0.001 && ${FUR_SHADOW.opacity.toFixed(3)} * pow(max(0.0, 1.0 - vFurSh), ${FUR_SHADOW.fade.toFixed(3)})${cover ? ' * vFurCv' : ''} <= furIgn(gl_FragCoord.xy)) discard;`,
       );
   });
   m.customProgramCacheKey = () => `fur-depth-${key}-v2`;

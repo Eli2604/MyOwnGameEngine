@@ -28,6 +28,10 @@
  *    pistol's frame as the leather holster is, kit.json holsters.duty; kit/tools/duty-belt: the black nylon duty belt
  *    fitted round his hips with its buckle, keepers, the cuff case, the radio pouch with its radio and the torch pouch with
  *    its torch, kit.json accessories.dutyBelt), worn by the patrol officer and the riot police;
+ *  - the cloths beyond the weaves as ordinary library garments (WP-PILELOOK, the user's answer 901): a faux fur mantle
+ *    (kit/garments/fur-mantle: the mantle's pattern in faux fur, its pile's shells close up) and a sequinned dress
+ *    (kit/garments/sequin-dress: the pattern clothes' dress template, sim/clothPattern.js, in glitter cloth), draped as the
+ *    kit's cloth is, their cloth kind in entry.garment.cloth (operator/garmentWear.js draws it: operator/clothPile.js);
  *  - made here from numbers (WP-PHONECALL, FEAT-458): a smartphone (kit/tools/cellphone: a slab with rounded corners and
  *    edges, its glass screen on the front, the camera island on its back, its side keys), held in the hand through the
  *    phone clips (operator/phoneHold.js; src/files/rules/phoneCalls.json).
@@ -41,7 +45,8 @@
  *                                             across the stock's deck and its string to the prod's tips, WP-XBOW;
  *                                             flintlock, holster: the pirate's own, WP-REBASE;
  *                                             duty-holster, duty-belt: the police's, WP-KITPIC;
- *                                             cellphone: the phone, WP-PHONECALL)
+ *                                             cellphone: the phone, WP-PHONECALL;
+ *                                             fur-mantle, sequin-dress: the cloths beyond the weaves, WP-PILELOOK)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -113,6 +118,14 @@ const CLOTH = {
   surcoat: { id: 'kit/garments/surcoat', name: 'Surcoat', label: 'Surcoat', kind: 'vest', off: 0.016, kg: 1, tags: ['garment', 'cloth'] },
   tabard: { id: 'kit/garments/tabard', name: 'Tabard', label: 'Tabard', kind: 'vest', off: 0.016, kg: 0.8, tags: ['garment', 'cloth'] },
   hood: { id: 'kit/headgear/hood', name: 'Hood', label: 'Hood', kind: 'headwear', off: 0.012, kg: 0.3, tags: ['garment', 'cloth'] },
+  // (WP-PILELOOK, the user's answer 901: the cloths beyond the weaves on ordinary library garments, so their looks show
+  // without a garment's cloth changed in Objects: the mantle's pattern in faux fur; the pattern clothes' dress in glitter.
+  // template: a sim/clothPattern.js CLOTH_TEMPLATES key (else the kit's pattern, piece); mat, col: its cloth and colour;
+  // no off: drapeGarment's own stand-off over the bare body, the kind's in the tag)
+  'fur-mantle': { id: 'kit/garments/fur-mantle', name: 'Faux fur mantle', label: 'Mantle', kind: 'cloak', piece: 'mantle', mat: 'fauxFur', col: '#d9cdb8', off: 0.016, kg: 2.1, tags: ['garment', 'cloth', 'cloak', 'fur', 'faux fur'],
+    notes: 'A mantle in faux fur, a short cape over the shoulders (the mantle\'s pattern), worn through the garment fit; close up its pile stands off it in shells (operator/clothPile.js: by the quality tier and the distance) and casts its shadow on the tiers whose hair casts one.' },
+  'sequin-dress': { id: 'kit/garments/sequin-dress', name: 'Sequinned dress', label: 'Dress', kind: 'dress', template: 'dress', mat: 'glitter', col: '#8a1c3c', kg: 0.9, tags: ['garment', 'cloth', 'dress', 'glitter', 'sequins'],
+    notes: 'A dress in glitter cloth (the pattern clothes\' dress), worn through the garment fit: its sequins glint by the quality tier and the distance, the glitter dust between them close up (operator/clothPile.js).' },
 };
 // (the cloth over a breastplate: as drapedPiece draped it over the plate, its stand-off (0.016 + the plate's 0.04) and
 // the plate's shape (operator/kitGear.js BREAST_SDF); its pattern the same one's)
@@ -123,12 +136,14 @@ for (const k of ['cloak', 'mantle', 'surcoat', 'tabard']) {
 if (Object.keys(CLOTH).some(want)) {
   const { kitClothPattern, BREAST_SDF } = await import('../src/operator/kitGear.js');
   const { drapeGarment } = await import('../src/sim/clothDrape.js');
+  const { templateGarment } = await import('../src/sim/clothPattern.js');
   for (const [k, C] of Object.entries(CLOTH)) {
     if (!want(k)) continue;
-    const piece = C.piece ?? k;
-    const gm = kitClothPattern(piece);
+    const piece = C.piece ?? C.template ?? k;
+    const gm = C.template ? templateGarment(C.template, { ...(C.col ? { col: C.col } : {}), ...(C.mat ? { mat: C.mat } : {}) }) : kitClothPattern(piece, C.col ?? null);
+    if (C.mat) gm.mat = C.mat;
     // (as operator/clothFigure.js drapedPiece drapes a piece: its stand-off (the armour under it), its h and steps)
-    const D = drapeGarment(gm, { off: C.off, ...(C.plate ? { extra: BREAST_SDF } : {}), h: 0.03, steps: 60 });
+    const D = drapeGarment(gm, { ...(C.off != null ? { off: C.off } : {}), ...(C.plate ? { extra: BREAST_SDF } : {}), h: 0.03, steps: 60 });
     const uv = new Float32Array(D.n * 2);
     for (let i = 0; i < D.n; i++) (uv[i * 2] = (D.uv?.[i * 2] ?? 0) + 4 * (D.panel?.[i] ?? 0)), (uv[i * 2 + 1] = D.uv?.[i * 2 + 1] ?? 0);
     const mesh = {
@@ -138,7 +153,7 @@ if (Object.keys(CLOTH).some(want)) {
     };
     const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece }, off: C.off, ease: 1 });
     const E0 = await entryOf(C.id, C.name, C.tags, C.kg);
-    const E = { ...E0, garment, notes: E0.notes ?? C.name };
+    const E = { ...E0, garment, notes: E0.notes ?? C.notes ?? C.name };
     await store.save(E, { register: false });
     await saveDesign(store, mesh, { entry: E, name: C.name, design: { crease: 180 } });
     await writeOut(C.id);

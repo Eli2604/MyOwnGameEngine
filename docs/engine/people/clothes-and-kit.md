@@ -605,8 +605,23 @@ hides his kit, or while a loose part is simulated close up, there are no shells 
 
   The shells are drawn only on his close meshes, while the garment's skinned mesh is drawn, within the tier's
   `near` (ultra 3 m, high 2.5, medium 1.6; none on low and lowest). The count is the tier's (8, 6, 3) × the cloth's
-  share (faux fur all, mohair and angora half, at least two), stepping down over the last 30 % of that range. They
-  cast no shadow (like the hair's shells), on a pattern garment and a worn library garment alike.
+  share (faux fur all, mohair and angora half, at least two), stepping down over the last 30 % of that range.
+- **The pile's shadow** (FEAT-469, WP-PILELOOK, round 406; the user's answer 900). On the tiers whose hair and coat cards
+  cast theirs (shadows.json tiers' `cards`: high and ultra) the pile's shells cast as drawn, on a pattern garment and a
+  worn library garment alike, on WebGL and WebGPU. It is the fur shells' own depth material (render/furShadow.js
+  `furShellDepth`, and its switch with the cards' tier) given the pile's offset (operator/clothPile.js `pileDepth`: the
+  colour pass's, without the trace map's frizz) and two additions there: `cover`, the cloth's strand share (`dens`)
+  times the fur's opacity, and `keep`, which leaves shells out of the pass. Only every ceil(drawn ÷
+  clothKinds.json `pileShadow.shells`)-th shell from the innermost casts (at most 3; the rest collapse in the vertex
+  stage, so they cost no fragments). On WebGPU its port does the same (render/tslGroom.js `pileCast`: the
+  castShadowPositionNode and the shadow pass's dither, tslLook.js `shellShadow` with its cover). There is a shadow only
+  where the shells are drawn (the tier's `near`, his close meshes), and no shadow on medium and below. The hair's own
+  shells still cast none.
+- **Library examples** (WP-PILELOOK; the user's answer 901). Two ordinary library garments show these looks without
+  changing a cloth in Objects: `kit/garments/fur-mantle` (the mantle's pattern in faux fur) and
+  `kit/garments/sequin-dress` (the pattern clothes' dress template in glitter cloth). Both are draped on the bind pose
+  as the kit's cloth is (scripts/bakeWornGear.mjs `CLOTH`: `template`, `mat`, `col`), with their cloth in the
+  entry's `garment.cloth`.
 - **Where the cloths are chosen.** The Rig's 👕 Cloth picker and the assistant (`listLooks`, `dressAgent`) read the
   table. A worn library object's garment tag (objects/garmentTag.js) accepts every cloth of the table and reads
   glitter (sequin, glitter, lamé), faux fur (fur, shearling, plush), mohair and angora from a piece's name.

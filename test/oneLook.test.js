@@ -61,7 +61,8 @@ test('a worn library garment: its pile\'s shells and its glitter by the tier, th
   assert.ok(fur.pile?.visible, 'the faux fur\'s pile drawn close up');
   assert.equal(fur.pile.parent, body, 'beside its garment');
   assert.equal(fur.pile.geometry.instanceCount, pileShells(pileOf('fauxFur'), T.shells) - 1);
-  assert.equal(fur.pile.castShadow, false, 'no shadow, as the pattern garments\' piles');
+  // (WP-PILELOOK: its shadow by the cards' tier, as the pattern garments' piles: none on medium; test/clothPileShadow.test.js)
+  assert.equal(fur.pile.castShadow, false, 'no shadow on medium, as the pattern garments\' piles');
   assert.equal(glt.mat.userData.cloth.uGlt2.value.x, T.glitter, 'the sequins\' share the tier\'s');
   assert.equal(glt.mat.userData.cloth.uGlt2.value.y, T.dust);
   // his kit hidden (the Rig's sculpt mode): none
