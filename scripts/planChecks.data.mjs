@@ -3160,6 +3160,12 @@ export const CHECKS = {
       steps: ['Open the link: a man in gym clothes with his body hair: on his chest, down his belly\'s middle, his forearms and his legs, in his armpits when he lifts his arms. It should look as it did before this change (no chest band of a different shape, no hair past his wrists but the backs of his hands).', 'Add &hairZone=chest:shave: his chest and belly bare (no paint, no hair cards close up), his arms and legs as before; the edge of the shaved part soft.', 'Change it to &hairZone=armL:shave: his left arm bare from the shoulder to the wrist (no paint, no cards), the right arm still hairy.', 'Walk close to the chest and to the forearm (or &dist=0.6): the short hair cards close up grow only where the paint shows hair; none on the shaved part.', 'Add &stagegpu=webgpu to each: the same hair as on WebGL.', 'In the Rig on a man: ✂ Groom, 🌱 Where it grows, zone chest: 🪒 Shave a patch on his chest, then set the zone arms\' Length longer and Turn to one side: the patch bare, the arm hair longer and lying turned (close up).'],
       answer: 'Is his body hair the same as before with nothing painted; are the shaved chest and the shaved left arm bare (paint and cards), with soft edges, the same on WebGL and WebGPU; do a zone\'s length and turn show? What looks wrong (a seam on the side or the shoulder, hair inside clothes, the wrong arm): where?', state: 'waiting' },
   ],
+  // ---- body hair that rises in the cold and lies flat when wet (WP-HAIRCOLD, round 370)
+  'FEAT-421': [
+    { wp: 'WP-HAIRCOLD', title: 'Body hair raised in the cold, plastered flat when wet, on WebGL and WebGPU', link: '/human.html?dress=gym&bodyHair=1&cold=1&dist=0.6',
+      steps: ['Open human.html?dress=gym&bodyHair=1&dist=0.6 and look at his forearm close up: the short hairs lie along the arm towards the hand, the painted hair under them in long fine lines.', 'Add **&cold=1**: goose bumps on the skin, and the hairs stand up off the skin (the hair cards tilted up from their roots, the painted hair in short dashes rather than lines, a little more fuzz where the arm turns away from you).', 'Add **&bodyWet=1** too (cold and wet): the hairs lie flat again, darker, clumped and glossy; with &bodyWet=1 alone the same flat wet hair as before this change.', 'Walk back (&dist=2, &dist=5): the raised hair fades with the distance (the cards go first, then the paint\'s dashes); far off nothing differs.', 'With **&cold=1&shower** (the water from above, running down): the hairs on his chest and arms go flat and dark first while those on his shins still stand up dry, then they follow as the water reaches them: each part as wet as itself, not all as wet as his wettest place.', 'Add &stagegpu=webgpu to each: the same on WebGPU (without the fuzz).'],
+      answer: 'Does his body hair stand up in the cold and lie flat when wet, close up and fading with distance, the same on WebGL and WebGPU? Is the lift too much or too little (about 50° off the skin at full cold)? Anything wrong (hairs floating off the skin, the head hair or brows moving, wet hair standing up): where?', state: 'waiting' },
+  ],
   // ---- hair grown on any library object where it is painted (WP-HAIRZONE6, round 294)
   'FEAT-422': [
     { wp: 'WP-HAIRZONE6', title: 'A beard painted on a bust with no hair piece (📦 Objects › Hair › 🌱), saved with it', link: '/?mode=objects',
@@ -3514,5 +3520,51 @@ export const CHECKS = {
         'High: a little fewer glints, less dust, a thinner pile. Medium: fewer glints, no dust, a short pile only very close. Low: a few glints, the fur flat (its colour and its rim, no strands). Lowest: the dress is satin with no glints.',
         'On Ultra walk the camera back from 1 m to 30 m: the pile goes first (past 3 m), the dust with it, the sequins fade out towards 30 m.'],
       answer: 'Is each tier visibly different and still right for what it is? Does the glitter twinkle as you turn the camera and the sun?', state: 'waiting' },
+  ],
+  // ---- cables from curves and edges, hanging, hooks anywhere, many at once, in both editors (WP-CABLES3, round 365)
+  'FEAT-395': [
+    { wp: 'WP-CABLES3', title: 'A curve in the scene, a cable along it that follows it when its points are dragged', link: '/?mode=edit',
+      steps: ['Edit world: + Add › Other › **Curve**, click the ground. A blue arc is drawn; click its line: it turns pink and shows orange handles at its four points with a dashed control polygon.',
+        'Drag a handle: the point moves in the plane facing you (hold Shift to put it onto what is under the pointer). Ctrl+Z puts it back in one step.',
+        'Properties › **🔌 A cable along it**: a cable lies along the arc. Drag a handle again: the cable follows the curve. Play: it hangs on its curve nodes.',
+        'With the 🔌 Cable tool, node kind **curve**: click near the curve\'s end (it snaps: the hint says "on its end"), then near its middle: the cable runs along the curve between the two clicks. Change the curve\'s kind to nurbs or poly in Parameters: the line and the cable change with it.'],
+      answer: 'Are the curve and its handles easy to see and drag? Does the cable follow it as you expect?', state: 'waiting' },
+  ],
+  'FEAT-397': [
+    { wp: 'WP-CABLES3', title: 'A cable laid along a mesh\'s edges (a chain, a loop) in the scene and in the Objects editor', link: '/?mode=edit',
+      steps: ['Place a library object with sharp edges (a crate, a table). 🔌 Cable, node kind **edges**, Edges: **chain**. Click near one of its edges, then Enter: a cable runs along that edge and on round the straight-on edges, pinned at each vertex. Try **loop** on a round rim, **edge** for one edge.',
+        'Move the object with the gizmo: the cable moves with it.',
+        'On a terrain: tick **Edges: every edge** and click the ground: a cable along the grid\'s lines.',
+        'Objects editor (📦, any object with a mesh), Physics › 🔌 Lines on, Click to **📐 Lay a line along edges**: click an edge: a line along it, drawn in its kind\'s colour.'],
+      answer: 'Do the edges picked match what you meant (where it bends)? Should the chain go further or stop sooner?', state: 'waiting' },
+  ],
+  'FEAT-398': [
+    { wp: 'WP-CABLES3', title: 'Hanging cables: between two objects, and from one object down (coiled at its foot)', link: '/?mode=edit',
+      steps: ['Place two poles (or crates) apart. 🔌 Cable, Properties › Lay: **hang**, slack 0.1. Click one pole, then the other, Enter: the cable is laid sagging between them (its catenary). Play: it swings, not snapping straight.',
+        'Lay: hang again, click one pole only, set its drop 2 and its length 4, tick coiled, Enter: a cable hangs down 2 m and the rest lies coiled at its foot.',
+        'Move a pole with the gizmo: the cable\'s end follows it.',
+        'Objects editor, 🔌 Lines, Click to **〰 Hang a line**: click a part, Enter: a line hangs from it; click two parts, Enter: it sags between them.'],
+      answer: 'Does the sag look right for the slack? Is one-anchor hanging (and the coil) what you wanted?', state: 'waiting' },
+  ],
+  'FEAT-403': [
+    { wp: 'WP-CABLES3', title: 'Many cables at once: width, profile, kind', link: '/?mode=edit',
+      steps: ['Make three cables (two of kind cable, one wire). Select one: Properties › **Many cables at once**, Which: **all**, set width 0.03: all three change in one step (Ctrl+Z puts them all back).',
+        'Which: **same kind**: only those of the selected one\'s kind change. Which: **ticked**: tick two in the list, change the profile: only those.',
+        'Objects editor: with two lines or more, the **All lines** row: a kind, a diameter, a slack, Apply.'],
+      answer: 'Is choosing which cables change clear enough? Would you rather select several in the view?', state: 'waiting' },
+  ],
+  'FEAT-404': [
+    { wp: 'WP-CABLES3', title: 'A cable\'s point attached to an object afterwards; a stretch held along it', link: '/?mode=edit',
+      steps: ['Lay a cable with two plain points on the ground. Select it: Properties › Hooks (path nodes) › node 2 › **📎 Attach to an object (click it)**, then click a crate: the end jumps to where you clicked on it.',
+        'Move the crate: the end follows. **Let go of its object**: it stays where it is, a plain point.',
+        'Lay a cable with three nodes over an object, tick **Held along to the next node** on node 1: in Play that stretch stays straight along it while the rest sags.'],
+      answer: 'Does attaching by a click feel right? Is the segment (held along) useful as it is?', state: 'waiting' },
+  ],
+  'FEAT-407': [
+    { wp: 'WP-CABLES3', title: 'Hooks anywhere on a cable, by clicking it; taken off by clicking them', link: '/?mode=edit',
+      steps: ['Select a cable: Properties › **🪝 Hooks in the view**: a new hook **load**, 20 kg, **🪝 Click on the cable to hook it**. The cable\'s nodes are drawn; click on the middle of the cable: a yellow ring there (a node put in).',
+        'Play: the cable dips under the load there. Back in Edit, click the hook again: it is taken off with its node. Esc ends the hooking.',
+        'Objects editor, 🔌 Lines, Click to **🪝 Hooks on a line**: click on a line: a hook there; click it again: off.'],
+      answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
   ],
 };
