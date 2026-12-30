@@ -588,9 +588,10 @@ export function hairCardNode(m, n) {
     return vec4(0, 0, 0, 1);
   })();
   const colour = Fn(() => {
-    // the cap: strands combed along it about a millimetre apart, opaque inside the hairline
+    // the cap: strands combed along it about half a millimetre apart (WP-SCALPHAIR: hairCards.json cap.stripes, was 900), opaque
+    // inside the hairline
     const capS = vCapS.div(max(length(vCapS), 1e-6));
-    const hcX = dot(vCapP, capS).mul(900), hcK = floor(hcX);
+    const hcX = dot(vCapP, capS).mul(HAIR_CARDS.cap.stripes ?? 900), hcK = floor(hcX);
     const fine = clamp(float(1.6).sub(fwidth(hcX)), 0.0, 1.0), hR = hcHash(vec2(hcK, 3.1));
     const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
     const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
@@ -613,10 +614,12 @@ export function hairCardNode(m, n) {
     let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
     depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
     // (WP-AGESKIN2: the strand's own shift faded to the lock's mean where the strands are finer than a pixel)
-    sid.assign(select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y)))));
+    // (WP-SCALPHAIR: the cap's strands each their own shift, the stripe's hash)
+    sid.assign(select(cap, hR, select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y))))));
     // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2; WP-AGESKIN2:
     // by the fragment's own coverage, a strand's faint edge not lit as a whole strand)
-    specK.assign(select(fly, clamp(vLay.w, 0.0, 1.0), float(1)).mul(smoothstep(edge.y, edge.z, a)));
+    // (WP-SCALPHAIR: the cap, the roots under the cards, its share cap.spec, alphaI.w: whole, a broad sheen read as a pale bare scalp)
+    specK.assign(select(cap, alphaI.w, select(fly, clamp(vLay.w, 0.0, 1.0), float(1))).mul(smoothstep(edge.y, edge.z, a)));
     // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha (WP-AGESKIN2: sharpened first)
     const sa = smoothstep(solid.y, solid.z, a);
     a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);

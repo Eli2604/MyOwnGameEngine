@@ -498,6 +498,14 @@ export const CHECKS = {
     { wp: 'WP-HAIRSWING', title: 'Hair blown by the wind', link: '/human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9',
       steps: ['Open the link (WP-HUMANPOSE: human.html\'s &wind=<m/s>[,<heading>[,<gust>]], the controls tab\'s Wind slider): his long hair blows across the view, from his right to his left, moving with the gusts. Then &wind=12 (stronger), &wind=6,180 (from behind: blown forward round his head) and &wind=0 (still: it hangs); &hair=ponytail&wind=6 and &hair=braids&wind=6 (the braids heavier, blown less); &hair=long&wind=6&wet=1 (wet: hangs heavier, moves less).', 'Then a scene with a strong wind (?scene=winterPass, dunes, or any scene with Edit world\'s weather wind set to 10 m/s): close to a figure with long hair or a ponytail.', 'The hair bends downwind and moves with the gusts; under a hat, a hood or a helmet much less; wet hair (rain) hangs heavier and moves less.', 'Short hair and stubble: at most a slight sway; the long hair never blown through the body.'],
       answer: 'Does the wind move the hair as it should (direction, gusts, sheltered, wet)?', state: 'waiting' },
+    // (WP-SCALPHAIR, round 376: the lead's shot of the man's short hair as flakes with a pale scalp between them)
+    { wp: 'WP-SCALPHAIR', title: 'The man\'s short hair a whole head of hair close up, the same on every open', link: '/human.html?dress=gym&dist=0.6',
+      steps: ['Open the link and wait till the info line in the bottom left says "ICT head" (the hair is in: `faceLab.ready` and `faceLab.settled` in the console are true).',
+        'His short hair: one head of hair over the whole scalp, dark brown, strands lying back from the crown; between the cards the hair\'s dark roots, not a pale or shiny patch of scalp; the highlight broken along the strands, not one smooth band.',
+        'The hairline at the forehead and the temples: fine, short hairs thinning into the skin, not a comb of square teeth, not a speckle of single pixels, no wall of flakes hanging over the forehead.',
+        'Reload the page twice and then open `/human.html?dress=gym&dist=0.6&cold=1&bodyHair=1`: his scalp hair the same each time (the cold raises his body hair and chaps his lips, not his scalp hair).',
+        'Then `&quality=high` and `&quality=ultra` (two and three layers of cards): fuller, still no scalp between them; and `&dist=2`: the hair a smooth cap, no stripes.'],
+      answer: 'Does his short hair read as a whole head of hair close up (no scalp between the strands, a soft hairline)? Was it the same on every open and with the cold?', state: 'waiting' },
   ],
   'FEAT-284': [
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/human.html?quality=high&dist=1',
