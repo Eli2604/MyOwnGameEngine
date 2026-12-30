@@ -1,0 +1,28 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "waystone",
+ "label": "Waystone (a carved standing stone with a fire on it)",
+ "about": "A carved standing stone with a fire burning in an iron basket on it (a heater with its light), where the way out to the colossus starts; with `to`, a portal (as a signpost's: E there takes you on). Where you come ashore in its place (its walk-in start), a few steps inland of it, facing out along `facing`. The sea colossus of the Fantasy world (its place `colossus`) and the way out to it: a robed giant of carved stone on a rock in the sea, a causeway of stone blocks out to it, awash, and the waystone on the beach where it starts (three model files: seaColossus, causeway, waystone).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 9c705e08 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs seaColossus`; read by models/primFile.js. Made with its fire, a portal and a start (`bake`): the placement's put on them by its hooks."
+ },
+ "free": ["lit","to","label","start","facing"],
+ "bake": {"lit":true,"to":"there","start":true},
+ "params": {
+  "height": {"value":2.4,"min":1,"max":5,"step":0.1,"label":"Height (m)"},
+  "lit": {"value":true,"label":"Its fire burning"},
+  "to": {"value":"","label":"Place it takes you to (none: a marker)"},
+  "label": {"value":"Waystone","label":"What it says (its hint)"},
+  "start": {"value":true,"label":"Where you come ashore in its place (walk-in start)"},
+  "facing": {"value":180,"min":-180,"max":180,"step":5,"label":"Coming ashore: facing (degrees)"}
+ },
+ "hooks": {
+  "set": [
+   {"in":"portals[]","fields":{"r":"=max(1.2,$h*3)","to":"$to","label":"$label"}},
+   {"in":"spawn","when":"start","fields":{"yaw":"=$facing*pi/180"}}
+  ],
+  "drop": [{"key":"heaters","unless":"lit"},{"key":"portals","unless":"to"},{"key":"spawn","unless":"start","delete":true}]
+ }
+}

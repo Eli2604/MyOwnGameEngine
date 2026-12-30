@@ -38,7 +38,7 @@ dustRay(w, o, d, reach); layerAt(w, x, y, z); uncovered(patch, k); dustLayerStat
   round it.
 - **What it hides** (`under`): the share uncovered (cells thinner than 0.7 of the opaque thickness); at half, a
   `dustRevealed` event (the HUD: "A treasure map shows under the dust"; the walk says it once).
-- **The models' covers** (`dustCovers`, `settle` in a model's build: models/dustyAltar.js) are queued by
+- **The models' covers** (`dustCovers`, `settle` in a model's build: library/models/dustyAltar.json) are queued by
   models/voxelizer.js and laid when the world is whole (`layPending`).
 
 ## Drawn by distance (render/dustLayer.js, render/settleCover.js)

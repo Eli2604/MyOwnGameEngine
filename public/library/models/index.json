@@ -1,4 +1,6 @@
 {
  "about": "The models whose definition is a file (FEAT-200, WP-MODELFILES): each <model>.json here holds its label, its parameter list (the editor's knobs) and its behaviour hooks as data; its shape is a library object (its `shape`). Read by src/files/modelFiles.js, made a model by src/models/fileModel.js. Format: docs/engine/world/models.md (Model files).",
- "models": ["catacombs", "catapult", "church"]
+ "models": [
+  "catacombs", "catapult", "church", "castle", "castleCourt", "cryptChapel", "dustyAltar", "fairground", "frigate", "hallway", "riverCamp", "seaColossus", "causeway", "waystone", "shipSection", "spaceship", "spout", "hoseJet", "sluice", "waterWheel", "tipFrame", "flume", "cistern", "weir", "canalLock", "culvert", "carrierBelow", "hqBuilding", "barracks", "helipad", "guardPost", "guardedOffice"
+ ]
 }

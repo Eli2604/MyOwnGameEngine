@@ -21,7 +21,7 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
     land of several places: the dragon island (hills, a canal, a pond, a gothic church under construction, a campfire,
     a house, the volcano, the waterfall with its walkway, river and mill, the dragons) with the catacombs of limestone
     and stacked bones under the church (torches, guards); the harbour village where you arrive (its landing stage, a
-    boat round the coast) with the smithy off its square; a castle on a hill (`models/castle.js`: curtain walls,
+    boat round the coast) with the smithy off its square; a castle on a hill (`library/models/castle.json`: curtain walls,
     towers, a gatehouse with a portcullis and gates, the keep, a timber hall and stables) and below it the forest fire
     in fog in the valley; roads join them (signposts: E), the ground between the places drawn from the same height
     function as their voxels;

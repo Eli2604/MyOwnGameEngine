@@ -18,7 +18,6 @@
  *    corridor to a glazed back door.
  */
 import { lampDir } from './floodLight.js';
-import { primModel } from './primFile.js';
 
 export const CAMERA_KINDS = { fixed: 'Fixed (a view cone)', pan: 'Pan (sweeps its arc)', dome: 'Dome (all round under it)' };
 export const HARDENING_NAMES = { plain: 'Plain housing', vandal: 'Vandal-proof dome', armoured: 'Armoured housing' };
@@ -151,14 +150,6 @@ export const OFFICE = {
   office: [2, 1.5, 7, 4.5],
 };
 
-// (its shape is a file now: FEAT-200, WP-E; what its builder laid at 7ee04adf for the scene's colour and its defaults,
-// generated/guardedOffice/<hash>-h<cm>: tools/authoring/primFiles.mjs guardedOffice; read by models/primFile.js)
-const guardedOffice = primModel('guardedOffice', {
-  label: 'Guarded office (lobby, guard room, server room, corridor)',
-  params: {
-    wallMaterial: { value: 'concrete', options: ['concrete', 'brick'], label: 'Walls' },
-    color: { value: '#c9c4b6', color: true, label: 'Wall colour' },
-  },
-});
-
-export const SURVEIL_MODELS = { cctv, powerCabinet, serverRack, monitorWall, mirror, guardedOffice };
+// (the guarded office itself: a model file, public/library/models/guardedOffice.json, over its baked file; FEAT-200,
+// WP-MODELFILES2; models/index.js puts it beside these)
+export const SURVEIL_MODELS = { cctv, powerCabinet, serverRack, monitorWall, mirror };

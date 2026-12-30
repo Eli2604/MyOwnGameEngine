@@ -39,7 +39,7 @@ export function jointValue(J, v) {
 }
 
 /**
- * The frigate drawn (models/frigate.js; its layout src/vehicles/ship/frigateLayout.js), in the ship's frame
+ * The frigate drawn (library/models/frigate.json; its layout src/vehicles/ship/frigateLayout.js), in the ship's frame
  * (x forward, y up from the waterline, z to port) under one group the props renderer places:
  *
  *  - the hull (render/frigateHull.js) over its voxels, following them as they char and burn

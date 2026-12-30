@@ -6,7 +6,7 @@ import { simRandom } from './rng.js';
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * The castle's court (models/castleCourt.js, PLAN3 BR): its fountain and its drawbridge. Pure
+ * The castle's court (library/models/castleCourt.json, PLAN3 BR): its fountain and its drawbridge. Pure
  * logic, no three.js (render/castleCourt.js draws them).
  *
  * The fountain (w.fountains): lion heads on a carved wall jetting arcs of water into a pond of

@@ -3154,6 +3154,14 @@ export const CHECKS = {
         'In Edit world pick the catacombs: its Parameters list as before, and a last line **Its file** shows generated/catacombs/…; set Passages along X to 5: Its file says it needs a bake and gives the command (node tools/authoring/primFiles.mjs catacombs); the catacombs lay nothing until that is run. Put it back to 4.',
         'Open `/?scenario=cenote`: the sinkhole, its pool, the stair, the flooded passage to the sea, the jumper and the diver as before.'],
       answer: 'Do the catacombs, the catapult, the church and the cenote look and play as before? Is the editor\'s "needs a bake" line for an unbaked setting clear enough, or should the editor bake it itself?', state: 'waiting' },
+    { wp: 'WP-MODELFILES2', title: 'The castle, the water works, the fairground, the frigate and the carrier from their model files, as before', link: '/?scenario=castleCourt',
+      steps: ['Open the link: the pond, the fountain wall\'s lion spouts pouring (the middle one a little more), the ditch and the drawbridge; E at the windlass raises and lowers it; the portcullis and gates as before.',
+        'Open `/?scenario=waterWorks`: the pumps, the hose jet knocking crates, the sluice gate letting go and the pond\'s surge, both wheels turning (drawn as wheels, no voxels), the flumes, the cistern and its keeper as before.',
+        'Open `/?scenario=fairground`: the balloons on the cart and the board, darts and shots bursting them, the jellies, the water bed, the balls, the sandbags, the man with his balloon.',
+        'Open `/?scenario=frigate` (at her berth: walk her decks; E at the entry port takes you down into the boat) and `/?scenario=harbour` (ships at sea under way).',
+        'Open `/?scenario=carrier`: go below deck by the hatch: the server room\'s fire after ~25 s, the gas line bursting after ~150 s, the sprinklers; the lower decks\' fuel line bursting and flooding; the base on the islet (headquarters door, guard post barrier).',
+        'In Edit world pick a castle, a sluice and the frigate: their Parameters list as before (the frigate\'s flag lists the nations), Its file shows their baked file (none for the sluice: a layout).'],
+      answer: 'Do these scenes look and play as before?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

@@ -1,0 +1,87 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "waterWheel",
+ "label": "Water wheel (undershot or overshot; on a water path)",
+ "about": "A water wheel, undershot (the current's drag on its paddles turns it: on a water path, the path's flow at its axle, sim/river.js stepMill) or overshot under a flume (the water's weight in its buckets turns it; the flume's head `flumeLength` m upstream: at a water path's end, a leat, FEAT-325, it carries that path's flow, up to its own). Its piers, flume and trestles are hidden voxels drawn as their own boxes with the wheel, from its axle (its mill's `frame`, FEAT-298); the wheel itself drawn from its numbers, its axle the hidden one (its mill's `drawn`: models/wheelDrawn.js, FEAT-324). Its load: what it drives (a pump, a saw, a pair of stones) takes damping·ω² of its power; the wheel's own ~250 kg of oak at its rim and its gearing. One of the water works (PLAN3 FL, FEAT-235, FEAT-325: sim/waterForce.js, drawn by render/waterForce.js and render/waterworks.js); its frame: x the way the water goes, y up, origin on the ground (on a water path: on its bed, its width, depth and place the path's: models/pathStructures.js).",
+ "shape": {
+  "kind": "layout",
+  "file": "props/water/water-wheel",
+  "derive": {
+   "byKind": {"@if":{"param":"kind","is":"overshot"},"then":"=$radius+0.35","else":"=$radius+0.04"},
+   "axle": {"@if":{"test":"$axleHeight","above":0},"then":"=max($axleHeight,$radius+0.04)","else":"$byKind"},
+   "b": "=$width/2+0.12",
+   "T": "=max(0.35,$h*1.5)",
+   "wallTop": 0
+  },
+  "note": "Its shape the library object props/water/water-wheel (a layout of boxes, cylinders and wedges sized by its parameters, laid for any value: models/layoutModel.js; FEAT-235 W2); its parameters the entry's, then these (what it passes to the simulation)."
+ },
+ "params": {
+  "paddles": {"value":12,"min":6,"max":32,"step":1,"label":"Paddles / buckets"},
+  "paddleDepth": {"value":0.32,"min":0.1,"max":0.8,"step":0.02,"label":"Paddle / bucket depth (m)"},
+  "flow": {
+   "value": 180,
+   "min": 5,
+   "max": 1000,
+   "step": 5,
+   "label": "Most its flume carries (l/s; overshot: its leat’s flow at its head, else this)"
+  },
+  "from": {"value":0,"min":0,"max":600,"step":1,"label":"Water on at (s)"},
+  "load": {"value":40,"min":0,"max":600,"step":5,"label":"Its load (N·m per rad/s: the work it drives)"}
+ },
+ "hooks": {
+  "let": {"R":"$radius","Q":"=$flow/1000","fy":"=$axle+$radius+0.22","fe":"=0.35*$radius"},
+  "emit": [
+   {
+    "into": "spouts",
+    "when": {"param":"kind","is":"overshot"},
+    "note": "the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot)",
+    "item": {
+     "p": ["=$fe+0.02","=$fy+0.05",0],
+     "v": [0.7,0,0],
+     "Q": "$Q",
+     "spread": "=$width*0.7",
+     "from": {"@if":"from","then":"$from","else":null},
+     "kind": "flume",
+     "head": ["=-$flumeLength","$fy",0]
+    }
+   },
+   {
+    "into": "mills",
+    "item": {
+     "label": {"@if":{"param":"kind","is":"overshot"},"then":"overshot wheel","else":"undershot wheel"},
+     "kind": "$kind",
+     "p": [0,"$axle",0],
+     "axis": [0,0,1],
+     "radius": "$R",
+     "width": "$width",
+     "paddle": "$paddleDepth",
+     "paddles": "$paddles",
+     "cd": 1.8,
+     "turn": -1,
+     "inertia": "=250*$R*$R+120",
+     "friction": 10,
+     "damping": "$load",
+     "frame": {
+      "@collect": "prims",
+      "where": {"hidden":{"truthy":true},"shape":"box"},
+      "item": {
+       "min": ["$its_min0","=$its_min1-$axle","$its_min2"],
+       "max": ["$its_max0","=$its_max1-$axle","$its_max2"],
+       "material": "$its_material",
+       "color": "$its_color"
+      }
+     },
+     "drawn": {
+      "@make": "wheelDrawn",
+      "args": [
+       {"radius":"$R","width":"$width","paddle":"$paddleDepth","paddles":"$paddles","kind":"$kind"},
+       {"@find":"prims","where":{"part":"axle","shape":"cylinder"}},
+       [0,"$axle",0]
+      ]
+     }
+    }
+   }
+  ]
+ }
+}
