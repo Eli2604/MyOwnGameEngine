@@ -9,9 +9,11 @@
  *   curveAt(knots, years)        → the curve's amount at years (straight between knots, flat outside)
  *   storedAgeOf(looks, body)     → the stored age (sim/ageYears.js's share): his body's skin age if it has its own, else his
  *                                  looks' age, else null
- *   ageAmounts(a)                → { years, skin, face, shape, posture } for a stored age (none: all 0)
+ *   ageAmounts(a)                → { years, skin, face, shape, posture, old } for a stored age (none: all 0)
  *   skinAgeOf(looks, body)       → the skin's ageing (uSkL.z: every skin part's, the face's and the hands' too)
- *   ageFace(face, a)             → his face's sliders with his age's thinning over them (the same face when it adds nothing)
+ *   ageFace(face, a)             → his face's sliders with his age's thinning over them, and (WP-AGESKIN2) an old face's sagging,
+ *                                  hooded lids, thinner and paler lips with their lines (the rules' old, by the old curve: 0 to
+ *                                  50 years) (the same face when it adds nothing)
  *   ageBody(base, a)             → a body: base with his skin age and his age's shape (fat, muscle, posture) over it
  *   browThinOf(a)                → the groomed brows' density factor (sim/groom.js)
  */
@@ -52,7 +54,7 @@ export function storedAgeOf(looks, body) {
 export function ageAmounts(a, R = AGE_LOOK) {
   const years = Number.isFinite(a) ? yearsOf(clamp(a, -10, AGE_MAX)) : null;
   const C = R.curves, at = (k) => (years == null ? 0 : r3(curveAt(C[k], years)));
-  return { years, skin: at('skin'), face: at('face'), shape: at('shape'), posture: at('posture') };
+  return { years, skin: at('skin'), face: at('face'), shape: at('shape'), posture: at('posture'), old: C.old ? at('old') : 0 };
 }
 
 /** The skin's ageing for a person (uSkL.z: the body's, the neck's, the face's (his head's material shares it) and the hands'). */
@@ -63,19 +65,27 @@ export const browThinOf = (a, R = AGE_LOOK) => r3(1 - (R.brows?.thin ?? 0) * age
 
 /**
  * His face with his age's thinning over it (the rules' face: each slider + its value × the face curve, kept in its range): the
- * lips thinner, the brows and lashes thinner and shorter, the corners down, the lids hooded, the neck's cords. The same object
- * when it adds nothing (young: his face's key, and every cache by it, unchanged).
+ * lips thinner, the brows and lashes thinner and shorter, the corners down, the lids hooded, the neck's cords; (FEAT-455 stage 2,
+ * WP-AGESKIN2) and the rules' old by the old curve (0 to 50 years: 20 and 45 as they were): the sagging (the jowls, the folds
+ * beside the nose, the eye bags: headShape.json sag), the jaw softer, the lids hooded and the opening narrower, the brows lower,
+ * the lips thinner, drier and paler with deeper upright lines. The same object when it adds nothing (young: his face's key, and
+ * every cache by it, unchanged).
  */
 export function ageFace(face, a, R = AGE_LOOK) {
-  const k = ageAmounts(a, R).face;
-  if (!(k > 0)) return face ?? null;
+  const A = ageAmounts(a, R), k = A.face, ko = A.old;
+  if (!(k > 0) && !(ko > 0)) return face ?? null;
   const o = { ...(face ?? {}) };
-  for (const [key, d] of Object.entries(R.face ?? {})) {
-    const F = FACE_FIELDS[key];
-    if (key === '_' || !F || !Number.isFinite(d)) continue;
-    const own = Number.isFinite(o[key]) ? o[key] : 0;
-    o[key] = r3(clamp(own + d * k, F.min, F.max));
-  }
+  const add = (set, by) => {
+    if (!(by > 0)) return;
+    for (const [key, d] of Object.entries(set ?? {})) {
+      const F = FACE_FIELDS[key];
+      if (key === '_' || !F || !Number.isFinite(d)) continue;
+      const own = Number.isFinite(o[key]) ? o[key] : 0;
+      o[key] = r3(clamp(own + d * by, F.min, F.max));
+    }
+  };
+  add(R.face, k);
+  add(R.old, ko);
   return o;
 }
 

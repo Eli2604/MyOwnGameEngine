@@ -3347,6 +3347,22 @@ export const CHECKS = {
         'Close up the forehead, nose and chin shine more than the cheeks; the cheeks a little redder and drier; under the eyes a little darker; the elbows and knees a little darker and rougher.',
         'Again at 75 at 0.5 m (`/human.html?age=75&dist=0.5`) (less oily, drier, redder) and on WebGPU: 0.5 m (`/human.html?age=45&dist=0.5&stagegpu=webgpu`), 4 m (`/human.html?age=45&dist=4&stagegpu=webgpu`).'],
       answer: 'Does the skin still look plastic anywhere, at which distance and tier? Too shiny, too matte, or the redness or the under-eye too strong?', state: 'waiting' },
+    // (WP-AGESKIN2, round 359: the lead's shots after WP-AGESKIN)
+    { wp: 'WP-AGESKIN2', title: 'An old face that reads as old at 75 and 90; 20 and 45 as before', link: '/human.html?age=75&dist=0.5',
+      steps: ['Open 20 (`/human.html?age=20&dist=0.5`), 45 (`/human.html?age=45&dist=0.5`), 75 (`/human.html?age=75&dist=0.5`) and 90 (`/human.html?age=90&dist=0.5`).',
+        'At 75 and 90: jowls over a softer jaw line, folds from the nose to the mouth\'s corners, eye bags and hooded lids, deeper and wider forehead lines, crow\'s feet reaching in under the eyes, thinner and paler lips with upright lines, brown age spots, an uneven tone, the temples and the backs of the hands paler and a little bluish.',
+        '20 and 45 look as they did before this change.',
+        'At 1.5 m (`/human.html?age=75&dist=1.5`) the jowls, folds and bags still read; the same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
+      answer: 'Does 75 read as old now? Too much anywhere (the spots, the bags, the lines)? Do 20 and 45 look as before?', state: 'waiting' },
+    { wp: 'WP-AGESKIN2', title: 'The hair\'s fringe and hairline without a sparkly, noisy edge, grey and brown, WebGL and WebGPU', link: '/human.html?age=75&dist=0.5',
+      steps: ['Grey hair at 75 (`/human.html?age=75&dist=0.5`) and the default brown hair (`/human.html?dist=0.5`): where the fringe\'s cards meet the forehead and the temples, and along the hairline, the edge soft, no white or speckled pixels flickering.',
+        'Turn the head or orbit a little: no sparkle running along the fringe.',
+        'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`, `/human.html?dist=0.5&stagegpu=webgpu`).'],
+      answer: 'Is the fringe\'s edge clean on both? Did the hair lose too much of its shine anywhere?', state: 'waiting' },
+    { wp: 'WP-AGESKIN2', title: 'The skin at 1.5 and 4 m: the sheen broken up, not one plastic sheet', link: '/human.html?age=45&dist=4',
+      steps: ['4 m (`/human.html?age=45&dist=4`) and 1.5 m (`/human.html?age=45&dist=1.5`): the highlight on the forehead and cheeks uneven in strength, not one smooth sheen.',
+        'The same on WebGPU (`/human.html?age=45&dist=4&stagegpu=webgpu`).'],
+      answer: 'Does the skin still read plastic at 1.5 or 4 m? Is the sheen now blotchy?', state: 'waiting' },
   ],
   // ---- cables and ropes in the Objects editor, the frigate rigged with them (WP-OBJCABLE, round 348)
   'FEAT-450': [

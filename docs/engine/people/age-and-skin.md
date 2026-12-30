@@ -58,6 +58,33 @@ What it does now:
 
 `faceRegionsAt(h)`, `jointAt(rg, t)` and `oilAt(w, age)` give the same values in JS (test/ageSkin.test.js).
 
+## Old age that reads as old (WP-AGESKIN2)
+
+The lead's shots at 75 after WP-AGESKIN: grey hair, thinner brows, forehead lines and faint crow's feet, pores and less
+shine, but the face still read young: almost no jowls, nasolabial folds, eye bags or drooping lids, the lips barely
+thinner, no age spots, shallow lines. Stage 2 adds an **old** ramp that is 0 at 45 years and under, so 20 and 45 stay as
+they were:
+
+- **The face's shape** (ageLook.json `curves.old`, 0 to 50 years, and `old`: sliders added by sim/ageLook.js `ageFace`
+  over the face curve's): more sagging (headShape.json `sag`, now six pulls: the jowls down and out over the jaw's line,
+  the eye bags fuller, the cheek's pad down and forward beside the nasolabial fold, the skin under the chin; its age's own
+  `k` 0.8 → 0.9), a softer jaw (`doubleChin`), hooded lids and a narrower opening, lower brows, thinner lips with the
+  corners down, the lips' upright lines deeper and the lips drier and paler (`lipLines`, `lipChapped`).
+- **The lines** (face.json `wrinkles.old`, by the skin's old ramp kO): the forehead's, the crow's feet's and the folds'
+  rest weights up, the relief deeper (`deeper`), the forehead's furrows wider (`sharp` less), the crow's feet reaching in
+  under the eyes over the eye bags (`crowX`, `crowDown`, `crowH`; the eyes' clearing still keeps them off the lids).
+- **The skin** (skinLook.json `old`; kO = smoothstep(`old.ramp`, his skin's age)): age spots (sparse brown patches, every
+  skin part), the colour more uneven (`mottle.old`), the under-eye and the temples darker (`face.dark.old`), the thin skin
+  (the regions' `thin` weight: the temples, under the eyes; the backs of the hands) paler and bluish.
+
+The plastic look at 1.5 and 4 m: the 4 mm roughness breakup (WP-AGESKIN) is finer than a pixel at 4 m, so the highlight
+read as one even sheet there. The specular's strength (the oil) is now broken at ~3 cm too (skinLook.json
+`breakup.oil`: one value noise, every tier), so the sheen varies over the face at 4 m.
+
+`oldOf(kA)` and `thinAt(h)` (render/skinLook.js) give the ramp and the thin weight in JS; `wrinkleMasks`,
+`wrinkleWeights` and `wrinkleLines` (operator/faceWrinkles.js) take kO as their last argument (0: as before). The WebGPU
+port reads the same numbers (render/tslSkin.js `skinLookBase`, `skinLookFace`; render/tslFace.js's wrinkles).
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

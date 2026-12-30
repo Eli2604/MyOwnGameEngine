@@ -395,6 +395,17 @@ one three's node path gives.
 - **coats**: unchanged (coatCards.js is apart).
 - **human.html** (the man): short strands lying back over a dark cap, the outline broken.
 
+**The edge without sparkle** (WP-AGESKIN2; `hairCards.json alpha.edge`): the lead's shots showed a noisy, sparkly,
+aliased edge where the fringe's cards meet the forehead and the temples and along the hairline, on grey and on brown
+hair, on both paths. Four causes, four fixes, the same on WebGL (`hairCardMaterial.js`) and WebGPU (`hairCardNode`):
+
+| Cause | Fix |
+|---|---|
+| Each strand's own highlight shift (the atlas's id, `shiftJitter`) flipping from pixel to pixel where the strands are finer than a pixel | the id faded to the lock's mean as the atlas's texels a pixel go from `fade[0]` to `fade[1]` |
+| A strand's faint edge (low coverage) lit as a whole strand: every surviving fragment carried the full highlight | the highlights × smoothstep(`spec`) of the fragment's own coverage |
+| The lobes as sharp where the strand turns within a pixel (WebGPU's tangent comes from the screen's derivatives, noisy at a card's edge) | specular anti-aliasing: β widened to sqrt(β² + (`aa` × |fwidth(T)|)²) |
+| Without the TAA (WebGPU, or the TAA off) the still dither's lone pixels at partial coverage | the coverage sharpened by smoothstep(`sharp`) before the dither (with the TAA the moving dither is averaged as before) |
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.

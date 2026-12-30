@@ -5,7 +5,21 @@
     "skin": [[0, 0], [30, 0], [45, 0.25], [60, 0.55], [75, 0.85], [90, 1], [150, 1.25]],
     "face": [[0, 0], [40, 0], [55, 0.3], [70, 0.65], [85, 0.9], [150, 1.1]],
     "shape": [[0, 0], [35, 0], [50, 0.35], [65, 0.7], [80, 0.9], [150, 1]],
-    "posture": [[0, 0], [55, 0], [70, 0.45], [85, 0.85], [150, 1]]
+    "posture": [[0, 0], [55, 0], [70, 0.45], [85, 0.85], [150, 1]],
+    "old": [[0, 0], [50, 0], [60, 0.35], [70, 0.7], [80, 0.95], [90, 1], [150, 1.1]]
+  },
+  "old": {
+    "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'almost no jowls, nasolabial folds, eye bags or drooping lids; the lips barely thinner'). Added to his face's sliders over the face curve's (sim/ageLook.js ageFace) by the old curve (0 to 50 years, so 20 and 45 stay as they were): the sagging (headShape.json sag: the jowls, the folds beside the nose, the eye bags, the jaw's line softer; over his age's own, headShape.json age), a softer jaw under the chin (doubleChin), the lids hooded and the opening narrower, the brows lower, the lips thinner, the mouth's corners down, the lips' upright lines deeper and the lips drier and paler (sim/lipCracks.js lipLines, lipChapped).",
+    "sag": 0.45,
+    "doubleChin": 0.35,
+    "hood": 0.35,
+    "eyeOpening": -0.25,
+    "browHeight": -0.2,
+    "upperLip": -0.35,
+    "lowerLip": -0.3,
+    "corners": -0.25,
+    "lipLines": 0.9,
+    "lipChapped": 0.3
   },
   "face": {
     "_": "Added to his face's sliders (sim/faceSculpt.js FACE_FIELDS, sim/headShape.js fields; each kept in its range) at the face curve's 1: thinner lips (their fullness), thinner and shorter brows and lashes, the mouth's corners down, the upper lids hooded, the neck's cords (the ICT head's region move). His own sliders kept under it: an old man keeps his full lips, thinner.",

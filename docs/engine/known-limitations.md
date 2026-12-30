@@ -423,7 +423,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
   (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
-  further look in skinSurf needs something else taken out first. (WP-AGESKIN)
+  further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
+  short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
+  wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
+- **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
+  at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
+- **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the
+  hands go paler and bluish (skinLook.json old.thin); the subsurface's own amount (sSSS) is a 0..1 mix and is not raised
+  there. (WP-AGESKIN2)
+- **The old face's shape is built at rest**: the jowls, the folds, the eye bags and the softer jaw are the ICT head's
+  region moves (headShape.json sag) and the face sliders, not expression-driven; they do not deepen as he smiles (the
+  folds' relief does). (WP-AGESKIN2)
 - **The body's shape follows the age only where a caller sets it** (sim/ageLook.js `ageBody`: human.html's `lab.age`):
   `setLooks` with an older age ages the skin and the face, not the fat, muscle and stoop, since those change the meshes
   (a sculpt). A saved person keeps the body he was saved with. (WP-AGESKIN)

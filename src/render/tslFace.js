@@ -253,7 +253,7 @@ export function neckBlush(U, b) {
   return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
 }
 
-const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
+const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus, WO = W.old ?? {};
 const TT = TEARS.trail, TB = TEARS.bead, MA = MAKEUP.mascara, SM = MA.smudge, MB = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
 const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
 // (WP-GPUMARKS: the face's scars and moles, sim/faceScars.js's rules; the GLSL's own shapes of a scar in FACE_GLSL_NUMBERS)
@@ -486,10 +486,12 @@ export function faceSurface(U, b) {
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
       const bIn = max(FB.x, 0), bOu = max(FB.y, 0);
+      // (FEAT-455 stage 2, WP-AGESKIN2: an old face's own lines by the skin's old ramp, render/skinLook.js; face.json wrinkles.old)
+      const kO = smoothstep(SKIN_LOOK.old.ramp[0], SKIN_LOOK.old.ramp[1], kA);
       const wc = smoothstep(W.eyeClear * 0.8, W.eyeClear, length(vec3(ax, h.y, h.z).sub(vec3(...WRINKLE_EYE))));
       const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
-        .mul(pow(cos(h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).mul(6.2832)).mul(0.5).add(0.5), WF.sharp)).mul(wc);
-      const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, WC.halfH, abs(h.y.sub(WRINKLE_EYE[1])))))
+        .mul(pow(cos(h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).mul(6.2832)).mul(0.5).add(0.5), kO.mul(-(WO.sharp ?? 0)).add(WF.sharp))).mul(wc);
+      const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax.add(kO.mul(WO.crowX ?? 0))).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, kO.mul(WO.crowH ?? 0).add(WC.halfH), abs(h.y.sub(WRINKLE_EYE[1]).add(kO.mul(WO.crowDown ?? 0))))))
         .mul(pow(cos(h.y.sub(WRINKLE_EYE[1]).mul(260).add(ax.mul(90)).mul(6.2832)).mul(0.5).add(0.5), 6)).mul(aF(300)).mul(wc);
       const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
       const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
@@ -500,12 +502,12 @@ export function faceSurface(U, b) {
       const bUp = max(max(max(FB.x, FB.y), 0), WRK.x), bSm = max(max(FB.z, 0), WRK.y), bLu = max(max(FB.w, 0), WRK.z), bDn = max(max(FB.x.negate(), 0), WRK.w);
       const bX = select(bUp.greaterThan(max(bIn, bOu).add(0.001)), bUp, float(0));
       const fIn = max(max(bIn, bOu.mul(FRO.spread)), bX), fOu = max(max(bOu, bIn.mul(FRO.spread)), bX);
-      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(mix(fOu, fIn, wMid).mul(WF.brows)))
-        .add(wCr.mul(0.6).mul(ag.mul(WC.rest).add(bSm.mul(WC.smile)).add(max(FG.z, 0).mul(WC.squint))))
-        .add(wNa.mul(0.8).mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(bSm.mul(WN.smile)).add(bLu.mul(WN.lipUp))))
+      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(kO.mul(WO.fore ?? 0)).add(mix(fOu, fIn, wMid).mul(WF.brows)))
+        .add(wCr.mul(0.6).mul(ag.mul(WC.rest).add(kO.mul(WO.crow ?? 0)).add(bSm.mul(WC.smile)).add(max(FG.z, 0).mul(WC.squint))))
+        .add(wNa.mul(0.8).mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(kO.mul(WO.naso ?? 0)).add(bSm.mul(WN.smile)).add(bLu.mul(WN.lipUp))))
         .add(wFr.mul(ag.mul(WR.rest).add(bDn.mul(WR.down)))).add(wPr.mul(bDn.mul(PRO.down)));
       sc.mulAssign(one.sub(lines.mul(W.dark)));
-      sh.subAssign(lines.mul(ag.mul(W.age.deeper).add(1)).mul(W.depth));
+      sh.subAssign(lines.mul(ag.mul(W.age.deeper).add(kO.mul(WO.deeper ?? 0)).add(1)).mul(W.depth));
       // red rims (PLAN3 ET: uFL.w), the painted tear track where the tears are not simulated, the lower lid's wet rim
       const rim = exp(sq(de.sub(0.0115).div(0.0035)).negate()).mul(step(0.05, h.z));
       sc.assign(mix(sc, sc.mul(vec3(1.12, 0.7, 0.7)), FL.w.mul(0.55).mul(rim)));
