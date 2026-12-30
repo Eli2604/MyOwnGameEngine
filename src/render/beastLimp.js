@@ -9,7 +9,9 @@
  *    (hardHit) goes limp at once, from the pose it was in alive.
  *  - Its bones follow the ragdoll's bodies: each of its figure's bones (or a parted figure's parts: the cat's) carried
  *    by the ragdoll bone the rules' map gives it, held as it was to that body at the hand-over (so there is no pop,
- *    and the rig file's rest and the figure's need not agree to the millimetre); the bones the map leaves out (the
+ *    and the rig file's rest and the figure's need not agree to the millimetre); the big cats, the rabbit and the
+ *    squirrel (WP-RAGDOLL6: rigs/tiger, leopard, lion, rabbit, squirrel .rig.json) are carried by the parted map as
+ *    the house cat is, a big cat's rig at its species' shoulder, the small ones' in metres; the bones the map leaves out (the
  *    jaw, the ears, the hooves, the tail's tip) keep their pose against their parent.
  *  - Come to rest it is frozen: its bones held where they lie, its bodies dropped from the physics world.
  *  - No more than the rules' max limp at once (a death clip waiting for its hand-over counts): the next keeps its

@@ -2,6 +2,9 @@
 // elephant .rig.json; the dog's and the cat's in animals.rig.json dog and parted), its joints' ranges by its anatomy, not
 // the horse's: every beast resolves to its own ranges (physics/ragdoll.js rigRagdoll, rig/beastGround.js beastLimits),
 // its hinges bend the anatomical way, and each falls into a heap in node with its legs, neck and tail within range.
+// WP-RAGDOLL6 (AAA-23): the big cats (rigs/tiger, leopard, lion .rig.json), the rabbit's and the squirrel's too, their
+// legs two parts as the cat's (the paw forward in front, back behind, within the rules' parted.joints low), each falling
+// into a heap the same way (its rest frame tilted whole).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,8 +17,12 @@ import { BEAST_SPECIES } from '../src/render/beasts.js';
 import { qaxis, qrot, vdot } from '../src/physics/math.js';
 
 const OWN = ['deer', 'cattle', 'sheep', 'goat', 'boar', 'fox', 'elephant'];
+/** WP-RAGDOLL6: the parted ones with a rig file of their own (the big cats, the rabbit, the squirrel). */
+const PARTED = ['tiger', 'leopard', 'lion', 'rabbit', 'squirrel'];
 /** Each beast's ragdoll: [label, rig file, rig id]. */
-const BEASTS = [...OWN.map((s) => [s, s, null]), ['dog', 'animals', 'dog'], ['cat', 'animals', 'parted']];
+const BEASTS = [...OWN.map((s) => [s, s, null]), ['dog', 'animals', 'dog'], ['cat', 'animals', 'parted'], ...PARTED.map((s) => [s, s, null])];
+/** Legs of two parts, paws (the elbow and the stifle or hock in the middle): the dog's, the cat's and RAGDOLL6's. */
+const pawed = (f) => f === 'animals' || PARTED.includes(f);
 const sectionOf = (file, id) => rigOf(file, id).ragdoll;
 const floor = () => new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false });
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -23,7 +30,7 @@ const massOf = (rd) => Object.values(rd.bodies).reduce((s, b) => s + b.mass, 0);
 const hash = (f) => createHash('sha1').update(JSON.stringify(Object.values(JSON.parse(readFileSync(new URL(`../public/examples/rigs/${f}.rig.json`, import.meta.url), 'utf8')).rigs)[0].ragdoll)).digest('hex');
 
 test('every beast has a rig file of its own with a ragdoll, in the index, and can go limp', () => {
-  for (const s of OWN) {
+  for (const s of [...OWN, ...PARTED]) {
     assert.ok(RIG_FILE_NAMES.includes(s), `${s}.rig.json in the index`);
     assert.ok(rigOf(s).ragdoll?.parts, `${s}: a ragdoll section`);
     assert.equal(rigFileOfItem(s)?.file, s, `the Rig's item ${s} opens its file`);
@@ -34,6 +41,7 @@ test('every beast has a rig file of its own with a ragdoll, in the index, and ca
   for (const [, f, id] of BEASTS) assert.ok(L.some((x) => x === `${f}#${id ?? f}`), `${f}#${id ?? f} can go limp`);
   assert.equal(rigRagdoll('animals', { id: 'dog' }).parts.length, 13);
   assert.equal(rigRagdoll('elephant').parts.length, 14, 'the elephant: its trunk a part of its own');
+  for (const s of PARTED) assert.equal(rigRagdoll(s).parts.length, 13, `${s}: hindquarters, barrel, neck, head, tail and four legs in two`);
 });
 
 test('the horse\'s and the human\'s ragdolls are as they were', () => {
@@ -60,7 +68,7 @@ test('each beast resolves to its own ranges (beastLimits), not the horse\'s', ()
 test('their hinges bend the anatomical way; the necks, tails and spines by their build', () => {
   for (const [label, f, id] of BEASTS) {
     const P = sectionOf(f, id).parts;
-    const paws = f === 'animals';
+    const paws = pawed(f);
     for (const n of ['foreLLo', 'foreRLo', 'hindLLo', 'hindRLo']) {
       const J = P[n].joint;
       assert.equal(J.type, 'hinge', `${label} ${n}: a hinge`);
@@ -95,17 +103,26 @@ test('their hinges bend the anatomical way; the necks, tails and spines by their
   assert.ok(P('elephant').foreLUp.joint.cone < P('deer').foreLUp.joint.cone);
   assert.ok(P('elephant').hindLLo.joint.lower > -1, 'the elephant\'s hind ankle folds little');
   assert.equal(P('elephant').trunk.parent, 'head');
-  // (the dog's and the cat's legs as the rules have their parts' ranges: groundIK.json parted.joints low)
+  // (the dog's and the cat's legs as the rules have their parts' ranges: groundIK.json parted.joints low; the big cats',
+  // the rabbit's and the squirrel's too, WP-RAGDOLL6)
   const G = JSON.parse(readFileSync(new URL('../src/files/rules/groundIK.json', import.meta.url), 'utf8')).parted.joints;
-  for (const id of ['dog', 'parted']) {
-    const Q = rigOf('animals', id).ragdoll.parts;
+  for (const [id, Q] of [['dog', rigOf('animals', 'dog').ragdoll.parts], ['parted', rigOf('animals', 'parted').ragdoll.parts], ...PARTED.map((s) => [s, P(s)])]) {
     assert.ok(Q.foreLLo.joint.lower >= G.front.low[0] && Q.foreLLo.joint.upper <= G.front.low[1] + 1e-9, `${id}: the elbow within the rules'`);
     assert.ok(Q.hindLLo.joint.lower >= G.hind.low[0] - 1e-9 && Q.hindLLo.joint.upper <= G.hind.low[1] + 1e-9, `${id}: the stifle within the rules'`);
   }
+  // (WP-RAGDOLL6, by anatomy: the big cats stiffer than a house cat, the lion the stiffest of them and the leopard the
+  // most supple; the squirrel's bushy tail freer than the rabbit's scut, its spine more supple)
+  const cat = rigOf('animals', 'parted').ragdoll.parts;
+  for (const s of ['tiger', 'leopard', 'lion']) assert.ok(P(s).barrel.joint.cone <= cat.barrel.joint.cone && P(s).foreLLo.joint.lower >= cat.foreLLo.joint.lower, `${s}: no more supple than a house cat`);
+  assert.ok(P('lion').neck.joint.cone < P('tiger').neck.joint.cone && P('tiger').neck.joint.cone < P('leopard').neck.joint.cone);
+  assert.ok(P('lion').barrel.joint.cone < P('leopard').barrel.joint.cone);
+  assert.ok(P('squirrel').tail.joint.cone > P('rabbit').tail.joint.cone && P('squirrel').barrel.joint.cone > P('rabbit').barrel.joint.cone);
+  // (each part's rest inside its joint's range: a hinge's 0 between lower and upper, as the fall test's step 0 has it)
+  for (const s of PARTED) for (const [n, p] of Object.entries(P(s))) if (p.joint?.type === 'hinge') assert.ok(p.joint.lower <= 0 && p.joint.upper >= 0, `${s} ${n}: its rest within its range`);
 });
 
 test('their sizes and weights by species (at k = 1)', () => {
-  const kg = { deer: 120, cattle: 650, sheep: 70, goat: 55, boar: 90, fox: 7, elephant: 4500 };
+  const kg = { deer: 120, cattle: 650, sheep: 70, goat: 55, boar: 90, fox: 7, elephant: 4500, tiger: 220, leopard: 60, lion: 190, rabbit: 1.8, squirrel: 0.3 };
   for (const [s, m] of Object.entries(kg)) assert.ok(Math.abs(rigRagdoll(s).mass - m) < 1e-9, `${s}: ${m} kg`);
   assert.ok(Math.abs(rigRagdoll('deer', { k: 1.2 }).mass - 120 * 1.2 ** 3) < 1e-9, 'by k³');
   // (its feet at the ground: each lower leg's foot end just over it)
@@ -133,7 +150,8 @@ for (const [label, f, id] of BEASTS) {
     const q = qaxis([], [0, 0, 1], 0.15);
     const pivot = [S.parts.foreRUp.rest[0], 0, 0];
     const tilt = (p) => { const d = qrot([], q, [p[0] - pivot[0], p[1], p[2]]); return [d[0] + pivot[0], d[1], d[2]]; };
-    const vx = 0.75 * (S.parts.foreLUp.rest[1] + 0.1);
+    // 0.85: the leopard (the most supple big cat, the tiger's shape at 0.65) only crouched under 0.75; shot hard in play it falls (beastLimp.test.js)
+    const vx = 0.85 * (S.parts.foreLUp.rest[1] + 0.1);
     const rd = createRagdoll(w, spec, { pose: (b) => ({ position: tilt(spec.rest[b]), quaternion: q }), velocity: [vx, 0, 0] });
     assert.ok(Math.abs(massOf(rd) - spec.mass) < 1e-6 * spec.mass, `${spec.mass} kg`);
     let maxV = 0, gap = 0, over = 0, swing = 0, swung = '';

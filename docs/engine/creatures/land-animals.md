@@ -316,12 +316,14 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   ragdoll is built from the pose its bones are in and pushed by the blow (sim/fear.js `hurtAnimal` keeps it:
   `a.killHit`, where it came from and its damage; its upper parts nudged the same way so it goes over); one hit hard
   (`hardHit`: a head shot, a blast) goes limp at once from the pose it was in alive. Each of its skinned bones (the
-  horse, deer, cattle, sheep, goat, boar, fox, elephant) or a cat's parts follows the ragdoll body the rules' `maps`
+  horse, deer, cattle, sheep, goat, boar, fox, elephant) or a cat's, a big cat's, a rabbit's or a squirrel's parts follows the ragdoll body the rules' `maps`
   give it, held to it as it was at the hand-over (no pop); the jaw, ears, hooves and the tail's tip keep their pose on
   their parent. Come to rest (every part slower than `settle.speed` for `settle.time` s, or `settle.maxAge` s) it is
   frozen: it holds still where it lies and its bodies leave the physics world. No more than `max` limp at once (one
   waiting in its clip counts); the next, one beyond `range` m, one dead when its scene began, a fitted body of the
-  library and a beast with no rig file (a rabbit, a squirrel, the big cats) keep the death clip on its side as before.
+  library and a beast with no rig file (a mouse) keep the death clip on its side as before. The tiger, the leopard, the
+  lion, the rabbit and the squirrel go limp on their own ragdolls since WP-RAGDOLL6 (rigs/tiger, leopard, lion, rabbit,
+  squirrel .rig.json; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)).
   The ragdolls lie on the world's voxels and its ground (VoxelGridCollider.fromWorld, as the dead men's); the sim's
   record does not move (a.p stays where it fell). Numbers: src/files/rules/beastLimp.json. Test: test/beastLimp.test.js.
   The working dogs go limp the same way under the same `max` ([working dogs: shot, and dying](#dog-dying), WP-DOGLIMP).

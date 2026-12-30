@@ -72,7 +72,12 @@
     "goat",
     "boar",
     "fox",
-    "elephant"
+    "elephant",
+    "tiger",
+    "leopard",
+    "lion",
+    "rabbit",
+    "squirrel"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -220,6 +225,11 @@
     "goat": "goat#goat",
     "boar": "boar#boar",
     "fox": "fox#fox",
-    "elephant": "elephant#elephant"
+    "elephant": "elephant#elephant",
+    "tiger": "tiger#tiger",
+    "leopard": "leopard#leopard",
+    "lion": "lion#lion",
+    "rabbit": "rabbit#rabbit",
+    "squirrel": "squirrel#squirrel"
   }
 }
