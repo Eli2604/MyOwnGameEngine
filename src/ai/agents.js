@@ -17,6 +17,7 @@ import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { normalizeBandages } from '../sim/bandages.js';
+import { normalizeBodyScars } from '../sim/bodyScars.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
 import { fromOldKit } from './oldKits.js';
@@ -193,6 +194,12 @@ export function normalizeAgent(a = {}) {
       const bd = normalizeBandages(o.looks.bandages);
       if (bd) o.looks.bandages = bd;
       else delete o.looks.bandages;
+    }
+    // (his scars on the body, FEAT-462 WP-BODYSCARS: placed in human.html's scars tab and the Rig's Looks › Skin; sim/bodyScars.js)
+    if (o.looks.bodyScars !== undefined) {
+      const bs = normalizeBodyScars(o.looks.bodyScars);
+      if (bs) o.looks.bodyScars = bs;
+      else delete o.looks.bodyScars;
     }
     // (the crowd's wounded, FEAT-435: a preset of personLooks.json bandages or a share 0..1; none: the rules' default)
     if (o.looks.wounded !== undefined && !(typeof o.looks.wounded === 'string' || (typeof o.looks.wounded === 'number' && o.looks.wounded >= 0 && o.looks.wounded <= 1))) delete o.looks.wounded;

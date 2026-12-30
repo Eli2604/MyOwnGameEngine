@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { weaponChoices } from './heldWeapon.js';
@@ -15,6 +15,7 @@ import { JEWEL_METALS } from '../sim/headJewellery.js';
 import { tackOffer } from '../sim/animalTack.js';
 import { ANIMAL_LEADS, ANIMAL_TACK } from '../ai/agentKit.js';
 import { sightValue } from '../sim/eyeSight.js';
+import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../sim/bodyScars.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -403,30 +404,36 @@ export function mountKitSection(el, o) {
     const sr0 = mk('div', 'row');
     sr0.append(range(sightValue(L.sight) ?? 1, 0, 1, 0.01, (v) => setLook({ sight: sightValue(v) }), 'sight'), button('✕', () => setLook({ sight: undefined }), 'His sight from his age again', 'sightByAge'));
     d.append(field('Sight (1 sharp, 0 blind; ✕ by his age)', sr0));
-    // scars: into his body's skin layer (sim/bodyLayers.js; the sculpt mode draws and edits the same)
+    // scars on his body (FEAT-462 WP-BODYSCARS: his looks' bodyScars, sim/bodyScars.js: a zone, its own spot there, a length and an
+    // age; human.html's scars tab, Where: body, places them by a click); his body layer's own (the sculpt mode's two clicks) kept
     const B = o.body?.() ?? null;
     const scars = B?.layers?.skin?.scars ?? [];
+    const bscars = normalizeBodyScars(L.bodyScars) ?? [];
     const sr = mk('div', 'row');
-    const spot = sel(Object.entries(MARK_SPOTS), 'foreArmR', () => {}, 'scarSpot');
+    const spot = sel(Object.entries(BODY_SCARS.zones).map(([k, Z]) => [k, Z.label]), 'foreArmR', () => {}, 'scarSpot');
     const size = range(0.5, 0, 1, 0.05, () => {}, 'scarSize');
-    d.append(field('A scar at', spot), field('Its size', size));
+    const age = range(BODY_SCARS.brush.age, 0, 1, 0.05, () => {}, 'scarAge');
+    d.append(field('A scar at', spot), field('Its size', size), field('Its age (fresh .. old)', age, 'Fresh: red, glossy, a little raised; old: pale and a little sunken'));
     sr.append(button('+ Scar', () => {
-      const s = scarAt(spot.value, +size.value, scars.length + 1);
+      const R = BODY_SCARS.range.len;
+      const s = bodyScarAt(spot.value, { len: R[0] + (0.15 - R[0]) * +size.value, w: 0.002 + 0.006 * +size.value, age: +age.value }, bscars.length + 1);
       if (!s) return;
-      const b = JSON.parse(JSON.stringify(B ?? { preset: 'average' }));
-      b.layers ??= {};
-      b.layers.skin ??= {};
-      b.layers.skin.scars = [...(b.layers.skin.scars ?? []), s].slice(-4);
-      o.setBody(b);
-      refresh();
-    }, 'A scar there (his body’s skin layer: the sculpt mode edits it too)', 'addScar'));
-    if (scars.length) sr.append(button(`✕ ${scars.length} scar${scars.length > 1 ? 's' : ''}`, () => {
-      const b = JSON.parse(JSON.stringify(B));
-      b.layers.skin.scars = [];
-      o.setBody(b);
-      refresh();
+      setLook({ bodyScars: normalizeBodyScars([...bscars, s].slice(-BODY_SCAR_MAX)) ?? undefined });
+    }, `A scar there (his looks; at most ${BODY_SCAR_MAX} with the sculpt mode's: the skin's four slots, shared with his wounds and bruises)`, 'addScar'));
+    if (bscars.length || scars.length) sr.append(button(`✕ ${bscars.length + scars.length} scar${bscars.length + scars.length > 1 ? 's' : ''}`, () => {
+      if (scars.length) {
+        const b = JSON.parse(JSON.stringify(B));
+        b.layers.skin.scars = [];
+        o.setBody(b);
+      }
+      setLook({ bodyScars: undefined });
     }, 'Take his scars away', 'clearScars'));
     d.append(sr);
+    if (bscars.length) {
+      const list = mk('div', 'row');
+      bscars.forEach((s, i) => list.append(button(`✕ ${BODY_SCARS.zones[s.zone].label} (${s.age < 0.34 ? 'fresh' : s.age < 0.67 ? 'healing' : 'old'})`, () => setLook({ bodyScars: normalizeBodyScars(bscars.filter((_, j) => j !== i)) ?? undefined }), 'Take this scar away', `scar:${i}`)));
+      d.append(list);
+    }
     if (o.openSculpt) d.append(button('🗿 Sculpt: skeleton, muscle, scars by brush…', () => o.openSculpt(), 'The sculpt mode (PLAN3 CM)', 'sculpt'));
     // tattoos: placed, scaled and turned, from a design or a picture
     const marks = normalizeMarks(L.marks) ?? [];

@@ -430,7 +430,7 @@ export const MARKS_GLSL = [
   'vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));',
   'sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}',
   'float w=max(uScA[i].w,.001),l=uScB[i].w;',
-  'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}',
+  'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l+min(l,0.)*20.);sr=mix(sr,.32-.17*l,s);}',
   'if(uFE.zw!=vec2(0.)){float lf=vNk.x*pow(.5+.5*cos(vNk.y*',
   ',ln=max(-vNk.z,0.)*',
   'float sx=hn.x<0.?-1.:1.,ty=max(nkN.x*sx,0.),tr=max(nkN.z*sx,0.),hx=abs(hn.x),',
@@ -467,11 +467,12 @@ export function scarMark(sc, sr, Aw, Bw, d, rl, nz) {
   const R = Aw.negate(), ag = Bw;
   const bz = inv(R.mul(0.25), R, d).mul(nz.mul(0.35).add(0.65));
   const bc = mix(sc, sc.mul(bruiseTint(ag)), bz.mul(0.75)), bh = bz.mul(0.0004).mul(float(1).sub(ag)).mul(rl);
-  // a scar's pale raised line; a wound (its freshness l > 0): wet dark red and sunken, closing to that line
+  // a scar's pale raised line; a wound (its freshness l > 0): wet dark red and sunken, closing to that line; (FEAT-462) l < 0 an
+  // old body scar (sim/bodyScars.js scarFresh): paler and sunken
   const w = max(Aw, 0.001), l = Bw;
   const sk = inv(w.mul(0.45), w, d);
   const wc = mix(sc, mix(sc.mul(vec3(1.16, 0.9, 0.88)), vec3(0.3, 0.015, 0.02), l), sk.mul(l.mul(0.2).add(0.75)));
-  const wh = sk.mul(0.0005).mul(float(1).sub(d.div(w))).mul(rl).mul(float(1).sub(l.mul(2)));
+  const wh = sk.mul(0.0005).mul(float(1).sub(d.div(w))).mul(rl).mul(float(1).sub(l.mul(2)).add(min(l, 0).mul(20)));
   const wr = mix(sr, float(0.32).sub(l.mul(0.17)), sk);
   const bruise = Aw.lessThan(0);
   return { color: select(bruise, bc, wc), rough: select(bruise, sr, wr), h: select(bruise, bh, wh) };

@@ -98,7 +98,7 @@ export function makeOperatorMaterial() {
   // (its program's name in ?shaderStats=1 and the background compile's slowest list: render/shaderStats.js, WP-SHADERCOST)
   m.name = 'operator';
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v26';
+  m.customProgramCacheKey = () => 'operator-v27';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -140,7 +140,7 @@ export function makeOperatorHeadMaterial(base) {
   // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v26';
+  m.customProgramCacheKey = () => 'operator-v27';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   m.userData.standIn = makeOperatorLite(U);
   return m;

@@ -203,6 +203,47 @@ drawn as his skin when he is sculpted clothed); the bare body's briefs.
   arm whatever its muscle; on the forearm the cephalic and basilic wind round to its back towards the wrist, and a
   vein runs up the back's middle (a pronated forearm, the rifle's hold, shows its back).
 
+### Scars on the body (FEAT-462)
+
+The user's: "allow scars to appear not only on head but also belly, chest, knees, legs, arms" (WP-BODYSCARS). A scar on
+the body is kept in his looks (`looks.bodyScars`, sim/bodyScars.js `normalizeBodyScars`; src/files/rules/bodyScars.json),
+up to four, each:
+- **in a zone**: chest, belly, back, upper arm, forearm, thigh, knee, shin (left and right): each zone an axis in the bind
+  pose (a limb's bone, the trunk's line) and its skin's distance from it; a point's zone is the axis it lies nearest round
+  (`bodyZoneOf`; the knee preferred where the thigh and shin meet, the trunk's back half the back);
+- **placed**: `x`, `y`, `z` a point on his skin in the bind pose (where it was clicked; or the zone's own spot, `bodyScarAt`);
+- **sized and turned**: `len`, `w` (m); `rot` degrees about the skin's normal, 0 round the limb (across the trunk,
+  toward his left on his front), 90 along it;
+- **aged** as the face's: `age` 0 fresh (red, glossy, a little raised) .. 1 old (pale, a little sunken).
+
+Drawn in his body's skin, in the four scar slots of his material (operator/skinShader.js `uScA`, `uScB`; on WebGPU
+render/tslBody.js `scarMark`, the same maths): operator/sculptLayers.js `bodyScarsOn` puts his body layer's own scars
+(the sculpt mode's two clicks, `body.layers.skin.scars`) first, then these, each a segment and its width; the slot's
+fourth value is its freshness (`scarFresh`: the rules' `fresh` at age 0 .. `old` at 1). The shader's line already
+went from a wound's wet red (freshness 1) to the healed pale raised line (0); since WP-BODYSCARS a freshness below 0 is
+an old scar, paler and sunken (`(1.-2.*l+min(l,0.)*20.)` in the relief, 14 characters: the figure's fragment 87 948 →
+87 962 of 88 000, inlined 161 815 → 161 829 of 162 000; the program's key `operator-v26`). Its relief is drawn at the
+close rung only (`uSkM.z`), its colour wherever the skin's detail is drawn: detail by distance as the wounds'.
+- **On the skin**: the segment's ends are wrapped round the zone's axis at the skin's distance there and the line pushed
+  out to lie as near the skin at its middle as at its ends; across a narrow limb (the forearm, the shin) it is
+  shortened so that gap stays under `sag` × its width (a 8 cm scar round a forearm is drawn ~3 cm; along it, all 8).
+  Where his body was built fatter or thinner since it was laid, its middle is moved to his skin (the nearest vertex of
+  his body's mesh, operator/hitMarksFig.js `onSkin`, once per list and body).
+- **The slots are shared**: four in all, his body layer's scars, then these, then his wounds (sim/hitMarks.js
+  `woundSlots`), then his bruises. A wound takes the last scar's slot while it shows (operator/rig.js `showBruises`;
+  the scar is put back when the wound goes), a bruise only a free one. A fifth scar is not laid (`bodyScarAdd`: "at
+  most 4").
+- **Placed**: human.html's scars tab (on every Focus on, the head's Where: head by default, the body's, hands' and feet's
+  Where: body): 🎯 Click on him to lay a scar (each still click on his body, its zone by where), the length, width,
+  turn and age sliders the next scar's and, a scar picked in the list, that one's; ✕ one, ✕ all; `&bodyScars=belly:0.2;kneeL`
+  (a zone's own spot and its age) or `x,y,z,len,rot,age[,w]` (a bind-pose point), `faceLab.bodyScars(list)`,
+  `faceLab.bodyScarAt(x, y)`. The Rig's Agent tab, Looks › Skin: a zone, its size and age, + Scar (its own spot), ✕ each.
+- **Saved** with his looks the one way looks are saved: the agent (ai/agents.js keeps `looks.bodyScars` made whole), and
+  human.html's 💾 Save to agent with his face and groom (ai/agentLooksSave.js). A face's scars (`looks.face.scars`) and
+  the body layer's (`body.layers.skin.scars`) load as they were.
+
+Limits: [known-limitations.md](../known-limitations.md#people).
+
 ### Weather masks
 
 `skinMasks(fig)`: 18 regions (head, neck, chest, belly, back, seat, each upper arm, forearm, hand, thigh, shin, foot)

@@ -15,6 +15,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The tongue stuck out is drawn close up only** (WP-TONGUESNEEZE): the tongue exists on the close rung's heads (the
   face's level 2); further out sticking out the tongue shows as the open jaw and the face's pose.
 
+- **Body scars are four at most and share their slots** (FEAT-462, WP-BODYSCARS): his material has four scar slots
+  (`uScA[4]`, `uScB[4]`), shared by his body layer's own scars, his looks' body scars, his wounds and his bruises; a fifth
+  scar is not laid, a wound takes the last scar's slot while it shows (the scar back when it goes) and a bruise shows only
+  in a free slot. More would mean more slots in a fragment program with no room (87 962 of 88 000 characters).
+- **A body scar is a straight line** (WP-BODYSCARS): a segment wrapped round its zone's axis as a cylinder; across a narrow
+  limb it is shortened (an 8 cm scar round a forearm is drawn ~3 cm), and on a flat or hollow part (the chest's middle,
+  the small of the back) a long scar across may fade a little at its ends. No curved or zigzag scars, no surgical stitch
+  marks and no burn patches (the face's scars have neither either); its age gives fresh red and raised .. old pale and
+  sunken, not a choice of raised (keloid) or sunken at the same age.
+- **A body scar is laid on his body as built then** (WP-BODYSCARS): a body made much fatter or thinner since moves its
+  middle to his skin (the nearest vertex), its ends wrapped at that distance; a scar laid near a joint (the elbow, the
+  knee's back) is not bent with the joint's crease, as none of the skin's marks are.
+
 - **human.html's wind is one wind on all of him** (WP-HAIRWIND): the weather's 2 m wind with its gusts at his feet, not by
   height (his hair at 1.7 m gets the 2 m wind, as the scenes' men do) and not the air grid's sheltered wind (the page has no
   walls). Stubble and short body hair painted on the skin (the far rungs, past the cards and shells) do not sway; only the
@@ -611,7 +624,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
   WP-AGESKIN3's creases (~170 characters more: `wkC`, the noise, the fan, the red's share) were paid for by the same short
   name on 43 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): the fragment 87 874 of 88 000 and
-  the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30.
+  the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30. WP-BODYSCARS (FEAT-462) added 14 for an old body scar's sunken line (skinDetail's scar loop): 87 948 → 87 962, inlined 161 815 → 161 829.
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)

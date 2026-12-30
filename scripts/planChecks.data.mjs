@@ -3541,6 +3541,15 @@ export const CHECKS = {
         'Scene editor: an **Actor** with act **phone** (or **phoneText**): he takes a call (a text) again every **Again every** s.'],
       answer: 'Is it often enough, but not too often (src/files/rules/phoneCalls.json city.every)? Does it look natural in the street?', state: 'waiting' },
   ],
+  'FEAT-462': [
+    { wp: 'WP-BODYSCARS', title: 'Scars on the belly, chest, knees, legs and arms', link: '/human.html?dress=gym&dist=2.2&bodyScars=belly:0.1;chest:1;kneeL:0.5;foreArmR:0.9',
+      steps: ['Four scars show on his skin: a fresh red one on the belly, an old pale one on the chest, a healing one on the left knee, an old one on the right forearm.',
+        'Come close (the scroll wheel): the old ones look a little sunken, the fresh one a little raised and glossy; further off only their colour.',
+        'Right pane, the scars tab, Where: Body. Press 🎯 Click on him to lay a scar, take one away first (✕), then click his thigh or shin: a scar appears where you clicked, the list names its zone.',
+        'Pick it in the list and move the Length, Rotation and Age sliders: it changes as you move them. Where: Head still gives the face\'s scar sliders as before.',
+        'With &agent=<a name> and 💾 Save to agent in the 🧵 Strands panel, reload with the same &agent: the body scars come back.'],
+      answer: 'Do the body scars sit where you click and look like scars (fresh red to old pale) up close? Is four at most enough?', state: 'waiting' },
+  ],
   'FEAT-456': [
     { wp: 'WP-SKILLDOOR', title: 'The climber is his own man: lean build, climbing kit and skill set, no soldier skills', link: '/?mode=rig',
       steps: ['Open the agents\' library and choose **Climber**: his build is lean (long forearms, narrow waist), his kit a harness, chalk bag, rope and climbing shoes; no rifle.',
