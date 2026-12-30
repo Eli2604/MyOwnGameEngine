@@ -213,23 +213,30 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
   const lay = [1, 0, 2, C.spec];
   const gl = clamp(C.growthLen);
   for (let k = 0; k < n; k++) {
-    // a triangle by its mass, a place in it
-    const x = rnd() * total;
-    let lo = 0, hi = cum.length - 1;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (cum[m] < x) lo = m + 1;
-      else hi = m;
+    // a triangle by its mass, a place in it; (WP-HANDBACKS) the place's own density at least min, else another (a triangle is
+    // taken by its middle's density: on the edge of a patch, on a hand's back by its side, a corner of it can have none; at
+    // most cards.tries places, the last kept)
+    let a, b, c, ws, vs, p, nr, rg, tv, uy, d, pit;
+    for (let tr = 0, tries = Math.max(1, C.tries ?? 1); tr < tries; tr++) {
+      const x = rnd() * total;
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (cum[m] < x) lo = m + 1;
+        else hi = m;
+      }
+      const t0 = tris[lo];
+      (a = I[t0]), (b = I[t0 + 1]), (c = I[t0 + 2]);
+      let u = rnd(), v = rnd();
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      (ws = [1 - u - v, u, v]), (vs = [a, b, c]);
+      const at = (A, w) => [0, 1, 2].map((m) => A[a * w + m] * ws[0] + A[b * w + m] * ws[1] + A[c * w + m] * ws[2]);
+      (p = at(P, 3)), (nr = norm(at(N, 3)));
+      (rg = G[vs[ws.indexOf(Math.max(...ws))] * 2]), (tv = G[a * 2 + 1] * ws[0] + G[b * 2 + 1] * ws[1] + G[c * 2 + 1] * ws[2]);
+      uy = UV ? UV[a * 2 + 1] * ws[0] + UV[b * 2 + 1] * ws[1] + UV[c * 2 + 1] * ws[2] : 0;
+      ({ d, pit } = bhDensityAt(p, rg, tv, uy, BH, BH2));
+      if (d >= C.min) break;
     }
-    const t0 = tris[lo], a = I[t0], b = I[t0 + 1], c = I[t0 + 2];
-    let u = rnd(), v = rnd();
-    if (u + v > 1) (u = 1 - u), (v = 1 - v);
-    const ws = [1 - u - v, u, v], vs = [a, b, c];
-    const at = (A, w) => [0, 1, 2].map((m) => A[a * w + m] * ws[0] + A[b * w + m] * ws[1] + A[c * w + m] * ws[2]);
-    const p = at(P, 3), nr = norm(at(N, 3));
-    const rg = G[vs[ws.indexOf(Math.max(...ws))] * 2], tv = G[a * 2 + 1] * ws[0] + G[b * 2 + 1] * ws[1] + G[c * 2 + 1] * ws[2];
-    const uy = UV ? UV[a * 2 + 1] * ws[0] + UV[b * 2 + 1] * ws[1] + UV[c * 2 + 1] * ws[2] : 0;
-    const { d, pit } = bhDensityAt(p, rg, tv, uy, BH, BH2);
     const reg = bhRegion(p, rg, d, pit);
     // its way in the skin's plane, turned by up to spread (the armpits' any way)
     let dir = bhLie(p, rg, tv, C);

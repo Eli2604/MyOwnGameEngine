@@ -399,7 +399,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
 - **The same maps as the paint**: the roots on the bare skin (aId 1, below the head) by the painted hair's own density
   (`bhDensityAt`: render/bodySkin.js `bhDensity` in JS, the same regions, the figure's `uBH`/`uBH2` amounts and the
   briefs' mark), a triangle by its density-weighted area. As many as that area × `perM2`, at most the largest budget, in
-  one random order. The colour is the head hair's × the paint's `dark`, the tip a little lighter.
+  one random order. Each root's own density is at least `min` too (a triangle is taken by its middle's; a place in it
+  with none, on a patch's edge, is drawn again, up to `tries` times: WP-HANDBACKS, so no root lands on the side of a
+  finger by the palm). The colour is the head hair's × the paint's `dark`, the tip a little lighter.
 - **Lying along the skin** (`bhLie`): down the upper arm to the elbow and down the forearm to the hand (the bones' axes,
   operator/skinShader.js `VEIN_FRAMES`), down the trunk, the back and the legs, the chest's a little outward (`chestOut`).
   Each is turned in the skin's plane by up to `spread`; the armpits' are curled along their length (`curl`). It rises off the

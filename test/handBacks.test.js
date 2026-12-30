@@ -146,7 +146,9 @@ test('the cards on a hand\'s mesh: on the backs only, lying from the wrist to th
       const v0 = k * perV, v1 = v0 + perV - 2;
       const root = [0, 1, 2].map((m) => P[v0 * 3 + m]), tip = [0, 1, 2].map((m) => P[v1 * 3 + m]);
       const q = sub(root, g.S), rd = q.map((x, m) => x - g.D[m] * dot(q, g.D));
-      assert.ok(dot(nz(rd), g.Y) > H.facing[0] - 0.15, `card ${k} rooted on the back: ${dot(nz(rd), g.Y)}`);
+      // (each root where the hair grows itself, not only its triangle's middle: bodyHairCardArrays' tries; so on the back)
+      assert.ok(dot(nz(rd), g.Y) > H.facing[0] - 0.05, `card ${k} rooted on the back: ${dot(nz(rd), g.Y)}`);
+      assert.ok(bhHandAt(root).d > 0, `card ${k} rooted where the hair grows`);
       const len = Math.hypot(...sub(tip, root));
       assert.ok(len > C.len.hands[0] * 0.4 && len < C.len.hands[1] * 1.05, `card ${k}: ${len} m`);
       along += dot(nz(sub(tip, root)), g.D);
