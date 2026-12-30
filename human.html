@@ -288,8 +288,16 @@ const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
 if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
 lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
+const tAssets = performance.now();
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
+// (WP-SCULPTCACHE: where the load went, operator/figureCache.js loadStats: the baked files read, this browser's cache read,
+// what was still built; lab.loadStats() again later (the far set, the clips as played); &loadStats=1 a table in the console)
+lab.times.assets = Math.round(performance.now() - tAssets);
+const { loadStats } = await import('./src/operator/figureCache.js');
+lab.loadStats = loadStats;
+lab.times.steps = loadStats();
+if (qs.get('loadStats') === '1') console.table(lab.times.steps);
 for (let i = 0; i < n; i++) {
   const fig = new OperatorFigure(A, { zones: false, loadout: who === 'soldier' ? 'rifle' : 'unarmed' });
   fig.autoDetail = false;

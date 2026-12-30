@@ -3210,6 +3210,15 @@ export const CHECKS = {
       steps: ['Open the link and wait till the loading screen has gone and the console\'s [shaderStats] lines stop (the first open after this change compiles everything, as before: minutes on a cold cache). Note how long the loading screen took.', 'Close the tab, open the same link again. In the console: `fire.shaderStats()`: the table, then one line "against the load of …: N the same, 0 changed, M new".', 'The loading screen this second time: how long? It should be seconds, not minutes; far things may still show as plain grey shapes for a moment after it has gone.'],
       answer: 'How long did the first and the second open take, and what did fire.shaderStats() say (how many the same, changed, new; the names of any changed)? Did anything look wrong after the loading screen (grey shapes that stayed, things missing)?', state: 'waiting' },
   ],
+  // ---- the figure's build kept between opens (WP-SCULPTCACHE, round 351)
+  'FEAT-453': [
+    { wp: 'WP-SCULPTCACHE', title: 'human.html and the Rig open faster the second time', link: '/human.html?loadStats=1',
+      steps: ['Open the link and wait till the figure shows (the first open after this change builds as before). In the console: the table of steps (files, skinA6, skinWeights, bareFeet, assemble) and `faceLab.times.sculpt` (ms).',
+        'Close the tab and open the same link again. The table now shows figureCache with hits and no skinA6, skinWeights or bareFeet rows; note `faceLab.times.sculpt` again.',
+        'Open `/?mode=rig` twice the same way and note how long the figure took to show each time.',
+        'Compare the figure on the second open with the first (face, hands, bare feet, the clothes): nothing should differ.'],
+      answer: 'How long did "sculpting…" take on the first and the second open of human.html (faceLab.times.sculpt), and the Rig\'s figure each time? Did anything look different on the second open?', state: 'waiting' },
+  ],
   // ---- the Groups editor's panes by task (WP-GROUPSUX, round 346)
   'FEAT-447': [
     { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',
