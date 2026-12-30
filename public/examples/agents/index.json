@@ -16,7 +16,7 @@
    "preset": true,
    "thumbnail": "agents/blank-person.svg",
    "file": "agents/blank-person.agent.json",
-   "summary": "The blank whole person every person is built from: his body, neck, head, hands and feet, a plain base layer; no kit, outfit, weapon or helmet.",
+   "summary": "The blank whole person every person is built from (WP-BLANKBODY): his body, neck, head, hands and feet with the body's and the face's defaults, in a plain undyed base layer and barefoot; no kit,…",
    "bytes": 2509
   },
   {
