@@ -4,6 +4,7 @@ import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
+import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
  * A man's hair's geometry as arrays (operator/hairGroom.js draws it; PLAN3 GL, ENG-81): the shells' and the
@@ -120,10 +121,11 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     const h = toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
     const [r, w] = regionOf(i, h) ?? [null, 0];
     if (!r || w < 0.02) continue;
-    const R = G.regions[r];
+    // (FEAT-418: a user's face zone (a goatee, sideburns) its own fields, as a region)
+    const R = G.regions[r] ?? zoneRegion(G, r)?.R;
     if (!R || R.len <= 0 || R.dens <= 0) continue;
-    // (FEAT-357: a moustache grows only in its zone)
-    if (r === 'beard' && R.zone && beardZone(h, R.zone) < 0.02) continue;
+    // (FEAT-357: a moustache grows only in its zone; FEAT-418: unless the beard's own zone is painted, faceRegions' grow then)
+    if (r === 'beard' && R.zone && !G.zones?.beard?.mask && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     // (WP-HAIRSTRAND2: short hair's guides edited by hand: longer, denser, combed towards the moved tip; guideField)
@@ -185,7 +187,8 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     // (the shells carry the short layer, to 3 cm: what is longer hangs as cards)
     A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
-    const root = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root);
+    const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root0);
+    const root = G.regions[r] ? root0 : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
   }
   attrs.aHairA = [A, 4, false];
@@ -204,10 +207,17 @@ function indexArray(idx, nv) {
 export const SHELL_MAX = 0.03;
 const toHeadDir = (v) => [dot(v, H.x), dot(v, H.y), dot(v, H.z)];
 
-/** Which region a face vertex is in (its aId: 19 the scalp; the skin 1 and the beard's 2: beard, brows). */
-export function faceRegions(geo, X = null) {
+/**
+ * Which region a face vertex is in (its aId: 19 the scalp; the skin 1 and the beard's 2: beard, brows). FEAT-418
+ * (WP-HAIRZONE2A): G the groom: its painted face zones (operator/hairZones.js) grow there too: the brows' and the beard's
+ * own zones' masks over their formulas, a user's zone (a goatee) by its mask as a region of its name (shellArrays reads
+ * its fields); a skin vertex the brows' first, else the beard's system that grows most. Nothing painted: as before.
+ */
+export function faceRegions(geo, X = null, G = null) {
   const id = geo.attributes.aId?.array;
   if (!id) return null;
+  const ZB = paintedZones(G, 'beard'), ZW = paintedZones(G, 'brows');
+  if (ZB || ZW) return zoneRegions(id, X, ZB, ZW, G.regions);
   return (i, h) => {
     if (id[i] === 19) return ['scalp', 1];
     if (id[i] === 1 || id[i] === 2) {
@@ -215,6 +225,33 @@ export function faceRegions(geo, X = null) {
       if (b > 0.02) return ['brows', b];
       const m = beardMask(h[0], h[1], h[2]);
       if (m > 0.02) return ['beard', m];
+    }
+    return null;
+  };
+}
+/**
+ * (faceRegions's) the face's regions with painted zones: the most of each base's systems, brows before the beard; a
+ * built-in that does not grow (a clean face's beard, no brows) not in the running, so a goatee is the goatee's there.
+ */
+function zoneRegions(id, X, ZB, ZW, regions = {}) {
+  const g0 = HAIR_ZONE_RULES.grow, grows = (r) => (regions[r]?.len ?? 0) > 0 && (regions[r]?.dens ?? 0) > 0, style = regions.beard?.zone;
+  // (the beard's formula with its style's zone in it: a moustache's, shellArrays leaving the zone to this once painted)
+  const brow = builtInGrow(ZW, (h) => browMask(h[0], h[1], h[2], X)), beard = builtInGrow(ZB, (h) => beardMask(h[0], h[1], h[2]) * (style ? beardZone(h, style) : 1));
+  const most = (Z, def, h) => {
+    let best = ['', def ? def(h) : 0];
+    for (const z of Z?.own ?? []) {
+      const g = ownGrow(z, h);
+      if (g > best[1]) best = [z.name, g];
+    }
+    return best;
+  };
+  return (i, h) => {
+    if (id[i] === 19) return ['scalp', 1];
+    if (id[i] === 1 || id[i] === 2) {
+      const [bn, b] = most(ZW, grows('brows') ? brow : null, h);
+      if (b > g0) return [bn || 'brows', b];
+      const [mn, m] = most(ZB, grows('beard') ? beard : null, h);
+      if (m > g0) return [mn || 'beard', m];
     }
     return null;
   };
@@ -404,7 +441,7 @@ export function hairArrays(m) {
   const L = m.looks ?? {};
   const G = resolveGroom('human', L, L.groom ?? null);
   if (m.kind === 'cards') return cardArrays(geo, G, m.style, m.full, m.seed);
-  return shellArrays(geo, G, faceRegions(geo, m.X), m.style, m.X);
+  return shellArrays(geo, G, faceRegions(geo, m.X, G), m.style, m.X);
 }
 /** The arrays' buffers (to transfer them). */
 export function hairBuffers(r) {

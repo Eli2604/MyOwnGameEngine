@@ -13,6 +13,7 @@ import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsule
 import { rigFile } from '../rig/rigFiles.js';
 import { HairChainSim, wornColliders, movedCollider, SIM as CHAIN_SIM } from './hairChains.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
+import { ownZoneNames } from './hairZones.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -445,11 +446,14 @@ function clumpOnIct(R, D, G, style, key, seed, bones) {
  * (FEAT-352) The face regions his shells leave out on the ICT head, which grows them itself: the beard (fitBeard) where he
  * has one, the brows (fitBrows: brow cards over its painted brows) where he has them and some level draws brow cards
  * (hairCards.json levels' brows). One pair of brows, not the sculpted head's moved over the ICT head's own. → ['beard', 'brows'] or fewer.
+ * FEAT-418: the user's painted face zones too (a goatee, sideburns: the sculpted head's shells name them, faceRegions), after
+ * their base's name; a beard or brows grown only from such a zone counts as there.
  */
 export function ictShellDrop(G, levels = CARD_RULES.levels) {
   const has = (r) => (G?.regions?.[r]?.len ?? 0) > 0 && (G?.regions?.[r]?.dens ?? 0) > 0;
   const browCards = Object.values(levels ?? {}).some((l) => (l.brows ?? 0) > 0);
-  return [...(has('beard') ? ['beard'] : []), ...(has('brows') && browCards ? ['brows'] : [])];
+  const zb = ownZoneNames(G, 'beard'), zw = ownZoneNames(G, 'brows');
+  return [...(has('beard') || zb.length ? ['beard', ...zb] : []), ...((has('brows') || zw.length) && browCards ? ['brows', ...zw] : [])];
 }
 /** The brow cards' arrays on an ICT rest head for a groom (the most any level draws; shared by every figure wearing both). */
 function browsOnIct(R, D, G) {
@@ -584,7 +588,7 @@ export class HairRig {
       return m;
     };
     // (made in a worker the first time this face and groom meet, if there is one: none drawn till then; PLAN3 GL)
-    const fg = cachedLater(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face, X), this.style, X), this.job('shells', X), this.when(face, key, () => this.rebuild()), true);
+    const fg = cachedLater(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face, X, G), this.style, X), this.job('shells', X), this.when(face, key, () => this.rebuild()), true);
     this.shells = [];
     const fs = add(fg, sm, 'shells');
     if (fs) this.shells.push(fs);
@@ -1042,7 +1046,7 @@ export class HairRig {
     const key = 'shells|' + (this.G.shapeKey ?? this.G.key) + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|no' + drop.join('+');
     return (
       cached(face, key, () => {
-        const reg = faceRegions(face, X);
+        const reg = faceRegions(face, X, this.G);
         return shellGeometry(face, this.G, reg && ((i, h) => ((r) => (r && drop.includes(r[0]) ? null : r))(reg(i, h))), this.style, X) ?? emptyShells();
       }) ?? src
     );

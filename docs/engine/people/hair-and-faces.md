@@ -730,8 +730,9 @@ normalizeZones`):
 - **The assistant**: `paintHair` (a preset, a spot or a point; shave, erase; mirrored) and `setHairZone` (made, its
   properties, cleared, removed); `listLooks` lists `hairZones` (built-in zones, bases, ranges, presets).
 
-**Left** (stages 2–6): drawing the zones (FEAT-418), the brush and the panel in the Rig (FEAT-419), body hair from the
-mask (FEAT-420), the cold and wet (FEAT-421), objects (FEAT-422).
+**Left** (stages 2b–6): the scalp drawn from its zone (FEAT-418's second half: `strandArrays`, `scalpCapArrays`, a
+receding hairline), the brush and the panel in the Rig (FEAT-419), body hair from the mask (FEAT-420), the cold and wet
+(FEAT-421), objects (FEAT-422).
 
 **Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
 (`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
@@ -770,6 +771,47 @@ Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stag
 **Files:** `src/rig/hairZonePanel.js`, `src/files/rules/hairZonePanel.json`, `src/rig/groomPanel.js`,
 `src/rig/sculptPanel.js`, `src/rig/facePanel.js`, `src/operator/hairGroom.js` (`live`). **Tests:**
 test/hairZonePanel.test.js.
+
+### The face's hair grown from its zones (FEAT-418 stage 2a)
+
+WP-HAIRZONE2A, round 292: the beard, a moustache, a goatee, sideburns and the brows grow where their zones are painted.
+The masks are read on the CPU when the arrays are built: no shader changed, nothing new on the figure's programs (WebGL
+and WebGPU alike draw the same attributes).
+
+- **The hook** (`src/operator/hairZones.js`): `paintedZones(G, base)` gives a groom's zones of one base that have something
+  painted: the base's own zone (`beard`, `brows`; `scalp` for stage 2b) as a delta over its formula
+  (`builtInGrow`), and the user's zones of that base (`ownGrow`: the mask alone) with their fields as a groom region
+  (`zoneFields`) and their look (`thick`, `rootDark`). Nothing painted: `null`, and every generator runs its old code,
+  so its arrays are the same byte for byte (a zone with fields but no mask paints nothing).
+- **The beard's cards** (`hairCards.js beardCardArrays`): one hair system each: the beard (its formula and its style's
+  zone, the beard zone's delta over it: cheeks shaved, the neck grown) and every user's zone of base beard (a goatee,
+  sideburns, a chinstrap), each rooted by its own grow, its counts the level table's × its area against the full
+  beard's (as a style's), its own seed (`hairZones.json seedStep`). `mergeBeards` puts them in one geometry level by
+  level, so each level is still a prefix: **one draw**. A zone's `flow: 'comb'` lays it by the shells' comb instead of
+  the face's flow.
+- **Its properties**: `len`, `dens`, `clump`, `curl`, `lie` as a region's; `thick` × the cards' width (`aSide`);
+  `rootDark` baked into the roots' colour (`rootShade`: ((1 − rootDark) / (1 − hairCards.json shade.rootDark)) ^
+  (1 / `rootGamma`), so a zone that sets none looks as the beard does).
+- **The ICT head's beard shells** (`hairStrands.js ictBeardArrays`): each vertex the system growing most there (its fields,
+  its root shade).
+- **The brows** (`browCardArrays`): the brows' zone's delta over `browDensity` (joined brows, a slit shaved) and the
+  user's brow zones; each root takes the fields of the system growing most there; the count a side stays the level's.
+- **The sculpted head's shells** (`hairBuild.js faceRegions(geo, X, G)`): a user's zone is a region of its name
+  (`shellArrays` reads its fields through `zoneRegion`); a built-in that does not grow (a clean face's beard) is not in the
+  running. `hairGroom.js ictShellDrop` drops the user's face zones with their base from the shells the ICT head grows
+  itself.
+- **faces.html** `&hairZone=<preset>[:shave|:grow],…` (presets painted into his groom's zones: `goatee`, `sideburns`,
+  `cheeks:shave` the beard's cheeks shaved, `unibrow`…; a shave of the beard's own zone on a clean face gives him
+  `hairZones.json lab.beardFor` first) and `&beard=<style>`; `faceLab.hairZones { set(list, beard), paint(zone, strokes,
+  opts), get() }`.
+
+Not covered here: the beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps
+the formula; the crowd's looks (`personLooks.json`) have no face presets yet; the Rig's live groom (`HairRig.live`) passes
+no zones (the panel's package).
+
+**Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairCards.js`,
+`src/operator/hairStrands.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `faces.html`. **Tests:**
+test/hairZones.test.js.
 
 ## Faces that move
 

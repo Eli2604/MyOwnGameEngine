@@ -304,6 +304,31 @@ Each stage is one agent package, in this order. Bench shots are the lead's; the 
   on the object while painting; built-in scalp, beard and brows zones take their length and colours from the groom's
   regions (a zone of its own has its own).
 
+### What stage 2a delivered (WP-HAIRZONE2A, round 292, 2026-12-30)
+
+Stage 2 was split: **2a the face** (this), **2b the scalp** (`strandArrays`, `scalpCapArrays`, `shortGuideArrays`, a
+receding hairline: a later package, on the same hook).
+
+- `src/operator/hairZones.js` (the hook the generators read: `paintedZones(G, base)`, `builtInGrow`, `ownGrow`,
+  `strongestAt`, `rootShade`, `zoneRegion`, `ownZoneNames`) and `src/files/rules/hairZones.json` (the least grow, the
+  zones' seeds, the root shade's gamma, the lab's beard). `sim/hairMask.js` unchanged.
+- The beard's cards (`beardCardArrays`), the ICT head's beard shells (`ictBeardArrays`), the brows (`browCardArrays`) and
+  the sculpted head's shells (`faceRegions(geo, X, G)`, `shellArrays`) grown from the masks: the built-in zone's delta
+  over its formula, the user's zones by their masks with their own fields. Choices:
+  - the beard's cards: **one system a zone**, each its counts by its area against the full beard's, merged level by
+    level into one geometry (`mergeBeards`): one draw, a prefix a level; the beard's own cards first, so adding a
+    goatee leaves them as they were;
+  - the shells and the brows: each point the system **growing most** there takes it (its fields);
+  - `thick` and `rootDark` baked into the cards' attributes on the CPU (`aSide`'s width, the roots' colour), so both
+    paths draw them with no shader change (no fragment code, no varying); a zone that sets neither looks as the beard;
+  - the brows' count a side stays the level's (the hairs spread over what is painted; a side painted bare entirely
+    has its hairs collapsed to nothing);
+  - a built-in that does not grow (a clean face's beard) is not in the running on the sculpted head, so a goatee is its own
+    region there; `ictShellDrop` drops the user's face zones with their base.
+- Nothing painted: every generator runs its old code: the same arrays byte for byte (test/hairZones.test.js).
+- faces.html `&hairZone=<preset>[:shave|:grow],…`, `&beard=<style>`, `faceLab.hairZones`.
+- [The face's hair grown from its zones in the engine docs](../engine/people/hair-and-faces.md#the-faces-hair-grown-from-its-zones-feat-418-stage-2a).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;
