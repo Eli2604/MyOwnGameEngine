@@ -211,6 +211,18 @@ function teethShade(s) {
 const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
 
 /**
+ * (FEAT-376, WP-TEETH4) the painted teeth strip's tooth at its (u, v) as operator/garment.js's GLSL reads it: k its slot (0..19,
+ * ten a row: u > 0.5 the lower), own 1 on one of the ten, 0 on a molar a band past them (operator/ictHead.js ictAttributes: the
+ * end slot's shade but not its missing or gold, the GLSL's ow); gold and gone its slot's bits of the masks, 0 past the ten.
+ */
+export function teethStripMarks(u, v, goldMask, goneMask) {
+  const ki = floor(v.mul(4.5)).add(5);
+  const own = step(0, ki).mul(step(ki, 9));
+  const k = clamp(ki, 0, 9).add(select(u.greaterThan(0.5), float(10), float(0)));
+  return { k, own, gold: bitOf(goldMask, k).mul(own), gone: bitOf(goneMask, k).mul(own) };
+}
+
+/**
  * (FEAT-373) the lips' texture (operator/faceMakeup.js MK_LIP_TEX, the same rules: src/files/rules/lips.json): the upright lines,
  * the cracks opening with the stretch (the face's pose: uFA, uFB, uFT) and the chapping (mk(MK_LIP): lines, chapped, moist),
  * chapped paler, rougher, flaking, moist glossier; the pattern by the freckles' seed (mk(4).z). Within the face's If.
@@ -571,8 +583,8 @@ export function faceSurface(U, b) {
     /* the teeth's strip (id 22: the ICT head's teeth by its slots), their shade by the slider (FEAT-349) */
     If(is(22).and(vUV.x.lessThanEqual(1.5)), () => {
       const ta = vUV.y.mul(4.5), tf = fract(ta), db = min(tf, one.sub(tf));
-      const k = clamp(floor(ta).add(5), 0, 9).add(select(vUV.x.greaterThan(0.5), float(10), float(0)));
-      const gold = bitOf(fx(12).w, k), gone = bitOf(fx(7).x, k);
+      // (FEAT-376, WP-TEETH4: the ICT head's molars a band past the ten keep the end slot's shade, not its missing or gold)
+      const { gold, gone } = teethStripMarks(vUV.x, vUV.y, fx(12).w, fx(7).x);
       let tc = teethShade(fx(6).y).mul(vA(p, 3000).mul(0.1).add(0.92));
       tc = mix(tc, lin3([0.83, 0.63, 0.26]), gold);
       let s2 = tc.mul(one.sub(one.sub(smoothstep(0, 0.07, db)).mul(0.45)));
