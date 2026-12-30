@@ -50,6 +50,7 @@ import { normalizeObjectGroom } from '../objects/hairGroom.js';
 import { normalizeObjectHead } from '../objects/headFace.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
 import { normalizeCoatings } from './coatings.js';
+import { normalizeObjectLines, normalizeObjectSails } from './objectLines.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -234,6 +235,10 @@ export function normalizeEntry(e = {}) {
     ...(normalizeCoatings(e.coatings).length ? { coatings: normalizeCoatings(e.coatings) } : {}),
     // (its head piece as a face: morph targets, a simple rig, a stored lip-sync track or speech line: objects/headFace.js, FEAT-213)
     ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
+    // (its own lines and sails, tied to its parts: the frigate's shrouds, stays and sheets, her sails laced to their yards;
+    // the Objects editor's 🔌 Lines, models/objectLines.js, WP-OBJCABLE; none: the field is not there, as before)
+    ...(normalizeObjectLines(e.lines) ? { lines: normalizeObjectLines(e.lines) } : {}),
+    ...(normalizeObjectSails(e.sails) ? { sails: normalizeObjectSails(e.sails) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
     ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
     // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)

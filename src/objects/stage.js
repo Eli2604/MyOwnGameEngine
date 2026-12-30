@@ -9,6 +9,9 @@
  * left dock, the section's panel in the right dock, the sections in the top bar's second row; the view
  * is framed between the docks.
  *
+ * Its 🔌 Lines tool (objects/objCableTool.js, WP-OBJCABLE: Physics › 🔌 Lines and sails): a click on a part, then another,
+ * ties a line between them; its lines and sails drawn over the object.
+ *
  * Its tools beside the brush (objects/stageTools.js, PLAN3 FZ): the view modes (Z), the boolean's
  * ghost and live result, the edit mode's picking and gizmo, the looks (each region drawn with its look,
  * objects/looks.js; the material browser's balls and hover).
@@ -41,6 +44,7 @@ import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './la
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 import { objectLooks, lookedId, coatColors } from './objectLooks.js';
 import { objectSplat } from './splatTool.js';
+import { objectCables } from './objCableTool.js';
 import { forceStage } from './forceStage.js';
 import { FORCE_RULES, createForceSet, fieldPushed, pushOfDrag, placeElement } from './forceElements.js';
 import { objectEdgeDecals } from '../render/edgeDecals.js';
@@ -585,6 +589,8 @@ export function mountObjects(root, opts = {}) {
     else if (fieldShown) (fieldShown = false), showPos(D.mesh.pos) || redraw(D, 'mesh');
   }
   let forces = null;
+  // (the 🔌 Lines tool: made below, with the panel)
+  let cables = null;
   /** The remesh preview's wire (its quads' edges, the diagonals left out; else every edge) over the view, or none. */
   let remeshWire = null;
   function showRemeshWire(pv) {
@@ -666,6 +672,8 @@ export function mountObjects(root, opts = {}) {
     }
     syncGroom(D);
     syncHeadFace(D);
+    // (its own lines and sails over it: objects/objCableTool.js)
+    cables?.sync();
   }
   /* ---------------- the edge decals drawn (FEAT-366: objects/edgeDecals.js, render/edgeDecals.js; always, not by distance) ---------------- */
   let edgeGroup = null;
@@ -862,6 +870,8 @@ export function mountObjects(root, opts = {}) {
   }
   canvas.addEventListener('pointermove', (e) => {
     if (!panel) return;
+    // (the 🔌 Lines tool on: where a click would tie, previewed)
+    if (cables?.wants() && !stroking) cables.hover(hitAt(e) ?? cables.pickRay(pushRay(e)));
     if (pushDrag) {
       const q = pushRay(e).ray.intersectPlane(pushDrag.plane, new THREE.Vector3());
       const px = Math.hypot(e.clientX - pushDrag.x, e.clientY - pushDrag.y);
@@ -949,6 +959,11 @@ export function mountObjects(root, opts = {}) {
         return;
       }
     }
+    // (Physics › 🔌 Lines: a click on a part ties the line there, a drag turns the view; WP-OBJCABLE)
+    if (cables?.wants()) {
+      if (wasClick(e)) cables.click(hitAt(e) ?? cables.pickRay(pushRay(e)), e);
+      return;
+    }
     // (Physics › Splat it: a click throws it there)
     if (splat.wants()) {
       const h = hitAt(e);
@@ -970,6 +985,7 @@ export function mountObjects(root, opts = {}) {
     // (typing in a text field: its own; a drop-down, a slider, a box just changed keep Ctrl+Z for the object)
     const ae = document.activeElement;
     if (ae?.tagName === 'TEXTAREA' || ae?.isContentEditable || (ae?.tagName === 'INPUT' && !/^(range|checkbox|radio|color|button|submit|file)$/.test(ae.type))) return;
+    if (cables?.key(e)) return void e.preventDefault();
     if (tools.key(e)) return void e.preventDefault();
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') (e.preventDefault(), e.shiftKey ? panel.redo() : panel.undo());
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') (e.preventDefault(), panel.redo());
@@ -1007,12 +1023,21 @@ export function mountObjects(root, opts = {}) {
     if (panel?.active?.() === 'physics' && forces.pick(pushRay(e))) return true;
     if (panel?.pushArmed?.() && hitAt(e)) return true;
     if (splat.wants() && hitAt(e)) return true;
+    if (cables?.wants() && (hitAt(e) || cables.pickRay(pushRay(e)))) return true;
     if (sec === 'groom' && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
   // the Splat tool (FEAT-197: objects/splatTool.js): its stand-in in the object's place while on
   const splat = objectSplat({ camera, view: () => view, doc: () => panel?.doc?.(), say: (t) => panel?.say?.(t), onArm: () => panel?.pushArmed?.() && panel.armPush(false) });
+  // the 🔌 Lines tool (WP-OBJCABLE: objects/objCableTool.js): the object's own lines and sails, kept on its entry
+  cables = objectCables({
+    holder,
+    doc: () => panel?.doc?.(),
+    save: (patch) => panel?.saveMeta?.(patch),
+    say: (t) => panel?.say?.(t),
+    onArm: () => (panel?.pushArmed?.() && panel.armPush(false), splat.wants() && splat.arm?.(false)),
+  });
   let forcesFor = null;
   forces = forceStage({
     scene, holder, camera, renderer, controls, set: forceSet, objectId: objId,
@@ -1046,6 +1071,7 @@ export function mountObjects(root, opts = {}) {
     onRegionSelect: (k) => (highlightRegion(k), opts.onRegionSelect?.(k)),
     testForce,
     splatTool: splat,
+    cableTool: cables,
     // (the camera's way, the Push it's "into the surface" off a click: the hit zone's push)
     viewDir: () => camera.getWorldDirection(new THREE.Vector3()).toArray(),
     // (the force elements: the panel's 🌬 Forces in the view group — FEAT-382)
@@ -1074,7 +1100,7 @@ export function mountObjects(root, opts = {}) {
     },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
-    onSection: (k) => (tools.section(k), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
+    onSection: (k) => (tools.section(k), k !== 'physics' && cables?.wants() && cables.arm(false), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
     onGroomLive: (D) => syncGroom(D),
     onHeadLive: (D) => syncHeadFace(D),
     groomScene: () => ({ scene, camera }),
@@ -1120,6 +1146,8 @@ export function mountObjects(root, opts = {}) {
     forces: { set: forceSet, stage: forces, apply: () => applyField(true), objectId: objId },
     /** The Splat tool (objects/splatTool.js: Physics › Splat it; the assistant's splat on an object). */
     splat,
+    /** The 🔌 Lines tool (objects/objCableTool.js: Physics › 🔌 Lines and sails; WP-OBJCABLE). */
+    cables,
     /** A dab where the view's pixel (x, y) falls (the captures): { p, n } or null. */
     dabAt(x, y, brush = {}) {
       const r = canvas.getBoundingClientRect();

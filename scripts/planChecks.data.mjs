@@ -3251,4 +3251,18 @@ export const CHECKS = {
         'Looks › 😀 Face…: his face is there, his upper arms whole, no seam where his legs meet his body. Again with `&gpu=webgpu`.'],
       answer: 'Is there no box on open, and can the force test\'s box be clicked, moved and deleted and does it stop him? Does the Weapon field show what he holds? Do both pulls work on him? Is his Face view whole on WebGL and WebGPU?', state: 'waiting' },
   ],
+  // ---- cables and ropes in the Objects editor, the frigate rigged with them (WP-OBJCABLE, round 348)
+  'FEAT-450': [
+    { wp: 'WP-OBJCABLE', title: 'Ropes tied between an object\'s parts in the Objects editor; a sail hung on a part', link: '/?mode=objects',
+      steps: ['📦 Objects: make a new object from a box and add a thin cylinder on it (or open any object of a few parts). Physics › **🔌 Lines and sails**: click **🔌 Lines: click to tie parts together** (it lights up).',
+        'Click one part, then another: a marker on each part where you clicked and a line between them; a preview segment follows the pointer from the last node. Click a third point, then press **Enter** (or double click). The line is listed under the tool and drawn over the object; **Backspace** takes the last node while picking, **Esc** cancels.',
+        'Set **Kind** to *shroud* and tie another; change a listed line\'s kind; ✕ removes one. **Click to: ⛵ Hang a sail on a part**, click a thin part high up: a see-through sail hangs under it. Back to *Tie a line*: click by the sail\'s lower corner, then the base: its sheet.',
+        'Reload the page and open the object again: the lines and the sail are still there. **Place** it in Edit world (twice), press Play: on each copy the ropes hang between the same parts, the sail is cloth that moves in the wind, held along its top and at its tied corner.'],
+      answer: 'Could you tie lines between the parts and hang a sail by clicking, and did they come along, working, on every placed copy in Play? What was awkward or wrong?', state: 'waiting' },
+    { wp: 'WP-OBJCABLE', title: 'The library frigate rigged: shrouds, stays, sheets and the fore sails as cloth', link: '/?mode=objects&object=ships/ships/frigate',
+      steps: ['📦 Objects: open **Frigate** (ships › ships). Physics › 🔌 Lines and sails lists her lines (fore/main/mizzen shrouds, futtock shrouds, backstays, stays, bobstays, bowsprit shrouds, the fore sails\' sheets) and three sails (Fore Course, Fore Topsail, Fore Topgallant, for *Fore sails*); they are drawn over her.',
+        'Place her in Edit world near the camera and press Play: her masts held by their shrouds down to her sides and stays forward, the fore mast\'s three square sails cloth laced to their yards and sheeted at their clews, moving in the wind; her mesh\'s own fore sails gone under them. The main and mizzen sails are her mesh\'s, as before.',
+        'Fly away from her (a few hundred metres) and back: far off the ropes are thin strips and nothing jumps when you come back; the frame rate near her is not much lower than before.'],
+      answer: 'Does the rigged frigate look as good as before or better close up and far off, and do her fore sails behave as cloth on their yards? What looks wrong?', state: 'waiting' },
+  ],
 };

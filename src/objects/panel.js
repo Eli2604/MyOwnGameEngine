@@ -2592,6 +2592,11 @@ export function mountObjectsPanel(root, o = {}) {
       to.append(o.splatTool.section());
     }
     if (o.forceField) drawForces(to);
+    // (its own lines and sails, tied to its parts: the 🔌 Lines tool, objects/objCableTool.js; WP-OBJCABLE)
+    if (o.cableTool) {
+      to.append(foldHead('🔌 Lines and sails (ropes, stays, shrouds, sheets; a sail on a yard)', 'lines'));
+      to.append(o.cableTool.section());
+    }
     foldHeadings(to, 'objects.physics', { heading: '.lab' });
   }
   function defaultHitZone(n) {
@@ -3698,6 +3703,8 @@ export function mountObjectsPanel(root, o = {}) {
     select: open,
     section,
     create,
+    /** What only changes its entry, kept (its lines and sails: the 🔌 Lines tool, objects/objCableTool.js). */
+    saveMeta,
     active: () => active,
     previewLevel: () => lodPreview,
     doc: () => D,
