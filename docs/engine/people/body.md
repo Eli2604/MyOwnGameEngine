@@ -426,9 +426,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
   are 30 000 vertices and 20 000 triangles in one draw.
 - **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
   lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
-  Where it grows is the formulas' (no brush), and the cold raises the skin's bumps but not the hair: painted body hair
-  and its rising in the cold are planned in [the hair growth brushes plan](../../plans/hair-growth-brushes.md)
-  (FEAT-420, FEAT-421).
+  Where it grows is painted since FEAT-420 ([body hair where it is painted](#body-hair-where-it-is-painted-feat-420)); the
+  cold raises the skin's bumps but not the hair: its rising in the cold is planned in
+  [the hair growth brushes plan](../../plans/hair-growth-brushes.md) (FEAT-421).
 
 ### The backs of the hands
 
@@ -461,6 +461,49 @@ Tests: test/handBacks.test.js.
 - **Not yet**: the paint's bones are the sculpt's, so on a hand shaped with longer fingers the first phalanges' hair stops
   a little short of their joint; on a hand whose pose is baked (the near rung's whole hand) the paint is placed by the bind
   pose's bones, not the baked fingers'.
+
+### Body hair where it is painted (FEAT-420)
+
+WP-HAIRZONE4 (round 313, 2026-12-30; stage 4 of [the hair growth brushes plan](../../plans/hair-growth-brushes.md#what-stage-4-delivered-wp-hairzone4-round-313-2026-12-30)):
+the body zones painted with 🌱 Grow here and 🪒 Shave (the Rig's ✂ Groom tab, [painting where hair grows](hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419)),
+the assistant's `paintHair` and `setHairZone`, or human.html `&hairZone=chest:shave` say where the short body hair grows,
+how long it is and which way it lies, in the paint and in the cards. Numbers in src/files/rules/bodyHair.json `mask`. Tests:
+test/bodyHairMask.test.js.
+- **One small texture** (operator/bodyHairMask.js, pure): 256 × 128 RGBA8 laid out as the trace map's chart
+  (sim/traceMap.js `TR_CHART`: each weather region a tile, unwrapped round its axis in the bind pose; 32 texels a cell, about
+  8 mm on the chest, 1 cm on the arms). R the density's shape, G the armpits' patch (also how curled), B the length (128 as
+  before; a zone's `len` over `lenRef`, at most twice), A the lie's turn in the skin's plane (128 none; a zone's `turn` −1..1
+  × `turn` rad).
+- **Each texel's point** (`chartPoints`, once, about 0.1 s): its region's axis at v, turned to u round it; on the trunk, the
+  upper arms and the hands found on the bare body's field (operator/sculpt.js `skinDepth`) along that ray; elsewhere the
+  region's cylinder (the limbs' look goes by t along the limb alone). Each tile's part and t (the upper arm t = v, the forearm
+  1 + v; the thigh, shin and foot each their share).
+- **The default** (`defaultChart`, shared by every figure with nothing painted): the formulas the shader had
+  (operator/bodyHairCards.js `bhDensityAt` at amounts 1, the armpits left out) baked at each texel's point, within a byte;
+  G the armpits' patch where the formulas had it; the hands' tiles 1 (the shader keeps `bhHand`, × R).
+- **Painted** (`bakeChart(zones)`, a few tens of ms): the groom's body zones (base body: `body`, `arms`, `chest`, `armpits`,
+  `legs`, `back`, `hands` and the user's own), each mask (bind frame, 8 mm) sampled along the texel's ray (`reach`: a fat or
+  thin man's skin is off the default body's) and its value of most weight kept. A built-in zone's mask is its delta over the
+  default (the armpits' on G, the rest on R); a zone of the user's own grows by its mask × its density, the most of it and the
+  default. A built-in zone's length and turn on its tiles (`zones`; `body` all; `armpits` where G is over `pitLeast`), an own
+  zone's where it is painted.
+- **The shader** (render/bodySkin.js `bodyHair`, render/tslBody.js `bodyHairNode`): one texture read (the sampler `uBhM`,
+  level 0) at the region the trunk's height and side give (every trunk point inside its own tile), else wxRegion's;
+  the density R × the region's amount (the trunk's front the chest's, its back the back's; the arms none past the wrist; the
+  legs; on the hands `bhHand`'s share × the arms'), the armpits' G × `uBH.z`; the strands drawn out further the longer it is;
+  the lie turned about the chart axis's normal. The chest's band, the belly's line, the back, the armpits and the limbs'
+  formulas are gone from both programs (the GLSL's body hair 1972 → 1783 characters, the sampler's declaration 24 more):
+  `test/bodyFix.test.js` holds the figure's fragment under its budget. 7 of the figure's 8 samplers.
+- **Each figure's** (operator/bodyHairMaskFig.js `bodyHairChartOn`, from operator/bodyHairFig.js `stepBodyHair` every frame at
+  every rung: a new material starts with the default, operator/shader.js): his looks' groom's zones compared first; his own
+  texture when his body zones change the chart, baked again when they change, freed with him; the default otherwise.
+- **The cards** (operator/bodyHairCards.js, `o.density`): on his own chart the roots, their length and their lie's turn are
+  the chart's (`chartDensity`, the shader's sums on the CPU: the same texel, bilinear), so none grow where a zone is shaved;
+  built again when his chart changes. Nothing painted: the formulas, as before, card for card.
+- **Not yet**: a zone grown where his region's amount is 0 (a woman's chest) shows nothing (the paint is × the amount by
+  sex, age and growth); the trunk's side strip (|z| < 3 cm) mixes the chest's and the back's amounts by the formulas' own
+  blend, so a man whose chest and back amounts differ has the strip a little off; per-zone colours (one body-hair colour,
+  the plan's choice); the bake runs on the page's thread (no worker).
 
 ### Wet skin
 

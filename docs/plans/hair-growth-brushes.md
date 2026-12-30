@@ -353,6 +353,31 @@ the sculpted head's `faceRegions` and the old locks' `cardArrays`.
 - human.html `&hair=short&hairZone=recede` (the presets were stage 1's).
 - [The scalp grown from its zones in the engine docs](../engine/people/hair-and-faces.md#the-scalp-grown-from-its-zones-feat-418-stage-2b).
 
+### What stage 4 delivered (WP-HAIRZONE4, round 313, 2026-12-30)
+
+Body hair grown where it is painted, in the paint and in the cards, on WebGL and WebGPU.
+
+- `operator/bodyHairMask.js` (pure) bakes the chart: 256 × 128 RGBA8 in the trace map's `TR_CHART` layout (R the
+  density's shape, G the armpits' patch, B the length, A the lie's turn); numbers in `files/rules/bodyHair.json mask`.
+  `operator/bodyHairMaskFig.js` makes it a texture and hangs it on the figure (`stepBodyHair`, every rung).
+- Choices:
+  - **each texel's point** found once on the bare default body's field (`sculpt.js skinDepth`) along the ray from its
+    region's axis (trunk, upper arms, hands), the region's cylinder elsewhere; a painted mask sampled along that ray within
+    `reach` (a fat man's skin is off the default's);
+  - **one default texture, shared**: the formulas at amounts 1 (armpits on G), equal to `bhDensityAt` within a byte at the
+    texels; a figure gets his own texture only when his body zones change the chart (`bodyZonesKey`), baked on the page's
+    thread (a few tens of ms; no worker);
+  - **the region's amount still multiplies** (sex, age, growth): a zone painted where his amount is 0 shows nothing;
+  - the shader's formulas (chest band, belly line, back, armpits, limbs) are gone from both programs: the body-hair GLSL
+    1972 → 1783 characters (+24 for `uniform sampler2D uBhM`); the trunk's region by height and side (every point in its
+    own tile); the WebGPU chart rows from the weather's rows, no new uniform buffer;
+  - the lie's turn only through the chart (A), about the chart axis's normal; the length draws the strands out;
+  - **the cards** read the same chart (`chartDensity`, bilinear); nothing painted: the formulas, card for card.
+- Not covered: per-zone colour; the side strip (|z| < 3 cm) blends the chest's and back's amounts the formulas' way.
+- The lead's shots: human.html `?dress=gym&bodyHair=1` unchanged against today; `&hairZone=chest:shave` and
+  `&hairZone=armL:shave` (the plan's `&bodyHairZone=` is the stage-1 `&hairZone=` switch).
+- [Body hair where it is painted in the engine docs](../engine/people/body.md#body-hair-where-it-is-painted-feat-420).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;

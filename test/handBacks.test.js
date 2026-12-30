@@ -165,8 +165,9 @@ test('the cards on a hand\'s mesh: on the backs only, lying from the wrist to th
 
 test('the paint: bhHand in the operator\'s program from the rules, its bones in the uniform uHH (not text), short, on the hands (part 4) × the arms\' amount', () => {
   assert.ok(BODY_HAIR_GLSL.includes(HAND_HAIR_GLSL) && SKIN_FRAG_FN.includes('float bhHand(vec3 p,out vec3 U)'));
-  assert.ok(BODY_HAIR_GLSL.indexOf('float bhHand(') < BODY_HAIR_GLSL.indexOf('float bhDensity('), 'before bhDensity');
-  assert.match(BODY_HAIR_GLSL, /else if\(rg>3\.5&&rg<4\.5\)d=uBH\.x\*bhHand\(p,U\);/);
+  // (WP-HAIRZONE4: the density read from the body hair's chart in bodyHair itself; the hands keep bhHand, × the chart's R)
+  assert.ok(BODY_HAIR_GLSL.indexOf('float bhHand(') < BODY_HAIR_GLSL.indexOf('void bodyHair('), 'before bodyHair');
+  assert.match(BODY_HAIR_GLSL, /if\(rg>3\.5&&rg<4\.5\)d=uBH\.x\*bhHand\(p,U\);/);
   assert.match(HAND_HAIR_GLSL, /for\(int k=0;k<54;k\+=3\)\{vec4 A=uHH\[k\],D=uHH\[k\+1\],Y=uHH\[k\+2\];/, 'one loop over the uniform');
   assert.ok(HAND_HAIR_GLSL.length < 450, `the figure's program's budget (test/bodyFix.test.js): ${HAND_HAIR_GLSL.length} chars`);
   assert.equal(HAND_HAIR_GLSL.split('(').length, HAND_HAIR_GLSL.split(')').length, 'balanced ()');
@@ -184,7 +185,7 @@ test('the WebGPU path: tslBody.js ports bhHand (the same bones and rules, only o
   assert.match(T, /name: 'tsl_bhHand'/);
   assert.match(T, /If\(rg\.greaterThan\(3\.5\)\.and\(rg\.lessThan\(4\.5\)\)/, 'off the hands nothing worked');
   assert.match(T, /select\(onHand, BH\.x\.mul\(hh\.x\), float\(0\)\)/, '× the arms\' amount');
-  assert.match(T, /U: select\(onHand, hh\.yzw, lie\(p, vG\)\)/, 'its lie');
+  assert.match(T, /select\(onHand, hh\.yzw, lie\(p, vG\)\)/, 'its lie');
   for (const k of ['along', 'facing', 'reach']) assert.ok(T.includes(`HHR.${k}`), k);
   assert.match(T, /for \(const g of HAND_HAIR_SEGS\.flat\(\)\)/, 'both hands\' bones, as the GLSL\'s loop');
   assert.ok(!/\bnormalView\b/.test(T.replace(/surfaceNormalView\(\)|never normalView/g, '')), 'no normalView');
