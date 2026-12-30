@@ -3,7 +3,7 @@ import {
   Fn, float, int, vec2, vec3, vec4, uniform, uniformArray, reference, materialReference, texture, texture3D, attribute, varying, property, If, Discard,
   positionLocal, positionWorld, positionView, positionViewDirection, normalLocal, normalView, normalViewGeometry, normalWorld, materialColor, vertexColor, screenCoordinate,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, log2, asin, select, step, dFdx, dFdy, fwidth, length, cross,
-  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide, cameraViewMatrix,
+  inverseSqrt, refract, luminance, diffuseColor, negateOnBackSide, cameraViewMatrix, ivec2, mat4, referenceBuffer, textureSize, OnObjectUpdate,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
@@ -22,6 +22,7 @@ import { A6_UNIFORM } from '../operator/skinA6.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { skinDirect, skinIndirect } from './tslSkin.js';
 import { DOM_U } from './hairOpacity.js';
+import { CARDS } from './cardShadows.js';
 
 /**
  * The WebGPU path's look, stage 2 (FEAT-332, AAA roadmap A15 stage 2; docs/engine/rendering/renderer-core.md "The WebGPU
@@ -37,6 +38,8 @@ import { DOM_U } from './hairOpacity.js';
  *   litWith(n, o)                       the shared light: wraps a node material's lighting model (cloud shadow on the
  *                                       directional lights, the probes on the indirect, a skin's wrap, a card's lobes)
  *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n)   the ports (tslMaterials.js dispatches)
+ *   skinnedDirection(d)                 (WP-GPUSCARLOOK) a bind-space offset turned by the object's skinning, for a position
+ *                                       three's shadow pass adds after skinning (the hair cards' width: hairCardNode)
  *   skinReliefNode(F, p, rg, k)         render/skinRelief.js reliefGLSL: the bones and veins through the skin (FEAT-379)
  */
 
@@ -408,6 +411,45 @@ const hcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.98
 const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
 
 /**
+ * (WP-GPUSCARLOOK) A bind-space offset d turned as three's skinning turns the object's points (three/src/nodes/accessors/
+ * Skinning.js: the bone matrices by skinIndex and skinWeight, between bindMatrix and its inverse; their 3×3 on d, not
+ * normalised, so its length is kept). Skinning is linear, so skinned(p) + this is skinned(p + d): for an offset three's
+ * shadow pass can only add after skinning (it draws with one shared material that runs just this material's positionNode,
+ * not its setupPosition). d itself on a mesh that is not skinned. The bone matrices as three reads them: a uniform buffer,
+ * or the skeleton's bone texture past the uniform buffer's size.
+ */
+export function skinnedDirection(d) {
+  return Fn((builder) => {
+    const sk = builder.object?.isSkinnedMesh ? builder.object.skeleton : null;
+    if (!sk) return d;
+    const nb = sk.bones.length;
+    let bones;
+    if (nb * 64 <= builder.getUniformBufferLimit()) bones = referenceBuffer('skeleton.boneMatrices', 'mat4', nb);
+    else {
+      if (sk.boneTexture === null) sk.computeBoneTexture();
+      const T = texture(sk.boneTexture);
+      OnObjectUpdate(({ object }) => {
+        if (object.skeleton.boneTexture === null) object.skeleton.computeBoneTexture();
+        T.value = object.skeleton.boneTexture;
+      });
+      bones = {
+        element: (i) => {
+          const size = int(textureSize(T).x).toConst();
+          const j = int(i).mul(4).toConst();
+          const y = j.div(size).toConst();
+          const x = j.sub(y.mul(size)).toConst();
+          return mat4(T.load(ivec2(x, y)), T.load(ivec2(x.add(1), y)), T.load(ivec2(x.add(2), y)), T.load(ivec2(x.add(3), y)));
+        },
+      };
+    }
+    const si = attribute('skinIndex', 'uvec4'), sw = attribute('skinWeight', 'vec4');
+    const M = bones.element(si.x).mul(sw.x).add(bones.element(si.y).mul(sw.y)).add(bones.element(si.z).mul(sw.z)).add(bones.element(si.w).mul(sw.w));
+    const S = reference('bindMatrixInverse', 'mat4').mul(M).mul(reference('bindMatrix', 'mat4'));
+    return S.mul(vec4(d, 0)).xyz;
+  })();
+}
+
+/**
  * operator/hairCardMaterial.js on n (three's node version of the card's material): the strand atlas's slot (or the cap's
  * combed strands), the tips' fade, the edge by a still dither against the alpha (no MSAA read on this path: the WebGL
  * path's fallback), the wet, snow and rime (furShade.js FUR_FRAG_COLOUR), the card's width and the wind's bend; the two
@@ -431,7 +473,11 @@ export function hairCardNode(m, n) {
   const dom = R(DOM_U.uHcDom, 'vec4'), domB = R(DOM_U.uHcDomB, 'vec4');
   const domO = property('float', 'tsl_hcDomO'), domW = property('float', 'tsl_hcDomW'), strandSh = property('float', 'tsl_hcStrandSh');
   const sid = property('float', 'tsl_hcSid');
-  const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
+  // (WP-GPUSCARLOOK: the vertex stage's uniforms bound to this material, n, whose userData is the card's: three's WebGPU shadow
+  // pass draws the positionNode or castShadowPositionNode with a material of its own, where a materialReference finds no
+  // userData.hair)
+  const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);
+  const wx = UN('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = UN('uFlow', 'vec3'), time = UN('uTime', 'float'), cardW = UN('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
   const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
   const vCard = varying(vec2(aCard.y, aCard.x));
@@ -448,6 +494,14 @@ export function hairCardNode(m, n) {
   n.positionNode = positionLocal
     .add(flow.mul(bend).mul(1.2).mul(float(1).sub(wetV.mul(0.5))))
     .add(normalLocal.mul(sin(time.mul(7).add(aCard.z.mul(61)).add(aCard.x.mul(5)))).mul(length(flow)).mul(bend).mul(0.012));
+  // (WP-GPUSCARLOOK) its shadow as the WebGL path's hairCardDepth (render/cardShadows.js): three's WebGPU path has no
+  // customDepthMaterial; its shadow pass draws every caster with one shared material that takes only this material's
+  // positionNode (or castShadowPositionNode) and colorNode. The width above is set in setupPosition, before skinning, so that
+  // pass drew each card as the line it is built as (its two edges one point): no shadow from the hair at all, the temple and
+  // the scalp under it in the key light's full glare (the old scar there a white streak, the scalp a white patch through
+  // the hair). Here the width (hairCardDepth's: no wet narrowing) skinned as an offset, then the wind's bend, after skinning
+  const sideW = aSide.mul(aCard.y.sub(0.5)).mul(UN('uCardW', 'float'));
+  n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(UN('uFlow', 'vec3').mul(bend).mul(1.2));
   const thick = property('float', 'tsl_hcThick');
   const depthP = property('float', 'tsl_hcDepth');
   const gloss = property('float', 'tsl_hcGloss');
@@ -455,7 +509,16 @@ export function hairCardNode(m, n) {
   const out = vCard.y;
   n.alphaToCoverage = false;
   n.transparent = false;
-  n.colorNode = Fn(() => {
+  // (WP-GPUSCARLOOK) in the shadow pass the opacity as hairCardDepth's (its uDomMode 0): the cap and a flyaway whole, a card at
+  // cards.hairOpacity, thinner across its lock, fading over cards.tipFade, dithered by a still noise on the map's texels; not
+  // the colour pass's atlas and light (three's shadow pass builds this material's colorNode: by the pass's material, below)
+  const vS = varying(vec3(aCard.x, aCard.y, attribute('aLay', 'vec4').z));
+  const shadowOpacity = Fn(() => {
+    const a = float(CARDS.hairOpacity).mul(float(1).sub(smoothstep(1 - CARDS.tipFade, 1.0, vS.x))).mul(sqrt(max(0.0, float(1).sub(abs(vS.y.mul(2).sub(1))))));
+    If(vS.z.lessThan(0.5).and(a.lessThanEqual(hcIgn(screenCoordinate.xy))), () => Discard());
+    return vec4(0, 0, 0, 1);
+  })();
+  const colour = Fn(() => {
     // the cap: strands combed along it about a millimetre apart, opaque inside the hairline
     const capS = vCapS.div(max(length(vCapS), 1e-6));
     const hcX = dot(vCapP, capS).mul(900), hcK = floor(hcX);
@@ -512,6 +575,8 @@ export function hairCardNode(m, n) {
     domW.assign(e.x.mul(e.y).mul(step(0.0, cD.z)).mul(step(cD.z, 1.0)).mul(float(1).sub(step(1.5, vLay.z).mul(step(vLay.w, 0.999)))).mul(step(0.5, dom.x)));
     return vec4(c, 1);
   })();
+  // (the shadow pass's own material is three's isShadowPassMaterial: there the opacity alone, else the colour)
+  n.colorNode = Fn((builder) => (builder.material?.isShadowPassMaterial ? shadowOpacity : colour))();
   n.aoNode = mix(self.w, 1.0, clamp(vLay.x.add(depthP.mul(0.35)), 0.0, 1.0));
   // the strand's tangent in view space: the way the card's v (root to tip) runs on the screen (skinned as drawn)
   const tangent = () => {
