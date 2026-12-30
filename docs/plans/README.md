@@ -14,6 +14,7 @@ documentation is [docs/README.md](../README.md).
 | [User checks](PLAN.md#user-checks) | The checks that need a person (motion and looks by eye, the editor by hand, the GPU's numbers), with their items in `scripts/planChecks.data.mjs`; the waiting ones numbered in the plan, the answers in [the done items](history/done-items.md#user-checks-passed-and-failed). The old tests for tonight (retired 2026-12-24) and the 2026-12-23 automatic run: [history](history/test-tonight-2026-12-23.md). |
 | [The done items](history/done-items.md) | Every item done (or the done part of one), with the engine page that describes it now and its history. |
 | [The plans' history](history/README.md) | The old plans as they were written, and Plan 3's phases M–HO with a one-line result each. |
+| [Hair growth brushes](hair-growth-brushes.md) | The plan for painting where hair grows (beards, the scalp, the brows, short body hair) and each zone's properties, in the Rig, 📦 Objects and the assistant: FEAT-417 to FEAT-422. |
 | [PLAN3](PLAN3.md) | The map of Plan 3's phases into [history/](history/README.md) (kept: many links cite its phase anchors). |
 
 **Merged into the plan on 2026-12-23** (the full text of each is in [the history](history/README.md); the short pages
