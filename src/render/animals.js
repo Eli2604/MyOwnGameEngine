@@ -17,7 +17,7 @@ import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
-import { CREATURE_WX, FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
+import { CREATURE_WX, FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms, COAT_PATTERN_GLSL } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
 import { preenStroke, BIRD_PREEN, BIRD_SWIM } from '../sim/birdLife.js';
 // (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
@@ -167,6 +167,7 @@ float worley(vec3 p) {
   }
   return sqrt(d);
 }
+${COAT_PATTERN_GLSL}
 ${FUR_CLOSE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
@@ -184,30 +185,10 @@ ${FUR_CLOSE_GLSL}`)
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
   float along = (uAxis < 0.5 ? P.z : P.y) + uOff;
   vec3 c = uBase;
-  float belly = 0.0;
-  if (uPart < 0.5) belly = 1.0 - smoothstep(-0.6, -0.15, N.y);
-  else if (uPart < 1.5) belly = 0.15;
-  else if (uPart > 3.5 && uPart < 4.5) belly = 0.85;
   if (uPart > 4.5 && uPart < 5.5) c = uMane;
-  float st = 0.0;
-  if (uPattern > 0.5 && uPattern < 1.5) {
-    // a tabby: mackerel stripes across the flanks, rings on the legs and the tail
-    float u = along * 7.0 + 1.3 * vn(P * 3.0);
-    st = smoothstep(0.3, 0.75, sin(u * 3.14159));
-    if (uPart < 0.5) st *= smoothstep(-0.45, 0.0, N.y) * 0.85 + 0.15 * smoothstep(0.6, 0.9, N.y);
-  } else if (uPattern > 1.5 && uPattern < 2.5) {
-    // a tiger: narrow black stripes, forked and broken, none on the white
-    float u = along * 9.0 + 1.7 * vn(P * 2.5) + 0.5 * vn(P * 9.0);
-    st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));
-    if (uPart < 0.5) st *= smoothstep(-0.55, -0.15, N.y);
-  } else if (uPattern > 2.5) {
-    // a leopard: rosettes (a broken ring round a darker middle), plain spots on the legs and the head
-    float d = worley(P * (uPart < 0.5 ? 9.0 : 14.0));
-    st = uPart < 0.5 ? (smoothstep(0.34, 0.26, d) - smoothstep(0.2, 0.12, d) * 0.6) * step(0.25, vn(P * 30.0)) : smoothstep(0.3, 0.2, d);
-  }
-  if (uPart > 4.5) st = 0.0;
-  c = mix(c, uStripe, clamp(st, 0.0, 1.0));
-  c = mix(c, uBelly, belly);
+  // (the coat's pattern and its pale belly: furShade.js COAT_PATTERN_GLSL, its coat cards' and fins' too, WP-ONELOOK)
+  c = mix(c, uStripe, coatStripe(P, along, uPart, N.y, uPattern));
+  c = mix(c, uBelly, coatBelly(uPart, N.y));
   if (uPart > 5.5) c = uMane;
   // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion,
   // render/furClose.js fcV, fcAo)
@@ -217,7 +198,7 @@ ${FUR_CLOSE_GLSL}`)
 }${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v6' : 'animal-fur-v4');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v7' : 'animal-fur-v5');
   return m;
 }
 

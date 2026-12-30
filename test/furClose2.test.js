@@ -79,7 +79,7 @@ test('the GLSL: the rung and the fine strands by the old cell\'s hash, not a pix
   assert.match(FUR_CLOSE_GLSL, /#ifdef VEL_OUT\n  return fcIgn\(gl_FragCoord\.xy \+ 5\.588238 \* uFcAa\.y\);/, 'the dither moving under the TAA');
   assert.match(FUR_CLOSE_GLSL, /uniform vec2 uFcAa;/);
   // (each shell coat shades by them and has alpha to coverage, its program key bumped)
-  for (const [f, keys] of [['src/render/dogs.js', ["'dog-fur-merged-v6'", "'dog-fur-v5'"]], ['src/render/animals.js', ["'animal-fur-merged-v6'", "'animal-fur-v4'"]], ['src/render/beasts.js', ["'beast-hide-v8'"]], ['src/render/coatCards.js', ["'coat-card-v3'"]]]) {
+  for (const [f, keys] of [['src/render/dogs.js', ["'dog-fur-merged-v6'", "'dog-fur-v5'"]], ['src/render/animals.js', ["'animal-fur-merged-v7'", "'animal-fur-v5'"]], ['src/render/beasts.js', ["'beast-hide-v9'"]], ['src/render/coatCards.js', ["'coat-card-v4'"]]]) {
     const t = read(f);
     for (const k of keys) assert.ok(t.includes(k), `${f}: ${k}`);
     assert.ok(t.includes('furCloseMaterial(m)'), `${f}: alpha to coverage`);

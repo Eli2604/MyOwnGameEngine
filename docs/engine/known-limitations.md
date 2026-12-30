@@ -112,7 +112,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).
 - **The WebGPU glitter's sun direction** comes from the GLSL material's last onBeforeRender, not a node update of its own. (673)
 - **A pile cloth's shells sit on its skinned drape.** They do not follow the soft-body jiggle or a wet cling, and they are hidden while the garment is simulated close up (its live mesh). See [cloths beyond the weaves](people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance). (WP-CLOTHMAT)
-- **A worn library garment's glitter is not set by tier.** Only the pattern garments (ClothRig) set the glitter's share and dust each frame. A worn library object's glitter glints with every sequin and no dust, and its pile cloths have no shells. (WP-CLOTHMAT)
+- **A pile cloth's shells cast no shadow**, on a pattern garment and a worn library garment alike (like the hair's shells): the shadow is the garment's own. A worn library garment's far level has no shells and no glitter dust (only its near level goes through the tier's path). (WP-CLOTHMAT, WP-ONELOOK)
 - **A closure is a butt seam, not an overlap.** A zip's or a button front's two halves meet at the middle; there is no placket strip lying over the other side, and a shut button sits on the seam. Open, the halves part by the pattern's cut-back (fastenings.json `split.part`) and the drape, not by a lapel folding back. The front parts the same at every open of a given amount; the wind and his motion part it more only where the garment is live. See [fastenings and pockets](people/clothes-and-kit.md#fastenings-and-pockets). (WP-FASTEN)
 - **The fastenings' pieces are rigid on the cloth.** Each tooth, button and lip is a small rigid piece turned with the cloth at its anchor; a long tape is a ribbon through its anchors. They do not follow the soft-body jiggle or the wrinkles' normal, cast no shadow, and are hidden on his far meshes. A pattern edited by hand keeps its own panels when its fastening is changed; only its closure edges (`fz`, `fo`) say what is drawn. (WP-FASTEN)
 - **No hand goes into a pocket yet.** A pocket's opening is given on the drape (operator/clothFasten.js `pocketPlaces`), but no pose or clip reaches into it, and the pocket's bag inside is not drawn (a welt is its lips and a dark slit). A patch pocket on a live garment may settle onto the cloth under it (its lift is the drape's). A tucked shirt cut in two for its buttons changes the drape of the trousers over it a little at the waist: the pirate (under his sash, test/kitFix.test.js) keeps his shirt without, so no outfit shows an open shirt yet (the Rig does). No buckle: that is the belt's (FEAT-411). The worn library garments (kit/garments/*) have no fastenings. (WP-FASTEN)
@@ -162,11 +162,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   needs a target with samples (the editor stage's high and ultra, an antialiased canvas); elsewhere the coverage is cut
   against a dither, which the TAA resolves (it moves each frame) but which shows as a fine grain at its rim with the TAA
   off (`lowest`, `?taa=0`). The WebGPU path has no MSAA: its dither is still (no frame uniform there).
-- **The fringe's fins take the coat's plain colour** (WP-FURCLOSE2, render/coatCards.js): the dogs' and the animals' fins
-  their fur material's colour by part (render/dogs.js `dogFurColour`, render/animals.js `animalFurColour`) and the
-  groom's paint, not a tabby's, tiger's or leopard's stripes and spots (the shells' shader draws those); a hide's (the
-  hoofed beasts', the fox's) its vertex colours, the Holstein's and the dapple grey's in the card shader as its cards.
-  The fins come with the coat cards (the tier's near ones within the budget); the apes' and monkeys' coat has none.
+- **The fringe's fins take no markings** (WP-FURCLOSE2, WP-ONELOOK, render/coatCards.js): their colour is the fur's by
+  part and the groom's paint, a cat's stripes and spots by the shells' own function (`coatStripe`), a hide's patches
+  and dapples; the merged coat's markings (the groom's `uMarkKind`: spots, brindle, ticking, a saddle, tipped) and its
+  coat map's stains are the shells' only. A cat's pattern on a fin's strand is read at the strand's own place, so it
+  turns along a long strand where a stripe's edge crosses it. The fins come with the coat cards (the tier's near ones
+  within the budget); the apes' and monkeys' coat has none, and the parted dog's (human.html) has no pattern.
 - **The short coat has no direction of its own** (WP-FURCLOSE3, render/furClose.js): where the fur is short the close rung's
   grain is a smooth noise, the same every way (no streaks along the coat's lie), and it follows the surface only through
   the shells; between `fur.json` `short.len[0]` and `len[1]` its patches and the round strands' meet along a smooth
@@ -188,9 +189,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The coats' colours are read at load from 26 creature entries** (WP-COATS2, src/files/coatColours.js): the renderers
   read `COATS` as they draw, so the entries are imported with the page (about 0.9 MB of JSON), not fetched when a
   creature is first drawn; a new creature entry with `colours` is added to that file's list (test/coats2.test.js says so).
-- **The hoofed beasts' and the fox's shells have no highlight along the strand** (WP-FURCLOSE2): their hide keeps its
-  sheen; the highlight along the strand is their coat cards' and fins' (fur.json `fringe.kk`) close up. The parted and
-  merged dogs' and animals' shells have it (furShade.js FUR_FRAG_LIGHT).
+- **The hide's highlight along the strand takes the strand's way at rest** (WP-ONELOOK, render/beasts.js): out along the
+  normal and the kind's flow, not the long hair's droop or sway; on WebGPU its light uses the surface's own normal, not
+  the bump's (as the other coats' port, tslGroom.js `furLit`).
 
 - **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
   but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick

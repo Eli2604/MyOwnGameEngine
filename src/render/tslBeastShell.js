@@ -1,14 +1,14 @@
 import {
   Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, reference, materialColor, materialRoughness, vertexColor,
   positionLocal, positionGeometry, normalGeometry, positionView, cameraWorldMatrix, frontFacing, mix, smoothstep, clamp, floor, fract, dot,
-  normalize, abs, sin, sign, step, select, dFdx, dFdy, fwidth, length, cross,
+  normalize, abs, sin, sign, step, select, dFdx, dFdy, fwidth, length, cross, max, min, sqrt,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { surfaceNormalView, litWith, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { causticDirect } from './tslCaustics.js';
 import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
 import { furCloseTsl } from './tslFur.js';
-import { cutOut } from './tslGroom.js';
+import { cutOut, furLit, furProps, strandTangent } from './tslGroom.js';
 
 /**
  * The hoofed beasts' and the fox's hide shells on the WebGPU path (WP-BEASTSHELL, AAA-10; docs/engine/creatures/fur.md
@@ -30,13 +30,17 @@ import { cutOut } from './tslGroom.js';
  *               the weather (furShade.js coatWeather: wet darker and smoother, snow facing up) and the map's look
  *               (furGroom.js coatLook: stain, mud, sand, wet, snow).
  *     light     three's (the sheen, the probes, the caustics), each directional light's diffuse by the coat's own shade
- *               (furShade.js furSelfShadow with the contact at the root: by that light's own direction).
+ *               (furShade.js furSelfShadow with the contact at the root: by that light's own direction); (WP-ONELOOK,
+ *               FEAT-469) the other coats' highlight along the strand (tslGroom.js furLit: FUR_FRAG_LIGHT's two lobes and
+ *               the backlight, its species' lobes uFurKK, fur.json hideKK, × hideKK.far where the strands are finer than a
+ *               pixel), the strand's way the shells' own (out along the normal and the kind's flow) carried to the view
+ *               through the surface's own map (tslGroom.js strandTangent; packed with the groom's tip: no varying more).
  *
  * The groom: the hide reads what the GLSL reads of it (sim/kindGroom.js hideGroom: each region's length, density and tip,
  * its lie on the flow; an animal's own fields over its kind's by setBeastGroom's own attributes). A region's clump, curl,
- * pattern and patCol are drawn by the coat cards (tsl:coat), not by the hide's shells, on either path. The wet highlight's
- * cap (fur.json wet) is the lobes' (tslGroom.js furWeather): the hide has no lobes on either path, its wet is the
- * roughness's (0.3) and the darkening. Numbers: fur.json hideShell (the GLSL reads them too), the pattern's shapes as the GLSL.
+ * pattern and patCol are drawn by the coat cards (tsl:coat), not by the hide's shells, on either path. Its wet is the
+ * roughness's (0.3), the darkening and (WP-ONELOOK) the lobes' sharper, glossier highlight, its gloss capped as every
+ * coat's (fur.json wet). Numbers: fur.json hideShell and hideKK (the GLSL reads them too), the pattern's shapes as the GLSL.
  * Its own shadow shape (WP-COATSHADOW): render/beasts.js beastShellDepth's (render/furShadow.js furShellDepth): three's
  * WebGPU shadow pass runs only the castShadowPositionNode, not setupPosition, so the shells out and hanging (no sway, as
  * that depth) skinned as an offset there (tslLook.js shellCastPosition) and in that pass the opacity alone, dithered by how
@@ -46,6 +50,9 @@ import { cutOut } from './tslGroom.js';
 const HS = FUR_RULES.hideShell;
 const SH = FUR_RULES.shadow;
 const LEAN = FUR_RULES.hide.lean;
+// (WP-ONELOOK: the highlight's share where the strands are finer than a pixel; the wet highlight's cap)
+const KK_FAR = FUR_RULES.hideKK.far;
+const WET = FUR_RULES.wet;
 const UR = (k, t) => materialReference(`userData.U.${k}.value`, t);
 /** GLSL's `1 − smoothstep(0, e, x)` (the creases' and lines' profile). */
 const notS = (e, x) => float(1).sub(smoothstep(0.0, e, x));
@@ -114,13 +121,15 @@ export function coatWeatherLook(c, rough, N, shell, cw, map, p) {
  * furShade.js furSelfShadow(shell, cover, contact) by that light's own direction (WebGL's by the first light's): the far
  * side's strands darker, with contact the skin at the root darker (fur.json shadow.self, shadow.contact).
  */
+/** The coat's own shade by a light's direction L (furShade.js furSelfShadow; coatShadeLit's and the hide's highlight's). */
+export const coatShade = ({ shell, cover, normal, contact = false }) => (L) => {
+  const o = clamp(shell, 0.0, 1.0);
+  let k = mix(SH.self, 1.0, clamp(o.add(0.5).add(dot(normal, L).mul(0.5)), 0.0, 1.0));
+  if (contact) k = k.mul(mix(SH.contact, 1.0, o));
+  return mix(1.0, k, clamp(cover, 0.0, 1.0));
+};
 export function coatShadeLit(n, { shell, cover, normal, contact = false }) {
-  const shade = (L) => {
-    const o = clamp(shell, 0.0, 1.0);
-    let k = mix(SH.self, 1.0, clamp(o.add(0.5).add(dot(normal, L).mul(0.5)), 0.0, 1.0));
-    if (contact) k = k.mul(mix(SH.contact, 1.0, o));
-    return mix(1.0, k, clamp(cover, 0.0, 1.0));
-  };
+  const shade = coatShade({ shell, cover, normal, contact });
   return litWith(n, {
     probe: true,
     direct: (d, b, base) => {
@@ -136,7 +145,7 @@ export function coatShadeLit(n, { shell, cover, normal, contact = false }) {
 
 /** What the node port reads (the test): the uniforms by userData.U, the attributes, the coat map's holder. */
 export const BEAST_SHELL_READS = {
-  uniforms: ['uPatch', 'uPattern', 'uDensity', 'uCurl', 'uBump', 'uTime', 'uCoatWx'],
+  uniforms: ['uPatch', 'uPattern', 'uDensity', 'uCurl', 'uBump', 'uTime', 'uCoatWx', 'uFurKK'],
   attributes: ['aShell', 'aHair', 'aKindG', 'aKindF'],
   coat: ['uCt', 'uCtOn'],
 };
@@ -164,7 +173,10 @@ export function beastShellNode(m, n) {
   // (the varyings packed: WebGPU's inter-stage variables are 16; vFP and vShell, vHair and the groom's density, the tip)
   const vA = varying(vec4(pos, aShell));
   const vB = varying(vec4(aHair, aKindG.y));
-  const vTip = varying(aKindG.z);
+  // (WP-ONELOOK: with the tip the strand's way across the skin for its highlight, its length the strand's lean off the
+  // normal: out along the normal and the kind's flow, as the GLSL's furVertTan; its rise off the skin sqrt(1 − |xyz|²))
+  const sT = normalize(nrm.add(aKindF.mul(LEAN)));
+  const vTip = varying(vec4(sT.sub(nrm.mul(dot(sT, nrm))), aKindG.z));
   const map = coatMapVaryings(m);
   const ctOn = map.ctOn;
   const vFP = vA.xyz, vShell = vA.w, vHair = vB.xyz, dens = vB.w;
@@ -173,6 +185,8 @@ export function beastShellNode(m, n) {
   n.vertexColors = false;
   // what the colour's function hands the normal, the roughness and the light
   const pN = property('vec3', 'tsl_bsN'), pRough = property('float', 'tsl_bsRough'), pCover = property('float', 'tsl_bsCover');
+  // (WP-ONELOOK: the highlight's gloss and wet, as the other coats' furLit reads them)
+  const P = furProps('bs');
   const colour = Fn(() => {
     // the derivatives first, in uniform control flow (before any discard or branch on a varying)
     const pattern = UR('uPattern', 'float'), D = UR('uDensity', 'float'), curl = UR('uCurl', 'float');
@@ -227,10 +241,14 @@ export function beastShellNode(m, n) {
     // (WP-FURCLOSE2: the close rung's own shade and root occlusion, render/tslFur.js furCloseTsl)
     c.mulAssign(mix(FC.vary(fh(q.add(3.7))).mul(HS.strand[1]).add(HS.strand[0]), HS.strand[2], fine).mul(FC.ao));
     c.mulAssign(float(1).sub(float(HS.root[0]).mul(float(1).sub(vShell)).mul(step(HS.root[1], vHair.x)).mul(coarse)));
-    c.mulAssign(mix(1.0, vTip, vShell.mul(coarse)));
+    c.mulAssign(mix(1.0, vTip.w, vShell.mul(coarse)));
     const rough = materialRoughness.toVar('tsl_bsR');
     coatWeatherLook(c, rough, pN, vShell, cw, map, vFP);
     pRough.assign(rough);
+    // (WP-ONELOOK: the highlight's wet, the weather's or its own map's; its gloss capped as every coat's, fur.json wet)
+    const wet = max(clamp(cw.x, 0.0, 1.0).mul(float(1).sub(ctOn)), map.vCtA ? clamp(map.vCtA.x, 0.0, 1.0).mul(step(0.5, ctOn)) : float(0));
+    P.wet.assign(wet);
+    P.gloss.assign(min(wet.mul(WET.gain).add(1), float(WET.max)));
     return vec4(c, 1);
   })();
   n.colorNode = shadowOr(colour, shellShadow(vShell));
@@ -238,7 +256,13 @@ export function beastShellNode(m, n) {
   cutOut(n);
   n.normalNode = pN;
   n.roughnessNode = pRough;
-  // the light: three's (the sheen, the probes, the caustics); each directional light's diffuse by the coat's own shade
-  // (furShade.js furSelfShadow(vShell, cover, contact): the far side's strands darker, the skin at the root darker)
-  return coatShadeLit(n, { shell: vShell, cover: pCover, normal: pN, contact: true });
+  // the light: three's (the sheen, the probes, the caustics); (WP-ONELOOK) the other coats' highlight along the strand, its
+  // species' lobes (uFurKK, fur.json hideKK) × hideKK.far where the strands are finer than a pixel; each directional light's
+  // diffuse by the coat's own shade (furShade.js furSelfShadow(vShell, cover, contact): the far side's strands darker, the
+  // skin at the root darker)
+  const K = UR('uFurKK', 'vec4');
+  const KK = vec4(K.x, K.yzw.mul(mix(float(KK_FAR), 1.0, clamp(pCover, 0.0, 1.0))));
+  const rise = sqrt(max(0.0, float(1).sub(dot(vTip.xyz, vTip.xyz))));
+  const tangent = strandTangent(vFP.mul(1000), normalize(vTip.xyz.add(vec3(1e-5))), rise);
+  return furLit(n, tangent, vShell, P, { KK, shade: coatShade({ shell: vShell, cover: pCover, normal: pN, contact: true }) });
 }

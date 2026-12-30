@@ -3834,4 +3834,21 @@ export const CHECKS = {
         'The same at `&age=30` (all of it shallower, at rest almost nothing) and on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch): the same lines in the same places.'],
       answer: 'Do the wrinkles come and go with the expression, in the right places and on the right side? Too strong, too weak, or missing anywhere (the nose\'s lines, the frown\'s)?', state: 'waiting' },
   ],
+  // ---- one look for worn garments and coats (WP-ONELOOK, round 399)
+  'FEAT-469': [
+    { wp: 'WP-ONELOOK', title: 'A worn library garment in faux fur or sequins looks like a pattern garment of that cloth, tier by tier', link: '/?mode=rig&quality=ultra',
+      steps: ['In 📦 Objects pick **kit/garments/cloak**; in its garment tag set the cloth to **Faux fur** (then try **Glitter**) and save.',
+        'In the 🦴 Rig, on a man, Gear › garments: put the cloak on. Close up (under 1.5 m) on **ultra**: the faux fur has its pile, strands standing off the cloth (the shells), as a pattern coat in faux fur from the 👕 Cloth tab has; in Glitter every sequin glints and fine dust glints between them.',
+        'The same with `&quality=high` (fewer shells, a little less glitter and dust), `&quality=medium` (three shells within 1.6 m, 60 % of the sequins, no dust) and `&quality=low` (no shells, a third of the sequins): each tier visibly less than the one above.',
+        'Step back past 3 m: the shells go; past 8 m the sequins fade out to the satin\'s sheen by 30 m. Turn on the Rig\'s sculpt mode (his kit hidden): no shells. Take the cloak off: the pile goes with it.',
+        'Do the same with `&stagegpu=webgpu`: the same look.'],
+      answer: 'Does the worn library cloak in faux fur or glitter look like a pattern garment of that cloth on each tier? Should the pile cast a shadow (it does on neither now)?', state: 'waiting' },
+    { wp: 'WP-ONELOOK', title: 'A tiger\'s stripes and a leopard\'s spots to the outline; a horse\'s and a fox\'s coat lit along the hair', link: '/?mode=rig&pick=sp:tiger&closeUp=animalBody&quality=high',
+      steps: ['Open the link and wait for the tiger: along its back and flank against the background the fringe of hairs and the guard hairs carry the black stripes where the stripes meet the outline (not a plain orange fringe over a striped coat); its white belly stays white.',
+        'Pick **sp:leopard**: the rosettes run into its fringe; pick **sp:cat** (a tabby): its mackerel stripes too. A dog\'s fringe as before.',
+        'Pick **sp:horse** with `&closeUp=animalBody`: a bright, narrow highlight runs along the hair with the sun on it, and the sheen it had stays; a fox (`/?scenario=wildlife` or the Rig) shows a softer one; a sheep barely one but a glow through its wool against the light.',
+        'Back the camera off: the horse\'s highlight softens to about a third where the hairs are too fine to see; the coat still reads sleek.',
+        'The same with `&stagegpu=webgpu`.'],
+      answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
+  ],
 };

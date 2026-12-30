@@ -554,6 +554,15 @@ FEAT-408, WP-CLOTHMAT (round 367). The numbers are in src/files/rules/clothKinds
 them each frame from operator/clothFigure.js `ClothRig.update`, by the quality tier (`LIVE.name`) and the figure's
 equivalent distance. There is no Graphics switch.
 
+**Worn library garments too** (FEAT-469, WP-ONELOOK, round 399). A garment from the 📦 library worn on a figure
+(kit/garments and the rest, operator/garmentWear.js: not through the cloth rig) goes through the same code path:
+`garmentFrame` hands each cloth part's near level (or its only level) to `clothKindsFrame` every frame (`K.kinds`). So a
+sequinned dress from the library glints by the tier and distance with its dust, and a faux-fur, mohair or angora piece
+grows its pile's shells close up. The look is the same as a pattern garment of that cloth, tier for tier. Its far level
+gets neither; past the figure rung the near level is hidden, and its shells go with it. While the Rig's sculpt mode
+hides his kit, or while a loose part is simulated close up, there are no shells either. They come off with the garment
+(`unwearGarments`).
+
 - **Hair-like cloths.** Mohair and angora are cloths in `CLOTH_MATERIALS`, made from clothKinds.json `hairy.cloths`
   (the same pattern as the sheer cloths). Each has a knit fabric, the knit scan and a pile in the fragment. The pile
   is the faux fur's `uFur` path with the cloth's own numbers (clothFigure.js `pileLook`): short, fine, low-contrast
@@ -563,7 +572,8 @@ equivalent distance. There is no Graphics switch.
   and sharper (`uGlt3`), with only a share of them glinting (`uGlt2.w`). The dust fades under ~2 px, like the sequins.
   Ultra: every sequin plus the full dust. High: 85 % of the sequins, less dust. Medium: 60 %, no dust. Low: 35 %.
   Lowest: the satin's sheen only. The sequins fade from `rungs.glitterNear` (8 m) to none at `glitterFar` (30 m).
-  Where nothing sets `uGlt2` (a worn library garment, node), every sequin glints and there is no dust: the look before.
+  Where nothing sets `uGlt2` (node), every sequin glints and there is no dust: the look before. A worn library garment
+  sets it (WP-ONELOOK).
 - **The pile's shells.** Faux fur, mohair and angora get the people's and animals' shared fur shells close up:
   operator/hairGroom.js `shellMaterial`, the same program as the scalp and body hair, ported to WebGPU as
   `tsl:shells`. The garment's own triangles are drawn again further out (operator/clothPile.js `pileGeometry`). It
@@ -578,7 +588,7 @@ equivalent distance. There is no Graphics switch.
   The shells are drawn only on his close meshes, while the garment's skinned mesh is drawn, within the tier's
   `near` (ultra 3 m, high 2.5, medium 1.6; none on low and lowest). The count is the tier's (8, 6, 3) × the cloth's
   share (faux fur all, mohair and angora half, at least two), stepping down over the last 30 % of that range. They
-  cast no shadow (like the hair's shells).
+  cast no shadow (like the hair's shells), on a pattern garment and a worn library garment alike.
 - **Where the cloths are chosen.** The Rig's 👕 Cloth picker and the assistant (`listLooks`, `dressAgent`) read the
   table. A worn library object's garment tag (objects/garmentTag.js) accepts every cloth of the table and reads
   glitter (sequin, glitter, lamé), faux fur (fur, shearling, plush), mohair and angora from a piece's name.

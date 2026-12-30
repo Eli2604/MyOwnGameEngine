@@ -739,9 +739,46 @@ const cW = (p) => {
       }
   return sqrt(d);
 };
+/** GLSL's smoothstep with its edges reversed (e0 > e1), as 1 − smoothstep(e1, e0, x). */
+const rsmooth = (e0, e1, x) => float(1).sub(smoothstep(e1, e0, x));
+/**
+ * render/furShade.js COAT_PATTERN_GLSL's coatBelly (WP-ONELOOK, FEAT-469): the belly's pale share at a part (0 trunk,
+ * 1 leg, 2 head, 3 tail, 4 muzzle, 5 mane, 6 pale) and the part's normal's y. Nodes in, a node out.
+ */
+export const coatBellyTsl = (part, ny) =>
+  select(part.lessThan(0.5), float(1).sub(smoothstep(-0.6, -0.15, ny)), select(part.lessThan(1.5), float(0.15), select(part.greaterThan(3.5).and(part.lessThan(4.5)), float(0.85), float(0))));
+/**
+ * render/furShade.js COAT_PATTERN_GLSL's coatStripe on this path (WP-ONELOOK, FEAT-469): the stripe colour's share at P
+ * (the body's own units, the part's frame), along, part, ny, pattern (1 a tabby, 2 a tiger, 3 a leopard). The cats'
+ * shells (render/tslFur.js furShellNode) and their coat cards' and fins' (coatCardNode) the one function. Call it inside
+ * a colour's Fn (its If chain). → a node 0..1.
+ */
+export function coatStripeTsl(P, along, part, ny, pattern) {
+  const st = float(0).toVar('tsl_coatSt');
+  If(pattern.greaterThan(0.5).and(pattern.lessThan(1.5)), () => {
+    // a tabby: mackerel stripes across the flanks, rings on the legs and the tail
+    const u = along.mul(7).add(cN(P.mul(3)).mul(1.3));
+    const s0 = smoothstep(0.3, 0.75, sin(u.mul(3.14159)));
+    st.assign(select(part.lessThan(0.5), s0.mul(smoothstep(-0.45, 0.0, ny).mul(0.85).add(smoothstep(0.6, 0.9, ny).mul(0.15))), s0));
+  })
+    .ElseIf(pattern.greaterThan(1.5).and(pattern.lessThan(2.5)), () => {
+      // a tiger: narrow black stripes, forked and broken, none on the white
+      const u = along.mul(9).add(cN(P.mul(2.5)).mul(1.7)).add(cN(P.mul(9)).mul(0.5));
+      const s0 = smoothstep(0.7, 0.86, abs(sin(u.mul(3.14159)))).mul(step(0.3, cN(P.mul(vec3(5, 1.5, 5)).add(7))));
+      st.assign(select(part.lessThan(0.5), s0.mul(smoothstep(-0.55, -0.15, ny)), s0));
+    })
+    .ElseIf(pattern.greaterThan(2.5), () => {
+      // a leopard: rosettes (a broken ring round a darker middle), plain spots on the legs and the head
+      const d = cW(P.mul(select(part.lessThan(0.5), float(9), float(14))));
+      const ros = rsmooth(0.34, 0.26, d).sub(rsmooth(0.2, 0.12, d).mul(0.6)).mul(step(0.25, cN(P.mul(30))));
+      st.assign(select(part.lessThan(0.5), ros, rsmooth(0.3, 0.2, d)));
+    });
+  return clamp(select(part.greaterThan(4.5), float(0), st), 0.0, 1.0);
+}
 /**
  * render/coatCards.js coatCardMaterial on n: the card cut into tapering strands (each its own length), darker at the
- * root; pattern 1 a Holstein's patches, 2 a dapple grey's dapples by where its root lies. (Its vertex colour taken in
+ * root; pattern 1 a Holstein's patches, 2 a dapple grey's dapples by where its root lies; 11..13 (WP-ONELOOK) a cat's
+ * tabby, tiger or leopard pattern by its aCq, the shells' own function (coatStripeTsl). (Its vertex colour taken in
  * here, before the pattern, as the GLSL's diffuseColor has it.) WP-COATSHADOW: in three's WebGPU shadow pass the colour node
  * is render/cardShadows.js coatCardDepth's (the same strands cut, the rest dithered at shadows.json cards.coatOpacity), not
  * the colour pass's (whose material colour that pass's own material does not have); the card is not moved before
@@ -753,6 +790,10 @@ export function coatCardNode(m, n, strands) {
   const patch = U ? R(U.uPatch, 'color') : vec3(0.03);
   const vCu = varying(attribute('aCu', 'vec3'));
   const vCP = varying(positionLocal);
+  // (WP-ONELOOK: a cat's cards and fins, uPattern 10 + its coat's: the pattern's inputs by vertex, aCq (the part + 10 × its
+  // axis, its normal's y, its scale, its offset along); read only on those materials, whose geometries carry it)
+  const cat = (U?.uPattern?.value ?? 0) > 10.5;
+  const vCq = cat ? varying(attribute('aCq', 'vec4')) : null;
   const vc = m.vertexColors ? vertexColor() : vec4(1);
   n.vertexColors = false;
   // (the card cut into strands, each its own length, tapering to its tip: the colour's and the shadow's)
@@ -792,10 +833,18 @@ export function coatCardNode(m, n, strands) {
     If(a.lessThanEqual(cardIgn(screenCoordinate.xy)), () => Discard());
     pAlong.assign(clamp(along, 0.0, 1.0));
     let c = materialColor.rgb.mul(vc.rgb);
-    const nP = cN(vCP.mul(2.4).add(3.1)).mul(0.72).add(cN(vCP.mul(7.5).add(1.7)).mul(0.28));
-    const holstein = mix(c, patch, smoothstep(0.5, 0.53, nP));
-    const dapple = mix(c.mul(1.1), c.mul(0.68), smoothstep(0.28, 0.55, cW(vCP.mul(10))));
-    c = select(pattern.greaterThan(1.5), dapple, select(pattern.greaterThan(0.5), holstein, c));
+    if (cat) {
+      // (WP-ONELOOK: the shells' own stripes and spots at the card's own place in its part's frame, off its pale belly)
+      const ax = step(9.5, vCq.x), part = vCq.x.sub(ax.mul(10));
+      const P = vCP.div(max(vCq.z, 1e-4));
+      const along = select(ax.lessThan(0.5), P.z, P.y).add(vCq.w);
+      c = mix(c, patch, coatStripeTsl(P, along, part, vCq.y, pattern.sub(10)).mul(float(1).sub(coatBellyTsl(part, vCq.y))));
+    } else {
+      const nP = cN(vCP.mul(2.4).add(3.1)).mul(0.72).add(cN(vCP.mul(7.5).add(1.7)).mul(0.28));
+      const holstein = mix(c, patch, smoothstep(0.5, 0.53, nP));
+      const dapple = mix(c.mul(1.1), c.mul(0.68), smoothstep(0.28, 0.55, cW(vCP.mul(10))));
+      c = select(pattern.greaterThan(1.5), dapple, select(pattern.greaterThan(0.5), holstein, c));
+    }
     c = c.mul(pAlong.mul(1 - FRINGE.ao).add(FRINGE.ao)).mul(cH(sid.mul(7.3).add(vCu.z.mul(31))).mul(0.2).add(0.9));
     return vec4(c, 1);
   })();
