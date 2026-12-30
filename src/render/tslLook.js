@@ -40,6 +40,10 @@ import { CARDS } from './cardShadows.js';
  *   hairCardNode(m, n), coatCardNode(m, n), eyeNode(m, n)   the ports (tslMaterials.js dispatches)
  *   skinnedDirection(d)                 (WP-GPUSCARLOOK) a bind-space offset turned by the object's skinning, for a position
  *                                       three's shadow pass adds after skinning (the hair cards' width: hairCardNode)
+ *   shadowOr(colour, shadow), cardIgn, shellCastOn   (WP-COATSHADOW) the card casters' shadow pass on WebGPU: a colour node
+ *                                       split by the pass, the depth materials' still dither, whether the drawn object
+ *                                       casts its shells' depth now (render/furShadow.js's switch); the coat cards here,
+ *                                       the fur shells and feathers in tslFur.js, tslBeastShell.js, tslApeShell.js
  *   skinReliefNode(F, p, rg, k)         render/skinRelief.js reliefGLSL: the bones and veins through the skin (FEAT-379)
  */
 
@@ -408,6 +412,50 @@ export const lookFrame = () => probeUpdate();
 
 const hcHash = (p) => sinHash(dot(p, vec2(127.1, 311.7)));
 const hcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+
+/* ------------------------------------------------------- the card casters' shadow pass (WP-COATSHADOW) ------------------------------------------------------- */
+
+/**
+ * (WP-COATSHADOW) The still dither the cards' depth materials discard by (render/cardShadows.js and furShadow.js: cardIgn,
+ * furIgn on gl_FragCoord), on the shadow map's texels.
+ */
+export const cardIgn = hcIgn;
+/**
+ * (WP-COATSHADOW) A caster's colour node in two: shadow in three's WebGPU shadow pass (its own shared material,
+ * isShadowPassMaterial, which takes the alpha of this node: the depth material's cut-outs and dither, never the colour
+ * pass's uniforms, which a materialReference would look for on that material), colour in every other pass.
+ */
+export const shadowOr = (colour, shadow) => Fn((builder) => (builder.material?.isShadowPassMaterial ? shadow : colour))();
+/**
+ * (WP-COATSHADOW) 1 where the drawn object casts its WebGL shell depth now (render/furShadow.js setFurShadow puts the shells'
+ * depth on it as its customDepthMaterial on the tiers whose cards cast, shadows.json tiers' cards), else 0: the fur shells'
+ * shadow pass on WebGPU out and dithered only there, below them the hide's own shape as on WebGL. Read each draw, from the
+ * object (the shadow pass's material is not the caster's).
+ */
+export const shellCastOn = uniform(0).onObjectUpdate(({ object }) => (object?.customDepthMaterial ? 1 : 0));
+const FUR_SHADOW = FUR_RULES.shadow;
+/**
+ * (WP-COATSHADOW) render/furShadow.js furShellDepth's opacity, for the shadow pass's colour node: the skin whole; a shell past
+ * it (shell 0 .. 1 how far out) dithered at fur.json shadow.opacity × (1 − shell)^shadow.fade; where the object does not
+ * cast its shells' depth now (shellCastOn 0) all of it whole, as three's own depth on WebGL.
+ */
+export const shellShadow = (shell) =>
+  Fn(() => {
+    const a = float(FUR_SHADOW.opacity).mul(pow(max(float(1).sub(shell), 1e-6), FUR_SHADOW.fade));
+    If(shellCastOn.greaterThan(0.5).and(shell.greaterThan(0.001)).and(a.lessThanEqual(cardIgn(screenCoordinate.xy))), () => Discard());
+    return vec4(0, 0, 0, 1);
+  })();
+/**
+ * (WP-COATSHADOW) The shells' place for three's shadow pass (castShadowPositionNode): disp, the offset the port's
+ * setupPosition adds before skinning (bind space), skinned as an offset (skinnedDirection), and after (an offset after
+ * skinning, the wind's bend) added; both only where the object casts its shells' depth now (shellCastOn), else the skin's
+ * place, as three's own depth on WebGL. On a mesh not skinned (a dog's or an animal's part-by-part shells: an InstancedMesh
+ * on its bone, its instances the identity) the offset is added as it is, in the mesh's own space.
+ */
+export const shellCastPosition = (disp, after = null) => {
+  const p = positionLocal.add(skinnedDirection(disp.mul(shellCastOn)));
+  return after ? p.add(after.mul(shellCastOn)) : p;
+};
 const p22 = (c) => pow(max(c, vec3(0)), vec3(2.2));
 
 /**
@@ -643,7 +691,10 @@ const cW = (p) => {
 /**
  * render/coatCards.js coatCardMaterial on n: the card cut into tapering strands (each its own length), darker at the
  * root; pattern 1 a Holstein's patches, 2 a dapple grey's dapples by where its root lies. (Its vertex colour taken in
- * here, before the pattern, as the GLSL's diffuseColor has it.)
+ * here, before the pattern, as the GLSL's diffuseColor has it.) WP-COATSHADOW: in three's WebGPU shadow pass the colour node
+ * is render/cardShadows.js coatCardDepth's (the same strands cut, the rest dithered at shadows.json cards.coatOpacity), not
+ * the colour pass's (whose material colour that pass's own material does not have); the card is not moved before
+ * skinning, so its place there is three's own.
  */
 export function coatCardNode(m, n, strands) {
   const U = m.userData.coat;
@@ -653,13 +704,23 @@ export function coatCardNode(m, n, strands) {
   const vCP = varying(positionLocal);
   const vc = m.vertexColors ? vertexColor() : vec4(1);
   n.vertexColors = false;
-  n.colorNode = Fn(() => {
+  // (the card cut into strands, each its own length, tapering to its tip: the colour's and the shadow's)
+  const strandCut = () => {
     const sx = vCu.x.mul(strands);
     const sid = floor(sx);
     const sl = cH(sid.add(vCu.z.mul(97))).mul(0.45).add(0.55);
     const along = vCu.y.div(sl);
     const shw = float(1).sub(along).mul(0.42).add(0.05);
     If(along.greaterThan(1).or(abs(fract(sx).sub(0.5)).greaterThan(shw)), () => Discard());
+    return { sid, along };
+  };
+  const shadowOpacity = Fn(() => {
+    strandCut();
+    If(float(CARDS.coatOpacity).lessThanEqual(cardIgn(screenCoordinate.xy)), () => Discard());
+    return vec4(0, 0, 0, 1);
+  })();
+  const colour = Fn(() => {
+    const { sid, along } = strandCut();
     let c = materialColor.rgb.mul(vc.rgb);
     const nP = cN(vCP.mul(2.4).add(3.1)).mul(0.72).add(cN(vCP.mul(7.5).add(1.7)).mul(0.28));
     const holstein = mix(c, patch, smoothstep(0.5, 0.53, nP));
@@ -668,6 +729,7 @@ export function coatCardNode(m, n, strands) {
     c = c.mul(along.mul(0.38).add(0.62)).mul(cH(sid.mul(7.3).add(vCu.z.mul(31))).mul(0.2).add(0.9));
     return vec4(c, 1);
   })();
+  n.colorNode = shadowOr(colour, shadowOpacity);
   return withProbes(n);
 }
 

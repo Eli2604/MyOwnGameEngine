@@ -635,9 +635,9 @@ locations with the instance matrix's four): eleven vertex buffers on WebGPU (8 a
 now packs a draw's instanced Float32 attributes as it packs its vertex ones, into one instanced interleaved copy kept
 in step by their versions (`packableInstanced`; a plan has a vertex part and an instanced part): the cards draw from
 five. The card's uv, the stain's packed colour and `vWr` share one varying, so the draw's inter-stage variables are
-14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Left (gpuPath.json `notPorted`):
-their own shadow shapes (WebGPU's shadow pass takes no customDepthMaterial: it draws the colour node's cut-outs at the
-undisplaced place, so the flat cards' and the skin's), the birds' feathered panels (the hoofed
+14 of 16 (two left for the velocity pass's clip positions); the merged coats' 13 and 14. Their own shadow shapes are
+ported since WP-COATSHADOW ([shadows](shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)). Left
+(gpuPath.json `notPorted`): the birds' feathered panels (the hoofed
 beasts' hide shells and the apes' and monkeys' coats are ported since: [below](#the-hoofed-beasts-hide-shells-on-webgpu),
 [the apes' and monkeys' coat](#the-apes-and-monkeys-coat-on-webgpu)). The lobes' light colour is the shadowed one, as the groom's port. test/webgpuFur.test.js compiles them from the
 very materials dogs.js, animals.js and feathers.js make (a dog's parts, the dog's, tiger's and leopard's merged coats
@@ -664,8 +664,8 @@ coatLook; three's light with the physical material's sheen, the probes and the c
 diffuse by the coat's own shade (furSelfShadow with the contact at the root, by that light's direction: WebGL's by the
 first light's). Its inter-stage variables: two vec4s and a float of its own (two vec4s more with the coat's map);
 its vertex buffers nine (position, normal, colour, the skin's two, aHair, aKindG, aKindF, the instanced aShell; ten with
-the map's aCtUv), packed by render/gpuVertexBuffers.js where over the device's. Left as the other shells: its
-own shadow shape (three's shadow pass draws it undisplaced). A region's clump, curl, pattern and patCol are the coat
+the map's aCtUv), packed by render/gpuVertexBuffers.js where over the device's. Its own shadow shape since
+WP-COATSHADOW ([shadows](shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)). A region's clump, curl, pattern and patCol are the coat
 cards' (tsl:coat) on both paths, not the hide's. test/beastShellGpu.test.js compiles a deer's, a fox's, a horse's with a
 groom of its own and a near horse's own copy with its coat's map.
 
@@ -687,7 +687,7 @@ thinned by the groom's density, their shade and the groom's tip; the eye's pupil
 class; the hair's sheen on the physical material's `sheenNode`; coatWeather and coatLook; three's light with the
 probes and the caustics, each directional light's diffuse by the coat's own shade (furSelfShadow, no contact). Its
 inter-stage variables: two vec4s of its own (two more with the map); its vertex buffers nine (ten with `aCtUv`),
-packed where over the device's. Left: its own shadow shape (drawn undisplaced, as the other shells').
+packed where over the device's. Its own shadow shape since WP-COATSHADOW ([shadows](shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)).
 test/apeShellGpu.test.js compiles a chimpanzee's and a macaque's skin and hair and a near chimpanzee's own copy with
 its coat's map.
 

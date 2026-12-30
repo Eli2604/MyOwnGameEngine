@@ -4,7 +4,7 @@ import {
   select, dFdx, dFdy, fwidth, length,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
-import { surfaceNormalView } from './tslLook.js';
+import { surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { fh, vn } from './tslFur.js';
 import { coatMapVaryings, bumpOn, coatWeatherLook, coatShadeLit } from './tslBeastShell.js';
 
@@ -36,7 +36,10 @@ import { coatMapVaryings, bumpOn, coatWeatherLook, coatShadeLit } from './tslBea
  * The groom: the coat reads what the GLSL reads of it (sim/kindGroom.js hideGroom by render/apes.js groomSculptFur: each
  * region's length, density and tip, its lie on the flow); a region's clump, curl, pattern and patCol are the coat cards'
  * (tsl:coat) on either path. Numbers: fur.json apeShell (the GLSL's as written: test/apeShellGpu.test.js reads them line by
- * line). Its own shadow shape: as the other fur shells', three's shadow pass draws it undisplaced (furShadow.js not ported).
+ * line). Its own shadow shape (WP-COATSHADOW): render/apes.js apeShellDepth's (render/furShadow.js
+ * furShellDepth): three's WebGPU shadow pass runs only the castShadowPositionNode, not setupPosition, so the shells out there
+ * skinned as an offset (tslLook.js shellCastPosition) and in that pass the opacity alone, dithered by how far out
+ * (shellShadow); both where the coat casts its shells' depth now (its fur's mesh on the tiers whose cards cast), else whole.
  */
 
 const AS = FUR_RULES.apeShell;
@@ -66,6 +69,8 @@ export function apeShellNode(m, n) {
     positionLocal.addAssign(disp);
     return baseSetup(builder);
   };
+  // (WP-COATSHADOW) the shadow pass's: APE_HAIR_OFFSET as apeShellDepth (no uniforms read: none bound to the pass's material)
+  n.castShadowPositionNode = shellCastPosition(disp);
   // (the varyings packed: WebGPU's inter-stage variables are 16; vFP and vShell, vHair and the groom's density and tip)
   const vA = varying(vec4(pos, aShell));
   const vB = varying(vec4(aHair, aKindG.y, aKindG.z));
@@ -78,7 +83,7 @@ export function apeShellNode(m, n) {
   const pN = property('vec3', 'tsl_apN'), pRough = property('float', 'tsl_apRough'), pCover = property('float', 'tsl_apCover'), pSheen = property('vec3', 'tsl_apSheen');
   const SHEEN = AS.sheen, E = AS.eye, CR = AS.crease, RO = AS.rough;
   const sheenOf = (c) => min(c.mul(SHEEN.k).add(SHEEN.add), vec3(SHEEN.max));
-  n.colorNode = Fn(() => {
+  const colour = Fn(() => {
     // the derivatives first, in uniform control flow (before any discard or branch on a varying)
     const D = UR('uDensity', 'float');
     const px = float(0).toVar('tsl_apPx');
@@ -141,6 +146,7 @@ export function apeShellNode(m, n) {
     pRough.assign(rough);
     return vec4(c, 1);
   })();
+  n.colorNode = shadowOr(colour, shellShadow(vShell));
   n.normalNode = pN;
   n.roughnessNode = pRough;
   // (the hair's sheen over the material's: none on bare skin, an eye, the mouth)

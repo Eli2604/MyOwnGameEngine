@@ -52,7 +52,8 @@ render/furShadow.js: a coat's shell mesh gets a depth material placed as its col
 (`furShellDepth`); a shell past the skin dithered at `shadow.opacity` × (1 − how far out)^`shadow.fade` (the PCF and
 the near cascade's PCSS average the dither into a soft, furry edge). The switch is the cards' (render/cardShadows.js
 `setCardShadows`, the tier's `cards`): on high and ultra the shells', below them three's own depth (the body's
-shape: the sun's map is too coarse there for a fur's fringe). The coat's own shade (render/furShade.js
+shape: the sun's map is too coarse there for a fur's fringe). The WebGPU path casts the same shapes by the ports' own
+shadow nodes (WP-COATSHADOW: [shadows](../rendering/shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)). The coat's own shade (render/furShade.js
 `furSelfShadow`, after the lights): the direct light on a strand deep in the coat on its side away from the sun down to
 `shadow.self`, and on the hoofed beasts the skin under resolved strands to `shadow.contact` at the root.
 
@@ -146,8 +147,8 @@ attributes, so on WebGPU as on WebGL:
   lobes' and the hide has none on either path: its wet is the roughness (0.3) and the darkening.
 
 The numbers both paths read: `fur.json` `hideShell` (the winter coat's length, the droop, the sway, the strands'
-stretch, cut and fineness, the strand's and the root's shade, the bump's scale); the GLSL draws as before. Left: its own
-shadow shape on WebGPU (as every fur shell's there, drawn undisplaced). The apes' and monkeys' coat is ported since
+stretch, cut and fineness, the strand's and the root's shade, the bump's scale); the GLSL draws as before. Its own
+shadow shape on WebGPU since WP-COATSHADOW ([shadows](../rendering/shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)). The apes' and monkeys' coat is ported since
 ([below](#the-apes-and-monkeys-coat-on-webgpu-wp-apeshell)), its helpers shared with this one.
 
 **Files:** `render/tslBeastShell.js`, `render/tslFur.js` (its helpers shared), `render/tslMaterials.js`,
@@ -187,8 +188,8 @@ copy only).
 The numbers: `fur.json` `apeShell` (the bare channel's classes, the shells' offset, the tufts, the strands' length,
 cone, grain and shade, the skin's roots, the eye, the creases, the roughness by class, the sheen); the GLSL keeps its
 text as it was (the WebGL goldens unchanged: test/apeShellGpu.test.js reads its lines against these values), its
-sheen (render/apes.js `COAT_SHEEN`) read from there. Left: its own shadow shape on WebGPU (as every fur shell's,
-drawn undisplaced); an ape's or a monkey's own groom.
+sheen (render/apes.js `COAT_SHEEN`) read from there. Its own shadow shape on WebGPU since WP-COATSHADOW
+([shadows](../rendering/shadows.md#the-coats-furs-and-feathers-shadow-on-webgpu-wp-coatshadow)). Left: an ape's or a monkey's own groom.
 
 **Files:** `render/tslApeShell.js`, `render/tslBeastShell.js` (the shared helpers), `render/tslFur.js`,
 `render/tslMaterials.js`, `render/apes.js` (`COAT_SHEEN` from the rules), `src/files/rules/gpuPath.json`,
