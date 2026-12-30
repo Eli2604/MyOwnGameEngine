@@ -27,7 +27,10 @@
  *   crowdBandages(seed, wounded, rules)                     a crowd person's (personLooks.json bandages: a preset or a share)
  *   hullRadii(pts, n, bear, fallback)                       a taut band's radius at each bearing round the points (2-D)
  *   fitBand(P, frame, o)                                    a band's radii ring by ring round his skin's points P
- *   bandArrays(frame, R, o)                                 the band's mesh: { pos, uv, idx, ring } (a tube with lips, its turns)
+ *   bandArrays(frame, R, o)                                 the band's mesh: { pos, uv, idx, ring } (a tube with lips, its turns;
+ *                                                           its faces out, WP-BANDAGE2)
+ *   troughArrays(frame, R, o)                               a sling's cradle: a trough of cloth under the forearm, open on top
+ *   ribbonArrays(Q, O, o)                                   a strap: a flat ribbon along a path, lying on the surface under it
  *   bloodTint(pos, w, o)                                    the blood's colour at each vertex (linear, over the cloth's colour)
  *   srgbLin(hex)                                            a #rrggbb as linear [r, g, b]
  */
@@ -386,9 +389,127 @@ export function bandArrays(frame, R, o = {}) {
   for (let a = 0; a < all.length - 1; a++)
     for (let j = 0; j < bear; j++) {
       const p0 = a * cols + j, p1 = p0 + 1, q0 = p0 + cols, q1 = q0 + 1;
-      idx.push(p0, q0, p1, p1, q0, q1);
+      // (WP-BANDAGE2: wound so its faces look out, away from the axis ((p1 − p0) round × (q0 − p0) along = +out): the
+      // other way the library's one-sided cloth showed only the far half's inside, hidden behind the finger or head it wraps)
+      idx.push(p0, p1, q0, p1, q1, q0);
     }
   return { pos, uv, idx, verts: all.length * cols, rows: all.length, cols };
+}
+
+/**
+ * A sling's cradle (WP-BANDAGE2): a trough of cloth under the forearm, open on top. frame (fitBand's: ax along the forearm),
+ * R its radii (rings × bear round it, his sleeve's or skin's hull), o { half, bear, down (the bearing, radians from u
+ * towards v, the cradle's bottom faces), arc (radians of a turn it wraps, its middle at down), loose (× the hull), thick,
+ * sag (m: the cloth hanging lower at the middle of its length and bottom), sub (rows between two rings), tile (the weave's
+ * repeat, m) }. Its outer and inner faces (each with its own vertices, so its normals are its own: the inside is seen
+ * from above) and the rims between them. → { pos, uv, idx, outer (the outer face's vertex count) }.
+ */
+export function troughArrays(frame, R, o = {}) {
+  const bear = o.bear ?? 24, rings = R.length / bear, half = o.half ?? 0.1, thick = o.thick ?? 0.002, loose = o.loose ?? 1;
+  const arc = Math.min(2 * Math.PI, o.arc ?? Math.PI * 1.2), down = o.down ?? Math.PI, sag = o.sag ?? 0, sub = Math.max(1, o.sub ?? 1), tile = o.tile ?? 0.01;
+  const cols = Math.max(4, Math.round((arc / (2 * Math.PI)) * bear * 2));
+  const rows = (rings - 1) * sub + 1;
+  const { c, ax, u, v } = frame;
+  // (each row's place along and its radius at a bearing: the fitted rings between, bearings between two read in between)
+  const radAt = (k, th) => {
+    const f = k / sub, i = Math.min(rings - 2, Math.max(0, Math.floor(f))), t = rings > 1 ? f - i : 0;
+    let b = ((th / (2 * Math.PI)) % 1 + 1) % 1 * bear;
+    const j0 = Math.floor(b) % bear, j1 = (j0 + 1) % bear, w = b - Math.floor(b);
+    const ring = (q) => R[q * bear + j0] * (1 - w) + R[q * bear + j1] * w;
+    return rings > 1 ? ring(i) * (1 - t) + ring(i + 1) * t : ring(0);
+  };
+  const n = rows * (cols + 1);
+  const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2);
+  let circ = 0;
+  for (let q = 0; q < cols; q++) circ += radAt(rows >> 1, down) * loose * (arc / cols);
+  for (let face = 0; face < 2; face++)
+    for (let k = 0; k < rows; k++) {
+      const s = -half + (2 * half * k) / Math.max(1, rows - 1), along = (s + half) / (2 * half);
+      for (let q = 0; q <= cols; q++) {
+        const th = down - arc / 2 + (arc * q) / cols;
+        const cu = Math.cos(th), cv = Math.sin(th);
+        // (the cloth's sag: most at the middle of its length, at its bottom)
+        const low = Math.max(0, Math.cos(th - down));
+        const r = radAt(k, th) * loose + thick * (face ? 0 : 1) + sag * Math.sin(Math.PI * along) * low * low;
+        const i = face * n + k * (cols + 1) + q;
+        for (let d = 0; d < 3; d++) pos[i * 3 + d] = c[d] + ax[d] * s + (u[d] * cu + v[d] * cv) * r;
+        uv[i * 2] = ((q / cols) * circ) / tile;
+        uv[i * 2 + 1] = (s + half) / tile;
+      }
+    }
+  const idx = [];
+  for (let face = 0; face < 2; face++)
+    for (let k = 0; k < rows - 1; k++)
+      for (let q = 0; q < cols; q++) {
+        const p0 = face * n + k * (cols + 1) + q, p1 = p0 + 1, q0 = p0 + cols + 1, q1 = q0 + 1;
+        // (the outer face out (along, then round: (b − a) × (c − a) away from the axis), the inner one in: its winding turned)
+        if (face) idx.push(p0, q0, p1, p1, q0, q1);
+        else idx.push(p0, p1, q0, p1, q1, q0);
+      }
+  // (the rims: along each open edge and across each end, outer to inner, each facing away from the trough)
+  const rim = (a0, a1, b0, b1) => idx.push(a0, b0, a1, a1, b0, b1);
+  for (let k = 0; k < rows - 1; k++) {
+    for (const q of [0, cols]) {
+      const a = k * (cols + 1) + q, b = a + cols + 1;
+      if (q === 0) rim(b, a, n + b, n + a);
+      else rim(a, b, n + a, n + b);
+    }
+  }
+  for (let q = 0; q < cols; q++) {
+    for (const k of [0, rows - 1]) {
+      const a = k * (cols + 1) + q, b = a + 1;
+      if (k === 0) rim(a, b, n + a, n + b);
+      else rim(b, a, n + b, n + a);
+    }
+  }
+  return { pos, uv, idx, outer: n };
+}
+
+/**
+ * A strap (WP-BANDAGE2: the sling's round his neck): a flat ribbon of cloth along a path Q (flat xyz, m points), lying on
+ * the surface under it: O (flat xyz) the way out of that surface at each point. o { width, thick, tile }. Its outer and inner
+ * faces each with their own vertices (their normals out and in, not cancelling), its edges between. → { pos, uv, idx }.
+ */
+export function ribbonArrays(Q, O, o = {}) {
+  const m = Q.length / 3, w = o.width ?? 0.035, th = o.thick ?? 0.002, tile = o.tile ?? 0.01;
+  const pos = new Float32Array(m * 4 * 3), uv = new Float32Array(m * 4 * 2);
+  const P = (k) => [Q[k * 3], Q[k * 3 + 1], Q[k * 3 + 2]];
+  const nr = (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let len = 0, prevSide = null;
+  for (let k = 0; k < m; k++) {
+    const a = P(Math.max(0, k - 1)), b = P(Math.min(m - 1, k + 1));
+    const T = nr([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    if (k) len += Math.hypot(...P(k).map((x, d) => x - P(k - 1)[d]));
+    let side = cr(T, [O[k * 3], O[k * 3 + 1], O[k * 3 + 2]]);
+    if (Math.hypot(...side) < 1e-6) side = prevSide ?? cr(T, Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    side = nr(side);
+    // (kept turning one way along it: no twist where the way out flips)
+    if (prevSide && side[0] * prevSide[0] + side[1] * prevSide[1] + side[2] * prevSide[2] < 0) side = side.map((x) => -x);
+    prevSide = side;
+    const out = nr(cr(side, T));
+    const p = P(k);
+    for (let f = 0; f < 2; f++)
+      for (let s = 0; s < 2; s++) {
+        const i = f * m * 2 + k * 2 + s, lift = f ? -th / 2 : th / 2, ww = (s - 0.5) * w;
+        for (let d = 0; d < 3; d++) pos[i * 3 + d] = p[d] + side[d] * ww + out[d] * lift;
+        uv[i * 2] = (s * w) / tile;
+        uv[i * 2 + 1] = len / tile;
+      }
+  }
+  const idx = [];
+  for (let k = 0; k < m - 1; k++) {
+    const a0 = k * 2, a1 = a0 + 1, b0 = a0 + 2, b1 = a0 + 3;
+    idx.push(a0, a1, b0, a1, b1, b0);
+    const c0 = m * 2 + a0, c1 = c0 + 1, d0 = c0 + 2, d1 = c0 + 3;
+    idx.push(c0, d0, c1, c1, d0, d1);
+    // (its edges: outer to inner along each side)
+    idx.push(a0, b0, c0, c0, b0, d0, a1, c1, b1, b1, c1, d1);
+  }
+  return { pos, uv, idx };
 }
 
 /** A #rrggbb as linear [r, g, b]. */

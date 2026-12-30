@@ -94,8 +94,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   moves under it by a few millimetres.
 - **A bandage under a garment is hidden by the garment's cover**, not pressed under it: a wrap under a tight sleeve does
   not bulge the sleeve. `layer: 'over'` lays it on the garment instead.
-- **A finger's bandage is fitted to the rig file's finger radius**, not the sculpted hand's own mesh (hands sculpted thicker
-  than the default show a gap or press in by a millimetre); it is a rigid piece on the digit bone.
+- **A finger's bandage is a rigid piece on the digit bone** (WP-BANDAGE2: fitted to his hands' own mesh in the bind
+  pose): where the finger bends the flesh at the knuckle creases a little, the wrap does not; a joint's wrap that spans
+  the knuckle (`finger` at a segment's end) can show the flesh poking through by a millimetre in a tight fist.
+- **A head wrap lies over his hair by one fixed lift** (`fit.hairLift`, short hair): long or full grooms' strands and
+  cards are not pushed under it, they pass through it; a bald head's wrap stands that lift off the scalp round the back.
+  Hats, helmets and hoods are not read: a forehead wrap under a helmet is inside the helmet.
+- **The sling's strap is laid on him in the bind pose**: in the sling's pose (`&arm=slingL|slingR`) its hanging lengths
+  are skinned between his neck and his forearm, so where the arm sits lower or nearer than in the bind pose a length can
+  stand off his chest or touch it by a centimetre; it does not slide over his shoulder as he moves. The cradle's bottom is
+  the bind pose's down: an arm held up (not in the sling's pose) carries the cradle round with it.
+- **The sling's cradle is a trough, not a knotted triangle**: no knot at the neck, no point folded at the elbow.
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
