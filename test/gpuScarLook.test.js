@@ -128,8 +128,10 @@ test('the hair\'s shadow port: the same shapes as hairCardDepth\'s GLSL, the num
   // (WebGL: the width before skinning, the bend after it, no wet narrowing in the shadow)
   assert.ok(D.includes('transformed += aSide * (aCard.y - 0.5) * uCardW;'));
   assert.ok(D.includes('transformed += uFlow * aCard.x * aCard.x * min(1.0, aCard.w * 4.0) * 1.2;'));
-  assert.ok(L.includes('const sideW = aSide.mul(aCard.y.sub(0.5)).mul(cardW);'));
-  assert.ok(L.includes('n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(flow.mul(bend).mul(1.2));'));
+  assert.ok(L.includes("const sideW = aSide.mul(aCard.y.sub(0.5)).mul(UN('uCardW', 'float'));"));
+  assert.ok(L.includes("n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(UN('uFlow', 'vec3').mul(bend).mul(1.2));"));
+  // (the shadow pass draws with its own material: the uniforms it reads bound to the card's material, never materialReference)
+  assert.ok(L.includes('const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);'));
   // (the opacity: the cap and a flyaway whole, a card dithered; the rules' numbers, not literals)
   assert.ok(L.includes('float(CARDS.hairOpacity).mul(float(1).sub(smoothstep(1 - CARDS.tipFade, 1.0, vS.x)))'));
   assert.ok(L.includes('If(vS.z.lessThan(0.5).and(a.lessThanEqual(hcIgn(screenCoordinate.xy))), () => Discard());'));

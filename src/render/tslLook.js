@@ -496,8 +496,11 @@ export function hairCardNode(m, n) {
   // pass drew each card as the line it is built as (its two edges one point): no shadow from the hair at all, the temple and
   // the scalp under it in the key light's full glare (the old scar there a white streak, the scalp a white patch through
   // the hair). Here the width (hairCardDepth's: no wet narrowing) skinned as an offset, then the wind's bend, after skinning
-  const sideW = aSide.mul(aCard.y.sub(0.5)).mul(cardW);
-  n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(flow.mul(bend).mul(1.2));
+  // (the shadow pass draws with its own material: a materialReference would look on that one, which has no userData.hair;
+  // so the width and the wind as references bound to this material, n, whose userData is the card's)
+  const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);
+  const sideW = aSide.mul(aCard.y.sub(0.5)).mul(UN('uCardW', 'float'));
+  n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(UN('uFlow', 'vec3').mul(bend).mul(1.2));
   const thick = property('float', 'tsl_hcThick');
   const depthP = property('float', 'tsl_hcDepth');
   const gloss = property('float', 'tsl_hcGloss');
