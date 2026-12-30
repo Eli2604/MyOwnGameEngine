@@ -37,10 +37,28 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
 - **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
 
+## Weapons
+
+- **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js
+  `GUNS.carbine`, the clips baked from them). A man with the 5.56 mm carbine as his primary is held as it and weighs 2.7 kg
+  in `HANDLING` (his own gun is 3.49 kg loaded); his rounds, wound and recoil are the 5.56 carbine's and the rifle's. Renaming
+  the handling kind would touch every baked clip and the Rig's lists. See [how each weapon is held](people/combat-and-weapons.md#how-each-weapon-is-held). (WP-SIDEARM)
+- **The kit's word for the secondary is still `carbine`** (`sidearm: 'carbine'` in the kit, agent and scene files,
+  ai/loadout.js `SIDEARM.carbine`); the gun, its round and its wound are `secondary`. (WP-SIDEARM)
+- **The machine gun weighs 11 kg loaded** (7.9 kg empty, firearms.rig.json `mg`): light for a 7.62 mm GPMG (12 to 14 kg
+  with a belt). Kept so its recoil and firing clips stay as tuned. (WP-SIDEARM)
+- **The hand torch's, the sword's and the knife's handling masses are still ai/weapons.js numbers**: they have no rig of
+  their own (the sword's handling stands for several blades). The firearms' and the flame gun's are their rigs'. (WP-SIDEARM)
+- **The recoil's bullet mass, muzzle speed and powder charge** (ai/recoil.js `GUNS`) are its own numbers, not the
+  munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
+- **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
+  carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
 - **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
   in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
   and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
-  own would be a sidearm of the loadout (ai/loadout.js SIDEARM, a firearms rig) with its own reload clip. See
+  own would be a sidearm of the loadout (ai/loadout.js SIDEARM) with its own reload clip. Its numbers are in its rig
+  (firearms.rig.json `flintlock`, WP-SIDEARM: a .54 ball of 14 g at 250 m/s, one shot, reload × 6, 1.2 kg loaded; a primary
+  of the Agent tab that fights as the pistol too) but nothing fires them yet as the pirate's sidearm. See
   [built from the blank person](people/clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
 - **An own knife in his hand is the figure's fighting knife (WP-REBASE).** A knight's, king's or samurai's knife rides as
   the library's dagger in its scabbard at his belt; when he draws it, the dagger's blade leaves the scabbard and the knife
