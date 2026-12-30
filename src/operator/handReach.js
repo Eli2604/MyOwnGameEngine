@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import RULES from '../files/rules/handReach.json' with { type: 'json' };
 import { hingeIK, limitEnd, jointLimits, jointAngle } from './jointLimits.js';
 import { solveLimb } from './animAdjust.js';
+import { closeRanges } from './groundIK.js';
 
 /**
  * Hands that reach what they touch (AAA-23 stage 2, WP-ANIM2; docs/engine/editor/animation-editor.md#hands-on-what-they-touch).
@@ -48,14 +49,17 @@ const smooth = (w) => w * w * (3 - 2 * w);
 
 /**
  * Whether his rung of the people's ladder lets his hands reach (render/people.js RUNG: 0 close, 1 near, 2 figure,
- * 3 crowd; operator/rig.js ladderStep keeps it on him as fig.rung): up to the rules' lod.maxRung. None yet: on his low
- * meshes (fig.detail false) the figure rung, else close. (WP-REACH: by the rung, not by a Graphics setting.)
+ * 3 crowd; operator/rig.js ladderStep keeps it on him as fig.rung): up to the tier's last close rung (WP-HANDLOD, the
+ * user's answer 702: groundIK.json lod.close people by render/quality.js figureLadder.close, the feet's own), else the
+ * rules' lod.maxRung (lod.byTier false: that alone). None yet: on his low meshes (fig.detail false) the figure rung, else
+ * close. (WP-REACH, WP-HANDLOD: by the rung, never a Graphics setting.)
  */
 export function handsOnRung(f, R = RULES) {
   if (!R.enabled) return false;
   if (!R.lod) return true;
   const rung = f.rung ?? (f.detail === false ? 2 : 0);
-  return rung <= R.lod.maxRung;
+  const last = (R.lod.byTier === false ? null : closeRanges()?.people) ?? R.lod.maxRung;
+  return rung <= last;
 }
 
 /** Whether his hands may reach now (the rules; his owner's near mark; his rung; no other IK on his arms; not a skipped clip). */

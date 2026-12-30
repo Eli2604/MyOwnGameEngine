@@ -1606,7 +1606,8 @@ export class Walkthrough {
           this.say('Check fire: a friendly in your line', 1.2);
           continue;
         }
-        const weapon = e.weapon === 'secondary' ? 'carbine' : e.weapon;
+        // (the gun's name is its round's: the compact 9 mm secondary 'secondary', its own ballistics, report and wound: WP-SIDEARM)
+        const weapon = e.weapon;
         const opts = { weapon, ...(e.suppressed ? { suppressed: true, dB: e.dB, velK: e.velK } : {}) };
         if (e.bulletCam) {
           // the bullet cam: a round seen in flight along its path, the hitscan when it arrives (sim/camRound.js)

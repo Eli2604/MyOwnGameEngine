@@ -104,8 +104,15 @@ Each file's `note` says what it is and who plays it.
 ## Opening, editing and saving
 
 - The 🎬 **Rig events** pane (rig/rigEventsPanel.js), **Rig file**: 📂 Open (each of its rigs an item to edit), 💾 Save
-  (the items laid over the file, `withRigEdits`: kept in this browser, `fireSim.rigFiles`, and downloaded as
-  `<name>.rig.json`), 📄 Import… (a file from this computer), ↺ Built-in.
+  to the project (the items laid over the file, `withRigEdits`: kept in this browser, `fireSim.rigFiles`, and written
+  into public/examples/rigs/`<name>.rig.json` through the dev server), ⇩ Export (handed over as `<name>.rig.json`),
+  📄 Import… (a file from this computer), ↺ Built-in.
+- **Saving a rig file** (WP-SAVEUNIFORM, [one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)):
+  the workbench's 💾 Save to the project (its Layout row, 📁 Import/Export's Save, 💾 Save weights) and the Rig events
+  pane's keep the file in this browser and write it whole into the project through the dev server's `POST /__dev/rules
+  { rig, text }` (files/rulesToProject.js `saveRigFileToProject`, scripts/devRules.mjs `writeRigFile`: only a file
+  the folder's index lists, checked as a rig file, written CRLF). Without the dev server they say so; ⇩ Export hands the
+  file over; nothing is downloaded by itself. The assistant's `setRigTuning` takes `save: true` for the same.
 - The **workbench**'s Animations section has the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts,
   a transport for an animation (▶, ■, scrub, ×speed, loop), 🎥 Record from motion capture and 🦴 Keys & IK
   ([the Rig](rig.md#animations)).

@@ -513,8 +513,15 @@ and the loops as functions); only the ICT head's material (the close rungs) carr
 (WP-SCARGPU) The ICT head's program on WebGL is the body's (shader.js `makeOperatorHeadMaterial`: the same uniforms), so
 `skinDetail` runs on his head there too: the age's blotches and drier skin (over the face's scars as well: an old scar's smooth
 0.33 roughened with the skin round it), the neck's cords, a wound or bruise at the head (`&wound=head`). On WebGPU the head now
-carries the same (tslBody.js `skinMarksNode` after `faceSurface`, before the wet face; its tendons into the red's normal);
-not the arms' veins. The old scar's colour itself is the GLSL's to the constant: test/scarGpu.test.js holds a JS twin of
+carries the same (tslBody.js `skinMarksNode` after `faceSurface`, before the wet face; its tendons into the red's normal).
+(WP-GPUVEINS) And the external jugular down the neck's side and the relief of the bones and veins through the skin, before
+the marks as the GLSL orders them: `skinVeinsNode` with `head: true` (the ICT head, aG.x 3.25 on all of it, reaches only
+`skinDetail`'s third branch: the jugular, as strong as `uSkL.x` or the neck's strain `uVn.z`, the same `tsl_jugular` and
+numbers as the body's; the arms' and hands' networks are not compiled into the head's program), and `skinReliefNode` over
+the relief's lines of the head's region (those within .5 of 3.25, as `bodyRelief`'s range picks them: none in
+skinRelief.json today, the clavicles and the neck's foot being the trunk's, the body's mesh); their heights into both
+normals (from `surfaceNormalView()`). The same uniforms as the body's (`uSkL`, `uVn`, `uSkR`), so the same rungs. No vertex
+output, no uniform buffer added (`uVn` a vec4 of the object's group); the WebGL program unchanged by it. The old scar's colour itself is the GLSL's to the constant: test/scarGpu.test.js holds a JS twin of
 faceScars.json's old colour (the linear silver mixed in by `oldMix`, the age clamped) to MK_FN's line and to the head's
 WGSL, and keeps the hair's ports (tslLook.js `hairCardNode`, tslGroom.js) free of the face's marks.
 

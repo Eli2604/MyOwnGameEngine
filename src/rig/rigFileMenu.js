@@ -8,9 +8,12 @@
  *       P      the workbench panel (rig/rigWorkbenchPanel.js: fileOf, loadFromFile, saveToFile, importRigFile, revertRigFile)
  *       pick   () → Promise<{ name, text } | null>: a .rig.json chosen (the page's file picker by default)
  *
+ * WP-SAVEUNIFORM (one way to save everywhere): Save keeps it in this browser and writes it into the project through the
+ * dev server (ui/projectSave.js; none: said so); Export hands it over; nothing downloaded by itself.
  * An item without a rig file: only Import (its rig made a file of its own: kept in this browser under its id).
  */
 import { RIG_FILE_EXT, keptRigFile } from './rigFiles.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle } from '../ui/projectSave.js';
 
 /** The page's file picker: one .rig.json, its text. */
 export function pickRigFile() {
@@ -34,8 +37,8 @@ export function rigFileActions(P, { pick = pickRigFile } = {}) {
   if (F) {
     items.push(
       { id: 'load', label: `📂 Load ${name}`, title: `Its animations, events, zones, joints and numbers from ${name} (${F.id})`, run: () => P.loadFromFile() },
-      { id: 'save', label: `💾 Save ${name}`, title: 'The changes made here into the rig file: kept in this browser (played from the next load)', run: () => P.saveToFile({ download: false }) },
-      { id: 'export', label: `Export ${name}…`, title: `${name} with the changes made here, downloaded`, run: () => P.saveToFile({ download: true }) },
+      { id: 'save', label: `${SAVE_LABEL} (${name})`, title: `The changes made here into the rig file: kept in this browser (played from the next load), ${saveTitle(`public/examples/rigs/${name}`)}`, run: () => P.saveToFile({ project: true }) },
+      { id: 'export', label: `${EXPORT_LABEL} ${name}…`, title: exportTitle(name, 'public/examples/rigs/'), run: () => P.saveToFile({ download: true }) },
     );
   }
   items.push({

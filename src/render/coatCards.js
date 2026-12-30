@@ -5,6 +5,9 @@ import { coatCardDepth, cardShadow } from './cardShadows.js';
 import { furCardLayout, leanDir, regionOfBone, regionOfPart, vertexRegion, pickCoatCards, coatTier, COAT_RULES } from '../sim/coatCards.js';
 import { resolveGroom } from '../sim/groom.js';
 import { kindFlows, beastGroom } from '../sim/kindGroom.js';
+import { coatZones, coatAt } from '../sim/coatZones.js';
+import { HAIR_MASK } from '../sim/hairMask.js';
+import { normalizeGroom } from '../sim/groom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 
 /**
@@ -47,7 +50,9 @@ const _a = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3
  *    the groom's tip a shade over it; else the groom's root and tip;
  *  - flows: the way the coat lies by region (sim/kindGroom.js kindFlows: a kind's groomFlow over the rules'; WP-FUR: a
  *    leg's cards down the leg, not standing back off it as shaggy columns); default the rules';
- *  - seed.
+ *  - seed;
+ *  - zones, rest(i) (WP-FURBRUSH, the user's 657: the groom's painted zones, sim/coatZones.js coatZones, and a vertex's rest point):
+ *    no card where the coat is shaved (its grow under hairMask.json creature.cardGrow).
  * → a BufferGeometry: position, normal, skinIndex, skinWeight, color, aCu (across, along, the card's seed); 4 vertices
  * and 2 triangles a card; userData.cards.
  */
@@ -55,7 +60,8 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
   const P = src.position, N = src.normal, SI = src.skinIndex, SW = src.skinWeight, C = opts.vertexColour ? src.color : null;
   const nv = P.count;
   const samples = new Array(nv);
-  for (let i = 0; i < nv; i++) samples[i] = regionOf(i);
+  const Z = opts.zones && opts.rest ? opts.zones : null, at = {}, least = HAIR_MASK.creature.cardGrow;
+  for (let i = 0; i < nv; i++) samples[i] = Z && coatAt(Z, opts.rest(i), at).g < least && !at.z ? null : regionOf(i);
   const cards = furCardLayout(samples, regions, n, { seed: opts.seed ?? 1 });
   const m = cards.length;
   const pos = new Float32Array(m * 12), nrm = new Float32Array(m * 12), col = new Float32Array(m * 12), cu = new Float32Array(m * 12);
@@ -267,8 +273,10 @@ export function buildMergedCards(F, regions, seed = 1) {
   const fur = F.shells?.find((m) => m.geometry?.userData?.groomRest);
   if (!fur) return false;
   const g = fur.geometry, GR = g.userData.groomRest, R = GR.rot;
+  const Z = coatZones(F.groom?.zones);
   const geo = coatCardGeometry(g.attributes, regionsByPart(GR, regions), regions, MAX_COAT_CARDS, {
     seed,
+    ...(Z ? { zones: Z, rest: (i) => [GR.rest[i * 3], GR.rest[i * 3 + 1], GR.rest[i * 3 + 2]] } : {}),
     restNormal: (i, out) => ((out[0] = GR.nrm[i * 3]), (out[1] = GR.nrm[i * 3 + 1]), (out[2] = GR.nrm[i * 3 + 2])),
     // (the rest frame into the part's: its rotation's columns, render/animals.js groomRest.rot)
     toLocal: (i, v) => {
@@ -293,7 +301,9 @@ export function buildBeastCards(F, regions, { own = false, pattern = 0, patch = 
   if (!geo) {
     const H = T.lods[0].attributes;
     // (the way its coat lies: its own groom's flow over its kind's where it has one, WP-GROOM2 render/beasts.js setBeastGroom)
-    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color, flows: own ? F.flows ?? T.flows : T.flows });
+    // (WP-FURBRUSH: its own groom's painted zones: no card on a shaved patch)
+    const Z = own ? coatZones(normalizeGroom(F.groomOwn, 'animal')?.zones) : null, HP = H.position.array;
+    geo = coatCardGeometry(H, regionsByBone(H, T.bones.map((b) => b.name), regions), regions, MAX_COAT_CARDS, { vertexColour: !!H.color, flows: own ? F.flows ?? T.flows : T.flows, ...(Z ? { zones: Z, rest: (i) => [HP[i * 3], HP[i * 3 + 1], HP[i * 3 + 2]] } : {}) });
     if (!own) (geo.userData.shared = true), (T.coatCardGeo = geo);
   }
   if (!geo.userData.cards) return (F.noCoatCards = true), false;

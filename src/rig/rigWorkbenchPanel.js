@@ -19,7 +19,11 @@
  * hard (stageAct: rig/stage.js turns the gesture into a zone, a direction and a strength); the old fields (each zone's
  * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced. With 💥 Hit on a
  * person, ▸ Wounds (WP-WOUNDTUNE, FEAT-273: rig/woundTune.js): the hit marks' numbers per weapon (the holes on the skin
- * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, 💾 Save to project (WP-WOUNDSAVE), ↺ the file's.
+ * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, 💾 Save to the project (WP-WOUNDSAVE), ⇩ Export, ↺ the file's.
+ * WP-SAVEUNIFORM (one way to save everywhere, ui/projectSave.js): the rig file (its Tuning, layout, weights, every table
+ * edited here) is kept in this browser and written into the project (public/examples/rigs/<name>.rig.json) only by
+ * 💾 Save to the project, through the dev server (files/rulesToProject.js saveRigFileToProject); ⇩ Export hands it over;
+ * nothing is downloaded by itself.
  *
  * Test physics has the Splat (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
@@ -30,7 +34,7 @@
  * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
  * rig/rigForcesBench.js), the arrows and the pressure drawn on the stage (onForces: rig/rigBench.js drawForces), what
  * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
- * edited here and saved with the rig file (💾 Save the rig file).
+ * edited here and saved with the rig file (💾 Save to the project).
  *
  * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
  * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
@@ -71,6 +75,8 @@ import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIEL
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
 import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS, SEAT_POSES } from './rigLayoutEdit.js';
 import { rigFileActions } from './rigFileMenu.js';
+import { saveRigFileToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject, exportFile } from '../ui/projectSave.js';
 import { openContextMenu } from '../ui/contextMenu.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
 import {
@@ -439,24 +445,26 @@ export function mountRigWorkbenchPanel(o = {}) {
       return this.rigs[this.id];
     },
     /**
-     * The item's changes saved into its rig file: kept in this browser (its driver reads it from the next load)
-     * and handed over as <file>.rig.json. → the file.
+     * The item's changes saved into its rig file: kept in this browser (its driver reads it from the next load); with
+     * project, 💾 Save to the project: written into public/examples/rigs/<file>.rig.json through the dev server
+     * (WP-SAVEUNIFORM: none, said so); with download, ⇩ Export: handed over as <file>.rig.json (o.save: tests'). Never
+     * a download unless asked. → the file.
      */
-    async saveToFile({ download = true } = {}) {
+    async saveToFile({ download = false, project = false } = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const D = this.curRig();
       const file = withRigEdits(rigFile(F.file), { [F.id]: D });
       const kept = keepRigFile(F.file, file, storage);
-      if (download) {
-        try {
-          const { saveFile } = await import('../ui/saveFile.js');
-          await saveFile(new Blob([rigFileText(file)], { type: 'application/json' }), `${F.file}${RIG_FILE_EXT}`);
-        } catch (e) {
-          console.warn('[rig] the rig file not downloaded', e);
-        }
+      const name = `${F.file}${RIG_FILE_EXT}`;
+      const said = [`Saved ${name}${kept ? ' (kept in this browser: played from the next load)' : ''}.`];
+      if (project) {
+        const R = await saveToProject(o.saveRigFile ?? (() => saveRigFileToProject(F.file, rigFileText(file))), { file: `public/examples/rigs/${name}` });
+        said.push(R.msg);
+        this.projectSaved = R.out;
       }
-      this.status = `Saved ${F.file}${RIG_FILE_EXT}${kept ? ' (kept in this browser: played from the next load)' : ''}.`;
+      if (download) said.push((await exportFile(rigFileText(file), name, { save: o.save, dir: 'public/examples/rigs/' })).msg);
+      this.status = said.join(' ');
       this.render();
       return file;
     },
@@ -493,7 +501,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.saveRig();
         const n = this.retuneLive(T);
         const E = T[key];
-        this.status = `${key} = ${JSON.stringify(E.value)}${E.unit ? ` ${E.unit}` : ''}${n ? ' (live)' : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${key} = ${JSON.stringify(E.value)}${E.unit ? ` ${E.unit}` : ''}${n ? ' (live)' : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -570,7 +578,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), munitions: T };
         this.saveRig();
         const n = this.remunitionLive(T);
-        this.status = `${id}.${path} = ${JSON.stringify(path.split('.').reduce((a, k) => a?.[k], T[id]) ?? null)}${n ? ' (live)' : ''}${bad.length ? ` (check: ${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${id}.${path} = ${JSON.stringify(path.split('.').reduce((a, k) => a?.[k], T[id]) ?? null)}${n ? ' (live)' : ''}${bad.length ? ` (check: ${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -640,7 +648,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (k && this.rigs[k]) this.rigs[k] = { ...this.rigs[k], layout: L };
       this.saveRig();
       const bad = checkLayout(L);
-      this.status = `${what}${bad.length ? ` (${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.status = `${what}${bad.length ? ` (${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.showLayout();
       this.render();
       return L;
@@ -707,7 +715,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       B.append(el('div', { class: 'wbRow', title: RIG_NAV.text.layoutNote }, el('strong', {}, 'Layout'),
         el('button', { title: 'Undo the last layout change', 'data-id': 'wbLayoutUndo', onclick: () => this.undoLayout() }, '↶'),
         el('button', { title: 'Redo', onclick: () => this.redoLayout() }, '↷'),
-        el('button', { title: 'Save the rig file', onclick: () => this.saveToFile() }, '💾'),
+        el('button', { title: this.fileOf() ? saveTitle(`public/examples/rigs/${this.fileOf().file}${RIG_FILE_EXT}`) : 'It has no rig file', 'data-id': 'wbLayoutSave', onclick: () => this.saveToFile({ project: true }) }, SAVE_LABEL),
+        el('button', { title: this.fileOf() ? exportTitle(`${this.fileOf().file}${RIG_FILE_EXT}`, 'public/examples/rigs/') : 'It has no rig file', 'data-id': 'wbLayoutExport', onclick: () => this.saveToFile({ download: true }) }, EXPORT_LABEL),
         el('span', { class: 'wbSmall' }, 'context'), ctxIn,
         el('button', { title: 'Move the picked one (the gizmo)', onclick: () => o.onLayoutMode?.('translate') }, '✥'),
         el('button', { title: 'Turn the picked one', onclick: () => o.onLayoutMode?.('rotate') }, '⟳'),
@@ -801,7 +810,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.rigs[this.id] = normalizeRigDef(D);
       this.saveRig();
       o.onProps?.(this.rigs[this.id], this.id);
-      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.render();
       return this.rigs[this.id];
     },
@@ -1072,7 +1081,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), attach: T };
         this.saveRig();
         o.onAttach?.(T, this.id);
-        this.status = `Attach point “${pointLabel(T, key)}” changed${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `Attach point “${pointLabel(T, key)}” changed${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
         this.render();
         return T;
       } catch (e) {
@@ -1090,7 +1099,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.saveRig();
       o.onRagdoll?.(sec);
       this.limping = false;
-      this.status = `Ragdoll: ${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.status = `Ragdoll: ${what}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       this.render();
       return sec;
     },
@@ -1281,14 +1290,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       return true;
     },
     /** The painted weights kept on the rig (and with Save into its rig file: its `weights`). */
-    async keepWeights({ save = true, download = true } = {}) {
+    async keepWeights({ save = true, download = false, project = true } = {}) {
       const W = this.weightsApi();
       if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
       const w = W.encode();
       this.rigs[this.id] = { ...this.curRig(), weights: w, ...(this.curRig().skeleton ? {} : { skeleton: this.skeleton() }) };
       this.saveRig();
       this.status = `Weights kept: ${w.count} points, ${w.bones.length} bones.`;
-      if (save && this.fileOf()) return this.saveToFile({ download });
+      if (save && this.fileOf()) return this.saveToFile({ download, project });
       this.render();
       return w;
     },
@@ -1310,7 +1319,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const D = fn(this.forceDef());
         this.rigs[this.id] = { ...this.curRig(), contacts: D.contacts, forces: D.forces };
         this.saveRig();
-        this.status = `${what} (💾 Save the rig file to keep it in the file).`;
+        this.status = `${what} (💾 Save to the project writes it into its rig file).`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
       }
@@ -1606,7 +1615,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), bones: R.bones, digits: R.digits, chains: R.chains, poses: R.poses, muscles: R.muscles };
         this.saveRig();
         o.onDetail?.(this.detailDef(), this.id);
-        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `${kind} “${id}”: ${lod}${extra.whole ? ` (whole to ${extra.whole})` : ''}${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       } catch (e) {
         return this.fail(e.message);
       }
@@ -1620,7 +1629,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         this.rigs[this.id] = { ...this.curRig(), poses: R.poses };
         this.saveRig();
         o.onDetail?.(this.detailDef(), this.id);
-        this.status = `Pose “${pose}”: the ${key}'s opposition ${(+rad || 0).toFixed(2)} rad${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.status = `Pose “${pose}”: the ${key}'s opposition ${(+rad || 0).toFixed(2)} rad${this.fileOf() ? ' (💾 Save to the project writes it into its rig file)' : ''}.`;
       } catch (e) {
         return this.fail(e.message);
       }
@@ -2023,7 +2032,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)')));
         const R = rigFileActions(this, o.pickRigFile ? { pick: o.pickRigFile } : {});
         B.append(el('div', { class: 'wbRow', 'data-id': 'wbIo' }, ...R.items.map((x) => el('button', { type: 'button', 'data-io': x.id, title: x.title, onclick: () => Promise.resolve(x.run()).catch((e) => this.fail(e)) }, x.label))));
-        B.append(el('p', { class: 'wbSmall' }, F ? 'Save keeps it in this browser (played from the next load); Export downloads it; Import puts a .rig.json of your own in its place.' : 'It has no rig file of its own: Import makes one for it (kept in this browser).'));
+        B.append(el('p', { class: 'wbSmall' }, F ? '💾 Save to the project keeps it in this browser (played from the next load) and writes it into public/examples/rigs/ (the dev server: npm run dev); ⇩ Export hands it over; Import puts a .rig.json of your own in its place.' : 'It has no rig file of its own: Import makes one for it (kept in this browser).'));
       } else if (sec === 'view') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'View')));
         const noGround = this.groundWhyNot();
@@ -2204,7 +2213,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             B.append(el('div', { class: 'wbRow' },
               el('button', { title: 'Each vertex’s weights adding up to 1', onclick: () => this.weightsDo('normalize') }, 'Normalize all'),
               el('button', { title: 'Forget the painting: by the bones’ nearness again', onclick: () => this.weightsDo('nearness') }, 'By nearness'),
-              el('button', { title: 'Keep the weights on the rig and save its rig file', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
+              el('button', { title: 'Keep the weights on the rig and its rig file (in this browser), written into the project (💾 Save to the project, the dev server)', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
               Sm ? el('span', { class: 'wbSmall', 'data-id': 'wbWeightsOut' }, `${Sm.vertices} vertices${Sm.fromFile ? ` (${Math.round(Sm.fromFile * 100)}% from the file)` : ''}: ${Object.entries(Sm.bones).filter(([, n]) => n).map(([b, n]) => `${b} ${n}`).join(', ')}`) : ''));
           }
         }
