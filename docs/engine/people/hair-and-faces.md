@@ -815,7 +815,8 @@ Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stag
 - **The stroke**: dabs along the pointer's path (a new one past `brush.step` × the radius), each a
   `sim/hairMask.js strokeDabs` segment into the zone's `HairMask` (each cell the most the stroke gives it), mirrored by
   his x in the zone's frame when **Mirror (X)** is on (the default); Shift with either brush is **erase** (back to the
-  default). One undo step a stroke, every zone's strokes in one history (↶ ↷, Ctrl+Z, Ctrl+Y while the tool is on).
+  default). One undo step a stroke, in the groom's one history with every other groom step (WP-BARBER, below: ↶ ↷, Ctrl+Z,
+  Ctrl+Y on the Groom tab).
 - **The mask shown**: the zone's painted cells as points (`render/softPoints.js` on a `PointsMaterial`: an overlay, not a
   material of his), green grown and red shaved, their alpha by how much, lifted 1.5 mm off the skin; the head's follow his
   head bone, the body's each its nearest bone. Shown while the tool is on and on the Groom tab only.
@@ -992,6 +993,78 @@ cross-section of an edit are the scalp's only.
 `src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
 `src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
 test/beardGroom.test.js, test/hairMask.test.js.
+
+### At the barber: shaved hair falls, one undo history (WP-BARBER)
+
+FEAT-419, round 326; the user's answers 668, 669, 684, 685 and 699 (2026-12-30): "shaving makes the hair fall off as if
+someone is actually at a barber" and "we can groom in multiple steps and go back one step at a time (beard, scalp, then
+shave, then dye, then undo the dye; not go back to the beginning and redo three steps)". All of it is in the Rig's ✂ Groom
+tab (`rig/groomPanel.js`).
+
+**One undo/redo history** (`src/sim/groomHistory.js GroomHistory`). A step is the groom as it is after it (a snapshot: the
+groom as saved, `normalizeGroom`'s, and the style base: the hairstyle, the beard, the hair's colour) and a label. These are steps:
+- a groom brush's stroke (comb, grow, ✂ cut, fill, ▢ thin, clump, curl, 🎨 paint, pattern, reset);
+- a zone's stroke (🌱 Grow here, 🪒 Shave, Shift's erase);
+- a zone made, renamed, cleared, removed or filled from a preset, and its properties;
+- a region's slider or colour, and ↺ Region as the base;
+- the hairstyle, the beard and the hair's colour (a dye);
+- the strands' edits (🧵 Strands);
+- an animal's species preset used.
+
+A step that changes nothing is no step (a click beside him, an erase over nothing). **Ctrl+Z** puts back the groom as it was
+before the last step, whichever block made it. The dye is undone, the shave before it kept. **Ctrl+Y** or **Ctrl+Shift+Z** does
+it again. A new step drops the steps undone. The groom's ↶ ↷, the 🌱 block's and 🧵 Strands' are the same history. The
+read-out under them says how many steps back and forward and which step ↶ takes (its title too). Putting a step back
+loads each part in place:
+- `GroomDoc.load` (the grid);
+- `hairZoneBlock.load` (each zone's mask decoded into the HairMask it had, so what holds it sees the change);
+- `strandEditTab.load` (the overlay's edits);
+- the style base through `env.setBase` (the Rig's: `baseOf` reads it unset as unset);
+- then one save.
+
+The blocks' own histories (`GroomDoc.undo`, `HairMask.undo`, `HairGuideOverlay.undo`) stay for the places that use them alone
+(an object's 🌱 Hair section, the face lab's 🧵 Strands panel). At most `barber.json history.max` (100) steps back.
+
+**The cut hair falls off him** (`src/operator/hairClippings.js HairClippings`, `src/sim/hairClippings.js ClipSim`):
+- **Which brushes drop hair**: each dab of 🪒 Shave, and of the groom brushes in `clippings.brushes` (✂ Cut, ▢ Thin), drops the
+  hair drawn under the brush. These are his hair meshes' vertices (`hairMeshes`: the shells, the cards, the clump cards, the
+  beard's and the brows' cards) within the radius and `reach` of the brush, in each mesh's own frame (its bind matrix's
+  inverse; a head zone's point by `fromHead`), found through a grid cached by the geometry (the draw range's vertices only).
+- **How many**: `share` of them at strength ½ and up, at most `perDab` a dab, each vertex once a stroke, mirrored when the brush is.
+- **Each clipping**: a stick of two points where the vertex is drawn now (skinned), its colour the card's tip (`aTip`, else
+  his hair's or the zone's colour), its length the zone's hair × `lenShare` within `len` (2 mm to 6 cm).
+- **How it moves**: Verlet. Gravity against the air's `drag` (a hair falls slowly), with a `flutter`. It is pushed out of his
+  hair's colliders (`HairRig.chainColliders`: the head, the torso padded by what he wears, the collar, the upper arms). It
+  slides off them with `friction` (the speed into the surface taken off), lands on his floor (his frame's y = `floor`), lies
+  there for `life` s, fades over the last `fade` s, and is gone. At most `max` at once; the oldest go first.
+- **How it is drawn**: `THREE.LineSegments` under his group with a stock `LineBasicMaterial` (vertex colours with alpha),
+  stepped in its own `onBeforeRender` only while some are alive.
+- **Detail by distance**: nothing falls when the camera is further than `clippings.maxDist` (3 m) from the brush (the close
+  rungs), and where his hair is not drawn as meshes (the painted rung) there is nothing to cut. Nothing is added to the
+  figure's programs (vertex outputs and the bodyFix fragment unchanged).
+
+**His hair not made again for nothing** (the user's 669, `HairRig.drawKey`, `unchanged`): `set` and `live` make his
+meshes again only when what they are made from changed. That is the groom's keys with the body zones left out (his body
+hair is `bodyHairFig.js`'s, keyed there), the style, his face as sculpted, the body hair's switch, the meshes it hangs on,
+the brows' tint, and set or live. A brush stroke still open is always drawn. The Groom tab draws a man's hair once at a
+stroke's end (by the save: his looks), not twice. A stroke that changed nothing neither saves nor draws. The sculpt mode
+makes his hair again only when the body hair's switch changes.
+
+**The brush ring** (the user's 699): wherever the pointer is on him on the Groom tab, the ring's band is at least `ring.px`
+(2.5 px) wide on screen, with a disc inside it tinted by the brush (`ring.fill`). It is shown again where it was as the radius
+changes ([ and ], the slider). The 🌱 zone's mask stays shown as points while its tool is on. Shift with a hair brush is
+still erase, back to the zone's default (684).
+
+**Numbers**: `src/files/rules/barber.json` (history, clippings, ring).
+
+**Bench shots**: none change (nothing falls or is undone unless the user brushes). For the lead: the Rig, a bearded man,
+🗿 Sculpt…, ✂ Groom, the camera at his face. 🪒 Shave down a cheek: clippings fall over the chest to the floor. Ctrl+Z,
+Ctrl+Y over a beard, scalp, shave and dye sequence.
+
+**Files:** `src/sim/groomHistory.js`, `src/sim/hairClippings.js`, `src/operator/hairClippings.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/rig/strandEditTab.js`, `src/rig/sculptPanel.js`, `src/sim/groom.js` (`GroomDoc.load`),
+`src/operator/hairGroom.js` (`drawKey`, `unchanged`), `src/files/rules/barber.json`. **Tests:** test/groomHistory.test.js,
+test/hairClippings.test.js, test/hairZonePanel.test.js, test/groomFigure.test.js.
 
 ## Faces that move
 

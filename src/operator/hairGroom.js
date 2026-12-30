@@ -15,6 +15,7 @@ import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SI
 import { swingLevel, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, faceGuideArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
+import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -530,6 +531,8 @@ const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Num
 
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
+/** (WP-BARBER) A groom whose live grid has a stroke open (the Rig's Groom tab mid-stroke): always drawn again. */
+const G_OPEN = (G) => !!G?.doc?.cur;
 const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _fm = new THREE.Matrix4();
 export class HairRig {
   constructor(fig) {
@@ -559,8 +562,33 @@ export class HairRig {
     this.style = L.hair ?? 'short';
     this.G = resolveGroom('human', L, L.groom ?? null);
     this.looks = L;
+    this.mode = 'set';
+    // (WP-BARBER, the user's 669: what his hair is made from as it was last made, and drawn: nothing made again)
+    if (this.unchanged()) return this;
     this.rebuild();
     return this;
+  }
+  /**
+   * (WP-BARBER, the user's 669) What his hair's meshes are made from: the groom's keys (its body zones left out: his body hair is
+   * operator/bodyHairFig.js's, keyed there), the style, his face as sculpted, the body hair's switch, the meshes it hangs on, the
+   * brows' tint, set or live. The same as when last made: the meshes stay.
+   */
+  drawKey() {
+    const G = this.G;
+    if (!G) return '';
+    const Z = G.zones, body = ([n, z]) => (HAIR_MASK.builtIn[n] ?? z?.base) === 'body';
+    let key = G.key;
+    if (Z && Object.entries(Z).some(body)) {
+      const head = Object.fromEntries(Object.entries(Z).filter((e) => !body(e)));
+      key = key.replace(JSON.stringify(zonesKey(Z)), JSON.stringify(Object.keys(head).length ? zonesKey(head) : ''));
+    }
+    const face = this.faceGeo(), bodyM = this.bodyMesh();
+    return [this.mode, key, G.seedKey, G.faceEditKey, this.style, this.fig.faceKeyNow ?? '', this.body ? 1 : 0, face?.uuid, bodyM?.uuid, bodyM?.parent?.uuid, JSON.stringify((this.looks ?? this.fig.looks)?.face?.brows ?? null)].join('|');
+  }
+  /** (WP-BARBER) Whether the meshes made last are of this groom still (and there are some: none made yet, made). */
+  unchanged() {
+    if (this.disposed || G_OPEN(this.G)) return false;
+    return !!this.builtKey && this.builtKey === this.drawKey() && (this.meshes.length > 0 || this.waiting > 0);
   }
   /**
    * The groom being brushed (the Rig's Groom tab): its regions and live grid (sim/groom.js GroomDoc),
@@ -573,6 +601,9 @@ export class HairRig {
     const zones = looks?.groom?.zones ?? null;
     this.G = resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc);
     this.looks = null;
+    this.mode = 'live';
+    // (WP-BARBER: a brush's stroke still open is drawn as it goes; else only when it changed what is made)
+    if (this.unchanged()) return this;
     this.rebuild();
     return this;
   }
@@ -585,6 +616,7 @@ export class HairRig {
   }
   rebuild() {
     this.clear();
+    this.builtKey = this.drawKey();
     const face = this.faceGeo(), bodyM = this.bodyMesh();
     if (!face?.attributes?.aId || !bodyM?.parent) return;
     // (his face as sculpted, operator/rig.js applyFace: the shells follow it; cached by it)

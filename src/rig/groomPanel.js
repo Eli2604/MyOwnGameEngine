@@ -6,6 +6,11 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { dryFur, WET_TEST } from '../sim/headWet.js';
 import { strandEditTab } from './strandEditTab.js';
 import { hairZoneBlock } from './hairZonePanel.js';
+import { GroomHistory } from '../sim/groomHistory.js';
+import { HairClippings } from '../operator/hairClippings.js';
+import { fromHead } from '../operator/hairBuild.js';
+import { zoneFields } from '../sim/hairMask.js';
+import BARBER from '../files/rules/barber.json' with { type: 'json' };
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -26,6 +31,19 @@ import { hairZoneBlock } from './hairZonePanel.js';
  *    from them by the groom's key as each stroke ends).
  * Every dab drawn at once (the creature's coat at each dab; a man's hair at most every 120 ms while
  * the stroke goes on, whole at its end); the groom saved as each stroke or slider ends (env.save).
+ *
+ * WP-BARBER (the user's answers 668, 669, 684, 685, 699; 2026-12-30):
+ *  - **One undo/redo history** for every groom step (sim/groomHistory.js): a groom brush's stroke, a zone painted (🌱 Grow here,
+ *    🪒 Shave, Shift's erase), a zone made, renamed, cleared or removed, its properties, a region's slider or colour, the style
+ *    base (the hairstyle, the beard, the hair's colour: a dye), the strands' edits. Ctrl+Z steps back one step (the dye undone,
+ *    the shave before it kept), Ctrl+Y or Ctrl+Shift+Z forward; ↶ ↷ in the brush row, the 🌱 block and 🧵 Strands are the same.
+ *    A step that changed nothing is none.
+ *  - **The cut hair falls off him** (operator/hairClippings.js): each dab of 🪒 Shave and of the brushes in barber.json
+ *    clippings.brushes (✂ Cut, ▢ Thin) drops the hair drawn under it, which slides off his skin and clothes and lies on the
+ *    floor till it fades (the close rungs only: the camera within clippings.maxDist of the brush).
+ *  - **The brush ring** on him wherever the pointer is on the Groom tab, its band at least ring.px wide on screen and a tinted
+ *    disc inside it; shown again where it was as the radius changes ([ and ], the slider).
+ *  - The hair is not made again when a stroke changed nothing (the groom saved and drawn only when it changed).
  *
  * groomTab(env) → { draw(container), down(ray) → bool, move(ray), up(), undo(), redo(), close(),
  *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
@@ -52,19 +70,42 @@ export function groomTab(env) {
   const zones0 = st0?.zones ?? null;
   const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined, zones: (Zb ? Zb.zones() : zones0) ?? undefined }, kind);
   const isZone = (k = state.brush.kind) => k === 'zoneGrow' || k === 'zoneShave';
-  // the brush's ring (turned to the camera) where it is on him
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
+  // the brush's ring (turned to the camera) where it is on him, a tinted disc inside it (WP-BARBER, the user's 699)
+  const RG = BARBER.ring;
+  let band = RG.band;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1 - band, 1, 48), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1 - band, 48), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: RG.fill, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  ring.name = 'groomBrushRing';
   ring.renderOrder = 21;
+  disc.renderOrder = 20;
+  ring.add(disc);
   ring.visible = false;
   env.scene?.add(ring);
-  const showRing = (hit) => {
+  const _cp = new THREE.Vector3();
+  /** The ring at hit.world (m), radius r, its colour; its band at least ring.px on screen at the camera's distance. */
+  const placeRing = (hit, r, colour) => {
     ring.visible = !!hit;
     if (!hit) return;
-    ring.position.fromArray(hit.world);
+    ring.position.fromArray(Array.isArray(hit.world) ? hit.world : hit.world.toArray());
     if (env.camera) ring.quaternion.copy(env.camera.quaternion);
-    ring.scale.setScalar(state.brush.radius);
-    ring.material.color.set(state.brush.kind === 'mask' || state.brush.kind === 'unmask' ? 0x5a8cff : state.brush.kind === 'cut' || state.brush.kind === 'thin' ? 0xff8a5a : 0x9be37a);
+    ring.scale.setScalar(r);
+    ring.material.color.set(colour);
+    disc.material.color.set(colour);
+    const cam = env.camera;
+    if (cam?.isPerspectiveCamera && r > 0) {
+      const d = cam.getWorldPosition(_cp).distanceTo(ring.position);
+      const px = (2 * d * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, env.viewH?.() ?? (typeof innerHeight !== 'undefined' ? innerHeight : 800));
+      const b = Math.min(0.5, Math.max(RG.band, (RG.px * px) / r));
+      if (Math.abs(b - band) > 0.01) {
+        band = b;
+        ring.geometry.dispose();
+        ring.geometry = new THREE.RingGeometry(1 - b, 1, 48);
+        disc.geometry.dispose();
+        disc.geometry = new THREE.CircleGeometry(1 - b, 48);
+      }
+    }
   };
+  const showRing = (hit) => placeRing(hit, state.brush.radius, state.brush.kind === 'mask' || state.brush.kind === 'unmask' ? 0x5a8cff : state.brush.kind === 'cut' || state.brush.kind === 'thin' ? 0xff8a5a : 0x9be37a);
   // drawn at once (a man's hair throttled while the stroke goes on)
   let liveT = 0, liveRaf = 0;
   const live = (now = false) => {
@@ -87,31 +128,91 @@ export function groomTab(env) {
     else saveT = setTimeout(go, 200);
   };
   let stroke = null;
-  const dab = (hit) => doc.dab(state.brush, hit, env.mirror);
+  // (WP-BARBER: the cut hair falling off him, a man's: ✂ Cut, ▢ Thin and 🪒 Shave; the close rungs only)
+  const clips = kind === 'human' && env.fig ? new HairClippings(env.fig) : null;
+  const clipBrush = () => BARBER.clippings.brushes.includes(state.brush.kind);
+  let clipLook = null;
+  const clipAt = (hit) => {
+    if (!clips || !clipBrush() || !hit?.p) return;
+    clipLook ??= { colour: env.ctx?.()?.hairColour ?? null };
+    const B = state.brush, o = { radius: B.radius, strength: B.strength, world: hit.world, camera: env.camera, colour: clipLook.colour };
+    clips.cut({ ...o, bind: hit.p });
+    if (B.mirror && env.mirror) clips.cut({ ...o, bind: env.mirror({ ...hit, n: hit.n ?? [0, 1, 0] }).p });
+  };
+  const dab = (hit) => {
+    const n = doc.dab(state.brush, hit, env.mirror);
+    clipAt(hit);
+    return n;
+  };
+  // (WP-BARBER, the user's 669: a man's hair is drawn again by his looks when the groom is saved (env.save: his figure's
+  // setLooks), so a stroke's end draws it once, not twice; a creature's coat is drawn by env.live alone)
+  const drawsOnSave = kind === 'human' && !!env.fig;
   // (FEAT-374: the strands' overlay, a man's; a pick on a guide is the strands', not a brush stroke)
-  const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true)) }) : null;
+  const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true), step('🧵 Strands')), undo: () => api.undo(), redo: () => api.redo() }) : null;
   // (FEAT-419: the 🌱 block: its ring is the tab's, its strokes saved into the groom's zones)
   Zb = kind === 'human'
     ? hairZoneBlock({
         scene: env.scene,
         fig: env.fig,
         stored: () => zones0,
-        changed: (_z, done) => done && save(true),
+        changed: (_z, done) => done && (save(true), step(`🌱 ${Zb?.state.zone ?? 'zone'}`)),
+        // (WP-BARBER: the groom's one history; a 🪒 Shave dab's hair falls off him)
+        undo: () => api.undo(),
+        redo: () => api.redo(),
+        cut: (c) => {
+          if (!clips) return;
+          if (!clipLook) {
+            const z = Zb.zones()?.[c.zone] ?? { base: 'beard' };
+            const F = zoneFields(c.zone, z, resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {}).regions);
+            clipLook = { colour: F.tip ?? F.root ?? env.ctx?.()?.hairColour ?? null, len: F.len };
+          }
+          const bindOf = (p) => (c.frame === 'head' ? fromHead(p) : p);
+          const o = { radius: c.radius, strength: c.strength, world: c.world, camera: env.camera, colour: clipLook.colour, len: clipLook.len };
+          clips.cut({ ...o, bind: bindOf(c.p) });
+          if (c.mirror) clips.cut({ ...o, bind: bindOf([-c.p[0], c.p[1], c.p[2]]) });
+        },
+        cutEnd: () => ((clipLook = null), clips?.end()),
         headPick: env.headPick ?? null,
         bodyPick: env.pick ?? null,
         regions: () => resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {}).regions,
         pickRegion: (r) => ((state.region = r), draw()),
         tool: (op) => api.zoneTool(op),
-        ring: (hit, colour, radius) => {
-          ring.visible = !!hit;
-          if (!hit) return;
-          ring.position.fromArray(hit.world);
-          if (env.camera) ring.quaternion.copy(env.camera.quaternion);
-          ring.scale.setScalar(radius);
-          ring.material.color.set(colour);
-        },
+        ring: (hit, colour, radius) => placeRing(hit, radius, colour),
       })
     : null;
+  // (WP-BARBER, the user's 685: one undo/redo history for every groom step; each a snapshot of the groom and its style base)
+  const baseNow = () => Object.fromEntries((env.bases ?? []).map(([k, , , v]) => [k, env.baseOf ? env.baseOf(k) ?? null : v()]));
+  const snap = () => ({ base: baseNow(), groom: stored() });
+  const H = new GroomHistory(snap());
+  let restoring = false;
+  /** A step done (label: what it was): kept in the history when it changed the groom. */
+  function step(label) {
+    if (restoring || !H) return false;
+    const r = H.record(snap(), label);
+    if (r) stepsRead();
+    return r;
+  }
+  /** The groom as a step of the history had it: the style base, the regions, the grid, the strands, the zones; drawn and saved. */
+  const restore = (o) => {
+    if (!o) return false;
+    restoring = true;
+    try {
+      const now = baseNow();
+      for (const [k, v] of Object.entries(o.base ?? {})) if (now[k] !== v) env.setBase?.(k, v ?? undefined);
+      const g = normalizeGroom(o.groom, kind);
+      regions = JSON.parse(JSON.stringify(g?.regions ?? {}));
+      doc.load(g?.cells ?? '');
+      guides = g?.guides ?? null;
+      strands?.load(guides);
+      Zb?.load(g?.zones ?? null);
+      save(true);
+      if (!drawsOnSave) live(true);
+    } finally {
+      restoring = false;
+    }
+    draw();
+    return true;
+  };
   const api = {
     doc,
     state,
@@ -128,10 +229,10 @@ export function groomTab(env) {
       showRing(hit);
       if (!hit) return false;
       doc.begin();
-      stroke = { last: hit };
+      clips?.begin();
+      stroke = { last: hit, live: false };
       state.lastHit = hit.world;
-      if (state.brush.kind !== 'comb') dab(hit);
-      live();
+      if (state.brush.kind !== 'comb' && dab(hit) > 0) ((stroke.live = true), live());
       return true;
     },
     move(R) {
@@ -143,19 +244,26 @@ export function groomTab(env) {
       const L = stroke.last;
       const d = [hit.p[0] - L.p[0], hit.p[1] - L.p[1], hit.p[2] - L.p[2]];
       if (Math.hypot(...d) < state.brush.radius * 0.2) return;
-      dab({ ...hit, d });
+      const n = dab({ ...hit, d });
       stroke.last = hit;
       state.lastHit = hit.world;
-      live();
+      if (n > 0) ((stroke.live = true), live());
     },
     up() {
       if (strands?.up()) return true;
       if (Zb?.busy) return Zb.up();
       if (!stroke) return false;
+      const was = stroke;
       stroke = null;
+      clipLook = null;
+      clips?.end();
       const ch = doc.end();
-      live(true);
-      if (ch) save(true);
+      // (WP-BARBER, the user's 669: nothing changed, nothing made again; changed: drawn once, by the save on a man)
+      clearTimeout(liveRaf);
+      liveRaf = 0;
+      if (ch && !drawsOnSave) live(true);
+      if (ch) (save(true), step(GROOM_BRUSHES[state.brush.kind]?.label ?? state.brush.kind));
+      else if (was.live) live(true);
       return ch;
     },
     /** A dab from outside (a test, a capture): hit { p, n, d? } in the groom's space. */
@@ -163,19 +271,27 @@ export function groomTab(env) {
       Object.assign(state.brush, brush);
       doc.begin();
       for (const hit of hits) dab(hit);
+      clips?.end();
+      clipLook = null;
       const ch = doc.end();
-      live(true);
-      if (ch) save(true);
+      if (ch) (drawsOnSave || live(true), save(true), step(GROOM_BRUSHES[state.brush.kind]?.label ?? state.brush.kind));
       return ch;
     },
+    /** (WP-BARBER) The groom's one history (sim/groomHistory.js): every step, whichever block made it. */
+    history: H,
+    clippings: clips,
+    /** One step back (Ctrl+Z): the groom as it was before the last step. → whether there was one. */
     undo() {
-      if (Zb && isZone()) return void (Zb.undo() && draw());
-      if (doc.undo()) (live(true), save(true), draw());
+      if (stroke || Zb?.busy) return false;
+      return restore(H.undo());
     },
+    /** One step forward again (Ctrl+Y, Ctrl+Shift+Z). */
     redo() {
-      if (Zb && isZone()) return void (Zb.redo() && draw());
-      if (doc.redo()) (live(true), save(true), draw());
+      if (stroke || Zb?.busy) return false;
+      return restore(H.redo());
     },
+    /** (WP-BARBER) A step made outside the tab's own controls (a test, the assistant): kept in the history when it changed the groom. */
+    step: (label) => step(label),
     /** (FEAT-419) the 🌱 block's (rig/hairZonePanel.js): its zones, brush and mask. */
     zones: Zb,
     /** (FEAT-419) the zone brush on: 'grow' (🌱 Grow here) or 'shave' (🪒 Shave); zone: the one brushed (the 😀 Face tab's 🧔: the beard). */
@@ -195,7 +311,7 @@ export function groomTab(env) {
     setRegion(name, field, v, done = true) {
       regions[name] = { ...(regions[name] ?? {}), [field]: v };
       live(true);
-      if (done) save();
+      if (done) (save(), step(`${name}: ${field}`));
     },
     setWeather(wet, snow) {
       state.wet = wet;
@@ -224,10 +340,13 @@ export function groomTab(env) {
       if (stroke) api.up();
       strands?.close();
       Zb?.close();
+      clips?.dispose();
       env.save?.(stored());
       env.scene?.remove(ring);
       ring.geometry.dispose();
       ring.material.dispose();
+      disc.geometry.dispose();
+      disc.material.dispose();
       if (state.wind) setFurWind(0, 0, 0);
       if (state.wet || state.snow) env.weather?.(0, 0);
     },
@@ -240,6 +359,7 @@ export function groomTab(env) {
       presetSaid = 'The preset’s coat and markings are in the regions: brush over them, then save it as the species’ preset.';
       live(true);
       save(true);
+      step('Species preset');
       draw();
       return regions;
     },
@@ -267,7 +387,15 @@ export function groomTab(env) {
   };
 
   /* ---------- the panel ---------- */
-  let box = null, readEl = null, presetSaid = '';
+  let box = null, readEl = null, stepsEl = null, presetSaid = '';
+  /** (WP-BARBER) The history's readout and its buttons' titles: the step ↶ takes back, the one ↷ does again. */
+  function stepsRead() {
+    if (stepsEl) stepsEl.textContent = `${H.steps} step${H.steps === 1 ? '' : 's'} back${H.ahead ? ` · ${H.ahead} forward` : ''}${H.canUndo ? ` · ↶ ${H.undoLabel}` : ''}`;
+    for (const [id, can, what, key] of [['groomUndo', H.canUndo, H.undoLabel, 'Ctrl+Z'], ['groomRedo', H.canRedo, H.redoLabel, 'Ctrl+Y']]) {
+      const b = box?.querySelector?.(`[data-id="${id}"]`);
+      if (b) b.title = can ? `${key}: ${what}` : `${key} (nothing to ${id === 'groomUndo' ? 'undo' : 'redo'})`;
+    }
+  }
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -294,14 +422,14 @@ export function groomTab(env) {
         if (opts === 'colour') {
           const c = el('input', { type: 'color', value: value() });
           c.dataset.id = 'base-' + key;
-          c.addEventListener('change', () => (env.setBase?.(key, c.value), live(true), draw()));
+          c.addEventListener('change', () => (env.setBase?.(key, c.value), live(true), step(label), draw()));
           box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), c));
           continue;
         }
         const s = el('select');
         s.dataset.id = 'base-' + key;
         for (const o of opts) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o, false, (Array.isArray(o) ? o[0] : o) === value()));
-        s.addEventListener('change', () => (env.setBase?.(key, s.value), live(true), draw()));
+        s.addEventListener('change', () => (env.setBase?.(key, s.value), live(true), step(`${label}: ${s.value}`), draw()));
         box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
       }
     }
@@ -348,7 +476,12 @@ export function groomTab(env) {
     col.dataset.id = 'groomColour';
     col.addEventListener('input', () => (state.brush.colour = col.value));
     box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Falloff' }), fall), el('label', { className: 'sl ag' }, el('span', { textContent: 'Symmetry' }), sym), el('label', { className: 'sl ag' }, el('span', { textContent: 'Paint colour' }), col));
-    box.append(el('div', { className: 'row' }, btn('↶ Undo', api.undo, 'Ctrl+Z', false, 'groomUndo'), btn('↷ Redo', api.redo, 'Ctrl+Y', false, 'groomRedo'), btn('⇄ Invert mask', () => (doc.invertMask(), draw()), 'What is held is free, what is free held'), btn('✕ Clear mask', () => (doc.clearMask(), draw()), 'No mask')));
+    box.append(el('div', { className: 'row' }, btn('↶ Undo', () => api.undo(), 'Ctrl+Z', false, 'groomUndo'), btn('↷ Redo', () => api.redo(), 'Ctrl+Y', false, 'groomRedo'), btn('⇄ Invert mask', () => (doc.invertMask(), draw()), 'What is held is free, what is free held'), btn('✕ Clear mask', () => (doc.clearMask(), draw()), 'No mask')));
+    // (WP-BARBER: the one history's readout: every groom step, the zones', the strands' and the style's too)
+    stepsEl = el('div', { className: 'hint' });
+    stepsEl.dataset.id = 'groomSteps';
+    box.append(stepsEl);
+    stepsRead();
     // (FEAT-374) the strands: his guides as an overlay, picked and tweaked
     if (strands) {
       box.append(head('Strands (guides)'));
@@ -379,7 +512,7 @@ export function groomTab(env) {
     for (const p of PATTERNS) ps.add(new Option(p, p, false, p === (R.pattern ?? 'none')));
     ps.addEventListener('change', () => api.setRegion(r, 'pattern', ps.value));
     box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Pattern' }), ps));
-    box.append(el('div', { className: 'row' }, btn('↺ Region as the base', () => (delete regions[r], live(true), save(), draw()), 'Its fields back to the style or coat')));
+    box.append(el('div', { className: 'row' }, btn('↺ Region as the base', () => (delete regions[r], live(true), save(), step(`${r}: as the base`), draw()), 'Its fields back to the style or coat')));
     // the weather and the wind (previewed)
     box.append(head('Weather and wind (preview)'));
     box.append(slider('Wet', state.wet, 0, 1, 0.05, (v) => api.setWeather(v, state.snow), undefined, 'groomWet'));
