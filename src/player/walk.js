@@ -3424,7 +3424,8 @@ export class Walkthrough {
       w.passPlayerPush = null;
       this.say('The wall sets round you – pushed out of it', 2);
     }
-    if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
+    // (and a crop field's standing corn: slower, rustling, parting round you; sim/crops.js)
+    if ((w.trees?.length || w.crops) && !this.swimming && !this.flight && dt > 0) {
       const sp = Math.hypot(this.pos.x - (this.plantPrevB?.[0] ?? this.pos.x), this.pos.z - (this.plantPrevB?.[1] ?? this.pos.z)) / dt;
       this.plantPrevB = [this.pos.x, this.pos.z];
       const B = brushThrough(w, { p: [this.pos.x, this.pos.y, this.pos.z], speed: sp < 8 ? sp : 0, crawl: this.crawl, source: 'player', brush: this.brush, r: 0.3 }, dt);

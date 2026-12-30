@@ -860,3 +860,27 @@ creatures' zones have their own lines under [People](#people).
 - **The cold lifts a whole body hair about its root** by the mean tilt (its own jitter kept on top), and the cold's fuzz
   in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
   the cold. (WP-HAIRCOLD)
+
+## Corn field (FEAT-473)
+
+The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.
+
+- **The corn does not burn, wilt or take snow**: it is drawn, not voxels (the ground cover's tufts wilt and burn by the
+  heat steps; the corn's typed arrays are not in that list), and the snow lying does not bury it. (WP-CORNFIELD; sim/crops.js)
+- **A stalk's sway is a straight shear about its foot** (no curve along the stem, no flutter of a leaf of its own); the
+  card stalks sway without parting round a walker; the canopy cards far off are still. (WP-CORNFIELD; render/cornField.js swayOf)
+- **The far rung is shapes in vertex colours, not a baked picture**: crossed cards with a ragged top and a lid, as tall
+  as the cell's standing stalks; no impostor is baked of the corn (no picture baked). (WP-CORNFIELD; render/cornField.js cornCanopyGeometry)
+- **A broken stalk's fallen top is the whole stalk's shape squeezed to its length** (its lower leaves with it), and the
+  tops are drawn, not bodies: they do not rest on one another (each falls as far as till its tip lies on the ground)
+  and nothing lands on them or is stopped by them. (WP-CORNFIELD; render/cornField.js stalkPieces)
+- **Only people are slowed by it**: the player and the agents (sim/undergrowth.js brushThrough); the animals and the
+  vehicles break it without slowing, and the path finding pays nothing for it (plantCost reads the voxels). (WP-CORNFIELD)
+- **The sight through it counts the standing stalks by 0.5 m cells and their mean top**: a bent stalk hides as a standing
+  one; the field hides nothing from the player's own eyes but by what is drawn. (WP-CORNFIELD; sim/crops.js cropSight)
+- **A bent (not broken) stalk keeps its share of the lean for good** (no slow rising, as the trodden grass has), and a
+  vehicle's wheels share one maker's key by its kind: two cars through the same stalks within `passGap` s count as one
+  pass. (WP-CORNFIELD; sim/crops.js pushCrop)
+- **The stalks stand where the ground was when the scene was built**: ground dug or blown away under them later leaves
+  them where they were. (WP-CORNFIELD; sim/crops.js plantCrops)
+- **Checked in node only**: not yet seen in a browser (the bench's shots: the lead's). (WP-CORNFIELD)

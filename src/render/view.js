@@ -2647,6 +2647,7 @@ export class View {
     // (the camera's direction for the grass fur: only what is in front of it)
     const cd = this.camera.getWorldDirection(this._camDir ?? (this._camDir = new THREE.Vector3()));
     this.trees.fur.camDir = [cd.x, cd.y, cd.z];
+    if (this.coverR) this.coverR.camDir = this.trees.fur.camDir; // (and the corn's: render/cornField.js)
     this.trees.update(this.time, this.cameraLocal());
     // the bark's north, damp and windward side; the growths on the nearest trees (render/barkLook.js, render/treeDetail.js)
     setBarkWeather(sim?.weather);

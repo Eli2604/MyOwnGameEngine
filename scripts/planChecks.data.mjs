@@ -3878,4 +3878,14 @@ export const CHECKS = {
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
   ],
+  'FEAT-473': [
+    { wp: 'WP-CORNFIELD', title: 'A corn field swaying, parting and breaking along the trail', link: '/?project=cornField&quality=high',
+      steps: ['Open the link: a field of maize ~2.3 m tall in rows on soil, each stalk with its leaves arching out and drooping, ears in husks, a tassel on top; the whole field sways in the wind, gusts rolling across it.',
+        'Watch the guard walk his route across it and the horses wander in: behind them the stalks are snapped at knee to waist height and their tops lie the way they went, paler; the guard\'s trail narrow, a horse\'s wider. They stay broken.',
+        'Walk in yourself (**walk**, `&walk=1`): you slow down, hear the rustle, the stalks round you lean away as you push through and snap where you push hard (creep: they only bend). Walk the same way back and forth a few times: the trail widens and lies flatter.',
+        'Stand a few metres inside the field: the guard loses sight of you; looking straight down your own trail he sees more of you.',
+        'Back off to the field\'s far side and further: the stalks turn to cards and then to a canopy without a line where they change; the trail still shows as a lower lane far off.',
+        'The same with `&gpu=webgpu`, and on a lower tier (`&quality=low`).'],
+      answer: 'Does the corn look like a maize field (its height, leaves, tassels, its sway), and do the trails break and stay as they should (narrow for a man, wider for a horse)? Does it slow and hide you believably?', state: 'waiting' },
+  ],
 };
