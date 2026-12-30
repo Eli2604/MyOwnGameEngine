@@ -9,7 +9,8 @@ import { diskScene } from '../src/editor/sceneKeys.js';
 
 test("the coast file's places are the scene's zones' frames", async () => {
   const files = await placeFrameFiles();
-  assert.deepEqual(files.map((F) => F.file), ['scenes/portCity/coast.json']);
+  // (WP-LANDDATA: the railway's line, railLine.json, is made from the scene too: railFrom)
+  assert.deepEqual(files.map((F) => F.file), ['scenes/portCity/coast.json', 'scenes/portCity/railLine.json']);
   for (const F of files) assert.equal(F.text.replace(/\r\n/g, '\n'), F.want.replace(/\r\n/g, '\n'), `${F.file}: node scripts/scenes.mjs export`);
   const want = placeFramesOf(diskScene('portCity'));
   assert.deepEqual(Object.keys(want), ['harbour', 'highway', 'city', 'railway', 'city2']);
