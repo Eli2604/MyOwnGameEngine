@@ -12057,6 +12057,17 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/rescue/stretcher",
+   "name": "Stretcher",
+   "rev": 2,
+   "savedAt": "2026-12-30T20:01:59.840Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }

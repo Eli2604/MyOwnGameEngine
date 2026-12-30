@@ -17,6 +17,8 @@ import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
 import { startAmbulance, stepAmbulances, hurtResident } from './ambulance.js';
+// (FEAT-467: the fire engine's crew lays its hose from the hydrant and puts the fire out)
+import { startFireCrew, stepFireCrews } from './fireCrew.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../transport/rail/trains.js';
 import { railTrip } from '../transport/rail/riders.js';
@@ -1569,6 +1571,8 @@ function call(city, r, service, I) {
   if (city.opts.dispatch !== false) I[service + 'Car'] = dispatch(city, service, I.p);
   // (WP-GROUPFLOW6: the ambulance's crew there carries the hurt to it and takes him to the hospital)
   if (service === 'ambulance' && I.ambulanceCar) startAmbulance(city, I, I.ambulanceCar);
+  // (WP-RESCUEGEAR: the fire engine's crew couples a hose to the hydrant it stopped by and puts the fire out)
+  if (service === 'fire' && I.fireCar) startFireCrew(city, I, I.fireCar);
 }
 
 /**
@@ -2170,6 +2174,7 @@ export function advanceCity(city, sim, dt, dtc) {
   stepRiots(city, sim, dtc, dt);
   // the ambulances' crews: the hurt carried away (src/world/life/ambulance.js, WP-GROUPFLOW6)
   stepAmbulances(city, dtc);
+  stepFireCrews(city, dtc);
   // (the people on foot round each other and the cars standing still: crowd.js avoidCrowd)
   avoidCrowd(city);
   P.police = (P.police ?? 0) + now() - tp;

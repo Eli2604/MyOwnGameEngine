@@ -299,8 +299,9 @@ test('the ambulance loads the hurt: its crew out, first aid, the carry, into it,
   const a = ambulanceRun('code');
   assert.ok(!a.none, 'someone out of doors');
   // (far from the focus the crew are there at once: a stage of a step's moment may not be seen between two steps)
-  const ORDER = ['drive', 'toPatient', 'treat', 'lift', 'carry', 'load', 'toHospital', 'done'];
-  for (const s of ['drive', 'treat', 'lift', 'load', 'toHospital']) assert.ok(a.seen.includes(s), `${s}: ${a.seen.join(' → ')}`);
+  // (WP-RESCUEGEAR, FEAT-467: the stretcher out of its back, put down by him, he lifted onto it)
+  const ORDER = ['drive', 'fetch', 'toPatient', 'lower', 'toTreat', 'treat', 'transfer', 'lift', 'carry', 'load', 'toHospital', 'done'];
+  for (const s of ['drive', 'fetch', 'lower', 'treat', 'transfer', 'lift', 'load', 'toHospital']) assert.ok(a.seen.includes(s), `${s}: ${a.seen.join(' → ')}`);
   assert.ok(a.seen.every((s, i) => i === 0 || ORDER.indexOf(s) > ORDER.indexOf(a.seen[i - 1])), `in order: ${a.seen.join(' → ')}`);
   assert.ok(!a.seen.includes('back'), 'he was carried');
   assert.ok(a.taken, 'he is the one taken');

@@ -3795,4 +3795,22 @@ export const CHECKS = {
         'Objects editor, 🔌 Lines, Click to **🪝 Hooks on a line**: click on a line: a hook there; click it again: off.'],
       answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
   ],
+  // ---- the stretcher and the fire crew's hose (WP-RESCUEGEAR, round 394)
+  'FEAT-467': [
+    { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city, go out on a street near people and knock someone down (or have a story hurt him): someone calls an ambulance.',
+        'The van stops near him; its two paramedics (green) draw an orange stretcher out of its back and carry it to him between them, put it down beside him along him, kneel on his other side and give first aid.',
+        'They lift him across onto it, step to its ends and lift it together: the head end leads with his hands at his sides, the foot end follows with his hands before him; walk with them: their grips stay on the handles, the stretcher level between them, he lies flat on it.',
+        'At the van\'s back the head man steps aside and the stretcher slides in onto the floor with him on it; the van drives off with its siren.',
+        'Close up (under about 20 m) the stretcher\'s straps and legs show; further it is plainer; past about 220 m it is gone. Far off (out of the crowd\'s 70 m) the crew and stretcher are where they are going at once.',
+        'In the Rig (Animations, the Rescue group): Stretcher: head end, foot end, lift, put down, lift the hurt onto it, on the stretcher; and among the casualty acts Stretcher carry (head end + foot end): the two walking together.'],
+      answer: 'Does the carry look like two men sharing a load, the stretcher between their hands? Does the lift onto it and the slide into the van read? Anything to change (feet first or head first, a wheeled trolley)?', state: 'waiting' },
+    { wp: 'WP-RESCUEGEAR', title: 'The fire crew lay a hose from the hydrant and put the fire out', link: '/?scenario=portCity&quality=high',
+      steps: ['Set something alight in the city near a hydrant (a parked car, a bin, a building\'s ground floor): the fire engine comes and stops in the lane beside the hydrant.',
+        'Its four get out; one crouches at the hydrant and couples the hose to its side outlet, another stands by it; the hoseman walks toward the fire with the nozzle, the hose lying on the ground behind him, his backup behind him.',
+        'About 7 m short of it they stop braced; a moment later water sprays from the nozzle onto the fire (the drops close up); within about a minute and a half the fire goes out (its smoke thins, the flames gone); the residents go back to what they did.',
+        'Near you the hose lies and moves as a line (step on it, walk through it); far off it is a plain line on the ground. After a few minutes they roll it up, get in and the engine drives back.',
+        'A fire with no hydrant within 120 m: the engine stops at the road nearest it, the hose comes from its side, and the water stops sooner (its tank).'],
+      answer: 'Does the hose and its laying look right, and does the fire go out believably? Should the engine get its own supply line from the hydrant, or a second hose?', state: 'waiting' },
+  ],
 };

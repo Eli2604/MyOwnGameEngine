@@ -328,9 +328,10 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   p)`): nobody runs, the first near calls an **ambulance**: a van (`traffic.js` `dispatch(city, 'ambulance', p)`,
   kind `ambulance`) out of the hospital with its lights and siren. A blast calls one too.
 - **The ambulance takes the hurt away** (WP-GROUPFLOW6; `src/world/life/ambulance.js`, cityAlarm.json `ambulance`):
-  there, its two paramedics (green, `role: 'paramedic'`) get out and run to the hurt, kneel and give first aid (45–90 s),
-  lift him, and the lead carries him over his shoulders to its back (the other at his side), sets him down and he is
-  aboard (`ambulanceThere`, `ambulanceLoaded`); it drives to the hospital with its siren on, where he stays four hours
+  there, its two paramedics (green, `role: 'paramedic'`) get out, draw the stretcher out of its back and carry it
+  to the hurt, put it down beside him, kneel and give first aid (45–90 s), lift him across onto it, lift it and carry
+  it to its back between them, the load shared, and slide it in onto the van's floor, where he lies on it
+  (`ambulanceThere`, `ambulanceLoaded`; [the stretcher](#rescue-gear-the-stretcher-and-the-hose-feat-467)); it drives to the hospital with its siren on, where he stays four hours
   (`hospital`) before going home. Nobody to carry (the player, a soldier, the hurt already up): they treat at the spot
   and drive back. The danger's graph is told (`loaded`: its stage *the hurt taken away*). Near the focus they walk
   and run with the clips; far off they are where they are going at once (the same times).
@@ -668,7 +669,8 @@ laid from the streets by `src/world/gen/city/streetKit.js` (`buildStreets` calls
   lamp post (`lampStations`, as cityProps stands the lamps); the kerb bays within `hydrants.noParking` m of one on
   its side kept clear. A fire engine called (`traffic.js dispatch`) drives to the hydrant nearest the fire within
   `hydrants.reach` m and stops in the lane beside it (`c.hydrant`, its hose `c.hose` m; the dispatch event says
-  which); with none in reach it stops at the road nearest the fire, as before.
+  which); with none in reach it stops at the road nearest the fire, as before. Its crew couple a hose to it and put
+  the fire out ([the hose](#rescue-gear-the-stretcher-and-the-hose-feat-467)).
 - **Speed limit signs.** At the start of a road's lane on its right (traffic keeps right), `signs.from` m past its
   junction's crossing, facing the traffic coming: where the limit changes (another road at the junction has another
   limit), at the city's open ends and on roads longer than `signs.repeatOver` m (`signs.at` 'change'; 'every': at
@@ -684,3 +686,42 @@ laid from the streets by `src/world/gen/city/streetKit.js` (`buildStreets` calls
   own)** with its traffic: its vehicles' limit (`world/transport/routes/flow.js`).
 
 `test/streetKit.test.js`; the limits in [known limitations](../known-limitations.md#street-kit-feat-412).
+
+## Rescue gear: the stretcher and the hose (FEAT-467)
+
+The ambulance's crew carry the hurt on a stretcher and the fire engine's crew lay a hose to the fire (WP-RESCUEGEAR),
+by the numbers of `src/files/rules/rescueGear.json` (read by `src/sim/rescueGear.js`, which also holds the carry's
+geometry), with clips of their own (`operator/rig.js` `RESCUE_CLIPS`) and drawn by `src/render/rescueGear.js`.
+
+- **The stretcher** (`src/world/life/ambulance.js`, `carry`): a pole stretcher, `props/rescue/stretcher` in the
+  library (made from numbers by `scripts/bakeRescueGear.mjs`, CC0, two levels: its straps and legs small). Out of the
+  van's back (`slideOut` s), carried empty to the hurt and put down beside him, along him (`lower` s); first aid;
+  the two kneel on his other side and lift him across onto it (`transfer` s: `stretcherTransfer`, the hurt
+  `liftedOnto`); they step to its ends and lift it together (`lift` s: `stretcherLiftHead`, `stretcherLiftFoot`; he
+  `stretcherRaised`); the head man leads to the van's back with his hands at his sides (`stretcherHead`), the foot
+  man follows with his hands before him (`stretcherFoot`), each half the load, the stretcher between their grips at
+  `handY` m; at the back the head man steps aside and the foot man slides it in onto the floor (`load` s). The hurt
+  lies on it (`onStretcherLow`, `onStretcher`: on his back, raised to its canvas) and rides on it to the hospital.
+  The states: `drive`, `fetch`, `toPatient`, `lower`, `toTreat`, `treat`, `transfer`, `lift`, `carry`, `load`,
+  `toHospital` (`back`: nobody to carry, the empty stretcher back in).
+- **The hose** (`src/world/life/fireCrew.js`, `hose`, `water`, `fireCrew`): at the fire the engine's four get
+  out (`fireCrewThere`) and take the gear off it (`out` s); the hoseman couples the hose to the side outlet of the
+  hydrant the engine stopped by (or, with none in reach, to the engine's pump: its tank) crouching (`coupleHose`,
+  `couple` s; `hoseCoupled`), the next opens the hydrant; the hoseman walks it to `standOff` m short of the fire
+  (`hoseAdvance`), laid on the ground behind him, his backup behind him; it fills (`charge` s) and the water plays
+  (`waterOn`; `hoseNozzle`, `hoseBackup`): `sim.douse` at the fire every `water.every` s (`water.flow` l/s), its
+  torches out after `water.knockDown` s and the danger over (`fireOut`). From a hydrant it plays `water.hydrant` s,
+  from the tank `water.tank` / `water.flow` s, a shorter time (too short: `tankEmpty`, the fire burns on). They
+  roll it up (`makeUp` s) and drive back. The states: `drive`, `out`, `couple`, `lay`, `charge`, `spray`,
+  `makeUp`, `back`, `home`.
+- **Detail by distance** (the user's rule; `lod`, no Graphics switch): near the focus (`crowd.js` `CROWD.nearR`)
+  the crews walk with their clips and the charged hose is a line of the line simulation (`sim/lines.js` `makeLine`,
+  pinned at the outlet and in the hoseman's hands; drawn by `render/ropes.js`); further they are where they are going
+  at once (the same stages and times) and the hose is its plain path on the ground. By the eye: the stretcher's close
+  level within `lod.near` m, its far level within `lod.far`; a plain hose within `lod.hoseFar`; the water's drops
+  (`render/spray.js`) within `lod.water`. The fire is put out the same at any distance.
+- **The Rig**: the clips under *Rescue* in the animations, and *Stretcher carry (head end + foot end)* among the
+  casualty acts (the two men walking, `rig/objects.js` `CASUALTY_ACTS.stretcherHead`).
+
+`test/rescueGear.test.js`; the limits in [known limitations](../known-limitations.md#people) (the ambulance's
+stretcher) and [street kit](../known-limitations.md#street-kit-feat-412) (the hose).

@@ -108,6 +108,8 @@ import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
 import { CityMarks } from './cityMarks.js';
 import { CityProps } from './cityProps.js';
+// (FEAT-467: the ambulances' stretchers, the fire crews' hoses far and their water near)
+import { RescueGear, hoseSprays } from './rescueGear.js';
 import { RouteProps } from './routeProps.js';
 import { TransitRenderer } from './transit.js';
 import { RouteTrafficRenderer } from './routeTraffic.js';
@@ -480,6 +482,7 @@ export class View {
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/world/life/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
+    this.rescueGear = new RescueGear(this.root); // the stretchers and the hoses' plain paths (render/rescueGear.js, FEAT-467)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
     this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/routes/service.js)
     this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/transport/routes/flow.js)
@@ -696,6 +699,7 @@ export class View {
     plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'waterForceR', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
+    R.add('rescueGear', this.rescueGear, { setWorld: () => this.rescueGear.dispose() });
     R.add('routeProps', this.routeProps, { setWorld: () => this.routeProps.dispose() });
     R.add('routeTraffic', this.routeTraffic, { setWorld: () => this.routeTraffic.dispose() });
     R.add('airports', this.airports, { setWorld: () => this.airports.dispose() });
@@ -2471,6 +2475,8 @@ export class View {
     // the extinguisher / hose and every sprinkler that has gone off
     const sprays = [sim.spray];
     for (const s of this.world.sprinklers) if (s.active) sprays.push({ agent: 'sprinkler', nozzle: s.p, target: [s.p[0], s.p[1] - 2.4, s.p[2]], tank: { remaining: 1 } });
+    // (the fire crews' hoses on a city's fire, near the eye: render/rescueGear.js, FEAT-467)
+    if (this.world?.city?.fireCrews?.length) sprays.push(...hoseSprays(this.world, this.cameraLocal()));
     this.spray.update(dt, scale, sprays);
     this.debris.update(this.world);
     this.puddles.update();
@@ -2655,6 +2661,7 @@ export class View {
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world, this.cameraLocal()); // (the eye: its hydrants' and signs' rungs, FEAT-412)
+    this.rescueGear.update(this.world, this.cameraLocal()); // (the eye: the stretchers' rungs, the hoses' paths, FEAT-467)
     this.routeProps.update(this.world);
     this.transit.update(this.world, this.cameraLocal()); // (its world handed over: it was never given one, so nothing was drawn; the camera: an airport's travellers near it, FEAT-272)
     this.routeTraffic.update(this.world, this.cameraLocal());
