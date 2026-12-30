@@ -23,7 +23,7 @@ test('human.html: the lab under its new name, its Head select in the top bar and
   assert.match(html, /<title>Human lab<\/title>/);
   assert.match(html, /import \{ humanHeadOf, humanHead, headLooks, HUMAN_HEAD_MENU \} from '\.\/src\/ui\/humanHeads\.js'/);
   assert.match(html, /headSel\.dataset\.id = 'humanHead'/);
-  assert.match(html, /bar\.prepend\(headSel\)/);
+  assert.match(html, /bar\.prepend\(labelled\('head', \[headSel, headOut\]\)\)/); // (WP-HUMANLABUX: labelled "Head:")
   assert.match(html, /lab\.humanHead = async/);
   assert.match(html, /&head=generic\|male\|female\|dog/);
   // (the cloth's own human/dog select no longer shown: the Head select chooses)

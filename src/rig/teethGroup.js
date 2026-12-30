@@ -38,7 +38,7 @@ export function teethControls(env) {
   const slider = (k) => {
     const D = FACE_FIELDS[k];
     const fmt = (v) => (D.min < 0 && v > 0 ? '+' : '') + v.toFixed(2);
-    return rangeRow(D.label, { value: face()?.[k] ?? 0, min: D.min, max: D.max, step: 0.05, show: fmt, rowId: 'face-' + k, commit: true }, (v, done) => set({ ...(face() ?? {}), [k]: v }, done));
+    return rangeRow(D.label, { value: face()?.[k] ?? 0, min: D.min, max: D.max, step: 0.05, show: fmt, rowId: 'face-' + k, title: D.label, commit: true }, (v, done) => set({ ...(face() ?? {}), [k]: v }, done));
   };
   // (a teeth set: the strip's sliders and missing teeth its own)
   const teethPick = () => {
@@ -102,8 +102,11 @@ export function teethControls(env) {
     pick.value = String(at.i);
     pick.addEventListener('change', () => ((at.i = +pick.value), env.draw?.()));
     const i = at.i, own = face()?.teethEach?.[i] ?? {};
-    const LBL = { turn: 'Turned', along: 'Along the arch (away from the middle +)', out: 'Out (+) or in (-)', tilt: 'Tipped (its tip out +)', len: 'Shorter .. longer' };
-    const each = EACH_KEYS.map((q) => rangeRow(LBL[q], { value: own[q] ?? 0, min: -1, max: 1, step: 0.05, show: (v) => (v > 0 ? '+' : '') + v.toFixed(2), rowId: 'tooth-' + q, commit: true }, (v, done) => {
+    // (WP-HUMANLABUX: short labels, so the rows line up in one column (human.html's 🦷 teeth tab, the Rig's grid); the whole
+    // meaning in each row's tooltip)
+    const LBL = { turn: 'Turned', along: 'Along arch', out: 'Out / in', tilt: 'Tipped', len: 'Length' };
+    const TIP = { turn: 'Turned about its long axis', along: 'Along the arch (away from the middle +)', out: 'Out (+) or in (-)', tilt: 'Tipped (its tip out +)', len: 'Shorter .. longer' };
+    const each = EACH_KEYS.map((q) => rangeRow(LBL[q], { value: own[q] ?? 0, min: -1, max: 1, step: 0.05, show: (v) => (v > 0 ? '+' : '') + v.toFixed(2), rowId: 'tooth-' + q, title: TIP[q], commit: true }, (v, done) => {
       const E = { ...(face()?.teethEach ?? {}) };
       E[i] = { ...(E[i] ?? {}), [q]: v };
       set({ ...(face() ?? {}), teethEach: E }, done);

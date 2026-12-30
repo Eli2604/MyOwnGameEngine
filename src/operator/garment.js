@@ -103,6 +103,8 @@ export function garmentOf(id, o = {}) {
     if (o.waistcoat) G.waist = [...o.waistcoat, 2];
     G.shoe = o.boots ? [0.2, 0.13, 0.08, 2] : OFF;
   }
+  // (WP-HUMANLABUX: barefoot in any outfit: no shoes and no stockings painted far off, as the seaman's barefoot has it)
+  if (o.barefoot) (G.shoe = OFF), (G.stock = OFF);
   return G;
 }
 

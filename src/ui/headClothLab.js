@@ -37,6 +37,7 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   const cloths = lab.figs.map((f) => headClothOf(f, { manual: true }));
   // (WP-HEADCLOTH4: his body's head skin first, the query's over the rules')
   const bodyK = lab.fig?.body?.headSkin ? skinStiffOf(lab.fig.body) : null;
+  let headHidden = false;
   let dog = null, dogLoading = null, preset = 'human', stiff = bodyK ?? (qs.has('skinStiff') ? +qs.get('skinStiff') || ST.value : ST.value);
   const S = { pulling: null, plane: new THREE.Plane(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), hit: new THREE.Vector3(), held: null, loop: 0, max: 0 };
   const M = new THREE.Matrix4(), V = new THREE.Vector3();
@@ -45,7 +46,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   /** The head shown as chosen: the dog once its object is read (till then the figures). */
   const show = () => {
     const d = preset === 'dog' && !!dog;
-    if (dog) dog.group.visible = d;
+    // (WP-HUMANLABUX: the head kept out of sight while the lab's whole dog stands in for it: hideHead)
+    if (dog) dog.group.visible = d && !headHidden;
     for (const f of lab.figs) f.group.visible = !d;
     if (d) {
       // (where his head was: the view frames the head bone)
@@ -305,6 +307,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
     saveStiffness,
     // (WP-FURBRUSH) the dog head's groom: open() → the groom tab's api (rig/groomPanel.js groomTab), close(), tab (or null)
     groom: { open: () => setPreset('dog').then(() => openDogGroom()), close: () => closeGroom(), get tab() { return GT; } },
+    // (WP-HUMANLABUX) the dog's head hidden (true) while human.html's whole dog shows, or shown again (its preset's)
+    hideHead: (on) => ((headHidden = !!on), show(), headHidden),
     state: () => ({ preset, stiffness: stiff, bodyStiffness: lab.figs.map((f) => skinStiffOf(f.body)), max: +S.max.toFixed(4), nodes: preset === 'dog' ? dog?.skin.C.n ?? 0 : cloths[0]?.sc?.C.n ?? 0, bound: preset === 'dog' ? dog?.skin.B.count ?? 0 : cloths[0]?.sc?.B.count ?? 0 }),
   };
   // (&clothHead=dog, the old query; human.html's &head=dog sets it through preset)

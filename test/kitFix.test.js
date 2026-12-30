@@ -85,7 +85,9 @@ test('an outfit asked for by its id alone is worn fully, as its file\'s look has
   assert.ok(D.period.cloth.g.some((g) => g.t === 'waistcoat') && D.period.gear?.head === 'hat', 'the villager\'s waistcoat and felt hat');
   // the faces page dresses him by it
   const page = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
-  assert.ok(/dressFor\(oid, /.test(page), 'human.html: &outfit= through dressFor');
+  // (WP-HUMANLABUX: through ui/humanLabUx.js outfitFor, the Body pane's choice; dressFor there)
+  assert.ok(/fig\.setOutfit\?\.\(outfitFor\(bodyOf\(qs\), /.test(page), 'human.html: &outfit= through outfitFor');
+  assert.ok(/dressFor\(choice, seed\)/.test(readFileSync(new URL('../src/ui/humanLabUx.js', import.meta.url), 'utf8')), 'outfitFor dresses by dressFor');
 });
 
 test('the neckerchief knotted at the throat with short ends, over the collar; the sash and the waistband over the shirt by their faces', () => {
