@@ -275,13 +275,13 @@ test('FEAT-211 (WP-HEADHINT): proposePieceSplit says what work each piece starts
   // (previewed: its summary says what each piece starts)
   const p = await api.call('proposePieceSplit', { seen });
   assert.ok(p.preview, JSON.stringify(p).slice(0, 300));
-  assert.match(p.summary, /Head \[creature part, head\]/);
+  assert.match(p.summary, /Head \[creature part, skin, skin:head\]/);
   assert.match(p.summary, /Starts: Head: styling the face .*\(§Head\), animation expressions and speech/);
   const r = await api.call('proposePieceSplit', { seen, apply: true });
   assert.ok(r.applied, JSON.stringify(r).slice(0, 300));
   const saved = await P.store.get(P.doc().entry.id);
-  assert.ok(saved.pieces[0].tags.includes('head'), JSON.stringify(saved.pieces[0]));
-  assert.ok(!(saved.tags ?? []).includes('head'), 'the object is not tagged head');
+  assert.ok(saved.pieces[0].tags.includes('skin:head'), JSON.stringify(saved.pieces[0]));
+  assert.ok(!(saved.tags ?? []).includes('skin') && !(saved.tags ?? []).includes('head'), 'the object is not tagged skin');
 });
 
 test('FEAT-422 (WP-HAIRZONE6): paintObjectHair grows a beard painted on a bare sphere (a bust with no hair piece), saved with it; undone', async () => {

@@ -66,7 +66,6 @@ import { walkStartFromHit, setWalkStart, walkStartMessage } from './sim/walkStar
 import { fireStartFromHit, setFireStart, setNoFire, useScenarioFire, fireStateOf, fireStartMessage, deployFromHit, setDeploy, deployMessage, deployTarget, deploySpawn } from './sim/sceneStarts.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { setMotionSetting } from './operator/motionMatch.js';
-import { setGroundIKSetting } from './operator/groundIK.js';
 import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
 import { viewModeOf } from './player/view/viewMode.js';
@@ -2302,7 +2301,6 @@ function applySettings(s) {
   view.playLook = { look: G.look, flare: G.flare, motionBlur: G.motionBlur, dof: G.dof };
   view.playLookGate = () => walk.active;
   setMotionSetting(G.motionMatching); // (people's motion matching and foot locking: operator/motionMatch.js)
-  setGroundIKSetting(G.bodyIK); // (feet on uneven ground and hands on what they touch: operator/groundIK.js, AAA-23)
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;

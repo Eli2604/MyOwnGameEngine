@@ -143,7 +143,9 @@ export function launchUnit(city, o = {}) {
     const a = addAgent(city, {
       role: kind === 'riot' ? 'riot' : 'officer', name: officerName(P), unit: 'police', p: [car.x, city.S.y, car.z], speed: POLICE.walk,
       outfit: kind === 'riot' ? OUTFITS.riot : OUTFITS.police, cloth: (kind === 'riot' ? OUTFITS.riot : OUTFITS.police).cloth,
-      kit: { primary: 'none', sidearm: kind === 'riot' ? 'none' : 'pistol', armour: kind === 'riot' ? 'plate' : 'none', helmet: kind === 'riot', pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+      // (the blank person with an officer's kit, FEAT-274 WP-REBASE stage 2: his pistol in a leather holster on his belt, his
+      // IFAK and water as a rifleman's base had left in it; the riot police's helmet and armour their outfit's own pieces)
+      kit: { base: 'person', primary: 'none', sidearm: kind === 'riot' ? 'none' : 'pistol', armour: kind === 'riot' ? 'plate' : 'none', helmet: kind === 'riot', pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, medkit: 'ifak', water: 1, ...(kind === 'riot' ? {} : { gear: { holster: 'belt' } }) },
       extra: { inCar: u, police: u, shield: kind === 'riot' },
     });
     u.crew.push(a);

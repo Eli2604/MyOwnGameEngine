@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { Fn, float, vec2, vec3, uniform, attribute, varying, select, smoothstep, clamp, exp, dot, length, max, abs, floor, mod, mix, pow, sin } from 'three/tsl';
+import { Fn, If, float, vec2, vec3, uniform, attribute, varying, select, smoothstep, clamp, exp, dot, length, max, abs, floor, mod, mix, pow, sin, cos, fwidth } from 'three/tsl';
 import { HAND_FRAMES } from '../operator/skinShader.js';
-import { KNUCKLES } from '../operator/handShader.js';
+import { KNUCKLES, HAND_FINE, PALM_LINES, JOINT_KINDS } from '../operator/handShader.js';
+import { vn } from './tslSkin.js';
 import HANDS from '../files/rules/hands.json' with { type: 'json' };
 import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
 
@@ -13,7 +14,8 @@ import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
  *   handSurface({ color, rough, vId, vG, p, uv }) → { color, rough, h }   on the hands' skin (id 1, region 4): a nail's bed, free edge
  *                                          and polish; the back of the hand's veins, tendons and knuckles (h: the relief's
  *                                          height, m: render/tslSkin.js bumpNormal puts it on the surface's own normal,
- *                                          surfaceNormalView)
+ *                                          surfaceNormalView); close up (uHd.w 2, hands.json lod.skin, and uSkM.z's close rung)
+ *                                          the fine relief too (handFine: operator/handShader.js handFine's port, WP-HANDSKIN)
  */
 
 /** A vec4 of a figure uniform's array (userData.U.<key>.value from its i-th vec4), in the shared object group, read each draw. */
@@ -71,6 +73,56 @@ const FRAMES = HAND_FRAMES.map((H) => ({ ...H, A: (() => {
   return a.map((x) => x / l);
 })() }));
 
+/* glsl:handFine */
+const SK = HANDS.skin, WR = SK.wrinkles, PM = SK.palm;
+/**
+ * (WP-HANDSKIN) operator/handShader.js handFine: on the hand the nearer (r 1: the right, HAND_FINE[0]) with the skin's age, the
+ * footprint's fade a (the caller's: fwidth at its top), on (0 none: nothing worked, an If) → vec3(the wrinkles, the creases, the
+ * lines), each × a (the wrinkles × the age's weight). The bones and the palm's frame constants here (the GLSL reads them from uHH).
+ */
+const handFine = Fn(([p, r, age, a, on]) => {
+  const out = vec3(0).toVar('tsl_hfOut');
+  If(on.greaterThan(0.5).and(a.greaterThan(0)), () => {
+    const right = r.greaterThan(0.5);
+    const pick = (x0, x1) => (Array.isArray(x0) ? select(right, c3(x0), c3(x1)) : select(right, float(x0), float(x1)));
+    const k = float(0).toVar('tsl_hfK'), c = float(0).toVar('tsl_hfC'), n = float(0).toVar('tsl_hfN');
+    const j = vn(p.mul(WR.jitterF)).sub(0.5).mul(WR.jitter);
+    const B0 = HAND_FINE[0].bones, B1 = HAND_FINE[1].bones;
+    for (let i = 0; i < B0.length; i++) {
+      const J = SK.joints[JOINT_KINDS[B0[i].kind]];
+      const S = pick(B0[i].S, B1[i].S), D = pick(B0[i].D, B1[i].D), Y = pick(B0[i].Y, B1[i].Y), L = pick(B0[i].L, B1[i].L), rr = pick(B0[i].r, B1[i].r);
+      const q = p.sub(S), s0 = dot(q, D), y = dot(q, Y);
+      const l = length(q.sub(D.mul(s0)).sub(Y.mul(y))).div(rr);
+      const inside = select(s0.greaterThan(-0.01).and(s0.lessThan(L.add(0.01))).and(abs(y).lessThan(rr.mul(WR.reach))), float(1), float(0));
+      const f = float(1).sub(smoothstep(WR.across[0], WR.across[1], l)).mul(inside);
+      const fb = f.mul(smoothstep(WR.side[0], WR.side[1], y.div(rr))), fp = f.mul(smoothstep(WR.side[0], WR.side[1], y.negate().div(rr)));
+      const s = s0.add(j).add(l.mul(l).mul(rr).mul(WR.bow));
+      for (let e = 0; e < 2; e++) {
+        const d = e ? s.sub(L) : s;
+        if (J.back[e] > 0) k.assign(max(k, exp(d.mul(d).mul(-1 / (WR.band * WR.band))).mul(cos(d.mul((2 * Math.PI) / WR.period)).mul(0.5).add(0.5)).mul(fb).mul(J.back[e])));
+        if (J.palm[e] > 0) {
+          const o = abs(d.sub(J.at[e])).sub(J.sep[e]);
+          c.assign(max(c, exp(o.mul(o).mul(-1 / (SK.creases.w * SK.creases.w))).mul(fp).mul(J.palm[e])));
+        }
+      }
+    }
+    // the palm's lines in the palm's frame (u across, v along: hands.json skin.palm)
+    const P0 = HAND_FINE[0].palm, P1 = HAND_FINE[1].palm;
+    const su = pick(P0.su, P1.su), sv = pick(P0.sv, P1.sv), q = p.sub(pick(P0.o, P1.o));
+    const u = dot(q, pick(P0.x, P1.x)).div(su), v = dot(q, pick(P0.y, P1.y)).div(sv);
+    const z = smoothstep(PM.side[0], PM.side[1], dot(q, pick(P0.z, P1.z)));
+    for (const Ln of PALM_LINES) {
+      const t = Ln.byV ? v : u, o = Ln.byV ? u : v;
+      const d = o.sub(Ln.c[0]).sub(t.mul(t.mul(Ln.c[2]).add(Ln.c[1]))).mul(Ln.byV ? su : sv);
+      const E = [Ln.t[0] - PM.ends[0], Ln.t[0] + PM.ends[1], Ln.t[1] - PM.ends[1], Ln.t[1] + PM.ends[0]];
+      n.assign(max(n, exp(d.mul(d).mul(-1 / (PM.w * PM.w))).mul(smoothstep(E[0], E[1], t)).mul(float(1).sub(smoothstep(E[2], E[3], t))).mul(Ln.k)));
+    }
+    out.assign(vec3(k.mul(age.mul(WR.age).add(WR.base)), c, n.mul(z)).mul(a));
+  });
+  return out;
+}).setLayout({ name: 'tsl_handFine', type: 'vec3', inputs: [{ name: 'p', type: 'vec3' }, { name: 'r', type: 'float' }, { name: 'age', type: 'float' }, { name: 'a', type: 'float' }, { name: 'on', type: 'float' }] });
+/* /glsl:handFine */
+
 /** The hands' skin: a nail's bed, free edge and polish (uNl), the back of the hand's relief (uHd). → { color, rough, h }. */
 export function handSurface(b) {
   // (the nails' marks: the figure's meshes all have them; a stand-in's mesh without them reads none, no warning)
@@ -93,6 +145,13 @@ export function handSurface(b) {
   let h = veins.mul(0.0013).add(te.mul(tk).mul(0.0005)).add(kb.mul(Hd.z).mul(0.0011)).mul(rel);
   let col = mix(b.color, b.color.mul(vec3(0.76, 0.83, 1.04)), veins.mul(0.5).mul(rel));
   col = col.mul(float(1).add(te.mul(tk).mul(0.04).add(kb.mul(max(Hd.z, 0)).mul(0.05)).mul(rel)));
+  // (WP-HANDSKIN) close up its fine relief (uHd.w 2 and the skin's close rung, uSkM.z; faded by the footprint, its fwidth here, before any branch)
+  const SkM = slice4('uSkM'), SkL = slice4('uSkL');
+  const fa = float(1).sub(smoothstep(0.15, 0.45, length(fwidth(p)).mul(SK.fade)));
+  const fineOn = on.mul(select(Hd.w.greaterThan(1.5).and(abs(SkM.z.sub(1.5)).greaterThan(0.9)), float(1), float(0)));
+  const Fi = handFine(p, select(right, float(1), float(0)), SkL.z, fa, fineOn);
+  h = h.sub(Fi.x.mul(WR.depth).add(Fi.y.mul(SK.creases.depth)).add(Fi.z.mul(PM.depth)));
+  col = col.mul(float(1).sub(Fi.x.mul(WR.dark)).sub(Fi.y.mul(SK.creases.dark)).sub(Fi.z.mul(PM.dark)));
   // a nail: its bed, its free edge, its polish by its slot (two a vec4)
   const PL = HANDS.plain;
   const nm = smoothstep(0.04, 0.22, uv.x).mul(on), fe = smoothstep(0.33, 0.42, uv.x);

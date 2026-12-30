@@ -114,9 +114,11 @@ test('a stroke\'s dabs: spaced along it, a tube a dab per segment, the head\'s d
   assert.equal(T.sample([0.105, 0.75, 0.02]), 0, 'not inside the bone');
 });
 
-test('the excluded places only lose hair: the lips, the eyelids, the nostrils', () => {
+test('the excluded places only lose hair: the lips, the eyelids, the nostrils, the eyeballs', () => {
   for (const p of [[0, -0.056, 0.104], [0.033, 0.018, 0.09], [-0.033, 0.018, 0.09], [0.016, -0.03, 0.104]]) assert.ok(excludedAt(p), JSON.stringify(p));
   for (const p of [[0, -0.09, 0.088], [0.05, -0.03, 0.075], [0, 0.1, 0.05]]) assert.ok(!excludedAt(p), JSON.stringify(p));
+  // (WP-BEARDGROOM, the user's answer 653: and the eyeballs)
+  for (const p of [[0.031, 0.017, 0.082], [-0.031, 0.017, 0.082], [0.031, 0.017, 0.071]]) assert.ok(excludedAt(p), 'an eyeball ' + JSON.stringify(p));
   const M = new HairMask(HC, 'head');
   M.stroke({ pts: [[0, -0.056, 0.104]], n: [0, 0, 1], r: 0.02, strength: 1 });
   assert.equal(zoneGrow(M, [0, -0.056, 0.104], 0), 0, 'none grows on his lips');
@@ -222,8 +224,8 @@ test('groom.zones: cleaned, old saves unchanged, keys unchanged with none, the s
   const R2 = resolveGroom('human', ctx, normalizeGroom(sc, 'human'));
   assert.notEqual(R2.seedKey, R0.seedKey, 'a painted hairline: the guides grow anew');
   assert.equal(R2.seedKey.startsWith(R0.seedKey), true);
-  // creatures keep none
-  assert.equal(normalizeGroom({ v: 1, zones: { goatee: { mask } } }, 'dog'), null);
+  // (WP-FURBRUSH, the user's 657: a creature keeps its zones too, all of them its coat's, in its rest frame; a man's save and keys as before)
+  assert.equal(normalizeGroom({ v: 1, zones: { goatee: { mask } } }, 'dog').zones.goatee.base, 'coat');
   // an object's groom: its zones in the object's frame, its cell kept
   const og = normalizeGroom({ v: 1, object: true, zones: { beard2: { base: 'beard', mask, h: 0.004 } } }, 'human');
   assert.equal(og.zones.beard2.h, 0.004);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { applyLips } from './faceMakeup.js';
 import { VEIN_FRAMES } from './skinShader.js';
-import { BODY_WET, RIV_GATE, rivuletFlow, rivuletOn } from '../sim/bodyWet.js';
+import { BODY_WET, RIV_GATE, RIV_N, RIV_WRIST, rivuletFlow, rivuletOn } from '../sim/bodyWet.js';
 import { BW_REGIONS } from '../sim/bodyWeather.js';
 
 /**
@@ -18,7 +18,8 @@ import { BW_REGIONS } from '../sim/bodyWeather.js';
  *
  * (WP-RIVULETS) `rivuletsOnFigure(fig, dt)`, each frame from his figure's update (operator/rig.js): his wet skin's rivulets
  * running down close up (sim/bodyWet.js rivuletFlow: each region's lie turned by its bone (bodyWet.json rivulets.lie) and its
- * world-up share, his rung of the people's ladder) into his material's uRv (20 floats; his ICT head's shares it).
+ * world-up share, his rung of the people's ladder) into his material's uRv (24 floats; his ICT head's shares it; WP-GPUVEINS: the
+ * wrist bands' own lies, bodyWet.json rivulets.wrist, at RIV_WRIST).
  */
 export function applyBodyWeather(fig, st, force = false) {
   const U = fig?.mat?.userData;
@@ -86,17 +87,22 @@ export function clearBodyWeather(fig) {
 
 const _v = new THREE.Vector3();
 let LIES = null;
-/** Per region of BW_REGIONS [bone name, its lie in the bind pose (a Vector3)]: bodyWet.json rivulets.lie (up; u, f: VEIN_FRAMES). */
+/**
+ * Per place of uRv [bone name, its lie in the bind pose (a Vector3)], or null (the gate, a place unused): per region of BW_REGIONS
+ * bodyWet.json rivulets.lie (up; u, f: VEIN_FRAMES), then (WP-GPUVEINS) at RIV_WRIST the wrist bands' (rivulets.wrist.lie).
+ */
 function liesOf() {
   if (LIES) return LIES;
   const L = BODY_WET.rivulets.lie;
-  LIES = BW_REGIONS.map((r) => {
-    const [bone, lie] = L[r] ?? ['hips', 'up'];
-    // (the arm frames: 0 his right (x < 0), 1 his left)
-    const F = VEIN_FRAMES[r.endsWith('R') ? 0 : 1];
+  // (the arm frames: 0 his right (x < 0), 1 his left)
+  const lieOf = ([bone, lie], side) => {
+    const F = VEIN_FRAMES[side.endsWith('R') ? 0 : 1];
     const d = lie === 'u' ? F.u : lie === 'f' ? F.f : [0, 1, 0];
     return [bone, new THREE.Vector3(...d).normalize()];
-  });
+  };
+  LIES = new Array(RIV_N).fill(null);
+  BW_REGIONS.forEach((r, i) => (LIES[i] = lieOf(L[r] ?? ['hips', 'up'], r)));
+  (BODY_WET.rivulets.wrist?.lie ?? []).forEach((b, s) => (LIES[RIV_WRIST + s] = lieOf(b, b[0])));
   return LIES;
 }
 
@@ -119,10 +125,11 @@ export function rivuletsOnFigure(fig, dt) {
   }
   const on = wet && rivuletOn(rung);
   if (!on && !(U.value[RIV_GATE] > 0)) return false;
-  const ups = (fig.rvUps ??= new Float32Array(BW_REGIONS.length));
+  const ups = (fig.rvUps ??= new Float32Array(RIV_N));
   if (on) {
     const L = liesOf();
     for (let i = 0; i < L.length; i++) {
+      if (!L[i]) continue;
       const b = fig.bones?.[L[i][0]];
       ups[i] = b ? _v.copy(L[i][1]).transformDirection(b.matrixWorld).y : 0;
     }
