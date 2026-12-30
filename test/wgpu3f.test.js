@@ -130,7 +130,7 @@ test('the head\'s joined rows: the face\'s three arrays first, then the weather\
   assert.equal(r(Wr.at.uTatP + 3)[1], -1.6, 'the first box\'s matrix, its fourth column');
   // the head's material builds the same list (tslMaterials.js figureSurface) and hands it to the face (faceSurface's b.W)
   assert.match(MATS, /weatherRows\(\[\.\.\.\(headM \? faceRows\(FU0\) : \[\]\), \['uWx', FU0\.uWx, 18\], \['uWxS', FU0\.uWxS, 18\], \['uWxE', FU0\.uWxE, 2\], \['uTatP', FU0\.tatP, 16\]\]\)/);
-  assert.match(MATS, /faceSurface\(FU, \{[^}]*W: WX \}\)/);
+  assert.match(MATS, /faceSurface\(FU, \{[^}]*W: WX[, ][^}]*\}\)/);
 });
 
 test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; wxSurf under uSkM.y > .5, TATTOO_ART on part 1', async () => {
