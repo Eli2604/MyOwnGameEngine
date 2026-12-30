@@ -716,3 +716,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
+
+## Street kit (FEAT-412)
+
+- **No hose is drawn**: a fire engine called to a fire stops beside the hydrant nearest it (within `hydrants.reach`
+  of src/files/rules/streetKit.json) and knows it (`c.hydrant`, `c.hose` m), but no crew couples a hose to it and
+  none is laid to the fire; the fire is not put out by it. (WP-STREETKIT)
+- **A driver reads the road's limit, not the sign he passed**: every road has its own limit and a sign stands wherever
+  it changes, so the two agree; a road whose limit changes along it is not possible. (WP-STREETKIT)
+- **The signs stand on the city's own streets only**: the terrain's drawn roads (the editor's road tools) have a
+  speed limit (Speed limit in Routes in this terrain) that their traffic keeps to, but no sign is stood along them.
+  (WP-STREETKIT)
+- **Hydrants and signs are drawn, not bodies**: a car or a person goes through them; nothing knocks one over. (WP-STREETKIT)

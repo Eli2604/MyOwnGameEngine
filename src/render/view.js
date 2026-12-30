@@ -2654,7 +2654,7 @@ export class View {
     this.tyresR.update(dt, this.camera, this.cars, this.world);
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.cityMarks.update(this.world);
-    this.cityProps.update(this.world);
+    this.cityProps.update(this.world, this.cameraLocal()); // (the eye: its hydrants' and signs' rungs, FEAT-412)
     this.routeProps.update(this.world);
     this.transit.update(this.world, this.cameraLocal()); // (its world handed over: it was never given one, so nothing was drawn; the camera: an airport's travellers near it, FEAT-272)
     this.routeTraffic.update(this.world, this.cameraLocal());

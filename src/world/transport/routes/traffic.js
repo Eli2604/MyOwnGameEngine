@@ -10,6 +10,8 @@ import { keepToTime } from './schedule.js';
 // (the road traffic's model: the far cars as flow, MOBIL near; its numbers the rules file's: WP-TRAFFIC2)
 import { farSpeed, queueOf } from './flow.js';
 import { TRAFFIC_RULES } from './flowSpec.js';
+// (the drivers keep to the posted limit; a fire engine couples to the nearest hydrant: FEAT-412)
+import { STREET_KIT, nearestHydrant, hydrantStop } from '../../gen/city/streetKit.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
@@ -31,7 +33,11 @@ import { TRAFFIC_RULES } from './flowSpec.js';
  *  - Buses: round a loop of the city's roads, stopping at its stops (20 s).
  *  - The emergency services: a fire engine or a police car from its station to where it is
  *    called (lights flashing: through red lights, a little faster), a quarter of an hour there,
- *    back to the station.
+ *    back to the station. A fire engine stops beside the hydrant nearest the fire, within its hose's reach (c.hydrant,
+ *    c.hose m; src/world/gen/city/streetKit.js nearestHydrant, FEAT-412).
+ *  - The speed limit (FEAT-412): a road's speed is its posted limit's (streets.js E.limit, km/h, what its signs say);
+ *    an ordinary driver's own pace at most src/files/rules/streetKit.json drivers.over over it (a speeder, police.js,
+ *    and the emergency services above it as before).
  *  - Patrols (src/world/life/police.js): a police car round a loop of the roads (patrolLoop: from where
  *    it is through a few junctions of its district and back), on until it is called; then with
  *    lights and siren to the scene (`siren`: the cars ahead of it on its lane slow, pull over to
@@ -60,6 +66,8 @@ const IDM = { a: 1.4, b: 2.2, T: 1.3, s0: 2.5 };
 const CITY = TRAFFIC_RULES.city, MODEL = TRAFFIC_RULES.model;
 /** Getting into and out of a city's car by the world's (FEAT-328, WP-PORTGETIN): src/files/rules/traffic.json city.getIn. */
 export const GET_IN = CITY.getIn ?? { startAt: 6, keepParked: 3 };
+/** A driver's own pace at most this × the road's speed, its posted limit's (streetKit.json drivers.over; a speeder's set apart: police.js). */
+const KEEP_TO = 1 + (STREET_KIT.drivers?.over ?? 0);
 /** An ordinary car (one the flow model may take far off, MOBIL near): not a bus, a patrol, an emergency, a stolen or chased one. */
 const plainCar = (c) => (c.kind === 'car' || c.kind === 'suv' || c.kind === 'van') && !c.emergency && !c.siren && !c.flee && !c.thief && !c.pursuing && !c.patrol && !c.loop && !(c.aside > 0);
 /** The driver model on the road as it is now (roadCondition: city.cond), during a step. */
@@ -92,7 +100,7 @@ export function addCar(city, q, o = {}) {
   const c = {
     id: ++city.carN, kind: o.kind ?? 'car', len: K.len, w: K.w, h: K.h, color: o.color ?? COLOURS[(city.carN * 7) % COLOURS.length],
     state: 'parked', slot: q, e: q?.e ?? 0, dir: q?.dir ?? 1, lane: 0, s: 0, v: 0, route: null, ri: 0, lanes: null, turns: [],
-    man: null, x: q?.x ?? 0, z: q?.z ?? 0, yaw: q?.yaw ?? 0, owner: o.owner ?? null, vf: 0.92 + ((city.carN * 37) % 17) / 100,
+    man: null, x: q?.x ?? 0, z: q?.z ?? 0, yaw: q?.yaw ?? 0, owner: o.owner ?? null, vf: Math.min(KEEP_TO, 0.92 + ((city.carN * 37) % 17) / 100),
     emergency: !!o.emergency, phys: null, dest: null, wait: 0, log: [],
   };
   if (q) q.car = c;
@@ -861,16 +869,26 @@ export function dispatch(city, service, p) {
   const E = S.edges[c.e];
   c.s = Math.max(1, Math.min(E.laneLen - 1, c.dir > 0 ? f0.t - E.trimA : E.len - f0.t - E.trimB));
   c.home = { e: c.e, dir: c.dir, s: c.s };
-  const f1 = footOf(S, p[0], p[2]);
-  const E1 = S.edges[f1.e];
-  const d1 = f1.side === 0 ? 1 : -1;
-  const s1 = Math.max(4, Math.min(E1.laneLen - 4, d1 > 0 ? f1.t - E1.trimA : E1.len - f1.t - E1.trimB));
+  // (the fire brigade to the hydrant nearest the fire, within its hose's reach: it stops in the lane beside it and
+  // couples to it, FEAT-412 (src/world/gen/city/streetKit.js); else, and the others, to the road nearest p)
+  const hy = service === 'fire' ? nearestHydrant(S, p) : null;
+  if (hy) {
+    const q = hydrantStop(S, hy.H);
+    c.dest = { e: q.e, dir: q.dir, s: q.s, slot: null };
+    c.hydrant = hy.H.id;
+    c.hose = +hy.d.toFixed(1);
+  } else {
+    const f1 = footOf(S, p[0], p[2]);
+    const E1 = S.edges[f1.e];
+    const d1 = f1.side === 0 ? 1 : -1;
+    const s1 = Math.max(4, Math.min(E1.laneLen - 4, d1 > 0 ? f1.t - E1.trimA : E1.len - f1.t - E1.trimB));
+    c.dest = { e: f1.e, dir: d1, s: s1, slot: null };
+  }
   c.state = 'drive';
-  c.dest = { e: f1.e, dir: d1, s: s1, slot: null };
   planRoute(city, c);
   moveLane(city, c, c.e, c.dir, c.lanes[0]);
   c.log.push(`dispatched to ${p.map((v) => v.toFixed(0)).join(', ')}`);
-  city.events?.push({ type: 'dispatch', service, pos: p.slice(), car: c.id });
+  city.events?.push({ type: 'dispatch', service, pos: p.slice(), car: c.id, ...(c.hydrant != null ? { hydrant: c.hydrant, hose: c.hose } : {}) });
   return c;
 }
 function goBack(city, c) {

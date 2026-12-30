@@ -3648,6 +3648,20 @@ export const CHECKS = {
         'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
       answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
   ],
+  // ---- the city's fire hydrants and speed limit signs (WP-STREETKIT, round 392)
+  'FEAT-412': [
+    { wp: 'WP-STREETKIT', title: 'Fire hydrants along the pavements, speed limit signs at the roads\' entries', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city and fly down to a junction of an avenue and a street: a red pillar hydrant at a corner, past the zebra crossing, by the kerb; more along the pavements (none more than about 90 m apart), never against a lamp post, no car parked in the bay beside one.',
+        'Where a street leaves an avenue: a round sign on the right of the street, facing the cars coming, white with a red ring and 30; where an avenue is entered from a street: 50.',
+        'Close up (under 22 m): the hydrant\'s caps on their chains, its bolts and the nut on top; the sign\'s clamps round its post. Step back: these small pieces go, the hydrant and sign stay plainer; the sign\'s number goes past about 70 m, the hydrants and signs past about 320 m. No pop you notice.',
+        'Do the same on WebGPU (the Graphics pane\'s renderer).'],
+      answer: 'Do the hydrants and signs look like a city\'s and stand where they should? Is the number readable close and do the rungs change unnoticed?', state: 'waiting' },
+    { wp: 'WP-STREETKIT', title: 'Cars keep to the limit; a fire engine stops by the nearest hydrant', link: '/?scenario=portCity&quality=high',
+      steps: ['Watch the traffic on a street (30) and on an avenue (50): no ordinary car goes faster than the sign says (the city\'s speeders, now and then, do: a patrol may chase one).',
+        'Set a building alight near a hydrant (or call the fire brigade in a story): the fire engine drives from the station and stops in the lane beside the hydrant nearest the fire, at the kerb.',
+        'In Edit world, the terrain tool, Routes in this terrain: a road with traffic has **Speed limit (km/h; 0: the road\'s own)**; set it to 30 and Play: its traffic is slower.'],
+      answer: 'Do the cars keep to the limits believably? Does the fire engine stop by the hydrant? Should a crew couple a hose to it (not done yet)?', state: 'waiting' },
+  ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
     { wp: 'WP-FASTEN', title: 'A jacket\'s zip open and shut, a shirt\'s buttons undone', link: '/?mode=rig',
