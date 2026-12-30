@@ -312,8 +312,8 @@ test('on a figure: the head\'s three, the torso, a pad, a hand, a wrist and a sl
   const all = [{ kind: 'forehead' }, { kind: 'eye', side: 'L' }, { kind: 'chin' }, { kind: 'torso', at: 1.15 }, { kind: 'pad', p: [0.05, 1.2, 0.16], n: [0, 0, 1] }, { kind: 'hand', side: 'L' }, { kind: 'wrist', side: 'R' }, { kind: 'sling', side: 'R' }, { kind: 'upperArm', side: 'L' }, { kind: 'thigh', side: 'R' }, { kind: 'shin', side: 'L' }];
   const f = figure({ bandages: all });
   OB.bandagesStep(f);
-  // (the sling three parts: its cradle, the neck's loop and the strap)
-  assert.equal(f.bandages.parts.length, all.length + 2);
+  // (the sling two parts: its cradle and its strap round his neck (WP-BANDAGE2: test/bandages2.test.js))
+  assert.equal(f.bandages.parts.length, all.length + 1);
   for (const p of f.bandages.parts) {
     const pos = p.full.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) assert.ok(Number.isFinite(pos.getX(i) + pos.getY(i) + pos.getZ(i)), p.entry.kind);

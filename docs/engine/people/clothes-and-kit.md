@@ -1248,13 +1248,13 @@ blood) in src/sim/bandages.js; the drawing in src/operator/bandages.js.
 
 | kind | where | drawn as |
 | --- | --- | --- |
-| `plaster`, `finger` | a finger's segment (`at: 'indexR2'`, any of the 30) | a plaster (one turn, skin-coloured) or a gauze wrap of turns, on that segment's bone, following the finger as it bends |
+| `plaster`, `finger` | a finger's segment (`at: 'indexR2'`, any of the 30) | a plaster (one turn, skin-coloured) or a gauze wrap of turns, fitted to his hand's own flesh there, on that segment's bone, following the finger as it bends |
 | `hand`, `wrist` | his left or right hand (`side`) | a wrap round the palm (its flat hull), a wrap round the wrist |
 | `forearm`, `upperArm`, `thigh`, `shin` | along the limb's bone (`at` 0..1) | a wrap of turns round the limb, as thick as his own skin there |
 | `torso` | round the chest or belly (`at` the height in metres, bind pose) | a wrap round the body |
 | `forehead`, `eye`, `chin` | the head (`eye` sided) | round the forehead; tilted over one eye; under the chin and over the crown |
 | `pad` | a point on his skin (`p`, `n` in the bind pose) | a gauze pad, puffed, laid on the skin there |
-| `sling` | his left or right arm | a cradle round the forearm, a loop round the neck and the strap between |
+| `sling` | his left or right arm | over his clothes: a cradle of cloth under the forearm, open on top, and one strap from its wrist end up his front, round the back of his neck and down to its elbow end |
 
 An entry: `{ kind, side?, at?, p?, n?, width?, turns?, state?, blood?, layer?, w? }`, width and turns clamped to the kind's
 range (its default left out), at most `max` (12) on a person. Kept in his looks (`looks.bandages`), so it is saved with
@@ -1267,10 +1267,39 @@ normalizeAgent.
   (`fit.bear` bearings up close, `bearFar` far, his fat and sculpt included, `fit.cap` the farthest skin it takes), plus
   `clear` over it. Each vertex is skinned with the weights of the nearest skin vertex (a spatial grid), so it bends with
   him; a finger's band is a rigid mesh on its digit bone. A head wrap follows his ICT head's rest shape when he has one.
+- **Faces out** (WP-BANDAGE2): a band's triangles are wound so their front faces look away from its axis; the library's
+  fabric is one-sided, and wound the other way only the inside of the far half was drawn, hidden behind the head or
+  finger it wraps (the lead's shot: no forehead or finger wrap at all).
+- **The head he wears** (WP-BANDAGE2): a head wrap is fitted to the ICT head's skin (the face and the back of the head and
+  neck: not the eyes, teeth or lashes) of the head he wears now: his own, the near rung's shared copy, or the far rung's
+  decimated head; it is made again when that changes (the ICT head's arrival, a far/near switch). Before any ICT head is
+  there it is fitted to his body's skin meanwhile. Where hair grows on that skin (operator/hairStrands.js `scalpMask`)
+  the skin is lifted out along its normal by `fit.hairLift` first, so the band lies over his hair round the back and
+  sides and close on his bare forehead in front. The forehead's `centre` and `axis` put its front just above the brows
+  and below his hairline on the ICT head (its old numbers put it on his crown, under his hair).
+- **A finger's wrap on his drawn finger** (WP-BANDAGE2): fitted to the hull of his hands' own mesh round the segment
+  (within `fit.fingerCap` × the digit's radius, so not the next finger; the digit's radius where his hands are not
+  made), with his own digits where the close rung has shaped them (longer, thicker fingers: operator/handSculpt.js
+  shapedRig), made again when they or his hands' mesh change. It goes through his body's map on his hand exactly as his
+  hand's skin does (its bone's inverse: rig.js setBody), on the digit bone at the close rung, and at the near rung in the
+  hand's baked pose (operator/figureDetail.js `wholeDigitMatrix`: the same matrix that moved the skin), so it stays on
+  the curled finger.
+- **The sling** (WP-BANDAGE2): always over his clothes (its kind's `layer: 'over'`). Its cradle is a trough (sim/
+  bandages.js `troughArrays`): `arc` degrees of a turn under the forearm (the way down in the bind pose, which the
+  sling's pose keeps), `loose` over his sleeve's hull, sagging `sag` m at its middle, with an outer and an inner face
+  (seen from above) and rims. Its strap is one ribbon (`ribbonArrays`: an outer and an inner face each with its own
+  vertices, so its normals do not cancel; the old ribbon's did, and it drew dark grey) from the cradle's wrist end up to
+  his neck on the other side, round the back of his neck over his collar (the neck's loop fitted round his neck and
+  collar), and down his front on the sling's side to the elbow end. Each point down his front is pushed out from his
+  trunk's axis till it is `strap.clear` over his trunk's skin and his clothes there (not his sleeves: `armClear`).
+  The cradle and the strap are skinned: the cradle to his forearm, the loop to his neck and chest, each hanging length
+  blended from its top to the cradle's end.
 - **Under or over his clothes:** a bandage on the skin under a garment is hidden where the garment covers it (its cover);
   `layer: 'over'` fits it to the garment's drape instead (a bandage over the sleeve).
 - **By distance, no Graphics switch** (`ladder`): up close (rung 0) the turns' overlapping edges (`detail.ridge`), the
-  ends' lip and a code-made weave picture (`detail.weave`, no file); near and at figure distance a plain band of colour;
+  ends' lip and a code-made weave picture (`detail.weave`, no file; the sling's finer, its kind's `tile`) as the
+  fabric's colour and its relief (three's bumpMap, `detail.bumpScale`) with the cloth's soft rim (the library's sheen,
+  `detail.sheen`); near and at figure distance a plain band of colour;
   in the crowd nothing. Small kinds (plaster, finger) go one rung sooner.
 - **States** (`states`): clean, bloodied, dirty and wet, each the material library's fabric with its colour, dirt and wet
   (no material of its own). Bloodied is a vertex colour spreading from the wound under it (`blood`: fresh at the wound

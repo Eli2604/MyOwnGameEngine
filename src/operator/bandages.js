@@ -6,17 +6,19 @@
  *
  *  - **Wrapped round him where it sits**: a band round an axis (a limb's bone, his trunk, a loop round his head, his palm),
  *    its radius at each bearing the taut hull of his own skin's vertices there (his body's mesh as built: his fat, his
- *    sculpt; his ICT head's for the head's), ring by ring along it (sim/bandages.js fitBand); over his clothes (layer 'over':
- *    their drapes too, sim/clothDrape.js's still vertices). A finger's plaster and wrap round its segment (the human rig
- *    file's digit joints: their radius), a pad laid on his skin over a wound, a sling (a cradle round the forearm, a loop
- *    round the neck, a strap between kept clear of his trunk).
+ *    sculpt; his ICT head's skin for the head's, lifted over his scalp's hair: the head he wears now, near or far, made
+ *    again when it changes), ring by ring along it (sim/bandages.js fitBand; its faces out); over his clothes (layer
+ *    'over': their drapes too, sim/clothDrape.js's still vertices). A finger's plaster and wrap round its segment (his
+ *    hands' own flesh there, his shaped digits' joints), a pad laid on his skin over a wound, a sling (WP-BANDAGE2: over
+ *    his clothes, a cradle of cloth under the forearm open on top, a strap from it up his front, round the back of his
+ *    neck over his collar and down to it, lying on him).
  *  - **Moving with him**: skinned to his bones (each vertex his nearest skin vertex's bones and weights; the head's on his
- *    head); a finger's on the finger's own joint bone while the close rung has made them (operator/figureDetail.js), else on
- *    the hand's, as the rings are (operator/headJewels.js followFingerJewels).
+ *    head); a finger's on the finger's own joint bone while the close rung has made them (operator/figureDetail.js), in his
+ *    hands' baked pose at the near rung, else on the hand's, through his body's map as his hands' skin is.
  *  - **States**: clean, bloodied (the stain spreading from the wound under it: vertex colours, sim/bandages.js bloodTint),
  *    dirty and wet (the material library's fabric with its dirt and wet: render/materials.js mat).
  *  - **By the ladder** (rules ladder; no Graphics switch): close up the turns' lapped edges, the ends' lips and the weave (a
- *    code-made picture, weaveTexture); near and as a figure a plain band of colour (a few bearings, no lips, no weave); none
+ *    code-made picture, weaveTexture: its colour and its bump) with the cloth's sheen; near and as a figure a plain band of colour (a few bearings, no lips, no weave); none
  *    on the crowd's instanced figures. Small ones (a finger's) gone past the near rung.
  *  - A bandage on his skin (not 'over') under his garments' cover is hidden (his clothes over it).
  *
@@ -33,11 +35,14 @@
 import * as THREE from 'three';
 import { mat } from '../render/materials.js';
 import { RUNG_NAMES } from '../render/people.js';
-import { REST, BI, BONES } from './rig.js';
+import { REST, BI, BONES, rigLayout } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { prepared } from '../rig/rigDetail.js';
 import { bindOfHit } from './traceFig.js';
-import { BANDAGES, DIGITS, normalizeBandages, normalizeBandage, bandageLook, fitBand, bandArrays, bloodTint } from '../sim/bandages.js';
+import { skinEndOf, ictHeadReady } from './ictHead.js';
+import { scalpMask } from './hairStrands.js';
+import { toHead } from './hairBuild.js';
+import { BANDAGES, DIGITS, normalizeBandages, normalizeBandage, bandageLook, fitBand, bandArrays, troughArrays, ribbonArrays, bloodTint } from '../sim/bandages.js';
 
 const R = BANDAGES;
 const FIT = R.fit;
@@ -59,15 +64,22 @@ function frameAbout(c, ax) {
   const u = nrm(sub(f, mul(ax, dot(f, ax))));
   return { c, ax, u, v: crs(ax, u) };
 }
-/** The human rig file's digits (prepared: their joints, radii, tips), or null. */
-function digitsOf() {
+/**
+ * The digits his hands are drawn with (prepared: their joints, radii, tips): his own shaped rig's where the close rung has
+ * made it (operator/figureDetail.js fig.dd: his longer or thicker fingers, operator/handSculpt.js shapedRig), else the
+ * human rig file's; null: none.
+ */
+function digitsOf(fig = null) {
+  if (fig?.dd?.N?.digits) return fig.dd.N.digits;
   const Rg = rigFile('human')?.rigs?.human;
   return Rg ? prepared(Rg)?.digits ?? null : null;
 }
+/** Whether an entry is worn over his clothes: its own layer, or its kind's (a sling is). */
+const overOf = (e) => e?.layer === 'over' || R.kinds[e?.kind]?.layer === 'over';
 /** A finger's segment: { d (its digit), j (its joint), a, b (its ends), r (its radius) } or null. */
-function fingerSeg(at) {
+function fingerSeg(at, fig = null) {
   const m = /^(thumb|index|middle|ring|little)([LR])([123])$/.exec(at ?? '');
-  const D = m ? digitsOf()?.[m[1] + m[2]] : null;
+  const D = m ? digitsOf(fig)?.[m[1] + m[2]] : null;
   if (!D) return null;
   const k = Math.min(+m[3] - 1, D.joints.length - 1), j = D.joints[k];
   const b = D.joints[k + 1]?.at ?? D.tip, r = (j.r + (D.joints[k + 1]?.r ?? j.r)) / 2;
@@ -94,7 +106,7 @@ export function bandageSite(fig, e) {
     return { on: 'band', frame: frameAbout(b, sub(b, a)), half, fit: ['foreArm' + s, 'hand' + s], cap: FIT.cap.limb };
   }
   if (K.on === 'hand') {
-    const h = rest('hand' + s), D = digitsOf();
+    const h = rest('hand' + s), D = digitsOf(fig);
     const kn = ['index', 'middle', 'ring', 'little'].map((d) => D?.[d + s]?.joints?.[0]?.at).filter(Boolean);
     const k = kn.length ? mul(kn.reduce(add, [0, 0, 0]), 1 / kn.length) : add(h, mul(nrm(sub(h, rest('foreArm' + s))), 0.09));
     const ax = sub(k, h), len = Math.hypot(...ax);
@@ -119,10 +131,11 @@ export function bandageSite(fig, e) {
     return { on: 'band', frame: frameAbout(c, [K.axis[0] * m, K.axis[1], K.axis[2]]), half, head: true, fit: ['head', 'neck'], cap: FIT.cap.head };
   }
   if (K.on === 'finger') {
-    const F = fingerSeg(e.at);
+    const F = fingerSeg(e.at, fig);
     if (!F) return null;
     const len = Math.hypot(...sub(F.b, F.a));
-    return { on: 'finger', frame: frameAbout(lerp(F.a, F.b, 0.5), sub(F.b, F.a)), half: Math.min(half, len * 0.6), r: F.r, digit: F.j.name, digitAt: F.j.at, hand: 'hand' + F.side };
+    // (WP-BANDAGE2: fitted to his hands' own flesh round the segment, within cap of its axis: his drawn finger, not the bone's radius)
+    return { on: 'finger', frame: frameAbout(lerp(F.a, F.b, 0.5), sub(F.b, F.a)), half: Math.min(half, len * 0.6), r: F.r, cap: F.r * FIT.fingerCap, seg: [F.a, F.b], digit: F.j.name, digitAt: F.j.at, hand: 'hand' + F.side };
   }
   if (K.on === 'pad') {
     let p = e.p ?? e.w ?? add(rest('chest'), [0.05, -0.05, 0.12]);
@@ -134,10 +147,15 @@ export function bandageSite(fig, e) {
     const a = rest('foreArm' + s), b = rest('hand' + s), ab = sub(b, a), len = Math.hypot(...ab);
     const [c0, c1] = K.cradle, N = K.neck;
     const nk = rest('neck');
+    const cf = frameAbout(lerp(a, b, (c0 + c1) / 2), ab);
+    // (WP-BANDAGE2: the cradle's bottom the way down from the forearm (bind pose; the sling's pose keeps the forearm across him))
+    const down = Math.atan2(-cf.v[1], -cf.u[1]);
     return {
-      on: 'sling', side: s,
-      cradle: { frame: frameAbout(lerp(a, b, (c0 + c1) / 2), ab), half: ((c1 - c0) * len) / 2, fit: ['foreArm' + s, 'hand' + s, 'upperArm' + s], seg: [a, b], cap: FIT.cap.limb, loose: K.loose },
+      on: 'sling', side: s, K,
+      cradle: { frame: cf, half: ((c1 - c0) * len) / 2, fit: ['foreArm' + s, 'hand' + s, 'upperArm' + s], seg: [a, b], cap: K.cap ?? FIT.cap.limb, loose: K.loose, down },
       neck: { frame: frameAbout(add(nk, N.centre), N.axis), half: N.width / 2, fit: ['neck', 'chest'], cap: FIT.cap.limb },
+      // (both arms' bones: their sleeves are not the trunk the strap lies on)
+      arm: ['L', 'R'].flatMap((q) => [[rest('upperArm' + q), rest('foreArm' + q)], [rest('foreArm' + q), rest('hand' + q)]]),
     };
   }
   return null;
@@ -199,11 +217,62 @@ function skinPoints(fig, bones, seg = null) {
   }
   return { P: new Float32Array(P), idx: new Int32Array(idx), n: idx.length };
 }
-/** His ICT head's skin at rest (bind pose), or null. */
-const headPoints = (fig) => {
-  const I = fig.ictHead ?? fig.ictNear;
-  return I?.P0?.length ? { P: I.P0, n: I.P0.length / 3 } : null;
-};
+/**
+ * The head he wears now (WP-BANDAGE2): his own ICT head or the near rung's shared copy (or the one put by a moment at the
+ * far rung), else the far rung's decimated one (operator/ictFar.js); its bind-pose positions, normals and head-local shape.
+ * → { key (what it is: a change makes his head's bandages again), P, N, H (head-local; null: from P), n } or null.
+ */
+function headNow(fig) {
+  const I = fig?.ictHead ?? fig?.ictNear ?? fig?.ictNearKept;
+  if (I?.P0?.length) {
+    const D = ictHeadReady();
+    return { key: I.P0, P: I.P0, N: I.N0 ?? null, H: I.H ?? null, n: Math.min(I.P0.length / 3, D ? skinEndOf(D) : Infinity) };
+  }
+  const G = fig?.ictFar?.geometry, p = G?.getAttribute?.('position');
+  if (p?.count) return { key: G, P: p.array, N: G.getAttribute('normal')?.array ?? null, H: null, n: p.count };
+  return null;
+}
+const HEAD_PTS = new WeakMap();
+/**
+ * His head's skin at rest (bind pose: the face and the back of the head and neck, not the eyes, teeth or lashes), lifted
+ * over his scalp's hair (where hair grows on it: operator/hairStrands.js scalpMask, out along its normal by fit.hairLift),
+ * so a band round his head lies over his hair, not under it; or null (no head yet: his body's skin is used meanwhile).
+ */
+function headPoints(fig) {
+  const h = headNow(fig);
+  if (!h) return null;
+  let out = HEAD_PTS.get(h.key);
+  if (out) return out;
+  const n = h.n, P = new Float32Array(n * 3), lift = FIT.hairLift ?? 0;
+  for (let i = 0; i < n; i++) {
+    const x = h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2];
+    let m = 0;
+    if (lift > 0 && h.N) m = scalpMask(h.H ? [h.H[i * 3], h.H[i * 3 + 1], h.H[i * 3 + 2]] : toHead(x, y, z));
+    P[i * 3] = x + (m ? h.N[i * 3] * lift * m : 0);
+    P[i * 3 + 1] = y + (m ? h.N[i * 3 + 1] * lift * m : 0);
+    P[i * 3 + 2] = z + (m ? h.N[i * 3 + 2] * lift * m : 0);
+  }
+  HEAD_PTS.set(h.key, (out = { P, n }));
+  return out;
+}
+/** His hands' mesh in the bind pose (the person's fourth: his shaped hands' where he has them, not the near rung's baked pose), or null. */
+function handsGeometry(fig) {
+  const m = fig?.lod?.find(([, k, i]) => k === 'person' && i === 3)?.[0];
+  if (!m) return null;
+  const e = fig.dd?.meshes?.find((x) => x.m === m);
+  return e?.base ?? m.geometry ?? null;
+}
+/** His hands' flesh round a finger's segment (bind pose, within 4 cm of its middle): { P, n } (none: n 0). */
+function fingerPoints(fig, site) {
+  const g = handsGeometry(fig), pos = g?.getAttribute?.('position');
+  if (!pos?.count) return { P: new Float32Array(0), n: 0 };
+  const c = site.frame.c, A = pos.array, out = [];
+  for (let i = 0; i < pos.count; i++) {
+    const dx = A[i * 3] - c[0], dy = A[i * 3 + 1] - c[1], dz = A[i * 3 + 2] - c[2];
+    if (dx * dx + dy * dy + dz * dz < 0.0016) out.push(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]);
+  }
+  return { P: new Float32Array(out), n: out.length / 3 };
+}
 /** His clothes' surface (their drapes' still vertices, bind pose) and their half thickness. */
 function clothPoints(fig) {
   const out = [];
@@ -257,10 +326,15 @@ export function weaveTexture() {
   WEAVE.needsUpdate = true;
   return WEAVE;
 }
-/** The material of a state and colour at a level: the material library's fabric (shared), the weave close up. */
+/**
+ * The material of a state and colour at a level: the material library's fabric (shared). Close up the weave as its picture
+ * and its relief (bumpMap: the threads over and under; three's own bump, on WebGPU too), the cloth's soft rim (the library's
+ * sheen; rules detail); a plain colour further off.
+ */
 function bandMaterial(L, level) {
-  const S = L.S, colour = S.colour ?? R.colours[L.K.colour] ?? R.colours.gauze;
-  return mat('fabric', { color: colour, vertexColors: true, dirt: S.dirt ?? 0, wet: S.wet ?? 0, ...(level === 'full' ? { map: weaveTexture() } : { maps: false }) });
+  const S = L.S, colour = S.colour ?? R.colours[L.K.colour] ?? R.colours.gauze, D = R.detail;
+  const near = level === 'full' ? { map: weaveTexture(), bumpMap: weaveTexture(), bumpScale: D.bumpScale ?? 0.5, sheen: D.sheen ?? 0, sheenRough: D.sheenRough ?? 0.7 } : { maps: false };
+  return mat('fabric', { color: colour, vertexColors: true, dirt: S.dirt ?? 0, wet: S.wet ?? 0, ...near });
 }
 /**
  * Each vertex's bones: his nearest skin vertex's (within the weight set: its points' indices into his body's mesh), else
@@ -319,16 +393,25 @@ function geometryOf(A, tint, sk) {
 /** The wound under it (bind pose): its own, else the band's front at its middle. */
 const woundOf = (e, site, Rr, bear) => e.w ?? (site.frame ? add(site.frame.c, mul(site.frame.u, Rr?.[(Math.floor((Rr.length / bear) / 2)) * bear] ?? 0.05)) : site.p ?? null);
 
+/**
+ * A finger's band's radii (WP-BANDAGE2): the hull of his hands' own flesh round the segment (within its cap: not the next
+ * finger's), the digit's radius where too little of it is there (his hands not made yet, a test's figure).
+ */
+function fingerRadii(fig, site, rings, bear) {
+  const F = fingerPoints(fig, site);
+  if (F.n < 6) return new Float32Array(rings * bear).fill(site.r);
+  return fitBand(F.P, site.frame, { n: F.n, half: site.half, rings, bear, slab: FIT.fingerSlab, cap: site.cap, fallback: site.r, smooth: FIT.smooth });
+}
 /** One band (a wrap round his limb, trunk, palm or head) at a level: its geometry (bind pose). */
 function bandGeometry(fig, e, L, site, level, src) {
   const detail = level === 'full', bear = detail ? FIT.bear : FIT.bearFar;
   const rings = detail ? Math.max(FIT.ringsMin, Math.ceil(L.turns * FIT.ringsPerTurn) + 1) : 2;
   const fb = site.r ?? (site.cap ?? 0.1) * 0.5;
   const Rr = site.r != null
-    ? new Float32Array(rings * bear).fill(site.r)
+    ? fingerRadii(fig, site, rings, bear)
     : fitBand(src.P, site.frame, { n: src.n, half: site.half, rings, bear, slab: FIT.slab, cap: site.cap, fallback: fb, smooth: FIT.smooth, extra: src.extra });
   if (site.palm) for (let i = 0; i < Rr.length; i++) Rr[i] = Math.max(Rr[i], site.palm);
-  const A = bandArrays(site.frame, Rr, { half: site.half, bear, thick: R.thick + FIT.clear, turns: L.turns, detail, ridge: R.detail.ridge, lip: R.detail.lip, tile: R.detail.weave.tile, sub: 2 });
+  const A = bandArrays(site.frame, Rr, { half: site.half, bear, thick: R.thick + FIT.clear, turns: L.turns, detail, ridge: R.detail.ridge, lip: R.detail.lip, tile: L.K.tile ?? R.detail.weave.tile, sub: 2 });
   const tint = bloodTint(A.pos, woundOf(e, site, Rr, bear), { amount: L.blood, base: L.S.colour ?? R.colours[L.K.colour] });
   return { A, tint };
 }
@@ -369,39 +452,125 @@ function padArrays(site, src, L, detail) {
     }
   return { pos, uv, idx };
 }
-/** The sling's strap: a ribbon from a to b, each step kept clear of his trunk's skin (the torso's points near it). */
-function strapArrays(a, b, K, trunk) {
-  const S = K.strap, n = S.steps, pos = new Float32Array((n + 1) * 2 * 3), uv = new Float32Array((n + 1) * 2 * 2);
-  const dir = nrm(sub(b, a));
-  let side = crs(dir, [0, 0, 1]);
-  if (Math.hypot(...side) < 0.2) side = [1, 0, 0];
-  side = nrm(side);
-  for (let k = 0; k <= n; k++) {
-    let q = lerp(a, b, k / n);
-    // (out from his trunk's middle till clear of his skin near it)
-    const out = nrm([q[0], 0, q[2] - 0.01]);
-    let need = 0;
-    for (let i = 0; i < trunk.n; i++) {
-      const P = [trunk.P[i * 3], trunk.P[i * 3 + 1], trunk.P[i * 3 + 2]];
-      if (Math.abs(P[1] - q[1]) > 0.03) continue;
-      const lat = sub(P, mul(out, dot(P, out)));
-      const ql = sub(q, mul(out, dot(q, out)));
-      if (Math.hypot(lat[0] - ql[0], lat[2] - ql[2]) > 0.04) continue;
-      need = Math.max(need, dot(P, out) + S.clear - dot(q, out));
+/** The distance from p to the segment a b. */
+const toSeg = (p, a, b) => segDist(p, a, b);
+/**
+ * The sling's strap's way (WP-BANDAGE2), each point kept on his surface, not through it: q (m, bind pose) pushed out from
+ * his trunk's axis (x 0, z 0.01) till clear of the points of sets ({ P, n, add }: his trunk's skin, his clothes but his
+ * sleeves) under it (within the strap's slab of its height, within window m of it round the trunk).
+ * → [q', the way out].
+ */
+function onSurface(q, sets, S) {
+  const cz = 0.01, dx = q[0], dz = q[2] - cz, rq = Math.hypot(dx, dz) || 1e-6, th = Math.atan2(dx, dz);
+  let need = 0;
+  for (const T of sets)
+    for (let k = 0; k < T.n; k++) {
+      const y = T.P[k * 3 + 1];
+      if (Math.abs(y - q[1]) > S.slab) continue;
+      const px = T.P[k * 3], pz = T.P[k * 3 + 2] - cz, rp = Math.hypot(px, pz);
+      let d = Math.atan2(px, pz) - th;
+      d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+      if (Math.abs(d) * rp > S.window) continue;
+      need = Math.max(need, rp + (T.add ?? 0) + S.clear + R.thick / 2);
     }
-    if (need > 0) q = add(q, mul(out, need));
-    for (let s = 0; s < 2; s++) {
-      const p = add(q, mul(side, (s - 0.5) * S.width));
-      pos.set(p, (k * 2 + s) * 3);
-      uv.set([s * S.width / R.detail.weave.tile, (k / n) * Math.hypot(...sub(b, a)) / R.detail.weave.tile], (k * 2 + s) * 2);
+  const out = [dx / rq, 0, dz / rq];
+  return [need > rq ? add(q, mul(out, need - rq)) : q, out];
+}
+/** Bone weights (skinOf's: { si, sw }, four a vertex) blended: a's × (1 − t) and b's × t, the four strongest kept. */
+function blendW(a, ia, b, ib, t) {
+  const W = new Map();
+  for (let k = 0; k < 4; k++) {
+    W.set(a.si[ia * 4 + k], (W.get(a.si[ia * 4 + k]) ?? 0) + a.sw[ia * 4 + k] * (1 - t));
+    W.set(b.si[ib * 4 + k], (W.get(b.si[ib * 4 + k]) ?? 0) + b.sw[ib * 4 + k] * t);
+  }
+  const top = [...W.entries()].filter(([, w]) => w > 0).sort((x, y) => y[1] - x[1]).slice(0, 4);
+  const tot = top.reduce((s, [, w]) => s + w, 0) || 1;
+  return top.map(([bi, w]) => [bi, w / tot]);
+}
+/**
+ * A sling at a level (WP-BANDAGE2): its cradle, a trough of cloth under the forearm, open on top (sim/bandages.js
+ * troughArrays: over his sleeve, loose, sagging at its middle); and its strap, one ribbon (ribbonArrays) from the cradle's
+ * wrist end up his front to his neck on the other side, round the back of his neck over his collar and down his front on
+ * the sling's side to the cradle's elbow end, lying on his trunk and clothes (onSurface) and his neck (the neck's loop
+ * fitted round them). Worn over his clothes (its kind's layer). → its parts.
+ */
+function slingParts(fig, e, L, site, level, cloth) {
+  const K = site.K, detail = level === 'full', base = L.S.colour ?? R.colours[K.colour], tile = K.tile ?? R.detail.weave.tile;
+  const s = site.side, sx = s === 'L' ? 1 : -1, parts = [];
+  // (the cradle: round the forearm's sleeve (or skin), the bottom part of a turn)
+  const C = site.cradle, csk = skinPoints(fig, C.fit, C.seg);
+  const bear = detail ? FIT.bear : FIT.bearFar, rings = detail ? FIT.ringsMin + 2 : 2;
+  const CR = fitBand(csk.P, C.frame, { n: csk.n, half: C.half, rings, bear, slab: FIT.slab, cap: C.cap, fallback: C.cap * 0.5, smooth: FIT.smooth, extra: cloth });
+  const T = troughArrays(C.frame, CR, { half: C.half, bear, down: C.down, arc: ((K.arc ?? 220) * Math.PI) / 180, loose: C.loose, thick: R.thick, sag: K.sag ?? 0, sub: detail ? 2 : 1, tile });
+  const cw = skinOf(fig, T.pos, csk, C.fit[0]);
+  parts.push({ geometry: geometryOf(T, bloodTint(T.pos, e.w ?? null, { amount: L.blood, base }), cw), skinned: true });
+  // (the cradle's ends: their top, where the strap is tied)
+  const up = [-(C.frame.u[0] * Math.cos(C.down) + C.frame.v[0] * Math.sin(C.down)), -(C.frame.u[1] * Math.cos(C.down) + C.frame.v[1] * Math.sin(C.down)), -(C.frame.u[2] * Math.cos(C.down) + C.frame.v[2] * Math.sin(C.down))];
+  const endTop = (sgn) => {
+    const ring = sgn < 0 ? 0 : rings - 1;
+    let r = 0;
+    for (let j = 0; j < bear; j++) r = Math.max(r, CR[ring * bear + j]);
+    return add(add(C.frame.c, mul(C.frame.ax, sgn * C.half)), mul(up, r * C.loose * (K.rim ?? 1) + R.thick));
+  };
+  const wristEnd = endTop(1), elbowEnd = endTop(-1);
+  // (the neck's loop: round his neck and collar at its foot, from the front on the other side round the back to the front on his side)
+  const N = site.neck, NK = K.neck, nsk = skinPoints(fig, N.fit);
+  const nb = 36, NR = fitBand(nsk.P, N.frame, { n: nsk.n, half: N.half, rings: 2, bear: nb, slab: FIT.slab, cap: N.cap, fallback: 0.06, smooth: FIT.smooth, extra: cloth });
+  const rAt = (ph) => {
+    const b = ((ph / (2 * Math.PI)) % 1 + 1) % 1 * nb, j0 = Math.floor(b) % nb, j1 = (j0 + 1) % nb, w = b - Math.floor(b);
+    return ((NR[j0] + NR[nb + j0]) / 2) * (1 - w) + ((NR[j1] + NR[nb + j1]) / 2) * w;
+  };
+  const ph0 = ((NK.around ?? 38) * Math.PI) / 180, phOpp = -sx * ph0, dir = Math.sign(phOpp);
+  const loopN = detail ? NK.steps ?? 18 : Math.max(6, Math.round((NK.steps ?? 18) / 3));
+  const loop = [];
+  for (let k = 0; k <= loopN; k++) {
+    const ph = phOpp + dir * (k / loopN) * (2 * Math.PI - 2 * ph0);
+    const o = add(mul(N.frame.u, Math.cos(ph)), mul(N.frame.v, Math.sin(ph)));
+    loop.push({ q: add(N.frame.c, mul(o, rAt(ph) + R.thick / 2 + FIT.clear)), o });
+  }
+  // (down his front: his trunk's skin and his clothes (not his sleeves) under it)
+  const S = K.strap, trunk = skinPoints(fig, ['hips', 'spine', 'chest', 'neck']);
+  const armOff = (p) => site.arm.every(([a, b]) => toSeg(p, a, b) > S.armClear);
+  const cl = cloth.map((c) => {
+    const P = [];
+    for (let k = 0; k < c.n; k++) {
+      const p = [c.P[k * 3], c.P[k * 3 + 1], c.P[k * 3 + 2]];
+      if (armOff(p)) P.push(...p);
     }
+    return { P: new Float32Array(P), n: P.length / 3, add: c.add };
+  });
+  const sets = [{ P: trunk.P, n: trunk.n, add: 0 }, ...cl];
+  const steps = detail ? S.steps : S.stepsFar ?? 5;
+  const hang = (from, to) => {
+    const out = [];
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps, [q, o] = onSurface(lerp(from, to, t), sets, S);
+      out.push({ q, o: nrm(lerp(o, up, Math.max(0, (to === loop[0].q ? 1 - t : t) - 0.6) / 0.4)), t });
+    }
+    return out;
+  };
+  const a = hang(wristEnd, loop[0].q), b = hang(loop[loopN].q, elbowEnd);
+  const path = [{ q: wristEnd, o: up, end: 'w' }, ...a.map((p) => ({ ...p, seg: 'a' })), ...loop.map((p) => ({ ...p, seg: 'n' })), ...b.map((p) => ({ ...p, seg: 'b' })), { q: elbowEnd, o: up, end: 'e' }];
+  const Q = new Float32Array(path.flatMap((p) => p.q)), O = new Float32Array(path.flatMap((p) => p.o));
+  const A = ribbonArrays(Q, O, { width: S.width, thick: R.thick, tile });
+  // (its bones: the neck's loop on his neck and chest; each hanging length blended from its top on him to the cradle's end on the forearm)
+  const nw = skinOf(fig, Q, nsk, 'neck'), fw = skinOf(fig, new Float32Array([...wristEnd, ...elbowEnd]), csk, C.fit[0]);
+  const m = path.length, iA = 1 + a.length, iB = iA + loopN;
+  const wOf = (k) => {
+    const p = path[k];
+    if (p.end === 'w') return blendW(fw, 0, fw, 0, 0);
+    if (p.end === 'e') return blendW(fw, 1, fw, 1, 0);
+    if (p.seg === 'a') return blendW(fw, 0, nw, iA, p.t);
+    if (p.seg === 'b') return blendW(nw, iB, fw, 1, p.t);
+    return blendW(nw, k, nw, k, 0);
+  };
+  const n = A.pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let k = 0; k < m; k++) {
+    const W = wOf(k);
+    for (const i of [k * 2, k * 2 + 1, m * 2 + k * 2, m * 2 + k * 2 + 1]) W.forEach(([bi, w], q) => ((si[i * 4 + q] = bi), (sw[i * 4 + q] = w)));
   }
-  const idx = [];
-  for (let k = 0; k < n; k++) {
-    const p0 = k * 2, p1 = p0 + 1, q0 = p0 + 2, q1 = q0 + 1;
-    idx.push(p0, q0, p1, p1, q0, q1, p0, p1, q0, p1, q1, q0);
-  }
-  return { pos, uv, idx };
+  parts.push({ geometry: geometryOf(A, bloodTint(A.pos, e.w ?? null, { amount: L.blood, base }), { si, sw }), skinned: true });
+  return parts;
 }
 
 /**
@@ -411,7 +580,7 @@ function strapArrays(a, b, K, trunk) {
 function entryParts(fig, e, level, cloth) {
   const L = bandageLook(e), site = bandageSite(fig, e);
   if (!site) return { parts: [], covered: false };
-  const over = e.layer === 'over';
+  const over = overOf(e);
   const parts = [];
   let covered = false;
   const sourceFor = (S) => {
@@ -440,41 +609,7 @@ function entryParts(fig, e, level, cloth) {
     const sk = src === H ? skinOf(fig, A.pos, null, 'head') : skinOf(fig, A.pos, set, 'chest');
     parts.push({ geometry: geometryOf(A, tint, sk), skinned: true });
   } else if (site.on === 'sling') {
-    const base = L.S.colour ?? R.colours[L.K.colour];
-    const one = (S, loose = 1) => {
-      const { src, set } = sourceFor(S);
-      const detail = level === 'full', bear = detail ? FIT.bear : FIT.bearFar, rings = detail ? FIT.ringsMin : 2;
-      const Rr = fitBand(src.P, S.frame, { n: src.n, half: S.half, rings, bear, slab: FIT.slab, cap: S.cap, fallback: S.cap * 0.5, smooth: FIT.smooth, extra: over ? cloth : [] });
-      for (let i = 0; i < Rr.length; i++) Rr[i] *= loose;
-      const A = bandArrays(S.frame, Rr, { half: S.half, bear, thick: R.thick + FIT.clear, turns: 1, detail, ridge: 0, lip: R.detail.lip, tile: R.detail.weave.tile });
-      const tint = bloodTint(A.pos, e.w ?? null, { amount: L.blood, base });
-      parts.push({ geometry: geometryOf(A, tint, skinOf(fig, A.pos, set, S.fit[0])), skinned: true });
-      return { Rr, bear };
-    };
-    const C = one(site.cradle, site.cradle.loose), N = one(site.neck);
-    // (the strap: from the neck's loop at his front on the sling's side to the cradle's wrist end, over it)
-    const sx = site.side === 'L' ? 1 : -1;
-    const nf = site.neck.frame, cf = site.cradle.frame;
-    const top = add(add(nf.c, mul(nf.u, N.Rr[0] + R.thick)), [sx * 0.05, 0, 0]);
-    const low = add(add(cf.c, mul(cf.ax, site.cradle.half)), mul(cf.u, C.Rr[0] * site.cradle.loose + R.thick));
-    const trunk = skinPoints(fig, ['hips', 'spine', 'chest']);
-    const A = strapArrays(top, low, site.K ?? L.K, trunk);
-    // (its bones: the neck's at the top, the forearm's at the bottom, blended between)
-    const a = skinOf(fig, new Float32Array(top), skinPoints(fig, ['neck', 'chest']), 'chest');
-    const b = skinOf(fig, new Float32Array(low), skinPoints(fig, ['foreArm' + site.side, 'hand' + site.side]), 'foreArm' + site.side);
-    const n = A.pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) {
-      const t = Math.floor(i / 2) / (n / 2 - 1);
-      const W = new Map();
-      for (let k = 0; k < 4; k++) {
-        W.set(a.si[k], (W.get(a.si[k]) ?? 0) + a.sw[k] * (1 - t));
-        W.set(b.si[k], (W.get(b.si[k]) ?? 0) + b.sw[k] * t);
-      }
-      const top4 = [...W.entries()].filter(([, w]) => w > 0).sort((x, y) => y[1] - x[1]).slice(0, 4);
-      const tot = top4.reduce((s, [, w]) => s + w, 0) || 1;
-      top4.forEach(([bi, w], k) => ((si[i * 4 + k] = bi), (sw[i * 4 + k] = w / tot)));
-    }
-    parts.push({ geometry: geometryOf({ ...A }, bloodTint(A.pos, e.w ?? null, { amount: L.blood, base }), { si, sw }), skinned: true });
+    parts.push(...slingParts(fig, e, L, site, level, over ? cloth : []));
   }
   return { parts, covered };
 }
@@ -490,12 +625,15 @@ let headIds = 0;
  */
 function sharedParts(fig, e, level, cloth) {
   const g = bodyMesh(fig)?.geometry;
-  if (!g || (e.layer === 'over' && cloth.length)) return entryParts(fig, e, level, cloth);
-  const head = (fig.ictHead ?? fig.ictNear)?.P0 ?? null;
+  if (!g || (overOf(e) && cloth.length)) return entryParts(fig, e, level, cloth);
+  // (his head and, for a finger's, his hands and digits: built again when they change)
+  const head = headNow(fig)?.key ?? null;
   if (head && !HEAD_ID.has(head)) HEAD_ID.set(head, ++headIds);
+  const hands = R.kinds[e.kind]?.on === 'finger' ? [handsGeometry(fig), fig.dd?.R ?? null] : [];
+  for (const o of hands) if (o && !HEAD_ID.has(o)) HEAD_ID.set(o, ++headIds);
   let M = SHARED.get(g);
   if (!M) SHARED.set(g, (M = new Map()));
-  const key = `${level}|${head ? HEAD_ID.get(head) : 0}|${JSON.stringify(e)}`;
+  const key = `${level}|${head ? HEAD_ID.get(head) : 0}|${hands.map((o) => (o ? HEAD_ID.get(o) : 0)).join(',')}|${JSON.stringify(e)}`;
   let hit = M.get(key);
   if (!hit) {
     hit = entryParts(fig, e, level, []);
@@ -504,7 +642,7 @@ function sharedParts(fig, e, level, cloth) {
     M.set(key, hit);
   }
   let covered = false;
-  if (cloth.length && e.layer !== 'over') {
+  if (cloth.length && !overOf(e)) {
     const site = bandageSite(fig, e);
     covered = site?.on === 'band' && !site.head ? clothOver(cloth, site) : false;
   }
@@ -545,11 +683,8 @@ function meshOn(fig, P, material) {
   m.castShadow = false;
   m.receiveShadow = true;
   m.userData.digit = { bone: P.digit, at: P.digitAt, hand: P.hand };
-  const host = fig.bones?.[P.hand];
-  if (!host) return null;
-  host.add(m);
-  const o = REST[P.hand];
-  m.position.set(-o.x, -o.y, -o.z);
+  if (!fig.bones?.[P.hand]) return null;
+  placeFinger(fig, m);
   return m;
 }
 /** His bandages made: each entry's parts at both levels, shown by his rung. */
@@ -584,10 +719,13 @@ const levelAt = (rung, small) => (small ? R.ladder.small : R.ladder)[RUNG_NAMES[
 export function bandagesStep(fig) {
   const a = fig?.looks?.bandages ?? null, b = fig?.simBandages ?? null;
   if (!a && !b && !fig?.bandages) return;
-  const body = bodyMesh(fig)?.geometry ?? null, head = (fig.ictHead ?? fig.ictNear)?.P0 ?? null, cloth = fig.cloth?.items ?? null;
+  // (WP-BANDAGE2: made again when his head changes (the ICT head's arrival, the far rung's and back), his hands' mesh or
+  // his digits (his shaped hands made), not only his list, body or clothes)
+  const body = bodyMesh(fig)?.geometry ?? null, head = headNow(fig)?.key ?? null, cloth = fig.cloth?.items ?? null;
+  const hands = handsGeometry(fig), dig = fig.dd?.R ?? null;
   const K = fig.bandageKey;
-  if (!K || K.a !== a || K.b !== b || K.body !== body || K.head !== head || K.cloth !== cloth) {
-    fig.bandageKey = { a, b, body, head, cloth };
+  if (!K || K.a !== a || K.b !== b || K.body !== body || K.head !== head || K.cloth !== cloth || K.hands !== hands || K.dig !== dig) {
+    fig.bandageKey = { a, b, body, head, cloth, hands, dig };
     wear(fig, bandageList(fig), fig.bandageKey);
   }
   const B = fig.bandages;
@@ -603,26 +741,51 @@ export function bandagesStep(fig) {
   if (B.fingers) followFingerBandages(fig);
 }
 
-const _t = new THREE.Matrix4();
+const _t = new THREE.Matrix4(), _M = new THREE.Matrix4();
+const MAPS = new WeakMap();
+/** His body's map on a bone (sim/body.js, rig.js rigLayout: a vertex goes to J' + M (v − J)), a 3 × 3 row-major, or null (the average man's). */
+function bodyMap(fig, bone) {
+  const B = fig?.body;
+  if (!B) return null;
+  let Lo = MAPS.get(B);
+  if (!Lo) MAPS.set(B, (Lo = rigLayout(B)));
+  return Lo?.M?.[bone] ?? null;
+}
+/**
+ * (WP-BANDAGE2) A finger's bandage put where his finger is drawn: on the finger's own joint bone while the close rung has
+ * made them (operator/figureDetail.js fig.dd), else on his hand's bone, in the near rung's baked pose of his hand where he
+ * is drawn so (figureDetail.js S.wholeMatrix: the same matrix that moved the skin), else where it was put in the bind
+ * pose; through his body's map on his hand as his hands' skin is (his bones' inverses: rig.js setBody). Its matrix set
+ * (not from position, turn and size: a map may shear); its position, turn and size as near as they go, for the tools.
+ */
+function placeFinger(fig, m) {
+  const g = m.userData.digit, S = fig.dd;
+  const D = S?.attached ? S.bones?.[g.bone] : null;
+  const W = D ? null : S?.wholeMatrix?.(g.bone) ?? null;
+  const host = D ?? fig.bones?.[g.hand];
+  if (!host) return;
+  const key = D ? 'digit' : W ? 'whole:' + (S.wholeMx?.key ?? '') : 'hand';
+  const P = m.userData.placed;
+  if (m.parent === host && P?.key === key && P.body === fig.body) return;
+  if (m.parent !== host) host.add(m);
+  m.userData.placed = { key, body: fig.body };
+  const o = D ? g.at : REST[g.hand].toArray(), M = bodyMap(fig, g.hand);
+  _t.makeTranslation(-o[0], -o[1], -o[2]);
+  if (M) _t.premultiply(_M.set(M[0], M[1], M[2], 0, M[3], M[4], M[5], 0, M[6], M[7], M[8], 0, 0, 0, 0, 1));
+  if (W) _t.multiply(W);
+  m.matrixAutoUpdate = false;
+  m.matrix.copy(_t);
+  _t.decompose(m.position, m.quaternion, m.scale);
+  m.matrixWorldNeedsUpdate = true;
+}
 /**
  * (OperatorFigure.update, after the digits' step) a finger's bandage on its finger's joint bone while the close rung has
- * made them (operator/figureDetail.js fig.dd), else on the hand's, where it was put in the bind pose.
+ * made them, else on the hand's: in his hands' baked pose at the near rung, else where it was put in the bind pose (placeFinger).
  */
 export function followFingerBandages(fig) {
   const B = fig.bandages;
   if (!B?.fingers) return;
-  const S = fig.dd;
-  for (const p of B.parts)
-    for (const m of [p.full, p.band]) {
-      const g = m?.userData?.digit;
-      if (!g) continue;
-      const D = S?.attached ? S.bones?.[g.bone] : null;
-      const host = D ?? fig.bones?.[g.hand];
-      if (!host || m.parent === host) continue;
-      const o = D ? g.at : REST[g.hand].toArray();
-      host.add(m);
-      _t.makeTranslation(-o[0], -o[1], -o[2]).decompose(m.position, m.quaternion, m.scale);
-    }
+  for (const p of B.parts) for (const m of [p.full, p.band]) if (m?.userData?.digit) placeFinger(fig, m);
 }
 
 /* ---------- placed by a click ---------- */

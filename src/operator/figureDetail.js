@@ -28,6 +28,7 @@
  *   detailStep(fig, dt)       each frame (operator/rig.js update)
  *   forcesNow(fig)            the forces on him now: [{ kind, label, bone, at, dir (world), F (N), area (m²), pressure (Pa) }]
  *   detailStats(fig)          what he has on now: { rung, digits, joints, bones, whole, muscles, loads }
+ *   wholeDigitMatrix(fig, j)  a digit joint's matrix in his hands' baked pose (bind frame) while drawn whole, else null
  *   DETAIL_COST               figures stepped and ms (the tools', the measurements')
  *   humanDetailRig()          the human's rig (his file's)
  *   warmGripSolve(rig)        the mesh grip's solve run once on a made-up handle (the JIT warmed, the rig's tables made),
@@ -302,6 +303,8 @@ function setup(fig, R) {
   S.segs = segmentsOf(S);
   S.hands = { L: Object.keys(N.digits).filter((id) => N.digits[id].parent === 'handL'), R: Object.keys(N.digits).filter((id) => N.digits[id].parent === 'handR') };
   S.toes = Object.keys(N.digits).filter((id) => N.digits[id].kind === 'toe');
+  // (WP-BANDAGE2: for operator/bandages.js, which rig.js loads before this file: no import of it there)
+  S.wholeMatrix = (joint) => wholeDigitMatrix(fig, joint);
   S.chainOf = {};
   for (const [id, c] of Object.entries(N.chains)) for (const d of c.digits) S.chainOf[d] = id;
   return S;
@@ -620,6 +623,19 @@ function bakeMatrices(S, poses) {
     }
   }
   return out;
+}
+/**
+ * (WP-BANDAGE2: a finger's bandage at the near rung, operator/bandages.js) while his hands are drawn whole in a pose (no
+ * digit bone: the hands' mesh baked in it), a digit joint's matrix in that pose: a bind-pose point on its segment to where
+ * the baked mesh has it (the bind frame, on his hand's bone), the same as bakeWhole moves the skin by; null when his hands
+ * are not drawn whole now (his digits bones, or the sculpt's bind hands).
+ */
+export function wholeDigitMatrix(fig, joint) {
+  const S = fig?.dd;
+  if (!S?.wholeOn || !S.poses || S.index?.[joint] == null) return null;
+  const key = `L:${S.poses.L}|R:${S.poses.R}#${S.R?.id ?? ''}`;
+  if (S.wholeMx?.key !== key) S.wholeMx = { key, M: bakeMatrices(S, S.poses) };
+  return S.wholeMx.M[S.index[joint]] ?? null;
 }
 function bakeWhole(e, S, poses, key) {
   let per = BAKED.get(e.base);
