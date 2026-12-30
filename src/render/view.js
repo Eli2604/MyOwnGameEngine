@@ -6,6 +6,7 @@ import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { installVelocity, velocityFrame } from './velocity.js';
 import { applyShaderChecks } from './shaderChecks.js';
+import { installStableShaderText } from './shaderText.js';
 import { shaderStatsOn, installShaderStats } from './shaderStats.js';
 import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programReady, makePMREM, rendererLabel } from './gpuAdapter.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
@@ -320,6 +321,9 @@ export class View {
     this.renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true });
     // (three's shader error check by the rules: on under the dev server, off in a built page; render/shaderChecks.js, WP-RIGLOAD)
     applyShaderChecks(this.renderer);
+    // (every program's text the same from one load to the next, its SHADER_NAME line the same: the browser's GPU shader
+    // cache keyed by the text keeps it; installed first, under the velocity's and ?shaderStats's hooks; WP-SHADERCACHE)
+    installStableShaderText(this.renderer);
     // (the WebGPU path: render/gpuPath.js; the GL-only features are skipped on it, render/gpuAdapter.js)
     this.webgpu = isWebGPU(this.renderer);
     // (?shaderStats=1: each program's name, sizes and compile time logged, render/shaderStats.js, WP-SHADERCOST; fire.shaderStats() the table)

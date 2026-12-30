@@ -5,7 +5,8 @@
   "loadFactor": 0.785,
   "core": 0.05,
   "decay": 2.5,
-  "life": 5,
+  "life": 8,
+  "_life": "x t0: a segment dropped past this age (at most maxLife s); long enough for the Crow instability to link the pair (~5 t0 in calm air)",
   "maxLife": 40,
   "minGamma": 0.3,
   "fadeGamma": 0.1,
@@ -25,6 +26,29 @@
     "maxReach": 12,
     "minU": 0.2,
     "maxVisits": 30000
+  },
+  "ground": {
+    "_": "the pair near the ground rebounds (sim/wingVortex.js groundStep; Holzäpfel & Steen 2007's parameterization of LES, the D2P/P2P ground-effect model; Harris & Williamson 2012): once a vortex has sunk within sepH x b0 of the ground the boundary layer under it separates and rolls up into a secondary vortex of the opposite sign, up to secShare of its circulation (rolling up as 1 - e^(-t / (grow t0)), decaying as e^(-t / (secDecay t0)) on top of the primary's own decay), held where it stands in the simulations: outboard of the primary by out x its height, at z x its height (at least its core). The primary moves as a point vortex (a Lamb-Oseen core) under its partner, the secondaries and all their mirror images in the ground and in the pair's middle plane: it stops sinking, climbs back a little and spreads; once the secondary has decayed it settles again. Integrated in substeps, each moving it no more than sub of its height, at most maxSub a step",
+    "sepH": 0.6,
+    "secShare": 0.5,
+    "out": 0.4,
+    "z": 0.5,
+    "grow": 0.25,
+    "secDecay": 3,
+    "sub": 0.1,
+    "maxSub": 8
+  },
+  "crow": {
+    "_": "in cruise far from the ground (over minH x b0 and no secondary vortex) the pair links up (the Crow instability, Crow 1970): a sinusoidal displacement along the trail, wavelength lambdaB x b0, in planes angle degrees from the horizontal (the two lines in towards each other and down together), its amplitude growing as e^(growth t / t0) from the air's turbulence (seed x b0, more by seedWind x b0 per m/s of the wind: at most seedMax x b0); once its inward part reaches link x (b / 2 - core) the lines touch there and the trail pinches into rings: the amplitude held, the circulation from then decaying as e^(-t / (ringDecay t0)) (faster than the pair's own). Drawn into the air as each segment's spacing and height at its place along the trail",
+    "lambdaB": 8.6,
+    "growth": 0.83,
+    "angle": 48,
+    "seed": 0.01,
+    "seedWind": 0.004,
+    "seedMax": 0.1,
+    "link": 1,
+    "ringDecay": 0.6,
+    "minH": 2
   },
   "snow": {
     "_": "the trail's footprint on the snow (sim/snowDrift.js washDrift reads the air there): segments within groundB x b0 of the ground, at most maxSpots of them a sweep",

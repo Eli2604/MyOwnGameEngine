@@ -130,7 +130,7 @@ test('one builder for the 🦷 Teeth group: the Rig\'s Face tab and human.html b
 test('human.html: the 🦷 teeth tab with the shared builder, on every figure, kept in the agent bound; a tooth click picks it', () => {
   const html = read('human.html');
   assert.match(html, /import \{ teethControls, withTeethOf \} from '\.\/src\/rig\/teethGroup\.js'/);
-  assert.match(html, /\['emotions','jewelry','scars','teeth','controls','actions'\]/);
+  assert.match(html, /\['emotions','jewelry','scars','teeth','bandages','controls','actions'\]/); // (FEAT-435: + the 🩹 bandages tab)
   assert.match(html, /\} else if \(rpActive === 'teeth'\) \{\s*drawTeethTab\(rpBody\);/);
   assert.match(html, /teethControls\(\{ face: \(\) => fig\.looks\?\.face \?\? null, set: teethTabSet, tooth: T\.tooth, draw: \(\) => drawRightPane\(\) \}\)/);
   // (shown on every figure, his other looks kept; saved as the strand and emotion edits are)

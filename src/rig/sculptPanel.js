@@ -793,7 +793,8 @@ export function openSculpt(env) {
     // (what his looks hang on him again kept off while he is sculpted: chains, a rope; his hair shown)
     // (the old beard's shell too: his groomed beard is the hair's; it was hidden when the mode opened)
     for (const o of fig.looksParts ?? []) if (!o.userData?.hair && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
-    if (fig.hair) (fig.hair.body = !!S.bare), fig.hair.rebuild();
+    // (WP-BARBER, the user's 669: made again only when the body hair's switch changed; his looks' hair made it already when it changed)
+    if (fig.hair && fig.hair.body !== !!S.bare) (fig.hair.body = !!S.bare), fig.hair.rebuild();
   };
   const groom = groomTab({
     kind: 'human',
@@ -812,6 +813,8 @@ export function openSculpt(env) {
     fig,
     bases: humanBases(looksOf),
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    // (WP-BARBER: the style base as his looks have it, unset kept unset, for the groom's one history)
+    baseOf: (k) => looksOf()[k] ?? null,
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
     // (FEAT-419: the 🌱 zones on his head: the ICT head's rest, else the sculpted head's, head-local, as the Face tab's brush)
     headPick: (R) => headAt(R),

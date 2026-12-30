@@ -14,11 +14,13 @@
    "skill": "regular",
    "rank": "PVT",
    "kit": {
+    "base": "soldier",
     "primary": "rifle",
     "helmet": true,
     "armour": "plates",
     "pack": "assault",
-    "sidearm": "none"
+    "sidearm": "none",
+    "v": 1
    },
    "skills": [
     "firearms",

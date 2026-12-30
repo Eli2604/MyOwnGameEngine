@@ -1446,6 +1446,8 @@ export class Editor {
     const e = this.cur();
     const ob = e?.node;
     const change = () => this.commit();
+    // (the 🔌 Cable tool on: its settings here, not in the sub navigation: editor/cableTool.js, WP-CABLEUX)
+    if (this.cable?.active) return void this.cable.folder(gui);
     if (!ob) {
       // nothing selected: the world itself
       const ws = S.world;

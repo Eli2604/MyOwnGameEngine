@@ -16,6 +16,9 @@
     "animalCloth": "An animal's cloth over its back.",
     "animalBags": "An animal's bags.",
     "accessories": "Accessories (small kit): kg.",
+    "pistols": "His pistol's look (gear.pistol; a kit of base person, WP-REBASE): object, the library object drawn for it in the pistol's own frame (rifle-local: x along the barrel, y up, its grip where the 9 mm's is; null: the figure's own 9 mm). It fights as the loadout's pistol whatever its look.",
+    "holsters": "Where a pistol of his own rides (gear.holster; a kit of base person, WP-REBASE: the soldier's thigh holster is the soldier's): object, the library object drawn where the pistol sits at his right hip (in the pistol's frame), or none (tucked through his belt or sash).",
+    "ownKnife": "A knife of his own (a kit of base person with knife, WP-REBASE: the knight's, the king's, the samurai's): not the soldier's fighting knife on his thigh but a blade in its scabbard at his belt. blade: the hand weapon drawn (operator/kitGear.js weaponModel) and its scabbard's length; lacquerWith: his primaries with which it is black lacquer (a samurai's tanto); bone, at (figure space, the scabbard's mouth), down (its way down), edge.",
     "kitObjects": "The kit's items that are library objects, by table and key: { object (its id), at (the attach point, rig/attachPoints.js; body: fitted), small (drawn close up only) }.",
     "kitGarments": "The kit's cloth and helmet as library garments (operator/garmentWear.js wearGarment).",
     "defaultFace": "The face a figure deployed as a soldier wears when none is chosen.",
@@ -530,6 +533,49 @@
       "label": "Earrings (gold hoops)",
       "kg": 0.01
     }
+  },
+  "pistols": {
+    "modern": {
+      "label": "A 9 mm pistol",
+      "object": null
+    },
+    "flintlock": {
+      "label": "A flintlock pistol (the 1700s)",
+      "object": "kit/weapons/flintlock"
+    }
+  },
+  "holsters": {
+    "none": {
+      "label": "None (tucked through his belt or sash)",
+      "object": null
+    },
+    "belt": {
+      "label": "A leather holster on his belt",
+      "object": "kit/tools/holster"
+    }
+  },
+  "ownKnife": {
+    "blade": "dagger",
+    "lacquerWith": [
+      "katana",
+      "wakizashi"
+    ],
+    "bone": "hips",
+    "at": [
+      -0.19,
+      0.99,
+      0.05
+    ],
+    "down": [
+      -0.1,
+      -0.97,
+      -0.16
+    ],
+    "edge": [
+      0,
+      0,
+      1
+    ]
   },
   "kitObjects": {
     "head": {

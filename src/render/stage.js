@@ -6,6 +6,7 @@ import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { applyShaderChecks } from './shaderChecks.js';
+import { installStableShaderText } from './shaderText.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
@@ -94,6 +95,8 @@ class EditorStage {
     this.webgpu = isWebGPU(r);
     // (three's shader error check by the rules: on under the dev server, off in a built page; render/shaderChecks.js, WP-RIGLOAD)
     this.shaderChecks = applyShaderChecks(r);
+    // (the programs' text the same from one load to the next: the browser's shader cache keeps them, render/shaderText.js, WP-SHADERCACHE)
+    installStableShaderText(r);
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opened?.want ?? 'webgl', from: opened?.from ?? 'default', reason: opened?.reason ?? '', auto: opened?.auto ?? null, surface: opened?.surface ?? 'stage', label: rendererLabel(r) };
     // (WebGPU: one invalid draw drops the whole pass, a black view: its errors counted, the first ones kept, S.gpu.errors)
     if (this.webgpu) watchGpuErrors(r, this.gpu);

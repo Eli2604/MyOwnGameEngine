@@ -31,6 +31,7 @@ import { transportMethods, transportPlans } from './assistantTransport.js';
 import { waterMethods, waterPlans } from './assistantWater.js';
 import { groundMethods } from './assistantGround.js';
 import { woundMethods } from './assistantWounds.js';
+import { bandagePlans, BANDAGE_LIBRARY } from './assistantBandages.js';
 import { emotionMethods } from './assistantEmotions.js';
 import { cityTrafficMethods, cityTrafficPlans } from './assistantCityTraffic.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
@@ -771,7 +772,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_TUNING_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_TUNING_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...BANDAGE_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -1274,6 +1275,8 @@ Object.assign(AssistantApi.prototype.plans, waterPlans);
 Object.assign(AssistantApi.prototype, groundMethods);
 // the hit marks' numbers (WP-WOUNDTUNE, FEAT-273: editor/assistantWounds.js): done when called
 Object.assign(AssistantApi.prototype, woundMethods);
+// bandages on a person (FEAT-435: editor/assistantBandages.js): an edit of the agents' library, one undo step
+Object.assign(AssistantApi.prototype.plans, bandagePlans);
 // the face's emotions (FEAT-375: editor/assistantEmotions.js): done when called, kept in this browser
 Object.assign(AssistantApi.prototype, emotionMethods);
 // (a road's traffic density, the city's flow distance and buses' hours, FEAT-247: editor/assistantCityTraffic.js)

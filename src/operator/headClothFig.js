@@ -13,11 +13,13 @@
  *       mouth's line (sim/headCloth.js mouthLineOf; none: the preset's lips.line): with a preset's lips (WP-HEADCLOTH4) the
  *       upper lip and the lower gathered, bound and pulled apart, the upper kept off the lower; jaw (WP-TEETHJAW) { rows (the
  *       lower teeth's vertex ranges), shapes (the jaw's expression shapes, { idx, d }), at (their indices in the weights
- *       .jaw is given) } with a keepOut of the rows apart (sim/headCloth.js teethRowsKeepOut): the lower row's carried by the jaw
+ *       .jaw is given) } with a keepOut of the rows apart (sim/headCloth.js teethRowsKeepOut): the lower row's carried by the jaw;
+ *       eyes (WP-SKINCOLLIDE) the eyeballs' spheres ([{ c, r }], sim/headCloth.js eyeKeepOut; none: the preset's self.eyes.fallback):
+ *       with a preset's self the skin kept off itself in its regions (setSelf: the rest normals from tri) and off the eyes
  *     .step(M, dt)   a frame: M the head-local → world matrix (THREE.Matrix4 or its 16 elements) → the largest offset (m)
  *     .grab(p) / .pull(p) / .letGo()   the mouse's pull at world point p
  *     .stiffness(s)  × the springs
- *     .collide(on)   the lips' and the teeth's collisions on or off (WP-HEADCLOTH4: the closest rung's alone)
+ *     .collide(on)   the lips', the skin's self (WP-SKINCOLLIDE), the eyes' and the teeth's collisions on or off (the closest rung's alone)
  *     .jaw(W)        (WP-TEETHJAW) the jaw's pose: W the mesh's expression weights now (IctHead.weights); at the collide rung only
  *     .reapply()     its offsets again on a mesh put back to rest (IctHead.mix's)
  *     .dispose()     its offsets taken off
@@ -31,11 +33,11 @@
  *   figureSkinCloth(fig, dt, on, rung)   (operator/rig.js updateFace's, WP-HEADCLOTH2) the skin stepped on a game's or the
  *       Rig's figure: on while he wears his own moving ICT head at the close rung; the rules' game: a budget of figures a frame
  *       (those past it take turns), a still head's skin asleep; off the rung its moves taken off; the lips and the teeth
- *       collide at rung ≤ the rules' collide.rung only (WP-HEADCLOTH4). → the largest offset (m)
+ *       collide at rung ≤ the rules' collide.rung only (WP-HEADCLOTH4; the skin's self and the eyes too, WP-SKINCOLLIDE). → the largest offset (m)
  *   SKIN_CLOTH_FRAME                 this frame's and last frame's counts (asking, stepped, slept, waiting): the tools, the tests
  */
 import * as THREE from 'three';
-import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt, teethKeepOut, teethRowsKeepOut, setKeepOut, lipSides, mouthLineOf, setLips, setCollide, collideAt, skinStiffOf, jawFit, setJaw, jawPose, jawDelta } from '../sim/headCloth.js';
+import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt, teethKeepOut, teethRowsKeepOut, setKeepOut, lipSides, mouthLineOf, setLips, setCollide, collideAt, skinStiffOf, jawFit, setJaw, jawPose, jawDelta, nodeNormals, eyeKeepOut, setSelf } from '../sim/headCloth.js';
 import { neckFrameOf, NECK_FOOT, ICT_LANDMARKS } from './ictHead.js';
 import { SC } from './sculpt.js';
 import { lod } from '../render/lod.js';
@@ -44,7 +46,7 @@ const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const _jd = [0, 0, 0];
 
 export class SkinCloth {
-  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value, keepOut = null, line = null, jaw = null }) {
+  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value, keepOut = null, line = null, jaw = null, eyes = null }) {
     this.geometry = geometry;
     this.P = P;
     // (WP-HEADCLOTH4: the upper lip and the lower apart: gathered, bound and pulled each on its own)
@@ -61,6 +63,8 @@ export class SkinCloth {
     }
     // (WP-HEADCLOTH4: the upper lip kept off the lower)
     if (P.lips) setLips(this.C, P.lips);
+    // (WP-SKINCOLLIDE: the skin off itself where it can fold (a cheek over the nose, the lids, the chin over the neck, the ears) and off the eyes)
+    if (P.self) setSelf(this.C, P.self, { normals: tri ? nodeNormals(pos, tri, this.nodes) : null, eyes: eyes ?? P.self.eyes?.fallback ?? null });
     this.B = bindSkin(this.nodes, pos, n, P, keep, sides);
     const idx = this.B.idx, m = this.B.count;
     this.F = frames ? frames(idx) : null;
@@ -275,6 +279,8 @@ export class HeadClothOnFigure {
       jaw: K?.lower && J ? { rows: K.rows, shapes: J.map((e) => I.D.exprs[e]), at: J } : null,
       // (WP-HEADCLOTH4: his own mouth's line, from his head's landmarks)
       line: mouthLineOf(H, ICT_LANDMARKS),
+      // (WP-SKINCOLLIDE: his own eyeballs' spheres, read off his head as built)
+      eyes: this.eyesOf(I, H),
       frames: (idx) => {
         const F = new Float32Array(idx.length * 9), f = {};
         idx.forEach((i, j) => (neckFrameOf(H[i * 3 + 1], H[i * 3 + 2], f), F.set(f.x, j * 9), F.set(f.y, j * 9 + 3), F.set(f.z, j * 9 + 6)));
@@ -285,6 +291,13 @@ export class HeadClothOnFigure {
     // (IctHead.mix puts the mesh back to rest now and then: its moves again then, as the neck's correctives)
     I.skinCloth = this.sc;
     return this.sc;
+  }
+  /** (bind's, WP-SKINCOLLIDE) his eyeballs' keep-outs from his head's eye parts (the rules' self.eyes.parts), null without them. */
+  eyesOf(I, H) {
+    const E = this.P.self?.eyes;
+    if (!E?.parts) return null;
+    const out = E.parts.map((nm) => I.D.parts.find((p) => p.name === nm)).filter(Boolean).map((p) => eyeKeepOut(H, p.s, p.c, E.pad ?? 0)).filter(Boolean);
+    return out.length ? out : null;
   }
   stiffness(s) {
     this.k = s;
@@ -327,7 +340,7 @@ export class HeadClothOnFigure {
     this.bodyStiff();
     const sc = this.bind();
     if (!sc) return 0;
-    // (WP-HEADCLOTH4: the lips and the teeth collide at the closest rung only; WP-TEETHJAW: the lower teeth's keep-out on his jaw there)
+    // (WP-HEADCLOTH4: the lips and the teeth collide at the closest rung only, WP-SKINCOLLIDE the skin's self and the eyes with them; WP-TEETHJAW: the lower teeth's keep-out on his jaw there)
     sc.collide(collideAt(rung));
     sc.jaw(this.I?.weights);
     const M = headMatrix(f, this.M).elements, C = sc.C;

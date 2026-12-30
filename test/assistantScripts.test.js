@@ -322,7 +322,11 @@ test('authoring: the groom painted, a garment’s pattern cut (a dart, a seam), 
   ok(await api.call('paintHair', { name: 'Mara', zone: 'goatee', strokes: [{ point: [0, -0.1, 0.08], radius: 0.006 }], apply: true }));
   ok(await api.call('setHairZone', { name: 'Mara', zone: 'goatee', props: { len: 0.03, thick: 1.4, root: '#2a1a10' }, apply: true }));
   assert.equal(agent('Mara').looks.groom.zones.goatee.len, 0.03);
-  assert.match((await api.call('setHairZone', { name: 'Mara', zone: 'beard', props: { len: 0.03 } })).error, /setAgentLooks/);
+  // (WP-FURBRUSH, the user's 693, 698: a built-in zone's length goes into its groom region, its thickness and root darkness into the zone)
+  ok(await api.call('setHairZone', { name: 'Mara', zone: 'beard', props: { len: 0.03, rootDark: 0.4 }, apply: true }));
+  assert.equal(agent('Mara').looks.groom.regions.beard.len, 0.03);
+  assert.equal(agent('Mara').looks.groom.zones.beard.rootDark, 0.4);
+  assert.match((await api.call('setHairZone', { name: 'Mara', zone: 'beard', props: { turn: 1 } })).error, /no turn/);
   assert.match((await api.call('paintHair', { name: 'Mara', zone: 'chest', strokes: [{ at: 'chin' }] })).error, /spot on the head/);
   ok(await api.call('setHairZone', { name: 'Mara', zone: 'goatee', remove: true, apply: true }));
   assert.ok(!agent('Mara').looks.groom.zones.goatee);

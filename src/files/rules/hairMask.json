@@ -1,28 +1,33 @@
 {
-  "_": "Hair growth zones (FEAT-417, WP-HAIRZONE1; src/sim/hairMask.js; the plan: docs/plans/hair-growth-brushes.md). A zone is one hair system: where it grows (a mask) and what grows there (its properties), kept in a groom's zones (looks.groom.zones, an object's groom.zones). Its mask is a sparse grid of signed bytes (−127..127 → −1..1) in one frame: head (head-local rest metres: x his left, y up from the eyes' line, z forward), bind (the figure's bind pose, x his left) or object (the library object's own frame). A built-in zone keeps its formula as the default and its mask is the brush's delta: grow = clamp(default + mask, 0, 1), nothing painted = the default exactly; a zone of the user's own has no default (0). frames: each frame's cell (m) and, head, the point its default normals point away from (a dab with no normal of its own). brush: radius [min, max] and the default by frame (m), strength [min, max, default], gain (what a dab of strength 1 adds at its middle), depth (a disc dab's half thickness along the normal, × the cell), spacing (the dabs along a stroke, × the radius), presetDepth (a preset's disc half thickness by frame, m: its points are near the skin, not on it). bases: the generators a zone can use (scalp, beard, brows: head frame; body: bind frame), each its length range (m), its own zones' default properties and its strands a cm² at density 1 (shown in the panel). builtIn: the built-in zones and their base (their fields stay in groom.regions for scalp, brows, beard; the body's zones hold their own length, density, turn and colours). props: every property's range (len by its base). exclude: head-frame places hair is never painted into (the lips: hairStyles.json beard.lips; the eyelids and the nostrils as ellipsoids, centre and radii, mirrored in x): painting there can only take hair away. presets: named areas, each its base, the zone it paints by default, grow or shave, mirrored or not, its strokes (pts: a polyline of points in its frame, r: the dabs' radius, n: their normal (none: from frames.head.centre on the head; none on the body: a ball), depth, tube: [inner, outer] (m) a shell round the polyline (a limb), falloff, strength) and, for a zone of its own, its properties. A preset name ending in L with mirror false gets its R twin (x negated).",
+  "_": "Hair growth zones (FEAT-417, WP-HAIRZONE1; src/sim/hairMask.js; the plan: docs/plans/hair-growth-brushes.md). A zone is one hair system: where it grows (a mask) and what grows there (its properties), kept in a groom's zones (looks.groom.zones, an object's groom.zones). Its mask is a sparse grid of signed bytes (−127..127 → −1..1) in one frame: head (head-local rest metres: x his left, y up from the eyes' line, z forward), bind (the figure's bind pose, x his left) or object (the library object's own frame). A built-in zone keeps its formula as the default and its mask is the brush's delta: grow = clamp(default + mask, 0, 1), nothing painted = the default exactly; a zone of the user's own has no default (0). frames: each frame's cell (m) and, head, the point its default normals point away from (a dab with no normal of its own). brush: radius [min, max] and the default by frame (m), strength [min, max, default], gain (what a dab of strength 1 adds at its middle), depth (a disc dab's half thickness along the normal, × the cell), spacing (the dabs along a stroke, × the radius), presetDepth (a preset's disc half thickness by frame, m: its points are near the skin, not on it). bases: the generators a zone can use (scalp, beard, brows: head frame; body: bind frame), each its length range (m), its own zones' default properties and its strands a cm² at density 1 (shown in the panel). builtIn: the built-in zones and their base (their fields stay in groom.regions for scalp, brows, beard; the body's zones hold their own length, density, turn and colours). props: every property's range (len by its base). exclude: head-frame places hair is never painted into (the lips: hairStyles.json beard.lips; the eyelids, the nostrils and, WP-BEARDGROOM (the user's answer 653), the eyeballs as ellipsoids, centre and radii, mirrored in x; no painted hair, card, strand or guide is rooted in an eyeball: sim/hairMask.js eyeballAt): painting there can only take hair away. presets: named areas, each its base, the zone it paints by default, grow or shave, mirrored or not, its strokes (pts: a polyline of points in its frame, r: the dabs' radius, n: their normal (none: from frames.head.centre on the head; none on the body: a ball), depth, tube: [inner, outer] (m) a shell round the polyline (a limb), falloff, strength) and, for a zone of its own, its properties. A preset name ending in L with mirror false gets its R twin (x negated). WP-FURBRUSH (the user's answers 657, 693, 698, 700; 2026-12-30): frames.coat, a creature's rest frame (a dog's, a horse's, the dog head object's: x its left, y up, z its nose; its cell by its size, kept as the zone's h within min..max); bases.coat (creature: not offered to a man or an object) the generator of a creature's zones: its coat's shells, its length range and its own zones' default properties; creature.builtIn: a creature's built-in zone (coat: the coat as its kind has it is its default, grow 1 everywhere; the paint takes it away or puts it back), creature.grow: how a coat zone's grow g scales the coat where no zone of its own wins (its length × g^lenPow, its density × min(1, g × densGain): a shave shortens, then thins), creature.dogHead: the dog head object's (human.html's 🐕 Dog head): bare, a zone of its own grows only where its skin's bare is under this (not on the nose's leather nor the eyes); cell, its brushes' and zones' cell (m); creature.cardGrow: a guard-hair card (render/coatCards.js) is rooted only where the coat's grow is at least this (none on a shaved patch). builtInLook: the properties a built-in scalp, brows or beard zone keeps of its own (its other fields are its groom region's), baked as a zone of the user's own bakes them (the user's 693, 698). objectPieces: the most pieces an object's zone keeps as the ones it was painted on (the user's 700: a zone grows only on the pieces its brush was on).",
   "v": 1,
   "frames": {
     "head": { "cell": 0.003, "centre": [0, 0.0, -0.005] },
     "bind": { "cell": 0.008 },
-    "object": { "cell": 0.012, "min": 0.001, "max": 0.2 }
+    "object": { "cell": 0.012, "min": 0.001, "max": 0.2 },
+    "coat": { "cell": 0.01, "min": 0.002, "max": 0.05 }
   },
   "brush": {
-    "radius": { "min": 0.002, "max": 0.2, "head": 0.01, "bind": 0.04, "object": 0.03 },
+    "radius": { "min": 0.002, "max": 0.2, "head": 0.01, "bind": 0.04, "object": 0.03, "coat": 0.03 },
     "strength": [0, 1, 0.6],
     "gain": 1,
     "depth": 1.8,
     "spacing": 0.35,
-    "presetDepth": { "head": 0.009, "bind": 0.05, "object": 0.02 },
+    "presetDepth": { "head": 0.009, "bind": 0.05, "object": 0.02, "coat": 0.03 },
     "falloffs": ["smooth", "linear", "sharp", "constant"]
   },
   "bases": {
     "scalp": { "frame": "head", "len": [0, 1.2], "perCm2": 180, "props": { "len": 0.05, "dens": 0.9, "clump": 0.25, "curl": 0.1, "lie": 0.75, "thick": 1, "rootDark": 0.15 } },
     "beard": { "frame": "head", "len": [0, 0.08], "perCm2": 70, "props": { "len": 0.015, "dens": 0.9, "clump": 0.3, "curl": 0.2, "lie": 0.7, "thick": 1, "rootDark": 0.2 } },
     "brows": { "frame": "head", "len": [0, 0.03], "perCm2": 90, "props": { "len": 0.007, "dens": 0.75, "clump": 0.2, "curl": 0.05, "lie": 0.88, "thick": 1, "rootDark": 0.1 } },
-    "body": { "frame": "bind", "len": [0, 0.05], "perCm2": 15, "props": { "len": 0.012, "dens": 0.8, "clump": 0.1, "curl": 0.5, "lie": 0.75, "thick": 1, "rootDark": 0.1, "turn": 0 } }
+    "body": { "frame": "bind", "len": [0, 0.05], "perCm2": 15, "props": { "len": 0.012, "dens": 0.8, "clump": 0.1, "curl": 0.5, "lie": 0.75, "thick": 1, "rootDark": 0.1, "turn": 0 } },
+    "coat": { "frame": "coat", "creature": true, "len": [0, 0.3], "perCm2": 150, "props": { "len": 0.02, "dens": 1, "clump": 0.2, "curl": 0, "lie": 0.6, "thick": 1, "rootDark": 0 } }
   },
   "builtIn": { "scalp": "scalp", "brows": "brows", "beard": "beard", "body": "body", "arms": "body", "chest": "body", "armpits": "body", "legs": "body", "back": "body", "hands": "body" },
   "builtInRegion": ["scalp", "brows", "beard"],
+  "builtInLook": ["thick", "rootDark"],
+  "creature": { "builtIn": { "coat": "coat" }, "grow": { "lenPow": 1, "densGain": 2 }, "dogHead": { "bare": 1, "cell": 0.006 }, "cardGrow": 0.5 },
+  "objectPieces": 16,
   "props": {
     "dens": [0, 1], "clump": [0, 1], "curl": [0, 1], "lie": [0, 1], "thick": [0.2, 3], "rootDark": [0, 1], "turn": [-1, 1]
   },
@@ -32,7 +37,8 @@
   "maxMask": 262144,
   "exclude": {
     "eyelids": [{ "c": [0.033, 0.018, 0.09], "r": [0.017, 0.011, 0.015] }],
-    "nostrils": [{ "c": [0.016, -0.03, 0.104], "r": [0.008, 0.006, 0.01] }]
+    "nostrils": [{ "c": [0.016, -0.03, 0.104], "r": [0.008, 0.006, 0.01] }],
+    "eyeballs": [{ "c": [0.031, 0.017, 0.071], "r": [0.0135, 0.0135, 0.0135] }]
   },
   "presets": {
     "goatee": { "label": "Goatee", "base": "beard", "zone": "goatee", "mirror": true, "props": { "len": 0.02, "dens": 0.95, "clump": 0.35, "curl": 0.2, "lie": 0.7 },
