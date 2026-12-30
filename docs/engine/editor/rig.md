@@ -811,7 +811,10 @@ a small canvas, their settings, and an animation pane that keys them over time. 
 light stick) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). A prop's tip is read
 from **the 📦 object in that hand** (Gear & loadout › Props from 📦 Objects; objects/carry.js): from its file, a node
 named *tip*, *lens*, *flame*, *muzzle*… or a `tip: [x, y, z]` in a node's extras; else from its bounds, the far end of
-its longest axis from his grip. Only while that hand is empty is it a fixed point in the hand's frame (the rules';
+its longest axis from his grip. **An object of the Rig's bench** (rig/benchPropsStage.js, WP-BENCHTIP) counts too while
+his hands hold it (between its grab and its release, by that hand or both): its tip read the same way, its bounds' far
+end from that hand's grip point, so a prop swung in a bench clip paints its trail; before the grab and after the release
+it is not in his hand. Only while that hand is empty is it a fixed point in the hand's frame (the rules';
 *held*: his palm). The pane says which one it is on the selected man. It is drawn on the Rig's
 stage on the selected figure (src/rig/vfxStage.js) and follows his animation: the transport's preview, its play, and a
 film or a still taken of the stage (the recorder and the pictures read the stage's canvas). Its keys are sampled at the
@@ -844,8 +847,8 @@ world is never dimmed (*Dark stage* is the Rig's stage only). 🧹 Clear trails 
 lightPaint.json `heldTip` and `world`.
 
 The assistant: `setVfx` with `world` ({ all: true } or { names: [...] }; false: the Rig's stage only) and the prop
-*held*. Limits: on the Rig's stage the selected man only; the objects on the Rig's bench (rig/benchPropsStage.js) are not
-read for a tip, only what he carries.
+*held*. A bench clip played in the world (render/benchPlayDraw.js) gives its object's tip to his effects there too. Limits:
+on the Rig's stage the selected man only; an object he carries wins over a bench object in the same hand.
 
 ## Panes, overlays, dialogs
 
