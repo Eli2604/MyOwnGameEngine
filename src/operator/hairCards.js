@@ -438,7 +438,7 @@ export function clumpCardArrays(src, G, style, o = {}) {
     }
     for (const [lv, R] of Object.entries(RULES.levels)) if (R.perGuide === c + 1 && R.fly > 0) byLevel[lv] = W.i;
   }
-  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: nG * MAX_PER_GUIDE, perCard: segs * 6, capIndex, guides: nG, fly: flyOf.map((l) => l.length), byLevel, style, curly, chains: g.chains ?? null } };
+  return { attrs: W.done(), index: W.idx.subarray(0, W.i), userData: { cards: nG * MAX_PER_GUIDE, perCard: segs * 6, capIndex, guides: nG, fly: flyOf.map((l) => l.length), byLevel, style, curly, chains: g.chains ?? null, locks: g.locks ?? null } };
 }
 
 /* ---------- the strand atlas ---------- */

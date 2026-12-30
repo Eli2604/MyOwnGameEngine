@@ -13,7 +13,8 @@ import RULES from '../files/rules/hairSwing.json' with { type: 'json' };
  * at its length and out of the body and hands the result back (commit): the world point moved there, its speed by that move.
  *
  *   swingParams(style, wet, R)            → { k, c, drag, max } (each [root, tip]; wet: heavier, stiffer)
- *   swingLevel(simMode, dist, R)          → 'chain' | 'sway' | 'none' (the detail level: hairStyles.json sim.modes' mode)
+ *   swingLevel(simMode, dist, R, reach)   → 'chain' | 'sway' | 'none' (the detail level: hairStyles.json sim.modes' mode)
+ *   swingReach(step, R)                   → { chain, sway } m: how far the tier's step swings fully and sways cheaply
  *   gustK(t, gust, R)                     → × the wind of the gusts then (the cloth's swell)
  *   affineInverse(M, out)                 → a 4 × 4's inverse (column-major; rotation, scale, translation)
  *   HairSwing(n)                          → begin(h, world, wind, par, o) · point(i, target, u, phase, out) · commit(i, q)
@@ -33,11 +34,24 @@ export function swingParams(style, wet = 0, R = RULES) {
   };
 }
 
-/** The swing by the level of detail: the chains' simulation mode (dyn, settle, rigid) by lod.modes, capped by the distance (m). */
-export function swingLevel(simMode, dist = 0, R = RULES) {
-  const L = R.lod, m = L.modes[simMode] ?? 'none', d = dist ?? 0;
-  if (m === 'chain' && d < L.chainDist) return 'chain';
-  if ((m === 'chain' || m === 'sway') && d < L.swayDist) return 'sway';
+/**
+ * (WP-HAIRCHAINS) How far the hair swings fully (chain, m) and sways cheaply (sway, m) at a tier: the step of render/quality.js
+ * figureLadder.hairSwing (0 lowest .. 3 ultra; none: lod.steps.default) read in lod.steps. No table: lod.chainDist, swayDist.
+ */
+export function swingReach(step, R = RULES) {
+  const T = R.lod.steps;
+  if (!T) return { chain: R.lod.chainDist, sway: R.lod.swayDist };
+  const s = Math.max(0, Math.min(Object.keys(T).filter((k) => k !== 'default').length - 1, Math.round(step ?? T.default ?? 2)));
+  return T[String(s)];
+}
+/**
+ * The swing by the level of detail: the chains' simulation mode (dyn, settle, rigid) by lod.modes, then the distance (m): within
+ * reach.chain every link sprung, within reach.sway one spring for all, none past (reach: swingReach's; none: lod.chainDist, swayDist).
+ */
+export function swingLevel(simMode, dist = 0, R = RULES, reach = null) {
+  const L = R.lod, m = L.modes[simMode] ?? 'none', d = dist ?? 0, c = reach?.chain ?? L.chainDist, w = reach?.sway ?? L.swayDist;
+  if (m === 'chain' && d < c) return 'chain';
+  if ((m === 'chain' || m === 'sway') && d < w) return 'sway';
   return 'none';
 }
 
