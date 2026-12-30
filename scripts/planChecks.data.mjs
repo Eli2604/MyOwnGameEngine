@@ -2757,6 +2757,9 @@ export const CHECKS = {
     { wp: null, title: 'How fine a painted hair edge is (3 mm on the head, 8 mm on the body)', link: '/human.html?quality=high&head=ict&dist=0.6',
       steps: ['Paint a beard line along his jaw and cheek with a small brush, then shave a sharp edge into it.', 'Paint a hair edge on his chest or forearm the same way.'],
       answer: 'Are the painted edges crisp enough on the head (3 mm steps) and on the body (8 mm steps), or do they look blocky? Where?', state: 'waiting', note: 'The user\'s question 658 (2026-12-30).' },
+    { wp: null, title: 'Short hair and stubble in the wind', link: '/human.html?quality=high&head=ict&dist=0.6&hair=short&beard=stubble&wind=8',
+      steps: ['Open the link: a short haircut and stubble in an 8 m/s wind (after WP-HAIRWIND; before it, use a scene with wind).', 'Watch the short hair and the stubble: they sway a little by the shader, no strands of their own.'],
+      answer: 'Does the short hair and the stubble move believably in the wind, or does it need more (where)?', state: 'waiting', note: 'The user\'s question 727 (2026-12-30).' },
   ],
   'FEAT-375': [
     { wp: 'WP-EMOTE', title: 'A new emotion made by dragging the face\'s points', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1',

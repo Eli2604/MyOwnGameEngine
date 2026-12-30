@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 718 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 719 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -2410,94 +2410,99 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Paint a hair edge on his chest or forearm the same way.
    - *Note:* The user's question 658 (2026-12-30).
    - **Answer:** Are the painted edges crisp enough on the head (3 mm steps) and on the body (8 mm steps), or do they look blocky? Where?
-490. <a id="check-feat-375-1"></a>**A new emotion made by dragging the face's points** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
+490. <a id="check-feat-374-8"></a>**Short hair and stubble in the wind** · [FEAT-374](#feat-374) — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&beard=stubble&wind=8](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&beard=stubble&wind=8)
+   - Open the link: a short haircut and stubble in an 8 m/s wind (after WP-HAIRWIND; before it, use a scene with wind).
+   - Watch the short hair and the stubble: they sway a little by the shader, no strands of their own.
+   - *Note:* The user's question 727 (2026-12-30).
+   - **Answer:** Does the short hair and the stubble move believably in the wind, or does it need more (where)?
+491. <a id="check-feat-375-1"></a>**A new emotion made by dragging the face's points** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
    - ✎ Emotions is open, yellow handles on his face: the inner and outer brows, the upper lids, the cheeks, the mouth's corners, the upper lip, the chin and the jaw's sides.
    - Type awe in the name box and press ＋ New: awe is in the list and among the buttons along the top, his face still as before.
    - Drag an inner brow up, a lid up, the chin down: his brows rise, his eyes widen, his mouth opens as you drag; the handles stay on the parts they move. Turn the view (drag the background) and drag again from the side.
    - Press calm, then awe: the face goes back to awe. Reload: awe is still there (kept in this browser).
    - ⇩ Export: a faceEmotions.json with awe in it is handed over.
    - **Answer:** Can you make a new emotion by dragging the face's points, and does it come back by name?
-491. <a id="check-feat-375-2"></a>**The face's points moved at rest, a built-in tweaked** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest)
+492. <a id="check-feat-375-2"></a>**The face's points moved at rest, a built-in tweaked** · [FEAT-375](#feat-375) · WP-EMOTE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMode=rest)
    - Move points is on: the handles are blue. Drag a mouth corner up and out, a brow up: his mouth is wider with its corners higher and his brows higher, in every expression.
    - Press Pose, drag joy's corners further up: the smile grows; joy (tweaked) in the list; ↺ Revert: joy as before.
    - In the Rig (↗ In the editor), 😀 Face, 🎬 Face test, ✎ Emotions: the same handles over the man on the stage.
    - **Answer:** Do the blue handles move his face's parts and the yellow ones the emotion, in human.html and the Rig?
-492. <a id="check-feat-375-7"></a>**The smirk lifts his own left corner** · [FEAT-375](#feat-375) — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6)
+493. <a id="check-feat-375-7"></a>**The smirk lifts his own left corner** · [FEAT-375](#feat-375) — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6)
    - Open the link and pick **smirk** in the emotions tab.
    - His left mouth corner (on your right as you face him) should lift; then **skeptical**: his left brow.
    - *Note:* The user's question 557 (2026-12-30).
    - **Answer:** Does the smirk lift his left corner (your right)? If it is his right, the ICT shapes' L/R are swapped.
-493. <a id="check-feat-377-1"></a>**Pulling the cheek and the jowl, springing back** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45)
+494. <a id="check-feat-377-1"></a>**Pulling the cheek and the jowl, springing back** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45)
    - Shift-drag on his cheek or his jowl (or tick 🤏 Pull and drag): the skin there comes with the mouse, the skin round it stretched with it, the forehead and the crown hardly move.
    - Let go: it springs back and settles in a moment, a small wobble in the jowl.
    - Stiffness to the left: the same drag pulls it further and it wobbles longer; to the right: it hardly gives.
    - &skinPull=0.05,-0.085,0.06,0.02,-0.01,0.02 holds his right jowl pulled out (the shot).
    - **Answer:** Does the skin come with the mouse where you pull it, by its stiffness, and spring back when let go?
-494. <a id="check-feat-377-2"></a>**Shaking his head: the cheeks and jowls lag and swing** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&skinShake=loop](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&skinShake=loop)
+495. <a id="check-feat-377-2"></a>**Shaking his head: the cheeks and jowls lag and swing** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&skinShake=loop](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&skinShake=loop)
    - Every 3 s his head shakes no: his cheeks, jowls and lips lag behind the turn, swing past and settle after it stops; his forehead and nose move with the skull.
    - No crack opens at the neck's foot; his expressions (press joy, speak a line) still play over it.
    - **Answer:** Do his cheeks and jowls follow the shake with lag and a little overshoot, then settle?
-495. <a id="check-feat-377-3"></a>**The dog's head: dark wet nose, flews thrown by a shake** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&clothHead=dog&dist=0.9&yaw=35&skinShake=loop](http://localhost:5174/human.html?quality=high&clothHead=dog&dist=0.9&yaw=35&skinShake=loop)
+496. <a id="check-feat-377-3"></a>**The dog's head: dark wet nose, flews thrown by a shake** · [FEAT-377](#feat-377) · WP-HEADCLOTH — [http://localhost:5174/human.html?quality=high&clothHead=dog&dist=0.9&yaw=35&skinShake=loop](http://localhost:5174/human.html?quality=high&clothHead=dog&dist=0.9&yaw=35&skinShake=loop)
    - A dog's head (skull, stop, muzzle, dropped ears, the dewlap under the throat) in a short fawn coat with a dark mask; the nose dark and glossy with its two nostrils; the lips' edges dark.
    - Every 3 s it shakes its head: the flews (the hanging upper lips) and the ears flap out and slap back, the dewlap swings; the crown hardly moves.
    - Shift-drag a flew down or out: it stretches and springs back; the Stiffness slider makes it give more or less.
    - The head menu back to 🙂 Human head: the figure again.
    - **Answer:** Does the dog's head read as a dog with a dark wet nose, and do its lips and ears swing when it shakes?
-496. <a id="check-feat-379-4"></a>**A lean, muscled man believable: his arms his skin, his pecs flat (the lead's shot)** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9)
+497. <a id="check-feat-379-4"></a>**A lean, muscled man believable: his arms his skin, his pecs flat (the lead's shot)** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9)
    - Bare-chested in shorts: his upper arms skin-coloured like his forearms and chest, no grey sleeve, no seam at the elbow, no bulb.
    - His pecs a firm plate, not round and hanging; no red stripes over the chest or the ribs' side.
    - Then &fatness=0.9: a heavy man, soft arms; and &body=female: her body as before.
    - **Answer:** Do the lean muscled man's arms and chest read as skin and muscle, and the heavy man and the woman as before?
-497. <a id="check-feat-379-5"></a>**Body hair by sex and growth** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=2&person=0&body=male&dress=gym&dist=1.6&pitch=-5&bodyHair=1](http://localhost:5174/human.html?n=2&person=0&body=male&dress=gym&dist=1.6&pitch=-5&bodyHair=1)
+498. <a id="check-feat-379-5"></a>**Body hair by sex and growth** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=2&person=0&body=male&dress=gym&dist=1.6&pitch=-5&bodyHair=1](http://localhost:5174/human.html?n=2&person=0&body=male&dress=gym&dist=1.6&pitch=-5&bodyHair=1)
    - Two bare-chested men: hair on the forearms (less on the upper arms), the chest's middle and the line down the belly, the armpits, the shins; a little on the upper back.
    - Close (&dist=0.7): strands lying along the arm, darker than the skin, in his hair's colour; further off only a soft tint.
    - Then &bodyHair=0: none. Then &body=female&bodyHair=1: fine hair on the arms and legs, the armpits, none on the chest.
    - In the Rig (Body › Design) the Body hair slider does the same and is kept when the agent is saved.
    - **Answer:** Does the body hair sit where a man's and a woman's grows, read as hair near and a tint far, and go with the slider?
-498. <a id="check-feat-379-6"></a>**Wet from a shower, the water running and dripping off; sweat in beads** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.6&pitch=-5&shower](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.6&pitch=-5&shower)
+499. <a id="check-feat-379-6"></a>**Wet from a shower, the water running and dripping off; sweat in beads** · [FEAT-379](#feat-379) · WP-BODYSCULPT2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.6&pitch=-5&shower](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.6&pitch=-5&shower)
    - Under a shower: the head and shoulders wet first, then all of him darker and glossy, thin rivulets running down, drops falling off his chin, elbows and fingertips; his body hair clumped.
    - Run faceLab.bodyWet({ shower: 0 }) in the console: the running stops, the drips stop, beads stay, and he dries over some minutes.
    - Then /human.html?n=1&body=male&dress=gym&dist=1&pitch=-5&effort=1&heat=1: sweat beading on his chest, armpits and back over a minute or two.
    - Then on WebGPU: the same wet look.
    - **Answer:** Does he wet from above, run and drip off the low points, dry over time, and sweat in beads, on both renderers?
-499. <a id="check-feat-363-9"></a>**The rifle spalls the half-brick wall in breakWalls** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=breakWalls](http://localhost:5174/?scenario=breakWalls)
+500. <a id="check-feat-363-9"></a>**The rifle spalls the half-brick wall in breakWalls** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=breakWalls](http://localhost:5174/?scenario=breakWalls)
    - Watch the rifle on its rest: every few shots it fires at the half-brick wall (11.5 cm) past the walker's wall.
    - Walk round behind that wall: a pale chipped scar a few cm wide where each round stopped, a puff of dust out of the back.
    - The walker in his lane is not in the line of fire.
    - **Answer:** Does the half-brick wall spall at the back, and is the scene still clear?
-500. <a id="check-feat-363-10"></a>**Studs in the furnished house's partitions; a torn edge round a hole** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
+501. <a id="check-feat-363-10"></a>**Studs in the furnished house's partitions; a torn edge round a hole** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
    - Walk mode: sprint (Shift) into a partition a few times, at different places along it: the plasterboard cracks, then holes; over a stud (every 60 cm; at this house's 10 cm voxels the stud's weight is in the skin there) it holds longer than between two.
    - Round each hole: a frayed edge (paper torn back, the core) on both faces of the skin.
    - In the office (officeMovie, or an office block placed in the editor at 10 cm) a hole in a partition shows the timber stud standing in the gap, and a stud in your shoulder's way stops you, told so.
    - **Answer:** Do the studs stop you where they should, and does the hole's edge look torn?
-501. <a id="check-feat-363-11"></a>**Floors and ceilings thin from below, their tops where you walk** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
+502. <a id="check-feat-363-11"></a>**Floors and ceilings thin from below, their tops where you walk** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
    - Downstairs, look up at the ceiling: it is a thin layer under the joists, not a 10 cm block.
    - Upstairs, walk the floor: your feet on it as before (nothing sunk, no step).
    - A rug or tiles lying on something look as before (no gap under them).
    - **Answer:** Do floors and ceilings look as thin as they are, the walked-on tops unchanged?
-502. <a id="check-feat-363-12"></a>**A guard walking his round goes round a plasterboard wall** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
+503. <a id="check-feat-363-12"></a>**A guard walking his round goes round a plasterboard wall** · [FEAT-363](#feat-363) · WP-BREAK4 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
    - Place a guard with a walking patrol across one of the thin walls (the editor: a guard, patrol route, two points either side of the wall, walk).
    - He walks round the wall's end, never through it; set the patrol's legs to run: he shoulders through it as before.
    - **Answer:** Does a walking guard keep out of the wall and a running one barge it?
-503. <a id="check-feat-236-2"></a>**A pier on a sea route, moored at the quay** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+504. <a id="check-feat-236-2"></a>**A pier on a sea route, moored at the quay** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - A terrain with a lake or sea and a quay (a raised bank): a ⛴ Sea route ~30 m off the quay.
    - 🚏 Station, kind Pier: click on the quay beside the route. The hint says where it is moored (in the water alongside) and its heading; the panel shows the moor point and edits the heading (°) and how far off the line it lies.
    - Ctrl+Z takes it away in one step; save and reload: the pier where it was.
    - **Answer:** Does the pier sit in the water alongside the quay, lying along it?
-504. <a id="check-feat-236-3"></a>**A line between two harbours with no way drawn between them** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+505. <a id="check-feat-236-3"></a>**A line between two harbours with no way drawn between them** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - Two short ⛴ Sea routes in two harbours, an island or headland between them; a 🚏 pier on each, a Boat line through both every 30 min.
    - Play: the launches leave on the half hour and sail round the island (the planner's way), not across it; the routing pane's run is the way round.
    - Make it a Ferry line (or a Boat line of capacity 50): the 40 m ferry sails it, round the island, berthing at the quays.
    - **Answer:** Do the boats go round the land between the harbours?
-505. <a id="check-feat-236-4"></a>**Passengers aboard and a late launch on the boards** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+506. <a id="check-feat-236-4"></a>**Passengers aboard and a late launch on the boards** · [FEAT-236](#feat-236) · WP-SEASTOP — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - The launch line above with demand 60: in Play the routing pane's counts show passengers boarding and leaving at the piers; a launch's load in the pane goes up at a pier and down at the next.
    - Slow a launch (hold it, or the clock at 10×) so it misses its slot: the board at its next pier shows the departure in red with "+n min", and it leaves for that slot when it comes in.
    - **Answer:** Do the launches carry the line's passengers, and does a late one show late?
-506. <a id="check-feat-267-2"></a>**Climbers within their hips; a fall lies on the mats** · [FEAT-267](#feat-267) · WP-CLIMB2 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+507. <a id="check-feat-267-2"></a>**Climbers within their hips; a fall lies on the mats** · [FEAT-267](#feat-267) · WP-CLIMB2 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Watch a few routes on the slab and the vertical up close, a rockover and a heel hook among them: no thigh folded up past the chest or turned in past a frog; a foot a little short of its hold mid-move is the hip holding it back.
    - Someone pumped falls onto the thick mats: he lies on their top, not sunk into them; the same on the rubber and the pavement.
    - **Answer:** Any hip still bent past a person's, or a body in the mats?
-507. <a id="check-feat-380-1"></a>**Fire, deploy and walk-in dropped in the screen from the sub navigation** · [FEAT-380](#feat-380) · WP-SCENEBAR — [http://localhost:5174/?scenario=carrier&mode=edit](http://localhost:5174/?scenario=carrier&mode=edit)
+508. <a id="check-feat-380-1"></a>**Fire, deploy and walk-in dropped in the screen from the sub navigation** · [FEAT-380](#feat-380) · WP-SCENEBAR — [http://localhost:5174/?scenario=carrier&mode=edit](http://localhost:5174/?scenario=carrier&mode=edit)
    - In the second row, after ▶ Play · ✎ Edit world · ⛰ Terrain: 🔥 Fire at start ⊘ · 🪂 Deploy here ▶ · 📍 Walk-in start, side by side. The World properties (nothing selected) have no fire toggle any more; the places list no Deploy here.
    - 🔥 Fire at start: the pointer becomes a red pin; click a deck or the ground: an orange Fire start (yours) marker there, the scene built again. Shift+click another spot: a second one. ▶ Play: it burns there. Ctrl+Z in Edit world: the marker gone.
    - ⊘: no fire marker (the button lit); ⊘ again: the scenario's fire back.
@@ -2505,62 +2510,62 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - 📍 Walk-in start, click a floor: the green Walk-in start marker moves there. In ⛰ Terrain the panel's 📍 does the same (through the cut-away). Esc cancels an armed button.
    - Save the scene (File › Save as…), open it again: the three markers where you left them.
    - **Answer:** Are the three buttons together in the sub navigation, each dropped where you click, and do Play and a saved scene use them?
-508. <a id="check-eng-139-2"></a>**human.html with the emotion editor open loads** · [ENG-139](#eng-139) · WP-FIX9 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
+509. <a id="check-eng-139-2"></a>**human.html with the emotion editor open loads** · [ENG-139](#eng-139) · WP-FIX9 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
    - The page loads and the face moves (the corner's FPS readout as without &emote=1, 30 or more).
    - The ✎ Emotions panel is open on the left and the yellow handles sit on the brows, lids, cheeks, mouth corners and jaw.
    - Drag a mouth corner's handle up: the smile follows; the page stays smooth.
    - **Answer:** Does the page load with the handles on the face, smooth, and does a handle drag the face?
-509. <a id="check-eng-139-3"></a>**human.html with sculpted hands loads** · [ENG-139](#eng-139) · WP-FIX9 — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9](http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9)
+510. <a id="check-eng-139-3"></a>**human.html with sculpted hands loads** · [ENG-139](#eng-139) · WP-FIX9 — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9](http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&fingerLen=1.2&fingerThick=0.85&nails=8&nailShape=pointed&polish=%23b0122a&gloss=0.9)
    - The page loads and the face moves (FPS as on human.html without the hand numbers).
    - Each alone too: &fingerLen=1.2, then &nails=8, then &polish=%23b0122a (each with &hands=open).
    - **Answer:** Do all four links load and run smoothly?
-510. <a id="check-feat-316-2"></a>**The crate moved and its grips set on the stage** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+511. <a id="check-feat-316-2"></a>**The crate moved and its grips set on the stage** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The soldier, the "Lift" clip with the crate (as above). Its row: ✥: the gizmo on the crate; drag it: put there (keyed at the transport's time once the clip keys it); ✥ again: turn it; ✥ a third time: off.
    - The grips row: ✥ by L: the left grip ball (orange) with the gizmo, drag it onto the crate's handle; R the same (blue); the numbers follow; ↺: back on its sides.
    - **Answer:** Do the gizmo and the grip balls move the crate and where his hands go?
-511. <a id="check-feat-316-3"></a>**His own pick-up clip with the crate, grabbed at his reach** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+512. <a id="check-feat-316-3"></a>**His own pick-up clip with the crate, grabbed at his reach** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Make a clip of his own in 🎬 Clips (+ New animation) that bends down to the crate and lifts, his hands pinned (the hand balls keyed).
    - Objects with it › His clip: pick it: the clip takes its length; scrubbing the transport, he goes with it.
    - Without pressing ▶: ✊ At his reach: the grab set at the moment his hands are at the crate (the status says how near), ✋ Release later: ▶: the crate rides with his hands.
    - **Answer:** Does his own clip play with the crate, and the grab land where his hands reach it?
-512. <a id="check-feat-316-4"></a>**A man picks up, carries and puts down a crate in the world** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?scenario=officeMovie](http://localhost:5174/?scenario=officeMovie)
+513. <a id="check-feat-316-4"></a>**A man picks up, carries and puts down a crate in the world** · [FEAT-316](#feat-316) · WP-BENCHOBJ — [http://localhost:5174/?scenario=officeMovie](http://localhost:5174/?scenario=officeMovie)
    - With the Lift clip saved in the Rig (kept in this browser), a scene with people.
    - In the console: `const w = fire.sim.world, m = w.enemies[0]; (await import('/src/story/objectActions.js')).spawnObject(w, { spawnObject: 'props/containers/crate', at: [m.p[0] + 2, m.p[2]] })` (a crate beside him), then `(await import('/src/rig/benchPlayWorld.js')).startObjectPlay(w, m, { object: 'props/containers/crate' })`.
    - He steps to the crate, bends and lifts it in his hands, carries it as the clip goes, puts it down; it stays there (solid) afterwards.
    - **Answer:** Does the man pick up, carry and put down the crate in the world?
-513. <a id="check-feat-381-1"></a>**Animations, events and hit zones in the left pane** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+514. <a id="check-feat-381-1"></a>**Animations, events and hit zones in the left pane** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The soldier: the left pane (under On the stage): **▾ 🎬 Animations**, **▸ ⚡ Events**, **▾ 🎯 Hit zones**; the right pane has no Animations, Events, Hit zones, Test physics, Environment or View tabs.
    - **＋ New animation**: his clip form beside him (blank, a duplicate, record, 🎥 a video, a BVH); make a blank one: it is in the Animations list. **🎬 Open clips…**: the clip cards.
    - Right-click a hit zone in the list (and one on him on the stage): 💥 Hit it, ➡ Push, 💦 Splat, 🫠 Go limp, ✎ Edit it, ✕ Remove; 💥 Hit it: he is hit there.
    - **Answer:** Are the animations, events and hit zones on the left, and does the right-click work?
-514. <a id="check-feat-381-2"></a>**Import/Export, Physics, Environment and View** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+515. <a id="check-feat-381-2"></a>**Import/Export, Physics, Environment and View** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The second row: **📁 Import/Export**, **⚛ Physics**, **🌍 Environment**; each opens its section in the right pane. The dragon: 📁 Import/Export: 📂 Load, 💾 Save, Export…, Import…; the 🦴 Rig ▾ picker has no rig file section.
    - The top bar's **View**: Rig: what is drawn of it (Object, Skeleton, Zones, IK handles…, Follow) and Rig: LOD preview; switching Skeleton there draws it; no View button in the right pane.
    - At laptop (1366×768) and desktop (1920×1080) sizes nothing overlaps.
    - **Answer:** Are the file, physics, environment and view where the other editors keep them?
-515. <a id="check-feat-381-3"></a>**Skeleton & IK simpler; a Layout seat** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig&wb=layout&wbItem=vehicles/rail/train-car](http://localhost:5174/?mode=rig&wb=layout&wbItem=vehicles/rail/train-car)
+516. <a id="check-feat-381-3"></a>**Skeleton & IK simpler; a Layout seat** · [FEAT-381](#feat-381) · WP-RIGPANES — [http://localhost:5174/?mode=rig&wb=layout&wbItem=vehicles/rail/train-car](http://localhost:5174/?mode=rig&wb=layout&wbItem=vehicles/rail/train-car)
    - The tank: Skeleton & IK: ↺ Reset, a bone select with turns/slides, axis, from/to in °; IK checkboxes per limb; ▸ All bones, ▸ Attach points, ▸ Level of detail folded.
    - The train car's Layout: the header says what Layout does; ＋ Point › seat: a see-through seated person at it; its pose select (sitting, driving, riding, crew) changes the figure; move and turn it with the gizmo.
    - **Answer:** Is Skeleton & IK easier, and does a seat show as a seat?
-516. <a id="check-feat-382-1"></a>**Physics in folding groups; Push it by a click; the throw's buttons** · [FEAT-382](#feat-382) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
+517. <a id="check-feat-382-1"></a>**Physics in folding groups; Push it by a click; the throw's buttons** · [FEAT-382](#feat-382) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
    - 📦 Objects, Physics in the second row. Each heading (Name and tags, Object type, Collision and weight, Rig and motion, 👆 Push it, 💦 Splat it, 🌬 Forces in the view) has ▾; a click folds it to ▸. Fold Name and tags, go to Materials and back: still folded.
    - 👆 Push it: 👆 Click to push: off → click it: “on”, lit. Click the wall: it dents there for a moment, an orange arrow ending at the point and a ring there, fading. The view does not turn on that click.
    - Drag from a point on the wall sideways: an arrow follows the drag; let go: pushed that way, harder the longer the drag. ↻ Push again repeats it. Where: The whole part you click, then a click: the whole part moves.
    - 💦 Splat it: 💦 Click to throw: off → on (lit; 👆 Click to push goes off). Click the wall: water where you clicked. 🎯 Throw at the middle, 🧽 Clean it, ↩ End the test: each says what it does on hover; no bare “Off” or “Throw at it”.
    - **Answer:** Do the groups fold and stay folded, does a click push the wall there with its arrow (a drag setting the way), and are the throw's buttons clear?
-517. <a id="check-feat-382-2"></a>**Forces as elements in the view** · [FEAT-382](#feat-382) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
+518. <a id="check-feat-382-2"></a>**Forces as elements in the view** · [FEAT-382](#feat-382) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
    - Physics › 🌬 Forces in the view: ＋ 🌬 Wind. A light-blue cone with its arrow stands beside the wall, aimed at it, the gizmo on it; the wall leans a little away from it.
    - Gizmo ⟳ Turn: turn the arrow; the wall answers the new way. ⤢ Size: drag it bigger: stronger (and drawn bigger). ✥ Move: move it closer.
    - Click the cone itself: it goes grey (off), the wall stands straight; click again: coloured, pushing. The list's On/Off and its dot follow.
    - ＋ 💥 Blast and ＋ 🧲 Gravity well: an orange body pushing out, a purple one pulling in. ✕ takes one away. Open another object and back: its forces still there (this session); reload: gone.
    - **Answer:** Are the forces drawn in the view with their arrow, turned and sized there, and does a click on one turn it on (coloured) or off (grey)?
-518. <a id="check-feat-383-1"></a>**🗿 Sculpt this head from Objects** · [FEAT-383](#feat-383) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=anatomy/heads/female](http://localhost:5174/?mode=objects&object=anatomy/heads/female)
+519. <a id="check-feat-383-1"></a>**🗿 Sculpt this head from Objects** · [FEAT-383](#feat-383) · WP-OBJFORCE — [http://localhost:5174/?mode=objects&object=anatomy/heads/female](http://localhost:5174/?mode=objects&object=anatomy/heads/female)
    - 📦 Objects with the female head preset selected (the picker: anatomy › heads › female).
    - At the top of the panel, whatever section: 🗿 Sculpt this head; its tooltip says the Rig opens in sculpt mode on it.
    - Click it: the page goes to ?mode=rig&sculpt=head&head=anatomy/heads/female (the Rig's Head tab is WP-RIGPANES').
    - A plain object (the wall): no such button.
    - **Answer:** Does a head preset show 🗿 Sculpt this head and take you to the Rig on that head?
-519. <a id="check-feat-379-7"></a>**The lean muscled man as the lead's shot: even arms, flat pecs, no red streaks, smooth elbows, body hair** · [FEAT-379](#feat-379) · WP-BODYFIX — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9)
+520. <a id="check-feat-379-7"></a>**The lean muscled man as the lead's shot: even arms, flat pecs, no red streaks, smooth elbows, body hair** · [FEAT-379](#feat-379) · WP-BODYFIX — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9)
    - In Edge: his two upper arms alike in size (the left one points at you, so it looks a little bigger, but no balloon at the deltoid or biceps); the shoulder's front with no fold or dark crease.
    - His pecs two flat, wide plates high on the chest, no round mass and no shelf or crease under them.
    - No thin red lines over the collarbones, the upper chest, the inside of the right elbow or the right ribs' side; the collarbones and veins a soft shadowed relief, a little bluish.
@@ -2568,378 +2573,378 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - A darker haze of body hair on his forearms and chest (and &bodyHair=0: gone).
    - The FPS counter about where it was before the night (56), and the page ready without a long wait for the shaders.
    - **Answer:** Do the arms, pecs, skin and elbows look right, is his body hair there, and is the page fast again?
-520. <a id="check-feat-269-5"></a>**The container ship afloat, her gangway to the quay** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
+521. <a id="check-feat-269-5"></a>**The container ship afloat, her gangway to the quay** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
    - On the quay under the cranes: the container ship moored alongside rises and falls a little, rolls a hair, on the harbour's water (watch her waterline against the quay's wall for a minute).
    - Aft of her bays on her side to the quay: an aluminium gangway with handrails from her deck down to the quay, a roller at its foot on the quay; as she rises and falls its head goes with her, its foot stays on the quay.
    - Walk up the gangway onto her deck and down again.
    - **Answer:** Does she float, and is her gangway rigged to the quay and walkable?
-521. <a id="check-feat-269-6"></a>**The harbour, the highway and the railway as terrains** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=harbour&mode=edit](http://localhost:5174/?scenario=harbour&mode=edit)
+522. <a id="check-feat-269-6"></a>**The harbour, the highway and the railway as terrains** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=harbour&mode=edit](http://localhost:5174/?scenario=harbour&mode=edit)
    - The harbour as before (quay, yard, lines, crane rails, the spur); ⛰ Terrain: its ground is a terrain (a taken-over ground): raise or paint a patch of the yard with a brush; it changes there.
    - The same on ?scenario=highway (the carriageways, the interchange) and ?scenario=railway (the embankment, the river's channel, the cutting).
    - Driving the highway and walking up the ramp to the city as before.
    - **Answer:** Do the three places look as before and edit as terrain?
-522. <a id="check-feat-269-7"></a>**The city following its edits; a baked city's insides** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=city&mode=edit](http://localhost:5174/?scenario=city&mode=edit)
+523. <a id="check-feat-269-7"></a>**The city following its edits; a baked city's insides** · [FEAT-269](#feat-269) · WP-PORTCITY2 — [http://localhost:5174/?scenario=city&mode=edit](http://localhost:5174/?scenario=city&mode=edit)
    - ⛰ Terrain: move one block's area a few metres: its buildings move with it.
    - 🚆 Routing: drag a junction point of a street: the residents and cars go by the new line after the scene rebuilds.
    - In a world of places (?scenario=portCity&mode=edit, the railway place): add a small *City streets* object, **🏙 Bake city into the scene**; Play, walk up to a building's door: it opens into its inside (floors, rooms, furniture). (In a scene of one world the doors lead in once it is saved and opened again.)
    - **Answer:** Does the city follow, and does a baked city have its insides?
-523. <a id="check-feat-304-2"></a>**The armour range's tanks and rocket truck, motocross's bikes** · [FEAT-304](#feat-304) · WP-CARS3 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
+524. <a id="check-feat-304-2"></a>**The armour range's tanks and rocket truck, motocross's bikes** · [FEAT-304](#feat-304) · WP-CARS3 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
    - The armour range: both tanks and the rocket truck the library's (smooth hull, tracks, the pod), not boxes, also with the world held (🎬 the editor's 📦 Objects or 🚗 Vehicles: the view paused).
    - The tank firing from where it stands, the other on its lap, the truck firing its pod: as before.
    - ?scenario=motocross: the yellow bike parked by the track the library's motorcycle, held or running; the two riders on their laps as before.
    - **Answer:** Is any tank, rocket truck or bike still drawn as boxes, held or running?
-524. <a id="check-feat-325-3"></a>**The races' linings drawn as walls, not cubes** · [FEAT-325](#feat-325) · WP-WATER3 — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+525. <a id="check-feat-325-3"></a>**The races' linings drawn as walls, not cubes** · [FEAT-325](#feat-325) · WP-WATER3 — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - Walk up to the stone head race (north side) and the timber tail race beside the overshot wheel: a flat stone (or plank) bed under the water, straight walls up to a coping along each side, the coping's edge stepping down to the grass. No 0.25 m cubes along the walls or the copings.
    - The wheel leat on its raised bank and the pond feed race west of the pond the same; at the races' spring ends a wall across the water; where the leat and the feed race end at their flumes, no wall: the water goes on into the flume.
    - Look along a race from close by and from above: the copings meet the grass without gaps or holes; the water reaches the walls.
    - **Answer:** Do the linings read as masonry and planking now? Where (if anywhere) does a cube, a gap or a hole still show (the open ends' round caps are known)?
-525. <a id="check-feat-325-4"></a>**The cistern feeding a flume, emptying and filling** · [FEAT-325](#feat-325) · WP-WATER3 — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+526. <a id="check-feat-325-4"></a>**The cistern feeding a flume, emptying and filling** · [FEAT-325](#feat-325) · WP-WATER3 — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - By the pumps (south of the pond): a stone cistern on its plinth, water in it; a short flume from its outlet pouring into a water butt.
    - Let it run: the cistern's water goes down; at about 0.3 m (some 2.5 minutes) the flume stops, the cistern fills again from its pipe, and at 1 m (some 2 minutes later) the flume pours again.
    - Edit world › select the cistern: its water at the start, its pipe's refill, its keeper with its low and high marks, its size and plinth; set the refill to 0 and the keeper off: it runs down to its outlet's sill and the flume goes dry. + Add › Water › Cistern places one.
    - **Answer:** Is the cistern clearly the flume's source, its water level visible, and do its emptying and refilling look right?
-526. <a id="check-feat-331-1"></a>**Does RayEngine run on this PC (step 1), then one reference beside the bench** · [FEAT-331](#feat-331) · WP-RAYREF — [http://localhost:5174/tools/lookBench.html?tier=high&group=outdoor](http://localhost:5174/tools/lookBench.html?tier=high&group=outdoor)
+527. <a id="check-feat-331-1"></a>**Does RayEngine run on this PC (step 1), then one reference beside the bench** · [FEAT-331](#feat-331) · WP-RAYREF — [http://localhost:5174/tools/lookBench.html?tier=high&group=outdoor](http://localhost:5174/tools/lookBench.html?tier=high&group=outdoor)
    - The exact steps: docs/engine/rendering/rayengine-reference.md, "1. Does it run here?". In short: update the AMD driver; get RayEngine outside the repo (its release zip, or `git clone` and `cmake -B build`, `cmake --build build --config Release`); run its `--help` and check `--headless`, `--mode reference`, `--frames`, `--camera`, `--output` and how it takes a scene, the fov and the size.
    - Render its own sample once, timed: `Measure-Command { & <exe> <sample> --headless --mode reference --frames 64 --output test.png }`; look at test.png.
    - If it runs: `$env:RAYENGINE = '<path to the exe>'`, fix rayRef.json's `rayengine.args` if its --help differs, then after a bench run `node scripts/rayRef.mjs --shot pasture --tier high --gpu`.
    - Open this page: the pasture's row has a third column, the reference, with its ratios and grid.
    - *Note:* Without a supported GPU and driver (hardware ray tracing, Shader Model 6.10) it will not run: then [FEAT-331](#feat-331)'s step 1 stays parked. Never commit the path.
    - **Answer:** Does RayEngine run here (the error if not), how many seconds for 64 frames of its sample, which version, and does the pasture's reference show beside the bench's picture?
-527. <a id="check-feat-372-2"></a>**The Rig opens without the long shader wait** · [FEAT-372](#feat-372) · WP-RIGLOAD — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+528. <a id="check-feat-372-2"></a>**The Rig opens without the long shader wait** · [FEAT-372](#feat-372) · WP-RIGLOAD — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - In Edge, a fresh tab: open the Rig (🦴). Its panels, the top bar and the stage show within a few seconds, and you can orbit, open a section and click while the counter by the stage reads '· N compiling'.
    - The soldier first shows as a plain flat-coloured figure, then turns into himself (camouflage, skin, kit) when his shader is in: up to a minute or more the first time on this machine, at once on the next visit.
    - His rifle, magazine, carbine on his back, helmet and pack sit where they did; drop the rifle (Hit it, or Gear): it falls and lies where it lands; a worn coat or trousers do not cut holes in the rifle or the helmet.
    - For comparison: `/?mode=rig&rigAsync=0` compiles as before (the page frozen while it compiles).
    - **Answer:** Does the Rig open and respond at once, the soldier coming in as himself a while later, his kit where it was?
-528. <a id="check-feat-337-4"></a>**MakeHuman's eyes and teeth painted his** · [FEAT-337](#feat-337) · WP-HEADID — [http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1&n=4](http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1&n=4)
+529. <a id="check-feat-337-4"></a>**MakeHuman's eyes and teeth painted his** · [FEAT-337](#feat-337) · WP-HEADID — [http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1&n=4](http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1&n=4)
    - Four people, each with MakeHuman's eyes and teeth (set on their looks): the irises their own colours (not all brown), their fibres and pupils kept.
    - The teeth: each person's shade (older ones yellower), a missing front tooth where the person has one (a gap, not a tooth at the root), the gaps between them where drawn.
    - Add `&teeth=pirate`: that set's gold and missing teeth on MakeHuman's.
    - Step back past the close rung: the head's own eyes come back, nothing doubled.
    - **Answer:** Do the irises and teeth read as each person's; anything doubled, through the lips or floating?
-529. <a id="check-feat-337-5"></a>**The nose and cheekbones on the realistic head** · [FEAT-337](#feat-337) · WP-HEADID — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+530. <a id="check-feat-337-5"></a>**The nose and cheekbones on the realistic head** · [FEAT-337](#feat-337) · WP-HEADID — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The Rig sculpt › 😀 Face › 👃 Nose, cheeks, jaw, ears: move Nose width, Nose bridge, Nose tip and Cheekbones from one end to the other.
    - Each now moves the head's own shape (src/files/rules/headShape.json sliders): the wings apart, the bridge and the tip forward, the cheekbones out; the nose tip is the tip, not the underside.
    - **Answer:** Does each slider do what its name says, smoothly, and stay human at its ends?
-530. <a id="check-feat-339-5"></a>**Ships, sails and the sea in motion under TAA** · [FEAT-339](#feat-339) · WP-TAA3 — [http://localhost:5174/?scenario=seaBattle&quality=high](http://localhost:5174/?scenario=seaBattle&quality=high)
+531. <a id="check-feat-339-5"></a>**Ships, sails and the sea in motion under TAA** · [FEAT-339](#feat-339) · WP-TAA3 — [http://localhost:5174/?scenario=seaBattle&quality=high](http://localhost:5174/?scenario=seaBattle&quality=high)
    - Follow one frigate as it sails past (the camera still, then following it): its hull, rigging and sails.
    - Then the same page with `&taa=0`.
    - In `/?scenario=city&quality=high`, a car you drive or one passing close by, its wheels too.
    - *Note:* The city's background traffic and the crowds: WP-TAA4's check below.
    - **Answer:** Do the moving ship, its sails and a driven car stay sharp with TAA (no trail behind them, no smear on the sails), and does the sea's swell look no softer than with `&taa=0`?
-531. <a id="check-feat-291-2"></a>**Brows of hair, not grey flakes (the ICT head, close)** · [FEAT-291](#feat-291) · WP-BROWFIX — [http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1](http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1)
+532. <a id="check-feat-291-2"></a>**Brows of hair, not grey flakes (the ICT head, close)** · [FEAT-291](#feat-291) · WP-BROWFIX — [http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1](http://localhost:5174/human.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8&person=1)
    - The page as linked: the brows are many fine hairs laid along the brow (up at the inner end, out, down at the tail), soft at their edges, over the painted brow line; no grey blocky cards or flakes.
    - Their colour is his hair's (a little darker at the root), not blue-grey. Turn (the Turn slider) to see them from the side: still hairs, no cards on edge.
    - Closer and further: &dist=0.3 and &dist=1; &quality=ultra (more hairs). &person=0&hair=short for a dark-haired man.
    - **Answer:** Do the brows read as hair in his own colour, soft, with no flakes or cards from the front or the side?
-532. <a id="check-feat-257-3"></a>**Sleeves, sandals and kit on the body** · [FEAT-257](#feat-257) · WP-FIT3 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+533. <a id="check-feat-257-3"></a>**Sleeves, sandals and kit on the body** · [FEAT-257](#feat-257) · WP-FIT3 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 👥 Groups › the sniper team and the fire team: round the sniper, the rifleman and a foot soldier close up: the smock's sleeves follow the bent forearm to the wrist, no forearm skin through them.
    - The pike square: the pikeman's calves bare above his sandals, the sandals' tops not folded, no calf through them.
    - The knife's leg strap round the right thigh lies on the trousers (not in the thigh); the rifleman's rope coil across his chest lies on him; the legionary's lorica and the pikeman's linothorax not into the body.
    - Expect still: a strand of hair or the beard into the collar or shoulders.
    - **Answer:** Where does the body still show through, or the kit go in?
-533. <a id="check-feat-341-4"></a>**A sharp highlight on soft skin; red light through the ears** · [FEAT-341](#feat-341) · WP-SKIN7 — [http://localhost:5174/human.html?quality=ultra&dist=0.35](http://localhost:5174/human.html?quality=ultra&dist=0.35)
+534. <a id="check-feat-341-4"></a>**A sharp highlight on soft skin; red light through the ears** · [FEAT-341](#feat-341) · WP-SKIN7 — [http://localhost:5174/human.html?quality=ultra&dist=0.35](http://localhost:5174/human.html?quality=ultra&dist=0.35)
    - Close up at ultra (SSS on): the highlight on the forehead, the nose and the cheekbones crisp, the skin round it still soft; against &quality=medium (no SSS) the highlight about as sharp.
    - Turn the head (or orbit) to three-quarters with the cool rim light behind: the rim of the ear and its lobe glow red-orange where the light comes through; the nostrils' wings a little.
    - The bench's /?bench=rig-face&tier=ultra: the same, in the game's own view.
    - **Answer:** Is the skin less waxy (the highlight sharp), do the backlit ears glow red without the lips or the lids glowing, and any dark specks at the face's edge?
-534. <a id="check-feat-267-3"></a>**Hands on their holds** · [FEAT-267](#feat-267) · WP-CLIMB4 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+535. <a id="check-feat-267-3"></a>**Hands on their holds** · [FEAT-267](#feat-267) · WP-CLIMB4 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Up close on the vertical, the overhang and the cave: each hand on its hold with its palm and fingers (the fist round a jug, the fingers on a crimp), not the wrist on it and the hand past it; no hand floating short of its hold.
    - The cave and the board (40°, 45°): the start holds lower, a sit start, and climbers getting on there.
    - Now and then a shoulder lifts a little towards a far hold; nothing pokes into the wall.
    - **Answer:** Any hand short of its hold, or a grip that looks wrong?
-535. <a id="check-feat-316-5"></a>**🎬 Play clip with its objects… from a person's menu: he walks there, picks it up, puts it down on what is under it** · [FEAT-316](#feat-316) · WP-PROPPLAY — [http://localhost:5174/?scenario=officeMovie&mode=edit](http://localhost:5174/?scenario=officeMovie&mode=edit)
+536. <a id="check-feat-316-5"></a>**🎬 Play clip with its objects… from a person's menu: he walks there, picks it up, puts it down on what is under it** · [FEAT-316](#feat-316) · WP-PROPPLAY — [http://localhost:5174/?scenario=officeMovie&mode=edit](http://localhost:5174/?scenario=officeMovie&mode=edit)
    - With the Lift clip and its crate saved in the Rig (as above). ✏ Edit world: put a 📦 *Wooden crate* a few metres from a person (on the floor; a second one on a table if there is one).
    - Right-click the person's row in the outliner: **🎬 Play clip with its objects…**; a second menu lists "Lift · Wooden crate (n m)", the nearest first. Pick one.
    - The world plays from its start: he walks to the crate, stands behind it, lifts it, carries it as the clip goes and puts it down; while he does, he does nothing of his own (no patrol, no turning to the player); after, he goes back to what he was doing.
    - Where he lets go over a table, the crate stands on the table; in the air, it stands on the floor under it (not hanging where his hands were).
    - **Answer:** Does the menu item start it, does he walk there and keep to it till it is through, and does the crate stand on what is under it?
-536. <a id="check-feat-291-3"></a>**The brows at ultra, very close: soft ends, one colour** · [FEAT-291](#feat-291) · WP-BROWFIX2 — [http://localhost:5174/human.html?quality=ultra&dist=0.35](http://localhost:5174/human.html?quality=ultra&dist=0.35)
+537. <a id="check-feat-291-3"></a>**The brows at ultra, very close: soft ends, one colour** · [FEAT-291](#feat-291) · WP-BROWFIX2 — [http://localhost:5174/human.html?quality=ultra&dist=0.35](http://localhost:5174/human.html?quality=ultra&dist=0.35)
    - The page as linked (the sailor, ICT head): each brow's inner end (by the nose) thins out softly, a few short hairs standing up, with no square block or straight cut-off edge under it.
    - Both brows the same colour (his brow colour), neither grey nor black on its own; Turn a little each way: they stay alike.
    - No hairs sticking out as spikes at either end, no clumps; &quality=high&dist=0.5 still fine hairs.
    - **Answer:** Are the inner ends soft, the two brows one colour, and no spikes or clumps?
-537. <a id="check-feat-349-8"></a>**The neck answering the turn: the sculpted head, the creases, the trapezius** · [FEAT-349](#feat-349) · WP-NECK2 — [http://localhost:5174/human.html?quality=high&head=sculpted&who=sailor&dist=0.6&neck=1.1,0,0](http://localhost:5174/human.html?quality=high&head=sculpted&who=sailor&dist=0.6&neck=1.1,0,0)
+538. <a id="check-feat-349-8"></a>**The neck answering the turn: the sculpted head, the creases, the trapezius** · [FEAT-349](#feat-349) · WP-NECK2 — [http://localhost:5174/human.html?quality=high&head=sculpted&who=sailor&dist=0.6&neck=1.1,0,0](http://localhost:5174/human.html?quality=high&head=sculpted&who=sailor&dist=0.6&neck=1.1,0,0)
    - The sculpted head turned to his left (&neck=1.1,0,0): on his right side the muscle from behind the ear to the breastbone stands out; on his left the skin of the neck shows oblique creases.
    - With &head=ict the same turn: the ICT head's folds now with darker crease lines in the skin.
    - &neck=0,-0.8,0 (looking down): a crease under the chin, the skin bunched below it. &neck=0,0.9,0 (looking up): the throat flatter, a fold at the back of the neck.
    - &neck=0,0,0.7 (his left ear to his shoulder): level creases on his left side, the top of his left shoulder a little fuller, the right one stretched; no gap where the neck goes into the shoulders.
    - In the Rig's 😀 Face tab, Head turn: the same on the Rig's figure as you drag the sliders, and the Rig opens no slower than before.
    - **Answer:** Do the sculpted head's neck, the crease lines and the trapezius answer the turn naturally, without gaps or harsh lines?
-538. <a id="check-feat-339-6"></a>**The city's traffic and its crowds in motion under TAA** · [FEAT-339](#feat-339) · WP-TAA4 — [http://localhost:5174/?scenario=city&quality=high](http://localhost:5174/?scenario=city&quality=high)
+539. <a id="check-feat-339-6"></a>**The city's traffic and its crowds in motion under TAA** · [FEAT-339](#feat-339) · WP-TAA4 — [http://localhost:5174/?scenario=city&quality=high](http://localhost:5174/?scenario=city&quality=high)
    - Stand still at a street corner and watch the far cars and buses pass, and the people walking on the pavements (their legs and arms too).
    - Then the same page with `&taa=0`.
    - In `/?scenario=portCity&quality=high`, the road traffic on the routes and the buses.
    - *Note:* Not done yet: the police cars' side bands, the bus passengers' heads and the transit's plain far bodies may still leave a faint trail (temporal-aa.md, Left).
    - **Answer:** Do the far cars, buses and walking people stay sharp with TAA (no faint trail behind them, no smear on the swinging legs), as with `&taa=0`?
-539. <a id="check-feat-343-4"></a>**A fire at night lights the room round it, not only what faces it** · [FEAT-343](#feat-343) · WP-GI2 — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
+540. <a id="check-feat-343-4"></a>**A fire at night lights the room round it, not only what faces it** · [FEAT-343](#feat-343) · WP-GI2 — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
    - The bench's feast-fire (the hall's fireplace at 20:30) at tier=high, then ultra and medium; give the probes a few seconds.
    - The walls and the faces turned away from the fire take a warm orange glow off the lit walls (before: the night's flat blue ambient there); the far corners stay dark.
    - A campfire outdoors at night (/?scenario=carrier&zone=camp&time=23:00&tier=high, the camp's fire lit): the ground and the tents round it warm on their shaded sides too; nothing washed out orange or flashing as the fire flickers.
    - **Answer:** Does the fire's bounce read (warm on the shaded sides, fading with distance), anything too bright, blotchy or flickering?
-540. <a id="check-feat-343-5"></a>**No outdoor light through thin walls** · [FEAT-343](#feat-343) · WP-GI2 — [http://localhost:5174/?bench=teaser-hall&tier=high](http://localhost:5174/?bench=teaser-hall&tier=high)
+541. <a id="check-feat-343-5"></a>**No outdoor light through thin walls** · [FEAT-343](#feat-343) · WP-GI2 — [http://localhost:5174/?bench=teaser-hall&tier=high](http://localhost:5174/?bench=teaser-hall&tier=high)
    - The bench's teaser-hall and teaser-door at tier=high and ultra: the floor along the inside of the walls as dark as the room's middle (before: a lighter strip along the walls where the probe outside leaked in).
    - Medium and low: as before (their trilinear lookup has no leak test).
    - A probe half in a wall or the ground no longer leaves a dark or a bright spot by it.
    - **Answer:** Any light strip along the inside of a wall left, or a dark seam on a floor where none should be?
-541. <a id="check-feat-343-6"></a>**The hall's fire as flames on the bench, not a dark hood** · [FEAT-343](#feat-343) · WP-FIREFIX — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
+542. <a id="check-feat-343-6"></a>**The hall's fire as flames on the bench, not a dark hood** · [FEAT-343](#feat-343) · WP-FIREFIX — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
    - The bench's feast-fire at tier=high (then ultra and medium): wait for window.lookBench.ready.
    - The fireplace shows its logs (a teepee of six) and flames over them; no dark grey hood with an orange rim over the logs. The fire's light on the bricks and the floor as before.
    - In play, walking up to the fire from the hall (/?scenario=feast): the coarse pile shows for about a second as you come within 8 m, then the logs and flames.
    - **Answer:** Does the bench's fire now show logs and flames, nothing dark over them?
-542. <a id="check-feat-345-4"></a>**A house close: gutters, downpipes, quoins, rooms with furniture, the glass reflecting** · [FEAT-345](#feat-345) · WP-TRIM2 — [http://localhost:5174/?bench=house-windows&tier=high](http://localhost:5174/?bench=house-windows&tier=high)
+543. <a id="check-feat-345-4"></a>**A house close: gutters, downpipes, quoins, rooms with furniture, the glass reflecting** · [FEAT-345](#feat-345) · WP-TRIM2 — [http://localhost:5174/?bench=house-windows&tier=high](http://localhost:5174/?bench=house-windows&tier=high)
    - The bench's house-windows shot at tier=high: the roof's lower edge a dark grey gutter on the fascia board, a downpipe from one end down the wall to the ground (a short neck out to the gutter); the verges (the gable's sloped edges) no gutter.
    - On a brick wall's outside corners pale stone quoins, long and short by turns up the corner; none by a door.
    - In the windows (now seen at all from 6 to 10 m and farther: the rooms used to sit behind the opaque glass) a room with now and then a table, a standard lamp, a shelf or a person standing in it, dark against the back wall, moving with the view as a real room's would.
    - The glass reflects the sky and the street: at a glancing look more mirror than room, the horizon in it at the same height from every window, the house across the yard (if any) as a greyish band; walk up: within 6 m the fake room and its reflection go (dithered) and the plain glass shows.
    - tier=medium: gutters, pipes and quoins still there, no rooms or reflection; lowest: none of it.
    - **Answer:** Do the gutters, downpipes and quoins sit right (nothing floating, nothing through a window), the furniture cards and the glass's reflection convincing, nothing flickering?
-543. <a id="check-feat-345-5"></a>**A city street, and a placed window** · [FEAT-345](#feat-345) · WP-TRIM2 — [http://localhost:5174/?bench=city-street&tier=high](http://localhost:5174/?bench=city-street&tier=high)
+544. <a id="check-feat-345-5"></a>**A city street, and a placed window** · [FEAT-345](#feat-345) · WP-TRIM2 — [http://localhost:5174/?bench=city-street&tier=high](http://localhost:5174/?bench=city-street&tier=high)
    - The bench's city-street shot at tier=high: the blocks' windows a room each with its glass reflecting the avenue: the facing blocks tinted in the lower part of the glass, the sky above them, the ground at the bottom; no window the same as its neighbour.
    - Gutters on the pitched roofs' eaves, quoins on brick corners; look for anything floating or doubled.
    - A scene with placed windows (/?scenario=windowEntry): the window keeps its own frame (no second frame of ours), a stone sill under it, a room behind its pane seen through it from outside, the pane reflecting the street.
    - **Answer:** Does the street read as built and the glass as glass (reflecting the street, rooms behind), and do the placed windows look like the others, with no doubled frame?
-544. <a id="check-feat-346-5"></a>**Hair that shades itself in the sun** · [FEAT-346](#feat-346) · WP-HAIRSHADOW — [http://localhost:5174/human.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high](http://localhost:5174/human.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high)
+545. <a id="check-feat-346-5"></a>**Hair that shades itself in the sun** · [FEAT-346](#feat-346) · WP-HAIRSHADOW — [http://localhost:5174/human.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high](http://localhost:5174/human.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high)
    - human.html with long hair at quality=high, then quality=ultra and quality=medium (change quality= in the link); turn him with the mouse so the key light comes from above and the side.
    - High and ultra: the hair darker inside its locks and under its top layer, the side away from the light and the hair under the crown in shade; the top layer still bright, with its highlights; no blocks, stripes or a hard edge in the hair where the shading stops.
    - With &hair=beard: the beard a little darker inside, a soft shade under it on the neck. The brows unchanged.
    - Medium: the hair as before (the old, flatter shading).
    - *Note:* The map holds the two nearest heads of hair within 4 m; further off the hair keeps the old shading.
    - **Answer:** Does the long hair (and the beard) look deeper and shaded inside on high and ultra, with no blocky or striped artefacts?
-545. <a id="check-feat-349-5"></a>**Every agent his own body: height, build and neck** · [FEAT-349](#feat-349) · WP-PERSONBODY — [http://localhost:5174/?mode=groups&group=pike-square](http://localhost:5174/?mode=groups&group=pike-square)
+546. <a id="check-feat-349-5"></a>**Every agent his own body: height, build and neck** · [FEAT-349](#feat-349) · WP-PERSONBODY — [http://localhost:5174/?mode=groups&group=pike-square](http://localhost:5174/?mode=groups&group=pike-square)
    - Open the pike square (👥 Groups): the pikemen stand side by side.
    - Their heights differ (about 1.73 to 1.87 m), some leaner, some heavier, some with a longer or a shorter neck; their clothes and kit sit on each as on the others.
    - Then /?bench=city-street&tier=high: the people in the street differ the same way, near and far, with no figure changing build as you walk up to it.
    - Step back until the faces are far meshes: an older face still sags, a double chin or a big Adam's apple still shows.
    - **Answer:** Do the agents look like different people in build, with nothing through their clothes and nobody popping to another body as you come near?
-546. <a id="check-feat-343-7"></a>**The hall's fire burning and lighting the firebox on the bench** · [FEAT-343](#feat-343) · WP-FIREFIX2 — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
+547. <a id="check-feat-343-7"></a>**The hall's fire burning and lighting the firebox on the bench** · [FEAT-343](#feat-343) · WP-FIREFIX2 — [http://localhost:5174/?bench=feast-fire&tier=high](http://localhost:5174/?bench=feast-fire&tier=high)
    - The bench's feast-fire at tier=high: wait for window.lookBench.ready (it runs the hall 12 s of its own time first, then warms the fire's detail).
    - In the console, window.lookBench.detail: worldTime about 12, shown lists campfire, warming is empty, fireLight above 0; no worldWarming or detailWarming.
    - The fireplace shows its six logs and flames over them; the bricks of the firebox lit orange by the fire, as in the first shot; no brown or grey hood over the logs.
    - **Answer:** Is the fire burning with logs and flames, and the firebox lit orange?
-547. <a id="check-feat-269-8"></a>**The ship's deck boxes ride with her; the highway's traffic** · [FEAT-269](#feat-269) · WP-PORTDECK — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
+548. <a id="check-feat-269-8"></a>**The ship's deck boxes ride with her; the highway's traffic** · [FEAT-269](#feat-269) · WP-PORTDECK — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
    - On the quay under the cranes: the boxes on the container ship's deck rise, fall and roll with her (watch a box's bottom against her hatch covers for a minute: no gap opening, no box sinking into her).
    - The cranes still take boxes off her deck and put them on.
    - On ?scenario=highway: cars and trucks drive both carriageways, eastbound on the south one, westbound on the north one, in their lanes, no extra lines drawn over the asphalt's own; 🚆 Routing lists Highway (eastbound) and (westbound). On ?scenario=harbour the access road through the gate has traffic too.
    - **Answer:** Do her deck's boxes stay on her, and does the traffic drive the highway and the access road?
-548. <a id="check-feat-325-5"></a>**The flumes' race ends and the water along the walls** · [FEAT-325](#feat-325) · WP-WATER4 — [http://localhost:5174/?scenario=waterWorks&quality=low](http://localhost:5174/?scenario=waterWorks&quality=low)
+549. <a id="check-feat-325-5"></a>**The flumes' race ends and the water along the walls** · [FEAT-325](#feat-325) · WP-WATER4 — [http://localhost:5174/?scenario=waterWorks&quality=low](http://localhost:5174/?scenario=waterWorks&quality=low)
    - Where the wheel leat and the pond feed race end at their flumes: the channel's round end drawn as stone (or planks) like the rest of the lining, its bed, its curved wall and its coping round it; no 0.25 m cubes there.
    - Settings › Graphics › Water reflections: Off. Along the races' walls no water-coloured cube sides; the water's surface meets the walls. The same at ?quality=medium.
    - Water reflections back to Planar: the races look as before.
    - **Answer:** Do the race ends read as masonry and planking, and is the water along the walls clean with reflections off? Where (if anywhere) does a cube, a gap or a hole still show?
-549. <a id="check-feat-372-3"></a>**The soldier turns into himself sooner in the Rig** · [FEAT-372](#feat-372) · WP-FIGCOMPILE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+550. <a id="check-feat-372-3"></a>**The soldier turns into himself sooner in the Rig** · [FEAT-372](#feat-372) · WP-FIGCOMPILE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - In Edge, a fresh tab with the shader cache cold (a new InPrivate window, or after a driver update): open the Rig (🦴) and time from the stage showing to the soldier turning from his plain flat-coloured stand-in into himself (the counter by the stage's '· N compiling' gone). Before this change it was about 82 s for his program on this PC; write down the seconds.
    - He looks as before: the camouflage, his face and skin (its pores, the red at a shadow's edge), his eyes (the iris seen through the cornea), the lashes on the close eye, a tattoo if he has one (the Agent tab), mud and wet traces (Weather), the sun's shadow on him with its soft edge.
    - Open DevTools' console during the wait: no shader error, and no warning naming X3531 or X4014.
    - **Answer:** How many seconds till the soldier turns into himself (cold cache), and does he look exactly as before?
-550. <a id="check-feat-363-13"></a>**Thin walls thin on the smooth surface (the city, the house, breakWalls)** · [FEAT-363](#feat-363) · WP-STUDS2 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
+551. <a id="check-feat-363-13"></a>**Thin walls thin on the smooth surface (the city, the house, breakWalls)** · [FEAT-363](#feat-363) · WP-STUDS2 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
    - The smooth surface (the default; Game menu › Surface: Smooth). Walk into a city building and look at an inner wall where a doorway goes through it: a thin wall, not a 25 cm block (at the city's 25 cm voxels a stud wall is one cell: drawn as one thin slab in its middle).
    - Open /?scenario=breakWalls: the 12.5 mm plasterboard wall and the 2 cm plaster partition seen from their ends are thin sheets, as with Surface: Cubes.
    - Open /?scenario=furnishedHouse: the partitions in a doorway show their two skins on their outer faces, the rooms as before; far off (the coarse chunks) walls may still look whole.
    - **Answer:** Do the thin walls look thin on the smooth surface, and does nothing else look wrong (holes, gaps at the walls' ends, floors)?
-551. <a id="check-feat-363-14"></a>**A car into a stud wall twice** · [FEAT-363](#feat-363) · WP-STUDS2 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
+552. <a id="check-feat-363-14"></a>**A car into a stud wall twice** · [FEAT-363](#feat-363) · WP-STUDS2 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
    - Drive the car slowly (a short run-up) into a stud partition (the furnished house's, or the office's) so the skin holes but the car is held at the studs.
    - Back off and drive into it again: the second time it breaks the studs (splinters of wood) and goes through, not punched like a fresh skin; the strips of skin left on the studs go with them.
    - **Answer:** Does the second blow meet the studs, not a fresh sheet?
-552. <a id="check-feat-291-4"></a>**Moles, scars and the scalp's stubble by the person** · [FEAT-291](#feat-291) · WP-PERSON2 — [http://localhost:5174/human.html?quality=high&who=0&n=4&dist=2.5](http://localhost:5174/human.html?quality=high&who=0&n=4&dist=2.5)
+553. <a id="check-feat-291-4"></a>**Moles, scars and the scalp's stubble by the person** · [FEAT-291](#feat-291) · WP-PERSON2 — [http://localhost:5174/human.html?quality=high&who=0&n=4&dist=2.5](http://localhost:5174/human.html?quality=high&who=0&n=4&dist=2.5)
    - The page as linked (people 0 to 3): 0 a man with a scar and two moles, 1 a man with two scars, 2 a man with his short hair cut close to stubble and two moles, 3 a woman with two moles.
    - Close: `&who=0&dist=0.5`, `&who=2&dist=0.5` (the close-cut scalp: the skin showing through short dark stubble, no cards), `&who=27&dist=0.5` (a shaved head: stubble only), `&who=28&dist=0.5` (scars).
    - The moles small round brown spots (a few raised), the scars thin pale lines; neither a sticker or a hole.
    - **Answer:** Do the moles, scars and the shaved and close-cut scalps look real?
-553. <a id="check-feat-291-5"></a>**Every figure a person by default, and picking one in the Rig** · [FEAT-291](#feat-291) · WP-PERSON2 — [http://localhost:5174/rig.html](http://localhost:5174/rig.html)
+554. <a id="check-feat-291-5"></a>**Every figure a person by default, and picking one in the Rig** · [FEAT-291](#feat-291) · WP-PERSON2 — [http://localhost:5174/rig.html](http://localhost:5174/rig.html)
    - The Rig: the Agent tab, Looks, Head: the Person picker (by his name, none, or one of the 48 with its sex, hair, skin, age and marks) and 🎲 Another person. Pick a woman: her face, hair and body on the figure; pick None: the agent's own looks.
    - A scene with people (`/?scenario=portCity&quality=high`, the armoury): every figure a different face; soldiers a man or a woman; no woman's face on a man's body.
    - human.html `&person=0`: the bench's single man as before.
    - **Answer:** Is every figure a different person, and does the picker set the one you choose?
-554. <a id="check-feat-246-5"></a>**The pet yard's cart, ball and crate move and leave their traces** · [FEAT-246](#feat-246) · WP-PROPTRACE — [http://localhost:5174/?scenario=petYard&walk=1](http://localhost:5174/?scenario=petYard&walk=1)
+555. <a id="check-feat-246-5"></a>**The pet yard's cart, ball and crate move and leave their traces** · [FEAT-246](#feat-246) · WP-PROPTRACE — [http://localhost:5174/?scenario=petYard&walk=1](http://localhost:5174/?scenario=petYard&walk=1)
    - A bay horse walks the farm cart round (8 m) through the mud patch: the cart follows in its shafts, its wheels turning; two ruts in the mud, the hoof prints between.
    - Walk into the football by the mud: it rolls on ahead; **E** kicks it into the mud: its trail.
    - Walk into the new crate by it (0.8 m): you push it, its drag band behind it; **E** takes hold and drags it, **E** lets go.
    - The two crates the cats sleep on stay where they are.
    - **Answer:** Do the cart, the ball and the crate move right and leave their marks, at the right size?
-555. <a id="check-feat-291-6"></a>**The neck seam and the jewellery with every figure a person** · [FEAT-291](#feat-291) · WP-PERSONFIX — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
+556. <a id="check-feat-291-6"></a>**The neck seam and the jewellery with every figure a person** · [FEAT-291](#feat-291) · WP-PERSONFIX — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
    - The armoury as linked: walk up to the knights (the heavy men) and look at the back and the front of their necks as they turn their heads: no line or band of a second skin above the collar, no step where the head meets the body.
    - The same at `/?scenario=climbGym` (the climbers in their tops, a woman among them) and `/human.html?quality=high&who=0&n=4&dist=1.2`: the throat and the nape as before, no seam.
    - The sniper team (`/?mode=groups&group=sniper-team`): no chain or bracelet showing through the smock or the sleeves, no ring through the gloves; a figure in an open shirt still wears his chain.
    - Hands with a longer finger: `/human.html?hands=open&dist=0.6&quality=high`: each nail on its fingertip, polish (where he has it) on the nail only.
    - **Answer:** Is the neck seamless on the heavy men and the women as they turn their heads, is no jewellery showing through clothes, and are the nails on the fingertips?
-556. <a id="check-feat-289-4"></a>**Long hair following his turned head** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9](http://localhost:5174/human.html?quality=high&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9)
+557. <a id="check-feat-289-4"></a>**Long hair following his turned head** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9](http://localhost:5174/human.html?quality=high&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9)
    - Then `&neck=-1.2,0,0` (turned the other way), `&neck=0,0.5,0` (looking up) and `&neck=0,-0.4,0.3` (down and tilted), each also at `&yaw=60` (from the front) and with `&hair=long`.
    - The hair under the nape goes round with his head, as hair: no strands stretched or pinched towards the neck, none through his shoulders or back; on his back it lies close (about a centimetre off, not three).
    - Turn the head slowly with the Turn and Neck controls: it follows a moment behind, no jumps.
    - **Answer:** Does the hair follow the head as hair does; where does it stretch, jump or go through him (`&neck=` and `&yaw=`)?
-557. <a id="check-feat-289-5"></a>**Long hair over a coat's collar** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=longWoman&outfit=pirate&yaw=170&dist=1](http://localhost:5174/human.html?quality=high&hair=longWoman&outfit=pirate&yaw=170&dist=1)
+558. <a id="check-feat-289-5"></a>**Long hair over a coat's collar** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=longWoman&outfit=pirate&yaw=170&dist=1](http://localhost:5174/human.html?quality=high&hair=longWoman&outfit=pirate&yaw=170&dist=1)
    - Any outfit with a coat or a jacket (a collar); `&neck=0.8,0,0`.
    - The hair falls over the collar, not through it, and lies on the coat's back.
    - **Answer:** Does the hair go through the collar or the coat anywhere?
-558. <a id="check-feat-289-6"></a>**A bun, two braids, an updo** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=bun&yaw=160&dist=0.7](http://localhost:5174/human.html?quality=high&hair=bun&yaw=160&dist=0.7)
+559. <a id="check-feat-289-6"></a>**A bun, two braids, an updo** · [FEAT-289](#feat-289) · WP-HAIR3 — [http://localhost:5174/human.html?quality=high&hair=bun&yaw=160&dist=0.7](http://localhost:5174/human.html?quality=high&hair=bun&yaw=160&dist=0.7)
    - `&hair=bun` (low on the back of the head), `&hair=updo&yaw=200` (a high twist), `&hair=braids&yaw=150&dist=1.2` (a plait behind each ear, down the back).
    - Each at `&yaw=40` too; `&n=8&dist=3.5`: women with them among the others.
    - **Answer:** Does each look as named (the bun's coil, the plaits' crossing)?
-559. <a id="check-feat-202-1"></a>**The dog's, the big cat's and the bird's toes in the Rig's LOD view** · [FEAT-202](#feat-202) · WP-DIGITS — [http://localhost:5174/rig.html?pick=rig:dogBreeds](http://localhost:5174/rig.html?pick=rig:dogBreeds)
+560. <a id="check-feat-202-1"></a>**The dog's, the big cat's and the bird's toes in the Rig's LOD view** · [FEAT-202](#feat-202) · WP-DIGITS — [http://localhost:5174/rig.html?pick=rig:dogBreeds](http://localhost:5174/rig.html?pick=rig:dogBreeds)
    - The page as linked (the dog's rig): the top bar's View › LOD on. Each paw has four toe dots in front of it and the fore legs a dewclaw dot higher up inside; close to the camera they are red (close), the legs and body green (crowd).
    - View › LOD preview: figure, then crowd: the toe dots go dim (off), the legs stay bright; the legend says 0 digit joints at those rungs.
    - Again with `?pick=rig:partedAnimals` (the big cat: three dots a toe, the claws) and `?pick=rig:birds` (four toes a foot, three forward and one back; three digits at each wing's wrist).
    - The workbench's Skeleton & IK › Level of detail lists each kind's bones, toes, chains and muscles with a lod each.
    - **Answer:** Do the toe dots sit on the paws and feet (where not: which kind, which foot), and do they go off at the far rungs?
-560. <a id="check-feat-202-2"></a>**The horse's hooves, the alien's three fingers and the robot's grippers in the Rig** · [FEAT-202](#feat-202) · WP-DIGITS — [http://localhost:5174/rig.html?pick=sp:horse](http://localhost:5174/rig.html?pick=sp:horse)
+561. <a id="check-feat-202-2"></a>**The horse's hooves, the alien's three fingers and the robot's grippers in the Rig** · [FEAT-202](#feat-202) · WP-DIGITS — [http://localhost:5174/rig.html?pick=sp:horse](http://localhost:5174/rig.html?pick=sp:horse)
    - The page as linked (the horse), View › LOD on: below each fetlock three dots (fetlock, pastern, coffin) sloping forward to the hoof's toe; at the near rung still bright, at figure dim.
    - `?pick=rig:alien`: the marker with its skeleton's dots; each hand three long fingers of four dots and a thumb, each foot two toes.
    - `?pick=rig:robot`: each hand three jaws round the wrist, two dots each; the Level of detail lists its actuators as muscles.
    - **Answer:** Do the hooves, the alien's hands and the robot's grippers look right for what they are (what would you change: the alien's finger count, the gripper's jaws)?
-561. <a id="check-feat-306-3"></a>**The 45° cave's routes climbed to the top** · [FEAT-306](#feat-306) · WP-GYMCAVE — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+562. <a id="check-feat-306-3"></a>**The 45° cave's routes climbed to the top** · [FEAT-306](#feat-306) · WP-GYMCAVE — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Evening (18:30), 🧗 Routes on: watch the bouldering climbers on the cave (the steepest bouldering wall, between the 25° overhang and the competition wall).
    - A climber starts sitting low: hands on the taped start holds, both feet on the floor footholds, body hanging under the overhang (not pressed into the wall, not off it).
    - He climbs with his feet on the wall, knees drawn up under him, no swinging off his hands, and gets to the top jug.
    - The cave's holds sit closer together up the wall than before; the system board (training area) climbers get to its top too.
    - **Answer:** Do climbers get up the cave with their feet on, and does any pose look wrong (a knee or hip bent oddly, a body in the wall)?
-562. <a id="check-feat-306-4"></a>**Round slopers back on the steep walls, held with the hips in** · [FEAT-306](#feat-306) · WP-GYMCAVE — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+563. <a id="check-feat-306-4"></a>**Round slopers back on the steep walls, held with the hips in** · [FEAT-306](#feat-306) · WP-GYMCAVE — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Evening (18:30), 🧗 Routes on: on the 25° overhang, the 45° cave, the 40° system board and the 16° lead wall, look for the round slopers (big rounded holds) among the routes' holds again, a few per wall, fewer on the steepest.
    - Watch a climber take a sloper on the overhang: an open hand over its top, his arm straight below it, his hips drawn in close to the wall and his feet on (not hanging out from the wall on a bent arm).
    - Now and then one comes off a sloper (his hips out, or pumped): his hand slides off and he drops onto the mats, lying on them, not in them.
    - The rest of the walls' holds are where they were (only some hand holds on the steep walls are now slopers); the cave is still climbed to its top.
    - **Answer:** Do the slopers look held (hips in, arm straight) and does anyone fall off one in a way that looks wrong?
-563. <a id="check-feat-328-4"></a>**Port City: a resident gets into his parked car** · [FEAT-328](#feat-328) · WP-PORTGETIN — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+564. <a id="check-feat-328-4"></a>**Port City: a resident gets into his parked car** · [FEAT-328](#feat-328) · WP-PORTGETIN — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - At real time (no fast clock), keep the camera within ~60 m of a street with parked cars round 07:30–08:30 or 16:30–18:00, when people drive to and from work; or watch the car parks by the blocks of flats.
    - Someone walks up to a parked car: about 6 m from it he goes round it to its door himself (not through it).
    - His hand on the handle swings the door open; a step in, one leg over the sill, down onto the seat, the other leg, the door pulled shut; then the car backs or pulls out of its bay with him at the wheel, in sight.
    - Follow it a while: within ~70 m of the camera it is the same car (no swap to a different body or colour); further off it is the traffic's again.
    - **Answer:** Does he get in step by step, the car standing still in its bay, and does it drive off without a pop or a swap?
-564. <a id="check-feat-328-5"></a>**Port City: a resident gets out at the end of his drive; a van's sliding door** · [FEAT-328](#feat-328) · WP-PORTGETIN — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+565. <a id="check-feat-328-5"></a>**Port City: a resident gets out at the end of his drive; a van's sliding door** · [FEAT-328](#feat-328) · WP-PORTGETIN — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - Watch a car parking near the camera (it eases onto its way into the bay, no jump of a metre as it starts).
    - Parked, he pushes the door open from inside, the outer leg out, stands, the other leg out, steps clear and pushes the door shut; then he walks off from where he stands (no jump to the bay's middle).
    - A van's rear sliding door (Port City's residents drive cars and SUVs only: wherever someone gets into a van's rear seat): seated, he pulls the sliding door forward as far as his hand goes and lets go; it runs the last ~0.3 m on its own and latches (not stopping open, not snapping shut).
    - **Answer:** Does he get out step by step and walk on, and does the sliding door's last run look like a real one (too fast, too slow)?
-565. <a id="check-feat-377-4"></a>**The Rig's Face tab: his cheeks and jowls lag as the face test turns his head** · [FEAT-377](#feat-377) · WP-HEADCLOTH2 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
+566. <a id="check-feat-377-4"></a>**The Rig's Face tab: his cheeks and jowls lag as the face test turns his head** · [FEAT-377](#feat-377) · WP-HEADCLOTH2 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
    - The selected man in sculpt mode on 😀 Face, the 🎬 Face test framing his face. Turn his head with the test (its turn or look controls) quickly from side to side: his cheeks, jowls and the soft under his chin lag behind the turn, swing past and settle; the forehead and nose move with the skull.
    - Hold him still: the skin stays still (no shimmer); his expressions (joy, a spoken line) still play over it; no crack at the neck's foot.
    - 🙂 Head tab, 🫨 Skin as cloth: 🫨 Shake throws the jowls as in human.html; Stiffness to the left, they swing further and longer.
    - **Answer:** In the Rig, do his cheeks and jowls lag and swing as his head turns, and stay still when he is still?
-566. <a id="check-feat-377-5"></a>**A game's figure close up: the skin moves with his head; further off it is still** · [FEAT-377](#feat-377) · WP-HEADCLOTH2 — [http://localhost:5174/?scenario=armoury&quality=high](http://localhost:5174/?scenario=armoury&quality=high)
+567. <a id="check-feat-377-5"></a>**A game's figure close up: the skin moves with his head; further off it is still** · [FEAT-377](#feat-377) · WP-HEADCLOTH2 — [http://localhost:5174/?scenario=armoury&quality=high](http://localhost:5174/?scenario=armoury&quality=high)
    - Walk up to a man until his face fills a good part of the screen (the close rung): as he turns his head or walks, his cheeks and jowls trail the motion a little and settle.
    - Step back a few metres: his face goes to the near rung; no jump in his face as it does, and the skin no longer moves.
    - With several men close, the frame rate holds (at most two figures' skins are stepped a frame, the rest by turns).
    - **Answer:** Close up, does a figure's loose skin follow his head's motion without a jump as you step back, and does the frame rate hold?
-567. <a id="check-feat-197-1"></a>**A bird's feathers muddy on one wing, snow on its back** · [FEAT-197](#feat-197) · WP-FEATHERS — [http://localhost:5174/?scenario=wildlife&quality=high](http://localhost:5174/?scenario=wildlife&quality=high)
+568. <a id="check-feat-197-1"></a>**A bird's feathers muddy on one wing, snow on its back** · [FEAT-197](#feat-197) · WP-FEATHERS — [http://localhost:5174/?scenario=wildlife&quality=high](http://localhost:5174/?scenario=wildlife&quality=high)
    - Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards (within a few metres).
    - In the console: `b = __fs.sim.world.animals.find((a) => ['crow', 'pigeon', 'gull'].includes(a.species) && !a.air); b.closeUp = true; b.splats = [{ fluid: 'mud', amount: 2, p: [b.p[0] + 0.08, b.p[1] + 0.15, b.p[2]], radius: 0.07 }]` (and once more with `fluid: 'wine'` on the other side, `- 0.08`): the mud on the feathers of the one wing only, the wine red on the other, darker as it dries.
    - In a snowy scene (`?scenario=winterMorning`) a bird close up: snow on the feathers of its back, not under it.
    - **Answer:** Does the mud show on that wing's feathers only (and the stain, the snow on the back), and does it look like mud on feathers (what would you change: darker, more caked, flaking)?
-568. <a id="check-feat-368-5"></a>**Scars and moles on the face on the WebGPU path** · [FEAT-368](#feat-368) · WP-GPUMARKS — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
+569. <a id="check-feat-368-5"></a>**Scars and moles on the face on the WebGPU path** · [FEAT-368](#feat-368) · WP-GPUMARKS — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
    - In Edge (WebGPU on): each face has a fresh red, slightly raised scar down the left cheek with a reddish halo, and a pale silver, faintly sunken line across the right temple, as with the same link without &stagegpu=webgpu.
    - Move the light round the head (or the camera): both catch the light as relief (the fresh one raised, the old one a shallow groove), not as flat paint.
    - Then /human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&n=4&who=17: the people's moles (small round brown spots, a few raised) where the same people have them without &stagegpu=webgpu.
    - **Answer:** Do the scars and moles look the same on WebGPU as on WebGL?
-569. <a id="check-feat-379-8"></a>**The arms' own veins on the WebGPU path** · [FEAT-379](#feat-379) · WP-GPUMARKS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.2&pitch=-5&fatness=0.1&muscle=0.9&effort=1&heat=1&stagegpu=webgpu](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.2&pitch=-5&fatness=0.1&muscle=0.9&effort=1&heat=1&stagegpu=webgpu)
+570. <a id="check-feat-379-8"></a>**The arms' own veins on the WebGPU path** · [FEAT-379](#feat-379) · WP-GPUMARKS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.2&pitch=-5&fatness=0.1&muscle=0.9&effort=1&heat=1&stagegpu=webgpu](http://localhost:5174/human.html?n=1&body=male&dress=gym&dist=1.2&pitch=-5&fatness=0.1&muscle=0.9&effort=1&heat=1&stagegpu=webgpu)
    - In Edge (WebGPU on): his forearms show the raised, slightly bluish veins (up the thumb side, the little finger side and the middle, across the inside of the elbow, up the biceps' outer edge), and one down each side of his neck, as with the same link without &stagegpu=webgpu.
    - Then &fatness=0.8&effort=0: the veins fade away on both renderers.
    - **Answer:** Do the arms' and neck's veins look the same on WebGPU as on WebGL, and fade with fat?
-570. <a id="check-feat-364-5"></a>**A dragon over sand and snow** · [FEAT-364](#feat-364) · WP-WINGWASH2 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
+571. <a id="check-feat-364-5"></a>**A dragon over sand and snow** · [FEAT-364](#feat-364) · WP-WINGWASH2 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
    - At once the dragon takes off from the sand (west): the sand streaming out from under it in a ring and a pale dust cloud drifting off; nothing blows before it (the air is almost still).
    - It flies over to the snow (east) and lands (~7 s): a white cloud of powder round it and the snow scoured from under it, banked in a ring round where it came down; the snow far from it untouched.
    - It rests a while, then flies back to the sand (~50–60 s): the same on take-off from the snow and landing on the sand.
    - **Answer:** Do the sand and the snow blow out from under the dragon as you expect, and does the snow's scour and ring look right?
-571. <a id="check-feat-291-7"></a>**The collar and the kerchief fitted to the neck they sit on** · [FEAT-291](#feat-291) · WP-NECKFIT — [http://localhost:5174/human.html?quality=high&head=ict&outfit=seaman&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&outfit=seaman&dist=0.6)
+572. <a id="check-feat-291-7"></a>**The collar and the kerchief fitted to the neck they sit on** · [FEAT-291](#feat-291) · WP-NECKFIT — [http://localhost:5174/human.html?quality=high&head=ict&outfit=seaman&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&outfit=seaman&dist=0.6)
    - The page as linked (the sailor): his kerchief knotted at the throat lies over the shirt's collar and the shirt, nowhere through them, no shirt showing through it; `&turn=180`: round the back of the neck the same.
    - His collar stands round his neck a finger's width off it, not sunk into the neck nor standing far off it; its turned-down front shows its cloth, no black or see-through patch.
    - Other people: `&who=3` (a woman) and `&who=0&n=4&dist=1.2`: the same; in the armoury (`/?scenario=armoury`) the heavy knights' collars round their necks as they turn their heads.
    - **Answer:** Does the kerchief lie over the collar and the shirt, and does the collar sit round the neck, on the man, the woman and the heavy knights?
-572. <a id="check-feat-368-6"></a>**The old scar and the hair at the side of the head on WebGPU** · [FEAT-368](#feat-368) · WP-GPULOOK — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
+573. <a id="check-feat-368-6"></a>**The old scar and the hair at the side of the head on WebGPU** · [FEAT-368](#feat-368) · WP-GPULOOK — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
    - In Edge (WebGPU on): the old scar across the right temple is a pale silver line close to the skin's colour, a faint groove, not a stark white streak; the fresh one on the cheek still red and raised.
    - The skin as a whole a little glossier than before on WebGPU (as on WebGL: the same link without &stagegpu=webgpu).
    - The hair at the side of the head above the ear: no white patch or white cards; the hairline there as on WebGL.
    - **Answer:** Is the old scar pale silver as on WebGL, and is the white in the hair gone?
-573. <a id="check-feat-368-7"></a>**The groom's shells and lock cards on WebGPU: the scalp covered above the ear, the shell beard** · [FEAT-368](#feat-368) · WP-GPUSHELLS — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu)
+574. <a id="check-feat-368-7"></a>**The groom's shells and lock cards on WebGPU: the scalp covered above the ear, the shell beard** · [FEAT-368](#feat-368) · WP-GPUSHELLS — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu)
    - In Edge (WebGPU on): the hair at the side of the head above the ear covers the scalp with short combed strands as on WebGL (the same link without &stagegpu=webgpu), no bare scalp and no white patch; the strands' edges a fine still grain (no alpha to coverage on this path) rather than WebGL's smooth edge.
    - Move the light round the head: the hair's highlight runs across the strands (along the comb) as on WebGL, not a flat sheen.
    - Then &hair=beard (a full beard on the ICT head) with and without &stagegpu=webgpu: the shell beard drawn on both, the same colour root to tip; &wet=1 darker and glossier on both.
    - In the Rig (Graphics > Renderer: WebGPU), the Sculpt tab with the body bare: the body hair's shells on the chest and arms; the Groom tab's grow brush made long (over 6 cm) on a short style: the old lock cards hang there.
    - **Answer:** Is the scalp covered on WebGPU as on WebGL, and do the shell beard, the body hair and the long locks look the same on both paths?
-574. <a id="check-feat-251-5"></a>**The camp lived in: to bed through the tents' doors** · [FEAT-251](#feat-251) · WP-CAMP2 — [http://localhost:5174/?project=campHome](http://localhost:5174/?project=campHome)
+575. <a id="check-feat-251-5"></a>**The camp lived in: to bed through the tents' doors** · [FEAT-251](#feat-251) · WP-CAMP2 — [http://localhost:5174/?project=campHome](http://localhost:5174/?project=campHome)
    - Opens at 21:30, the clock running (a minute a second): the squad on the logs round the lit fire talking and drinking, two sentries at the sandbag posts, the guards at their fire, the sheep on the meadow.
    - At 22:00 the men get up and walk round their tents to the door end and in to their beds (never through the canvas); one sits by the fire on the night watch.
    - At 23:00 a man kneels at each fire and pours water on it till it is out (steam, then dark).
    - **Answer:** Do they go in through the doors, and is the fire doused?
-575. <a id="check-feat-251-6"></a>**The sentry's eyes and the fire fed** · [FEAT-251](#feat-251) · WP-CAMP2 — [http://localhost:5174/?project=campHome](http://localhost:5174/?project=campHome)
+576. <a id="check-feat-251-6"></a>**The sentry's eyes and the fire fed** · [FEAT-251](#feat-251) · WP-CAMP2 — [http://localhost:5174/?project=campHome](http://localhost:5174/?project=campHome)
    - Walk (the walk start) up to a sentry from behind him: he does not see you; come round in front of him: after a moment the camp is up, the men out of their tents running.
    - Again after dark away from the fire: he sees you later or not at all; close to the fire or with a light on: sooner.
    - Before 22:00, when a fire burns low, a man goes to the wood pile, kneels there, then kneels at the fire and it burns up again.
    - **Answer:** Does the sentry see as a man would, and is the fire tended?
-576. <a id="check-feat-273-2"></a>**The knight in mail, the rifleman with his rope coil, the civilians in their own clothes** · [FEAT-273](#feat-273) · WP-OLDLOOKS — [http://localhost:5174/?mode=groups&group=sniper-team](http://localhost:5174/?mode=groups&group=sniper-team)
+577. <a id="check-feat-273-2"></a>**The knight in mail, the rifleman with his rope coil, the civilians in their own clothes** · [FEAT-273](#feat-273) · WP-OLDLOOKS — [http://localhost:5174/?mode=groups&group=sniper-team](http://localhost:5174/?mode=groups&group=sniper-team)
    - The page as linked (the sniper team): the rifleman has a rope coil slung across his chest (the 📦 Rope coil), where the old brown ring was; nothing else on him changed.
    - The Rig (`/rig.html`), the Agent tab, pick the Knight: under his tabard the mail (its sleeves and skirt at his arms and thighs), his breastplate, plate arms and legs and great helm as before; no chain of links across his chest; Looks › Wears lists Mail with 📦 Open in Objects.
    - Pick the Civilian, then Jonas: in the clothes they wore (the brown T-shirt and jeans; the blue shirt), no other colour on them, close and from afar.
    - **Answer:** Do the knight's mail and the rifleman's coil look right on them (what would you change: the mail showing under the tabard, the coil's place), and did any civilian change colour?
-577. <a id="check-feat-273-1"></a>**A hit marks him: the wound, the blood on his skin and shirt, the hole** · [FEAT-273](#feat-273) · WP-WOUNDS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+578. <a id="check-feat-273-1"></a>**A hit marks him: the wound, the blood on his skin and shirt, the hole** · [FEAT-273](#feat-273) · WP-WOUNDS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The Rig as linked, a soldier on the stage: ⚛ Physics, 💥 Hit with the rifle bullet, click his chest: a small dark red hole on his chest under a hole in his shirt, blood round it on the shirt and running down a little, drying darker over a minute or two.
    - Hit with the knife at his arm, then the fist at his belly: a short slit, a purple bruise; each in its place as he moves.
    - ↺ Reset hits and splats: all gone (wounds, blood, holes).
    - The fight yard (`/?project=fightYard`), up close to a man who was cut or shot: the same marks on him where he was struck.
    - **Answer:** Do the wounds, the blood and the holes look right and in the right place (too big, too small, too bright a red, the hole too ragged)?
-578. <a id="check-feat-363-15"></a>**Thin walls thin far off too (the city, the furnished house)** · [FEAT-363](#feat-363) · WP-STUDS3 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
+579. <a id="check-feat-363-15"></a>**Thin walls thin far off too (the city, the furnished house)** · [FEAT-363](#feat-363) · WP-STUDS3 — [http://localhost:5174/?scenario=furnishedHouse](http://localhost:5174/?scenario=furnishedHouse)
    - The smooth surface (Game menu › Surface: Smooth). Stand outside the furnished house and walk back until the house is over 60 m off (its chunks drawn coarse): through a window or a hole the partitions stay thin slabs, not 20 cm blocks; walking in again, no jump in the walls where the chunks turn fine.
    - Open /?scenario=city and look at a building far off through a broken wall or a doorway: its inner walls thin, as near by.
    - **Answer:** Do the walls far off look thin, with no gaps or jumps where far turns near?
-579. <a id="check-feat-363-16"></a>**A knocked-loose piece of stud wall keeps its studs** · [FEAT-363](#feat-363) · WP-STUDS3 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
+580. <a id="check-feat-363-16"></a>**A knocked-loose piece of stud wall keeps its studs** · [FEAT-363](#feat-363) · WP-STUDS3 — [http://localhost:5174/?scenario=breakThrough](http://localhost:5174/?scenario=breakThrough)
    - Drive the car into a stud partition hard enough that a lump of it falls loose and comes to rest.
    - Drive into the fallen lump: its stud part holds like wood (splinters), its bare skin like plasterboard.
    - **Answer:** Does the fallen lump break as wall with studs, not as bare plasterboard?
-580. <a id="check-feat-332-25"></a>**Fur and feathers on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3A — [http://localhost:5174/?scenario=wildlife&quality=high&gpu=webgpu](http://localhost:5174/?scenario=wildlife&quality=high&gpu=webgpu)
+581. <a id="check-feat-332-25"></a>**Fur and feathers on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3A — [http://localhost:5174/?scenario=wildlife&quality=high&gpu=webgpu](http://localhost:5174/?scenario=wildlife&quality=high&gpu=webgpu)
    - In Edge or Chrome (WebGPU on): F3 says `WebGPU · <your GPU>`. Walk up to a dog or a cat (or a deer) until its fur shows strands at the edge of its outline.
    - The fur: strands standing off the body, the coat's colours and pattern (a tabby's stripes, a tiger's), a soft highlight along the hair in the sun, darker deep in the coat on its shaded side; nothing white or black.
    - Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards: separate feathers with their barbs and pale rachis, a starling's or pigeon's neck shimmering, light glowing through a wing against the sun.
    - Compare each with the same place in a second tab without `&gpu=webgpu` (WebGL).
    - **Answer:** Do the fur and the feathers look like WebGL's on WebGPU (what differs: the strands, the highlight, the feathers' shape or shimmer)?
-581. <a id="check-feat-332-24"></a>**The sea's shore on WebGPU: breakers, the swash, its foam, the mirror** · [FEAT-332](#feat-332) · WP-WGPU3B — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
+582. <a id="check-feat-332-24"></a>**The sea's shore on WebGPU: breakers, the swash, its foam, the mirror** · [FEAT-332](#feat-332) · WP-WGPU3B — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
    - In Edge or Chrome (WebGPU on). F3: the readout's first line says `WebGPU · <your GPU>`.
    - Walk to the water's edge: the waves turning to face the beach and breaking (white down their front, or a curl landing), the swash running up the sand as a thin sheet and draining back, a lacy line at its front; the water turquoise over the shallows, darker out deep.
    - Look out to sea: the land, the boats and the sky mirrored in it, brighter at a grazing angle, the sun's glitter path.
    - The same at `/?scenario=fantasy&gpu=webgpu` (the dragon isle's beach) and `/?scenario=seaBattle&gpu=webgpu` (the open sea, the frigates mirrored); compare each with the same link without `&gpu=webgpu`.
    - *Note:* Not drawn on WebGPU yet (gpuPath.json notPorted): the ships' own foam and wakes, the spray's foam spots, the wet sand the swash leaves, the scene seen through the water. If the sea is missing or black, the console's `stageGpu().errors` or the warnings name it.
    - **Answer:** Does the shore on WebGPU look like the WebGL one (the breakers, the swash and its foam, the shallows' colour, the mirror)? What differs most?
-582. <a id="check-feat-332-23"></a>**Weathered walls, roofs and the light indoors on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3D — [http://localhost:5174/?bench=teaser-house&tier=high&gpu=webgpu](http://localhost:5174/?bench=teaser-house&tier=high&gpu=webgpu)
+583. <a id="check-feat-332-23"></a>**Weathered walls, roofs and the light indoors on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3D — [http://localhost:5174/?bench=teaser-house&tier=high&gpu=webgpu](http://localhost:5174/?bench=teaser-house&tier=high&gpu=webgpu)
    - Open the link and the same without `&gpu=webgpu` in a second tab (WebGL2): the house's walls dirtier at their foot and in the joints, moss on the tops of walls and on the roof's tiles where they face up, the same on both tabs.
    - A large wall or the roof from a little way off: no visible repeat of the texture; brighter and darker, warmer and cooler patches, a stain here, a bleached patch there, as on WebGL2.
    - `/?bench=house-windows&tier=high&gpu=webgpu`: inside under the roof the walls' shade is grey-warm, not the sky's blue, as on WebGL2; the panes still bright.
    - `/?bench=city-street&tier=high&gpu=webgpu`: the paving's and the ground's layers meet in a narrow band by their stones and cracks, as on WebGL2 (the paving's parallax depth is still WebGL's only).
    - *Note:* The lead's bench first: `node scripts/lookBench.mjs --label wgpu3d-webgl --gpu` and `--label wgpu3d-webgpu --webgpu` on teaser-house, house-windows and city-street.
    - **Answer:** Do the walls, roofs and indoor shade look the same on WebGPU as on WebGL2 (what differs most)?
-583. <a id="check-feat-332-9"></a>**The harbour on WebGPU: the world drawn, not black** · [FEAT-332](#feat-332) · WP-GPUWORLD — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
+584. <a id="check-feat-332-9"></a>**The harbour on WebGPU: the world drawn, not black** · [FEAT-332](#feat-332) · WP-GPUWORLD — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
    - The page as linked: the harbour, its water, boats and people drawn (not a black view); the console free of `Render pipeline creation failed`, `getNodeType` and `sample count` errors.
    - Graphics › Quality from ultra down to low and back: the view stays drawn at every step.
    - Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.
    - **Answer:** Is the world drawn on WebGPU in all three (where not: which page, which quality, the first console error)?
-584. <a id="check-feat-332-22"></a>**The figure's skin and clothes on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3C — [http://localhost:5174/human.html?quality=high&head=ict&dist=1&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=1&stagegpu=webgpu)
+585. <a id="check-feat-332-22"></a>**The figure's skin and clothes on WebGPU** · [FEAT-332](#feat-332) · WP-WGPU3C — [http://localhost:5174/human.html?quality=high&head=ict&dist=1&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=1&stagegpu=webgpu)
    - Open the link and the same with `&stagegpu=webgl` in a second tab (WebGL2). The corner says `WebGPU · <your GPU>` on the first.
    - His face close up on both: the skin's pores and fine grain (more on the nose and cheeks), the forehead and nose a little shinier, the red glow at a shadow's edge (under the nose, along the jaw), the ears glowing red with the light behind them; the same on both tabs.
    - His clothes (the period dress): the coat's and breeches' weave, the folds, the seams at the shoulder and cuff, buttons and gold lace where he has them, a soft sheen on the cloth; not the flat single colours WebGPU drew before.
    - The Rig (`/rig.html?stagegpu=webgpu`) against `/rig.html`: the soldier's camouflage patches, the carrier's webbing rows, the boots' laces, the helmet's speckle.
    - *Note:* The lead's shots first: human.html and the Rig with `&stagegpu=webgpu` and without. Not on WebGPU yet (gpuPath.json notPorted): the SSS pass (the skin a little harder close up), the tendons, age blotches, the body's scars and bruises, the weather's masks on the clothes, tattoos by picture, the garments' thickness and the jiggle. If he is black or missing, the console's `stageGpu().errors` names it.
    - **Answer:** Do the skin and the clothes on WebGPU look like WebGL2's (what differs most: the pores, the shadow's red edge, the cloth)?
-585. <a id="check-feat-374-3"></a>**The strands' lines on long hair over a turned neck** · [FEAT-374](#feat-374) · WP-HAIRSTRAND2 — [http://localhost:5174/human.html?quality=high&head=ict&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9&strands=1](http://localhost:5174/human.html?quality=high&head=ict&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9&strands=1)
+586. <a id="check-feat-374-3"></a>**The strands' lines on long hair over a turned neck** · [FEAT-374](#feat-374) · WP-HAIRSTRAND2 — [http://localhost:5174/human.html?quality=high&head=ict&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9&strands=1](http://localhost:5174/human.html?quality=high&head=ict&hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9&strands=1)
    - The page as linked: his head turned far on his neck, the 🧵 Strands panel open, the blue lines over his hair.
    - Below the nape the lines lie on the hair as it hangs over his shoulder and back (they were drawn as if his neck were straight, off to one side of the hair).
    - Again with &neck=-1.2,0,0 and &neck=0,0.5,0 (looking up): the lines stay on the hair.
    - Pick a line low on his back and drag it: it moves with the pointer, its lock growing again there.
    - **Answer:** Do the strands' lines lie on his long hair when his head is turned, and does a drag low on his back move the lock you pulled?
-586. <a id="check-feat-374-4"></a>**Mirrored edits, and short hair's guides** · [FEAT-374](#feat-374) · WP-HAIRSTRAND2 — [http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40](http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40)
+587. <a id="check-feat-374-4"></a>**Mirrored edits, and short hair's guides** · [FEAT-374](#feat-374) · WP-HAIRSTRAND2 — [http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40](http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40)
    - The page as linked: ⇋ Mirror ticked, a strand picked (yellow), its clump orange and the strands across the middle of his head orange too.
    - Drag the picked strand out to the side: the one across his head moves the other way, both locks growing again; Thickness and ↺ Reset change both.
    - Untick ⇋ Mirror: one side alone again.
    - With &hair=short: short lines all over his scalp, one per guide. Pick one, Clump 25 mm, drag its tip back: the short hair there is combed back; ＋ Longer twice: it is longer there.
    - **Answer:** Do mirrored edits come out the same on both sides, and does combing or lengthening short hair's guides change his short hair where you did it?
-587. <a id="check-feat-332-8"></a>**The harbour on WebGPU: the quay grey paving and the sea green-blue, as on WebGL** · [FEAT-332](#feat-332) · WP-GPUWORLD2 — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
+588. <a id="check-feat-332-8"></a>**The harbour on WebGPU: the quay grey paving and the sea green-blue, as on WebGL** · [FEAT-332](#feat-332) · WP-GPUWORLD2 — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
    - The page as linked, beside the same link without `&gpu=webgpu` in a second tab.
    - The quay: grey worn concrete paving with its joints and stains, not white; the far ground lit and textured; the water green-blue, not white.
    - The console: no `skipped MeshStandardMaterial` (uniform buffers) message.
    - *Note:* The lead's headless Edge shots first (Radeon 780M), WebGPU against WebGL.
    - **Answer:** Do the quay, the ground and the water look like the WebGL tab (if not: what is still white or blotched, and where)?
-588. <a id="check-feat-375-3"></a>**A smirk and one raised brow** · [FEAT-375](#feat-375) · WP-EMOTE2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&expr=smirk](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&expr=smirk)
+589. <a id="check-feat-375-3"></a>**A smirk and one raised brow** · [FEAT-375](#feat-375) · WP-EMOTE2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&expr=smirk](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&expr=smirk)
    - The page as linked: his left mouth corner (on your right) up, its cheek a little raised, the other corner level; a dimple on that side only.
    - With &expr=skeptical: his left brow (on your right) raised high, the other drawn down, that eye a little narrowed.
    - Press joy, then calm, then fear: they look as they did before (both sides the same).
    - **Answer:** Does the smirk lift one corner only and the skeptical face raise one brow only, on his left (what would you change: how far, the other side)?
-589. <a id="check-feat-375-4"></a>**One side dragged alone; an emotion's life and shapes edited** · [FEAT-375](#feat-375) · WP-EMOTE2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMirror=0](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMirror=0)
+590. <a id="check-feat-375-4"></a>**One side dragged alone; an emotion's life and shapes edited** · [FEAT-375](#feat-375) · WP-EMOTE2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMirror=0](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMirror=0)
    - ✎ Emotions is open on joy with ⇔ Mirror off: under the channels, a slider for each side (corner · his left …).
    - Drag his right mouth corner down: only that corner goes down, the other keeps joy's smile; ⇔ Mirror on and drag a brow: both brows move.
    - Under Life, tears to 0.6: tears run while joy is shown; ease to 1: pressing calm, then joy, the face goes to it slowly.
@@ -2947,156 +2952,156 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Reload: joy (tweaked) keeps all of it; ↺ Revert: joy as before.
    - In the Rig's 😀 Face, 🎬 Face test, ✎ Emotions: the same ⇔ Mirror, Life and Shapes.
    - **Answer:** Does one side move alone with the mirror off, and do the life, ease and shapes you set stay as that emotion until ↺ Revert?
-590. <a id="check-feat-379-9"></a>**An old man's skin, a wound, a scar and bruises on the WebGPU path** · [FEAT-379](#feat-379) · WP-GPUMARKS2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&skinAge=0.9&fatness=0.1&dist=1.4&pitch=-5&wound=armR:1;armL:0&bruises=torso:0,head:0.7&stagegpu=webgpu](http://localhost:5174/human.html?n=1&body=male&dress=gym&skinAge=0.9&fatness=0.1&dist=1.4&pitch=-5&wound=armR:1;armL:0&bruises=torso:0,head:0.7&stagegpu=webgpu)
+591. <a id="check-feat-379-9"></a>**An old man's skin, a wound, a scar and bruises on the WebGPU path** · [FEAT-379](#feat-379) · WP-GPUMARKS2 — [http://localhost:5174/human.html?n=1&body=male&dress=gym&skinAge=0.9&fatness=0.1&dist=1.4&pitch=-5&wound=armR:1;armL:0&bruises=torso:0,head:0.7&stagegpu=webgpu](http://localhost:5174/human.html?n=1&body=male&dress=gym&skinAge=0.9&fatness=0.1&dist=1.4&pitch=-5&wound=armR:1;armL:0&bruises=torso:0,head:0.7&stagegpu=webgpu)
    - In Edge (WebGPU on): the same link without &stagegpu=webgpu beside it (WebGL).
    - His skin aged on both: faint brownish blotches on the arms and chest, the wrists' tendons at their fronts.
    - On his right upper arm a fresh wound: a dark wet red line, glossy and sunk in; on the left one an old scar: a pale, slightly raised line; a dark red-purple bruise low on his chest and a yellowing one at his temple.
    - Then &neck=0.9,0,0.3 (and &dist=0.7): the creases on the side of his neck he turns to, on both.
    - **Answer:** Do the age, the wound, the scar, the bruises and the neck's creases look the same on WebGPU as on WebGL?
-591. <a id="check-feat-373-3"></a>**The lipstick and the chapping on the lips' own outline** · [FEAT-373](#feat-373) · WP-LIPS3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.28&cy=-0.035&lipstick=0.85&lipstickColor=a0182a&chapped=0.7](http://localhost:5174/human.html?quality=high&head=ict&dist=0.28&cy=-0.035&lipstick=0.85&lipstickColor=a0182a&chapped=0.7)
+592. <a id="check-feat-373-3"></a>**The lipstick and the chapping on the lips' own outline** · [FEAT-373](#feat-373) · WP-LIPS3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.28&cy=-0.035&lipstick=0.85&lipstickColor=a0182a&chapped=0.7](http://localhost:5174/human.html?quality=high&head=ict&dist=0.28&cy=-0.035&lipstick=0.85&lipstickColor=a0182a&chapped=0.7)
    - Close on his mouth: the lipstick fills the lips to their own border, the cupid's bow's two peaks on the upper lip and the lower lip down to its edge, not an oval round the mouth; the border soft but clear, none on the philtrum or the chin.
    - The cracks and flakes of the chapping on the same lips, out to the lower lip's border.
    - Press joy (a smile), then shout (jaw open): the colour stays on the lips as they move.
    - The same link with &stagegpu=webgpu: the same outline.
    - **Answer:** Does the colour follow the lips' own shape (where would you move the border: the upper lip's higher or lower, the lower lip's)?
-592. <a id="check-feat-332-3"></a>**The sailor's shirt and waistcoat on WebGPU: the weave, the seams, the relief, as on WebGL** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/human.html?n=1&dist=1&stagegpu=webgpu](http://localhost:5174/human.html?n=1&dist=1&stagegpu=webgpu)
+593. <a id="check-feat-332-3"></a>**The sailor's shirt and waistcoat on WebGPU: the weave, the seams, the relief, as on WebGL** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/human.html?n=1&dist=1&stagegpu=webgpu](http://localhost:5174/human.html?n=1&dist=1&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).
    - The shirt and the waistcoat close: the cloth's weave and its fine relief catching the light, the seams turned in with their stitches, the soft wrinkles; the waistcoat's fitted cloth not flat or plastic; nothing flickering in streaks as he moves.
    - The console: no `skipped` (uniform buffers) message, no TSL warning.
    - *Note:* The lead's headless Edge shots first (Radeon 780M), WebGPU against WebGL.
    - **Answer:** Does the cloth look the same on WebGPU as on WebGL (if not: which garment, and what is flatter or different)?
-593. <a id="check-feat-332-4"></a>**A wet, sweating figure on WebGPU: his clothes darker where wet, the sweat's patches** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/human.html?n=1&dist=1.4&bodyWet=0.8&sweat=0.7&stagegpu=webgpu](http://localhost:5174/human.html?n=1&dist=1.4&bodyWet=0.8&sweat=0.7&stagegpu=webgpu)
+594. <a id="check-feat-332-4"></a>**A wet, sweating figure on WebGPU: his clothes darker where wet, the sweat's patches** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/human.html?n=1&dist=1.4&bodyWet=0.8&sweat=0.7&stagegpu=webgpu](http://localhost:5174/human.html?n=1&dist=1.4&bodyWet=0.8&sweat=0.7&stagegpu=webgpu)
    - In Edge: the page as linked, beside the same link without `&stagegpu=webgpu`.
    - His shirt darker and glossier where wet, the sweat's dark patches at the armpits, the chest's middle and the back; his bare skin wet as before.
    - Then in the game in snow (`/?bench=snow-far&tier=high&gpu=webgpu` against the same without): the people's shoulders and caps white where the snow lies, their clothes darker where wet.
    - **Answer:** Are the wet, the sweat and the snow on the clothes the same on WebGPU as on WebGL?
-594. <a id="check-feat-332-5"></a>**A hit shirt on WebGPU: the hole cut out, its edge frayed, the blood soaked in** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
+595. <a id="check-feat-332-5"></a>**A hit shirt on WebGPU: the hole cut out, its edge frayed, the blood soaked in** · [FEAT-332](#feat-332) · WP-WGPU3E — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
    - The Rig as linked, a soldier or a man in a shirt on the stage: ⚛ Physics, 💥 Hit with the rifle bullet, click his chest.
    - A hole through the shirt (his skin or the wound seen through it), its edge dark and ragged, the blood on the shirt round it; then the knife at his arm: a slit in the sleeve.
    - The same in a second tab without `&gpu=webgpu`.
    - **Answer:** Are the holes cut and the blood on the cloth the same on WebGPU as on WebGL?
-595. <a id="check-feat-364-6"></a>**The wash on the Rig's stage: the dragon taking off over dust** · [FEAT-364](#feat-364) · WP-WASH3 — [http://localhost:5174/?mode=rig&dragon=1&dact=takeoff](http://localhost:5174/?mode=rig&dragon=1&dact=takeoff)
+596. <a id="check-feat-364-6"></a>**The wash on the Rig's stage: the dragon taking off over dust** · [FEAT-364](#feat-364) · WP-WASH3 — [http://localhost:5174/?mode=rig&dragon=1&dact=takeoff](http://localhost:5174/?mode=rig&dragon=1&dact=takeoff)
    - The dragon on the Rig takes off (Environment: on land, clear): as it lifts off and climbs, brown dust puffs blown out from under it along the ground in a ring, pulsing with its downstrokes; none once it is high up, none while it stands.
    - View › Ground on, its soil grass: leaves tossed out instead; snow: white powder; mud or wet ground (or the weather rain): nothing.
    - Environment on the sea: white spray off the water under it while it is low; in the air or in space: nothing at all.
    - **Answer:** Does the Rig's dragon blow the stage's dust, leaves, snow or spray out from under it as in the world, and only while it flies?
-596. <a id="check-feat-364-7"></a>**A gliding dragon's wake: its trailing vortices in smoke and snow** · [FEAT-364](#feat-364) · WP-WASH3 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
+597. <a id="check-feat-364-7"></a>**A gliding dragon's wake: its trailing vortices in smoke and snow** · [FEAT-364](#feat-364) · WP-WASH3 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
    - When the dragon flies back over the snow, low (~50–60 s): behind it, the powder lifted in two lanes either side of its track, a little after it has gone, blown out from between them as the pair sinks onto the snow and spreads.
    - In a scene with smoke (/?scenario=dragonSiege, the castle burning): a dragon cruising through the smoke leaves it curled in two counter-rotating rolls behind its wingtips, sinking and fading over some seconds.
    - Birds (/?scenario=aviary): a gull or a crow gliding leaves a faint wake only; the songbirds none.
    - **Answer:** Do the dragon's wingtip vortices show in the smoke and on the snow as you expect (their strength, how long they last)?
-597. <a id="check-feat-332-7"></a>**The harbour on WebGPU: no red haze of sparks, the scene as on WebGL** · [FEAT-332](#feat-332) · WP-GPUWORLD3 — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
+598. <a id="check-feat-332-7"></a>**The harbour on WebGPU: no red haze of sparks, the scene as on WebGL** · [FEAT-332](#feat-332) · WP-GPUWORLD3 — [http://localhost:5174/?scenario=harbour&gpu=webgpu](http://localhost:5174/?scenario=harbour&gpu=webgpu)
    - The page as linked, beside the same link without `&gpu=webgpu` in a second tab.
    - The whole view drawn as the WebGL tab: no dark red haze, no bright coloured sparks along the edges; a glint on wet ground or metal may show as a small white point.
    - The quay grey paving as on WebGL, not white; the console: no `tslMaterials: … fell back to three's node material` error (if there is one, copy it).
    - Again with `/?scenario=wildlife&gpu=webgpu` and `/?bench=teaser-house&gpu=webgpu`.
    - *Note:* The lead's headless Edge shots first (Radeon 780M), WebGPU against WebGL.
    - **Answer:** Does each WebGPU view look like its WebGL tab (if sparks or haze stay: on which surface, and do they move with the camera)?
-598. <a id="check-feat-376-3"></a>**The sculpted head's close-up teeth turned, shifted and missing** · [FEAT-376](#feat-376) · WP-TEETH3 — [http://localhost:5174/human.html?quality=high&head=sculpted&teethClose=1&dist=0.32&cy=-0.03&jaw=0.6&tooth=8:1,0,0.6,0,0.4&missing=3](http://localhost:5174/human.html?quality=high&head=sculpted&teethClose=1&dist=0.32&cy=-0.03&jaw=0.6&tooth=8:1,0,0.6,0,0.4&missing=3)
+599. <a id="check-feat-376-3"></a>**The sculpted head's close-up teeth turned, shifted and missing** · [FEAT-376](#feat-376) · WP-TEETH3 — [http://localhost:5174/human.html?quality=high&head=sculpted&teethClose=1&dist=0.32&cy=-0.03&jaw=0.6&tooth=8:1,0,0.6,0,0.4&missing=3](http://localhost:5174/human.html?quality=high&head=sculpted&teethClose=1&dist=0.32&cy=-0.03&jaw=0.6&tooth=8:1,0,0.6,0,0.4&missing=3)
    - The old sculpted head, mouth open: his left upper central incisor (slot 8) turned, standing out of the row and a little longer; the tooth beside the other front one (strip 3) gone, a dark gap.
    - &crooked=1&uneven=1: every tooth a little turned and of a different length, the front ones most, as the realistic head's (&head=ict).
    - &teethPreset=crowded: the crowded set's turned front teeth on the sculpted head too.
    - **Answer:** Do the sculpted head's teeth turn and shift as the realistic head's do, none through the lips or gums?
-599. <a id="check-feat-376-4"></a>**A missing tooth darkens only itself; a tooth picked by a click** · [FEAT-376](#feat-376) · WP-TEETH3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10)
+600. <a id="check-feat-376-4"></a>**A missing tooth darkens only itself; a tooth picked by a click** · [FEAT-376](#feat-376) · WP-TEETH3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10)
    - The realistic head, mouth open, turned: the back premolar on his right of each row gone; the molars behind it white as the rest (they used to go dark with it).
    - Click a front tooth in his open mouth: the corner says which (Upper 8 of 16 …); click the lips: no tooth.
    - In the Rig's 😀 Face tab with the mouth open (a preview expression, or say a line and pause): click a tooth; the 🦷 Teeth group opens with it picked under A tooth of his own; turn it: that tooth moves.
    - **Answer:** Is only the missing tooth dark, and does a click pick the tooth you clicked?
-600. <a id="check-feat-332-6"></a>**The ICT head in the weather on WebGPU: rime on the beard and brows, snow on the head, the face wet, a tattoo by picture** · [FEAT-332](#feat-332) · WP-WGPU3F — [http://localhost:5174/human.html?head=ict&n=1&dist=0.9&snow=0.8&rime=0.8&wet=0.6&tattoo=neck&tattooScale=2&stagegpu=webgpu](http://localhost:5174/human.html?head=ict&n=1&dist=0.9&snow=0.8&rime=0.8&wet=0.6&tattoo=neck&tattooScale=2&stagegpu=webgpu)
+601. <a id="check-feat-332-6"></a>**The ICT head in the weather on WebGPU: rime on the beard and brows, snow on the head, the face wet, a tattoo by picture** · [FEAT-332](#feat-332) · WP-WGPU3F — [http://localhost:5174/human.html?head=ict&n=1&dist=0.9&snow=0.8&rime=0.8&wet=0.6&tattoo=neck&tattooScale=2&stagegpu=webgpu](http://localhost:5174/human.html?head=ict&n=1&dist=0.9&snow=0.8&rime=0.8&wet=0.6&tattoo=neck&tattooScale=2&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).
    - The beard and brows frosted white-grey (rime), the top of the head and the brow's upward faces white where the snow lies, the face's skin darker and glossier with beads where wet, the rose on the side of his neck reaching to the jaw: the same on both.
    - The console: no `skipped` (uniform buffers) message, no TSL warning.
    - *Note:* The lead's headless Edge shots first, WebGPU against WebGL.
    - **Answer:** Are the rime, the snow, the wet face and the tattoo on the ICT head the same on WebGPU as on WebGL (if not: which, and how it differs)?
-601. <a id="check-feat-377-6"></a>**The Rig: shift-drag his cheek or lip and it springs back; Hit it and the tools as before** · [FEAT-377](#feat-377) · WP-HEADCLOTH3 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
+602. <a id="check-feat-377-6"></a>**The Rig: shift-drag his cheek or lip and it springs back; Hit it and the tools as before** · [FEAT-377](#feat-377) · WP-HEADCLOTH3 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
    - The selected man with his realistic head, his face framed. Hold Shift and drag his cheek out or his lower lip down: the skin comes with the mouse (the view does not turn), stretching round the point; let go, it springs back and wobbles a little before it settles.
    - Without Shift, a drag turns the view as before; turn on ✋ Pull the cloth (Clips): a plain drag on his face pulls the skin, a drag on a garment still pulls the garment.
    - Right-click a hit zone on his body: the Hit it menu as before; the physics tools (Hit, Push, Splat) work as before.
    - &skinPull=0,-0.06,0.112,0,-0.01,0.02 on the link holds his lower lip pulled out and down (the shot).
    - **Answer:** In the Rig, does shift-drag pull his face's skin and let it spring back, with Hit it and the other tools unchanged?
-602. <a id="check-feat-377-7"></a>**human.html: a lip pulled toward the teeth stops in front of them** · [FEAT-377](#feat-377) · WP-HEADCLOTH3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.06,0.112,0,0,-0.04](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.06,0.112,0,0,-0.04)
+603. <a id="check-feat-377-7"></a>**human.html: a lip pulled toward the teeth stops in front of them** · [FEAT-377](#feat-377) · WP-HEADCLOTH3 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.06,0.112,0,0,-0.04](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.06,0.112,0,0,-0.04)
    - His lower lip held pulled 4 cm straight in: it flattens against his front teeth and does not go through them (no tooth shows through the lip, no lip inside the mouth).
    - Shift-drag his lip or cheek inward yourself and let go: it springs back without passing through the teeth on the way.
    - Without a pull his mouth looks exactly as before.
    - **Answer:** Does a lip pulled inward stay in front of his teeth, and spring back without passing through them?
-603. <a id="check-feat-363-17"></a>**The city's inner walls as thick as they are, near and far** · [FEAT-363](#feat-363) · WP-STUDS4 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
+604. <a id="check-feat-363-17"></a>**The city's inner walls as thick as they are, near and far** · [FEAT-363](#feat-363) · WP-STUDS4 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
    - Both surfaces in turn (Game menu › Surface: Smooth, then Cubes). Break an outer wall of a building (a car, or a grenade) and look in: its inner stud walls stand 15-20 cm thick, not a 25 mm card in the middle of a 25 cm block; their two faces flat, no gap between the skins showing.
    - Walk back until the building is over 60 m off (the smooth surface's coarse chunks): the inner walls still about that thick, no jump where far turns near.
    - Punch a hole in one inner wall: the hole's cells go, the wall round it stays its thickness.
    - **Answer:** Do the inner walls look as thick as real partitions, near and far (what would you change: thicker, the hole's edge)?
-604. <a id="check-feat-379-10"></a>**Short body hairs close up, over the painted hair, on both renderers** · [FEAT-379](#feat-379) · WP-BODYHAIR — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.8&pitch=-5&bodyHair=1](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.8&pitch=-5&bodyHair=1)
+605. <a id="check-feat-379-10"></a>**Short body hairs close up, over the painted hair, on both renderers** · [FEAT-379](#feat-379) · WP-BODYHAIR — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.8&pitch=-5&bodyHair=1](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.8&pitch=-5&bodyHair=1)
    - Close (as linked): fine single hairs, a few mm to ~2 cm, lying along his forearms towards the hands, down the shins, on the chest's middle down and a little outward, curled in the armpits, over the painted haze; none on the hands, the face, under the shorts.
    - Orbit and let him move: the hairs stay on the skin as his arms bend (none floating off, none sticking out more than a millimetre or two).
    - Then &dist=4: the hairs gone (only the painted haze); &quality=low: none close up either.
    - Then &bodyHair=0: none; &body=female&bodyHair=1: a few fine hairs on the arms and legs only.
    - The same link with &stagegpu=webgpu: the same hairs.
    - **Answer:** Do the short hairs read as body hair over the paint (what would you change: longer, more, finer, darker), follow him as he moves, and look the same on WebGPU?
-605. <a id="check-feat-376-5"></a>**On WebGPU too a missing tooth darkens only itself** · [FEAT-376](#feat-376) · WP-TEETH4 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10&stagegpu=webgpu)
+606. <a id="check-feat-376-5"></a>**On WebGPU too a missing tooth darkens only itself** · [FEAT-376](#feat-376) · WP-TEETH4 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10&stagegpu=webgpu)
    - The realistic head on the WebGPU path, mouth open, turned: the back premolar on his right of each row gone; the three molars behind it white as the rest (they used to go dark with it on this path).
    - In Edge (WebGPU on); beside it the same link without &stagegpu=webgpu (WebGL): the teeth look the same.
    - **Answer:** On WebGPU, is only the missing tooth dark, as on WebGL?
-606. <a id="check-feat-363-18"></a>**The city's inner walls at their corners and T-joins, and a fallen lump of one** · [FEAT-363](#feat-363) · WP-STUDS5 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
+607. <a id="check-feat-363-18"></a>**The city's inner walls at their corners and T-joins, and a fallen lump of one** · [FEAT-363](#feat-363) · WP-STUDS5 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
    - Both surfaces in turn (Game menu › Surface: Smooth, then Cubes). Break an outer wall of a building (a car, or a grenade) and look in where two inner walls meet (a corner of a room, a wall joining another): the corner as thick as the walls, its outer faces in line with theirs, no thin card or 25 cm block at the joint (the room's inner corner may show a small 5 cm fillet).
    - Walk back until the building is over 60 m off: the joints still about the walls' thickness, no jump where far turns near.
    - Knock a lump out of an inner wall so it falls and comes to rest upright or on its side square to the street: it stays as thick as the wall; one that lands at a slant looks like a thin card, as before.
    - **Answer:** Do the corners and joins of the inner walls look solid and as thick as the walls, near and far, and does a square-landed lump keep its thickness?
-607. <a id="check-feat-332-1"></a>**The inside of the open mouth on WebGPU: dark red, not black, as on WebGL** · [FEAT-332](#feat-332) · WP-MOUTHGPU — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu)
+608. <a id="check-feat-332-1"></a>**The inside of the open mouth on WebGPU: dark red, not black, as on WebGL** · [FEAT-332](#feat-332) · WP-MOUTHGPU — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).
    - The jaw open: behind the teeth the mouth's walls, gums and tongue a dark red-pink, darker towards the back, the gaps of the missing teeth showing it; the teeth as before.
    - **Answer:** Does the inside of the mouth look the same on WebGPU as on WebGL (if not: lighter, darker, which part)?
-608. <a id="check-feat-332-2"></a>**The tongue behind the teeth on WebGPU, and the mouth's debug views** · [FEAT-332](#feat-332) · WP-MOUTHGPU2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu)
+609. <a id="check-feat-332-2"></a>**The tongue behind the teeth on WebGPU, and the mouth's debug views** · [FEAT-332](#feat-332) · WP-MOUTHGPU2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).
    - Behind the teeth: the tongue's top a wet pink-red, darker towards its root, the walls a darker red round it; not black.
    - If still dark: the same link with `&mouthDbg=albedo`, then `light`, `indirect`, `ao`, `normal`, `id` (one shot each): which of them shows the inside black, and what colour the pale tooth on the right is in `id` (red: the mouth's inside, white: a tooth, grey: another part).
    - **Answer:** Is the inside of the mouth dark red-pink on WebGPU as on WebGL? If not, which debug view is black there, and what is the pale tooth in the id view?
-609. <a id="check-feat-215-5"></a>**The goats' short quick steps and their bound** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture&walk=1](http://localhost:5174/?project=pasture&walk=1)
+610. <a id="check-feat-215-5"></a>**The goats' short quick steps and their bound** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture&walk=1](http://localhost:5174/?project=pasture&walk=1)
    - Find the goats by the two boulders at the wood's west end and walk up to them till they run.
    - Walking and trotting they take short quick steps, quicker than the sheep's, heads up.
    - Running they bound: the hind feet land together, then the front feet together, the body springing up; no gallop. Going up onto a boulder or a steep bank they bound too.
    - **Answer:** Do the goats walk, trot and bound like goats?
-610. <a id="check-feat-215-6"></a>**The fox's level trot, its tail held out** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture&walk=1](http://localhost:5174/?project=pasture&walk=1)
+611. <a id="check-feat-215-6"></a>**The fox's level trot, its tail held out** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture&walk=1](http://localhost:5174/?project=pasture&walk=1)
    - Find the fox (it patrols its range at a trot, hunting mice).
    - It trots low and smooth, its body hardly bobbing, the diagonal legs moving together, its tail held out behind it, not hanging.
    - Scared, it gallops: the legs go round in turn (left hind, right hind, right fore, left fore), the tail streaming out.
    - **Answer:** Does the fox trot and gallop like a fox, tail out?
-611. <a id="check-feat-215-7"></a>**A placed 📦 Goat, 📦 Red fox and 📦 Elephant, the elephant's trunk** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+612. <a id="check-feat-215-7"></a>**A placed 📦 Goat, 📦 Red fox and 📦 Elephant, the elephant's trunk** · [FEAT-215](#feat-215) · WP-BEASTGAIT — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - In Edit world, place a 📦 Goat, a 📦 Red fox and a 📦 Elephant from the library, then Play and let them walk and run.
    - The goat moves as a goat and the fox as a fox (as above), not as a sheep and a deer.
    - The elephant's trunk swings to and fro with its steps as it walks, and curls a little at its tip when it stands; the trunk's skin stays whole where it meets the face, and its feet do not drag the trunk.
    - **Answer:** Does each move as itself, and does the elephant's trunk swing and curl without tearing?
-612. <a id="check-aaa-2-1"></a>**The skin's SSS on WebGPU: soft skin, a sharp highlight, as on WebGL** · [AAA-2](#aaa-2) · WP-SKIN8 — [http://localhost:5174/human.html?quality=ultra&head=ict&dist=0.35&stagegpu=webgpu](http://localhost:5174/human.html?quality=ultra&head=ict&dist=0.35&stagegpu=webgpu)
+613. <a id="check-aaa-2-1"></a>**The skin's SSS on WebGPU: soft skin, a sharp highlight, as on WebGL** · [AAA-2](#aaa-2) · WP-SKIN8 — [http://localhost:5174/human.html?quality=ultra&head=ict&dist=0.35&stagegpu=webgpu](http://localhost:5174/human.html?quality=ultra&head=ict&dist=0.35&stagegpu=webgpu)
    - The page as linked (WebGPU, ultra: the SSS on): the shadow's edge on the cheek and under the nose soft and a little red, the highlight on the forehead and nose crisp.
    - The same with &stagegpu=webgl: about the same softness.
    - Both with &quality=low (no SSS): the skin harder at the shadow's edge, nothing else changed; the view not black and no dark box by the eyes on either path.
    - Orbit to three-quarters with the rim light behind: the ear's rim and lobe glow red on both paths.
    - **Answer:** Does WebGPU's skin look as soft as WebGL's at ultra and high (and harder at low), the highlight sharp, the ears glowing; anything black, blocky or flickering?
-613. <a id="check-aaa-2-2"></a>**No line across the upper chest where the head's neck meets the body** · [AAA-2](#aaa-2) · WP-SKIN8 — [http://localhost:5174/human.html?quality=high&head=ict&n=1&dist=1](http://localhost:5174/human.html?quality=high&head=ict&n=1&dist=1)
+614. <a id="check-aaa-2-2"></a>**No line across the upper chest where the head's neck meets the body** · [AAA-2](#aaa-2) · WP-SKIN8 — [http://localhost:5174/human.html?quality=high&head=ict&n=1&dist=1](http://localhost:5174/human.html?quality=high&head=ict&n=1&dist=1)
    - The page as linked (a bare-chested figure, head and shoulders): look at the base of the neck, the collarbones and the tops of the shoulders as the light moves (orbit round him).
    - The same with &stagegpu=webgpu.
    - In the Rig (/?mode=rig) with his chest bare: the same place close up.
    - **Answer:** Is the skin one surface across the neck's base (no soft line, no change of shine or colour, no brighter red edge), on both paths? Where not: front, sides or behind?
-614. <a id="check-aaa-23-8"></a>**A hand on the wall or the railing beside him** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=climbGym&walk=1&quality=high](http://localhost:5174/?scenario=climbGym&walk=1&quality=high)
+615. <a id="check-aaa-23-8"></a>**A hand on the wall or the railing beside him** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=climbGym&walk=1&quality=high](http://localhost:5174/?scenario=climbGym&walk=1&quality=high)
    - At the gym, a climber resting on his feet (no bench free) beside a wall or the railing: his hand flat on the wall at shoulder height, or closed round the railing's top, on that side.
    - A guard on a drawn round who halts at a waypoint beside a wall or a railing, standing easy (not looking round, not crouched): the same; as he walks on the hand comes off smoothly.
    - A voyage's crew waiting on the quay for the boat (`?scenario=fantasy`): a railing or a wall beside one: his hand on it.
    - No hand through the wall, none reaching for something a metre off.
    - **Answer:** Do people standing beside a wall or a railing lean a hand on it naturally, and let go smoothly?
-615. <a id="check-aaa-23-9"></a>**The frigate's crew holding the ladder's hand ropes** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=frigate&walk=1&quality=high](http://localhost:5174/?scenario=frigate&walk=1&quality=high)
+616. <a id="check-aaa-23-9"></a>**The frigate's crew holding the ladder's hand ropes** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=frigate&walk=1&quality=high](http://localhost:5174/?scenario=frigate&walk=1&quality=high)
    - Close by a companion ladder (up at the breaks to the quarterdeck and the forecastle, or down a hatch): watch a seaman go up and one come down.
    - His hands on the hand ropes either side, a little ahead of him, his left hand on his left; the hands come on as he steps onto it and off at the top or the foot.
    - Graphics › Feet and hands: Off: his clip's own arms, to compare.
    - **Answer:** Do the seamen hold the hand ropes going up and down the ladders, and does it look right?
-616. <a id="check-aaa-23-10"></a>**Your own hands, in third person** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=fantasy&walk=1&quality=high](http://localhost:5174/?scenario=fantasy&walk=1&quality=high)
+617. <a id="check-aaa-23-10"></a>**Your own hands, in third person** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=fantasy&walk=1&quality=high](http://localhost:5174/?scenario=fantasy&walk=1&quality=high)
    - Third person (H): open a door (E): your figure's right palm goes to it at the handle for half a second.
    - Stand still beside a wall (side on) for two seconds: your figure's hand goes flat on it; beside or facing a railing (a balcony, a quay): your hands on its top. Walk on: the hand comes off smoothly.
    - Aiming, reloading or crawling: not.
    - **Answer:** Do your figure's hands go to the door you open and to the wall or railing you stand by?
-617. <a id="check-aaa-23-11"></a>**Paws flat on a slope; feet held up a steep slope** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=petYard&walk=1&quality=high](http://localhost:5174/?scenario=petYard&walk=1&quality=high)
+618. <a id="check-aaa-23-11"></a>**Paws flat on a slope; feet held up a steep slope** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=petYard&walk=1&quality=high](http://localhost:5174/?scenario=petYard&walk=1&quality=high)
    - A dog or a cat standing on sloping ground facing up or down it: its paws flat on the ground (tilted with it), not on their toes or heels; walking, a lifted paw as the clip has it.
    - Walk your figure (third person) slowly up a steep slope: each foot stays put while it is down, until it lifts; no slide just before it lifts.
    - Graphics › Feet and hands: Off: the clips as they are (no feet on the ground, no hands, no paws turned); On at Graphics low: all of it on.
    - **Answer:** Are the paws flat on slopes, does your foot stay planted up a steep slope, and does the setting turn it all off and on?
-618. <a id="check-aaa-23-19"></a>**Dogs, cats and small animals with their paws on slopes and steps, close up only** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=petYard&walk=1&quality=high](http://localhost:5174/?scenario=petYard&walk=1&quality=high)
+619. <a id="check-aaa-23-19"></a>**Dogs, cats and small animals with their paws on slopes and steps, close up only** · [AAA-23](#aaa-23) · WP-ANIM3 — [http://localhost:5174/?scenario=petYard&walk=1&quality=high](http://localhost:5174/?scenario=petYard&walk=1&quality=high)
    - Walk up to a dog in the yard where the ground slopes or where it stands by a step, a kerb or a stone (within about 10 m): each of its four paws rests on the ground, none floating over it or sunk into it; on a slope its body tilts with it and its head stays up; its legs bend naturally (no knee bent backwards).
    - Do the same with a cat (and in `?scenario=wildlife&walk=1` a rabbit, a squirrel and the tiger; a mouse if you find one): the paws on the ground, the legs within what the animal can do.
    - Walk slowly away from a dog on a slope: past about 12 m (the far rungs) it eases back to its plain pose over a fifth of a second, no snap; walk back and it fits again.
@@ -3104,157 +3109,157 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - On low quality: the near animals still fit their paws (the rungs are shorter, so less far off).
    - Open the Rig (Object list › Creatures) on rig:deer, rig:tiger and animals' dog: each rig file now has a jointRanges section with a range beside each leg joint.
    - **Answer:** Do the dogs', cats' and small animals' paws stay on slopes and steps close up, easing off further away without a snap? Any paw floating, sunk or a leg bent oddly: which animal, where?
-619. <a id="check-aaa-12-6"></a>**The birch's, the beech's and the maple's own leaves; the spruce's own bark** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
+620. <a id="check-aaa-12-6"></a>**The birch's, the beech's and the maple's own leaves; the spruce's own bark** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
    - In the old wood, look up close into a birch: small toothed leaves hanging down its fine twigs, not the willow's narrow ones.
    - A beech: wavy-edged oval leaves in flat sprays along zigzag twigs; a maple (the pasture, ?project=pasture, has maples): five-lobed leaves, not the oak's.
    - An oak, a plane and a pine as before (the oak's lobed leaves, the pine's needle sprays).
    - Walk to a spruce or a fir (the mixed wood of a Terrain-mode forest, or place one in the editor) within 3 m: thin reddish-grey scales, not the pine's plates.
    - **Answer:** Does each of the three show its own leaves and the spruce its own bark (what would you change: leaf size, density, the bark's colour)?
-620. <a id="check-aaa-12-7"></a>**Moss by each tree's shade and side** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
+621. <a id="check-aaa-12-7"></a>**Moss by each tree's shade and side** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
    - Compare a tree in the middle of the wood with one at its edge or alone in the open: the shaded one's bole mossier, the open one's barer.
    - Walk round a mossy trunk: the moss mostly on its north side, leaning towards its neighbours where they stand close.
    - Set rain with a steady wind for a few days (the clock fast): the moss spreads, more on the side the rain comes from; a dry week: the open trees' moss browns first, the shaded ones' later.
    - Save the game, load it: the moss as it was.
    - **Answer:** Does the moss differ from tree to tree by its shade and side, follow the weather, and come back the same from a save?
-621. <a id="check-aaa-12-8"></a>**A felled tree's growths topple with it** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
+622. <a id="check-aaa-12-8"></a>**A felled tree's growths topple with it** · [AAA-12](#aaa-12) · WP-TREES3 — [http://localhost:5174/?scenario=oldWood&quality=high](http://localhost:5174/?scenario=oldWood&quality=high)
    - Fell the ivy-clad beech or the old oak (an explosive at its foot) from a few metres off: while it topples its ivy, moss cushions, fungi and lichen go down with the trunk, none left in the air and none vanishing until it lies.
    - Once it lies: they lie with it, the stump keeps its own.
    - **Answer:** Do the growths stay on the trunk the whole way down?
-622. <a id="check-aaa-11-1"></a>**The magpie and the mallard: their colours and sheen** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
+623. <a id="check-aaa-11-1"></a>**The magpie and the mallard: their colours and sheen** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
    - Walk up to the pair of magpies by the oak (west of the hedge) to a couple of metres.
    - Black and white: a black head, breast and back, a white belly and flanks, a white patch over each folded wing; the wings' black sheened blue, the long tail greenish as you move round it.
    - Then /?project=rescueTeam&quality=high: the four mallards on the pond (walk to its east bank, about 47, 38).
    - The drakes: a green-sheened head, a chestnut breast, grey flanks; the ducks mottled brown; on both a blue-purple patch with white edges on the wing; afloat low in the water, their legs not showing.
    - **Answer:** Do the magpie and the drake and duck read as those birds (the colours, the sheen where it should be), and do the ducks sit on the water as ducks do? What would you change?
-623. <a id="check-aaa-11-2"></a>**Hens fluttering up onto a perch, preening through a feather** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
+624. <a id="check-aaa-11-2"></a>**Hens fluttering up onto a perch, preening through a feather** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
    - Stand by the hens' yard (the fences at about 31, 11) and watch for a minute or two: now and then a hen flutters up onto the crate or the woodpile, sits there preening and looking round, and later flutters down again.
    - Walk up close to one preening: its head turned back into its folded wing, the beak drawn along one feather from its root to its tip, that feather lifted a little, then the next.
    - Shoot near a hen (or with ?dev, hurt one): a few of its feathers come off, drift down rocking, and lie on the ground a while before fading.
    - **Answer:** Does the flutter up and down look like a hen's (the wings, the arc), the preening like a bird drawing a feather through its beak, and the shed feathers like feathers? What would you change?
-624. <a id="check-aaa-11-3"></a>**The moult's gaps** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
+625. <a id="check-aaa-11-3"></a>**The moult's gaps** · [AAA-11](#aaa-11) · WP-BIRDS3 — [http://localhost:5174/?project=aviary&quality=high](http://localhost:5174/?project=aviary&quality=high)
    - In Edit world, set the crows' (or the magpies') Moult to mid; play and walk up to one on the ground.
    - A gap or a short new feather in each folded wing's primaries (the same place on both wings), a short one or a gap in the tail, the body a little patchy.
    - Set it to none: the plumage whole again.
    - **Answer:** Do the gaps read as a moulting bird (not as a fault in the drawing)? Too many, too few?
-625. <a id="check-aaa-24-7"></a>**A lamp's shaft in the fog, cut by what stands in front of it** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scenario=feast&quality=high&time=20:30](http://localhost:5174/?scenario=feast&quality=high&time=20:30)
+626. <a id="check-aaa-24-7"></a>**A lamp's shaft in the fog, cut by what stands in front of it** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scenario=feast&quality=high&time=20:30](http://localhost:5174/?scenario=feast&quality=high&time=20:30)
    - The feast hall at night (Weather › Fog a little, or the fire's smoke): stand where a lamp or a lantern that casts a shadow shines past a pillar, a beam or a man.
    - In the haze round the lamp a dark wedge behind the pillar or the man, the lit haze either side of it (the lamp's shaft carved); it moves when he moves.
    - At ultra the same with more lamps; at medium one lamp at most; Graphics › Volumetric fog off: none.
    - **Answer:** Does the haze round a lamp show the shadow of what stands in front of it, and does it move with it? Any flicker or blocky steps?
-626. <a id="check-aaa-24-8"></a>**Fog in a valley sits in the valley** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scene=riverPatrol&quality=high](http://localhost:5174/?scene=riverPatrol&quality=high)
+627. <a id="check-aaa-24-8"></a>**Fog in a valley sits in the valley** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scene=riverPatrol&quality=high](http://localhost:5174/?scene=riverPatrol&quality=high)
    - The river at dawn with fog (Weather › Fog up): go up a slope over the river and look down into the low ground.
    - The fog lies thicker over the river and the low ground and thins up the slopes; climbing higher, the valley's fog stays where it is (before, it rose with you to the level you stood on).
    - Walk on: no jump in the fog as you go (the map round you refilled every few metres).
    - **Answer:** Does the fog stay in the low ground and thin on the slopes, wherever you stand? Any jump as you walk?
-627. <a id="check-aaa-24-9"></a>**GTAO with bent normals: an eave's underside darker, the open wet street as before** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scenario=portCity&quality=high](http://localhost:5174/?scenario=portCity&quality=high)
+628. <a id="check-aaa-24-9"></a>**GTAO with bent normals: an eave's underside darker, the open wet street as before** · [AAA-24](#aaa-24) · WP-FOG2 — [http://localhost:5174/?scenario=portCity&quality=high](http://localhost:5174/?scenario=portCity&quality=high)
    - A street after rain: look under an eave, a balcony, a cart; then at a corner open to the sky.
    - Under the overhang a little darker than before (the light from above blocked), the corner open to the sky a little lighter; the wet street's reflection at a low angle as bright as before.
    - At medium (no AO) as before.
    - **Answer:** Are the undersides darker and the open street's reflections kept? Anything blotchy, haloed or too dark?
-628. <a id="check-aaa-1-7"></a>**The pupils widen with fear, anger and pain** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.35&expr=calm](http://localhost:5174/human.html?quality=high&head=ict&dist=0.35&expr=calm)
+629. <a id="check-aaa-1-7"></a>**The pupils widen with fear, anger and pain** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.35&expr=calm](http://localhost:5174/human.html?quality=high&head=ict&dist=0.35&expr=calm)
    - The page as linked: note the pupil size and the read-out's `pupil … mm` at the bottom.
    - Press `fear`: within a second the pupils widen (the read-out about 1.8 mm more); `anger` and `pain` widen them less; `calm` narrows them back.
    - The same with `&head=sculpted` (the base head) and with `&stagegpu=webgpu`.
    - **Answer:** Do the pupils widen visibly with fear (less with anger and pain) and go back with calm, on both paths? Too much or too little?
-629. <a id="check-aaa-1-8"></a>**A sad face that reads** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.4&expr=sad](http://localhost:5174/human.html?quality=high&head=ict&dist=0.4&expr=sad)
+630. <a id="check-aaa-1-8"></a>**A sad face that reads** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.4&expr=sad](http://localhost:5174/human.html?quality=high&head=ict&dist=0.4&expr=sad)
    - The page as linked: the inner ends of the brows raised, the outer ends lower, the mouth's corners down, the chin a little raised, the lids heavy and the eyes down.
    - Press `calm`, then `sad` again; compare with `crying` (the deeper one) and `worried`.
    - **Answer:** Does he look sad at a glance (not worried, not tired)? What would you change: the brows, the mouth, the lids?
-630. <a id="check-aaa-1-9"></a>**The mouth follows a vocal sound's sound** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.4](http://localhost:5174/human.html?quality=high&head=ict&dist=0.4)
+631. <a id="check-aaa-1-9"></a>**The mouth follows a vocal sound's sound** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.4](http://localhost:5174/human.html?quality=high&head=ict&dist=0.4)
    - The page as linked: click once in the page (the browser lets sound start after a click), then pick `laugh` in the 🔊 Vocal… menu: the laugh is heard and his mouth opens on each "ha" and shuts between them, in time with the sound.
    - Try `shout`, `cough`, `cry`; the read-out shows `voice …` while it plays.
    - With `&spell=0` the mouth follows the sound alone; type a line in the box and press Enter: no sound, the mouth moves by the spelling as before.
    - **Answer:** Does the mouth open and shut in time with what you hear (where not: late, too wide, too small)?
-631. <a id="check-aaa-1-10"></a>**His face answers whom he faces** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45)
+632. <a id="check-aaa-1-10"></a>**His face answers whom he faces** · [AAA-1](#aaa-1) · WP-FACELIFE — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45)
    - The page as linked: in the 🧑‍🤝‍🧑 Faces… menu pick `hostile` (anger, eased in over a second or two), `coward` (fear), `friend` (a slight smile), `friendDown` (sad), `wounded` (pain), `beast` (fear); the first item puts him back to calm, as slowly.
    - In a scene with soldiers (`/?scenario=` one with a squad, quality high): walk up to one who has seen you and look at his face close.
    - **Answer:** Does each answer read as meant, and is the ease in and out natural (too slow, too fast)?
-632. <a id="check-aaa-8-4"></a>**The impostors baked: albedo and normal-depth atlases for every kind and age class** · [AAA-8](#aaa-8) · WP-IMPOSTORS — [http://localhost:5174/tools/impostorBake.html?keys=oak-grown,pine-old](http://localhost:5174/tools/impostorBake.html?keys=oak-grown,pine-old)
+633. <a id="check-aaa-8-4"></a>**The impostors baked: albedo and normal-depth atlases for every kind and age class** · [AAA-8](#aaa-8) · WP-IMPOSTORS — [http://localhost:5174/tools/impostorBake.html?keys=oak-grown,pine-old](http://localhost:5174/tools/impostorBake.html?keys=oak-grown,pine-old)
    - In the repo: `node scripts/bakeImpostors.mjs --gpu` (about 36 trees; a dev server is started, or pass `--url http://localhost:5173`). It ends with "impostors: 36 written".
    - assets/impostors/ now has <kind>-<age>-f12.webp, -f12-n.webp, -f8.webp and -f8-n.webp for each, and manifest.json says "version": 2 with sets; the old <kind>-<age>.webp files are gone.
    - The page as linked: per tree four atlases, the albedo ones a grid of the tree seen from the side round to above (leaves in their own colour, not lit), the normal ones pink-green-blue tones of the same shapes.
    - **Answer:** Did the bake run (its last line, and how long), and do the atlases show each tree whole in every cell (none cut off, none empty)?
-633. <a id="check-aaa-8-5"></a>**Far trees lit by their baked normals, swaying, no pop** · [AAA-8](#aaa-8) · WP-IMPOSTORS — [http://localhost:5174/?bench=pasture&tier=low](http://localhost:5174/?bench=pasture&tier=low)
+634. <a id="check-aaa-8-5"></a>**Far trees lit by their baked normals, swaying, no pop** · [AAA-8](#aaa-8) · WP-IMPOSTORS — [http://localhost:5174/?bench=pasture&tier=low](http://localhost:5174/?bench=pasture&tier=low)
    - After the bake: the bench's pasture at tier=low (the trees past ~85 m on impostors): the far trees lit from the sun's side and darker away from it, as the near ones, not flat pictures.
    - In the pasture (/?scenario=pasture&quality=low), wind ~8 m/s: walk back from a tree until it is 90-120 m off: no pop as it changes to its impostor; far off it leans a little with the gusts.
    - Change the quality to medium and back (the impostors load again at their size): no tree missing for more than a moment.
    - Rename assets/impostors/manifest.json for a moment and reload: the far trees are cards (the fallback), nothing broken; then name it back.
    - **Answer:** Do the far trees read as lit trees matching the near ones (colour, brightness), sway a little, and switch without a pop? Anything dark, flat, or floating?
-634. <a id="check-aaa-14-4"></a>**Window glass mirrors the street on the screen** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=city&quality=high](http://localhost:5174/?scenario=city&quality=high)
+635. <a id="check-aaa-14-4"></a>**Window glass mirrors the street on the screen** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=city&quality=high](http://localhost:5174/?scenario=city&quality=high)
    - Stand in the street facing a row of shop windows at a slant.
    - The windows show the street, the parked cars and the people on the screen mirrored in them (stronger as you look along the façade), over the reflection they had before; where the mirrored thing is off the screen the window keeps its old reflection, with no hard edge between the two.
    - The room behind the glass is still seen through it; no doubled or shifted second reflection over it.
    - Graphics › Quality medium: the mirrored street gone from the glass (as before); back to high: it returns.
    - **Answer:** Do the windows mirror the street, blending softly into their old reflection, with the room still seen through?
-635. <a id="check-aaa-14-5"></a>**The sea mirrors the ships along its waves** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=seaBattle&quality=high](http://localhost:5174/?scenario=seaBattle&quality=high)
+636. <a id="check-aaa-14-5"></a>**The sea mirrors the ships along its waves** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=seaBattle&quality=high](http://localhost:5174/?scenario=seaBattle&quality=high)
    - Look across the sea at a frigate a few hundred metres off, the camera low.
    - Her hull and sails mirrored in the water under her, broken up by the waves (not a flat, still mirror), fading to the sky's reflection away from her.
    - Turn so she leaves the screen: her reflection goes with her softly, the planar mirror or the sky left.
    - Dive under the surface: from below, the surface as before.
    - **Answer:** Does the sea mirror the ships, broken by the waves, fading softly, unchanged from below?
-636. <a id="check-aaa-14-6"></a>**Ripples break the wet street's reflection; the hierarchical march finds what the linear one did** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=city&quality=ultra](http://localhost:5174/?scenario=city&quality=ultra)
+637. <a id="check-aaa-14-6"></a>**Ripples break the wet street's reflection; the hierarchical march finds what the linear one did** · [AAA-14](#aaa-14) · WP-SSR2 — [http://localhost:5174/?scenario=city&quality=ultra](http://localhost:5174/?scenario=city&quality=ultra)
    - Rain until the street is wet and the puddles ripple.
    - The mirrored façades in the wet asphalt and stone broken up by the surface's normal maps (cobbles, ripples), not a smooth mirror laid over a bumpy street.
    - Look along the street at the far end: the buildings there still reflected (the hierarchical march on high and ultra); no dots crawling, no holes where the old reflection reached.
    - If anything is missing, compare with `src/files/rules/ssr.json` tiers.ultra.march set to "linear" (a reload).
    - **Answer:** Is the wet street's reflection broken by its bumps and ripples, reaching as far as before, with no crawling dots?
-637. <a id="check-aaa-24-1"></a>**The pasture opens without the long freeze; the soldiers turn from stand-ins to themselves** · [AAA-24](#aaa-24) · WP-SHADERCOST — [http://localhost:5174/?scenario=pasture&shaderStats=1](http://localhost:5174/?scenario=pasture&shaderStats=1)
+638. <a id="check-aaa-24-1"></a>**The pasture opens without the long freeze; the soldiers turn from stand-ins to themselves** · [AAA-24](#aaa-24) · WP-SHADERCOST — [http://localhost:5174/?scenario=pasture&shaderStats=1](http://localhost:5174/?scenario=pasture&shaderStats=1)
    - Clear the browser's shader cache first (a fresh profile, or chrome://gpuclean / edge://gpuclean), then open the link and watch the console.
    - The first [shaderStats] line says whether KHR_parallel_shader_compile is there.
    - The page stays responsive while it loads (the loading screen's text moves, "compiling shaders (n)"); the soldiers show as plain-coloured stand-ins at first, then as themselves.
    - In the console the lines for operator (his body) and operator:kit (his kit): the kit's fragment far smaller and its compile in seconds; fire.shaderStats() prints the table.
    - Up close the rifle, helmet and pack look as before (colours, wear, the lens's glint, wet in rain, the red hit flash).
    - **Answer:** How long was the first load, what times did operator and operator:kit show, and did the kit look as before?
-638. <a id="check-aaa-24-2"></a>**The pasture never waits on the soldier's program: stand-ins first, then himself** · [AAA-24](#aaa-24) · WP-SHADERCOST2 — [http://localhost:5174/?scenario=pasture&shaderStats=1](http://localhost:5174/?scenario=pasture&shaderStats=1)
+639. <a id="check-aaa-24-2"></a>**The pasture never waits on the soldier's program: stand-ins first, then himself** · [AAA-24](#aaa-24) · WP-SHADERCOST2 — [http://localhost:5174/?scenario=pasture&shaderStats=1](http://localhost:5174/?scenario=pasture&shaderStats=1)
    - Clear the browser's shader cache first (a fresh profile, or edge://gpuclean), open the link and watch the console.
    - The first [shaderStats] line says KHR_parallel_shader_compile yes.
    - The operator lines: no "the page waited" over 1 s (none at all, or a few ms); one operator line (skinned), one operator:kit line, and the standIn:operator lines small (fragment a fraction of operator's, vertex a few thousand characters past three's own) and compiled in about a second.
    - Meanwhile the page stays responsive and the soldiers show as flat-coloured stand-ins in the right place and pose (their skin, clothes and kit each one colour, shadows on the ground), then turn into themselves.
    - Up close, once in, he looks as before (his face, camouflage, kit, the hit flash).
    - **Answer:** What did the operator, operator:kit and standIn:operator lines say (sizes, compile time, the page's wait), and did the stand-ins stand where he then stood?
-639. <a id="check-aaa-2-3"></a>**The harbour's terminal at high: lit rooms behind its windows, not black** · [AAA-2](#aaa-2) · WP-ROOMS — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
+640. <a id="check-aaa-2-3"></a>**The harbour's terminal at high: lit rooms behind its windows, not black** · [AAA-2](#aaa-2) · WP-ROOMS — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
    - The page as linked (the default view): the big terminal building in the middle at the top: its walls as at &quality=medium, its windows showing rooms (pale walls, a floor, now and then a table, a lamp or a person), the sky's reflection over them stronger at a glancing angle.
    - The same with &quality=medium: the walls the same colour as at high; only the windows differ.
    - Set the hour to night (the clock): most rooms dim, about a third with a lamp lit.
    - **Answer:** Is the terminal at high its medium colour with rooms in its windows (not black, no white streaks along the window rows), and by night a lamp in some? Anything over the wall between windows?
-640. <a id="check-aaa-2-4"></a>**The harbour at high: the terminal and the yard's bare steel not black; the sea's reflections as before** · [AAA-2](#aaa-2) · WP-DARKWALLS — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
+641. <a id="check-aaa-2-4"></a>**The harbour at high: the terminal and the yard's bare steel not black; the sea's reflections as before** · [AAA-2](#aaa-2) · WP-DARKWALLS — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
    - The page as linked (the default view): the terminal building in the middle at the top and the boxes in the yard beside it: their walls and tops lit as at &quality=medium (blue-grey, the sky in the steel), not near black.
    - The same with &quality=medium: compare the colours; only finer detail should differ.
    - Pan to the sea by the ship: its reflections (the ship, the cranes in its waves) as before WP-DARKWALLS; the browser console free of texture-unit warnings (THREE.WebGLTextures: Trying to use ... texture units).
    - Inside a closed building (walk into one, or the shed): its inside stays dark where no window lets light in.
    - **Answer:** At high, are the terminal and the yard's steel boxes lit like medium (not black)? If still dark: walls only, tops too, or only some materials (bare steel, plaster)? The sea's reflections fine, no texture-unit warning?
-641. <a id="check-aaa-23-12"></a>**A hand that stays on the door as it swings open** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?project=city&walk=1&quality=high](http://localhost:5174/?project=city&walk=1&quality=high)
+642. <a id="check-aaa-23-12"></a>**A hand that stays on the door as it swings open** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?project=city&walk=1&quality=high](http://localhost:5174/?project=city&walk=1&quality=high)
    - Watch a person walk to a closed door and open it (a city building's door, a house's in ?scenario=fantasy): his right palm goes to the door and stays on it as the leaf swings round on its hinge, turning with it, until it stops or he walks on through; then it comes off smoothly.
    - Third person (H): open a door (E): your figure's hand the same.
    - No hand left in the air where the door was, none dragged through the leaf.
    - **Answer:** Does the hand ride the swinging door and let go naturally?
-642. <a id="check-aaa-23-13"></a>**Your first-person hand on the door, the wall, the railing** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?scenario=fantasy&walk=1&quality=high](http://localhost:5174/?scenario=fantasy&walk=1&quality=high)
+643. <a id="check-aaa-23-13"></a>**Your first-person hand on the door, the wall, the railing** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?scenario=fantasy&walk=1&quality=high](http://localhost:5174/?scenario=fantasy&walk=1&quality=high)
    - First person with the rifle: open a door (E): your left hand leaves the handguard and goes towards the door (looking down you see it on the leaf as it swings), then back to the handguard.
    - Stand still beside a wall or a railing for two seconds: the left hand goes to it (within your arm: nothing a metre off); move: it comes back.
    - Aiming (right mouse), reloading or firing: the hand stays on the gun; the right hand and the rifle never move for it.
    - **Answer:** Does the first-person hand reach what you touch and come back to the gun cleanly?
-643. <a id="check-aaa-23-14"></a>**The shipyard's men on her ladders** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?project=frigateShipyard&walk=1&quality=high](http://localhost:5174/?project=frigateShipyard&walk=1&quality=high)
+644. <a id="check-aaa-23-14"></a>**The shipyard's men on her ladders** · [AAA-23](#aaa-23) · WP-ANIM4 — [http://localhost:5174/?project=frigateShipyard&walk=1&quality=high](http://localhost:5174/?project=frigateShipyard&walk=1&quality=high)
    - Watch a man of the yard climb her side at the entry port (the battens up from the quay or the boat) or a stage's ladder over her side: his hands on the rungs, hand over hand, his feet on the rungs under him, facing the hull both up and down.
    - A man going between her decks by a companion ladder: his hands on the hand ropes either side.
    - Graphics › Feet and hands: Off: the climb clip's own hands and feet, to compare.
    - **Answer:** Do the yard's men hold the rungs and stand on them as they climb?
-644. <a id="check-aaa-2-5"></a>**The harbour at high: the terminal lit with the bent normals and the specular occlusion both on** · [AAA-2](#aaa-2) · WP-DARKWALLS2 — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
+645. <a id="check-aaa-2-5"></a>**The harbour at high: the terminal lit with the bent normals and the specular occlusion both on** · [AAA-2](#aaa-2) · WP-DARKWALLS2 — [http://localhost:5174/?scenario=harbour&quality=high](http://localhost:5174/?scenario=harbour&quality=high)
    - The page as linked (the default view), after the scene has settled (up to 3 minutes): the terminal building in the middle at the top: its outer walls lit as at &quality=medium, not black.
    - The same with &quality=medium: compare; the high one may be a little darker in its corners and under its eaves, not over its open walls.
    - Orbit low and high round the terminal: no wall goes black as the view turns glancing; the creases (where a wall meets the ground or a roof) still darker than the open wall.
    - **Answer:** At high, is the terminal lit like medium at every angle (not black), with its creases still shaded? If a wall still goes dark: at which angle, and is it bare steel or plaster?
-645. <a id="check-feat-363-19"></a>**The city's inner walls where four meet, and a lump fallen at a slant** · [FEAT-363](#feat-363) · WP-STUDS6 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
+646. <a id="check-feat-363-19"></a>**The city's inner walls where four meet, and a lump fallen at a slant** · [FEAT-363](#feat-363) · WP-STUDS6 — [http://localhost:5174/?scenario=city](http://localhost:5174/?scenario=city)
    - Cubes first (Game menu › Surface: Cubes), then Smooth. Break an outer wall of a building (a car, or a grenade) and look in where two inner walls cross (four rooms meeting at one point): the cross as thick as the walls, its four inner corners open, no 25 cm block at the middle.
    - Knock a lump out of an inner wall so it falls and comes to rest at a slant (not square to the street): it stays as thick as the wall and is drawn turned with its fall, its pieces meeting with no gaps, not a thin card or a staircase of cards.
    - Walk round the slanted lump and back past 60 m: nothing sticks out of it more than a hand's width, no flicker where its pieces overlap.
    - **Answer:** Does the cross look like two walls crossing, and does a slanted lump keep its thickness, turned with it (what would you change)?
-646. <a id="check-aaa-10-8"></a>**A horse with a groom of its own: its kind's coat, only what it sets changed** · [AAA-10](#aaa-10) · WP-GROOM2 — [http://localhost:5174/?scenario=pasture&walk=1&quality=high](http://localhost:5174/?scenario=pasture&walk=1&quality=high)
+647. <a id="check-aaa-10-8"></a>**A horse with a groom of its own: its kind's coat, only what it sets changed** · [AAA-10](#aaa-10) · WP-GROOM2 — [http://localhost:5174/?scenario=pasture&walk=1&quality=high](http://localhost:5174/?scenario=pasture&walk=1&quality=high)
    - Pasture: walk up to a bay horse (1–2 m), in the sun. Its coat as before WP-GROOM2 (every shipped beast draws its kind's coat: nothing should look different).
    - In the console: `h = __fs.sim.world.animals.find((a) => a.species === 'horse'); h.groom = { regions: { trunk: { len: 0.008 } } }`: within a frame its body's hair longer and shaggier, its colour, its legs', face's and mane's hair as before; the other horses unchanged.
    - Then `h.groom = { regions: { leg: { tip: '#f0e8d8' } } }`: the body's hair short again, the legs' tips pale (socks); then `h.groom = { flow: { trunk: [0, 1, 0] } }`: the body's hair leaning up instead of back; then `h.groom = null`: as the others.
    - Graphics › quality ultra: the guard-hair cards close up follow each change (made again as it comes near).
    - **Answer:** Does each own groom change only what it sets (the rest the horse's coat), on that horse only? Anything flickering, bare or the wrong colour after a change?
-647. <a id="check-feat-367-3"></a>**The kit's moss and chips in relief, settling in the joints, shaded corners, painted pieces breaking off** · [FEAT-367](#feat-367) · WP-MODKIT2 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+648. <a id="check-feat-367-3"></a>**The kit's moss and chips in relief, settling in the joints, shaded corners, painted pieces breaking off** · [FEAT-367](#feat-367) · WP-MODKIT2 — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - In Edit world place a Stone wall (modular), a Stone corner at its end and a Stone floor in front of it; on the wall 🎨 Vertex paint… › ✦ By rules.
    - Close up with the sun low across the wall: the moss stands a little proud of the stone with a bumpy top, and catches the light on its sunward edge; the moss, dirt and damp creep along the mortar joints first and leave the faces of the stones cleaner.
    - Swap ⚫ Soot for 🔨 Damage and paint a patch over the plinth: the chips are pale and sunk in, with a lit and a shadowed rim, and break out on the stones' edges before their faces.
@@ -3262,17 +3267,17 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Knock a hole in the painted wall (a hit, an explosion): the pieces that fly off and lie on the ground keep their moss, damp and chips, not bare stone.
    - On ?gpu=webgpu the same: relief, joints, corners; nothing black or flickering.
    - **Answer:** Do the moss and chips read in relief, settle into the joints, gather in the corners, and stay on the broken pieces, on both paths?
-648. <a id="check-feat-365-2"></a>**A trail from the tip of the object in his hand** · [FEAT-365](#feat-365) · WP-LIGHTPAINT2 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+649. <a id="check-feat-365-2"></a>**A trail from the tip of the object in his hand** · [FEAT-365](#feat-365) · WP-LIGHTPAINT2 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - In the Rig, give the man a long 📦 object in his right hand (Gear & loadout › Props from 📦 Objects: a stick, a sword, a torch; ✋ Carry, Right hand).
    - Open ✨ VFX, pick an effect, 🖌 Light painting, then Fixed to: Held: 📦 The object in his hand. The pane says: Its tip: the 📦 object in his hand.
    - Play a clip: the glow sits at the far end of the object (not at his palm) and the trail is drawn by that end. Take the object off: the glow goes back to his palm.
    - **Answer:** Is the glow and its trail at the far end of the object he holds (its tip), following it as he moves, and at his palm when his hand is empty?
-649. <a id="check-feat-365-3"></a>**Light trails on a man in Play and in a film** · [FEAT-365](#feat-365) · WP-LIGHTPAINT2 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+650. <a id="check-feat-365-3"></a>**Light trails on a man in Play and in a film** · [FEAT-365](#feat-365) · WP-LIGHTPAINT2 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - In the Rig, apply an agent with a name to the man (or note his name); in ✨ VFX on a light-painting effect fixed to his hand, set In Play and films: <his name> (the selected man). Set Lifetime 3 s, Fade age.
    - Place a squad with that agent among its men in a scene (or use a scene where he already is) and press Play: as he walks and turns, a glowing trail follows his hand; the scene is not darkened; other men have none.
    - Set In Play and films to Everyone: every man has one. Play a film of that scene (🎬 Movie): the trails are in its world scene too.
    - **Answer:** Does the named man (and with Everyone, every man) draw a light trail from his hand in Play and in a film, the world not dimmed, the others without one?
-650. <a id="check-aaa-23-15"></a>**Each beast goes limp into a heap of its own: legs folded the right way, neck and tail in range** · [AAA-23](#aaa-23) · WP-RAGDOLL5 — [http://localhost:5174/rig.html?pick=rig:deer](http://localhost:5174/rig.html?pick=rig:deer)
+651. <a id="check-aaa-23-15"></a>**Each beast goes limp into a heap of its own: legs folded the right way, neck and tail in range** · [AAA-23](#aaa-23) · WP-RAGDOLL5 — [http://localhost:5174/rig.html?pick=rig:deer](http://localhost:5174/rig.html?pick=rig:deer)
    - The page as linked (the deer's own rig, deer.rig.json): View › Physics parts on: its bodies (hindquarters, barrel, neck, head, tail, four legs in two) round the deer, about its size, its feet on the ground.
    - Physics & environment › 🫠 Go limp: it tips over to its left and settles in a heap on its side or its brisket within a few seconds: no part through the ground, nothing flying off, no twitching once down.
    - Look at its legs: the fore legs bent at the knee (the wrist) with the hoof back towards the elbow, never the other way; the hind legs at the hock with the hoof forward; the neck and the head lying in a natural curve, the tail not bent back over the body.
@@ -3281,14 +3286,14 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Stand-ins: ?pick=sp:deer (and a dog breed, a cat): 🫠 Go limp works on each from its species' own ragdoll; the horse (?pick=sp:horse) falls exactly as before.
    - In the pasture (/?scenario=pasture&walk=1): shoot a deer, a cow, a sheep and a boar: each still plays its death clip as before (no beast goes limp in play yet); standing on the slopes their hooves still sit on the ground (their ground fit now in their own ranges).
    - **Answer:** Does each beast fall into a plausible heap, its knees and hocks (a dog's and a cat's elbows and stifles) folding the anatomical way, its neck and tail within reason? Which beast looks wrong, and where (a leg bent backwards, a neck over-bent, a part through the ground)?
-651. <a id="check-feat-379-11"></a>**Body hair on the backs of the hands and the fingers' first segments, never the palms** · [FEAT-379](#feat-379) · WP-HANDBACKS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.6&pitch=-30&hands=open&bodyHair=1](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.6&pitch=-30&hands=open&bodyHair=1)
+652. <a id="check-feat-379-11"></a>**Body hair on the backs of the hands and the fingers' first segments, never the palms** · [FEAT-379](#feat-379) · WP-HANDBACKS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.6&pitch=-30&hands=open&bodyHair=1](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.6&pitch=-30&hands=open&bodyHair=1)
    - Close on his open hands (as linked; orbit to see their backs): a light painted haze and short fine hairs (4 to 9 mm) on the back of each hand, lying from the wrist towards the knuckles, thinner than on his forearms; a few on the back of each finger's first segment and the thumb's, lying down the finger; none on the knuckles themselves or the fingers' further segments.
    - Turn the hands palm up (orbit under them): no hair on the palms or the fingers' fronts and sides.
    - Add &hands=relaxed and &hands=pinch: the hairs on the fingers stay on their backs as they bend (none floating off).
    - Then &bodyHair=0: none on the hands; &body=female&bodyHair=1: very few, finer; &dist=4: only the painted haze.
    - The same link with &stagegpu=webgpu: the same hair on the hands.
    - **Answer:** Does the hair on the backs of his hands and fingers look like a man's (what would you change: more, less, longer, where it stops), stay off the palms, bend with the fingers, and look the same on WebGPU?
-652. <a id="check-aaa-23-16"></a>**A beast shot in the pasture falls limp and lies still** · [AAA-23](#aaa-23) · WP-BEASTLIMP — [http://localhost:5174/?scenario=pasture&walk=1&quality=high](http://localhost:5174/?scenario=pasture&walk=1&quality=high)
+653. <a id="check-aaa-23-16"></a>**A beast shot in the pasture falls limp and lies still** · [AAA-23](#aaa-23) · WP-BEASTLIMP — [http://localhost:5174/?scenario=pasture&walk=1&quality=high](http://localhost:5174/?scenario=pasture&walk=1&quality=high)
    - Walk up to the deer (within 30 m) and shoot one in the body with the rifle (one or two rounds): it starts its death clip on its feet for a moment, then falls over away from you as a limp body (its legs folding at the knees and hocks, its neck and head flopping), not snapped onto its side.
    - Shoot another in the head (or with a marksman rifle): it drops at once, from the pose it was in, pushed away from you.
    - Watch each come to rest: within a few seconds it lies still and stays so (no twitching, no part through the ground, its fur and coat on its body, no seam at the neck or the hips).
@@ -3296,7 +3301,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Kill five or more in quick succession (a herd): no more than four fall limp at once; the rest lie on their sides as before (the old death clip).
    - A rabbit (Wildlife) or a big cat shot: its death clip as before.
    - **Answer:** Does a shot beast fall naturally from its death clip into a limp heap and then stay still? Anything wrong (a pop at the hand-over, a bone left standing, the body sliding or sinking, a seam in the fur)?
-653. <a id="check-aaa-10-9"></a>**The hoofed beasts' and the fox's fur on WebGPU: strands, as on WebGL** · [AAA-10](#aaa-10) · WP-BEASTSHELL — [http://localhost:5174/?scenario=pasture&walk=1&quality=high&gpu=webgpu](http://localhost:5174/?scenario=pasture&walk=1&quality=high&gpu=webgpu)
+654. <a id="check-aaa-10-9"></a>**The hoofed beasts' and the fox's fur on WebGPU: strands, as on WebGL** · [AAA-10](#aaa-10) · WP-BEASTSHELL — [http://localhost:5174/?scenario=pasture&walk=1&quality=high&gpu=webgpu](http://localhost:5174/?scenario=pasture&walk=1&quality=high&gpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&gpu=webgpu` (WebGL); or switch Graphics › Renderer between WebGPU and WebGL2.
    - Walk up to a bay horse, a Holstein, a sheep and a deer (1–2 m, in the sun): on WebGPU each coat in strands as on WebGL (a horse sleek, its legs' and face's hair short and lying down; the sheep's wool in curly clumps; the Holstein's black patches; a dapple grey's dapples), not a smooth painted body.
    - Wildlife: the fox close up (its ruff, its brush, the tips darker), the same on both.
@@ -3304,7 +3309,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Make it rain (or Weather › wet), then snow: the coats darker and smoother wet, white on their backs in snow, on both.
    - The bench: `/?bench=pasture&tier=high&gpu=webgpu` beside `/?bench=pasture&tier=high`.
    - **Answer:** Do the beasts' and the fox's coats on WebGPU look like WebGL's (strands, patches, length, colour)? Anything black, white, bare, speckled or flickering, and on which animal?
-654. <a id="check-aaa-10-10"></a>**The apes' and monkeys' coats on WebGPU: strands, skin and eyes, as on WebGL** · [AAA-10](#aaa-10) · WP-APESHELL — [http://localhost:5174/?scenario=apeGlade&walk=1&quality=high&gpu=webgpu](http://localhost:5174/?scenario=apeGlade&walk=1&quality=high&gpu=webgpu)
+655. <a id="check-aaa-10-10"></a>**The apes' and monkeys' coats on WebGPU: strands, skin and eyes, as on WebGL** · [AAA-10](#aaa-10) · WP-APESHELL — [http://localhost:5174/?scenario=apeGlade&walk=1&quality=high&gpu=webgpu](http://localhost:5174/?scenario=apeGlade&walk=1&quality=high&gpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&gpu=webgpu` (WebGL); or switch Graphics › Renderer between WebGPU and WebGL2.
    - Walk up to a gorilla and a chimpanzee (1–2 m, in the sun): on WebGPU the coat in strands as on WebGL (shaggy at its edge, a silverback's saddle silver, the arms' hair longer), the face, ears, chest, palms and soles bare, dark and leathery with fine creases, the eyes wet with a dark iris and pupil; not a smooth painted body.
    - The riverbank (`/?scenario=riverBank&walk=1&quality=high&gpu=webgpu`): the macaques close up, their finer coat, the same on both paths.
@@ -3312,37 +3317,37 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Make it rain (or Weather › wet), then snow: the coats darker and smoother wet, white on their backs in snow, on both.
    - The bench: the same views on WebGPU and on WebGL at quality high and ultra (the apeGlade link with and without `&gpu=webgpu`).
    - **Answer:** Do the apes' and monkeys' coats on WebGPU look like WebGL's (strands, bare skin, eyes, sheen, colour)? Anything black, white, bare, speckled or flickering, and on which animal?
-655. <a id="check-aaa-23-17"></a>**A working dog shot falls limp and lies still** · [AAA-23](#aaa-23) · WP-DOGLIMP — [http://localhost:5174/?scenario=k9&walk=1&quality=high](http://localhost:5174/?scenario=k9&walk=1&quality=high)
+656. <a id="check-aaa-23-17"></a>**A working dog shot falls limp and lies still** · [AAA-23](#aaa-23) · WP-DOGLIMP — [http://localhost:5174/?scenario=k9&walk=1&quality=high](http://localhost:5174/?scenario=k9&walk=1&quality=high)
    - Walk up to a dog of the K9 squad (within 30 m) and shoot it in the body with the rifle (two or three rounds): at the last it drops at once from the pose it was in, pushed away from you, a limp body (its legs folding at the elbows and stifles, its neck and head flopping), not snapped onto its side as before.
    - Watch it come to rest: within a few seconds it lies still and stays so (no twitching, no part through the ground, its fur on its body, its ears, jaw and tail's tip in place).
    - In the pet yard (/?scenario=petYard&walk=1) shoot the Labrador and the shepherd there: each falls limp.
    - In the wolf valley (/?scenario=wolfValley&walk=1) shoot a wolf: it falls limp at a wolf's size (bigger than the shepherd). Kill four of the deer and boar there, then shoot a wolf: the wolf lies on its side as before (the cap of four is the beasts' and the dogs' together); reload, shoot two wolves and two beasts, then a fifth: that one keeps its old death.
    - A soldier of the dog's own squad firing at you past his dog does not hit it.
    - **Answer:** Does a shot dog fall naturally into a limp heap and then stay still? Anything wrong (a pop at the drop, a leg bent the wrong way, a part left standing, the body sliding or sinking, the fur off the body)?
-656. <a id="check-aaa-2-6"></a>**The pasture on WebGPU at high: drawn, not black under the sky; the soldiers' skin as before** · [AAA-2](#aaa-2) · WP-GPUVARY — [http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu](http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu)
+657. <a id="check-aaa-2-6"></a>**The pasture on WebGPU at high: drawn, not black under the sky; the soldiers' skin as before** · [AAA-2](#aaa-2) · WP-GPUVARY — [http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu](http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu)
    - The page as linked (WebGPU, high): the pasture, its ground, trees and the men on it drawn under the sky, not black; the console (F12) without "infringes limits" or "Total vertex output variables".
    - Walk up to a soldier: his skin, hands, neck and his kit as on WebGL (the same with &gpu=webgl); mud or rain on him darker on his upper side, as before.
    - human.html?quality=high&head=ict&stagegpu=webgpu: the head and body drawn, no black view.
    - **Answer:** Is the pasture drawn on WebGPU at high (not black), with no "infringes limits" in the console? Do the soldiers' skin, hands and kit look as on WebGL?
-657. <a id="check-feat-360-13"></a>**The library's crates, barrels and kit pieces with worn edges** · [FEAT-360](#feat-360) · WP-EDGEKIT — [http://localhost:5174/?mode=objects&object=props/containers/crate](http://localhost:5174/?mode=objects&object=props/containers/crate)
+658. <a id="check-feat-360-13"></a>**The library's crates, barrels and kit pieces with worn edges** · [FEAT-360](#feat-360) · WP-EDGEKIT — [http://localhost:5174/?mode=objects&object=props/containers/crate](http://localhost:5174/?mode=objects&object=props/containers/crate)
    - In 📦 Objects open the Wooden crate (props/containers/crate), the steel barrel (props/containers/barrel), the village barrel and crate (props/village/…), the health crate and each stone piece of the modular kit (buildings/modular/…).
    - Materials: each named part has one layer, Edge decals, called Worn edges (wood), Chipped paint, Worn iron, Scuffed edges or Chipped stone; the pane, the water and the nails none.
    - On the stage: worn pale corners on the crates' boards, chipped paint along the drum's rims, light worn hoops, chipped arrises and dark grime in the inside corners on the stone pieces; the window piece has no strip down the flat wall under or over its opening.
    - Place a crate, a barrel and a stone wall in a scene on high: the same strips close up, gone past about 30 m.
    - **Answer:** Do the crates, barrels and kit pieces look worn at their edges (not striped, no line across a flat face, no flicker)? Which looks too strong or too faint?
-658. <a id="check-feat-360-14"></a>**Seams between placed modular kit walls** · [FEAT-360](#feat-360) · WP-EDGEKIT — [http://localhost:5174/?mode=edit&quality=high](http://localhost:5174/?mode=edit&quality=high)
+659. <a id="check-feat-360-14"></a>**Seams between placed modular kit walls** · [FEAT-360](#feat-360) · WP-EDGEKIT — [http://localhost:5174/?mode=edit&quality=high](http://localhost:5174/?mode=edit&quality=high)
    - In Edit world place two Stone wall (modular) pieces end to end (they snap to the 1 m grid), a Stone trim (modular) on the top of one and a Stone floor tile (modular) under the other.
    - Walk close: a thin dark joint line runs up both faces where the two walls meet, over their top and across the plinths; a dark line folded into the corner under the trim and along the wall's foot on the floor tile.
    - Move one wall a metre away: its seam goes (laid again a moment after the scene is built again). Step back past about 30 m: the lines fade out. On low: none.
    - **Answer:** Do the joints between the placed walls look like a mortar joint (hiding the cut), the corners under the trim and on the floor darker, nothing floating off the surface or left where a wall was moved away?
-659. <a id="check-aaa-23-18"></a>**A shot big cat, rabbit or squirrel falls limp and lies still** · [AAA-23](#aaa-23) · WP-RAGDOLL6 — [http://localhost:5174/?scenario=wildlife&walk=1&quality=high](http://localhost:5174/?scenario=wildlife&walk=1&quality=high)
+660. <a id="check-aaa-23-18"></a>**A shot big cat, rabbit or squirrel falls limp and lies still** · [AAA-23](#aaa-23) · WP-RAGDOLL6 — [http://localhost:5174/?scenario=wildlife&walk=1&quality=high](http://localhost:5174/?scenario=wildlife&walk=1&quality=high)
    - Walk up to the tiger (within 30 m) and shoot it in the body with the rifle until it drops: it starts its death pose on its feet for a moment, then falls over away from you as a limp body (its fore paws folding forward at the elbows, its hind paws back at the stifles, its neck, head and long tail flopping), not snapped onto its side as before.
    - Shoot a rabbit and a squirrel (on the ground; one in a tree falls out of it): each falls limp, small, its legs folding the same way, the squirrel's bushy tail lying loose behind it, the rabbit's long hind feet along the ground.
    - Watch each come to rest: within a few seconds it lies still and stays so (no twitching, no part through the ground, its fur on its body, its ears, jaw and tail's tip in place, no gap at the neck or the legs).
    - In the Rig: ?pick=rig:tiger, rig:leopard, rig:lion, rig:rabbit, rig:squirrel with View › Physics parts on: the bodies round the animal at its size, the feet on the ground; Physics & environment › 🫠 Go limp: each tips over and settles in a heap, the lion the stiffest, the leopard and the squirrel the most supple.
    - Kill five animals in quick succession: no more than four fall limp at once (a big cat, the rabbits and the deer share the cap); the rest lie on their sides as before.
    - **Answer:** Does a shot big cat, rabbit or squirrel fall naturally into a limp heap and then stay still? Which looks wrong, and where (a pop at the hand-over, a leg bent backwards, a part left standing, the tail or the ears off, the body sliding or sinking)?
-660. <a id="check-aaa-2-8"></a>**A scar laid by a click on his head (the Face tab's 〰 Scar brush), on WebGL and WebGPU** · [AAA-2](#aaa-2) · WP-SCARBRUSH — [http://localhost:5174/?mode=rig&quality=high&head=ict](http://localhost:5174/?mode=rig&quality=high&head=ict)
+661. <a id="check-aaa-2-8"></a>**A scar laid by a click on his head (the Face tab's 〰 Scar brush), on WebGL and WebGPU** · [AAA-2](#aaa-2) · WP-SCARBRUSH — [http://localhost:5174/?mode=rig&quality=high&head=ict](http://localhost:5174/?mode=rig&quality=high&head=ict)
    - Open the Agent tab, 🗿 Sculpt…, the 😀 Face tab; open 💄 Make-up and marks: under 🖌 On his head press 〰 Scar. Four sliders appear: Scar: length, width, turn, age.
    - Set the age near 0 (fresh) and click once on his left cheek: a red, raised line appears where you clicked, turned as the turn slider says (70°: steep). The line under the brush says "scar at …".
    - Click under his jaw and on the side of his forehead: each scar sits on the skin there (not floating in front of the face, not on the other side). A seventh click says "scars: at most 6".
@@ -3351,52 +3356,52 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - The same with &gpu=webgpu (or human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu, then in the console lab.scarAt(innerWidth/2+40, innerHeight/2+30, { age: 0.1 })): the scars look as on WebGL.
    - With the realistic head off (the sculpted head shown): a click on his head says the scar is saved and shows on the realistic head close up; turning the realistic head back on shows it there.
    - **Answer:** Does a click with 〰 Scar lay a scar where you clicked (on the skin, turned and aged as set), kept after reopening, erased by ⌫ Erase, and alike on WebGPU? Any scar in the wrong place: where did you click and where did it appear?
-661. <a id="check-feat-365-4"></a>**A trail from the tip of an object swung on the bench** · [FEAT-365](#feat-365) · WP-BENCHTIP — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+662. <a id="check-feat-365-4"></a>**A trail from the tip of an object swung on the bench** · [FEAT-365](#feat-365) · WP-BENCHTIP — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - In the Rig on a man with his hands empty, open the workbench's objects: ＋ Add object a long 📦 library object (a stick, a sword, a broom); on a clip (a swing, a wave) key it at his right hand, add a Grab by Right hand (or Both hands) early in the clip and a Release late in it.
    - Open ✨ VFX, pick an effect, 🖌 Light painting, then Fixed to: Held: 📦 The object in his hand.
    - Play the clip: before the grab the glow sits at his palm; from the grab to the release it sits at the far end of the object from his grip and the trail is drawn by that end as he swings it; after the release it is back at his palm. With the clip paused while he holds it, the pane says: Its tip: the 📦 object in his hand, carried or held from the bench.
    - **Answer:** While his hand holds the bench object, are the glow and its trail at the object's far end (its tip), following the swing, and at his palm before the grab and after the release?
-662. <a id="check-feat-205-1"></a>**The Fantasy island's coast and sea floor from the land's heightmap, as before** · [FEAT-205](#feat-205) · WP-LANDDATA — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+663. <a id="check-feat-205-1"></a>**The Fantasy island's coast and sea floor from the land's heightmap, as before** · [FEAT-205](#feat-205) · WP-LANDDATA — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - The page as linked (the harbour village): look out over the water to the old island in the west, the castle's hill in the east and the great forest's coast in the south: the land drawn beyond the village's own ground as before (no step or seam where the village's ground ends, no hole, no flat shelf at the coast).
    - Go to the docks (the signpost to the frigate): the bay's floor under her through the clear water, the quay's wall upright; set sail and leave her place: she does not ground in open water and touches the shore where the land is shallow.
    - Watch a voyage's boat (the rowing boat or the ferry between the places): it keeps to the water as before.
    - **Answer:** Does the land round each place and the sea floor look as before (no seam, hole or shelf), and do the frigate and the boats keep to the water as before? Anything different: where?
-663. <a id="check-feat-205-2"></a>**The Port city's trains on the line as the scene places it** · [FEAT-205](#feat-205) · WP-LANDDATA — [http://localhost:5174/?scenario=railwayLine](http://localhost:5174/?scenario=railwayLine)
+664. <a id="check-feat-205-2"></a>**The Port city's trains on the line as the scene places it** · [FEAT-205](#feat-205) · WP-LANDDATA — [http://localhost:5174/?scenario=railwayLine](http://localhost:5174/?scenario=railwayLine)
    - The page as linked (the railway between the Port city and Eastgate): the two tracks, the bridge over the river and the level crossing as before; a train passes each way on the quarter hour.
    - Ride a train from the Port city's station to Eastgate (/?scenario=cityStation, board at the platform): it stops at the platform's end, the doors open on the platform side, the signals change as before.
    - **Answer:** Do the tracks, stations and signals stand and the trains run, stop and open their doors as before?
-664. <a id="check-feat-211-1"></a>**Propose split tags a head, its eyes and teeth and says what each piece starts; the assistant saves the rig file and its group** · [FEAT-211](#feat-211) · WP-HEADHINT — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+665. <a id="check-feat-211-1"></a>**Propose split tags a head, its eyes and teeth and says what each piece starts; the assistant saves the rig file and its group** · [FEAT-211](#feat-211) · WP-HEADHINT — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - 📦 Objects ▾ › + New object… from a box. In Materials add four regions named Head, Eyes, Teeth and Hair (the first stays as it is) and paint a few faces of each.
    - In the outliner under Pieces press Propose split: the line under it says the pieces and "Starts: Head: styling the face … (§Head), animation expressions and speech …; Eyes: …; Teeth: …; Hair: styling grooming its hair (§Hair), animation flutters in the wind …". The rows read Head · creature part, head; Eyes · creature part, eyes; Teeth · creature part, teeth; hovering a row says what it starts. The object's own tags (the line under its name) have no head, eyes or teeth.
    - Open the Head section: it finds the head piece (and the eyes and teeth); Make the face works as before.
    - In 🤖 Assistant ask "save the rig file of this object" (saveObjectRig), then "make a group of the object with its rig" (makeObjectRigGroup): no download unless asked; 🎬 Rig events lists the file, 👥 Groups has "<name> group" with three of it.
    - **Answer:** Are the head, eyes and teeth tagged on their pieces (not on the object), does the line say what each piece starts, and did the assistant save the rig file and make its group as the panel's buttons do? Anything tagged or started wrongly: which piece?
-665. <a id="check-feat-206-1"></a>**The helicopter's munitions, armament presets and pintle guns edited live in the Rig** · [FEAT-206](#feat-206) · WP-MUN2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+666. <a id="check-feat-206-1"></a>**The helicopter's munitions, armament presets and pintle guns edited live in the Rig** · [FEAT-206](#feat-206) · WP-MUN2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Rig › the helicopter (heli) › **Munitions**: m230, m197, hmg, mg (rounds), hydra (rocket), atgm and aam (missiles), each with its numbers; set m230's v0 to 300 and its game.spread to 0.05: the status says (live).
    - The tank › **Munitions**: he and apfsds; apfsds v0 to 900.
    - heli › **Tuning**: the groups *Armament* (gunship, attack, escort: each a JSON table) and *Pintle* (mg, hmg: round, burst, pause, ammo, range); set pintle.hmg's burst to 2.
    - 💾 Save the rig file (the browser keeps it), then open `/?scenario=heliBattle`: the gunship's cannon rounds arc down short and wide, the 12.7 mm gun on a car's pintle fires bursts of 2.
    - Back in the Rig: ↺ File's values in Munitions and Tuning, 💾 Save again: the battle as before.
    - **Answer:** Do the edits show in the next shots (the slow, wide cannon rounds; the short pintle bursts) and do ↺ File's values put them back? Anything in the sections hard to read or edit (the presets as JSON)?
-666. <a id="check-aaa-2-7"></a>**The pasture on WebGPU at high: drawn under the sky with the SSR on, no black blocks with the TAA off** · [AAA-2](#aaa-2) · WP-SSRNAN — [http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu](http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu)
+667. <a id="check-aaa-2-7"></a>**The pasture on WebGPU at high: drawn under the sky with the SSR on, no black blocks with the TAA off** · [AAA-2](#aaa-2) · WP-SSRNAN — [http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu](http://localhost:5174/?bench=pasture&tier=high&gpu=webgpu)
    - The page as linked (WebGPU, high), after 200 s: the pasture, its ground, trees, animals and the men on it drawn under the sky, not black; lit about as &tier=medium&gpu=webgpu and as &gpu=webgl at high.
    - Look at wet or smooth ground and the water near the animals: a faint reflection of what stands on it is fine; no black or white speckles, no patch that spreads over the frame.
    - In the console (F12): __fs.view.post.configure({ ...__fs.view.post.lastConfig, taa: { ...__fs.view.post.lastConfig.taa, on: false } }): the ground round the animals without black blocks. If blocks remain, add &gpuPost=show:output to the link with the TAA off and say whether they are in that picture too.
    - **Answer:** Is the pasture drawn on WebGPU at high (not black under the sky)? With the TAA off, any black blocks round the animals, and are they in ?gpuPost=show:output too?
-667. <a id="check-feat-200-1"></a>**The loadout's weights, magazines and wounds in the weapons' rigs, edited live in the Rig** · [FEAT-200](#feat-200) · WP-LOADOUT — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+668. <a id="check-feat-200-1"></a>**The loadout's weights, magazines and wounds in the weapons' rigs, edited live in the Rig** · [FEAT-200](#feat-200) · WP-LOADOUT — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Rig › Weapons › Rifle (5.56 mm) › **Tuning**: besides its hold, the groups *Loadout* (magRounds 30, magKg 0.49, mags 5, burst 3) and *Wound* (dmg 1, pen 0.3, penHelmet 0.7, bleed 1). The dagger: *Loadout* kg 0.4 and its *Wound*; the bow's *Wound* is the arrow's (dmg 1, bleed 1.2).
    - The Weapons group lists a new rig, *Compact carbine (9 mm, across the back)* (firearms#secondary): its zero 50, its loadout (kg 2.2, 20 rounds, 2 spares, burst 2) and wound (dmg 0.7); its Munitions the 9 × 19 mm round (v0 400).
    - Pick the soldier, the Gear tab: his load as before (a rifleman 32.9 kg with the reference kit). Back in Rifle's Tuning set loadout.magKg to 1.49: the Gear tab's load is 6 kg more at once (six magazines); set it back (↺ File's values).
    - The Agent tab: give him a dagger, a banner spear, a crossbow and each shield in turn: each drawn as before (the banner spear the spear with its banner); the longsword, katana and bow as before (the figure's own).
    - A squad fight (/?scenario=squadClash): they fire, reload and fall as before.
    - **Answer:** Do the Loadout and Wound groups show each weapon's numbers, does an edit change his load at once, and are the weapons and shields drawn and the fight played as before?
-668. <a id="check-feat-368-8"></a>**The old scar at the temple pale silver on WebGPU, no white patch in the hair** · [FEAT-368](#feat-368) · WP-SCARGPU — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
+669. <a id="check-feat-368-8"></a>**The old scar at the temple pale silver on WebGPU, no white patch in the hair** · [FEAT-368](#feat-368) · WP-SCARGPU — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
    - Open the link (WebGPU) and the same without &stagegpu=webgpu (WebGL) side by side: the old scar across his right temple a pale silver line close to the skin's colour, a faint groove, on both; the fresh one on his left cheek red and raised on both.
    - The hair at the side of his head above the ear on WebGPU: no white patch; the hairline as on WebGL.
    - Add &skinAge=0.8 to both: the skin's blotches and drier look on his face and neck on both paths, the old scar no glossier than the skin round it. Then &wound=head:0 on both: the old wound's pale line on his head on both.
    - If the scar is still white on WebGPU: add &mouthDbg=albedo (WebGPU only): is the scar pale pink-silver there (its colour right, so its light makes it white) or white already (its colour wrong)? Say which.
    - **Answer:** Is the old scar pale silver on WebGPU as on WebGL, with no white patch in the hair? With &mouthDbg=albedo, is the scar white or pale silver?
-669. <a id="check-feat-234-1"></a>**The game page, Edit world and the Rig as before, the Editor loaded by import()** · [FEAT-234](#feat-234) · WP-EDITORSPLIT — [http://localhost:5174/?scenario=carrier](http://localhost:5174/?scenario=carrier)
+670. <a id="check-feat-234-1"></a>**The game page, Edit world and the Rig as before, the Editor loaded by import()** · [FEAT-234](#feat-234) · WP-EDITORSPLIT — [http://localhost:5174/?scenario=carrier](http://localhost:5174/?scenario=carrier)
    - The page as linked: the loading screen, then the carrier's world in Play; the top bar (Scene, Rig, Story … and the Play / Edit world switch) as before; the console (F12) without an error.
    - Press ✎ Edit world in the bar: the outliner and the properties; select an object, move it, undo. Then back to Play.
    - From Play open the Rig (the bar's Rig, or Shift+R in Edit world): the soldier on its stage; back to the world.
@@ -3404,20 +3409,20 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Open /?mode=rig directly: the Rig opens at start. Then /?mode=groups and /?mode=edit: each opens in its mode.
    - A bench: /?bench=pasture&tier=medium: it runs as before; in the console `__fs.editor.mode` answers.
    - **Answer:** Do Play, Edit world, the Rig, the game menu's scenes, ?mode=rig, ?mode=groups and the bench work as before (no console error, nothing missing in the top bar)? Anything slower to start?
-670. <a id="check-feat-417-1"></a>**The assistant paints where a man's hair grows (a goatee, shaved cheeks), kept with him; nothing drawn changes yet** · [FEAT-417](#feat-417) · WP-HAIRZONE1 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+671. <a id="check-feat-417-1"></a>**The assistant paints where a man's hair grows (a goatee, shaved cheeks), kept with him; nothing drawn changes yet** · [FEAT-417](#feat-417) · WP-HAIRZONE1 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Open the Assistant pane (or Claude through the MCP bridge) with a human agent in the Rig and ask: "paint him a goatee and shave his cheeks". It calls paintHair (strokes at: goatee, then cheeks with shave) and shows a preview; Apply.
    - Ask: "make the goatee 3 cm long and a little thicker": setHairZone { zone: goatee, props: { len: 0.03, thick: 1.3 } }.
    - getAgent (or 📁 the agent's file): his looks.groom.zones has goatee (base beard, preset goatee, a mask, len 0.03) and beard (a mask). Close and reopen the editor: still there.
    - His face and hair look exactly as before (the zones are drawn from the next stage): no change on WebGL or WebGPU.
    - listLooks: a hairZones entry with the presets (goatee, chinstrap, sideburns, recede, chest, armL…).
    - **Answer:** Did paintHair and setHairZone keep a goatee and shaved cheeks with him (in looks.groom.zones, after reopening), with his look unchanged? Any error the assistant got: which words?
-671. <a id="check-feat-234-2"></a>**The faces page: the face in a close-up, the light marker moving the studio's key** · [FEAT-234](#feat-234) · WP-MAINFIX — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6)
+672. <a id="check-feat-234-2"></a>**The faces page: the face in a close-up, the light marker moving the studio's key** · [FEAT-234](#feat-234) · WP-MAINFIX — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6)
    - The page as linked: his face close up, no yellow or white ball in front of it and no gizmo arrows; the same with &stagegpu=webgpu added to the link.
    - Open the right pane's controls tab: two small balls appear (zoom out with the wheel if they are out of the frame): a yellow one up to his left, a white one up to his right in front, where the light comes from.
    - Click the white ball and drag the gizmo's arrows: the light on his face and his shadow move with it; the Lighting group's colour and strength change the same light.
    - Click the yellow ball and drag it: his eyes follow; click on empty space: the gizmo goes and the view orbits again; go back to the emotions tab: the balls are gone.
    - **Answer:** Is the close-up clear of the markers on both paths, and do the light marker, the Lighting group and the look marker work? Anything odd: what?
-672. <a id="check-feat-213-1"></a>**A head piece speaks a recorded line (Head › Speech from a recording), with and without morph targets** · [FEAT-213](#feat-213) · WP-LIPAUDIO — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+673. <a id="check-feat-213-1"></a>**A head piece speaks a recorded line (Head › Speech from a recording), with and without morph targets** · [FEAT-213](#feat-213) · WP-LIPAUDIO — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - Have a short spoken WAV ready (a few words, 2–5 s; any phone or Voicebox recording saved as WAV).
    - 📦 Objects ▾ › + New object… from a sphere; in Pieces name the piece Head (or tag it head). Open the Head section: Make a face from the head piece (it says: simple jaw, lids and eyes rig).
    - Under Speech from a recording press Pick a recording (WAV)… and choose the file: the line says how many keys over how many seconds and the Rhubarb shapes (X at the start and end, A B C D E F G between).
@@ -3427,13 +3432,13 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Open a library object that has morph targets (an imported head GLB with jawOpen, if you have one): the same steps move its jawOpen and lips instead of turning the jaw.
    - Remove: the speech line plays again.
    - **Answer:** Does the mouth open and shut in time with the recording (loud vowels wide, pauses shut), with and without its words, saved with the object and playing in the world? Too much or too little jaw, or late: on which part of the line?
-673. <a id="check-feat-273-5"></a>**The Groups page on the fight yard's link: it opens, says the fight yard is a scene and links it** · [FEAT-273](#feat-273) · WP-FIGHTYARD — [http://localhost:5174/?mode=groups&group=fightYard](http://localhost:5174/?mode=groups&group=fightYard)
+674. <a id="check-feat-273-5"></a>**The Groups page on the fight yard's link: it opens, says the fight yard is a scene and links it** · [FEAT-273](#feat-273) · WP-FIGHTYARD — [http://localhost:5174/?mode=groups&group=fightYard](http://localhost:5174/?mode=groups&group=fightYard)
    - The page as linked (a fresh or private window is the harder case): the Groups page answers within a minute: the left dock reads "No group", under it "⚠ “fightYard” is a scene, not a group" and "▸ Open the scene: Fight yard…"; no figures on the stage; the console (F12) without an error.
    - Click ▸ Open the scene: the fight yard opens in Play (`/?project=fightYard`), the five pairs fighting.
    - `/?mode=groups&group=sniper-team`: the sniper team on the stage from the start (the fire team not shown first); then `/?mode=groups` alone (a fresh window): the fire team; note how long each takes to show its figures.
    - Pick another group from 👥 Groups ▾ on the fight yard's link: it is shown and built as before.
    - **Answer:** Does /?mode=groups&group=fightYard open at once with the scene said and linked? How long do /?mode=groups (the fire team) and /?mode=groups&group=sniper-team take on a fresh window: does either hang?
-674. <a id="check-feat-418-1"></a>**A goatee, sideburns and shaved cheeks grown where they are painted, on WebGL and WebGPU** · [FEAT-418](#feat-418) · WP-HAIRZONE2A — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hairZone=goatee](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hairZone=goatee)
+675. <a id="check-feat-418-1"></a>**A goatee, sideburns and shaved cheeks grown where they are painted, on WebGL and WebGPU** · [FEAT-418](#feat-418) · WP-HAIRZONE2A — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hairZone=goatee](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hairZone=goatee)
    - Open the link: his face clean-shaven but for a goatee (a moustache down round the mouth to the chin), its edge soft, no hair on the cheeks or over the lips.
    - Turn him with the Turn slider to three-quarter: the goatee follows the chin and opens with the jaw (&say=Good+evening).
    - Change hairZone=goatee to hairZone=sideburns: two strips in front of the ears, nothing on the chin.
@@ -3442,7 +3447,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Add &stagegpu=webgpu to each: the same hair as on WebGL.
    - Without &hairZone: his face exactly as before (no beard, the same brows).
    - **Answer:** Do the goatee, the sideburns, the shaved cheeks and the joined brows grow where named, soft at their edges, the same on WebGL and WebGPU, and his face unchanged without &hairZone? What looks wrong (too thin, hard edges, hair over the lips): on which zone?
-675. <a id="check-feat-419-1"></a>**A goatee painted by hand on a man in the Rig, mirrored, undone and kept with him** · [FEAT-419](#feat-419) · WP-HAIRZONE3 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+676. <a id="check-feat-419-1"></a>**A goatee painted by hand on a man in the Rig, mirrored, undone and kept with him** · [FEAT-419](#feat-419) · WP-HAIRZONE3 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Pick a man in the Rig, 🗿 Sculpt…, wait for his bare body, then the 😀 Face tab: open 💄 Make-up and marks; in the brush row press **🧔 Where hair grows**. The ✂ Groom tab opens with **🌱 Grow here** lit and the 🌱 Where it grows block on the zone **beard**.
    - In the block: ＋ New zone with the name goatee (base beard). Paint down his chin from just under the lower lip with the left button: green points appear where you paint, and on the other side of his chin as well (Mirror (X) on). Let go: the read-out counts the cells painted.
    - Press **🪒 Shave** and paint over a corner of it: red points there (both sides). Hold Shift and paint: the paint goes back (no points). Ctrl+Z twice: the last strokes gone; Ctrl+Y: back. [ and ] make the ring smaller and larger.
@@ -3451,22 +3456,22 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Switch to the 🗿 Body tab: the points are gone; back to ✂ Groom: shown again while the tool is on; pick the comb brush: hidden.
    - Close the sculpt mode and 💾 Save agent; reopen the agent (or reload the page and pick him again), open ✂ Groom: goatee and sideburns are in the zone list with their painting (the points shown when 🌱 is on).
    - **Answer:** Did the painting land where you painted, mirrored, with shave, Shift, undo and redo as described, and was it kept with the agent after saving and reopening? Anything off (points beside the skin, a stroke not taken, a zone lost): which step?
-676. <a id="check-feat-419-2"></a>**Hair regrows when the stroke ends, not during it** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+677. <a id="check-feat-419-2"></a>**Hair regrows when the stroke ends, not during it** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - In the Rig, ✂ Groom › 🌱 Where it grows, pick the beard zone and drag 🌱 Grow here across his cheek.
    - The overlay shows the paint as you drag; the hair itself appears when you let go.
    - *Note:* The user's question 686 (2026-12-30).
    - **Answer:** Is it fine that the hair only grows when the stroke ends, or should it grow live as you paint?
-677. <a id="check-feat-419-3"></a>**Fill from a preset, and a new empty zone** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+678. <a id="check-feat-419-3"></a>**Fill from a preset, and a new empty zone** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - In 🌱 Where it grows, pick "Fill from a preset" › goatee, then chinstrap: the zone is filled from it.
    - Press ＋ New zone: an empty zone you paint yourself.
    - *Note:* The user's question 687 (2026-12-30).
    - **Answer:** Are the presets and the new empty zone easy to use, and do the presets look right on his face?
-678. <a id="check-feat-419-4"></a>**[ and ] resize the zone brush** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+679. <a id="check-feat-419-4"></a>**[ and ] resize the zone brush** · [FEAT-419](#feat-419) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - With a zone brush on in the ✂ Groom tab, press ] a few times and [ a few times: the brush ring grows and shrinks.
    - Turn the zone brush off and press [ and ]: nothing else changes size.
    - *Note:* The user's question 689 (2026-12-30).
    - **Answer:** Do [ and ] resize the zone brush as you expect, and should they also resize the groom's other brushes?
-679. <a id="check-feat-422-1"></a>**A beard painted on a bust with no hair piece (📦 Objects › Hair › 🌱), saved with it** · [FEAT-422](#feat-422) · WP-HAIRZONE6 — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+680. <a id="check-feat-422-1"></a>**A beard painted on a bust with no hair piece (📦 Objects › Hair › 🌱), saved with it** · [FEAT-422](#feat-422) · WP-HAIRZONE6 — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - 📦 Objects ▾ › + New object… from a sphere (or open a statue's or a bust's head with no hair piece). Open the **Hair** section: it says there is no hair piece and shows the 🌱 Where hair grows block, its zone *beardZone (new)*.
    - Pick **🌱 Grow here** and drag across the front of its lower half (its chin and jaw): short beard hair grows where you drag, mirrored on the other side (Mirror: across x). Change **Size** and drag again; **🪒 Shave** a patch; **↶ Undo** takes the last stroke back, **↷ Redo** puts it back.
    - Set its **Length** to 30 mm, **Thickness** 1.5 and a dark **Root** colour: the beard on the stage changes.
@@ -3474,20 +3479,20 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Open an object that has a hair piece (a piece named Hair): its hair looks as before; paint 🪒 Shave on its top with the scalp zone: a bald patch.
    - Ask the Assistant: "grow a short beard on the bust's chin and jaw" (paintObjectHair) and Apply: the beard appears; Ctrl+Z takes it away.
    - **Answer:** Does the hair grow where you paint (and only there), mirrored, saved with the object and placed with it; does a hair piece look as before with nothing painted? Anything odd (hair inside the object, a coarse edge, the stage slow while painting): where?
-680. <a id="check-aaa-23-20"></a>**A man leaning on the fence's rail, another with a hand on a wall (Men at work)** · [AAA-23](#aaa-23) · WP-REACH — [http://localhost:5174/?scenario=actsYard&walk=1&quality=high](http://localhost:5174/?scenario=actsYard&walk=1&quality=high)
+681. <a id="check-aaa-23-20"></a>**A man leaning on the fence's rail, another with a hand on a wall (Men at work)** · [AAA-23](#aaa-23) · WP-REACH — [http://localhost:5174/?scenario=actsYard&walk=1&quality=high](http://localhost:5174/?scenario=actsYard&walk=1&quality=high)
    - Walk to the yard's far side (away from the C4 wall): a man stands at the wooden fence and, after a second, turns to it and puts both hands on its top rail, a hand's width either side of where he stands.
    - Stand within a few metres and watch for 12 s: both palms stay on the rail (not sunk into it, not floating over it) while his body breathes; the fingers closed round it; the elbows bent the natural way.
    - After about 12 s his hands come off the rail smoothly (no snap) and he stands free for about 4 s, then leans again.
    - Beside him a man puts his right hand flat on the brick wall before him at shoulder height, the same way on and off.
    - Walk back until he is far off (past 25–30 m on high): his hands go back to his idle clip (nobody notices at that distance); walk in again: they go back on the rail without a jump. Try Graphics › Feet and hands off: close by his hands still reach (they follow the distance, not that switch).
    - **Answer:** Do his hands land on the rail (and the other man's on the wall), stay there while he breathes, and come off smoothly? Any hand through the rail, a twisted wrist, or a jump as you walk in or out?
-681. <a id="check-aaa-23-21"></a>**A sailor leaning at the frigate's rail** · [AAA-23](#aaa-23) · WP-REACH — [http://localhost:5174/?scenario=frigateUpperDeck&walk=1&quality=high](http://localhost:5174/?scenario=frigateUpperDeck&walk=1&quality=high)
+682. <a id="check-aaa-23-21"></a>**A sailor leaning at the frigate's rail** · [AAA-23](#aaa-23) · WP-REACH — [http://localhost:5174/?scenario=frigateUpperDeck&walk=1&quality=high](http://localhost:5174/?scenario=frigateUpperDeck&walk=1&quality=high)
    - Walk along the frigate's upper deck and gangways to a seaman idling at her rail (looking out over the side).
    - Close by: both his hands on the rail's top (closed round it), his body leant over it and swaying a little with his breath, the hands staying on the rail as he sways and as she rolls.
    - When his duty changes and he walks off, his hands come off the rail smoothly.
    - Compare a boy (the smaller ones): if the rail is too high for him his hands are put on it the old way; say if that looks worse.
    - **Answer:** Do the seamen at the rail have both hands on it, staying there as they sway and she rolls, and let go smoothly? Any hand floating over or sunk into the rail?
-682. <a id="check-feat-368-11"></a>**Three different rings on three fingers of one hand, kept with him** · [FEAT-368](#feat-368) · WP-JEWEL3 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+683. <a id="check-feat-368-11"></a>**Three different rings on three fingers of one hand, kept with him** · [FEAT-368](#feat-368) · WP-JEWEL3 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - In the Rig, the Agent tab's 💍 Jewellery and accessories: Rings: where → Index finger, left (by the knuckle), pick Plain band; where → Middle finger, left, pick Signet ring; where → Ring finger, left, pick Stone ring.
    - Under the Rings select the list shows all three, each with its finger. Zoom on his left hand (close detail): three different rings, each on its own finger, sized to it, none on top of another.
    - Bend his fingers (a fist or a grip pose): each ring bends with its finger.
@@ -3495,7 +3500,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Save the agent and reopen it (or reload the editor): the rings are still on their fingers (📁 the agent's file: looks.jewellery has ring-band@indexL1 and ring-stone).
    - Ask the assistant: "give him a gold band on his left index finger, a signet on his middle finger and a stone ring on his ring finger": setAgentLooks with three ring entries, all three shown.
    - **Answer:** Do three different rings sit on three fingers at once, each bending with its finger, kept after reopening, and can one be taken off alone? Anything floating, sunk or on the wrong finger: which?
-683. <a id="check-feat-368-12"></a>**A necklace over his shirt, one tucked under it; a bracelet under a long sleeve or over it** · [FEAT-368](#feat-368) · WP-JEWEL3 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+684. <a id="check-feat-368-12"></a>**A necklace over his shirt, one tucked under it; a bracelet under a long sleeve or over it** · [FEAT-368](#feat-368) · WP-JEWEL3 — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - In the Rig, dress the agent in a long-sleeved shirt (the garments by pattern), then in 💍 Jewellery and accessories pick Necklaces → Pendant on a chain (worn: Its kind's way (over the clothes)).
    - Close up: the chain lies on the shirt round the collar and the pendant rests on the shirt's front at the chest, not sunk into the cloth and not hidden; not floating more than a few millimetres off it.
    - Set Necklaces: worn → Under the clothes (tucked): the pendant is gone under the shirt. Back to Its kind's way: it is on the shirt again.
@@ -3503,26 +3508,26 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Change to a short-sleeved shirt (or roll the sleeves): the cuff shows on the bare wrist with its kind's way.
    - Bare-chested (no shirt): the pendant lies on the skin as before. A crowd scene (airfield): the crowd's necklaces show over their clothes.
    - **Answer:** Does the necklace lie on the shirt (collar and chest) without sinking in or floating, vanish when tucked, and the bracelet hide in a long sleeve but show on it when set over? How far off the cloth, if it floats?
-684. <a id="check-feat-274-5"></a>**The pirate and the villager: nothing of the soldier's at the hip** · [FEAT-274](#feat-274) · WP-BLANKBODY — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+685. <a id="check-feat-274-5"></a>**The pirate and the villager: nothing of the soldier's at the hip** · [FEAT-274](#feat-274) · WP-BLANKBODY — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - 🦴 Rig ▾ › Open… › Humans › Pirate. Turn him round and zoom in close on his right hip and thigh, front and back: no knife sheath or webbing strap on the thigh, no square pistol holster, no pouch with a red cross at the back of the belt, no canteen on the left hip (his own pistol may hang at his belt, his sabre in its scabbard).
    - The same for the Civilian, the Miner, the Veteran and the Wizard.
    - Open the Foot soldier: he still has his helmet, plate carrier, pack, the knife in its sheath on his right thigh, the flash-bang and the torch on his belt.
    - Also the faces page as the pirate and the villager: /human.html?quality=high&head=ict&dist=2.2&outfit=pirate&hands=rest&yaw=180 and &outfit=period: nothing at the hip.
    - **Answer:** Is anything of the soldier's still on the pirate, the villager or the others (where, which side)? Does the foot soldier still wear all of his?
-685. <a id="check-feat-274-6"></a>**A new person starts from the blank person** · [FEAT-274](#feat-274) · WP-BLANKBODY — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+686. <a id="check-feat-274-6"></a>**A new person starts from the blank person** · [FEAT-274](#feat-274) · WP-BLANKBODY — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - 🦴 Rig ▾ › New agent…: a name, Human; "Start from" shows Blank first (selected). Create.
    - He is a plain man in a light undyed T-shirt and trousers, barefoot: no helmet, headset, scarf, sunglasses, weapon, pack, armour, belt or holster.
    - His Loadout panel shows "Starts from: person" first; set it to soldier: the rifleman's kit comes on (helmet, carrier, rifle, knife); back to person: all of it off.
    - Open… › Humans › Blank person: the same man.
    - **Answer:** Does a new person start as a plain man with nothing of the soldier's on him? Is the base layer what you want for the blank person (or should he be drawn bare)?
-686. <a id="check-feat-166-1"></a>**The pirate from his picture: TRELLIS, cleaned, sized, rigged, clothed, groomed and animated, a picture a step** · [FEAT-166](#feat-166) · WP-PICPIPE — [http://localhost:5174/tools/personFromPicture.html](http://localhost:5174/tools/personFromPicture.html)
+687. <a id="check-feat-166-1"></a>**The pirate from his picture: TRELLIS, cleaned, sized, rigged, clothed, groomed and animated, a picture a step** · [FEAT-166](#feat-166) · WP-PICPIPE — [http://localhost:5174/tools/personFromPicture.html](http://localhost:5174/tools/personFromPicture.html)
    - With TRELLIS running (`npm run trellis`, on 127.0.0.1:8080; the script never starts or stops it), in the repo: `node scripts/personFromPicture.mjs`. It prints a PASS or FAIL line a step (8 steps) with its numbers and ends with the folder (bench/person-from-picture/<date-time>/) and the FFmpeg commands; TRELLIS takes some minutes.
    - step01-picture.png: the pirate from the front on a white ground (the engine's own figure, no photo). step02-mesh.png: what TRELLIS made of him, about 1 unit tall, half in the floor; step03-clean.png: the same without specks beside him.
    - step04-size.png: he stands on the floor at a person's height (1.75 m), facing the camera's side. step05-rig.png: the skeleton's lines inside him (hips at his hips, knees in his legs, arms down his arms, the head in his head).
    - step06-clothe.png: a belt round his waist (not inside him, not floating) and a cocked hat on his head (on it, not through it). step07-groom.png: hair at the back and sides of his head (not over his face).
    - frames/turntable-*.png: he turns once, the camera still; frames/anim-*.png: idle, walk, talk; his body, belt, hat and hair move with him. If FFmpeg is there, the first printed command makes person-from-picture.mp4 of it all.
    - **Answer:** Did every step pass, and do the pictures show him whole, standing, rigged inside his body, the belt and hat on him, hair on his head and moving with him in the clips? Which step looks wrong: what?
-687. <a id="check-feat-378-5"></a>**The hand's anatomy in Body, its nails and polish in Looks; an old agent unchanged** · [FEAT-378](#feat-378) · WP-HANDSPLIT — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+688. <a id="check-feat-378-5"></a>**The hand's anatomy in Body, its nails and polish in Looks; an old agent unchanged** · [FEAT-378](#feat-378) · WP-HANDSPLIT — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Pick a library agent whose hands you set before (long fingers, polish): his hands look exactly as before (the fingers, the fat, the nails, the polish).
    - The Agent tab, Body pane: under the skeleton the Hands section has the finger, its length and thickness, and the fat; no nails or polish there.
    - The Looks pane: a Hands section with the nails (length, shape) and the polish; no finger length or fat there.
@@ -3530,107 +3535,107 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Looks pane: Polish On All nails, a colour: the nails take it; the fingers keep their length.
    - Pick another agent and come back: both kept (the fingers with his body, the polish with his looks).
    - **Answer:** Are the fingers and fat in Body and the nails and polish in Looks, both kept, and did your old agent's hands stay the same?
-688. <a id="check-feat-378-6"></a>**Hands by distance: the relief and his own fingers close up, plain hands far** · [FEAT-378](#feat-378) · WP-HANDSPLIT — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=relaxed&handFat=0.05&fingerLen=1.2](http://localhost:5174/human.html?quality=high&dist=0.6&hands=relaxed&handFat=0.05&fingerLen=1.2)
+689. <a id="check-feat-378-6"></a>**Hands by distance: the relief and his own fingers close up, plain hands far** · [FEAT-378](#feat-378) · WP-HANDSPLIT — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=relaxed&handFat=0.05&fingerLen=1.2](http://localhost:5174/human.html?quality=high&dist=0.6&hands=relaxed&handFat=0.05&fingerLen=1.2)
    - Close up: the lean hand's knuckles, tendons and veins show, the fingers long.
    - Zoom out with the wheel until he is small (or the Rig's View › LOD preview: figure): the hands plain (no veins or knuckle relief), the fingers the sculpt's; nothing flickers as he crosses the distance.
    - Back close: the relief and the long fingers back.
    - The same with `&who=soldier`: his gloves long-fingered close up, plain far; no nail or polish ever on a glove.
    - **Answer:** Do the relief and his own fingers show close up only, and is the switch at distance unnoticeable? Gloves: shaped close, no nails on them?
-689. <a id="check-feat-354-5"></a>**faces.html forwards to human.html** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/faces.html?quality=high&clothHead=dog&dist=0.9](http://localhost:5174/faces.html?quality=high&clothHead=dog&dist=0.9)
+690. <a id="check-feat-354-5"></a>**faces.html forwards to human.html** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/faces.html?quality=high&clothHead=dog&dist=0.9](http://localhost:5174/faces.html?quality=high&clothHead=dog&dist=0.9)
    - The address changes to human.html with the same query (`?quality=high&clothHead=dog&dist=0.9`) and the dog's head shows, as the old link did.
    - An old bookmark or note of yours with faces.html opens the same way.
    - **Answer:** Do old faces.html links land on human.html with their settings?
-690. <a id="check-feat-354-6"></a>**The Head select: one size fits all, male, female, dog** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/human.html?quality=high&dist=1.2](http://localhost:5174/human.html?quality=high&dist=1.2)
+691. <a id="check-feat-354-6"></a>**The Head select: one size fits all, male, female, dog** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/human.html?quality=high&dist=1.2](http://localhost:5174/human.html?quality=high&dist=1.2)
    - First in the top bar: the Head select on 🙂 One size fits all (today's head and man, unchanged).
    - 👨 Male: a man's body and head; 👩 Female: a woman's body, her face (the woman's head preset) and a bob; 🐕 Dog: the dog's head in place of the figure, its skin shaken with 🫨 Shake (actions tab); back to 🙂: the man as he was.
    - The same by the address: `&head=male`, `&head=female`, `&head=dog`, `&head=generic`; the old `&head=ict` is the one size fits all head, `&head=sculpted` the old sculpted head.
    - **Answer:** Can you choose each head, and does each look like what it says (and come back unchanged)?
-691. <a id="check-feat-354-7"></a>**The dog's head from its library object, on WebGPU too** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop&stagegpu=webgpu)
+692. <a id="check-feat-354-7"></a>**The dog's head from its library object, on WebGPU too** · [FEAT-354](#feat-354) · WP-HUMANPAGE — [http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop&stagegpu=webgpu)
    - The dog's head as before (the dark wet nose, the mask, the flews and ears thrown every 3 s), now read from 📦 Objects › Anatomy › Animal heads › Head: a dog (its entry anatomy/animal-heads/dog).
    - The same without `&stagegpu=webgpu` (WebGL2).
    - In the editor's 📦 Objects, Anatomy › Animal heads lists it.
    - **Answer:** Does the dog's head look and shake as before on both renderers, and is it in the library?
-692. <a id="check-feat-346-6"></a>**Long hair shading itself on WebGPU, as on WebGL** · [FEAT-346](#feat-346) · WP-GPUNECKHAIR — [http://localhost:5174/faces.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high&stagegpu=webgpu](http://localhost:5174/faces.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high&stagegpu=webgpu)
+693. <a id="check-feat-346-6"></a>**Long hair shading itself on WebGPU, as on WebGL** · [FEAT-346](#feat-346) · WP-GPUNECKHAIR — [http://localhost:5174/faces.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high&stagegpu=webgpu](http://localhost:5174/faces.html?who=sailor&hair=long&dist=0.7&yaw=35&quality=high&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL); turn him with the mouse so the key light comes from above and the side.
    - On WebGPU the hair darker inside its locks and under its top layer, the side away from the light in shade, as on WebGL; the top layer still bright; no blocks, stripes, a hard edge or a black head of hair.
    - quality=medium: the hair as before on both (the old, flatter shading).
    - **Answer:** Does the long hair on WebGPU look as deep and shaded inside as on WebGL, with no blocky, striped or black artefacts?
-693. <a id="check-feat-349-9"></a>**The neck answering the turn on WebGPU, as on WebGL** · [FEAT-349](#feat-349) · WP-GPUNECKHAIR — [http://localhost:5174/faces.html?quality=high&head=ict&dist=0.6&neck=0.9,0,0.3&stagegpu=webgpu](http://localhost:5174/faces.html?quality=high&head=ict&dist=0.6&neck=0.9,0,0.3&stagegpu=webgpu)
+694. <a id="check-feat-349-9"></a>**The neck answering the turn on WebGPU, as on WebGL** · [FEAT-349](#feat-349) · WP-GPUNECKHAIR — [http://localhost:5174/faces.html?quality=high&head=ict&dist=0.6&neck=0.9,0,0.3&stagegpu=webgpu](http://localhost:5174/faces.html?quality=high&head=ict&dist=0.6&neck=0.9,0,0.3&stagegpu=webgpu)
    - In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).
    - Both: the crease lines on the side turned to, the top of the shoulder tilted to a little fuller (the trapezius), no gap where the neck goes into the shoulders.
    - With &head=sculpted&who=sailor and &neck=1.1,0,0 on WebGPU: the muscle behind the ear standing out on his right, the oblique creases on his left, as on WebGL.
    - With &neck=0,0,0 on both: the neck as before, nothing moved.
    - **Answer:** Does the turned neck on WebGPU look the same as on WebGL (creases, muscle, shoulder), with no gaps?
-694. <a id="check-feat-289-7"></a>**Hair swinging as they run and jump** · [FEAT-289](#feat-289) · WP-HAIRSWING — [http://localhost:5174/?scene=bodyParade&quality=high](http://localhost:5174/?scene=bodyParade&quality=high)
+695. <a id="check-feat-289-7"></a>**Hair swinging as they run and jump** · [FEAT-289](#feat-289) · WP-HAIRSWING — [http://localhost:5174/?scene=bodyParade&quality=high](http://localhost:5174/?scene=bodyParade&quality=high)
    - Fly close (a few metres) to a woman with long hair, a ponytail or braids while they run on the spot and jump in turn; then any scene with people walking close by (Port City's park).
    - Walking it bobs a little with each step; running it swings more; in a jump it lifts off the back and drops back on landing, swinging a few times and settling within about three seconds; a turn swings it out.
    - Never through the head, neck, shoulders or a coat's collar; further off (beyond about 6 m) a softer sway of the whole hair, far off none (no pop as you fly away and back).
    - **Answer:** Does the hair swing as hair does when they walk, run and jump; where does it go through them or look stiff or rubbery?
-695. <a id="check-feat-289-8"></a>**Hair blown by the wind** · [FEAT-289](#feat-289) · WP-HAIRSWING — [http://localhost:5174/human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9](http://localhost:5174/human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9)
+696. <a id="check-feat-289-8"></a>**Hair blown by the wind** · [FEAT-289](#feat-289) · WP-HAIRSWING — [http://localhost:5174/human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9](http://localhost:5174/human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9)
    - Open the link (WP-HUMANPOSE: human.html's &wind=<m/s>[,<heading>[,<gust>]], the controls tab's Wind slider): his long hair blows across the view, from his right to his left, moving with the gusts. Then &wind=12 (stronger), &wind=6,180 (from behind: blown forward round his head) and &wind=0 (still: it hangs); &hair=ponytail&wind=6 and &hair=braids&wind=6 (the braids heavier, blown less); &hair=long&wind=6&wet=1 (wet: hangs heavier, moves less).
    - Then a scene with a strong wind (?scene=winterPass, dunes, or any scene with Edit world's weather wind set to 10 m/s): close to a figure with long hair or a ponytail.
    - The hair bends downwind and moves with the gusts; under a hat, a hood or a helmet much less; wet hair (rain) hangs heavier and moves less.
    - Short hair and stubble: at most a slight sway; the long hair never blown through the body.
    - **Answer:** Does the wind move the hair as it should (direction, gusts, sheltered, wet)?
-696. <a id="check-feat-197-2"></a>**A bird sheds its mud, wet and stains faster than a dog; a duck its water fastest** · [FEAT-197](#feat-197) · WP-FEATHERMUD — [http://localhost:5174/?scenario=rescueTeam&quality=high](http://localhost:5174/?scenario=rescueTeam&quality=high)
+697. <a id="check-feat-197-2"></a>**A bird sheds its mud, wet and stains faster than a dog; a duck its water fastest** · [FEAT-197](#feat-197) · WP-FEATHERMUD — [http://localhost:5174/?scenario=rescueTeam&quality=high](http://localhost:5174/?scenario=rescueTeam&quality=high)
    - Near the pond (the mallards afloat) and a bird or a dog on the bank, in the console: `m = __fs.sim.world.animals.find((a) => a.species === 'mallard'); c = __fs.sim.world.animals.find((a) => ['crow', 'pigeon', 'gull', 'chicken'].includes(a.species)); d = __fs.sim.world.dogs?.[0] ?? __fs.sim.world.animals.find((a) => a.species === 'dog' || a.species === 'fox');` then `[m, c, d].forEach((a) => a && a.bw && (a.bw.wet = 0.9, a.bw.mud = 0.6))`; `[m, c, d].map((a) => a?.bw?.covering)` reads waterfowl, feathers, fur.
    - Watch them for a few minutes (or read `[m, c, d].map((a) => a?.bw && [a.bw.wet.toFixed(2), a.bw.mud.toFixed(2)])` each minute): the duck dry first, then the bird, the dog last; the bird's and the duck's mud going faster than the dog's.
    - Close up (a metre) a bird splatted with mud and wine (as the check above): over ten minutes or so its feathers clean up visibly while a dog splatted the same keeps its mud and stain longer; nothing flickers or jumps when the mud goes.
    - **Answer:** Does a bird look clean and dry sooner than a dog after the same mud and wet, a duck shedding its water fastest? Too fast or too slow (what would you change: the feathers' rates in rules/coverings.json)?
-697. <a id="check-feat-374-5"></a>**Strand edits saved into a person, read back in the Rig** · [FEAT-374](#feat-374) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150&strands=1](http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150&strands=1)
+698. <a id="check-feat-374-5"></a>**Strand edits saved into a person, read back in the Rig** · [FEAT-374](#feat-374) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150&strands=1](http://localhost:5174/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150&strands=1)
    - The 🧵 Strands panel is open. Under the tools: a list of the Rig's people, a box for a new name, 💾 Save to agent, 📂 From agent (⇩ Export and 📂 Import only extras).
    - Type Lena in the box and press 💾 Save to agent: "Saved into “Lena” (a new person)". Pick a strand and make it longer: no further button needed.
    - Open the Rig (/?mode=rig), pick Lena, sculpt mode, ✂ Groom tab, 🧵 Strands: the strand you lengthened is longer there too.
    - In the Rig, shorten another strand; back on /human.html?head=ict&hair=long&strands=1&agent=Lena: that edit is on him.
    - **Answer:** Do strand edits made on the human page come back in the Rig and the other way round, with no file to download?
-698. <a id="check-feat-375-5"></a>**Both sides by default, one side only when switched on** · [FEAT-375](#feat-375) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=smirk](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=smirk)
+699. <a id="check-feat-375-5"></a>**Both sides by default, one side only when switched on** · [FEAT-375](#feat-375) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=smirk](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=smirk)
    - ✎ Emotions is open on smirk; the switch One side only is off.
    - Drag his left mouth corner up: both corners go up (the smirk's own side kept on top).
    - Turn One side only on and drag his right brow down: only that brow moves. Pick calm and back: the switch is still on.
    - Ask the assistant: "make the smirk wider": it changes both sides; "raise only his left brow in skeptical": only the left one moves.
    - **Answer:** Does a drag move both sides unless One side only is on, and does the assistant work on one side only when you say so?
-699. <a id="check-feat-375-6"></a>**A new emotion saved into the project** · [FEAT-375](#feat-375) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
+700. <a id="check-feat-375-6"></a>**A new emotion saved into the project** · [FEAT-375](#feat-375) · WP-FACEEDIT — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.45&emote=1)
    - Type wonder, ＋ New, drag the brows up, then 💾 Save to the project: "Saved to the project: src/files/rules/faceEmotions.json".
    - git diff shows wonder in src/files/rules/faceEmotions.json's emotions, nothing else of the file changed.
    - Clear the site's storage and reload: wonder is still there (from the file). In the Rig's 😀 Face, 🎬 Face test, ✎ Emotions the same button saves the same way.
    - *Note:* Run the page from npm run dev (or npm run serve -- --dev-save): the dev server writes the file.
    - **Answer:** Does 💾 Save to the project write the new emotion into the project's file, so it is there after the browser is cleared?
-700. <a id="check-feat-377-8"></a>**human.html: the upper lip pulled hard down stays on top of the lower** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/human.html?quality=high&head=generic&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.047,0.11,0,-0.04,0](http://localhost:5174/human.html?quality=high&head=generic&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.047,0.11,0,-0.04,0)
+701. <a id="check-feat-377-8"></a>**human.html: the upper lip pulled hard down stays on top of the lower** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/human.html?quality=high&head=generic&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.047,0.11,0,-0.04,0](http://localhost:5174/human.html?quality=high&head=generic&dist=0.3&cy=-0.04&yaw=35&skinPull=0,-0.047,0.11,0,-0.04,0)
    - His upper lip held pulled 4 cm straight down: it comes down over his mouth and presses on his lower lip, pushing it down a little; the upper lip never goes through or behind the lower one, and neither goes through his teeth.
    - Shift-drag his upper lip down hard yourself, then his lower lip up hard, and let go: each lip moves alone (the other is not dragged with it), stops on the other, and springs back without passing through.
    - Without a pull his mouth looks exactly as before (closed, the lips meeting as they did).
    - **Answer:** Does a lip pulled hard stay on its side of the other lip and in front of the teeth, each lip moving on its own?
-701. <a id="check-feat-377-9"></a>**The Rig: 🤏 Pull the skin as a tool beside ✋ Pull the cloth** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
+702. <a id="check-feat-377-9"></a>**The Rig: 🤏 Pull the skin as a tool beside ✋ Pull the cloth** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5](http://localhost:5174/?mode=rig&faceTest=1&quality=high&head=ict&dist=0.5)
    - Clips (the animations pane): a 🤏 Pull the skin button beside ✋ Pull the cloth. Turn it on: a toast says to drag on his face.
    - A plain drag on his cheek or lip (no Shift) pulls the skin, the view does not turn; let go and it springs back. A drag beside his head still turns the view.
    - Dress him in a garment by pattern with a collar near the face: with 🤏 on, a drag on his face still pulls the skin, not the collar; with only ✋ on, the garment as before.
    - Open 🗿 Sculpt › 🙂 Head › 🫨 Skin as cloth: the same 🤏 Pull the skin toggle, in step with the Clips one.
    - **Answer:** Does 🤏 Pull the skin work as a tool in the Rig (and in the Head tab), the skin springing back, the cloth tool unchanged?
-702. <a id="check-feat-377-10"></a>**The skin's stiffness saved with his body, not his looks** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/?mode=rig&sculpt=head&quality=high](http://localhost:5174/?mode=rig&sculpt=head&quality=high)
+703. <a id="check-feat-377-10"></a>**The skin's stiffness saved with his body, not his looks** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/?mode=rig&sculpt=head&quality=high](http://localhost:5174/?mode=rig&sculpt=head&quality=high)
    - 🙂 Head › 🫨 Skin as cloth: set Stiffness far to the left and let go; 🫨 Shake: the cheeks swing wide.
    - Close the sculpt mode, save the agent (Agent › 💾), reload the Rig and open the Head tab again: the slider is where you left it and the shake swings as wide. The agent file has body.headSkin.stiffness, nothing in looks.
    - human.html: move the Stiffness slider and let go, reload with the same head: the figure's body keeps it (faceLab.headCloth.state().bodyStiffness).
    - An agent saved before (no stiffness) loads and moves as it did.
    - **Answer:** Is the skin's stiffness kept with his body across a save and a reload, and do old agents load unchanged?
-703. <a id="check-feat-377-11"></a>**Far away no lip collision; the dog's head as before** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop](http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop)
+704. <a id="check-feat-377-11"></a>**Far away no lip collision; the dog's head as before** · [FEAT-377](#feat-377) · WP-HEADCLOTH4 — [http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop](http://localhost:5174/human.html?quality=high&head=dog&dist=0.9&yaw=35&skinShake=loop)
    - The dog's head shakes every 3 s: the flews and ears swing exactly as before (it has no lips split: nothing changed).
    - In a game scene with people (?scenario=armoury&quality=high), the close-up figure's skin moves with his head as before; the frame rate is as before (the lips' collision is a few dozen pairs on the close rung only, nothing further out).
    - **Answer:** Does the dog's head move as before, and do the game's figures cost no more?
-704. <a id="check-feat-273-6"></a>**The wounds' sizes and the blood's colour set in the Rig and by the assistant** · [FEAT-273](#feat-273) · WP-WOUNDTUNE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+705. <a id="check-feat-273-6"></a>**The wounds' sizes and the blood's colour set in the Rig and by the assistant** · [FEAT-273](#feat-273) · WP-WOUNDTUNE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The Rig as linked, a soldier on the stage: ⚛ Physics, 💥 Hit with the rifle bullet, click his chest: the small hole and the blood as before. Open **▸ Wounds** under the weapon: it is on the rifle, a line says "on the skin a hole 4.5 mm; in the cloth a hole 7 mm".
    - Set **cloth: hole** to 20 (mm): the hole in his shirt over the first wound grows at once. Set **skin: hole / width** to 10: the wound on his skin grows too. Hit him again: the new mark is as big.
    - Click the **blood: colour** swatch and pick a dark blue (or a brownish red): hit him again: the new blood on his skin and shirt is that colour (the blood already there stays red). The status line says "(live, kept in this browser …)".
    - Reload the page (F5) and hit him: the numbers and the colour are still yours (▸ Wounds shows them, "(file 7)" beside a changed one). (Writing the file: **💾 Save to project**, WP-WOUNDSAVE's check.) **↺ File's values**: back to 7 mm and the red; a new hit as at the start.
    - The assistant (🤖, or Claude through MCP): ask "make the rifle's bullet hole in the cloth 12 mm and the blood a darker red" (tuneHitMarks): the answer names puncture.hole 0.012 and the colour; ▸ Wounds, if open, shows them; the next hit takes them. Ask "what are the knife's wound numbers?": it reads them without changing anything. Then "put the wounds back to the file's values".
    - **Answer:** Can you set the wound sizes and the blood's colour both in the Rig and through the assistant, and do the changes show at once and stay after a reload? Which numbers would you still want to set (per weapon rather than per type, the wound's own wet red, how fast it heals)?
-705. <a id="check-feat-368-9"></a>**The hair's shadow on WebGPU: the old scar at the temple pale silver, no white patch in the hair** · [FEAT-368](#feat-368) · WP-GPUSCARLOOK — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
+706. <a id="check-feat-368-9"></a>**The hair's shadow on WebGPU: the old scar at the temple pale silver, no white patch in the hair** · [FEAT-368](#feat-368) · WP-GPUSCARLOOK — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1)
    - Open the link in Edge (WebGPU) and the same without &stagegpu=webgpu (WebGL) side by side, the same view.
    - The hair now casts its shadow on WebGPU as on WebGL: a soft, grainy shade under the hair on the temple, the forehead under a fringe and the scalp at the side of the head above the ear.
    - The old scar across his right temple: a pale silver line, a little lighter than the skin round it, on both (not a stark white streak on WebGPU). The fresh one on his left cheek red and raised on both, as before.
    - The hair at the side of his head: no white patch on WebGPU; the scalp between the strands as dark as on WebGL.
    - Then add &quality=medium to both links (no card shadows on that tier): both alike again; the hair casts no shadow on either.
    - **Answer:** Does the hair shade the temple and the scalp on WebGPU as on WebGL, and is the old scar pale silver with no white patch in the hair? If not: which is still different?
-706. <a id="check-feat-379-12"></a>**The rivulets on wet skin run down close up, on both renderers** · [FEAT-379](#feat-379) · WP-RIVULETS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.7&pitch=-5&bodyWet=0.95](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.7&pitch=-5&bodyWet=0.95)
+707. <a id="check-feat-379-12"></a>**The rivulets on wet skin run down close up, on both renderers** · [FEAT-379](#feat-379) · WP-RIVULETS — [http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.7&pitch=-5&bodyWet=0.95](http://localhost:5174/human.html?n=1&body=male&dress=gym&quality=high&dist=0.7&pitch=-5&bodyWet=0.95)
    - Open the link: his chest and arms wet, dark and glossy, with thin rivulets. Watch them for ten seconds: the drops run down the chest and belly over time, with gaps that appear and travel down between them, not one pattern sliding as a whole.
    - Turn him with the Turn slider and watch his forearms: the drops run down the arm towards the wrist and fingers while the arms hang.
    - Raise his arms (WP-HUMANPOSE: /human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise, or the controls tab's 🙌 Raise both; &arm=raiseL, &arm=raiseR one arm; &arm=down both hanging): on the raised forearms the rivulets run towards the elbow, downhill, not towards the hand; with &arm=down towards the wrist and fingers.
@@ -3638,7 +3643,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Add &shower: the skin gets wetter and the rivulets run faster with fewer gaps.
    - Add &stagegpu=webgpu to the link: the same running rivulets on WebGPU.
    - **Answer:** Do the rivulets run down his skin up close, with gaps travelling between the drops, downhill on a raised or hanging arm, still from afar, the same on WebGL and WebGPU? What looks wrong (sliding as one sheet, running uphill, flicker, too fast or slow): where?
-707. <a id="check-feat-273-7"></a>**The wounds' numbers and the factions saved into the project, as the emotions are** · [FEAT-273](#feat-273) · WP-WOUNDSAVE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+708. <a id="check-feat-273-7"></a>**The wounds' numbers and the factions saved into the project, as the emotions are** · [FEAT-273](#feat-273) · WP-WOUNDSAVE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Run the editor with npm run dev. The Rig as linked, a soldier on the stage: ⚛ Physics, 💥 Hit, open **▸ Wounds**: the button beside ↺ reads **💾 Save to project** (no ⤓ hitMarks.json any more).
    - Set **cloth: hole** to 12 (mm) and pick a darker blood colour, then **💾 Save to project**: the line under the rows says "Saved to the project: src/files/rules/hitMarks.json (2 numbers changed)"; no file comes down. In VS Code, src/files/rules/hitMarks.json shows only the puncture line and paint.col changed (git diff), every other line as it was.
    - Reload the page (F5): ▸ Wounds shows 12 with no "(file 7)" beside it (the file's value now). **↺ File's values** stays on 12. Put it back (7 and the old red), 💾 again, and check git diff is empty.
@@ -3646,7 +3651,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - The Story (/?mode=story), its Factions pane: the button at the bottom reads **💾 Save to project**. Rename a faction, save: a note says "Saved to the project: src/files/rules/factions.json"; git diff shows only that name. Put it back and save again.
    - Optional: npm run build then npm run preview (no dev server): 💾 Save to project in ▸ Wounds hands hitMarks.json over as a download instead, and says so.
    - **Answer:** Do the wounds' 💾 Save to project and the Factions pane's write their files into the project (only the lines you changed), with a download only when there is no dev server? Is there any other place in the editor that still hands you a rules file to put in the repo by hand?
-708. <a id="check-feat-418-2"></a>**A receding hairline, a widow's peak and an undercut grown where they are painted, close and far** · [FEAT-418](#feat-418) · WP-HAIRZONE2B — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&hairZone=recede](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&hairZone=recede)
+709. <a id="check-feat-418-2"></a>**A receding hairline, a widow's peak and an undercut grown where they are painted, close and far** · [FEAT-418](#feat-418) · WP-HAIRZONE2B — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&hairZone=recede](http://localhost:5174/human.html?quality=high&head=ict&dist=0.6&hair=short&hairZone=recede)
    - Open the link: his short hair with the temples bare (a receding hairline, both sides): no dark cap and no hairs on the bare skin there, the hairline's edge soft.
    - Turn him with the Turn slider to three-quarter and to the side: the rest of his hair as before.
    - Change hairZone=recede to hairZone=widowsPeak, then lowHairline, undercut and shavedNape: each where named (a point down the middle of the forehead; the hairline lower; the sides above the ears bare; the nape bare).
@@ -3655,7 +3660,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Add &stagegpu=webgpu: the same on WebGPU.
    - Without &hairZone: his hair exactly as before.
    - **Answer:** Does each hairline grow where named, with no bald cap under strands and no strands on the bare skin, close and far, the same on WebGL and WebGPU, and his hair unchanged without &hairZone? What looks wrong (a hard edge, too few hairs, hair on the bare skin): on which preset and how far?
-709. <a id="check-feat-420-1"></a>**A shaved chest and a shaved arm, body hair as before without them, on WebGL and WebGPU** · [FEAT-420](#feat-420) · WP-HAIRZONE4 — [http://localhost:5174/human.html?dress=gym&bodyHair=1](http://localhost:5174/human.html?dress=gym&bodyHair=1)
+710. <a id="check-feat-420-1"></a>**A shaved chest and a shaved arm, body hair as before without them, on WebGL and WebGPU** · [FEAT-420](#feat-420) · WP-HAIRZONE4 — [http://localhost:5174/human.html?dress=gym&bodyHair=1](http://localhost:5174/human.html?dress=gym&bodyHair=1)
    - Open the link: a man in gym clothes with his body hair: on his chest, down his belly's middle, his forearms and his legs, in his armpits when he lifts his arms. It should look as it did before this change (no chest band of a different shape, no hair past his wrists but the backs of his hands).
    - Add &hairZone=chest:shave: his chest and belly bare (no paint, no hair cards close up), his arms and legs as before; the edge of the shaved part soft.
    - Change it to &hairZone=armL:shave: his left arm bare from the shoulder to the wrist (no paint, no cards), the right arm still hairy.
@@ -3663,18 +3668,18 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Add &stagegpu=webgpu to each: the same hair as on WebGL.
    - In the Rig on a man: ✂ Groom, 🌱 Where it grows, zone chest: 🪒 Shave a patch on his chest, then set the zone arms' Length longer and Turn to one side: the patch bare, the arm hair longer and lying turned (close up).
    - **Answer:** Is his body hair the same as before with nothing painted; are the shaved chest and the shaved left arm bare (paint and cards), with soft edges, the same on WebGL and WebGPU; do a zone's length and turn show? What looks wrong (a seam on the side or the shoulder, hair inside clothes, the wrong arm): where?
-710. <a id="check-feat-354-8"></a>**The dog head's picture in the library** · [FEAT-354](#feat-354) · WP-DOGTHUMB — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+711. <a id="check-feat-354-8"></a>**The dog head's picture in the library** · [FEAT-354](#feat-354) · WP-DOGTHUMB — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - File › Open › Objects (or 📦 Objects ▾ › Open…), the folder Anatomy › Animal heads: the tile Head: a dog shows its picture, the dog's head (brown coat, dark mask and nose, the ears hanging) in the middle of the tile, lit, not black and not empty.
    - Other objects' pictures as before (a city building, a prop).
    - **Answer:** Does the dog head's tile show the dog's head, centred and lit? If not: what does it show (black, empty, cut off)?
-711. <a id="check-feat-376-6"></a>**The 🦷 teeth tab: a premolar and a molar removed, the neighbouring molars keep their colour** · [FEAT-376](#feat-376) · WP-HUMANTEETH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&yaw=25](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&yaw=25)
+712. <a id="check-feat-376-6"></a>**The 🦷 teeth tab: a premolar and a molar removed, the neighbouring molars keep their colour** · [FEAT-376](#feat-376) · WP-HUMANTEETH — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&yaw=25](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&yaw=25)
    - Open the right pane's **🦷 teeth** tab and press **😮 Open his mouth**. Its groups are the Rig's 😀 Face tab's 🦷 Teeth group (teeth set, shade, size, gaps, crooked, uneven, presets, braces, a tooth of his own).
    - Under **Missing teeth**, upper row (his right first): click the 4th button (▮, his first premolar) and the 2nd (▪, a molar). Both go from his mouth (a gap where each stood); the molars beside them (the 1st and 3rd) stay as white as his other teeth, not darkened.
    - Click a tooth in his open mouth: the tab shows that tooth in **Tooth** (the corner says which).
    - Switch the renderer to WebGPU (the corner's switch, or add `&stagegpu=webgpu`), open the tab again and remove the same two: the same gaps, the neighbouring molars the same colour as on WebGL.
    - *Note:* The user's question 578. The far painted strip shows only the front 20 teeth: a molar's gap is seen close up (the realistic head's own teeth).
    - **Answer:** On WebGL and on WebGPU, do the premolar and the molar go, and do the molars next to them keep their colour? Does a click on a tooth pick it in the tab?
-712. <a id="check-feat-375-8"></a>**Anger keyed for 3 s in a film (or a clip): eased in, held, eased out** · [FEAT-375](#feat-375) · WP-EMOKEYS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+713. <a id="check-feat-375-8"></a>**Anger keyed for 3 s in a film (or a clip): eased in, held, eased out** · [FEAT-375](#feat-375) · WP-EMOKEYS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 🎬 Movie › 🗂 Film pane: ＋ Cue at 1 s in the first beat, ＋ Action… 😠 Feels (his face): who = his name, emotion anger, amount 1, for 3.
    - Put a close shot on his face (＋ Shot from the view, a long lens) and ▶ Play movie.
    - From 1 s his face turns angry over about half a second (brows down, lips pressed), holds about 3 s, then eases back over about half a second to the face he had (calm, or afraid if he was under fire).
@@ -3683,7 +3688,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Far off (the face small on screen) nothing changes and the frame rate is as before.
    - *Note:* Any scene with a person you can name (the editor's 👥 people list); a close camera on his face (the expression shows close up only).
    - **Answer:** Does the keyed anger ease in, hold for about 3 s and ease out back to his own face, in the film and in the clip, and does side mirror the smirk? What looks wrong (a jump, too slow, the wrong side)?
-713. <a id="check-feat-368-10"></a>**The coats', fur's and feathers' shadow on WebGPU as on WebGL: a horse, a dog and a bird close up in the sun** · [FEAT-368](#feat-368) · WP-COATSHADOW — [http://localhost:5174/rig.html?pick=sp:horse&quality=high&stagegpu=webgpu](http://localhost:5174/rig.html?pick=sp:horse&quality=high&stagegpu=webgpu)
+714. <a id="check-feat-368-10"></a>**The coats', fur's and feathers' shadow on WebGPU as on WebGL: a horse, a dog and a bird close up in the sun** · [FEAT-368](#feat-368) · WP-COATSHADOW — [http://localhost:5174/rig.html?pick=sp:horse&quality=high&stagegpu=webgpu](http://localhost:5174/rig.html?pick=sp:horse&quality=high&stagegpu=webgpu)
    - Open the link in Edge (WebGPU) and the same without &stagegpu=webgpu (WebGL) side by side, the same view close on the horse's flank and neck.
    - Its coat casts its own soft, grainy shade on WebGPU as on WebGL: under the mane on the neck, the belly's hair on the leg behind it, the long hair of the tail and the fetlocks a fringe of shadow, not a hard edge of the bare hide.
    - Again with ?pick=dog:shepherd (a dog): the fur's shadow on the ground and on its own legs a soft, furry edge on both paths, as wide as the fur, not the thin body's shape on WebGPU.
@@ -3691,13 +3696,13 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - A creature with coat cards (?pick=sp:cattle, or the pasture: /?scenario=pasture&quality=high&gpu=webgpu, close on a cow in the sun): the guard hair's cards shade the body in a soft grain on both paths, not solid stripes on WebGPU.
    - Then add &quality=medium to both links: the cards and the fur cast only the body's own shape on both (no fur fringe in the shadow), alike again.
    - **Answer:** Do the horse's, the dog's and the bird's own shadows (the mane, the fur's fringe, the feathers' curve, the coat cards' grain) look the same on WebGPU as on WebGL? If not: which creature and which part differs?
-714. <a id="check-feat-377-12"></a>**human.html: the mouth open wide, a lip pulled hard never goes through the teeth** · [FEAT-377](#feat-377) · WP-TEETHJAW — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.06&yaw=35&jaw=0.8&skinPull=0,-0.088,0.097,0,-0.01,-0.04](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.06&yaw=35&jaw=0.8&skinPull=0,-0.088,0.097,0,-0.01,-0.04)
+715. <a id="check-feat-377-12"></a>**human.html: the mouth open wide, a lip pulled hard never goes through the teeth** · [FEAT-377](#feat-377) · WP-TEETHJAW — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.06&yaw=35&jaw=0.8&skinPull=0,-0.088,0.097,0,-0.01,-0.04](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.06&yaw=35&jaw=0.8&skinPull=0,-0.088,0.097,0,-0.01,-0.04)
    - The link opens his mouth wide (&jaw=0.8) and holds his lower lip pulled 4 cm in and a little down: the lip flattens against his lower front teeth where they are now (down with the open jaw), no tooth shows through the lip and no lip goes inside the mouth behind them.
    - Without the pull (drop &skinPull): open the 🦷 tab and press 😮 Open his mouth; turn on 🤏 Pull the skin (or hold Shift) and drag his lower lip hard down and in, then his upper lip hard down into the open mouth, and let go each time: the lower lip stops in front of the lower teeth, the upper lip in front of the upper teeth and it is not pushed off teeth that have gone down (no jump where the closed mouth's lower teeth were); both spring back without passing through.
    - Press 😐 Close his mouth and pull the lips again: as before (in front of the teeth, lip on lip).
    - With the mouth open and no pull, his lips and cheeks look exactly as before (nothing pushed out at rest).
    - **Answer:** With his mouth open wide, does a lip pulled hard stay in front of the teeth where they are, and spring back without passing through them; closed, as before?
-715. <a id="check-feat-378-10"></a>**The hands' skin up close: knuckle wrinkles, palm lines, finger creases, fine hair; the same on WebGL and WebGPU** · [FEAT-378](#feat-378) · WP-HANDSKIN — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&arm=raise&bodyHair=1&skinAge=0.6](http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&arm=raise&bodyHair=1&skinAge=0.6)
+716. <a id="check-feat-378-10"></a>**The hands' skin up close: knuckle wrinkles, palm lines, finger creases, fine hair; the same on WebGL and WebGPU** · [FEAT-378](#feat-378) · WP-HANDSKIN — [http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&arm=raise&bodyHair=1&skinAge=0.6](http://localhost:5174/human.html?quality=high&dist=0.6&hands=open&arm=raise&bodyHair=1&skinAge=0.6)
    - Open the link: his arms raised before him, the hands open. Orbit to the back of a hand and bring it close (drag; the wheel nearer).
    - Over each finger's middle joint a few fine wrinkles across the back (about a millimetre apart), fewer over the last joint and the knuckles; with &skinAge=0 fewer and fainter, with &skinAge=1 deeper.
    - Orbit to the palm: the heart line across the top under the fingers, the head line below it, the life line curving round the ball of the thumb to the wrist, a crease at the wrist; on the fingers' palm side a crease at each joint (a double one at the middle joint) and one where each finger meets the palm. Nothing of it on the back of the hand.
@@ -3705,17 +3710,17 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Step back (&dist=3): the wrinkles and lines are gone (only the near rung's veins and knuckles); nothing flickers or crawls as you move in and out.
    - Add &stagegpu=webgpu to the link: the same wrinkles, creases, lines and hair.
    - **Answer:** Do the knuckles show fine wrinkles (stronger with age) and the palm its lines and the fingers their creases, only close up, with fine hair on the backs, the same on WebGL and WebGPU? What looks wrong (too deep or too regular, lines in the wrong place, on the wrong side, shimmering): where?
-716. <a id="check-feat-364-8"></a>**A bird standing in on the Rig blows the stage by its species** · [FEAT-364](#feat-364) · WP-WASH4 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+717. <a id="check-feat-364-8"></a>**A bird standing in on the Rig blows the stage by its species** · [FEAT-364](#feat-364) · WP-WASH4 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - In the Rig pick an agent of the library that is a bird (or make one: an animal, its species Golden eagle); Environment on land, clear; View › Ground on, its soil dust.
    - Play its Take off clip: brown dust puffs blown out from under it along the ground, pulsing with its slow downstrokes; Fly or Wingbeat: fainter; Glide or Soar: nothing; its clip held (⏸) or a walk: nothing.
    - The same with a pigeon: a faint puff now and then; a songbird: nothing. Soil grass: leaves instead; the sea: a little spray under the eagle; in the air or in space: nothing.
    - **Answer:** Does a bird standing in blow the stage's ground by its size, and only while it flies?
-717. <a id="check-feat-364-9"></a>**The dragon's trail rebounding off the snow; its smoke on the GPU** · [FEAT-364](#feat-364) · WP-WASH4 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
+718. <a id="check-feat-364-9"></a>**The dragon's trail rebounding off the snow; its smoke on the GPU** · [FEAT-364](#feat-364) · WP-WASH4 — [http://localhost:5174/?project=dragonWash](http://localhost:5174/?project=dragonWash)
    - When the dragon flies back low over the snow (~50–60 s): the two lanes of lifted powder either side of its track spread outward and the powder whirls up a little again behind them (the vortices climbing back off the snow), instead of just settling.
    - With the air solver set to GPU (WebGPU) in the settings, a dragon cruising through smoke (/?scenario=dragonSiege, the castle burning): the smoke pushed down and out under it and curled behind its wingtips, as with the air on the CPU.
    - High up (a long glide, the smoke far below): its wake's rolls pinch together into loops after some seconds and fade faster then.
    - **Answer:** Does the trail rebound off the snow, and does the GPU air's smoke move with the dragon's wings as the CPU's does?
-718. <a id="check-feat-376-7"></a>**On WebGPU the close-up teeth fade in as on WebGL, and no pale shape in the open mouth** · [FEAT-376](#feat-376) · WP-GPUTEETH2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&stagegpu=webgpu&mouthDbg=id](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&stagegpu=webgpu&mouthDbg=id)
+719. <a id="check-feat-376-7"></a>**On WebGPU the close-up teeth fade in as on WebGL, and no pale shape in the open mouth** · [FEAT-376](#feat-376) · WP-GPUTEETH2 — [http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&stagegpu=webgpu&mouthDbg=id](http://localhost:5174/human.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&stagegpu=webgpu&mouthDbg=id)
    - The realistic head on the WebGPU path, mouth open, drawn by its parts' ids (teeth white, the mouth's inside red, skin tan): only his teeth white, in two rows; no large white shape at the right inside his mouth.
    - Drop &mouthDbg=id: the same mouth lit, the teeth as on WebGL (the same link without &stagegpu=webgpu), no pale shape.
    - The old sculpted head with its close-up teeth: /human.html?quality=high&head=sculpted&jaw=0.6&dist=2.5&stagegpu=webgpu, then dolly in slowly (the mouse wheel) to about 0.3 m: the teeth change from the painted strip to the close-up teeth with a short grainy cross-fade (about a third of a second), not a sudden switch; the same on WebGL without &stagegpu=webgpu.
@@ -4064,6 +4069,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **327 · WP-LIPSYNC2 · speech kept with the rigged object: its sound, its text, its mouth, its expression** ([FEAT-213](#feat-213); P0 · M): a rigged head's speech saved with the object: the sound file (the project's), the spoken text and the mouth keys made from them, with an expression and emotion track beside them (the emotion keys); the saved preview plays the sound; the recording plays where both a recording and a text line are stored, the text kept for the captions and the lip reading; an assistant tool lipSyncFromAudio (an object, a sound file, optional text, an emotion); a recording picker in human.html's face tab. The user's answer to 676-679 (2026-12-30).
 - **328 · WP-CROWDHAIR · the crowd's face and body hair by quality tier, small to save** ([FEAT-419](#feat-419); P1 · M): a plan and its build for the crowd: the facial and body hair presets (goatee, chinstrap, sideburns, chest, legs, …) shared by reference, not copied a person each (a person saves only the preset's id, its amount and his own changes); the masks stored packed (a run-length or a coarser grid by region; today goatee ~2.8 kB, chest ~11 kB, both legs ~40 kB); by quality tier in render/quality.js how many of the crowd get painted hair, cards or only a tint, and at what distance, so each tier shows a visible difference and the low ones save memory and time. The user's answers 659, 667 (2026-12-30). After WP-BEARDGROOM.
 - **329 · WP-REBASE · every person built from the blank human with his own kit** ([FEAT-274](#feat-274); P0 · L, in stages): every archetype and preset (soldier, knight, king, samurai, pirate, the frigate's and the guns' crews, the city's civilians) modelled from the general blank person (WP-BLANKBODY) with its own jewellery, weapons, clothes and hair as kit, not from the soldier's body: the beltOff workaround for the knight, king and samurai removed (their belts their own kit), the pirate's pistol and holster his own; the crews and civilians rebased with their AI loads kept; old saves without a base read as the blank person with the kit their archetype names (a migration, drawn as before or better). Stage 1: the soldier, knight, king, samurai and pirate; stage 2: the crews and civilians; stage 3: the old saves. The user's answer to 713-716 (2026-12-30).
+- **330 · WP-HAIRWIND · wind on human.html: a parameter and a slider** ([FEAT-374](#feat-374); P0 · S): human.html takes &wind= (speed m/s and direction) and gets a Wind slider (speed, direction, gusts) in its controls pane, blowing the hair (chains, cards, the shader sway of short hair and stubble), the beard, the clothes and the body hair as the scenes' wind does. The user's answer 726 (2026-12-30).
 
 ## How a round runs
 
