@@ -368,11 +368,13 @@ test('in the Rig\'s Cloth tab, the assistant, the outfits\' files and the rules'
   // the assistant's dressAgent takes them
   assert.match(read('src/editor/assistantTools.js'), /fasten: str\('Fastening/);
   assert.match(read('src/editor/assistantStudio.js'), /fasten: g\.fasten/);
-  // the outfits: the pirate's shirt open at the neck, the rioter's zip half open
+  // the outfits: the police shirt buttoned with its pocket, the rioter's zip half open (the pirate's tucked shirt kept
+  // without: cut in two halves it moved his trousers under his sash, test/kitFix.test.js)
   const { outfitDress } = await import('../src/people/kit/outfits.js');
-  const pir = normalizeCloth(outfitDress({ id: 'pirate' }).cloth).g.find((x) => x.t === 'shirt');
-  assert.equal(pir.fasten, 'buttons');
-  assert.ok(pir.open > 0 && pir.panels.some((p) => p.e.includes('fo')));
+  const pol = normalizeCloth(outfitDress({ id: 'police' }).cloth).g.find((x) => x.t === 'shirt');
+  assert.equal(pol.fasten, 'buttons');
+  assert.equal(pol.pockets, 'patch');
+  assert.equal(normalizeCloth(outfitDress({ id: 'pirate' }).cloth).g.find((x) => x.t === 'shirt').fasten, undefined);
   const ri = normalizeCloth(outfitDress({ id: 'rioter' }).cloth).g.find((x) => x.t === 'jacket');
   assert.equal(ri.fasten, 'zip');
   assert.ok(ri.open > 0);

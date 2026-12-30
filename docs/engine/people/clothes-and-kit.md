@@ -650,9 +650,10 @@ Over the baked drape the pieces are a skinned mesh, made once a rung and a drape
 **Where.** The Rig's 👕 Cloth tab has Fastening, Open (or Undone) and Pockets for a garment whose template has them
 (rig/clothPanel.js `api.fasten`; sim/clothPattern.js `refasten` cuts the template's pattern again, and keeps a pattern
 edited by hand as it is). The assistant's `dressAgent` takes `fasten`, `open` and `pockets` per garment. In the
-outfits' files: the pirate's shirt is open at the neck (three of seven buttons undone); the police shirt is buttoned
+outfits' files: the police shirt is buttoned
 with a patch pocket; the rioter's jacket zip is half open, his hood has its drawstring and his trousers a zip fly and back
-welts; the riot police jacket is zipped shut.
+welts; the riot police jacket is zipped shut. The pirate's tucked shirt has none: cut in two halves it moved the trousers
+under his sash enough to fail test/kitFix.test.js and kitFix2's sash checks (see known limitations).
 
 Tests: test/clothFasten.test.js. Limits: [known limitations](../known-limitations.md).
 

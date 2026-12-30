@@ -3518,7 +3518,7 @@ export const CHECKS = {
     { wp: 'WP-FASTEN', title: 'Pockets that are pockets; the outfits wearing them', link: '/?mode=rig',
       steps: ['On the Cloth tab add **Cargo trousers** and set **Pockets** to **flap**: the thigh and back pockets stand out over the trousers, open at the top, each with a flap and its button.',
         'Try **patch** on the shirt (a chest pocket), **welt** on the trousers (two lips and a slit at the back).',
-        'Look at a pirate (his shirt open at the neck), a rioter (his jacket half unzipped, the hood\'s cord ends, his trousers\' fly) and the police (a buttoned shirt with a chest pocket) close up.',
+        'Look at a rioter (his jacket half unzipped, the hood\'s cord ends, his trousers\' fly) and the police (a buttoned shirt with a chest pocket) close up.',
         'Save and load the scene or the agent: the fastenings, how open, and the pockets come back as they were.'],
       answer: 'Do the pockets look sewn on and deep enough for a hand? Are the outfits\' open shirts and zips right for them?', state: 'waiting' },
   ],
