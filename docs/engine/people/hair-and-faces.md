@@ -577,7 +577,10 @@ already, so his body's acceleration is what swings it.
   looser and longer swinging, braids heavier and less blown, a bob short and stiff.
 - **Kept as hair**: in his frame each swung point is held within `max` of its pose, then no longer than the pose's link from
   the link above and no shorter than `slack` of it (the swing turns the chain and may bunch it, as in a jump's flight; it
-  never stretches it: a hanging chain held at its length would not rise), then the WP-HAIR3 pass keeps it within `sim.stretch`
+  never stretches it: a hanging chain held at its length would not rise). Too long, a link is shortened along the pose's
+  link only, its swing across it kept: drawn straight back to the link above, a run's 6 cm bob (more than a link) pulled
+  the swung links in every step and the speed taken from that move threw away the stream behind him (running streamed it
+  back 7 mm, less than walking's 10). Then the WP-HAIR3 pass keeps it within `sim.stretch`
   and out of the colliders (head, neck, shoulders, a worn collar; the colliders looked for round the swung chain, four
   passes); the world point is moved to where the link ended and its speed changed by that move (no push back into the
   body next step). A pose point that jumps more than `teleport` m in a step (a cut, a teleport) starts again there.

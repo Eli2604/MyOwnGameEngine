@@ -434,7 +434,7 @@ export class HairChainSim {
     const sw = this.swingFor(env), hs = Math.min(Math.max(dt, 0), 1 / 20);
     if (sw) sw.begin(hs, env.world, env.wind, swingParams(env.style, env.wet ?? 0), { shelter: env.shelter ?? 1 });
     const chainSw = sw && this.swingLevel === 'chain', sway = sw && this.swingLevel === 'sway' ? this.sway : null;
-    const q2 = (this._q2 ??= [0, 0, 0]), Lp = (this._Lp ??= new Float64Array(N + 1));
+    const q2 = (this._q2 ??= [0, 0, 0]), Lp = (this._Lp ??= new Float64Array(N + 1)), Ld = (this._Ld ??= new Float64Array((N + 1) * 3));
     let tipN = 0, tx = 0, ty = 0, tz = 0;
     // (the head's turn against his chest: its twist about the chest's vertical and the swing that is the rest of it; each link
     // turned with the chest and by its shares of those)
@@ -502,6 +502,10 @@ export class HairChainSim {
         for (let j = 1; j <= N; j++) {
           const a = o0 + j * 3;
           Lp[j] = Math.hypot(p[a] - p[a - 3], p[a + 1] - p[a - 2], p[a + 2] - p[a - 1]);
+          const l = Lp[j] || 1e-6;
+          Ld[j * 3] = (p[a] - p[a - 3]) / l;
+          Ld[j * 3 + 1] = (p[a + 1] - p[a - 2]) / l;
+          Ld[j * 3 + 2] = (p[a + 2] - p[a - 1]) / l;
         }
         tipN++;
         tx += p[o0 + N * 3];
@@ -514,12 +518,28 @@ export class HairChainSim {
             q[1] = p[a + 1];
             q[2] = p[a + 2];
             sw.point(i * N + j - 1, q, j / N, i, q2);
-            const ex = q2[0] - p[a - 3], ey = q2[1] - p[a - 2], ez = q2[2] - p[a - 1], le = Math.hypot(ex, ey, ez) || 1e-6;
-            // (never longer than the pose's link; slack down to swing.slack of it: hair bunches up, it does not stretch)
-            const f = le > Lp[j] ? Lp[j] / le : le < Lp[j] * SWING.slack ? (Lp[j] * SWING.slack) / le : 1;
-            p[a] = p[a - 3] + ex * f;
-            p[a + 1] = p[a - 2] + ey * f;
-            p[a + 2] = p[a - 1] + ez * f;
+            let ex = q2[0] - p[a - 3], ey = q2[1] - p[a - 2], ez = q2[2] - p[a - 1];
+            const le = Math.hypot(ex, ey, ez) || 1e-6, L = Lp[j];
+            // (never longer than the pose's link; slack down to swing.slack of it: hair bunches up, it does not stretch).
+            // Too long, it is shortened along the pose's link only, its swing across it kept: drawn straight back to the
+            // link above, a run's bob (6 cm, more than a link) pulled the swung links in every step and the commit's speed
+            // threw away the hair's stream behind him (running streamed it less than walking)
+            const dx = Ld[j * 3], dy = Ld[j * 3 + 1], dz = Ld[j * 3 + 2], al = ex * dx + ey * dy + ez * dz;
+            if (le > L && al > 0) {
+              let px = ex - al * dx, py = ey - al * dy, pz = ez - al * dz;
+              const pl = Math.hypot(px, py, pz);
+              if (pl > L) (px *= L / pl), (py *= L / pl), (pz *= L / pl);
+              const along = Math.sqrt(Math.max(0, L * L - Math.min(pl, L) ** 2));
+              ex = px + along * dx;
+              ey = py + along * dy;
+              ez = pz + along * dz;
+            } else {
+              const f = le > L ? L / le : le < L * SWING.slack ? (L * SWING.slack) / le : 1;
+              (ex *= f), (ey *= f), (ez *= f);
+            }
+            p[a] = p[a - 3] + ex;
+            p[a + 1] = p[a - 2] + ey;
+            p[a + 2] = p[a - 1] + ez;
           } else {
             const w = lerp(SWING.lod.share, j / N);
             p[a] += sway[0] * w;

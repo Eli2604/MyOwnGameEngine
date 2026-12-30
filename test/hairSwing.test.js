@@ -90,10 +90,11 @@ function at(series, f) {
 const range = (series) => Math.max(...series.map((e) => e[1])) - Math.min(...series.map((e) => e[1]));
 const comp = (samples, k, t0 = 0, t1 = Infinity) => samples.filter(([t]) => t >= t0 && t <= t1).map(([t, o]) => [t, o[k]]);
 
-// a walk: 1.4 m/s forward (+z), a step every 0.5 s (his body bobbing 2.5 cm and surging), swaying side to side each stride
-const walk = (t) => world(0.02 * Math.sin(2 * Math.PI * t), 0.025 * Math.sin(4 * Math.PI * t), 1.4 * t + 0.03 * Math.sin(4 * Math.PI * t));
-// a run: 3.5 m/s, a step every 0.36 s, bobbing 6 cm
-const run_ = (t) => world(0.03 * Math.sin(Math.PI * t / 0.36), 0.06 * Math.sin(2 * Math.PI * t / 0.36), 3.5 * t + 0.05 * Math.sin(2 * Math.PI * t / 0.36));
+// a walk: 1.4 m/s forward (+z), a step every 0.5 s (his body bobbing 2.5 cm and surging ±0.15 m/s), swaying side to side each stride
+const walk = (t) => world(0.02 * Math.sin(2 * Math.PI * t), 0.025 * Math.sin(4 * Math.PI * t), 1.4 * t + 0.012 * Math.sin(4 * Math.PI * t));
+// a run: 3.5 m/s, a step every 0.36 s, bobbing 6 cm, surging ±0.26 m/s (±4.6 m/s²: a runner's to and fro; the first
+// version's ±0.87 m/s, ±1.5 g a step, shook the ponytail ±15 cm to and fro, more than any runner does)
+const run_ = (t) => world(0.03 * Math.sin(Math.PI * t / 0.36), 0.06 * Math.sin(2 * Math.PI * t / 0.36), 3.5 * t + 0.015 * Math.sin(2 * Math.PI * t / 0.36));
 const still = () => world(0, 0, 0);
 
 test('the rules: a style\'s swing (wet heavier and stiffer), the level of detail by the chains\' mode and the distance', () => {
