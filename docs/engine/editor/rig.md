@@ -239,6 +239,16 @@ texts in src/files/rules/rigLayout.json `text`):
   **↩ Back from the face**. Ages run **0 to 150 years**. An animal's ✂ Groom tab: its **Wet** fur **dries** over time
   (**Drying ×**, **🚿 Soaked**); `?mode=rig&groomDog=labrador&wet=0.9` opens a wet dog's Groom tab (the showcase).
   `&lamp=around,height,strength,kelvin` and `&wet=0..1` set the face test's light and wet from a page.
+  **Where hair grows, painted** (FEAT-419, [painting where hair grows in the Rig](../people/hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419)):
+  the ✂ Groom tab's brush row has **🌱 Grow here** and **🪒 Shave** beside the groom's brushes, and a **🌱 Where it grows**
+  block: the zone brushed (scalp, brows, beard, his own zones ★, the body's), **Fill from a preset** (goatee, chinstrap,
+  sideburns, a receding hairline…), **＋ New zone** (a name and its base: beard, scalp, brows, body), rename and ✕, **↺ Zone
+  default**; the brush's radius ([ and ]), strength, falloff, **Mirror (X)** (on) and **Show the mask** (the painted cells
+  as green and red points on his skin while the tool is on); ↶ ↷ by stroke (Ctrl+Z, Ctrl+Y); Shift with either brush: back
+  to the zone's default. A zone of his own has its length (mm or cm), density (and strands a cm²), clump, curl, lie,
+  thickness, root darkness, root and tip colours and flow; the scalp's, brows' and beard's fields stay their Region's. The
+  😀 Face tab's brush row has **🧔 Where hair grows**: the Groom tab opened with 🌱 on the beard. Saved in his looks
+  (`groom.zones`) as each stroke ends, with the agent.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,

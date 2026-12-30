@@ -1,0 +1,55 @@
+{
+  "_": "The Rig's 🌱 Where it grows block (FEAT-419, WP-HAIRZONE3, stage 3 of docs/plans/hair-growth-brushes.md; src/rig/hairZonePanel.js): the hair growth zones (sim/hairMask.js) painted with 🌱 Grow here and 🪒 Shave in the ✂ Groom tab. brush: the radius slider's range by frame (m), the default radius and strength are hairMask.json brush's; step: a new dab once the pointer moved this × the radius; key: [ and ] scale the radius by it. overlay: the mask shown on the skin while the tool is on (THREE.Points with render/softPoints.js, depth-tested): grow and shave colours, the alpha at the least and the most painted cell, a point's size × the frame's cell (m), its lift off the skin by frame (m: head along the head's centre normal), its size on screen (px), the most points drawn. ring: the brush ring's colour by op. len: lengths shown in mm under mmBelow (m), else cm. faceZone: the zone the 😀 Face tab's 🧔 opens (the beard: its cheeks and chin painted over the formula); faceZones: the zones offered first there.",
+  "v": 1,
+  "brush": {
+    "radius": {
+      "head": [
+        0.002,
+        0.04
+      ],
+      "bind": [
+        0.01,
+        0.2
+      ],
+      "object": [
+        0.003,
+        0.2
+      ]
+    },
+    "step": 0.25,
+    "key": 1.15
+  },
+  "overlay": {
+    "grow": "#5ce65c",
+    "shave": "#ff5a46",
+    "alpha": [
+      0.25,
+      0.85
+    ],
+    "size": 1.6,
+    "lift": {
+      "head": 0.0015,
+      "bind": 0.002,
+      "object": 0.0015
+    },
+    "px": [
+      2,
+      14
+    ],
+    "max": 60000
+  },
+  "ring": {
+    "grow": "#9be37a",
+    "shave": "#ff8a5a",
+    "erase": "#c8c8c8"
+  },
+  "len": {
+    "mmBelow": 0.1
+  },
+  "faceZone": "beard",
+  "faceZones": [
+    "beard",
+    "scalp",
+    "brows"
+  ]
+}

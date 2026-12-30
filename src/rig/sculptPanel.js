@@ -27,6 +27,7 @@ import { SC } from '../operator/sculpt.js';
 import { dragTurn, dragNeck } from '../sim/neckTurn.js';
 import { brushFace, MAKEUP, MARK_KINDS } from '../sim/faceMakeup.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
+import HAIR_ZONE_PANEL from '../files/rules/hairZonePanel.json' with { type: 'json' };
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -58,7 +59,9 @@ import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
  *    said and the expressions to see it move; saved in his looks (`face`).
  *  - **✂ Groom** (the tab beside 🗿 Body; the sculpting tool's phase 3, rig/groomPanel.js): his hair,
  *    beard, brows and body hair brushed (comb, grow, cut, fill, thin, clump, curl, paint, pattern, the
- *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`).
+ *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`). FEAT-419: 🌱 Grow
+ *    here and 🪒 Shave paint where his hair grows (rig/hairZonePanel.js: the zones, on his head by headPointAt, on his body by
+ *    the sculpt's pick), Shift back to the default; the 😀 Face tab's 🧔 opens it on the beard.
  *  - **👕 Cloth** (the sculpting tool's phase 4, rig/clothPanel.js): his garments by patterns (panels,
  *    seams, material, fit, layer), draped on his bare body; saved in his looks (`cloth`).
  *  - **🌧 Weather** (the sculpting tool's phase 5, rig/weatherPanel.js): rain, wind, snow, the air's
@@ -397,7 +400,7 @@ export function openSculpt(env) {
       return;
     }
     if (state.tab === 'groom') {
-      if (!groom?.down(R)) return;
+      if (!groom?.down(R, { shift: ev.shiftKey })) return;
       ev.stopImmediatePropagation();
       ev.preventDefault();
       controls.enabled = false;
@@ -456,8 +459,9 @@ export function openSculpt(env) {
     const z = (ev.ctrlKey || ev.metaKey) && ev.code === 'KeyZ';
     if (z && !ev.shiftKey) (undo(), ev.preventDefault());
     else if ((ev.ctrlKey || ev.metaKey) && (ev.code === 'KeyY' || (z && ev.shiftKey))) (redo(), ev.preventDefault());
-    else if (ev.key === '[') setRadius(state.brush.radius / 1.15);
-    else if (ev.key === ']') setRadius(state.brush.radius * 1.15);
+    // (FEAT-419: on the ✂ Groom tab the zone brush's radius, when it is on)
+    else if (ev.key === '[') state.tab === 'groom' ? groom.scaleRadius(-1) : setRadius(state.brush.radius / 1.15);
+    else if (ev.key === ']') state.tab === 'groom' ? groom.scaleRadius(1) : setRadius(state.brush.radius * 1.15);
     else if (ev.code === 'KeyF' && !ev.ctrlKey && !ev.metaKey) frame(ev.shiftKey ? 'brush' : 'all');
   };
   window.addEventListener('pointerdown', onDown, true);
@@ -806,7 +810,14 @@ export function openSculpt(env) {
     bases: humanBases(looksOf),
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
+    // (FEAT-419: the 🌱 zones on his head: the ICT head's rest, else the sculpted head's, head-local, as the Face tab's brush)
+    headPick: (R) => headAt(R),
   });
+  /** (FEAT-419) The 😀 Face tab's 🧔: the ✂ Groom tab with 🌱 Grow here on, the beard's zone (rules hairZonePanel.json faceZone). */
+  const openHairZones = () => {
+    setTab('groom');
+    groom.zoneTool('grow', groom.zones?.state.zone && HAIR_ZONE_PANEL.faceZones.includes(groom.zones.state.zone) ? null : HAIR_ZONE_PANEL.faceZone);
+  };
   /* ---------- the Face tab (rig/facePanel.js): his face from his looks' face ---------- */
   /** His face framed close (the Face tab's ⌖; opening it). */
   const frameFace = () => {
@@ -855,6 +866,8 @@ export function openSculpt(env) {
     // (FEAT-355: the head dragged on the stage, the brush clicked on his head)
     headDrag: (m) => (state.headDrag = m || null),
     faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5, scar: o?.scar ? { ...o.scar } : undefined } : null),
+    // (FEAT-419: 🧔 where his hair grows, painted: the ✂ Groom tab's 🌱 block)
+    hairZones: () => openHairZones(),
   });
   /* ---------- the 🙂 Head tab (rig/headSculpt.js, FEAT-383): the head's tools gathered, saved as a preset ---------- */
   // (FEAT-377, WP-HEADCLOTH2: the skin as cloth is his own, stepped by his own update on every tab (held in a close-up
@@ -903,6 +916,9 @@ export function openSculpt(env) {
     paintCursor(null);
     ring.visible = false;
     groom.showRing(null);
+    // (FEAT-419: the zones' mask shown on the Groom tab alone, while its tool is on)
+    const Zs = groom.zones?.state;
+    groom.zones?.overlay.show(t === 'groom' && !!Zs?.on && !!Zs?.show);
     // (FEAT-374: the strands' overlay hidden off the Groom tab)
     // (FEAT-383: and off the Head tab, which shows them too)
     if (t !== 'groom' && t !== 'head' && groom.strands?.on) groom.strands.setOn(false);
@@ -1027,8 +1043,10 @@ export function openSculpt(env) {
     setDesign: (B2) => (setDesign(B2, true), draw()),
     /** ✥ Drag bones (rig/boneHandles.js): its handles, down / move / up. */
     handles,
-    /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions. */
+    /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions; groom.zones the 🌱 block's (FEAT-419). */
     groom,
+    /** (FEAT-419) The ✂ Groom tab's 🌱 block opened on the beard (the 😀 Face tab's 🧔). */
+    openHairZones,
     /** The Face tab's (rig/facePanel.js): its face, set(face). */
     face: faceT,
     /** The 🙂 Head tab's (rig/headSculpt.js, FEAT-383): its state, saveAs(newOne). */

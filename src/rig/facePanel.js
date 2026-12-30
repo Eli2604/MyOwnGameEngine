@@ -49,7 +49,8 @@ import { FACE_SCARS } from '../sim/faceScars.js';
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
  *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), headPose([yaw, pitch, roll] | null), brushUI(box),
  *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)),
- *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size, scar }) }.
+ *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size, scar }),
+ *   hairZones() (FEAT-419: the brush row's 🧔, the ✂ Groom tab's 🌱 Where it grows opened on his face) }.
  *   → also setTurn(t) (the head turn's sliders from a drag), paint(face, done) (a brush's dab: shown, saved when done).
  */
 export function faceTab(env) {
@@ -250,6 +251,8 @@ export function faceTab(env) {
     w.dataset.id = 'faceBrush';
     const r = el('div', { className: 'row' });
     for (const t of BRUSH_TOOLS) r.append(btn(TOOL_LABEL[t] ?? t, () => setBrush(brush.tool === t ? null : t), brush.tool === t ? 'Click again: the brush off' : `Click on his head: ${TOOL_LABEL[t] ?? t} there`, brush.tool === t, 'faceBrush-' + t));
+    // (FEAT-419: where his beard, moustache, brows or hair grow, painted: the ✂ Groom tab's 🌱 block, opened on the beard)
+    if (env.hairZones) r.append(btn('🧔 Where hair grows', () => (setBrush(null), env.hairZones()), 'Paint where his beard, a goatee, sideburns, his brows or his hairline grow (the ✂ Groom tab’s 🌱 Where it grows)', false, 'faceHairZones'));
     const said = el('span', { textContent: brush.said, style: 'font-size:12px;opacity:.8' });
     said.dataset.id = 'faceBrushSaid';
     w.append(el('div', { className: 'lab', textContent: '🖌 On his head (click or paint)' }), r,

@@ -5,6 +5,7 @@ import { setFurWind, FUR_WIND } from '../render/furShade.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { dryFur, WET_TEST } from '../sim/headWet.js';
 import { strandEditTab } from './strandEditTab.js';
+import { hairZoneBlock } from './hairZonePanel.js';
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -19,6 +20,10 @@ import { strandEditTab } from './strandEditTab.js';
  *  - **Preview**: wet and snow (phase 5's values, on his head's mask or the creature's fur), wind.
  *  - **🧵 Strands** (FEAT-374, a man's: env.fig given): his guide strands as an overlay on his head, picked and tweaked
  *    (rig/strandEditTab.js): their points moved, lengthened, thickness and cross-section; kept in the groom's `guides`.
+ *  - **🌱 Where it grows** (FEAT-419, a man's: rig/hairZonePanel.js): the brushes 🌱 Grow here and 🪒 Shave paint the hair
+ *    growth zones (sim/hairMask.js) on his head (env.headPick: rig/headBrush.js headPointAt) or his body (env.pick); the zones
+ *    list, each zone's properties, the mask shown while the tool is on; kept in the groom's `zones` (his hair grown again
+ *    from them by the groom's key as each stroke ends).
  * Every dab drawn at once (the creature's coat at each dab; a man's hair at most every 120 ms while
  * the stroke goes on, whole at its end); the groom saved as each stroke or slider ends (env.save).
  *
@@ -26,7 +31,9 @@ import { strandEditTab } from './strandEditTab.js';
  *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
  *   mirror(hit), ctx() (looks, { breed, size } or { species, coat }), stored() (the groom saved),
  *   save(groom), live(regions, doc, guides), setBase(key, value), bases (the style base's choices),
- *   weather(wet, snow), scene, camera, models, fig (a man's figure: the 🧵 Strands block) }.
+ *   weather(wet, snow), scene, camera, models, fig (a man's figure: the 🧵 Strands block), headPick(ray) → { p (head-local), world }
+ *   (a man's: the 🌱 zones on his head) }. Also zoneTool(op, zone) (the 🌱 tool on: the 😀 Face tab's 🧔), scaleRadius(dir) ([ and ]),
+ *   zones (the 🌱 block's api).
  */
 export function groomTab(env) {
   const kind = env.kind ?? 'human';
@@ -40,7 +47,11 @@ export function groomTab(env) {
   const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null, dries: true, drySpeed: WET_TEST.speed.start };
   // (FEAT-360: an animal's wet fur dries over time, sim/headWet.js dryFur; a man's head: the 😀 Face tab's face test)
   let dryT = null;
-  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined }, kind);
+  // (FEAT-419: the hair growth zones, a man's: the 🌱 block keeps them; saved with the rest)
+  let Zb = null;
+  const zones0 = st0?.zones ?? null;
+  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h, guides: guides ?? undefined, zones: (Zb ? Zb.zones() : zones0) ?? undefined }, kind);
+  const isZone = (k = state.brush.kind) => k === 'zoneGrow' || k === 'zoneShave';
   // the brush's ring (turned to the camera) where it is on him
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 21;
@@ -79,6 +90,28 @@ export function groomTab(env) {
   const dab = (hit) => doc.dab(state.brush, hit, env.mirror);
   // (FEAT-374: the strands' overlay, a man's; a pick on a guide is the strands', not a brush stroke)
   const strands = kind === 'human' && env.fig ? strandEditTab({ fig: env.fig, scene: env.scene, camera: env.camera, viewH: env.viewH, edits: () => guides, apply: (E) => ((guides = E?.length ? E : null), live(true), save(true)) }) : null;
+  // (FEAT-419: the 🌱 block: its ring is the tab's, its strokes saved into the groom's zones)
+  Zb = kind === 'human'
+    ? hairZoneBlock({
+        scene: env.scene,
+        fig: env.fig,
+        stored: () => zones0,
+        changed: (_z, done) => done && save(true),
+        headPick: env.headPick ?? null,
+        bodyPick: env.pick ?? null,
+        regions: () => resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {}).regions,
+        pickRegion: (r) => ((state.region = r), draw()),
+        tool: (op) => api.zoneTool(op),
+        ring: (hit, colour, radius) => {
+          ring.visible = !!hit;
+          if (!hit) return;
+          ring.position.fromArray(hit.world);
+          if (env.camera) ring.quaternion.copy(env.camera.quaternion);
+          ring.scale.setScalar(radius);
+          ring.material.color.set(colour);
+        },
+      })
+    : null;
   const api = {
     doc,
     state,
@@ -88,8 +121,9 @@ export function groomTab(env) {
     stored,
     /** The pointer down on him: a stroke begins (false: not on him). */
     strands,
-    down(R) {
+    down(R, o = {}) {
       if (strands?.on && strands.down(R)) return true;
+      if (Zb && isZone()) return Zb.down(R, o);
       const hit = env.pick?.(R);
       showRing(hit);
       if (!hit) return false;
@@ -102,6 +136,7 @@ export function groomTab(env) {
     },
     move(R) {
       if (strands?.overlay?.drag) return strands.move(R);
+      if (Zb && isZone()) return Zb.move(R);
       const hit = env.pick?.(R);
       showRing(hit);
       if (!stroke || !hit) return;
@@ -115,6 +150,7 @@ export function groomTab(env) {
     },
     up() {
       if (strands?.up()) return true;
+      if (Zb?.busy) return Zb.up();
       if (!stroke) return false;
       stroke = null;
       const ch = doc.end();
@@ -133,10 +169,28 @@ export function groomTab(env) {
       return ch;
     },
     undo() {
+      if (Zb && isZone()) return void (Zb.undo() && draw());
       if (doc.undo()) (live(true), save(true), draw());
     },
     redo() {
+      if (Zb && isZone()) return void (Zb.redo() && draw());
       if (doc.redo()) (live(true), save(true), draw());
+    },
+    /** (FEAT-419) the 🌱 block's (rig/hairZonePanel.js): its zones, brush and mask. */
+    zones: Zb,
+    /** (FEAT-419) the zone brush on: 'grow' (🌱 Grow here) or 'shave' (🪒 Shave); zone: the one brushed (the 😀 Face tab's 🧔: the beard). */
+    zoneTool(op = 'grow', zone = null) {
+      if (!Zb) return false;
+      state.brush.kind = op === 'shave' ? 'zoneShave' : 'zoneGrow';
+      if (zone) Zb.select(zone);
+      Zb.setOn(true, op);
+      draw();
+      return true;
+    },
+    /** [ and ]: the zone brush's radius (FEAT-419) larger (dir > 0) or smaller. */
+    scaleRadius(dir) {
+      if (Zb && isZone()) return Zb.scaleRadius(dir);
+      return null;
     },
     setRegion(name, field, v, done = true) {
       regions[name] = { ...(regions[name] ?? {}), [field]: v };
@@ -169,6 +223,7 @@ export function groomTab(env) {
       clearTimeout(liveRaf);
       if (stroke) api.up();
       strands?.close();
+      Zb?.close();
       env.save?.(stored());
       env.scene?.remove(ring);
       ring.geometry.dispose();
@@ -267,8 +322,21 @@ export function groomTab(env) {
     box.append(head('Groom brush'));
     const br = el('div', { className: 'row' });
     for (const k of [...GROOM_BRUSH_KEYS, 'mask', 'unmask'])
-      br.append(btn(k === 'mask' ? '🖌 Mask' : k === 'unmask' ? '🧽 Unmask' : GROOM_BRUSHES[k].label, () => ((state.brush.kind = k), draw()), k === 'mask' ? 'Paint the mask: where it is, the brushes do not reach' : k === 'unmask' ? 'Erase the mask' : GROOM_BRUSHES[k].note, state.brush.kind === k, 'groom-' + k));
+      br.append(btn(k === 'mask' ? '🖌 Mask' : k === 'unmask' ? '🧽 Unmask' : GROOM_BRUSHES[k].label, () => ((state.brush.kind = k), Zb?.setOn(false), draw()), k === 'mask' ? 'Paint the mask: where it is, the brushes do not reach' : k === 'unmask' ? 'Erase the mask' : GROOM_BRUSHES[k].note, state.brush.kind === k, 'groom-' + k));
+    // (FEAT-419: where the hair grows, painted: the zones' brushes beside the groom's)
+    if (Zb)
+      br.append(
+        btn('🌱 Grow here', () => api.zoneTool('grow'), 'Paint where the zone picked in 🌱 Where it grows has hair (Shift: back to its default)', state.brush.kind === 'zoneGrow', 'groom-zoneGrow'),
+        btn('🪒 Shave', () => api.zoneTool('shave'), 'Paint where it has none (Shift: back to its default)', state.brush.kind === 'zoneShave', 'groom-zoneShave'),
+      );
     box.append(br);
+    // (FEAT-419) the 🌱 block: the zones, their brush and properties
+    if (Zb) {
+      box.append(head('🌱 Where it grows'));
+      const zb = el('div');
+      Zb.draw(zb);
+      box.append(zb);
+    }
     box.append(slider('Radius (cm)', state.brush.radius * 100, 0.5, 25, 0.5, (v) => (state.brush.radius = v / 100), (v) => v.toFixed(1)));
     box.append(slider('Strength', state.brush.strength, 0.02, 1, 0.01, (v) => (state.brush.strength = v)));
     const fall = el('select');
