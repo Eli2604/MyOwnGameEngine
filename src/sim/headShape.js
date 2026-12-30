@@ -227,7 +227,9 @@ export function headShapeUniforms(face, ctx = {}, out = new Float32Array(HS_N * 
 export function sculptedShape(r, vals, d = [0, 0, 0], eye = false, R = HEAD_SHAPE) {
   const tmp = [0, 0, 0], m = [0, 0, 0], Fd = R.sculpted?.fade ?? [-1, -1];
   const t = Math.min(1, Math.max(0, (r[1] - Fd[0]) / (Fd[1] - Fd[0]))), fade = t * t * (3 - 2 * t);
-  for (const Q of shapePulls(vals, SCULPTED_ANCHORS, R)) {
+  // (WP-AGESKIN4: a field with sculpted false is the ICT head's only, its rest and far rung: not in the sculpted head's program)
+  const own = Object.fromEntries(Object.entries(vals ?? {}).filter(([k]) => R.fields[k]?.sculpted !== false));
+  for (const Q of shapePulls(own, SCULPTED_ANCHORS, R)) {
     if (eye && !Q.eyes) continue;
     const e = eye ? SCULPTED_ANCHORS.eye?.[r[0] < 0 ? 0 : 1] : null;
     pullAt(Q, e ? e[0] : r[0], e ? e[1] : r[1], e ? e[2] : r[2], m, tmp);
@@ -252,6 +254,8 @@ export function sculptedShapeGlsl(uName = 'uHS', eyeIds = [], R = HEAD_SHAPE) {
   let s = `if(!fIct&&(${Array.from({ length: HS_N }, (_, i) => `${uName}[${i}]!=vec4(0.)`).join('||')})){bool hsE=${isEye};vec3 hsR=hsE?vec3((r.x<0.?-1.:1.)*${gf(E[0])},${gf(E[1])},${gf(E[2])}):r;vec3 hq,hd=vec3(0.);float hg;\n`;
   HS_KEYS.forEach((k, i) => {
     const F = R.fields[k], V = `${uName}[${i >> 2}].${'xyzw'[i & 3]}`;
+    // (WP-AGESKIN4: sculpted false, the ICT head's only: its uniform's slot kept, no text)
+    if (F.sculpted === false) return;
     const lists = [[F.pulls, F.neg ? `max(${V},0.)` : V], [F.neg, `max(-${V},0.)`]];
     let body = '';
     for (const [list, val] of lists)
