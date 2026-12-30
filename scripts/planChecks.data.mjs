@@ -3682,6 +3682,12 @@ export const CHECKS = {
         'In Edit world select a **Cavalry** object of knights and set **Horse cloth** to caparison: the cloth now covers the neck to behind the ears and falls near the ground with a scalloped hem.',
         'In the 🦴 Rig make a horse agent: **Tack** offers Barding and Caparison; tick one and change its field, charge and device (saltire, chevron…): the horse\'s cloth follows. In 📦 Objects the horse\'s **Tack** row offers them too.'],
       answer: 'Does the cloth look like a knight\'s horse cloth, hanging from under the saddle without gaps or the hide poking through? Does it move like cloth close up? Are the colours the knight\'s?', state: 'waiting' },
+    { wp: 'WP-TACKREINS', title: 'A horse led by its reins, the reins in the rider\'s hands, a placed dog on its lead', link: '/?mode=edit',
+      steps: ['In the 🦴 Rig make a horse agent with Tack saddle, bridle and reins and save it; make a man whose **Companion** is that horse; place him in Edit world and press Play: the horse walks at his shoulder, its reins off its neck to his hand on its side (not resting on its neck), sagging and swinging as he walks.',
+        'In `/?scenario=pasture` walk close (within a few metres) to a knight riding: each rein runs from its bit ring to his hand on its side, the bight hanging between his hands, and follows his hands as his riding clip moves them. Step back (past the close rung): the reins go to a fixed point above the withers, without a jump you notice; far off they rest on the neck as before.',
+        'In 📦 Objects open a dog (a shepherd), tick **Collar** and **Leash** in its Tack row and **+ Place** it a few metres from a soldier of the red side: press Play: it is at his heel, its lead in his left hand; he walks off and it heels with him.',
+        'Place another such dog far from anyone but near a post (a Dog or horse with lead post): it is tied to that post; with neither near, its lead trails.'],
+      answer: 'Do the reins read as held (led and ridden) and do they follow the hands? Is the placed dog\'s default (at heel, lead held) what you expect, or should a dog with no one near be tied to a post of its own placed with it?', state: 'waiting' },
   ],
   // ---- the city's fire hydrants and speed limit signs (WP-STREETKIT, round 392)
   'FEAT-412': [

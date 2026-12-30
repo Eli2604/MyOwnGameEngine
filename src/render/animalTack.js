@@ -37,6 +37,8 @@ import { FUR_WIND } from './furShade.js';
  *   heraldryTexture(H)              a heraldic cloth's tile (sim/animalTack.js tackHeraldry's H) → CanvasTexture or null
  *   clothDrapeOf(geo)               a cloth mesh's drape for the live cloth (its edges, bends, free points)
  *   tackClothLive(F)                its cloth simulated now; clothReady() its modules read (tests)
+ *   publishHands(f, m, { rung, now, space })  a man's posed hands for the lead or reins he holds (render/enemies.js;
+ *                                   WP-TACKREINS: at the close rung, m.handPose; else none)
  *   tackPiece(name)                 → { label, bones: [..], small }
  *   dogFit(bone, breed, s)          → Matrix4 (a dog's piece fitted to its breed and size)
  */
@@ -500,6 +502,40 @@ export function updateTack(F, e, { rung = 0, dist = 0 } = {}) {
   }
   // (only where a line hangs from it, or will: the simulation reads them)
   if (S.worn.some((t) => t.key === 'leash' || t.key === 'reins')) publish(F, S, e);
+}
+
+const _hw = new THREE.Vector3(), _fw = new THREE.Vector3();
+/**
+ * A man's posed hands put on him for the lines he holds (WP-TACKREINS; render/enemies.js, after his pose): while he holds
+ * a lead or the reins, led or ridden (sim/animalTack.js m.tackHold) and his figure is at a rung up to the rules'
+ * hand.posed.rung, m.handPose = { L, R, t } (his hand bones as his clip and IK pose them, the grip hand.posed.grip m on
+ * past the wrist along the forearm; in the simulation's frame: space's, the scene's; t the world's time); else taken off
+ * (the lines hang from the rules' estimate and the fixed anchors: detail by distance).
+ */
+export function publishHands(f, e, { rung = 0, now = 0, space = null } = {}) {
+  if (!e) return;
+  const P = TACK.hand.posed;
+  const holds = (e.tackHold ?? -Infinity) >= now;
+  const B = f?.bones;
+  if (!holds || e.dead || rung > P.rung || !B?.handL || !B?.handR) {
+    if (e.handPose) e.handPose = null;
+    return;
+  }
+  const out = (e.handPose ??= { L: [0, 0, 0], R: [0, 0, 0], t: now });
+  for (const [k, hand, fore] of [['L', B.handL, B.foreArmL], ['R', B.handR, B.foreArmR]]) {
+    hand.getWorldPosition(_hw);
+    if (fore) {
+      fore.getWorldPosition(_fw);
+      const d = _hw.distanceTo(_fw);
+      if (d > 1e-4) _hw.addScaledVector(_fw.sub(_hw).multiplyScalar(-1 / d), P.grip);
+    }
+    if (space) space.worldToLocal(_hw);
+    const q = out[k];
+    q[0] = _hw.x;
+    q[1] = _hw.y;
+    q[2] = _hw.z;
+  }
+  out.t = now;
 }
 
 /** Taken off: its meshes out of its root (their geometries shared, kept), a dog's own skeleton disposed. */

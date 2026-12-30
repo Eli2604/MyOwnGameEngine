@@ -16,7 +16,7 @@
     "animalCloth": "An animal's cloth over its back.",
     "animalBags": "An animal's bags.",
     "animalTack": "An animal's tack (FEAT-461; gear.tack, a list): what kind of animal wears it (kinds: dog, horse), its kg, what it needs on first (needs: one of them; a lead needs a collar or a harness, the reins a bridle), rides (a saddle: the horse can be ridden). Each is a library object (kitObjects.tack), fitted to its body (src/files/rules/animalTack.json).",
-    "animalLeads": "Where an animal's lead or reins go (gear.lead): auto (a dog's to its handler's hand, else trailing; a horse's to its rider's hands, else resting on its neck), hand, post (tied to a post placed in front of it), loose (a dog's trailing; a horse's resting on its neck).",
+    "animalLeads": "Where an animal's lead or reins go (gear.lead): auto (a dog's to its handler's hand; one with no squad taken by the nearest man of its side, else tied to the nearest post, else trailing; a horse's to its rider's hands, led on foot to its handler's hand, else resting on its neck), hand, post (tied to a post placed in front of it), loose (a dog's trailing; a horse's resting on its neck).",
     "accessories": "Accessories (small kit): kg.",
     "pistols": "His pistol's look (gear.pistol; a kit of base person, WP-REBASE): object, the library object drawn for it in the pistol's own frame (rifle-local: x along the barrel, y up, its grip where the 9 mm's is; null: the figure's own 9 mm). It fights as the loadout's pistol whatever its look.",
     "holsters": "Where a pistol of his own rides (gear.holster; a kit of base person, WP-REBASE: the soldier's thigh holster is the soldier's): object, the library object drawn where the pistol sits at his right hip (in the pistol's frame), or none (tucked through his belt or sash).",
@@ -551,10 +551,10 @@
   },
   "animalLeads": {
     "auto": {
-      "label": "Auto (a dog's handler's hand, a horse's rider's hands; else trailing or on its neck)"
+      "label": "Auto (a dog's handler's hand, a horse's rider's hands or its handler's when led; else a post near or trailing, or on its neck)"
     },
     "hand": {
-      "label": "In a hand (its handler's or its rider's)"
+      "label": "In a hand (its handler's, a led horse's too, or its rider's)"
     },
     "post": {
       "label": "Tied to a post"
