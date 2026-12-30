@@ -19,13 +19,16 @@
  *   bodySex(B)                   the sex a body of his own settles (its preset) or undefined
  *   personOfLooks(looks, rules)  the person his looks take (cached per variant and sex), or null when off
  *   (personLooks also gives a crowd person his bandages, FEAT-435: personLooks.json bandages, sim/bandages.js crowdBandages)
+ *   (personOf also gives a crowd person a hair accessory now and then, FEAT-468: hairAccessories.json crowd)
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup, pickInRegions } from './faceMakeup.js';
 import { normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { drawTeeth } from './teethVary.js';
-import { jewelModelOf, pickJewel } from './headJewellery.js';
+import { jewelModelOf, pickJewel, JEWEL_KINDS } from './headJewellery.js';
+import { HAIR_ACC } from './hairAccessories.js';
+import { yearsOf } from './ageYears.js';
 import { crowdHands, splitHands } from './handShape.js';
 import { crowdBandages } from './bandages.js';
 import { handsOnly, withHands } from './body.js';
@@ -172,6 +175,28 @@ export function personOf(seed, rules = RULES, o = {}) {
       if (!id) continue;
       const at = M.jewellery.at?.[kind], p = at?.length ? at[Math.floor(RJ() * at.length)] : null, own = jewelModelOf(id).at;
       looks.jewellery = [...(looks.jewellery ?? []), p && !own.includes(p) && own.some((q) => at.includes(q)) ? `${id}@${p}` : id];
+    }
+  }
+  // (FEAT-468, WP-PEOPLEREAL, the user's 873: a hair accessory now and then, src/files/rules/hairAccessories.json crowd: each
+  // kind by its chance for the sex and his years, only on a hair style it fits (a tie on a tied one); its model by the library's
+  // crowd weights, at one of the kind's points where it has them; one on the crown at most; a stream of its own)
+  const HA = HAIR_ACC.crowd?.[sex];
+  if (HA) {
+    const RA = rng(variant * 2654435761 + 262139), yrs = yearsOf(age), used = new Set();
+    for (const [kind, C] of Object.entries(HA)) {
+      if (kind === '_') continue;
+      // (each kind's draws taken whether or not it is worn: the others the same)
+      const u = RA(), pm = RA(), pp = RA();
+      if (!C?.hair?.includes(looks.hair) || !(u < (C.chance ?? 0))) continue;
+      if (Array.isArray(C.years) && (yrs < C.years[0] || yrs > C.years[1])) continue;
+      const id = pickJewel(() => pm, kind);
+      if (!id) continue;
+      const pts = JEWEL_KINDS[kind]?.points, own = jewelModelOf(id).at ?? [];
+      const pt = pts?.length ? pts[Math.floor(pp * pts.length)] : null;
+      const at = pt ? [pt] : own;
+      if (at.some((q) => used.has(q))) continue;
+      at.forEach((q) => used.add(q));
+      looks.jewellery = [...(looks.jewellery ?? []), pt && !own.includes(pt) ? `${id}@${pt}` : id];
     }
   }
   const T = M.tattoos;

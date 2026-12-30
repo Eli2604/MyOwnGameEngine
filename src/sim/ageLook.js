@@ -15,10 +15,14 @@
  *                                  hooded lids, thinner and paler lips with their lines (the rules' old, by the old curve: 0 to
  *                                  50 years) (the same face when it adds nothing)
  *   ageBody(base, a)             → a body: base with his skin age and his age's shape (fat, muscle, posture) over it
+ *   bodyAtAge(base, looks)       → (FEAT-468, WP-PEOPLEREAL) the body a figure is drawn with: base aged by his looks' age through
+ *                                  ageBody (one code path: the Rig, the agents, the crowds and human.html's slider), the shape
+ *                                  by the rules' body.stepYears so a crowd shares its bakes; base as given when it has its own
+ *                                  skin age (aged already) or he is young. The same object for the same base and age (cached)
  *   browThinOf(a)                → the groomed brows' density factor (sim/groom.js)
  */
 import AGE_LOOK from '../files/rules/ageLook.json' with { type: 'json' };
-import { yearsOf, AGE_MAX } from './ageYears.js';
+import { yearsOf, ageOf, AGE_MAX } from './ageYears.js';
 import { FACE_FIELDS } from './faceSculpt.js';
 import { layersFull, setPosture } from './bodyDesign.js';
 import { normalizeBody } from './body.js';
@@ -95,8 +99,9 @@ export function ageFace(face, a, R = AGE_LOOK) {
  * every muscle's volume moved and its definition scaled, the stoop and the head forward at least their value × the posture
  * curve. → the body (normalized).
  */
-export function ageBody(base, a, R = AGE_LOOK) {
-  const A = ageAmounts(a, R), B = R.body ?? {};
+export function ageBody(base, a, R = AGE_LOOK, shapeAt = a) {
+  // (shapeAt: the age his shape is taken at, bodyAtAge's step; his skin's age a's own)
+  const A = ageAmounts(shapeAt, R), B = R.body ?? {};
   const L = layersFull(base);
   L.skin.age = Number.isFinite(a) && a > 0 ? clamp(a, 0, AGE_MAX) : null;
   if (A.shape > 0) {
@@ -108,5 +113,33 @@ export function ageBody(base, a, R = AGE_LOOK) {
   }
   let out = normalizeBody({ ...(base ?? {}), layers: L });
   if (A.posture > 0) for (const [k, v] of Object.entries(B.posture ?? {})) out = setPosture(out, k, r3(Math.max(base?.posture?.[k] ?? 0, v * A.posture)));
+  return out;
+}
+
+const AGED = new WeakMap(), NO_BODY = {};
+/**
+ * (FEAT-468, WP-PEOPLEREAL; the user's 812: an older age set anywhere reshapes the body as human.html's slider does) The body a
+ * figure is drawn with at his looks' age (operator/rig.js setBody and setLooks: the Rig, the agents, the crowds): base with his
+ * age's shape over it (ageBody: the belly fuller, less muscle, a stoop), his shape's age snapped to the rules' body.stepYears
+ * (a crowd's people share a few bakes, operator/sculptLayers.js FLESH_BUDGET), his skin's age his own. base itself when it has
+ * its own skin age (aged already: human.html's lab.age, the Body tab's skin age; a body read back off an aged figure, so never
+ * twice) or his age adds no shape (young). Cached: the same object for the same base and age (a crowd's setBody once a man).
+ */
+export function bodyAtAge(base, looks, R = AGE_LOOK) {
+  base = base ?? null;
+  const a = looks?.age;
+  if (!Number.isFinite(a) || Number.isFinite(base?.layers?.skin?.age)) return base;
+  const step = R.body?.stepYears ?? 0, y = yearsOf(clamp(a, -10, AGE_MAX));
+  const ys = step > 0 ? Math.round(y / step) * step : y;
+  const A = ageAmounts(ageOf(ys), R);
+  if (!(A.shape > 0) && !(A.posture > 0)) return base;
+  const k = ys + '|' + r3(a);
+  let M = AGED.get(base ?? NO_BODY);
+  if (!M) AGED.set(base ?? NO_BODY, (M = new Map()));
+  let out = M.get(k);
+  if (!out) {
+    if (M.size > 64) M.clear();
+    M.set(k, (out = ageBody(base, a, R, ageOf(ys))));
+  }
   return out;
 }

@@ -20,5 +20,18 @@
     "knot": { "along": 0.006, "R": 0.031 },
     "braid": { "toTie": 0.12, "R": 0.0065 },
     "ring": { "w": 0.012, "soft": 0.012, "rise": 0.02, "reach": 0.03 }
+  },
+  "crowd": {
+    "_": "FEAT-468 (WP-PEOPLEREAL, the user's 873): the crowd's people wear a hair accessory now and then (sim/personLooks.js personOf, a stream of its own; their models by headJewellery.json crowd's weights). By sex, each kind: chance (the share of those whose hair fits), hair (the styles it fits: hairStyles.json; a tie only on a tied style, a ponytail, a bun, braids or an updo, where it is drawn round the tie, ties above; a band or clips on hair long enough to hold them), years [from, to] (his age; none: any). One piece on the crown at most (a band or a diadem). Drawn as any hair accessory: the close and near rungs (lod.rung), nothing past them.",
+    "woman": {
+      "hairtie": { "chance": 0.6, "hair": ["ponytail", "bun", "braids", "updo"] },
+      "hairclip": { "chance": 0.14, "hair": ["longWoman", "long", "bob", "curly", "ponytail", "bun", "updo"] },
+      "hairband": { "chance": 0.08, "hair": ["longWoman", "long", "bob", "curly"], "years": [0, 60] },
+      "haircrown": { "chance": 0.004, "hair": ["longWoman", "long", "curly", "updo", "bun"], "years": [0, 40] }
+    },
+    "man": {
+      "hairtie": { "chance": 0.55, "hair": ["ponytail", "bun", "braids", "updo"] },
+      "hairband": { "chance": 0.03, "hair": ["long", "curly"], "years": [0, 45] }
+    }
   }
 }

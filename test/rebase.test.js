@@ -138,7 +138,8 @@ test('the pirate\'s pistol and holster are his own: a flintlock in a leather hol
 
   const pirate = exampleAgent('pirate');
   assert.equal(pirate.kit.base, 'person');
-  assert.equal(pirate.archetype, 'soldier', 'his skills and clips the soldier\'s, as before');
+  // (FEAT-468, WP-PEOPLEREAL: the user's 822, every person an agent of his own: a pirate's archetype, ai/archetypes.js pirate)
+  assert.equal(pirate.archetype, 'pirate', 'his own archetype, not the soldier\'s');
   assert.deepEqual([pirate.kit.gear.pistol, pirate.kit.gear.holster], ['flintlock', 'belt']);
   const { fig } = figureOf(pirate);
   const sp = fig.parts.sidePistol;
@@ -154,7 +155,9 @@ test('the pirate\'s pistol and holster are his own: a flintlock in a leather hol
   assert.equal(H.parent, fig.bones.hips);
   assert.ok(H.position.distanceTo(sp.position) < 1e-6, 'where his pistol rides');
   assert.deepEqual(webbingOn(fig), [], 'no soldier\'s thigh holster, sheath or belt kit');
-  // his own pistol goes with his kit: a 9 mm and none when he is given the soldier's kit
+  // his own pistol goes with his kit: a 9 mm and none when he is given the soldier's kit (in the soldier's outfit: under
+  // his pirate's own a soldier's kit is worn as the blank person's, FEAT-468)
+  fig.setOutfit({ id: 'soldier' });
   fig.setLoadout(fullKit('rifleman', { sidearm: 'pistol' }));
   fig.update(1 / 30);
   assert.ok(!shown(fig.loParts.ownHolster, fig), 'no own holster on a soldier\'s kit');

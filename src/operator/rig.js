@@ -127,7 +127,7 @@ import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
 import { fleshFigure, fleshDetail, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
-import { ageFace } from '../sim/ageLook.js';
+import { ageFace, bodyAtAge } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
 import { figureCacheOn, inputHash, builderVersion, warmFigureCache, warmRecent, takeCached, keepCached, loadStat } from './figureCache.js';
@@ -7545,6 +7545,10 @@ export class OperatorFigure {
     };
     if (U.uCloth) U.uCloth.value = L?.teamAmount > 0 ? [...hex(L.team, [0.36, 0.39, 0.28]), L.teamAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
     this.looks = L ?? null;
+    // (FEAT-468, WP-PEOPLEREAL: his looks' age reshapes his body too, as human.html's slider does: sim/ageLook.js bodyAtAge over
+    // the body he was given; cached, so only a new age step bakes again; ageHold: a slider moving, his body by it when let go)
+    const G = this.bodyGiven !== undefined ? this.bodyGiven : this.body ?? null;
+    if (this.skel && !this.ageHold && bodyAtAge(G, this.looks) !== (this.body ?? null)) this.bodyAt(G);
     this.applySight();
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
@@ -10287,7 +10291,16 @@ export class OperatorFigure {
    * echo on him (showAnatomy) are his own anatomy's.
    */
   setBody(B = null) {
-    B = normalizeBody(B);
+    return this.bodyAt(normalizeBody(B));
+  }
+  /**
+   * (setBody's, setLooks': FEAT-468, WP-PEOPLEREAL) His given body (normalized; kept as bodyGiven) drawn at his looks' age
+   * (sim/ageLook.js bodyAtAge: the belly fuller, less muscle, a stoop; the same object while his age's step is the same; a body
+   * with its own skin age as it is). this.body is the body drawn (read back and set again, it has its age's skin age: never aged twice).
+   */
+  bodyAt(G) {
+    this.bodyGiven = G ?? null;
+    let B = bodyAtAge(this.bodyGiven, this.looks);
     if (!B && !this.body) return this;
     this.body = B;
     // (his body's skin age is his age where it has its own: his eyes' by it, FEAT-460)

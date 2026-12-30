@@ -1892,6 +1892,10 @@
     "hairtie": {"label": "Hair ties (round a ponytail, bun or braids)", "models": ["hair-scrunchie", "hair-tie-elastic"]}
   },
   "crowd": {
+    "haircrown": { "hair-diadem": 1, "hair-tiara": 0.3 },
+    "hairband": { "hairband-plain": 2, "hairband-tortoise": 1.5, "hairband-velvet": 1 },
+    "hairclip": { "hair-clip-barrette": 2, "hair-clip-pearl": 0.6, "hair-pins": 1.5 },
+    "hairtie": { "hair-tie-elastic": 3, "hair-scrunchie": 1 },
     "earrings": {
       "ear-hoop-small": 3,
       "ear-hoop-large": 1.5,

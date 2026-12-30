@@ -70,18 +70,37 @@ is reviewed the same way, and two are new: the **climber** and the **civilian** 
   has a tier-4 node, advanced driving (the civilian's elite).
 - **The presets** moved: the Climber is deployed as a climber, his sculpt the climber's, a lean climber's build, his tree
   the climber's veteran preset; the Civilian is deployed as a civilian (his own tree as it was).
-  The rescue team (Lena, Tom, Ines, Ravi, Kaya, Jonas) stays as its scene has it (soldiers: their files are made from
-  the rescueTeam scene). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
+  The rescue team: see the rescuer below (FEAT-468). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
   the crag's climber (models/climber.js) a climber.
 - **Old saves still load**: an archetype a save names is read as before (soldier, knight …); the archetypes are only
   added to. A browser's library keeps its own copies of the presets (seeded once, never replaced): once, the copies the
   user left as they were are brought up to the files (ai/agents.js `updateFromPresets`, src/files/rules/presetUpdates.json:
   the fields taken, and what they had been: a field he changed is his and kept).
 - **Left as they are, reviewed**: the Guard, the Rifleman, the Foot soldier, the Medic, the Officer, the Sniper and the
-  Veteran are soldiers; the Riot officer and the Miner soldiers with trees of their own (police, explosives); the Pirate,
-  the Jet pilot and the Carnival reveller soldiers with no tree (a question to the user: their own archetypes later).
+  Veteran are soldiers; the Riot officer and the Miner soldiers with trees of their own (police, explosives). The Pirate,
+  the Jet pilot and the Carnival reveller have their own archetypes since FEAT-468 (below).
 - **The outfit** of the climber: a 📦 entry, kit/outfits/climber (his far meshes his top's colour; his climbing shoes and
   chalk bag); the civilian's is the existing kit/outfits/civilian.
+
+### The rescuer, the pirate, the jet pilot, the reveller (FEAT-468, WP-PEOPLEREAL)
+
+The user's 822 and 826: every person an agent of his own, not a soldier with his weapons taken off. Four archetypes are
+added (ai/archetypes.js `ARCHETYPES`, `SCULPTS`; each a sculpt with its own build, groom and outfit, and a 📦 outfit entry):
+
+| Archetype | Kit | Skills (tree) | Outfit |
+|---|---|---|---|
+| `rescue` (Rescuer) | no weapon, armour or pack; helmet, handheld radio, torch, rope, the medic's bag, 1.5 L water | rescue, swim, jump, vehicles; + medic, radio, rope, window entry | kit/outfits/rescue: trousers, shirt, boots, gloves (red) |
+| `pirate` | sabre, flintlock pistol | kendo, crew, swim, jump; + firearms, knife | kit/outfits/pirate (existing) |
+| `jetPilot` (Jet pilot) | pistol, helmet, handheld radio | vehicles, equipment, swim, jump; + firearms, radio, focus | kit/outfits/jet-pilot: flight suit as trousers, shirt, boots, gloves (olive) |
+| `reveller` (Carnival reveller) | a costume's rapier, nothing else | jump, swim, vehicles; + vault | kit/outfits/reveller: trousers, shirt, riding boots, mantle (wine) |
+
+- **The rescue team** (public/examples/agents, the rescueTeam scene and the rescue-team group): Lena (veteran), Tom, Ines
+  and Ravi (regular) are rescuers, their trees the rescue preset's with their own skills kept; Jonas, the farmer they dig
+  out, is a civilian; Kaya is the dog. Lena keeps her military helmet (`kit.gear.head`). The team is still a squad on the
+  friend side, so it moves and holds as a group; unarmed, it does not fight.
+- **Old browsers**: presetUpdates.json version 2 moves the library's Pirate, Jet pilot and Carnival reveller from
+  `soldier` to their archetype where the user left them as they were.
+- The assistant's tools list the new archetypes and sculpts (editor/assistantTools.js `ARCHETYPE_KEYS`, `SCULPT_KEYS`).
 
 **Use:** the squad model's *Deployed as* sets a team's archetype; each man can be another in the Men list
 (*Deployed as*). In the Rig: the **Skills** tab's *Deployed as* (kit, outfit and preset skill tree).

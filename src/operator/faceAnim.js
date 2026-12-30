@@ -348,6 +348,8 @@ export const VOCAL_FACE = {
   shout: { say: 'Haaa!', expr: 'shout' }, scream: { say: 'Aaaaah!', expr: 'fear' }, pain: { say: 'Ah! Uh.', expr: 'pain' },
   grunt: { say: 'Mm. Uh.', expr: 'strain' }, cough: { say: 'Huh. Kuh. Huh.', expr: 'strain', red: 0.4 }, pant: { say: 'Ha, ha, ha, ha, ha', expr: 'strain' },
   laugh: { say: 'Ha ha ha ha ha!', expr: 'joy' }, cry: { say: 'Uh, huh, uh, huh', expr: 'pain', tears: 1 }, whistle: { say: 'Woo, ooo', expr: 'calm' },
+  // (FEAT-468: a sneeze's own sound; its face is the sneeze emotion's, faceLife.json once)
+  sneeze: { say: 'Ah, ah, choo!', expr: 'strain', red: 0.3 },
 };
 
 /**
@@ -789,7 +791,7 @@ export class FaceAnim {
   }
 
   /**
-   * A vocal sound of his (audio/voice.js VOCALS: shout, scream, pain, grunt, cough, pant, laugh, cry, whistle) over dur s:
+   * A vocal sound of his (audio/voice.js VOCALS: shout, scream, pain, grunt, cough, pant, laugh, cry, whistle, sneeze) over dur s:
    * its mouth (VOCAL_FACE's shapes through the visemes) and its face for as long; a cough reddens the eyes a little,
    * crying brings tears.
    */

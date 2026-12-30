@@ -41,6 +41,8 @@
     "fat": { "belly": 0.45, "hips": 0.2, "face": 0.25, "arms": -0.25, "thighs": -0.2, "buttocks": -0.3 },
     "muscle": -0.35,
     "definition": -0.3,
-    "posture": { "stoop": 0.55, "head": 0.45 }
+    "posture": { "stoop": 0.55, "head": 0.45 },
+    "stepYears_": "FEAT-468 (WP-PEOPLEREAL): every figure drawn at his looks' age gets this body (sim/ageLook.js bodyAtAge, operator/rig.js setBody and setLooks: the Rig, agents, crowds; human.html's slider the same ageBody), his shape's age snapped to steps of this many years so a crowd shares a few bakes (operator/sculptLayers.js FLESH_BUDGET: past it the far ones the average body, as before); his skin's age his own. 0: no snapping",
+    "stepYears": 5
   }
 }

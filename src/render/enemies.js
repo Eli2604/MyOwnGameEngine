@@ -1351,6 +1351,14 @@ export class EnemyRenderer {
     if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
+    // (FEAT-468, WP-PEOPLEREAL: a time-based emotion's sound (the sneeze's, faceLife.json once.sound: its own, audio/voice.js)
+    // heard in a scene too, in his voice, as loud as his distance lets a voice be (speechVolumeAt; played as the groups' cues
+    // are, audio/radio.js playVocal: not placed); his face plays it only near the camera, so only a near man's is heard)
+    const cue = f.face?.takeCue?.();
+    if (cue?.vocal && !hid && !e.dead) {
+      const V = voiceOf(e), d = lod.cam ? Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) : 0;
+      if (V) playVocal(cue.vocal, { ...V, loud: (V.loud ?? 1) * speechVolumeAt(d) }, null);
+    }
     // (FEAT-355: from the rung the head turns at, neckTurn.json look.level: the near rung's head and neck too, bones only; the eyes close up)
     if (f.faceLevel >= NECK_TURN.look.level && (f.faceLevel < 2 || f.face.eyes) && !e.dead && !hid) {
       // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)

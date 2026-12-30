@@ -136,6 +136,54 @@ export const ARCHETYPES = {
     skills: ['swim', 'jump', 'vehicles'],
     style: { range: 'none' },
   },
+  // (FEAT-468, WP-PEOPLEREAL: the user's 822 and 826, every person an agent of his own (FEAT-274), not a soldier with his
+  // weapons taken off) a rescuer (the rescue team: Lena, Tom, Ines, Ravi; Jonas, the farmer they dig out, a civilian): a civilian of the search-and-rescue
+  // services, no weapon, armour or soldier's pack; his helmet, radio, rope, torch and the medic's bag; the search and
+  // rescue discipline (searching, triage, the dog, leading) with first aid, the radio and the ropes, swimming, jumping and
+  // driving; no fighting
+  rescue: {
+    label: 'Rescuer',
+    kit: { base: 'person', medkit: 'bag', water: 1.5, primary: 'none', sidearm: 'none', armour: 'none', helmet: true, pack: 'none', radio: 'handheld', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: true, rope: true },
+    outfit: { id: 'rescue', cloth: [0.62, 0.12, 0.08], mix: 1 },
+    skills: ['rescue', 'swim', 'jump', 'vehicles'],
+    // (the rope rescue's top: in at a window off the rope)
+    extra: ['medic', 'radio', 'rope', 'windowEntry'],
+    style: { range: 'none' },
+  },
+  // (the pirate, the jet pilot and the reveller carry what their agents did: no IFAK or canteen of the blank person's
+  // everyday kit, as the library's presets)
+  // a pirate (a seaman of the old sea with his sabre and flintlock): the sword, a shot of his pistol, the ship's posts,
+  // swimming and jumping
+  pirate: {
+    label: 'Pirate',
+    kit: { base: 'person', primary: 'sabre', sidearm: 'pistol', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    // (the pirate outfit's own shirt colour: its sash, breeches and bandana its file's)
+    outfit: { id: 'pirate', cloth: [0.86, 0.84, 0.78], mix: 1 },
+    skills: ['kendo', 'crew', 'swim', 'jump'],
+    extra: ['firearms', 'knife'],
+    style: { range: 'melee' },
+  },
+  // a jet pilot (his flight suit, his life vest, a pistol for when he is down): the vehicles, swimming (ditched), the
+  // equipment, his pistol and the radio; no infantry's tree
+  jetPilot: {
+    label: 'Jet pilot',
+    kit: { base: 'person', primary: 'none', sidearm: 'pistol', armour: 'none', helmet: true, pack: 'none', radio: 'handheld', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'jetPilot', cloth: [0.42, 0.45, 0.34], mix: 1 },
+    skills: ['vehicles', 'equipment', 'swim', 'jump'],
+    // (a fighter pilot's focus at the top of his tree)
+    extra: ['firearms', 'radio', 'focus'],
+    style: { range: 'firearm' },
+  },
+  // a carnival reveller (a civilian in costume: his rapier a costume's, his mask): dancing through the streets is the
+  // jump and the parkour's first steps, swimming, the car; no fighting
+  reveller: {
+    label: 'Carnival reveller',
+    kit: { base: 'person', primary: 'rapier', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'reveller', cloth: [0.48, 0.09, 0.19], mix: 1 },
+    skills: ['jump', 'swim', 'vehicles'],
+    extra: ['vault'],
+    style: { range: 'none' },
+  },
 };
 
 export const ARCHETYPE_KEYS = Object.keys(ARCHETYPES);
@@ -281,6 +329,39 @@ export const SCULPTS = {
     // (the wide trousers, the kaftan wrapped left over right, the soft riding boots)
     outfit: [G('trousers', { mat: 'wool', col: '#4a3a26', ease: 0.22 }), G('coat', { n: 'Kaftan', mat: 'wool', col: '#6a3418', ease: 0.1 }), G('boots', { n: 'Riding boots', col: '#2a1c12', h: 0.34 })],
     skin: 'tan',
+  },
+  // (FEAT-468, WP-PEOPLEREAL: the new archetypes' own sculpts, for one who has no looks of his own; the presets keep theirs)
+  // (a rescuer: fit, strong shoulders; the signal-red jacket, work trousers, boots and gloves)
+  rescue: {
+    label: 'Rescuer',
+    build: { bones: 'average', layers: 'athletic', over: { shoulders: 1.03, thighW: 1.03 } },
+    groom: { hair: 'short', beard: 'stubble', hairColour: '#4a3320', age: 0.35, regions: { scalp: { len: 0.02, dens: 0.95 } } },
+    outfit: [G('cargo', { n: 'Work trousers', col: '#2f3440' }), G('tshirt', { col: '#3c4148' }), G('jacket', { n: 'Rescue jacket', col: '#c8321e', col2: '#e8d84a', ease: 0.08 }), G('boots', { col: '#1e1a16', h: 0.22 }), G('gloves', { col: '#2a2a2a' })],
+    skin: 'light',
+  },
+  // (a pirate: weathered, lean and strong; long curled hair and a full beard; the loose shirt, the red coat, sea boots)
+  pirate: {
+    label: 'Pirate',
+    build: { bones: 'average', layers: 'lean', over: { shoulders: 1.04, neckW: 1.05 } },
+    groom: { hair: 'long', beard: 'full', hairColour: '#2a1a10', age: 0.45, regions: { scalp: { len: 0.28, curl: 0.45 }, beard: { len: 0.05, curl: 0.5 } } },
+    outfit: [G('trousers', { n: 'Loose trousers', mat: 'cotton', col: '#5a4a38', ease: 0.2 }), G('shirt', { mat: 'cotton', col: '#d8d0bc', ease: 0.12 }), G('coat', { n: 'Red coat', mat: 'wool', col: '#7a1a16' }), G('boots', { n: 'Sea boots', col: '#1e1610', h: 0.3 })],
+    skin: 'tan',
+  },
+  // (a jet pilot: tall and fit; a close crop; the flight suit (jacket and trousers), flying boots and gloves)
+  jetPilot: {
+    label: 'Jet pilot',
+    build: { bones: 'tallLean', layers: 'athletic' },
+    groom: { hair: 'short', beard: 'clean', hairColour: '#5a4630', age: 0.35, regions: { scalp: { len: 0.01, dens: 0.9 } } },
+    outfit: [G('cargo', { n: 'Flight suit trousers', col: '#6e7458' }), G('jacket', { n: 'Flight suit jacket', col: '#6e7458', ease: 0.06 }), G('boots', { n: 'Flying boots', col: '#1a1816', h: 0.22 }), G('gloves', { col: '#3a3228' })],
+    skin: 'medium',
+  },
+  // (a carnival reveller: an ordinary build; long curled hair, a moustache; breeches, a silk shirt, a doublet, riding boots)
+  reveller: {
+    label: 'Carnival reveller',
+    build: { bones: 'average', layers: 'average', over: { waist: 1.05 } },
+    groom: { hair: 'long', beard: 'moustache', hairColour: '#3a2418', age: 0.3, regions: { scalp: { len: 0.18, curl: 0.6 } } },
+    outfit: [G('breeches', { col: '#2a1a3a' }), G('shirt', { mat: 'silk', col: '#e8dcc0' }), G('jacket', { n: 'Doublet', col: '#7a1630', print: 'check', col2: '#d8b040' }), G('boots', { n: 'Riding boots', col: '#2a1a12', h: 0.3 })],
+    skin: 'light',
   },
 };
 export const SCULPT_KEYS = Object.keys(SCULPTS);

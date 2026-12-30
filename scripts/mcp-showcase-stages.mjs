@@ -174,7 +174,8 @@ export const STAGES = {
     await tool('listSkills', { query: 'medic' });
     await tool('listSkills', { query: 'radio' });
     await tool('listSkills', { query: 'rescue' });
-    await edit('setAgentSkills', { name: 'Lena', preset: { archetype: 'soldier', level: 'recruit' }, remove: ['firearms', 'grenades', 'knife'], add: ['medic', 'radio', 'searchRubble', 'triage', 'dogHandling', 'rescueCommand'] });
+    // (FEAT-468: the rescuer's own tree, ai/archetypes.js rescue: search and rescue with first aid, the radio and the ropes)
+    await edit('setAgentSkills', { name: 'Lena', preset: { archetype: 'rescue', level: 'veteran' }, add: ['medic', 'radio', 'searchRubble', 'triage', 'dogHandling', 'rescueCommand'] });
     await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'high', shot: 'full', clip: 'liftCasualty' });
     await tool('wait', { seconds: 1.2 });
     await shot('05-rig-01-skeleton-lift');

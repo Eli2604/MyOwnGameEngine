@@ -23,8 +23,9 @@
       }
     },
     "woman": {
+      "_": "FEAT-468 (WP-PEOPLEREAL, the user's 817: realism): women in the crowd get light body hair too, a share like the men's (chance), mostly the forearms' fine hair, an armpit's light regrowth now and then, the shins less (most shave them), each light (amt; the age adding a little)",
       "face": null,
-      "body": { "chance": 0, "presets": { "forearms": 1 }, "most": 1, "amt": [0.1, 0.3], "ageAmt": 0 }
+      "body": { "chance": 0.45, "presets": { "forearms": 4, "armpits": 1.5, "shins": 1 }, "most": 2, "amt": [0.1, 0.3], "ageAmt": 0.05 }
     }
   },
   "tiers": {
