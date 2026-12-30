@@ -244,7 +244,8 @@ class EditorStage {
       cam.updateProjectionMatrix();
     }
     this.rim.target.position.copy(c);
-    this.rim.position.fromArray(STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
+    // (a view's own rim direction: human.html's studio rim light aimed by its handle, WP-LIGHTUX models/lightAim.js studioDir)
+    this.rim.position.fromArray(v.rimDir ?? STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
     // the rig: the stand-ins under this scene, near this camera
     this.rig.retarget(scene, camera);
   }
@@ -527,6 +528,7 @@ class StageView {
     this.grade = grade;
     this.env = env;
     this.keyDir = keyDir;
+    this.rimDir = null;
     this.blueprint = !!blueprint;
     this.css = [this.canvas.width, this.canvas.height];
     this.raf = 0;

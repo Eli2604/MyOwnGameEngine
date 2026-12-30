@@ -165,6 +165,10 @@ import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
+import GUI from 'lil-gui';
+import { LightIcon } from './src/editor/lightIcons.js';
+import { lightParamFolders } from './src/editor/lightPanel.js';
+import { studioLights, studioDir, dirOf, aimAt, panTiltOf, LIGHT_UX } from './src/models/lightAim.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
@@ -947,26 +951,65 @@ focusSel.value = focusPart;
 focusSel.addEventListener('change', () => { focusPart = focusSel.value; drawRightPane(); });
 document.body.append(focusSel);
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
-// (the user's markers and gizmo, TransformControls: the light marker turns the stage's own key round his head (render/stage.js
-// prepare: the key aimed by this view's keyDir; the page makes no light of its own, test/editorStages.test.js), the look
-// marker his gaze. WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions
+// (the user's markers and gizmo, TransformControls: the studio's lights and the look marker (his gaze). WP-LIGHTUX (FEAT-452):
+// the studio's key and rim (render/stage.js; the page makes no light of its own, test/editorStages.test.js) are lights of the
+// scene's model (models/light.js params, models/lightAim.js studioLights: directional, the stage's colour, strength and
+// direction, so the look is as it was), drawn with the scene editor's icon (editor/lightIcons.js), moved with the gizmo (it
+// stays aimed at his head), aimed by its handle, set in the controls tab with the scene editor's light panel
+// (editor/lightPanel.js). WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions
 // tabs (the page opens on emotions: never in a bench shot or a close-up), the gizmo only once a marker is clicked)
-const stageKey = editorStage().key;
 const MARK_AT = new THREE.Vector3(0, 1.6, 0), MARK_R = 0.025;
-const keyDir = new THREE.Vector3().fromArray(view.keyDir ?? STUDIO.key.dir).normalize();
-view.keyDir = keyDir.toArray();
-const lightMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-lightMarker.position.copy(MARK_AT).addScaledVector(keyDir, 0.9);
+const studio = studioLights(STUDIO).map((L) => {
+  const anchor = new THREE.Object3D();
+  anchor.name = `studio ${L.id}`;
+  anchor.position.copy(MARK_AT).addScaledVector(new THREE.Vector3(...studioDir(L.params)), L.dist);
+  const icon = new LightIcon({ name: `studio ${L.id} icon` });
+  icon.group.visible = false;
+  scene.add(anchor, icon.group);
+  return { ...L, light: L.id === 'key' ? editorStage().key : editorStage().rim, anchor, icon, selected: false };
+});
+const studioOf = (id) => studio.find((L) => L.id === id);
+let studioPanels = [];
+/** A studio light's icon drawn where it is, aimed as its params say. */
+function drawStudio(L) {
+  const p = L.params;
+  L.icon.update({ p: L.anchor.position.toArray(), dir: dirOf(p.pan, p.tilt), cone: p.cone, kind: 'directional', colour: p.colour, scale: LIGHT_UX.studio.scale, selected: L.selected, handles: true, showCone: false });
+}
+/** A studio light's params onto the stage: its colour, strength, the key's shadow and the way it comes from (keyDir, rimDir). */
+function applyStudio(L) {
+  const p = L.params;
+  L.light.color.set(p.colour);
+  L.light.intensity = +p.intensity;
+  if (L.id === 'key') {
+    view.keyDir = studioDir(p);
+    if (view.shadow) view.shadow.cast = !!p.castShadow;
+  } else view.rimDir = studioDir(p);
+  drawStudio(L);
+  for (const P of studioPanels) P.update();
+}
+view.keyDir = studioDir(studioOf('key').params);
+studio.forEach(drawStudio);
+// (the page's lights for a script or the test plan: their params, and a change as the panel makes it)
+lab.lights = {
+  list: () => studio.map((L) => ({ id: L.id, params: { ...L.params }, at: L.anchor.position.toArray(), keyDir: L.id === 'key' ? view.keyDir : undefined })),
+  set(id, patch) {
+    const L = studioOf(id);
+    if (!L) return null;
+    Object.assign(L.params, patch);
+    applyStudio(L);
+    return { ...L.params };
+  },
+};
 const focusMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
 // (up and to his left of the camera's line to his head: out of a close-up's frame, in a wider view's)
 focusMarker.position.set(0.3, 1.85, 0.45);
-for (const mk of [lightMarker, focusMarker]) {
+for (const mk of [focusMarker]) {
   mk.visible = false;
   mk.castShadow = mk.receiveShadow = false;
   scene.add(mk);
 }
 function shownMarkers() {
-  return [focusMarker, lightMarker].filter((mk) => mk.visible);
+  return [focusMarker, ...studio.flatMap((L) => (L.icon.group.visible ? L.icon.pickables() : []))].filter((mk) => mk.visible);
 }
 const gizmo = new TransformControls(camera, renderer.domElement);
 const gizmoHelper = gizmo.getHelper();
@@ -975,14 +1018,15 @@ gizmoHelper.visible = false;
 gizmo.enabled = false;
 function releaseGizmo() {
   focusMarker.material.color.setHex(0xffd24a);
-  lightMarker.material.color.setHex(0xffffff);
+  for (const L of studio) if (L.selected) (L.selected = false), drawStudio(L);
   gizmo.detach();
   gizmo.visible = gizmoHelper.visible = gizmo.enabled = false;
   orbitEnabled = true;
 }
 /** The markers shown (the controls and actions tabs) or hidden with the gizmo let go. */
 function showMarkers(on) {
-  for (const mk of [lightMarker, focusMarker]) mk.visible = on;
+  focusMarker.visible = on;
+  for (const L of studio) L.icon.group.visible = on;
   if (!on && gizmo.object) releaseGizmo();
 }
 const canvasEl = renderer.domElement;
@@ -1012,7 +1056,35 @@ canvasEl.addEventListener('pointerdown', (e) => {
   const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(shownMarkers());
-  if (hits.length) {
+  // (a studio light's aim handle: dragged, the light aims at the pointer, in the plane through the handle facing the camera)
+  const aimL = hits.length && hits[0].object.userData.handle === 'aim' ? studio.find((L) => L.icon.aimHandle === hits[0].object) : null;
+  if (aimL) {
+    e.stopImmediatePropagation();
+    orbitEnabled = false;
+    const n = camera.getWorldDirection(new THREE.Vector3()).negate();
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(...aimL.icon.aimPoint));
+    const move = (ev) => {
+      const r = canvasEl.getBoundingClientRect();
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+      const at = rc.ray.intersectPlane(plane, new THREE.Vector3());
+      const a = at && aimAt(aimL.anchor.position.toArray(), at.toArray());
+      if (a) Object.assign(aimL.params, a), applyStudio(aimL);
+    };
+    const up = () => (window.removeEventListener('pointermove', move), window.removeEventListener('pointerup', up), (orbitEnabled = true));
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  const bodyL = hits.length && hits[0].object.userData.light ? studio.find((L) => L.icon.pickables().includes(hits[0].object)) : null;
+  if (bodyL) {
+    if (gizmo.object) releaseGizmo();
+    bodyL.selected = true;
+    drawStudio(bodyL);
+    gizmo.attach(bodyL.anchor);
+    gizmo.visible = gizmoHelper.visible = gizmo.enabled = true;
+    orbitEnabled = false;
+  } else if (hits.length) {
     hits[0].object.material.color.setHex(0x00ff00);
     gizmo.attach(hits[0].object);
     gizmo.visible = gizmoHelper.visible = gizmo.enabled = true;
@@ -1026,10 +1098,11 @@ gizmo.addEventListener('change', () => {
     const headPos = new THREE.Vector3(); fig.bones.head.getWorldPosition(headPos);
     const v = focusMarker.position.clone().sub(headPos);
     lab.look(Math.max(-0.6, Math.min(0.6, v.x * 1.2)), Math.max(-0.4, Math.min(0.4, v.y * 1.2)));
-  } else if (gizmo.object === lightMarker) {
-    // (the key's way from his head to the marker: render/stage.js places it along it, its shadow with it)
-    const d = lightMarker.position.clone().sub(MARK_AT);
-    if (d.lengthSq() > 1e-6) view.keyDir = d.normalize().toArray();
+  } else {
+    // (a studio light moved: still aimed at his head, its way from there kept: render/stage.js places the key along it, its shadow with it)
+    const L = studio.find((q) => q.anchor === gizmo.object);
+    const pt = L && panTiltOf(MARK_AT.clone().sub(L.anchor.position).toArray());
+    if (pt) Object.assign(L.params, pt), applyStudio(L);
   }
 });
 const rightPane = document.createElement('div');
@@ -1271,17 +1344,18 @@ function drawRightPane() {
     stiffI.onchange = () => lab.headCloth?.saveStiffness?.();
     stiffL.append(stiffI);
     rpBody.append(fatL, stiffL);
-    // lighting group
+    // lighting group (WP-LIGHTUX: the studio's key and rim as lights of the scene's model, the scene editor's light panel;
+    // their icons in the view: click one for the gizmo, drag its orange ball to aim it)
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Lighting', style: 'font-weight:bold;margin-top:6px' }));
-    const lightColourL = document.createElement('label'); lightColourL.textContent = 'Light colour ';
-    const lightColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#' + stageKey.color.getHexString() });
-    lightColourI.oninput = () => { stageKey.color.set(lightColourI.value); };
-    lightColourL.append(lightColourI);
-    const lightLuxL = document.createElement('label'); lightLuxL.textContent = 'Light lux ';
-    const lightLuxI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 10, step: 0.1, value: stageKey.intensity });
-    lightLuxI.oninput = () => { stageKey.intensity = +lightLuxI.value; };
-    lightLuxL.append(lightLuxI);
-    rpBody.append(lightColourL, lightLuxL);
+    studioPanels = studio.map((L) => {
+      const box = document.createElement('div');
+      box.dataset.id = `studioLight-${L.id}`;
+      rpBody.append(box);
+      const gui = new GUI({ container: box, title: `💡 ${L.label} light`, width: 266 });
+      // (they are the stage's suns: no reach, cone, hours or height; the rim casts no shadow)
+      const skip = ['name', 'kind', 'range', 'cone', 'when', 'from', 'to', 'season', 'height', ...(L.id === 'key' ? [] : ['castShadow'])];
+      return lightParamFolders(gui, L.params, { skip, ranges: { intensity: { max: 10, step: 0.05 } }, onChange: () => applyStudio(L), onFinishChange: () => applyStudio(L) });
+    });
     // colouring group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Colouring', style: 'font-weight:bold;margin-top:6px' }));
     const skinColourL = document.createElement('label'); skinColourL.textContent = 'Skin ';

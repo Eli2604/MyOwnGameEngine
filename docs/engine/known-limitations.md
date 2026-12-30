@@ -210,6 +210,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   pane ✕ in its corner (ui/panes.js) folds it to a tab at its edge, as every pane's does. Esc closes the pane used last,
   not one chosen, and not while typing in a field.
 
+- **A light's gizmo is at its foot, not at its bulb** (WP-LIGHTUX, editor/lightMarkers.js): the gizmo moves the light's
+  object (its x, z and height above what it stands on); the bulb is its *Height* above that, joined by the stem. Set
+  the bulb's height in Properties, or place it with *the point clicked*.
+- **A light's kind changes when let go, not live** (editor/lightPanel.js): omni and directional are different lights of
+  the rig, so the world is built again for it; colour, strength, reach, cone, aim, height and shadow show live.
+- **Aim and cone handles are for the scene's own lights** (`light` objects): a flood light's or a lamp's light is
+  drawn as an icon and selects its object, but is aimed by that object's own settings.
+- **Cameras keep their own drawn pick** (editor/cinemaPanel.js): the light icons' pick is not shared with them; a cable
+  with no voxels still can't be linked by a click (see the Cable tool above).
+- **human.html's studio lights are suns** (models/lightAim.js studioLights): its key and rim are the stage's directional
+  lights, so the panel shows colour, strength, shadow (the key) and aim only; reach, cone and kind would need lights of
+  the page's own, which the editor's one stage does not allow (test/editorStages.test.js). Moving one keeps it aimed at
+  his head; the fill (the sky's hemisphere light) is not a light of the model. Its settings are not saved with the page.
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder

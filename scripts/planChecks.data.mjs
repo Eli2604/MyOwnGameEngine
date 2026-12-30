@@ -3192,6 +3192,20 @@ export const CHECKS = {
       steps: ['Open a scene with a crowd and in the console set world.casting.wounded = \'fieldHospital\' (or a person\'s Looks wounded to fieldHospital) and rebuild the crowd: most people wear one to three bandages, on the head, arms, legs and torso, some bloodied, some slings.', 'Walk close and away: bandages shown close and as bands farther, none on the far crowd.', 'In a fight, let a medic (or self-aid) bandage a wounded man: a bloodied bandage appears over the wound where he was hit.', 'Ask the assistant: "put a bloodied bandage round Pete\'s head" (the bandage tool): it is added.'],
       answer: 'Do the wounded show their bandages, does the medic\'s bandage appear where the wound is, does the assistant\'s bandage land on him? What is off (too many, wrong place, a frame drop): where?', state: 'waiting' },
   ],
+  // ---- lights placed, seen, moved and aimed; human.html's the same (WP-LIGHTUX, round 350)
+  'FEAT-452': [
+    { wp: 'WP-LIGHTUX', title: 'A light placed with the 💡 Light button, clicked, moved and aimed in Edit world', link: '/?mode=edit',
+      steps: ['Edit world: the scene\'s sub-navigation has a 💡 Light button beside 🔌 Cable. Click it: it lights up and Properties show "Light tool" (Place on: a surface or the point clicked) and "New light" (kind, colour, strength, reach, when, shadow, cone, aim, height).',
+        'Set the kind to omni and click the ground: a bulb icon appears 2.5 m above where you clicked, with a stem down to its foot; it is selected, its settings in Properties. Change its colour and strength: the light on the ground changes as you drag.',
+        'Click the button again, set the kind to directional and click near a wall: a spotlight icon with its cone and an aim line. Drag the orange ball at the aim line\'s end: the beam follows the pointer. Drag the diamond on the cone\'s rim: the cone widens and narrows. Ctrl+Z undoes the last drag.',
+        'Click empty ground, then click a light\'s icon: it is selected again; drag the gizmo\'s arrows: it moves. Zoom far out and close in: the icons stay about the same size and clickable.',
+        'Press P (Play): the icons are gone; the lights still light. Ask the assistant: "add a red directional light at 5, 5 aimed down": its icon appears.'],
+      answer: 'Could you find the button, place both kinds, select them by their icons, move them and aim them by the handles? What was hard to find or behaved oddly?', state: 'waiting' },
+    { wp: 'WP-LIGHTUX', title: 'human.html: its studio lights with the same panel, icon and gizmo', link: '/human.html',
+      steps: ['The page looks as before (the same light on his face) on the emotions tab: no icons.', 'Open the controls tab: under Lighting, "💡 Key light" and "💡 Rim light" panels (colour, strength, shadow for the key, aim round and down), the same rows as a light in the scene editor. In the view, two small spotlight icons near his head.',
+        'Change the key\'s colour and strength: his face follows. Drag the key\'s orange ball: the light comes from another side, the shadow moves. Click the key\'s icon: the gizmo; drag it round: it stays aimed at his head.'],
+      answer: 'Do the studio lights feel the same as the scene editor\'s, and does the default look stay as it was? Anything missing (the fill, reach, cone)?', state: 'waiting' },
+  ],
   // ---- the 🔌 Cable tool: click objects to link them, its settings in Properties (WP-CABLEUX, round 342)
   'FEAT-394': [
     { wp: 'WP-CABLEUX', title: 'Two objects linked with a cable by clicking them; the scene bar stays clean', link: '/?mode=edit',
