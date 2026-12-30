@@ -51,7 +51,7 @@
     "every": 2
   },
   "tune": {
-    "_": "WP-WOUNDTUNE (FEAT-273, the user's answer 531): these numbers set in the Rig (Test physics › 💥 Hit › ▸ Wounds: rig/woundTune.js) and by the assistant (tuneHitMarks: editor/assistantWounds.js), live: the next Hit it, and the marks already on him (their sizes; the blood already painted stays). Kept in this browser (store), 💾 Save to project writes this file with them (WP-WOUNDSAVE: the dev server, scripts/devRules.mjs; none: the file handed over); ↺ back to the file's. fields: each tunable field of a type (types.*), a weapon's size (size.*) and the paint's (paint.*): its label, its unit as shown (scale: the shown number = the file's × scale), its range in the file's units (metres; × for factors).",
+    "_": "WP-WOUNDTUNE (FEAT-273, the user's answer 531): these numbers set in the Rig (Test physics › 💥 Hit › ▸ Wounds: rig/woundTune.js) and by the assistant (tuneHitMarks: editor/assistantWounds.js), live: the next Hit it, and the marks already on him (their sizes; the blood already painted stays). Kept in this browser (store), 💾 Save to the project writes this file with them (WP-WOUNDSAVE: the dev server, scripts/devRules.mjs; none: said so, nothing downloaded by itself, WP-SAVEUNIFORM; ⇩ Export hands it over); ↺ back to the file's. fields: each tunable field of a type (types.*), a weapon's size (size.*) and the paint's (paint.*): its label, its unit as shown (scale: the shown number = the file's × scale), its range in the file's units (metres; × for factors).",
     "store": "fireSim.hitMarks",
     "fields": {
       "width": { "label": "skin: hole / width", "unit": "mm", "scale": 1000, "min": 0.0005, "max": 0.03 },

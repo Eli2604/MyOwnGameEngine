@@ -3607,23 +3607,29 @@ export function mountRig(root, opts = {}) {
     const n = Object.values(D.clip.bones).reduce((s, x) => s + x.keys.length, 0);
     return `Baked: ${Object.keys(D.clip.bones).length} bones, ${n} keys and the root over the rest pose (Ctrl+Z to undo; Save to keep)`;
   }
-  /** ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save), else downloaded as clips.json. */
+  /**
+   * ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save, POST /__dev/clips). WP-SAVEUNIFORM
+   * (one way to save everywhere, ui/projectSave.js): no dev server, said so, nothing downloaded by itself (the clip
+   * library's ⤓ Export hands the animations over).
+   */
   async function trToProject() {
     const L = projectLibrary(customLibrary());
-    const json = JSON.stringify(L);
     const n = `${Object.keys(L.clips).length} animations, ${Object.keys(L.overrides).length} overrides`;
-    try {
-      const r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
-      if (r.ok) return `Written into the project: src/files/clips.js (${n}): shipped with the game from the next load`;
-    } catch {
-      /* (no dev server's save: downloaded instead) */
-    }
-    try {
-      saveFile(new Blob([json], { type: 'application/json' }), 'clips.json').catch(() => {}); // (ui/saveFile.js)
-    } catch {
-      /* (no download here) */
-    }
-    return `Downloaded clips.json (${n}): put it into the project with “node scripts/clips.mjs merge clips.json”, or run the server with --dev-save and press this again`;
+    const [{ saveToProject }, { NO_DEV_SAVE }] = await Promise.all([import('../ui/projectSave.js'), import('../files/rulesToProject.js')]);
+    const noDev = (m) => Object.assign(new Error(m), { code: NO_DEV_SAVE });
+    const R = await saveToProject(async () => {
+      let r;
+      try {
+        r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) });
+      } catch (e) {
+        throw noDev(String(e?.message ?? e));
+      }
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404 || typeof j.written !== 'string') throw noDev('no /__dev/clips here');
+      if (!r.ok) throw new Error(j.error ?? r.status);
+      return { written: [j.written] };
+    }, { file: 'src/files/clips.js', detail: () => `${n}: shipped with the game from the next load` });
+    return R.out === 'kept' ? `Kept in this browser, not in the project: no dev server writes src/files/clips.js here (run npm run serve -- --dev-save and press this again; or ⤓ Export the library and put it in with “node scripts/clips.mjs merge clips.json”).` : R.msg;
   }
   /** Put the library in use again after a save (keepCustom), the edits not saved still in use here. */
   function trKeep() {

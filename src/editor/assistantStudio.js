@@ -704,12 +704,26 @@ export const studioPlans = {
       did.push(`${k} ${v}`);
     }
     if (a.skin) {
-      const L = D.layersFull(B);
-      if (a.skin.veins !== undefined) L.skin.veins = a.skin.veins;
-      if (a.skin.tendons !== undefined) L.skin.tendons = a.skin.tendons;
-      if (a.skin.scars) L.skin.scars = a.skin.scars.filter((s) => s.length === 7 && s.every(Number.isFinite));
-      B = normalizeBody({ ...(B ?? {}), layers: L });
-      did.push(`skin ${Object.keys(a.skin).join(', ')}`);
+      const { stiffness, ...rest } = a.skin;
+      if (Object.keys(rest).length) {
+        const L = D.layersFull(B);
+        if (rest.veins !== undefined) L.skin.veins = rest.veins;
+        if (rest.tendons !== undefined) L.skin.tendons = rest.tendons;
+        if (rest.scars) L.skin.scars = rest.scars.filter((s) => s.length === 7 && s.every(Number.isFinite));
+        B = normalizeBody({ ...(B ?? {}), layers: L });
+        did.push(`skin ${Object.keys(rest).join(', ')}`);
+      }
+      // (WP-SAVEUNIFORM, 762: his head skin's stiffness, his body's (body.headSkin, sim/headCloth.js: the 🙂 Head tab's slider), in the rules' range)
+      if (stiffness !== undefined) {
+        const { normalizeHeadSkin, skinStiffOf } = await import('../sim/headCloth.js');
+        if (!Number.isFinite(+stiffness) || +stiffness <= 0) left.push('skin.stiffness');
+        else {
+          const { headSkin, ...b } = B ?? {};
+          const hs = normalizeHeadSkin(+stiffness);
+          B = normalizeBody({ ...b, ...(hs ? { headSkin: hs } : {}) });
+          did.push(`head skin stiffness ×${skinStiffOf(B)}`);
+        }
+      }
     }
     if (!did.length) throw new Error(`Nothing to design${left.length ? ` (not taken: ${left.join(', ')})` : ''}: give a design, random, bones, build, fat, muscle, fatRegions, age, posture, asym or skin.`);
     T.lib[i] = normalizeAgent({ ...A, body: B });
@@ -989,7 +1003,18 @@ export const studioPlans = {
       did.push(`${d.factions[p.a].name} and ${d.factions[p.b].name}: ${p.is ?? d.relations.default}`);
     }
     if (!did.length) throw new Error('Nothing to change: faction, remove, pairs.');
-    return { summary: `The factions: ${did.join('; ')}`, result: { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length } };
+    const result = { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length };
+    return {
+      summary: `The factions: ${did.join('; ')}`, result,
+      // (WP-SAVEUNIFORM: save: true writes src/files/rules/factions.json through the dev server, as the Factions pane's 💾
+      // does, once the change is in place; none: kept in this browser, said so)
+      ...(a.save && T.live ? {
+        afterApply: async () => {
+          const { saveFactionsToProject } = await import('../files/rulesToProject.js');
+          Object.assign(result, await saveFactionsToProject({ storage: this?.o?.storage }).then((r) => ({ saved: r.written }), (e) => ({ kept: 'this browser', notSaved: String(e?.message ?? e) })));
+        },
+      } : {}),
+    };
   },
 };
 

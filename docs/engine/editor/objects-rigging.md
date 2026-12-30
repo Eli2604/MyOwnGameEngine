@@ -35,7 +35,8 @@ from the trunk's top); cloth pinned to the bone nearest its head; a line's two e
 **Save rig file** writes it in the Rig's format (`fireSim.rigEvents` v1, `rigFileOfObject`: its skeleton, its joints
 as the drivers read them, its parts' rig, animations by what it has — sway, wheels, traverse, elevate, steer, brace,
 cloth, drop: `prepAnimations`), keeps it in this browser (🎬 Rig events opens it, its Skeleton & IK edits it;
-`rigsOfObject` finds kept files too) and downloads `<name>.rig.json`. It also reads the rig into the motion map
+`rigsOfObject` finds kept files too); **⇩ Export** beside it hands `<name>.rig.json` over (WP-SAVEUNIFORM: nothing
+downloaded by itself; a new rig file joins the project by hand, with its line in public/examples/rigs/index.json). It also reads the rig into the motion map
 (below). **Make group** puts a group of three of it in 👥 Groups (`groupOfRig`: the kind **Rigged objects**, members
 `{ object, rig: 'file#rig', count }`, each placed in its formation's slot as an `imported` object:
 `ai/groups.js` `groupVehicles`). The example: `public/examples/rigs/palm-tree.rig.json` (the palm's 11 bones) and the

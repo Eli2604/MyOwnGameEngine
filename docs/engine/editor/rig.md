@@ -760,13 +760,15 @@ their ranges (`tune.fields`).
 A change plays at once: the next 💥 Hit uses it, and the marks already on him take their new sizes at their next look
 (operator/hitMarksFig.js: sim/hitMarks.js `retuneMarks`, their skin slots and the holes in his clothes again). The blood
 already painted stays as it was. The numbers are kept in this browser (`fireSim.hitMarks`, read when a page opens, in
-the game too). **💾 Save to project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
+the game too). **💾 Save to the project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
 uniform": every rules file the editors change is saved the same way, as the emotions and the factions are). It goes
 through the dev server (files/rulesToProject.js `saveWoundsToProject`, `POST /__dev/rules`, scripts/devRules.mjs:
 `npm run dev`, or `npm run serve -- --dev-save`), which replaces only the file's `types`, `size` and `paint` and keeps
 each of their lines as the file has them (a weapon's size new to the file gets a line of its own). Once saved, the
 edits count as the file's (nothing more kept in this browser; ↺ comes back to them). With no dev server (a built game)
-the rules file is handed over as a download instead, to put in src/files/rules/; a save the server refuses (a value out
+it says so (run `npm run dev`) and the numbers stay kept in this browser: nothing is downloaded by itself
+([one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform));
+**⇩ Export** beside it hands hitMarks.json over, to put in src/files/rules/. A save the server refuses (a value out
 of place) is said so and stays kept in this browser. **↺ File's values** drops the edits. The assistant sets the same
 numbers: `tuneHitMarks { weapon, values: { "puncture.hole": 0.008, "size.rifle": 1.2 }, colour: "#6a0a0a", reset, save }`
 (editor/assistantWounds.js; a weapon's path, `rifle.width`, is its type's; `save: true` writes the project's file the

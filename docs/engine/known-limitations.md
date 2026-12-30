@@ -50,3 +50,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   keep `armour: 'soft'` (the knight agent's `plates`) for the hits it stops, as before; no vest is drawn under their
   outfit (setOutfit takes the carrier off), their drawn armour is their outfit's and kit's objects (mail, plate,
   lamellar). Their skills and fights are kept as they were, so the numbers are too.
+
+## The editor's saving
+
+- **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
+  already has (public/examples/rigs/index.json lists it: scripts/devRules.mjs `writeRigFile`); a new one (📦 Objects'
+  *Save rig file*, a rig file imported under a new name) is kept in this browser and handed over by ⇩ Export, to put in
+  the folder with its line in index.json. Writing the index too would let a browser add files the game then loads at
+  start. See [one way to save everywhere](editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform).
+- **A rig file is written whole, in the browser's layout (WP-SAVEUNIFORM).** The rig file sent is the editor's
+  `rigFileText` (two spaces, short lists on a line), as the examples are written; a file laid out by hand differently is
+  rewritten in that layout on its first save from the editor. At most 2 MB a save (the endpoint's limit; the largest rig
+  file today, frigate.rig.json, is about 0.13 MB); a larger one is refused and said so.
+- **The animations' ⇪ To the project needs `npm run serve -- --dev-save` (WP-SAVEUNIFORM).** `POST /__dev/clips` is
+  scripts/serve.mjs's only; `npm run dev` (Vite) does not write src/files/clips.js, so there it says no dev server and
+  keeps the animations in this browser (the library's ⤓ Export hands them over).
+- **What 💾 wrote is not read back until the page loads again (WP-SAVEUNIFORM).** The page keeps playing the edits (kept
+  in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
+  file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
+  file written), till ↺ Built-in.
