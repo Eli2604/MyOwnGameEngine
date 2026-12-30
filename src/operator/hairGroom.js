@@ -19,6 +19,7 @@ import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { cardsShown } from '../sim/crowdHair.js';
 import { hairCardMaterial, cardMsaa, blendsEdges, edgeDraw, strandDraw, HAIR_ORDER } from './hairCardMaterial.js';
 import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS } from './scalpStrands.js';
+import { browShare, browPaintUnder } from './browPaint.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, workerCached, loadStat } from './figureCache.js';
@@ -1190,6 +1191,18 @@ export class HairRig {
     this.meshes.push(m);
     this.browCards = { mesh: m, B, R, drawn, ver: -1 };
   }
+  /**
+   * (WP-BROWHAIRS, round 423) The painted brows on his ICT head's skin under his brow cards: faint while they are drawn (on), his
+   * face's own when not (operator/browPaint.js browPaintUnder: his ICT material's own uFX slots, no shader change). Written each
+   * frame while on (rig.js applyFace sets his face's slots again when it changes); once when it goes off.
+   */
+  browPaint(on) {
+    const M = this.fig?.ictMat, X = M?.userData?.uFX?.value;
+    if (!X || (!on && !this.browPaintOn)) return;
+    const U = M.userData.U ?? {};
+    browPaintUnder(X, this.fig.faceFX, { skin: U.skin?.value, hair: U.uHair?.value, build: U.uBuild?.value }, on);
+    this.browPaintOn = on;
+  }
   /** (FEAT-342) the brow cards moved to the head as drawn now (when its positions changed). */
   browsFollow() {
     const C = this.browCards;
@@ -1323,6 +1336,8 @@ export class HairRig {
     this.beardIct = null;
     this.browCards?.mesh.geometry.dispose();
     this.browCards = null;
+    // (WP-BROWHAIRS: no cards, the painted brows his face's own again)
+    this.browPaint(false);
     this.beardCards?.mesh?.geometry.dispose();
     this.beardCards = null;
     this.meshes = [];
@@ -1513,13 +1528,15 @@ export class HairRig {
     // (WP-HAIR3: the long hair's chains, following his head and resting on his body and what he wears)
     this.chainStep(dt, L.mode);
     // (FEAT-342: the brow cards at the close rung on high and ultra, following his face's shapes)
+    // (WP-BROWHAIRS: as many as his brows' thinning keeps (browShare); while they are drawn the painted band under them faint)
     if (this.browCards) {
-      const nb = LR && L.mode === 'strands' ? LR.brows ?? 0 : 0;
+      const nb = LR && L.mode === 'strands' ? Math.round((LR.brows ?? 0) * browShare(this.G)) : 0;
       const m = this.browCards.mesh;
       m.visible = nb > 0 && !!this.fig.ictMesh?.visible;
       if (m.visible) m.geometry.setDrawRange(0, Math.min(this.browCards.B.userData.cards, nb * 2) * this.browCards.B.userData.perCard);
       this.browsFollow();
-    }
+      this.browPaint(m.visible);
+    } else this.browPaint(false);
     // (FEAT-357: the beard's cards and strands at the cards' level, over its shells; following his jaw and lips)
     if (this.beardCards) this.beardCardsAt(cardsShown(this.crowdCls, this.distance(), LIVE.crowdHair) ? level : 0);
     // the wind and his head's motion, sprung; in his frame

@@ -48,7 +48,10 @@
     "longer": 0.3,
     "stray": 0.12,
     "strayLen": 1.8,
-    "strayTurn": 0.5
+    "strayTurn": 0.5,
+    "grey_": "WP-BROWHAIRS (round 423; the lead's close-ups at 70-90: the brows flat painted arcs): an old man's brows salt and pepper, not every hair greyed alike: by the old curve a share of the hairs (grey × it) take greyCol (sRGB), the rest the groom's brows' own colour (operator/hairCards.js browCardArrays: the groom's brows' grey, greyCol; their thinning, thin above, is how many of the brow cards are drawn: operator/browPaint.js browShare). The long strays are wiry (hairCards.json brows.wiry).",
+    "grey": 0.45,
+    "greyCol": "#d6d2ca"
   },
   "body": {
     "_": "The body's shape by his age, through the body design's own inputs (sim/bodyDesign.js): each fat region's share × (1 + its value × the shape curve) (the belly and flanks gaining, the limbs and seat losing), every muscle's volume + muscle × the curve and its definition × (1 + definition × the curve), the posture's stoop and head forward at least their value × the posture curve. Applied to a body kept as it was before (ageBody's base), so the slider goes back.",

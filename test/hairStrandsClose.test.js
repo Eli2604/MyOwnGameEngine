@@ -75,11 +75,11 @@ test('the strands: grown from the guides, a prefix by level, every one a strand 
   assert.ok(U.strands > U.guides * strandsPerGuide(4) * 0.9, `nearly every root kept (${U.strands})`);
   const B = U.byLevel;
   assert.ok(B[2] > 0 && B[2] < B[3] && B[3] < B[4] && B[4] === S.index.length, 'each level a longer prefix');
-  // every vertex a strand's: aLay.z 3, its layer root deep to tip out, its highlights whole
+  // every vertex a strand's: aLay.z 3, its layer root deep to tip out, its highlights whole (WP-BROWHAIRS: a vellus hair's its share)
   const lay = S.attrs.aLay[0];
   for (let v = 0; v < lay.length / 4; v++) {
     assert.equal(lay[v * 4 + 2], 3);
-    assert.equal(lay[v * 4 + 3], 1);
+    assert.ok(lay[v * 4 + 3] === 1 || lay[v * 4 + 3] === Math.fround(STRANDS.hairline.vellus.spec));
     assert.ok(lay[v * 4] >= STRANDS.layer[0] - 1e-6 && lay[v * 4] <= STRANDS.layer[1] + 1e-6);
   }
   // skinned to the head alone
@@ -113,6 +113,8 @@ test('rooted on the scalp, over the cap, none under the skin, all close to the h
   const roots = G.guides.map((g) => g.r.h), tips = G.guides.map((g) => g.pts.at(-1));
   const top = STRANDS.lift + STRANDS.hug.out[1] + STRANDS.hug.stray + 0.002;
   for (const [v0, vt] of ranges) {
+    // (WP-BROWHAIRS: the vellus hairs on the bare skin in front of the hairline, no cap under them: test/hairStrandsLine.test.js)
+    if (S.attrs.aLay[0][v0 * 4 + 3] < 0.999) continue;
     // (every seventh strand's points against the cap: the nearest-vertex search is slow)
     if (k++ % 7 === 0)
       for (let v = v0; v <= vt + 1; v += 2) {

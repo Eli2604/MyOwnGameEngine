@@ -6,7 +6,7 @@ import { scalpMask, ictSkull, bodyCapsules, skullField, tableAt, HAIR_RULES } fr
 import { scalpCapArrays } from '../src/operator/hairCards.js';
 import { HAIR_CARD_COLOUR } from '../src/operator/hairCardMaterial.js';
 import { scalpStrandArrays, STRANDS, hairlineIn } from '../src/operator/scalpStrands.js';
-import { hairlineDist, recedeOf, HAIRLINE } from '../src/operator/hairline.js';
+import { hairlineDist, recedeOf, peakOf, HAIRLINE } from '../src/operator/hairline.js';
 import { toHead } from '../src/operator/hairBuild.js';
 import { resolveGroom } from '../src/sim/groom.js';
 import { ageOf } from '../src/sim/ageYears.js';
@@ -41,17 +41,18 @@ const MAN = resolveGroom('human', { hair: 'short', hairColour: '#3b2a1a' }, null
 const S = scalpStrandArrays(src, MAN, 'short', { seed: 1 });
 const L = STRANDS.hairline;
 
-/** Each strand's root and tip (head-local) by its vertex range. */
-function strands(R) {
-  const card = R.attrs.aCard[0], pos = R.attrs.position[0], nv = card.length / 4, roots = [];
+/** Each strand's root and tip (head-local) by its vertex range; (WP-BROWHAIRS) the scalp's strands, or (vellus) the vellus hairs. */
+function strands(R, vellus = false) {
+  const card = R.attrs.aCard[0], pos = R.attrs.position[0], lay = R.attrs.aLay[0], nv = card.length / 4, roots = [];
   for (let v = 0; v < nv; v += 2) if (card[v * 4] === 0) roots.push(v);
   const mid = (v) => toHead(...[0, 1, 2].map((k) => (pos[v * 3 + k] + pos[(v + 1) * 3 + k]) / 2));
-  return roots.map((v0, i) => ({ root: mid(v0), tip: mid((roots[i + 1] ?? nv) - 2) }));
+  return roots.map((v0, i) => ({ root: mid(v0), tip: mid((roots[i + 1] ?? nv) - 2), vel: lay[v0 * 4 + 3] < 0.999 })).filter((s) => s.vel === vellus);
 }
 
 test('the rules: a band of millimetres, lone hairs in front, the temple corners receding with age, the strands hugging the head', () => {
   assert.equal(HAIRLINE, L);
-  assert.ok(L.band[1] - L.band[0] >= 0.005 && L.band[1] - L.band[0] <= 0.015, 'a 5-15 mm band');
+  // (WP-BROWHAIRS: 1-2 cm, the lead's "feather it over 1-2 cm"; was 5-15 mm)
+  assert.ok(L.band[1] - L.band[0] >= 0.012 && L.band[1] - L.band[0] <= 0.02, 'a 12-20 mm band');
   assert.ok(L.front < L.band[0] && L.lone > 0 && L.lone < 0.5);
   assert.ok(L.len > 0 && L.len < 1 && L.width > 0 && L.width < 1);
   assert.ok(L.recede.mm > 0 && L.recede.mm < 0.015 && L.recede.years[0] < 70 && L.recede.years[1] <= 90);
@@ -132,4 +133,32 @@ test('the shader (WebGL and WebGPU): under the strands the cap fades by its metr
   const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   assert.match(tsl, /const dn = vCard\.y\.add\(cN\(vCapP\.mul\(CU\.scale\[0\]\)\)/);
   assert.match(tsl, /const ra = smoothstep\(CU\.band\[0\], CU\.band\[1\], dn\);/);
+});
+
+// WP-BROWHAIRS (round 423): the lead's close-ups after WP-HAIRLINE (human.html?expr=frown&dist=0.5&age=70, ?dist=0.9&age=75, &age=90):
+// the hairline still a straight cut. Now a wider band, a more irregular line, a widow's peak with age and fine vellus hairs in front.
+test('WP-BROWHAIRS: the hairline feathered: a widow\'s peak with age, fine short pale vellus hairs on the bare skin in front of it', () => {
+  const V = L.vellus;
+  assert.ok(L.noise >= 0.003 && L.recede.peak.mm > 0 && L.recede.peak.w < 0.4);
+  assert.equal(peakOf(ageOf(40), 0), 0, 'no peak young');
+  assert.ok(peakOf(ageOf(75), 0) > L.recede.peak.mm * 0.5 && peakOf(ageOf(75), 1) < L.recede.peak.mm * 0.01, 'a peak at the middle only');
+  const mid = [0, 0.094 + 0.002, 0.09];
+  assert.ok(hairlineDist(mid, undefined, { age: ageOf(75), noise: false }) > hairlineDist(mid, undefined, { noise: false }) + 0.002, 'the middle forward at 75');
+  const vel = strands(S, true), all = strands(S);
+  assert.ok(vel.length > all.length / V.every * 0.7 && vel.length < all.length / V.every * 1.3, `${vel.length} vellus hairs, every ${V.every}th`);
+  const len = (s) => Math.hypot(...[0, 1, 2].map((k) => s.tip[k] - s.root[k]));
+  let front = 0;
+  for (const s of vel) {
+    const d = hairlineDist(s.root, scalpMask(s.root), {});
+    assert.ok(d > V.band[0] - 0.004 && d < V.band[1] + 0.004, `in its band: ${(d * 1000).toFixed(1)} mm`);
+    assert.ok(s.root[1] >= V.y - 0.002 && Math.abs(Math.atan2(s.root[0], s.root[2])) <= V.az + 0.05, 'the forehead and temples');
+    assert.ok(len(s) < V.len[1] * 1.6, `short: ${(len(s) * 1000).toFixed(1)} mm`);
+    if (d < L.front) front++;
+  }
+  assert.ok(front > vel.length * 0.2, `${front} of ${vel.length} in front of the scalp strands' reach`);
+  // (pale: their colour nearer paleCol than the scalp strands')
+  const c = S.attrs.aRoot[0], lay = S.attrs.aLay[0];
+  let pv = 0, nv = 0, ps = 0, ns = 0;
+  for (let v = 0; v < lay.length / 4; v += 2) (lay[v * 4 + 3] < 0.999 ? ((pv += c[v * 3]), nv++) : ((ps += c[v * 3]), ns++));
+  assert.ok(pv / nv > ps / ns + 10, 'paler');
 });

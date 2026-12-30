@@ -628,6 +628,16 @@ over its vertices). **Tests:** test/hairStrandsLine.test.js, test/hairStrandsClo
 `?expr=disgust&dist=0.5`, `?dress=gym&dist=0.6` on WebGL2 and WebGPU, medium to ultra: the hairline a band thinning out with
 a few lone hairs, the temples' strands on the head, the temple corners back a little at 75 and 90; past 1.6 m unchanged.
 
+**The hairline feathered, the brows of hairs** (WP-BROWHAIRS, round 423; [FEAT-455](../../plans/PLAN.md#feat-455)). The lead
+still saw a straight cut where the hair stops, and painted brows. Now the band is ~18 mm (`hairline.band`, `capUnder.band`
+[−3.5, 14] mm) with a more irregular line (± 3.5 mm at 32 cycles a metre). The temple corners recede up to 9 mm by age and
+the middle comes forward by up to 4 mm (`recede.peak`, `hairline.js peakOf`: a widow's peak). Every 20th strand of each
+prefix is a fine, short, pale vellus hair on the bare skin up to 13 mm in front of the line (`hairline.vellus`,
+`scalpStrands.js vellusTris`; `aLay.w` 0.4 marks them). While the brow cards are drawn, the skin's painted brow band under
+them is a faint shade (`operator/browPaint.js`: the ICT head's own brow colour slots of `uFX`, no shader code). An old man's
+brows are fewer, salt and pepper, with wiry strays (`hairCards.json brows.wiry`, ageLook.json `brows.grey`). In full:
+[brows of hairs, soft folds, a feathered hairline](age-and-skin.md#brows-of-hairs-soft-folds-a-feathered-hairline-wp-browhairs).
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.

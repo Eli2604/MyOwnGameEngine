@@ -3486,6 +3486,13 @@ export const CHECKS = {
         'At 2-4 m (`&dist=2`, `&dist=4`): no spots (too small to see there), no shimmer; the furrows\' shading still there.',
         '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before. The same on WebGPU (`&stagegpu=webgpu`).'],
       answer: 'Do the spots read as age spots now, not dabs? Are the forehead lines creases? Is 90 visibly older than 75, or is anything overdone?', state: 'waiting' },
+    // (WP-BROWHAIRS, round 423: the lead's close-ups after WP-AGESKIN5 and WP-HAIRLINE: painted brows, cut forehead grooves, a straight hairline)
+    { wp: 'WP-BROWHAIRS', title: 'An old man close up: brows of hairs, soft forehead folds, a feathered hairline', link: '/human.html?expr=frown&dist=0.5&age=70',
+      steps: ['Open the link (WebGL2, Graphics high or ultra; wait for "ICT head"): the brows are short single hairs lying along the brow\'s growth (up at the inner end, out along it), some grey, a few long wiry ones standing off; the skin under them only faintly darker, no painted stroke. Frowning, they move down and in with the brows.',
+        'The forehead\'s lines and the frown\'s "11": soft rounded folds, each lit on its upper side and shaded softly below; no thin, hard, dark grooves.',
+        'The hairline over the forehead and temples: the hair thins out over 1-2 cm with an uneven edge (the temple corners back, the middle a little forward), and fine, short, pale hairs on the skin in front of it.',
+        'Then `/human.html?dist=0.9&age=75` and `&age=90`: the same, 90 with sparser, greyer brows and deeper folds. At `&dist=3` the brows a soft painted tint again (no hairs), no shimmer. The same on WebGPU (`&stagegpu=webgpu`: its brows the hairs alone, as before).'],
+      answer: 'Do the brows read as hair now, the forehead lines as soft folds, the hairline as a feathered edge? Anything too faint or overdone?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [

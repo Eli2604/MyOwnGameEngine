@@ -31,6 +31,9 @@ import { hairlineDist } from './hairline.js';
  *    WP-BROWFIX2: the roots by a soft density (browDensity: ramping up from the inner end, thinning at the tail; was whole
  *    triangles in the mask, a straight cut at the inner end), spaced (no clumps), each hair turned in the skin's plane and
  *    kept over the skin under it (no spikes off the brow ridge or the temple), its highlights a share (brows.spec).
+ *    WP-BROWHAIRS (round 423): an old man's brows salt and pepper (the groom's brows' grey: that share of the hairs greyCol) and
+ *    his long strays wiry (brows.wiry: thicker, up off the skin, curling); the painted band under them faint at the close rung
+ *    (operator/browPaint.js), and as many drawn as his brows' thinning keeps (browShare).
  *
  *   cardLevel(tierLevel, mode)              → the level drawn (0 none) for figureLadder.hairCards and hairLod's mode
  *   levelRules(level)                       → the level's row of the rules (null for 0)
@@ -561,7 +564,7 @@ export function browDensity(h, X = null, BR = RULES.brows) {
  * stays the level's (the hairs spread over what is painted). Nothing painted: exactly as before.
  */
 export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X = null } = {}) {
-  const BR = RULES.brows, R0 = G?.regions?.brows, Z = paintedZones(G, 'brows');
+  const BR = RULES.brows, WY = BR.wiry ?? null, R0 = G?.regions?.brows, Z = paintedZones(G, 'brows');
   // (WP-BEARDGROOM: the brows' guides edited by hand: longer, thicker, combed; none edited, every card as before)
   const BE = faceEdits(G?.guides, 'brows');
   const has0 = !!R0 && R0.dens > 0;
@@ -669,12 +672,17 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     let len = (BR.len[0] + (BR.len[1] - BR.len[0]) * rnd()) * (1 - 0.3 * tail) * (1 - BR.innerLen * head) * Math.min(1.4, Math.max(0.6, R.len / 0.008));
     // (WP-AGESKIN4: an old man's few long stray hairs, the groom's brows' stray (sim/ageLook.js browAgeOf); the random draws only
     // where there are strays, so a younger man's brows are the same cards as before)
+    // (WP-BROWHAIRS: and wiry, brows.wiry: thicker, standing up off the skin, curling to a side, often pale)
+    let wiry = 0, curl = 0;
     if (R.stray > 0 && rnd() < R.stray) {
       len *= R.strayLen ?? 1;
       const tw = (rnd() * 2 - 1) * (R.strayTurn ?? 0), sx = norm(cross(nh, d));
       d = norm(d.map((x, m) => x * Math.cos(tw) + sx[m] * Math.sin(tw)));
+      if (WY) (wiry = 1), (curl = WY.curl * (rnd() < 0.5 ? -1 : 1));
     }
-    const tilt = Math.max(0, BR.tilt + (rnd() - 0.5) * 2 * BR.tiltJitter) * (1 - 0.4 * Math.max(head, tail));
+    // (WP-BROWHAIRS: salt and pepper, the groom's brows' grey share of the hairs its greyCol; the draw only where there is grey)
+    const grey = R.grey > 0 && rnd() < (wiry ? Math.max(R.grey, WY.pale) : R.grey);
+    const tilt = Math.max(0, BR.tilt + (rnd() - 0.5) * 2 * BR.tiltJitter) * (1 - 0.4 * Math.max(head, tail)) + wiry * (WY?.tilt ?? 0);
     const bf = BE ? faceEditField(BE, h) : null;
     let wk = 1;
     if (bf) {
@@ -684,7 +692,8 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     }
     const sd = norm(cross(d, nh));
     groomAt(G, R, fromHead(h), f);
-    const root0 = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = rootShade(root0, look?.rootDark);
+    const gc = grey ? hexRGB(R.greyCol) : null;
+    const root0 = gc ?? f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = gc ?? f.tip ?? root0, root = rootShade(root0, look?.rootDark);
     const id = rnd(), slot = slotOf(rnd(), false);
     const P0 = [P[nearV * 3], P[nearV * 3 + 1], P[nearV * 3 + 2]];
     const v0 = W.v;
@@ -692,9 +701,10 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
       const tt = si / segs;
       // (rising off the skin by the tilt and curving back to it, lying on it at the tip; never higher than lift + rise
       // over the skin under it, the brow ridge or the temple curving away under a straight hair)
-      const ht = Math.min(BR.lift + BR.rise, BR.lift + Math.sin(tilt) * len * tt * (1 - 0.85 * tt));
-      const q = si && !gone ? overSkin(h.map((x, m) => x + d[m] * len * tt), ht) : h.map((x, m) => x + nh[m] * BR.lift);
-      const fp = fromHead(q), wd = gone ? 0 : (BR.width[0] + (BR.width[1] - BR.width[0]) * tt) * th * wk;
+      // (WP-BROWHAIRS: a wiry hair up to wiry.rise higher, curling sideways by curl × its length × t²)
+      const ht = Math.min(BR.lift + BR.rise + wiry * (WY?.rise ?? 0), BR.lift + Math.sin(tilt) * len * tt * (1 - 0.85 * tt));
+      const q = si && !gone ? overSkin(h.map((x, m) => x + d[m] * len * tt + sd[m] * curl * len * tt * tt), ht) : h.map((x, m) => x + nh[m] * BR.lift);
+      const fp = fromHead(q), wd = gone ? 0 : (BR.width[0] + (BR.width[1] - BR.width[0]) * tt) * th * wk * (1 + wiry * ((WY?.width ?? 1) - 1));
       const sF = fromHeadDir(sd).map((x) => x * wd);
       for (let e = 0; e < 2; e++) {
         // (one hair down the card, the outer layer: BROW_LAY)

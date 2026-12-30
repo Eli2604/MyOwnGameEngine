@@ -311,6 +311,74 @@ characters of 88 000 (test/bodyFix.test.js); the Rig's **95 865 → 95 876** cha
 162 000 (test/figureCompile.test.js: the band-limited spots inline `vA`'s fade). The vertex stage and WebGPU's vertex
 outputs are as before. The cache key is `operator-v31`. Tests: test/ageSkin.test.js (the WP-AGESKIN5 tests).
 
+## Brows of hairs, soft folds, a feathered hairline (WP-BROWHAIRS)
+
+Round 423, [FEAT-455](../../plans/PLAN.md#feat-455). The lead's close-ups after WP-AGESKIN5 and WP-HAIRLINE
+(human.html `?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75` and `&age=90`): the ageing reads, but three things looked fake.
+
+**The brows were flat painted arcs.** The brows were already single-hair cards at the close rung on high and ultra
+(operator/hairCards.js `browCardArrays`, hung on the skin's vertices so they follow the brow raise and the frown). But the
+skin's painted band under them (operator/garment.js skinSurf: the brows' colour mixed in at .55 to 1 of it) was as dark as
+the hairs, so at 0.5 m the hairs vanished into a stroke. Now:
+
+- **The paint by distance** (operator/browPaint.js `browPaintUnder`): while his brow cards are drawn, his ICT head's own
+  material reads its brows coloured (`uFX[8].z` 1) in a colour `hairCards.json brows.under` (0.3) of the way from his skin's
+  colour to the brows'. The band is a faint shade under the hairs. No shader code and no new uniform: these are the face
+  sculpt's own brow colour slots, written each frame while the cards show (rig.js `applyFace` sets them again when his face
+  changes). Further away (no cards: the near rung's shared head, the far rung, medium and lower) the band is his face's own,
+  the full tint. WebGPU paints no brows on the skin (render/gpuPath.json notPorted): there the cards were already the brows.
+- **Thinner with age**: the drawn count × `browShare` (the groom's brows' density, thinned by ageLook.json `brows.thin`,
+  over the full brows' × `brows.thinFull` 0.9): every card to 45, 86 % at 70, 76 % at 90. The cards are a random prefix, so
+  fewer means sparser, not shorter.
+- **Greyer, salt and pepper**: ageLook.json `brows.grey` × the old curve (0.32 at 70, 0.45 at 90) of the hairs take
+  `greyCol` (a pale grey). The rest keep the groom's brows' colour (already greying by age).
+- **A few long wiry hairs**: the old man's strays (WP-AGESKIN4's `stray`, `strayLen`) are wiry (`hairCards.json brows.wiry`):
+  × 1.35 as thick, tilted 0.35 rad more and up to 2.2 mm more off the skin, curling to a side (`curl` × their length × t²),
+  most of them pale.
+
+The random draws for the grey and the wiry curl are taken only where there is grey or a stray, so a young man's brows are the
+same cards as before.
+
+**The forehead's and the frown's lines read as cut grooves.** Each forehead line's cross-section is c^sharp with a low ridge
+each side (face.json `wrinkles.crease`). At `fore.sharp` 10 − `old.sharp` 6.5 × kO it was a groove 1.4 to 1.9 mm wide at half
+its depth and 1 to 2 mm deep at rest (× 1.4 in the bump), with walls of 55° to 65°: a thin dark wall and a thin lit one, a
+cut. The data are now tuned; the shape code is unchanged:
+
+- `fore.sharp` 10 → 3, `old.sharp` 6.5 → 1.6: 2 to 3 mm wide at half depth, the profile near a sine between the lines. Each
+  fold is a rounded roll lit on its upper side and shaded softly below. The groove is a soft dip.
+- `old.fore` 1.18 → 0.7 (75's rest weight 0.9 → 0.54): about 0.65 of the depth, walls of 25° to 45° at 75 to 90. The depth
+  still rises with age (kO and `deeper`; 90 is ~1.5 × 75's relief) and with the brow raise (`fore.brows`).
+- The frown's "11" (`frown.w`) 1.2 → 2 mm: a gaussian groove whose walls are 0.6 of their old slope.
+
+WebGL and WebGPU read the same numbers (render/tslFace.js `fold`). The fragment is **87 953 → 87 948** characters of 88 000 and
+the Rig's **95 876 → 95 871**, **161 936 → 161 931** inlined (only shorter literals). The cache key stays `operator-v31`.
+
+**The hairline was a straight cut.** WP-HAIRLINE's band was 11.5 mm, with a ± 2 mm unevenness at 45 cycles a metre (a 22 mm
+wave). Over a 2 to 3 cm stretch of forehead that reads as a smooth line. Now (`hairCards.json strands._4`):
+
+- **Feathered over ~18 mm**: `hairline.band` and `capUnder.band` [−3.5, 14] mm. The strands' and the cap's density and the
+  strands' length fall off together. Lone hairs reach a little further out (`front` −7.5 mm, `lone` 0.2).
+- **A more irregular line**: `noise` ± 3.5 mm at 32 cycles a metre, the strands' finer noise 1.8 mm and the cap's
+  `capUnder.noise` [2, 0.7] mm.
+- **By age**: the temple corners recede further (`recede.mm` 6 → 9 mm). The middle comes forward as they go
+  (`recede.peak`: 4 mm × the same years' ramp × a bump round the front of 0.16 rad, operator/hairline.js `peakOf`), a widow's
+  peak, about 3.6 mm at 75.
+- **Fine vellus hairs in front** (`hairline.vellus`, operator/scalpStrands.js `vellusTris`): every 20th strand of each level's
+  prefix is rooted on the bare skin from 13 mm in front of the line to the line. That is the forehead and temples: at most
+  1.5 rad round the head and at least 3 cm up, never the brows or the sideburns. They are kept denser towards the line
+  (`floor` + (1 − `floor`) × the band), 1.5 to 4.5 mm long along their nearest guide's lie, × 0.4 as fine, and pale
+  (0.45 of the way to `paleCol`). They lie 0.3 mm over the skin (`lift`) and at most 0.6 mm more (`out`). Their highlights'
+  share is 0.4 (`aLay.w`, which is also how the tests tell them apart). There are ~380 at ultra.
+
+All of this is detail by distance with no Graphics switch. The brow hairs, the strands and the vellus hairs are the close
+rung's (high and ultra for the brows; the strands from medium). Further away the painted brows and the cards and shells are as
+before. Nothing in the figure parts is sculpted from these (scripts/bakeFigureParts.mjs not needed). **Tests:**
+test/hairStrandsLine.test.js (the WP-BROWHAIRS test; the band 12-20 mm), test/hairStrandsClose.test.js (the vellus hairs left
+out of the over-the-cap checks), test/ageSkin.test.js (75's forehead weight 0.54). **Bench shots that change:** human.html
+`?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`, `?age=75&dist=0.5`, `?expr=disgust&dist=0.5`, on WebGL2 (the
+brows, the folds, the hairline) and WebGPU (the folds, the hairline, the brows' grey and wiry hairs), high and ultra; the
+forehead's folds at every rung and age (wider, softer, a young man's raised brows too); past 1.6 m the hairline as before.
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

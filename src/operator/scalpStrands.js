@@ -31,10 +31,13 @@ import { CARD_RULES, cardWriter, shortTris } from './hairCards.js';
  *   scalpStrandArrays(src, G, style, o)       → { attrs, index, userData: { strands, guides, byLevel, perStrand } } or null
  *   strandWidthK(distance, S)                 → × the strands' width so none is thinner than minPx pixels of the reference view
  *   hairlineIn(d, HL), hairlineKeep(d, HL)   (WP-HAIRLINE) → how far into the hairline's band, the chance a root d m inside it is kept
+ *   vellusTris(zs, skin, G, V), isVellus(w)  (WP-BROWHAIRS) → the bare skin a vellus hair roots on; is a strand's aLay.w a vellus's
  *
  * WP-HAIRLINE (round 409): the roots by their distance into the hairline in metres (operator/hairline.js hairlineDist, the cap's
  * own), none in front of hairline.front, kept by lone + (1 − lone) × the band, shorter and finer towards it; the points held
  * between the skin and hug.out over it (the skin by direction, hairStrands.js skullField(…, 0), its error at the root taken off).
+ * WP-BROWHAIRS (round 423): the band wider and the line more irregular (hairCards.json strands._4); every hairline.vellus.every-th
+ * strand of each prefix a vellus hair: on the bare skin in front of the line (vellusTris), short, fine, pale, lying on the skin.
  */
 export const STRANDS = CARD_RULES.strands;
 /** The most strands a guide at any level (the geometry is built for it; a level draws a prefix). */
@@ -90,6 +93,32 @@ function skinFieldOf(src) {
   }
   return F;
 }
+/**
+ * (WP-BROWHAIRS, round 423) The bare skin's triangles a vellus hair may root on (hairCards.json strands.hairline.vellus): every
+ * corner skin, its middle within V.band of the hairline (hairline.js hairlineDist, the cap's and the strands' own: age, peak and
+ * noise), at most V.az round the head from the front and at least V.y high (the forehead and the temples: not the brows, the
+ * sideburns or the ears). → { tris: [a, b, c, cumulative area], total } or null.
+ */
+export function vellusTris(zs, skin, G, V) {
+  const { I, H } = zs, tris = [];
+  if (!I || !H || !skin) return null;
+  let total = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (!skin(a) || !skin(b) || !skin(c)) continue;
+    const h = [0, 1, 2].map((m) => (H[a * 3 + m] + H[b * 3 + m] + H[c * 3 + m]) / 3);
+    if (h[1] < V.y || Math.abs(Math.atan2(h[0], h[2])) > V.az) continue;
+    const m = zs.mask ? (zs.mask(a) + zs.mask(b) + zs.mask(c)) / 3 : undefined;
+    const d = hairlineDist(h, m, { age: G?.age });
+    if (d < V.band[0] - 0.002 || d > V.band[1] + 0.002) continue;
+    const e1 = [0, 1, 2].map((k) => H[b * 3 + k] - H[a * 3 + k]), e2 = [0, 1, 2].map((k) => H[c * 3 + k] - H[a * 3 + k]);
+    total += Math.hypot(...cross(e1, e2)) / 2;
+    tris.push([a, b, c, total]);
+  }
+  return tris.length ? { tris, total } : null;
+}
+/** (WP-BROWHAIRS) Is a strand of these arrays a vellus hair (its aLay.w, its highlights' share, under 1: hairline.vellus.spec)? */
+export const isVellus = (aLayW) => aLayW < 0.999;
 
 /**
  * The strands of a short style's scalp (src as hairStrands.js strandArrays's: { P, N, I, H, tri, mask?, skull, bones }),
@@ -128,19 +157,24 @@ export function scalpStrandArrays(src, G, style, o = {}) {
   const HG = S.hug ?? null, skinF = HG ? skinFieldOf(zs) ?? skinFieldOf(src) : null;
   const hOf = (a, b, c, u, v) => [0, 1, 2].map((m) => zs.H[a * 3 + m] * (1 - u - v) + zs.H[b * 3 + m] * u + zs.H[c * 3 + m] * v);
   const distAt = (h, m) => hairlineDist(h, zs.mask ? m : undefined, { age: G.age });
+  // (WP-BROWHAIRS: the fine short vellus hairs on the bare skin in front of the hairline: every V.every-th strand of each level's
+  // prefix, rooted on vellusTris by area, kept denser towards the line; none where there is no skin to read)
+  const V = HL?.vellus && HL.band && zs.H ? HL.vellus : null, VT = V ? vellusTris(zs, zs.skin ?? src.skin, G, V) : null;
   for (let k = 0; k < want; k++) {
+    const vel = !!VT && k % V.every === V.every - 1;
     // a root, area-weighted where short hair grows; (WP-HAIRSTRANDS2) kept by the hairline's thinning, else drawn again
     // (WP-HAIRLINE: by its distance into the hairline; none kept after the tries: not one in front of the line)
     let a = 0, b = 0, c = 0, sy = 0, u = 0, v = 0, mr = 1, dr = Infinity, ok = !HL || !zs.H;
-    for (let tr = 0, tries = Math.max(1, HL?.tries ?? 1); tr < tries; tr++) {
-      const x = rnd() * T.total;
-      let lo = 0, hi = T.tris.length - 1;
+    const TT = vel ? VT : T;
+    for (let tr = 0, tries = Math.max(1, (vel ? V.tries : HL?.tries) ?? 1); tr < tries; tr++) {
+      const x = rnd() * TT.total;
+      let lo = 0, hi = TT.tris.length - 1;
       while (lo < hi) {
         const m = (lo + hi) >> 1;
-        if (T.tris[m][3] < x) lo = m + 1;
+        if (TT.tris[m][3] < x) lo = m + 1;
         else hi = m;
       }
-      [a, b, c, , sy] = T.tris[lo];
+      [a, b, c, , sy] = TT.tris[lo];
       (u = rnd()), (v = rnd());
       if (u + v > 1) (u = 1 - u), (v = 1 - v);
       mr = maskAt(a, b, c, u, v);
@@ -148,11 +182,13 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       if (!HL || !zs.H) break;
       const hh = hOf(a, b, c, u, v);
       dr = distAt(hh, mr);
-      if (rKeep < hairlineKeep(dr + (HL.fine ? (edgeNoise(hh, HL.fineScale) - 0.5) * 2 * HL.fine : 0), HL)) {
+      // (a vellus hair: within its band, denser towards the line)
+      if (vel ? dr >= V.band[0] && dr <= V.band[1] && rKeep < V.floor + (1 - V.floor) * sstep(V.band[0], V.band[1], dr) : rKeep < hairlineKeep(dr + (HL.fine ? (edgeNoise(hh, HL.fineScale) - 0.5) * 2 * HL.fine : 0), HL)) {
         ok = true;
         break;
       }
     }
+    if (vel) sy = 0;
     const w0 = 1 - u - v;
     // (the draws of a strand all taken before any is skipped: the same roots and guides whatever is skipped)
     const rLen = rnd(), rId = rnd(), rSide = rnd(), rWave = rnd(), rPh = rnd(), rStray = rnd(), rDark = rnd(), rDir = rnd();
@@ -165,7 +201,7 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     if (dot(nh, h) < 0) nh = norm(h);
     const Y = ZS ? ZS.sys[sy ?? 0] : null, Rc = Y ? Y.R : R0;
     groomAt(G, Rc, p, f);
-    if (!(f.len >= SR.minLen) || !(f.dens > 0.02)) continue;
+    if (!vel && (!(f.len >= SR.minLen) || !(f.dens > 0.02))) continue;
     // its guide: the nearest root
     let j = 0, best = Infinity;
     for (let i = 0; i < nG; i++) {
@@ -175,20 +211,23 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     const gd = guides[j], sh = shape[j], segs = sh.length - 1, gr = gd.r.h;
     // its length: the groom's here against the guide's, ± lenJitter, shorter towards the hairline (short.edge; WP-HAIRLINE: by its
     // distance into the hairline's band, × hairline.len at band[0])
-    const ein = HL?.band ? hairlineIn(dr, HL) : 1;
+    const ein = vel ? 0 : HL?.band ? hairlineIn(dr, HL) : 1;
     const ek = HL?.band ? ein : SR.edge ? sstep(SR.edge[0], SR.edge[1], mr) : 1;
     const eLen = HL?.band ? HL.len + (1 - HL.len) * ein : (SR.edgeLen ?? 1) + (1 - (SR.edgeLen ?? 1)) * ek;
-    const lenK = (Math.min(f.len, SHELL_MAX) / Math.max(1e-4, gd.len)) * S.len * (1 + (rLen - 0.5) * 2 * S.lenJitter) * eLen;
-    const clumpK = S.clump * (0.6 + 0.8 * clamp(f.clump ?? 0.5));
+    // (WP-BROWHAIRS: a vellus hair V.len long along its guide's lie, not pulled to the guide's line, hardly waved)
+    const lenK = vel ? (V.len[0] + (V.len[1] - V.len[0]) * rLen) / Math.max(1e-4, gd.len) : (Math.min(f.len, SHELL_MAX) / Math.max(1e-4, gd.len)) * S.len * (1 + (rLen - 0.5) * 2 * S.lenJitter) * eLen;
+    const clumpK = vel ? 0 : S.clump * (0.6 + 0.8 * clamp(f.clump ?? 0.5));
     const toGuide = [gr[0] - h[0], gr[1] - h[1], gr[2] - h[2]];
-    const amp = S.wave.amp * (0.5 + clamp(f.curl ?? 0)) * (0.6 + 0.8 * rWave), waves = S.wave.waves[0] + (S.wave.waves[1] - S.wave.waves[0]) * rWave, ph = rPh * Math.PI * 2;
-    const stray = rStray < S.stray.share ? S.stray.out * (0.5 + rStray / Math.max(1e-6, S.stray.share)) : 0;
+    const amp = S.wave.amp * (0.5 + clamp(f.curl ?? 0)) * (0.6 + 0.8 * rWave) * (vel ? 0.3 : 1), waves = S.wave.waves[0] + (S.wave.waves[1] - S.wave.waves[0]) * rWave, ph = rPh * Math.PI * 2;
+    const stray = !vel && rStray < S.stray.share ? S.stray.out * (0.5 + rStray / Math.max(1e-6, S.stray.share)) : 0;
     const sgn = rSide < 0.5 ? 1 : -1;
+    // (WP-BROWHAIRS: a vellus hair on the bare skin, no cap under it: V.lift over the skin)
+    const lift = vel ? V.lift : S.lift;
     // the points: the guide's shape from this root, pulled to its line towards the tip, waved, a stray standing off
     const pts = [];
     for (let s = 0; s <= segs; s++) {
       const t = s / Math.max(1, segs), pull = clumpK * t ** S.clumpPow;
-      const q = [0, 1, 2].map((m) => h[m] + sh[s][m] * lenK + toGuide[m] * pull + nh[m] * (S.lift + stray * t * t));
+      const q = [0, 1, 2].map((m) => h[m] + sh[s][m] * lenK + toGuide[m] * pull + nh[m] * (lift + stray * t * t));
       pts.push(q);
     }
     // (the wave: sideways to the strand along the scalp, by how far along)
@@ -203,20 +242,22 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     // lying with the hair's flow close to the head, not on the skull field that stands 7-9 mm over the skin at the temples and
     // sides (the strands' fringe round the cap's outline)
     if (skinF) {
-      const r0 = Math.hypot(...[0, 1, 2].map((m) => h[m] + nh[m] * S.lift)), err = skinF.at(h) - r0, top = HG.out[0] + (HG.out[1] - HG.out[0]) * ein;
+      const r0 = Math.hypot(...[0, 1, 2].map((m) => h[m] + nh[m] * lift)), err = skinF.at(h) - r0, top = vel ? V.out : HG.out[0] + (HG.out[1] - HG.out[0]) * ein;
       for (let s = 0; s <= segs; s++) {
         const q = pts[s], t = s / segs, r = Math.hypot(q[0], q[1], q[2]) || 1e-6, lo = skinF.at(q) - err;
         const want = Math.min(Math.max(r, lo), lo + top + (stray ? HG.stray * t * t : 0));
         if (want !== r) for (let m = 0; m < 3; m++) q[m] *= want / r;
       }
-    } else for (let s = 0; s <= segs; s++) g.collide(pts[s], S.lift);
+    } else for (let s = 0; s <= segs; s++) g.collide(pts[s], lift);
     // its colours: the groom's here (a painted zone's root shade); a share darker
     const root0 = f.root ?? Rc?.root ?? [0.18, 0.12, 0.08], tip0 = f.tip ?? root0;
     const dk = rDark < S.dark.share ? S.dark.k : 1;
-    const root = (Y?.look ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);
+    let root = (Y?.look ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);
+    // (WP-BROWHAIRS: a vellus hair pale, little pigment in it)
+    if (vel) (root = root.map((x, m) => x + (V.paleCol[m] - x) * V.pale)), (tip = tip.map((x, m) => x + (V.paleCol[m] - x) * V.pale));
     const thick = Y?.look ? Y.look.thick ?? 1 : 1;
     // (WP-HAIRSTRANDS2: finer towards the hairline; WP-HAIRLINE: × hairline.width at its band[0], whole at band[1])
-    const hlW = HL?.band ? HL.width + (1 - HL.width) * ein : 1;
+    const hlW = vel ? V.width : HL?.band ? HL.width + (1 - HL.width) * ein : 1;
     const v0 = W.v;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
@@ -232,7 +273,8 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       const side = norm([0, 1, 2].map((m) => sd[m] + on[m] * sgn)).map((x) => x * wd);
       const fp = fromHead(q), fn = fromHeadDir(on), fs = fromHeadDir(side);
       const lay = S.layer[0] + (S.layer[1] - S.layer[0]) * t;
-      for (let e = 0; e < 2; e++) W.vert(fp, fn, fs, [t, e, rId, 0], [lay, 0, 3, 1], [[head, 1]], root, tip);
+      // (WP-BROWHAIRS: a vellus hair's highlights its share, aLay.w < 1: isVellus)
+      for (let e = 0; e < 2; e++) W.vert(fp, fn, fs, [t, e, rId, 0], [lay, 0, 3, vel ? V.spec : 1], [[head, 1]], root, tip);
       if (s < segs) {
         const bb = v0 + s * 2;
         W.idx.set([bb, bb + 1, bb + 2, bb + 1, bb + 3, bb + 2], W.i);
