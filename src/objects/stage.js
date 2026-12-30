@@ -22,7 +22,7 @@ import { mountObjectsPanel } from './panel.js';
 import { stackFraming, framedWithin } from './modifierPanel.js';
 import { toGeometry, meshBounds, cloneMesh } from './design.js';
 import { explodedMesh, piecesOf } from './pieces.js';
-import { hairPiecesOf, objectHairFaces, resolveObjectGroom } from './hairGroom.js';
+import { objectHairOf } from './hairGroom.js';
 import { buildObjectGroom, disposeObjectGroom } from '../operator/objectGroom.js';
 import { headPiecesOf, resolveObjectHead, jawVertices } from './headFace.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
@@ -690,13 +690,12 @@ export function mountObjects(root, opts = {}) {
     const E = D?.entry;
     if (!E?.groom || !D.mesh || look.variant) return;
     const pieces = piecesOf(E, D.mesh);
-    if (!hairPiecesOf(E, pieces).size) return;
-    const hf = objectHairFaces(E, pieces, D.mesh);
-    if (!hf.count) return;
     const live = D.groomLive;
     const stored = live ? { ...E.groom, regions: live.regions } : E.groom;
-    const G = resolveObjectGroom(E, pieces, D.mesh, stored, live?.doc ?? null);
-    const grp = buildObjectGroom(D.mesh, G, hf);
+    // (its hair pieces, and since FEAT-422 the zones painted on any piece: objects/hairGroom.js objectHairOf)
+    const H = objectHairOf(E, pieces, D.mesh, stored, live?.doc ?? null);
+    if (!H) return;
+    const grp = buildObjectGroom(D.mesh, H.G, H.hf);
     if (!grp) return;
     groomGroup = grp;
     holder.add(grp);

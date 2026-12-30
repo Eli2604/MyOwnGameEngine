@@ -404,6 +404,21 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   comb, grow, cut, clamp, curl, paint, on the object's own mesh. Its region: beard → `beard`, brow → `brows`, else
   `scalp`. Kept on the entry as `groom`; drawn in the world by `operator/objectGroom.js` (shells and cards; hair past
   5 cm hangs as ribbon cards).
+- **🌱 Where hair grows, painted on any piece** (FEAT-422, WP-HAIRZONE6; the Hair section, with or without a hair
+  piece): the groom's `zones` ([hair zones](../people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417))
+  as masks in the object's own frame, so a statue's chin or a bust with no hair piece grows a beard. The block: the
+  zone (the built-in scalp, beard, brows: a hair piece's whole piece is its default, its fields the groom region's;
+  or **＋ New zone** of its own, by kind: beard, head hair, brows, short body hair), **🌱 Grow here** and **🪒 Shave**
+  (drag on the object: the stage's pick, each dab a disc on the surface; a stroke does not build up over itself),
+  size (by default × the object's size), strength, mirror (across x, y, z or off), ↶ Undo, ↷ Redo, ↺ Clear, and a
+  zone of its own's length (mm), thickness (× the locks' width), root darkening and root and tip colours.
+  `objects/hairGroom.js`: `objectHairFaces(entry, pieces, mesh, G)` gives each triangle the zone growing most there
+  (its default plus its paint, over `objectHair.json minGrow`), the shells and cards read its fields and its grow (the
+  density × the grow, a soft edge); `objectHairOf` is what the stage and a placed model draw. A hair piece with
+  nothing painted draws exactly as before. A new zone's cell: the object's size / `cell.perSpan`, no coarser than the
+  brush's radius × `cell.perRadius`. The assistant's `paintObjectHair` paints the same, at named spots of a piece
+  or the object (`objectHair.json spots`: top, crown, front, chin, upperLip, jawL/R, cheekL/R, browL/R, nape…) or at
+  points. Numbers: `src/files/rules/objectHair.json`.
 - **Head** (`objects/headFace.js`, FEAT-213): a head piece (role `body` with a head/face/skull/eye/teeth name, tag
   `head` or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
   computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes

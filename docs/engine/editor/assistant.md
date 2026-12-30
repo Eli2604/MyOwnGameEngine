@@ -90,7 +90,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
 | lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
-| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
+| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics`, `paintObjectHair` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
 | transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures; a road's traffic and the city's life (FEAT-247) | `layRoute`, `makeLine`, `listTransport`, `getDepartures`, `setRoadTraffic`, `getCityLife`, `setCityLife` |
 | ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
@@ -190,6 +190,7 @@ one of its library named by `object` (id or name: opened there). See [objects-ed
 | `remesh` | edit | voxel (closed, at a voxel size) or decimate (to a face count); symmetric; a normal map baked from the original |
 | `quadRemesh` | edit | clean quads at a face count; symmetric, sharp edges' angle, all quads; the original's detail baked as a normal map |
 | `splitObject`, `proposePieceSplit`, `setObjectPieces`, `promotePiece`, `absorbObject`, `objectRig`, `setObjectPhysics` | edit / read | pieces and library objects, what each piece is for its rig, physics; `proposePieceSplit` tags a head `head`, its eyes `eyes` and teeth `teeth` and says what work each piece starts (`work`: styling, animation, where) |
+| `paintObjectHair` | edit | hair grown where it is painted on any piece of the object (FEAT-422): a zone (scalp, beard, brows, or its own with its length, thickness, root darkening, colours) grown, shaved or erased at named spots of a piece or the object (chin, jawL, top…) or at points in its frame, mirrored across x; saved with the object as its groom's zones ([Hair and Head](objects-editor.md#hair-and-head)) |
 | `saveObjectRig`, `makeObjectRigGroup` | view | the Objects panel's *Save rig file* and *Make group* (FEAT-211): the rig its pieces prepare kept in this browser as `<name>.rig.json` (downloaded with `download`), and a 👥 group of three of it with that rig; done when called |
 
 Each edit is planned on a copy of the mesh and shown on the Objects' stage in its place
