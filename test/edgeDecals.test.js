@@ -316,13 +316,14 @@ test('the kit\'s pieces: chipped arrises on a quad-cut wall; two walls end to en
     const p = v3(J.pos, i * 6 + 2), d = dot(v3(J.nrm, i * 6), v3(J.nrm, i * 6 + 4));
     if (d > 0.99) {
       flat++;
-      assert.ok(Math.abs(p[0] - 1) < 0.01, 'flat: on the walls\' joint');
+      // on the walls' joint, or across wall A's outer end where the trim's end sits flush on it (x = -1, y = 3)
+      assert.ok(Math.abs(p[0] - 1) < 0.01 || (Math.abs(p[0] + 1) < 0.01 && Math.abs(p[1] - 3) < 0.01), 'flat: on the walls\' joint or the trim\'s flush end');
     } else {
       folded++;
       assert.ok(Math.abs(p[1] - 3) < 0.01, 'folded: under the trim');
     }
   }
-  assert.equal(flat, 2 * 12 + 2 * 2, 'the joint up both faces cut as they are (12 a face), over the top and under the foot (2 each)');
+  assert.equal(flat, 2 * 12 + 2 * 2 + 2, 'the joint up both faces cut as they are (12 a face), over the top and under the foot (2 each), and across the flush end under the trim (2)');
   assert.equal(folded, 2 * 8, 'under the trim along both faces (8 a face)');
   // cut into squares: every strip kept once
   const parts = splitStrips(J, 1);
