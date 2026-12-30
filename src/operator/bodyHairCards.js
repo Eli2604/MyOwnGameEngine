@@ -283,7 +283,8 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
       const fp = [0, 1, 2].map((m) => p[m] + off[m] + nr[m] * ht);
       const wd = C.width[0] + (C.width[1] - C.width[0]) * tt;
       const sF = norm(cross(dNow, nr)).map((q) => q * wd);
-      for (let e = 0; e < 2; e++) W.vert(fp, nr, sF, [tt, e, cid, 0], lay, skin, root, tipC);
+      // (WP-HAIRWIND: its bend weight in the wind, its length × cards.wind: hairCardMaterial.js aCard.w)
+      for (let e = 0; e < 2; e++) W.vert(fp, nr, sF, [tt, e, cid, len * (C.wind ?? 0)], lay, skin, root, tipC);
       if (si < segs) {
         const bb = v0 + si * 2;
         W.idx.set([bb, bb + 1, bb + 2, bb + 1, bb + 3, bb + 2], W.i);

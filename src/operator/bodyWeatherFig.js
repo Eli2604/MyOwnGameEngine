@@ -57,11 +57,12 @@ export function applyBodyWeather(fig, st, force = false) {
 
 /**
  * Each frame (cheap): his wind (a Vector4 x, y, z, gust: world m/s) and his lean eased towards the
- * weather's, swaying a little with the gusts.
+ * weather's, swaying a little with the gusts. g (WP-HAIRWIND): × his wind of the weather's gusts there and then
+ * (sim/wind.js gustAt, render/bodyWeatherFx.js; 1: none), as human.html's (ui/humanWind.js, sim/wind.js figureWind).
  */
-export function windOnFigure(fig, st, dt, t = 0) {
+export function windOnFigure(fig, st, dt, t = 0, g = 1) {
   const W = (fig.windLocal ??= new THREE.Vector4());
-  W.set(st.wind[0], 0, st.wind[1], st.wind[2]);
+  W.set(st.wind[0] * g, 0, st.wind[1] * g, st.wind[2]);
   const L = (fig.windLean ??= [0, 0]);
   const k = Math.min(1, dt * 2.5);
   const sway = 1 + 0.35 * st.wind[2] * Math.sin(t * 1.7 + (fig.id ?? 0)) * Math.sin(t * 0.6);

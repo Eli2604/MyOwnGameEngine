@@ -131,11 +131,13 @@
               toward: an enemy at his courage, the same with none, a friend, a friend down, his own wound, a beast; faceLab.answer(kind),
               eased in by toward.ease; none: calm again); the 🧑‍🤝‍🧑 menu in the bar. The pupils widen with fear, anger, pain
               (eyes.json pupil.emotion) on both heads: the read-out's pupil mm with &expr=fear against &expr=calm
-  &wind=<m/s>[,<heading>[,<gust 0..1>]]   (WP-HUMANPOSE) the wind on his hair (render/furShade.js FUR_WIND, what the hair swing
-              reads: sim/hairSwing.js, WP-HAIRSWING): long hair, a ponytail or braids blown on their chains (&hair=long&wind=6);
-              heading the way it blows (0 from his face to his back, 90 the default: from his right to his left, across the
-              view; 180 from behind), gust as the weather's (rules humanPose.json the defaults); the controls tab's Wind
-              slider; faceLab.wind(speed, heading, gust)
+  &wind=<m/s>[,<heading>[,<gusts 0..1>]]   (WP-HUMANPOSE, WP-HAIRWIND) the world's wind on him, e.g. &wind=8,270 or &wind=12,90,1
+              (ui/humanWind.js: sim/wind.js figureWind each frame, as the scenes' men are blown, the weather's gusts over time):
+              his hair's chains (&hair=long&wind=6), cards and shells (short hair, stubble), his beard, his body hair and his
+              clothes; heading the way it blows (0 from his face to his back, 90 the default: from his right to his left, across
+              the view; 180 from behind, 270 from his left; the world's windDir = heading - 90), gusts the weather's gustiness
+              (0 none, 0.5 a steady weather's: the default, 1 a changeable one's; rules humanPose.json, wind.json); the controls
+              tab's Wind group (speed, direction, gusts); faceLab.wind(speed, heading, gusts), faceLab.windState.at [x, y, z, share]
   &arm=raise|raiseL|raiseR|down   (WP-HUMANPOSE) his arms held: both raised (the upper arms about level, ahead and out, the forearms rising before him,
               the hands over the elbows), one raised, or both hanging straight down; each hand put by the IK within the
               human joint ranges (operator/jointLimits.js hingeIK, human.rig.json's ragdoll joints; ui/humanPose.js armIK):
@@ -206,7 +208,7 @@ import { loadHeadPreset } from './src/objects/headPreset.js';
 import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
-import { setFurWind } from './src/render/furShade.js';
+import { humanWind, windGroup } from './src/ui/humanWind.js';
 import { speechLab } from './src/ui/speechLab.js';
 import { anatomyPanel } from './src/ui/anatomyPanel.js';
 
@@ -607,13 +609,13 @@ if (qs.get('neck')) lab.figs.forEach((f) => f.setHeadPose(qs.get('neck').split('
 // (WP-HUMANPOSE: the hair swing's wind, &wind=<m/s>[,<heading deg>[,<gust>]]: the view's wind (render/furShade.js FUR_WIND), what
 // the swing reads where no weather sets his own (operator/hairGroom.js swingEnv); heading the way it blows, 0 from his face to
 // his back, 90 from his right to his left; ui/humanPose.js, rules humanPose.json)
-const windNow = { speed: 0, heading: HUMAN_POSE.wind.heading, gust: HUMAN_POSE.wind.gust };
-/** The wind on every figure's hair: speed m/s, heading degrees, gust 0..1 (0: still air). → { speed, heading, gust }. */
-lab.wind = (speed = 0, heading = windNow.heading, gust = windNow.gust) => {
-  Object.assign(windNow, { speed: Math.max(0, Math.min(HUMAN_POSE.wind.max, +speed || 0)), heading: +heading || 0, gust: Math.max(0, Math.min(1, +gust || 0)) });
-  const v = windVector(windNow.speed, windNow.heading);
-  setFurWind(v[0], v[2], windNow.speed > 0 ? windNow.gust : 0, v[1]);
-  return { ...windNow };
+// (WP-HAIRWIND: the world's wind, ui/humanWind.js: sim/wind.js figureWind each frame (the weather's gusts over time), as the
+// scenes' men are blown: his hair's chains, cards and shells, his beard, his body hair and his clothes; gust the gustiness)
+const windHW = (lab.windState = humanWind());
+/** The wind on every figure: speed m/s, heading degrees, gusts 0..1 (0: still air). → { speed, heading, gusts, gust }. */
+lab.wind = (speed = 0, heading, gust) => {
+  const S = windHW.set(speed, heading, gust);
+  return { ...S, gust: S.gusts };
 };
 {
   const W = windOf(qs);
@@ -1223,21 +1225,8 @@ function drawRightPane() {
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Turn the figure; wet hair, beard and skin (dries over time when ticked); sweat driven by effort and heat.', style: 'margin:4px 0;font-size:12px;color:#aaa' }));
     rpBody.append(turnL, wetL, sweatL);
-    // (WP-HUMANPOSE: the hair swing's wind, &wind=; the arms held, &arm=)
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Wind & arms', style: 'font-weight:bold;margin-top:6px' }));
-    const windL = document.createElement('label');
-    windL.textContent = 'Wind ';
-    windL.title = 'The wind on his hair (m/s): long hair, a ponytail or braids swing on their chains (WP-HAIRSWING); &wind=<m/s>[,<heading>[,<gust>]]';
-    const windI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: HUMAN_POSE.wind.max, step: HUMAN_POSE.wind.step, value: windNow.speed });
-    windI.dataset.id = 'faceWind';
-    const windV = document.createElement('span');
-    const windH = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 345, step: 15, value: windNow.heading, title: 'The way it blows: 0 from his face to his back, 90 from his right to his left, 180 from behind' });
-    windH.dataset.id = 'faceWindHeading';
-    const windShow = () => (windV.textContent = ` ${windNow.speed} m/s · ${windNow.heading}°`);
-    windI.oninput = () => (lab.wind(+windI.value, +windH.value), windShow());
-    windH.oninput = windI.oninput;
-    windShow();
-    windL.append(windI, windV, document.createElement('br'), ' blowing ', windH);
+    // (WP-HAIRWIND: the Wind group, speed, direction and gusts, ui/humanWind.js; WP-HUMANPOSE: the arms held, &arm=)
+    rpBody.append(windGroup(windHW), Object.assign(document.createElement('div'), { textContent: 'Arms', style: 'font-weight:bold;margin-top:6px' }));
     const armRow = document.createElement('div');
     armRow.title = 'His arms held (the IK within the joints\' ranges): a raised forearm\'s rivulets run towards the elbow (WP-RIVULETS); &arm=raise|raiseL|raiseR|down';
     for (const o of [...ARM_MENU, { id: '', label: '↺ Clip\'s arms' }]) {
@@ -1247,7 +1236,7 @@ function drawRightPane() {
       b.onclick = () => lab.arm(o.id || null);
       armRow.append(b);
     }
-    rpBody.append(windL, armRow);
+    rpBody.append(armRow);
     // (WP-ANATOMY: skin, muscles, skeleton and the x-ray)
     rpBody.append(anatomy.el);
     // body & skin group
@@ -1414,6 +1403,8 @@ function tick() {
   clock.update();
   const raw = clock.getDelta();
   const dt = Math.min(0.05, raw);
+  // (WP-HAIRWIND: the wind with its gusts now, sim/wind.js figureWind, before his hair and clothes step)
+  windHW.step(clock.getElapsed());
   for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();

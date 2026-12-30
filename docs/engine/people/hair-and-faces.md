@@ -612,6 +612,47 @@ weather's (0..1). The defaults, the slider's top (20 m/s) and its step are src/f
 (ui/humanPose.js `windOf`, `windVector`). The controls tab's **Wind** slider and its heading slider set it live
 (`faceLab.wind(speed, heading, gust)`). Tests: test/humanPose.test.js.
 
+### The world's wind on human.html (WP-HAIRWIND)
+
+Round 330, FEAT-374, the user's answer 726. human.html's wind is the scenes' wind, from the same function, so the page and the
+game do not part. `&wind=<m/s>[,<heading>[,<gusts 0..1>]]` (comma-separated: `&wind=8,270`, `&wind=12,90,1`):
+
+- **speed** m/s, 0 to the rules' top (humanPose.json `wind.max`, 20);
+- **heading** the way it blows about his up, as before: 0 from his face to his back, 90 (the default) from his right to his
+  left, 180 from behind, 270 from his left. It is the weather's `windDir` less 90° (the world's 0 blows towards +x, 90
+  towards +z; he faces +z): ui/humanWind.js `windDirOf`;
+- **gusts** the weather's gustiness: 0 none, 0.5 (the default) a steady weather's, 1 a changeable one's.
+
+Each frame ui/humanWind.js makes the weather of it (`pageWeather`: windSpeed, windDir, gusts) and blows it through
+sim/wind.js `figureWind`: the weather's 2 m wind × its gusts there and then (`gustAt`, the model the scenes' flags,
+flames, sails and bullets have) and the gust share (`gustShare`, 0..1: the swell his hair's chains, its spring and his
+cloth take, sim/bodyWeather.js's for the scenes' men). That goes on the view's wind (render/furShade.js `FUR_WIND`), which
+everything on him reads where no weather gives him his own `windLocal`:
+
+- his hair's **chains** (long hair, a ponytail, braids, a fringe, a bob, a bun: sim/hairSwing.js through hairGroom.js `swingEnv`);
+- his hair's **shells and cards**, the shader's sway of **short hair and stubble** (his groom's `FurSpring` into `uFlow`);
+- his **beard** (its cards share the clumps' material and its `uFlow`; a long beard its chains);
+- his **body hair**'s cards (new: operator/bodyHairFig.js `bodyHairFlow`, their own `FurSpring` in his frame; each card's
+  bend weight its length × bodyHair.json `cards.wind`, before this none);
+- his **clothes** (operator/clothFigure.js, garmentWear.js: the live cloth's wind).
+
+The scenes' men are blown the same way: render/bodyWeatherFx.js puts the weather's gusts (`gustAt` at his feet at the world's
+time) on his `windLocal` each frame (`windOnFigure`'s new factor; not on the air grid's own wind, which has its own), and
+sampleEnv's gust share is `gustShare`'s. A weather without its own `gusts` blows as it always did (± 15 %, ± 30 % changeable).
+The gusts' numbers are src/files/rules/wind.json (`gusts`: amp, steady, changeable, the two waves; `share`); the page's
+sliders' in humanPose.json `wind` (max, step, headingStep, gustStep). Still air (speed 0) is all zero: nothing moves.
+
+The controls tab's **Wind** group (`windGroup`) has three sliders, Speed, Direction and Gusts (data-id `faceWind`,
+`faceWindHeading`, `faceWindGust`), and a read-out; `faceLab.wind(speed, heading, gusts)` and `faceLab.windState.at` ([x, y, z,
+share] now). Tests: test/hairWind.test.js (the parse, the sliders, the chains, the spring, the body hair, the cloth, still air,
+the page's wind against sim/wind.js `windAt` at 2 m with its gusts).
+
+**Bench shots**: none of the still ones (still air by default). The lead's: `human.html?quality=high&hair=long&beard=full&wind=0`
+and `…&wind=12`.
+
+**Left**: see [known limitations](../known-limitations.md#people) (the page's wind is the same everywhere on him; stubble
+painted on the skin at the far rungs does not sway).
+
 **Files:** `src/sim/hairSwing.js`, `src/files/rules/hairSwing.json`, `src/operator/hairChains.js` (`swingFor`, `step`),
 `src/operator/hairGroom.js` (`swingEnv`, `chainStep`, the cards' `uFlow`). **Tests:** test/hairSwing.test.js.
 

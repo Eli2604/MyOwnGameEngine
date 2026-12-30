@@ -7,7 +7,7 @@ import { drainTears } from '../operator/faceTears.js';
 import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
-import { weatherWind } from '../sim/wind.js';
+import { weatherWind, gustAt } from '../sim/wind.js';
 import { coveringOf } from '../sim/coatShed.js';
 import { SPECIES } from '../models/animal.js';
 import { reliefOn } from '../operator/sculptLayers.js';
@@ -102,7 +102,9 @@ export class BodyWeatherFx {
       if (e.woundList || f.simBandages) bandagedOn(f, e);
       // (FEAT-379 stage 2: his effort and heat from his work and the weather, his veins filled through his skin: render/skinRelief.js)
       if (t) reliefLive(f, st);
-      windOnFigure(f, st, dt, this.t);
+      // (WP-HAIRWIND: the weather's gusts on his wind each frame, as on the scenes' flags and flames: sim/wind.js gustAt;
+      // not on the air's grid's own wind, which has its own; human.html the same through sim/wind.js figureWind)
+      windOnFigure(f, st, dt, this.t, st.env && !st.env.fromAir && !st.env.indoor ? gustAt(weather, w.time ?? this.t, e.p[0], e.p[2]) : 1);
       // (FEAT-347: the tears that fell off his chin or jaw, operator/faceTears.js)
       if (f.tearOut?.length) drainTears(f, this.drips, this.parent, e.p[1]);
       if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
