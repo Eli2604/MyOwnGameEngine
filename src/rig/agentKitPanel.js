@@ -4,6 +4,7 @@ import {
   HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
+import { weaponChoices } from './heldWeapon.js';
 import { knows } from '../ai/skills.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
@@ -184,12 +185,10 @@ export function mountKitSection(el, o) {
     if (!part || part === 'gear') {
     /* hand weapons */
     d = group('weapons', '⚔ Hand weapons');
-    const weapons = [];
-    for (const g of WEAPON_GROUPS) {
-      weapons.push({ group: g });
-      for (const [k, W] of Object.entries(HAND_WEAPONS)) if (W.group === g) weapons.push([k, W.label]);
-    }
-    const prim = HAND_WEAPONS[K.primary] ? K.primary : K.primary ?? 'none';
+    // (WP-RIGFIX5: every primary of the kit is a choice, the flame gun too: a primary no hand weapon names was a blank field;
+    // the kit is the one in his hands, the stage's kit() (rig/heldWeapon.js heldKit))
+    const weapons = weaponChoices(HAND_WEAPONS, WEAPON_GROUPS);
+    const prim = K.primary ?? 'none';
     d.append(field('Weapon', sel(weapons, prim, (v) => setKitField({ primary: v, ...(v === 'none' ? {} : { sidearm: K.sidearm ?? 'none' }) }), 'primary')));
     const W = HAND_WEAPONS[prim];
     if (W && prim !== 'none') {
