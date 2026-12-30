@@ -3177,4 +3177,12 @@ export const CHECKS = {
       steps: ['With TRELLIS running (`npm run trellis`), in 📦 Objects › Import/Export: a model from a photo of a whole person standing, seen from the front, on a plain background (yourself or a CC0 picture: not someone without their leave).', 'When it is imported, open Physics: "What the picture shows" lists Person (found), each animal and Object, the reason under it.', 'Make it: a line says the person made (his height, skin, hair, the garments with their colours); open 🦴 Rig: he is in the agents\' library, wearing those garments.', 'Import a photo of a horse, a dog or a bird the same way: the nearest species is picked (found); change it to another species and Make it: that animal is in the agents\' library.'],
       answer: 'Was the person found as a person and the animal as the right kind, and do the made person\'s clothes match the photo? Which one was wrong: what was found, what did the photo show?', state: 'waiting' },
   ],
+  // ---- the 🔌 Cable tool: click objects to link them, its settings in Properties (WP-CABLEUX, round 342)
+  'FEAT-394': [
+    { wp: 'WP-CABLEUX', title: 'Two objects linked with a cable by clicking them; the scene bar stays clean', link: '/?mode=edit',
+      steps: ['Edit world: place two objects a few metres apart (+ Add › a crate and a pole, or any two).', 'The scene\'s sub navigation shows only the 🔌 Cable button for cables (no node, hook or load fields beside it). Click it: it lights up, and Properties shows a "Cable tool" folder (node kind auto, hook, a load only when the hook is load) and a "New cable" folder (kind, profile, material, diameter, slack).',
+        'Move the pointer over the first object: it is boxed; over the ground: no box. Click the first object, then move toward the second: a preview segment follows the pointer from the first node.', 'Click the second object, then press Enter (or double click on it instead).',
+        'The cable is selected; its Properties show Links: the two objects\' names, its parameters (with the profile, material, diameter and slack set in New cable) and its Hooks (object hooks). Play: it sags and swings between them. Ctrl+Z removes it in one step.'],
+      answer: 'Could you link the two objects by clicking them, with the box and the preview while hovering, the bar staying one button and the settings in Properties? What was awkward or wrong?', state: 'waiting' },
+  ],
 };

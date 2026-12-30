@@ -149,6 +149,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The emotion lane shows on his face close up only** (the face's level 2, as in play): zoom in on him in the Rig to see a scrub. The docked editors (the card's ✏️ editor, the new-animation editor) have the lane, but only the Clips folder holds his face live while paused. (WP-EMOLANE)
 - **A key past the clip's end is cut at the end**: a key's hold and ease out that run past the clip's length are not drawn on the lane and are not played past the end (a looping clip starts its keys again). (WP-EMOLANE)
 
+## The editor's tools
+
+- **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
+  cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
+  click. Link it with the assistant's `createCable` (an attach node naming it).
+- **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
+  or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
+  point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
