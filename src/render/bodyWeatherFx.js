@@ -8,6 +8,8 @@ import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind } from '../sim/wind.js';
+import { coveringOf } from '../sim/coatShed.js';
+import { SPECIES } from '../models/animal.js';
 import { reliefOn } from '../operator/sculptLayers.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { hitMarksOn } from '../operator/hitMarksFig.js';
@@ -113,6 +115,8 @@ export class BodyWeatherFx {
       for (const a of list ?? []) {
         if (!a.p || a.dead) continue;
         const st = (a.bw ??= createCreatureWeather((this.k++ * 0.618034) % 1));
+        // (its covering: how fast it sheds its wet, mud and stains, WP-FEATHERMUD: a bird's feathers faster than fur)
+        st.covering ??= coveringOf(a.species ? SPECIES[a.species] : null, a.species);
         const t = tickDue(st, dt);
         if (t) {
           let speed = 0;

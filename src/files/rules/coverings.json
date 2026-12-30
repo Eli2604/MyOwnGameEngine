@@ -1,0 +1,11 @@
+{
+  "about": "WP-FEATHERMUD (round 305, FEAT-197; the user, 2026-12-30: feathers shed mud and stains faster than fur). How fast a creature's covering sheds what it took up, per covering, for its one value (sim/bodyWeather.js stepCreatureWeather) and its coat's trace map close up (sim/coatTrace.js feedCoat, sim/traceMap.js stepOnce: map.shed). sim/coatShed.js coveringOf picks the covering: a species' own covering if it names one, else by species name below, else a bird's (kind bird) feathers, a bird that swims (the mallard) waterfowl, all others fur. Fields: dry × the drying of the wet (the map's and the one value's); soak × the water taken up (rain, the wading's soak; preen oil: water beads off a duck); flake × the mud's caking and flaking off (the map) and its washing and flaking (the one value); preen: a second, the share of the mud lost whatever its wet (preening, the vane's smooth surface; 0: none); stain: a second, the share of a stain lost (preening; 0: kept till washed). fur is the old behaviour (all 1 and 0: unchanged).",
+  "coverings": {
+    "fur": { "dry": 1, "soak": 1, "flake": 1, "preen": 0, "stain": 0 },
+    "feathers": { "dry": 1.6, "soak": 1, "flake": 3, "preen": 0.0004, "stain": 0.0003 },
+    "waterfowl": { "dry": 3.5, "soak": 0.4, "flake": 3, "preen": 0.0005, "stain": 0.0004 }
+  },
+  "species": {
+    "bat": "fur"
+  }
+}
