@@ -48,6 +48,7 @@ import { LOGIC_TOOLS, LOGIC_TOOL_NAMES } from '../logic/logicTools.js';
 import { TRANSPORT_TOOLS, TRANSPORT_TOOL_NAMES } from './assistantTransport.js';
 import { WATER_TOOLS, WATER_TOOL_NAMES } from './assistantWater.js';
 import { GROUND_TOOLS, GROUND_TOOL_NAMES } from './assistantGround.js';
+import { WOUND_TOOLS, WOUND_TOOL_NAMES } from './assistantWounds.js';
 import { EMOTION_TOOLS, EMOTION_TOOL_NAMES } from './assistantEmotions.js';
 import { CITY_TRAFFIC_TOOLS, CITY_TRAFFIC_TOOL_NAMES } from './assistantCityTraffic.js';
 import { FACE_SPOT_KEYS, GROOM_SPOT_KEYS } from './assistantAuthoring.js';
@@ -310,6 +311,8 @@ export const TOOLS = [
   ...WATER_TOOLS,
   // ---------------------------------------------------------------- the Rig's View › Ground (FEAT-258: editor/assistantGround.js)
   ...GROUND_TOOLS,
+  // ---------------------------------------------------------------- the hit marks' numbers (WP-WOUNDTUNE, FEAT-273: editor/assistantWounds.js)
+  ...WOUND_TOOLS,
   // ---------------------------------------------------------------- the face's emotions (FEAT-375: editor/assistantEmotions.js)
   ...EMOTION_TOOLS,
   ...CITY_TRAFFIC_TOOLS,
@@ -410,7 +413,7 @@ export const TOOL_GROUPS = {
   body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed; something thrown at him or an object (splat: wet, mud, stains, sand)', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'paintHair', 'setHairZone', 'splat'] },
   clothes: { about: 'a human’s clothes: dress him, cut a garment, wear another figure’s; his glasses, pack, headset, scarf on or off', tools: ['dressAgent', 'wearGarment', 'kitItem', 'getGarment', 'editGarment'] },
   animation: { about: 'animation clips: list, make, change, delete, pose; a rig item’s animations and the events that trigger them', tools: ['listClips', 'getClip', 'makeClip', 'keyClip', 'updateClip', 'deleteClip', 'getRigEvents', 'editRigEvents', 'getRigDetail', 'editRigDetail'] },
-  tuning: { about: 'a rig file’s numbers (its tuning: a sail’s gust peak, a crane’s speeds, a gun’s charge): read and set them', tools: ['getRigTuning', 'setRigTuning'] },
+  tuning: { about: 'a rig file’s numbers (its tuning: a sail’s gust peak, a crane’s speeds, a gun’s charge) and the wounds’ (hole sizes, the blood’s colour): read and set them', tools: ['getRigTuning', 'setRigTuning', ...WOUND_TOOL_NAMES] },
   layout: { about: 'a rig’s or building’s layout: parts placed by a table (windows along a wall, per storey), typed points (seats, doors, spawn, ignite, heaters)', tools: ['getRigLayout', 'editRigLayout'] },
   groups: { about: 'the 👥 Groups library: make, change, place, delete a group; the factions (friend and foe)', tools: ['makeGroup', 'editGroup', 'placeGroup', 'setHomeSetup', 'deleteGroup', 'listFactions', 'setFactions'] },
   materials: { about: 'the material library: make, change, assign, delete a material', tools: ['listMaterials', 'makeMaterial', 'assignMaterial', 'deleteMaterial'] },
@@ -464,7 +467,7 @@ const GROUP_WORDS = {
   clothes: /\b(cloth(es|ing)?\b|garments?|dress|shirt|trousers|pants|jacket|coat\b(?! of)|sleeve|hats?\b|boots|glasses\b|backpack|(his|her) pack\b|headset|scarf|wear(s|ing)?\b|takes? off|put on)/i,
   layout: /\b(layouts?\b|(window|door|seat|column|post|lamp)s? every\b|along the (\w+ )?(wall|side|hull)|(both|each|every|all) storeys|storeys?\b|(seat|bench|hatch|ladder|lookout|station|mount)s? (at|on|by) the (bow|stern|port|starboard)|(ignite|spawn|heater|lookout|seat) points?|walk ?box|compartments?|parts? table)/i,
   animation: /\b(animat|clips?\b|pose\b|poses\b|keyframe|walk cycle|gesture)/i,
-  tuning: /\b(tun(e|ed|ing)\b|rig['’]?s? (numbers?|values?|settings?)|gust ?peak|[a-z]+\.[a-z]+[A-Z]\w*)/,
+  tuning: /\b(tun(e|ed|ing)\b|rig['’]?s? (numbers?|values?|settings?)|gust ?peak|[a-z]+\.[a-z]+[A-Z]\w*|[Ww]ounds?\b|[Bb]ullet ?holes?|[Hh]it ?marks?|[Bb]ruises?\b|[Bb]lood['’]?s? (colou?r|amount|spread|red))/,
   groups: /\b(groups?\b(?! in the animations)|squads?|teams?|platoons?|units?\b(?! of)|patrols?\b|formations?|factions?|allie[sd]|alliance|hostile|nations?\b)/i,
   materials: /\b(materials?|textures?|brick|wood\b|wooden|metal\b|metallic|steel|stone\b|concrete|glass|fabric|marble|roughness|metalness)/i,
   objects: OBJECT_WORDS,

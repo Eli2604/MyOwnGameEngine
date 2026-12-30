@@ -17,7 +17,9 @@
  * physics on the item, apart from the Environment: a tool (💥 Hit, ➡ Push, 💦 Splat, 🫠 Go limp, 🧲 Force clip:
  * setTool), then on the stage the zone under the cursor lit, a click acts there and a drag aims (an arrow) and sets how
  * hard (stageAct: rig/stage.js turns the gesture into a zone, a direction and a strength); the old fields (each zone's
- * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced.
+ * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced. With 💥 Hit on a
+ * person, ▸ Wounds (WP-WOUNDTUNE, FEAT-273: rig/woundTune.js): the hit marks' numbers per weapon (the holes on the skin
+ * and in the cloth, a bruise, the blood's colour and amount), live, kept in this browser, ⤓ hitMarks.json, ↺ the file's.
  *
  * Test physics has the Splat (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
@@ -87,6 +89,7 @@ import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, pr
 import { grabMoment } from './benchClips.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
+import { woundTuneBlock } from './woundTune.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -2070,6 +2073,8 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('button', { title: 'Everything the hits and the splats did undone: its zones and hp whole, alive and standing where it stood, broken parts back, the effects out, clean and dry', 'data-id': 'wbReset', onclick: () => this.resetAll() }, '↺ Reset hits and splats')));
         B.append(el('p', { class: 'wbSmall', 'data-id': 'wbTestHow' }, `On the stage: point at it (the hit zone under the cursor lit), click to ${T.label.replace(/^\S+\s/, '').toLowerCase()} there, or drag from it: the arrow is the direction, its length how hard. ${T.note}.`));
         if (tool === 'hit') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'with'), fSel));
+        // (WP-WOUNDTUNE, FEAT-273: on a person, the hit marks' numbers: the holes, a bruise, the blood's colour and amount; rig/woundTune.js)
+        if (tool === 'hit' && it.kind === 'human') B.append(woundTuneBlock({ force: this.force, storage, rerender: () => this.render() }));
         if (tool === 'force') B.append(this.forcesBlock());
         if (tool === 'limp') B.append(this.ragdollBlock());
         const adv = el('div', { 'data-id': 'wbTestAdvanced', style: 'display:grid;gap:6px' });

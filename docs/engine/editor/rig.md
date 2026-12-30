@@ -718,7 +718,7 @@ falling, a stagger, death); the blow pushes it; the readout gives what was hit, 
 after and what followed. On a person the blow also marks him where it struck (FEAT-273, WP-WOUNDS:
 [A hit marks him](../people/weather-and-harm.md#a-hit-marks-him)): a bullet leaves a puncture, the knife a stab, the fist a
 bruise, the shell a fragment's wound. The blood goes on his skin and on the shirt over it, drying darker at the Splat's
-speed, and the shirt is holed. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
+speed, and the shirt is holed. With 💥 Hit on a person, **▸ Wounds** (WP-WOUNDTUNE, FEAT-273; [below](#wounds-the-hit-marks-numbers)) sets the marks' sizes and the blood's colour live. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
 zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
 and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
 a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
@@ -737,6 +737,30 @@ off. (Before, the Splat's own "Reset to clean" only washed the splats and left t
   (sim/surfaceTrace.js `surfaceReadout`) and Reset. The assistant: `splat { animal }` (its agent's name, or a breed,
   species or creature type; `open`: the one on the stage), a side (front, back, left, right, top).
 - **Forces**: a clip played against a test object: see [Rig files › forces](rig-files.md#forces).
+
+<a id="wounds-the-hit-marks-numbers"></a>
+
+#### Wounds: the hit marks' numbers
+
+WP-WOUNDTUNE (FEAT-273; the user's answer 531, 2026-12-30: "can we adjust in the editor and via agent?"). With 💥 Hit on a
+person, **▸ Wounds** opens the numbers of [A hit marks him](../people/weather-and-harm.md#a-hit-marks-him)
+(src/files/rules/hitMarks.json; rig/woundTune.js `woundTuneBlock`, sim/hitMarks.js). Pick a weapon (it starts on the
+force chosen: the bullet is the rifle); a line says its mark at a full blow (*rifle: a puncture …; on the skin a hole
+4.5 mm; in the cloth a hole 7 mm*). Its rows are its type's (shared by every weapon of that type: a rifle's are the
+machine gun's and the pistol's): the hole or width on the skin, the length, the hole and the tear in the cloth, a
+bruise's radius, the blood put there (amount, spread, spots along a cut), and the weapon's own **size** (× its type's).
+Under them the blood's **colour** (a colour picker: on his skin, on his clothes and in the tint further off; it still dries
+to the fluid's darker brown) and how much more and how much wider it soaks into cloth. Lengths are shown in mm, kept in
+their ranges (`tune.fields`).
+
+A change plays at once: the next 💥 Hit uses it, and the marks already on him take their new sizes at their next look
+(operator/hitMarksFig.js: sim/hitMarks.js `retuneMarks`, their skin slots and the holes in his clothes again). The blood
+already painted stays as it was. The numbers are kept in this browser (`fireSim.hitMarks`, read when a page opens, in
+the game too). **⤓ hitMarks.json** hands over the rules file with them, to put in src/files/rules/ (as the emotions' and
+the factions' files are). **↺ File's values** drops the edits. The assistant sets the same numbers:
+`tuneHitMarks { weapon, values: { "puncture.hole": 0.008, "size.rifle": 1.2 }, colour: "#6a0a0a", reset }`
+(editor/assistantWounds.js; a weapon's path, `rifle.width`, is its type's), and the open block redraws.
+`test/woundTune.test.js`.
 
 ### Skeleton & IK
 
