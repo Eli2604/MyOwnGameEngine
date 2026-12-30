@@ -12,6 +12,7 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
@@ -240,6 +241,11 @@ export function normalizeAgent(a = {}) {
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
   else delete o.props;
+  // (WP-LIPSYNC2: a person's speech kept with him: its sound (audio: a data URL here, a sounds/ file of the project once
+  // saved), its words, its mouth keys and its emotion track (audio/speechTake.js); human.html's 🗣 Speech; none: no key)
+  const speech = o.kind === 'human' ? normalizeAgentSpeech(a.speech) : null;
+  if (speech) o.speech = speech;
+  else delete o.speech;
   return o;
 }
 

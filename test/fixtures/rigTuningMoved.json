@@ -1563,6 +1563,18 @@
    "loadout": "unarmed",
    "rig": "unarmed",
    "sword": "crossbow"
+  },
+  "flintlock": {
+   "label": "Flintlock pistol (one shot, a long reload)",
+   "kg": 1.17,
+   "mag": {
+    "rounds": 1,
+    "kg": 0.03
+   },
+   "mags": 12,
+   "arms": "pistol",
+   "loadout": "pistol",
+   "rig": "pistol"
   }
  },
  "src/ai/loadout.js#SIDEARM": {
@@ -1856,6 +1868,12 @@
    "pen": 0.1,
    "penHelmet": 0.05,
    "bleed": 1.6
+  },
+  "flintlock": {
+   "dmg": 0.85,
+   "pen": 0.01,
+   "penHelmet": 0.25,
+   "bleed": 1.25
   }
  },
  "src/sim/bulletFlight.js#ROUNDS": {
@@ -1900,6 +1918,12 @@
    "kg": 0.008,
    "bc": 0.14,
    "zero": 50
+  },
+  "flintlock": {
+   "v": 250,
+   "kg": 0.014,
+   "bc": 0.06,
+   "zero": 15
   }
  },
  "src/operator/kitGear.js#WEAPON_OBJECTS": {

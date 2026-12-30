@@ -9,6 +9,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The teeth strip's ten slots a row (WebGPU and WebGL).** A molar past the strip's ten slots takes the end slot's
   shade and cannot be marked missing or gold on its own. More slots would need more than the 20 mask bits the
   strip has. See [the painted strip's missing teeth](people/hair-and-faces.md). (The user's question 599, 2026-12-30.)
+- **A person's speech sound is kept in this browser's localStorage** (WP-LIPSYNC2), as his whole library is: at most
+  `lipAudio.json speech.agentMaxBytes` (1.5 MB, about 17 s of 44.1 kHz 16-bit mono WAV); a longer one previews but is not
+  kept (a compressed file, MP3 or OGG, keeps far longer lines). An object's sound is a file of its entry (IndexedDB), up to
+  `maxSoundBytes`. See [speech kept with the rigged object](lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
+- **A placed object speaks without its sound in the world** (WP-LIPSYNC2): its head plays the saved mouth and emotion
+  on a loop; the sound plays in the 📦 Objects preview and the assistant's `lipSyncFromAudio`. A world sound that starts
+  with a line (a trigger, distance, one at a time) belongs to the scene's sounds, not to the object.
+- **An object's head with no morph targets shows only the emotion's jaw** (WP-LIPSYNC2): brows, lids and mouth corners
+  need ARKit morph targets (`browInnerUp`, `mouthSmileLeft` …); the simple rig turns only the jaw's vertices.
 - **The skin's direct light on WebGPU is multiplied by the skin mask** where WebGL skips it with a branch. If a
   value upstream were ever NaN this could show as a black spot where the albedo is fine; none has been seen. To change
   only if a shot shows it. (The user's question 605, 2026-12-30.)
@@ -44,3 +53,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
 - **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
   carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
+- **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
+  in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
+  and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
+  own would be a sidearm of the loadout (ai/loadout.js SIDEARM) with its own reload clip. Its numbers are in its rig
+  (firearms.rig.json `flintlock`, WP-SIDEARM: a .54 ball of 14 g at 250 m/s, one shot, reload × 6, 1.2 kg loaded; a primary
+  of the Agent tab that fights as the pistol too) but nothing fires them yet as the pirate's sidearm. See
+  [built from the blank person](people/clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
+- **An own knife in his hand is the figure's fighting knife (WP-REBASE).** A knight's, king's or samurai's knife rides as
+  the library's dagger in its scabbard at his belt; when he draws it, the dagger's blade leaves the scabbard and the knife
+  in his hand is the figure's own fighting knife (operator/rig.js holdKnife), not the dagger's shape. The knife clips are
+  made for that knife's grip.
+- **The knight's, king's and samurai's protection is still the loadout's vest numbers (WP-REBASE).** Their archetype kits
+  keep `armour: 'soft'` (the knight agent's `plates`) for the hits it stops, as before; no vest is drawn under their
+  outfit (setOutfit takes the carrier off), their drawn armour is their outfit's and kit's objects (mail, plate,
+  lamellar). Their skills and fights are kept as they were, so the numbers are too.

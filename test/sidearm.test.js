@@ -112,7 +112,7 @@ test('one mass a gun, in its rig file: HANDLING, the recoil and the loadout read
   assert.equal(PRIMARY.flamer.kg, HANDLING.torch.mass);
   // no mass literal left in the code
   assert.doesNotMatch(src('ai/weapons.js'), /gun: '(rifle|carbine|shotgun|pistol|mg|torch)', mass: [1-9]/);
-  assert.doesNotMatch(src('ai/recoil.js'), /mass: \d/);
+  assert.doesNotMatch(src('ai/recoil.js'), /charge: [\d.]+, mass:/, 'GUNS: no mass literal (HOLD\'s holder masses are his arms\' and body\'s)');
   assert.doesNotMatch(src('ai/loadout.js'), /kg: HANDLING\.(rifle|mg|shotgun|pistol)\.mass/);
 });
 
@@ -148,4 +148,19 @@ test('an older firearms.rig.json (its secondary\'s wound named "carbine") is rea
     loadGearRigs();
   }
   assert.ok(GEAR_WOUNDS.secondary && !GEAR_WOUNDS.carbine);
+});
+
+test('the pirate\'s flintlock (WP-REBASE\'s look) has its rig: a .54 ball at 250 m/s, one shot, a long reload, 1.2 kg loaded', () => {
+  const R = rigFile('firearms').rigs.flintlock;
+  assert.equal(R.object, 'kit/weapons/flintlock');
+  assert.equal(R.gear, 'weapon');
+  assert.deepEqual(BALLISTICS.flintlock, { v: 250, E: 437 });
+  near(0.5 * 0.014 * 250 ** 2, 437.5, 'its energy');
+  assert.ok(BALLISTICS.flintlock.v < 343, 'subsonic: no crack');
+  assert.deepEqual(ROUNDS.flintlock, { v: 250, kg: 0.014, bc: 0.06, zero: 15 });
+  assert.ok(WEAPONS.flintlock && WEAPONS.flintlock.bleed > WEAPONS.pistol.bleed, 'a wide wound');
+  near(loadedKg(gearLoadout('flintlock')), 1.2, 'loaded');
+  near(PRIMARY.flintlock.kg + PRIMARY.flintlock.mag.kg, 1.2, 'the loadout the same');
+  assert.equal(PRIMARY.flintlock.mag.rounds, 1);
+  assert.ok(gearLoadout('flintlock').reload >= 5, 'a muzzle-loader\'s long reload');
 });

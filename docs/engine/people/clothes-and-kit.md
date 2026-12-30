@@ -261,7 +261,8 @@ should never be the case." Every person is now built from one **blank person**, 
   on every kit without a knife: setLoadout never took it off, and setOutfit's soldier branch put it back on whatever he
   carried); the knife's visibility in its sheath is set where it goes back in (`holdKnife`), not every frame (the
   WP-KITFIX2 workaround); the per-frame flash-bang on the belt and an outfit's headset mic follow `beltOff` too.
-  `beltOff` stays: an archetype's kit can carry the soldier's knife (the knight's, the samurai's) under its own outfit.
+  (WP-REBASE: `beltOff` is gone, the getter `webbing` in its place; the knight's, king's and samurai's kits start from
+  the blank person: [below](#built-from-the-blank-person-with-his-own-kit-wp-rebase).)
 - **The editors' new person**: ai/agents.js `BLANK_PERSON` (`blankPerson(over)` a copy); `newAgent` makes a blank human
   a copy of him (it was the soldier DEFAULT, kit null: a full rifleman's load), `templatesFor`'s "Blank" is him (not
   offered again as a preset); the Rig's + New agent starts from the blank (rig/agentPanel.js, it was the foot soldier);
@@ -273,6 +274,50 @@ on the right thigh, the IFAK with its red cross at the back of the belt, the can
 thigh holster box (their own pistol stays at the hip); kits that leave out `medkit` and `water` no longer carry them
 (lighter by the IFAK, a litre of water and the rifleman's spare magazines: a little faster; no tourniquet of their own).
 Tests: test/blankBody.test.js.
+
+### Built from the blank person with his own kit (WP-REBASE)
+
+The user (2026-12-30, answer to 713-716), to the defaults that the knight's, king's and samurai's kits keep the
+`beltOff` workaround, the pirate his soldier's pistol at the hip, and the crews, civilians and old saves the soldier's
+base: "no, these should be modelled from the general human with their own jewelry, weapons, cloth, hair, etc."
+([FEAT-274](../../plans/PLAN.md#feat-274)). Stage 1: the soldier, the knight, the king, the samurai and the pirate.
+
+- **The archetypes' kits** (ai/archetypes.js): the knight's, the king's and the samurai's kits name `base: 'person'`, so
+  what they leave out is the blank person's nothing, not a rifleman's load (an IFAK, a canteen, spare magazines, a torch,
+  the headset and sunglasses) hidden under the outfit. Their belts are their own: the knight's and the king's outfit's
+  belt (kit/garments/belt), the samurai none but his own clothes. Their skills, extra nodes, styles, weapons and clips are
+  as they were; their `knife` stays in their kit (their own, below). The soldier's kit starts from the soldier's: his
+  load, his webbing, his helmet and pack are his own kit.
+- **No `beltOff`** (operator/rig.js): the getter `webbing` says whether the soldier's webbing (the thigh holster, the
+  knife in its sheath on his thigh, the flash-bang and the torch on his belt) is drawn: on a kit that starts from the
+  soldier's, worn as a soldier. `setOutfit` hides a kit's belt pieces under another outfit only for a kit that still
+  starts from the soldier's (the crews' and civilians', stage 2); a kit from the blank person shows what it carries.
+- **A knife of his own** (operator/kitGear.js `wearKitGear`, public/library/tables/kit.json `ownKnife`): a kit from the
+  blank person with a knife wears the library's dagger (kit/weapons/dagger) in its scabbard (kit/weapons/scabbard, at a
+  dagger's length) at his right hip, black lacquer beside a katana (`lacquerWith`: the samurai's tanto); the knight's
+  longsword's scabbard stays at his left. While the knife is in his hand the dagger's blade is out of its scabbard
+  (`holdKnife`; `kitGear.ownKnife`).
+- **A pistol of his own** (ai/agentKit.js `PISTOLS`, `HOLSTERS`; kit.json `pistols`, `holsters`; the kit's gear
+  `pistol`, `holster`, kept by `normalizeGear` only when not the default): on a kit from the blank person,
+  `OperatorFigure.setPistolLook` draws the pistol's library object in place of the 9 mm (in the pistol's own frame,
+  rifle-local: `RL_BASIS`), in his holster and in his hand; `setLoadout` hangs his holster's object where the pistol
+  rides at his right hip (`holstered()`, `loParts.ownHolster`). The soldier's thigh holster box stays the soldier's.
+  The Rig's Kit panel offers both under the hand weapons when his kit is the blank person's with a pistol.
+- **The pirate** (public/examples/agents/pirate.agent.json): his flintlock (`gear.pistol: 'flintlock'`) in a leather
+  holster on his belt (`gear.holster: 'belt'`), his sabre, belt, earrings and cocked hat; his archetype still the
+  soldier's for his skills and clips.
+- **New library objects**, made by scripts/bakeWornGear.mjs from numbers (`node scripts/bakeWornGear.mjs flintlock
+  holster`): kit/weapons/flintlock (walnut stock, steel barrel, the lock, brass guard, butt cap and muzzle ring, the
+  ramrod) and kit/tools/holster (the leather pocket, its welt, a brass tip, the belt loop), both authored in the pistol's
+  frame (x along the barrel, y up, the grip where the 9 mm's is).
+- **The look bench**: rig-soldier, rig-knight, rig-samurai and rig-pirate (src/files/rules/lookBench.json; the pirate
+  from his right, his holster).
+
+Left for later stages: the other archetypes (magician, kung-fu fighter, ninja, legionary, phalangite, horse archer),
+the frigate's and the guns' crews and the city's civilians, with their AI loads kept (stage 2), and a squad's soldiers
+without looks of their own (painted in the uniform for their side's colour); old saves without a base read as the blank
+person with their archetype's kit (stage 3). Limits accepted: [known limitations](../known-limitations.md#people).
+Tests: test/rebase.test.js.
 
 ### Cut cloth
 

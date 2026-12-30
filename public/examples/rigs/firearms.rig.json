@@ -176,6 +176,33 @@
         }
       }
     },
+    "flintlock": {
+      "id": "flintlock",
+      "label": "Flintlock pistol (a muzzle-loader, the 1700s)",
+      "object": "kit/weapons/flintlock",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "drawnBy": "figure",
+      "note": "The pirate’s pistol (WP-REBASE: ai/agentKit.js PISTOLS, operator/rig.js setPistolLook draws it on the figure). A smoothbore muzzle-loader: one .54 ball, then a long reload. Its numbers here (WP-SIDEARM); in a fight a kit’s pistol look still fires as the loadout’s pistol (docs/engine/known-limitations.md).",
+      "tuning": {
+        "group": {"value":"Firearms","note":"The Agent tab’s group it is listed under"},
+        "hands": {"value":1,"unit":"hands","min":1,"max":2,"step":1,"note":"Two: a paralysed arm takes it to a one-handed grip, weaker"},
+        "zero": {"value":15,"unit":"m","min":5,"max":1000,"step":5,"note":"Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there): a smoothbore’s bead, short"},
+        "loadout.kg": {"value":1.17,"unit":"kg","min":0,"max":40,"step":0.01,"note":"Its weight empty (kg): 1.17 kg, 1.2 kg loaded with its ball and charge (loadout.magKg); his load (ai/loadout.js PRIMARY kg)"},
+        "loadout.magRounds": {"value":1,"unit":"rounds","min":1,"max":200,"step":1,"note":"A muzzle-loader: one shot, then loaded again from the muzzle (ai/loadout.js mag.rounds)"},
+        "loadout.magKg": {"value":0.03,"unit":"kg","min":0,"max":10,"step":0.01,"note":"One shot’s ball, patch and powder charge (a paper cartridge, ~30 g): his load (ai/loadout.js mag.kg)"},
+        "loadout.mags": {"value":12,"unit":"magazines","min":0,"max":40,"step":1,"note":"Cartridges (ball and charge) in his pouch"},
+        "loadout.burst": {"value":1,"unit":"rounds","min":1,"max":30,"step":1,"note":"Rounds in the AI’s burst: one"},
+        "loadout.reload": {"value":6,"unit":"×","min":0.2,"max":10,"step":0.05,"note":"Its reload, × a magazine change (2.8 s): ~17 s to bite the cartridge, prime the pan, pour the charge, ram the ball and cock it"},
+        "wound.dmg": {"value":0.85,"unit":"×","min":0,"max":5,"step":0.01,"note":"What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg): a heavy soft ball, slow"},
+        "wound.pen": {"value":0.01,"min":0,"max":1,"step":0.01,"note":"How often it gets through a plate (0..1): soft lead at 250 m/s, hardly"},
+        "wound.penHelmet": {"value":0.25,"min":0,"max":1,"step":0.01,"note":"How often it gets through a helmet (0..1)"},
+        "wound.bleed": {"value":1.25,"unit":"×","min":0,"max":5,"step":0.05,"note":"How much the wound bleeds, × a rifle wound’s: a wide hole"}
+      },
+      "munitions": {
+        "flintlock": {"label":".54 lead round ball (14 g) from a flintlock pistol","kind":"round","calibre":0.0137,"mass":0.014,"v0":250,"energy":437,"drag":{"bc":0.06},"note":"v0 and energy at the muzzle (sim/wounds.js BALLISTICS: what it hits, its ricochets, the report; subsonic: no crack); mass and drag.bc its flight (sim/bulletFlight.js, G1: a round ball sheds its speed fast)"}
+      }
+    },
     "rifle": {
       "id": "rifle",
       "label": "Rifle (5.56 mm)",

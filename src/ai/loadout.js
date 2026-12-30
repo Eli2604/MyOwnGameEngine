@@ -60,6 +60,9 @@ export const PRIMARY = {
   shotgun: { label: 'Pump shotgun (12 gauge)', kg: 0, mag: null, mags: 0, arms: 'shotgun', loadout: 'shotgun', rig: 'shotgun' },
   marksman: { label: 'Marksman rifle (7.62 mm, scoped)', kg: 0, mag: null, mags: 0, arms: 'marksman', loadout: 'marksman', rig: 'marksman' },
   pistol: { label: 'Pistol (9 mm) only', kg: 0, mag: null, mags: 0, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
+  // the pirate's flintlock (WP-REBASE's look, WP-SIDEARM's rig firearms#flintlock: one .54 ball, a long reload); held and
+  // fought as the pistol (arms, the figure's rig: docs/engine/known-limitations.md)
+  flintlock: { label: 'Flintlock pistol (one shot, a long reload)', kg: 0, mag: null, mags: 0, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
   flamer: { label: 'Flame gun (tanks on the back, filled)', kg: HANDLING.torch.mass, mag: null, mags: 0, arms: null, loadout: 'torch', rig: 'torch' },
   none: { label: 'None (hand-to-hand)', kg: 0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed' },
   // swords (ai/soldier.js swordFight; held by a figure made bare-handed: operator/rig.js setSword)

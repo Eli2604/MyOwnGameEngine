@@ -32,6 +32,10 @@ fights.
 
 - The outfits are pieces on the bones over the one sculpt (`OperatorFigure.setOutfit`): the uniform is recoloured
   (the shader's `uCloth`) and the soldier's carrier, helmet and pack are taken off.
+- The knight, the king and the samurai are built from the blank person with their own kit (WP-REBASE, FEAT-274: their
+  kits' `base: 'person'`; their belts their outfit's or none, their knife a dagger in its scabbard at the belt, none of
+  the soldier's webbing); their skills, styles and clips as they were. The soldier's kit is his own load:
+  [built from the blank person](clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
 
 **Use:** the squad model's *Deployed as* sets a team's archetype; each man can be another in the Men list
 (*Deployed as*). In the Rig: the **Skills** tab's *Deployed as* (kit, outfit and preset skill tree).
