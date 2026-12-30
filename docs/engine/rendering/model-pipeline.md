@@ -46,13 +46,13 @@ A 16-bit point within half a step of a millimetre is read as on it (`readGlbMesh
 
 ## Detail baked into the lighter rungs
 
-A lighter rung keeps the full mesh's look in maps baked from it ([FEAT-464](../../plans/PLAN.md#feat-464), `objects/lodBake.js`; its numbers in `src/files/rules/lodBake.json`). When a ladder is made (`objects/library.js saveLod`, by the Objects editor and by this script; `bake.onMake`), each made rung gets:
+A lighter rung keeps the full mesh's look in maps baked from it ([FEAT-464](../../plans/PLAN.md#feat-464), `objects/lodBake.js`; its numbers in `src/files/rules/lodBake.json`). When this script makes a ladder (`bake.onMake`), or makes one again with `--bake` (`objects/library.js saveLod`'s `bake` option), each made rung gets (the Objects editor's own ladders are not baked: a bake takes 20–40 s an object, and a ladder made again there drops its maps until `--bake` runs again):
 
 - **An atlas** of its own on a second uv (`uv1`, written as glTF's `TEXCOORD_1`; its first uv, the tiled maps' and the looks', is kept): the rung unwrapped 'smart' (`objects/uv.js`), its charts at one scale (`uvScale`: metres a uv unit).
 - **Three PNGs beside its .glb** (`lod1.normal.png`, `lod1.orh.png`, `lod1.color.png`), `bake.size` per rung (512 the first, 256 after; a billboard's 256): for each texel a ray from the rung's surface along its normal, from `cageOffset` out to `rayDistance` past it (shares of the object's size), sphere-traced to the full mesh (no cage mesh of its own); else the nearest point.
   - **normal**: the full mesh's normal in the rung's tangent space (three.js's frame without tangents, as `objects/bake.js`);
   - **orh**: R its ambient occlusion (`ao`: rays over the hemisphere), G its roughness (the worn edges' where they are), B its height over the rung (0.5 on it, ±`cageOffset`);
-  - **color**: its colour (the region's colour × the vertex colour; its image where one is decoded: the Objects editor), A the edge decals' wear (the part's **Edge decals** layers, [materials](materials.md#edge-decals), their strips' atlas baked in: colour, roughness and relief). A billboard's: its card seen head on, A its cover (cut out).
+  - **color**: its colour (the region's colour × the vertex colour; its image map where one is decoded, in a browser), A the edge decals' wear (the part's **Edge decals** layers, [materials](materials.md#edge-decals), their strips' atlas baked in: colour, roughness and relief). A billboard's: its card seen head on, A its cover (cut out).
 - **Its level's record** (`lod.levels[k].bake`: `{ size, normal, orh, color, uvScale, height, cutout? }`), the files in the entry and the index.
 
 `--bake` makes each code-made ladder again (its recipes and thresholds; a ladder with a locked level, made by hand or imported, is kept as it is) with its maps; `--only a,b --bake` bakes those again even when they have them. It takes about 20–40 s an object. The baked maps are not part of the thumbnail (it is the full mesh's). How the rungs draw them: [materials, detail by rung](materials.md#detail-by-rung).

@@ -3630,10 +3630,6 @@ export const CHECKS = {
         'The building\'s brick from up close to far: layered near, flat with bricks mid, a brick wall far, without a visible line where it changes.',
         'Then the same with ?gpu=webgpu (WebGPU): the same three looks; say where they differ.'],
       answer: 'Does the detail fall off by distance without a visible jump (the wall\'s bricks, the crate\'s worn edges, the building)? Do the far crate\'s colour and wear hold? Same on WebGPU?', state: 'waiting' },
-    { wp: 'WP-LODBAKE', title: 'Baking a ladder in the Objects editor', link: '/?mode=objects',
-      steps: ['In 📦 Objects open the Wooden crate (props › containers); its Levels: lod1, lod2. Make the levels again (the Levels node, its make button): it takes a few seconds longer (the bake), then lod1.normal.png, .orh.png and .color.png are among its files.',
-        'Look at lod1 and lod2 on the stage: the lighter rungs keep the boards\' worn edges and shading of the full crate.'],
-      answer: 'Are the lighter rungs\' maps made with the ladder, and do the rungs keep the full crate\'s look?', state: 'waiting' },
   ],
   // ---- tack on animals (WP-TACK, round 383)
   'FEAT-461': [

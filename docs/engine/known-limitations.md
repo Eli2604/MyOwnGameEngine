@@ -703,7 +703,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   `bake.cageOffset`) and fall back to the nearest point of the full mesh; detail deeper than `rayDistance` or a rung far
   off the full mesh (a dropped part) is lost or smeared. (WP-LODBAKE)
 - **The colour from the script is the region's colour**: `scripts/optimizeModels.mjs` (node) decodes no images, so a
-  full mesh's image maps are baked only when the ladder is made in the Objects editor. (WP-LODBAKE)
+  full mesh's image maps are not in the baked colour (its region colours and vertex colours are). (WP-LODBAKE)
+- **The Objects editor does not bake**: a ladder made or made again there has no baked maps (its old ones are dropped)
+  until `node scripts/optimizeModels.mjs --bake --only <id>` runs. (WP-LODBAKE)
 - **A billboard's card is baked from one direction** (its card's normal); its back shows the same. (WP-LODBAKE)
 - **A ladder with a locked level** (made by hand or imported) is not baked again by `--bake`. (WP-LODBAKE)
 - **The vehicles' lighter rungs** (render/objectFiles.js) draw their baked maps on a clone of the material, which the

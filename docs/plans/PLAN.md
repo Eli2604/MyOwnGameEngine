@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 827 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 826 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -4414,10 +4414,6 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - The building's brick from up close to far: layered near, flat with bricks mid, a brick wall far, without a visible line where it changes.
    - Then the same with ?gpu=webgpu (WebGPU): the same three looks; say where they differ.
    - **Answer:** Does the detail fall off by distance without a visible jump (the wall's bricks, the crate's worn edges, the building)? Do the far crate's colour and wear hold? Same on WebGPU?
-827. <a id="check-feat-464-2"></a>**Baking a ladder in the Objects editor** · [FEAT-464](#feat-464) · WP-LODBAKE — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
-   - In 📦 Objects open the Wooden crate (props › containers); its Levels: lod1, lod2. Make the levels again (the Levels node, its make button): it takes a few seconds longer (the bake), then lod1.normal.png, .orh.png and .color.png are among its files.
-   - Look at lod1 and lod2 on the stage: the lighter rungs keep the boards' worn edges and shading of the full crate.
-   - **Answer:** Are the lighter rungs' maps made with the ladder, and do the rungs keep the full crate's look?
 
 ## The round in progress
 
