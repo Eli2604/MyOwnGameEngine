@@ -9,9 +9,11 @@
  *     "format": "fireSim.scene", "version": 1,
  *     "id": "suvTrack",                    the example's key (?scenario=…); a scene of your own: none
  *     "name": "…", "description": "…",
- *     "start": { "as": "environment" | "movie" | "edit", "walk": false, "zone": null },
+ *     "start": { "as": "environment" | "movie" | "edit", "walk": false, "zone": null, "story": null },
  *                                          how it starts by default (startOf): played as a place
- *                                          (walk: walking in it), its movie played, or opened to edit
+ *                                          (walk: walking in it), its movie played, or opened to edit;
+ *                                          story: a storyline of its library (its id or name) run as it
+ *                                          starts in Play (WP-MOVIESCENE: editor/fileMenu.js play)
  *     "scene": { world, weather, timeScale, view, objects | zones + startZone, places, … }
  *                                          the scene's description: the
  *                                          engine's models (src/models/index.js MODELS) with their
@@ -42,6 +44,7 @@ import { playsFilm } from '../cinema/filmKinds.js';
 import { citiesSaved } from '../models/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
 import { normalizeCableNodesInScene } from '../models/cableData.js';
+import { rebasePeople } from '../ai/oldKits.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -74,12 +77,14 @@ export function defaultStart(scene) {
   return { as: 'environment' };
 }
 
-/** A file's start, made sound: { as, walk, zone }. */
+/** A file's start, made sound: { as, walk, zone, story } (zone and story only when given). */
 export function startOf(file) {
   const s = file?.start ?? {};
   const as = START_MODES.includes(s.as) ? s.as : defaultStart(file?.scene).as;
   const o = { as, walk: !!s.walk };
   if (typeof s.zone === 'string' && s.zone) o.zone = s.zone;
+  // (WP-MOVIESCENE: the storyline run as it starts in Play, a story of its library by id or name)
+  if (typeof s.story === 'string' && s.story) o.story = s.story;
   return o;
 }
 
@@ -110,7 +115,7 @@ export function toSceneFile(scene, opts = {}) {
   f.name = s.name ?? 'Untitled scene';
   if (s.description) f.description = s.description;
   const st = startOf({ start: { ...defaultStart(s), ...(opts.start ?? {}) }, scene: s });
-  f.start = { as: st.as, ...(st.walk ? { walk: true } : {}), ...(st.zone ? { zone: st.zone } : {}) };
+  f.start = { as: st.as, ...(st.walk ? { walk: true } : {}), ...(st.zone ? { zone: st.zone } : {}), ...(st.story ? { story: st.story } : {}) };
   f.scene = s;
   const lib = opts.library && libraryEmpty(opts.library) ? null : opts.library;
   if (lib) f.library = clone(lib);
@@ -161,6 +166,10 @@ export function readSceneFile(text) {
   } else if (!isSceneDesc(d.scene)) throw new Error('Not a scene file (no world and objects, nor places)');
   // (cables as files in the world are read in their canonical form: path nodes, hooks, strands)
   if (d.scene) normalizeCableNodesInScene(d.scene);
+  // (an old file's people, their kits naming no base, read as the blank person with their own kit or as the soldier they
+  // are, once: FEAT-274 WP-REBASE stage 3, ai/oldKits.js; its squads' men, its agents placed, its groups' and library's)
+  if (d.scene) rebasePeople(d.scene);
+  if (d.library) rebasePeople(d.library);
   return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
 }
 

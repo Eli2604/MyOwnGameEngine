@@ -1,0 +1,32 @@
+{
+ "format": "fireSim.wolfPack",
+ "version": 1,
+ "note": "A wolf pack, the predator, and its prey's flight (sim/animalLife.js wildDogStep and wildThreat; moved here from the code unchanged, WP-GROUPFLOW2) and its moments as the Groups editor shows them read-only as a graph (ai/groupFlowPresets.js wolvesFlow). range (m round the den it roams), shy (m: a man this near and it is off; asleep: sleepyShy × that), fear (s it keeps off), howlEvery [s, s more at most] between the pack's howls at dusk and night, hunt (its rhythm's hunt above this: the pack hunts), preyReach (× range: the nearest hoofed beast this far from the den is the prey), preyFor (s before the leader picks again), gallopAt (m from the prey: all at a gallop, before it in file behind the leader), file (m apart in the file), bite (m: at it, biting), pullDown (s of bites before it is pulled down), rest (its rhythm's activity under this: resting by the den), roam (× range: how far the leader's next goal), roamFor (s before a new goal), preyFlees (× its fleeAt: a hunting wolf this near and the herd runs). stages: the pack's moments in order, each with the label the graph shows and what happens there, in words. driver: 'code' only (WP-GROUPFLOW3): the pack has no state of its own to run from a graph: each wolf picks each turn by its priorities (a man near, asleep, the howl, the hunt, rest, roam), the wolves of one pack in different moments; the graph shows and watches it.",
+ "driver": "code",
+ "wolves": {
+  "range": 70,
+  "shy": 28,
+  "sleepyShy": 0.4,
+  "fear": 15,
+  "howlEvery": [45, 90],
+  "hunt": 0.5,
+  "preyReach": 1.6,
+  "preyFor": 30,
+  "gallopAt": 30,
+  "file": 2.2,
+  "bite": 1.4,
+  "pullDown": 5,
+  "rest": 0.5,
+  "roam": 0.6,
+  "roamFor": 40,
+  "preyFlees": 1.3
+ },
+ "stages": [
+  { "id": "den", "label": "Lying up at the den", "does": "by day (their rhythm: asleep), curled round the den" },
+  { "id": "howl", "label": "The howl", "does": "at dusk and night, gathered: the leader starts, the others join in" },
+  { "id": "roam", "label": "Roaming the range", "does": "active: in file behind the leader at a trot, to a spot of the range and on" },
+  { "id": "hunt", "label": "The hunt", "does": "their hunting hours: the leader picks the nearest hoofed beast, the others follow it in; close, all at a gallop; the herd runs from them" },
+  { "id": "kill", "label": "At the prey", "does": "at it, biting; held a few seconds, it is pulled down" },
+  { "id": "off", "label": "Off from a man", "does": "shy: a man come close and they are off, a while" }
+ ]
+}

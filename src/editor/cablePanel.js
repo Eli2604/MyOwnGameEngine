@@ -1,19 +1,43 @@
 /**
  * Cable Properties folders in Edit world:
+ *  - Links: the objects its nodes are attached or hooked to (the 🔌 Cable tool links them: WP-CABLEUX).
  *  - Hooks: each path node's hook (anchor, load kg, object, free) and a remove action (FEAT-407).
- *  - All cables (width & profile): edit every cable in the scene in one undo step (FEAT-403).
+ *  - Many cables at once: width, diameter, kind, profile, material, colour, slack of all the scene's cables,
+ *    those of this one's kind or those ticked, in one undo step (FEAT-403, WP-CABLES3).
+ *  - 🪝 Hooks in the view: click on the cable to hook it there, on a hook to take it off (FEAT-407; the
+ *    🔌 Cable tool's armOnCable); each node 📎 attached to an object by a click, let go, or held along to the
+ *    next (a segment, FEAT-404); each strand hanging (its slack, length, coil: FEAT-398).
  * The controls use the shared commands in models/cableCommands.js, so the model, scene file and
  * simulation stay in one form.
  */
-import { CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
-import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode } from '../models/cableCommands.js';
-import { sceneObjectList, resolveCableSources, cableNodeKind } from '../models/cableSources.js';
+import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
+import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode, detachCablePoint, setCableSegment, setCableHang } from '../models/cableCommands.js';
+import { SHAPE_RULES } from '../models/cableShapes.js';
+import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject } from '../models/cableSources.js';
+
+/** The names of the objects a cable's nodes are attached or hooked to, in path order, each once. */
+export function cableLinks(scene, ob) {
+  const out = [];
+  for (const s of ob?.cable?.strands ?? [])
+    for (const n of s?.path ?? []) {
+      const ref = n.attach?.object ?? n.source?.object ?? (n.hook?.type === 'object' ? n.hook.object : undefined);
+      if (ref == null) continue;
+      const t = findSceneObject(scene, ref);
+      const name = t ? t.params?.name || t.name || t.type : String(ref);
+      if (!out.includes(name)) out.push(name);
+    }
+  return out;
+}
 
 export function cableFolder(ed, gui, ob, change) {
   const C = ed.ctx;
   const S = C.scene;
   const h = S.world?.h ?? C.sim?.world?.h ?? 0.25;
   const strands = ob.cable?.strands ?? [];
+
+  // ---------------- what it links (the 🔌 Cable tool's attach nodes: WP-CABLEUX) ----------------
+  const linked = cableLinks(S, ob);
+  gui.add({ links: linked.length ? linked.join(' ↔ ') : 'Nothing (anchored points only)' }, 'links').name('Links').disable();
 
   // ---------------- strands of this cable ----------------
   const fStrand = gui.addFolder('Strands');
@@ -42,6 +66,38 @@ export function cableFolder(ed, gui, ob, change) {
     } catch (err) { ed.setHint(`Strand: ${err?.message ?? err}`); }
   } };
   fStrand.add(adder, 'add').name('Add strand (copy last)');
+  // (each strand hanging in its catenary between its anchors, or one end free: FEAT-398)
+  strands.forEach((st, k) => {
+    // (the values held here; written when let go: one undo step each)
+    const hg = { on: !!st.hang, slack: st.hang?.slack ?? SHAPE_RULES.hang.slack, length: st.hang?.length ?? 0, coil: !!st.hang?.coil };
+    const fh = fStrand.addFolder(`Strand ${k + 1}: hanging`);
+    fh.add(hg, 'on').name('Hangs (catenary between its anchors)').onFinishChange((v) => setHangOf(k, v ? {} : false));
+    if (st.hang) {
+      fh.add(hg, 'slack', 0, 1, 0.01).name('Slack (a share of each span)').onFinishChange((v) => setHangOf(k, { slack: v }));
+      fh.add(hg, 'length', 0, 200, 0.1).name('Length (m; one end free; 0: as laid)').onFinishChange((v) => setHangOf(k, v > 0 ? { length: v } : { length: undefined }));
+      fh.add(hg, 'coil').name('The rest coiled at its foot').onFinishChange((v) => setHangOf(k, { coil: !!v }));
+    }
+  });
+  function setHangOf(k, patch) {
+    try {
+      if (patch === false) setCableHang(ob, { strand: k, hang: false });
+      else {
+        const was = ob.cable.strands[k]?.hang ?? {};
+        const next = { ...was, ...patch };
+        if (patch.length === undefined && 'length' in patch) delete next.length;
+        setCableHang(ob, { strand: k, hang: next });
+        if (!next.length) delete ob.cable.strands[k].hang.length;
+      }
+      change();
+    } catch (err) { ed.setHint(`Hang: ${err?.message ?? err}`); }
+  }
+
+  // ---------------- 🪝 hooks in the view (FEAT-407) ----------------
+  const fv = gui.addFolder('🪝 Hooks in the view');
+  const hv = { type: 'anchor', load: SHAPE_RULES.hooks.load };
+  fv.add(hv, 'type', ['anchor', 'load', 'free']).name('A new hook');
+  fv.add(hv, 'load', 0, 100000, 1).name('Its load (kg)');
+  fv.add({ go: () => ed.cable?.armOnCable(ob, 'hook', { type: hv.type, load: hv.load }) }, 'go').name('🪝 Click on the cable to hook it (a hook: off) · Esc: done');
 
   // ---------------- cable operations: split and Blender import ----------------
   const fOps = gui.addFolder('Cable operations');
@@ -174,6 +230,14 @@ export function cableFolder(ed, gui, ob, change) {
         },
       };
       if (node.hook) row.add(act, 'remove').name('Remove hook');
+      // (FEAT-404: attached to an object by a click, let go of it, or held along to the next node)
+      row.add({ go: () => ed.cable?.armOnCable(ob, 'attach', { strand: k, index: i }) }, 'go').name('📎 Attach to an object (click it)');
+      if (node.attach || node.source?.type === 'attach' || node.hook?.type === 'object')
+        row.add({ go: () => { try { detachCablePoint(ob, { strand: k, point: i }, h); change(); } catch (err) { ed.setHint(`Attach: ${err?.message ?? err}`); } } }, 'go').name('Let go of its object');
+      if (i < path.length - 1 && !strands[k].hang) {
+        const seg = { get on() { return !!node.segment; }, set on(v) { try { setCableSegment(ob, { strand: k, point: i, on: v }, h); change(); } catch (err) { ed.setHint(`Segment: ${err?.message ?? err}`); } } };
+        row.add(seg, 'on').name('Held along to the next node (segment)');
+      }
       if (path.length > 2) {
         const rmPt = { remove: () => {
           try {
@@ -188,47 +252,55 @@ export function cableFolder(ed, gui, ob, change) {
   }
   if (!rows) fh.add({ note: 'No path nodes.' }, 'note').name('').disable();
 
-  // ---------------- all cables: width and profile ----------------
-  const cables = sceneObjectList(S).filter((o) => o?.type === 'cable');
-  if (!cables.length) return;
-  const first = cables.find((o) => o !== ob) ?? ob;
-  const fb = gui.addFolder('All cables (width & profile)');
+  // ---------------- many cables at once (FEAT-403): all, the same kind, or those ticked ----------------
+  manyCablesFolder(ed, gui, ob, change);
+}
+
+/** The cables the Many cables folder edits: every cable, those of this one's kind, or those ticked (ed.cableMany). */
+export function manyCables(all, ob, which, ticked) {
+  if (which === 'same kind') return all.filter((o) => (o.params?.kind ?? 'cable') === (ob.params?.kind ?? 'cable'));
+  if (which === 'ticked') return all.filter((o) => o === ob || ticked.has(o));
+  return all;
+}
+
+function manyCablesFolder(ed, gui, ob, change) {
+  const S = ed.ctx.scene;
+  const all = sceneObjectList(S).filter((o) => o?.type === 'cable');
+  if (!all.length) return;
+  ed.cableMany ??= { which: 'all', ticked: new Set() };
+  const M = ed.cableMany;
+  for (const o of [...M.ticked]) if (!all.includes(o)) M.ticked.delete(o);
+  const fb = gui.addFolder('Many cables at once (width, profile, kind…)');
+  const list = () => manyCables(all, ob, M.which, M.ticked);
+  const first = () => list()[0] ?? ob;
   const apply = (patch) => {
     try {
-      editCablesNodes(cables, patch);
+      const r = editCablesNodes(list(), patch);
       change();
+      ed.setHint(`${list().length} cable${list().length === 1 ? '' : 's'}: ${r.length} change${r.length === 1 ? '' : 's'} in one step (undo takes them all back).`);
     } catch (err) {
       ed.setHint(`Cables: ${err?.message ?? err}`);
     }
   };
-  const bulk = {
-    get width() {
-      return first.params?.width ?? 0;
-    },
-    set width(v) {
-      apply({ width: v });
-    },
-    get profile() {
-      return first.params?.profile ?? 'round';
-    },
-    set profile(v) {
-      apply({ profile: v });
-    },
-    get material() {
-      return first.params?.material ?? 'auto';
-    },
-    set material(v) {
-      apply({ material: v });
-    },
-    get colour() {
-      return first.params?.colour ?? '#868b90';
-    },
-    set colour(v) {
-      apply({ colour: v });
-    },
-  };
-  fb.add(bulk, 'width', 0, 0.5, 0.001).name(`Width (m) — ${cables.length} cable${cables.length === 1 ? '' : 's'}`).onFinishChange(change);
-  fb.add(bulk, 'profile', CABLE_PROFILES).name('Drawn profile').onFinishChange(change);
-  fb.add(bulk, 'material', CABLE_MATERIALS).name('Material').onFinishChange(change);
-  fb.addColor(bulk, 'colour').name('Colour').onFinishChange(change);
+  // (the values shown are the first cable's; one is written to them all when let go: one undo step)
+  const F = first().params ?? {};
+  const bulk = { width: F.width ?? 0, diameter: F.diameter ?? 0, kind: F.kind ?? 'cable', profile: F.profile ?? 'round', material: F.material ?? 'auto', colour: F.colour ?? '#868b90', slack: F.slack ?? 0 };
+  const on = (k) => (v) => apply({ [k]: v });
+  fb.add(M, 'which', ['all', 'same kind', 'ticked']).name('Which: all, this one’s kind, or those ticked').onChange(() => ed.redrawProps?.());
+  fb.add({ n: `${list().length} of ${all.length}` }, 'n').name('Cables edited').disable();
+  fb.add(bulk, 'width', 0, 0.5, 0.001).name('Width (m; 0: the diameter)').onFinishChange(on('width'));
+  fb.add(bulk, 'diameter', 0, 0.5, 0.001).name('Diameter (m; 0: the kind’s)').onFinishChange(on('diameter'));
+  fb.add(bulk, 'kind', CABLE_KINDS).name('Kind (the solver’s; the width sizes it)').onFinishChange(on('kind'));
+  fb.add(bulk, 'profile', CABLE_PROFILES).name('Drawn profile').onFinishChange(on('profile'));
+  fb.add(bulk, 'material', CABLE_MATERIALS).name('Material').onFinishChange(on('material'));
+  fb.addColor(bulk, 'colour').name('Colour').onFinishChange(on('colour'));
+  fb.add(bulk, 'slack', 0, 50, 0.05).name('Extra length (slack, m)').onFinishChange(on('slack'));
+  if (M.which === 'ticked') {
+    const ft = fb.addFolder('Tick the cables');
+    for (const o of all.slice(0, SHAPE_RULES.many.list)) {
+      const t = { get on() { return o === ob || M.ticked.has(o); }, set on(v) { if (v) M.ticked.add(o); else M.ticked.delete(o); } };
+      const c = ft.add(t, 'on').name(`${o === ob ? '▸ ' : ''}${o.params?.name ?? 'Cable'} (${o.params?.kind ?? 'cable'})`).onChange(() => ed.redrawProps?.());
+      if (o === ob) c.disable();
+    }
+  }
 }

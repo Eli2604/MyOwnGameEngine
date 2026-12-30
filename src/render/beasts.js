@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
-import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow } from './furShade.js';
+import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow, FUR_VERT_DECL, FUR_FRAG_DECL, furVertTan, furFragLight, furUniforms, WET_GLOSS } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
@@ -10,8 +10,34 @@ import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
 import { groomBare, resolveGroom } from '../sim/groom.js';
 import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
+import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
+import { FUR_CLOSE_GLSL, FC_U, furCloseGlsl, furCloseMaterial, shellPlaces, closeShellCount } from './furClose.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
+import { TACK } from '../sim/animalTack.js';
+import { hoofDigitTemplate, beastDigitState, CREATURE_DIGITS } from './creatureDigits.js';
+import { beastFaceTemplate, beastCreatureFace, creatureFaceLod } from './creatureFace.js';
+
+/**
+ * A hoofed beast's hooves' bones and skin (FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js hoofDigitTemplate): the
+ * pastern and the coffin joint a leg under its bone 3 (the fetlock), its hide and its hooves below the pastern theirs; for
+ * the species of the rules (creatureDigits.json hoof.species), once for each hide and its bones' places (every coat and
+ * variant sharing them). null: none (the others, a figure without the legs' bones).
+ */
+const HOOF_SKIN = new WeakMap(); // the hide's skinIndex array → Map(the bones' places → { digits, hide, plain })
+function hoofDigits(sp, bones, H, P) {
+  if (!CREATURE_DIGITS.hoof.species.includes(sp) || !H?.attributes?.skinIndex) return null;
+  let M = HOOF_SKIN.get(H.attributes.skinIndex.array);
+  if (!M) HOOF_SKIN.set(H.attributes.skinIndex.array, (M = new Map()));
+  const key = JSON.stringify(bones.map((b) => b.pos)) + '|' + (P?.attributes?.skinIndex ? P.attributes.position.array.length : 0);
+  if (M.has(key)) return M.get(key);
+  const geo = (G) => (G?.attributes?.skinIndex ? { position: G.attributes.position.array, skinIndex: G.attributes.skinIndex.array, skinWeight: G.attributes.skinWeight.array } : null);
+  const D = hoofDigitTemplate(bones, { hide: geo(H), plain: geo(P) });
+  const attrs = (x) => (x ? { skinIndex: new THREE.Uint16BufferAttribute(x.skinIndex, 4), skinWeight: new THREE.BufferAttribute(x.skinWeight, 4) } : null);
+  const out = D ? { digits: D, hide: attrs(D.skin.hide), plain: attrs(D.skin.plain) } : null;
+  M.set(key, out);
+  return out;
+}
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -28,7 +54,9 @@ import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf 
  *    the hooves, the tail, the ears; its coat's colours by vertex (a deer's pale rump, a horse's
  *    points, its blaze and socks, a Hereford's white face, a fox's bib), its hair by vertex (aHair:
  *    length, pattern, long: a mane, a tail). The plain parts: hooves, eyes, noses, antlers, horns,
- *    tusks, a horse's saddle, bridle and reins, a caparison, a howdah. Its look by species (the
+ *    tusks, a horse's saddle, bridle and reins, a caparison, a howdah (a horse's saddle, bridle, reins and its knight's
+ *    barding no longer drawn from them: its kit's, render/animalTack.js, FEAT-461 and FEAT-465; the knight's lance and
+ *    shield still the barding variant's, knightArms). Its look by species (the
  *    file's look: the shells of fur, the strands' density, roughness, sheen, curl, bump, how far
  *    the legs fold).
  *  - Its coat drawn: a Holstein's patches and a dapple grey's dapples in the shader; fur as shells
@@ -134,6 +162,49 @@ function variantOf(fig, coatName, male, tack) {
   return fig.data.default;
 }
 
+/**
+ * A knight's lance and shield on his horse (FEAT-465): its figure's barding variant's plain parts on the lance's and the
+ * shield's bones, alone (the barding's cloth and saddle left: its kit's, render/animalTack.js), shared by every knight's
+ * horse of the species and coat. → BufferGeometry (skinned on the figure's bones) or null.
+ */
+const ARMS = new Map();
+function knightArms(sp, coatName) {
+  const fig = beastFigure(sp);
+  if (!fig) return null;
+  const key = `${sp}|${coatName}`;
+  if (ARMS.has(key)) return ARMS.get(key);
+  const keys = Object.keys(fig.data.variants);
+  const vk = keys.find((k) => k.startsWith(coatName + '|') && k.endsWith('|barding')) ?? keys.find((k) => k.endsWith('|barding'));
+  const G = vk ? fig.geometries[fig.data.variants[vk].plain] : null;
+  const on = new Set(['lance', 'shield'].map((n) => fig.bones.findIndex((b) => b.name === n)).filter((k) => k >= 0));
+  let g = null;
+  if (G?.index && G.attributes.skinIndex && on.size) {
+    const si = G.attributes.skinIndex.array, sw = G.attributes.skinWeight.array, I = G.index.array;
+    // (a point's bone: its heaviest)
+    const boneOf = (v) => {
+      let b = -1, w = -1;
+      for (let k = 0; k < 4; k++) if (sw[v * 4 + k] > w) (w = sw[v * 4 + k]), (b = si[v * 4 + k]);
+      return b;
+    };
+    const tris = [];
+    for (let t = 0; t + 2 < I.length; t += 3) if (on.has(boneOf(I[t])) && on.has(boneOf(I[t + 1])) && on.has(boneOf(I[t + 2]))) tris.push(I[t], I[t + 1], I[t + 2]);
+    if (tris.length) {
+      const used = [...new Set(tris)].sort((a, b) => a - b), re = new Map(used.map((v, k) => [v, k]));
+      g = new THREE.BufferGeometry();
+      for (const [n, a] of Object.entries(G.attributes)) {
+        const s = a.itemSize, src = a.array, out = new src.constructor(used.length * s);
+        used.forEach((v, k) => {
+          for (let c = 0; c < s; c++) out[k * s + c] = src[v * s + c];
+        });
+        g.setAttribute(n, n === 'skinIndex' ? new THREE.Uint16BufferAttribute(out instanceof Uint16Array ? out : Uint16Array.from(out), s) : new THREE.BufferAttribute(out, s, a.normalized));
+      }
+      g.setIndex(tris.map((v) => re.get(v)));
+    }
+  }
+  ARMS.set(key, g);
+  return g;
+}
+
 const TEMPLATES = new Map();
 const asGeometry = (G, instanced) => {
   const g = instanced ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
@@ -172,12 +243,18 @@ function template(sp, coatName, male, tack) {
   // (a coat with no fur, an elephant's hide: one shell, the hide itself, at every level; FEAT-322)
   const bare = coatIsBare(fig.entry, coatName);
   const shells = bare ? 1 : look.shells ?? 4;
-  const aShell = new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, k) => k / Math.max(1, shells - 1)), 1);
+  // (WP-FURCLOSE2: more shells between them close up, the first `shells` as they were: render/furClose.js shellPlaces)
+  const aShell = new THREE.InstancedBufferAttribute(shellPlaces(shells), 1);
   // (its kind's groom over the hide, WP-FUR: each region's length, density, tip and the way it lies, from its coat in its entry)
   const KG = beastKindGroom(sp, coatName, fig, H);
   hideAttrs.aKindG = KG.groom;
   hideAttrs.aKindF = KG.flow;
-  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1].map((n) => {
+  // (its hooves' bones: the pastern and the coffin joint, the hide below the pastern on them; WP-CREATUREDIGITS)
+  const bones = fig.bones.map((b, k) => ({ name: b.name, parent: b.parent, pos: V.bones?.[k] ?? b.pos }));
+  const HD = hoofDigits(sp, bones, H, P);
+  if (HD?.hide) (hideAttrs.skinIndex = HD.hide.skinIndex), (hideAttrs.skinWeight = HD.hide.skinWeight);
+  // (a fourth, the close rung's: every shell, those between too; F.setClose)
+  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1, closeShellCount(shells)].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
     for (const [k, v] of Object.entries(hideAttrs)) g.setAttribute(k, v);
     g.setAttribute('aShell', aShell);
@@ -186,16 +263,24 @@ function template(sp, coatName, male, tack) {
     return g;
   });
   const plainGeo = asGeometry(P, false);
+  if (HD?.plain) plainGeo.setAttribute('skinIndex', HD.plain.skinIndex), plainGeo.setAttribute('skinWeight', HD.plain.skinWeight);
+  // (WP-ANIMALHEADS2: its face found on it, its plain eyes and nostrils on bones of their own after the hooves': its close
+  // face drawn over them at the close rungs, render/creatureFace.js; a species without face data none)
+  const allBones = [...bones, ...(HD ? HD.digits.bones.map((b) => ({ name: b.name, parent: b.parent, pos: b.pos })) : [])];
+  const face = beastFaceTemplate(sp, allBones, plainGeo, H);
   const sphere = new THREE.Sphere(new THREE.Vector3(...V.sphere.center), V.sphere.radius);
   for (const g of [...lods, plainGeo]) g.boundingSphere = sphere;
   T = {
     sp,
     s: fig.data.s,
     B: look,
-    bones: fig.bones.map((b, k) => ({ name: b.name, parent: b.parent, pos: V.bones?.[k] ?? b.pos })),
+    // (the hooves' bones after the figure's: its skin's indices past them, render/creatureDigits.js)
+    bones: [...allBones, ...(face?.bones ?? [])],
+    face,
+    hoof: HD?.digits ?? null,
     lods,
     plainGeo,
-    hideMat: hideMaterial(look, coat),
+    hideMat: hideMaterial(look, coat, sp),
     plainMat: plainMaterial(),
     radius: V.radius,
     seats: V.seats ?? null,
@@ -226,11 +311,14 @@ function beastKindGroom(sp, coatName, fig, H, own = null) {
   const C = fig.entry?.coats ?? {};
   const c = C[coatName] ?? Object.values(C)[0];
   const M = beastGroom(c?.groom ?? null, fig.entry?.groomFlow ?? null, own);
-  const regions = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }).regions;
+  const RG = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }), regions = RG.regions;
   const flows = kindFlows(M.flow);
   const A = H.attributes, n = A.position.array.length / 3;
   const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
   const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
+  // (WP-FURBRUSH, the user's 657: its painted zones at each vertex's bind point, the hide's own frame)
+  const Z = coatZones(RG.zones), P = A.position.array;
+  if (Z) (src.zones = Z), (src.rest = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
   const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
   const G = M.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
   return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
@@ -295,8 +383,51 @@ transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * 
 /** The shells hanging (after BEAST_HAIR_OFFSET; the colour pass's and the shadow's). */
 const BEAST_HAIR_DROOP = `transformed.y -= aShell * aShell * hairL * (${gl(HS.droop[0])} + ${gl(HS.droop[1])} * aHair.z);`;
 
-/** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
-function hideMaterial(B, coat) {
+/**
+ * The hide's highlight along the strand by species (WP-ONELOOK, FEAT-469; rules fur.json hideKK: the other coats' lobes,
+ * render/furShade.js FUR_FRAG_LIGHT, its sharpness, the white lobe, the tinted one, the backlight).
+ */
+export const HIDE_KK = FUR_RULES.hideKK;
+export const hideKK = (sp) => HIDE_KK[sp] ?? HIDE_KK.default;
+const gl3 = (x) => x.toFixed(3);
+/**
+ * WP-ANIMALHEADS (FEAT-470): a sleek coat's relief (fur.json hideShell.relief) as its height's slope in the hide's rest frame:
+ * vnD a value noise and its derivative (vn's own cells and curve), beastReliefG(p, fp, hair) the swell's, the lie's and the
+ * veins' slopes summed (each faded out where it is finer than a pixel, fp the rest point's change a pixel), carried to the
+ * screen by the rest point's derivatives (smooth across a triangle), not by dFdx of the height (one value each 2×2 pixels).
+ * Its WebGPU port: render/tslBeastShell.js reliefGrad.
+ */
+const RELIEF = HS.relief;
+const RELIEF_GLSL = `vec4 vnD(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+  float a = fh(i), b = fh(i + vec3(1, 0, 0)), c = fh(i + vec3(0, 1, 0)), d = fh(i + vec3(1, 1, 0));
+  float e = fh(i + vec3(0, 0, 1)), f1 = fh(i + vec3(1, 0, 1)), g = fh(i + vec3(0, 1, 1)), h1 = fh(i + vec3(1, 1, 1));
+  float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f1, k7 = -a + b + c - d + e - f1 - g + h1;
+  float v = a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z;
+  return vec4(v, du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
+}
+vec3 beastReliefG(vec3 p, float fp, float hair) {
+  #define RAA(f) (1.0 - smoothstep(${gl(RELIEF.aa[0])}, ${gl(RELIEF.aa[1])}, (f) * fp))
+  vec4 s = vnD(p * ${gl(RELIEF.swell[1])});
+  vec3 G = ${gl(RELIEF.swell[0] * RELIEF.swell[1])} * s.yzw * RAA(${gl(RELIEF.swell[1])});
+  vec3 lf = vec3(${gl(RELIEF.lie[1])}, ${gl(RELIEF.lie[2])}, ${gl(RELIEF.lie[1])});
+  vec4 l = vnD(p * lf);
+  G += ${gl(RELIEF.lie[0])} * lf * l.yzw * RAA(${gl(Math.max(RELIEF.lie[1], RELIEF.lie[2]))});
+  vec3 vf = vec3(${gl(RELIEF.vein[1])}, ${gl(RELIEF.vein[2])}, ${gl(RELIEF.vein[1])});
+  vec4 v = vnD(p * vf);
+  float x = v.x - 0.5, t = clamp(abs(x) / ${gl(RELIEF.vein[3])}, 0.0, 1.0);
+  G -= ${gl(RELIEF.vein[0])} * (6.0 * t * (1.0 - t) / ${gl(RELIEF.vein[3])}) * sign(x) * vf * v.yzw * step(hair, ${gl(RELIEF.vein[4])}) * RAA(${gl(+(Math.max(RELIEF.vein[1], RELIEF.vein[2]) / RELIEF.vein[3]).toFixed(3))});
+  #undef RAA
+  return G;
+}`;
+
+/**
+ * The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples; the
+ * sheen and (WP-ONELOOK) the highlight along the strand, its species' lobes (hideKK), faded to fur.json hideKK.far where
+ * the strands are finer than a pixel.
+ */
+function hideMaterial(B, coat, sp = null) {
   const sheen = B.sheen ?? 0.5;
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: B.rough, sheen, sheenRoughness: 0.45, sheenColor: new THREE.Color(...coat.base).lerp(new THREE.Color(1, 0.95, 0.85), 0.55) });
   m.userData.U = null;
@@ -309,13 +440,17 @@ function hideMaterial(B, coat) {
     uTime: { value: 0 },
     // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
     uCoatWx: CREATURE_WX,
+    // (WP-ONELOOK: the highlight along the strand, its species' lobes; uFurWx and uFurRime unused here: its wet is uCoatWx's)
+    ...furUniforms(hideKK(sp)),
   };
   // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
   // (its uniforms, read by its WebGPU port too: render/tslBeastShell.js beastShellNode, WP-BEASTSHELL)
+  // (WP-FURCLOSE2: the close strands' soft edges, alpha to coverage where there are samples: render/furClose.js)
+  furCloseMaterial(m);
   patchShader(m, 'beasts:1257', function (sh) {
-    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
+    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF, FC_U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL + '\n' + FUR_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -326,6 +461,8 @@ vHair = aHair;
 vKindG = aKindG;
 ${BEAST_HAIR_OFFSET}
 ${BEAST_HAIR_DROOP}
+// (WP-ONELOOK: the strand's way for its highlight, out along the normal and its kind's flow, skinned: render/furShade.js)
+${furVertTan(`normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}`)}
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
 transformed.x += aShell * aHair.z * aHair.x * ${gl(HS.sway.k)} * sin(uTime * ${gl(HS.sway.speed)} + position.z * ${gl(HS.sway.z)} + position.y * ${gl(HS.sway.y)});`,
       );
@@ -347,7 +484,9 @@ varying vec3 vFP;
 varying vec3 vHair;
 varying vec4 vKindG;
 float beastCover = 0.0;
+${FUR_FRAG_DECL}
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+${FUR_CLOSE_GLSL}
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -363,7 +502,8 @@ float worley(vec3 p) {
     d = min(d, dot(r, r));
   }
   return sqrt(d);
-}`,
+}
+${RELIEF_GLSL}`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -374,17 +514,21 @@ float worley(vec3 p) {
   // (each term faded out where it is finer than a pixel: else its slope is noise, a speckle over the coat)
   float fp = length(fwidth(vFP));
   #define AA(f) (1.0 - smoothstep(0.2, 0.6, (f) * fp))
-  float h;
+  float h = 0.0;
+  vec3 rlG = vec3(0.0);
   if (uPattern > 2.5) {
     float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
     h = -0.004 * (1.0 - smoothstep(0.0, 0.05, n1)) * AA(160.0) - 0.003 * (1.0 - smoothstep(0.0, 0.03, n2)) * AA(1000.0) + 0.0015 * vn(vFP * 50.0) * AA(50.0);
   } else {
-    // (the muscle's swell only a hint: stronger, its slope lit the coat in blotches, a giraffe's patches on a chestnut)
-    h = 0.0016 * vn(vFP * 5.0) * AA(5.0) + 0.0012 * vn(vFP * vec3(40.0, 140.0, 40.0)) * AA(140.0);
-    h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065) * AA(90.0);
+    // (WP-ANIMALHEADS: a sleek coat's relief by its slope in the rest frame, fur.json hideShell.relief: the muscle's swell, the
+    // coat's lie, the veins; no screen derivative of the height, whose 2×2 steps and steep crests were the hatching and the white lines)
+    rlG = beastReliefG(vFP, fp, vHair.x);
   }
-  h *= uBump * (1.0 - vShell);
-  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)}, faceDirection);
+  float bk = uBump * (1.0 - vShell);
+  h *= bk;
+  rlG *= bk * ${gl(HS.bump)};
+  rlG *= min(1.0, ${gl(RELIEF.slopeMax)} / max(length(rlG), 1e-6));
+  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)} + vec2(dot(rlG, dFdx(vFP)), dot(rlG, dFdy(vFP))), faceDirection);
 }`,
       )
       .replace(
@@ -402,7 +546,9 @@ float worley(vec3 p) {
   // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
   float fine = smoothstep(${gl(HS.fine[0])}, ${gl(HS.fine[1])}, length(fwidth(cp)));
-  if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;
+  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were. WP-FURCLOSE3:
+  // where its hair, vHair.x, is short a fine grain instead: the short coat)
+  ${furCloseGlsl('cp', '1.0', 'vShell', 'q', 'len', `if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;`, 'vHair.x')}
   // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
   if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
   beastCover = 1.0 - fine;
@@ -422,8 +568,8 @@ float worley(vec3 p) {
     float d = worley(vFP * 10.0);
     c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, d) * vHair.y);
   }
-  // (each strand its own shade; darker at the root)
-  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fh(q + 3.7), ${gl(HS.strand[2])}, fine);
+  // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion, render/furClose.js)
+  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fcV(fh(q + 3.7)), ${gl(HS.strand[2])}, fine) * fcAo;
   c *= 1.0 - ${gl(HS.root[0])} * (1.0 - vShell) * step(${gl(HS.root[1])}, vHair.x) * (1.0 - fine);
   // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
   c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
@@ -432,11 +578,24 @@ float worley(vec3 p) {
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
       // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-197)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'))
-      // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP') + `
+// (WP-ONELOOK: the highlight's wet, sharper and glossier: the weather's or its own map's, capped as every coat's, fur.json wet)
+furWetL = max(clamp(uCoatWx.x, 0.0, 1.0) * (1.0 - uCtOn.x), uCtOn.x > 0.5 ? clamp(vCtA.x, 0.0, 1.0) : 0.0);
+furGloss = min(1.0 + ${gl3(WET_GLOSS.gain)} * furWetL, ${gl3(WET_GLOSS.max)});`)
+      // (WP-ONELOOK: the highlight along the strand, the other coats' (render/furShade.js FUR_FRAG_LIGHT), its lobes × fur.json
+      // hideKK.far where the strands are finer than a pixel; then the coat's own shade, WP-FUR: the skin under resolved strands
+      // darker at the root, the far side's depth: render/furShade.js)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{
+  // (WP-ANIMALHEADS: the highlight's height the tips' where the strands are finer than a pixel: no lit line where an outer
+  // shell goes, fur.json hideKK.even)
+  float furOut = mix(vShell, 1.0, smoothstep(0.0, ${gl3(HIDE_KK.even)}, 1.0 - beastCover));
+  vec4 beastKK = vec4(uFurKK.x, uFurKK.yzw * mix(${gl3(HIDE_KK.far)}, 1.0, beastCover));
+${furFragLight('beastKK')}
+}
+` + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v5';
+  m.customProgramCacheKey = () => 'beast-hide-v10';
   m.userData.U = U;
   return m;
 }
@@ -478,7 +637,11 @@ const IDENTITY = new THREE.Matrix4();
 export function buildBeast(species, coatName, size = 1, a = {}) {
   const S = SPECIES[species];
   const coat = COATS[coatName] ? coatName : S.coats[0];
-  const T = template(species, coat, !!a.male, a.tack === true ? 'saddle' : a.tack || (a.howdah ? 'howdah' : 0));
+  // (a horse's saddle and bridle its kit's, drawn over its untacked hide: render/animalTack.js, FEAT-461; a knight's horse's
+  // barding its kit's too, FEAT-465: the figure's barding variant retired for horses; others' saddles their figure's)
+  const horse = TACK.kinds.horse.species.includes(species);
+  const saddle = a.tack === true || a.tack === 'saddle' ? (horse ? 0 : 'saddle') : a.tack === 'barding' && horse ? 0 : a.tack;
+  const T = template(species, coat, !!a.male, saddle || (a.howdah ? 'howdah' : 0));
   if (!T) return null;
   const root = new THREE.Group();
   root.scale.setScalar(size);
@@ -487,7 +650,7 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     o.name = b.name;
     return o;
   });
-  const by = Object.fromEntries(bones.map((o) => [o.name, o]));
+  let by = Object.fromEntries(bones.map((o) => [o.name, o]));
   T.bones.forEach((b, k) => {
     const o = bones[k];
     const pp = b.parent ? T.bones.find((x) => x.name === b.parent).pos : [0, 0, 0];
@@ -497,6 +660,17 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
   });
   const inv = T.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.pos[0], -b.pos[1], -b.pos[2]));
   const skeleton = new THREE.Skeleton(bones, inv);
+  // (the hooves' bones its skeleton's, not its pose's: posed by render/creatureDigits.js up close, at their bind far off)
+  const allBones = by;
+  if (T.hoof) {
+    by = { ...by };
+    for (const b of T.hoof.bones) delete by[b.name];
+  }
+  // (its face's bones not its pose's either: at nothing close up, render/creatureFace.js)
+  if (T.face) {
+    by = { ...by };
+    for (const b of T.face.bones) delete by[b.name];
+  }
   const hide = new THREE.SkinnedMesh(T.lods[0], T.hideMat);
   const plain = new THREE.SkinnedMesh(T.plainGeo, T.plainMat);
   for (const m of [hide, plain]) {
@@ -506,6 +680,18 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     m.userData.shared = true;
     root.add(m);
     cullSkinned(m, { pad: 0.05, hair: { attr: 'aHair', k: 3.5 } }); // (by its bones; the hair's shells stand off the hide: render/culling.js)
+  }
+  // (a knight's horse: his lance and shield on its frame, the barding variant's alone, FEAT-465; its cloth its kit's)
+  const armsGeo = horse && a.tack === 'barding' ? knightArms(species, coat) : null;
+  const arms = armsGeo ? new THREE.SkinnedMesh(armsGeo, T.plainMat) : null;
+  if (arms) {
+    armsGeo.boundingSphere ??= T.plainGeo.boundingSphere;
+    arms.bind(skeleton, IDENTITY);
+    arms.castShadow = arms.receiveShadow = true;
+    arms.userData.shared = true;
+    arms.name = 'beast:arms';
+    root.add(arms);
+    cullSkinned(arms, { pad: 0.05 });
   }
   // (its shells cast as drawn on the tiers that cast the fur's shadow, WP-FUR: render/furShadow.js; a bare hide its own shape)
   if (!T.bare) furShadow(hide, (T.furDepth ??= beastShellDepth()));
@@ -520,16 +706,30 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     phase: (a.seed ?? Math.random()) % 1,
     merged: [hide, plain],
     shells: [],
-    casters: [hide, plain],
+    casters: arms ? [hide, plain, arms] : [hide, plain],
     details: [],
     cullR: T.radius * size,
     skeleton,
+    arms,
   };
   F.setLod = (lod) => {
     F.lod = lod;
     hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
+    if (arms) arms.castShadow = lod < 2;
+    // (WP-ANIMALHEADS2: its close face at the close rungs only, creatureFace.json lodMax)
+    if (F.face) creatureFaceLod(F, lod);
   };
+  // (WP-FURCLOSE2: within the rules' close.shells.near its shells and those between them, the close level; render/animals.js)
+  F.setClose = (on) => {
+    const L = F.lods ?? T.lods;
+    const g = on && !T.bare && L[3] ? L[3] : L[Math.min(2, F.lod ?? 0)];
+    if (hide.geometry !== g) hide.geometry = g;
+  };
+  // (its hooves' digits: render/creatureDigits.js, WP-CREATUREDIGITS)
+  if (T.hoof) beastDigitState(F, T.hoof, allBones);
+  // (its face close up: the eyes, their pupils, the nostrils, the muzzle's hair; WP-ANIMALHEADS2, render/creatureFace.js)
+  if (T.face) beastCreatureFace(F, T.face, species, allBones);
   // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
   if (!T.bare) setBeastGroom(F, a.groom ?? null);
   else F.groomOwn = a.groom ?? null;
@@ -554,6 +754,8 @@ function legCycle(F, id, p, G, k = 1) {
   // (the swing and the fold as the simulation has them: sim/hoofGait.js, its prints made where this hoof lands)
   const { th, f } = legSwing(p, G);
   const fk = G.fold * f * k * (F.T.B.fold ?? 1);
+  // (how far it is lifted, for its hoof's joints: render/creatureDigits.js hoofWant)
+  if (F.legF) (F.legF[id] = f), (F.legS[id] = p < G.duty ? p / G.duty : -1);
   b[id + 0].rotation.x = legTurn(id, th);
   if (front) {
     b[id + 1].rotation.x = -0.3 * fk;
@@ -664,6 +866,12 @@ export function poseBeast(F, a, t, dt) {
   for (const o of Object.values(b)) {
     o.rotation.set(0, 0, 0);
     o.position.copy(o.userData.rest);
+  }
+  // (each leg on the ground till its stride lifts it, its stance's progress -1 standing: legCycle)
+  if (F.digits) {
+    F.legF ??= {};
+    F.legS ??= {};
+    for (const id of LEGS) (F.legF[id] = 0), (F.legS[id] = -1);
   }
   const v = a.speed ?? 0;
   const anim = a.anim ?? 'stand';

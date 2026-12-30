@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "deck",
+ "label": "Raised deck with stairs (a lookout)",
+ "about": "A raised deck (a lookout; the squad range's): a concrete slab on pillars, a straight staircase up from the ground at one end of its +z side, glass rails round the deck and along the flight (they stop you, and at ~1 m high you look out over them), open at the head of the stairs. Made for voxels of 0.2 m: the steps a solid flight, a voxel layer up each (the guards' and soldiers' 3D paths climb them, ai/enemies.js). It gives the world its lookouts (world.lookouts: its file's points `lookout`, on the deck inside the rails; ai/squad.js sends a rifleman up to look round, its gunner as overwatch) and where its stairs start and end (`stairs`: its points stairsFoot and stairsHead). Local frame: the footprint centred on the origin, the flight out from the +z edge at its +x end.",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/deck",
+  "h": 0.2,
+  "note": "One library object (tools/authoring/makeBuildingFiles.mjs), made for voxels of 0.2 m."
+ },
+ "params": { },
+ "hooks": {
+  "emit": [
+   { "into": "lookouts", "value": {"@filePoints": "lookout", "field": "position"} },
+   {
+    "into": "stairs",
+    "value": {
+     "foot": { "@filePoint": "stairs", "name": "stairsFoot", "field": "position" },
+     "head": { "@filePoint": "stairs", "name": "stairsHead", "field": "position" }
+    }
+   }
+  ]
+ }
+}

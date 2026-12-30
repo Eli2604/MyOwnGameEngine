@@ -330,7 +330,7 @@ export function seaLevelAt(sea, x, z) {
  * its real hull (a Nimitz: 317 m on the waterline, 40.8 m wide, ~100 000 t, its centre of
  * mass 15 m over the keel): it floats ~10.3 m deep, GM ~1.7 m, and rolls and pitches a little
  * in the sea of the weather (periods ~20 s and ~9 s: a fraction of a degree in a fresh breeze).
- * A ship section of its own (models/shipSection.js: no displacement given) is a box ship of
+ * A ship section of its own (library/models/shipSection.json: no displacement given) is a box ship of
  * its footprint floating at its waterline (as stable as the ship it stands for: GM ≥ 0.3 m).
  *
  * Water that comes aboard adds its weight at its place: the ship settles deeper by about

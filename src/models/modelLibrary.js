@@ -50,6 +50,8 @@ import { normalizeObjectGroom } from '../objects/hairGroom.js';
 import { normalizeObjectHead } from '../objects/headFace.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
 import { normalizeCoatings } from './coatings.js';
+import { isCoatColours } from '../files/creatureCoats.js';
+import { normalizeObjectLines, normalizeObjectSails } from './objectLines.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
 export const LIBRARY_VERSION = 1;
@@ -234,6 +236,10 @@ export function normalizeEntry(e = {}) {
     ...(normalizeCoatings(e.coatings).length ? { coatings: normalizeCoatings(e.coatings) } : {}),
     // (its head piece as a face: morph targets, a simple rig, a stored lip-sync track or speech line: objects/headFace.js, FEAT-213)
     ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
+    // (its own lines and sails, tied to its parts: the frigate's shrouds, stays and sheets, her sails laced to their yards;
+    // the Objects editor's 🔌 Lines, models/objectLines.js, WP-OBJCABLE; none: the field is not there, as before)
+    ...(normalizeObjectLines(e.lines) ? { lines: normalizeObjectLines(e.lines) } : {}),
+    ...(normalizeObjectSails(e.sails) ? { sails: normalizeObjectSails(e.sails) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
     ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
     // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)
@@ -251,13 +257,13 @@ export function normalizeEntry(e = {}) {
 }
 
 const SPECIES_KEY = /^[A-Za-z][A-Za-z0-9]{0,40}$/;
-/** A creature's coats: { coat: { species?, label, groom, featherTracts? } } (a coat of another species names it, a bird's its own tracts: WP-BIRDS3), as they are; null without one. */
+/** A creature's coats: { coat: { species?, label, colours?, groom, featherTracts? } } (a coat of another species names it, a bird's its own tracts: WP-BIRDS3; its coat shaders' colours, WP-COATS2: src/files/coatColours.js), as they are; null without one. */
 export function normalizeCoats(C) {
   if (!C || typeof C !== 'object' || Array.isArray(C)) return null;
   const out = {};
   for (const [k, v] of Object.entries(C)) {
     if (!SPECIES_KEY.test(k) || !v || typeof v !== 'object' || !v.groom || typeof v.groom !== 'object') continue;
-    out[k] = { ...(typeof v.species === 'string' && SPECIES_KEY.test(v.species) ? { species: v.species } : {}), label: String(v.label ?? k).slice(0, 80), ...(v.featherTracts && typeof v.featherTracts === 'object' && !Array.isArray(v.featherTracts) ? { featherTracts: JSON.parse(JSON.stringify(v.featherTracts)) } : {}), groom: JSON.parse(JSON.stringify(v.groom)) };
+    out[k] = { ...(typeof v.species === 'string' && SPECIES_KEY.test(v.species) ? { species: v.species } : {}), label: String(v.label ?? k).slice(0, 80), ...(isCoatColours(v.colours) ? { colours: JSON.parse(JSON.stringify(v.colours)) } : {}), ...(v.featherTracts && typeof v.featherTracts === 'object' && !Array.isArray(v.featherTracts) ? { featherTracts: JSON.parse(JSON.stringify(v.featherTracts)) } : {}), groom: JSON.parse(JSON.stringify(v.groom)) };
   }
   return Object.keys(out).length ? out : null;
 }

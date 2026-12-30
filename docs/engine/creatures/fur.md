@@ -195,3 +195,235 @@ sheen (render/apes.js `COAT_SHEEN`) read from there. Its own shadow shape on Web
 `render/tslMaterials.js`, `render/apes.js` (`COAT_SHEEN` from the rules), `src/files/rules/gpuPath.json`,
 `src/files/rules/fur.json` (`apeShell`); test/apeShellGpu.test.js. The WebGPU page: [the apes' and monkeys' coat
 on WebGPU](../rendering/renderer-core.md#the-apes-and-monkeys-coat-on-webgpu).
+
+## The fur close up (WP-HUMANLABFIX)
+
+The lead's shot of human.html's dog under the head focus (round 357, FEAT-454): its coat blocky and square at that range,
+and the head's shells (27 mm on a shepherd) over its eyes. Both fixed in the shells every coated creature shares
+(render/furClose.js; the numbers `fur.json` `close` and `face`):
+
+- **Round, tapered strands at the close rungs.** A shell's strand was a cell of the surface (4.5 mm on a dog), cut square
+  where it ends: a column of squares close to. Now a pixel nearer than `close.near` (1.6 m), whose finer cell
+  (`close.fine` × the coat's density) is over `close.px[1]` pixels, draws round strands: each a ball about a point
+  jittered in its cell, sliced by the shell, its radius tapering to its tip (`taper`: a point, no square end), its rim
+  dithered away (`soft`: a soft edge, smoothed by the TAA and the MSAA as an alpha would be, no sorting). Past
+  `close.far` (2.6 m), or with the fine cell under `close.px[0]` pixels, the strands are the old cells, unchanged
+  (cheap; the far goldens as they were); between, each pixel takes one or the other by a dither. By the pixel's own distance
+  and size, so no Graphics switch: the detail rises as the camera closes in. In the dogs' shells (render/dogs.js, part by
+  part and merged), the animals' (render/animals.js: cats, tigers, leopards, lions, squirrels, rabbits, mice) and the hoofed
+  beasts' and the fox's hide shells (render/beasts.js), and their WebGPU ports (render/tslFur.js `furShellNode`,
+  render/tslBeastShell.js); the apes' coat had its cone strands already.
+- **The fur short round the eyes, the muzzle and the nose** (`shortFaceFur`, as a creature is built: render/dogs.js
+  `buildDog`, render/animals.js's parted animals): each furred part's vertices carry their own share of the fur's length
+  (`aFurK`), at its shortest (`face.min`) within `face.eye[0]` × an eye's radius of it and within `face.nose[0]` × the
+  eyes' distance to the nose (the front-most fur near the eyes), full past `eye[1]` and `nose[1]`. The shells over the
+  eyes lie flat: the eyes and the nose show. The merged fur (render/animals.js `mergeCreature`) takes it into its length
+  (`aFurA.x`) and keeps it (`groomRest.face`): no coat card where the fur is shorter than `face.card`
+  (render/coatCards.js `buildMergedCards`), so the cards do not stand over the eyes either.
+
+WebGPU: the non-merged shells read `aFurK` (one vertex buffer more); the close cut uses the view position and the
+screen's pixel, no varying of its own; its port is render/tslFur.js `furCloseTsl` (furClose.js is the WebGL path's too, which loads
+no TSL). **Files:** `render/furClose.js`, `render/dogs.js`, `render/animals.js`,
+`render/beasts.js`, `render/tslFur.js`, `render/tslBeastShell.js`, `render/coatCards.js`, `src/files/rules/fur.json`
+(`close`, `face`); test/furClose.test.js.
+
+## The fur that reads as fur close up (WP-FURCLOSE2)
+
+The lead's shot after WP-HUMANLABFIX (round 360, FEAT-454; human.html?head=dog under the head focus, about 1.1 m, WebGL): the
+eyes and the nose showed, but the coat still read as a mosaic of dithered square cells, its outline stair-stepped with no
+fringe of hairs against the background. What made it so, and what each now does (render/furClose.js, render/coatCards.js;
+the numbers `fur.json` `close` and `fringe`), for every shell coat: the dogs', the cats', the big cats', the small animals',
+the hoofed beasts' and the fox's, on WebGL and WebGPU:
+
+- **The rung chosen pixel by pixel.** The close strands and the old square cells were interleaved by a still per-pixel
+  dither between `close.near` and `close.far` and between `close.px[0]` and `px[1]`: at 1.1 m the fine cell is about two
+  pixels, so the whole head sat in that band, a speckle of both cuts. Now each old cell (a whole strand's place) takes one
+  rung or the other by its own hash, and likewise the fine strands or the old cell's one round strand; the fine cells are
+  a whole number of the old ones (`close.fine` 2), so no strand is cut straight by a neighbour's choice.
+- **The undercoat a flat colour a cell.** The first shell (never cut) was shaded by each 4.5 mm cell's hash: a square
+  mosaic seen between the strands. At the close rung it is a soft mottle (`close.mottle`, a smooth noise) in the strands'
+  shade (`close.ao[0]`).
+- **Hard edges with no alpha to coverage and a still dither.** Each strand's coverage is worked out from its distance over
+  the pixel's size (at least `close.soft` of its radius), its last `close.tip` of length fading: where the target being drawn
+  into has samples (the editor stage's MSAA target on high and ultra, an antialiased canvas) it is the fragment's alpha with
+  alpha to coverage (`furCloseMaterial`: the material's `alphaToCoverage`, the shared `uFcAa` set before each draw,
+  `furCloseAa`, as the hair cards' `cardMsaa`); elsewhere it is cut against a dither that moves each frame under the TAA
+  (VEL_OUT), whose history resolves it into a soft edge. The WebGPU path has no MSAA: a still dither there (render/tslFur.js
+  `furCloseTsl`, an opaque cut-out).
+- **No strand shading.** Each strand from `close.ao[0]` at its root to 1 at `ao[1]` of the shells (root occlusion), darker to
+  its rim by `close.round` (a round strand, not a flat disc). The parted coats (human.html's dog, render/dogs.js `buildDog`
+  unmerged; the parted animals) now have the merged coat's highlight along the strand too (render/furShade.js
+  FUR_FRAG_LIGHT, its tangent the shells' own way: `close.kk`); on WebGPU `furLit` with that way carried to the view.
+- **Too few shells for the outline.** Every coat's shells are built with `close.shells.between` more between each two
+  (`shellPlaces`: the first n where they were, so the far rungs draw what they drew), all of them drawn within
+  `close.shells.near` of the eye (`shellsAt`: render/dogs.js DogRenderer, render/animals.js AnimalRenderer; the hoofed
+  beasts a fourth level of their hide's, `F.setClose`): a dog's 8 become 15, a horse's 4 become 7, close up only.
+- **No fringe against the background.** Fins (render/coatCards.js `coatFinGeometry`): a strip of strands standing out of each
+  edge of the furred surface, `fringe.len` × the fur's length, rooted `fringe.rise` into the coat and leaning `fringe.lean`
+  along its way, its strands `fringe.spacing` apart. They are drawn with the coat cards' material (a fin's `aCu.z` over
+  1.5), which shows a fin only where the surface turns away from the eye (1 − |n·v| over `fringe.sil`) and within
+  `fringe.near`, gone by `fringe.far`; the mesh hidden past it (no cost further off), no shadow of its own. A merged dog's or
+  animal's fins come with its coat cards (`buildMergedCards`: skinned on its skeleton, its fur material's colour by part,
+  `userData.finColour`, and the groom's paint; the way its cards lie); a hoofed beast's or a fox's over its hide's edges,
+  shared by its template as its cards (`buildBeastCards`); human.html's parted dog its parts' own (`buildPartFins`, their
+  colours again with the coat's: `recolourPartFins`). The rung (`CoatCardRung`) shows them with the cards within
+  `fringe.far`.
+- **The cards' strands hard and flat.** The coat cards' strands (and the fins') are soft the same way (their coverage
+  across by their width over the pixel, `fringe.soft` at least, and along to the tip), darker at the root (`fringe.ao`) and
+  lit along the strand (two lobes, `fringe.kk`, along the card's direction on the screen); on WebGPU render/tslLook.js
+  `coatCardNode` (cut against a still dither, the lobes in its light).
+
+By the pixel's own distance and size and by the creature's distance, so no Graphics switch: the detail rises as the camera
+closes in, the far rungs as they were. The program keys bumped (`dog-fur-v4`, `dog-fur-merged-v5`, `animal-fur-v3`,
+`animal-fur-merged-v5`, `beast-hide-v7`, `coat-card-v2`). Limits: [known limitations](../known-limitations.md).
+**Files:** `render/furClose.js`, `render/coatCards.js`, `render/dogs.js`, `render/animals.js`, `render/beasts.js`,
+`render/tslFur.js`, `render/tslBeastShell.js`, `render/tslLook.js`, `ui/humanLabCreature.js`, `human.html`,
+`src/files/rules/fur.json` (`close`, `fringe`); test/furClose2.test.js.
+
+## The fringe combed with the coat and the short coat (WP-FURCLOSE3)
+
+The lead's shot after WP-FURCLOSE2 (round 362, FEAT-454; human.html?head=dog under the head focus, about 1.1 m, WebGL): the
+mosaic was gone and the coat read as fur, but the outline's fringe stood straight out like static (pale, near white, stiff
+and long: a halo of bristles), and the muzzle read as a grey cylinder with a grid on it. What made each so, and what each
+now does (the numbers `fur.json` `fringe`, `short` and `nose`), for every coat with fins and shells: the dogs', the cats',
+the big cats', the small animals', the hoofed beasts' and the fox's, on WebGL and WebGPU, at the close rung only:
+
+- **The fringe stood out along the normal.** A fin's strands went out from the edge along its normal leaning a little to
+  the coat's way (fringe.lean 0.6 of a way that was itself mostly the normal: the parted dog's was the normal drooping).
+  Now (render/coatCards.js `finWay`) the coat's way is laid on the surface (its part along the normal taken out) and
+  rises off it by `fringe.lift` only: combed with the groom, down and back. The parted dog's fins (`buildPartFins`) take
+  the coat's way by their part (`fur.json` `flow`: the trunk's back to the tail, the legs' down, the head's over the poll,
+  the muzzle's back from the nose) turned from the creature's rest frame into each part's own; a merged creature's and a
+  hide's their cards' way as before, now laid on the surface.
+- **Pale and stiff.** A fin at the outline is seen edge on: its normal (the surface's there) at right angles to the view,
+  so its grazing sheen and the sky's reflection lit it near white, and its highlight along the strand was the cards'.
+  Now its shading normal is turned towards the eye by `fringe.face` and its highlight × `fringe.shine`: it takes the coat's
+  colour there (the shells' under it, by part and normal, as before), darker at the root (`fringe.ao`).
+- **Long and thick.** `fringe.len` 1 → 0.55 of the fur's length, rooted deeper (`rise`), its strands closer
+  (`spacing`) and thinner (`width` × the cards'), their last `fringe.tip` fading out (soft tips). Still only where the
+  surface turns away from the eye (`sil`), within `near`, gone by `far`.
+- **The muzzle's grid.** The cause: short strands seen end on. The muzzle's fur is a quarter of the body's and shorter
+  still near the nose (`face`: down to 12 %, about 1.3 mm on a shepherd), so its shells lie on top of each other and
+  barely droop; each strand, a round dot in its cell on a lattice with little jitter (`close.jitter`) aligned with the
+  part's axes, shows end on as a dot, each cell its own shade: rows and columns of dots down a cylinder, a grid; the dark
+  mask, under the highlight along the strand on every dot, read grey. Not the undercoat's mottle (a smooth noise since WP-FURCLOSE2) and not a UV
+  problem (the shells use the part's position, no UVs). Now **the short coat** (render/furClose.js `furCloseGlsl`'s L,
+  render/tslFur.js `furCloseTsl`'s port; `fur.json` `short`): where the fur there (each shader's own length: the parted
+  coats' uFur × aFurK, the merged coats' groomed length, a hide's hair) is under `short.len[0]` the close rung draws a fine
+  grain (two octaves of smooth noise at `short.grain` × the coat's density, about 1.1 mm cells on a dog), each shell covering
+  where the grain is over its threshold (`short.cover`, nearly all of it at the root, a few tufts at the tips), soft by
+  the pixel, the strand's shade the grain's, the root's shade by the shell: dense short fur that follows the muzzle's shape,
+  no lattice. Over `len[1]` the round strands as they were; between, by a smooth noise (no squares). A groom's thinning
+  goes by the grain's cells there (no square holes). With these numbers it is a dog's muzzle and round its eyes, a cat's
+  legs, a mouse, and a horse's, a deer's and a cow's sleek coat; not a shepherd's or a cat's body.
+- **The nose a plain dark sphere.** It shared the eyes' plain dark material. Now (render/dogs.js `noseLeather`, as the dog
+  is built) the library's leather (render/materials.js `'leather'`: its pebbled cells and creases, the oil glossier in
+  patches) in the same colour, at `nose.scale` × the layer's tile (cells about 1.4 mm), `nose.rough`: a slight sheen.
+  The textured leather is the tiers' with the PBR library's maps on cloth and leather (render/quality.js `materials.maps`
+  2); below, a plain leather of that colour and roughness. WP-ANIMALTOOLS (FEAT-466, the triage's 832): the same code
+  (render/noseLeather.js `noseLeather(F, species)`) gives the cats', the big cats' and the small animals' (squirrel, rabbit,
+  mouse) noses their leather as they are built (render/animals.js `buildParted`), each species' `nose.species` scale and
+  rough over the dog's (a cat's cells finer, a mouse's finest); its nose the front-most plain part of its head that is not
+  an eye, a pupil, its tongue or teeth (`findNose`). A species not named keeps its plain nose.
+  WP-ANIMALFIX (FEAT-466, the user's rule: detail by distance): the leather is drawn at the close rungs only
+  (`nose.lodMax` 1: the creatures' rungs, render/animals.js `animalLod`, close and near; the dogs' the same). It was one
+  draw of its own a merged creature at every rung, crowds of small animals included. `noseLeather` keeps the nose's plain
+  material on a twin of it (`F.noseFar`, a child of the nose, never drawn unmerged); merged (render/animals.js
+  `mergeCreature`) the twin goes with the plain parts (no draw of its own) and the leather is its own draw (`F.noseMesh`).
+  `noseLeatherLod(F, rung)` (the animals' and the dogs' renderers, each rung change): up to `lodMax` the leather drawn and
+  the twin's bone at nothing; past it the leather's draw hidden and the twin at its scale (a draw fewer far off). Unmerged:
+  the nose's material swapped. A Rig stand-in is at rung 0 (the leather).
+
+The far rungs as they were (the far goldens unchanged): the short coat is in the close rung's branch, and the fins are
+drawn only within `fringe.far`. The program keys bumped (`dog-fur-v5`, `dog-fur-merged-v6`, `animal-fur-v4`,
+`animal-fur-merged-v6`, `beast-hide-v8`, `coat-card-v3`); the WebGPU ports are node graphs (no key). WebGPU: the fur's
+length rides in a varying's free component (the parted shells' vB.w, a merged dog's vE.x; a merged animal's vFurA.x ×
+vGroom.x, a hide's vHair.x), no new varying; the fins' normal from `surfaceNormalView()`. Limits: [known
+limitations](../known-limitations.md). **Files:** `render/coatCards.js`, `render/furClose.js`, `render/dogs.js`,
+`render/animals.js`, `render/beasts.js`, `render/tslFur.js`, `render/tslBeastShell.js`, `render/tslLook.js`
+(`coatCardNode`), `src/files/rules/fur.json` (`fringe`, `short`, `nose`); test/furClose3.test.js.
+
+## The cats' stripes to the outline, the hide lit along the strand (WP-ONELOOK)
+
+FEAT-469, round 399 (the user's rules: one look, each tier visibly different). Two gaps between the coats closed, on
+WebGL and WebGPU alike, with no Graphics switch.
+
+**A cat's stripes and spots on its cards and fins.** A tabby's mackerel stripes, a tiger's stripes and a leopard's
+rosettes were drawn by the shells only. The guard-hair cards and the fringe's fins over them took the coat's plain
+colour, so the pattern stopped short of the outline. Now the pattern is one function, `coatStripe` and `coatBelly` in
+render/furShade.js `COAT_PATTERN_GLSL` (ported as render/tslLook.js `coatStripeTsl`, `coatBellyTsl`). Three things call
+it:
+
+- the merged and parted shells (render/animals.js `furMaterial`, render/tslFur.js `furShellNode`);
+- the cards over a merged cat;
+- the fins along its outline.
+
+The card material for a cat is `coatCardMaterial(10 + pattern, stripe colour)` (render/coatCards.js `catPatternOf`). Its
+cards' and fins' vertices carry the shells' own inputs as `aCq`: the part plus 10 × its axis, the part's normal's y, its
+scale and its offset along the body. The pattern is read at the card's own place in its part's frame, the shells' frame,
+and stays off the pale belly. So a tiger's stripes run on through its cards and fins to the silhouette. The dogs have no
+pattern, so their cards and fins are as before (no `aCq`). The hoofed beasts' Holstein patches and dapples were on
+their cards and fins already. The WebGPU port reads `aCq` only on a cat's material: one varying more there, within the
+16 the tests check. Program keys: `animal-fur-v5`, `animal-fur-merged-v7`, `coat-card-v4`.
+
+**The hoofed beasts' and the fox's shells lit along the strand.** Their hide (render/beasts.js `hideMaterial`, WebGPU
+render/tslBeastShell.js) now gets the other coats' highlight: furShade.js `FUR_FRAG_LIGHT`'s two Kajiya-Kay lobes and the
+backlight through the strands (tslGroom.js `furLit` on WebGPU). The hide's sheen is kept. The numbers are per species in
+fur.json `hideKK`:
+
+- a horse's sleek coat: sharp and bright;
+- deer, cattle, goat and boar: in between;
+- a sheep's wool: barely a lobe, but its backlit fuzz;
+- the fox: like the dogs';
+- the elephant's bare hide: none.
+
+The strand's way is the shells' own: out along the normal and the kind's flow (`fur.json hide.lean`), skinned (GLSL
+`furVertTan`). On WebGPU it is packed with the groom's tip into one varying and carried to the view through the surface's
+own map (tslGroom.js `strandTangent`), so there are no more varyings. Its wet, sharper and glossier highlight is the
+weather's (`uCoatWx`) or the near one's own coat map, capped as every coat's (fur.json `wet`).
+
+Detail by distance: where the strands resolve, close up, the lobes are full. Where they are finer than a pixel (the coat
+seen whole, further off), they drop to `hideKK.far` (35 %). Program key `beast-hide-v9`.
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/furShade.js` (`COAT_PATTERN_GLSL`,
+`furFragLight`), `render/animals.js`, `render/coatCards.js`, `render/beasts.js`, `render/tslLook.js`, `render/tslFur.js`,
+`render/tslBeastShell.js`, `src/files/rules/fur.json` (`hideKK`); test/oneLook.test.js.
+
+## No stipple, no hatching close up (WP-ANIMALHEADS)
+
+FEAT-470 stage 1, round 403 (the lead's shots: the cat's head stippled in the Rig's head close-up; the horse's neck and
+shoulder, `/?mode=rig&pick=sp:horse&closeUp=animalBody&quality=high`, a stippled, pixel-stepped hatching and hard white
+curved lines, there before WP-ONELOOK too). The causes found, and what changed, on WebGL and WebGPU alike, by the
+rung and the pixel (no Graphics switch):
+
+- **Strands and grain finer than a pixel drawn as a fraction.** The close rung's round strands and the short coat's
+  grain give each pixel a coverage. Where a strand's cell or the grain's is under a pixel, that coverage is a fraction
+  everywhere (about a half). Alpha to coverage draws that as its fixed pattern (a hatching on the stage's MSAA target);
+  the dither draws it as a stipple. A horse's body framed whole is at that size. Now an old (coarse) cell under
+  `close.minPx` pixels takes the far cut: its outer shells go as it gets finer, an even, sleek coat with no fraction.
+  Where the short coat's grain is under `short.minPx` pixels its shells up to `short.solid` of the fur are drawn whole
+  (the grain only their shade) and those over it go. Between, each old cell goes one way or the other by its hash, as
+  the rungs do. render/furClose.js `furCloseGlsl`, render/tslFur.js `furCloseTsl`.
+- **Short strands seen end on.** At the cat's head close-up a strand's cell is several pixels. Its strands stood out of
+  the skin (the comb's lean only half its height), so seen from the front each was a dot. Now at the close rung a merged
+  coat's shells slide further along its comb by `close.lie` × the comb (the coat's flow on the skin): its strands lie
+  along the coat as streaks. It acts fully where the fur is under `close.lieLen[0]` m and not at all over `lieLen[1]`
+  (long fur hangs in locks as it did). It acts within `close.near` of the creature, and not at all past `close.far`.
+  render/furGroom.js `groomOffset` (the shadow's depth too), render/tslFur.js.
+- **The hide's relief by the screen derivative of its height.** A sleek coat's bump had three parts: the muscle's swell;
+  the coat's lie (0.0012 m at 140 cells a metre); and veins (0.0009 m over a crest 0.04 of the noise wide). It was × 60
+  and tilted the normal by `dFdx` of the height. That derivative is one value each 2 × 2 pixels (the steps), and its
+  slopes of 5 to 20 lit every vein's crest as a hard white line and the lie as a hatching. Now the relief's slope is
+  worked out in the hide's rest frame (a value noise with its own derivative, `vnD`). It is carried to the screen by
+  the rest point's derivatives, which are smooth across a triangle, and capped (`hideShell.relief`: `swell`, `lie`,
+  `vein`, `aa`, `slopeMax`). The lie is 30 times lower and the veins broader and lower. render/beasts.js `RELIEF_GLSL`,
+  render/tslBeastShell.js `vnD`, `reliefGrad`. The elephant's creases are as they were.
+- **The highlight stepped where a shell goes.** Where the strands are finer than a pixel the outer shells go one by one
+  along curves. The highlight along the strand, × the shell's height, stepped at each: a lit line. Now its height is the
+  tips' there (`hideKK.even`).
+
+Program keys: `animal-fur-v6`, `animal-fur-merged-v8`, `dog-fur-v6`, `dog-fur-merged-v7`, `beast-hide-v10`,
+`fur-depth-*-v2`. The dogs' coats take the same cut and lie (one code), so their close shots change a little too.
+Limits: [known limitations](../known-limitations.md). **Files:** `render/furClose.js`, `render/furGroom.js`,
+`render/tslFur.js`, `render/beasts.js`, `render/tslBeastShell.js`, `src/files/rules/fur.json` (`close.minPx`, `close.lie`,
+`close.lieLen`, `short.minPx`, `short.solid`, `hideShell.relief`, `hideKK.even`); test/animalHeads.test.js.

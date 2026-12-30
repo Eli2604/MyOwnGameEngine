@@ -356,7 +356,7 @@ machine's load); the kraken scenes' whole step (the sea place, the ship, the kra
 with the camera far off, ~15 ms in the seaVisuals measurement.
 
 **Files:** `src/sim/kraken.js` (`spawnKraken`, `KRAKEN`, the arms, the states, `PREY`),
-`src/render/kraken.js` (`krakenModel`, the arms' mesh, the skin, `drawInk`), `src/models/kraken.js`
+`src/render/kraken.js` (`krakenModel`, the arms' mesh, the skin, `drawInk`), `public/library/models/kraken.json`
 (the editor model), `public/examples/rigs/kraken.rig.json`,
 `public/library/objects/creatures/fantasy/kraken/`, `src/sim/swells.js`, `src/sim/bodyRagdoll.js`
 (`snatchMan`), `src/vehicles/ship/register.js`, `src/vehicles/ship/damage.js`, `src/audio/seaVoices.js`

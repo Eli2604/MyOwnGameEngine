@@ -121,6 +121,8 @@ const sameToken = (t) => {
 };
 
 function send(res, code, body, headers = {}) {
+  // (a request refused before its body was read: the body drained, so the client is told, not reset)
+  if (res.req && !res.req.complete) res.req.resume();
   res.writeHead(code, { 'Content-Type': 'application/json', ...headers });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
@@ -170,12 +172,14 @@ const server = http.createServer((req, res) => {
         return send(res, 400, { error: 'json' }, cors);
       }
       const w = waiting.get(r?.id);
+      // (the page told first that its reply was taken, then the MCP client answered: a client that
+      // goes as soon as it has its answer leaves no page reply unanswered)
+      send(res, 200, { ok: !!w }, cors);
       if (w) {
         waiting.delete(r.id);
         clearTimeout(w.timer);
         r.error !== undefined ? w.reject(new Error(String(r.error))) : w.resolve(r.result);
       }
-      send(res, 200, { ok: !!w }, cors);
     });
     return;
   }
@@ -357,11 +361,21 @@ rl.on('line', async (line) => {
     out({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code: -32603, message: e.message } });
   }
 });
-rl.on('close', () => {
-  server.close();
+/**
+ * The MCP client went (stdin ended): the page's stream ended, the idle sockets closed and the
+ * server's close awaited (those still busy cut after a second), then exit. A clean close for the
+ * page, not a reset (WP-MCPFLAKE).
+ */
+function shutDown() {
   page?.res.end();
-  process.exit(0);
-});
+  const done = () => process.exit(0);
+  if (!server.listening) return done();
+  server.close(done);
+  server.closeIdleConnections();
+  setImmediate(() => server.closeIdleConnections()); // (the page's stream, once its end is written)
+  setTimeout(() => (server.closeAllConnections(), setTimeout(done, 200).unref()), 1000).unref();
+}
+rl.on('close', shutDown);
 
 server.on('error', (e) => {
   log(`cannot listen on 127.0.0.1:${PORT}: ${e.message} (another bridge? --port N)`);

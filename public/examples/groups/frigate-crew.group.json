@@ -443,7 +443,16 @@
     "role": "gunner",
     "skill": "veteran",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "seamanship",
      "loading",
@@ -479,7 +488,16 @@
     "role": "topman",
     "skill": "veteran",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "seamanship",
      "rope",
@@ -514,7 +532,16 @@
     "role": "seaman",
     "skill": "regular",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "seamanship",
      "loading",
@@ -548,7 +575,16 @@
     "role": "helmsman",
     "skill": "veteran",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "seamanship",
      "helm",
@@ -581,7 +617,16 @@
     "role": "carpenter",
     "skill": "veteran",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "seamanship",
      "damageControl",
@@ -615,7 +660,16 @@
     "role": "boy",
     "skill": "recruit",
     "rank": "",
-    "kit": null,
+    "kit": {
+     "base": "person",
+     "primary": "none",
+     "mags": 0,
+     "frag": 0,
+     "flash": 0,
+     "knife": true,
+     "medkit": "ifak",
+     "water": 1
+    },
     "skills": [
      "loading",
      "swim"

@@ -2,10 +2,11 @@
 // marks' numbers (src/files/rules/hitMarks.json) set live in the Rig's Test physics › 💥 Hit › ▸ Wounds
 // (rig/woundTune.js) and by the assistant's tuneHitMarks (editor/assistantWounds.js): the next mark takes them, the
 // marks shown take their new sizes, the blood is painted in the colour set; kept in this browser, read back, the
-// file written with them, ↺ the file's values. WP-WOUNDSAVE (the user's "make uniform"): 💾 Save to project writes them
+// file written with them, ↺ the file's values. WP-WOUNDSAVE (the user's "make uniform"): 💾 Save to the project writes them
 // into src/files/rules/hitMarks.json through the dev server (files/rulesToProject.js, POST /__dev/rules; a fake fetch
-// here, scripts/devRules.mjs writing a copy in a temporary folder), the browser's edits then marked written; with no dev
-// server the file is handed over instead.
+// here, scripts/devRules.mjs writing a copy in a temporary folder), the browser's edits then marked written.
+// WP-SAVEUNIFORM (one way everywhere, ui/projectSave.js): with no dev server it says so and they stay in this browser,
+// never a download in its place; ⇩ Export (always there) hands the file over.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ import { saveWoundsToProject } from '../src/files/rulesToProject.js';
 import { writeRules, WRITABLE } from '../scripts/devRules.mjs';
 import { TraceMap, TR_REGIONS } from '../src/sim/traceMap.js';
 import { hitMarksOn } from '../src/operator/hitMarksFig.js';
-import { WOUND_TUNE, woundTuneBlock, woundRows, woundSummary, setWound, setBloodColour, resetWounds, saveWoundsFile } from '../src/rig/woundTune.js';
+import { WOUND_TUNE, woundTuneBlock, woundRows, woundSummary, setWound, setBloodColour, resetWounds, saveWoundsFile, exportWoundsFile } from '../src/rig/woundTune.js';
 import { woundMethods, WOUND_TOOLS } from '../src/editor/assistantWounds.js';
 import { TOOLS, TOOL_GROUPS, pickToolGroups } from '../src/editor/assistantTools.js';
 
@@ -152,13 +153,17 @@ test('kept in this browser and read back; the file written with them; ↺ the fi
     assert.ok(near(hitMarkValue('stab.width'), FILE.types.stab.width));
     assert.deepEqual(loadHitMarkEdits(storage).sort(), ['paint.col', 'stab.width']);
     assert.ok(near(hitMarkValue('stab.width'), 0.006));
-    // no dev server (WP-WOUNDSAVE): the whole file handed over instead, with them, every other number as it was
+    // no dev server (WP-SAVEUNIFORM): said so (run npm run dev), kept in this browser, nothing downloaded
     let saved = null;
     const r = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch: fakeFetch(404, {}) }), save: async (t, name) => ((saved = { t, name }), 'saved') });
-    assert.equal(r, 'downloaded');
-    assert.equal(saved.name, 'hitMarks.json');
-    assert.match(WOUND_TUNE.status, /No dev server .*handed over instead/);
+    assert.equal(r, 'kept');
+    assert.equal(saved, null, 'no automatic download');
+    assert.match(WOUND_TUNE.status, /Kept in this browser, not in the project: .*npm run dev/);
     assert.ok(storage.getItem(HIT_MARKS.tune.store), 'still kept in this browser');
+    // ⇩ Export: the whole file handed over, with them, every other number as it was
+    assert.equal(await exportWoundsFile({ save: async (t, name) => ((saved = { t, name }), 'saved') }), 'exported');
+    assert.equal(saved.name, 'hitMarks.json');
+    assert.match(WOUND_TUNE.status, /hitMarks\.json handed over: put it in src\/files\/rules\//);
     const J = JSON.parse(saved.t);
     assert.equal(J.types.stab.width, 0.006);
     assert.deepEqual(J.paint.col, [0.3765, 0, 0]);
@@ -214,16 +219,18 @@ test('the assistant\'s tuneHitMarks: reads a weapon\'s numbers, sets them (a wea
 
 /* ------------------------------------------------------------------ WP-WOUNDSAVE: into the project's file */
 
-test('💾 Save to project: the numbers as set written into hitMarks.json through the dev server, the browser\'s edits marked written', async () => {
+test('💾 Save to the project: the numbers as set written into hitMarks.json through the dev server, the browser\'s edits marked written', async () => {
   installFakeDom();
   const storage = memStorage();
   try {
     WOUND_TUNE.open = true;
     const B = woundTuneBlock({ force: 'bullet', storage });
     const btn = find(B, 'data-id', 'wbWoundsSave');
-    assert.match(btn.textContent, /💾 Save to project/);
+    assert.equal(btn.textContent, '💾 Save to the project');
     assert.doesNotMatch(btn.textContent, /⤓/);
     assert.match(btn.attrs.title, /src\/files\/rules\/hitMarks\.json/);
+    const exp = find(B, 'data-id', 'wbWoundsExport');
+    assert.equal(exp.textContent, '⇩ Export', '⇩ Export always there');
     setWound('stab.width', 6, { storage });
     setBloodColour('#600000', { storage });
     const posts = [];
@@ -251,7 +258,7 @@ test('💾 Save to project: the numbers as set written into hitMarks.json throug
   }
 });
 
-test('the dev server refusing the save: said so, kept in this browser, no download in its place', async () => {
+test('the dev server refusing the save, or none: said so, kept in this browser, no download in its place', async () => {
   const storage = memStorage();
   try {
     setWound('cut.len', 90, { storage });
@@ -262,10 +269,11 @@ test('the dev server refusing the save: said so, kept in this browser, no downlo
     assert.match(WOUND_TUNE.status, /Not saved: .*types\.cut\.len/);
     assert.deepEqual(Object.keys(hitMarkEdits()), ['cut.len'], 'still an edit');
     assert.ok(storage.getItem(HIT_MARKS.tune.store));
-    // a server that answers with its page (no /__dev/rules there): as no dev server, handed over
+    // a server that answers with its page (no /__dev/rules there): as no dev server, kept here (WP-SAVEUNIFORM: no download)
     const r2 = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch: async () => ({ ok: true, status: 200, json: async () => { throw new Error('not JSON'); } }) }), save: async () => (downloads++, 'saved') });
-    assert.equal(r2, 'downloaded');
-    assert.equal(downloads, 1);
+    assert.equal(r2, 'kept');
+    assert.equal(downloads, 0);
+    assert.match(WOUND_TUNE.status, /npm run dev/);
   } finally {
     resetHitMarks();
   }

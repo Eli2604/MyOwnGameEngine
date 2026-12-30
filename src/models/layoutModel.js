@@ -4,7 +4,7 @@
  * or shapes: boxes, cylinders, wedges) are sized and placed by "=…" of them (src/rig/rigLayout.js layoutExpr,
  * layoutShapes); laid for any value at placement (models/buildingFile.js buildingPrims), its voxels the world's. No file
  * per size: the bronze brazier's way (props/lights/bronze-brazier) for shapes too. Used by the water works
- * (models/waterWorks.js), and for any kind shaped by its numbers (crash barriers, light masts).
+ * (their model files in library/models/), and for any kind shaped by its numbers (crash barriers, light masts).
  *
  *   layoutModel(file, def)    a model: def.label; def.params (its own parameters, not the file's: what it passes to
  *                             the simulation, its times and flows; the editor shows the file's then these);

@@ -16,11 +16,16 @@
  *   rigStep(pos, size, R)               → step 5: the person's skeleton fitted (objects/humanFit.js) and its weights
  *   clotheStep(rigged, garments, R)     → step 6: each garment's matrix in the bones' frame, its fit checked
  *   groomStep(rigged, idx, R)           → step 7: the scalp found, hair grown on it (objects/hairGroom.js)
- *   animationPlan(R)                    → the frames: the turntable's and each clip's, named
+ *   animationPlan(R, { clips })         → the frames: the turntable's and each clip's, named
  *   animateStep(plan, moves, R)         → step 8: the frames made, the clips moving
  *   moviePlan(stills, plan, R)          → the movie's frames: [{ from, to }] (each step held, then the frames)
  *   ffmpegCommand(dir, R)               → how to join them (FFmpeg is not needed to run)
  *   glbFromMesh(pos, idx, colour)       → a plain .glb of a mesh (the mock's stand-in for TRELLIS's)
+ *   farKeep(M, keep, cell)              → the far version's triangles over the same points (each corner moved to the
+ *                                         first point of its cell: fewer triangles, its uv and textures as they were)
+ *   shellEntryId(name, glb, R)          → the library id the --shell run's shell is kept under (rules library.idPrefix)
+ *   shellEntry({ … }, R)                → its 📦 entry (models/modelLibrary.js's): its files, its rig, its LOD level
+ *   libraryStep(entry, far, kept, R)    → the --shell run's step: the shell kept in the local library, its agent on it
  *
  * A check: { name, ok, value, want }. A step: { id, title, ok, numbers, checks }.
  */
@@ -652,13 +657,16 @@ export function groomStep(rigged, idx, R = RULES) {
 
 const pad = (n, d) => String(n).padStart(d, '0');
 
-/** The frames: the turntable (the person turned once) and each clip, named; → { turntable, clips: [{ id, frames }] }. */
-export function animationPlan(R = RULES) {
+/**
+ * The frames: the turntable (the person turned once) and each clip, named; → { turntable, clips: [{ id, frames }] }.
+ * o.clips: the clips to play (default the rules'; an animal or an object of WP-PICPERSON: none, the turntable only).
+ */
+export function animationPlan(R = RULES, o = {}) {
   const A = R.animate;
   const nt = Math.max(1, Math.round(A.turntable.sec * A.fps));
   const turntable = Array.from({ length: nt }, (_, i) => ({ name: `turntable-${pad(i + 1, 4)}.png`, turn: r4((2 * Math.PI * i) / nt), clip: 'stand', t: 0 }));
   let k = 0;
-  const clips = A.clips.map((c) => ({
+  const clips = (o.clips ?? A.clips).map((c) => ({
     id: c.id,
     known: !!HUMAN_CLIPS[c.id],
     frames: Array.from({ length: Math.max(1, Math.round(c.sec * A.fps)) }, (_, i) => ({ name: `anim-${pad(++k, 4)}.png`, turn: 0, clip: c.id, t: r4(i / A.fps) })),
@@ -703,4 +711,105 @@ export function ffmpegCommand(dir, R = RULES) {
     `ffmpeg -y -framerate ${fps} -i ${q(`${dir}/frames/turntable-%04d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/turntable.mp4`)}`,
     `ffmpeg -y -framerate ${fps} -i ${q(`${dir}/frames/anim-%04d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/clips.mp4`)}`,
   ];
+}
+
+/* ------------------------------------------------------------------ --shell: the shell kept in the library (WP-SHELLWORLD) */
+
+/**
+ * The far version of a cleaned mesh (its LOD level, WP-SHELLWORLD: his figure rung in the world): each primitive's
+ * triangles (keep: cleanMesh's) with every corner moved to the first point of its cell (cell: m, in the file's units, the
+ * points readPlacedMesh placed), those left with no area or the same as another dropped. Over the same points, so the
+ * file keeps its uv, colours and textures (rewriteGlbIndices): the triangles are what costs far off. → { keep, triangles }.
+ */
+export function farKeep(M, keep, cell) {
+  const out = [];
+  let triangles = 0;
+  M.prims.forEach((p, k) => {
+    const ix = keep[k];
+    const rep = new Map();
+    const at = new Int32Array(p.count).fill(-1);
+    const repOf = (v) => {
+      if (at[v] >= 0) return at[v];
+      const o = (p.first + v) * 3;
+      const key = `${Math.floor(M.pos[o] / cell)},${Math.floor(M.pos[o + 1] / cell)},${Math.floor(M.pos[o + 2] / cell)}`;
+      let r = rep.get(key);
+      if (r == null) rep.set(key, (r = v));
+      return (at[v] = r);
+    };
+    const seen = new Set();
+    const L = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      const a = repOf(ix[t]), b = repOf(ix[t + 1]), c = repOf(ix[t + 2]);
+      if (a === b || b === c || a === c) continue;
+      const lo = Math.min(a, b, c), hi = Math.max(a, b, c), key = `${lo},${a + b + c - lo - hi},${hi}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      L.push(a, b, c);
+    }
+    out.push(Uint32Array.from(L));
+    triangles += L.length / 3;
+  });
+  return { keep: out, triangles };
+}
+
+/** A name as a plain id part (lower case, dashes). */
+const slugOf = (s) => String(s ?? '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'person';
+
+/**
+ * The library id the --shell run's shell is kept under: the rules' library.idPrefix, the person's name and a short hash
+ * of the cleaned file (the same picture and mesh: the same id, kept again in its place). → 'local/pictures/<name>-<hash>'.
+ */
+export function shellEntryId(name, glb, R = RULES) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < glb.length; i++) h = Math.imul(h ^ glb[i], 0x01000193) >>> 0;
+  return `${R.library.idPrefix}/${slugOf(name)}-${h.toString(36).slice(0, 6)}`;
+}
+
+/**
+ * The shell's 📦 entry as the local library keeps it (models/modelLibrary.js's entry; as the library's pirate's): its
+ * cleaned file as it is (pivot at the file's origin, scale 1: the rig fitted to those points), its far version an LOD
+ * level, its person's rig (objects/humanFit.js: the world and the Rig use it, not fitted again), what it is in its notes,
+ * local-only (design.localOnly: a picture of the user's, TRELLIS's output; never in git, an export or a build).
+ * o: { id, name, rig, size (bytes of the main file), farSize, farTriangles, triangles, vertices, picture (its file's
+ * name), at (ms) }.
+ */
+export function shellEntry(o, R = RULES) {
+  const L = R.library;
+  const files = [{ name: 'object.glb', type: 'model/gltf-binary', size: o.size }];
+  if (o.farSize) files.push({ name: 'lod1.glb', type: 'model/gltf-binary', size: o.farSize });
+  return {
+    id: o.id,
+    name: o.name,
+    tags: [...L.tags],
+    notes: `A person made from a picture (${o.picture || 'a picture'}) by TRELLIS: one standing shell, cleaned, rigged as a person (scripts/personFromPicture.mjs --shell, ${new Date(o.at ?? 0).toISOString().slice(0, 10)}). His agent (person.agent.json: looks.shell) wears his clothes over it as any person, in the Rig and the world (FEAT-472). Local-only: a picture of yours made into a mesh, not shared (${L.dir}/, git-ignored).`,
+    source: 'photo',
+    created: o.at ?? 0,
+    files,
+    main: 'object.glb',
+    transform: { scale: 1, height: null, up: 'y', rot: [0, 0, 0], pivot: 'origin' },
+    collision: { mode: 'box', cell: 0.06 },
+    category: L.category,
+    design: { from: 'photo', by: 'scripts/personFromPicture.mjs --shell', picture: o.picture ?? null, license: L.licence, localOnly: true },
+    rig: o.rig,
+    ...(o.farSize ? { lod: { thresholds: [L.farPx], levels: [{ file: 'lod1.glb', triangles: o.farTriangles, vertices: o.vertices, method: 'import', params: {}, from: 0, locked: true, drop: 0, materials: 0 }] } } : {}),
+    rev: 1,
+  };
+}
+
+/**
+ * The --shell run's step: the shell kept in the local library (its folder, its entry, its far version) and his agent's
+ * looks.shell on it. entry: shellEntry's; far: farKeep's { triangles } (or null); kept: { dir, written: [paths], shell (the
+ * agent's looks.shell) }. → a step.
+ */
+export function libraryStep(entry, far, kept, R = RULES) {
+  const L = R.library;
+  const tri = entry.lod?.levels?.[0]?.triangles ?? 0, full = kept.triangles ?? 0;
+  const share = full ? tri / full : 0;
+  return stepOf('library', 'The shell kept in the library, his agent on it', { id: entry.id, dir: kept.dir, files: entry.files.map((f) => f.name), triangles: full, farTriangles: tri, farShare: r3(share), localOnly: !!entry.design?.localOnly }, [
+    check('its entry and files written', kept.written.length >= entry.files.length + 1, kept.written.length, `${entry.files.length + 1} files`),
+    check('rigged as a person', entry.rig?.kind === 'human', entry.rig?.kind ?? 'none', 'human'),
+    check('its far version fewer triangles', !!far && share >= L.farShare[0] && share <= L.farShare[1], r3(share), L.farShare.join('..') + ' of its own'),
+    check('kept local-only (a picture of yours)', !!entry.design?.localOnly, entry.design?.localOnly ? 'yes' : 'no', 'yes'),
+    check('his agent points at it', kept.shell === entry.id, kept.shell ?? 'none', entry.id),
+  ]);
 }

@@ -435,6 +435,7 @@
       "name": "Magus",
       "archetype": "magician",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -446,7 +447,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skill": "elite"
      }
@@ -472,6 +474,7 @@
       "name": "Ada",
       "archetype": "magician",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -483,7 +486,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skills": []
      }
@@ -509,6 +513,7 @@
       "name": "Bo",
       "archetype": "magician",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -520,7 +525,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skills": []
      }
@@ -546,6 +552,7 @@
       "name": "Brute 1",
       "archetype": "soldier",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -557,7 +564,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skills": []
      }
@@ -583,6 +591,7 @@
       "name": "Brute 2",
       "archetype": "soldier",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -594,7 +603,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skills": []
      }
@@ -620,6 +630,7 @@
       "name": "Brute 3",
       "archetype": "soldier",
       "kit": {
+       "base": "person",
        "primary": "none",
        "sidearm": "none",
        "pack": "none",
@@ -631,7 +642,8 @@
        "flash": 0,
        "smoke": 0,
        "knife": false,
-       "torch": false
+       "torch": false,
+       "v": 1
       },
       "skills": []
      }

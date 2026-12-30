@@ -4,12 +4,13 @@ import {
   Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry, normalViewGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
-  vertexColor, mod,
+  vertexColor, mod, Loop, Break, cameraPosition,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { patchesOf } from './shaderPatch.js';
 import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
+import { POM, wallPomDepth, WALL_POM } from './groundBlend.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
@@ -18,6 +19,7 @@ import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites
 import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
+import { teethFadeNode, teethRows, teethPlaceNode, teethCloseSurface, isCloseTeeth } from './tslTeeth.js';
 import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS, curvRow } from './tslSkin.js';
 const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode, neckCreaseAmps, neckMoveNode, headY } from './tslBody.js';
@@ -25,6 +27,8 @@ import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, 
 import './tslHairDom.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
+// (a lighter rung's baked detail over its look, FEAT-464)
+import { lodBakeSurface } from './tslLodBake.js';
 import { seaWaves, seaNode } from './tslShore.js';
 import { groomShellNode, groomLockNode } from './tslGroom.js';
 import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } from './tslPbr.js';
@@ -37,6 +41,7 @@ import { apeShellNode } from './tslApeShell.js';
 import { clothNode } from './tslCloth.js';
 import { weatherRows, traceLookups, TRACE_ROWS } from './tslWeather.js';
 import { defaultChartTexture } from '../operator/bodyHairMaskFig.js';
+import { RIV_ROWS } from '../sim/bodyWet.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -74,8 +79,9 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port; 'tsl:beast': the hoofed beasts' and the
 // fox's hide shells, render/tslBeastShell.js, WP-BEASTSHELL; 'tsl:ape': the apes' and monkeys' coat, render/tslApeShell.js, WP-APESHELL)
+// ('tsl:lodbake' after it: a lighter rung's baked detail over whichever port draws its look, FEAT-464: render/tslLodBake.js)
 // ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:ape', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:ape', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:lodbake', 'tsl:dust', 'tsl:arch'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -331,6 +337,57 @@ function pbrTap(T, uv, gx, gy, li) {
   return { a: A.div(ks).toVar(), b: B.div(ks).toVar() };
 }
 
+// the wall layers' march depth a layer (constants: no uniform buffer of their own; groundBlend.js wallPomDepth)
+const WALL_DEPTHS = PBR_LAYERS.map((l, i) => [i, wallPomDepth(l.name, l.relief, l.tile)]).filter(([, d]) => d > 0);
+let WALL_U = null;
+/**
+ * The walls' parallax (FEAT-464; render/pbr.js pbrPom on a side projection, WebGL's): on what stands up, the projection
+ * it faces most (x: zy, else z: xy), its uv as its tap reads it (f flips u), the eye in its plane's frame, marched in
+ * uPbrPomW.x steps into the layer's height, the depth × (1 − smoothstep(near, far, the eye's distance)) and faded by the
+ * footprint (horizon.json pom.fade), refined between the last two. → { useX, off (the move in the unflipped uv) }.
+ */
+function wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) {
+  WALL_U ??= reference('value', 'vec4', PBR_UNIFORMS.uPbrPomW);
+  const W = WALL_U;
+  // (built in a Fn of its own: If and Loop need a stack to build on, which pbrLookup has not) → (off, useX 1 / 0)
+  const R = Fn(() => {
+  let dep = float(0);
+  for (const [i, d] of WALL_DEPTHS) dep = select(li.equal(i), float(d), dep);
+  const useX = w.x.greaterThanEqual(w.z).toVar();
+  const fx = select(useX, sgn.x, sgn.z.negate()).toVar();
+  const f = vec2(fx, 1);
+  const uv = select(useX, q.zy, q.xy).mul(f).toVar();
+  const gx = select(useX, dqx.zy, dqx.xy).mul(f).toVar(), gy = select(useX, dqy.zy, dqy.xy).mul(f).toVar();
+  const V = eye.V;
+  const Vp = select(useX, vec3(V.z.mul(fx), V.x.mul(sgn.x), V.y), vec3(V.x.mul(fx), V.z.mul(sgn.z), V.y)).toVar();
+  const k = float(1).sub(smoothstep(W.y, W.z, eye.D));
+  const depth = dep.mul(k).mul(float(1).sub(smoothstep(POM.fade[0], POM.fade[1], max(length(gx), length(gy))))).toVar();
+  const off = vec2(0).toVar();
+  If(W.x.greaterThan(0.5).and(abs(n.y).lessThan(0.5)).and(depth.greaterThan(1e-5)).and(Vp.y.greaterThan(0.05)).and(max(w.x, w.z).greaterThan(0.03)), () => {
+    const dir = Vp.xz.negate().div(max(Vp.y, 0.25)).mul(depth).toVar();
+    const stepD = float(1).div(W.x).toVar();
+    const d = float(0).toVar(), prevD = float(0).toVar(), prevGap = float(0).toVar();
+    Loop({ start: 0, end: Math.max(1, WALL_POM.steps | 0), condition: '<=' }, ({ i }) => {
+      If(float(i).greaterThan(W.x), () => {
+        Break();
+      });
+      const gap = float(1).sub(texture(T.A, uv.add(dir.mul(d))).depth(li).grad(gx, gy).w).sub(d).toVar();
+      If(gap.lessThanEqual(0), () => {
+        d.assign(select(i.equal(0), float(0), mix(prevD, d, prevGap.div(max(prevGap.sub(gap), 1e-5)))));
+        Break();
+      });
+      prevD.assign(d);
+      prevGap.assign(gap);
+      d.assign(min(1, d.add(stepD)));
+    });
+    // (back to the unflipped uv: f is ±1 on u)
+    off.assign(dir.mul(d).mul(f));
+  });
+  return vec3(off, select(useX, float(1), float(0)));
+  })();
+  return { useX: R.z.greaterThan(0.5), off: R.xy };
+}
+
 /**
  * pbrSampleD (render/pbr.js): layer L at p (metres) with the unit normal n in the same space, triplanar, each
  * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
@@ -338,8 +395,11 @@ function pbrTap(T, uv, gx, gy, li) {
  * WebGL's (render/tslPbr.js, WP-WGPU3D); the parallax occlusion on paths and paving is not ported (gpuPath.json).
  * wn: the normal the projections are weighted by where not n (WebGL's pbrWN: the voxel surface's face normal where its
  * smoothed normal leans far off it), also the large-scale variation's plane, as WebGL's.
+ * eye (the world's frame only: { V towards the eye, D its distance }): the walls' parallax by distance (FEAT-464, WebGL's
+ * pbrPom on a side projection): a wall layer (brick, ashlar: groundBlend.js wallPomDepth) marched into its height on
+ * what stands up, in full within lodBake.json walls.near m, none past far (wallPom).
  */
-export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
+export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null, eye = null) {
   const T = tablesOf(ctx);
   const li = int(L.add(0.5)).toVar();
   const its = float(1).div(T.rows.element(li).x.mul(scale)).toVar();
@@ -351,10 +411,12 @@ export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
   w = w.mul(w);
   w = w.div(w.x.add(w.y).add(w.z)).toVar();
   const sgn = vec3(sgnOf(n.x), sgnOf(n.y), sgnOf(n.z));
+  // (the walls' march: the side projection the face looks along most, its move in the flipped uv its tap reads)
+  const WP = eye ? wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) : null;
   const AX = [
-    { uv: q.zy, gx: dqx.zy, gy: dqy.zy, np: n.zy, fx: sgn.x, w: w.x, nk: n.x, sw: (t) => t.zyx },
+    { uv: WP ? q.zy.add(select(WP.useX, WP.off, vec2(0))) : q.zy, gx: dqx.zy, gy: dqy.zy, np: n.zy, fx: sgn.x, w: w.x, nk: n.x, sw: (t) => t.zyx },
     { uv: q.xz, gx: dqx.xz, gy: dqy.xz, np: n.xz, fx: sgn.y, w: w.y, nk: n.y, sw: (t) => t.xzy },
-    { uv: q.xy, gx: dqx.xy, gy: dqy.xy, np: n.xy, fx: sgn.z.negate(), w: w.z, nk: n.z, sw: (t) => t.xyz },
+    { uv: WP ? q.xy.add(select(WP.useX, vec2(0), WP.off)) : q.xy, gx: dqx.xy, gy: dqy.xy, np: n.xy, fx: sgn.z.negate(), w: w.z, nk: n.z, sw: (t) => t.xyz },
   ];
   let A = vec4(0), B = vec4(0), nn = vec3(0);
   for (const ax of AX) {
@@ -401,7 +463,9 @@ export function pbrSurface(m, ctx) {
     n = normalize(normalLocal);
     toView = (v) => normalize(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(v, 0))).xyz);
   }
-  const s = pbrLookup(ctx, L, p, n, scale);
+  // (the walls' parallax by distance in the world's frame, FEAT-464)
+  const eye = space === 'world' && WALL_DEPTHS.length ? { V: normalize(cameraPosition.sub(positionWorld)), D: length(cameraPosition.sub(positionWorld)) } : null;
+  const s = pbrLookup(ctx, L, p, n, scale, null, eye);
   const metal = refF(P('uPbrMetal'));
   // (the relief's share: the material's normalScale, as injectPBR's mesh pbrMain)
   let w = { color: s.a, rough: s.r, metal: s.m, h: s.h, n: normalize(mix(n, s.n, refF(P('uPbrNrm')))) };
@@ -584,7 +648,7 @@ export function figureSurface(m = null) {
   const FU0 = m?.userData?.U;
   const headM = !!m?.userData?.head;
   const full = !!FU0?.uWx && patchesOf(m).includes('shader:39');
-  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, 5]] : [])]) : null;
+  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, RIV_ROWS]] : [])]) : null;
   // (WP-RIVULETS: the rivulets' rows (uRv: sim/bodyWet.js rivuletFlow's phases and gate) in the same one array)
   const Rv = WX && FU0.uRv ? (i) => WX.node.element(i.add(WX.at.uRv)) : null;
   const skinK = FP.skin, tone = FP.tone;
@@ -593,6 +657,12 @@ export function figureSurface(m = null) {
   const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
   const FU = m?.userData?.U;
   let col = FP.color, sr = FP.rough, metal = FP.metal, h = FP.h, em = FP.em, rh = null;
+  // (FEAT-455: the skin's oil, the specular's factor: render/skinLook.js; the face's regions' over the body's base on the ICT head)
+  let oil = FP.oil;
+  // (WP-GPUTEETH2: the body's sculpted head's close-up teeth, render/tslTeeth.js: uTE and uTP one array, read by the vertex
+  // stage's placing (teethPlaceNode, put in by nodeMaterialFor) and their surface here; the ICT head's own are all 0, his
+  // kit has none: neither)
+  const TT = FU?.uTE && FU?.uTP && !m.userData.head && !m.userData.kit ? teethRows(FU) : null;
   if (FU && m.userData.head) {
     // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
     const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV, W: WX, nk: vNk });
@@ -602,20 +672,40 @@ export function figureSurface(m = null) {
     metal = F.metal;
     h = h.add(F.h);
     em = em.add(F.em);
+    oil = oil.mul(F.oil);
     // (WP-SCARGPU: skinShader.js SKIN_AFTER's skinDetail over the face's look, as on WebGL, where his head's program is his body's
     // (shader.js makeOperatorHeadMaterial: the same uSkL, uSkM, uScA, uScB): the age's blotches and drier skin over the face's
     // scars too, the neck's cords, a wound or bruise at his head (render/tslBody.js skinMarksNode); the arms' veins not: none here)
     if (FU.uScA && FU.uScB && FU.uSkL && FU.uSkM) {
       const SkR = FU.uSkR ? U('uSkR') : vec4(0);
       const Hd = FU.uHd ? U('uHd') : vec4(0);
+      // (WP-GPUVEINS: skinDetail's relief and veins first, as the GLSL orders them: the bones and veins through the skin of the
+      // head's own region (render/skinRelief.js lines whose region its aG.x 3.25 is within .5 of, as bodyRelief's range: none in
+      // skinRelief.json today, the clavicles and the neck's foot being the trunk's), then the external jugular down the neck's
+      // side (render/tslBody.js skinVeinsNode head: by uSkL.x or the neck's strain uVn.z); their heights into both normals)
+      let vh = null;
+      if (FU.uSkR && HEAD_RELIEF.length) {
+        const R = skinReliefNode(HEAD_RELIEF, vObj, vG.x, SkR);
+        const on = skinK.mul(step(1e-4, SkR.x.add(SkR.y).add(SkR.z).add(SkR.w)));
+        vh = R.h.mul(on);
+        col = mix(col, col.mul(vec3(...RELIEF_TINT)), clamp(R.v.div(RELIEF_VEIN_H), 0.0, 1.0).mul(on).mul(0.5));
+      }
+      if (FU.uVn) {
+        const V = skinVeinsNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), Vn: U('uVn'), SkM: U('uSkM'), SkR, head: true });
+        col = mix(col, V.color, skinK);
+        vh = vh ? vh.add(V.h.mul(skinK)) : V.h.mul(skinK);
+      }
       const M = skinMarksNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), SkM: U('uSkM'), SkR, Hd });
       pre.push([M.color, M.run()]);
       col = mix(col, M.color, skinK);
       sr = mix(sr, M.rough, skinK);
       // (the tendons' height into both normals, the GLSL's sh and shM: the red's normal, n0, by them)
-      rh = M.hr.mul(skinK);
+      rh = vh ? vh.add(M.hr.mul(skinK)) : M.hr.mul(skinK);
       h = h.add(M.h.mul(skinK)).add(rh);
     }
+    // (WP-AGESKIN3: the wrinkles' relief in the red's normal too, faceSurface's hr (already in h): the GLSL's shM; without it each
+    // line's side away from the light a red stripe, the side towards it a bluish-white one)
+    rh = rh ? rh.add(F.hr) : F.hr;
     // (WP-WGPU3F: a wet face, skinShader.js wxSurf's wet skin under the weather's masks (uSkM.y): darker, glossier, sweat's sheen,
     // the beads and rivulets (render/tslBody.js wetSkinNode, as on the body's material: before the rest of wxSurf, in after()))
     if (WX && FU.uSkM) {
@@ -673,7 +763,7 @@ export function figureSurface(m = null) {
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
       // (WP-HAIRZONE4: the trace chart's rows the body hair's chart is read by: the weather's one array's (WX), else after uWx's)
-      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
+      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, RIV_ROWS]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
       const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : W0.element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
@@ -681,13 +771,33 @@ export function figureSurface(m = null) {
       const bhm = { get value() { return FU.uBhM?.value ?? defaultChartTexture(); } };
       const CA = WX ? WX.node : W0, c0 = WX ? WX.at.chart : W0.at[W0.at.length - 1];
       const chart = { tap: (uvN) => liveTexture(bhm, uvN, (v, uu) => texture(v, uu, float(0))), row: (j, k) => CA.element(j.mul(5).add(c0 + k)) };
-      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart });
+      // (WP-HAIRCOLD: raised by the chill's goose bumps, uSkM.w, as the WebGL path)
+      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart, SkM: FU.uSkM ? U('uSkM') : null });
       col = mix(col, T.color, hairOn);
       sr = mix(sr, T.rough, hairOn);
       const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv: Rv ?? (W0 && FU.uRv ? (i) => W0.element(i.add(18)) : null) });
       col = mix(col, Wt.color, skinK);
       sr = mix(sr, Wt.rough, skinK);
       h = h.add(T.h.mul(hairOn)).add(Wt.h.mul(skinK));
+    }
+    // (WP-GPUTEETH2: the close-up teeth's enamel and gums, faceTeeth.js TEETH_FRAG_SURF: id 22 with aUV.x > 1.5)
+    if (TT) {
+      const C = teethCloseSurface(TT, vUV);
+      const on = isCloseTeeth(vId, vUV);
+      // (WP-GPUDERIV: the body's look worked out before the selects, at the fragment's top (pre): a select of a long value is an
+      // if/else in WGSL, which put its fwidth and implicit taps (the hand's fine fade, the veins' tsl_bsVn) in non-uniform control
+      // flow, and each select a copy of them; the selects now read these once)
+      const base = [['vec3', col], ['float', sr], ['float', metal], ['vec3', em], ['float', h]].map(([t, v], i) => {
+        const p = property(t, `tsl_tb${i}`);
+        pre.push([p, v]);
+        return p;
+      });
+      [col, sr, metal, em, h] = base;
+      col = select(on, C.color, col);
+      sr = select(on, C.rough, sr);
+      metal = select(on, C.metal, metal);
+      em = select(on, C.em, em);
+      h = select(on, float(0), h);
     }
   }
   // (what shader.js lays over the surface after it: the painted hair line, the tattoo, the mud)
@@ -705,7 +815,11 @@ export function figureSurface(m = null) {
     ao: aoD,
     sheen: FP.sheen,
     skin: skinK,
-    mask: FP.mask,
+    oil,
+    // (WP-GPUTEETH2: the painted strip and the close-up teeth cross-faded by WebGL's dither on uTE[33].w, render/tslTeeth.js;
+    // a close-up part where the teeth do not show cut, never drawn unplaced)
+    mask: FU?.uTE ? FP.mask.and(teethFadeNode({ vId, vUV })) : FP.mask,
+    teeth: TT,
     curv: vPk.zw,
     pre,
   };
@@ -744,6 +858,11 @@ function figureNeckPack(m) {
   return { FE, vGN: varying(vec4(g, nk.x, nk.y)), vON: varying(vec4(rest, nk.z)) };
 }
 /** (WP-GPUVARY) The surface's world up from the view normal's varying (shader.js wxSurf's transformDirectionByInverseViewMatrix(vNormal).y), not one more varying (three's normalWorldGeometry). */
+/**
+ * (WP-GPUVEINS) The relief's lines on the ICT head's material: those whose region its aG.x (3.25, operator/ictHead.js ICT_AG)
+ * is within .5 of, as the GLSL's bodyRelief picks them by its range (render/skinRelief.js reliefGLSL). None today.
+ */
+const HEAD_RELIEF = RELIEF_FEATURES.filter((f) => Math.abs(3.25 - f.region) < 0.5);
 const upOf = () => normalize(vec4(normalViewGeometry, 0).mul(cameraViewMatrix).xyz).y;
 
 /**
@@ -886,13 +1005,17 @@ export function nodeMaterialFor(m, env = {}) {
     if (!n.isMeshPhysicalNodeMaterial) delete f.sheen;
     // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
     const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
-    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao]] });
+    const oilP = property('float', 'tsl_oil');
+    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao], [oilP, f.oil]] });
     // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js;
     // WP-GPUNECKHAIR: the neck moved by the head's turn before skinning, the sculpted head's and the trapezius: tslBody.js neckMoveNode)
-    withMouthLight(n, m.userData?.U?.uFE ? neckMoveNode(arr4('userData.U.uFE.value')) : null);
+    // (WP-GPUTEETH2: and the sculpted head's close-up teeth placed on the arch, faceTeeth.js TEETH_VERT: render/tslTeeth.js)
+    const nk = m.userData?.U?.uFE ? neckMoveNode(arr4('userData.U.uFE.value')) : null;
+    const tp = f.teeth ? teethPlaceNode(f.teeth) : null;
+    withMouthLight(n, nk || tp ? () => (nk?.(), tp?.()) : null);
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
     n.userData.skinSSS = true;
-    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
+    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES.look.skin.wrap } };
     // (WP-MOUTHGPU2: human.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }
@@ -913,6 +1036,8 @@ export function nodeMaterialFor(m, env = {}) {
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
+  // (a lighter rung's detail baked from the full mesh: its normal, occlusion, colour and wear, its parallax close, FEAT-464)
+  if (P.patches.includes('lodBake')) s = lodBakeSurface(s, m);
   // (the settled dust's live layer: lifted by its thickness, seen as thick as it is, WP-GPUWORLD3)
   if (P.patches.includes('dustLayer') && m.userData?.dustU) s = dustSurface(s, n, m.userData.dustU);
   // (the islands round the zone: cut out over the zone, coloured by height and slope, WP-GPUWORLD3)

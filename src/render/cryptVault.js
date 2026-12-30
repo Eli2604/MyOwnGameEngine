@@ -5,7 +5,7 @@ import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 
 /**
- * The vault of the underground church (models/cryptChapel.js) drawn smooth: at its 0.2 m
+ * The vault of the underground church (library/models/cryptChapel.json) drawn smooth: at its 0.2 m
  * voxels a curved ceiling is a staircase. This is the surface the voxels are cut to: the
  * nave's elliptical barrel vault from the tops of its walls to the crown, the apse's
  * half-round wall and its half dome, in dressed stone (the ashlar pattern: coursed

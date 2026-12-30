@@ -6,6 +6,7 @@ import { layersKey } from '../src/sim/bodyLayers.js';
 import SCULPT from '../src/files/rules/bodySculpt.json' with { type: 'json' };
 import { HAIR_STYLES } from '../src/sim/groom.js';
 import { jewelEntry, jewelModelOf } from '../src/sim/headJewellery.js';
+import { HAIR_ACC } from '../src/sim/hairAccessories.js';
 
 // FEAT-291 (WP-FACE): "they look very much like each other, all male, don't see much difference in nose, ear, eyes or mouth
 // formation and the hair is same style also the same type of wimpers, no freckles, tatoos, piercings or scars": each
@@ -43,7 +44,7 @@ test('8 seeds: 8 different faces, both sexes, 3 hair styles or more, the lashes 
   const lashes = new Set(P.map((p) => [p.looks.face.lashLen ?? 0, p.looks.face.lashCurl ?? 0, p.looks.face.lashDens ?? 0].join()));
   assert.ok(lashes.size >= 6, 'the lashes differ');
   // (a piercing a mark; a ring, a necklace, a bracelet (FEAT-368, the user's addition) jewellery many wear, not a mark)
-  const pierced = (p) => (p.looks.jewellery ?? []).some((j) => !['finger', 'neck', 'wrist', 'arm'].includes(jewelModelOf(jewelEntry(j).id)?.kind));
+  const pierced = (p) => (p.looks.jewellery ?? []).some((j) => !['finger', 'neck', 'wrist', 'arm', 'haircrown', 'hairband', 'hairclip', 'hairtie'].includes(jewelModelOf(jewelEntry(j).id)?.kind));
   const marked = P.filter((p) => p.looks.freckles || pierced(p) || p.looks.marks);
   assert.ok(marked.length >= 2 && marked.length < 8, `marks on some: ${marked.length} of 8`);
   console.log('# ' + P.map((p) => `${p.sex[0]} ${p.looks.hair} ${p.looks.face.head}${p.looks.freckles ? ' freckles' : ''}${p.looks.jewellery ? ' ' + p.looks.jewellery : ''}${p.looks.marks ? ' tattoo' : ''}`).join(' · '));
@@ -105,4 +106,27 @@ test('every agent his own body: height, build and neck by his seed, within the r
   assert.equal(agentBodyOf({ id: 5 }, { face: { fem: 1 } }).preset, 'woman');
   assert.equal(agentBodyOf({ id: 5 }, { person: true }).preset, personOf(5).sex === 'woman' ? 'woman' : 'average');
   assert.equal(agentBodyOf({}, null), null);
+});
+
+// FEAT-468 (WP-PEOPLEREAL, the user's 873): the crowd wears hair accessories now and then (hairAccessories.json crowd):
+// a tie only on a tied style, a band or clip only where the rules let it, one on the crown at most, a share by the rules
+test('a crowd\'s hair accessories: only where the hair fits, one on the crown at most, now and then', () => {
+  const HA = HAIR_ACC.crowd;
+  assert.ok(HA?.woman && HA?.man, 'the rules by sex');
+  const P = Array.from({ length: 400 }, (_, s) => personOf('acc' + s));
+  let worn = 0;
+  for (const p of P) {
+    const acc = (p.looks.jewellery ?? []).map((j) => [j, jewelModelOf(jewelEntry(j).id)?.kind]).filter(([, k]) => /^hair/.test(k ?? ''));
+    if (acc.length) worn++;
+    for (const [j, kind] of acc) {
+      const C = HA[p.sex]?.[kind];
+      assert.ok(C, `${j}: a kind the rules give a ${p.sex}`);
+      assert.ok(!C.hair || C.hair.includes(p.looks.hair), `${j} on ${p.looks.hair}: a style it fits`);
+      if (kind === 'hairtie') assert.ok(['ponytail', 'bun', 'braids', 'updo'].includes(p.looks.hair), `a tie only on a tied style (${p.looks.hair})`);
+    }
+    assert.ok(acc.filter(([, k]) => k === 'haircrown' || k === 'hairband').length <= 1, 'one on the crown at most');
+  }
+  assert.ok(worn > 8 && worn < 240, `some wear one, not all: ${worn} of 400`);
+  // the same seed, the same pieces
+  assert.deepEqual(personOf('acc7').looks.jewellery, personOf('acc7').looks.jewellery);
 });

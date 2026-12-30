@@ -6,9 +6,11 @@ import { shyStep, dryGoal, dryWay, depthAt } from './waterShy.js';
 import { parkMiller } from './rng.js';
 import { idCounter } from './ids.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
+import { flowHost, flowDriver } from './flowHost.js';
 
 /**
- * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
+ * Great apes (library/models/apes.json: a troop where it lives; drawn by render/apes.js): gorillas (and
  * chimpanzees), on the ground, a troop that follows its silverback (w.apes; w.apeTroops).
  *
  * The troop. A silverback, females, a blackback in a big troop, the young. The silverback leads:
@@ -34,28 +36,20 @@ import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
  * bank; come to the edge they stop, hesitate and hoot at it (anim 'call'), and a charge ends at
  * the bank.
  *
+ * Who decides (WP-GROUPFLOW3): apes.json `driver` 'graph' (each troop runs the Groups editor's apes graph,
+ * ai/groupFlowPresets.js apesFlow, or a group's copy set to drive the apes: T.flow, reached through sim/flowHost.js;
+ * w.flowDrivers.apes overrides the file's) or 'code'. troopTo: the troop's choices (to flee, to go on the alert, to move
+ * on, the silverback's display) are taken only where the graph takes the link; the ends (calm again, the man gone,
+ * there, the display done) are told to it. The same as the code with the preset's graph.
+ *
  *   w.apes: [{ p, yaw, pitch, anim, phase, speed, size, role, species, troop, act, look, carry, dead }]
- *   w.apeTroops: [{ members, leader, mode, home, range, goal, threat }]
+ *   w.apeTroops: [{ members, leader, mode, home, range, goal, threat, flow }]
  *   stepApes(sim, dt)             (sim/forestLife.js)
- *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: models/apes.js)
+ *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: library/models/apes.json)
+ *                                 (o.flow: its group's own copy of the apes graph, o.group its name: WP-GROUPFLOW5)
  */
-export const APE = {
-  species: {
-    // shoulder: its height on all fours (m); size: against a silverback; waterShy: the deepest water it steps into
-    gorilla: { label: 'Gorilla (western lowland)', shoulder: 1.05, kg: 160, walk: 1.1, run: 6.5, climb: 0.7, waterShy: 0.3, bough: 0.05 },
-    chimpanzee: { label: 'Chimpanzee', shoulder: 0.78, kg: 50, walk: 1.2, run: 7, climb: 1.5, waterShy: 0.2, bough: 0.03 },
-  },
-  // the troop's members by role: its size against the silverback's, its weight
-  roles: { silverback: { size: 1, kg: 1 }, blackback: { size: 0.9, kg: 0.75 }, female: { size: 0.8, kg: 0.5 }, young: { size: 0.5, kg: 0.18 } },
-  alertAt: 24, // m: a man this near is watched
-  displayAt: 14, // m: and this near is displayed at
-  stopShort: 2.6, // m: where a charge ends
-  calm: 18, // s after a fright
-  fireAt: 12,
-  think: 0.25,
-  follow: 5, // m: further than this from its place and it goes to it
-  dt: 1 / 20,
-};
+// (its numbers in src/files/rules/apes.json, moved from here unchanged: WP-GROUPFLOW2; the Groups editor's apes graph reads them there too)
+export const APE = JSON.parse(JSON.stringify(APE_RULES.ape));
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -118,8 +112,31 @@ export function spawnApeTroop(sim, o) {
     (w.apes ??= []).push(m);
   });
   troop.leader = troop.members[0];
+  // (its graph: apes.json driver 'graph', WP-GROUPFLOW3)
+  // (an ape group's own copy of the apes graph, saved in the scene: its troop's, WP-GROUPFLOW5; else the city's)
+  troop.flow = flowDriver(w, 'apes', APE_RULES) === 'graph' ? flowHost().run('apes', troop.id, w.time ?? 0, o.flow ?? null) : null;
+  if (o.group) troop.group = o.group;
   (w.apeTroops ??= []).push(troop);
   return troop;
+}
+
+/**
+ * Troop T on to mode `mode` at its moment `type` (its graph's stage `stage`: the display is a stage of the graph, the
+ * alarm's mode in the code). Driven by its graph (T.flow): a choice (`choice` true) is taken only when the graph is, or
+ * once told goes, in that stage (false: the code does not take it); an end is told to the graph and taken all the same.
+ * The code's: at once. Returns whether it was taken.
+ */
+function troopTo(sim, T, mode, type, choice = true, stage = mode) {
+  const F = T.flow;
+  if (F) {
+    const H = flowHost();
+    const now = sim.world.time ?? 0;
+    if (choice) {
+      if (!H.gate(F, now, type, stage)) return false;
+    } else if (F.stage !== stage) H.tell(F, now, type);
+  }
+  T.mode = mode;
+  return true;
 }
 
 /** People: you and the men (on foot). */
@@ -152,18 +169,20 @@ function troopLook(sim, T) {
   }
   let fright = null;
   for (const n of w.noises ?? []) {
-    if (now - n.time > 0.6 || (n.source && T.members.includes(n.source))) continue;
-    if ((n.dB ?? 0) >= 110 && hd(n.p, c) < 90) fright = { p: n.p.slice(), kind: 'noise' };
+    if (now - n.time > APE.frightFresh || (n.source && T.members.includes(n.source))) continue;
+    if ((n.dB ?? 0) >= APE.frightDb && hd(n.p, c) < APE.frightReach) fright = { p: n.p.slice(), kind: 'noise' };
   }
   const f = fireNear(sim, c, APE.fireAt);
   if (f) fright = { p: f.p, kind: 'fire' };
   // (the silverback down: nothing to stand behind)
   if (!fright && man && md < APE.displayAt && (!L || L.dead)) fright = { p: man.p.slice(), kind: 'man' };
-  if (fright) {
-    if (T.mode !== 'flee') {
-      T.mode = 'flee';
+  // (flight: the graph's choice)
+  const was = T.mode;
+  if (fright && (was === 'flee' || troopTo(sim, T, 'flee', 'fright'))) {
+    if (was !== 'flee') {
       T.goal = null;
-      for (const k of T.members) if (!k.dead && k.act?.kind !== 'down') k.act = k.up > 0.3 ? { kind: 'down', until: now + 30 } : null;
+      // (one up a tree keeps his climb, his tree: flee() turns it into the way down; a 'down' without its tree has no way down)
+      for (const k of T.members) if (!k.dead && k.act?.kind !== 'down' && k.act?.kind !== 'climb') k.act = null;
       const caller = T.members.find((k) => !k.dead);
       if (caller) {
         w.events?.push({ type: 'apeCall', pos: caller.p.slice(), time: now, call: 'scream', species: T.species });
@@ -177,24 +196,25 @@ function troopLook(sim, T) {
   }
   if (T.mode === 'flee') {
     if (now < T.calmAt) return;
-    T.mode = 'forage';
-    T.modeUntil = now + 15 + T.R() * 15;
+    troopTo(sim, T, 'forage', 'calm', false);
+    T.modeUntil = now + APE.afterFlee[0] + T.R() * APE.afterFlee[1];
     T.home2 = centre(T);
   }
-  if (man && md < APE.alertAt && L && !L.dead) {
+  // (on the alert: the graph's choice)
+  const was2 = T.mode;
+  if (man && md < APE.alertAt && L && !L.dead && (was2 === 'alarm' || troopTo(sim, T, 'alarm', 'man'))) {
     T.threat = man;
     T.threatD = md;
-    if (T.mode !== 'alarm') {
-      T.mode = 'alarm';
+    if (was2 !== 'alarm') {
       T.alarm = now;
       T.goal = null;
       L.act = null;
     }
-    T.calmAt = now + 6;
+    T.calmAt = now + APE.alarmHold;
   } else if (T.mode === 'alarm' && now > T.calmAt) {
-    T.mode = 'forage';
+    troopTo(sim, T, 'forage', 'gone', false);
     T.threat = null;
-    T.modeUntil = now + 10 + T.R() * 10;
+    T.modeUntil = now + APE.afterAlarm[0] + T.R() * APE.afterAlarm[1];
     if (L) L.act = null;
   }
 }
@@ -334,10 +354,10 @@ function lead(sim, m, dt) {
   const T = m.troop;
   if (T.mode === 'travel') {
     if (!T.goal || hd(T.goal, m.p) < 1 || now > T.modeUntil || (m.stuck ?? 0) > 2.5) {
-      T.mode = 'forage';
+      troopTo(sim, T, 'forage', 'arrived', false);
       T.goal = null;
       m.stuck = 0;
-      T.modeUntil = now + 14 + T.R() * 20;
+      T.modeUntil = now + APE.forage[0] + T.R() * APE.forage[1];
       m.act = null;
       return settle(sim, m, dt);
     }
@@ -359,10 +379,10 @@ function lead(sim, m, dt) {
     // on: a spot in the range with a dry way to it (none found: he stays a while longer)
     const c = T.home2 && hd(T.home2, T.home) < T.range ? T.home : T.home;
     const g = dryGoal(sim, m.p, c, T.range * 0.25, T.range, T.S.waterShy * m.size, 8, T.R);
-    if (g && hd(g, m.p) > 4) {
-      T.mode = 'travel';
+    // (on to it: the graph's choice; not taken, he stays a while longer)
+    if (g && hd(g, m.p) > 4 && troopTo(sim, T, 'travel', 'moveOn')) {
       T.goal = g;
-      T.modeUntil = now + 60;
+      T.modeUntil = now + APE.travelFor;
       T.travels = (T.travels ?? 0) + 1;
       m.act = null;
       m.carry = null;
@@ -449,6 +469,7 @@ function guard(sim, m, dt) {
       const post = [c[0] + (man.p[0] - c[0]) * k, m.p[1], c[2] + (man.p[2] - c[2]) * k];
       if (hd(post, m.p) < 1.2 || t > 8 || (m.stuck ?? 0) > 1) {
         m.act = { kind: 'watch', until: now + 4 + T.R() * 3 };
+        troopTo(sim, T, 'alarm', 'displayed', false);
         m.stuck = 0;
       } else go(sim, m, post, T.S.walk * m.size * 1.6, dt);
     }
@@ -459,7 +480,8 @@ function guard(sim, m, dt) {
   m.speed = 0;
   const closing = d < (T.lastD ?? d) - 0.02;
   T.lastD = d;
-  if (d < APE.displayAt && (!A || A.kind !== 'watch' || now > A.until || (closing && d < APE.displayAt * 0.6 && now > A.until - 3))) {
+  // (the display: the graph's choice; not taken, he watches on)
+  if (d < APE.displayAt && (!A || A.kind !== 'watch' || now > A.until || (closing && d < APE.displayAt * 0.6 && now > A.until - 3)) && troopTo(sim, T, 'alarm', 'display', true, 'display')) {
     m.act = { kind: 'display', stage: 'rise', t0: now };
     return;
   }
@@ -691,7 +713,7 @@ function climbStep(sim, m, dt) {
 /** Fleeing: away from the fright by a dry way, along the bank where the water bars it; the silverback last, between. */
 function flee(sim, m, dt) {
   const T = m.troop;
-  if (m.up > 0.3 || m.act?.kind === 'climb' || m.act?.kind === 'down') {
+  if (m.act?.perch && (m.up > 0.3 || m.act.kind === 'climb' || m.act.kind === 'down')) {
     if (m.act?.kind === 'climb') (m.act.kind = 'down'), (m.act.stage = m.act.stage === 'to' ? 'off' : m.act.stage === 'perch' || m.act.stage === 'out' ? 'in' : 'descend'), (m.act.u = 0), (m.act.y ??= m.p[1]);
     return climbStep(sim, m, dt);
   }
@@ -755,7 +777,7 @@ export function stepApes(sim, dt) {
     for (const pr of w.props ?? []) {
       if (pr.type !== 'apes' || pr.troop) continue;
       const c = pr.params ?? {};
-      pr.troop = spawnApeTroop(sim, { at: pr.p, species: c.species, count: c.count, range: c.range, seed: c.seed });
+      pr.troop = spawnApeTroop(sim, { at: pr.p, species: c.species, count: c.count, range: c.range, seed: c.seed, ...(c.flow ? { flow: c.flow } : {}), ...(c.group ? { group: c.group } : {}) });
     }
   }
   if (w.apeThrown?.length) stepThrown(sim, dt);

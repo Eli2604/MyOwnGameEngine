@@ -28,7 +28,7 @@ import { bladeStroke } from './clothCut.js';
  *  - Loose weapons (w.ccLoose): a knife or a pistol on the floor: it falls, slides on its friction
  *    and stops against a wall (stepLoose); kicked away across the floor (kickLoose); picked up by a
  *    man (takeLoose: it is his to use: ai/closeCombat.js giveTo) or by you (E: player/walk.js).
- *  - Fight pairs (models/fightPair.js, the showcase's): two men fighting bout after bout with these
+ *  - Fight pairs (library/models/fightPair.json, the showcase's): two men fighting bout after bout with these
  *    moves and ai/melee.js's, each picking by the situation and the skills he has (stepFightPairs).
  *
  *  - The martial arts (ai/martialArts.js, PLAN3 FB) land through the same landClose: the kick's foot
@@ -269,7 +269,7 @@ export function stepClose(sim, dt) {
   if (w.ccPairs) stepFightPairs(sim, dt);
 }
 
-/* ---------------- fight pairs (models/fightPair.js) ---------------- */
+/* ---------------- fight pairs (library/models/fightPair.json) ---------------- */
 /** The pairs' pace (m/s), their fighting distance (m), the stab's reach and timing (s), a bout's end. */
 export const PAIR = { walk: 1.4, run: 3.4, fightD: FIGHT_D, stabReach: 1.1, stab: 0.7, stabHit: 0.36, stabDmg: 6, done: 30, rest: 3.5, aim: 2.5, hold: 6 };
 /** What each style hands out at the start of a bout (b: the man who has it). */
@@ -279,7 +279,7 @@ export const STYLES = {
   holster: { b: { holster: true } },
   kicks: {},
   grapple: {},
-  // (the martial arts, PLAN3 FB: what they are taught is their trees', models/fightPair.js)
+  // (the martial arts, PLAN3 FB: what they are taught is their trees', library/models/fightPair.json)
   tricking: {},
   capoeira: {},
   kungfu: {},

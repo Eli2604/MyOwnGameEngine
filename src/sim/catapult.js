@@ -5,7 +5,7 @@ import { impact } from './impact.js';
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * The catapult and its crew (PLAN2 H, models/catapult.js), a shot after another:
+ * The catapult and its crew (PLAN2 H, library/models/catapult.json), a shot after another:
  *
  *  1. wind: two men at the windlass haul the arm down (it turns back and down, the springs
  *     twisting tighter); meanwhile the loader fetches a bolt from the pile and lays it in the cup;

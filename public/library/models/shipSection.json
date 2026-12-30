@@ -1,0 +1,95 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "shipSection",
+ "label": "Ship section (decks and corridors)",
+ "about": "A section of a ship afloat: steel hull, a lower deck below the waterline and an upper deck above it, each with a corridor along the ship and two cross corridors running out to the hull sides, cabins in between, a stair between the decks, watertight doors and cabin doors that open and close. A fuel line runs along the lower corridor and bursts after a delay (or by fire or a blast): its branch bursts outboard in the aft cross corridor, against the hull below the waterline, the vapour explodes, tears the plating open and the leaking fuel burns as a jet. Below the waterline any hole in the hull plating lets the sea pour in (sim/water.js) and the corridors flood; the jet of sea water pushes what is loose in the way (the stores in the aft cross corridor) into the ship, and the flood floats what floats (sim/breach.js). Local frame: origin at the keel, centre of the footprint; x along the ship.",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 39ad647f for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs shipSection`; read by models/primFile.js. Made without its sprinklers, burst, ladder and stores: its hooks put the placement's in."
+ },
+ "free": ["sprinklers","burstAfter","burstPower","burstBlast","upTo","cargo"],
+ "params": {
+  "length": {"value":16,"min":10,"max":30,"step":0.5,"label":"Length (m)"},
+  "beam": {"value":7,"min":5,"max":14,"step":0.1,"label":"Beam (m)"},
+  "depth": {"value":6.2,"min":5,"max":9,"step":0.1,"label":"Keel to main deck (m)"},
+  "draft": {"value":3.8,"min":1,"max":6,"step":0.1,"label":"Draft: waterline above keel (m)"},
+  "corridorWidth": {"value":1.4,"min":1,"max":2.5,"step":0.1,"label":"Corridor width (m)"},
+  "furnished": {"value":true,"label":"Furnished cabins"},
+  "sprinklers": {"value":false,"label":"Sprinklers"},
+  "burstAfter": {"value":30,"min":0,"max":600,"step":1,"label":"Fuel line bursts after (s)"},
+  "burstPower": {"value":200000,"min":20000,"max":1000000,"step":10000,"label":"Burning jet (W)"},
+  "burstBlast": {"value":1000000,"min":0,"max":6000000,"step":100000,"label":"Vapour explosion at the burst (J; 0: none)"},
+  "upTo": {"value":"","label":"Zone the ladder at the aft end leads up to (empty: none)"},
+  "cargo": {"value":true,"label":"Loose stores in the aft cross corridor (the sea pushes them in)"}
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "hx": "=$length/2",
+   "hz": "=$beam/2",
+   "cw": "=$corridorWidth/2",
+   "t": "$h",
+   "floor1": 0.7,
+   "deck2": 3.3,
+   "deckH": 2.4,
+   "gy": "=$floor1+$deckH-0.25",
+   "bx": "=-$L/4",
+   "bz": "=-$hz+0.7"
+  },
+  "set": [{"in":"prims[]","where":{"gasPipe":{"truthy":true}},"fields":{"gasPipe.power":"$burstPower"}}],
+  "emit": [
+   {
+    "into": "heaters",
+    "note": "the fuel line's branch bursting outboard in the aft cross corridor: a jet, and the vapour's blast against the hull",
+    "item": {
+     "pos": ["=$bx+$cw-0.25","$gy","$bz"],
+     "power": "$burstPower",
+     "radius": 0.2,
+     "height": 1.6,
+     "dir": [-0.3,-0.6,0.7],
+     "start": "$burstAfter",
+     "label": "fuel line",
+     "event": "pipeBurst",
+     "jet": true,
+     "smokeYield": 0.01,
+     "blast": {
+      "@if": {"test":"$burstBlast","above":0},
+      "then": {"p":["$bx","=$floor1+0.6","=-$hz+$t+0.25"],"energy":"$burstBlast"}
+     }
+    }
+   },
+   {
+    "into": "sprinklers",
+    "when": "sprinklers",
+    "note": "a row of heads under each deck, every 3 m",
+    "repeat": [
+     {"as":"y","over":["=$floor1+$deckH-0.05","=$deck2+$deckH-0.05"]},
+     {"as":"x","from":"=-$hx+2","step":3,"while":{"test":"=$x-($hx-1)","below":0}}
+    ],
+    "item": {"p":["$x","$y",0]}
+   },
+   {
+    "into": "loose",
+    "when": "cargo",
+    "note": "loose stores in the aft cross corridor, lower deck, between the hull and the long corridor",
+    "items": [
+     {"kind":"crate","p":["=-$L/4-0.2","=$floor1+0.3","=-$hz+1.7"]},
+     {"kind":"drum","p":["=-$L/4+0.2","=$floor1+0.44","=-$cw-0.4"],"mass":40}
+    ]
+   },
+   {
+    "into": "portals",
+    "when": "upTo",
+    "note": "in a larger ship: a ladder up to the decks above, another zone",
+    "item": {
+     "p": ["=-$hx+0.8","$floor1",0],
+     "r": 0.8,
+     "to": "$upTo",
+     "label": "Ladder: up to the hangar deck",
+     "arrive": {"p":["=-$hx+1.8","$floor1",0],"yaw":0}
+    }
+   }
+  ]
+ }
+}

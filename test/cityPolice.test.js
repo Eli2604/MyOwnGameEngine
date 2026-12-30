@@ -19,7 +19,7 @@ const fakeSim = (player = null) => ({
 });
 function town(o = {}) {
   const sim = fakeSim(o.player ?? null);
-  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: 300, cars: 90, seed: 3, ...o.city });
+  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: 300, cars: 90, seed: 3, speeders: false, ...o.city });
   let d = 120;
   while (weekday(city, d) !== 3) d++;
   setCityTime(city, o.hour ?? 10, d);

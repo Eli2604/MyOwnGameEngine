@@ -1,0 +1,22 @@
+{
+ "format": "fireSim.herds",
+ "version": 1,
+ "note": "A herd's alarm and flight (sim/herds.js; moved here from the code unchanged, WP-GROUPFLOW2; each species' own distances in models/animal.js SPECIES: alertAt, fleeAt, fleeTo, calm, herdR) and its moments as the Groups editor shows them read-only as a graph (ai/groupFlowPresets.js herdFlow). alertHold (s one that has noticed a man stays looking), herdLook (s the others look up that way), spread (m/s the alarm spreads through the herd: one this far from the first takes flight d/spread s later) after beat (s), reach (m: the alarm reaches this far), gallopAt, canterAt (in flight: at a gallop while the man is within fleeAt × gallopAt, a canter within fleeTo × canterAt, else a trot). preset: the species the Animals graph shows (its numbers). stages: the herd's moments in order, each with the label the graph shows and what happens there, in words. driver: 'code' only (WP-GROUPFLOW3): each beast is afraid or on the alert on its own (sight, smell, a bang, fire, a wound, a hunting pack, the herd's alarm reaching it a beat later), not the herd as one; the graph shows and watches it.",
+ "driver": "code",
+ "herd": {
+  "alertHold": 5,
+  "herdLook": 4,
+  "spread": 30,
+  "beat": 0.15,
+  "reach": 90,
+  "gallopAt": 1.4,
+  "canterAt": 0.7
+ },
+ "preset": "deer",
+ "stages": [
+  { "id": "graze", "label": "Grazing", "does": "a step at a time, head down, drifting to a point of the range its leader picks; walks on, looks up, lies down to rest" },
+  { "id": "alert", "label": "On the alert", "does": "a man within alertAt: heads up, looking that way; the others look up too" },
+  { "id": "flight", "label": "Flight", "does": "a man within fleeAt, a shot or a blast, fire, a wound, a hunting wolf pack: one takes flight and the others after it, a beat later the farther they are; together, away, at a gallop, then a canter, a trot" },
+  { "id": "lookBack", "label": "Stopped, looking back", "does": "at fleeTo they stop and turn, heads up; calm s later they graze again" }
+ ]
+}

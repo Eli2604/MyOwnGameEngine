@@ -9,7 +9,7 @@
    "kind": "human",
    "notes": "Search-and-rescue team leader, a paramedic and dog handler.",
    "nodeClips": null,
-   "archetype": "soldier",
+   "archetype": "rescue",
    "role": "rifleman",
    "skill": "recruit",
    "rank": "",
@@ -43,13 +43,32 @@
     "breather": "none",
     "drybag": false,
     "weights": 0,
-    "diveWorn": false
+    "diveWorn": false,
+    "gear": {
+     "head": "military"
+    }
    },
    "skills": [
     "swim",
     "jump",
     "bicycle",
-    "car"
+    "car",
+    "searchRubble",
+    "triage",
+    "dogHandling",
+    "rescueCommand",
+    "dive",
+    "ditchGear",
+    "drop",
+    "dropRoll",
+    "longJump",
+    "horse",
+    "motorcycle",
+    "offroad",
+    "stunt",
+    "medic",
+    "radio",
+    "rope"
    ],
    "looks": {
     "garment": "none",

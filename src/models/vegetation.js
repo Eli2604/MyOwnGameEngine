@@ -1,6 +1,7 @@
 import { TREE_KINDS, GROWTH, grownSize } from './treeKinds.js';
 import { scatterSize } from './crownForm.js';
 import { parkMiller } from '../sim/rng.js';
+import CROWNS from '../files/rules/crowns.json' with { type: 'json' };
 
 /**
  * Vegetation put on the ground (PLAN3 N): trees by kind (or a mix: rainforest, temperate,
@@ -46,6 +47,10 @@ export const FORESTS = {
   // (a clump every ~2.5 m, their culms 8–16 m; the dense shade leaves only a few ferns and the litter)
   bamboo: { trees: 'mix: bamboo', treeDensity: 16, treeAge: 8, ageSpread: 0.5, shrubs: 3, shrubKind: 'mix: bamboo', deadWood: 0.5, mushrooms: 0.05, grassTufts: 0, flowers: 0 },
 };
+/** The fields (FEAT-473), painted by area or with the Plant brush beside the forests: a corn field, maize in rows and nothing else (sim/crops.js). */
+export const CROP_FIELDS = {
+  corn: { trees: 'none', treeDensity: 0, shrubs: 0, deadWood: 0, mushrooms: 0, grassTufts: 0, flowers: 0, webs: 0, corn: 7.5, cornRowAngle: 0 },
+};
 const KIND_OPTIONS = ['none', ...Object.keys(VEG_MIXES).map((k) => 'mix: ' + k), ...Object.keys(TREE_KINDS)];
 const SHRUB_OPTIONS = ['shrub', 'juniper', 'dwarfPine', 'treeFern', 'fern', 'banana', 'bamboo', ...Object.keys(SHRUB_MIXES).map((k) => 'mix: ' + k)];
 
@@ -68,6 +73,9 @@ export const VEG_PARAMS = {
   grassTufts: { value: 0, min: 0, max: 30, step: 0.25, label: 'Grass tufts per m² (tussocks, seed heads, sedge, fescue: in the open)' },
   deadWood: { value: 0, min: 0, max: 20, step: 0.25, label: 'Dead wood per 100 m² (fallen logs, stumps)' },
   webs: { value: 0, min: 0, max: 20, step: 0.25, label: 'Spider webs per 100 m² (in the trees and shrubs, seen close up)' },
+  // a corn (maize) field (FEAT-473): stalks in rows, swaying, broken along the trail of whoever goes through (sim/crops.js)
+  corn: { value: 0, min: 0, max: 12, step: 0.5, label: 'Corn (maize) stalks per m², in rows (a field: 7–9)' },
+  cornRowAngle: { value: 0, min: 0, max: 180, step: 5, label: 'Corn rows’ way (° from north–south)' },
   ecology: { value: 1, min: 0, max: 1, step: 0.05, label: 'Placed by ecology (0 anywhere .. 1 only where each grows)' },
   stones: { value: 0, min: 0, max: 30, step: 0.25, label: 'Stones per 100 m²' },
   stoneSize: { value: 0.5, min: 0.1, max: 3, step: 0.05, label: 'Stone size (m)' },
@@ -76,9 +84,9 @@ export const VEG_PARAMS = {
 export const VEG_KEYS = Object.keys(VEG_PARAMS);
 const D = Object.fromEntries(VEG_KEYS.map((k) => [k, VEG_PARAMS[k].value]));
 /** Does this setting put anything down? */
-export const hasVegetation = (v) => !!v && ((v.trees && v.trees !== 'none' && v.treeDensity > 0) || v.shrubs > 0 || v.flowers > 0 || v.stones > 0 || v.mushrooms > 0 || v.grassTufts > 0 || v.deadWood > 0 || v.webs > 0);
+export const hasVegetation = (v) => !!v && ((v.trees && v.trees !== 'none' && v.treeDensity > 0) || v.shrubs > 0 || v.flowers > 0 || v.stones > 0 || v.mushrooms > 0 || v.grassTufts > 0 || v.deadWood > 0 || v.webs > 0 || v.corn > 0);
 /** Does this setting put down ground cover or webs (its groundCover object, sim/groundCover.js)? */
-const hasCover = (v) => v.mushrooms > 0 || v.grassTufts > 0 || v.webs > 0 || (v.flowers > 0 && v.flowerColor === 'wildflowers');
+const hasCover = (v) => v.mushrooms > 0 || v.grassTufts > 0 || v.webs > 0 || v.corn > 0 || (v.flowers > 0 && v.flowerColor === 'wildflowers');
 
 export const FLOWER_COLOURS = {
   red: [[0.82, 0.12, 0.1]], yellow: [[0.95, 0.82, 0.15]], white: [[0.95, 0.95, 0.92]], blue: [[0.25, 0.4, 0.9]], purple: [[0.55, 0.25, 0.75]],
@@ -156,7 +164,7 @@ export function scatter(v0, inside, box, at, opts = {}) {
     out.push({ type: 'deadWood', params: { kind: stump ? 'stump' : 'log', length: +len.toFixed(2), radius: +(0.12 + r() * 0.14).toFixed(2), decay: +(0.3 + r() * 0.7).toFixed(2), seed: Math.floor(r() * 9999) + 1 }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });
   }, 5);
   // the ground cover and the webs: one object over the whole outline, its candidates (x, z, type
-  // 0 mushroom / 1 grass / 2 wildflower, seed); sim/groundCover.js keeps those whose place suits
+  // 0 mushroom / 1 grass / 2 wildflower / 3 corn stalk, seed; a corn stalk's leaves' way too); sim/groundCover.js keeps those whose place suits
   // them once the trees, the dead wood and the ground are there, and hangs the webs in the trees
   if (hasCover(v)) {
     const cap = opts.maxCover ?? 30000;
@@ -180,6 +188,8 @@ export function scatter(v0, inside, box, at, opts = {}) {
       return pts;
     };
     const points = [...cand(v.mushrooms, 0, 6), ...cand(v.grassTufts, 1, 7), ...(v.flowerColor === 'wildflowers' ? cand(v.flowers, 2, 4) : [])];
+    // the corn: sown in rows (type 3, its leaves' way the fifth: sim/crops.js plants them)
+    if (v.corn > 0) points.push(...sowRows(v.corn, v.cornRowAngle ?? 0, inside, box, at, rng(v.vegSeed * 31 + 10), opts.maxCorn ?? CORN.max));
     // fairy rings: a few where there are mushrooms (about one in 150 m²; they keep to the open)
     const rings = [];
     if (v.mushrooms > 0) {
@@ -218,7 +228,7 @@ export function scatter(v0, inside, box, at, opts = {}) {
 
 /** A patch of vegetation of its own: an ellipse or a rectangle (this model's params: its shape and the fields). */
 export default {
-  label: 'Vegetation patch (trees, shrubs, flowers, mushrooms, grass, webs, stones)',
+  label: 'Vegetation patch (trees, shrubs, flowers, mushrooms, grass, corn, webs, stones)',
   params: {
     shape: { value: 'ellipse', options: ['ellipse', 'rectangle'], label: 'Shape' },
     width: { value: 20, min: 1, max: 500, step: 0.5, label: 'Width (m)' },
@@ -235,4 +245,37 @@ export default {
 export function patchInside(p) {
   const a = p.width / 2, b = p.depth / 2;
   return p.shape === 'rectangle' ? (x, z) => Math.abs(x) <= a && Math.abs(z) <= b : (x, z) => (x / a) ** 2 + (z / b) ** 2 <= 1;
+}
+
+const CORN = CROWNS.corn;
+/**
+ * The stalks of a field sown in rows over an outline (models/vegetation.js scatter: its frame's inside(x, z), its box,
+ * at(x, z) the world's point): rows rowAngle° from the frame's z axis, CORN.rowSpacing apart, perM2 stalks a m² along
+ * them, each jittered; its leaves across the row (maize turns its leaves to the gaps). rnd() a random number (0..1).
+ * → [[x, z, 3, seed, yaw]] in the world (the ground cover's candidates, type 3), at most max.
+ */
+export function sowRows(perM2, rowAngle, inside, box, at, rnd, max = CORN.max) {
+  const out = [];
+  if (!(perM2 > 0)) return out;
+  const [x0, z0, x1, z1] = box;
+  const a = (rowAngle * Math.PI) / 180;
+  const ux = Math.sin(a), uz = Math.cos(a); // along a row
+  const vx = uz, vz = -ux; // across the rows
+  const rs = CORN.rowSpacing, step = 1 / (perM2 * rs);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const R = Math.hypot(x1 - x0, z1 - z0) / 2;
+  const [ja, jb] = CORN.jitter;
+  // (the row's way in the world: at() may turn the frame)
+  const p0 = at(cx, cz), p1 = at(cx + ux, cz + uz);
+  const rowYaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+  for (let s = -R; s <= R && out.length < max; s += rs)
+    for (let t = -R; t <= R && out.length < max; t += step) {
+      const ja0 = (rnd() - 0.5) * 2 * ja, jb0 = (rnd() - 0.5) * 2 * jb;
+      const x = cx + vx * (s + ja0) + ux * (t + jb0), z = cz + vz * (s + ja0) + uz * (t + jb0);
+      if (x < x0 || x > x1 || z < z0 || z > z1 || !inside(x, z)) continue;
+      const p = at(x, z);
+      const seed = Math.floor(rnd() * 9999);
+      out.push([+p.x.toFixed(2), +p.z.toFixed(2), 3, seed, +(rowYaw + Math.PI / 2 + (rnd() - 0.5) * 0.5).toFixed(3)]);
+    }
+  return out;
 }

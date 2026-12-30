@@ -9,7 +9,7 @@ import { paintedZones, scalpZoneSrc, scalpShare, rootChecked, HAIR_ZONE_RULES } 
 import { resolveGroom } from '../src/sim/groom.js';
 import { paintZone, presetStrokes } from '../src/sim/hairMask.js';
 
-// FEAT-418 stage 2b (WP-HAIRZONE2B, docs/plans/hair-growth-brushes.md): the scalp grown from its painted zones. The cap
+// FEAT-418 stage 2b (WP-HAIRZONE2B, docs/plans/history/hair-growth-brushes.md): the scalp grown from its painted zones. The cap
 // (scalpCapArrays, clumpCardArrays' cap), the strands (strandArrays), the clump and short cards and the editor's short
 // guides (shortGuideArrays) read the scalp's grow (operator/hairZones.js scalpZoneSrc): the built-in scalp's painted delta
 // over its hairline and the user's zones of base scalp with their own fields. Nothing painted: the same arrays, byte for byte.

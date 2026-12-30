@@ -50,7 +50,7 @@ test('the object library: new (designed, kept as a .glb with its shape), read ba
   const E2 = await saveDesign(S, L.mesh, { entry: L.entry });
   assert.equal(E2.rev, E.rev + 1);
   const D = await duplicateObject(S, E.id);
-  assert.equal(D.name, 'Crate copy');
+  assert.equal(D.name, 'Crate (copy)' /* WP-DUPLICATE: files/duplicate.js copyName */);
   assert.equal((await S.files(D.id)).length, 1, 'its files copied');
   assert.equal(await renameObject(S, D.id, 'crate'), null, 'a name taken');
   assert.equal((await renameObject(S, D.id, 'Barrel')).name, 'Barrel');

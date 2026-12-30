@@ -24,7 +24,7 @@ import { drawsFrom, objectFile, wantObjectFile, loadObjectFiles } from './object
  */
 export const FAMILY_SIZE = { sedan: [4.4, 1.8, 1.45], van: [5.4, 2.0, 2.3], bus: [12, 2.5, 3.1] };
 /** The family a traffic kind is drawn with. */
-export const FAMILY_OF = { car: 'sedan', police: 'sedan', suv: 'sedan', van: 'van', bus: 'bus', fire: 'bus' };
+export const FAMILY_OF = { car: 'sedan', police: 'sedan', suv: 'sedan', van: 'van', bus: 'bus', fire: 'bus', ambulance: 'van' };
 /** Each family's object. */
 export const FAMILY_OBJECTS = { sedan: 'vehicles/road/city-sedan', van: 'vehicles/road/city-van', bus: 'vehicles/road/city-bus' };
 drawsFrom(...Object.values(FAMILY_OBJECTS));

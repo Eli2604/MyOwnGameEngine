@@ -20,16 +20,20 @@
  *    the mouth shapes (mouthAt);
  *  - a recording's track (WP-LIPAUDIO: audio/lipAudio.js lipTrackFromAudio, a WAV → Rhubarb's shapes → visemes) kept as
  *    `headFace.audioTrack` { dur, keys: [{ t, v, amp }], text, src } (normalizeSpeechTrack): played as it is, no audio;
+ *  - WP-LIPSYNC2: its sound kept with the object (audioTrack.sound: a file of the entry, objects/library.js saveDesign keeps
+ *    it), its text (the captions, the lip reading) and an emotion track (audioTrack.emotions: the emotion keys) beside the
+ *    expression; the recording drives the mouth where a speech line is stored too (audio/speechTake.js);
  *  - a head with no morph targets opens its jaw by turning its vertices (jawVertices: a jaw piece whole, else the head
  *    piece's under the mouth, faded), numbers in src/files/rules/lipAudio.json jaw.
  */
 
-import { pieceFaces } from './pieces.js';
+import { pieceFaces, skinRegionOf } from './pieces.js';
 import { lcg } from '../sim/rng.js';
 import { teethSetId, teethSet } from '../models/teethSet.js';
 import { tongueSetId, tongueSet } from '../models/tongueSet.js';
 import { VISEMES as FACE_VISEMES } from '../operator/faceAnim.js';
 import LIP_AUDIO from '../files/rules/lipAudio.json' with { type: 'json' };
+import { normalizeSpeechTake } from '../audio/speechTake.js';
 
 // Re-export the face / lip-sync helpers so callers need only this module.
 export {
@@ -51,13 +55,17 @@ const KIND_OF_NAME = [
 export const HEAD_KINDS = ['head', 'eyes', 'teeth', 'jaw'];
 const DEFAULT_MORPHS = ['jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'eyeBlinkLeft', 'eyeBlinkRight'];
 
-/** The kind a piece is (`head`, `eyes`, `teeth`, `jaw`), or null when it is not a head piece. */
+/**
+ * The kind a piece is (`head`, `eyes`, `teeth`, `jaw`), or null when it is not a head piece. (WP-FURBRUSH, the user's 649) A
+ * piece of skin (objects/pieces.js skinRegionOf: tagged `skin`, its region the head or a face part; an old `head` tag the same)
+ * is a head piece.
+ */
 export function headKindOfPiece(p) {
   if (!p) return null;
   const name = String(p.name ?? '');
   const tags = (p.tags ?? []).join(' ');
   const isHead =
-    (p.tags ?? []).includes('head') ||
+    !!skinRegionOf(p) ||
     (p.tags ?? []).includes('face') ||
     p.phys?.role === 'body' && HEAD_PIECE_RE.test(name) ||
     HEAD_PIECE_RE.test(name) ||
@@ -75,7 +83,9 @@ export function headPiecesOf(entry, pieces) {
   const out = new Map();
   for (const [index, piece] of (pieces ?? []).entries()) {
     const kind = headKindOfPiece(piece);
-    if (kind && !out.has(kind)) out.set(kind, { kind, piece, index });
+    // (WP-FURBRUSH: the head's own skin before a face part's: the lips, the nose are of the head, not it)
+    const was = out.get(kind);
+    if (kind && (!was || (kind === 'head' && skinRegionOf(was.piece) !== 'head' && skinRegionOf(piece) === 'head'))) out.set(kind, { kind, piece, index });
   }
   return out;
 }
@@ -155,27 +165,13 @@ export function objectHeadContext(entry, pieces, mesh) {
 }
 
 /**
- * A recording's viseme track cleaned (audio/lipAudio.js lipTrackFromAudio's, saved with the object): { dur, keys: [{ t, v,
- * amp }], text, src } with known visemes, times in order within its length, at most lipAudio.json maxKeys keys; null when
- * it has none.
+ * A recording's take cleaned (audio/lipAudio.js lipTrackFromAudio's, saved with the object): { dur, keys: [{ t, v, amp }],
+ * text, src, sound, mime, emotion, emotions } with known visemes, times in order within its length, at most lipAudio.json
+ * maxKeys keys; null when it has none. WP-LIPSYNC2: its sound (a file of the entry, sound), its emotion track (emotions):
+ * audio/speechTake.js normalizeSpeechTake.
  */
 export function normalizeSpeechTrack(T) {
-  if (!T || typeof T !== 'object' || !Array.isArray(T.keys)) return null;
-  const dur = Math.min(LIP_AUDIO.maxSeconds, Math.max(0, +T.dur || 0));
-  if (!(dur > 0)) return null;
-  const keys = [];
-  for (const k of T.keys) {
-    const t = +k?.t, v = String(k?.v ?? '');
-    if (!Number.isFinite(t) || t < 0 || t > dur || !FACE_VISEMES[v]) continue;
-    const amp = Number.isFinite(+k.amp) ? Math.max(0, Math.min(2, +k.amp)) : 1;
-    keys.push({ t: Math.round(t * 1000) / 1000, v, amp: Math.round(amp * 1000) / 1000 });
-    if (keys.length >= LIP_AUDIO.maxKeys) break;
-  }
-  if (!keys.length) return null;
-  keys.sort((a, b) => a.t - b.t);
-  const text = typeof T.text === 'string' ? T.text.slice(0, 2000) : '';
-  const src = typeof T.src === 'string' ? T.src.slice(0, 200) : '';
-  return { dur: Math.round(dur * 1000) / 1000, keys, ...(text ? { text } : {}), ...(src ? { src } : {}) };
+  return normalizeSpeechTake(T);
 }
 
 /** A stored object head face cleaned: { v: 1, morphs, rig, track, speech, audioTrack, expression, teeth, tongue } or null. */
@@ -220,7 +216,7 @@ export function resolveObjectHead(entry, pieces, mesh, stored = null) {
 export function objectHeadKey(entry, H) {
   const h = normalizeObjectHead(entry?.headFace ?? null);
   const A = h?.audioTrack;
-  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', A ? [A.dur, A.keys.length, A.src ?? '', A.keys.at(-1).t] : '', h?.expression ?? '', h?.teeth ?? '', h?.tongue ?? '']);
+  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', A ? [A.dur, A.keys.length, A.src ?? '', A.keys.at(-1).t, A.sound ?? '', A.emotion ?? '', A.emotions?.length ?? 0] : '', h?.expression ?? '', h?.teeth ?? '', h?.tongue ?? '']);
 }
 
 /** The head pieces' triangles by kind. */
