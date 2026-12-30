@@ -725,10 +725,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Animal tack (FEAT-461)
 
-- **The rider's hands are an estimate**: the reins' middle is pinned to a point above the withers (animalTack.json
-  `anchors.horse.hands`), not to the rider's posed hands. (WP-TACK)
-- **A led horse**: a horse following its handler keeps its reins on its neck; only a dog's lead goes to a hand.
-  (WP-TACK)
+- **The hands do not close on the line**: the lead and each rein are pinned to the hand's grip point (the wrist and
+  `hand.posed.grip` m on along the forearm), not held by posed fingers; the handler's walk clip swings his arm as it
+  would empty-handed, and the rider's clip does not answer a pull on the reins (nor the horse). (WP-TACKREINS)
+- **The rider's and the handler's posed hands at the close rung only** (`hand.posed.rung`); further off, and for the old
+  plain guards and the far crowd's stand-ins, the reins go to the fixed point above the withers and a lead to the
+  rules' hand estimate. (WP-TACKREINS, detail by distance)
+- **A placed dog's handler and post**: a Dog with a leash and no squad is taken by the nearest man of its side among
+  the simulation's men (`world.enemies`), never by you; at its first look with no one near it is tied to another
+  creature's tie post or one in `world.tiePosts`, not to a fence, a hitching rail or a tree. (WP-TACKREINS)
 - **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.

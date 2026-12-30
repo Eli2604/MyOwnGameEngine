@@ -38,13 +38,20 @@
     }
   },
   "hand": {
-    "_": "Where a man holds a lead when the renderer has not said (his root's frame, m): his left hand by his side (a dog heels on his left), a little forward.",
+    "_": "Where a man holds a lead when the renderer has not said (his root's frame, m): his left hand by his side (a dog heels on his left), a little forward. posed (WP-TACKREINS, detail by rung): a man who holds a lead or the reins, or rides, drawn at his figure's rung up to rung (0: the close one, render/enemies.js f.lodRung) has his posed hands put on him each frame (m.handPose: his hand bones as his clip and his riding IK pose them, grip m on past the wrist along his forearm; render/animalTack.js publishHands); the lines hang from them while they are no older than stale s, else from this estimate (a dog's lead) or the fixed anchors (the reins: anchors.horse.hands).",
     "side": 0.24,
     "fwd": 0.12,
-    "up": 0.86
+    "up": 0.86,
+    "posed": { "rung": 0, "grip": 0.07, "stale": 0.5 }
+  },
+  "seek": {
+    "_": "A dog with a leash and its lead auto or hand, at heel with no handler and no squad (a Dog placed from 📦 Objects or the Scene with its default params, WP-TACKREINS: sim/animalTack.js seekHandler): every every s it looks for the nearest living man of its side within near m (on foot, not handling another dog) and takes him as its handler (at its first look it starts at his heel, at heel: his left); none near at its first look, its lead is tied to the nearest post (another creature's tie post, or one in world.tiePosts) within postNear m; else it trails. A man of its side who comes within near later takes it (a tied one untied).",
+    "every": 1,
+    "near": 12,
+    "postNear": 15
   },
   "lines": {
-    "_": "The lead and the reins as lines of the one line simulation (sim/lines.js makeLine; drawn by render/ropes.js like every rope): kind (its line kind: d, kg a metre, breaking load, stretch EA, bending EI, look, colour), length (m), letGo (a dog's lead: held past this many metres from the ring the hand lets go, the lead trailing; clipped on again when the dog is back at heel within clipAt m), reach (a creature tied to a post goes no farther from it than the lead's length and this × its size), points (at most). Made within sim.within m of the eye, dropped past sim.drop (the resting reins drawn on the neck, a dog's lead hanging, render/animalTack.js).",
+    "_": "The lead and the reins as lines of the one line simulation (sim/lines.js makeLine; drawn by render/ropes.js like every rope): kind (its line kind: d, kg a metre, breaking load, stretch EA, bending EI, look, colour), length (m), letGo (a dog's lead: held past this many metres from the ring the hand lets go, the lead trailing; clipped on again when the dog is back at heel within clipAt m), reach (a creature tied to a post goes no farther from it than the lead's length and this × its size), points (at most); the reins' hold, handGap and led (below). Made within sim.within m of the eye, dropped past sim.drop (the resting reins drawn on the neck, a dog's lead hanging, render/animalTack.js).",
     "leash": {
       "kind": { "label": "Leash (nylon webbing, 16 mm)", "family": "fibre", "d": 0.012, "kgm": 0.03, "breakN": 4000, "EA": 15000, "EI": 0.00008, "seg": 0.1, "drag": 1.2, "heat": { "burn": 220 }, "look": "braid", "color": "#2c3a52" },
       "length": 1.6,
@@ -57,7 +64,11 @@
       "kind": { "label": "Reins (leather, 18 mm)", "family": "fibre", "d": 0.012, "kgm": 0.08, "breakN": 6000, "EA": 30000, "EI": 0.0004, "seg": 0.12, "drag": 1.2, "heat": { "burn": 250 }, "look": "cord", "color": "#3b2416" },
       "length": 2.8,
       "reach": 1.6,
-      "points": 26
+      "points": 26,
+      "hold": 1.25,
+      "handGap": 0.14,
+      "led": { "lat": 0.75, "back": 0.9 },
+      "_": "Ridden (WP-TACKREINS): each rein held hold m from its bit (the left rein in the rider's left hand, the right in his right; the bight between them hanging), his posed hands at the close rung (hand.posed), else the fixed point above the withers (anchors.horse.hands) handGap m apart across the horse. Led on foot (a horse following its handler, ai/agents.js companion; lead auto or hand): both reins off the neck to his hand on its side (the middle of the reins), the horse walking at his shoulder: led.lat m out to his side and led.back m behind him (× its size; sim/animals.js followStep) instead of a big beast's heel."
     },
     "sim": { "within": 40, "drop": 50 }
   },
