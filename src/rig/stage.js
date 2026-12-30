@@ -138,6 +138,7 @@ import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
+import { ownBody, withHands } from '../sim/body.js';
 import { mountSkinPull } from './skinPull.js';
 
 /**
@@ -149,8 +150,9 @@ function looksOn(man, f = man.fig) {
   if (!f) return;
   const L = man.looks ? { seed: man.name, ...(man.body && !man.looks.sex ? { sex: bodySex(man.body) } : {}), ...man.looks } : null;
   if (L) f.setLooks?.(L);
-  if (man.body) return void (f.personBodyOf = null);
-  const P = personOfLooks(L), B = P?.sex === 'woman' ? classBody('woman', P.build) : null;
+  if (ownBody(man.body)) return void (f.personBodyOf = null);
+  // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none: worn on his person's, sim/body.js withHands)
+  const P = personOfLooks(L), B = withHands(P?.sex === 'woman' ? classBody('woman', P.build) : null, man.body?.hands);
   if ((f.personBodyOf ?? null) !== B) (f.personBodyOf = B), f.setBody?.(B);
 }
 
@@ -1118,7 +1120,8 @@ export function mountRig(root, opts = {}) {
       // (WP-PERSON2: a person by his name, stage.js looksOn)
       looksOn(this, f);
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
-      if (this.body) f.setBody(this.body), (this.d.body = this.body);
+      if (ownBody(this.body)) f.setBody(this.body), (this.d.body = this.body);
+      else if (this.body) this.d.body = this.body;
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
       // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
       if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
@@ -1896,7 +1899,9 @@ export function mountRig(root, opts = {}) {
     setBody: (B) => {
       if (!selected) return;
       selected.body = selected.d.body = B;
-      selected.fig.setBody(B);
+      // (WP-HANDSPLIT: only his hands' anatomy: on his person's body, looksOn)
+      if (ownBody(B)) selected.fig.setBody(B);
+      else (selected.fig.personBodyOf = 0), looksOn(selected);
     },
     anatomy: (m) => {
       anatomyMode = m;

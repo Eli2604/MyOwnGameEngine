@@ -29,7 +29,7 @@ const { rigFile } = await import('../src/rig/rigFiles.js');
 
 const DIGITS = rigFile('human').rigs.human.digits;
 const { SC } = await import('../src/operator/sculpt.js');
-const { nailsOf, NAILS } = await import('../src/operator/handSculpt.js');
+const { nailsOf, NAILS, handState } = await import('../src/operator/handSculpt.js');
 const { normalizeHands, fingerOf } = await import('../src/sim/handShape.js');
 // (his hands at the game level's spacing, the faces page's; the rest of him at the low one, quick)
 rig.LOD.low.handsBare = rig.LOD.game.handsBare;
@@ -330,7 +330,8 @@ test('the nails face out and stay on their own last bone (no black nail): each n
   people.force = RUNG.CLOSE;
   try {
     const fig = figure('open');
-    const h = normalizeHands(fig.looks?.hands);
+    // (WP-HANDSPLIT: the person's finger type is his body's anatomy now, not in his looks: his hands as drawn)
+    const h = normalizeHands(handState(fig).all);
     assert.ok(fingerOf(h, 'indexR').len > 1.03, `seed 7's person: a longer index finger (${fingerOf(h, 'indexR').len})`);
     const NF = nailsOf(h);
     assert.ok(NF !== NAILS, 'his nails carried along his fingers');

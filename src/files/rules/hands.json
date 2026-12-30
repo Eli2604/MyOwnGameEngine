@@ -1,5 +1,10 @@
 {
-  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted.",
+  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted. WP-HANDSPLIT: the anatomy (fingers, fat) kept with the body (body.hands), the styling (nails, polish) with the looks (looks.hands).",
+  "lod": {
+    "_": "by the figure's rung (render/people.js RUNG: 0 close, 1 near, 2 figure, 3 crowd): his own hands' design (the shaped mesh and bones: fingers, long nails, fat; ~130 ms a design) up to rung design, the relief through the skin (the knuckles' bones, tendons, veins: uHd) up to rung relief; past them the shared sculpt's hands, no relief (the polish, a uniform, kept)",
+    "design": 1,
+    "relief": 1
+  },
   "fingers": [
     "thumb",
     "index",

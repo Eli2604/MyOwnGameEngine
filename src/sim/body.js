@@ -20,6 +20,7 @@
 
 import { normalizeLayers, layersKey, layersStats, layersPreset } from './bodyLayers.js';
 import { normalizeSculpt } from './bodySculpt.js';
+import { bodyHands } from './handShape.js';
 
 /** The fields: a factor each (1 the average man), its range, its label (`note`: what it is); `cm`: the average man's length shown beside it. */
 export const BODY_FIELDS = {
@@ -138,7 +139,36 @@ export function normalizeBody(b) {
   if (posture) (o.posture = posture), (any = true);
   const asym = normalizeAsym(b.asym);
   if (asym) (o.asym = asym), (any = true);
+  // (FEAT-378 WP-HANDSPLIT: his hands' anatomy, sim/handShape.js bodyHands: the fingers' length and thickness, the hand's
+  // fat; the nails and polish are his looks')
+  const hands = bodyHands(b.hands);
+  if (hands) (o.hands = hands), (any = true);
   return any ? o : null;
+}
+/**
+ * A body that says nothing but his hands' anatomy (WP-HANDSPLIT: an agent with no body of his own whose fingers or hand fat
+ * were set): drawn as no body of his own (his person's class body, sim/personLooks.js agentBodyOf) with these hands on it.
+ */
+export const handsOnly = (B) => !!B?.hands && (B.preset ?? 'average') === 'average' && BODY_KEYS.every((k) => (B[k] ?? 1) === 1) && !B.layers && !B.sculpt && !B.posture && !B.asym;
+/** His body of his own (null: none, or only his hands': handsOnly). */
+export const ownBody = (B) => (B && typeof B === 'object' && !handsOnly(B) ? B : null);
+const WITH_HANDS = new WeakMap(), HANDS_ONLY = new Map();
+/**
+ * Body B (a person's class body, a sculpt's, none) with hands h's anatomy (body.hands; none: B as it is). The same object
+ * for the same B and hands (a figure's setBody runs once).
+ */
+export function withHands(B, h) {
+  const H = bodyHands(h);
+  if (!H) return B ?? null;
+  const k = JSON.stringify(H);
+  let M = HANDS_ONLY;
+  if (B) {
+    M = WITH_HANDS.get(B);
+    if (!M) WITH_HANDS.set(B, (M = new Map()));
+  }
+  let out = M.get(k);
+  if (!out) M.set(k, (out = normalizeBody({ ...(B ?? {}), hands: H })));
+  return out;
 }
 /** A preset's body (normalized; the average man: null). */
 export const bodyPreset = (k) => normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k });
@@ -152,7 +182,7 @@ export const PRESET_FLESH = ['heavy', 'woman'];
  */
 export function presetBody(k, keep = null) {
   const layers = PRESET_FLESH.includes(k) ? layersPreset(k) : keep?.layers;
-  return normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k, ...(layers ? { layers } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}) });
+  return normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k, ...(layers ? { layers } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}), ...(keep?.hands ? { hands: keep.hands } : {}) });
 }
 /** A factor of a body (null: the average man). */
 export const bf = (B, k) => B?.[k] ?? 1;

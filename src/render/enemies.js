@@ -1,6 +1,7 @@
 import { CUSTOM } from '../ai/customReg.js';
 import { NECK_TURN } from '../sim/neckTurn.js';
 import { agentBodyOf, bodySex } from '../sim/personLooks.js';
+import { ownBody, withHands } from '../sim/body.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
@@ -1085,7 +1086,8 @@ export class EnemyRenderer {
     // his body as designed (sim/body.js: his skeleton's proportions; a pooled figure takes each man's); none of his own: his
     // seed's person's, one of a few classes (FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf: the same object for the
     // same class, so setBody runs once a man, never a frame)
-    const body = e.body ?? seededBody(e, looks);
+    // (WP-HANDSPLIT: a body of only his hands' anatomy: his person's with those hands, sim/body.js withHands)
+    const body = ownBody(e.body) ?? withHands(seededBody(e, looks), e.body?.hands);
     if (f.bodyOf !== body) {
       f.bodyOf = body;
       f.setBody?.(body);
