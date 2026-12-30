@@ -6,6 +6,9 @@ import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
 import { BOX_REFLECT_GLSL, TRIM_RULES, streetOf } from './buildingTrim.js';
+import { ssrBlendPatch } from './ssr.js';
+import { ssrOwn } from './velocity.js';
+import { ssrCopyHook } from './waterMirror.js';
 
 /**
  * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
@@ -35,8 +38,13 @@ function glassMaterial(colour, opacity, glass = null) {
     uGlassN: { value: new THREE.Vector3(...(glass?.n ?? [0, 0, 1])) },
     uGlassS: { value: new THREE.Vector4(...(glass?.st ?? [-1e4, -RF.maxDepth, 0]), 0) },
   };
+  // (WP-SSR2: its own screen-space reflection, over the copy of the opaque scene its first draw takes: render/ssr.js
+  // SSR_BLEND_GLSL, render/waterMirror.js ssrCopyHook; the pass not to trace what is seen through it as well: ssrOwn)
+  ssrOwn(m);
+  m.onBeforeRender = ssrCopyHook;
   patchShader(m, 'windows:20', function (sh) {
     Object.assign(sh.uniforms, GLASS_U, this.userData.glassU);
+    ssrBlendPatch(sh);
     sh.uniforms.uWSky = WATER_UNIFORMS.uWSky;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
@@ -56,6 +64,8 @@ function glassMaterial(colour, opacity, glass = null) {
   if ( dot( gV, uGlassN ) < 0.0 ) gDir = trimBoxDir( vGW, reflect( gV, uGlassN ), uGlassN, uGlassC, uGlassS, uGlassR.z, onF );
   vec3 gEnv = trimEnv( gDir, uGlassR.w, uWSky * 0.95 );
   gEnv = mix( gEnv, uGlassF.rgb * max( gEnv.r, max( gEnv.g, gEnv.b ) ), onF * uGlassF.w );
+  // (WP-SSR2: what is on the screen where its own reflected ray meets it, over the box-projected probe: render/ssr.js)
+  gEnv = ssrOverV( gEnv, -vViewPosition, normal );
   outgoingLight = mix(outgoingLight, gEnv, min(1.0, (fr + 0.12) * uGlassR.y));
   diffuseColor.a = min(1.0, diffuseColor.a + fr * 0.85 + 0.06);
 }

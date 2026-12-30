@@ -2,6 +2,7 @@ import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
+import { SSR_BLEND_UNIFORMS } from './ssr.js';
 
 /**
  * Water's reflection and refraction (PLAN3 AD), for the surfaces' shaders (WATER_SURFACE_GLSL in
@@ -23,8 +24,22 @@ import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
  *
  * The Graphics setting 'Water reflections' (ui/settings.js): off (the sky's colour, nothing seen
  * through: the cheapest), sky (the refraction, the sky's colour mirrored), planar (both).
+ *
+ * The screen-space reflections' blended surfaces (WP-SSR2, AAA-14: render/ssr.js SSR_BLEND_GLSL): the window glass and
+ * the sea march their own reflected rays over the same copy. While the tier has them (ssrBlend, set by the view each
+ * frame) the copy is armed whenever one of them was drawn by the eye's camera last frame (copyAsked), water in view or
+ * not; ssrCopyHook is the glass materials' onBeforeRender (the water's surfaces have the hook below, which calls it):
+ * the first of them drawn takes the copy, and each draw is told whether the trace may read it (SSR_BLEND_UNIFORMS
+ * uSsrB.x: the eye's camera, the copy taken with its depth, the tier's blend on). The water's refraction keeps to its
+ * own setting (refrOK).
  */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
+
+let ACTIVE = null;
+/** (WP-SSR2) A blended surface's onBeforeRender (the window glass: render/windows.js): the copy taken at its first draw, the trace told whether to read it. */
+export function ssrCopyHook(r, scene, camera) {
+  ACTIVE?.copyHook(r, scene, camera);
+}
 
 /**
  * The level to mirror: of the waters in view ({ y, area (m²; Infinity for the open sea), box
@@ -99,14 +114,28 @@ export class WaterMirror {
     U.uWMirror.value = this.target.texture;
     U.uWBehind.value = this.behind.texture;
     U.uWBehindDepth.value = this.behind.depthTexture;
-    // set on every water surface: its draw takes the copy (the first) and sees what is there for its camera
-    this.hook = (r, scene, camera) => {
+    // (WP-SSR2: the blended surfaces' trace reads the same copy)
+    SSR_BLEND_UNIFORMS.tSsrBColor.value = this.behind.texture;
+    SSR_BLEND_UNIFORMS.tSsrBDepth.value = this.behind.depthTexture;
+    this.ssrBlend = false; // (the tier's blended trace on: the view, from render/post.js ssrBlendOn)
+    this.copyAsked = false; // (a blended surface drawn by the eye's camera since the last prepare)
+    this.refrOK = false; // (the water's refraction allowed this frame: its setting, water in view)
+    ACTIVE = this;
+    // (WP-SSR2) any surface that reads the copy: the first draw by the eye's camera takes it
+    this.copyHook = (r, scene, camera) => {
       const main = camera === this.mainCam;
+      if (main) this.copyAsked = true;
       if (main && this.armed) {
         this.armed = false;
         this.captured = this.capture(r);
       }
-      U.uWRefr.value = main && this.captured ? 1 : 0;
+      SSR_BLEND_UNIFORMS.uSsrB.value.x = main && this.captured && !this.noDepth && this.ssrBlend && SSR_BLEND_UNIFORMS.uSsrBF.value.y > 0.5 ? 1 : 0;
+    };
+    // set on every water surface: its draw takes the copy (the first) and sees what is there for its camera
+    this.hook = (r, scene, camera) => {
+      const main = camera === this.mainCam;
+      this.copyHook(r, scene, camera);
+      U.uWRefr.value = main && this.captured && this.refrOK ? 1 : 0;
       U.uWMirrorOn.value = main && this.mirrorOK ? 1 : 0;
     };
   }
@@ -154,18 +183,25 @@ export class WaterMirror {
     const U = WATER_UNIFORMS;
     const r = this.renderer;
     const cam = view.camera;
-    this.armed = this.captured = this.mirrorOK = false;
+    // (the eye's camera: a draw by any other (a planar reflection, a probe) takes no copy and reads none)
+    this.mainCam = cam;
+    this.armed = this.captured = this.mirrorOK = this.refrOK = false;
     this.drawn = false; // (its mirror drawn this frame: one of the planar reflections' budget, render/reflections.js)
     U.uWRefr.value = U.uWMirrorOn.value = 0;
+    SSR_BLEND_UNIFORMS.uSsrB.value.x = 0;
     this.stats.mirror = this.stats.captured = false;
+    // (WP-SSR2: a blended surface drawn by the eye last frame, while the tier has their trace: the copy wanted for it)
+    const blendWant = this.ssrBlend && this.copyAsked && !this.gpu && !!view.world;
+    this.copyAsked = false;
     for (const o of hide) if (o?.isMesh) this.attach(o);
-    if (this.mode === 'off' || !view.world || this.gpuOff) return void (this.lastOK = false);
+    const waterOn = this.mode !== 'off' && !!view.world && !this.gpuOff;
+    if (!waterOn && !blendWant) return void (this.lastOK = false);
     cam.updateMatrixWorld();
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.vp, cam.coordinateSystem);
-    const waters = this.waters(view);
-    if (!waters.length) return void (this.lastOK = false);
-    this.mainCam = cam;
+    const waters = waterOn ? this.waters(view) : [];
+    if (!waters.length && !blendWant) return void (this.lastOK = false);
+    this.refrOK = waters.length > 0;
     U.uWViewProj.value.copy(this.vp);
     // the copy of the scene behind the water: the size it is drawn at
     const size = r.getDrawingBufferSize(_size);
@@ -175,6 +211,7 @@ export class WaterMirror {
     }
     U.uWBehindRes.value.set(size.x, size.y);
     this.armed = !this.failed && !this.gpu;
+    if (!waters.length) return void (this.lastOK = false);
     if (this.mode === 'planar') this.mirrorOK = this.mirrorDue(cam) ? (this.drawn = this.lastOK = this.renderMirror(view, waters, hide, size)) : true;
     this.stats.mirror = this.mirrorOK;
   }

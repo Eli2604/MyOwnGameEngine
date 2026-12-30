@@ -59,8 +59,9 @@ import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig } fro
  * was drawn into this frame. Only the scene's draw and the overlay's write it, and only with the TAA on
  * (velocityWrites around them): every other pass draws into the same two targets with their velocity draw buffer
  * off, so a pass with no output for it (three's OutputPass, a raw GLSL 1 program) is a valid draw (WP-TAA2). A third,
- * 'material' (RG8: the roughness, the metalness and whether to trace a reflection: render/velocity.js), is drawn into
- * with the velocity only while the SSR is on (materialWrites): 2 bytes a pixel, no second draw of the scene (WP-SSR).
+ * 'material' (RGBA8: the roughness, the metalness and whether to trace a reflection, the normal map's detail (WP-SSR2):
+ * render/velocity.js), is drawn into with the velocity only while the SSR is on (materialWrites): 4 bytes a pixel, no
+ * second draw of the scene (WP-SSR).
  *
  * The TAA safe by default (WP-TAA2): off, with the tier's SMAA/FXAA, where the renderer has no velocity
  * (renderer.velocityWhyNot: no float colour buffers, not WebGL 2), where a pass of its chain throws or its programs
@@ -81,10 +82,11 @@ export class PostFX {
     // (the velocity output: render/velocity.js; read texel by texel)
     rt.textures[1].name = 'velocity';
     rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
-    // (WP-SSR: the material output, RG8 (R roughness, G the reflection mask and metalness), read texel by texel: render/ssr.js)
+    // (WP-SSR: the material output, RGBA8 (R roughness, G the reflection mask and metalness, B A the normal map's detail:
+    // WP-SSR2), read texel by texel: render/ssr.js)
     const mt = rt.textures[2];
     mt.name = 'material';
-    mt.format = THREE.RGFormat;
+    mt.format = THREE.RGBAFormat;
     mt.type = THREE.UnsignedByteType;
     mt.minFilter = mt.magFilter = THREE.NearestFilter;
     const composer = new EffectComposer(renderer, rt);
@@ -216,6 +218,9 @@ export class PostFX {
       this.ssrOn = S.on;
       this.ssr.enabled = S.on;
       if (S.on) this.ssr.configure(S);
+      else this.ssr.setBlend?.(null);
+      // (WP-SSR2: the window glass and the sea trace their own rays where the tier has it: render/waterMirror.js copies the scene for them)
+      this.ssrBlendOn = S.on && !!S.blend;
     }
     // AAA-24: the specular occlusion where the tier has it and the AO is on (its material output drawn with the TAA)
     const so = soConfig(p.specOcc, { ao: !!p.ao });
@@ -255,6 +260,8 @@ export class PostFX {
   }
 
   render() {
+    // (WP-SSR2: the blended surfaces' own trace, drawn within the scene's draw, takes this frame's projection first)
+    if (this.ssrOn) this.ssr?.beforeScene?.(this.camera);
     this.composer.render();
   }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/taa.json' with { type: 'json' };
+import SSR_R from '../files/rules/ssr.json' with { type: 'json' };
 
 /**
  * The velocity target (FEAT-339, AAA roadmap A2; docs/engine/rendering/temporal-aa.md): every program drawn into the
@@ -58,7 +59,9 @@ import RULES from '../files/rules/taa.json' with { type: 'json' };
  *   new InstanceMotion(cap)     (WP-TAA4) instances re-packed each frame (the city's traffic, the crowds): each one's last
  *                               pose by its owner's id, one instanced attribute (velInstPrev) read under VEL_INST_PREV
  *   materialWrites(on)          (WP-SSR) the third output, the surface's roughness and metalness (MAT_DECL below), drawn
- *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out
+ *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out;
+ *                               (WP-SSR2) its B and A the normal map's detail; ssrOwn(material) a blended surface with its
+ *                               own trace (it clears the mask under it)
  */
 
 export const VEL_R = RULES.reactive;
@@ -249,7 +252,9 @@ void main() {
 	#endif
 #endif
 #ifdef OPAQUE
-	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, 0.0, 1.0) : 0.0, 0.0, 1.0);
+	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, 0.0, 1.0) : 0.0, (128.0 + 127.0 * clamp(velDet, -1.0, 1.0)) / 255.0);
+#elif defined( SSR_OWN )
+	velMat = vec4(0.0, 0.0, 128.0 / 255.0, 1.0);
 #else
 	velMat = vec4(0.0);
 #endif
@@ -261,19 +266,34 @@ void main() {
 // ---- the surface's roughness and metalness (WP-SSR, AAA-14: render/ssr.js) ----
 
 /**
- * The third output (location 2, the scene target's 'material' texture, RG8: render/post.js): R the roughness, G 0
+ * The third output (location 2, the scene target's 'material' texture, RGBA8: render/post.js): R the roughness, G 0
  * where no reflection is to be traced (the sky, a surface not lit by three's physical lighting, the water, a blended
- * surface), else 0.5 + 0.5 × the metalness. Set after three's physical lighting's own roughness line (its geometry's
- * roughness and the floor added: what its specular uses), so every patch that lowered roughnessFactor before it (the
- * weather's wet masks: render/materials.js, surface.js, voxels.js) is in it. Drawn into only while the SSR is on
- * (materialWrites); a blended surface writes zeros with alpha 0, leaving what is under it.
+ * surface), else 0.5 + 0.5 × the metalness; (WP-SSR2) B and A the normal map's detail: the view-space x and y of how
+ * far the final normal (its map, the rain's ripples, a triplanar's maps) is from the mesh's own (nonPerturbedNormal,
+ * turned with it where a patch flipped it), over ssr.json detail.range, 128 none. Set after three's physical
+ * lighting's own roughness line (its geometry's roughness and the floor added: what its specular uses), so every patch
+ * that lowered roughnessFactor before it (the weather's wet masks: render/materials.js, surface.js, voxels.js) is in
+ * it. Drawn into only while the SSR is on (materialWrites); a blended surface writes zeros with alpha 0, leaving what
+ * is under it, but one with its own trace (SSR_OWN: the window glass, the sea) writes 'not traced' over it.
  */
-const MAT_DECL = ['layout(location = 2) out highp vec4 velMat;', 'highp float velRough = 1.0;', 'highp float velMetal = 0.0;', 'highp float velSsr = 0.0;', '#define VEL_MAT 1', ''].join('\n');
+const MAT_DECL = ['layout(location = 2) out highp vec4 velMat;', 'highp float velRough = 1.0;', 'highp float velMetal = 0.0;', 'highp float velSsr = 0.0;', 'highp vec2 velDet = vec2(0.0);', '#define VEL_MAT 1', ''].join('\n');
 /** (the line of three's lights_physical_fragment after which the material's roughness is final) */
 export const MAT_AT = 'material.roughness = min( material.roughness, 1.0 );';
-const MAT_SET = '\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;';
+const DET_RANGE = (+SSR_R.detail.range).toFixed(4);
+const MAT_SET = `\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;\n\t{ vec3 velNp = dot( normal, nonPerturbedNormal ) < 0.0 ? -nonPerturbedNormal : nonPerturbedNormal; velDet = ( normal - velNp ).xy / ${DET_RANGE}; }`;
 /** A program the SSR skips: a material's SSR_SKIP define (ssrSkip), or the water's surfaces (their planar mirror: render/waterOptics.js WATER_SURFACE_GLSL's uWMirror). */
 const SSR_NOT = /#define SSR_SKIP\b|uniform sampler2D uWMirror\b/;
+
+/**
+ * (WP-SSR2) A blended material that traces its own reflection (render/ssr.js SSR_BLEND_GLSL: the window glass, the
+ * sea): its programs write 'not traced' into the material output under it, so the pass does not trace the opaque
+ * surface seen through it as well. → material
+ */
+export function ssrOwn(material) {
+  material.defines = { ...(material.defines ?? {}), SSR_OWN: '' };
+  material.needsUpdate = true;
+  return material;
+}
 
 /** A material the SSR is not to trace (its own mirror, a screen): its programs write no reflection mask. → material */
 export function ssrSkip(material) {
