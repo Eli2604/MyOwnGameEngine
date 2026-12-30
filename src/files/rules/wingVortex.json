@@ -28,13 +28,13 @@
     "maxVisits": 30000
   },
   "ground": {
-    "_": "the pair near the ground rebounds (sim/wingVortex.js groundStep; Harris & Williamson 2012, Proctor et al.): once a vortex has sunk within sepH x b0 of the ground the boundary layer under it separates and rolls up into a secondary vortex of the opposite sign, secShare of its circulation, born outboard of it by out x its height and at z x its height (at least its core); the primary and the secondary then move as point vortices (Lamb-Oseen cores) with their mirror images in the ground and in the pair's middle plane: the primary stops sinking, climbs back a little and spreads, the secondary looping over it. The secondary's circulation rolls up as 1 - e^(-t / (grow t0)) (the boundary layer separating takes its time) and decays as e^(-t / (secDecay t0)), on top of the primary's own decay; integrated in substeps, each moving no vortex more than sub of the distance between the two, at most maxSub a step",
-    "sepH": 1.0,
-    "secShare": 0.4,
-    "out": 0.5,
-    "z": 0.3,
-    "grow": 0.5,
-    "secDecay": 2,
+    "_": "the pair near the ground rebounds (sim/wingVortex.js groundStep; Holzäpfel & Steen 2007's parameterization of LES, the D2P/P2P ground-effect model; Harris & Williamson 2012): once a vortex has sunk within sepH x b0 of the ground the boundary layer under it separates and rolls up into a secondary vortex of the opposite sign, up to secShare of its circulation (rolling up as 1 - e^(-t / (grow t0)), decaying as e^(-t / (secDecay t0)) on top of the primary's own decay), held where it stands in the simulations: outboard of the primary by out x its height, at z x its height (at least its core). The primary moves as a point vortex (a Lamb-Oseen core) under its partner, the secondaries and all their mirror images in the ground and in the pair's middle plane: it stops sinking, climbs back a little and spreads; once the secondary has decayed it settles again. Integrated in substeps, each moving it no more than sub of its height, at most maxSub a step",
+    "sepH": 0.6,
+    "secShare": 0.5,
+    "out": 0.4,
+    "z": 0.5,
+    "grow": 0.25,
+    "secDecay": 3,
     "sub": 0.1,
     "maxSub": 8
   },

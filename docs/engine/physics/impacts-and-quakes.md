@@ -209,14 +209,15 @@ are washes for the snow drift (sim/snowDrift.js `washDrift`, type `'vortex'`). ~
 dragon's trail about; ~2–3 ms a CPU air step with every cell awake. test/wingVortex.test.js.
 
 **Off the ground: the rebound** (`groundStep`, WP-WASH4; the rules' `ground` block): once a vortex has sunk within
-1.0 b0 of the ground, the boundary layer under it separates and rolls up into a **secondary vortex** of the opposite
-sign (Harris & Williamson 2012; Proctor et al.), 0.4 of its circulation, rolling up as 1 − e^(−t / 0.5 t0) and decaying
-as e^(−t / 2 t0) on top of the primary's own decay, born outboard of it by half its height, at 0.3 of its height. The
-primary and the secondary then move as 2-D point vortices with Lamb-Oseen cores and their mirror images, in the ground
-(z → −z, −Γ) and in the pair's middle plane (y → −y, −Γ) (`crossVel`; without a secondary exactly `pairMotion`),
-integrated in substeps that move no vortex more than a tenth of the distance between the two (at most 8 a step): the
-secondary loops up round the primary from outboard, lifting it, so the primary stops sinking, climbs back a little
-and spreads. The secondary swirls the air too (`segAt`: two more lines, the other way round, with their images), so
+0.6 b0 of the ground, the boundary layer under it separates and rolls up into a **secondary vortex** of the opposite
+sign (Harris & Williamson 2012), up to 0.5 of its circulation, rolling up as 1 − e^(−t / 0.25 t0) and decaying as
+e^(−t / 3 t0) on top of the primary's own decay. It is held where the large-eddy simulations find it, outboard of the
+primary by 0.4 of its height and at half its height (Holzäpfel & Steen 2007's parameterization, the D2P/P2P
+ground-effect model): left to orbit freely, a point secondary swings over the primary within a fraction of a turn and
+pushes it down instead. The primary moves as a 2-D point vortex with a Lamb-Oseen core under its partner, the
+secondaries and all their mirror images, in the ground (z → −z, −Γ) and in the pair's middle plane (y → −y, −Γ)
+(`crossVel`; without a secondary exactly `pairMotion`), in substeps that move it no more than a tenth of its height
+(at most 8 a step): it stops sinking, climbs back a little and spreads; as the secondary decays it settles again. The secondary swirls the air too (`segAt`: two more lines, the other way round, with their images), so
 the grid, `airAt` and the snow drift feel it.
 
 **Far from the ground: the Crow instability** (`crowStep`, WP-WASH4; the rules' `crow` block; Crow 1970): in cruise,

@@ -18,8 +18,8 @@ import { windProfile } from './wind.js';
  * w0 = Γ0 / (2π b0) (its time scale t0 = b0 / w0), each a Lamb-Oseen vortex (v = Γ / 2πr · (1 − e^(−r² / rc²))),
  * the circulation decaying as e^(−t / (decay t0)); near the ground its mirror images slow the sinking and spread
  * the pair apart; the weather's wind carries it. Lower still (within RULES.ground.sepH b0, WP-WASH4) the boundary
- * layer under each vortex separates into a secondary vortex of the opposite sign, and the two move as point vortices
- * with their images (groundStep): the primary stops sinking, climbs back a little and spreads (the rebound). In cruise
+ * layer under each vortex separates into a secondary vortex of the opposite sign, held by it where the simulations
+ * find it (Holzäpfel & Steen 2007), and the primary moves as a point vortex under it and all the images (groundStep): the primary stops sinking, climbs back a little and spreads (the rebound). In cruise
  * far from the ground the pair links up (the Crow instability, RULES.crow: a sinusoidal displacement along the trail
  * growing as e^(0.83 t / t0) from the air's turbulence, till the lines touch and the trail pinches into rings that
  * then decay faster: crowStep). The dragon gliding at 20 m/s leaves Γ ~ 140 m²/s sinking at
@@ -37,7 +37,7 @@ import { windProfile } from './wind.js';
  *   trailPair(m, span, V)         { b0, gamma0, w0, t0, rc, tau, life } of a flyer of m kg, span m, at V m/s
  *   trailSources(w)               the flyers shedding a trail now [{ ref, p, v, V, mass, span, pair }]
  *   crossVel(V, i, rc)            a point vortex's velocity from the others and their images (the ground, the middle)
- *   groundStep(s, h, dt)          the rebound: a segment's primary and secondary vortex moved near the ground
+ *   groundStep(s, h, dt)          the rebound: a segment's primary moved near the ground by its secondary vortex
  *   crowStep(s, h, dt)            the Crow instability's growth and link; the segment's spacing and height in the air
  *   stepWingVortex(sim, dt)       each step (sim/simulation.js): the segments shed, sunk, spread, rebounded, linked,
  *                                 drifted, decayed
@@ -100,38 +100,46 @@ export function crossVel(V, i, rc, out = [0, 0]) {
   return out;
 }
 
-const _u0 = [0, 0], _u1 = [0, 0];
+const _u0 = [0, 0];
+/** Where the secondary vortex stands by a primary y out, z up (rules `ground`: outboard by out z, at z z). */
+function placeSecondary(Q, y, z, rc) {
+  Q[0] = y + GRD.out * z;
+  Q[1] = Math.max(rc, GRD.z * z);
+}
+
 /**
- * Near the ground (FEAT-364, WP-WASH4): the primary (its half-spacing b / 2, its height h) and its secondary vortex
- * (s.sec, born when the boundary layer under it separates) moved as point vortices with their images for dt s
- * (rules `ground`): the primary stops sinking, climbs back a little and spreads (its rebound). → its new { y, z }.
+ * Near the ground (FEAT-364, WP-WASH4): the primary (its half-spacing b / 2, its height h) moved for dt s as a point
+ * vortex under its partner, its secondary vortex (s.sec, rolled up when the boundary layer under it separates, held
+ * by it where the simulations find it: Holzäpfel & Steen 2007) and all their images (rules `ground`): it stops
+ * sinking, climbs back a little and spreads (its rebound). → its new { y, z }; s.sec's place kept with it.
  */
 export function groundStep(s, h, dt) {
   const S2 = s.sec;
-  const V = [
-    [s.b / 2, h, s.G],
-    [S2.y, S2.z, -S2.G],
-  ];
+  const P = [s.b / 2, h, s.G];
+  const Q = [0, 0, -S2.G];
+  const V = [P, Q];
   let left = dt;
   for (let n = 0; n < GRD.maxSub && left > 1e-9; n++) {
+    placeSecondary(Q, P[0], P[1], s.rc);
     crossVel(V, 0, s.rc, _u0);
-    crossVel(V, 1, s.rc, _u1);
-    const d = Math.max(s.rc, Math.hypot(V[0][0] - V[1][0], V[0][1] - V[1][1]));
-    const u = Math.max(Math.hypot(_u0[0], _u0[1]), Math.hypot(_u1[0], _u1[1]), 1e-6);
-    const st = n === GRD.maxSub - 1 ? left : Math.min(left, (GRD.sub * d) / u);
-    V[0][0] = Math.max(s.rc, V[0][0] + _u0[0] * st);
-    V[0][1] = Math.max(s.rc, V[0][1] + _u0[1] * st);
-    V[1][0] = Math.max(s.rc, V[1][0] + _u1[0] * st);
-    V[1][1] = Math.max(s.rc, V[1][1] + _u1[1] * st);
+    const u = Math.max(Math.hypot(_u0[0], _u0[1]), 1e-6);
+    const st = n === GRD.maxSub - 1 ? left : Math.min(left, (GRD.sub * P[1]) / u);
+    P[0] = Math.max(s.rc, P[0] + _u0[0] * st);
+    P[1] = Math.max(s.rc, P[1] + _u0[1] * st);
     left -= st;
   }
-  S2.y = V[1][0];
-  S2.z = V[1][1];
-  return { y: V[0][0], z: V[0][1] };
+  placeSecondary(Q, P[0], P[1], s.rc);
+  S2.y = Q[0];
+  S2.z = Q[1];
+  return { y: P[0], z: P[1] };
 }
 
-/** The secondary vortex the ground rolls up under a primary h m over it (rules `ground`). */
-const secondary = (s, h) => ({ y: s.b / 2 + GRD.out * h, z: Math.max(s.rc, GRD.z * h), G: 0, age: 0 });
+/** The secondary vortex the ground rolls up under a primary h m over it (rules `ground`), its circulation rolling up from 0. */
+function secondary(s, h) {
+  const Q = [0, 0];
+  placeSecondary(Q, s.b / 2, h, s.rc);
+  return { y: Q[0], z: Q[1], G: 0, age: 0 };
+}
 
 /** A segment's circulation at its age: the pair's own decay, once linked into rings the rings' faster one. */
 function gammaAt(s) {
