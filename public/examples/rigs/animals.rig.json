@@ -9,7 +9,7 @@
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
       "ragdoll": {
-        "note": "The cat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a house cat's: the most supple spine of them, a long tail; its legs as its figure has them: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), further than a dog's. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.55, the neck's 0.95, the head's 0.8, the tail's 1.3 rad), four legs each an upper part on a ball joint (cone 1.1) and a lower one on a hinge: the fore elbow -2.3…0.2 rad (the paw forward, −), the stifle -0.2…2.3 rad (the paw back, +). Lengths at k = 1 (0.25 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4.5 kg at k = 1, by k³.",
+        "note": "The cat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a house cat's: the most supple spine of them, a long tail; its legs as its figure has them: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), further than a dog's, within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.55, the neck's 0.95, the head's 0.8, the tail's 1.3 rad), four legs each an upper part on a ball joint (cone 1.1) and a lower one on a hinge: the fore elbow -2.2…0.2 rad (the paw forward, −), the stifle -0.2…2.2 rad (the paw back, +). Lengths at k = 1 (0.25 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4.5 kg at k = 1, by k³.",
         "mass": 4.5,
         "material": "flesh",
         "root": "barrel",
@@ -110,7 +110,7 @@
               "type": "hinge",
               "at": [0.035,0.11,0.17],
               "axis": [1,0,0],
-              "lower": -2.3,
+              "lower": -2.2,
               "upper": 0.2
             }
           },
@@ -140,7 +140,7 @@
               "type": "hinge",
               "at": [-0.035,0.11,0.17],
               "axis": [1,0,0],
-              "lower": -2.3,
+              "lower": -2.2,
               "upper": 0.2
             }
           },
@@ -171,7 +171,7 @@
               "at": [0.035,0.12,-0.175],
               "axis": [1,0,0],
               "lower": -0.2,
-              "upper": 2.3
+              "upper": 2.2
             }
           },
           "hindRUp": {
@@ -201,7 +201,7 @@
               "at": [-0.035,0.12,-0.175],
               "axis": [1,0,0],
               "lower": -0.2,
-              "upper": 2.3
+              "upper": 2.2
             }
           }
         },

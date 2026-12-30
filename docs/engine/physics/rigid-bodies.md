@@ -265,7 +265,7 @@ A rig's `ragdoll` section (public/examples/rigs/<name>.rig.json) gives, per part
 - `drag` (a plate's area against the air: wings, fins, sails of skin; ½ρ·Cd·A·v_n² on its thin axis, the
   section's `drag: { cd, rho }`).
 
-The section has `mass` (kg at k = 1), `ageMass`, `frictionScale`, `frictionMass`, damping and `root` (the part
+The section has `mass` (kg at k = 1), `ageMass`, `frictionScale`, `frictionMass`, damping, `substeps` (the solver's substeps a step for a world it goes limp in alone, the Rig's: 3 unless it says; the elephant's 6, its heavy long parts drifting apart at its joints otherwise) and `root` (the part
 whose velocity is the body's). Lengths are at k = 1 and scale with the item (the dragon's k = length / 9), the
 mass by k³ × its age, joint friction by its mass and k. Its `limbs` (two-bone legs and arms: upper, lower,
 root, knee, end), `chains` (a spine: its rest points and which part carries each span) and `wings` (inner and
@@ -307,7 +307,7 @@ elephant a trunk on its head too) at its own size (k = 1: the species' shoulder 
 | fox | 0.45 | 0.9 | 0.75 | 1.1 | 1.0 | wrist −0.1…2.1 | hock −2.0…0.1 |
 | elephant (trunk 1.2) | 0.12 | 0.25 | 0.35 | 0.7 | 0.5 | wrist −0.05…1.3 | ankle −0.6…0.05 |
 | dog (animals#dog) | 0.4 | 0.85 | 0.7 | 1.1 | 1.0 | elbow −2.0…0.2 | stifle −0.2…2.0 |
-| cat (animals#parted) | 0.55 | 0.95 | 0.8 | 1.3 | 1.1 | elbow −2.3…0.2 | stifle −0.2…2.3 |
+| cat (animals#parted) | 0.55 | 0.95 | 0.8 | 1.3 | 1.1 | elbow −2.2…0.2 | stifle −0.2…2.2 |
 
 Cones in rad (each a twist of its own); a hinge about x, + the foot swinging back. The hoofed and the fox stand on their
 toes with the leg's middle joint low: the fore one the wrist (the "knee", folding back), the hind one the hock (folding

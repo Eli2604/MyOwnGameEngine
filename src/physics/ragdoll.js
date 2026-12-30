@@ -101,6 +101,8 @@ export function ragdollSpec(section, { k = 1, age = null, lod = 'near' } = {}) {
     mass, parts, rest, material: section.material ?? 'flesh', root: section.root ?? parts[0]?.name,
     frictionMass: section.frictionMass ?? 80, frictionScale: section.frictionScale !== undefined ? section.frictionScale * k : undefined,
     angularDamping: section.angularDamping, linearDamping: section.linearDamping, drag: section.drag ?? null,
+    // (the solver's substeps for a world it goes limp in alone, the Rig's: its file's, else the world's own; WP-RAGDOLL5)
+    substeps: section.substeps ?? null,
     chains, limbs, wings, follow, k, lod,
     // (the spine's points and spans, the legs: the dragon's names, test/physicsExtras.test.js)
     spine: chains.spine?.points ?? null, segs: chains.spine?.segs ?? null, legs: limbs,

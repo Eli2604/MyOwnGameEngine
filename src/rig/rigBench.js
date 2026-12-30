@@ -482,7 +482,7 @@ export class RigBench {
     if (!spec || !F) return null;
     F.updateMatrixWorld(true);
     const ground = this.T?.groundY?.() ?? F.getWorldPosition(new THREE.Vector3()).y;
-    const world = new PhysicsWorld({ collider: new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false, origin: [0, ground, 0] }), substeps: 3 });
+    const world = new PhysicsWorld({ collider: new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false, origin: [0, ground, 0] }), substeps: spec.substeps ?? 3 });
     const fq = F.getWorldQuaternion(new THREE.Quaternion());
     const qa = [fq.x, fq.y, fq.z, fq.w];
     const pose = this.T?.limpPose?.(spec) ?? ((bone) => ({ position: F.localToWorld(new THREE.Vector3(...(spec.rest[bone] ?? [0, 0, 0]))).toArray(), quaternion: qa }));

@@ -95,6 +95,8 @@ test('their hinges bend the anatomical way; the necks, tails and spines by their
   assert.ok(P('elephant').foreLUp.joint.cone < P('deer').foreLUp.joint.cone);
   assert.ok(P('elephant').hindLLo.joint.lower > -1, 'the elephant\'s hind ankle folds little');
   assert.equal(P('elephant').trunk.parent, 'head');
+  assert.equal(rigRagdoll('elephant').substeps, 6, 'the elephant solved in 6 substeps (its file)');
+  assert.equal(rigRagdoll('deer').substeps, null, 'the others the world\'s own');
   // (the dog's and the cat's legs as the rules have their parts' ranges: groundIK.json parted.joints low)
   const G = JSON.parse(readFileSync(new URL('../src/files/rules/groundIK.json', import.meta.url), 'utf8')).parted.joints;
   for (const id of ['dog', 'parted']) {
@@ -125,7 +127,8 @@ for (const [label, f, id] of BEASTS) {
     const S = sectionOf(f, id);
     const barrel = S.parts.barrel;
     const yc = barrel.rest[1], r = barrel.radius;
-    const w = new PhysicsWorld({ collider: floor(), substeps: 3 });
+    // (its solver's substeps its file's, as the Rig's Go limp has them: the elephant's 6)
+    const w = new PhysicsWorld({ collider: floor(), substeps: spec.substeps ?? 3 });
     // standing, tipped a little to its left and pushed (a shot from its right): it falls over
     const q = qaxis([], [0, 0, 1], 0.15);
     const vx = 0.75 * (S.parts.foreLUp.rest[1] + 0.1);
