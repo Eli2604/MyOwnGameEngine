@@ -88,7 +88,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
-| lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
+| lipsync | face capture onto a head model; a recorded line kept with an object's head (its sound, words, mouth, emotion: WP-LIPSYNC2) | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack`, `lipSyncFromAudio` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics`, `paintObjectHair` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |

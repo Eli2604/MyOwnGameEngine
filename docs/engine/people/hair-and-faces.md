@@ -2724,6 +2724,10 @@ WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what
   `lipTrackFromAudio`) give a track of viseme keys that needs no sound to play: `figure.say(track)` (`FaceAnim.speak`
   plays a `{ dur, keys }` as it is, once; each key's `amp` sets its jaw). See
   [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+- **A person's speech kept with him** (WP-LIPSYNC2). human.html's face tab (emotions) has 🗣 Speech from a recording:
+  a recording, its words, an emotion over the line, previewed on every figure with its sound and kept with the person
+  bound as `agent.speech` (its sound, words, mouth keys, emotion track; `ui/speechLab.js`). See
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 - **Expressions toward whom he faces.** `answerOf(e)` reads the one he faces: whom he is told to look at
   (`lookAtWho`), talks to (`talkingTo`), aims at (`aimAt`) or targets (`target`), within `near` m. The file's rules are
   read in order and the first that holds wins:

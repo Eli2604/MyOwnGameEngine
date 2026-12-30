@@ -20,7 +20,7 @@
  */
 import { objectsStage } from './assistantObjects.js';
 
-const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'application/octet-stream': 'bin', 'application/pdf': 'pdf', 'image/vnd.dxf': 'dxf', 'image/vnd.dwg': 'dwg', 'image/svg+xml': 'svg' };
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'application/octet-stream': 'bin', 'application/pdf': 'pdf', 'image/vnd.dxf': 'dxf', 'image/vnd.dwg': 'dwg', 'image/svg+xml': 'svg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/flac': 'flac' };
 
 /** A tool's media argument (a data URL, base64, a URL) as a File named name (its extension from its type). */
 export async function mediaFile(src, { name = 'file', mime = null, what = 'file' } = {}) {

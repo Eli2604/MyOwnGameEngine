@@ -424,8 +424,8 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes
   from `operator/faceAnim.js`). Kept on the entry as `headFace`. The Head section (`objects/panel.js`) lists the
   piece and its morph targets (or says the simple rig is used), has an **Expression** choice (calm, joy, surprise,
-  anger, fear, pain, shout, disgust, asleep, dead: `operator/faceAnim.js` `EXPRESSIONS`, kept as `headFace.expression`,
-  calm by default) and a **Speech line** with *Say it*.
+  anger, fear, pain, shout, disgust, asleep, dead and every other emotion of the table, `sim/faceEmotions.js`
+  `emotionNames`: WP-LIPSYNC2; kept as `headFace.expression`, calm by default, shown on the ARKit morph targets with the mouth) and a **Speech line** with *Say it*.
 - **Speech from a recording** (the Head section, WP-LIPAUDIO): pick a WAV (any file the browser decodes; a Voicebox
   line saved as a WAV the same), optionally type its words, **▶ Preview** (its sound and the mouth once on the stage),
   **Save with the object**. The sound is read in the browser, no program installed (`audio/lipAudio.js`): frames of
@@ -435,6 +435,11 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   `jawOpen` and the mouth shapes (funnel, press, roll); one with none turns its jaw's vertices (a `jaw` piece whole,
   else the head piece's under the mouth: `objects/headFace.js` `jawVertices`). Numbers:
   `src/files/rules/lipAudio.json`. More: [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+  Since WP-LIPSYNC2 the take keeps **its sound** too (a file of the object, `speech-<name>.wav`, in the project with it),
+  its words (the captions, the lip reading) and an **Emotion** over the line (the emotion keys) beside the Expression,
+  which lists every emotion of the table. Where both a recording and a speech line are stored, the recording drives the
+  mouth. ▶ Preview of a saved take plays its sound. The assistant's `lipSyncFromAudio` does the same. More:
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 
 ### Textures & UV
 

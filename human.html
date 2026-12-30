@@ -134,6 +134,11 @@
               human joint ranges (operator/jointLimits.js hingeIK, human.rig.json's ragdoll joints; ui/humanPose.js armIK):
               a raised forearm's rivulets run towards the elbow (&bodyWet=1&arm=raise, WP-RIVULETS); the controls tab's
               arm buttons; faceLab.arm(id) (null: the clip's arms)
+  🗣 Speech   (WP-LIPSYNC2, FEAT-213) the face tab's (emotions) Speech from a recording: a recording picked, its words (the
+              captions, the lip reading), an emotion over the line; ▶ Preview on every figure with its sound (the mouth by the
+              recording, the emotion eased in and out); 💾 Keep with him: its sound, words, mouth keys and emotion kept with the
+              person bound (&agent=, agent.speech; ui/speechLab.js); faceLab.speech { pick(file), setText(t), setEmotion(name),
+              preview(), save(name), fromAgent(name), take() }
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -191,6 +196,7 @@ import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
 import { setFurWind } from './src/render/furShade.js';
+import { speechLab } from './src/ui/speechLab.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -790,6 +796,9 @@ lab.strands = mountStrandPanel({
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
 lab.strands.panel.style.display = 'none';
+// (WP-LIPSYNC2, the user's answer to 676-679: lip sync with its sound and text kept with the person, his expression and emotion:
+// the face tab's 🗣 Speech from a recording, ui/speechLab.js; kept with the person bound, lab.strands.agent)
+const speechBox = (lab.speech = speechLab({ figs: () => lab.figs, agent: () => lab.strands?.agent ?? null }));
 // (WP-HAIRSTRAND2: &strands=1 the panel open on load, &mirror=1 its mirror switch on, &strandPick=N guide N picked: its clump and,
 // mirrored, its partners across the head coloured; tried again till his hair is made)
 if (qs.get('strands') === '1') {
@@ -1069,6 +1078,11 @@ function drawRightPane() {
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
     rpBody.append(g);
+    // (WP-LIPSYNC2: 🗣 Speech from a recording, kept with the person bound)
+    const sp = document.createElement('div');
+    sp.dataset.id = 'speechBox';
+    speechBox.draw(sp);
+    rpBody.append(sp);
   } else if (rpActive === 'jewelry') {
     for (const [kind, K] of Object.entries(JEWEL_KINDS)) {
       rpBody.append(Object.assign(document.createElement('div'), { textContent: K.label, style: 'font-weight:bold;margin-top:6px' }));
