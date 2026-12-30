@@ -162,9 +162,20 @@ the wall jet, 1.2 of its thickness (0.25 r + 2 m) deep and none under 0.3 m/s. *
 climbed out of its ground effect) keeps pushing for 0.25 s, then fades as e^(−t / 1.2 s), dropped under 5 %. Its
 cells are woken (sim/activity.js `wingMarkR`). **Not counted twice**: the cells written are marked; `airAt` leaves
 the field's `'wing'` push out where a cell is marked and awake (`wingCarried`) and adds it on read everywhere else
-(outside the grid, in sleeping cells, above the column, with the air on the GPU: sim/gpu/gpuAir.js writes no
-stirrers, so nothing is marked). The dragon 2–14 m up on 0.5 m air cells: 35 000–80 000 cells, ~2.5–4 ms a CPU air
-step, only while it is low.
+(outside the grid, in sleeping cells, above the column). The dragon 2–14 m up on 0.5 m air cells: 35 000–80 000
+cells, ~2.5–4 ms a CPU air step, only while it is low.
+
+**With the air on the GPU** (sim/gpu/airPush.js, WP-WASH4): the GPU's velocity kernel (sim/gpu/airKernels.js
+`velocity`) lays each cell's velocity afresh and then adds a pushed velocity, 3 a cell (GEOM's `SUCK` slot, flag
+`FLAG_SUCK`: once only a vacuum's suction through a hull breach). Before each GPU air step (sim/gpu/gpuAir.js `step`,
+the WebGPU render path's render/tslAir.js too) the wings' push (`stirWingAir(w, into)`) and the trailing vortices'
+(`stirVortexAir(w, into)`) are written into `w.airPush` instead of vx, vy, vz, the vacuum's suction under them, and
+it goes up with the other mirrored arrays (sim/gpu/airLayout.js `pushedOf`: only the blocks that changed). So the
+GPU grid's smoke, steam and gas move with the wings and swirl with their vortices as the CPU grid's do, bounded and
+decaying by the same rules (20 m/s a cell, held 0.25 s then faded; the vortices' 30 000 cells a step). The cells
+written are marked the same, so `airAt` does not add the push again there (the GPU's velocities come back a step
+or two late, inside the marks' 0.5 s trust: render/tslAir.js reads them every 2nd step, gpuSolvers.json). Only the cells written last step are cleared (not all of a big grid); a world
+where nothing flies makes no push and the kernel adds none.
 
 **The snow blown by a wash** (sim/snowDrift.js `washDrift`, with its sweep once a second; the rules' `snow`
 block): round each rotor's or flyer's wash over the snow (within 16 m and 5 of its radii) the air is read over each
@@ -185,20 +196,42 @@ counter-rotating vortices from its wingtips, rolled up b0 = (π/4) span apart, w
 a songbird or a starling under the 0.3 m²/s floor (none). Between them the air goes down, outside them up. The pair
 sinks under its own induction at w0 = Γ0 / (2π b0) (the dragon's ~2.6 m/s), each line a Lamb-Oseen vortex
 (v = Γ / 2πr · (1 − e^(−r²/rc²)), rc = 5 % of the span, at least half an air cell in the grid); the circulation
-decays as e^(−t / 2.5 t0) (t0 = b0 / w0), dropped past 5 t0 (at most 40 s) or under 0.1 m²/s. Near the ground its
+decays as e^(−t / 2.5 t0) (t0 = b0 / w0), dropped past 8 t0 (at most 40 s) or under 0.1 m²/s. Near the ground its
 mirror images slow the sinking and spread the pair apart (point vortices with their images); the weather's wind
 carries it. **As segments**: each cruising flyer sheds one pair every 0.2 s (V · 0.2 s long, triangular weights so
 the pieces join), at most 96 alive in the world (the oldest dropped), from at most 8 flyers (the strongest trails):
 nothing at all while nothing cruises. **Felt by the air grid as the downwash is**: written into the awake cells each
 air step after the wings' wash (sim/air.js → `stirVortexAir`; at most 30 000 cells looked at a step, the newest
 segments first), so the grid's smoke and gas swirl with it; `airAt` adds it on read wherever a segment is not written
-in (cells asleep, outside the grid, over the budget, the air on the GPU), so the dust (sim/groundDust.js), the sand
+in (cells asleep, outside the grid, over the budget), so the dust (sim/groundDust.js), the sand
 (sim/sand.js) and everything reading the air feel it too; and its footprints within 1.5 b0 of the ground (at most 6)
 are washes for the snow drift (sim/snowDrift.js `washDrift`, type `'vortex'`). ~0.8 µs an `airAt` call with a
 dragon's trail about; ~2–3 ms a CPU air step with every cell awake. test/wingVortex.test.js.
 
+**Off the ground: the rebound** (`groundStep`, WP-WASH4; the rules' `ground` block): once a vortex has sunk within
+1.0 b0 of the ground, the boundary layer under it separates and rolls up into a **secondary vortex** of the opposite
+sign (Harris & Williamson 2012; Proctor et al.), 0.4 of its circulation, rolling up as 1 − e^(−t / 0.5 t0) and decaying
+as e^(−t / 2 t0) on top of the primary's own decay, born outboard of it by half its height, at 0.3 of its height. The
+primary and the secondary then move as 2-D point vortices with Lamb-Oseen cores and their mirror images, in the ground
+(z → −z, −Γ) and in the pair's middle plane (y → −y, −Γ) (`crossVel`; without a secondary exactly `pairMotion`),
+integrated in substeps that move no vortex more than a tenth of the distance between the two (at most 8 a step): the
+secondary loops up round the primary from outboard, lifting it, so the primary stops sinking, climbs back a little
+and spreads. The secondary swirls the air too (`segAt`: two more lines, the other way round, with their images), so
+the grid, `airAt` and the snow drift feel it.
+
+**Far from the ground: the Crow instability** (`crowStep`, WP-WASH4; the rules' `crow` block; Crow 1970): in cruise,
+more than 2 b0 over the ground and no secondary vortex, the pair's sinusoidal displacement along the trail
+(wavelength 8.6 b0, in planes 48° from the horizontal: in towards each other and down together) grows as
+e^(0.83 t / t0) from the air's turbulence (a seed of 1 % of b0, more by 0.4 % a m/s of wind, at most 10 %); each
+segment carries its phase by its place along the trail and its amplitude, so its spacing and height in the air
+(`bA`, `yA`) are the pinch's there. Once the inward part reaches the gap between the cores the lines touch (in calm
+air ~5 t0: the dragon's after ~17 s, ~45 m lower) and the trail pinches into rings: the amplitude is held, the
+lines meet at the pinches (their far field all but cancelled there) and stand apart between, and the circulation
+from then decays as e^(−t / 0.6 t0), faster than the pair's own. Still at most 96 segments alive, from at most 8
+flyers.
+
 **On the Rig's stage** (rig/rigWash.js, WP-WASH3; the rules' `rig` block): a flyer on the stage (the dragon, the
-phoenix: their rig/flyerEnv.js adapters, now with their `span()`) flying in the workbench's environment pushes the
+phoenix: their rig/flyerEnv.js adapters, now with their `span()`; a bird of the library standing in, WP-WASH4, below) flying in the workbench's environment pushes the
 stage's ground as in the world, by the same source (sim/wingWash.js `washSource`, its weight by the environment's
 gravity, its air's density) and the same wall jet (sim/shake.js `washAirAt`): View › Ground's soil (else the stage's
 dust) puffed up and blown out along the ground (dust and sand a cloud, powder snow, grass its leaves; mud and wet
@@ -207,11 +240,23 @@ with gravity and air (none in the air, none in space), only while it flies (not 
 for what does not fly. rig/rigBench.js `stepWash` draws the puffs in its sprite burst (`emitWash`), `washState()`
 for a readout. The helicopter's rotor is not a wing (no `span`): no wash on the stage.
 
+**A bird standing in on the Rig** (rig/birdFlyer.js, WP-WASH4): an animal of the library whose species is a bird
+(a gull, a crow, an eagle, a pigeon, a songbird, …: models/animal.js `kind: 'bird'`) playing one of its air clips
+(rig/standIn.js `birdAirAct`: fly, wingbeat, take off, land, glide, soar; held or on the ground none) has a
+wash-only flyer adapter (`T.washFlyer`, not `T.flyer`: the stage's flight by the environment stays the rig files'
+flyers'): its mass and span its species' at its size (sim/animals.js `birdWing`), its lift's share as the world's
+birds' (sim/wingWash.js `birdLift`: × 1.3 taking off, × 1.25 landing, a slow beat pulsing with its downstroke),
+its body at its shoulder's height over the stage's floor. Beating on the spot it hovers there (its speed from its
+place: none); gliding or soaring its wings only carry it flying on, so it flies at its species' speed (Glauert: all
+but nothing at the ground). The rest is the dragon's and the phoenix's: rig/rigWash.js `stepRigWash` (its `share()`
+and `vel()` hooks), its puffs in the stage's own frame (`frame()` null). By its species: an eagle taking off
+~4 m/s at the ground (dust puffed), a pigeon ~2, a songbird ~1.4 (none).
+
 **Left**: the weather's drift sweep (sim/snowDrift.js) still by the weather's one wind (the wash's snow goes its own way beside
 it); the sand (sim/sand.js) already reads `airAt`; the patches' ripples are drawn, not a wave field (no waves that
-run on after the air has gone); with the air on the GPU the grid's smoke does not feel the wings nor their
-trailing vortices (read-side only); a trail's vortices do not rebound off the ground nor link up (Crow
-instability); a bird stand-in on the Rig's stage (an animal of the library) has no flyer adapter, so no wash there.
+run on after the air has gone); the trail's rings after linking are the pinched pair's lines, not ring vortices of
+their own (no rings drifting on their own way); a bird standing in on the Rig flies on the spot (no flight of its own
+round the stage), its trailing vortices not on the stage.
 
 ## Earthquakes and meteor strikes (sim/quake.js, sim/meteors.js)
 

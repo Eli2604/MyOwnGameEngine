@@ -43,7 +43,8 @@ import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { headSculptQuery, readyHead } from './headSculpt.js';
 import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
-import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
+import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
+import { birdFlyer } from './birdFlyer.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -4498,6 +4499,22 @@ export function mountRig(root, opts = {}) {
           return null;
         },
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
+        // (FEAT-364 WP-WASH4: a bird of the library flying on the spot blows the stage's ground by its species, its wash
+        // only: rig/birdFlyer.js, rig/rigWash.js)
+        washFlyer: birdFlyer({
+          species: () => standInAgent?.animal?.species,
+          size: () => standInAgent?.animal?.size ?? 1,
+          act: () => birdAirAct(standInAgent, S()?.clip, !!S()?.playing),
+          time: () => S()?.t ?? 0,
+          pos: () => {
+            const r = S()?.root;
+            return r ? [r.position.x, r.position.y + (S()?.tall ?? 0.2), r.position.z] : null;
+          },
+          heading: () => {
+            const y = S()?.root?.rotation.y ?? 0;
+            return [Math.cos(y), 0, -Math.sin(y)];
+          },
+        }),
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {
           const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);

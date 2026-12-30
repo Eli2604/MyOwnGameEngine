@@ -25,6 +25,7 @@ import { AIR_WGSL, RAD_PASSES, dispatchSize, WORKGROUP } from './airKernels.js';
 import { N_FIELDS, N_ADVECTED, GEOM_LEN, N_SRC, N_RAD, F, PARAM_BYTES, tableOffsets, airStepParams, packParams, mirrorPlan } from './airLayout.js';
 import { windShelter } from '../air.js';
 import { conserveO2 } from '../oxygen.js';
+import { gpuAirPush } from './airPush.js';
 
 const BLOCK = 4096; // cells compared / uploaded together (a multiple of 8)
 
@@ -318,6 +319,9 @@ export class GpuAirSolver {
     if (this.NA !== w.NA || this.world !== w) this.alloc(w);
     const t0 = performance.now();
     windShelter(w); // (cached; recomputed when walls, doors, windows change)
+    // (the wings' push and their trailing vortices into the velocity the kernel adds, as the CPU step writes them into
+    // vx, vy, vz: sim/gpu/airPush.js, FEAT-364 WP-WASH4)
+    gpuAirPush(w);
     const P = airStepParams(w, W, D, dt, this.tablesCpu);
     this.putParams(packParams(P, this.paramBuf));
     const bytes = this.upload(w);
