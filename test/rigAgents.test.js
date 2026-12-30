@@ -78,7 +78,9 @@ test('new, duplicate, rename and delete: in the library, names unique', () => {
   assert.equal(a.kit.primary, 'marksman', 'from the template');
   const b = newAgent(lib, { name: 'Sniper', kind: 'human', from: '' });
   assert.equal(b.name, 'Sniper 2', 'a name taken: a number after it');
-  assert.equal(b.kit, null, 'blank');
+  // (blank: the blank person, his kit starting from nothing, FEAT-274 WP-BLANKBODY; it was the soldier, kit null)
+  assert.deepEqual(b.kit, { base: 'person' }, 'blank: the blank person');
+  assert.equal(b.name, 'Sniper 2');
   const d = newAgent(lib, { name: '', kind: 'dog', from: 'p:Rex' });
   assert.equal(d.kind, 'dog');
   assert.equal(d.dog.breed, 'malinois');

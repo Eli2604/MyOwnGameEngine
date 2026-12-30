@@ -757,7 +757,8 @@ export function squadDesigner(lib, o = {}) {
  * Created in the library and saved; onCreate(agent) then (the editor selects it).
  */
 export function openNewAgent(lib, { onCreate, storage = globalThis.localStorage, host = null } = {}) {
-  const S = { name: '', kind: 'human', from: 'p:Foot soldier' };
+  // (a new person starts from the blank person, FEAT-274 WP-BLANKBODY: templatesFor's blank; it was the foot soldier)
+  const S = { name: '', kind: 'human', from: '' };
   return openOverlay({
     title: 'New agent',
     subtitle: 'Its name, its kind, and what it starts from (then made in the Rig: its looks, body, skills, gear)',
@@ -787,7 +788,7 @@ export function openNewAgent(lib, { onCreate, storage = globalThis.localStorage,
         k.value = S.kind;
         k.addEventListener('change', () => {
           S.kind = k.value;
-          S.from = templatesFor(lib, S.kind)[1]?.[0] ?? '';
+          S.from = S.kind === 'human' ? '' : templatesFor(lib, S.kind)[1]?.[0] ?? '';
           draw();
         });
         f('2. Kind', k);

@@ -4,7 +4,10 @@
  * (models/squad.js per-man list, models/enemy.js, models/campPatrol.js), the editor's readout and
  * the rig stage's Loadout panel all use it; the rig draws what it says (operator/rig.js setLoadout).
  *
- * A kit is a plain object (KIT_FIELDS; anything left out: the role's default, else a rifleman's):
+ * A kit is a plain object (KIT_FIELDS; anything left out: the role's default, else what its base has):
+ *   base      what it starts from for what it leaves out (FEAT-274 WP-BLANKBODY, src/files/rules/blankPerson.json
+ *             kits): person (the blank person: nothing at all) | soldier (a rifleman's reference load); none
+ *             named: the soldier's, as every old file's was
  *   primary   rifle | carbine | mg | shotgun | marksman | pistol | flamer | none
  *   mags      spare magazines for it (the gunner: 100-round belts; the shotgun: 7-shell reloads)
  *   sidearm   carbine (the compact 9 mm across the back) | pistol (a holster) | none; sideMags
@@ -36,6 +39,7 @@ import { bodyStats, AVG } from '../sim/body.js';
 import { physOf } from '../sim/bodyDesign.js';
 import { normalizeGear, gearItems, applyGear } from './agentKit.js';
 import { gearRef, gearLoadout, onGearRetune } from './gearRigs.js';
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 export const BODY_KG = 80; // the man himself
 export const UNIFORM_KG = 4; // uniform, boots, belt
@@ -164,6 +168,8 @@ export const LEAD = { litres: 0.09, gearT: 2 };
 
 /** The fields of a kit with their options (the editor and the rig build their fields from this). */
 export const KIT_FIELDS = {
+  // (what it starts from, FEAT-274 WP-BLANKBODY: KIT_BASES; the soldier's when none is named)
+  base: { options: ['soldier', 'person'], label: 'Starts from (soldier: a rifleman\'s load for what is left out; person: the blank person, nothing)' },
   primary: { options: Object.keys(PRIMARY), label: 'Primary weapon' },
   mags: { min: 0, max: 12, step: 1, label: 'Spare magazines (belts, shell reloads)' },
   sidearm: { options: Object.keys(SIDEARM), label: 'Sidearm' },
@@ -199,12 +205,18 @@ export const KIT_FIELDS = {
   gear: { obj: true, label: 'Kit (the Agent tab: shield, armour, mantle, tools, head, feet, limbs)' },
 };
 
-/** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
-export const BASE_KIT = Object.freeze({
-  primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false, headcam: false,
-  radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, cutters: false, knife: true, torch: true, ghillie: false, water: 1,
-  fins: false, breather: 'none', drybag: false, weights: 0, diveWorn: false,
-});
+/**
+ * What a kit starts from (FEAT-274 WP-BLANKBODY, the user: "instead of starting from the soldier, have a 'blank' body …
+ * so entire human to start from for pirate, soldier, …"): src/files/rules/blankPerson.json kits. person: the blank
+ * person's, nothing at all (his headset, shemagh and sunglasses off); soldier: a rifleman's reference load (mobility()
+ * 1.0 on the AI's speeds). A kit that names no base is a soldier's (every old file's).
+ */
+const frozen = (o) => Object.freeze({ ...o, ...(o.gear ? { gear: Object.freeze({ ...o.gear }) } : {}) });
+export const KIT_BASES = Object.freeze(Object.fromEntries(Object.entries(BLANK.kits).map(([k, v]) => [k, frozen(v)])));
+/** A rifleman's kit: the reference load (the soldier's base). */
+export const BASE_KIT = KIT_BASES.soldier;
+/** The blank person's kit: nothing (a kit of base 'person' made whole, fullKit). */
+export const BLANK_KIT = KIT_BASES.person;
 
 /**
  * Squad roles: label, the AI's slot code (ai/squad.js m.squad: CMD the leader, MG the gunner, UAV
@@ -262,10 +274,17 @@ export function roleOf(m = {}) {
   return { CMD: 'leader', MG: 'gunner', UAV: 'drone' }[m.squad] ?? 'rifleman';
 }
 
-/** A complete kit: the role's default over a rifleman's, then the given fields. */
+/**
+ * A complete kit: the role's default over its base's (the blank person's, or a rifleman's: none named), then the given
+ * fields. Its base's gear under the given one (the blank person's headset and shemagh off whatever else he wears).
+ */
 export function fullKit(role = 'rifleman', over = {}) {
-  const k = { ...BASE_KIT, ...(ROLES[role]?.kit ?? {}) };
+  const B = (typeof over?.base === 'string' && Object.hasOwn(KIT_BASES, over.base) && KIT_BASES[over.base]) || BASE_KIT;
+  const k = { ...B, ...(ROLES[role]?.kit ?? {}) };
   for (const [key, v] of Object.entries(over ?? {})) if (v !== undefined && key in KIT_FIELDS) k[key] = v;
+  if (B.gear && over?.gear && typeof over.gear === 'object') k.gear = { ...B.gear, ...over.gear };
+  // (the soldier's base is no key: a kit made whole is as it was before there were bases)
+  if (B === BASE_KIT) delete k.base;
   if (!PRIMARY[k.primary]) k.primary = 'rifle';
   // (what is fitted to the primary, ai/attachments.js: kept with the kit and saved with the agent;
   // what does not fit that gun dropped; none given: what it comes with, the marksman rifle's scope and bipod)

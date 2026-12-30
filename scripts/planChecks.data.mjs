@@ -1149,6 +1149,12 @@ export const CHECKS = {
     { wp: 'WP-KITS', title: 'The outfits in Objects', link: '/?mode=objects',
       steps: ['Kit: outfits: the twenty outfits; Creatures › Human: its outfits list.'],
       answer: 'Are they listed?', state: 'waiting' },
+    { wp: 'WP-BLANKBODY', title: 'The pirate and the villager: nothing of the soldier\'s at the hip', link: '/?mode=rig',
+      steps: ['🦴 Rig ▾ › Open… › Humans › Pirate. Turn him round and zoom in close on his right hip and thigh, front and back: no knife sheath or webbing strap on the thigh, no square pistol holster, no pouch with a red cross at the back of the belt, no canteen on the left hip (his own pistol may hang at his belt, his sabre in its scabbard).', 'The same for the Civilian, the Miner, the Veteran and the Wizard.', 'Open the Foot soldier: he still has his helmet, plate carrier, pack, the knife in its sheath on his right thigh, the flash-bang and the torch on his belt.', 'Also the faces page as the pirate and the villager: /faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&hands=rest&yaw=180 and &outfit=period: nothing at the hip.'],
+      answer: 'Is anything of the soldier\'s still on the pirate, the villager or the others (where, which side)? Does the foot soldier still wear all of his?', state: 'waiting' },
+    { wp: 'WP-BLANKBODY', title: 'A new person starts from the blank person', link: '/?mode=rig',
+      steps: ['🦴 Rig ▾ › New agent…: a name, Human; "Start from" shows Blank first (selected). Create.', 'He is a plain man in a light undyed T-shirt and trousers, barefoot: no helmet, headset, scarf, sunglasses, weapon, pack, armour, belt or holster.', 'His Loadout panel shows "Starts from: person" first; set it to soldier: the rifleman\'s kit comes on (helmet, carrier, rifle, knife); back to person: all of it off.', 'Open… › Humans › Blank person: the same man.'],
+      answer: 'Does a new person start as a plain man with nothing of the soldier\'s on him? Is the base layer what you want for the blank person (or should he be drawn bare)?', state: 'waiting' },
   ],
   'FEAT-300': [
     { wp: 'WP-KITS', title: 'The driver at every distance', link: '/?scenario=winterMorning',

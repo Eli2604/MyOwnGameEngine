@@ -14,6 +14,7 @@
    "skill": "recruit",
    "rank": "",
    "kit": {
+    "base": "person",
     "primary": "none",
     "sidearm": "none",
     "armour": "none",

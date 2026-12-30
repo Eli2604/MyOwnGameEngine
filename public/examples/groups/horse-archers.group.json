@@ -175,6 +175,7 @@
     "skill": "elite",
     "rank": "PVT",
     "kit": {
+     "base": "person",
      "primary": "bow",
      "sidearm": "none",
      "armour": "soft",
