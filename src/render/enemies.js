@@ -53,6 +53,7 @@ import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 import { dressGate, undressed } from '../operator/dressing.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { liveTouch } from '../sim/handContacts.js';
+import { publishHands } from './animalTack.js';
 import { mat, matUnique } from './materials.js';
 import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 
@@ -1370,6 +1371,8 @@ export class EnemyRenderer {
       f.lodDt = 0;
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
+    // (a lead or reins in his hands: his posed hands for the line to hang from, at the close rung; WP-TACKREINS)
+    if (e.tackHold != null || e.handPose) publishHands(f, e, { rung: f.lodRung ?? 0, now: world.time ?? 0, space: this.scene });
     // (FEAT-316: a Rig bench clip he plays on a placed object: his clip at its time, the object in his hands, render/benchPlayDraw.js)
     if (e.benchPlay) (this.benchDraw ??= benchPlayDraw(this.scene)).figure(f, e);
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)

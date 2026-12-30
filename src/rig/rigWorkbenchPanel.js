@@ -124,7 +124,7 @@ import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOp
 import { woundTuneBlock } from './woundTune.js';
 import { bandageEditor } from './bandagePanel.js';
 import { mountSubPanes } from './rigSubPanes.js';
-import { CLOSE_UP, CLOSE_UP_REGIONS, CLOSE_UP_SECTIONS, CLOSE_UP_OUTLINES, closeUpOffered, closeUpRegion, closeUpCss, closeUpOutlines, outlinesBackFor, keyRegions, filterNames, regionShowsName } from './closeUp.js';
+import { CLOSE_UP, CLOSE_UP_SECTIONS, CLOSE_UP_OUTLINES, closeUpOffered, closeUpRegion, closeUpRegions, closeUpCss, closeUpOutlines, outlinesBackFor, keyRegions, filterNames, regionShowsName } from './closeUp.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -1807,9 +1807,10 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (an own section of another kind, or one its kind does not show, left open: back to the first of its tabs)
       if (!all.some((s) => s.id === this.section)) this.section = nav[0]?.sections[0]?.id ?? all[0]?.id;
       const L = rigLayoutOf(it.kind);
-      // (WP-RIGLAYOUT2: a close-up by region, a person's: its sections one under the other, filtered; another kind: none)
-      if (!closeUpOffered(L.id) && this.closeUp !== 'all') (this.closeUp = 'all'), o.onCloseUp?.('all', it);
-      const region = closeUpRegion(this.closeUp).id;
+      // (WP-RIGLAYOUT2: a close-up by region, a person's: its sections one under the other, filtered; another kind: none.
+      // WP-ANIMALTOOLS: an animal's too, its own regions: a region of another layout's left for Whole)
+      if (this.closeUp !== 'all' && (!closeUpOffered(L.id) || !closeUpRegions(L.id).some((r) => r.id === this.closeUp))) (this.closeUp = 'all'), o.onCloseUp?.('all', it);
+      const region = closeUpRegion(this.closeUp, L.id).id;
       const inClose = (id) => region !== 'all' && CLOSE_UP_SECTIONS.includes(id);
       const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
       for (const g of nav) {
@@ -1818,7 +1819,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         tabs.append(grp);
       }
       panel.append(tabs);
-      if (closeUpOffered(L.id)) panel.append(this.closeUpRow(region));
+      if (closeUpOffered(L.id)) panel.append(this.closeUpRow(region, L.id));
       // (WP-RIGLAYOUT: a hit zone's damage read out here, a section of the selected item, not in the left pane)
       if (sectionApplies('hitZones', it.kind)) panel.append(this.hitBlock());
       // (WP-ANATOMY2: o.anatomyGroup(it), the stage's 🦴 Anatomy view on the selected agent, a group of its own: ui/anatomyGroup.js)
@@ -1892,12 +1893,14 @@ export function mountRigWorkbenchPanel(o = {}) {
     /**
      * The close-up of a region (face, head, body, hands, feet; 'all' the whole of him): the camera framed on it (o.onCloseUp:
      * the stage; 'all' puts it back) and the right pane showing that region's settings only. Only where the item's kind has
-     * close-ups (a person). → the region now.
+     * close-ups (a person; WP-ANIMALTOOLS an animal: its head, body, front and hind paws, a person's region its alias). →
+     * the region now.
      */
     setCloseUp(region = 'all') {
       const it = this.curItem();
-      const R = closeUpRegion(region).id;
-      if (R !== 'all' && !closeUpOffered(rigLayoutOf(it.kind).id)) return this.fail('Close-ups by region are a person’s.'), this.closeUp;
+      const lay = rigLayoutOf(it.kind).id;
+      const R = closeUpRegion(region, lay).id;
+      if (R !== 'all' && !closeUpOffered(lay)) return this.fail('Close-ups by region are a person’s or an animal’s.'), this.closeUp;
       // (another region: the outlines a section or an edit brought back hidden again; the button's choice kept)
       if (R !== this.closeUp) this.outlinesAuto = false;
       this.closeUp = R;
@@ -1907,9 +1910,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       return this.closeUp;
     },
     /** 🔍 Close-up: Whole and the regions, the one on lit; a spot kept for the anatomy view's switch (WP-ANATOMY2). */
-    closeUpRow(region = this.closeUp) {
-      const row = el('div', { class: 'wbRow wbCloseRow', 'data-id': 'wbCloseUp', title: CLOSE_UP.note }, el('strong', {}, CLOSE_UP.label));
-      for (const R of CLOSE_UP_REGIONS) row.append(el('button', { type: 'button', class: R.id === region ? 'on' : '', 'data-closeup-pick': R.id, title: R.note, onclick: () => this.setCloseUp(R.id) }, R.label));
+    closeUpRow(region = this.closeUp, layoutId = 'person') {
+      const row = el('div', { class: 'wbRow wbCloseRow', 'data-id': 'wbCloseUp', 'data-closeup-layout': layoutId, title: CLOSE_UP.note }, el('strong', {}, CLOSE_UP.label));
+      for (const R of closeUpRegions(layoutId)) row.append(el('button', { type: 'button', class: R.id === region ? 'on' : '', 'data-closeup-pick': R.id, title: R.note, onclick: () => this.setCloseUp(R.id) }, R.label));
       // (WP-RIGCLOSE: ✏ Outlines, in a region that hides them: the boxes, bones, IK handles and hit areas back over him)
       if ((CLOSE_UP_OUTLINES.hideIn ?? []).includes(closeUpRegion(region).id)) {
         const on = this.outlinesShown();
@@ -1982,7 +1985,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       // (the kit's groups of the region unfolded: a click on Feet shows the footwear, not its folded title)
       for (const d of box.querySelectorAll?.('details[data-kit-group]') ?? []) {
-        const rs = keyRegions('kit:' + d.dataset.kitGroup);
+        const rs = keyRegions('kit:' + d.dataset.kitGroup, R.layout);
         if (rs && rs.includes(R.id) && !d.open) d.open = true;
       }
       return box;

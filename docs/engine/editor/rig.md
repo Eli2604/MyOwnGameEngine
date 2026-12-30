@@ -996,7 +996,30 @@ rules src/files/rules/rigLayout.json `closeUp`):
 - **Its API**: the panel's `setCloseUp(region)`, `closeUp` (the region now), `closeUpRow()`, `closeUpBlock()`; the stage's
   `onCloseUp(region)`. The row keeps a spot (`data-id="wbAnatomySpot"`, filled by `o.anatomyToggle()`) for the anatomy
   view's switch (WP-ANATOMY2).
-- Close-ups are a person's (`only`); a dog, an animal, a vehicle or an object keeps its tabs as before.
+- Close-ups are a person's and an animal's (`only`); a creature, a vehicle or an object keeps its tabs as before.
+
+**An animal's close-ups** (WP-ANIMALTOOLS, FEAT-466; the user's rule "animals use the same tools and brushes as people",
+the triage's 814; rigLayout.json `closeUp.creature`): a dog's, a cat's, a horse's (any animal on its stand-in) right pane
+has **🔍 Close-up: Whole · 🐾 Head · 🐎 Body · 🐾 Front paws · 🐾 Hind paws**. Each frames the stage's camera at its own
+bones by their names (rig/stage.js `frameCreatureCloseUp`, rig/beastClips.js `bonesOf`, rig/closeUp.js
+`creatureCloseUpPoints`: the head and jaw; the body, chest and hips; the legs' lowest bones, a part-built one's `LFlow`, a
+skinned beast's `LF3`, let down toward the ground by `drop` so the paw or hoof is in the middle), its `half`, `halfW` and
+`lift` × its shoulder height (`perSize`: a mouse's paws and a horse's hooves framed alike; `closeUpOpts`). The right
+pane shows its own: Skeleton & IK's and Tuning's rows by the creature's `classes` (face: jaw, tongue, nose, eye, look;
+head: head, ear, neck, horn; paws: the legs (`LF`, `RH` …), paw, hoof, toe, dewclaw, stride, gait; else body), Looks' and
+Gear's parts by its `keys` (its tack in the head and body, its cloth and bags in the body, ✂ Groom in every region). A
+person's region asked for an animal is its alias (`aliases`: `?mode=rig&pick=dog:shepherd&closeUp=head` its head,
+`&closeUp=feet` its hind paws; `?pick=sp:horse&closeUp=hindPaws`); the URL waits for its stand-in.
+
+**Close-ups nearer than the orbit's metre** (WP-ANIMALFIX, FEAT-466; the lead's shot: `?mode=rig&pick=sp:cat&closeUp=animalHead`
+showed Head lit and the whole cat): the stage's orbit holds the camera at least its `minDistance` (1 m) off its target and
+pushed every close-up nearer than that back to it (a cat's head wants ~0.25 m, a dog's ~0.55 m, a person's face ~0.37 m).
+In a close-up the orbit's least distance is `orbitIn` × the close-up's distance (rig/closeUp.js `closeUpOrbitMin`; at
+most the stage's own, so the wheel still zooms in a little), put back with the near plane for Whole (rig/stage.js
+`putCloseUp`, `dropCloseUp`). A stand-in built again (its kit or groom changed, or built after the URL's region was
+applied) is framed on the region the row says, not left on the whole of it; the close-up of the one before is left first.
+`?closeUp=` waits up to `urlWaitS` (60 s) for the workbench and the stand-in. The maths of an animal's close-up is pure:
+rig/closeUp.js `creatureCloseUpFrame(named, R, { ground, front, size, fov, aspect })`.
 
 **The outlines in a close-up** (WP-RIGCLOSE, FEAT-446 stage 3; rigLayout.json `closeUp.outlines`, rig/closeUp.js
 `closeUpOutlines`): the lead's shots of `?mode=rig&closeUp=face` and `&closeUp=body` showed the Rig's outlines (the green

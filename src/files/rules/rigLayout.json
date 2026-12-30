@@ -45,7 +45,7 @@
     "_": "WP-RIGLAYOUT2 (FEAT-446 stage 2, the user's Rig check 2026-12-30: \"most of Looks belongs in close-up editing by region, like human.html's Focus on\"): the right pane's 🔍 Close-up row (rig/closeUp.js, rig/rigWorkbenchPanel.js closeUpRow). A region picked frames the stage's camera on it (rig/stage.js frameCloseUp: at the bones named, the camera dist from the region's middle as half and halfW m must show (above and below, each side) at the view's field of view, turned yaw degrees round him from his front (+ toward his left) and raised pitch degrees; near: the camera's near plane at that share of the distance, never above it) and the right pane shows that region's settings only, of the sections listed (sections: the agent's Looks, Gear & loadout, Body; the workbench's Skeleton & IK and Tuning), each under its own header; Whole: every section as its tab has it, the camera back where it was. only: the kinds' layouts it is offered for. keys: which regions show a part of a section (kit:<group> the Gear & loadout and Looks groups, rig/agentKitPanel.js; head:<row> the Looks' head rows; wear:<slot> the Looks' wears rows, rig/rigReferences.js wearsOf; tag:<id> a block the Looks pane marks, rig/agentPanel.js data-closeup; css:<selector> any element): a part named in no key shows in every region (nothing is lost). classes: a bone's, attach point's, digit's, muscle's or tuning group's name sorted by its start (the first class whose pattern matches it; none: body); each region shows the classes listed. anatomySpot: the place left in the row for the anatomy view's switch (WP-ANATOMY2).",
     "label": "🔍 Close-up",
     "note": "Edit him region by region: the camera framed on it, only its settings shown (Looks, Gear & loadout, Body, Skeleton & IK, Tuning)",
-    "only": ["person"],
+    "only": ["person", "animal"],
     "sections": ["looks", "gear", "skeleton", "body", "tuning"],
     "regions": [
       { "id": "all", "label": "Whole", "note": "Every setting, by its tab; the camera back where it was before the close-up", "classes": ["face", "head", "hands", "feet", "body"] },
@@ -57,6 +57,9 @@
     ],
     "near": 0.2,
     "nearDefault": 0.05,
+    "orbitAbout": "WP-ANIMALFIX (FEAT-466, the lead's shot: a cat's Head close-up framed the whole cat): the stage's orbit holds the camera at least its minDistance (1 m) off its target, and a close-up nearer than that (a cat's head ~0.25 m, a dog's ~0.55 m, a person's face ~0.37 m) was pushed back to it. In a close-up the orbit's least distance is orbitIn × the close-up's distance (at most the stage's: the wheel still zooms in a little), its own back for Whole. urlWaitS: how long ?closeUp= waits for the workbench, and with &pick=dog:|sp: for its stand-in (s).",
+    "orbitIn": 0.5,
+    "urlWaitS": 60,
     "keys": {
       "kit:weapons": ["hands", "body"],
       "kit:shield": ["hands", "body"],
@@ -109,6 +112,33 @@
       { "id": "head", "match": ["head", "skull", "neck", "ear", "scalp", "hair", "anatNeck"] }
     ],
     "anatomySpot": "wbAnatomySpot",
+    "creature": {
+      "_": "WP-ANIMALTOOLS (FEAT-466, the user's rule \"animals use the same tools and brushes as people\", the triage's 814): an animal's close-ups (a dog's, a cat's, a horse's, any of the layouts listed): its own regions, framed at its own bones by their names (rig/closeUp.js creatureCloseUpPoints over rig/beastClips.js bonesOf: a part-built one's body, neck, head, jaw, LFtop, LFlow …; a skinned beast's body, hips, chest, head, LF0..LF3 …; the first names of at found are used, the rest skipped). perSize: half, halfW and lift are × its shoulder height (the stand-in's tall: a mouse's paws and a horse's hooves framed alike). drop: the points let down toward the ground (its root's height) by that share of their height above it (a leg's lowest bone is at its knee or fetlock: the paw is below). classes: an animal's bone, digit and tuning names by their start (none: body); each region shows the classes listed. keys: which of its regions show a part of Looks and Gear & loadout (kit:<group>, as the person's keys); a part named in no key shows in every region. aliases: a person's region asked for an animal (?closeUp=head on a dog's stand-in) is that one.",
+      "layouts": ["animal"],
+      "regions": [
+        { "id": "all", "label": "Whole", "note": "Every setting, by its tab; the camera back where it was before the close-up", "classes": ["face", "head", "paws", "body"] },
+        { "id": "animalHead", "label": "🐾 Head", "note": "Its head: muzzle, nose, eyes, ears, horns or antlers, its bridle or collar; the head's, jaw's and ears' bones and tuning", "at": ["head", "jaw"], "perSize": true, "half": 0.3, "halfW": 0.32, "lift": 0.02, "yaw": 35, "pitch": 8, "classes": ["face", "head"] },
+        { "id": "animalBody", "label": "🐎 Body", "note": "Its body: its coat and groom, saddle, cloth and bags; the trunk's, tail's and legs' bones and tuning", "at": ["body", "chest", "hips"], "perSize": true, "half": 0.75, "halfW": 1.05, "yaw": 25, "pitch": 6, "classes": ["body", "paws"] },
+        { "id": "forePaws", "label": "🐾 Front paws", "note": "Its front paws or hooves: the toes, claws, dewclaws or the pastern and coffin joint, the front legs' bones and tuning", "at": ["LF3", "RF3", "LFlow", "RFlow", "LFpaw", "RFpaw", "footL", "footR"], "drop": 0.7, "perSize": true, "half": 0.22, "halfW": 0.22, "spread": 0.6, "yaw": 20, "pitch": 18, "classes": ["paws"] },
+        { "id": "hindPaws", "label": "🐾 Hind paws", "note": "Its hind paws or hooves: the toes, claws or the pastern and coffin joint, the hind legs' bones and tuning", "at": ["LH3", "RH3", "LHlow", "RHlow", "LHpaw", "RHpaw"], "drop": 0.7, "perSize": true, "half": 0.22, "halfW": 0.22, "spread": 0.6, "yaw": 155, "pitch": 18, "classes": ["paws"] }
+      ],
+      "aliases": { "face": "animalHead", "head": "animalHead", "body": "animalBody", "hands": "forePaws", "feet": "hindPaws" },
+      "classes": [
+        { "id": "face", "match": ["jaw", "mouth", "tongue", "teeth", "tooth", "nose", "eye", "lip", "muzzle", "snout", "beak", "look", "whisker"] },
+        { "id": "head", "match": ["head", "skull", "neck", "ear", "horn", "antler", "trunk", "mane"] },
+        { "id": "paws", "match": ["LF", "RF", "LH", "RH", "paw", "hoof", "toe", "dewclaw", "claw", "digit", "foot", "feet", "leg", "hallux", "pastern", "coffin", "fetlock", "stride", "gait"] }
+      ],
+      "keys": {
+        "kit:animalTack": ["animalHead", "animalBody"],
+        "kit:animalCloth": ["animalBody"],
+        "kit:animalBags": ["animalBody"],
+        "kit:skin": ["animalHead", "animalBody", "forePaws", "hindPaws"],
+        "kit:bandages": ["animalHead", "animalBody", "forePaws", "hindPaws"],
+        "kit:limbs": ["animalBody", "forePaws", "hindPaws"],
+        "kit:worn": ["animalHead", "animalBody"],
+        "tag:groom": ["animalHead", "animalBody", "forePaws", "hindPaws"]
+      }
+    },
     "outlines": {
       "_": "WP-RIGCLOSE (FEAT-446 stage 3, the lead's shots of the close-ups: the debug outlines covered the region, the face could hardly be seen): in a close-up of a region listed in hideIn the stage draws none of the Rig's outlines over him (the collision boxes and the ragdoll's bodies and joints, the bones' lines, the IK handles, the hit areas: rig/stage.js closeUpOutlines over View › Overlays, which are kept as the user set them); the row's ✏ Outlines button brings them back for the close-up, and opening a section listed in backFor (the hit zones, Test physics, Skeleton & IK, View) or editing a row of Skeleton & IK in the close-up brings them back by itself until another region is picked. Whole: as View › Overlays says, unchanged.",
       "label": "✏ Outlines",
@@ -118,7 +148,11 @@
         "head",
         "body",
         "hands",
-        "feet"
+        "feet",
+        "animalHead",
+        "animalBody",
+        "forePaws",
+        "hindPaws"
       ],
       "backFor": [
         "hitZones",

@@ -14,8 +14,10 @@
  *             pet (pads round its yard, sleeps, wags at you, barks at a stranger), wild (a wolf of
  *             its pack: sleeps by day, howls and hunts at dusk and night: sim/animalLife.js)
  *  kit        what it wears (FEAT-461): collar, leash, harness (words; empty: nothing), fitted to its breed
- *             (render/animalTack.js); lead: where its leash goes (auto: its handler's hand, else trailing; post: tied
- *             to a wooden post placed in front of it, src/files/rules/animalTack.json post.dog; loose: trailing)
+ *             (render/animalTack.js); lead: where its leash goes (auto: its handler's hand; with no squad, the nearest
+ *             man of its side takes it at heel, else it is tied to the nearest post, else it trails: sim/animalTack.js
+ *             seekHandler, WP-TACKREINS; post: tied to a wooden post placed in front of it, src/files/rules/animalTack.json
+ *             post.dog; loose: trailing)
  */
 import TACK from '../files/rules/animalTack.json' with { type: 'json' };
 import { tackParam } from '../sim/animalTack.js';
@@ -45,7 +47,7 @@ export default {
     guarding: { value: 0.7, min: 0, max: 1, step: 0.05, label: 'Skill: guarding (barks at what it hears or smells)', group: 'Skills' },
     search: { value: 0.6, min: 0, max: 1, step: 0.05, label: 'Skill: search (sweeps an area, sits and barks at what it finds)', group: 'Skills' },
     kit: { value: '', label: 'Wears (collar, leash, harness; empty: nothing)', group: 'Tack' },
-    lead: { value: 'auto', options: ['auto', 'hand', 'post', 'loose'], label: 'Its leash (auto: in its handler’s hand, else trailing; post: tied to a post in front of it; loose: trailing)', group: 'Tack' },
+    lead: { value: 'auto', options: ['auto', 'hand', 'post', 'loose'], label: 'Its leash (auto: in its handler’s hand; no squad: the nearest man of its side takes it at heel, else tied to the nearest post, else trailing; post: tied to a post in front of it; loose: trailing)', group: 'Tack' },
   },
   build(p) {
     const B = BREEDS[p.breed] ?? BREEDS.shepherd;

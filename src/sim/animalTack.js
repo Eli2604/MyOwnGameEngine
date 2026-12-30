@@ -2,6 +2,8 @@ import TACK_RULES from '../files/rules/animalTack.json' with { type: 'json' };
 import { ANIMAL_TACK, ANIMAL_CLOTH, ANIMAL_BAGS, ANIMAL_LEADS, KIT_OBJECTS, normalizeGear } from '../ai/agentKit.js';
 import { makeLine, setPin, unpin, addNet, removeNet } from './lines.js';
 import { SCULPTS, sculptKeyOf } from '../ai/archetypes.js';
+import { sideOf } from '../ai/sides.js';
+import { heelSpot } from './companions.js';
 
 /**
  * Tack on animals (FEAT-461, WP-TACK; the user: "animals: can have a leash on their neck, saddle on the back, … e.g. dog,
@@ -25,12 +27,20 @@ import { SCULPTS, sculptKeyOf } from '../ai/archetypes.js';
  *   anchorOf(e, name)          an anchor's world place: the renderer's posed one (e.tackPose, render/animalTack.js), else
  *                              its rest place on the creature (the rules' anchors[kind][name].rest × its scale, turned
  *                              by its yaw)
- *   leadMode(e)                where its lead or reins go now: 'hand' (a dog's handler), 'rider' (a horse ridden),
- *                              'post', 'loose' (a dog's lead trailing), 'rest' (a horse's reins on its neck: no line),
- *                              or null (none worn)
+ *   leadMode(e)                where its lead or reins go now: 'hand' (a dog's handler; a horse led on foot by its
+ *                              handler, WP-TACKREINS), 'rider' (a horse ridden), 'post', 'loose' (a dog's lead
+ *                              trailing), 'rest' (a horse's reins on its neck: no line), or null (none worn)
+ *   handOf(m, side, now)       where a man holds a line: his posed hand (m.handPose, put on him by his renderer at the
+ *                              close rung: render/animalTack.js publishHands) while fresh, else the rules' estimate
+ *   reinHand(e, side, now)     where a ridden horse's rein is held: its rider's posed hand, else the fixed point above
+ *                              the withers (anchors.horse.hands) half the rules' handGap to that side
+ *   ledOffset(a)               a horse led by its reins: its place at its handler's shoulder ({ lat, back }), or null
+ *   seekHandler(w, d)          a placed dog with its lead and no handler: the nearest man of its side takes it (at
+ *                              heel), else its lead tied to the nearest post, else trailing (the rules' seek)
  *   stepAnimalTack(sim, dt)    each step (sim/simulation.js, after the animals): the leads and reins as lines of the one
  *                              line simulation (sim/lines.js makeLine, in world.lines: drawn by render/ropes.js), pinned
- *                              to the ring or the bit's rings, to a hand, the rider's hands or the post; made within the
+ *                              to the ring or the bit's rings, to a hand (a dog's lead; a led horse's reins, their
+ *                              middle), each rein to the rider's hand on its side, or the post; made within the
  *                              rules' lines.sim.within m of the eye, dropped past lines.sim.drop; a dog run off past its
  *                              lead's letGo slips its handler's hand (trailing, clipped on again at heel); one tied to a
  *                              post kept within reach of it. e.tackLine: the mode its line is drawn in (null: none, the
@@ -159,8 +169,21 @@ export function anchorOf(e, name) {
   return rest;
 }
 
-/** Where a man holds a lead (his hand by his side: the renderer's where it set one, m.leadHand; else the rules'). */
-export function handOf(m, side = 'left') {
+/**
+ * His posed hand on that side (m.handPose: put on him by his renderer at the close rung, render/animalTack.js
+ * publishHands) while it is fresh (no older than the rules' hand.posed.stale s at now), else null.
+ */
+export function posedHand(m, side = 'left', now = null) {
+  const P = m?.handPose;
+  if (!P) return null;
+  if (now != null && P.t != null && Math.abs(now - P.t) > TACK.hand.posed.stale) return null;
+  return (side === 'right' ? P.R : P.L) ?? null;
+}
+
+/** Where a man holds a lead (his posed hand while fresh, WP-TACKREINS; the renderer's m.leadHand; else the rules' estimate by his side). */
+export function handOf(m, side = 'left', now = null) {
+  const P = posedHand(m, side, now);
+  if (P) return P;
   if (m?.leadHand) return m.leadHand;
   const H = TACK.hand, y = m.yaw ?? 0, c = Math.cos(y), s = Math.sin(y);
   const lat = side === 'right' ? -H.side : H.side;
@@ -180,6 +203,14 @@ export function postOf(e) {
   return (e.tie = [e.p[0] + x * c + z * sn, e.p[1] + h, e.p[2] - x * sn + z * c]);
 }
 
+/** Its living handler with a place (a dog's, a horse's that follows him: sim/companions.js), or null. */
+const handlerOf = (e) => (e?.handler && !e.handler.dead && e.handler.p ? e.handler : null);
+/** Its rider (alive), or null. */
+const riderOf = (e) => {
+  const r = e?.rider ?? e?.riders?.find((m) => m && !m.dead) ?? null;
+  return r && !r.dead ? r : null;
+};
+
 /** Where its lead or reins go now (see the top), or null. */
 export function leadMode(e) {
   const kind = tackKind(e);
@@ -191,14 +222,99 @@ export function leadMode(e) {
     if (!worn.some((t) => t.key === 'leash')) return null;
     if (lead === 'post' && postOf(e)) return 'post';
     if (lead === 'loose') return 'loose';
-    const h = e.handler;
-    return h && !h.dead && h.p ? 'hand' : 'loose';
+    if (handlerOf(e)) return 'hand';
+    // (auto, no handler: tied where seekHandler tied it, else trailing)
+    return e.tieAuto && postOf(e) ? 'post' : 'loose';
   }
   if (!worn.some((t) => t.key === 'reins')) return null;
-  const rider = e.rider ?? e.riders?.find((m) => m && !m.dead) ?? null;
-  if (rider && !rider.dead && lead !== 'loose') return 'rider';
+  if (riderOf(e) && lead !== 'loose') return 'rider';
   if (lead === 'post' && postOf(e)) return 'post';
+  // (led on foot: its reins off its neck to its handler's hand, WP-TACKREINS)
+  if ((lead === 'auto' || lead === 'hand') && handlerOf(e)) return 'hand';
   return 'rest';
+}
+
+/**
+ * Where a ridden horse's rein on that side ('left' its bitL's, 'right') is held, at now: its rider's posed hand on that
+ * side at the close rung (WP-TACKREINS: m.handPose, render/animalTack.js publishHands), else the fixed point above its
+ * withers (anchors.horse.hands) half the rules' lines.reins.handGap out to that side (its left +x of its frame).
+ */
+export function reinHand(e, side = 'left', now = null) {
+  const P = posedHand(riderOf(e), side, now);
+  if (P) return P;
+  const H = anchorOf(e, 'hands');
+  if (!H) return null;
+  const y = e.yaw ?? 0, k = ((side === 'right' ? -1 : 1) * TACK.lines.reins.handGap * tackScale(e)) / 2;
+  return [H[0] + k * Math.cos(y), H[1], H[2] - k * Math.sin(y)];
+}
+
+/**
+ * A horse led on foot by its reins (leadMode 'hand'): its place by its handler, at his shoulder ({ lat, back, side }: the
+ * rules' lines.reins.led × its size, on its kind's ledSide of him, a horse at his right: he walks at its left, as a horse
+ * is led; sim/animals.js followStep, instead of a big beast's heel), or null.
+ */
+export function ledOffset(a) {
+  if (!a?.gear && !a?.tack) return null;
+  const kind = tackKind(a);
+  if (kind !== 'horse' || leadMode(a) !== 'hand') return null;
+  const L = TACK.lines.reins.led, s = a.size ?? 1;
+  return { lat: L.lat * s, back: L.back * s, side: TACK.kinds[kind].ledSide ?? a.heelSide ?? 'left' };
+}
+
+/** The tie posts of the world: every creature's post (placed with it) and world.tiePosts ([x, y, z] each, the ring). */
+function tiePosts(w, not) {
+  const out = [];
+  for (const list of [w.dogs, w.animals]) for (const c of list ?? []) if (c !== not && !c?.tieAuto && (c?.tie || c?.tieAt)) {
+    const P = postOf(c);
+    if (P) out.push(P);
+  }
+  for (const P of w.tiePosts ?? []) if (Array.isArray(P) && P.length === 3) out.push(P);
+  return out;
+}
+
+/**
+ * A dog with its leash on and its lead auto or hand, at heel with no handler and no squad (a Dog placed with its
+ * default params, WP-TACKREINS; the rules' seek): every seek.every s the nearest living man of its side within seek.near m
+ * (on foot, not another leashed dog's handler) takes it, its lead in his hand (its first look: it starts at his heel,
+ * his left); none at its first look, its lead tied to the nearest post within seek.postNear m (tieAuto); else trailing.
+ * → true when it took a handler now.
+ */
+export function seekHandler(w, d) {
+  if (tackKind(d) !== 'dog' || d.dead || d.companion || d.unit || handlerOf(d)) return false;
+  if ((d.mode ?? 'heel') !== 'heel') return false;
+  const g = tackGear(d), lead = g.lead ?? 'auto';
+  if (lead !== 'auto' && lead !== 'hand') return false;
+  if (!tackWorn(d).some((t) => t.key === 'leash')) return false;
+  const now = w.time ?? 0, Q = TACK.seek;
+  const first = d.tackSeek == null;
+  if (!first && now < d.tackSeek) return false;
+  d.tackSeek = now + Q.every;
+  const side = d.side ?? 'red';
+  const taken = new Set((w.dogs ?? []).filter((o) => o !== d && o.handler && !o.dead).map((o) => o.handler));
+  let best = null, bd = Q.near;
+  for (const m of w.enemies ?? []) {
+    if (!m?.p || m.dead || m.aboard != null || m.mount || m.inCar || taken.has(m) || sideOf(m) !== side) continue;
+    const dd = Math.hypot(m.p[0] - d.p[0], m.p[2] - d.p[2]);
+    if (dd < bd) (bd = dd), (best = m);
+  }
+  if (best) {
+    d.handler = best;
+    d.heelSide ??= 'left';
+    if (d.tieAuto) (d.tie = null), (d.tieAuto = false);
+    // (placed: it starts at his heel, facing his way)
+    if (first) (d.p = heelSpot(best, d.heelSide)), (d.yaw = best.yaw ?? 0);
+    return true;
+  }
+  // (no one near at its first look: tied to the nearest post, if there is one near)
+  if (first && !d.tie && !d.tieAt) {
+    let P = null, pd = Q.postNear;
+    for (const q of tiePosts(w, d)) {
+      const dd = Math.hypot(q[0] - d.p[0], q[2] - d.p[2]);
+      if (dd < pd) (pd = dd), (P = q);
+    }
+    if (P) (d.tie = P.slice()), (d.tieAuto = true);
+  }
+  return false;
 }
 
 /** A line's kind (the rules' lines[key].kind, named). */
@@ -206,29 +322,48 @@ const lineKind = (key) => ({ ...TACK.lines[key].kind, name: key });
 /** The lines made, by creature (not on it: a scene's saved creature carries none). */
 const LINES = new WeakMap();
 
-/** Its lead or reins as a line, laid where they go now. */
-function makeTackLine(e, mode) {
+/** The side of its handler a creature walks on, and so the hand that holds its line ('left' | 'right'). */
+const heelHand = (e) => ((tackKind(e) === 'dog' ? e.heelSide : TACK.kinds[tackKind(e)]?.ledSide ?? e.heelSide) === 'right' ? 'right' : 'left');
+
+/**
+ * Its lead or reins as a line, laid where they go now (w: its world, for the time its hands' poses are read at). Its far
+ * end pinned at its length (sim/lines.js pointOf takes metres: 'end' was no point, the lead's hand end and the right
+ * rein's bit left unpinned before WP-TACKREINS).
+ */
+function makeTackLine(e, mode, w = null) {
   const kind = tackKind(e);
+  const now = () => w?.time ?? null;
   if (kind === 'dog') {
     const L = TACK.lines.leash;
     const ringName = tackWorn(e).some((t) => t.key === 'collar') ? 'ring' : 'harnessRing';
     const ring = () => anchorOf(e, ringName);
     const a = ring();
-    const end = mode === 'hand' ? () => handOf(e.handler, e.heelSide === 'right' ? 'right' : 'left') : mode === 'post' ? () => postOf(e) : null;
+    const end = mode === 'hand' ? () => handOf(e.handler, heelHand(e), now()) : mode === 'post' ? () => postOf(e) : null;
     const b = end ? end() : [a[0], 0, a[2]];
     const N = makeLine({ kind: lineKind('leash'), points: [a, b], length: L.length, maxPoints: L.points, name: 'Leash', owner: e, tail: [0, -1, 0] });
     setPin(N, 0, ring, { kind: 'snag' });
-    if (end) setPin(N, 'end', end, { kind: mode === 'hand' ? 'hand' : 'pin' });
+    if (end) setPin(N, N.length, end, { kind: mode === 'hand' ? 'hand' : 'pin' });
     return { N, mode, ringName };
   }
   const L = TACK.lines.reins;
   const bitL = () => anchorOf(e, 'bitL'), bitR = () => anchorOf(e, 'bitR');
-  const mid = mode === 'rider' ? () => anchorOf(e, 'hands') : () => postOf(e) ?? anchorOf(e, 'withers');
+  if (mode === 'rider') {
+    // (each rein in the rider's hand on its side, hold m from its bit, the bight between his hands: WP-TACKREINS)
+    const hL = () => reinHand(e, 'left', now()), hR = () => reinHand(e, 'right', now());
+    const N = makeLine({ kind: lineKind('reins'), points: [bitL(), hL(), hR(), bitR()], length: L.length, maxPoints: L.points, name: 'Reins', owner: e });
+    setPin(N, 0, bitL, { kind: 'snag' });
+    setPin(N, L.hold, hL, { kind: 'hand' });
+    setPin(N, L.length - L.hold, hR, { kind: 'hand' });
+    setPin(N, N.length, bitR, { kind: 'snag' });
+    return { N, mode };
+  }
+  // (led on foot: their middle in his hand on its side, WP-TACKREINS; tied: at the post)
+  const mid = mode === 'hand' ? () => handOf(e.handler, heelHand(e), now()) : () => postOf(e) ?? anchorOf(e, 'withers');
   const a = bitL(), m = mid(), b = bitR();
   const N = makeLine({ kind: lineKind('reins'), points: [a, m, b], length: L.length, maxPoints: L.points, name: 'Reins', owner: e });
   setPin(N, 0, bitL, { kind: 'snag' });
-  setPin(N, L.length / 2, mid, { kind: mode === 'rider' ? 'hand' : 'pin' });
-  setPin(N, 'end', bitR, { kind: 'snag' });
+  setPin(N, L.length / 2, mid, { kind: mode === 'hand' ? 'hand' : 'pin' });
+  setPin(N, N.length, bitR, { kind: 'snag' });
   return { N, mode };
 }
 
@@ -265,6 +400,8 @@ export function stepAnimalTack(sim, dt) {
       if (!kind) continue;
       // (cheap for the many with nothing on: no gear, no old saddle)
       if (!e.gear && !e.tack && !LINES.has(e)) continue;
+      // (a placed dog with its lead and no one: the nearest man of its side takes it, else a post, WP-TACKREINS)
+      if (kind === 'dog' && !handlerOf(e)) seekHandler(w, e);
       const mode = leadMode(e);
       const s = tackScale(e);
       // (tied to a post: kept within reach of it whether or not its line is drawn)
@@ -282,27 +419,30 @@ export function stepAnimalTack(sim, dt) {
         cur = null;
       }
       if (!cur) {
-        cur = makeTackLine(e, mode);
+        cur = makeTackLine(e, mode, w);
         addNet(w, cur.N);
         LINES.set(e, cur);
       }
       // (a dog's lead: let go past letGo from its handler's hand, trailing; clipped on again at heel within clipAt)
       if (kind === 'dog' && e.handler && !e.handler.dead && (mode === 'hand' || cur.slipped)) {
         const L = TACK.lines.leash;
-        const ring = anchorOf(e, cur.ringName ?? 'ring'), hand = handOf(e.handler, e.heelSide === 'right' ? 'right' : 'left');
+        const ring = anchorOf(e, cur.ringName ?? 'ring'), hand = handOf(e.handler, heelHand(e), w.time ?? null);
         const gap = Math.hypot(ring[0] - hand[0], ring[1] - hand[1], ring[2] - hand[2]);
         if (!cur.slipped && gap > L.letGo * Math.max(1, s)) {
-          unpin(cur.N, 'end');
+          unpin(cur.N, cur.N.length);
           cur.slipped = true;
           cur.mode = 'loose';
           (w.events ??= []).push({ type: 'leadSlipped', pos: ring.slice(), time: w.time ?? 0, name: `${e.name ?? 'The dog'} pulls its lead out of ${e.handler.name ?? 'its handler'}'s hand` });
         } else if (cur.slipped && gap < L.clipAt * Math.max(1, s) && (e.mode ?? 'heel') === 'heel') {
-          setPin(cur.N, 'end', () => handOf(e.handler, e.heelSide === 'right' ? 'right' : 'left'), { kind: 'hand' });
+          setPin(cur.N, cur.N.length, () => handOf(e.handler, heelHand(e), w.time ?? null), { kind: 'hand' });
           cur.slipped = false;
           cur.mode = 'hand';
         }
       }
       e.tackLine = cur.mode;
+      // (who holds it: his renderer puts his posed hands on him at the close rung, render/animalTack.js publishHands)
+      const holder = cur.mode === 'hand' ? e.handler : cur.mode === 'rider' ? riderOf(e) : null;
+      if (holder) holder.tackHold = (w.time ?? 0) + 1;
     }
   }
   void dt;

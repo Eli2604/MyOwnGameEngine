@@ -3693,6 +3693,12 @@ export const CHECKS = {
         'In Edit world select a **Cavalry** object of knights and set **Horse cloth** to caparison: the cloth now covers the neck to behind the ears and falls near the ground with a scalloped hem.',
         'In the 🦴 Rig make a horse agent: **Tack** offers Barding and Caparison; tick one and change its field, charge and device (saltire, chevron…): the horse\'s cloth follows. In 📦 Objects the horse\'s **Tack** row offers them too.'],
       answer: 'Does the cloth look like a knight\'s horse cloth, hanging from under the saddle without gaps or the hide poking through? Does it move like cloth close up? Are the colours the knight\'s?', state: 'waiting' },
+    { wp: 'WP-TACKREINS', title: 'A horse led by its reins, the reins in the rider\'s hands, a placed dog on its lead', link: '/?mode=edit',
+      steps: ['In the 🦴 Rig make a horse agent with Tack saddle, bridle and reins and save it; make a man whose **Companion** is that horse; place him in Edit world and press Play: the horse walks at his shoulder, its reins off its neck to his hand on its side (not resting on its neck), sagging and swinging as he walks.',
+        'In `/?scenario=pasture` walk close (within a few metres) to a knight riding: each rein runs from its bit ring to his hand on its side, the bight hanging between his hands, and follows his hands as his riding clip moves them. Step back (past the close rung): the reins go to a fixed point above the withers, without a jump you notice; far off they rest on the neck as before.',
+        'In 📦 Objects open a dog (a shepherd), tick **Collar** and **Leash** in its Tack row and **+ Place** it a few metres from a soldier of the red side: press Play: it is at his heel, its lead in his left hand; he walks off and it heels with him.',
+        'Place another such dog far from anyone but near a post (a Dog or horse with lead post): it is tied to that post; with neither near, its lead trails.'],
+      answer: 'Do the reins read as held (led and ridden) and do they follow the hands? Is the placed dog\'s default (at heel, lead held) what you expect, or should a dog with no one near be tied to a post of its own placed with it?', state: 'waiting' },
   ],
   // ---- the city's fire hydrants and speed limit signs (WP-STREETKIT, round 392)
   'FEAT-412': [
@@ -3707,6 +3713,23 @@ export const CHECKS = {
         'Set a building alight near a hydrant (or call the fire brigade in a story): the fire engine drives from the station and stops in the lane beside the hydrant nearest the fire, at the kerb.',
         'In Edit world, the terrain tool, Routes in this terrain: a road with traffic has **Speed limit (km/h; 0: the road\'s own)**; set it to 30 and Play: its traffic is slower.'],
       answer: 'Do the cars keep to the limits believably? Does the fire engine stop by the hydrant? Should a crew couple a hose to it (not done yet)?', state: 'waiting' },
+  ],
+  // ---- animals get the people's tools (WP-ANIMALTOOLS, round 393)
+  'FEAT-466': [
+    { wp: 'WP-ANIMALTOOLS', title: 'An animal\'s close-ups in the Rig, hooves on cattle, sheep, goats and boars, a cat\'s nose leather, the lab dog\'s one colour', link: '/?mode=rig&pick=dog:shepherd',
+      steps: ['In the 🦴 Rig pick a **German shepherd** (or open the link): under the right pane\'s tabs **🔍 Close-up** offers Whole · 🐾 Head · 🐎 Body · 🐾 Front paws · 🐾 Hind paws. Click **Head**: the camera frames its head and muzzle; the pane shows its Looks, Gear (its collar) and the head\'s, jaw\'s and ears\' bones and tuning only. **Front paws**: the camera low at its front paws, the toes\' and legs\' rows only. **Whole**: the camera back.',
+        'Pick a **Horse** (sp:horse) and a **House cat** (sp:cat): the same close-ups, the horse\'s head and hooves framed as large as the cat\'s head and paws; **Hind paws** from behind.',
+        'Open `/?scenario=pasture` (or a farm with cattle, sheep, goats; a wood with boars) and walk close (under 8 m) to a cow, a sheep, a goat and a boar walking: their hooves fold back as they lift and level as they land, as the horse\'s do; far off as before.',
+        'In the Rig pick a **House cat**, a **Tiger**, a **Rabbit** and a **Mouse** and zoom on the nose: pebbled leather with a slight sheen (pink on the cat, rabbit and mouse; dark on the tiger), as the dog\'s; the eyes and tongue as before.',
+        'Open `/human.html?head=dog`: on **controls** set the Hair colour to a red; the whole dog turns red. Open the **actions** tab (the close-up head as cloth): its coat is red too. Set the eye colour on **👁 eyes**: both show it.'],
+      answer: 'Do the animals\' close-ups frame the head and paws well for a dog, a cat and a horse, and do the panes show the right parts? Do the hooves of the cattle, sheep, goats and boars look right close up? Does the cat\'s nose read as leather? Does the dog keep one colour on both its models?', state: 'waiting' },
+    { wp: 'WP-ANIMALFIX', title: 'An animal\'s close-up frames its head or paws, not the whole of it; the nose leather only up close', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat: **🔍 Close-up** shows 🐾 Head lit and the camera is close on the cat\'s head and muzzle (about a quarter of a metre off), not the whole cat.',
+        'Click **🐎 Body**, **🐾 Front paws**, **🐾 Hind paws** in turn: each frames its part (the hind paws from behind); the mouse wheel still zooms in a little. **Whole**: the camera back where it was.',
+        'Do the same with `/?mode=rig&pick=dog:shepherd&closeUp=head` (its head) and `/?mode=rig&pick=sp:horse&closeUp=forePaws` (its front hooves).',
+        'Pick a person and **😀 Face**: the camera nearer his face than before (his face fills the view, not his head and shoulders).',
+        'In a world with cats or dogs (a village), walk close: the nose pebbled leather; back off past about 30 m: a plain nose (it is a few pixels there).'],
+      answer: 'Do the cat\'s, the dog\'s and the horse\'s close-ups frame what they say, from the link and from the buttons? Is the person\'s face close-up now too close, or right?', state: 'waiting' },
   ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
@@ -3782,5 +3805,23 @@ export const CHECKS = {
         'Play: the cable dips under the load there. Back in Edit, click the hook again: it is taken off with its node. Esc ends the hooking.',
         'Objects editor, 🔌 Lines, Click to **🪝 Hooks on a line**: click on a line: a hook there; click it again: off.'],
       answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
+  ],
+  // ---- the stretcher and the fire crew's hose (WP-RESCUEGEAR, round 394)
+  'FEAT-467': [
+    { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city, go out on a street near people and knock someone down (or have a story hurt him): someone calls an ambulance.',
+        'The van stops near him; its two paramedics (green) draw an orange stretcher out of its back and carry it to him between them, put it down beside him along him, kneel on his other side and give first aid.',
+        'They lift him across onto it, step to its ends and lift it together: the head end leads with his hands at his sides, the foot end follows with his hands before him; walk with them: their grips stay on the handles, the stretcher level between them, he lies flat on it.',
+        'At the van\'s back the head man steps aside and the stretcher slides in onto the floor with him on it; the van drives off with its siren.',
+        'Close up (under about 20 m) the stretcher\'s straps and legs show; further it is plainer; past about 220 m it is gone. Far off (out of the crowd\'s 70 m) the crew and stretcher are where they are going at once.',
+        'In the Rig (Animations, the Rescue group): Stretcher: head end, foot end, lift, put down, lift the hurt onto it, on the stretcher; and among the casualty acts Stretcher carry (head end + foot end): the two walking together.'],
+      answer: 'Does the carry look like two men sharing a load, the stretcher between their hands? Does the lift onto it and the slide into the van read? Anything to change (feet first or head first, a wheeled trolley)?', state: 'waiting' },
+    { wp: 'WP-RESCUEGEAR', title: 'The fire crew lay a hose from the hydrant and put the fire out', link: '/?scenario=portCity&quality=high',
+      steps: ['Set something alight in the city near a hydrant (a parked car, a bin, a building\'s ground floor): the fire engine comes and stops in the lane beside the hydrant.',
+        'Its four get out; one crouches at the hydrant and couples the hose to its side outlet, another stands by it; the hoseman walks toward the fire with the nozzle, the hose lying on the ground behind him, his backup behind him.',
+        'About 7 m short of it they stop braced; a moment later water sprays from the nozzle onto the fire (the drops close up); within about a minute and a half the fire goes out (its smoke thins, the flames gone); the residents go back to what they did.',
+        'Near you the hose lies and moves as a line (step on it, walk through it); far off it is a plain line on the ground. After a few minutes they roll it up, get in and the engine drives back.',
+        'A fire with no hydrant within 120 m: the engine stops at the road nearest it, the hose comes from its side, and the water stops sooner (its tank).'],
+      answer: 'Does the hose and its laying look right, and does the fire go out believably? Should the engine get its own supply line from the hydrant, or a second hose?', state: 'waiting' },
   ],
 };

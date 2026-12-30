@@ -284,7 +284,7 @@ test('the dog shown: the pane follows it (its facial and body expressions, its e
   assert.match(html, /\} else if \(rpActive === 'eyes' && dogShown\(\)\) \{/);
   assert.match(html, /eyeI\.oninput = \(\) => creature\.eyes\(eyeI\.value\)/);
   assert.match(html, /if \(dogShown\(\)\) return void creature\.coat\(hairColourI\.value\)/);
-  assert.match(html, /const creature = \(lab\.creature = labCreature\(\{ scene \}\)\)/);
+  assert.match(html, /const creature = \(lab\.creature = labCreature\(\{ scene, looks: lab\.dogLooks \}\)\)/);
   assert.match(html, /lab\.headCloth\?\.hideHead\?\.\(dog && !close\)/);
   assert.match(html, /return creature\.show\(dog && !close\)/);
   assert.match(html, /creature\.update\(performance\.now\(\) \/ 1000, dt, camera\.position\)/);

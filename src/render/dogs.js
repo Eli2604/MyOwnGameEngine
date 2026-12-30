@@ -21,6 +21,7 @@ import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 import { FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
+import { noseLeather, noseLeatherLod } from './noseLeather.js';
 import { layQuadDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, CREATURE_DIGITS } from './creatureDigits.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
@@ -151,26 +152,13 @@ ${FUR_CLOSE_GLSL}`)
   return m;
 }
 
-const NOSE = FUR_RULES.nose;
 /**
- * A dog's nose leather (WP-FURCLOSE3; the lead's shot: a plain dark sphere; rules fur.json nose): the library's leather
- * (render/materials.js 'leather': its pebbled cells and creases, the oil glossier in patches) at nose.scale × the layer's
- * tile, nose.rough, in the figure's own colour (the eyes' dark material it shared: the mesh of that material that is not an
- * eye). → the nose's mesh (F.nose), or null where the figure has none such.
+ * A dog's nose leather (WP-FURCLOSE3; the lead's shot: a plain dark sphere; rules fur.json nose): the library's leather in
+ * the figure's own colour (the eyes' dark material it shared: the mesh of that material that is not an eye). The code is
+ * the creatures' one (WP-ANIMALTOOLS: the cats', big cats' and small animals' too): render/noseLeather.js. → the nose's
+ * mesh (F.nose), or null where the figure has none such.
  */
-export function noseLeather(F) {
-  const eyes = (F?.eyes ?? []).filter((e) => e?.isMesh);
-  const own = eyes[0]?.material;
-  if (!own?.color || !F.root) return null;
-  let nose = null;
-  F.root.traverse((o) => {
-    if (!nose && o.isMesh && !o.isInstancedMesh && o.material === own && !eyes.includes(o)) nose = o;
-  });
-  if (!nose) return null;
-  nose.material = mat('leather', { color: own.color, rough: NOSE.rough, scale: NOSE.scale, rain: 0 });
-  F.nose = nose;
-  return nose;
-}
+export { noseLeather };
 
 /** A part drawn furred: its skin and its shells (one instanced draw). */
 function furred(geo, mat) {
@@ -516,6 +504,8 @@ export class DogRenderer {
       groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, eye ? animalLod(dist) : null);
       // (its toes up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
       poseDogDigits(F, d, eye ? dist : null, pdt);
+      // (its nose leather at the close rungs only, fur.json nose.lodMax: render/noseLeather.js, WP-ANIMALFIX)
+      noseLeatherLod(F, eye ? animalLod(dist) : 0);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its collar, harness and lead, its kit's, fitted to its breed: render/animalTack.js, FEAT-461)
       if (wearTack(F, d)) updateTack(F, d, { rung: eye ? animalLod(dist) : 0, dist });

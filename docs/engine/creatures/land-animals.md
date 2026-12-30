@@ -460,16 +460,34 @@ stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddleba
   scene's `tack: true` horse wears saddle, bridle and reins).
 - **The lead and the reins are lines** of the one line simulation (sim/animalTack.js, sim/lines.js; drawn by
   render/ropes.js). A dog's lead runs from its collar's ring to its handler's hand. Past `letGo` m the hand lets go
-  (the event `leadSlipped`), the lead trails, and it is clipped on again when the dog is back at heel. The reins run
-  from the bit's rings to the rider's hands; tied, to the post. A tied animal stays within reach of its post. The lines
-  are made within `lines.sim.within` m of the eye. Further off, or with nobody holding them, the lead hangs from the
-  collar and the reins rest on the neck as part of the object.
+  (the event `leadSlipped`), the lead trails, and it is clipped on again when the dog is back at heel. Ridden, each
+  rein runs from its bit ring to the rider's hand on its side, held `lines.reins.hold` m from the bit, the bight
+  hanging between his hands. Tied, to the post. A tied animal stays within reach of its post. The lines are made within
+  `lines.sim.within` m of the eye. Further off, or with nobody holding them, the lead hangs from the collar and the
+  reins rest on the neck as part of the object.
+- **A horse led on foot** (WP-TACKREINS): a horse following its handler (a man's companion: sim/companions.js) with
+  its lead `auto` or `hand` has its reins off its neck, their middle in his hand on its side, and walks at his
+  right (`kinds.horse.ledSide`: he leads it from its left, as a horse is led; a dog keeps its heel on his left) at his
+  shoulder (`lines.reins.led`: lat m out, back m behind, × its size; sim/animals.js `followStep` with
+  sim/animalTack.js `ledOffset`) instead of a big beast's wider heel. `loose` keeps the reins on its neck.
+- **The posed hands by rung** (WP-TACKREINS, `hand.posed`): a man who holds a lead or reins (`m.tackHold`, set by
+  the simulation) drawn at his figure's close rung has his posed hands put on him each frame (render/enemies.js →
+  render/animalTack.js `publishHands`: his hand bones as his clip and riding IK pose them, `grip` m on past the wrist;
+  `m.handPose`). The lines hang from them while they are fresh (`stale` s). Further off: the reins go to the fixed
+  point above the withers (`anchors.horse.hands`, `handGap` m apart), a lead to the rules' hand estimate.
+- **A Dog placed with its lead** (WP-TACKREINS, `seek`): a dog with a leash, its lead `auto` or `hand`, at heel with
+  no squad and no handler (a Dog from 📦 Objects' *+ Place* or the Scene with its default params) is taken by the
+  nearest living man of its side within `seek.near` m (on foot, not another leashed dog's handler): it starts at his
+  heel, its lead in his hand (sim/animalTack.js `seekHandler`). With no one near at its first look its lead is tied to
+  the nearest post within `seek.postNear` m (another creature's post, or `world.tiePosts`); with none, it trails. A
+  man of its side who comes near later takes it, untied.
 - **Detail by distance** (animalTack.json `lod`): the close rung draws the full object with its small pieces, nearer
   and far rungs the lod1 level; past each item's `far` m (× its size) it is not drawn; shadows from the close and near
   rungs only. No Graphics switch.
 
 **Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/files/rules/animalTack.json`,
-`scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`.
+`scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`,
+`test/animalTackReins.test.js` (the led horse, the rider's hands, the placed dog).
 **Limits:** see [known limitations](../known-limitations.md#animal-tack-feat-461).
 
 ### A knight's horse cloth (FEAT-465)

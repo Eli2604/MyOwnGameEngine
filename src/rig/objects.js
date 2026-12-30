@@ -11,6 +11,7 @@ import { CREATURE_STAND_INS } from './creatureStandIns.js';
 import { mappedInRig, normalizeMotion, MOTION_MODELS, isPlantEntry } from '../objects/motionMap.js';
 import { rigsOfObject } from './rigFiles.js';
 import { skeletonRigOf } from '../objects/rigFit.js';
+import { RESCUE, carryGap } from '../sim/rescueGear.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -247,6 +248,9 @@ export const CASUALTY_ACTS = {
   fireCarry: { label: "Fireman's carry (carrier + casualty)", partner: 'carried', off: 0, turn: Math.PI / 2, speed: 0.85 },
   putDownCasualty: { label: 'Put casualty down', partner: 'setDown', off: 0, turn: Math.PI / 2 },
   setTripwire: { label: 'Set a tripwire (kneel, fix the charge, string the wire)' },
+  // the stretcher's two-man carry (FEAT-467, world/life/ambulance.js): the head end leads, the foot end carryGap() m
+  // behind him, both facing the way they walk, at the carry's pace
+  stretcherHead: { label: 'Stretcher carry (head end + foot end)', partner: 'stretcherFoot', off: -carryGap(), turn: 0, speed: RESCUE.carry.walk },
 };
 
 /* ---------- peeking and the hand torch (soldier and squad): ai/peek.js, ai/flashlight.js ---------- */

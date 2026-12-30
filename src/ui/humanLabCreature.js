@@ -18,6 +18,11 @@
  * past fringe.far (render/furClose.js shellsAt).
  *   frameBounds(box, camera, o)  → { centre, dist }: the camera's distance from the box's centre at which the box takes o.fill
  *                                 of the view's height or width (the tighter), plus its half depth (WP-HUMANLABFIX)
+ * WP-ANIMALTOOLS (FEAT-466, the triage's 807: "a coat colour set on one is not carried to the other"): the lab's dog is two
+ * models (this whole dog, and the close-up head with its skin as cloth, ui/headClothLab.js), its colours kept in one place:
+ *   dogLooks()                  → { get(), set({ coat, eyes }) (hex; null: as built), on(fn) (fn(looks) now and at each set;
+ *                                 → off) }: what both draw from; labCreature({ scene, looks }) and the head
+ *                                 (models/dogHead.js tintDogHead) each follow it, so a colour set while either shows is on both
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/humanLabUx.json' with { type: 'json' };
@@ -48,7 +53,26 @@ export function frameBounds(box, camera, { fill = 0.6 } = {}) {
   return { centre, dist };
 }
 
-export function labCreature({ scene }) {
+/** WP-ANIMALTOOLS: the lab dog's colours, one source for its two models (the whole dog, its close-up head). */
+export function dogLooks(init = {}) {
+  const S = { coat: init.coat ?? null, eyes: init.eyes ?? null };
+  const fns = new Set();
+  return {
+    get: () => ({ ...S }),
+    set(patch = {}) {
+      for (const k of ['coat', 'eyes']) if (k in patch) S[k] = patch[k] || null;
+      for (const fn of fns) fn({ ...S });
+      return { ...S };
+    },
+    on(fn) {
+      fns.add(fn);
+      fn({ ...S });
+      return () => fns.delete(fn);
+    },
+  };
+}
+
+export function labCreature({ scene, looks = null }) {
   let F = null, D = null, CC = null, FC = null, building = null, on = false, faceId = 'calm', bodyId = 'still';
   const recolour = () => CC?.recolourPartFins(F);
   const _e = new THREE.Vector3();
@@ -68,8 +92,33 @@ export function labCreature({ scene }) {
     // (its eyes' own material, so their colour is this dog's)
     for (const e of F.eyes ?? []) e.traverse?.((o) => o.isMesh && (o.material = o.material.clone()));
     scene.add(F.root);
+    // (WP-ANIMALTOOLS: the colours set before it was built, or on the head meanwhile: the one store's)
+    if (looks) paint(looks.get());
     return F;
   };
+  /** Its coat from one colour (null: as built: nothing changed). */
+  const paintCoat = (hex) => {
+    if (!hex) return null;
+    const C = coatOf(hex);
+    for (const m of F?.mats ?? []) {
+      const U = m.userData?.furU;
+      if (!U) continue;
+      U.uBack.value.setRGB(...C.back);
+      U.uBody.value.setRGB(...C.body);
+      U.uBelly.value.setRGB(...C.belly);
+      U.uMask.value.setRGB(...C.mask);
+    }
+    // (its fringe's fins in the coat's colours too, WP-FURCLOSE2)
+    if (F) recolour();
+    return C;
+  };
+  const paintEyes = (hex) => {
+    if (hex) for (const e of F?.eyes ?? []) e.traverse?.((o) => o.isMesh && o.material?.color?.set(hex));
+    return hex;
+  };
+  const paint = (L) => (paintCoat(L.coat), paintEyes(L.eyes));
+  // (each set: drawn on it as it is, once it is built)
+  looks?.on((L) => F && paint(L));
   const api = {
     async show(v) {
       on = !!v;
@@ -90,23 +139,14 @@ export function labCreature({ scene }) {
       d.mood = creatureMood(faceId, bodyId);
       return bodyId;
     },
+    /** Its coat from one colour; with looks, set there (the head takes it too: WP-ANIMALTOOLS). → coatOf(hex). */
     coat(hex) {
-      const C = coatOf(hex);
-      for (const m of F?.mats ?? []) {
-        const U = m.userData?.furU;
-        if (!U) continue;
-        U.uBack.value.setRGB(...C.back);
-        U.uBody.value.setRGB(...C.body);
-        U.uBelly.value.setRGB(...C.belly);
-        U.uMask.value.setRGB(...C.mask);
-      }
-      // (its fringe's fins in the coat's colours too, WP-FURCLOSE2)
-      if (F) recolour();
-      return C;
+      if (looks) return looks.set({ coat: hex }), coatOf(hex);
+      return paintCoat(hex) ?? coatOf(hex);
     },
     eyes(hex) {
-      for (const e of F?.eyes ?? []) e.traverse?.((o) => o.isMesh && o.material?.color?.set(hex));
-      return hex;
+      if (looks) return looks.set({ eyes: hex }), hex;
+      return paintEyes(hex);
     },
     /**
      * (WP-HUMANLABFIX, the lead's shot: under the head focus the dog was framed at the man's head distance, its head filling

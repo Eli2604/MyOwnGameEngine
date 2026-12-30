@@ -108,9 +108,9 @@ import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindC
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
-import { clipsFor as keyedClipsFor } from './beastClips.js';
+import { clipsFor as keyedClipsFor, bonesOf as beastBonesOf } from './beastClips.js';
 import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
-import { closeUpRegion, closeUpFrame, CLOSE_UP } from './closeUp.js';
+import { closeUpRegion, closeUpFrame, creatureCloseUpFrame, closeUpOrbitMin, CLOSE_UP } from './closeUp.js';
 import FACE_TEST_RULES from '../files/rules/faceTest.json' with { type: 'json' };
 import { creatureHitZones } from './creatureHitZones.js';
 import { notify } from '../ui/dialogs.js';
@@ -2089,16 +2089,17 @@ export function mountRig(root, opts = {}) {
   function frameCloseUp(region) {
     const R = closeUpRegion(region);
     if (R.id === 'all') {
-      if (closeUpWas) {
-        camera.position.copy(closeUpWas.p);
-        controls.target.copy(closeUpWas.t);
-        camera.near = closeUpWas.near;
-        camera.updateProjectionMatrix();
+      const w = dropCloseUp();
+      if (w) {
+        camera.position.copy(w.p);
+        controls.target.copy(w.t);
         controls.update();
-        closeUpWas = null;
       }
       return '';
     }
+    // (WP-ANIMALTOOLS: an animal's region, a dog's, a cat's, a horse's stand-in: at its own bones by their names, its sizes × its
+    // shoulder height, rigLayout.json closeUp.creature; rig/closeUp.js creatureCloseUpPoints)
+    if (R.layout === 'animal') return frameCreatureCloseUp(R);
     const man = (kind === 'human' || kind === 'squad') && !standInFor ? selected ?? soldiers[0] : null;
     const f = man?.fig;
     if (!f?.bones) return 'A close-up needs a person on the stage.';
@@ -2113,8 +2114,17 @@ export function mountRig(root, opts = {}) {
     }
     const front = new THREE.Vector3(0, 0, 1).applyQuaternion(f.group.getWorldQuaternion(new THREE.Quaternion())).setY(0);
     const F = closeUpFrame(pts, front.toArray(), { fov: camera.fov, aspect: camera.aspect, half: R.half, halfW: R.halfW, lift: R.lift ?? 0, spread: R.spread ?? 0, yaw: R.yaw ?? 0, pitch: R.pitch ?? 0, near: CLOSE_UP.near });
+    return putCloseUp(F);
+  }
+  /**
+   * The camera put where a close-up frames (the place before it kept for Whole). WP-ANIMALFIX: the orbit's least distance
+   * brought in with it (rig/closeUp.js closeUpOrbitMin; the stage's 1 m pushed a cat's head close-up back to the whole cat,
+   * a person's face to his head and shoulders), its own back for Whole. → '' or why not.
+   */
+  function putCloseUp(F) {
     if (!F) return 'Nothing of that region to frame.';
-    closeUpWas ??= { p: camera.position.clone(), t: controls.target.clone(), near: camera.near };
+    closeUpWas ??= { p: camera.position.clone(), t: controls.target.clone(), near: camera.near, min: controls.minDistance };
+    controls.minDistance = closeUpOrbitMin(F.dist, closeUpWas.min);
     controls.target.fromArray(F.target);
     camera.position.fromArray(F.position);
     camera.near = F.near;
@@ -2122,6 +2132,33 @@ export function mountRig(root, opts = {}) {
     camera.lookAt(controls.target);
     controls.update();
     return '';
+  }
+  /** WP-ANIMALFIX: a close-up left (its near plane and the orbit's least distance back; the camera where it is). → what was kept, or null. */
+  function dropCloseUp() {
+    const w = closeUpWas;
+    if (!w) return null;
+    closeUpWas = null;
+    camera.near = w.near;
+    camera.updateProjectionMatrix();
+    controls.minDistance = w.min ?? controls.minDistance;
+    return w;
+  }
+  /**
+   * WP-ANIMALTOOLS (FEAT-466): an animal's close-up on its stand-in (a dog, an animal): its bones by name (rig/beastClips.js
+   * bonesOf: a part-built one's and a skinned beast's alike), the region's points let down toward its root's height
+   * (R.drop: its paws), framed as a person's with the region's sizes × its shoulder height (S.tall).
+   */
+  function frameCreatureCloseUp(R) {
+    const S = standIn;
+    const F = S && ['dog', 'animal'].includes(S.kind) ? S.figure : null;
+    if (!F?.root) return 'A close-up of an animal needs the animal on the stage.';
+    F.root.updateMatrixWorld(true);
+    const named = {};
+    for (const [n, o] of Object.entries(beastBonesOf(F))) if (o?.isObject3D) named[n] = o.getWorldPosition(new THREE.Vector3()).toArray();
+    const ground = F.root.getWorldPosition(new THREE.Vector3()).y;
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(F.root.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+    // (WP-ANIMALFIX: the maths pure, rig/closeUp.js creatureCloseUpFrame)
+    return putCloseUp(creatureCloseUpFrame(named, R, { ground, front: front.toArray(), size: S.tall ?? 1, fov: camera.fov, aspect: camera.aspect }));
   }
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
@@ -2323,6 +2360,8 @@ export function mountRig(root, opts = {}) {
     }
     setStandInZones(false);
     standInZonePick = null;
+    // (WP-ANIMALFIX: a close-up of the one before left: its near plane and orbit back; the place before it is the stand-in's)
+    const wasClose = dropCloseUp();
     if (!key) {
       root.classList.remove('standin');
       for (const s of soldiers) s.fig.group.visible = true;
@@ -2350,11 +2389,15 @@ export function mountRig(root, opts = {}) {
     if (qs.get('rigDebug')) globalThis.__rigStandIn = () => standIn;
     scene.add(S.root);
     // the camera on it, from its side, framed by its height (kept: back to the men after)
-    standInCam ??= { p: camera.position.clone(), t: controls.target.clone() };
+    standInCam ??= wasClose ? { p: wasClose.p.clone(), t: wasClose.t.clone() } : { p: camera.position.clone(), t: controls.target.clone() };
     const c = new THREE.Vector3(0, S.tall * 0.6, 0), r = Math.max(0.6, S.tall * 1.6);
     controls.target.copy(c);
     camera.position.copy(c).add(new THREE.Vector3(r * 2.0, r * 0.7, r * 1.4));
     controls.update?.();
+    // (WP-ANIMALFIX: the workbench in an animal's close-up (?closeUp= applied before its stand-in was built again, its kit or
+    // groom changed): framed on its region again, not left on the whole of it with the row still saying Head)
+    const cu = globalThis.__rigWorkbenchPanel?.closeUp;
+    if (cu && cu !== 'all' && ['dog', 'animal'].includes(S.kind) && closeUpRegion(cu, 'animal').id !== 'all') frameCloseUp(closeUpRegion(cu, 'animal').id);
     drawStandIn(Ag);
     setStandInZones(root.dataset.section === 'hit');
     edRefresh();
@@ -5570,13 +5613,19 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
-    // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up)
+    // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up.
+    // WP-ANIMALTOOLS: with &pick=dog:<breed>|sp:<species> once its stand-in is up and the workbench on it: its own region
+    // (animalHead, animalBody, forePaws, hindPaws; a person's name its alias))
     if (qs.get('closeUp')) {
+      // (WP-ANIMALFIX: waited for up to the rules' urlWaitS: a cat's figure, its fur and its file can take longer than 10 s)
       let tries = 0;
+      const most = Math.max(1, (CLOSE_UP.urlWaitS ?? 60) * 10);
+      const beast = /^(dog|sp):/.test(qs.get('pick') ?? '');
       const go = () => {
         const P = globalThis.__rigWorkbenchPanel;
-        if (P?.setCloseUp) return void P.setCloseUp(qs.get('closeUp'));
-        if (++tries < 100) setTimeout(go, 100);
+        const up = !beast || (standIn?.figure?.root && ['dog', 'animal'].includes(P?.curItem?.()?.kind));
+        if (P?.setCloseUp && up) return void P.setCloseUp(qs.get('closeUp'));
+        if (++tries < most) setTimeout(go, 100);
       };
       go();
     }

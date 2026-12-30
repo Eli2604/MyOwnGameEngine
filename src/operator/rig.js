@@ -143,6 +143,8 @@ import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
 import { phonePlaceAt, PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS } from '../sim/phoneCalls.js';
 import { phoneStep } from './phoneHold.js';
+// (FEAT-467: the stretcher's carry and the fire hose, their numbers: src/files/rules/rescueGear.json)
+import { RESCUE } from '../sim/rescueGear.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4074,6 +4076,142 @@ const PHONE_LABELS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, clipObje
 /** The phone's one-shots (the take, to and from the ear, the stow); the call and the text loop. */
 const PHONE_ONCE = Object.fromEntries(PHONE_CLIP_NAMES.filter((n) => !PHONE_LOOPS[n]).map((n) => [n, 1]));
 
+/* ---------- rescue gear (FEAT-467, WP-RESCUEGEAR): the stretcher's two-man carry, the hurt on it, the fire hose ---------- */
+/**
+ * The paramedics' stretcher (world/life/ambulance.js) and the fire crew's hose (world/life/fireCrew.js), keyed from
+ * src/files/rules/rescueGear.json (sim/rescueGear.js RESCUE: carry, hose, clips). The carry's two ends: the head man leads,
+ * his hands at his sides a little behind him on the head handles (carry.headGrip), the foot man follows, his hands
+ * before him (carry.footGrip); both walk the carry's stride (clips.gait). Lifting it (stretcherLiftHead / Foot,
+ * carry.lift s) from a squat at the handles set down (clips.liftLow) to the carry; lowering it the same backwards
+ * (carry.lower s). The hurt lifted across onto it (stretcherTransfer, kneeling on his other side; the hurt's half
+ * liftedOnto: his root slid across by the code, his hips raised onto the canvas with a little arc); lying on it set down
+ * (onStretcherLow), raised with it (stretcherRaised), carried (onStretcher). The hose: coupled at the hydrant crouching
+ * (coupleHose, hose.couple s), walked to the fire with the nozzle (hoseAdvance), played braced (hoseNozzle; his backup
+ * hoseBackup).
+ */
+const RG = RESCUE.clips, RCA = RESCUE.carry;
+/** A left-hand point's mirror for the right hand. */
+const mirX = (v) => [-v[0], v[1], v[2]];
+/** Arrays eased between keys [[t, value...]] (smoothstep), held past the ends. */
+function keyArr(K, t) {
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1];
+  const u = sm01((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
+  return a.slice(1).map((v, j) => (Array.isArray(v) ? v.map((x, k) => x + (b[j + 1][k] - x) * u) : v + (b[j + 1] - v) * u));
+}
+/** Both hands on the stretcher's handles at grip (the left; the right its mirror), the elbows by where the grip is. */
+function stretcherArms(p, grip, behind) {
+  return freeHands(p, grip.slice(), mirX(grip), behind ? [1, -0.3, -0.6] : [1, -0.6, -0.5], behind ? [-1, -0.3, -0.6] : [-1, -0.6, -0.5]);
+}
+function stretcherWalk(u, grip, behind) {
+  const f = TAU * u;
+  const p = walkLegs(pose0(), f, RG.gait.amp);
+  p.hipsPos[1] -= 0.03;
+  p.spine = [behind ? 0.04 : 0.1, 0.02 * sin(f), 0];
+  p.head = [behind ? -0.04 : -0.1, 0, 0];
+  stretcherArms(p, grip, behind);
+  // (the load sways the grips a little with the stride)
+  p.lTW[1] += 0.008 * sin(2 * f);
+  p.rTW[1] += 0.008 * sin(2 * f);
+  return p;
+}
+/** Squatting at the handles (e: 0 standing .. 1 down), the grips at height y. */
+function stretcherSquat(e, grip, behind) {
+  const p = pose0();
+  const c = crouchLegs(pose0());
+  for (const k of ['hipsPos', 'thighR', 'thighL', 'shinR', 'shinL', 'footR', 'footL']) p[k] = c[k].map((v) => v * e);
+  const g = [grip[0], grip[1] + (RG.liftLow - grip[1]) * e, grip[2] + (behind ? 0 : 0.12 * e)];
+  p.spine = [(behind ? 0.12 : 0.55) * e, 0, 0];
+  p.head = [(behind ? -0.05 : -0.3) * e, 0, 0];
+  return stretcherArms(p, g, behind);
+}
+/** Lifting at the head end or the foot end: from the squat at the handles to the carry, at t of the lift. */
+function stretcherLift(t, behind) {
+  const grip = behind ? RCA.headGrip : RCA.footGrip;
+  const L = RCA.lift;
+  return keyed([[0, stretcherSquat(1, grip, behind)], [0.3 * L, stretcherSquat(1, grip, behind)], [L, stretcherSquat(0, grip, behind)]], t);
+}
+/** The hurt on his back, flat, his arms by his sides, his hips raised h m off the ground's lying (onto the canvas). */
+function stretcherLying(h, f = 0) {
+  const p = lying(pose0());
+  p.thighR = [0.05, 0, -0.06]; p.thighL = [0.05, 0, 0.06]; p.shinR = [0.12, 0, 0]; p.shinL = [0.12, 0, 0]; p.footR = [0.6, 0, 0]; p.footL = [0.6, 0, 0];
+  p.head = [0.3, 0, 0];
+  p.hipsPos = [0, RG.lying + h + 0.004 * sin(f), 0];
+  return p;
+}
+const bedLowY = () => RESCUE.stretcher.legH + RESCUE.stretcher.bed.t;
+const bedHighY = () => RCA.handY - RCA.drop;
+/** Braced to the hose's push: the left foot ahead, the knees given, leaning into it. */
+function hoseBrace(p) {
+  p.thighL = [-0.35, 0, 0.1]; p.shinL = [0.35, 0, 0]; p.footL = [0, 0, 0];
+  p.thighR = [0.25, 0, -0.1]; p.shinR = [0.2, 0, 0]; p.footR = [-0.2, 0, 0];
+  p.hipsPos = [0, -0.08, 0];
+  p.spine = [0.18, 0, 0]; p.head = [-0.1, 0, 0];
+  return p;
+}
+const RESCUE_CLIPS = {
+  stretcherHead: [RG.gait.cycle, (t, u) => stretcherWalk(u, RCA.headGrip, true)],
+  stretcherFoot: [RG.gait.cycle, (t, u) => stretcherWalk(u, RCA.footGrip, false)],
+  stretcherLiftHead: [RCA.lift, (t) => stretcherLift(t, true)],
+  stretcherLiftFoot: [RCA.lift, (t) => stretcherLift(t, false)],
+  stretcherLowerHead: [RCA.lower, (t) => stretcherLift(RCA.lift * (1 - t / RCA.lower), true)],
+  stretcherLowerFoot: [RCA.lower, (t) => stretcherLift(RCA.lift * (1 - t / RCA.lower), false)],
+  // kneeling on the hurt's other side: hands under him, lifted, across onto the canvas beyond, back
+  stretcherTransfer: [RCA.transfer, (t) => {
+    const p = droneKneel(pose0(), 1);
+    p.wRot = [0, 0, 0]; p.wOff = [0, 0, 0];
+    const [hand, lean] = keyArr(RG.transfer, t);
+    freeHands(p, hand, mirX(hand), [1, -0.6, -0.4], [-1, -0.6, -0.4]);
+    p.spine = [lean, 0, 0]; p.chest = [lean * 0.3, 0, 0]; p.head = [-lean * 0.5, 0, 0];
+    return p;
+  }],
+  liftedOnto: [RCA.transfer, (t) => {
+    const [s0, s1] = RG.slide;
+    const e = sm01((t / RCA.transfer - s0) / (s1 - s0));
+    return stretcherLying(bedLowY() * e + RG.arc * sin(Math.PI * e));
+  }],
+  onStretcherLow: [4, (t, u) => stretcherLying(bedLowY(), TAU * u)],
+  stretcherRaised: [RCA.lift, (t) => stretcherLying(bedLowY() + (bedHighY() - bedLowY()) * sm01((t / RCA.lift - 0.3) / 0.7))],
+  onStretcher: [4, (t, u) => stretcherLying(bedHighY(), TAU * u)],
+  // at the hydrant's outlet, crouched: the coupling twisted home, then the valve
+  coupleHose: [RESCUE.hose.couple, (t, u) => {
+    const C = RG.couple, L = RESCUE.hose.couple;
+    const p = stretcherSquat(C.kneel, [0.25, 0.97, 0.07], false);
+    const g = env(t, 0, 0.6, L - 0.6, L);
+    const a = TAU * C.turns * u;
+    const hand = [C.hands[0] + C.twist * cos(a), C.hands[1] + C.twist * sin(a), C.hands[2]];
+    const rest = [0.25, 0.97, 0.07];
+    freeHands(p, rest.map((v, i) => v + (hand[i] - v) * g), mirX(rest).map((v, i) => v + (mirX(hand)[i] - v) * g), [1, -0.6, -0.5], [-1, -0.6, -0.5]);
+    p.spine = [0.45 * g + 0.1, 0, 0]; p.head = [-0.2 * g, 0, 0];
+    return p;
+  }],
+  hoseAdvance: [RG.gait.cycle, (t, u) => {
+    const p = walkLegs(pose0(), TAU * u, 0.24);
+    p.spine = [0.12, 0, 0];
+    return freeHands(p, RG.advance.left.slice(), RG.advance.right.slice());
+  }],
+  hoseNozzle: [RG.nozzle.period, (t, u) => {
+    const p = hoseBrace(pose0());
+    const s = RG.nozzle.sweep * sin(TAU * u);
+    return freeHands(p, [RG.nozzle.left[0] + s, RG.nozzle.left[1], RG.nozzle.left[2]], [RG.nozzle.right[0] + s * 0.6, RG.nozzle.right[1], RG.nozzle.right[2]]);
+  }],
+  hoseBackup: [RG.nozzle.period, (t, u) => {
+    const p = hoseBrace(pose0());
+    p.spine = [0.22, 0, 0];
+    return freeHands(p, RG.backup.left.slice(), RG.backup.right.slice());
+  }],
+};
+/** The rescue clips (they place the hands themselves: no weapon), its one-shots, the walked ones' speeds, their names. */
+export const RESCUE_CLIP_NAMES = Object.keys(RESCUE_CLIPS);
+const RESCUE_ONCE = { stretcherLiftHead: 1, stretcherLiftFoot: 1, stretcherLowerHead: 1, stretcherLowerFoot: 1, stretcherTransfer: 1, liftedOnto: 1, stretcherRaised: 1, coupleHose: 1 };
+const RESCUE_LABELS = {
+  stretcherHead: 'Stretcher: head end (leads)', stretcherFoot: 'Stretcher: foot end (follows)', stretcherLiftHead: 'Stretcher: lift (head end)', stretcherLiftFoot: 'Stretcher: lift (foot end)',
+  stretcherLowerHead: 'Stretcher: put down (head end)', stretcherLowerFoot: 'Stretcher: put down (foot end)', stretcherTransfer: 'Stretcher: lift the hurt onto it (kneeling)', liftedOnto: 'Lifted onto the stretcher (the hurt)',
+  onStretcherLow: 'On the stretcher, set down (the hurt)', stretcherRaised: 'Raised on the stretcher (the hurt)', onStretcher: 'On the stretcher, carried (the hurt)',
+  coupleHose: 'Couple a hose (at the hydrant)', hoseAdvance: 'Walk the hose to the fire', hoseNozzle: 'Hose: the nozzle on the fire', hoseBackup: 'Hose: backing up the nozzle',
+};
+
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
  * Over a low wall: from the crouch he rises just enough for his eyes to clear the top (the legs
@@ -4556,6 +4694,8 @@ const CLIPS = {
   ...DOOR_ACT_CLIPS,
   // a phone call and a text: the phone from the pocket, at the ear, in both hands, put away (FEAT-458: sim/phoneCalls.js)
   ...PHONE_ACT_CLIPS,
+  // the stretcher's two-man carry, the hurt on it, the fire hose (FEAT-467: world/life/ambulance.js, fireCrew.js)
+  ...RESCUE_CLIPS,
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
@@ -4578,12 +4718,16 @@ Object.assign(ONCE, RETREAT_ONCE);
 Object.assign(MOVING, { aimWalkBack: 1.0, fireCarry: 0.85 });
 Object.assign(AIMING, { aimWalkBack: 1 });
 Object.assign(LABELS, RETREAT_LABELS);
+// the rescue gear's (FEAT-467): its one-shots, the carry's and the hose's walking speeds, their names
+Object.assign(ONCE, RESCUE_ONCE);
+Object.assign(MOVING, { stretcherHead: RESCUE.carry.walk, stretcherFoot: RESCUE.carry.walk, hoseAdvance: RESCUE.fireCrew.walk });
+Object.assign(LABELS, RESCUE_LABELS);
 /** Without a rifle: what each clip becomes. */
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };

@@ -3064,6 +3064,11 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
   The man's own tabs (beard & moustache, jewelry, scars, teeth, bandages) are hidden while the dog is shown
   (`pane.dogHide`); back to a human head, every tab and the man come back. `faceLab.creature` { show, face, body, coat,
   eyes, state }.
+  **One colour for both** (WP-ANIMALTOOLS, FEAT-466, the triage's 807): the coat and eye colours are kept in one place
+  (`faceLab.dogLooks`, ui/humanLabCreature.js `dogLooks`: { get, set({ coat, eyes }), on(fn) }), which the whole dog and the
+  close-up head both follow: the head's coat and eyes (models/dogHead.js `tintDogHead`: its coat's vertices by 1 − their
+  bare, its eyes' those nearest the sculpt's eye colour, each the colour × its own shade against the built one, under its
+  groom) take the colour set while the whole dog is shown, and the other way round.
 
 **Tests:** test/humanLabUx.test.js.
 

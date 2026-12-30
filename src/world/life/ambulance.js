@@ -2,38 +2,50 @@ import { buildingIn, entranceFor } from '../gen/city/indoor.js';
 import { sendCar, removeCar } from '../transport/routes/traffic.js';
 import { clockText, holdResident, releaseResident } from './life.js';
 import { addAgent, removeAgent, moveAgent, face, act } from './crowd.js';
+import { RESCUE, bedLow, bedHigh, carriersOf, followCarry, vanSpot, vanBack } from '../../sim/rescueGear.js';
 import ALARM_RULES from '../../files/rules/cityAlarm.json' with { type: 'json' };
 
 /**
- * The ambulance takes the hurt away (WP-GROUPFLOW6, FEAT-449; no three.js). An ambulance called to a danger (life.js
- * alarm: someone hurt, a crash, a fall, a blast; its call to 'ambulance' sends one from the hospital, traffic.js
- * dispatch) no longer only waits at the kerb: there its crew (cityAlarm.json ambulance: crew, in their uniform's
- * colour) get out and run to the hurt, kneel and give first aid (treat s), lift him (lift s), carry him to its back
- * door (the lead in the fireman's carry, the hurt across his shoulders, the other at his side) and load him (putDown s);
- * then it drives to the hospital, lights and siren, where he stays (stay s) before he goes home. The danger's graph
- * told ('loaded': its stage 'taken', ai/groupFlowPresets.js alarmFlow). Nobody to carry (the player, a soldier of the
- * world, or the hurt already gone): they treat at the spot, back in, back to the hospital.
+ * The ambulance takes the hurt away (WP-GROUPFLOW6, FEAT-449; the stretcher FEAT-467 WP-RESCUEGEAR; no three.js). An
+ * ambulance called to a danger (life.js alarm: someone hurt, a crash, a fall, a blast; its call to 'ambulance' sends
+ * one from the hospital, traffic.js dispatch) no longer only waits at the kerb: there its crew (cityAlarm.json
+ * ambulance: crew, in their uniform's colour) get out, slide the stretcher out of its back (rescueGear.json carry
+ * slideOut s) and carry it to the hurt between them, put it down beside him (lower s), kneel and give first aid (treat
+ * s), lift him across onto it (transfer s), step to its ends and lift it (lift s), carry it to the back door with the
+ * load shared, the head end first (the clips stretcherHead / stretcherFoot), and slide it in onto the van's floor (load
+ * s), where he lies on it; then it drives to the hospital, lights and siren, where he stays (stay s) before he goes
+ * home. The danger's graph told ('loaded': its stage 'taken', ai/groupFlowPresets.js alarmFlow). Nobody to carry (the
+ * player, a soldier of the world, or the hurt already gone): they treat at the spot and carry the empty stretcher back
+ * (the state 'back').
+ *
+ * The stretcher (J.st): { p: [x, z] its centre, yaw (its +z its head end), h (its canvas' height above the ground),
+ * carried, inVan } drawn by render/rescueGear.js (the library's props/rescue/stretcher; sim/rescueGear.js its
+ * geometry). The hurt on it: his root at its centre, turned as he lay (his head to the end he lay toward), the clips
+ * liftedOnto, onStretcherLow, stretcherRaised and onStretcher raising him to its canvas.
  *
  * The hurt: a resident held down where he fell (hurtResident: ctl 'hurt', the clip 'downed'; an assault's victim, ctl
  * 'victim', police.js), let up after hurtFor s when no ambulance comes.
  *
  * Detail by distance (the user's rule): near the focus (one of the crew or the hurt a person of the world, crowd.js
- * CROWD.nearR) the crew walk and run there by crowd.js moveAgent, with the clips (firstAid, liftCasualty / lifted,
- * fireCarry / carried, putDownCasualty / setDown); further off they are where they are going at once (the same
- * stages and times, nothing walked).
+ * CROWD.nearR) the crew walk and run there by crowd.js moveAgent, with the clips; further off they are where they are
+ * going at once (the same stages and times, nothing walked).
  *
  *   startAmbulance(city, I, car)   (life.js call, the ambulance dispatched to danger I)
  *   stepAmbulances(city, dtc)      (life.js advanceCity, each step)
  *   hurtResident(city, r, o)       r down where he is (o: { p, yaw, why })
  *
  * Events: 'ambulanceThere', 'ambulanceLoaded', 'hospital' (world.events and city.events). city.ambulances: the jobs
- * { id, I, car, crew, patient, state: 'drive' | 'toPatient' | 'treat' | 'lift' | 'carry' | 'load' | 'back' |
- * 'toHospital' | 'done', t }.
+ * { id, I, car, crew, patient, st, state: 'drive' | 'fetch' | 'toPatient' | 'lower' | 'toTreat' | 'treat' | 'transfer' |
+ * 'lift' | 'carry' | 'load' | 'back' | 'toHospital' | 'done', t }.
  */
 // (its numbers in src/files/rules/cityAlarm.json alarm.ambulance; a copy: a test may change one)
 export const AMBULANCE = JSON.parse(JSON.stringify(ALARM_RULES.alarm.ambulance));
+// (the stretcher's and the carry's: src/files/rules/rescueGear.json carry)
+const CARRY = RESCUE.carry;
 const NAMES = ['Aerts', 'Janssens', 'Leclercq', 'Bakker', 'Meijer', 'Simon', 'Laurent', 'De Smet', 'Hermans', 'Pauwels'];
 const hyp = Math.hypot;
+const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 function pushEvent(city, ev) {
   const w = city.sim?.world;
@@ -60,7 +72,7 @@ export function hurtResident(city, r, o = {}) {
 /** The ambulance `car` sent to danger I: its job (its crew out there, the hurt carried and taken to the hospital). */
 export function startAmbulance(city, I, car) {
   if (!car) return null;
-  const J = { id: (city.ambN = (city.ambN ?? 0) + 1), I, car, crew: [], patient: null, state: 'drive', t0: city.t, t: city.t, spot: I.p.slice() };
+  const J = { id: (city.ambN = (city.ambN ?? 0) + 1), I, car, crew: [], patient: null, st: null, state: 'drive', t0: city.t, t: city.t, spot: I.p.slice() };
   car.ambulance = J;
   car.siren = true;
   // (traffic.js: an emergency car there calls its onArrive; it would wait 900 s and go back: the crew's job instead)
@@ -69,7 +81,7 @@ export function startAmbulance(city, I, car) {
   return J;
 }
 
-/** There: the crew out beside it; whom they will carry (the hurt still lying there). */
+/** There: the crew out beside it; whom they will carry (the hurt still lying there); the stretcher in its back. */
 function arrive(city, J) {
   if (J.state !== 'drive') return;
   const c = J.car, t = city.t;
@@ -90,7 +102,8 @@ function arrive(city, J) {
     });
     J.crew.push(a);
   }
-  J.state = 'toPatient';
+  J.st = { p: vanSpot(c), yaw: c.yaw, h: CARRY.floorY, carried: false, inVan: true };
+  J.state = 'fetch';
   J.t = t;
   pushEvent(city, { type: 'ambulanceThere', pos: J.spot.slice(), danger: J.I.kind, hurt: J.patient?.name ?? null, name: `the ambulance at the ${J.I.kind === 'hurt' ? 'hurt' : J.I.kind}` });
 }
@@ -110,9 +123,67 @@ function go(a, g, speed, reach, dt, near) {
   if (!a.act) a.anim = 'idle';
   return true;
 }
-/** The ambulance's back door (where they load): backDoor m behind its middle. */
-function backDoor(c) {
-  return [c.x - Math.sin(c.yaw) * AMBULANCE.backDoor, c.z - Math.cos(c.yaw) * AMBULANCE.backDoor];
+/** An agent put at [x, z] by the code (the foot man after the head man), walking at `pace` m/s when he moved. */
+function put(a, q, yaw, dt) {
+  const d = hyp(q[0] - a.p[0], q[1] - a.p[2]);
+  a.p[0] = q[0];
+  a.p[2] = q[1];
+  a.yaw = yaw;
+  a.pace = dt > 0 && d > 1e-4 ? d / dt : 0;
+}
+
+/** The stretcher's centre drawn out of the van's back: the foot man behind its foot end, backStop m clear of the van. */
+function outOfVan(c) {
+  const d = CARRY.rear + CARRY.backStop + CARRY.footReach + RESCUE.stretcher.len / 2;
+  return [c.x - Math.sin(c.yaw) * d, c.z - Math.cos(c.yaw) * d];
+}
+
+/**
+ * Carrying the stretcher: the head man (crew[0]) on to g [x, z], the foot man (crew[1]) after him, the stretcher between
+ * them at the carry's height, the hurt on it; the others beside. True when the head man is there.
+ */
+function carryTo(city, J, g, dt, near) {
+  const [head, foot, ...others] = J.crew;
+  const st = J.st;
+  const x0 = head.p[0], z0 = head.p[2];
+  const there = go(head, g, CARRY.walk, 0.4, dt, near);
+  head.anim = 'stretcherHead';
+  head.pace = dt > 0 ? hyp(head.p[0] - x0, head.p[2] - z0) / dt : 0;
+  if (foot) {
+    const F = followCarry([head.p[0], head.p[2]], [foot.p[0], foot.p[2]]);
+    put(foot, F.foot, F.yaw, dt);
+    foot.anim = 'stretcherFoot';
+    st.p = F.p;
+    st.yaw = F.yaw;
+    if (!near || head.pace < 1e-3) head.yaw = F.yaw;
+  } else {
+    st.p = [head.p[0] - Math.sin(head.yaw) * (RESCUE.stretcher.len / 2 + CARRY.headReach), head.p[2] - Math.cos(head.yaw) * (RESCUE.stretcher.len / 2 + CARRY.headReach)];
+    st.yaw = head.yaw;
+  }
+  st.h = bedHigh();
+  st.carried = true;
+  st.inVan = false;
+  onStretcher(J, 'onStretcher');
+  others.forEach((a, k) => go(a, [head.p[0] + Math.cos(head.yaw) * AMBULANCE.beside * (k % 2 ? -1 : 1), head.p[2] - Math.sin(head.yaw) * AMBULANCE.beside * (k % 2 ? -1 : 1)], CARRY.walk, 0.3, dt, near));
+  return there;
+}
+
+/** The hurt lying on the stretcher (his root at its centre, turned as he lay on it), in clip `anim`. */
+function onStretcher(J, anim) {
+  const pl = J.patient?.cur?.place;
+  if (!pl || !J.onSt) return;
+  pl.p[0] = J.st.p[0];
+  pl.p[2] = J.st.p[1];
+  pl.yaw = J.st.yaw + J.pRel;
+  if (anim) pl.anim = anim;
+}
+
+/** Sliding the stretcher (its centre from a to b, its yaw from y0 to y1, its height h0 to h1) at u of the way. */
+function slide(st, a, b, y0, y1, h0, h1, u) {
+  const e = sm(u);
+  st.p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+  st.yaw = y0 + angTo(y0, y1) * e;
+  st.h = h0 + (h1 - h0) * e;
 }
 
 export function stepAmbulances(city, dtc) {
@@ -149,23 +220,90 @@ function stepJob(city, J, dt) {
   const near = nearOf(J);
   const P = J.patient;
   const pl = P?.cur?.place;
+  const [head, foot] = J.crew;
+  for (const a of J.crew) a.pace = 0;
   switch (J.state) {
     case 'drive':
       if (t - J.t0 > A.giveUp) finish(city, J);
       return;
-    case 'toPatient': {
+    case 'fetch': {
+      // to the back; the foot man draws the stretcher out (its foot end first), the head man takes its far end
+      const out = outOfVan(c);
+      const yaw = c.yaw + Math.PI;
+      const C2 = carriersOf({ p: out, yaw });
+      if (!J.slideT) {
+        let all = true;
+        if (head && !go(head, C2.head, A.walk, 0.3, dt, near)) all = false;
+        if (foot && !go(foot, C2.foot, A.walk, 0.3, dt, near)) all = false;
+        if (all || t - J.t > A.stuck) {
+          J.slideT = t;
+          if (foot) face(foot, c.x, c.z);
+          if (head) head.yaw = yaw;
+        }
+        return;
+      }
+      const u = (t - J.slideT) / CARRY.slideOut;
+      slide(J.st, vanSpot(c), out, c.yaw, c.yaw, CARRY.floorY, bedHigh(), u);
+      if (u < 1) return;
+      J.st.yaw = yaw;
+      J.st.inVan = false;
+      J.st.carried = true;
+      J.slideT = null;
+      // (the hurt's end: the stretcher put down beside him, along him, its head end the nearer to the way they came)
       const p = spotOf(J);
+      const ly = pl?.yaw ?? c.yaw;
+      const side = [Math.cos(ly), -Math.sin(ly)];
+      const at = [p[0] + side[0] * CARRY.beside, p[2] + side[1] * CARRY.beside];
+      const come = Math.atan2(at[0] - out[0], at[1] - out[1]);
+      // (his head to its +z: lying, his head is to his own −z)
+      const yHead = ly + Math.PI;
+      const sy = Math.abs(angTo(come, yHead)) <= Math.PI / 2 ? yHead : ly;
+      J.down = { p: at, yaw: sy };
+      J.pRel = pl ? angTo(sy, ly) : Math.PI;
+      J.state = 'toPatient';
+      J.t = t;
+      return;
+    }
+    case 'toPatient': {
+      const D = J.down;
+      const there = carryTo(city, J, carriersOf(D).head, dt, near);
+      if (there || t - J.t > A.stuck) {
+        // (put down where it goes: the two at its ends)
+        J.st.p = D.p.slice();
+        J.st.yaw = D.yaw;
+        const C2 = carriersOf(D);
+        if (head) put(head, C2.head, D.yaw, 0);
+        if (foot) put(foot, C2.foot, D.yaw, 0);
+        J.state = 'lower';
+        J.t = t;
+        if (head) act(head, 'stretcherLowerHead', t, CARRY.lower);
+        if (foot) act(foot, 'stretcherLowerFoot', t, CARRY.lower);
+      }
+      return;
+    }
+    case 'lower': {
+      J.st.h = bedHigh() + (bedLow() - bedHigh()) * sm((t - J.t) / CARRY.lower);
+      if (t - J.t < CARRY.lower) return;
+      J.st.h = bedLow();
+      J.st.carried = false;
+      // (by the hurt: kneeling on his other side, facing him and the stretcher beyond)
+      const p = spotOf(J);
+      J.state = 'toTreat';
+      J.t = t;
+      J.kneel = kneelSpots(J, p);
+      return;
+    }
+    case 'toTreat': {
       let all = true;
       J.crew.forEach((a, k) => {
-        const s = k % 2 ? -1 : 1;
-        if (!go(a, [p[0] + s * A.reach, p[2] + (k > 1 ? A.reach : 0)], A.run, 0.3, dt, near)) all = false;
+        if (!go(a, J.kneel[k % J.kneel.length], A.walk, 0.3, dt, near)) all = false;
       });
       if (all || t - J.t > A.stuck) {
         J.state = 'treat';
         J.t = t;
         J.treatFor = A.treat[0] + city.rand() * A.treat[1];
         for (const a of J.crew) {
-          face(a, p[0], p[2]);
+          face(a, J.st.p[0], J.st.p[1]);
           act(a, 'firstAid', t, J.treatFor);
         }
       }
@@ -177,47 +315,73 @@ function stepJob(city, J, dt) {
       if (!P || P.ctl !== 'patient') {
         J.patient = null;
         J.state = 'back';
+        J.st.carried = true;
+        J.st.h = bedHigh();
         return;
       }
-      J.state = 'lift';
-      act(J.crew[0], 'liftCasualty', t, A.lift);
-      if (pl) pl.anim = 'lifted';
+      J.state = 'transfer';
+      J.from = [pl.p[0], pl.p[2]];
+      for (const a of J.crew) act(a, 'stretcherTransfer', t, CARRY.transfer);
+      if (pl) pl.anim = 'liftedOnto';
       return;
     }
-    case 'lift':
-      if (t - J.t < A.lift) return;
+    case 'transfer': {
+      // (his root across onto it in the middle of the lift: rescueGear.json clips.slide; his height the clip's)
+      const [s0, s1] = RESCUE.clips.slide;
+      const u = sm(((t - J.t) / CARRY.transfer - s0) / (s1 - s0));
+      if (pl) {
+        pl.p[0] = J.from[0] + (J.st.p[0] - J.from[0]) * u;
+        pl.p[2] = J.from[1] + (J.st.p[1] - J.from[1]) * u;
+      }
+      if (t - J.t < CARRY.transfer) return;
+      J.onSt = true;
+      onStretcher(J, 'onStretcherLow');
+      J.state = 'lift';
+      J.t = t;
+      J.liftT = null;
+      return;
+    }
+    case 'lift': {
+      // to its ends, then up both together
+      const C2 = carriersOf(J.st);
+      if (J.liftT == null) {
+        let all = true;
+        if (head && !go(head, C2.head, A.walk, 0.3, dt, near)) all = false;
+        if (foot && !go(foot, C2.foot, A.walk, 0.3, dt, near)) all = false;
+        if (all || t - J.t > CARRY.ends) {
+          J.liftT = t;
+          if (head) put(head, C2.head, J.st.yaw, 0);
+          if (foot) put(foot, C2.foot, J.st.yaw, 0);
+          if (head) act(head, 'stretcherLiftHead', t, CARRY.lift);
+          if (foot) act(foot, 'stretcherLiftFoot', t, CARRY.lift);
+          onStretcher(J, 'stretcherRaised');
+        }
+        return;
+      }
+      J.st.h = bedLow() + (bedHigh() - bedLow()) * sm((t - J.liftT) / CARRY.lift);
+      if (t - J.liftT < CARRY.lift) return;
+      J.st.h = bedHigh();
+      J.st.carried = true;
+      onStretcher(J, 'onStretcher');
       J.state = 'carry';
       J.t = t;
       return;
+    }
     case 'carry': {
-      const [lead, ...others] = J.crew;
-      const there = go(lead, backDoor(c), A.walk, 0.5, dt, near);
-      lead.anim = 'fireCarry';
-      // (the hurt across his shoulders: his root rides on the carrier's, turned across, as ai/retreat.js's)
-      if (pl) {
-        pl.p[0] = lead.p[0];
-        pl.p[2] = lead.p[2];
-        pl.yaw = lead.yaw + Math.PI / 2;
-        pl.anim = 'carried';
-      }
-      others.forEach((a, k) => go(a, [lead.p[0] + Math.cos(lead.yaw) * A.beside * (k % 2 ? -1 : 1), lead.p[2] - Math.sin(lead.yaw) * A.beside * (k % 2 ? -1 : 1)], A.walk, 0.3, dt, near));
-      if (there || t - J.t > A.stuck) {
+      if (carryTo(city, J, vanBack(c), dt, near) || t - J.t > A.stuck) {
         J.state = 'load';
         J.t = t;
-        face(lead, c.x, c.z);
-        act(lead, 'putDownCasualty', t, A.putDown);
-        if (pl) pl.anim = 'setDown';
+        J.loadFrom = { p: J.st.p.slice(), yaw: J.st.yaw };
+        if (pl) pl.anim = 'onStretcher';
       }
       return;
     }
     case 'load': {
-      if (t - J.t < A.putDown) return;
-      // (in the back: out of sight)
-      if (pl) {
-        pl.kind = 'in';
-        pl.bi = -1;
-        pl.anim = 'idle';
-      }
+      loadStep(city, J, dt, near, J.t);
+      if (t - J.t < CARRY.load) return;
+      J.st.inVan = true;
+      J.st.carried = false;
+      onStretcher(J, 'onStretcher');
       board(city, J);
       J.I.flowEvents ??= [];
       if (J.I.flow) J.I.flowEvents.push({ type: 'loaded' });
@@ -226,13 +390,19 @@ function stepJob(city, J, dt) {
       return;
     }
     case 'back': {
-      const sd = A.side;
-      let all = true;
-      J.crew.forEach((a, k) => {
-        const s = k % 2 ? -1 : 1;
-        if (!go(a, [c.x + Math.cos(c.yaw) * sd * s, c.z - Math.sin(c.yaw) * sd * s], A.walk, 0.5, dt, near)) all = false;
-      });
-      if (all || t - J.t > A.stuck) board(city, J);
+      // (nobody to carry: the empty stretcher back to its van and in)
+      if (!J.loadFrom) {
+        if (carryTo(city, J, vanBack(c), dt, near) || t - J.t > A.stuck) {
+          J.loadFrom = { p: J.st.p.slice(), yaw: J.st.yaw };
+          J.loadT = t;
+        }
+        return;
+      }
+      loadStep(city, J, dt, near, J.loadT);
+      if (t - J.loadT < CARRY.load) return;
+      J.st.inVan = true;
+      J.st.carried = false;
+      board(city, J);
       return;
     }
     case 'toHospital':
@@ -241,11 +411,50 @@ function stepJob(city, J, dt) {
         a.p[2] = c.z;
         a.yaw = c.yaw;
       }
-      if (pl) {
-        pl.p[0] = c.x;
-        pl.p[2] = c.z;
+      // (the stretcher on its floor, he on it)
+      if (J.st) {
+        J.st.p = vanSpot(c);
+        J.st.yaw = c.yaw;
       }
+      onStretcher(J, null);
       if (t - J.t > A.giveUp) atHospital(city, J);
+  }
+}
+
+/** Where the crew kneel by the hurt at p: on his side away from the stretcher, by his chest and his hips. */
+function kneelSpots(J, p) {
+  const sx = J.st.p[0] - p[0], sz = J.st.p[1] - p[2];
+  const d = hyp(sx, sz) || 1;
+  const ux = sx / d, uz = sz / d;
+  const ax = Math.sin(J.st.yaw), az = Math.cos(J.st.yaw);
+  const k = RESCUE.carry.kneel;
+  return RESCUE.carry.kneelAt.map((s) => [p[0] - ux * k + ax * s, p[2] - uz * k + az * s]);
+}
+
+/** Into the van: the head man aside, the stretcher slid in onto its floor (its head end first), the foot man pushing it. */
+function loadStep(city, J, dt, near, t0) {
+  const c = J.car, t = city.t;
+  const [head, foot] = J.crew;
+  const u = (t - t0) / CARRY.load;
+  const F = J.loadFrom;
+  slide(J.st, F.p, vanSpot(c), F.yaw, c.yaw, bedHigh(), CARRY.floorY, u);
+  onStretcher(J, null);
+  if (head) {
+    const b = vanBack(c);
+    const s = [Math.cos(c.yaw), -Math.sin(c.yaw)];
+    go(head, [b[0] + s[0] * CARRY.aside, b[1] + s[1] * CARRY.aside], AMBULANCE.walk, 0.3, dt, near);
+    if (!head.goal) face(head, J.st.p[0], J.st.p[1]);
+  }
+  if (foot) {
+    // (behind its foot end until it reaches the back door)
+    const C2 = carriersOf(J.st);
+    const back = CARRY.rear + CARRY.footReach + CARRY.backStop;
+    const lim = [c.x - Math.sin(c.yaw) * back, c.z - Math.cos(c.yaw) * back];
+    const along = (q) => (q[0] - c.x) * Math.sin(c.yaw) + (q[1] - c.z) * Math.cos(c.yaw);
+    const q = along(C2.foot) > along(lim) ? lim : C2.foot;
+    put(foot, q, c.yaw, dt);
+    foot.anim = 'stretcherFoot';
+    if (!(foot.pace > 0)) foot.anim = 'idle';
   }
 }
 
@@ -256,6 +465,7 @@ function board(city, J) {
     a.inCar = J;
     a.goal = null;
     a.act = null;
+    a.pace = 0;
   }
   J.state = 'toHospital';
   J.t = city.t;
@@ -290,4 +500,5 @@ function finish(city, J) {
   J.crew = [];
   if (city.cars.includes(J.car)) removeCar(city, J.car);
   J.state = 'done';
+  J.st = null;
 }

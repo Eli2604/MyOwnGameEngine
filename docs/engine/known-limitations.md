@@ -170,8 +170,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The short coat has no direction of its own** (WP-FURCLOSE3, render/furClose.js): where the fur is short the close rung's
   grain is a smooth noise, the same every way (no streaks along the coat's lie), and it follows the surface only through
   the shells; between `fur.json` `short.len[0]` and `len[1]` its patches and the round strands' meet along a smooth
-  noise's edge. The nose leather is the dogs' (render/dogs.js `noseLeather`): the cats', the big cats' and the small
-  animals' noses keep their plain material, and its pebbled maps are the tiers' with the PBR maps on leather.
+  noise's edge. The nose leather's pebbled maps are the tiers' with the PBR maps on leather (render/noseLeather.js: the
+  dogs', cats', big cats' and small animals'); the hoofed beasts', the fox's and the birds' noses and beaks keep their plain
+  material. A parted creature's nose is the front-most plain part of its head (WP-ANIMALTOOLS): a figure whose nose is not
+  its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
+  `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
+  a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
@@ -225,7 +229,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   a dog's and a big cat's paw is one rounded mesh, not toes; its front skinned to the toe bones bends and spreads as
   a whole, the pads and the claws are not shapes of their own (a cat's claws out are its paw's front turned down). The
   dog's dewclaw has no shape on the leg's mesh: its bones are posed, nothing follows them.
-- **A horse's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
+- **A cloven hoof moves as one** (WP-ANIMALTOOLS): the deer's, cattle's, sheep's, goats' and boars' hooves take the
+  horse's digit (`horse.rig.json` horse: the pastern and the coffin joint a leg, scaled by its cannon); their two claws
+  are one shape on the coffin bone and do not part under the weight, and their dewclaws are not posed.
+- **A hoofed beast's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
   gait and the planted-hoof fit; turning it under the load would slide the planted hoof. The pastern and the coffin
   joint flex through the stance and the hoof is turned back level, the cannon is not lowered.
 - **A bird's minor wing digit has no vertices of its own** (WP-CREATUREDIGITS): the hand panel has no shape for it; it is
@@ -459,8 +466,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   on the main thread the first time the bare body is made in a browser; kept in the figure cache after.
 - **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
   group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
-  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
-  person's only (an animal's head or paws: its tabs as before).
+  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. An animal's
+  close-ups (WP-ANIMALTOOLS: its head, body, front and hind paws) are framed at its bones by name: a creature, a vehicle or
+  a plant has none, and a bird's or a snake's paws frame the bones it has of those names (none: nothing to frame). Both
+  paws' regions show every leg's rows (their names do not say front or hind by their start). A close-up frames its region
+  from the bones' places when it is picked (WP-ANIMALFIX): a clip played after moves the head or paws out of the middle
+  (pick the region again), and the workbench's left pane over the stage is not allowed for (the region framed in the
+  middle of the whole canvas).
 - **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
@@ -538,10 +550,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   bins (sim.addTorch where the world has its air; the 'fire' event either way).
 - **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`: the fire brigade, the police,
   an ambulance): a `call` act for another service is ignored.
-- **The ambulance's crew carry the hurt over the shoulder, not on a stretcher** (WP-GROUPFLOW6; world/life/ambulance.js):
-  the rig has no stretcher prop nor a two-man carry clip, so the lead carries him in the fireman's carry (the clips
-  `liftCasualty` / `lifted`, `fireCarry` / `carried`, `putDownCasualty` / `setDown`, as the squads' retreat) with
-  the other at his side; the back doors do not open, he is put out of sight as he is set down. Only a resident is
+- **The ambulance's stretcher slides through its closed back doors** (WP-GROUPFLOW6, WP-RESCUEGEAR; world/life/ambulance.js):
+  the van's back doors do not open; the stretcher slides in and out through them, and the hurt lies on it on the
+  van's floor, drawn there (seen through its windows, if at all). The stretcher's head end is the end nearer the way
+  the crew came: the hurt lies on it as he lay (his head to the end it was nearer), so now and then he is carried
+  feet first and loaded so. He is lifted across by the two kneeling (no log roll, no scoop stretcher, no wheeled
+  trolley). The foot man is placed on the head man's way (a towed trailer's), not walked round what is in it: at a
+  corner he can cut across a car or a building's edge. With nobody to carry, the empty stretcher is picked up at once
+  (no lift clip). Far from the focus the stretcher is where they are (the same stages and times). Only a resident is
   carried away (someone hurt in an assault, a crash's driver, a resident who fell): the player, a soldier or guard of
   the world and a crash's car the player drove are treated on the spot and left there. The hospital is a door (the
   patient out of sight inside for cityAlarm.json `ambulance.stay` s), not a ward. Far from the focus the crew are where
@@ -638,8 +654,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   his gaze does not turn to them. (WP-HUMANLABUX)
 - **human.html's dog: two models**: the moods, eye and coat colours are shown on the game's whole dog (render/dogs.js); the
   skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
-  its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
-  man. (WP-HUMANLABUX)
+  its groom is open. Their coat and eye colours are one (ui/humanLabCreature.js `dogLooks`, WP-ANIMALTOOLS); the head's
+  eyes are the vertices nearest the sculpt's eye colour, so a vertex blended between the eye and its lid takes the nearer.
+  The moods are the whole dog's only. The hands, body and feet panes still act on the hidden man. (WP-HUMANLABUX)
 - **A crowd person's hair class is set with his looks**: a change of quality tier while he stands there changes his
   distance limits (paintNear, cardsNear) at once, but which share of the crowd keeps its drawn face and body zones changes
   only when his looks are set again (a new figure, a scene loaded). (WP-CROWDHAIR)
@@ -728,10 +745,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Animal tack (FEAT-461)
 
-- **The rider's hands are an estimate**: the reins' middle is pinned to a point above the withers (animalTack.json
-  `anchors.horse.hands`), not to the rider's posed hands. (WP-TACK)
-- **A led horse**: a horse following its handler keeps its reins on its neck; only a dog's lead goes to a hand.
-  (WP-TACK)
+- **The hands do not close on the line**: the lead and each rein are pinned to the hand's grip point (the wrist and
+  `hand.posed.grip` m on along the forearm), not held by posed fingers; the handler's walk clip swings his arm as it
+  would empty-handed, and the rider's clip does not answer a pull on the reins (nor the horse). (WP-TACKREINS)
+- **The rider's and the handler's posed hands at the close rung only** (`hand.posed.rung`); further off, and for the old
+  plain guards and the far crowd's stand-ins, the reins go to the fixed point above the withers and a lead to the
+  rules' hand estimate. (WP-TACKREINS, detail by distance)
+- **A placed dog's handler and post**: a Dog with a leash and no squad is taken by the nearest man of its side among
+  the simulation's men (`world.enemies`), never by you; at its first look with no one near it is tied to another
+  creature's tie post or one in `world.tiePosts`, not to a fence, a hitching rail or a tree. (WP-TACKREINS)
 - **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
@@ -774,9 +796,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Street kit (FEAT-412)
 
-- **No hose is drawn**: a fire engine called to a fire stops beside the hydrant nearest it (within `hydrants.reach`
-  of src/files/rules/streetKit.json) and knows it (`c.hydrant`, `c.hose` m), but no crew couples a hose to it and
-  none is laid to the fire; the fire is not put out by it. (WP-STREETKIT)
+- **The fire crew's hose and water are simple** (WP-RESCUEGEAR; world/life/fireCrew.js, src/files/rules/rescueGear.json):
+  one hose an engine, from the hydrant's side outlet straight to the nozzle (no supply line from the hydrant to the
+  engine's pump, no dividing breeching, no second line); while it is being walked out it is its plain path, and only
+  once charged, near the focus, a line of the line simulation (it does not stiffen nor kink with the pressure; it
+  lies on the ground and is pushed by bodies, not by cars, and goes through walls). The water is aimed at the
+  danger's point, not at what burns; the world's fire is put out by a douse there every `water.every` s
+  (`sim.douse`, radius `water.radius`) and its torches (a riot's car or bin) at the knock-down, the drops drawn only
+  near the eye. From the engine's own tank the water lasts `water.tank` / `water.flow` s; if that is under
+  `water.knockDown` the fire is left burning (no second engine, no refill: 'tankEmpty'). A riot's burnt car keeps its
+  mark (`car.burning`). (WP-STREETKIT, WP-RESCUEGEAR)
 - **A driver reads the road's limit, not the sign he passed**: every road has its own limit and a sign stands wherever
   it changes, so the two agree; a road whose limit changes along it is not possible. (WP-STREETKIT)
 - **The signs stand on the city's own streets only**: the terrain's drawn roads (the editor's road tools) have a
