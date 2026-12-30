@@ -23,7 +23,29 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   material's opacity; where one does not, the skin steps from whole to hidden at anatomy.json xray.hideAt. The skin's
   SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
   checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
+- **No anatomy data for animals** (WP-ANATOMY2): BodyParts3D is one human body, and no permissive (CC0 or CC BY)
+  skeleton and muscle set for the game's dogs and animals is known. A creature's anatomy view (the Rig's stand-in, the
+  Objects editor's creature object) keeps its skin and the x-ray, which fade its own meshes the same way; its Muscles
+  and Skeleton boxes are off and its note says so (anatomy.json `species.noData`). Its Frame list frames it whole
+  only (its meshes' box: a creature has no rig bones named like a person's). See
+  [the anatomy view](people/anatomy-view.md#limits).
+- **The anatomy view's framing is by his bones** (WP-ANATOMY2): his crown, soles and fingers' ends are set from his
+  head, foot and hand joints at the blank person's offsets × his size (anatomy.json `frame`), not from his mesh, so tall
+  hair or a helmet's top can sit just above the whole-body frame (the margin, 8 %, covers most).
 
+- **A figure's first open in a browser builds as before** (WP-SCULPTCACHE): the curvature, skin weights and bare feet are
+  kept in IndexedDB (`fire-figure`, `operator/figureCache.js`) only after they are built once; a private window, a
+  browser that refuses storage or a full quota keeps them for that page only. Still built on every open: the hair's
+  cards and shells (`hairGroom.js`, kept per face mesh in memory), the clothes' drapes (a worker, kept in memory), the
+  close detail (`figureDetail.js` fineSkin) and the ICT head's own processing: they depend on each person's looks and
+  build, so a cache of them would be keyed per person. See [the build kept between opens](people/humans-and-archetypes.md#the-build-kept-between-opens).
+- **A clip is baked when it is first played** (WP-SCULPTCACHE): the operator's ~1300 clips are no longer all baked
+  before the first figure shows, so the first play of a clip costs its bake (a few ms; a burst of new moves, more) in
+  that frame, and a clip first played after the Rig's tuning changed is baked with the new tuning (before, all were
+  baked with the tuning at load).
+- **The figure cache trusts a builder's version.** Its key hashes the builders' own functions and numbers; a change to
+  a helper they call that is outside those (rig.js's `V3`, three.js) needs `v` bumped in `rig.js skinVersion` or
+  `feetSlot` by hand, else an older entry is read for the same inputs. `?figureCache=0` builds afresh for a visit.
 - **The teeth strip's ten slots a row (WebGPU and WebGL).** A molar past the strip's ten slots takes the end slot's
   shade and cannot be marked missing or gold on its own. More slots would need more than the 20 mask bits the
   strip has. See [the painted strip's missing teeth](people/hair-and-faces.md). (The user's question 599, 2026-12-30.)
@@ -213,6 +235,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
+- **An object's own lines are tied where they were drawn, not to its moving parts** (WP-OBJCABLE, models/objectLines.js):
+  each node is a fixed pin of the line solver at its point in the placed copy's frame. A part on a pivot (the frigate's
+  yards braced round, her gaff swung) moves without its lines; a copy moved in Play (a floating ship, a carried object)
+  leaves them behind, so a copy afloat (`sim/shipAfloat.js`) gets none and keeps its mesh only. See
+  [an object's own lines](physics/cables.md#an-objects-own-lines-and-sails-wp-objcable).
+- **A sail's clew and its sheet are held at one point, not pulled by each other** (objectLines.json `sail.clewStrength`):
+  the sheet's end and the sail's clew are both pinned where the sheet is tied, so hauling or easing a sheet does not
+  trim the sail; the cloth fills between its laced head and its held clews. The Objects tool hangs only square sails
+  (four corners under a part); a fore-and-aft sail's corners are typed into the entry (none is drawn by the tool).
+- **The Objects editor shows the mesh's own sails under a cloth sail that stands for them** (objCableTool.js): the cloth
+  is drawn see-through over the object; only a placed copy hides the part it `replaces` (render/statue.js `hideParts`).
+  An object's lines are kept in its frame against its mesh's box when tied: a mesh later grown or cut (its box moved)
+  leaves them where they were.
+- **The library frigate's running rigging is not lines yet** (objects/shipObject.js frigateRigging): her standing rigging
+  (133 lines) and the fore mast's three square sails with their six sheets are; her other sails stay her mesh's (the
+  main, mizzen, staysails, jibs, spanker), and her braces, halyards, lifts, clewlines, buntlines, tacks and ratlines
+  are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
   `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
@@ -238,6 +277,39 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
 
+- **A light's gizmo is at its foot, not at its bulb** (WP-LIGHTUX, editor/lightMarkers.js): the gizmo moves the light's
+  object (its x, z and height above what it stands on); the bulb is its *Height* above that, joined by the stem. Set
+  the bulb's height in Properties, or place it with *the point clicked*.
+- **A light's kind changes when let go, not live** (editor/lightPanel.js): omni and directional are different lights of
+  the rig, so the world is built again for it; colour, strength, reach, cone, aim, height and shadow show live.
+- **Aim and cone handles are for the scene's own lights** (`light` objects): a flood light's or a lamp's light is
+  drawn as an icon and selects its object, but is aimed by that object's own settings.
+- **Cameras keep their own drawn pick** (editor/cinemaPanel.js): the light icons' pick is not shared with them; a cable
+  with no voxels still can't be linked by a click (see the Cable tool above).
+- **human.html's studio lights are suns** (models/lightAim.js studioLights): its key and rim are the stage's directional
+  lights, so the panel shows colour, strength, shadow (the key) and aim only; reach, cone and kind would need lights of
+  the page's own, which the editor's one stage does not allow (test/editorStages.test.js). Moving one keeps it aimed at
+  his head; the fill (the sky's hemisphere light) is not a light of the model. Its settings are not saved with the page.
+
+- **A group's behaviour graph runs in the Groups preview only** (WP-GROUPFLOW stage 1, ai/groupFlow.js): a placed group
+  in Play is still run by the world's own AIs (the squad AI, sim/herds.js …), not by its graph, until stage 5 wires the
+  scenes' groups to it. The interpreter is pure and takes any world through its context, so it is ready for the sim.
+- **The graph's moves are the group's, not each member's** (WP-GROUPFLOW): an act moves the whole group (the leader to
+  the point, the others in their places behind him, or all fleeing together); a member does not act on his own, and
+  *play an order* only marks whom it takes (ai/orders.js `pickMembers`: `task`), it does not run the order's steps.
+- **The arena's way round is planned on a 1 m grid round the origin** (groupFlow.json `arena.grid`: 120 m across, at
+  most 24 members planning their own way in a step, again every second): a gap narrower than a cell and the body's
+  pad is shut, a member past the grid's edge goes straight, and the others beyond the planners slide along what is in
+  their way. A follower whose place falls inside a wall waits at its side.
+- **A vault in the arena is the man's vault clip played in place** (groupFlow.json `arena.vault.anim`): his feet are not
+  fitted to the wall (the parkour's `trav` is not set) and a dog's body is lifted on a sine over it; flying birds and
+  fish pass over everything.
+- **The arena is flat and 2D** (ai/groupArena.js): an obstacle is a box on the ground; seeing is blocked by one taller
+  than the eye (1.5 m) whatever its height, a fire is a circle that burns nothing and does not spread.
+- **The city's graph (the riot) is shown, not run by the city** (ai/groupFlowPresets.js): it is made from riot.json's
+  numbers and riot.js's phases and checked against them (test/groupFlow.test.js), but riot.js still runs its own state
+  machine; a change to the copied graph changes the group's preview, not the city's riots.
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
@@ -256,6 +328,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
   file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
   file written), till ↺ Built-in.
+- **A duplicate keeps what its library keeps (WP-DUPLICATE).** ⧉ Duplicate copies every field of the item, those its
+  library does not know yet too (files/duplicate.js `keepUnknown`), but the library saves through its own normalizer
+  (ai/agents.js `normalizeAgent`, ai/groups.js `normalizeGroup`, models/modelLibrary.js `normalizeEntry`): a field
+  that normalizer drops (a group's `behaviour.graph`, an object's lines, until their packages add them) is on the copy
+  in memory but not kept once saved, as it is not kept on the original either. See
+  [Duplicate](editor/projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate).
+- **A duplicated object's rig file is not copied (WP-DUPLICATE).** The copy's entry keeps its `rig` (the skeleton fitted,
+  how it moves) and its clips, but a rig file of the Rig's that names the original (rig/rigFiles.js `rigsOfObject`)
+  still names the original: 📦 Objects' *Save rig file* on the copy makes its own. A rig file is the project's, by name;
+  copying it would add a file the project's index does not list.
+- **The assistant's `duplicate` copies an object without its library pieces (WP-DUPLICATE).** It goes through the
+  object's file (its entry and files), as Export and Import do; the pieces made library objects of their own (its
+  `children`) are copied by the editor's ⧉ Duplicate only. It copies agents, groups and objects, not scenes (File ›
+  ⧉ Duplicate… does: a scene's copy opens it, which the assistant's preview cannot undo as one library step).
+- **Ctrl+Z takes a duplicate back only while the copy is as made (WP-DUPLICATE).** Once the copy is edited Ctrl+Z is the
+  module's own undo; undoing those edits back to the copy as made makes Ctrl+Z take the copy back again. An agent the
+  Rig re-saves on open in another form (an old save read anew) is no longer "as made": delete it with 🗑 instead.
+  A scene's duplicate undone opens the scene it was made from again, which empties the scene's redo.
 
 - **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
 - **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)
@@ -282,6 +372,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (WP-SHADERCACHE)
 - **`?shaderStats=1` measures WebGL only**: on the WebGPU path the texts (WGSL) are not hashed or compared. Its kept table
   replaces the last load's, so two loads of different scenes compare as mostly `new`. (WP-SHADERCACHE)
+- **human.html's bare feet keep his looks' own shoes**: the Feet pane takes off his outfit's shoes (its cloth garments of slot
+  feet, the painted ones far off); clothes his looks carry of their own (`&dress=gym`, a person's own cloth) win over the outfit
+  and keep theirs. The kit's footwear objects (sandals, climbing shoes, riding boots) are fitted on his legs as the Rig's.
+  (WP-HUMANLABUX)
+- **human.html's face answer is a made-up meeting**: "His face answers" shows the expression the game's rules give
+  (faceAnswer.json), at least humanLabUx.json `answer.minShown` so it is seen on the bench; nobody is placed in the view and
+  his gaze does not turn to them. (WP-HUMANLABUX)
+- **human.html's dog: two models**: the moods, eye and coat colours are shown on the game's whole dog (render/dogs.js); the
+  skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
+  its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
+  man. (WP-HUMANLABUX)
 
 ## Age and skin (FEAT-455)
 

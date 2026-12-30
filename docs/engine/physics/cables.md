@@ -16,14 +16,15 @@ the shared shape the plan targets; they are marked **planned** and are not in th
 Main files: `models/cableData.js` (pure normalization, shared with scene files), `models/cable.js`
 (the model, `cableObject`, `cableObjectFromStrands`, `compileCableLines`), `models/cableCommands.js`
 (the shared cable commands), `files/sceneFile.js` (save and load normalization),
-`editor/cableTool.js`, `editor/assistantSceneTools.js` (`scenePlans.createCable`, `editCable`,
+`editor/cableTool.js`, `models/cablePick.js` (the picking both cable tools share), `editor/assistantSceneTools.js` (`scenePlans.createCable`, `editCable`,
 `addPathNodes`, `addHook`, `removeHook`, `splitCable`, `importBlenderCables`),
 `editor/assistantTools.js` (the same tools in the `scene` group; `addCable` is kept as the old name
 of `createCable`), `scripts/mcpFiles.mjs` (`file` -> `data` for `importBlenderCables`),
 `models/voxelizer.js` (`placeObject` gives the model its object), `sim/hangingCloth.js`
 (`addBuiltNets`), `sim/lines.js` (`makeLine`, `setPin`, `addLoad`, `unpin`), `render/ropes.js`
 (tubes and hook markers), `files/rules/cableTool.json` (the editor tool's UI numbers). Tests:
-`test/cable.test.js`, `test/cableUx.test.js` (the editor tool's linking and Properties).
+`test/cable.test.js`, `test/cableUx.test.js` (the editor tool's linking and Properties, the shared core),
+`test/objCable.test.js` (an object's own lines and sails, below).
 
 ## The cable scene object
 
@@ -140,6 +141,10 @@ The editor tool uses the shared helpers in `models/cable.js`; it does not keep i
     `startPlacing` cancels the tool.
   - The node kinds curve, edges and surface stay as options; `setNodeKind`, `setHookType` and
     `setHookLoad` are the tool's API.
+  - The picking is the shared core in `models/cablePick.js` (WP-OBJCABLE), also the Objects editor's 🔌 Lines
+    tool's: `CablePicker` (the path's nodes, the last click, `add`, `removeLast`, `doubleClick(e)`, `summary()`),
+    `isGroundTarget`, `pickKindFor`, `isDoubleClick` and `pickKeyAction` (Esc, Enter, Backspace/Delete).
+    `editor/cableTool.js` re-exports the first three; `tool.nodes` and `tool.lastClick` are the picker's.
   - Its UI numbers are in `src/files/rules/cableTool.json`: the defaults, the sliders' ranges, the
     hover and node colours, the hook markers, the double click's time and distance, and the object
     types counted as ground (`groundTypes`, the terrain).
@@ -173,6 +178,52 @@ The editor tool uses the shared helpers in `models/cable.js`; it does not keep i
   **join** of cables (FEAT-406) as tools that write the same fields.
 - **Hanging cable** tool (FEAT-398): pick one or two objects or points; one anchor leaves the rest of
   the cable free and hanging.
+
+## An object's own lines and sails (WP-OBJCABLE)
+
+A cable can also belong to an object of the 📦 Objects library (FEAT-450, the user's frigate: her hull, masts and yards
+linked through ropes, her sails attached on them). These are not `cable` scene objects: they live on the object's
+entry, in its own frame, and every copy placed in a scene has them.
+
+```json
+"lines": [
+  { "id": "fore.shroud.port.0", "name": "Fore shroud port 0", "kind": "shroud",
+    "nodes": [ { "part": "piece-6", "at": [-5.04, 21.6, 0.32] }, { "part": "piece-3", "at": [-4.3, 9.7, 5.9] } ] },
+  { "id": "foreCourse.sheet.port", "kind": "sheet",
+    "nodes": [ { "sail": "foreCourse", "corner": "footL", "at": [10.91, 13.85, 10.2] }, { "part": "piece-3", "at": [4.25, 12.3, 4.29] } ] }
+],
+"sails": [
+  { "id": "foreCourse", "name": "Fore Course", "part": "piece-7", "replaces": ["Fore sails"],
+    "corners": { "headL": [10.66, 21.9, 8.7], "headR": [10.66, 21.9, -8.7], "footL": [10.91, 13.85, 10.2], "footR": [10.91, 13.85, -10.2] } }
+]
+```
+
+- `lines[k].kind`: `rope`, `stay`, `shroud`, `sheet`, `chain`, `wire` (`files/rules/objectLines.json` `kinds`:
+  each a `LINE_KINDS` rope, `hemp`, `hemp_stay`, `hemp_shroud`, `hemp_sheet`, `chain`, `wire`, with its slack as a
+  share of the path's length and its editor colour). `slack` and `diameter` override the kind's.
+- `nodes[i]`: `{ part, at }`: the piece (`objects/pieces.js` id) it is tied to and the point (object frame); or
+  `{ sail, corner, at }`: tied to a sail's corner, so the line is that sail's sheet.
+- `sails[k]`: four corners; its head (`headL` to `headR`) laced to `part` (its yard), its foot corners its clews;
+  `material` (default `sailcloth`), `spacing`, and `replaces` (mesh parts it stands for).
+- `models/objectLines.js`: `normalizeObjectLines`, `normalizeObjectSails` (called by `normalizeEntry`: an
+  entry without them has no such fields), `newObjectLine`, `sailOnBox` (a sail hung from a part's box),
+  `sailCloth` (the built cloth: its outline, its head's lacing pins, its clews' `sheet` pins), `objectFrameOf`
+  (the editor mesh's frame to the object's), `objectLinesBuilt(entry, scale)` and `embeddedLines`.
+- **Placed** (`models/imported.js` `build`): `objectLinesBuilt` gives `built.lines` (each node a pin at its
+  distance along the line: every end tied where it is) and `built.cloths` (each sail), so `placeObject` hands them to
+  `addBuiltNets` as any model's; the parts a sail `replaces` are hidden by `render/statue.js` (`hideParts`) and left
+  out of the object's voxels. A scene keeps them in its copy of the object only while they are small
+  (`embedMax` characters); else the library's are used.
+- **Distance** (`objectLines.json` `lod`): past `solveWithin` m from the eye the solver does not step them
+  (`sim/lines.js` `stepLines`: `N.solveWithin`); past `stripBeyond` m `render/ropes.js` draws a line as a flat
+  strip facing the eye (`drawStrip`: two triangles a segment, each side) instead of a six-sided tube.
+- **Editor**: the Objects editor's Physics › 🔌 Lines and sails (`objects/objCableTool.js`, see
+  [the Objects editor](../editor/objects-editor.md#-lines-and-sails-wp-objcable-feat-450)).
+- **The frigate** (`ships/ships/frigate`): `objects/shipObject.js` `frigateRigging` turns her layout's standing
+  rigging (`frigateLayout().rigging`: shrouds, futtock shrouds, backstays, stays, bobstays, bowsprit shrouds; 133
+  lines) and the fore mast's three square sails with their six sheets into her entry's lines and sails, each node
+  tied to the part of the mesh's nearest region. The code-made frigate (`models/frigate.js`, drawn by
+  `render/frigate.js`) is unchanged.
 
 ## Agent API
 
@@ -265,6 +316,11 @@ All of these must return the same result shape as `createCable`: `{ summary, gho
   FEAT-403 and FEAT-405.
 
 ## History
+
+WP-OBJCABLE (round 348, FEAT-450, 2026-12-30): the picking became the shared core `models/cablePick.js`; an object's
+own lines and sails (`models/objectLines.js`), the Objects editor's 🔌 Lines tool, every placed copy's on the solver,
+and the library frigate rigged so (`test/objCable.test.js`).
+
 
 [FEAT-394..407 in the plan](../../plans/PLAN.md) (simulation area; added 2026-12-28 from the user's
 cable request). FEAT-394 was built with `models/cable.js`, `editor/cableTool.js`, `addCable` and

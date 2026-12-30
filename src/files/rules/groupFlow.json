@@ -1,0 +1,41 @@
+{
+ "format": "fireSim.groupFlow",
+ "version": 1,
+ "note": "A group's behaviour as a graph and its test arena (WP-GROUPFLOW, FEAT-448; ai/groupFlow.js the format and the interpreter, ai/groupArena.js the arena, editor/groups/flowEditor.js the editor). senses: what a trigger sees and hears when its node gives no range (m; capped by the member's own senses, ai/perception.js), how long a fired node stays lit in the editor's trace (s). arena: the obstacles the palette offers (colour the editor's, size [width, depth] m, h height m; solid: nothing goes through; vault: men and dogs go over it (cost: × a cell's cost on the planner's grid, anim the man's clip while over it, hop the height a dog's body rises); door: a doorway men go through, closed to animals; fire: burning, radius m, fear the distance a member runs from it, cost on the grid within fear), the planner's grid (cell m, its half size m round the origin, nodes at most, replan s, regoal m a goal may move before the way is planned again, at most planners members planning their own way, the rest sliding), how far a body keeps off an obstacle (pad m), the arena's ground size for the editor's view. flow: the editor's layout (the graph's node height px for fit, the arena view's width and height px, the moves' trail: a point every s, at most points), the run's limits (trace lines kept, events kept per stage, waits pending), its acts' defaults (fleeTo m a flee goes when its node says not, arrive m from a move's point where they stand, strike m from an attack's target where they stop, noiseDb a noise's loudness when its node gives no range, orderPriority an order's priority, ai/orders.js), defaults (a new trigger's, condition's or act's value when its form leaves it empty; a new link's when: inStage s).",
+ "senses": {
+  "seenRange": 30,
+  "heardRange": 60,
+  "firingFor": 0.6
+ },
+ "arena": {
+  "kinds": {
+   "wall": { "colour": "#9a8f80", "label": "Wall", "icon": "▭", "size": [6, 0.3], "h": 2.4, "solid": true },
+   "lowWall": { "colour": "#b9a98e", "label": "Low wall (vault)", "icon": "▬", "size": [4, 0.3], "h": 0.95, "vault": true },
+   "door": { "colour": "#7a5a3a", "label": "Door (a doorway)", "icon": "🚪", "size": [1.2, 0.3], "h": 2.1, "door": true },
+   "cover": { "colour": "#6f7b4e", "label": "Cover (crates)", "icon": "▣", "size": [1.6, 0.8], "h": 1.1, "solid": true },
+   "fire": { "colour": "#ff6a1a", "label": "Fire", "icon": "🔥", "size": [1.6, 1.6], "h": 1.2, "fire": true, "radius": 0.8, "fear": 6 },
+   "car": { "colour": "#3a6ea5", "label": "A car", "icon": "🚗", "size": [1.9, 4.4], "h": 1.5, "solid": true }
+  },
+  "max": 48,
+  "vault": { "cost": 3, "anim": "vaultSpeed", "hop": 0.5, "who": ["man", "dog"] },
+  "doorWho": ["man"],
+  "fireCost": 40,
+  "grid": { "cell": 1, "half": 60, "maxNodes": 6000, "replan": 1, "regoal": 3, "planners": 24 },
+  "pad": 0.35,
+  "ground": 60
+ },
+ "flow": {
+  "nodeH": 120,
+  "view": { "w": 380, "h": 270 },
+  "trail": { "every": 0.25, "points": 200 },
+  "traceMax": 200,
+  "stageEvents": 64,
+  "pendingMax": 64,
+  "fleeTo": 30,
+  "arrive": 0.8,
+  "strike": 1.5,
+  "noiseDb": 80,
+  "orderPriority": 50,
+  "defaults": { "every": 5, "after": 5, "inStage": 5, "time": 10, "chance": 0.5, "wait": 1, "seen": "threat", "heard": "any", "told": "", "cue": "alarm", "event": "groupCue", "flag": "ready", "counter": "count", "share": "active", "behave": "layers", "move": "home", "follow": "leader", "flee": "threat", "attack": "threat", "formation": "line", "call": "*", "order": "order", "stage": "", "noise": "shout", "emit": "signal", "say": "…" }
+ }
+}

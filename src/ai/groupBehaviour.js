@@ -3,6 +3,14 @@ import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, groupSide, cuesForEvent, rigForMember, primaryModeOf, layerOf } from './groups.js';
 import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
+import { formationSlots, FORMATIONS, BEHAVIOURS } from './groups.js';
+import { segmentBlocked, planPath, avoidArena, arenaThings, sightBlocked, ARENA } from './groupArena.js';
+import { stepFlow, newFlowRun, flowOf } from './groupFlow.js';
+import { pickMembers } from './orders.js';
+import { emitSound } from './perception.js';
+import FLOW_RULES from '../files/rules/groupFlow.json' with { type: 'json' };
+
+const FLOW = FLOW_RULES.flow;
 
 /**
  * A group's behaviour played in a small area (the Groups module's ▶ Preview: src/editor/groups/stage.js;
@@ -80,6 +88,8 @@ export function previewWorld(g, lib = [], { seed = 1, home = null } = {}) {
   emptyGround(w);
   // (its home: a place in the world, else its own round it; the middle the flock turns back to)
   w.home = home ?? G.home;
+  // (WP-GROUPFLOW: its test arena, ai/groupArena.js: what its members go round, vault, flee)
+  w.arena = G.arena ?? null;
   const HP = home ? homePolygon(home) : null;
   w.homeC = HP ? [HP.reduce((s, q) => s + q[0], 0) / HP.length, HP.reduce((s, q) => s + q[1], 0) / HP.length] : [0, 0];
   let apeK = 0;
@@ -153,13 +163,44 @@ function steer(m, vx, vz, k, dt, max) {
 /** The profile a member moves by (sim/nav.js: its radius in the steering). */
 const profileFor = (m) => (m.as === 'man' ? 'man' : m.as === 'dog' ? 'dog' : profileOf(SPECIES[m.species ?? m.ref] ?? null));
 /**
+ * The arena of the step under way (WP-GROUPFLOW): goTo goes round it. A: the arena (null: none, the old way); t: the
+ * world's time; plans: the ways planned this step (at most ARENA.grid.planners members plan their own; the others slide).
+ */
+const ARENA_NOW = { A: null, t: 0, plans: 0 };
+const BEHAVIOURS_OK = (mode) => !!BEHAVIOURS[mode];
+/** The next point of m's way to (x, z) round the arena: (x, z) itself when the straight way is clear. */
+function wayRound(m, x, z) {
+  const A = ARENA_NOW.A, as = m.as ?? 'man';
+  const P = m._way;
+  // (the way planned before: kept while its goal stands (within the rules' regoal m) and it is not old)
+  const fresh = P && Math.hypot(P.goal[0] - x, P.goal[1] - z) < ARENA.grid.regoal && ARENA_NOW.t - P.t < ARENA.grid.replan;
+  if (!fresh) {
+    if (!segmentBlocked(A, [m.p[0], m.p[2]], [x, z], as)) return (m._way = null), [x, z];
+    if (ARENA_NOW.plans >= ARENA.grid.planners) return [x, z];
+    ARENA_NOW.plans++;
+    const pts = planPath(A, [m.p[0], m.p[2]], [x, z], as);
+    m._way = pts ? { goal: [x, z], t: ARENA_NOW.t, pts } : null;
+    if (!m._way) return [x, z];
+  }
+  const pts = m._way.pts;
+  // (the points reached dropped; on to the furthest he can go straight to)
+  while (pts.length > 1 && Math.hypot(pts[0][0] - m.p[0], pts[0][1] - m.p[2]) < 0.6) pts.shift();
+  for (let k = pts.length - 1; k > 0; k--) if (!segmentBlocked(A, [m.p[0], m.p[2]], pts[k], as)) return pts[k];
+  return pts[0];
+}
+
+/**
  * Walk m towards (x, z) at up to v m/s; arrived: within r. M: the group's members: their way bent
  * round the others by the one steering (sim/nav.js steerAlong, sim/bodies.js avoidOthers).
  */
 function goTo(m, x, z, v, dt, r = 0.4, M = null) {
-  const dx = x - m.p[0], dz = z - m.p[2], d = len2(dx, dz);
-  if (d < r) return steer(m, 0, 0, 6, dt, v), true;
-  const s = Math.min(v, d * 1.5);
+  const d0 = len2(x - m.p[0], z - m.p[2]);
+  if (d0 < r) return steer(m, 0, 0, 6, dt, v), true;
+  // (WP-GROUPFLOW: the arena in the way: to the next point of his way round it)
+  if (ARENA_NOW.A) [x, z] = wayRound(m, x, z);
+  const dx = x - m.p[0], dz = z - m.p[2], d = Math.max(1e-6, len2(dx, dz));
+  // (slowing by the goal's distance, not a corner's: d0 is d with no arena)
+  const s = Math.min(v, d0 * 1.5);
   let ux = dx / d, uz = dz / d;
   if (M && M.length > 1) {
     const St = steerAlong({ p: m.p, vel: m.vel }, [[x, m.p[1], z]], { profile: profileFor(m), speed: s, reach: r, others: (cb) => M.forEach((o) => o !== m && cb(o)), velOf: (b) => [b.vel[0], b.vel[2]] });
@@ -421,10 +462,29 @@ export function stepGroup(w, dt) {
   const B = G.behaviour;
   const M = w.members.filter((m) => !m.dead);
   if (!M.length) return w;
+  // (WP-GROUPFLOW: the arena round them, gone round by goTo; none: the old way)
+  ARENA_NOW.A = w.arena?.obstacles?.length ? w.arena : null;
+  ARENA_NOW.t = w.time;
+  ARENA_NOW.plans = 0;
+  try {
+    // (WP-GROUPFLOW: what its graph has it do now, ai/groupFlow.js; none, or its own behaviour: as it always did)
+    const D = w.directive;
+    if (D && D.kind !== 'behave') directed(w, M, dt, D);
+    else locomotion(w, M, dt, D?.mode && BEHAVIOURS_OK(D.mode) ? D.mode : primaryModeOf(B));
+    if (ARENA_NOW.A) avoidArena(M, ARENA_NOW.A, dt, (m) => paces(m)[1]);
+  } finally {
+    ARENA_NOW.A = null;
+  }
+  integrate(w, M, dt);
+  return w;
+}
+
+/** The group's own behaviour this step (its layers' mode): fleeing first, then the mode's movement. */
+function locomotion(w, M, dt, mode) {
+  const G = w.group, B = G.behaviour;
   const fleeing = flee(w, M, dt);
   if (fleeing && !w._cueAlarm) { w._cueAlarm = true; fireGroupCues(w, M, 'alarm'); }
   if (!fleeing && w._cueAlarm) { w._cueAlarm = false; fireGroupCues(w, M, 'calm'); }
-  const mode = primaryModeOf(B);
   const speedMult = (t) => layerOf(B, t)?.params?.speedMult ?? 1;
   if (mode === 'flock') flock(w, M, dt);
   else if (!fleeing) {
@@ -448,6 +508,10 @@ export function stepGroup(w, dt) {
     else if (mode === 'crew') follow(w, M, dt, null, walk * speedMult('crew'));
     else follow(w, M, dt, null, walk * (B.mode === 'hold' ? speedMult('hold') : 1));
   }
+}
+
+/** The members moved by their velocities, turned, posed (and, WP-GROUPFLOW, over a low wall: vaulting). */
+function integrate(w, M, dt) {
   for (const m of M) {
     m.p[0] += m.vel[0] * dt;
     m.p[2] += m.vel[2] * dt;
@@ -461,8 +525,152 @@ export function stepGroup(w, dt) {
     else if (m.as === 'animal') m.anim = m.air ? 'fly' : m.speed < 0.08 ? (m.grazing ? 'graze' : 'stand') : m.speed > (walk + run) / 2 ? 'run' : 'walk';
     else if (m.as === 'dog') m.anim = m.speed < 0.1 ? 'stand' : 'walk';
     else if (m.as === 'ape') m.anim = m.speed < 0.1 ? 'sit' : 'walk';
+    // (over a low wall of the arena: the man's vault, a dog's body up and over)
+    if (m.vaulting) {
+      if (m.as === 'man') m.anim = ARENA.vault.anim;
+      else m.p[1] = Math.sin(Math.PI * (m.vaultK ?? 0.5)) * ARENA.vault.hop;
+    } else if (m._vaulted && m.as !== 'man') m.p[1] = 0;
+    m._vaulted = !!m.vaulting;
   }
-  return w;
+}
+
+/**
+ * What the group's graph has it do (WP-GROUPFLOW: F.directive of ai/groupFlow.js), its members as in their own behaviour:
+ * the leader goes, the others keep their places behind him (follow); fleeing: all of them away together.
+ */
+function directed(w, M, dt, D) {
+  const [walk, run] = paces(M[0]);
+  const B = w.group.behaviour;
+  if (D.kind === 'move') {
+    // (there: they stand)
+    const L = M[0];
+    const there = Math.hypot(L.p[0] - D.to[0], L.p[2] - D.to[1]) < FLOW.arrive;
+    return follow(w, M, dt, there ? null : D.to, D.run ? run : walk);
+  }
+  if (D.kind === 'attack') {
+    const L = M[0];
+    const close = Math.hypot(L.p[0] - D.at[0], L.p[2] - D.at[1]) < FLOW.strike;
+    return follow(w, M, dt, close ? null : D.at, run);
+  }
+  if (D.kind === 'follow') {
+    if (w.time >= w.goalT) {
+      w.goal = homePoint(w);
+      w.goalT = w.time + B.graze.moveOn * (0.5 + w.rand());
+      fireGroupCues(w, M, 'moveOn');
+    }
+    return follow(w, M, dt, w.goal, walk);
+  }
+  if (D.kind === 'flee' && D.from) {
+    const C = centre(M);
+    const dx = C.x - D.from[0], dz = C.z - D.from[1], d = Math.max(0.5, len2(dx, dz));
+    w.alarm = d < D.to;
+    if (!w.alarm) return follow(w, M, dt, null, walk);
+    for (const m of M) {
+      const [, r] = paces(m);
+      let tx = dx / d + (C.x - m.p[0]) * 0.05, tz = dz / d + (C.z - m.p[2]) * 0.05;
+      for (const o of M) {
+        if (o === m) continue;
+        const ox = m.p[0] - o.p[0], oz = m.p[2] - o.p[2], e = len2(ox, oz);
+        if (e < w.group.formation.spacing * 0.6 && e > 1e-6) (tx += (ox / e) * 0.5), (tz += (oz / e) * 0.5);
+      }
+      const t = Math.max(1e-6, len2(tx, tz));
+      steer(m, (tx / t) * r, (tz / t) * r, 3, dt, r);
+    }
+    return;
+  }
+  // (hold, or a flee from nothing: in formation where they stand)
+  return follow(w, M, dt, null, walk);
+}
+
+/** The group in a new formation (WP-GROUPFLOW's act): its members' places made again (shape, spacing), its leader first. */
+export function setFormation(w, shape, spacing) {
+  if (!FORMATIONS[shape]) return false;
+  const G = w.group;
+  const sp = Number.isFinite(+spacing) && +spacing > 0 ? +spacing : FORMATIONS[shape].spacing;
+  const inForm = w.members.filter((m) => m.as !== 'fish' && m.as !== 'ape');
+  const S = formationSlots(shape, inForm.length, sp, { facing: G.formation.facing });
+  inForm.forEach((m, k) => (m.slot = S[k].slice()));
+  w.group = { ...G, formation: { ...G.formation, shape, spacing: sp } };
+  return true;
+}
+
+/**
+ * What the preview's world gives a group's graph (ai/groupFlow.js stepFlow's ctx): its members, what it may see (the
+ * threat, the arena's fires and cars), the noises and events new since the last step, its moments (alarm, calm, halt,
+ * moving on), what blocks a line of sight (the arena's tall things), the share of its members active or alarmed.
+ */
+export function previewFlowCtx(w, F) {
+  const st = (F._seen ??= { ev: 0, noise: w.time ?? 0, alarm: !!w.alarm, goalT: w.goalT, wait: w.wait });
+  const alive = () => w.members.filter((m) => !m.dead);
+  const ctx = {
+    name: w.group.name,
+    home: w.homeC ?? [0, 0],
+    threat: w.threat ? [w.threat[0], w.threat[1]] : null,
+    centre: (() => {
+      const C = centre(alive());
+      return [C.x, 0, C.z];
+    })(),
+    members: alive,
+    things: () => [...(w.threat ? [{ kind: 'threat', p: [w.threat[0], 0, w.threat[1]], id: 'threat' }] : []), ...arenaThings(w.arena), ...(w.things ?? [])],
+    noises: () => (w.noises ?? []).filter((n) => n.time >= st.noise),
+    events: () => (w.events ?? []).slice(st.ev),
+    moments: () => st.moments,
+    blocks: (a, b) => sightBlocked(w.arena, a, b),
+    share: (k) => {
+      const n = w.members.length || 1;
+      return k === 'alarmed' ? (w.alarm ? 1 : 0) : alive().filter((m) => !m.fled && !m.gone).length / n;
+    },
+  };
+  // (the moments since the last step: the old cue moments, read off the world)
+  const mo = [];
+  if (!st.started) mo.push('start');
+  if (!!w.alarm !== st.alarm) mo.push(w.alarm ? 'alarm' : 'calm');
+  if (w.goalT !== st.goalT && st.started) mo.push('moveOn');
+  if ((w.wait ?? 0) > 0 && !((st.wait ?? 0) > 0)) mo.push('halt');
+  st.moments = mo;
+  return ctx;
+}
+/** After a step: what the graph read is behind it now (the next step reads only what is new). */
+function seenUpTo(w, F) {
+  const st = F._seen;
+  st.ev = (w.events ?? []).length;
+  st.noise = (w.time ?? 0) + 1e-6;
+  st.alarm = !!w.alarm;
+  st.goalT = w.goalT;
+  st.wait = w.wait;
+  st.started = true;
+}
+
+/** The graph's effects done in the preview's world: events and calls into w.events, noises into w.noises, a formation, an order's men. */
+export function applyFlowEffects(w, F, out) {
+  for (const e of out) {
+    if (e.kind === 'emit') (w.events ??= []).push({ ...e.event, time: w.time });
+    else if (e.kind === 'formation') setFormation(w, e.shape, e.spacing);
+    else if (e.kind === 'noise') {
+      const C = centre(w.members.filter((m) => !m.dead));
+      emitSound(w, { pos: [C.x, 1, C.z], kind: e.noise.kind, ...(e.noise.loud ? { loud: e.noise.loud } : { loudness_dB: FLOW.noiseDb }), source: { group: w.group.name } });
+    } else if (e.kind === 'order') {
+      // (ai/orders.js: whom it takes; they show it, task)
+      const pool = w.members.filter((m) => !m.dead).map((m) => ({ m, role: m.role ?? m.as, task: m.task ?? null }));
+      const got = pickMembers(pool, { role: e.role ? [e.role] : 'any', n: e.n ?? pool.length }, { taskOf: (q) => q.task });
+      for (const q of got) q.m.task = { order: e.order, priority: FLOW.orderPriority };
+    }
+  }
+}
+
+/**
+ * One step of the group with its graph (WP-GROUPFLOW): the graph stepped on what the preview's world gives it
+ * (previewFlowCtx), its effects done, its directive given to stepGroup. F: a run of ai/groupFlow.js (newFlowRun);
+ * none: the group's graph (its own, or the one made from its behaviour) started on w.flow.
+ */
+export function stepGroupFlow(w, dt, F = (w.flow ??= newFlowRun(flowOf(w.group), { seed: 1 }))) {
+  const ctx = previewFlowCtx(w, F);
+  const out = stepFlow(F, dt, ctx);
+  seenUpTo(w, F);
+  applyFlowEffects(w, F, out);
+  w.directive = F.directive;
+  stepGroup(w, dt);
+  return out;
 }
 
 /** The nearest two of the members (the tests: separation) and their spread from their centre (cohesion). */

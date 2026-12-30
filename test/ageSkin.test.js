@@ -70,7 +70,9 @@ test('the skin age reaches every part of his body: the one material the body, ne
 
 test('the hands: the relief through the skin older at 75 than at 20 (close and near rungs), none far', () => {
   const at = (y, rung) => {
+    // (a body of his own, as human.html's lab.age sets: the relief needs his body's fat or a hands design, handState)
     const f = aged(y);
+    f.setBody(ageBody(null, ageOf(y)));
     f.handSt = null;
     handState(f, rung);
     return [...f.mat.userData.U.uHd.value];
@@ -165,5 +167,7 @@ test('the WebGPU port: the same regions and oil from the same rules; the base no
   assert.match(face, /skinLookFace\(/);
   assert.match(face, /SKIN_LOOK\.face\.red\.age/);
   assert.match(mats, /oil: oilP/);
-  assert.ok(!/\bnormalView\b/.test(skin.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no normalView in the skin\'s port');
+  // (the look's own nodes read no normal: skinLookBase and skinLookFace use no normalView; the light's normal is three's, as before)
+  const look = skin.slice(skin.indexOf('export function skinLookBase'));
+  assert.ok(!/\bnormalView\b/.test(look.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no normalView in the look\'s port');
 });

@@ -25,36 +25,24 @@
  * setNodeKind, setHookType and setHookLoad stay the tool's API (the assistant and tests call them).
  * The cable is drawn by the line simulation and render/ropes.js; this tool shows the picked nodes
  * and path while drawing.
+ *
+ * The picking itself (the path's nodes, the double click, the keys, ground or object) is the shared
+ * core in models/cablePick.js (WP-OBJCABLE), the Objects editor's 🔌 Lines tool's too
+ * (objects/objCableTool.js); isGroundTarget, pickKindFor and isDoubleClick are re-exported here.
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
 import RULES from '../files/rules/cableTool.json' with { type: 'json' };
 import { cableObjectFromStrands, pathLength, CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
 import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, nearestOnPolyline, edgesOf, nearestEdge, pointNode, attachNode, curveNode, edgesNodes, surfaceNode, pickerHook, sceneCurves, objectRef, resolveCableSources } from '../models/cableSources.js';
+import { CablePicker, isGroundTarget, pickKindFor, isDoubleClick, pickKeyAction } from '../models/cablePick.js';
 
+export { isGroundTarget, pickKindFor, isDoubleClick };
 export const CABLE_TOOL_RULES = RULES;
 /** The node kinds the tool offers: auto first (attach on an object, point elsewhere). */
 export const PICK_KINDS = ['auto', ...NODE_KINDS];
 /** The hook types the tool offers for each new node. */
 export const HOOK_TYPES = ['auto', 'anchor', 'load', 'object', 'free', 'none'];
-
-/** Ground, terrain or nothing solid: a click there makes a point node in auto. */
-export function isGroundTarget(target) {
-  return !target || (RULES.groundTypes ?? []).includes(target.type);
-}
-
-/** The node kind a click makes: the setting, or for auto attach on an object and point elsewhere. */
-export function pickKindFor(setting, target) {
-  if (setting === 'auto' || !NODE_KINDS.includes(setting)) return isGroundTarget(target) ? 'point' : 'attach';
-  return setting;
-}
-
-/** Is a click ({ t ms, x, y px }) the second of a double click after prev (the rules' time and distance)? */
-export function isDoubleClick(prev, now, rules = RULES.doubleClick) {
-  if (!prev || !now || !rules) return false;
-  const dt = now.t - prev.t;
-  return dt >= 0 && dt <= rules.ms && Math.hypot(now.x - prev.x, now.y - prev.y) <= rules.px;
-}
 
 const inRange = (v, r, fallback) => {
   const x = +v;
@@ -78,7 +66,8 @@ const colour = (c) => new THREE.Color(c).getHex();
 export class CableTool {
   constructor(ed) {
     this.ed = ed;
-    this.nodes = [];
+    // (the path being picked: its nodes and the last click, models/cablePick.js)
+    this.picker = new CablePicker({ pointOf: (n) => n.point });
     this.active = false;
     const D = RULES.defaults;
     this.nodeKind = D.nodeKind;
@@ -87,7 +76,6 @@ export class CableTool {
     // the new cable's own parameters (Properties' "New cable"; the finished cable's Parameters)
     this.style = { kind: D.kind, profile: D.profile, material: D.material, diameter: D.diameter, slack: D.slack };
     this.hover = null;
-    this.lastClick = null;
     this.ctrls = [];
     const v = ed.ctx.view;
     this.group = new THREE.Group();
@@ -125,9 +113,23 @@ export class CableTool {
     this.cv?.addEventListener?.('pointerleave', () => this.clearHover());
   }
 
+  /** The picked nodes (the shared picker's). */
+  get nodes() {
+    return this.picker.nodes;
+  }
+  set nodes(v) {
+    this.picker.nodes = v;
+  }
+  get lastClick() {
+    return this.picker.lastClick;
+  }
+  set lastClick(v) {
+    this.picker.lastClick = v;
+  }
+
   /** The picked world points (for hints and drawing). */
   get points() {
-    return this.nodes.map((n) => n.point);
+    return this.picker.points;
   }
 
   setNodeKind(kind) {
@@ -298,13 +300,10 @@ export class CableTool {
     if (!this.active || this.ed.mode !== 'edit') return false;
     const ed = this.ed, C = ed.ctx, S = C.scene;
     // (the second click of a double click: finishes, without a second node at the same place)
-    const now = { t: e.timeStamp ?? (typeof performance !== 'undefined' ? performance.now() : Date.now()), x: e.clientX, y: e.clientY };
-    if (isDoubleClick(this.lastClick, now)) {
-      this.lastClick = null;
-      if (this.nodes.length >= 2) this.finish();
+    if (this.picker.doubleClick(e)) {
+      if (this.picker.canFinish) this.finish();
       return true;
     }
-    this.lastClick = now;
     const h = S.world?.h ?? C.sim?.world?.h ?? 0.25;
     const hit = C.view.pick(e.clientX, e.clientY);
     if (!hit?.point) return true;
@@ -351,10 +350,7 @@ export class CableTool {
           return true;
         }
         const pair = edgesNodes(S, ref, near.index, h, { hook: hk });
-        for (const q of pair) {
-          const last = this.nodes[this.nodes.length - 1];
-          if (!last || Math.hypot(last.point[0] - q.point[0], last.point[1] - q.point[1], last.point[2] - q.point[2]) > 1e-4) this.nodes.push(q);
-        }
+        for (const q of pair) this.picker.add(q);
       } else if (kind === 'surface') {
         this.nodes.push(surfaceNode(S, p, target ? ref : null, target ? hit.voxel : undefined, h, { hook: hk, normal: hit.normal }));
       } else {
@@ -372,17 +368,18 @@ export class CableTool {
 
   key(e) {
     if (!this.active) return false;
-    if (e.code === 'Escape') {
+    const act = pickKeyAction(e);
+    if (act === 'cancel') {
       this.cancel();
       this.ed.setHint(null);
       return true;
     }
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+    if (act === 'finish') {
       e.preventDefault?.();
       this.finish();
       return true;
     }
-    if (e.code === 'Backspace' || e.code === 'Delete') {
+    if (act === 'removeLast') {
       e.preventDefault?.();
       this.removeLast();
       return true;
@@ -391,7 +388,7 @@ export class CableTool {
   }
 
   removeLast() {
-    this.nodes.pop();
+    this.picker.removeLast();
     this.hint();
     this.draw();
     this.drawHover();
@@ -437,8 +434,7 @@ export class CableTool {
     const self = this;
     const info = {
       get path() {
-        const n = self.nodes.length;
-        return `${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(self.points).toFixed(2)} m` : ''}`;
+        return self.picker.summary();
       },
     };
     this.countCtrl = keep(f.add(info, 'path').name('Path').disable());

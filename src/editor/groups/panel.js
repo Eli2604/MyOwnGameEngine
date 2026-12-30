@@ -6,7 +6,10 @@
  *   left dock    the outliner: the group's members, one line each (the leader first), its summary
  *   right dock   the properties: the active section's panel, then (in Members and Behaviour: the rules' foldGroups)
  *                the foldable groups Formation and Home area (WP-GROUPSUX, FEAT-447: once sections of the bar)
- *   bottom strip the stage's own tools, in the Behaviour section only: ▶ Preview, ⏸, ↺ Reset, ⚠ Threat
+ *   bottom strip the stage's own tools, in the Behaviour section only: ▶ Preview, ⏸, ↺ Reset, ⚠ Threat, and the arena's
+ *                palette (WP-GROUPFLOW: a wall, a low wall, a door, cover, a fire, a car; ✕ the one picked)
+ *   the view     in the Behaviour section (WP-GROUPFLOW, FEAT-448): the group's behaviour graph (editor/groups/flowEditor.js)
+ *                between the docks, the small arena (the stage's 3D view) in its corner playing it
  *   bar          the sections in the top bar's second row: Members · Behaviour · Place (src/files/rules/groupsUx.json)
  *   right-click  on the stage and on the members' list: ＋ Add members…, undo, redo; on a member its own menu
  *
@@ -36,6 +39,8 @@
  *   P.select(id); P.section('behaviour'); P.group(); P.reload();
  *   P.section('formation' | 'home'): their foldable group unfolded (in Members); P.fold(k, folded); P.openPicker();
  *   P.contextMenu(e, j)
+ *   (WP-GROUPFLOW) P.flow: the graph editor (flowEditor.js); P.arenaTool() the arena palette's kind picked (null: none);
+ *   P.arena(fn, why): the arena changed (one undo step); P.arenaPick(id) / P.arenaPicked(): the obstacle picked
  *   (link: what the page's address names, ?mode=groups&group=<link>: that group shown from the start, the group before
  *   never built; one not in the library: none shown, said in the status (a scene's id: a link to open it). WP-FIGHTYARD)
  */
@@ -53,6 +58,10 @@ import { registerPane, typing, setPane, paneHidden } from '../../ui/panes.js';
 import { mountTree, treeTools, foldHeadings, setFold } from '../../ui/tree.js';
 import UX from '../../files/rules/groupsUx.json' with { type: 'json' };
 import { openContextMenu } from '../../ui/contextMenu.js';
+import { mountFlowEditor } from './flowEditor.js';
+import { flowOf } from '../../ai/groupFlow.js';
+import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
+import { CUE_EVENTS } from '../../ai/groups.js';
 
 /** Every section the bar may show (the rules' sections pick them, in this order). */
 const SECTION_DEFS = [
@@ -344,7 +353,10 @@ export function mountGroupsPanel(root, o = {}) {
   props.dataset.id = 'grpProps';
   const strip = mk('div', 'grp-strip');
   strip.dataset.id = 'grpStrip';
-  root.append(list, props, strip);
+  // (WP-GROUPFLOW) the behaviour graph, in the view between the docks in the Behaviour section
+  const flowBox = mk('div', 'grp-flow');
+  flowBox.dataset.id = 'grpFlow';
+  root.append(list, props, strip, flowBox);
   // each dock folds to a tab at its edge (ui/panes.js); the view framed in the room left (editor/groups/stage.js)
   registerPane(list, { module: 'groups', id: 'members', label: 'Members', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), o.onLayout?.()) });
   registerPane(props, { module: 'groups', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
@@ -825,6 +837,8 @@ export function mountGroupsPanel(root, o = {}) {
     drawList();
     props.replaceChildren();
     strip.hidden = active !== 'behaviour' || !G;
+    flowBox.hidden = active !== 'behaviour' || !G;
+    if (!flowBox.hidden) flow.show();
     if (!G) return;
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
@@ -873,6 +887,58 @@ export function mountGroupsPanel(root, o = {}) {
   const moraleRead = mk('span', 'readout', '');
   moraleRead.dataset.id = 'grpMoraleRead';
   strip.append(play, pause, reset, threat, moraleRead);
+
+  /* ---------------- WP-GROUPFLOW: the behaviour graph and the arena ---------------- */
+  const flow = mountFlowEditor(flowBox, {
+    flow: () => (G ? flowOf(G) : null),
+    // (one undo step a change of the graph: the group before it kept)
+    commit: (F, why) => {
+      if (!G) return;
+      snap();
+      G.behaviour.graph = F;
+      touch();
+      o.onFlow?.(G, why);
+    },
+    lists: { behaviours: ['layers', ...Object.keys(BEHAVIOURS)], formations: Object.keys(FORMATIONS), cues: CUE_EVENTS },
+    // (a city's graph shown read-only: the stage's preview plays it)
+    onPreset: (id) => o.onFlowPreset?.(id),
+  });
+  let arenaTool = null; // (the palette's kind picked: the next click on the arena's ground puts one there)
+  let arenaPicked = null; // (an obstacle picked: ✕ or Delete takes it out)
+  const arenaBtns = {};
+  const arenaBar = mk('span', 'grp-arenaBar');
+  arenaBar.dataset.id = 'grpArenaBar';
+  arenaBar.append(mk('span', 'readout', 'Arena:'));
+  for (const [k, K] of Object.entries(ARENA_KINDS)) {
+    const b = btn(`${K.icon} ${K.label}`, () => setArenaTool(arenaTool === k ? null : k), `${K.label}: click, then click the arena’s ground to put one there (drag one to move it; right-drag turns it)`, '', `grpArena-${k}`);
+    arenaBtns[k] = b;
+    arenaBar.append(b);
+  }
+  const arenaDel = btn('✕', () => arenaPicked && editArena((A) => removeObstacle(A, arenaPicked), 'remove'), 'Take the obstacle picked out (Delete)', '', 'grpArenaDel');
+  arenaBar.append(arenaDel);
+  strip.append(arenaBar);
+  function setArenaTool(k) {
+    arenaTool = k && ARENA_KINDS[k] ? k : null;
+    for (const [q, b] of Object.entries(arenaBtns)) b.classList.toggle('on', q === arenaTool);
+    o.onArenaTool?.(arenaTool);
+  }
+  /** The arena changed by fn(A) (one undo step), saved with the group (its test arena, not a scene). → fn's answer. */
+  function editArena(fn, why = 'arena') {
+    if (!G) return null;
+    snap();
+    G.arena = JSON.parse(JSON.stringify(G.arena ?? { obstacles: [] }));
+    const r = fn(G.arena);
+    if (why === 'remove') arenaPicked = null;
+    touch();
+    o.onArena?.(G, why);
+    return r;
+  }
+  const onArenaKey = (e) => {
+    if (active !== 'behaviour' || !arenaPicked || typing(e.target) || root.hidden) return;
+    const k = e.code ?? e.key;
+    if (k === 'Delete' && editArena((A) => removeObstacle(A, arenaPicked), 'remove')) e.preventDefault?.();
+  };
+  globalThis.addEventListener?.('keydown', onArenaKey);
 
   function section(k) {
     // (the old sections Formation and Home area, WP-GROUPSUX: their foldable group unfolded in the right pane instead)
@@ -925,7 +991,7 @@ export function mountGroupsPanel(root, o = {}) {
   return {
     /** (the tests) the last name not found looked up among the scenes: → its scene or null. */
     looked: () => looked,
-    el: { list, props, strip, tabs },
+    el: { list, props, strip, tabs, flow: flowBox },
     sections: GROUP_SECTIONS.map((s) => s[0]),
     section,
     /** (WP-GROUPSUX) the right pane's foldable groups: their keys; one folded or unfolded (remembered). */
@@ -952,7 +1018,17 @@ export function mountGroupsPanel(root, o = {}) {
     dragging: (e) => (e ? takeDrag(e) : dragged),
     undo: () => back(U, R),
     redo: () => back(R, U),
-    dispose: () => globalThis.removeEventListener?.('keydown', onKey),
+    /** (WP-GROUPFLOW) the behaviour graph's editor; the arena: its palette's kind, a change (one undo step), the one picked. */
+    flow,
+    arenaTool: () => arenaTool,
+    setArenaTool,
+    arena: editArena,
+    addObstacle: (kind, x, z, yaw = 0) => editArena((A) => addObstacle(A, kind, x, z, yaw), 'add'),
+    moveObstacle: (id, x, z, yaw) => editArena((A) => moveObstacle(A, id, x, z, yaw), 'move'),
+    removeObstacle: (id) => editArena((A) => removeObstacle(A, id), 'remove'),
+    arenaPick: (id) => ((arenaPicked = id ?? null), arenaDel.classList.toggle('on', !!arenaPicked), arenaPicked),
+    arenaPicked: () => arenaPicked,
+    dispose: () => (globalThis.removeEventListener?.('keydown', onKey), globalThis.removeEventListener?.('keydown', onArenaKey), flow.dispose()),
   };
 }
 

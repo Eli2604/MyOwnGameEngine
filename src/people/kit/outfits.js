@@ -127,6 +127,8 @@ export function outfitDress(o = null) {
   const g = [];
   for (const w of O.wear ?? []) {
     if (!outfitIf(w.if, own)) continue;
+    // (WP-HUMANLABUX: a barefoot figure's outfit wears nothing on his feet: human.html's Feet pane, bare or kit footwear)
+    if (own.barefoot && w.slot === 'feet') continue;
     const G = {};
     for (const [k, v] of Object.entries(w)) {
       if (k === 'slot' || k === 'object' || k === 'if') continue;

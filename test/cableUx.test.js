@@ -13,6 +13,7 @@ import { cableLinks } from '../src/editor/cablePanel.js';
 import { CABLE_NODE_KINDS } from '../src/models/cableSources.js';
 import { normalizeCableNode } from '../src/models/cable.js';
 import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
+import * as CORE from '../src/models/cablePick.js';
 
 installFakeDom();
 
@@ -312,6 +313,21 @@ test('hover: the object under the cursor boxed, the ground not; the next segment
   tool.cancel();
   assert.equal(tool.hoverGroup.children.length, 0);
   assert.equal(tool.hoverBox.visible, false);
+});
+
+test('the picking is the shared core\'s (models/cablePick.js, WP-OBJCABLE): the scene tool re-exports it and keeps its path in a CablePicker', () => {
+  assert.equal(pickKindFor, CORE.pickKindFor);
+  assert.equal(isDoubleClick, CORE.isDoubleClick);
+  assert.equal(isGroundTarget, CORE.isGroundTarget);
+  assert.equal(CORE.PICK_RULES, RULES, 'the same rules file');
+  const P = new CORE.CablePicker();
+  assert.equal(P.doubleClick({ timeStamp: 0, clientX: 0, clientY: 0 }), false);
+  assert.equal(P.doubleClick({ timeStamp: RULES.doubleClick.ms - 1, clientX: 1, clientY: 0 }), true, 'a second click soon and near');
+  assert.equal(P.lastClick, null, 'its stamp cleared');
+  assert.ok(P.add({ point: [0, 0, 0] }) && !P.add({ point: [0, 0, 0] }) && P.add({ point: [3, 4, 0] }), 'a node on the last is not added');
+  assert.equal(P.summary(), '2 nodes, 5.00 m');
+  assert.ok(P.canFinish);
+  assert.deepEqual(['Escape', 'Enter', 'NumpadEnter', 'Backspace', 'Delete', 'KeyA'].map((code) => CORE.pickKeyAction({ code })), ['cancel', 'finish', 'finish', 'removeLast', 'removeLast', null]);
 });
 
 test('the tool\'s UI numbers are in src/files/rules/cableTool.json', () => {

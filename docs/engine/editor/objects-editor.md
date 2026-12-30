@@ -177,12 +177,18 @@ object like any other. Opened again, the object made from it opens (the card say
 copy** makes another; **↗ Open in 🦴 Rig** opens it on its stand-in (`rig/objects.js` `rigTargetForCreature`). A
 human's figure needs the Rig's sculpt assets (`operator/rig.js`), so his card opens the Rig.
 
+A creature object's properties start with the **🦴 Anatomy view** (WP-ANATOMY2, `ui/anatomyGroup.js`), as a person's in
+the Rig and human.html: a toggle, then Skin, X-ray and Frame. There is no anatomy data for an animal yet (BodyParts3D is
+a human body), so its Muscles and Skeleton are off and the group says so; its skin and the x-ray fade its mesh (or its
+look's variant) the same way. See [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects).
+
 ## The picker
 
 **📦 Objects: *name* ▾** in the top bar (after the Groups; `editor/editor.js` `objectsMenu`): a search (name,
 tags, heading, a part's material), the objects under their headings (Designed, Scans and point clouds, From
 photos, Imported files, or an entry's own *Heading* from Physics), **+ New object…** (its name, then a primitive,
-a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **Duplicate**, **Rename…**,
+a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **⧉ Duplicate** (Ctrl+D: the object whole, its
+files, pieces and lines, built-in ones into your library: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **Rename…**,
 **Delete…** and **+ Place**. The object picked is kept for the next visit (`fireEditor.object`) and shown in the
 bar. Edit world's model library overlay has **📦 Objects…** and a **📦** on each of your models (it opens there).
 `?mode=objects` opens the module on the object kept.
@@ -502,6 +508,38 @@ and three test groups of their own, shown whatever is selected:
   flexibility. The elements are **kept for this session**, per object, not saved with the object (the editor keeps
   no test setups; Splat it's settings are per session too).
 
+#### 🔌 Lines and sails (WP-OBJCABLE, FEAT-450)
+
+Cables are not only for scenes: an object has **its own lines and sails**, tied to its parts (the frigate's hull,
+masts and yards linked by her shrouds, stays and sheets, her sails laced to their yards). Physics › *🔌 Lines and
+sails* holds the tool (`objects/objCableTool.js`); its picking is the scene's 🔌 Cable tool's shared core
+(`models/cablePick.js`, see [cables](../physics/cables.md#an-objects-own-lines-and-sails-wp-objcable)).
+
+- **🔌 Lines: on/off** arms it (one click tool at a time: it disarms Push it and Splat it). *Click to* picks the mode:
+  - **🔌 Tie a line**: click a part of the object, then another: a line between them, each end on the part's
+    surface where it was clicked (its piece's id and the point, in the object's frame). More clicks add nodes, each
+    tied where it is; **Enter** or a **double click** finishes, **Backspace** removes the last node, **Esc** cancels
+    (a second Esc turns the tool off). A click by a sail's foot corner ties the line to its clew: that line is the
+    sail's sheet. The point under the cursor and the next segment are previewed.
+  - **⛵ Hang a sail on a part**: click a part (a yard): a cloth sail laced along its longest level side, just under
+    it, its foot *Drop* m below. Then tie its clews down with lines from its foot corners.
+- **Kind** (rope, stay, shroud, sheet, chain, wire: `files/rules/objectLines.json` `kinds`, each a rope of the line
+  solver), **Slack** (a share of its length; −1 its kind's) and **Diameter** (0: its kind's) are the new line's.
+- The list below: each line (pick it to light it in the view; change its kind; ✕ removes it) and each sail (✕ removes
+  it and its sheets). The object's lines are drawn over it in their kind's colour, its sails as see-through cloth.
+- **Saved with the object** (`entry.lines`, `entry.sails`: `models/objectLines.js`); an object without them is as
+  it was. **Placed in a scene**, every copy has them (`models/imported.js`): its lines on the rope solver and its
+  sails cloth on the line simulation in Play, their ends tied to the parts where they were drawn
+  (`sim/hangingCloth.js` `addBuiltNets`). A sail that stands for a part of the mesh (`replaces`: the frigate's
+  *Fore sails*) hides that part where the cloth hangs and leaves it out of the object's voxels.
+- Far off they cost little (`objectLines.json` `lod`): past `solveWithin` m a line or sail is not stepped, past
+  `stripBeyond` m a line is drawn as a flat strip facing the eye (`render/ropes.js` `drawStrip`), not a tube.
+
+The library's **frigate** (`ships/ships/frigate`) is rigged so (`objects/shipObject.js` `frigateRigging`): every
+mast's shrouds, futtock shrouds, backstays and stays and the bowsprit's bobstays and shrouds (133 lines from her
+layout, `vehicles/ship/frigateLayout.js`), the fore course, topsail and topgallant as cloth on the fore yards, and
+their six sheets.
+
 #### Sculpt this head (FEAT-383)
 
 **🗿 Sculpt this head**: a head preset selected (`anatomy/heads/<id>`, `objects/headPreset.js`) shows
@@ -629,7 +667,7 @@ Into the scene where Edit world's view looks.
   `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/edgeDecals.js` and `objects/edgeDecalPanel.js` (edge decals), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
-  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/forceElements.js` and `objects/forceStage.js` (Push it, forces in the view), `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
+  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/objCableTool.js` and `models/objectLines.js` (🔌 Lines and sails), `objects/forceElements.js` and `objects/forceStage.js` (Push it, forces in the view), `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
 - Import: `models/meshTools.js`, `objects/scan.js`, `objects/pointCloud.js` (+ `.worker.js`), `objects/photo.js`.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
@@ -653,7 +691,9 @@ Into the scene where Edit world's view looks.
   layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone; FEAT-326: a stroke
   over part of a wall coats only that part, its holds, ivy and boulders there; a stroke on a code-built wall in a
   scene kept with the scene and covering only the stroke), `test/objectForces.test.js` (FEAT-382: the folding
-  groups, the throw's buttons, a push by a click and a drag, the force elements; FEAT-383: 🗿 Sculpt this head).
+  groups, the throw's buttons, a push by a click and a drag, the force elements; FEAT-383: 🗿 Sculpt this head),
+  `test/objCable.test.js` (WP-OBJCABLE: a line tied between two parts, saved and read back, every placed copy's,
+  its ends tied in the solver's steps, a sail laced to its yard, old objects unchanged, the frigate rigged).
 
 ## Limits
 
@@ -663,6 +703,7 @@ Into the scene where Edit world's view looks.
 - Placed rigs other than four legs (octopus, pivots) stay still objects in the world; their moves play in the Rig.
 - LAZ point clouds are refused (no decompressor); a point cloud is capped at 2 M points.
 - The photo's depth model needs the network on first use; without it the luminance relief is a rough stand-in.
+- An object's own lines and sails are tied where they were drawn: see [known limitations](../known-limitations.md#the-editors-tools).
 
 ## History
 

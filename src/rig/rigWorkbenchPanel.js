@@ -1784,6 +1784,9 @@ export function mountRigWorkbenchPanel(o = {}) {
       panel.append(tabs);
       // (WP-RIGLAYOUT: a hit zone's damage read out here, a section of the selected item, not in the left pane)
       if (sectionApplies('hitZones', it.kind)) panel.append(this.hitBlock());
+      // (WP-ANATOMY2: o.anatomyGroup(it), the stage's 🦴 Anatomy view on the selected agent, a group of its own: ui/anatomyGroup.js)
+      const anat = o.anatomyGroup?.(it);
+      if (anat) panel.append(anat);
       const cur = all.find((s) => s.id === this.section);
       // (a section of the sub navigation open: its name heads the pane, the bar's button lit)
       const sub = subnavSections(it.kind).find((s) => s.id === this.section);

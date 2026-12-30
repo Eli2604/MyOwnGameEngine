@@ -16,7 +16,7 @@ Back to the [editor index](../editor-and-tools.md).
   of that kind, or a copy of one in the library: src/editor/groups/panel.js `openNewGroup`), **Open…** (the examples,
   yours, or a file of your own, by heading: Squads, patrols and crews; Flocks, herds and packs; Schools and troops;
   Rigged objects), **Export** the group shown or all, **Import…** (names taken are asked about), and **+ Place:
-  <group>** into the scene. Duplicate, Rename and Delete of the group shown are on the second row (`libActs`). A
+  <group>** into the scene. ⧉ Duplicate (Ctrl+D; also in the picker: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate), its whole behaviour with it), Rename and Delete of the group shown are on the second row (`libActs`). A
   scene that holds a deleted group keeps its copy. See
   [projects-and-files.md](projects-and-files.md) for library files.
 - **From the Rig**: an agent's **👥 New group with it…** makes a new squad with that agent as its first member and
@@ -262,8 +262,8 @@ Every change is autosaved to the group a moment later.
 The layout's numbers are in src/files/rules/groupsUx.json (WP-GROUPSUX, FEAT-447): the bar's sections, the right
 pane's foldable groups (where they show, their order, folded at the start, the fold key), the picker (open at the
 start, its tiles' width, its height) and the stage's right-click (how far a press may move, how near a figure).
-The right pane's groups are plain (a heading and a body each: `drawFolds`), so the Story-like behaviour graph of
-WP-GROUPFLOW can slot in as another.
+The right pane's groups are plain (a heading and a body each: `drawFolds`). The Story-like behaviour graph of
+WP-GROUPFLOW is the Behaviour section's view: [the behaviour graph and the arena](#the-behaviour-graph-and-the-arena-wp-groupflow-feat-448).
 
 **Members by drag and drop**: **＋ Add members** (the left dock, or the right-click menus) opens the picker under the
 members' list (the library's agents by kind, the species by kind; searched; each kind folding; **+ 6 of a species**);
@@ -297,6 +297,58 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
   till each is in): the rules' `groups.asyncCompile` (src/files/rules/shaderCompile.json), `?groupsAsync=0` for the
   old way (`groupsAsyncOn`).
 
+## The behaviour graph and the arena (WP-GROUPFLOW, FEAT-448)
+
+In the **Behaviour** section the view between the docks is the group's **behaviour graph**, drawn as the Story's board
+is (src/editor/groups/flowEditor.js on the node graph of ui/nodeGraph.js), and the 3D stage shrinks to a **small arena**
+in its lower right corner that plays it. The user's words: *"instead of showing the formation have a view similar to
+story where we can define the behavior of the group graphically and show in small area the formation and movement they
+take. And allow us in that area to add elements such as walls, vaults,.."*
+
+- **The graph**: **stages** (purple; ⇢ on one, then ⇢ on another links them; a click on a link shows its **when**, a
+  condition, in the bar above the graph: time in the stage, an event, a flag, seen, told, the share of the members …),
+  and in each stage its **rules**, wired from it: a **When** (a trigger: on entering the stage, every s, after s, *seen*
+  a threat, a fire, a car, a person; *heard* a shot, a chant …; *told* by another group's call; one of the group's
+  moments: start, alarm, calm, halt, moving on; a world event; a condition turning true), its **If**s (conditions) and
+  its **Do**s (acts: its own behaviour (the layers of the right pane), move to, hold, a formation, follow the leader,
+  flee, attack, call another group, play an order (ai/orders.js: whom it takes), set a flag, go to a stage, make a
+  noise, a world event, say, wait). A trigger wired to no stage runs in every stage. The palette adds a Stage, When, If
+  or Do (after the node selected); ✕ on a node deletes it; a node's header dragged moves it; a header clicked selects it
+  (shift: more): **Copy**, **Paste** (Ctrl+C, Ctrl+V over the graph) and **Fit** in the bar. The format:
+  [the group behaviour graph](group-behaviour-graph.md).
+- **One undo step a change** (Ctrl+Z, Ctrl+Y: the panel's own undo, as for the members): a node added, wired, moved or
+  deleted, a field changed, a link made or its when changed, a paste.
+- **Old groups**: a group without a graph shows one made from its behaviour (ai/groupFlow.js `flowFromBehaviour`: one
+  stage whose start runs its own behaviour, the layers as they are), and moves exactly as before; nothing is written
+  into it until the graph is changed.
+- **The small arena** plays the graph with **▶ Preview** (ai/groupBehaviour.js `stepGroupFlow`): its members in their
+  formation, the moves they take drawn as a trail (the centre's way), the nodes that fire lit in the graph (yellow; the
+  current stage purple) and the stage and what the group does now in the strip. Its **obstacles** come from the strip's
+  palette (**Arena:** ▭ a wall, ▬ a low wall to vault, 🚪 a doorway, ▣ cover, 🔥 a fire, 🚗 a car): a kind clicked, then
+  the arena's ground clicked puts one there (as many as clicked; the kind clicked again stops it); an obstacle clicked
+  is picked (boxed), dragged moves it, shift-dragged turns it, **✕** or Delete takes it out. They are saved **with the
+  group** as its test arena (`arena`, ai/groupArena.js; not a scene) and the preview reacts to them: its members go
+  round what is solid to them (a way planned on a grid round it: sim/navSearch.js `search`, string-pulled), men and
+  dogs **vault** a low wall (the man's vault clip, a dog's body over it), a doorway lets men through and no animal, and
+  they **flee a fire** within its fear distance; a fire and a car are things a *seen* trigger sees, a wall taller than
+  the eye hides what is behind it.
+- **The city's behaviour, read-only**: the bar's menu shows **⧉ The city: a riot** (ai/groupFlowPresets.js `riotFlow`):
+  world/life/riot.js's state machine as a graph made from its rules file (src/files/rules/riot.json, where riot.js reads
+  its numbers too): **gathering** (in along the avenue; someone calls the police after `call` s) → **marching: chants
+  and vandalism** (a chant every `chant` s, something smashed, burnt or looted every `vandal` s) → **the police line**
+  (riot.phase `confront`: stones and bottles) → **dispersed** (off down the side streets), its links riot.js's own tests
+  (`gather` s gathered; the `policeLine` event; the crowd down to `dispersed` of it after `endAfter` s). The preview
+  plays it while it is shown; **⧉ Copy into this group** makes it the group's own, to change.
+- Stage 2 lifts the city's and the animals' other machines into such graphs (read from their code's rules): the police
+  and the witnesses (world/life/police.js), the alarm and the onlookers (world/life/life.js `alarm`), the pursuit, the
+  herds (sim/herds.js), the wolves and the apes (sim/apes.js), the gangs. Stage 3 adds the reactions the city lacks
+  (a speeder seen and chased; onlookers and calls for an ambulance, the police or the firefighters after an accident, a
+  fall, a threat or a fire; gang fights; a riot's stages and the police's answer); stage 4 animals among their kind and
+  species against species; stage 5 the scenes' groups running their graphs in Play (the interpreter is pure and takes
+  any world through its context: ai/groupFlow.js `stepFlow`).
+- The numbers (the senses' default ranges, the arena's kinds, sizes, colours and costs, the planner's grid, the view's
+  size, the trail, the acts' defaults) are in src/files/rules/groupFlow.json.
+
 ## Used everywhere
 
 - **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the group in the
@@ -317,6 +369,9 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 ## Files
 
 - src/files/rules/groupsUx.json (the layout: sections, the right pane's foldable groups, the picker, the stage's menu)
+- src/files/rules/groupFlow.json (the behaviour graph and the arena), src/files/rules/riot.json (the riot's numbers and phases)
+- src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
+  (the city's graphs: the riot), src/editor/groups/flowEditor.js (the graph editor)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
@@ -324,7 +379,8 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 - src/models/agentGroup.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
-- Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js
+- Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
+  test/groupFlow.test.js
 
 ## Limits
 
@@ -332,7 +388,8 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
   compiling ahead for real needs the stage and the world to share programs or a cache warmed at the editor's start
   ([FEAT-71](../../plans/PLAN.md#feat-71)).
 - A member's place in a formation is its order: moving one on the stage swaps two members.
-- The Story and the Groups' own panels have undo only for the members' list.
+- The Story and the Groups' own panels have undo only for the members' list, the behaviour graph and the arena.
+- The behaviour graph's limits: [known limitations](../known-limitations.md) (WP-GROUPFLOW).
 
 ## History
 
