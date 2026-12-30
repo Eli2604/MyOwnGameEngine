@@ -48,6 +48,7 @@ import { laySigns, stepGroundSigns } from './groundSigns.js';
 import { stepSand } from './sand.js';
 import { footfall, stampMark, stepMarks } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
+import { nockWorld } from '../ai/archery.js';
 import { stepDust } from './groundDust.js';
 import { stepDustLayer } from './dustLayer.js';
 import { stepOccupants } from './occupants.js';
@@ -2605,7 +2606,8 @@ export class Simulation {
       // projectile of the formations' missiles (sim/formations.js loose), led a little on a moving man
       loose: (e, h, kind = 'arrow') => {
         if (!h?.p) return false;
-        const from = [e.p[0], e.p[1] + 1.45, e.p[2]];
+        // (an archer's arrow from his string's nock at full draw, under his jaw on the aim: ai/archery.js, WP-BOW3)
+        const from = kind === 'arrow' && e.kit?.primary === 'bow' ? nockWorld(e) : [e.p[0], e.p[1] + 1.45, e.p[2]];
         const spread = { elite: 0.25, veteran: 0.4, regular: 0.6, recruit: 0.9 }[e.skill] ?? 0.6;
         const to = [h.p[0] + (simRandom() - 0.5) * spread, h.p[1] + 1.2 + (simRandom() - 0.5) * spread * 0.6, h.p[2] + (simRandom() - 0.5) * spread];
         looseMissile(this, e, from, to, { kind });
