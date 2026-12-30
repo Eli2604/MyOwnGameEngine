@@ -204,6 +204,7 @@ test('the skin\'s light in the port: the wrap at skinShade 0, the table at 1, th
   for (const s of ['select(A6.x.greaterThan(0.5), pi, gj)', 'step(1.5, A6.x)', 'SP.lobe0', 'SP.lobe1', 'SP.mix', 'TR.distortion', 'TR.power', 'P.fallback', 'P.cMax'])
     assert.ok(S.includes(s), s);
   const M = src('render/tslMaterials.js');
-  assert.match(M, /litWith\(n, \{ probe: true, caustic: causticOn\(m\), skin: \{ mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES\.look\.skin\.wrap \} \}\)/);
+  assert.match(M, /const lit = \{ probe: true, caustic: causticOn\(m\), skin: \{ mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES\.look\.skin\.wrap \} \};/);
+  assert.match(M, /litWith\(n, m\.userData\?\.head \? withMouthDebug\(n, mouthDebugMode\(\), \{ ao: aoP \}, lit\) : lit\)/);
   assert.deepEqual(GPU_RULES.look.skin.wrap, SKIN_GLSL_NUMBERS.wrap.w, 'the wrap the GLSL\'s');
 });
