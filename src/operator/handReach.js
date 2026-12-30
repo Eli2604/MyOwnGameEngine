@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/handReach.json' with { type: 'json' };
-import { groundIKNow } from './groundIK.js';
 import { hingeIK, limitEnd, jointLimits, jointAngle } from './jointLimits.js';
 import { solveLimb } from './animAdjust.js';
 
@@ -25,14 +24,15 @@ import { solveLimb } from './animAdjust.js';
  *     contact with a time constant of `follow` s; the fingers closed round a rail (the kind's hand: fig.ikHand).
  *
  * Only for a figure his owner marks near (fig.motionNear; fig.handNear: only his hands, a ship's crew near the eye,
- * render/frigateCrew.js), on a tier whose rules say so (groundIK.js groundIKNow: the
- * same setting as the feet), with no other IK on his arms (an IK pose but one marked handsFree: feet only, a ladder's
+ * render/frigateCrew.js), on a close rung of the people's ladder (handsOnRung: fig.rung up to the rules' lod.maxRung,
+ * not a Graphics setting or the tier: far off the clip plays as it is, WP-REACH), with no other IK on his arms (an IK pose but one marked handsFree: feet only, a ladder's
  * rungs; a wall move, a vault), not in the rules'
  * skipClips. The numbers: src/files/rules/handReach.json.
  *
  *   handReach(fig, dt)           OperatorFigure.update's hook (after an IK pose's turn: rig.js); → whether it bent him.
  *                                Its state on fig.handReach: { L, R: { w, kind, p, n, reach (m the palm is off) } }
  *   palmPoint(fig, s, out)       the palm's middle of hand s now (world)
+ *   handsOnRung(fig, R?)         whether his rung lets his hands reach (lod.maxRung)
  */
 
 export const HAND_REACH_RULES = RULES;
@@ -46,9 +46,21 @@ const _m = new THREE.Matrix4();
 
 const smooth = (w) => w * w * (3 - 2 * w);
 
-/** Whether his hands may reach now (the rules; his owner's near mark; no other IK on his arms; not a skipped clip). */
+/**
+ * Whether his rung of the people's ladder lets his hands reach (render/people.js RUNG: 0 close, 1 near, 2 figure,
+ * 3 crowd; operator/rig.js ladderStep keeps it on him as fig.rung): up to the rules' lod.maxRung. None yet: on his low
+ * meshes (fig.detail false) the figure rung, else close. (WP-REACH: by the rung, not by a Graphics setting.)
+ */
+export function handsOnRung(f, R = RULES) {
+  if (!R.enabled) return false;
+  if (!R.lod) return true;
+  const rung = f.rung ?? (f.detail === false ? 2 : 0);
+  return rung <= R.lod.maxRung;
+}
+
+/** Whether his hands may reach now (the rules; his owner's near mark; his rung; no other IK on his arms; not a skipped clip). */
 function wants(f, R) {
-  if (!(f.motionNear || f.handNear) || !groundIKNow(R)) return false;
+  if (!(f.motionNear || f.handNear) || !handsOnRung(f, R)) return false;
   // (an IK pose that leaves his hands free (his feet on a ladder's rungs, AAA-23 stage 4) does not stop them)
   if ((f.ikPose && !f.ikPose.handsFree) || f.pkFit || f.wallFit || f.sampling || f.gone) return false;
   return !R.skipClips?.includes(BASE_OF(f.shown));

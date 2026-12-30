@@ -30,6 +30,7 @@ import { followPaths } from './pathStructures.js';
 import { footGround } from './treeFoot.js';
 import { transitOf } from './transitRoutes.js';
 import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
+import { placeHolds } from '../sim/handHolds.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -596,6 +597,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     }
   }
   for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot, owner: ownerIndex });
+  // hand holds (a railing's top, a table's edge, a ladder: sim/handHolds.js, AAA-23 WP-REACH): w.handHolds in the world
+  if (built.handHolds?.length) placeHolds(world, built.handHolds, toWorld, dirToWorld, ownerIndex);
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
   // working dogs (models/dog.js, sim/dogs.js)

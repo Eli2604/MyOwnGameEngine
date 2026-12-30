@@ -61,6 +61,11 @@ Each bone's length and width, kept with the agent (ai/agents.js `body`) and carr
   palm is put on it, the arm bent within the elbow's and the wrist's ranges, the chest turned a little towards it,
   eased on and off (operator/handReach.js; numbers src/files/rules/handReach.json: [the animation editors: hands on
   what they touch](../editor/animation-editor.md#hands-on-what-they-touch)).
+- **Idle on what is near him** (AAA-23, WP-REACH): a railing, a wall, a bar top or a table's edge, a ladder tagged in its
+  object's data (entry.json `holds`; a ship's rail from her layout) and found near him: leaning on the rail with both
+  hands, a hand on the wall or the bar, both hands round a ladder's sides at his chest, within his arms' reach and
+  ranges, kept there as he breathes, let go smoothly; close by only (his rung of the people's ladder), the clip as it
+  is far off (sim/handHolds.js: [hand holds and idle reach](../editor/animation-editor.md#hand-holds-and-idle-reach)).
 - What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the hats, helmet and
   goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new lengths and widths. Re-fitted after
   `setLooks`, `setLoadout`, `setOutfit` and the weapon setters.

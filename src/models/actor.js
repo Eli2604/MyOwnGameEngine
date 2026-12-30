@@ -3,14 +3,16 @@
  * charge; sits down on the chair nearest him (his pack off first); stands with his hands bound
  * (and is cut free after a time); cuts a slot in the wall in front of him with a laser cutter;
  * thrusts a spear at the target in front of him; looses arrows at it; jumps into the cenote nearest him
- * from its rim, or dives through its flooded passage to the sea and back in a scuba set (sim/cenote.js).
+ * from its rim, or dives through its flooded passage to the sea and back in a scuba set (sim/cenote.js); stands idle
+ * with his hands on what is near him: leans on a railing, a hand on a wall, a hand on a bar top or a table's edge,
+ * holds a ladder (sim/handHolds.js, WP-REACH).
  * The target / the wall: `tx`, `tz` m from him (in his frame: tz ahead).
  */
 import { dressedAs } from '../ai/archetypes.js';
-export const ACTOR_ACTS = ['c4', 'sit', 'bound', 'cutter', 'spear', 'bow', 'jumpIn', 'caveDive'];
+export const ACTOR_ACTS = ['c4', 'sit', 'bound', 'cutter', 'spear', 'bow', 'jumpIn', 'caveDive', 'railLean', 'wallLean', 'barRest', 'ladderHold'];
 
 export default {
-  label: 'Actor (does one act: C4, sit, bound, cutter, spear, bow, a jump into a cenote, a dive through its passage)',
+  label: 'Actor (does one act: C4, sit, bound, cutter, spear, bow, a jump into a cenote, a dive through its passage, leaning on a rail or a wall, a hand on a bar, holding a ladder)',
   params: {
     act: { value: 'sit', options: ACTOR_ACTS, label: 'Act' },
     delay: { value: 3, min: 0, max: 120, step: 0.5, label: 'Starts after (s)' },
