@@ -409,7 +409,8 @@ test('GTAO\'s blend made specular-aware once; soFrame gives it the depth and the
   // the SSR's reflection under it too
   const ssr = src('render/ssr.js');
   assert.match(ssr, /SO_GLSL/);
-  assert.match(ssr, /w \*= mix\(1\.0, soLagarde\(/);
+  assert.match(ssr, /float so = soLagarde\(/);
+  assert.match(ssr, /w \*= mix\(1\.0, so, uSO\);/);
   assert.match(src('render/post.js'), /installSpecOcc\(ao\)/);
 });
 

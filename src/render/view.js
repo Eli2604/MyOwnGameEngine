@@ -1051,9 +1051,41 @@ export class View {
   }
 
   /**
+   * The ground in the column at world (x, z) for the volumetric fog's map (WP-FOG2; render/froxelFog.js FogGround): the
+   * top of the ground's materials (volumetricFog.json ground.materials: soil, rock, sand, water…) under whatever stands
+   * on it (a house, a tree), scanned down at most ground.scan cells; a column with none of them its top solid; NaN
+   * outside the world (the ground under the eye there).
+   */
+  fogGroundAt(x, z) {
+    const w = this.world;
+    if (!w?.colTop || !w.mat) return NaN;
+    const C = (this._fogGA ??= { l: new THREE.Vector3(), ground: null });
+    const G = VFOG_RULES.ground;
+    C.ground ??= Uint8Array.from(MATERIALS, (m) => (G.materials.includes(m.name) ? 1 : 0));
+    const L = this.root.worldToLocal(C.l.set(x, 0, z));
+    const ix = Math.floor(L.x / w.h), iz = Math.floor(L.z / w.h);
+    if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return NaN;
+    const top = w.colTop[ix + w.nx * iz];
+    let found = -1, first = -1;
+    for (let y = top, k = 0; y >= 0 && k < G.scan; k++, y--) {
+      const m = w.mat[ix + w.nx * (y + w.ny * iz)];
+      if (!m) continue;
+      if (C.ground[m]) {
+        found = y;
+        break;
+      }
+      if (first < 0 && !TREE_MAT[m]) first = y;
+    }
+    const g = found >= 0 ? found : first >= 0 ? first : top;
+    C.l.set(L.x, (g + 1) * w.h, L.z);
+    return this.root.localToWorld(C.l).y;
+  }
+
+  /**
    * The volumetric fog's frame (AAA-24; render/froxelFog.js on WebGL, render/tslFog.js on WebGPU): the weather's medium
-   * (outdoors: none of the weather's in a dark place, the haze and the fire's smoke only), the ground's height under the eye,
-   * the wind, the sun (its shadow map), the sky, the material fog (the carve), the nearest lamps and the fire.
+   * (outdoors: none of the weather's in a dark place, the haze and the fire's smoke only), the ground's height under the eye
+   * and the columns round it (WP-FOG2: fogGroundAt, the map under the cells), the wind, the sun (its shadow map), the sky,
+   * the material fog (the carve), the nearest lamps (their shadow maps, WP-FOG2) and the fire.
    */
   updateVolumetricFog() {
     const P = this.post;
@@ -1075,7 +1107,9 @@ export class View {
     const lamps = gatherLamps(e.lights, e.fire, e.eye, P.vfog?.cfg?.lights ?? P.options?.vfog?.lights ?? 0, e.scratch);
     // (the sun's share of the light: how much of the material fog's light the sun's shadow takes away)
     const sl = e.sunCol.r * 0.2126 + e.sunCol.g * 0.7152 + e.sunCol.b * 0.0722, kl = e.skyCol.r * 0.2126 + e.skyCol.g * 0.7152 + e.skyCol.b * 0.0722;
-    const o = { weather: W, groundY: this.fogGroundY(e.eye), wind: e.wind, time: this.time ?? 0, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, fog: this.scene.fog, sunShare: sl / Math.max(1e-4, sl + kl), lamps, fire: e.fire };
+    // (WP-FOG2: the ground under each cell from a map round the eye, filled from the world's columns)
+    e.groundAt ??= (x, z) => this.fogGroundAt(x, z);
+    const o = { weather: W, groundY: this.fogGroundY(e.eye), wind: e.wind, time: this.time ?? 0, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, fog: this.scene.fog, sunShare: sl / Math.max(1e-4, sl + kl), lamps, fire: e.fire, eye: e.eye, groundAt: this.world?.colTop ? e.groundAt : null, groundKey: this.world ?? null };
     if (P.vfog?.setScene) P.vfog.setScene(o);
     else P.setFog?.(o);
   }

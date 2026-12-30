@@ -34,6 +34,16 @@ import RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
  *   integrateSlices(cells)        the front-to-back sum (the integrate pass's, for the tests)
  *   fogCarveDensity(k, z)         dF/dz of the material fog (FogExp2: F = 1 − e^(−(kz)²))
  *   gatherLamps(...)              the nearest lit lamps (the rig's) and the fire, as the inject pass reads them
+ *
+ * WP-FOG2 (AAA-24's Left):
+ *   the lamps' shadows   a point or spot lamp among the tier's lights that casts a shadow lights the cells through its
+ *                        own shadow map (a point light's cube, a spot light's 2D map; three's PCF comparison maps), so
+ *                        its shaft is carved where something stands between it and the cell; the tier's shadowLamps at
+ *                        most (rules lampShadows: the shader's slots of each kind). lampShadowOf(light), lampShadowSlots
+ *   the ground per cell  the medium's height over the ground under the cell, not the eye's: a small map round the eye
+ *                        (rules ground; FogGround, groundGrid: the lowest ground in each map cell, and the low ground
+ *                        within poolRadius, the medium's ground lowered toward it by pool: fog in a valley sits in the
+ *                        valley, thin on the hills round it). Outside the map the ground under the eye, as before
  */
 
 export const VFOG_RULES = RULES;
@@ -46,15 +56,20 @@ export const VFOG_MAX_SLICES = 64;
 export const VFOG_MAX_LAMPS = 8;
 /** The medium's terms the shader holds (fog, mist, rain, dust, snow, the haze floor). */
 export const VFOG_TERMS = 6;
+/** The lamps' shadow slots the inject shader holds (WP-FOG2; rules lampShadows): point lights' cube maps, spot lights' 2D maps. */
+export const VFOG_SHADOW_POINTS = Math.max(1, RULES.lampShadows.points | 0);
+export const VFOG_SHADOW_SPOTS = Math.max(1, RULES.lampShadows.spots | 0);
 
 /** A tier's volume: its numbers, on where the tier has it and the view does not turn it off (Graphics › Volumetric fog). */
 export function vfogConfig(tier, { off = false } = {}) {
   const t = tier ?? VFOG_TIERS.medium;
   const why = !t.on ? 'not on this tier' : off ? 'off in the settings' : !(t.slices > 0 && t.rows > 0 && t.far > 0) ? 'no grid' : '';
+  const lights = Math.min(VFOG_MAX_LAMPS, Math.max(0, t.lights | 0));
   return {
     ...t,
     slices: Math.min(VFOG_MAX_SLICES, Math.max(1, t.slices | 0)),
-    lights: Math.min(VFOG_MAX_LAMPS, Math.max(0, t.lights | 0)),
+    lights,
+    shadowLamps: Math.min(lights, VFOG_SHADOW_POINTS + VFOG_SHADOW_SPOTS, Math.max(0, t.shadowLamps | 0)),
     history: Math.min(0.98, Math.max(0, t.history ?? RULES.temporal.history)),
     on: !why,
     why,
@@ -182,7 +197,7 @@ export function gatherLamps(lights, fire, eye, n, scratch = {}) {
     const l = s?.l ?? s?.light ?? s;
     if (!l || l.visible === false || !(l.intensity > 0) || !(l.isPointLight || l.isSpotLight)) continue;
     l.getWorldPosition(P);
-    const rec = { p: [P.x, P.y, P.z], range: l.distance || 0, dir: [0, -1, 0], cosOuter: -2, cosInner: -1, col: [l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity] };
+    const rec = { p: [P.x, P.y, P.z], range: l.distance || 0, dir: [0, -1, 0], cosOuter: -2, cosInner: -1, col: [l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity], light: l };
     if (l.isSpotLight) {
       l.target.getWorldPosition(Q);
       Q.sub(P).normalize();
@@ -203,6 +218,162 @@ export function gatherLamps(lights, fire, eye, n, scratch = {}) {
   };
   recs.sort((a, b) => at(b) - at(a));
   return recs.slice(0, Math.max(0, n));
+}
+
+// ---- the lamps' shadows (WP-FOG2) ----
+
+/**
+ * A lamp's shadow map as the inject pass reads it, or null: the light casts a shadow, its map is drawn (shadow.intensity
+ * > 0) and is a comparison depth map (three's PCF: a point light's a cube, a spot light's a 2D map). → { kind 'point' |
+ * 'spot', map (the depth texture), near, far (a point light's cube: its shadow camera's, far the light's distance when it
+ * has one), matrix (a spot light's: world → its map), bias, intensity }.
+ */
+export function lampShadowOf(l, bias = RULES.lampShadows.bias) {
+  const sh = l?.castShadow ? l.shadow : null;
+  const map = sh?.map?.depthTexture;
+  if (!map || !(sh.intensity > 0) || map.compareFunction == null) return null;
+  const b = (sh.bias ?? 0) + bias;
+  if (l.isPointLight) {
+    if (!sh.map.isWebGLCubeRenderTarget && !map.isCubeDepthTexture) return null;
+    return { kind: 'point', map, near: sh.camera?.near ?? 0.5, far: l.distance || sh.camera?.far || 500, bias: b, intensity: Math.min(1, sh.intensity) };
+  }
+  if (l.isSpotLight) return { kind: 'spot', map, matrix: sh.matrix, bias: b, intensity: Math.min(1, sh.intensity) };
+  return null;
+}
+
+/**
+ * The shadow slots for the lamps the pass lights the cells with (in their order, the strongest first): → per lamp null or
+ * { kind, slot, shadow } (lampShadowOf's), at most cap in all and points / spots of each kind (the shader's slots).
+ */
+export function lampShadowSlots(lamps, cap, points = VFOG_SHADOW_POINTS, spots = VFOG_SHADOW_SPOTS, shadowOf = lampShadowOf) {
+  let np = 0, ns = 0;
+  return (lamps ?? []).map((r) => {
+    if (np + ns >= cap || !r?.light) return null;
+    const s = shadowOf(r.light);
+    if (!s) return null;
+    if (s.kind === 'point' && np < points) return { kind: 'point', slot: np++, shadow: s };
+    if (s.kind === 'spot' && ns < spots) return { kind: 'spot', slot: ns++, shadow: s };
+    return null;
+  });
+}
+
+// ---- the ground under each cell (WP-FOG2) ----
+
+const G_RULES = RULES.ground;
+
+/**
+ * The ground map round (cx, cz): n × n cells over a square of side 2 × half m. ground[i + n j]: the lowest of sub × sub
+ * columns in the cell (heightAt(x, z) world m, a value not a number: fallback); low: the lowest cell within radius m (a
+ * square: the separable minimum). → { ground, low, cell }
+ */
+export function groundGrid(heightAt, cx, cz, half, n, { sub = G_RULES.sub, radius = G_RULES.poolRadius, fallback = 0 } = {}) {
+  const cell = (2 * half) / n;
+  const ground = new Float32Array(n * n);
+  const k = Math.max(1, sub | 0);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      let lo = Infinity;
+      for (let b = 0; b < k; b++) {
+        for (let a = 0; a < k; a++) {
+          const y = heightAt(cx - half + (i + (a + 0.5) / k) * cell, cz - half + (j + (b + 0.5) / k) * cell);
+          if (Number.isFinite(y) && y < lo) lo = y;
+        }
+      }
+      ground[i + n * j] = Number.isFinite(lo) ? lo : fallback;
+    }
+  }
+  const r = Math.max(0, Math.ceil(radius / cell));
+  const row = new Float32Array(n * n), low = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      let m = Infinity;
+      for (let a = Math.max(0, i - r); a <= Math.min(n - 1, i + r); a++) m = Math.min(m, ground[a + n * j]);
+      row[i + n * j] = m;
+    }
+  }
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      let m = Infinity;
+      for (let b = Math.max(0, j - r); b <= Math.min(n - 1, j + r); b++) m = Math.min(m, row[i + n * b]);
+      low[i + n * j] = m;
+    }
+  }
+  return { ground, low, cell };
+}
+
+/** The medium's ground from a map cell's: its ground lowered toward the low ground round it by pool (rules ground.pool). */
+export function poolGround(ground, low, pool = G_RULES.pool) {
+  return ground + (Math.min(low, ground) - ground) * clamp01(pool);
+}
+
+/**
+ * The ground map round the eye as a texture (RG float, nearest: R the ground, G the low round it; the shaders lerp it
+ * themselves) and its box (x0, z0, 1 / cell, cells; w 0: no map, the ground under the eye). update() refills it when the
+ * eye has moved refreshCells cells, the world (key) changed or everyS s passed. Both paths: FroxelFogPass and
+ * render/tslFog.js.
+ */
+export class FogGround {
+  constructor(R = G_RULES) {
+    this.R = R;
+    this.n = Math.max(2, R.cells | 0);
+    this.data = new Float32Array(this.n * this.n * 2);
+    this.tex = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGFormat, THREE.FloatType);
+    this.tex.name = 'vfog.ground';
+    this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
+    this.tex.generateMipmaps = false;
+    this.tex.needsUpdate = true;
+    this.box = new THREE.Vector4(0, 0, 1, 0);
+    this.cx = 1e9;
+    this.cz = 1e9;
+    this.half = 0;
+    this.key = undefined;
+    this.filledAt = -1e9;
+    this.fills = 0;
+  }
+
+  /** eye (world), far (the volume's m), heightAt(x, z) (world m; not a number: none), key (the world), time s, fallback m. */
+  update({ eye, far, heightAt, key = null, time = 0, fallback = 0 }) {
+    const R = this.R;
+    if (!heightAt || !eye || !(far > 0)) {
+      this.box.w = 0;
+      return false;
+    }
+    const n = this.n;
+    const half = far * R.margin;
+    const cell = (2 * half) / n;
+    const cx = Math.round(eye.x / cell) * cell, cz = Math.round(eye.z / cell) * cell;
+    const moved = Math.max(Math.abs(cx - this.cx), Math.abs(cz - this.cz)) / cell;
+    const stale = time - this.filledAt >= R.everyS || time < this.filledAt;
+    if (this.box.w > 0 && key === this.key && Math.abs(half - this.half) < 1e-6 && moved < R.refreshCells && !stale) return false;
+    const { ground, low } = groundGrid(heightAt, cx, cz, half, n, { sub: R.sub, radius: R.poolRadius, fallback });
+    for (let i = 0; i < n * n; i++) {
+      this.data[2 * i] = ground[i];
+      this.data[2 * i + 1] = low[i];
+    }
+    this.tex.needsUpdate = true;
+    this.box.set(cx - half, cz - half, 1 / cell, n);
+    Object.assign(this, { cx, cz, half, key, filledAt: time });
+    this.fills++;
+    return true;
+  }
+
+  /** The medium's ground at (x, z) as the shaders read it (bilinear, pooled); fallback outside the map. */
+  groundAt(x, z, fallback = 0) {
+    const B = this.box, n = B.w;
+    if (!(n > 0)) return fallback;
+    const qx = (x - B.x) * B.z - 0.5, qz = (z - B.y) * B.z - 0.5;
+    if (qx < -0.5 || qz < -0.5 || qx > n - 0.5 || qz > n - 0.5) return fallback;
+    const cx = Math.min(n - 1, Math.max(0, qx)), cz = Math.min(n - 1, Math.max(0, qz));
+    const i0 = Math.floor(cx), j0 = Math.floor(cz), i1 = Math.min(i0 + 1, n - 1), j1 = Math.min(j0 + 1, n - 1);
+    const fx = cx - i0, fz = cz - j0;
+    const g = (i, j) => poolGround(this.data[2 * (i + n * j)], this.data[2 * (i + n * j) + 1], this.R.pool);
+    const a = g(i0, j0) + (g(i1, j0) - g(i0, j0)) * fx, b = g(i0, j1) + (g(i1, j1) - g(i0, j1)) * fx;
+    return a + (b - a) * fz;
+  }
+
+  dispose() {
+    this.tex.dispose();
+  }
 }
 
 // ---- the shaders ----
@@ -251,6 +422,19 @@ uniform int uLampN;
 uniform vec4 uLampP[MAX_LAMPS];  // position, range (0: none)
 uniform vec4 uLampD[MAX_LAMPS];  // direction, cos(outer) (−2: a point light)
 uniform vec4 uLampC[MAX_LAMPS];  // colour × intensity, cos(inner)
+// (WP-FOG2: the lamps' shadows: per lamp its slot; the slots' maps, named one by one: a sampler array is read with a
+// constant index only)
+#define SH_POINTS ${VFOG_SHADOW_POINTS}
+#define SH_SPOTS ${VFOG_SHADOW_SPOTS}
+uniform vec4 uLampS[MAX_LAMPS];  // kind (0 none, 1 point, 2 spot), slot, bias, the shadow's intensity
+${Array.from({ length: VFOG_SHADOW_POINTS }, (_, k) => `uniform samplerCubeShadow uPtSh${k};`).join('\n')}
+uniform vec2 uPtNF[SH_POINTS];   // a point light's shadow camera: near, far
+${Array.from({ length: VFOG_SHADOW_SPOTS }, (_, k) => `uniform sampler2DShadow uSpSh${k};`).join('\n')}
+uniform mat4 uSpM[SH_SPOTS];     // a spot light's world → its map
+// (WP-FOG2: the ground under the cell: the map round the eye, R its ground, G the low ground round it)
+uniform highp sampler2D tGround;
+uniform vec4 uGroundBox;         // x0, z0, 1 / cell, cells (0: none, the ground under the eye)
+uniform float uPool;
 varying vec2 vUv;
 
 float vfH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -267,6 +451,50 @@ float vfShadow(vec3 p) {
   sc.xyz /= sc.w;
   if (sc.x <= 0.0 || sc.y <= 0.0 || sc.x >= 1.0 || sc.y >= 1.0 || sc.z >= 1.0) return 1.0;
   return texture(uShadow, vec3(sc.xy, sc.z - 0.002));
+}
+// a point light's cube map at v (the cell from the light): the depth along the face's axis, as three's getPointShadow
+float vfPtShadow(samplerCubeShadow m, vec3 v, vec2 nf, float bias) {
+  vec3 a = abs(v);
+  float z = max(max(a.x, a.y), a.z);
+  if (z > nf.y || z < nf.x) return 1.0;
+  float dp = nf.y / (nf.y - nf.x) + bias - nf.x * nf.y / ((nf.y - nf.x) * z);
+  return texture(m, vec4(v, dp));
+}
+// a spot light's map at the world point p
+float vfSpShadow(sampler2DShadow m, mat4 M, vec3 p, float bias) {
+  vec4 sc = M * vec4(p, 1.0);
+  if (sc.w <= 0.0) return 1.0;
+  sc.xyz /= sc.w;
+  if (sc.x <= 0.0 || sc.y <= 0.0 || sc.x >= 1.0 || sc.y >= 1.0 || sc.z >= 1.0) return 1.0;
+  return texture(m, vec3(sc.xy, sc.z + bias));
+}
+// lamp i's shadow at the world point p (v: p from the lamp); 1 where it has no slot
+float vfLampShadow(int i, vec3 p, vec3 v) {
+  vec4 s = uLampS[i];
+  if (s.x < 0.5) return 1.0;
+  int k = int(s.y + 0.5);
+  float sh = 1.0;
+  if (s.x < 1.5) {
+${Array.from({ length: VFOG_SHADOW_POINTS }, (_, k) => `    ${k ? 'else ' : ''}if (k == ${k}) sh = vfPtShadow(uPtSh${k}, v, uPtNF[${k}], s.z);`).join('\n')}
+  } else {
+${Array.from({ length: VFOG_SHADOW_SPOTS }, (_, k) => `    ${k ? 'else ' : ''}if (k == ${k}) sh = vfSpShadow(uSpSh${k}, uSpM[${k}], p, s.z);`).join('\n')}
+  }
+  return mix(1.0, sh, s.w);
+}
+// the medium's ground under the world point (x, z): the map's (bilinear, lowered toward the low ground by uPool), the
+// ground under the eye outside it
+float vfGround(vec2 xz) {
+  float n = uGroundBox.w;
+  if (n < 0.5) return uGroundY;
+  vec2 q = (xz - uGroundBox.xy) * uGroundBox.z - 0.5;
+  if (q.x < -0.5 || q.y < -0.5 || q.x > n - 0.5 || q.y > n - 0.5) return uGroundY;
+  q = clamp(q, vec2(0.0), vec2(n - 1.0));
+  ivec2 i0 = ivec2(floor(q));
+  ivec2 i1 = min(i0 + 1, ivec2(int(n) - 1));
+  vec2 fq = q - vec2(i0);
+  vec2 g = mix(mix(texelFetch(tGround, i0, 0).rg, texelFetch(tGround, ivec2(i1.x, i0.y), 0).rg, fq.x),
+               mix(texelFetch(tGround, ivec2(i0.x, i1.y), 0).rg, texelFetch(tGround, i1, 0).rg, fq.x), fq.y);
+  return mix(g.x, min(g.y, g.x), uPool);
 }
 // the history (the last frame's cells) at a world point: its trilinear sample, a < 0 where it was not in the grid
 vec4 vfHistory(vec3 wp) {
@@ -298,8 +526,9 @@ void main() {
   vec3 wp = (uViewInv * vec4(ray * z, 1.0)).xyz;
   vec3 eye = uViewInv[3].xyz;
   vec3 rd = normalize(wp - eye);
-  // the medium: the weather's terms by the height over the ground, broken up by a drifting noise, faded at the far end
-  float h = wp.y - uGroundY;
+  // the medium: the weather's terms by the height over the ground under the cell (WP-FOG2), broken up by a drifting
+  // noise, faded at the far end
+  float h = wp.y - vfGround(wp.xz);
   float sig = 0.0;
   vec3 sca = vec3(0.0);
   for (int i = 0; i < TERMS; i++) {
@@ -337,7 +566,10 @@ void main() {
       cone = smoothstep(uLampD[i].w, uLampC[i].w, c);
     }
     float win = R > 0.0 ? pow(clamp(1.0 - pow(d2 / (R * R), 2.0), 0.0, 1.0), 2.0) : 1.0;
-    Li += uLampC[i].rgb * cone * win / max(d2, 0.25) * 0.0795775;
+    // (WP-FOG2: its shaft carved by its own shadow map where it has a slot)
+    float lit = cone * win;
+    if (lit > 0.0) lit *= vfLampShadow(i, wp, v);
+    Li += uLampC[i].rgb * lit / max(d2, 0.25) * 0.0795775;
   }
   vec3 L = sca * Li;
   // the carve: the material fog's sunlit share taken away in the sun's shadow (a light per m, no extinction of its own)
@@ -441,6 +673,8 @@ export class FroxelFogPass extends Pass {
     this.prevPos = new THREE.Vector3(1e9, 0, 0);
     this.prevDir = new THREE.Vector3(0, 0, -1);
     const v4 = () => new THREE.Vector4();
+    // (WP-FOG2: the ground under the cells, a map round the eye)
+    this.ground = new FogGround();
     const common = {
       uGrid: { value: new THREE.Vector3(1, 1, 1) },
       uTiles: { value: new THREE.Vector2(1, 1) },
@@ -480,6 +714,15 @@ export class FroxelFogPass extends Pass {
         uLampP: { value: Array.from({ length: VFOG_MAX_LAMPS }, v4) },
         uLampD: { value: Array.from({ length: VFOG_MAX_LAMPS }, v4) },
         uLampC: { value: Array.from({ length: VFOG_MAX_LAMPS }, v4) },
+        // (WP-FOG2: the lamps' shadow slots, the ground map)
+        uLampS: { value: Array.from({ length: VFOG_MAX_LAMPS }, v4) },
+        ...Object.fromEntries(Array.from({ length: VFOG_SHADOW_POINTS }, (_, k) => [`uPtSh${k}`, { value: null }])),
+        uPtNF: { value: Array.from({ length: VFOG_SHADOW_POINTS }, () => new THREE.Vector2(0.5, 500)) },
+        ...Object.fromEntries(Array.from({ length: VFOG_SHADOW_SPOTS }, (_, k) => [`uSpSh${k}`, { value: null }])),
+        uSpM: { value: Array.from({ length: VFOG_SHADOW_SPOTS }, () => new THREE.Matrix4()) },
+        tGround: { value: this.ground.tex },
+        uGroundBox: { value: this.ground.box },
+        uPool: { value: G_RULES.pool },
       },
       vertexShader: VERT,
       fragmentShader: VFOG_INJECT,
@@ -506,7 +749,7 @@ export class FroxelFogPass extends Pass {
     this.injectQuad = new FullScreenQuad(this.injectMat);
     this.integQuad = new FullScreenQuad(this.integMat);
     this.applyQuad = new FullScreenQuad(this.applyMat);
-    this.stats = { on: false, cells: 0, lamps: 0, sigma: 0 };
+    this.stats = { on: false, cells: 0, lamps: 0, sigma: 0, shadowLamps: 0, groundFills: 0 };
     this.configure(this.cfg);
   }
 
@@ -536,9 +779,12 @@ export class FroxelFogPass extends Pass {
   /**
    * The frame's medium and light (render/view.js updateVolumetricFog): weather (fog, humidity, rain, dust, snowfall),
    * groundY (world m), wind [x, y, z] m/s, time s; sun (the DirectionalLight: its shadow map), sunDir (toward it), sunCol
-   * (× intensity), skyCol; fog (the scene's FogExp2: the carve), sunShare 0..1; lamps (gatherLamps), fire { pos, strength }.
+   * (× intensity), skyCol; fog (the scene's FogExp2: the carve), sunShare 0..1; lamps (gatherLamps: a lamp's light's
+   * shadow map read where it has one, WP-FOG2), fire { pos, strength }; eye (world), groundAt(x, z) (world m, the ground
+   * in that column: the map round the eye, WP-FOG2; none: the ground under the eye alone), groundKey (the world: a new
+   * one refills the map).
    */
-  setScene({ weather, groundY = 0, wind = null, time = 0, sun = null, sunDir = null, sunCol = null, skyCol = null, fog = null, sunShare = 0, lamps = [], fire = null } = {}) {
+  setScene({ weather, groundY = 0, wind = null, time = 0, sun = null, sunDir = null, sunCol = null, skyCol = null, fog = null, sunShare = 0, lamps = [], fire = null, eye = null, groundAt = null, groundKey = null } = {}) {
     const U = this.injectMat.uniforms, L = RULES.light;
     const terms = weatherMedium(weather ?? {});
     for (let i = 0; i < VFOG_TERMS; i++) {
@@ -574,6 +820,33 @@ export class FroxelFogPass extends Pass {
     }
     U.uLampN.value = n;
     this.stats.lamps = n;
+    // (WP-FOG2) the lamps' shadows: the tier's shadowLamps at most, the strongest shadow-casting lamps first
+    const slots = lampShadowSlots(lamps.slice(0, n), this.cfg.shadowLamps | 0);
+    for (let k = 0; k < VFOG_SHADOW_POINTS; k++) U[`uPtSh${k}`].value = null;
+    for (let k = 0; k < VFOG_SHADOW_SPOTS; k++) U[`uSpSh${k}`].value = null;
+    let ns = 0;
+    for (let i = 0; i < VFOG_MAX_LAMPS; i++) {
+      const s = slots[i];
+      if (!s) {
+        U.uLampS.value[i].set(0, 0, 0, 0);
+        continue;
+      }
+      const sh = s.shadow;
+      if (s.kind === 'point') {
+        U[`uPtSh${s.slot}`].value = sh.map;
+        U.uPtNF.value[s.slot].set(sh.near, sh.far);
+      } else {
+        U[`uSpSh${s.slot}`].value = sh.map;
+        U.uSpM.value[s.slot].copy(sh.matrix);
+      }
+      U.uLampS.value[i].set(s.kind === 'point' ? 1 : 2, s.slot, sh.bias, sh.intensity);
+      ns++;
+    }
+    this.stats.shadowLamps = ns;
+    // (WP-FOG2) the ground under the cells: the map round the eye (refilled as it moves), else the ground under the eye
+    U.uPool.value = G_RULES.pool;
+    if (!groundAt || !eye) this.ground.box.w = 0;
+    else if (this.ground.update({ eye, far: this.cfg.far, heightAt: groundAt, key: groundKey, time, fallback: groundY })) this.stats.groundFills++;
     const S = RULES.smoke;
     if (fire && fire.strength > 0) U.uFireP.value.set(fire.pos.x, fire.pos.y, fire.pos.z, S.density * clamp01(fire.strength));
     else U.uFireP.value.w = 0;
@@ -642,6 +915,7 @@ export class FroxelFogPass extends Pass {
 
   dispose() {
     for (const t of [...this.hist, this.integ]) t.dispose();
+    this.ground.dispose();
     for (const m of [this.injectMat, this.integMat, this.applyMat]) m.dispose();
     for (const q of [this.injectQuad, this.integQuad, this.applyQuad]) q.dispose();
   }

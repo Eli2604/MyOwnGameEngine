@@ -19,11 +19,25 @@ import RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
  * The WebGPU path (render/nodePost.js): three's GTAONode where the tier has it, the SSR node's reflection and the specular
  * share by so (its diffuse AO still gpuPath.json postLeft's).
  *
+ * GTAO with bent normals (WP-FOG2; the numbers: volumetricFog.json bent): three's GTAO shader also finds each pixel's
+ * bent normal (installBentNormals: each slice's horizons' bisector, weighted by the normal's share in the slice, summed),
+ * kept in the AO target's green and blue (in a frame round the view ray: it always faces the eye) and denoised with the
+ * AO (the denoiser's luminance the AO alone). GTAO's blend then darkens the diffuse share by bentDiffuse (the sky's light
+ * through the open cone round the bent normal against the whole hemisphere round the normal) and the specular share by
+ * conesSO (the visibility cone against the reflection's cone, Jimenez et al. 2016, over the same for the open surface) in
+ * place of Lagarde's; the SSR's reflection too. Where the tier has no bent strength, as before.
+ *
  *   lagardeSO(NdotV, ao, rough)   Lagarde & de Rousiers 2014 (Moving Frostbite to PBR, p. 77)
  *   specShare(NdotV, rough, metal) the share of a pixel's light that is specular (approximate)
  *   soConfig(tier, { ao })        → the tier's strength, on where the tier's AO is
+ *   bentDiffuse(ao, bUp, nUp)     the diffuse occlusion through the bent cone (WP-FOG2)
+ *   capsIntersection(c1, c2, cd)  the solid angle (/ 2π) two cones share (Oat & Sander 2007, as Jimenez 2016 smooths it)
+ *   conesSO(cosBR, cosNR, ao, r)  the specular occlusion of the bent cone against the reflection's (WP-FOG2)
+ *   installBentNormals(ao)        three's GTAO made to find the bent normal (once); false where its shader is not as expected
  */
 export const SO_RULES = RULES.specOcc;
+/** GTAO with bent normals (volumetricFog.json bent; WP-FOG2). */
+export const BENT_RULES = RULES.bent;
 
 /** Lagarde's specular occlusion: saturate((NdotV + ao)^exp2(−16 r − 1) − 1 + ao). */
 export function lagardeSO(NdotV, ao, rough) {
@@ -53,6 +67,56 @@ export function soConfig(strength, { ao = true, off = false } = {}) {
   return { strength: s, on: !why, why };
 }
 
+/** The tier's bent normals: { strength, on } (on where the tier's ambient occlusion is, the GTAO patched, and its strength > 0). */
+export function bentConfig(strength, { ao = true, ready = true } = {}) {
+  const s = Math.min(1, Math.max(0, +strength || 0));
+  const why = !(s > 0) ? 'not on this tier' : !ao ? 'needs the ambient occlusion' : !ready ? 'the GTAO shader not patched' : '';
+  return { strength: why ? 0 : s, on: !why, why };
+}
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+/**
+ * The diffuse occlusion through the bent cone: the sky's light L(ω) = 1 + tilt (ω · up) through the open cone round the
+ * bent normal (aperture cos = sqrt(1 − ao), its cosine-weighted share ao) against the whole hemisphere round the normal;
+ * bUp, nUp the bent normal's and the normal's up. 1 open (ao 1, the bent normal the normal), ≈ ao for tilt 0.
+ */
+export function bentDiffuse(ao, bUp, nUp, tilt = BENT_RULES.skyTilt) {
+  const a = clamp01(ao);
+  const c = Math.sqrt(1 - a);
+  const cone = a + tilt * (2 / 3) * (1 - c * c * c) * bUp;
+  const open = 1 + tilt * (2 / 3) * nUp;
+  return clamp01(cone / Math.max(1e-4, open));
+}
+
+/** The solid angle two cones (caps) share, over 2π: cosCap1, cosCap2 their apertures' cosines, cosDist the angle between their axes'. */
+export function capsIntersection(cosCap1, cosCap2, cosDist) {
+  const r1 = Math.acos(Math.min(1, Math.max(-1, cosCap1)));
+  const r2 = Math.acos(Math.min(1, Math.max(-1, cosCap2)));
+  const d = Math.acos(Math.min(1, Math.max(-1, cosDist)));
+  if (Math.min(r1, r2) <= Math.max(r1, r2) - d) return 1 - Math.max(cosCap1, cosCap2);
+  if (r1 + r2 <= d) return 0;
+  const delta = Math.abs(r1 - r2);
+  const x = 1 - clamp01((d - delta) / Math.max(r1 + r2 - delta, 1e-4));
+  return x * x * (3 - 2 * x) * (1 - Math.max(cosCap1, cosCap2));
+}
+
+/**
+ * The specular occlusion of the bent cone (visibility ao round the bent normal) against the reflection's cone (from the
+ * roughness, alpha = rough²: cos = 2^(−3.32 alpha²)), over the same for the open hemisphere round the normal: an open
+ * surface 1 at any angle; cosBR, cosNR the reflection's angle to the bent normal and to the normal. A mirror (alpha under
+ * 0.01) none (its cone too thin to say).
+ */
+export function conesSO(cosBR, cosNR, ao, rough) {
+  const a = rough * rough;
+  const cosAv = Math.sqrt(1 - clamp01(ao));
+  const cosAs = Math.pow(2, -3.321928 * a * a);
+  const open = capsIntersection(0, cosAs, cosNR);
+  const so = open > 1e-4 ? clamp01(capsIntersection(cosAv, cosAs, cosBR) / open) : 1;
+  const t = clamp01((a - 0.01) / 0.08);
+  return 1 + (so - 1) * t * t * (3 - 2 * t);
+}
+
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 /** The formula and the share in GLSL (the GTAO's blend and the SSR's trace include it). */
@@ -63,6 +127,35 @@ float soShare(float NdotV, float r, float m) {
   float F = SO_F0 + (1.0 - SO_F0) * pow(1.0 - clamp(NdotV, 0.0, 1.0), 5.0);
   float d = F * (1.0 - r) * (1.0 - r);
   return d + (1.0 - d) * clamp(m, 0.0, 1.0);
+}
+// (WP-FOG2: GTAO's bent normals) the bent normal from the AO target's green and blue: a frame round the direction to the eye
+#define SO_TILT ${f(BENT_RULES.skyTilt)}
+vec3 soBent(vec2 gb, vec3 toEye) {
+  vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
+  vec3 b = cross(toEye, a);
+  vec2 xy = gb * 2.0 - 1.0;
+  return normalize(a * xy.x + b * xy.y + toEye * sqrt(max(0.0, 1.0 - dot(xy, xy))));
+}
+float soCaps(float c1, float c2, float cd) {
+  float r1 = acos(clamp(c1, -1.0, 1.0)), r2 = acos(clamp(c2, -1.0, 1.0)), d = acos(clamp(cd, -1.0, 1.0));
+  if (min(r1, r2) <= max(r1, r2) - d) return 1.0 - max(c1, c2);
+  if (r1 + r2 <= d) return 0.0;
+  float dl = abs(r1 - r2);
+  float x = 1.0 - clamp((d - dl) / max(r1 + r2 - dl, 1e-4), 0.0, 1.0);
+  return x * x * (3.0 - 2.0 * x) * (1.0 - max(c1, c2));
+}
+float soCones(vec3 B, vec3 N, vec3 R, float ao, float r) {
+  float a = r * r;
+  float cosAv = sqrt(1.0 - clamp(ao, 0.0, 1.0));
+  float cosAs = exp2(-3.321928 * a * a);
+  float open = soCaps(0.0, cosAs, dot(N, R));
+  float so = open > 1e-4 ? clamp(soCaps(cosAv, cosAs, dot(B, R)) / open, 0.0, 1.0) : 1.0;
+  return mix(1.0, so, smoothstep(0.01, 0.09, a));
+}
+float soBentDiffuse(float ao, float bUp, float nUp) {
+  float a = clamp(ao, 0.0, 1.0);
+  float c = sqrt(1.0 - a);
+  return clamp((a + SO_TILT * 0.6666667 * (1.0 - c * c * c) * bUp) / max(1e-4, 1.0 + SO_TILT * 0.6666667 * nUp), 0.0, 1.0);
 }
 `;
 
@@ -76,16 +169,19 @@ uniform sampler2D tMat;
 uniform mat4 uProjInv;
 uniform vec2 uTexel;
 uniform float uSO;
+uniform float uBent;  // (WP-FOG2) the bent normals' strength (0: the AO and Lagarde's as before)
+uniform vec3 uUp;     // the world's up in the view
 varying vec2 vUv;
 vec3 soView(vec2 uv) { float d = textureLod(tDepth, uv, 0.0).r; vec4 v = uProjInv * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
 void main() {
   vec4 texel = texture2D(tDiffuse, vUv);
   float fd = mix(1.0, texel.r, intensity);
   float o = fd;
-  if (uSO > 0.0) {
-    vec2 m = textureLod(tMat, vUv, 0.0).rg;
+  vec2 m = textureLod(tMat, vUv, 0.0).rg;
+  bool spec = uSO > 0.0 && m.g > 0.25;
+  if (uBent > 0.0 || spec) {
     float d0 = textureLod(tDepth, vUv, 0.0).r;
-    if (m.g > 0.25 && d0 < 1.0) {
+    if (d0 < 1.0) {
       vec3 P = soView(vUv);
       // the normal from the depth: on each axis the neighbour nearer in depth (as GTAO's, the SSR's)
       vec3 l = soView(vUv - vec2(uTexel.x, 0.0)), r = soView(vUv + vec2(uTexel.x, 0.0));
@@ -95,9 +191,20 @@ void main() {
       vec3 N = normalize(cross(dx, dy));
       vec3 V = normalize(-P);
       if (dot(N, V) < 0.0) N = -N;
-      float NdotV = clamp(dot(N, V), 0.0, 1.0);
-      float rough = m.r, metal = clamp((m.g - 0.5) * 2.0, 0.0, 1.0);
-      o = mix(fd, soLagarde(NdotV, fd, rough), soShare(NdotV, rough, metal) * uSO);
+      // (WP-FOG2) the bent normal: the diffuse by the sky through its cone, the specular by the cones' overlap
+      vec3 B = N;
+      if (uBent > 0.0) {
+        B = soBent(texel.gb, V);
+        fd = mix(1.0, mix(texel.r, soBentDiffuse(texel.r, dot(B, uUp), dot(N, uUp)), uBent), intensity);
+        o = fd;
+      }
+      if (spec) {
+        float NdotV = clamp(dot(N, V), 0.0, 1.0);
+        float rough = m.r, metal = clamp((m.g - 0.5) * 2.0, 0.0, 1.0);
+        float so = soLagarde(NdotV, fd, rough);
+        if (uBent > 0.0) so = mix(so, soCones(B, N, reflect(-V, N), fd, rough), uBent);
+        o = mix(fd, so, soShare(NdotV, rough, metal) * uSO);
+      }
     }
   }
   gl_FragColor = vec4(vec3(o), texel.a);
@@ -116,6 +223,8 @@ export function installSpecOcc(ao) {
     uProjInv: { value: new THREE.Matrix4() },
     uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
     uSO: { value: 0 },
+    uBent: { value: 0 },
+    uUp: { value: new THREE.Vector3(0, 1, 0) },
   });
   m.fragmentShader = SO_BLEND_FRAG;
   m.userData.specOcc = true;
@@ -127,12 +236,60 @@ export function installSpecOcc(ao) {
  * The blend's inputs this frame: the scene's depth (GTAO's own), the material output (or none: the AO alone), the camera,
  * the strength (0: as three's blend).
  */
-export function soFrame(ao, { depth, mat, camera, width, height, strength }) {
+export function soFrame(ao, { depth, mat, camera, width, height, strength, bent = 0 }) {
   const U = ao?.blendMaterial?.uniforms;
   if (!U?.uSO) return;
   U.tDepth.value = depth ?? null;
   U.tMat.value = mat ?? null;
   U.uSO.value = depth && mat ? strength : 0;
-  if (camera) U.uProjInv.value.copy(camera.projectionMatrixInverse);
+  // (WP-FOG2: the bent normals where GTAO finds them: they need the depth, not the material output)
+  if (U.uBent) U.uBent.value = depth && ao.userData?.bent ? bent : 0;
+  if (camera) {
+    U.uProjInv.value.copy(camera.projectionMatrixInverse);
+    if (U.uUp) U.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+  }
   if (width && height) U.uTexel.value.set(1 / width, 1 / height);
+}
+
+/** The lines the bent normal adds to three's GTAO shader (WP-FOG2): see installBentNormals. */
+export const BENT_PATCH = {
+  // (before the slices: the sum)
+  start: ['float ao = 0.0;', 'float ao = 0.0;\n\t\t\tvec3 bentSum = vec3(0.0);'],
+  // (each slice: the bisector of its two horizons (their angles from the view ray, toward -sliceTangent and +sliceTangent),
+  // weighted by the length of the normal's projection into the slice)
+  slice: ['ao += occlusion;', `ao += occlusion;
+				float bentG = 0.5 * (acos(clamp(cosHorizons.x, -1.0, 1.0)) - acos(clamp(cosHorizons.y, -1.0, 1.0)));
+				float bentW = length(viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent));
+				bentSum += (cos(bentG) * viewDir - sin(bentG) * sliceTangent) * bentW;`],
+  // (the output: the AO in red, the bent normal's two components in a frame round the view ray in green and blue)
+  out: ['gl_FragColor = FRAGMENT_OUTPUT;', `#if PERSPECTIVE_CAMERA == 1
+				vec3 bentV = normalize(-viewPos);
+			#else
+				vec3 bentV = vec3(0.0, 0.0, 1.0);
+			#endif
+			vec3 bentN = normalize(bentSum + viewNormal * 1e-4);
+			vec3 bentA = normalize(cross(vec3(0.0, 1.0, 0.0), bentV));
+			vec3 bentB = cross(bentV, bentA);
+			gl_FragColor = vec4(ao, vec2(dot(bentN, bentA), dot(bentN, bentB)) * 0.5 + 0.5, 1.0);`],
+};
+
+/**
+ * Three's GTAO made to find the bent normal too (once a pass; WP-FOG2): its shader patched (BENT_PATCH: the sum over the
+ * slices, the output in green and blue beside the AO in red), its denoiser's luminance the AO alone (so the AO is denoised
+ * as before and the bent normal with the same weights). → true where patched; false (nothing changed) where three's shader
+ * is not the one expected.
+ */
+export function installBentNormals(ao) {
+  const g = ao?.gtaoMaterial, pd = ao?.pdMaterial;
+  if (!g || !pd) return false;
+  if (ao.userData?.bent) return true;
+  let fs = g.fragmentShader;
+  for (const [from] of Object.values(BENT_PATCH)) if (typeof fs !== 'string' || fs.split(from).length !== 2) return false;
+  for (const [from, to] of Object.values(BENT_PATCH)) fs = fs.replace(from, to);
+  g.fragmentShader = fs;
+  g.needsUpdate = true;
+  pd.defines = { ...pd.defines, SAMPLE_LUMINANCE: 'a.r' };
+  pd.needsUpdate = true;
+  ao.userData = { ...(ao.userData ?? {}), bent: true };
+  return true;
 }

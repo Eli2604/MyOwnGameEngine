@@ -172,6 +172,8 @@ uniform float uSteps, uRefine, uMaxDist, uMaxRough, uFrame;
 // (AAA-24, WP-FOG: the screen's AO, GTAO's, and how much of Lagarde's specular occlusion to put on the reflection: render/specularOcclusion.js)
 uniform sampler2D tAO;
 uniform float uSO, uAOI;
+// (WP-FOG2: GTAO's bent normal in its green and blue: the reflection's cone against the open cone round it, in place of Lagarde's)
+uniform float uBent;
 varying vec2 vUv;
 
 float ssrDepth(vec2 uv) { return textureLod(tDepth, uv, 0.0).r; }
@@ -267,7 +269,13 @@ void main() {
   float lift = 1.0 + WET_LIFT * uMatWx.x * smoothstep(UP_FROM, UP_TO, dot(N, uUp));
   float w = min(MAX_W, conf * fres * INTENSITY * lift);
   // (specular occlusion: a crease, the underside of an eave does not mirror what the ray found there)
-  if (uSO > 0.0) w *= mix(1.0, soLagarde(dot(N, -V), mix(1.0, textureLod(tAO, uv, 0.0).r, uAOI), rough), uSO);
+  if (uSO > 0.0) {
+    vec4 aoT = textureLod(tAO, uv, 0.0);
+    float aoV = mix(1.0, aoT.r, uAOI);
+    float so = soLagarde(dot(N, -V), aoV, rough);
+    if (uBent > 0.0) so = mix(so, soCones(soBent(aoT.gb, -V), N, reflect(V, N), aoV, rough), uBent);
+    w *= mix(1.0, so, uSO);
+  }
   vec3 col = textureLod(tColor, h, 0.0).rgb;
   // (a metal's reflection in its own colour: the hue of what it was drawn with)
   vec3 base = textureLod(tColor, uv, 0.0).rgb;
@@ -348,6 +356,7 @@ export class SSRPass extends Pass {
         uFrame: { value: 0 },
         tAO: { value: null },
         uSO: { value: 0 },
+        uBent: { value: 0 },
         uAOI: { value: 1 },
       },
       vertexShader: VERT,
@@ -417,6 +426,7 @@ export class SSRPass extends Pass {
     const so = P.soOn && P.ao?.enabled && P.ao.pdRenderTarget ? P.soStrength || 0 : 0;
     U.tAO.value = so ? P.ao.pdRenderTarget.texture : null;
     U.uSO.value = so;
+    U.uBent.value = so && P.ao?.userData?.bent ? P.bentStrength || 0 : 0;
     U.uAOI.value = P.ao?.blendIntensity ?? 1;
     const auto = renderer.autoClear;
     try {
