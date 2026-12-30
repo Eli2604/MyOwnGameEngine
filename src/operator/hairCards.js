@@ -633,7 +633,8 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     const { tr, u, v, h } = best, [a, b, c] = tr, w0 = 1 - u - v, ws = [w0, u, v], vs = [a, b, c];
     // (FEAT-418: the system growing most at the root: its fields, thickness and root shade; a side with nothing painted
     // anywhere: its hairs collapsed to nothing rather than grown on the other side)
-    const who = Z ? most(h)[1] : null, R = who?.R ?? R0, th = who?.look.thick ?? 1, gone = !!Z && Math.sign(H[tr[0] * 3]) !== want;
+    // (WP-FURBRUSH: the built-in brows' own look when theirs wins)
+    const who = Z ? most(h)[1] : null, R = who?.R ?? R0, look = who ? who.look : Z?.builtIn?.look ?? null, th = look?.thick ?? 1, gone = !!Z && Math.sign(H[tr[0] * 3]) !== want;
     roots[sideI].push(h);
     const nearV = vs[ws.indexOf(Math.max(...ws))];
     const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[c * 3 + m] * v));
@@ -659,7 +660,7 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     }
     const sd = norm(cross(d, nh));
     groomAt(G, R, fromHead(h), f);
-    const root0 = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = rootShade(root0, who?.look.rootDark);
+    const root0 = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = rootShade(root0, look?.rootDark);
     const id = rnd(), slot = slotOf(rnd(), false);
     const P0 = [P[nearV * 3], P[nearV * 3 + 1], P[nearV * 3 + 2]];
     const v0 = W.v;
@@ -746,7 +747,8 @@ export function beardCardArrays(H, P, N, I, skinEnd, G, { seed = 11, jawLine = n
   if (!Z) return beardSystem(H, P, N, I, skinEnd, G, R, null, null, seed, jawLine, X);
   const parts = [];
   // (the beard itself: its formula, the style's zone, with its painted delta over it)
-  if (R && R.len > 0 && R.dens > 0) parts.push(beardSystem(H, P, N, I, skinEnd, G, R, Z.builtIn ? builtInGrow(Z, (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone)) : null, null, seed, jawLine, X));
+  // (WP-FURBRUSH: its own thickness and root darkness when its zone sets them)
+  if (R && R.len > 0 && R.dens > 0) parts.push(beardSystem(H, P, N, I, skinEnd, G, R, Z.builtIn?.M ? builtInGrow(Z, (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone)) : null, Z.builtIn?.look ?? null, seed, jawLine, X));
   Z.own.forEach((z, k) => parts.push(beardSystem(H, P, N, I, skinEnd, G, z.R, (h) => ownGrow(z, h), z.look, seed + (k + 1) * HAIR_ZONE_RULES.seedStep, jawLine, X)));
   return mergeBeards(parts.filter(Boolean));
 }

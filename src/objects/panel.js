@@ -1731,11 +1731,22 @@ export function mountObjectsPanel(root, o = {}) {
       o.onGroomLive?.(D);
     }
   }
+  // (WP-FURBRUSH, the user's 700: the piece under the brush: the zone grows on the pieces its brush was on alone)
+  let triPiece = null;
+  const pieceAt = (tri) => {
+    if (!Number.isInteger(tri)) return null;
+    if (triPiece?.mesh !== D.mesh || triPiece.entry !== D.entry?.pieces) {
+      const map = new Map();
+      for (const p of piecesOf(D.entry, D.mesh)) for (const t of pieceFaces(D.mesh, p)) if (!map.has(t)) map.set(t, p.name);
+      triPiece = { mesh: D.mesh, entry: D.entry?.pieces, map };
+    }
+    return triPiece.map.get(tri) ?? null;
+  };
   function zoneDown(R) {
     if (!zoneState().on || !D.entry || !D.mesh) return false;
     const hit = o.groomPick?.(R) ?? null;
     if (!hit) return false;
-    zoneStroke = { g0: D.entry.groom ?? null, hits: [{ p: hit.p, n: hit.n }], cells: 0 };
+    zoneStroke = { g0: D.entry.groom ?? null, hits: [{ p: hit.p, n: hit.n, piece: pieceAt(hit.tri) }], cells: 0 };
     zonePaint(false);
     return true;
   }
@@ -1745,7 +1756,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (!hit) return;
     const last = zoneStroke.hits[zoneStroke.hits.length - 1];
     if (Math.hypot(hit.p[0] - last.p[0], hit.p[1] - last.p[1], hit.p[2] - last.p[2]) < zoneRadius() * OBJECT_HAIR_MASK.brush.spacing) return;
-    zoneStroke.hits.push({ p: hit.p, n: hit.n });
+    zoneStroke.hits.push({ p: hit.p, n: hit.n, piece: pieceAt(hit.tri) });
     zonePaint(false);
   }
   function zoneUp() {

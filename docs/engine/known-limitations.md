@@ -41,6 +41,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
   way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
   rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
+- **A creature's clippings do not collide with its body** (WP-FURBRUSH): a shaved coat's clippings fall straight to its
+  floor (`HairClippings.spray`, the `floor` option), through its legs; only a man has hair colliders.
+- **An object zone's mirrored side grows only on the pieces brushed** (WP-FURBRUSH, 700): a stroke on the left of a
+  head piece mirrored onto a separate right-hand piece keeps only the left piece in `pieces`, so the mirror does not grow
+  there until that piece is brushed too.
+- **A creature's own coat zone does not lengthen its guard-hair cards** (WP-FURBRUSH): the cards (`render/coatCards.js`)
+  only drop where the coat is shaved; a longer zone of its own is drawn by the shells (or the hide) alone.
+- **The apes and monkeys are not in the 🌱 coat zones** (WP-FURBRUSH): their coat is sculpted fur (`groomSculptFur`),
+  not merged fur or a hide; their Groom tab has the groom brushes without the zone block.
+- **The dog head's groom is kept in this browser** (localStorage `moge.dogHeadGroom`, WP-FURBRUSH), not in a project file.
+- **A creature's zone overlay is depth-tested among its fur** (WP-FURBRUSH): on a long coat the painted mask's points can
+  hide under the shells.
+- **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
+  changes nothing.
 
 ## Weapons
 

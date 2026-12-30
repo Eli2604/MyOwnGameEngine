@@ -1066,6 +1066,67 @@ Ctrl+Y over a beard, scalp, shave and dye sequence.
 `src/operator/hairGroom.js` (`drawKey`, `unchanged`), `src/files/rules/barber.json`. **Tests:** test/groomHistory.test.js,
 test/hairClippings.test.js, test/hairZonePanel.test.js, test/groomFigure.test.js.
 
+### One brush set for people and animals; the head tag as skin (WP-FURBRUSH)
+
+FEAT-377 and FEAT-419, round 325; the user's answers 657 ("make uniform"), 649, 693, 698 and 700 (2026-12-30).
+
+**Animals get the people's hair brushes.** This covers the dogs, cats and the fox (the merged coats), the horses and the other
+hoofed beasts (the skinned hide), and the dog head object. The Groom tab on an animal (`rig/groomPanel.js openCreatureGroom`) and
+the dog head's ✂ Groom panel (`ui/headClothLab.js`) hold the same 🌱 block (`rig/hairZonePanel.js`, env.kind `creature`).
+It has 🌱 Grow here, 🪒 Shave with falling clippings, the groom brushes (length, fill, ▢ thin…), the same ring, overlay and
+one undo history (`sim/groomHistory.js`).
+- **The zones** (`sim/hairMask.js normalizeZones(Z, { creature: true })`, kept by `normalizeGroom` for a dog or an animal) are
+  masks in the creature's rest frame (`hairMask.json frames.coat`: x its left, y up, z its nose; its cell
+  `creature.dogHead.cell` on the dog head, else the groom's). There are two kinds:
+  - **The built-in coat** (`creature.builtIn`): the coat as its kind has it is the default. 🪒 Shave takes it away, 🌱 puts it
+    back. Where it grows g, its length is × g^`grow.lenPow` and its density × min(1, g × `grow.densGain`). A light shave
+    shortens it; a full one leaves the skin bare.
+  - **＋ New zone of its own** (base `coat`: a longer ruff, a clipped patch, another colour): where it grows and beats the
+    coat, its own length, density, clump, curl, lie and colours.
+- **How the zones are read** (`src/sim/coatZones.js`: `coatZones`, `coatAt`, `coatField`): at each vertex's rest point.
+  - The merged coats: `render/furGroom.js applyCreatureGroom`, aGroom.
+  - The beasts' hide: `render/beasts.js` → `sim/kindGroom.js hideGroom`, aKindG. The zones are part of `ownGroomKey`.
+  - The guard-hair cards: `render/coatCards.js`; a card where the coat grows under `creature.cardGrow` is dropped.
+  - The dog head: `models/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
+    head is bare (its nose, its eyes: `creature.dogHead.bare`).
+- **Clippings on an animal**: 🪒 Shave sprays `barber.json clippings.coat.perDab` clippings under the brush
+  (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option) with no
+  collider.
+- **The dog head's groom** is kept in this browser (localStorage `moge.dogHeadGroom`); the ✂ Groom panel's pointer goes to the
+  brush, and Pull pulls only when ticked.
+
+**The built-in scalp, brows and beard** (693, 698) now have the own zones' look. Their **thickness** (`thick`) and **root
+darkness** (`rootDark`) are kept on the zone (`hairMask.json builtInLook`) and baked the way an own zone's are: the beard's and
+brows' cards (`operator/hairCards.js`) and the shells' root shade (`operator/hairBuild.js`), with or without a painted mask.
+Their other properties (length, fill, clump, curl, lie, colours) are their groom region's. The 🌱 block shows every slider for them:
+a region field goes to the region (`env.setRegion`), a look field to the zone. The assistant's `setHairZone` takes the same
+split, and `paintObjectHair` takes `thick` and `rootDark` on a built-in.
+
+**The head tag is skin, by region** (649): an object's piece that was tagged `head` is `skin` with its region, `skin:head`.
+The face's parts keep their own regions: `skin:mouth`, `skin:lips`, `skin:nose` (a nostril, a snout), `skin:lids` (an eyelid);
+see `objects/pieces.js SKIN_REGIONS`, `skinRegionOf`. An old file's `head` tag reads as `skin`, `skin:head`
+(`normalizePiece`). The head hint (`objects/headFace.js headKindOfPiece`, `headPiecesOf`: the skin:head piece before a face
+part) and the object's hair (`objects/hairGroom.js`) read the skin's region. No hair grows on the mouth, the lips or the lids
+(`objectHair.json bareSkin`).
+
+**An object's brush paints the piece under it** (700): each dab's hit carries the piece of its triangle (`objects/stage.js
+rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zone keeps those pieces (`pieces`, at most
+`hairMask.json objectPieces`), and it grows on their triangles alone, not on a neighbouring piece's.
+
+**Detail by distance**: nothing new. The coats' rungs read the same attributes; clippings only within `clippings.maxDist`.
+
+**Numbers**: `src/files/rules/hairMask.json` (frames.coat, bases.coat, creature, builtInLook, objectPieces),
+`hairZonePanel.json` (brush.radius.coat, creatureZone), `barber.json` (clippings.coat), `objectHair.json` (bareSkin).
+
+**Bench shots**: none change (only a brushed coat or zone draws differently).
+
+**Files:** `src/sim/coatZones.js`, `src/sim/hairMask.js`, `src/sim/groom.js`, `src/sim/kindGroom.js`, `src/render/furGroom.js`,
+`src/render/beasts.js`, `src/render/coatCards.js`, `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/operator/hairClippings.js`, `src/operator/hairZones.js`, `src/operator/hairCards.js`,
+`src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
+`src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
+test/headFace.test.js, test/assistantObjects.test.js.
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `human.html` (its FPS, frame ms,
