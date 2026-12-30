@@ -169,7 +169,9 @@ test('a bracelet under a long sleeve hidden, over it shown on the sleeve; past a
   assert.ok(short.userData.parts.every((m) => m.visible && Math.abs(m.scale.x - 1) < 1e-9));
   // (a cloth more than the rules' most out (a thick coat's cuff): hidden even over it)
   const coat = wearJewellery(figure({ cover: SHIRT, items: [{ g: COTTON, D: { pos: tube(F, 'z', 0.07) } }] }), ['wrist-bangle@wristR~over'], null, null);
-  const cs = liftOver(F, 'z', jewelProfile(bindVerts(coat.userData.parts), F, 'z'), [{ pos: tube(F, 'z', 0.07), half: HALF }]);
+  // (its size as made, not as drawn: the drawn one is already widened to the most, lift.max)
+  const made = wearJewellery(figure(), ['wrist-bangle@wristR~over'], null, null);
+  const cs = liftOver(F, 'z', jewelProfile(bindVerts(made.userData.parts), F, 'z'), [{ pos: tube(F, 'z', 0.07), half: HALF }]);
   assert.ok(cs.far && coat.userData.parts.every((m) => !m.visible), `more than ${JEWEL_LAYERS.lift.max} times its size needed: hidden`);
 });
 
