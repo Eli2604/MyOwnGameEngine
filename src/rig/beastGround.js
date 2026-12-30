@@ -12,8 +12,8 @@ import { rigOf } from './rigFiles.js';
  * difference between the fore and hind feet's ground (up to beasts.maxPitch), lowered by as much as its lowest hoof needs, the
  * head kept up by part of the pitch (headKeep), and each leg reaching its hoof's place over the ground (CCD, each joint
  * kept within its range after each turn: the rig file's ragdoll, its lower leg's hinge (the fore knee, the hock: bone 2)
- * and its upper leg's ball (bone 0's cone); bone 1's the rules' beasts.joints; a beast whose rig file has no ragdoll
- * the horse's; never past where the clip itself has the joint: beastLimits, AAA-23 stage 2), the hoof turned to the
+ * and its upper leg's ball (bone 0's cone); bone 1's the rules' beasts.joints; each species its own rig file
+ * (rigs/<species>.rig.json: deer, cattle, sheep, goat, boar, fox, elephant, WP-RAGDOLL5), one with none the horse's; never past where the clip itself has the joint: beastLimits, AAA-23 stage 2), the hoof turned to the
  * ground where it is down. Over A10-style foot locking (rig/beastClips.js footLock: a hoof held
  * where it came down in x and z, this sets its height there). Eased on and off over beasts.blend s; only near (F.footLock:
  * render/animals.js's nearest level), on a tier whose rules say so, upright (no pitch of its own: a leap, the air).
@@ -146,7 +146,8 @@ const ballAngle = (q) => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
 
 const LIMITS = new Map();
 /**
- * A beast's legs' joints' ranges (rad, from the rest pose): its rig file's ragdoll (the horse's where it has none):
+ * A beast's legs' joints' ranges (rad, from the rest pose): its own rig file's ragdoll (rigs/<species>.rig.json, by its
+ * anatomy: WP-RAGDOLL5; the rules' joints.fallback's, the horse's, where it has none):
  * bone 0 its upper leg's ball (the cone), bone 2 its lower leg's hinge (the fore knee, the hock); bone 1 the rules'
  * (beasts.joints fore1, hind1: the ragdoll has the upper leg as one part). { F: [...], H: [...] }.
  */

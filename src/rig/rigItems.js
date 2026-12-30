@@ -102,6 +102,8 @@ const FILE_GROUP = {
   'palm-tree': 'Plants', human: 'People',
   // (the kinds with digits of their own and no figure yet, WP-DIGITS: a marker in the Rig)
   alien: 'Creatures', robot: 'Machines & props',
+  // (the beasts' own rig files: their ragdolls, WP-RAGDOLL5)
+  deer: 'Creatures', cattle: 'Creatures', sheep: 'Creatures', goat: 'Creatures', boar: 'Creatures', fox: 'Creatures', elephant: 'Creatures',
 };
 const RIG_GROUP = { 'transit#tram': 'Vehicles', 'transit#ferry': 'Ships & boats', 'transit#departureBoard': 'Machines & props', 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
 export const OTHER_RIGS = 'Other rigs';

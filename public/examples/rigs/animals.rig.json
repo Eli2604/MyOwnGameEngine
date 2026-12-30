@@ -8,6 +8,234 @@
       "label": "Cats and small animals (gaits)",
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
+      "ragdoll": {
+        "note": "The cat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a house cat's: the most supple spine of them, a long tail; its legs as its figure has them: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), further than a dog's. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.55, the neck's 0.95, the head's 0.8, the tail's 1.3 rad), four legs each an upper part on a ball joint (cone 1.1) and a lower one on a hinge: the fore elbow -2.3…0.2 rad (the paw forward, −), the stifle -0.2…2.3 rad (the paw back, +). Lengths at k = 1 (0.25 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4.5 kg at k = 1, by k³.",
+        "mass": 4.5,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 1.5,
+        "parts": {
+          "hindquarters": {
+            "bone": "pelvis",
+            "a": [0,0.174,-0.228],
+            "b": [0,0.177,-0.06],
+            "radius": 0.05,
+            "rest": [0,0.175,-0.132],
+            "mass": 0.22
+          },
+          "barrel": {
+            "bone": "chest",
+            "a": [0,0.178,-0.028],
+            "b": [0,0.185,0.172],
+            "radius": 0.055,
+            "rest": [0,0.18,-0.036],
+            "mass": 0.3,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.178,-0.04],
+              "axis": [0,0,1],
+              "cone": 0.55,
+              "twist": 0.35
+            }
+          },
+          "neck": {
+            "a": [0,0.218,0.223],
+            "b": [0,0.246,0.256],
+            "radius": 0.03,
+            "rest": [0,0.209,0.212],
+            "mass": 0.07,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.209,0.212],
+              "axis": [0,0.643,0.766],
+              "cone": 0.95,
+              "twist": 0.55
+            }
+          },
+          "head": {
+            "a": [0,0.254,0.272],
+            "b": [0,0.254,0.346],
+            "radius": 0.035,
+            "rest": [0,0.254,0.266],
+            "mass": 0.04,
+            "parent": "neck",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.254,0.266],
+              "axis": [0,0,1],
+              "cone": 0.8,
+              "twist": 0.5
+            }
+          },
+          "tail": {
+            "a": [0,0.16,-0.32],
+            "b": [0,-0.002,-0.482],
+            "radius": 0.012,
+            "rest": [0,0.196,-0.284],
+            "mass": 0.02,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.196,-0.284],
+              "axis": [0,-0.707,-0.707],
+              "cone": 1.3,
+              "twist": 0.6
+            }
+          },
+          "foreLUp": {
+            "a": [0.035,0.184,0.176],
+            "b": [0.035,0.119,0.17],
+            "radius": 0.016,
+            "rest": [0.035,0.2,0.176],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0.035,0.2,0.176],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "foreLLo": {
+            "a": [0.035,0.101,0.17],
+            "b": [0.035,0.014,0.172],
+            "radius": 0.01,
+            "rest": [0.035,0.11,0.17],
+            "mass": 0.025,
+            "parent": "foreLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.035,0.11,0.17],
+              "axis": [1,0,0],
+              "lower": -2.3,
+              "upper": 0.2
+            }
+          },
+          "foreRUp": {
+            "a": [-0.035,0.184,0.176],
+            "b": [-0.035,0.119,0.17],
+            "radius": 0.016,
+            "rest": [-0.035,0.2,0.176],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [-0.035,0.2,0.176],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "foreRLo": {
+            "a": [-0.035,0.101,0.17],
+            "b": [-0.035,0.014,0.172],
+            "radius": 0.01,
+            "rest": [-0.035,0.11,0.17],
+            "mass": 0.025,
+            "parent": "foreRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.035,0.11,0.17],
+              "axis": [1,0,0],
+              "lower": -2.3,
+              "upper": 0.2
+            }
+          },
+          "hindLUp": {
+            "a": [0.035,0.184,-0.187],
+            "b": [0.035,0.129,-0.175],
+            "radius": 0.016,
+            "rest": [0.035,0.2,-0.184],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0.035,0.2,-0.184],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "hindLLo": {
+            "a": [0.035,0.111,-0.175],
+            "b": [0.035,0.014,-0.178],
+            "radius": 0.01,
+            "rest": [0.035,0.12,-0.175],
+            "mass": 0.03,
+            "parent": "hindLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.035,0.12,-0.175],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2.3
+            }
+          },
+          "hindRUp": {
+            "a": [-0.035,0.184,-0.187],
+            "b": [-0.035,0.129,-0.175],
+            "radius": 0.016,
+            "rest": [-0.035,0.2,-0.184],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [-0.035,0.2,-0.184],
+              "axis": [0,-1,0],
+              "cone": 1.1,
+              "twist": 0.4
+            }
+          },
+          "hindRLo": {
+            "a": [-0.035,0.111,-0.175],
+            "b": [-0.035,0.014,-0.178],
+            "radius": 0.01,
+            "rest": [-0.035,0.12,-0.175],
+            "mass": 0.03,
+            "parent": "hindRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.035,0.12,-0.175],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2.3
+            }
+          }
+        },
+        "limbs": {
+          "foreL": {
+            "upper": "foreLUp",
+            "lower": "foreLLo",
+            "root": [0.035,0.2,0.176],
+            "knee": [0.035,0.11,0.17],
+            "end": [0.035,0.008,0.172]
+          },
+          "foreR": {
+            "upper": "foreRUp",
+            "lower": "foreRLo",
+            "root": [-0.035,0.2,0.176],
+            "knee": [-0.035,0.11,0.17],
+            "end": [-0.035,0.008,0.172]
+          },
+          "hindL": {
+            "upper": "hindLUp",
+            "lower": "hindLLo",
+            "root": [0.035,0.2,-0.184],
+            "knee": [0.035,0.12,-0.175],
+            "end": [0.035,0.008,-0.178]
+          },
+          "hindR": {
+            "upper": "hindRUp",
+            "lower": "hindRLo",
+            "root": [-0.035,0.2,-0.184],
+            "knee": [-0.035,0.12,-0.175],
+            "end": [-0.035,0.008,-0.178]
+          }
+        }
+      },
       "tuning": {
         "look.yaw":{"value":1.4,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
         "look.up":{"value":0.7,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},
@@ -1868,6 +2096,234 @@
       "label": "Dogs (gaits, the tail)",
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
+      "ragdoll": {
+        "note": "The dog going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a German shepherd's (the other breeds by their size): a supple spine and neck, a long tail; its legs as its figure has them, an upper and a lower part: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), their ranges the rules' parted.joints low (src/files/rules/groundIK.json). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.4, the neck's 0.85, the head's 0.7, the tail's 1.1 rad), four legs each an upper part on a ball joint (cone 1) and a lower one on a hinge: the fore elbow -2…0.2 rad (the paw forward, −), the stifle -0.2…2 rad (the paw back, +). Lengths at k = 1 (0.62 m at the shoulder), in its rest frame (feet at the origin, facing +z); 32 kg at k = 1, by k³.",
+        "mass": 32,
+        "material": "flesh",
+        "root": "barrel",
+        "frictionScale": 1.5,
+        "parts": {
+          "hindquarters": {
+            "bone": "pelvis",
+            "a": [0,0.435,-0.427],
+            "b": [0,0.442,-0.112],
+            "radius": 0.11,
+            "rest": [0,0.438,-0.247],
+            "mass": 0.22
+          },
+          "barrel": {
+            "bone": "chest",
+            "a": [0,0.446,-0.053],
+            "b": [0,0.462,0.323],
+            "radius": 0.13,
+            "rest": [0,0.45,-0.067],
+            "mass": 0.3,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.446,-0.075],
+              "axis": [0,0,1],
+              "cone": 0.4,
+              "twist": 0.25
+            }
+          },
+          "neck": {
+            "a": [0,0.55,0.429],
+            "b": [0,0.646,0.525],
+            "radius": 0.065,
+            "rest": [0,0.519,0.398],
+            "mass": 0.07,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.519,0.398],
+              "axis": [0,0.707,0.707],
+              "cone": 0.85,
+              "twist": 0.5
+            }
+          },
+          "head": {
+            "a": [0,0.671,0.572],
+            "b": [0,0.633,0.789],
+            "radius": 0.06,
+            "rest": [0,0.674,0.553],
+            "mass": 0.04,
+            "parent": "neck",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.674,0.553],
+              "axis": [0,-0.174,0.985],
+              "cone": 0.7,
+              "twist": 0.45
+            }
+          },
+          "tail": {
+            "a": [0,0.425,-0.568],
+            "b": [0,0.141,-0.732],
+            "radius": 0.03,
+            "rest": [0,0.488,-0.532],
+            "mass": 0.02,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0,0.488,-0.532],
+              "axis": [0,-0.866,-0.5],
+              "cone": 1.1,
+              "twist": 0.5
+            }
+          },
+          "foreLUp": {
+            "a": [0.08,0.461,0.33],
+            "b": [0.08,0.323,0.315],
+            "radius": 0.035,
+            "rest": [0.08,0.5,0.33],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [0.08,0.5,0.33],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "foreLLo": {
+            "a": [0.08,0.277,0.315],
+            "b": [0.08,0.032,0.321],
+            "radius": 0.022,
+            "rest": [0.08,0.3,0.315],
+            "mass": 0.025,
+            "parent": "foreLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.08,0.3,0.315],
+              "axis": [1,0,0],
+              "lower": -2,
+              "upper": 0.2
+            }
+          },
+          "foreRUp": {
+            "a": [-0.08,0.461,0.33],
+            "b": [-0.08,0.323,0.315],
+            "radius": 0.035,
+            "rest": [-0.08,0.5,0.33],
+            "mass": 0.045,
+            "parent": "barrel",
+            "joint": {
+              "type": "ball",
+              "at": [-0.08,0.5,0.33],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "foreRLo": {
+            "a": [-0.08,0.277,0.315],
+            "b": [-0.08,0.032,0.321],
+            "radius": 0.022,
+            "rest": [-0.08,0.3,0.315],
+            "mass": 0.025,
+            "parent": "foreRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.08,0.3,0.315],
+              "axis": [1,0,0],
+              "lower": -2,
+              "upper": 0.2
+            }
+          },
+          "hindLUp": {
+            "a": [0.08,0.461,-0.353],
+            "b": [0.08,0.323,-0.322],
+            "radius": 0.035,
+            "rest": [0.08,0.5,-0.345],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [0.08,0.5,-0.345],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindLLo": {
+            "a": [0.08,0.277,-0.322],
+            "b": [0.08,0.032,-0.331],
+            "radius": 0.022,
+            "rest": [0.08,0.3,-0.322],
+            "mass": 0.03,
+            "parent": "hindLUp",
+            "joint": {
+              "type": "hinge",
+              "at": [0.08,0.3,-0.322],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2
+            }
+          },
+          "hindRUp": {
+            "a": [-0.08,0.461,-0.353],
+            "b": [-0.08,0.323,-0.322],
+            "radius": 0.035,
+            "rest": [-0.08,0.5,-0.345],
+            "mass": 0.055,
+            "parent": "hindquarters",
+            "joint": {
+              "type": "ball",
+              "at": [-0.08,0.5,-0.345],
+              "axis": [0,-1,0],
+              "cone": 1,
+              "twist": 0.35
+            }
+          },
+          "hindRLo": {
+            "a": [-0.08,0.277,-0.322],
+            "b": [-0.08,0.032,-0.331],
+            "radius": 0.022,
+            "rest": [-0.08,0.3,-0.322],
+            "mass": 0.03,
+            "parent": "hindRUp",
+            "joint": {
+              "type": "hinge",
+              "at": [-0.08,0.3,-0.322],
+              "axis": [1,0,0],
+              "lower": -0.2,
+              "upper": 2
+            }
+          }
+        },
+        "limbs": {
+          "foreL": {
+            "upper": "foreLUp",
+            "lower": "foreLLo",
+            "root": [0.08,0.5,0.33],
+            "knee": [0.08,0.3,0.315],
+            "end": [0.08,0.019,0.321]
+          },
+          "foreR": {
+            "upper": "foreRUp",
+            "lower": "foreRLo",
+            "root": [-0.08,0.5,0.33],
+            "knee": [-0.08,0.3,0.315],
+            "end": [-0.08,0.019,0.321]
+          },
+          "hindL": {
+            "upper": "hindLUp",
+            "lower": "hindLLo",
+            "root": [0.08,0.5,-0.345],
+            "knee": [0.08,0.3,-0.322],
+            "end": [0.08,0.019,-0.331]
+          },
+          "hindR": {
+            "upper": "hindRUp",
+            "lower": "hindRLo",
+            "root": [-0.08,0.5,-0.345],
+            "knee": [-0.08,0.3,-0.322],
+            "end": [-0.08,0.019,-0.331]
+          }
+        }
+      },
       "tuning": {
         "look.yaw":{"value":1.3,"unit":"rad","min":0,"max":3.2,"step":0.01,"note":"FEAT-360: how far its head and neck turn sideways to what it looks at (each way, rad; the eyes the rest; a person's own face.turn over it)"},
         "look.up":{"value":0.6,"unit":"rad","min":0,"max":1.6,"step":0.01,"note":"FEAT-360: how far its head and neck turn up to look (rad)"},

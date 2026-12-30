@@ -442,11 +442,13 @@ its own), not in `skipAnims` (a leap, lying, the air).
 - **Within its joints' ranges** (stage 2, WP-ANIM2: `beastLimits`): a leg that must be shorter is first folded as its
   gait folds it (`beasts.fold`: bones 0–2 turned about x per unit of fold, render/beasts.js `legCycle`'s, by as much
   as brings the hoof as near the hip as its place is), then reached by CCD (`iters` 12) with each joint put back in
-  its range after each turn: bone 2 (the fore knee, the hock) its rig file's ragdoll hinge (horse.rig.json
+  its range after each turn: bone 2 (the fore knee, the hock) its own rig file's ragdoll hinge (the horse's: horse.rig.json
   `foreLLo`, `hindLLo`: −0.05…1.9, −1.9…0.05 rad, about x only: no sideways bend), bone 0 within its upper leg's
   ball cone (`foreLUp`, `hindLUp`: 0.8 rad), bone 1 (the elbow, the stifle, inside the ragdoll's upper part) the
-  rules' `beasts.joints` `fore1`, `hind1`. A beast whose rig file has no ragdoll (the deer, the cattle, the fox …)
-  takes the horse's (`joints.fallback`). A range is never narrower than where the clip itself has the joint (lying,
+  rules' `beasts.joints` `fore1`, `hind1`. Each beast has its own (WP-RAGDOLL5: rigs/deer, cattle, sheep, goat, boar,
+  fox, elephant .rig.json, by its anatomy: a deer's legs folding further, the boar's and the cattle's less, the
+  elephant's columns and stiff hind ankle; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)); one
+  with no rig file of its own takes the horse's (`joints.fallback`). A range is never narrower than where the clip itself has the joint (lying,
   a rear: the clip's own), so nothing snaps as it eases in.
 
 **An animal of parts** (stage 2: rig/beastGround.js `groundParted`; a cat, a big cat, a rabbit, a squirrel from
@@ -635,8 +637,7 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   the database yet); an edited (overridden) walk or run is played but the database's features are the built-in's.
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
 - Feet on uneven ground: the foot lock's reach test is measured against his level floor, so walking up a steep slope
-  it lets go a little early; no settings pane entry (the tiers decide); only the horse's rig file has a ragdoll, so
-  the other beasts' ranges are the horse's; the parted animals' joints' ranges are the rules', not a rig file's; a
+  it lets go a little early; no settings pane entry (the tiers decide); the parted animals' ground fit keeps to the rules' ranges (parted.joints), not their ragdolls' (animals.rig.json dog, parted: within them); a
   mouse and the birds are not fitted; a dog's or a cat's paw is not turned to the ground.
 - Hands on what they touch: the fingers keep their own pose on a flat surface (no spread palm); the door's hand is put
   where `touchDoor` puts it (its middle and `handleOut` on his right) and kept there on the leaf, not on the drawn

@@ -292,7 +292,9 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   it, the body (pelvis and chest) pitched up or down the slope by the fore and hind feet's ground and lowered to it,
   the head kept up by half of that, each leg reaching its hoof (rig/beastGround.js; numbers src/files/rules/groundIK.json
   `beasts`; [the animation editors: feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground)).
-  Stage 2: each leg joint within its range (the horse's rig file's ragdoll hinges and cones, the others the horse's;
+  Stage 2: each leg joint within its range (its own rig file's ragdoll hinges and cones: horse.rig.json, and since
+  WP-RAGDOLL5 deer, cattle, sheep, goat, boar, fox and elephant .rig.json, each by its anatomy: [the beasts'
+  ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls);
   a leg that must be shorter folded as its gait folds it first); the dogs (within 25 m of the eye), cats, big cats,
   rabbits and squirrels (their nearest level) with their paws on the ground too, each leg of two parts bent in its
   own plane within `parted.joints` (rig/beastGround.js `groundParted`).
