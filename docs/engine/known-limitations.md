@@ -23,6 +23,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   material's opacity; where one does not, the skin steps from whole to hidden at anatomy.json xray.hideAt. The skin's
   SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
   checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
+- **No anatomy data for animals** (WP-ANATOMY2): BodyParts3D is one human body, and no permissive (CC0 or CC BY)
+  skeleton and muscle set for the game's dogs and animals is known. A creature's anatomy view (the Rig's stand-in, the
+  Objects editor's creature object) keeps its skin and the x-ray, which fade its own meshes the same way; its Muscles
+  and Skeleton boxes are off and its note says so (anatomy.json `species.noData`). Its Frame list frames it whole
+  only (its meshes' box: a creature has no rig bones named like a person's). See
+  [the anatomy view](people/anatomy-view.md#limits).
+- **The anatomy view's framing is by his bones** (WP-ANATOMY2): his crown, soles and fingers' ends are set from his
+  head, foot and hand joints at the blank person's offsets × his size (anatomy.json `frame`), not from his mesh, so tall
+  hair or a helmet's top can sit just above the whole-body frame (the margin, 8 %, covers most).
 
 - **A figure's first open in a browser builds as before** (WP-SCULPTCACHE): the curvature, skin weights and bare feet are
   kept in IndexedDB (`fire-figure`, `operator/figureCache.js`) only after they are built once; a private window, a
@@ -93,6 +102,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   hide under the shells.
 - **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
   changes nothing.
+- **The face's short fur is the dogs' and the parted animals'** (WP-HUMANLABFIX, render/furClose.js `shortFaceFur`): found by
+  the eyes among a creature's parts; the hoofed beasts' and the fox's hide (render/beasts.js) keep their hide's own hair
+  round the eyes, and a parted animal whose figure names no eyes (the rabbit's) keeps its parts' lengths. The shortening is
+  by vertex, so on a coarse head (a dog's, ~3 cm between vertices) it eases over a vertex or two.
+- **The close strands are balls in a 3-D grid sliced by the shell** (WP-HUMANLABFIX): a strand's width at the root varies
+  with where the surface cuts its ball (some thin, a few missing), and the hand-over to the far rung's cells between
+  `fur.json` `close.near` and `close.far` is a dither, not a blend.
 
 - **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
   but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick
@@ -267,10 +283,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
   after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
   out. A box he stands on raises his root to its top at once, not by a step.
-- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5): the missing upper arms and the seam at the legs were taken
-  to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit is hidden:
-  `fig.kitHidden`); that this was the whole cause is the lead's browser shot's to show (WebGL and WebGPU), the code had no
-  other place that hides them.
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2): the missing upper arms and the seam at the legs
+  were taken to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit
+  is hidden: `fig.kitHidden`); WP-RIGLAYOUT2 brought in the stage's 5 cm near plane (it cut what came within 5 cm of
+  the lens when zoomed close; at the face test's own distances it does not reach the shoulders) with the face test's framing and the close-ups (rig/faceTest.js `frame`, rig/stage.js `frameCloseUp`). Read
+  from the code (no browser here): the other places that hide or cut his body there (his kit hidden by render layers in
+  the sculpt mode, rig/sculptPanel.js; the cover cuts, operator/shader.js `coverCut`; the bare body's one closed mesh,
+  operator/rig.js `loadAnatAssets`) were checked and leave his upper arms and legs drawn; that nothing else does is the
+  lead's browser shot's to show (WebGL and WebGPU, `?mode=rig&faceTest=1` and `?mode=rig&closeUp=face`).
+- **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
+  group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
+  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
+  person's only (an animal's head or paws: its tabs as before).
 - **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
@@ -381,3 +405,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
   its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
   man. (WP-HUMANLABUX)
+- **A crowd person's hair class is set with his looks**: a change of quality tier while he stands there changes his
+  distance limits (paintNear, cardsNear) at once, but which share of the crowd keeps its drawn face and body zones changes
+  only when his looks are set again (a new figure, a scene loaded). (WP-CROWDHAIR)
+- **A man's body hair masks are kept on a 16 mm grid** (hairMask.json pack.coarse.bind): a body zone painted in the Rig is
+  saved at that grid, each coarse cell the strongest of the fine ones it covers, so a stroke's soft edge widens by up to a
+  cell. The body hair's chart reads them no finer. (WP-CROWDHAIR)
+- **A preset's reference with the 🌱 eraser goes back to the default**, not to the preset: the eraser works on the whole
+  mask and the reference keeps what is left as his changes. There are no coat presets yet, so an animal's zones are never
+  references. (WP-CROWDHAIR)
+
+## Age and skin (FEAT-455)
+
+- **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
+  (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
+  further look in skinSurf needs something else taken out first. (WP-AGESKIN)
+- **The body's shape follows the age only where a caller sets it** (sim/ageLook.js `ageBody`: human.html's `lab.age`):
+  `setLooks` with an older age ages the skin and the face, not the fat, muscle and stoop, since those change the meshes
+  (a sculpt). A saved person keeps the body he was saved with. (WP-AGESKIN)
+- **The aged face is a different face to the ICT head's build**: an old person's head is built from his aged sliders,
+  so a cache of built heads keyed by the face holds one per age step the sliders take. (WP-AGESKIN)
+- **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
+- **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
+  impostors keep one specular and roughness. (WP-AGESKIN)

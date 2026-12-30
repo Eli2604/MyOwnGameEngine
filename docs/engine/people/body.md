@@ -189,6 +189,7 @@ operator/sculptLayers.js; `OperatorFigure.setBody` calls `fleshFigure`, `setDeta
 operator/skinShader.js: uniforms of his material in the operator's one shared program (operator/shader.js): veins on
 the forearms, the backs of the hands and the neck; tendons; age; scars; the sculpt view (`skinView`: his clothes
 drawn as his skin when he is sculpted clothed); the bare body's briefs.
+  His age on the skin, the face and the body, and the skin by region: [age-and-skin.md](age-and-skin.md).
   The skin's own texture is garment.js `skinSurf`'s at the close rung, all over the body and the hands: pores (~0.9 mm
   cells, pits a little rougher and darker), a fine criss-cross of lines, each faded where finer than the pixel (WebGPU:
   render/tslSkin.js `skinBase`); the hands get their wrinkles, creases and lines on top of it ([the hand's skin close

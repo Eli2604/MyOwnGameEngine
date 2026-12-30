@@ -825,7 +825,8 @@ normalizeZones`):
   any dab of one stroke gives it (no build-up within a stroke), a disc under the brush where the normal is known (a ball
   without; a shell round a limb with `tube`), mirrored by the frame's x, one undo step a stroke.
 - **Saved** as base64 of runs over consecutive cells (a run of one value or a byte a cell): a goatee ~2.8 kB, a chest
-  ~11 kB, both legs ~40 kB.
+  ~11 kB, both legs ~40 kB. Since WP-CROWDHAIR they are packed (version 2), and a zone made from a preset is kept as the
+  preset's reference: [the crowd's face and body hair](#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 - **Presets** (`hairMask.json presets`, `HAIR_PRESETS`): goatee, soulPatch, chinstrap, sideburns, muttonChops,
   horseshoe, pencilMoustache, cheeks, neck (face); recede, widowsPeak, lowHairline, undercut, shavedNape (scalp); unibrow,
   browSlitL/R (brows); chest, belly, back, shoulders, armpits, armpitL/R, upperArms, forearms, arms, armL/R, thighs,
@@ -1244,6 +1245,112 @@ rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zon
 `src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
 `src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
 test/headFace.test.js, test/assistantObjects.test.js.
+
+### The crowd's face and body hair: by reference, packed, by quality tier (WP-CROWDHAIR)
+
+FEAT-419, round 328; the user's answers 659 and 667 (2026-12-30).
+
+People in the crowd now get the face and body hair presets: a goatee, sideburns, a chinstrap, a hairy chest, legs or arms.
+Nobody keeps his own copy of a preset's mask: everyone points at one shared mask.
+
+**Presets by reference** (`src/sim/hairMask.js`). A zone made from a preset is saved as `{ base, preset, amt, own? }`. A person
+keeps only these three things:
+- the preset's id;
+- its amount (0..1, on `hairMask.json ref.amtStep` steps);
+- his own changes (`own`: a packed signed delta, only if he painted over the preset).
+
+The rest works like this:
+- `presetMask(name)` paints the preset's mask once, at its frame's packed cell, and every zone that names it shares it.
+- `zoneMask` gives a `RefMask` view: it reads the preset's mask × the amount, plus his changes. It copies nothing to read.
+  `full()` builds the whole mask once, only for the Rig's overlay or a box.
+- Two people with the same preset and amount share one view. Their body hair chart is also shared (see below).
+- In the Rig, the 🌱 block paints on the whole mask (`zoneFullMask`) and saves it as a mask. `normalizeZones` then turns it
+  back into the reference plus his changes. A mask written over a reference always wins. 🪒 erase still goes back to the
+  default.
+- A built-in zone can be a reference too, but only to a preset of that zone (`chest` ← chest or belly, `beard` ← cheeks or
+  neck).
+
+**Old saves still load.** A full mask that names its preset (the Rig's *Fill from a preset*, the assistant's `paintHair`) is
+converted on load (`asRef`). It becomes the reference plus the cell-by-cell difference, when that gives the same mask back
+exactly and is smaller. Otherwise the mask is kept whole. A zone with no preset keeps its mask, packed.
+
+**Packed masks** (`HairMask.encode`, version 2, lossless; `hairMask.json pack`):
+- the cells' box, then runs along a scan of that box: one value, a byte a cell, or nibble steps;
+- the shortest of three axis orders is kept;
+- version 1 texts still load.
+
+A man's **body** masks are kept on a grid twice as coarse (16 mm, `pack.coarse.bind`). The body hair's chart and cards read
+them at that size anyway. Each coarse cell takes the strongest of the fine cells round it, rounded the same way on both sides,
+so a mirrored mask stays mirrored. Head masks keep their 3 mm cell, so a moustache's edge stays sharp.
+
+**The crowd's draw** (`src/sim/crowdHair.js crowdZones`, `src/files/rules/crowdHair.json draw`; `sim/personLooks.js personOf`
+on a stream of its own, so the rest of each person is drawn as before):
+- **Face:** 40 % of the men get one face preset, chosen from a table for their beard style, at amount 0.6–1.
+- **Body:** 55 % get 1–2 body presets (chest, belly, back, shoulders, arms, forearms, legs, hands), at amount 0.35–0.9, plus
+  up to 0.2 more with age.
+- **Women:** none by default (`draw.woman.body.chance` 0).
+
+`personLooks` marks looks whose groom comes from the person (`personGroom`). A groom of his own (the Rig's, a saved agent's) is
+never cut by the tier.
+
+**By quality tier** (`render/quality.js TIER_SECTIONS.crowdHair`, `LIVE.crowdHair`; `crowdHair.json tiers`).
+`operator/rig.js setLooks` runs `crowdHairLooks`. It puts each person of the crowd in a class, by a hash of his own seed:
+- **cards**: everything. His face zones' cards (with his beard's) and his body cards rooted by his chart, within `cardsNear`
+  and at the close rung.
+- **painted**: his body zones baked into his skin's chart, within `paintNear`. His face zones are drawn as shells, with no
+  zone cards. His body cards follow the formulas, not his chart.
+- **tint**: his drawn zones are dropped and nothing is made for them. He looks as before: the colour his beard style and his
+  body hair amounts give.
+
+| tier | cards | at least painted | cardsNear | paintNear |
+|------|------:|-----------------:|----------:|----------:|
+| ultra | 100 % | 100 % | 6 m | 40 m |
+| high | 60 % | 100 % | 4 m | 25 m |
+| medium | 25 % | 70 % | 3 m | 15 m |
+| low | 0 | 35 % | — | 8 m |
+| lowest | 0 | 0 | — | — |
+
+**Detail by distance**: no new Graphics switch. Past `paintNear`, a crowd person's skin reads the shared default chart
+(`operator/bodyHairMaskFig.js bodyHairChartOn(fig, d)`). His zones' cards appear only within `cardsNear` (`cardsShown`:
+`operator/hairGroom.js` for the beard's cards, `operator/bodyHairFig.js` for the body's). The existing ladder adds the rest:
+strands and cards at the close rung, shells near, paint far.
+
+**Charts shared**: `bodyHairMaskFig.js` keeps baked charts by what they are baked from (`bodyZonesKey`: for a reference, its
+preset, amount and changes). Everyone with the same body zones holds one chart and one texture (counted, `sharedCharts()`).
+The last figure to let go frees it.
+
+**Animals**: animals use the same brushes as people (WP-FURBRUSH). Their coat zones' masks are packed the same way. No coat
+preset exists yet, so no animal zone is a reference.
+
+**Size and time, before and after** (node, this machine, 2026-12-30). "Before" means the same hair kept as each person's own
+full mask (version 1), as the Rig saved it:
+
+| | before | after |
+|---|---:|---:|
+| a goatee, saved | 2.7 kB | 55 B (reference); 2.3 kB as a packed mask of its own |
+| a chest, saved | 11 kB | 52 B; 1.7 kB packed (16 mm) |
+| both legs, saved | 40 kB | 50 B; 2.3 kB packed (16 mm) |
+| a goatee with a small stroke of his own | 2.8 kB | ~110 B (reference + 56 B of changes) |
+| a person of the crowd with hair (average of 76 in 200) | 18.7 kB | 120 B |
+| a crowd of 200, saved | 1.42 MB | 9.2 kB |
+| a crowd of 200, mask cells in memory (one copy each) | 2.75 M cells (~150 MB in Maps) | 34 k cells (the presets once, ~2 MB) |
+| a crowd of 200, body hair charts (62 people with body zones) | 62 bakes × ~43 ms = 2.7 s, 62 × 128 kB = 7.9 MB | 15 shared charts: 0.65 s, 1.9 MB (ultra); none on lowest |
+| a preset's mask made | — | goatee 4 ms, chest 20 ms, both legs 100 ms, once a session |
+
+At low, a person in the crowd costs nothing for his face and body hair unless he is among the painted 35 % and within 8 m.
+At lowest, nobody's costs anything.
+
+**Bench shots**: crowds with men up close (`?bench=pasture`, Port City's streets, the crowd benches) change on every tier above
+lowest. Some men show a goatee, sideburns or a chinstrap, and a hairy chest, arms or legs where the skin shows. Fewer show them
+at the lower tiers. human.html's default man is unchanged (his looks `person: false`). `&who=N` shows one of the 48 people
+with his drawn hair at the page's `&quality=` (e.g. `human.html?who=3&quality=ultra&dist=0.9`).
+
+**Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json` (pack, ref), `src/sim/crowdHair.js`,
+`src/files/rules/crowdHair.json`, `src/sim/personLooks.js`, `src/render/quality.js`, `src/operator/rig.js` (setLooks),
+`src/operator/hairGroom.js`, `src/operator/bodyHairFig.js`, `src/operator/bodyHairMaskFig.js`, `src/operator/bodyHairMask.js`,
+`src/operator/hairZones.js`, `src/operator/hairBuild.js`, `src/sim/coatZones.js`, `src/sim/groom.js`,
+`src/rig/hairZonePanel.js`, `src/objects/hairGroom.js`. **Tests:** test/crowdHair.test.js (and test/hairMask.test.js,
+test/hairZonePanel.test.js, test/assistantScripts.test.js for the references).
 
 ## Faces that move
 
@@ -2723,6 +2830,26 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
   eyes, state }.
 
 **Tests:** test/humanLabUx.test.js.
+
+### The human lab's top bar, the dog framed and its coat close up (WP-HUMANLABFIX)
+
+The lead's shots after WP-HUMANLABUX (round 357, FEAT-454):
+
+- **The top bar in one column.** `Focus on:` was a box of its own at a fixed place (left 8 px, top 76 px), drawn over
+  the face-answer row and its hint. Now every control of the top left flows in human.html's `#bar`, one column: **Head**,
+  **Focus on**, **Vocal sound** and **His face answers**, each hint under its control; never wider than the room left of
+  the right pane (`calc(100vw - 330px)`, at most 520 px), never taller than the window (it scrolls), so nothing overlaps
+  at any width. Its height is kept in `--barH` for the panel opened under it (the dog's groom panel).
+- **The dog framed by its own size.** Under the head focus the dog was framed at the man's head distance (0.62 m), its
+  head filling the view. Now src/ui/humanLabCreature.js `framing(focus, camera)` frames it by its own bounds
+  (`frameBounds`: the distance at which the box takes `fill` of the view's height or width, plus half its depth): Focus
+  on head its head with its ears and muzzle (`creature.frame.head`, fill 0.55, about 1.1 m), any other focus its whole
+  body (`creature.frame.body`, fill 0.8, turned 55° to see it from the side, about 2.9 m). Set when the dog comes or the
+  focus changes (the wheel and the drag free after it, a double click back to it); the man's own view back when it goes;
+  `&dist=` and `&yaw=` given are kept.
+- **Its coat close up** (every coated creature's: [the fur close up](../creatures/fur.md#the-fur-close-up-wp-humanlabfix)):
+  round strands tapering to a point with a soft rim at the close rungs, the old cells far off; the fur short round its
+  eyes, muzzle and nose.
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 

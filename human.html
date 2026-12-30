@@ -6,7 +6,16 @@
 <title>Human lab</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1b1d20; color: #ccc; font: 13px system-ui; overflow: hidden; }
-  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70vw; }
+  /* (WP-HUMANLABFIX, the lead's shot: "Focus on" was a box of its own at a fixed place, drawn over the face-answer row. Every
+     control of the top left now flows in this one column: Head, Focus on, Vocal sound, His face answers, each with its hint
+     under it; never wider than the room left of the right pane (its 280 px, its padding and its 8 px from the edge), never
+     taller than the window (it scrolls); its height kept in --barH for the panels opened under it (the dog's groom)) */
+  #bar { position: fixed; left: 8px; top: 8px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+         box-sizing: border-box; max-width: min(520px, calc(100vw - 330px)); max-height: calc(100vh - 96px); overflow: auto;
+         padding: 4px 6px; background: #1b1d20cc; border-radius: 4px; }
+  #bar > * { max-width: 100%; box-sizing: border-box; }
+  #bar > .labField { display: flex; }
+  .sculptPanel[data-id="dogGroomPanel"] { top: calc(var(--barH, 52px) + 16px) !important; }
   #bar button, #bar input, #bar select, .labField select { background: #2a2d31; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 4px 8px; font: inherit; }
   /* (WP-HUMANLABUX: a labelled control, ui/humanLabUx.js labelled: its label, the control, a hint) */
   .labField { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -132,6 +141,9 @@
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
+              brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
+              his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
   &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
@@ -159,8 +171,9 @@
               all but auto take his outfit's own shoes off (rules humanLabUx.json feet); faceLab.feet(id)
   &outfit=<id>&bare=1   (WP-HUMANLABUX) the Body pane's outfit (Focus on: body): any of the library's kit/outfits, the page's
               default (the villager), or bare (&bare=1: the blank person's bare body, no garments); faceLab.outfit(id | 'bare')
-  Focus on   (the select at the top left, WP-HUMANLABUX: labelled) head, hands, body or feet: what the camera frames and the
-              right pane edits
+  Focus on   (the select at the top left, WP-HUMANLABUX: labelled; WP-HUMANLABFIX: in the top bar's one column, under Head)
+              head, hands, body or feet: what the camera frames and the right pane edits; with the dog shown its head
+              (head) or its whole body (any other) framed by its own bounds (ui/humanLabCreature.js framing)
   &arm=raise|raiseL|raiseR|down   (WP-HUMANPOSE) his arms held: both raised (the upper arms about level, ahead and out, the forearms rising before him,
               the hands over the elbows), one raised, or both hanging straight down; each hand put by the IK within the
               human joint ranges (operator/jointLimits.js hingeIK, human.rig.json's ragdoll joints; ui/humanPose.js armIK):
@@ -216,6 +229,8 @@ import { normalizeBandages } from './src/sim/bandages.js';
 import { pickBind, placeBandage } from './src/operator/bandages.js';
 import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
+import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
+import { ageBody } from './src/sim/ageLook.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -378,9 +393,26 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/**
+ * (FEAT-455, WP-AGESKIN) Every figure at an age in years: his looks' age (the face, the grey hair, the skin of every part:
+ * operator/rig.js setLooks) and, unless o.body is false, his body's shape by it (sim/ageLook.js ageBody over the body he had
+ * before his first age, f.ageBase: the slider goes back). → the stored age.
+ */
+lab.age = (years, o = {}) => {
+  const a = +ageOf(+years).toFixed(3);
+  lab.figs.forEach((f) => {
+    f.setLooks({ ...(f.looks ?? {}), age: a });
+    if (o.body === false) return;
+    if (f.ageBase === undefined) f.ageBase = f.body ?? null;
+    f.setBody(ageBody(f.ageBase, a));
+  });
+  return a;
+};
+if (qs.has('age')) lab.age(num('age', 30));
 // (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
 // &xray=0..1 for shots: its parts read before the first frame)
-const anatomy = (lab.anatomy = anatomyPanel(lab, { qs }));
+// (WP-ANATOMY2: its Frame list frames a region of him, his whole body head included for any height: anatFrame, below)
+const anatomy = (lab.anatomy = anatomyPanel(lab, { qs, camera: () => camera, onFrame: (F) => ((anatFrame = true), (orbit.dist = view0.dist = F.dist)) }));
 await anatomy.ready;
 /** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
 lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
@@ -453,18 +485,39 @@ const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n
 const orbit = (lab.view = { ...view0 });
 let focusPart = 'head';
 // (WP-ANATOMY: &anatomy= frames him whole)
-if (anatomy.viewDist) (focusPart = 'body'), qs.has('dist') || (orbit.dist = view0.dist = anatomy.viewDist);
+// (WP-ANATOMY2: framed by his own height, head to soles, not a fixed distance; the view then centred on the region)
+let anatFrame = false;
+if (anatomy.viewDist) (focusPart = 'body'), (anatFrame = true), scene.updateMatrixWorld(true), qs.has('dist') || (orbit.dist = view0.dist = anatomy.framing()?.dist ?? anatomy.viewDist);
 const smoothC = new THREE.Vector3(0, 1.6, 0);
+// (WP-HUMANLABFIX) the view framing the dog: set once each time the dog comes or the focus changes (the wheel and the drag
+// free after it; a double click back to it), the man's start view back when the dog goes; &dist given: kept
+const humanView = { ...view0 };
+let creatureFramed = null;
+const frameCreature = (CF) => {
+  const key = CF ? focusPart : null;
+  if (key === creatureFramed) return;
+  creatureFramed = key;
+  const v = { ...humanView };
+  if (CF && !qs.has('dist')) v.dist = CF.dist;
+  if (CF && CF.yaw != null && !qs.has('yaw')) v.yaw = CF.yaw;
+  Object.assign(view0, v);
+  Object.assign(orbit, v);
+};
 const frame = () => {
   scene.updateMatrixWorld(true);
   const focusBone = focusPart === 'hands' ? fig.bones.handR : focusPart === 'feet' ? fig.bones.footR : focusPart === 'body' ? fig.bones.chest : fig.bones.head;
   (focusBone || fig.bones.head).getWorldPosition(head);
   if (focusPart === 'hands') { const a = fig.bones.handL.getWorldPosition(new THREE.Vector3()); const b = fig.bones.handR.getWorldPosition(new THREE.Vector3()); head.copy(a).add(b).multiplyScalar(0.5); }
   if (focusPart === 'feet') { const a = fig.bones.footL.getWorldPosition(new THREE.Vector3()); const b = fig.bones.footR.getWorldPosition(new THREE.Vector3()); head.copy(a).add(b).multiplyScalar(0.5); }
-  if (lab.creature?.shown) lab.creature.focus(head); // (WP-HUMANLABUX: the dog's head framed)
+  // (WP-HUMANLABUX: the dog framed. WP-HUMANLABFIX, the lead's shot: it was framed at the man's head distance, its head filling
+  // the view; now by its own bounds, its head (Focus on: head) or its whole body (any other), ui/humanLabCreature.js framing:
+  // the distance (and the rules' yaw) set when the dog comes or the focus changes, the man's own view back when it goes)
+  const CF = lab.creature?.shown ? lab.creature.framing(focusPart, camera) : null;
+  frameCreature(CF);
   const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
   const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
-  const desired = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  const AF = anatFrame && !CF ? anatomy.framing(fig, camera) : null;
+  const desired = CF ? CF.centre : AF ? AF.centre : n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
   smoothC.lerp(desired, 0.12);
   const c = smoothC;
   camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
@@ -1070,11 +1123,15 @@ const focusSel = document.createElement('select');
 focusSel.dataset.id = 'humanFocus';
 for (const o of ['head', 'hands', 'body', 'feet']) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; focusSel.append(opt); }
 focusSel.value = focusPart;
-focusSel.addEventListener('change', () => { focusPart = focusSel.value; if (rpActive !== 'controls') rpActive = focusPart === 'head' ? 'emotions' : focusPart; drawRightPane(); });
+focusSel.addEventListener('change', () => { focusPart = focusSel.value; anatFrame = false; if (rpActive !== 'controls') rpActive = focusPart === 'head' ? 'emotions' : focusPart; drawRightPane(); });
 // (WP-HUMANLABUX, the user: "give the selection box for focus area a label: 'focus on'")
+// (WP-HUMANLABFIX: in the bar's one column under Head, not a box of its own at a fixed place over the face-answer row)
 const focusBox = labelled('focus', focusSel);
-focusBox.style.cssText = 'position:fixed;left:8px;top:76px;z-index:1000';
-document.body.append(focusBox);
+const headBox = bar.querySelector('[data-id="label-head"]');
+if (headBox) headBox.after(focusBox);
+else bar.prepend(focusBox);
+// (the bar's height for the panels opened under it: --barH)
+new ResizeObserver(() => document.documentElement.style.setProperty('--barH', bar.offsetHeight + 'px')).observe(bar);
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
 // (the user's markers and gizmo, TransformControls: the studio's lights and the look marker (his gaze). WP-LIGHTUX (FEAT-452):
 // the studio's key and rim (render/stage.js; the page makes no light of its own, test/editorStages.test.js) are lights of the
@@ -1622,10 +1679,16 @@ function drawRightPane() {
     lipstickColourL.append(lipstickColourI);
     rpBody.append(skinColourL, hairColourL, lipstickColourL); // (WP-HUMANLABUX: the retina on the 👁 eyes tab)
     // (WP-HUMANLABUX: beard & moustache on their own 🧔 tab, the brows on the 👁 eyes tab)
+    // (FEAT-455, WP-AGESKIN: in years, sim/ageYears.js; his looks' age live as it moves (the face, hair, every part's skin), his
+    // body's shape by it when let go (lab.age: a new body is a new bake))
     const ageL = document.createElement('label'); ageL.textContent = 'Age ';
-    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.01, value: 0.3 });
-    ageI.oninput = () => { lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageI.value }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
-    ageL.append(ageI);
+    const AY = yearsSlider();
+    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: AY.min, max: AY.max, step: AY.step, value: yearsOf(fig.looks?.age ?? 0.3) });
+    ageI.dataset.id = 'humanAge';
+    const ageV = document.createElement('span'); ageV.textContent = ' ' + ageI.value + ' y';
+    ageI.oninput = () => { ageV.textContent = ' ' + ageI.value + ' y'; lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageOf(+ageI.value).toFixed(3) }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
+    ageI.onchange = () => lab.age(+ageI.value);
+    ageL.append(ageI, ageV);
     rpBody.append(ageL);
   } else if (rpActive === 'actions') {
     rpBody.append(ed);

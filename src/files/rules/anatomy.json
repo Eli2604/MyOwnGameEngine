@@ -107,8 +107,34 @@
   "hideAt": 0.97
  },
  "view": {
-  "about": "human.html's &anatomy=skeleton|muscles|both: the figure framed whole (focus body, dist m) and the x-ray at xray, unless the link says otherwise (&dist, &xray).",
+  "about": "human.html's &anatomy=skeleton|muscles|both: the figure framed whole (focus body; dist m, the fallback before his bones are placed: frame gives the distance once they are) and the x-ray at xray, unless the link says otherwise (&dist, &xray, &anatomyRegion).",
   "dist": 2.6,
   "xray": 1
+ },
+ "frame": {
+  "about": "WP-ANATOMY2 (FEAT-439 stage 2; the lead's shot: the framing cut his head off): the camera framed on a region of him (anatomyLayers.js anatomyRegionBox, frameBox) for any height of figure. A region's box is his bones' world places (regions.*.bones, operator/rig.js names) and its ends: crown (above his head joint along his head's up, m at the blank person's size: trunk.crown 1.78 − the head joint 1.6, with his hair), soles (below each foot joint, the blank person's 0.1, and toe forward along his foot), hands (past each hand joint along his forearm, to the fingers' ends); all × his size (k: his bones' world lengths along scaleChain over the rest pose's, so a taller or smaller man, or one scaled, frames the same), padded by pad (× k) all round. The distance fits the box's height in the camera's vertical field and its widest way across (x or z: the view turns round him) in the horizontal one, × margin, plus half its depth; never nearer than minDist. A figure with no bones (a creature: an animal's stand-in, a creature object) is framed by its meshes' box, whole only. regions: the Frame list's order; label its name.",
+  "margin": 1.08,
+  "minDist": 0.3,
+  "crown": 0.22,
+  "sole": 0.1,
+  "toe": 0.16,
+  "hand": 0.19,
+  "pad": 0.04,
+  "scaleChain": [["hips", "spine"], ["spine", "chest"], ["chest", "neck"], ["neck", "head"], ["thighR", "shinR"], ["shinR", "footR"], ["thighL", "shinL"], ["shinL", "footL"]],
+  "regions": {
+   "whole": { "label": "Whole body", "bones": ["hips", "spine", "chest", "neck", "head", "upperArmR", "foreArmR", "handR", "upperArmL", "foreArmL", "handL", "thighR", "shinR", "footR", "thighL", "shinL", "footL"], "ends": ["crown", "soles", "hands"] },
+   "head": { "label": "Head and neck", "bones": ["neck", "head"], "ends": ["crown"], "pad": 0.09 },
+   "trunk": { "label": "Trunk", "bones": ["hips", "spine", "chest", "neck", "upperArmR", "upperArmL"], "pad": 0.1 },
+   "arms": { "label": "Arms", "bones": ["upperArmR", "foreArmR", "handR", "upperArmL", "foreArmL", "handL", "chest"], "ends": ["hands"] },
+   "hands": { "label": "Hands", "bones": ["handR", "handL"], "ends": ["hands"], "pad": 0.06 },
+   "legs": { "label": "Legs", "bones": ["hips", "thighR", "shinR", "footR", "thighL", "shinL", "footL"], "ends": ["soles"] },
+   "feet": { "label": "Feet", "bones": ["footR", "footL"], "ends": ["soles"], "pad": 0.06 }
+  }
+ },
+ "species": {
+  "about": "WP-ANATOMY2: where there is anatomy data. BodyParts3D is one man's body: a person (the Rig's agent, human.html's figures) gets the skeleton and muscles; a creature (a dog, an animal: the Rig's stand-in, the Objects editor's creature object) has none yet, so its group says noData ({label} its name) and keeps the skin and the x-ray, which fade its own meshes the same way. docs/engine/known-limitations.md#people.",
+  "data": ["human"],
+  "noData": "No anatomy data for {label} yet (BodyParts3D is a human body): its skin and the x-ray work, its skeleton and muscles wait for an animal source.",
+  "noTarget": "The anatomy view is a person's or an animal's: select one."
  }
 }

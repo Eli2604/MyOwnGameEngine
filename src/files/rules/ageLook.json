@@ -1,0 +1,32 @@
+{
+  "_": "Age on every part of a person (FEAT-455, WP-AGESKIN; src/sim/ageLook.js). One age (his looks' age, else his body's skin age: sim/ageYears.js's stored share) read through these curves into what each part shows, so the face, neck, body skin, body shape, hands and feet age together on WebGL and WebGPU at every rung. The user's check (2026-12-30): 'age does change the haircolour and hands a bit but not the other parts' (the body's skin read only the Body tab's own skin age, never the looks' age; the face's lips, brows and lashes nothing).",
+  "curves": {
+    "_": "Each a list of [years, amount] knots, straight between them, flat before the first and after the last. skin: the skin's ageing (the uniform uSkL.z every skin part reads: the blotches and age spots, a fine crepe, a drier skin, the hands' relief and wrinkles, the body's veins showing); face: the lips, brows and lashes thinning, the mouth's corners down, the lids hooded, the neck's cords; shape: the fat moving to the belly, the muscle lost; posture: the stoop, the head carried forward.",
+    "skin": [[0, 0], [30, 0], [45, 0.25], [60, 0.55], [75, 0.85], [90, 1], [150, 1.25]],
+    "face": [[0, 0], [40, 0], [55, 0.3], [70, 0.65], [85, 0.9], [150, 1.1]],
+    "shape": [[0, 0], [35, 0], [50, 0.35], [65, 0.7], [80, 0.9], [150, 1]],
+    "posture": [[0, 0], [55, 0], [70, 0.45], [85, 0.85], [150, 1]]
+  },
+  "face": {
+    "_": "Added to his face's sliders (sim/faceSculpt.js FACE_FIELDS, sim/headShape.js fields; each kept in its range) at the face curve's 1: thinner lips (their fullness), thinner and shorter brows and lashes, the mouth's corners down, the upper lids hooded, the neck's cords (the ICT head's region move). His own sliders kept under it: an old man keeps his full lips, thinner.",
+    "upperLip": -0.6,
+    "lowerLip": -0.45,
+    "corners": -0.3,
+    "hood": 0.35,
+    "browThick": -0.35,
+    "lashLen": -0.4,
+    "lashDens": -0.5,
+    "neckMuscles": 0.55
+  },
+  "brows": {
+    "_": "The groomed brows' density × (1 - thin × the face curve) (sim/groom.js groomBase).",
+    "thin": 0.35
+  },
+  "body": {
+    "_": "The body's shape by his age, through the body design's own inputs (sim/bodyDesign.js): each fat region's share × (1 + its value × the shape curve) (the belly and flanks gaining, the limbs and seat losing), every muscle's volume + muscle × the curve and its definition × (1 + definition × the curve), the posture's stoop and head forward at least their value × the posture curve. Applied to a body kept as it was before (ageBody's base), so the slider goes back.",
+    "fat": { "belly": 0.45, "hips": 0.2, "face": 0.25, "arms": -0.25, "thighs": -0.2, "buttocks": -0.3 },
+    "muscle": -0.35,
+    "definition": -0.3,
+    "posture": { "stoop": 0.55, "head": 0.45 }
+  }
+}

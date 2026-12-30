@@ -344,7 +344,7 @@ function kitFragment(s) {
   s = cutSpan(s, 'coverCut();a6N=normalize(vNormal);surf();', 'if(uSkM.y>.5)wxSurf(', 'surf();');
   return swapOnce(s, [
     [SKIN_LIGHT, '#include <lights_physical_pars_fragment>'],
-    ['reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;', 'reflectedLight.indirectDiffuse*=aoD;reflectedLight.indirectSpecular*=aoD;'],
+    ['reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;', 'reflectedLight.indirectDiffuse*=aoD;reflectedLight.indirectSpecular*=aoD;'],
     ['#include <opaque_fragment>\n' + A6_MASK, '#include <opaque_fragment>'],
     ['sN0=bumpN(-vViewPosition,normal,shM*' + RED_H + ');', ''],
     // (his weather on the kit: never skin (the wet skin's beads and rivulets, the sweat's sheen), never his face's rime: as
@@ -389,7 +389,7 @@ vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
 vec3 sc,sSheen,sEm;float sr,sm,sh,shM;
 // (AAA-2: how much of the light goes under the skin (skinSurf), the normal before the relief: SKIN_LIGHT)
-float sSSS;vec3 sN0;
+float sSSS,sOil;vec3 sN0;
 float gFw;
 // (WP-FIGCOMPILE: the derivatives the branches need, taken once in surf() before them: vObj's, the view position's, vUV's;
 // a gradient operation inside a branch made D3D flatten it, inside a loop behind an if fail the program's first compile)
@@ -401,7 +401,7 @@ float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a)
 float vA(vec3 p,float f){return vQ(p*f,f);}
 ${A6_FRAG_FN}${A6.fn}${SKIN_FRAG_FN}
 void surf(){
- int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;
+ int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;sOil=1.;
  gOx=dFdx(p);gOy=dFdy(p);gFw=length(abs(gOx)+abs(gOy));gPx=dFdx(-vViewPosition);gPy=dFdy(-vViewPosition);gUx=dFdx(vUV);gUy=dFdy(vUV);float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
@@ -449,7 +449,7 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
-   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO;')
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
    .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))

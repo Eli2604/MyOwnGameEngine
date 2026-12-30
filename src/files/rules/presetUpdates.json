@@ -46,46 +46,6 @@
       "was": {
         "archetype": "soldier"
       }
-    },
-    "Tom": {
-      "fields": [
-        "archetype"
-      ],
-      "was": {
-        "archetype": "soldier"
-      }
-    },
-    "Jonas": {
-      "fields": [
-        "archetype"
-      ],
-      "was": {
-        "archetype": "soldier"
-      }
-    },
-    "Lena": {
-      "fields": [
-        "archetype"
-      ],
-      "was": {
-        "archetype": "soldier"
-      }
-    },
-    "Ines": {
-      "fields": [
-        "archetype"
-      ],
-      "was": {
-        "archetype": "soldier"
-      }
-    },
-    "Ravi": {
-      "fields": [
-        "archetype"
-      ],
-      "was": {
-        "archetype": "soldier"
-      }
     }
   }
 }

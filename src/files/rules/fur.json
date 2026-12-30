@@ -72,6 +72,26 @@
     "contact": 0.6,
     "self": 0.55
   },
+  "close": {
+    "about": "The shells' strands close up (WP-HUMANLABFIX, the lead's shot of the lab's dog: its coat blocky and square at that range; render/furClose.js, read by render/dogs.js, render/animals.js, render/beasts.js and on WebGPU render/tslFur.js, render/tslBeastShell.js). A pixel nearer than near (m) whose fine cell is over px[1] pixels draws round strands; past far, or under px[0] pixels, the old square cells (cheap, as they were); between, a dither of the two. fine: the strands' cells × the coat's own density (finer). len: a strand's length as a share of the fur (len[0] + len[1] × its hash). r: its radius at the root (of its cell; with jitter, how far its point is moved in its cell, it stays inside it), taper: how much of it is gone at its tip (a point, not a square end), soft: the share of its rim dithered away (a soft edge, as an alpha, no sorting).",
+    "near": 1.6,
+    "far": 2.6,
+    "px": [1.5, 3],
+    "fine": 2.2,
+    "len": [0.35, 0.65],
+    "r": 0.4,
+    "jitter": 0.15,
+    "taper": 0.85,
+    "soft": 0.35
+  },
+  "face": {
+    "about": "The fur short round the eyes, the muzzle and the nose (WP-HUMANLABFIX, the lead's shot: the dog's head shells over its eyes; render/furClose.js shortFaceFur, each furred part's vertices by their rest place, render/dogs.js and render/animals.js as built). eye: the fur at its shortest within eye[0] × an eye's radius of it, as long as its part's past eye[1]. nose: the same from the nose (the front-most fur within noseReach × the eyes' spacing of their midpoint), × the eyes' distance to the nose. min: the shortest share of the fur's length. card: no coat card (render/coatCards.js buildMergedCards) where the fur is shorter than this share.",
+    "eye": [1.4, 3.6],
+    "nose": [0.35, 1.0],
+    "noseReach": 4,
+    "min": 0.12,
+    "card": 0.6
+  },
   "wet": {
     "about": "The wet highlight (render/furShade.js FUR_FRAG_COLOUR, every hair's and coat's: a beard's too): its gloss 1 + gain × wet, at most max (was 1 + 2 × wet: a glare on a wet beard).",
     "gain": 2,

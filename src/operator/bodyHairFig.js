@@ -5,6 +5,7 @@ import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex,
 import { skinCover, skinCovered } from './clothFigure.js';
 import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
 import { FurSpring } from '../render/furShade.js';
+import { cardsShown } from '../sim/crowdHair.js';
 
 /**
  * A figure's short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): the
@@ -116,7 +117,7 @@ const hide = (P) => {
  */
 export function stepBodyHair(fig, close, d = 0) {
   // (WP-HAIRZONE4: his body hair's chart on his material, whatever his rung: the paint reads it at every distance)
-  const chart = bodyHairChartOn(fig);
+  const chart = bodyHairChartOn(fig, d);
   let S = fig.bodyHairCards ?? null;
   const C = CARD_RULES_BH, U = fig.mat?.userData;
   const n = close && fig.detail !== false && d < C.near ? cardBudget(LIVE.figureLadder?.hairCards ?? 0) : 0;
@@ -130,8 +131,10 @@ export function stepBodyHair(fig, close, d = 0) {
   }
   const root = bodyHairColour(arr(U?.garment?.uHair?.value));
   // (his painted chart's key too: the cards built again when his body zones change)
-  const key = bodyHairKey(BH, BH2, root) + (chart?.key ? '|' + chart.key.length + ':' + hashKey(chart.key) : '');
-  const density = chartDensityOf(fig, BH, BH2);
+  // (WP-CROWDHAIR: a crowd person's cards rooted by his chart only at the cards class within the tier's cardsNear; else the formulas')
+  const byChart = cardsShown(fig.looks?.crowdHair ?? null, d, LIVE.crowdHair);
+  const key = bodyHairKey(BH, BH2, root) + (byChart && chart?.key ? '|' + chart.key.length + ':' + hashKey(chart.key) : '');
+  const density = byChart ? chartDensityOf(fig, BH, BH2) : null;
   if (!S) S = fig.bodyHairCards = { mat: null, body: part(), hands: part() };
   // (WP-HANDBACKS: his hands' cards first, their own mesh on his hands' mesh, at most the share cards.hands of the budget;
   // his body's the rest of it)

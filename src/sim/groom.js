@@ -37,7 +37,8 @@
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { normalizeGuideEdits, guideEditsKey, scalpEdits } from './hairGuideEdits.js';
-import { FALLOFFS, normalizeZones, zonesKey } from './hairMask.js';
+import { FALLOFFS, normalizeZones, zonesKey, hasZoneMask, zoneMaskKey } from './hairMask.js';
+import { browThinOf } from './ageLook.js';
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -91,7 +92,8 @@ export function groomBase(kind, ctx = {}, models = {}) {
     const hs = HAIR_STYLES[L.hair] ?? HAIR_STYLES.short;
     const bs = L.hair === 'beard' || L.beard === true || L.beard === 'full' ? BEARD_STYLES.full : BEARD_STYLES[L.beard] ?? BEARD_STYLES.clean;
     R.scalp = { ...F0, ...hs, root: rgbHex(root), tip: rgbHex(mixRGB(tip, [1, 1, 1], 0.06)) };
-    R.brows = { ...F0, ...BROWS, root: rgbHex(mixRGB(root, [0, 0, 0], 0.15)), tip: rgbHex(tip) };
+    // (FEAT-455, WP-AGESKIN: an old man's brows thinner, sim/ageLook.js browThinOf: src/files/rules/ageLook.json brows.thin)
+    R.brows = { ...F0, ...BROWS, dens: +(BROWS.dens * browThinOf(L.age)).toFixed(3), root: rgbHex(mixRGB(root, [0, 0, 0], 0.15)), tip: rgbHex(tip) };
     R.beard = { ...F0, ...bs, root: rgbHex(mixRGB(root, [0, 0, 0], 0.08)), tip: rgbHex(mixRGB(tip, GREY, age * 0.3)) };
     R.body = { ...F0, ...BODY_HAIR, root: rgbHex(mixRGB(root, [0, 0, 0], 0.1)), tip: rgbHex(tip) };
     return R;
@@ -198,7 +200,7 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   // (WP-BEARDGROOM: the face's edits, tagged with their zone, keyed apart as faceEditKey: the beard's and the brows' cards on the ICT
   // head are made again for them, the scalp's strands, cards and shells not; a groom without any keyed as before)
   const guides = g?.guides ?? null, se = guides ? scalpEdits(guides) : null, fe = guides && se?.length !== guides.length ? guides.filter((e) => e.z) : null;
-  const ek = se ? '|ge' + guideEditsKey(se) : '', faceEditKey = fe ? '|fe' + guideEditsKey(fe) : '', sz = g?.zones?.scalp?.mask ? '|sz' + zonesKey(g.zones.scalp.mask) : '', seedKey = groomKey(kind, ctx, null) + sz;
+  const ek = se ? '|ge' + guideEditsKey(se) : '', faceEditKey = fe ? '|fe' + guideEditsKey(fe) : '', sz = hasZoneMask(g?.zones?.scalp) ? '|sz' + zonesKey(zoneMaskKey(g.zones.scalp)) : '', seedKey = groomKey(kind, ctx, null) + sz;
   const zones = g?.zones ?? null;
   // (WP-HAIRSTRAND2: short hair's guides are drawn by its shells, operator/hairBuild.js guideField: their edits in the shells' key)
   const sk = kind === 'human' && !HAIR_RULES.styles[ctx?.hair] ? ek : '';

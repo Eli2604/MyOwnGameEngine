@@ -4,6 +4,7 @@ import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
+import { hasZoneMask } from '../sim/hairMask.js';
 import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, scalpZoneSrc, scalpShare, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
@@ -125,7 +126,7 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     const R = G.regions[r] ?? zoneRegion(G, r)?.R;
     if (!R || R.len <= 0 || R.dens <= 0) continue;
     // (FEAT-357: a moustache grows only in its zone; FEAT-418: unless the beard's own zone is painted, faceRegions' grow then)
-    if (r === 'beard' && R.zone && !G.zones?.beard?.mask && beardZone(h, R.zone) < 0.02) continue;
+    if (r === 'beard' && R.zone && !hasZoneMask(G.zones?.beard) && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     // (WP-HAIRSTRAND2: short hair's guides edited by hand: longer, denser, combed towards the moved tip; guideField)

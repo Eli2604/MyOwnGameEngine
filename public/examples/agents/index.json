@@ -356,7 +356,7 @@
    "thumbnail": "agents/lena.svg",
    "file": "agents/lena.agent.json",
    "summary": "Search-and-rescue team leader, a paramedic and dog handler.",
-   "bytes": 10211
+   "bytes": 10210
   },
   {
    "id": "tom",
@@ -365,7 +365,7 @@
    "thumbnail": "agents/tom.svg",
    "file": "agents/tom.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10184
+   "bytes": 10183
   },
   {
    "id": "ines",
@@ -374,7 +374,7 @@
    "thumbnail": "agents/ines.svg",
    "file": "agents/ines.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10090
+   "bytes": 10089
   },
   {
    "id": "ravi",
@@ -383,7 +383,7 @@
    "thumbnail": "agents/ravi.svg",
    "file": "agents/ravi.agent.json",
    "summary": "Search-and-rescue team: a rescuer.",
-   "bytes": 10130
+   "bytes": 10129
   },
   {
    "id": "kaya",
@@ -401,7 +401,7 @@
    "thumbnail": "agents/jonas.svg",
    "file": "agents/jonas.agent.json",
    "summary": "The casualty: the farmer, hurt in a fall inside his house.",
-   "bytes": 4631
+   "bytes": 4630
   }
  ]
 }

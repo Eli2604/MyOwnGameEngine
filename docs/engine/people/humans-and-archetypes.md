@@ -69,8 +69,9 @@ is reviewed the same way, and two are new: the **climber** and the **civilian** 
   bouldering, tying in; tier 2 belaying, abseiling; tier 3 leading, training; tier 4 multi-pitch. The vehicles discipline
   has a tier-4 node, advanced driving (the civilian's elite).
 - **The presets** moved: the Climber is deployed as a climber, his sculpt the climber's, a lean climber's build, his tree
-  the climber's veteran preset; the Civilian, Tom, Jonas, Lena, Ines and Ravi are deployed as civilians (their own trees
-  as they were). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
+  the climber's veteran preset; the Civilian is deployed as a civilian (his own tree as it was).
+  The rescue team (Lena, Tom, Ines, Ravi, Kaya, Jonas) stays as its scene has it (soldiers: their files are made from
+  the rescueTeam scene). The gym's members are climbers (`archetype: 'climber'`, their tree their level's), its staff civilians;
   the crag's climber (models/climber.js) a climber.
 - **Old saves still load**: an archetype a save names is read as before (soldier, knight …); the archetypes are only
   added to. A browser's library keeps its own copies of the presets (seeded once, never replaced): once, the copies the

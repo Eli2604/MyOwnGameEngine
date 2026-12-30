@@ -21,7 +21,7 @@
  *                             place → 'own' | 'coat' (changed) | null (as it was)
  *   coatKey(zones)            what the shells read of the zones ('' none: an own groom's key as before)
  */
-import { zoneMask, zoneGrow, zoneFields, HAIR_MASK, zonesKey } from './hairMask.js';
+import { zoneMask, zoneGrow, zoneFields, HAIR_MASK, zonesKey, hasZoneMask } from './hairMask.js';
 import { hexRGB } from './groom.js';
 
 const CR = HAIR_MASK.creature;
@@ -35,7 +35,7 @@ export function coatZones(zones) {
   let M = null;
   const own = [];
   for (const [name, z] of Object.entries(zones)) {
-    if (!z?.mask) continue;
+    if (!hasZoneMask(z)) continue;
     const K = zoneMask(z, FRAME);
     if (!K || K.empty) continue;
     if (CR.builtIn[name]) {

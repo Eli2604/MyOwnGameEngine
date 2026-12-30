@@ -2,7 +2,7 @@
   "format": "fireSim.clipObjects",
   "version": 1,
   "note": "Clips that keep their object (FEAT-456 WP-SKILLDOOR; docs/engine/editor/animation-editor.md#clips-that-keep-their-object): each interaction clip names the object it is played with (a curtain on a rail, a door in a wall, a car's door and seat), where that object stands in the clip's own frame (the figure's at the clip's start: x his left, y up from his feet, z ahead; m), how it moves over the clip (open 0 shut .. 1 open, gather 0 hanging .. 1 drawn aside) and how far the clip carries him (travel [t, x, z]: the forward step that is meant; the Rig plays the figure in place and moves the object by it). Keys are [t (s), value], eased between (smoothstep, as rig/rigParts.js evalTrack). The hand (hand.s L or R, its weight w) is on the object's handle where the handle is (the figure's clip puts the wrist there: operator/rig.js doorPose; sim/clipObjects.js handleAt). Read by sim/clipObjects.js (the clips' poses, the world's door walk: sim/doorWalk.js) and rig/clipObjectPreview.js (the Rig and the clip editor show the object with the clip). object.type: curtain (a stand-in: panels on a rail), door / doorSliding (rig/rigParts.js RIGS: the world's door rigs, their leaf), car (its part clip: partClip names the two-actor clip whose door and person line the clip is a stretch of, from its time from). door: the door the clips are made for (W its leaf's width, handleIn the handle in from its free edge, handleY its height, face half the leaf's thickness, stand how far before the leaf he stands, standFromHandle how far in from the handle he stands, openAngle the hinge's angle open, rad, slide how far a sliding leaf runs, × W). reach: the arm's reach from the shoulder (m) the hand's target is kept within; shoulder: the shoulders [x, y] (x out from the middle).",
-  "door": { "W": 1.0, "handleIn": 0.08, "handleY": 1.02, "face": 0.03, "stand": 0.55, "standFromHandle": 0.42, "openAngle": 1.55, "slide": 0.95 },
+  "door": { "W": 1.0, "handleIn": 0.08, "handleY": 1.02, "face": 0.03, "stand": 0.45, "standFromHandle": 0.42, "openAngle": 1.55, "slide": 0.95 },
   "reach": 0.66,
   "shoulder": [0.19, 1.42],
   "curtain": { "W": 1.6, "H": 2.1, "ahead": 0.62, "panels": 10, "bunch": 0.07, "stepFrom": 0.8, "standPace": 0.1 },
@@ -16,52 +16,52 @@
     },
     "doorPush": {
       "label": "Door: by its handle, pushed open, walked through",
-      "object": { "type": "door", "pivot": [-0.58, 0, 0.55], "turn": 0 },
-      "open": [[0, 0], [0.5, 0], [1.4, 1]],
-      "travel": [[0, 0, 0], [0.55, 0, 0], [2.6, 0, 1.6]],
-      "hand": { "s": "L", "w": [[0, 0], [0.4, 1], [0.95, 1], [1.25, 0]] }
+      "object": { "type": "door", "pivot": [-0.58, 0, 0.45], "turn": 0 },
+      "open": [[0, 0], [0.5, 0], [1.15, 0.45], [1.9, 1]],
+      "travel": [[0, 0, 0], [0.55, 0, 0], [1.15, 0, 0.55], [2.8, 0, 1.6]],
+      "hand": { "s": "L", "w": [[0, 0], [0.4, 1], [1, 1], [1.25, 0]] }
     },
     "doorPull": {
       "label": "Door: by its handle, pulled open (a step back and aside), walked through",
-      "object": { "type": "door", "pivot": [0.58, 0, 0.55], "turn": 180 },
-      "open": [[0, 0], [0.5, 0], [1.4, 1]],
-      "travel": [[0, 0, 0], [0.5, 0, 0], [1.3, -0.35, -0.3], [3.0, 0.05, 1.6]],
-      "hand": { "s": "R", "w": [[0, 0], [0.4, 1], [1.2, 1], [1.5, 0]] }
+      "object": { "type": "door", "pivot": [0.58, 0, 0.45], "turn": 180 },
+      "open": [[0, 0], [0.5, 0], [1, 0.45], [1.7, 1]],
+      "travel": [[0, 0, 0], [0.5, 0, 0], [1.2, -0.35, -0.3], [3, 0.05, 1.6]],
+      "hand": { "s": "R", "w": [[0, 0], [0.4, 1], [0.95, 1], [1.2, 0]] }
     },
     "doorSlideL": {
       "label": "Sliding door: slid aside with the left hand, walked through",
-      "object": { "type": "doorSliding", "pivot": [-0.58, 0, 0.55], "turn": 0 },
+      "object": { "type": "doorSliding", "pivot": [-0.58, 0, 0.45], "turn": 0 },
       "open": [[0, 0], [0.4, 0], [1.3, 1]],
       "travel": [[0, 0, 0], [0.9, 0, 0], [2.4, 0, 1.5]],
-      "hand": { "s": "L", "w": [[0, 0], [0.35, 1], [0.9, 1], [1.15, 0]] }
+      "hand": { "s": "L", "w": [[0, 0], [0.35, 1], [0.8, 1], [1, 0]] }
     },
     "doorSlideR": {
       "label": "Sliding door: slid aside with the right hand, walked through",
-      "object": { "type": "doorSliding", "pivot": [0.58, 0, 0.55], "turn": 180 },
+      "object": { "type": "doorSliding", "pivot": [0.58, 0, 0.45], "turn": 180 },
       "open": [[0, 0], [0.4, 0], [1.3, 1]],
       "travel": [[0, 0, 0], [0.9, 0, 0], [2.4, 0, 1.5]],
-      "hand": { "s": "R", "w": [[0, 0], [0.35, 1], [0.9, 1], [1.15, 0]] }
+      "hand": { "s": "R", "w": [[0, 0], [0.35, 1], [0.8, 1], [1, 0]] }
     },
     "doorCloseR": {
       "label": "Door closed behind him (the right hand reaching back)",
-      "object": { "type": "door", "pivot": [-0.58, 0, -1.05], "turn": 0 },
+      "object": { "type": "door", "pivot": [-0.58, 0, -1.15], "turn": 0 },
       "open": [[0, 1], [0.4, 1], [1.3, 0]],
-      "travel": [[0, 0, 0], [0.4, 0, -0.3], [1.6, 0, -0.25]],
+      "travel": [[0, 0, 0], [0.4, 0, -0.4], [1.6, 0, -0.35]],
       "hand": { "s": "R", "w": [[0, 0], [0.35, 1], [0.8, 1], [1.05, 0]] }
     },
     "doorSlideCloseR": {
       "label": "Sliding door slid shut behind him (the right hand reaching back)",
-      "object": { "type": "doorSliding", "pivot": [-0.58, 0, -0.95], "turn": 0 },
+      "object": { "type": "doorSliding", "pivot": [-0.58, 0, -1.05], "turn": 0 },
       "open": [[0, 1], [0.4, 1], [1.3, 0]],
-      "travel": [[0, 0, 0], [0.4, 0, -0.3], [1.6, 0, -0.25]],
-      "hand": { "s": "R", "w": [[0, 0], [0.35, 1], [0.8, 1], [1.05, 0]] }
+      "travel": [[0, 0, 0], [0.4, -0.3, -0.55], [1.3, 0.25, -0.55], [1.6, 0.25, -0.5]],
+      "hand": { "s": "R", "w": [[0, 0], [0.45, 1], [0.85, 1], [1.1, 0]] }
     },
     "doorSlideCloseL": {
       "label": "Sliding door slid shut behind him (the left hand reaching back)",
-      "object": { "type": "doorSliding", "pivot": [0.58, 0, -0.95], "turn": 180 },
+      "object": { "type": "doorSliding", "pivot": [0.58, 0, -1.05], "turn": 180 },
       "open": [[0, 1], [0.4, 1], [1.3, 0]],
-      "travel": [[0, 0, 0], [0.4, 0, -0.3], [1.6, 0, -0.25]],
-      "hand": { "s": "L", "w": [[0, 0], [0.35, 1], [0.8, 1], [1.05, 0]] }
+      "travel": [[0, 0, 0], [0.4, 0.3, -0.55], [1.3, -0.25, -0.55], [1.6, -0.25, -0.5]],
+      "hand": { "s": "L", "w": [[0, 0], [0.45, 1], [0.85, 1], [1.1, 0]] }
     },
     "carEnter": { "label": "Getting into a car (its door and seat)", "object": { "type": "car", "partClip": "car.getIn", "from": 0, "span": 3.7 } },
     "carDoorClose": { "label": "Pulling the car's door shut from the seat", "object": { "type": "car", "partClip": "car.getIn", "from": 3.7, "span": 0.8 } },

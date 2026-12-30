@@ -32,7 +32,7 @@
 import { groomAt, normalizeGroom, resolveGroom, HUMAN_CELL } from '../sim/groom.js';
 import { pieceFaces, skinRegionOf } from './pieces.js';
 import { lcg } from '../sim/rng.js';
-import { HairMask, HAIR_MASK, zoneMask, zoneGrow, zoneFields, zonesKey, paintZone, setZone, frameCell, ZONE_OPS, ZONE_BASES, FALLOFFS } from '../sim/hairMask.js';
+import { HairMask, HAIR_MASK, hasZoneMask, zoneMask, zoneGrow, zoneFields, zonesKey, paintZone, setZone, frameCell, ZONE_OPS, ZONE_BASES, FALLOFFS } from '../sim/hairMask.js';
 import OBJ_HAIR from '../files/rules/objectHair.json' with { type: 'json' };
 
 export const OBJECT_HAIR = OBJ_HAIR;
@@ -99,7 +99,7 @@ export function objectGroomContext(entry, pieces, mesh) {
     if (region === 'beard') beard = 'full';
   }
   // (FEAT-422: a beard painted on an object with no beard piece grows the full beard's fields)
-  if (entry?.groom?.zones?.beard?.mask) beard = 'full';
+  if (hasZoneMask(entry?.groom?.zones?.beard)) beard = 'full';
   return { hair: style, beard, hairColour: colour ?? DEFAULT_COLOUR };
 }
 
@@ -158,7 +158,7 @@ export function objectGroomKey(entry, G) {
 }
 
 /** Has the groom any painted zone? (then objectHairFaces grows by the zones) */
-export const hasPaintedZones = (g) => !!g?.zones && Object.values(g.zones).some((z) => typeof z?.mask === 'string' && z.mask.length > 0);
+export const hasPaintedZones = (g) => !!g?.zones && Object.values(g.zones).some((z) => hasZoneMask(z));
 
 /**
  * The hair pieces' triangles by region: { faces (Map region → Set of triangle), triReg (per triangle region 0..2 or -1),
