@@ -757,6 +757,13 @@ export const CHECKS = {
       answer: 'Do the relations hold?', state: 'waiting' },
   ],
 
+  // ---- the helicopter's and the tank's munitions live, the armament presets and the pintle guns in heli.rig.json (WP-MUN2, round 283)
+  'FEAT-206': [
+    { wp: 'WP-MUN2', title: 'The helicopter\'s munitions, armament presets and pintle guns edited live in the Rig', link: '/?mode=rig',
+      steps: ['Rig › the helicopter (heli) › **Munitions**: m230, m197, hmg, mg (rounds), hydra (rocket), atgm and aam (missiles), each with its numbers; set m230\'s v0 to 300 and its game.spread to 0.05: the status says (live).', 'The tank › **Munitions**: he and apfsds; apfsds v0 to 900.', 'heli › **Tuning**: the groups *Armament* (gunship, attack, escort: each a JSON table) and *Pintle* (mg, hmg: round, burst, pause, ammo, range); set pintle.hmg\'s burst to 2.', '💾 Save the rig file (the browser keeps it), then open `/?scenario=heliBattle`: the gunship\'s cannon rounds arc down short and wide, the 12.7 mm gun on a car\'s pintle fires bursts of 2.', 'Back in the Rig: ↺ File\'s values in Munitions and Tuning, 💾 Save again: the battle as before.'],
+      answer: 'Do the edits show in the next shots (the slow, wide cannon rounds; the short pintle bursts) and do ↺ File\'s values put them back? Anything in the sections hard to read or edit (the presets as JSON)?', state: 'waiting' },
+  ],
+
   // ---- into a car by its door (WP-GETIN), getting in in the scenes (WP-SCENEFIX)
   'FEAT-260': [
     { wp: 'WP-GETIN', title: 'The driver in by the door', link: '/?scenario=winterMorning',

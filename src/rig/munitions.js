@@ -42,6 +42,8 @@
  *   liveMunitions(ref)        munitionsOf, kept: the same objects set again when the rig's munitions are edited
  *   liveFlight('file#rig/id') flightSpec of one, kept the same way (FEAT-243: the Rig workbench's Munitions)
  *   remunition(ref, table)    a rig's munitions edited: every live table of it set again → how many
+ *   onRemunition(ref, fn)     fn() after its munitions are set again (a reader that derives its own table from them:
+ *                             sim/reaction.js ROUND_MASS)
  *   setMunitionValue(table, id, path, value)   a new table with munitions[id][path] (path 'v0', 'motor.burn', 'game.he')
  *   MUNITION_FIELDS           the fields the workbench edits (path, unit, note)
  *
@@ -139,7 +141,7 @@ const liveKey = (ref) => {
 };
 const liveOf = (ref) => {
   const k = liveKey(ref);
-  if (!LIVE_M.has(k)) LIVE_M.set(k, { all: null, flights: [] });
+  if (!LIVE_M.has(k)) LIVE_M.set(k, { all: null, flights: [], watch: [] });
   return LIVE_M.get(k);
 };
 const setIn = (out, next) => {
@@ -169,7 +171,12 @@ export function remunition(ref, table) {
     n++;
   }
   for (const F of L.flights) if (all[F.id]) setIn(F.out, flightSpec(all[F.id])), n++;
+  for (const fn of L.watch) fn(all), n++;
   return n;
+}
+/** fn(munitions) called after a rig's munitions are set again (remunition), after its live tables. */
+export function onRemunition(ref, fn) {
+  liveOf(ref).watch.push(fn);
 }
 /** The fields the Rig workbench's Munitions edits (path in the munition, unit, note); its game.* numbers besides. */
 export const MUNITION_FIELDS = [

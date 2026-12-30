@@ -23,28 +23,40 @@
  *    travel, against the spade's grip in the ground), and its wheels hop.
  *
  *   roundImpulse({ m, v, charge })            N·s
- *   ROUND_MASS                                 the rounds' masses and charges (kg) by name
+ *   ROUND_MASS                                 the rounds' masses and charges (kg) by name (live: their munitions')
  *   pushVehicle(v, J, at)                      an impulse (N·s, world) at a point on a vehicle's body
  *   hullKick(c, I, dir)                        the tank's hull rocked by a shot along dir
  *   gunnerPush(man, I, share)                  a share of a mounted gun's kick into its gunner
  *   trailRecoil(piece, I)                      the artillery piece's run back and slide
  */
-import { munitionsOf } from '../rig/munitions.js';
+import { liveMunitions, onRemunition } from '../rig/munitions.js';
 export const V_GAS = 1500; // m/s: the powder gases leaving the muzzle (the rule of thumb)
 
 /**
  * The rounds' masses (kg: the projectile, with its sabot) and their propellant (kg): the tank's 120 mm and the mounted
- * and door guns' from their munitions (tank.rig.json, heli.rig.json: mass, charge; FEAT-206 WP-MUN).
+ * and door guns' from their munitions (tank.rig.json, heli.rig.json: mass, charge; FEAT-206 WP-MUN). Live (WP-MUN2): the
+ * Rig workbench's Munitions edit sets each again in place (rig/munitions.js onRemunition).
  */
-export const ROUND_MASS = {
-  ...Object.fromEntries(
-    ['tank#tank', 'heli#heli'].flatMap((r) => Object.entries(munitionsOf(r))).filter(([, M]) => M.charge != null).map(([k, M]) => [k, { m: M.mass, charge: M.charge }]),
-  ),
-  // the artillery (ai/artillery.js): a 120 mm mortar bomb, a 155 mm shell (artillery.rig.json's munitions, FEAT-243)
-  ...Object.fromEntries(
-    [['mortars', 'mortar'], ['howitzers', 'howitzer']].map(([k, id]) => [k, ((M) => ({ m: M.mass, charge: M.charge, v: M.v0 }))(munitionsOf('artillery#artillery')[id])]),
-  ),
+const RECOIL_RIGS = ['tank#tank', 'heli#heli'];
+const ARTILLERY_RIG = 'artillery#artillery';
+function roundMasses() {
+  return {
+    ...Object.fromEntries(
+      RECOIL_RIGS.flatMap((r) => Object.entries(liveMunitions(r))).filter(([, M]) => M.charge != null).map(([k, M]) => [k, { m: M.mass, charge: M.charge }]),
+    ),
+    // the artillery (ai/artillery.js): a 120 mm mortar bomb, a 155 mm shell (artillery.rig.json's munitions, FEAT-243)
+    ...Object.fromEntries(
+      [['mortars', 'mortar'], ['howitzers', 'howitzer']].map(([k, id]) => [k, ((M) => ({ m: M.mass, charge: M.charge, v: M.v0 }))(liveMunitions(ARTILLERY_RIG)[id])]),
+    ),
+  };
+}
+export const ROUND_MASS = roundMasses();
+const remass = () => {
+  const next = roundMasses();
+  for (const k of Object.keys(ROUND_MASS)) if (!(k in next)) delete ROUND_MASS[k];
+  for (const [k, v] of Object.entries(next)) (ROUND_MASS[k] ? Object.assign(ROUND_MASS[k], v) : (ROUND_MASS[k] = v));
 };
+for (const r of [...RECOIL_RIGS, ARTILLERY_RIG]) onRemunition(r, remass);
 
 /** One round's momentum and its gases': I (N·s) = m·v + charge·V_GAS. */
 export const roundImpulse = ({ m = 0, v = 0, charge = 0 }) => m * v + charge * V_GAS;

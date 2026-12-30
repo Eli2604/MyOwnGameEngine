@@ -8,7 +8,9 @@
  * Bursts with the lead and the drop worked out (ai/heliArms.js aimSolution), real rounds
  * (sim/ordnance.js: a helicopter's parts, a car's, a boat's planking).
  *
- *   mountOf(v)                 { type, spec } or null
+ *   MOUNTS                     the mounted guns: heli.rig.json's tuning pintle.* (beside their rounds, its munitions;
+ *                              FEAT-206 WP-MUN2), live: { mg, hmg: { round, burst, pause, ammo, range, label } }
+ *   mountOf(v)                 { type, spec, round } or null
  *   gunPos(v)                  where its muzzle is (world)
  *   gunnerOf(v)                who mans it (alive, not down), or null
  *   stepMountedGuns(ctx, dt)   each step (ai/battle.js stepBattle)
@@ -21,6 +23,7 @@ import { carToWorld } from '../sim/carPhysics.js';
 import { toWorld as hullToWorld } from '../sim/buoyancy.js';
 import { seatWorld } from '../sim/boats.js';
 import { ROUND_MASS, roundImpulse, pushVehicle, gunnerPush, stepGunnerPush } from '../sim/reaction.js';
+import { tuned } from '../rig/rigTuning.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -29,11 +32,8 @@ const norm = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-/** The mounted guns: their rounds (ROUNDS), bursts, ammunition. */
-export const MOUNTS = {
-  mg: { round: 'mg', burst: 10, pause: 0.8, ammo: 800, range: 900, label: '7.62 mm on a pintle' },
-  hmg: { round: 'hmg', burst: 7, pause: 0.9, ammo: 400, range: 1500, label: '12.7 mm on a pintle' },
-};
+/** The mounted guns: their rounds (ROUNDS), bursts, ammunition (heli.rig.json pintle.*, live: the Rig workbench's Tuning). */
+export const MOUNTS = tuned('heli#heli', {}, { group: 'pintle' });
 
 export function mountOf(v) {
   const t = v?.mountedGun ?? v?.params?.mountedGun;

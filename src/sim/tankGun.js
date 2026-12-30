@@ -10,7 +10,7 @@ import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { stopEngine } from './carPhysics.js';
 import { tuned } from '../rig/rigTuning.js';
-import { munitionsOf, flightSpec } from '../rig/munitions.js';
+import { munitionsOf, liveFlight } from '../rig/munitions.js';
 
 /**
  * A tank gun's rounds (PLAN2 I; the 120 mm smoothbore of the Leopard 2 class, sim/tankDynamics.js),
@@ -50,9 +50,10 @@ import { munitionsOf, flightSpec } from '../rig/munitions.js';
  */
 /**
  * Its rounds: the munitions of tank.rig.json (FEAT-206 WP-MUN), flown by rig/munitions.js flightSpec: { label, v0, k (1/m:
- * the lumped drag), he? (J: an HE round's burst), pen? (m of steel armour: its energy budget), life (s) }.
+ * the lumped drag), he? (J: an HE round's burst), pen? (m of steel armour: its energy budget), life (s) }. Live (WP-MUN2):
+ * each the same object, set again when the Rig workbench's Munitions edits it (the next round flies by the edit).
  */
-export const ROUNDS = Object.fromEntries(Object.entries(munitionsOf('tank#tank')).map(([k, m]) => [k, flightSpec(m)]));
+export const ROUNDS = Object.fromEntries(Object.keys(munitionsOf('tank#tank')).map((k) => [k, liveFlight(`tank#tank/${k}`)]));
 /** How far a broken structure's voxels can hang off the nearest intact one of its foot (m). */
 export const SPAN = 1.6;
 const G = 9.81;
