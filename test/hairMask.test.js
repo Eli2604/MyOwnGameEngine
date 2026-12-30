@@ -167,7 +167,7 @@ test('the presets: each paints its zone; the one-sided have their R twin; a goat
   const G = presetStrokes('goatee');
   const g = paintZone(null, 'goatee', G.strokes, { mirror: G.mirror, base: 'beard', props: G.props }).groom;
   const M = zoneMask(g.zones.goatee);
-  assert.ok(M.sample([0, -0.09, 0.088]) > 0.5, 'the chin');
+  assert.ok(M.sample([0, -0.09, 0.104]) > 0.5, 'the chin'); // (WP-HAIRZONE2A: the preset's chin points moved out onto the ICT head's skin)
   assert.ok(M.sample([0, -0.038, 0.107]) > 0.5, 'the moustache');
   assert.equal(M.sample([0.055, -0.03, 0.068]), 0, 'not the cheeks');
   assert.ok(g.zones.goatee.mask.length < 4000, `${g.zones.goatee.mask.length} chars`);

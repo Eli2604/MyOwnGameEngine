@@ -153,9 +153,10 @@ test('shaved cheeks: the beard\'s own zone painted bare there', () => {
   assert.ok(count(shaved) < count(full) * 0.35, `shaved: ${count(shaved)} against ${count(full)}`);
   assert.ok(shaved.userData.counts[4].cards < full.userData.counts[4].cards, 'fewer cards: less beard');
   const sh = ictBeardArrays(H, P, N, I, n, se, G, { jawLine }), fu = ictBeardArrays(H, P, N, I, n, se, resolveGroom('human', LOOKS('full'), null), { jawLine });
+  // (the shells thin by their weight, the grow: a vertex kept with a little weight is near bare)
   let a = 0, b = 0;
-  for (let i = 0; i < se; i++) if (near([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]])) (a += sh.weight[i] > 0 ? 1 : 0), (b += fu.weight[i] > 0 ? 1 : 0);
-  assert.ok(a < b * 0.5, `its shells shaved too: ${a} against ${b}`);
+  for (let i = 0; i < se; i++) if (near([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]])) (a += sh?.weight[i] ?? 0), (b += fu.weight[i]);
+  assert.ok(b > 0 && a < b * 0.5, `its shells shaved too: ${a.toFixed(2)} against ${b.toFixed(2)}`);
 });
 
 test('a zone\'s own thickness and root darkening on its cards (the same roots: width × thick, the root darker)', () => {
