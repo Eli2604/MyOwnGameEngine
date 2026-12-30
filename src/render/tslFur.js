@@ -3,13 +3,13 @@ import {
   Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, reference, texture, uv, buffer, mat4, instanceIndex,
   referenceAttribute, instancedBufferAttribute, instancedDynamicBufferAttribute, transformNormal, positionLocal, positionGeometry, normalGeometry, normalLocal,
   normalViewGeometry, positionView, positionViewDirection, cameraWorldMatrix, frontFacing, diffuseColor, materialMetalness, mix, smoothstep, clamp, floor,
-  fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, atan, step, select, dFdx, dFdy, fwidth, length, cross, mod,
+  fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, atan, step, select, dFdx, dFdy, fwidth, length, cross, mod, screenCoordinate,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
 import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
-import { furCloseTsl } from './furClose.js';
+import { FUR_CLOSE } from './furClose.js';
 
 /**
  * The creatures' fur shells and the birds' feather cards on the WebGPU path (WP-WGPU3A, FEAT-332 stage 3;
@@ -78,6 +78,35 @@ export const lum = (c) => dot(c, vec3(0.3, 0.59, 0.11));
 export const upOf = () => normalize(cameraWorldMatrix.mul(vec4(normalViewGeometry, 0)).xyz).y;
 
 /* --------------------------------------------------------------- the fur shells --------------------------------------------------------------- */
+
+/* (WP-HUMANLABFIX: the close rungs' round strands, render/furClose.js FUR_CLOSE_GLSL's port; fur.json close) */
+const FC0 = FUR_CLOSE;
+/** (interleaved gradient noise: a dither by the pixel; render/furClose.js fcIgn) */
+const fcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+
+/**
+ * The close rungs' strands on the WebGPU path (WP-HUMANLABFIX; render/furClose.js FUR_CLOSE_GLSL's fcNear and fcStrand,
+ * here and not there: furClose.js is the WebGL path's too, which loads no TSL; used by furShellNode and
+ * render/tslBeastShell.js). Call inside the colour's Fn, before any discard (its derivatives): gP, D, s nodes; q, len
+ * the colour's vars (toVar), reassigned to the fine cell's where the pixel is at the close rung. → { close, cut }: close
+ * the pixel's rung (bool), cut whether the round strand leaves it (bool; only where close).
+ */
+export function furCloseTsl(gP, D, s, q, len) {
+  const p = gP.mul(D).mul(FC0.fine);
+  const cellPx = float(1).div(max(length(fwidth(p)), 1e-4));
+  const k = float(1).sub(smoothstep(FC0.near, FC0.far, length(positionView))).mul(smoothstep(FC0.px[0], FC0.px[1], cellPx));
+  const close = k.greaterThan(fcIgn(screenCoordinate.xy.add(17)));
+  const qc = floor(p);
+  const lc = float(FC0.len[0]).add(fh(qc).mul(FC0.len[1]));
+  const f = fract(p).sub(0.5).sub(vec3(fh(qc.add(1.3)), fh(qc.add(2.7)), fh(qc.add(4.1))).sub(0.5).mul(FC0.jitter));
+  const r = float(FC0.r).mul(float(1).sub(clamp(s.div(max(lc, 0.05)), 0.0, 1.0).mul(FC0.taper)));
+  const e = dot(f, f).div(max(r.mul(r), 1e-5));
+  const off = s.greaterThanEqual(lc).or(e.greaterThanEqual(float(1).sub(fcIgn(screenCoordinate.xy).mul(FC0.soft))));
+  q.assign(select(close, qc, q));
+  len.assign(select(close, lc, len));
+  return { close, cut: close.and(s.greaterThan(0.01)).and(off) };
+}
+
 
 const CLUMP = FUR_RULES.clump;
 const SHADOW = FUR_RULES.shadow;

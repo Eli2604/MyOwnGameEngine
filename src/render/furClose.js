@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { float, vec2, vec3, fract, floor, dot, sin, clamp, max, length, fwidth, smoothstep, select, positionView, screenCoordinate } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 /**
@@ -24,8 +23,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
  *                                   fcStrand(gP, D, s, q, len) (out q its cell, len its length; → 1 on a strand)
  *   furCloseGlsl(gP, D, s, q, len, far)  the GLSL statement in a shell's colour (before the old cut): at the close rungs the
  *                                   round strands' cut (q and len set to its cell's), else `far` (the old cut as it was)
- *   furCloseTsl(gP, D, s, q, len)   the same on the WebGPU path: → { close (bool node), cut (bool node) }; q, len vars
- *                                   assigned the fine cell's where close
+ *   (the WebGPU path's: render/tslFur.js furCloseTsl, kept there: this file is the WebGL path's too, which loads no TSL)
  *   shortFaceFur(F)                 the creature F's fur shortened round its eyes and nose (its furred parts' aFurK) → bool
  *   FUR_FACE                        the rules (fur.json face)
  */
@@ -68,30 +66,6 @@ export const furCloseGlsl = (gP, D, s, q, len, far) => `{
       ${far}
     }
   }`;
-
-const fcH = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
-const fcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
-
-/**
- * The same on the WebGPU path (call inside the colour's Fn, before any discard: its derivatives): gP, D, s nodes; q, len
- * the colour's vars (toVar), reassigned to the fine cell's where the pixel is at the close rung. → { close, cut }: close
- * the pixel's rung (bool), cut whether the round strand leaves it (bool; only where close).
- */
-export function furCloseTsl(gP, D, s, q, len) {
-  const p = gP.mul(D).mul(C.fine);
-  const cellPx = float(1).div(max(length(fwidth(p)), 1e-4));
-  const k = float(1).sub(smoothstep(C.near, C.far, length(positionView))).mul(smoothstep(C.px[0], C.px[1], cellPx));
-  const close = k.greaterThan(fcIgn(screenCoordinate.xy.add(17)));
-  const qc = floor(p);
-  const lc = float(C.len[0]).add(fcH(qc).mul(C.len[1]));
-  const f = fract(p).sub(0.5).sub(vec3(fcH(qc.add(1.3)), fcH(qc.add(2.7)), fcH(qc.add(4.1))).sub(0.5).mul(C.jitter));
-  const r = float(C.r).mul(float(1).sub(clamp(s.div(max(lc, 0.05)), 0.0, 1.0).mul(C.taper)));
-  const e = dot(f, f).div(max(r.mul(r), 1e-5));
-  const off = s.greaterThanEqual(lc).or(e.greaterThanEqual(float(1).sub(fcIgn(screenCoordinate.xy).mul(C.soft))));
-  q.assign(select(close, qc, q));
-  len.assign(select(close, lc, len));
-  return { close, cut: close.and(s.greaterThan(0.01)).and(off) };
-}
 
 /* ───────────────────────── the face's short fur ───────────────────────── */
 

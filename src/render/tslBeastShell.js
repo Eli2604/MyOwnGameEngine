@@ -7,7 +7,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { surfaceNormalView, litWith, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { causticDirect } from './tslCaustics.js';
 import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
-import { furCloseTsl } from './furClose.js';
+import { furCloseTsl } from './tslFur.js';
 
 /**
  * The hoofed beasts' and the fox's hide shells on the WebGPU path (WP-BEASTSHELL, AAA-10; docs/engine/creatures/fur.md

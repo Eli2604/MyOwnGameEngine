@@ -222,6 +222,7 @@ and the head's shells (27 mm on a shepherd) over its eyes. Both fixed in the she
   (render/coatCards.js `buildMergedCards`), so the cards do not stand over the eyes either.
 
 WebGPU: the non-merged shells read `aFurK` (one vertex buffer more); the close cut uses the view position and the
-screen's pixel, no varying of its own. **Files:** `render/furClose.js`, `render/dogs.js`, `render/animals.js`,
+screen's pixel, no varying of its own; its port is render/tslFur.js `furCloseTsl` (furClose.js is the WebGL path's too, which loads
+no TSL). **Files:** `render/furClose.js`, `render/dogs.js`, `render/animals.js`,
 `render/beasts.js`, `render/tslFur.js`, `render/tslBeastShell.js`, `render/coatCards.js`, `src/files/rules/fur.json`
 (`close`, `face`); test/furClose.test.js.
