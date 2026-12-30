@@ -9,6 +9,7 @@ import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
 import { benchPlayDraw } from './benchPlayDraw.js';
 import { stepWorldBenchPlays } from '../rig/benchPlayWorld.js';
+import { stepWorldVfx } from '../rig/vfxWorld.js';
 import * as THREE from 'three';
 import { drawsFrom, objectModel } from './objectFiles.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -845,6 +846,9 @@ export class EnemyRenderer {
         (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }
     });
+    // (FEAT-365 WP-LIGHTPAINT2: the Rig's VFX set for Play and films on these men, at a bone or the tip of the 📦 object
+    // in his hand, their light trails: rig/vfxWorld.js; none set: nothing made)
+    stepWorldVfx(this.scene, list, (e) => this.pool.of(e), dt, { cam });
     // (FEAT-316: a Rig bench clip played on a placed object, rig/benchPlayWorld.js: on by dt, its objects drawn in their hands)
     if (world.benchPlays?.length) stepWorldBenchPlays(world, dt);
     this.benchDraw?.sweep();

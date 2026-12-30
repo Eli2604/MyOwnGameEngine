@@ -807,8 +807,12 @@ a small canvas, their settings, and an animation pane that keys them over time. 
 (localStorage `ownvfx.v1`); the assistant's `listVfx`, `setVfx` and `keyVfx` edit the same library.
 
 **On the stage** (FEAT-365): an effect **fixed to** a bone of the figure (a hand, the head, a foot, the gun: *Bone: handR*;
-☝ Fingertip puts it at his fingers' tips) or a **held prop's tip** (a torch, a sparkler, a light stick: their tips in the
-hand's frame) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). It is drawn on the Rig's
+☝ Fingertip puts it at his fingers' tips) or a **held prop's tip** (📦 the object in his hand, a torch, a sparkler, a
+light stick) with an offset in metres, saved with the effect (`attach: { bone | prop, offset }`). A prop's tip is read
+from **the 📦 object in that hand** (Gear & loadout › Props from 📦 Objects; objects/carry.js): from its file, a node
+named *tip*, *lens*, *flame*, *muzzle*… or a `tip: [x, y, z]` in a node's extras; else from its bounds, the far end of
+its longest axis from his grip. Only while that hand is empty is it a fixed point in the hand's frame (the rules';
+*held*: his palm). The pane says which one it is on the selected man. It is drawn on the Rig's
 stage on the selected figure (src/rig/vfxStage.js) and follows his animation: the transport's preview, its play, and a
 film or a still taken of the stage (the recorder and the pictures read the stage's canvas). Its keys are sampled at the
 transport's time.
@@ -830,7 +834,18 @@ trail's ranges and the preset's values, the decimation, how dark the stage goes)
 
 The assistant: `setVfx` with `attach` ({ bone | prop, offset }; false: off the stage), `trail` ({ … }; true: the
 defaults; false: none) or `lightPaint: true`; `keyVfx` with `trail` ({ on, width, glow, opacity, colour, colour2 }).
-Limits: on the Rig's stage only (not yet on a figure in Play or in a film's world scene); one figure (the selected one).
+**In Play and films** (WP-LIGHTPAINT2): an effect fixed on him can also go on the men in the world, in Play and in a
+film's world scene (src/rig/vfxWorld.js, stepped by render/enemies.js after their figures are posed): *Everyone* (an
+effect on a held prop: everyone holding a 📦 object in that hand), or the men **named** (the selected man's name is
+offered; an agent's name as the Rig and the squads give it; `world: { all } | { names }`). Each man has his own
+particles and trail at his bone or his object's tip, keyed on his own clock from when it came on him. A man hidden or
+farther than *far* from the camera lifts the pen; a man gone takes his effects with him. At most a few men at once; the
+world is never dimmed (*Dark stage* is the Rig's stage only). 🧹 Clear trails clears the world's too. The numbers:
+lightPaint.json `heldTip` and `world`.
+
+The assistant: `setVfx` with `world` ({ all: true } or { names: [...] }; false: the Rig's stage only) and the prop
+*held*. Limits: on the Rig's stage the selected man only; the objects on the Rig's bench (rig/benchPropsStage.js) are not
+read for a tip, only what he carries.
 
 ## Panes, overlays, dialogs
 

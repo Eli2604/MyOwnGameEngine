@@ -16,14 +16,24 @@
  *                                          transport's time (the keys sampled at it; null: the layer's own
  *                                          clock), o: { storage, hidden }
  *   rigVfxLayer()                          the layer ({ clear(), readout() }); the VFX pane's 🧹 clears it
- *   attachWorld(fig, attach, out)          the attachment in the world (a Vector3), or null
+ *   attachWorld(fig, attach, out)          the attachment in the world (a Vector3), or null; a held prop's
+ *                                          tip read from the 📦 object in that hand (fig.carried, objects/
+ *                                          carry.js) when he holds one, else the prop's fixed tip
+ *   attachSource(fig, attach)              where it is read from: 'object' (the 📦 object's tip), 'fixed' (a
+ *                                          prop's tip of the rules), 'bone', or null
+ *   heldOn(fig, bone)                      the 📦 object he holds on that hand (its holder), or null
+ *   heldTip(holder)                        its tip in the holder's frame ({ at: Vector3, from: 'file' |
+ *                                          'bounds' }, kept per model), or null
+ *
+ * WP-LIGHTPAINT2: the same effects on the men in Play and in a film's world scene: rig/vfxWorld.js (StageEffect,
+ * stepEffect and VfxLibraryReader shared from here).
  *
  * The library is read from the browser (rig/vfx.js loadVfxLibrary) and read again when it changes (the
  * pane's and the assistant's edits).
  */
 import * as THREE from 'three';
 import { VFX_STORAGE_KEY, loadVfxLibrary, sampleVfx, vfxShader } from './vfx.js';
-import { TrailRecorder, sampleTrail, trailFade, attachLocal, rgb01, LIGHT_PAINT } from './vfxTrail.js';
+import { TrailRecorder, sampleTrail, trailFade, attachLocal, rgb01, LIGHT_PAINT, isTipName, tipExtras, tipFromBounds } from './vfxTrail.js';
 
 const MAX_PARTICLES = 600;
 const LIB_EVERY = 20; // frames between looks at the stored library (paused too)
@@ -33,6 +43,60 @@ function boneOf(fig, name) {
   return fig?.bones?.[name] ?? fig?.group?.getObjectByName?.(name) ?? fig?.getObjectByName?.(name) ?? null;
 }
 
+/** The 📦 object he holds on that hand (its holder on him, its model loaded: objects/carry.js), or null. */
+export function heldOn(fig, bone) {
+  for (const h of fig?.carried ?? []) {
+    const p = h.userData?.carry;
+    if (h.parent && p && (p.at ?? 'handR') === bone && h.children.length) return h;
+  }
+  return null;
+}
+
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _bb = new THREE.Box3();
+/**
+ * The tip of the 📦 object a holder holds, in the holder's frame: from its file (a node named tip, lens, flame,
+ * muzzle…, or a node's extras tip: [x, y, z]), else from its bounds (the far end of its longest axis from his grip).
+ * Kept on the holder per model (the object changed: read again). → { at: Vector3, from } or null.
+ */
+export function heldTip(holder) {
+  const model = holder?.children?.[0];
+  if (!model) return null;
+  const C = holder.userData.vfxTip;
+  if (C && C.key === model.uuid) return C.tip;
+  holder.updateWorldMatrix(true, true);
+  const inv = _m.copy(holder.matrixWorld).invert();
+  let tip = null;
+  // (its file: a node that names its tip, or a tip in a node's extras)
+  model.traverse((o) => {
+    if (tip) return;
+    const ex = tipExtras(o.userData);
+    if (ex) tip = { at: new THREE.Vector3(ex[0], ex[1], ex[2]).applyMatrix4(o.matrixWorld).applyMatrix4(inv), from: 'file' };
+    else if (o !== model && isTipName(o.name)) tip = { at: o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), from: 'file' };
+  });
+  if (!tip) {
+    // (its bounds in the holder's frame: each mesh's box brought there)
+    const box = new THREE.Box3();
+    model.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(_bb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+    });
+    const at = box.isEmpty() ? null : tipFromBounds(box.min.toArray(), box.max.toArray(), [0, 0, 0]);
+    if (at) tip = { at: new THREE.Vector3(at[0], at[1], at[2]), from: 'bounds' };
+  }
+  holder.userData.vfxTip = { key: model.uuid, tip };
+  return tip;
+}
+
+/** Where the attachment is read from: 'object' (the 📦 object in that hand), 'fixed' (a prop's tip of the rules), 'bone'; null: none. */
+export function attachSource(fig, attach) {
+  const L = attachLocal(attach);
+  if (!L || !boneOf(fig, L.bone)) return null;
+  if (!L.prop) return 'bone';
+  const h = heldOn(fig, L.bone);
+  return h && heldTip(h) ? 'object' : 'fixed';
+}
+
 /** The attachment (an effect's attach) in the world, or null (no such bone, no attachment). */
 export function attachWorld(fig, attach, out = new THREE.Vector3()) {
   const L = attachLocal(attach);
@@ -40,6 +104,14 @@ export function attachWorld(fig, attach, out = new THREE.Vector3()) {
   const b = boneOf(fig, L.bone);
   if (!b) return null;
   b.updateWorldMatrix(true, false);
+  // (WP-LIGHTPAINT2: a held prop's tip from the 📦 object in that hand, its offset still in the bone's frame)
+  const h = L.prop ? heldOn(fig, L.bone) : null;
+  const T = h ? heldTip(h) : null;
+  if (T) {
+    h.updateWorldMatrix(true, false);
+    _v.copy(T.at).applyMatrix4(h.matrixWorld).applyMatrix4(_m.copy(b.matrixWorld).invert());
+    return out.set(_v.x + L.offset[0], _v.y + L.offset[1], _v.z + L.offset[2]).applyMatrix4(b.matrixWorld);
+  }
   return out.set(L.at[0], L.at[1], L.at[2]).applyMatrix4(b.matrixWorld);
 }
 
@@ -173,8 +245,8 @@ class TrailRibbon {
   }
 }
 
-/** One effect on the stage: its particles at the attachment, its trail. */
-class StageEffect {
+/** One effect on the stage (or on a man in the world: rig/vfxWorld.js): its particles at the attachment, its trail. */
+export class StageEffect {
   constructor(group) {
     this.group = group;
     const g = new THREE.BufferGeometry();
@@ -214,24 +286,33 @@ class StageEffect {
   }
 }
 
-export class RigVfxLayer {
-  constructor(scene) {
-    this.scene = scene;
-    this.group = new THREE.Group();
-    this.group.name = 'rigVfx';
-    scene.add(this.group);
-    this.items = new Map();
-    this.time = 0;
+/**
+ * One effect on fig for a frame: its particles at its attachment (its values at t, the layer's clock time), its trail
+ * recorded (the pen lifted where the attachment is not: no bone, his figure hidden) and drawn. → { quads, dark }.
+ */
+export function stepEffect(it, d, fig, t, time, shown = true) {
+  const p = fig && shown ? attachWorld(fig, d.attach, it.at) : null;
+  it.points.visible = !!p;
+  if (p) it.particles(sampleVfx(d, t), p, time);
+  const T = sampleTrail(d, t);
+  it.ribbon.mesh.visible = !!T;
+  if (!T) return { quads: 0, dark: false };
+  if (T.on && p) it.rec.push([p.x, p.y, p.z], time, { colour: T.colour, width: T.width });
+  else it.rec.lift();
+  it.rec.prune(time, T.life);
+  return { quads: it.ribbon.update(it.rec.points, T, time), dark: !!(d.trail?.dark && T.on) };
+}
+
+/** The stored VFX library, read again when it changed (looked at every LIB_EVERY reads). */
+export class VfxLibraryReader {
+  constructor() {
     this.lib = null;
     this.raw = undefined;
-    this.libAt = 0;
-    this.darkOn = false;
-    this.quads = 0;
+    this.at = 0;
   }
-  /** The stored library (read again when it changed). */
-  library(storage = globalThis.localStorage) {
-    if (this.lib && ++this.libAt < LIB_EVERY) return this.lib;
-    this.libAt = 0;
+  read(storage = globalThis.localStorage) {
+    if (this.lib && ++this.at < LIB_EVERY) return this.lib;
+    this.at = 0;
     let raw = null;
     try {
       raw = storage?.getItem(VFX_STORAGE_KEY) ?? null;
@@ -243,6 +324,24 @@ export class RigVfxLayer {
       this.lib = loadVfxLibrary(storage);
     }
     return this.lib;
+  }
+}
+
+export class RigVfxLayer {
+  constructor(scene) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    this.group.name = 'rigVfx';
+    scene.add(this.group);
+    this.items = new Map();
+    this.time = 0;
+    this.reader = new VfxLibraryReader();
+    this.darkOn = false;
+    this.quads = 0;
+  }
+  /** The stored library (read again when it changed). */
+  library(storage = globalThis.localStorage) {
+    return this.reader.read(storage);
   }
   /** Each frame: the effects fixed to fig drawn at clipT (their keys), their trails recorded. */
   step(fig, dt = 0, clipT = null, o = {}) {
@@ -257,17 +356,9 @@ export class RigVfxLayer {
     for (const d of on) {
       let it = this.items.get(d.id);
       if (!it) this.items.set(d.id, (it = new StageEffect(this.group)));
-      const p = fig ? attachWorld(fig, d.attach, it.at) : null;
-      it.points.visible = !!p;
-      if (p) it.particles(sampleVfx(d, t), p, this.time);
-      const T = sampleTrail(d, t);
-      it.ribbon.mesh.visible = !!T;
-      if (!T) continue;
-      if (T.on && p) it.rec.push([p.x, p.y, p.z], this.time, { colour: T.colour, width: T.width });
-      else it.rec.lift();
-      it.rec.prune(this.time, T.life);
-      this.quads += it.ribbon.update(it.rec.points, T, this.time);
-      if (d.trail?.dark && T.on) dark = true;
+      const r = stepEffect(it, d, fig, t, this.time);
+      this.quads += r.quads;
+      if (r.dark) dark = true;
     }
     this.setDark(dark && !o.hidden);
   }
@@ -275,11 +366,13 @@ export class RigVfxLayer {
   clear() {
     for (const it of this.items.values()) it.rec.clear();
   }
-  /** What is on the stage: { effects, points, quads, dark }. */
-  readout() {
+  /** What is on the stage: { effects, points, quads, dark }; fig given: each effect's source (attachSource: 'object', 'fixed', 'bone'). */
+  readout(fig = null) {
     let points = 0;
     for (const it of this.items.values()) points += it.rec.points.length;
-    return { effects: this.items.size, points, quads: this.quads, dark: this.darkOn };
+    const out = { effects: this.items.size, points, quads: this.quads, dark: this.darkOn };
+    if (fig) out.sources = Object.fromEntries(Object.values(this.reader.lib?.items ?? {}).filter((d) => d.attach && this.items.has(d.id)).map((d) => [d.id, attachSource(fig, d.attach)]));
+    return out;
   }
   /** The stage dimmed (the long exposure's dark room) or as it was. */
   setDark(on) {
