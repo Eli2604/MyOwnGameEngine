@@ -662,7 +662,7 @@ laid from the streets by `src/world/gen/city/streetKit.js` (`buildStreets` calls
 - **Drivers keep to it.** A driver's own pace (0.92–1.08 of the road's speed, by its id) is at most
   1 + `drivers.over` of it (`traffic.js addCar`; 0: none over). A speeder (`police.json speeder.vf`) and the
   emergency services go over it as before.
-- **Hydrants.** One at a corner of every junction (on its road first by angle, on the side toward the next road),
+- **Hydrants.** One at a corner of every junction (on its first road by angle with room for it past the crossing: a short stub to the city's edge passed over; on the side toward the next road),
   `hydrants.fromCorner` m past the crossing; then along each road none further apart than `hydrants.spacing`
   (90 m), the extra ones taking its sides in turn; `hydrants.kerb` m into the pavement; moved along when against a
   lamp post (`lampStations`, as cityProps stands the lamps); the kerb bays within `hydrants.noParking` m of one on

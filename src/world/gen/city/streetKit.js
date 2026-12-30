@@ -67,7 +67,7 @@ export function layHydrants(S) {
   const along = S.edges.map(() => []);
   const add = (E, t0, side, corner) => {
     const lo = E.cwA + CROSS_W / 2 + 0.5, hi = E.len - E.cwB - CROSS_W / 2 - 0.5;
-    if (hi <= lo) return;
+    if (hi <= lo) return false;
     let t = Math.max(lo, Math.min(hi, t0));
     const o = E.halfW + HY.kerb;
     let [x, z] = onSide(S, E, t, o, side);
@@ -81,17 +81,22 @@ export function layHydrants(S) {
     const H = { id: out.length, e: E.i, edge: E.id, t, side, x, z, yaw: Math.atan2(E.ux * side, E.uz * side), corner };
     out.push(H);
     along[E.i].push(t);
+    return true;
   };
-  // one at a corner of each junction: on its road first by angle, on the side toward the next road
+  // one at a corner of each junction: on its first road by angle with room for it past the crossing (a stub to the
+  // city's edge shorter than that passed over), on the side toward the next road
   for (const n of S.nodes) {
     if (n.deg < 3) continue;
-    const ei = n.edges[0], ej = n.edges[1];
-    const E = S.edges[ei];
-    const fromA = E.a === n.i;
-    const t = fromA ? E.cwA + CROSS_W / 2 + HY.fromCorner : E.len - E.cwB - CROSS_W / 2 - HY.fromCorner;
-    const oj = n.out.get(ej);
-    const side = -E.uz * oj[0] + E.ux * oj[1] >= 0 ? 1 : -1;
-    add(E, t, side, n.i);
+    for (let k = 0; k < n.deg; k++) {
+      const ei = n.edges[k], ej = n.edges[(k + 1) % n.deg];
+      const E = S.edges[ei];
+      const fromA = E.a === n.i;
+      const reach = (fromA ? E.cwA : E.cwB) + CROSS_W / 2 + HY.fromCorner;
+      if (reach > E.len - (fromA ? E.cwB : E.cwA) - CROSS_W / 2 - 0.5) continue;
+      const oj = n.out.get(ej);
+      const side = -E.uz * oj[0] + E.ux * oj[1] >= 0 ? 1 : -1;
+      if (add(E, fromA ? reach : E.len - reach, side, n.i)) break;
+    }
   }
   // along each road: no gap longer than the spacing (its ends counted as covered), sides in turn
   for (const E of S.edges) {
