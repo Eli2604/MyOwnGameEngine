@@ -102,7 +102,9 @@ moves by code, played by `render/riggedObject.js` `poseRigged`):
   3D model's own fit. The cut-out picture is kept in memory for that session only and **never saved** with the object
   (the user's call: reimport it, or rig from the 3D model); the lifted pose is kept on the rig as `rig.photo`. The mesh
   is skinned by bone segments (`humanWeights`), and the Rig's clips (14 of the operator's, unarmed) then play on it,
-  retargeted bone by bone. *Prepare for the Rig › Human* fits any object the same way.
+  retargeted bone by bone. *Prepare for the Rig › Human* fits any object the same way. End to end from a picture (TRELLIS, cleaned, sized, rigged, clothed,
+  groomed, animated; each step checked and pictured for a movie): `scripts/personFromPicture.mjs`
+  ([a person from a picture, step by step](../local-3d-generation.md#a-person-from-a-picture-step-by-step)).
 - **`octopus`** — *🐙 Rig as an octopus* (`fitOctopus`, found from the vertices of a mesh lying with its arms spread
   round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each of its 8 arms a
   chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from; the arms are the low

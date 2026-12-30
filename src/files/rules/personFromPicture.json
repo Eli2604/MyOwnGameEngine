@@ -1,0 +1,103 @@
+{
+ "_": "A person from a picture, end to end and shot step by step (FEAT-166, WP-PICPIPE: scripts/personFromPicture.mjs, src/objects/pictureSteps.js, tools/personFromPicture.html). Each step's numbers and the bounds its check holds them to. Lengths in metres in the bones' frame (the feet on y = 0, looking along +z) unless said.",
+ "out": {
+  "_": "Where a run goes (gitignored: bench/*) unless --out says; its folder named by the date and time.",
+  "dir": "bench/person-from-picture"
+ },
+ "picture": {
+  "_": "The picture TRELLIS is given. minSide: its shorter side at least (px); maxAspect: its longer side over its shorter at most. The default picture: the library's pirate (creatures/humans/pirate, made by code: no photo of a real person) drawn from the front on white, square, by the engine (tools/personFromPicture.html), kept as `cached` in the out folder's parent; dir: the camera's way from the figure (it looks along +z), margin: round its bounds' sphere; keyTolerance: a pixel this near the drawn background (0..255 a channel) made pure white, as TRELLIS's threshold matting wants.",
+  "minSide": 256,
+  "maxAspect": 3,
+  "default": "creatures/humans/pirate",
+  "cached": "pirate-front.png",
+  "size": 768,
+  "dir": [0, 0.08, 1],
+  "fovDeg": 24,
+  "margin": 1.06,
+  "background": "#ffffff",
+  "keyTolerance": 10
+ },
+ "trellis": {
+  "_": "The user's TRELLIS service (npm run trellis: trellis.cpp on 127.0.0.1:8080). Never started, stopped or restarted by the script: it only asks /health, then /jobs (or /generate on an older server). bgRemoval 'threshold': the picture is the subject on white (objects/generate.js onWhite; docs/engine/local-3d-generation.md: trellis.cpp's own BiRefNet makes a flat card on AMD iGPUs). faces: the server's decimation target. pollMs between asks; timeoutMin: the whole job at most.",
+  "server": "http://127.0.0.1:8080",
+  "resolution": 512,
+  "seed": 3,
+  "faces": 60000,
+  "bgRemoval": "threshold",
+  "pollMs": 3000,
+  "timeoutMin": 40,
+  "minTriangles": 500,
+  "maxTriangles": 400000
+ },
+ "clean": {
+  "_": "Floaters (TRELLIS's specks beside the subject) dropped: a connected piece (welded vertices, objects/pieces.js connectedPieces) whose bounds' diagonal is under minPieceShare of the mesh's height; degenerate triangles (area under minArea, square units) dropped; each primitive's triangles put in vertex-cache order (objects/meshOpt.js optimizeVertexCache, a FIFO of cache vertices; the file's own order kept where it has fewer misses). keepMin: at least this share of its triangles must be left.",
+  "minPieceShare": 0.03,
+  "minArea": 1e-12,
+  "cache": 16,
+  "keepMin": 0.8
+ },
+ "size": {
+  "_": "Made a person's height (m; --height overrides) standing on y = 0, turned to look along +z (objects/humanFit.js facingOf). Its proportions checked: width (shoulders, hands hanging) and depth over its height; uprightMin: its height (y) over its widest way at least (a mesh lying down fails here).",
+  "height": 1.75,
+  "uprightMin": 0.8,
+  "tolerance": 0.005,
+  "widthShare": [0.12, 0.75],
+  "depthShare": [0.05, 0.45]
+ },
+ "rig": {
+  "_": "The engine's person skeleton fitted (objects/humanFit.js fitHuman, its weights humanWeights): the hips' height over its height; each part's share of its vertices (humanSummary); its feet near the ground (their joints under feetMax of its height); the legs alike (their hips' heights within legsAlike of its height); the weights summing to 1 within weightSum.",
+  "hipsShare": [0.4, 0.65],
+  "shares": { "head": [0.03, 0.35], "trunk": [0.1, 0.65], "arms": [0.03, 0.4], "legs": [0.12, 0.6] },
+  "feetMax": 0.12,
+  "legsAlike": 0.03,
+  "weightSum": 0.001
+ },
+ "clothe": {
+  "_": "An outfit fitted (the pirate's: kit/outfits/pirate wears a belt or sash and a cocked hat): each a library garment (public/library/objects/<id>/object.glb). fit 'ring': a band round the trunk (from the figure's frame, the operator's: its hips at sourceHipsY of sourceStature), its girth the body's at that height (its trunk's vertices only, not the hands hanging by it) out by its kind's stand-off (objects/garmentTag.js GARMENT_KINDS), checked by bearings (insideMax: the share of its vertices inside the body at their bearing, less insideTol). fit 'head': a hat at the head's point (at: the point's offset in the head's frame, the human rig's), scaled by the head's width over sourceHeadWidth (within scale), lifted till its crown clears the head's top by clearance (at most maxLift); pokeMax: the share of the head's vertices under its crown that come through it.",
+  "sourceStature": 1.79,
+  "sourceHipsY": 0.97,
+  "sourceHeadWidth": 0.166,
+  "bearings": 24,
+  "insideTol": 0.004,
+  "garments": [
+   { "id": "kit/garments/belt", "fit": "ring", "bone": "hips", "kind": "belt", "insideMax": 0.08 },
+   { "id": "kit/headgear/tricorne", "fit": "head", "bone": "head", "kind": "headwear", "at": [0, 0.064, -0.012], "scale": [0.8, 1.7], "clearance": 0.008, "maxLift": 0.1, "pokeMax": 0.03 }
+  ]
+ },
+ "groom": {
+  "_": "Hair grown (objects/hairGroom.js: an object's hair piece, the human groom's base): the scalp is the head's triangles (their vertices' main bone the head) above scalpFrom of the way from the head's joint to its top, less the face (ahead of faceAhead of the head's half depth, below browAt of that way). piece: its name (long: 'long hair'); colour: its hair's. Checked: at least minFaces scalp triangles, the scalp a share of the head's triangles within scalpShare, and shells grown.",
+  "piece": "hair",
+  "colour": "#2b1d14",
+  "scalpFrom": 0.35,
+  "faceAhead": 0.25,
+  "browAt": 0.7,
+  "minFaces": 12,
+  "scalpShare": [0.05, 0.85]
+ },
+ "animate": {
+  "_": "On the bench (the editor's studio stage, a floor under it) and animated: a turntable (the person turned once, the camera still) and its clips (objects/humanFit.js HUMAN_CLIPS) at fps, each for sec seconds. minMove: a moving clip's hands and feet must move at least this far (m) from where they stand.",
+  "fps": 24,
+  "turntable": { "sec": 4 },
+  "clips": [
+   { "id": "idle", "sec": 2 },
+   { "id": "walk", "sec": 3 },
+   { "id": "talk", "sec": 2 }
+  ],
+  "minMove": 0.05
+ },
+ "shots": {
+  "_": "Every picture the same size from the same camera (a movie's frames): the bench's floor a disc (radius, its library material), the background, the camera's place and target (the person 1.75 m tall in view), its view angle. The steps before the size step show the mesh as TRELLIS gave it (about 1 unit, round the origin) from that same camera. type: the pictures' format.",
+  "width": 1280,
+  "height": 720,
+  "background": "#3a3e45",
+  "floor": { "radius": 1.6, "material": "concrete" },
+  "camera": { "position": [1.9, 1.45, 4.4], "target": [0, 0.92, 0], "fovDeg": 30 },
+  "type": "image/png",
+  "timeoutSec": 300
+ },
+ "movie": {
+  "_": "The frames joined in one numbered run (movie/frame-00001.png …) for ffmpeg: each step's picture held holdSec, then the turntable, then the clips.",
+  "holdSec": 1.5,
+  "digits": 5
+ }
+}
