@@ -84,8 +84,9 @@ count? }` (in this stage), `{ share: 'active' | 'alarmed', atMost?, atLeast? }` 
 now (`behave`, `move`, `hold`, `follow`, `flee`, `attack`); `run.lit` the nodes that fired (the editor's trace),
 `run.stage`, `run.trace`. Pure: no three.js, no DOM. Its context (`ctx`): `name`, `members()`, `things()` (what may be
 seen: `{ kind, p }`), `noises()` and `events()` (new since the last step), `moments()`, `blocks(a, b)`, `share(kind)`,
-`home`, `threat`, `centre`. The Groups preview gives it the preview world (ai/groupBehaviour.js `previewFlowCtx`,
-`stepGroupFlow`); a scene's world gives it the same in stage 5.
+`home`, `threat`, `centre`, `origin` ([x, z]: a scene's group, its `point` acts round where it was placed). The Groups
+preview gives it the preview world (ai/groupBehaviour.js `previewFlowCtx`, `stepGroupFlow`); a scene's world gives it
+the same in Play (sim/groupFlows.js, below).
 
 WP-GROUPFLOW2: `newFlowRun(flow, { strict: true })` crosses its times rather than reaching them (`inStage`, `after`,
 `time`: `>` not `>=`, the city's own tests); `run.did` the group acts that fired in the last step; `stepFlowSettled(run,
@@ -152,6 +153,34 @@ what the code does (test/groupFlow2.test.js compares them step by step):
   started when it is spawned); sim/apes.js `troopTo`: the choices (`fright`, `man`, `moveOn`, `display`) by the gate,
   the ends (`calm`, `gone`, `arrived`, `displayed`) told. sim/ imports nothing of ai/: it reaches the graphs through
   sim/flowHost.js, set by ai/groupFlowPresets.js when it loads (no host: the code's own).
+
+## The scenes' groups in Play (WP-GROUPFLOW5)
+
+```json
+"graph": { "version": 1, "start": "calm", "stages": [ … ], "uses": "herd", "play": false }
+```
+
+- `play: false`: the graph kept for the arena; placed, the group runs as before. `uses`: a preset's id: the group runs
+  that preset, made again from its rules file when a scene is built (an edit in the graph drops it: the group's own copy).
+- ai/groupFlowPresets.js `playFlowOf(G)` → the graph a placed group runs, or null (none, `play: false`, `drives`);
+  `drivesFlowOf(G)` → { machine, flow } of a copy set to drive the city; `shapedLike(flow, 'apes')`: a copy of the apes
+  graph (an ape group's: its troop's machine runs it, `machineRun(machine, seed, now, own)`); `setSceneFlows(map)`: the
+  scene's copies driving the city (`cityFlow`: the editor's, else the scene's, else the preset; `cityFlowSource`
+  `'copy' | 'scene' | 'preset'`).
+- models/agentGroup.js `expandGroup`: a prop `{ type: 'groupFlow', params: { group, groupId, kind, seed, flow?, drives?,
+  drivesFlow? } }` where the group stands; an ape group's copy as its `apes` prop's `flow`.
+- sim/groupFlows.js `stepGroupFlows(sim, dt)` (sim/simulation.js, every step; groupFlow.json `play.every` s a group):
+  the world's props scanned once (the scene's copies handed to the city: `H.sceneFlows`), each group's graph stepped on
+  its context (its members by name; `things`: the player and the other men within `play.thingRange`, `person` and,
+  hostile (ai/sides.js through the host), `threat`; a fire within `play.fireRange`; cars; `blocks`: the guard AI's sight
+  line; the noises and events new since; the moments `start`, `alarm`, `calm`), its effects done (`emit` and calls into
+  world.events, `noise` into world.noises, a `groupStage` event, an `order`'s men a `task`, `say` a `groupSay` event), its
+  directive given (when it changed) to its members' own AIs: squad (ai/groupFlowPlay.js `driveSquad`: `goal`, `holdOff`,
+  `applyOrder({ kind: 'engage' })`, `retreatOrder`), patrol (ai/enemies.js `e.flowGo` { kind: 'move' | 'hold', to }; an
+  attack an urgent search there, a flee back away from it), animals and dogs (`home`; a flee: sim/animals.js `scare`).
+- The tells (events into its run): `contact`, `calm`, `memberDown`, `retreat`. The gate: ai/retreat.js `retreatWanted`
+  asks `sq.flowGroup.gate('retreat')` (true unless the graph has the `play.retreatStage` stage and takes no link there).
+- ai/groupFlowWatch.js `groupInstances(world, groupId)`: the 👁 Watch of a group's own graph.
 
 The others (`gangs`, `wolves`, `herd`) are shown and watched, not run from the graph (`FLOW_PRESETS[id].why`: the gangs
 are the squad AI's men each choosing on his own, a pack's wolves and a herd's beasts each in their own moment; wolfPack.json

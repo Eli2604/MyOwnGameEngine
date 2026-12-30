@@ -59,6 +59,7 @@ import { stepVoyages } from '../world/transport/sea/voyages.js';
 import { stepTransit } from '../world/transport/routes/service.js';
 import { stepTravellers } from '../world/life/travellers.js';
 import { stepAnimals, birdWing } from './animals.js';
+import { stepGroupFlows } from './groupFlows.js';
 import { stepGroundProps, groundLoadOf } from './groundProps.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
@@ -666,6 +667,9 @@ export class Simulation {
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/vehicles/sub/world.js)
     runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/transport/sea/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
+    // the scenes' groups running their behaviour graphs: their stages driving their squads', patrols' and herds' own AIs;
+    // the scene's copies driving the city (sim/groupFlows.js, WP-GROUPFLOW5): nothing in a world with none
+    if (!w._groupFlowScan || w.groupFlows?.length) stepGroupFlows(this, dt);
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.homeCamps?.length) stepHomeCamps(this, dt); // a group at home in its camp: asleep in the tents, eating round the fire, sentries at the posts (sim/homeCamp.js, FEAT-251)

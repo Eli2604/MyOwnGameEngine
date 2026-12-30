@@ -725,7 +725,20 @@ export class EnemyAI {
             }
           }
         }
-        if (e.state === 'patrol' && !e.follow && (!e.goal || e.timer <= 0)) {
+        // (WP-GROUPFLOW5: his group's graph has him go to a point or hold where he is: sim/groupFlows.js e.flowGo, on his
+        // patrol and leading it; the file behind him follows as ever)
+        const fg = e.state === 'patrol' && !e.follow ? e.flowGo : null;
+        if (fg?.kind === 'hold') {
+          e.goal = null;
+          e.route = null;
+          e.timer = 1;
+        } else if (fg?.kind === 'move' && fg.to) {
+          if (!e.goal || Math.hypot(e.goal[0] - fg.to[0], e.goal[2] - fg.to[2]) > 0.5) {
+            e.goal = fg.to.slice();
+            e.repath = 0;
+          }
+          e.timer = Math.max(e.timer, 1);
+        } else if (e.state === 'patrol' && !e.follow && (!e.goal || e.timer <= 0)) {
           // (a leg of a drawn path that takes long, through thick undergrowth, over a bridge: planned
           // again, not skipped (a skipped one could leave the next across a river); given up only
           // after a few tries)
@@ -771,7 +784,7 @@ export class EnemyAI {
           e.state = 'patrol';
           e.urgent = false;
           e.timer = 3 + simRandom() * 3;
-        } else if (e.state === 'patrol' && e.area?.mode === 'route') {
+        } else if (e.state === 'patrol' && e.area?.mode === 'route' && !e.flowGo) {
           // a guard round: straight on to the next corner (a drawn path's waypoint may hold him
           // a while first, looking round, crouched; the end of a one-way path for good: ai/patrol.js)
           if (holdAt(e, e.area, w.time, clockHours(this.sim.weather))) e.timer = Math.max(e.timer, 1);

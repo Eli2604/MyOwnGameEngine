@@ -24,6 +24,19 @@
   "pad": 0.35,
   "ground": 60
  },
+ "play": {
+  "note": "WP-GROUPFLOW5: a scene's groups running their graphs in Play (sim/groupFlows.js). every: s between the steps of a group's graph; thingRange: m round the group's centre within which the player, other men, fires and cars are things its seen triggers may see; maxThings: the nearest kept; fireRange: m a fire is looked for round its centre; eye: m above the feet a sight line starts (and ends at a man's chest, eye - 0.4); noiseLoud: m a noise act carries when its node gives no loudness; fleeCalm: s an animal of the group flees on its graph's flee; searchFor: s a guard sent to attack a point searches round it; retreatStage: the stage id or name that gates a squad's retreat (its graph has it: the retreat taken only once the graph goes there); arrive: m within which a moved directive counts as the same (not given again).",
+  "every": 0.25,
+  "thingRange": 80,
+  "maxThings": 24,
+  "fireRange": 40,
+  "eye": 1.6,
+  "noiseLoud": 30,
+  "fleeCalm": 20,
+  "searchFor": 30,
+  "retreatStage": "retreat",
+  "arrive": 0.5
+ },
  "flow": {
   "nodeH": 120,
   "view": { "w": 380, "h": 270 },

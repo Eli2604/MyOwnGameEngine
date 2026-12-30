@@ -53,6 +53,9 @@
  *                                   the new stage's start rules have run: what a host driving the city reads (WP-GROUPFLOW2)
  *   flow.drives: 'riot' | 'alarm' | 'police' | 'apes' (a city's graph copied into a group and set to drive the city's
  *                machine of that name: ai/groupFlowPresets.js setCityFlow)
+ *   flow.play: false (WP-GROUPFLOW5: kept for the editor, not run in Play) · flow.uses: a preset's id (run as that preset,
+ *                made from its rules file when the world is built: ai/groupFlowPresets.js playFlowOf); ctx.origin [x, z]:
+ *                where a scene's group was placed (a 'point' act's at is round it; sim/groupFlows.js)
  *   flowTell(F, now, type, ctx?, extra?)        a machine's moment told to its graph (on to now on F.clock, settled)
  *   flowGate(F, now, type, to, ctx?, extra?)    a choice put to its graph: true when it is (now) in stage `to`
  *                                   (WP-GROUPFLOW3: the police's and the apes' choices; their outcomes told)
@@ -273,6 +276,9 @@ export function normalizeFlow(f) {
   if (f.readOnly) out.readOnly = true;
   if (typeof f.preset === 'string') out.preset = f.preset.slice(0, 40);
   if (typeof f.drives === 'string' && f.drives) out.drives = f.drives.slice(0, 40);
+  // (WP-GROUPFLOW5: play false: the graph kept for the editor, not run in Play; uses: a preset's id, the graph made again from its rules file when the world is built)
+  if (f.play === false) out.play = false;
+  if (typeof f.uses === 'string' && f.uses) out.uses = f.uses.slice(0, 40);
   if (f.name) out.name = String(f.name).slice(0, 80);
   return out;
 }
@@ -327,7 +333,7 @@ export function flowToGraph(flow) {
   for (const r of F.rules) addRule(r, null);
   (F.loose ?? []).forEach((q, k) => node(`l${k}`, q.kind, q.at, clone(q.fields)));
   for (const e of F.edges) G.edges.push({ id: e.id, from: `s:${e.from}`, to: `s:${e.to}`, when: clone(e.when), ...(e.label ? { label: e.label } : {}) });
-  for (const k of ['readOnly', 'preset', 'name', 'drives']) if (F[k] !== undefined) G[k] = F[k];
+  for (const k of ['readOnly', 'preset', 'name', 'drives', 'play', 'uses']) if (F[k] !== undefined) G[k] = F[k];
   return G;
 }
 
@@ -381,7 +387,7 @@ export function graphToFlow(G) {
   };
   const edges = (G.edges ?? []).map((e) => ({ id: e.id, from: sid(e.from), to: sid(e.to), when: clone(e.when ?? {}), ...(e.label ? { label: e.label } : {}) })).filter((e) => e.from && e.to);
   if (!stages.length) problems.push('no stage: add one (its rules run while it is the group’s)');
-  const flow = normalizeFlow({ version: 1, start: start ?? stages[0]?.id, stages, rules, edges, ...(loose.length ? { loose } : {}), ...(G.readOnly ? { readOnly: true } : {}), ...(G.preset ? { preset: G.preset } : {}), ...(G.name ? { name: G.name } : {}), ...(G.drives ? { drives: G.drives } : {}) });
+  const flow = normalizeFlow({ version: 1, start: start ?? stages[0]?.id, stages, rules, edges, ...(loose.length ? { loose } : {}), ...(G.readOnly ? { readOnly: true } : {}), ...(G.preset ? { preset: G.preset } : {}), ...(G.name ? { name: G.name } : {}), ...(G.drives ? { drives: G.drives } : {}), ...(G.play === false ? { play: false } : {}) });
   return { flow, problems };
 }
 
@@ -499,7 +505,8 @@ export function flowCond(c, F, ctx = {}) {
 
 /** A point an act names: [x, z], or null. */
 function pointOf(F, ctx, what, at) {
-  if (what === 'point') return Array.isArray(at) ? [+at[0], +at[1]] : null;
+  // (a scene's group, WP-GROUPFLOW5: its points round where it was placed, ctx.origin [x, z]; the arena's round 0, 0)
+  if (what === 'point') return Array.isArray(at) ? [+at[0] + (ctx.origin?.[0] ?? 0), +at[1] + (ctx.origin?.[1] ?? 0)] : null;
   if (what === 'home') return ctx.home ? [ctx.home[0], ctx.home[1]] : [0, 0];
   if (what === 'threat') return ctx.threat ? [ctx.threat[0], ctx.threat[1]] : null;
   if (what === 'fire') {

@@ -424,9 +424,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the page's own, which the editor's one stage does not allow (test/editorStages.test.js). Moving one keeps it aimed at
   his head; the fill (the sky's hemisphere light) is not a light of the model. Its settings are not saved with the page.
 
-- **A group's behaviour graph runs in the Groups preview only** (WP-GROUPFLOW stage 1, ai/groupFlow.js): a placed group
-  in Play is still run by the world's own AIs (the squad AI, sim/herds.js …), not by its graph, until stage 5 wires the
-  scenes' groups to it. The interpreter is pure and takes any world through its context, so it is ready for the sim.
+- **A placed group's graph drives its members' own AIs, not each body** (WP-GROUPFLOW5, sim/groupFlows.js): a move sends
+  the squad (its goal, in formation then bounding) or the patrol's leader (his next leg) there, a herd's home is moved and
+  it drifts there at its own pace; nobody is walked step by step as in the arena. A formation act changes nothing in
+  Play (the squad AI and the herds keep their own spacing); an order only marks whom it takes (`task`); the rules' world
+  acts (spawn, alarm …) are not done; a behave act's mode (graze, flock …) is the arena's: in Play it gives them back their own AI whatever the mode; `say` is a `groupSay` event, not spoken. Its dogs only have their home moved, its
+  fish and a drill's or a ship crew's men read and call but are not moved by it. An ape group runs a graph only as its
+  troop's machine, a copy of the apes graph; a graph of its own drawn otherwise is not run for it.
+- **A point in a placed group's graph is round where it was placed, not turned with it** (sim/groupFlows.js
+  `ctx.origin`): `at: [10, 0]` is 10 m east of the group's object whatever way the object faces.
+- **A placed group keeps the graph it had when it was placed** (models/agentGroup.js `params.def`, as the rest of its
+  definition): a change in the Groups editor afterwards reaches the scene when the group is placed again.
+- **The graph's moments in Play are the group's as a whole** (sim/groupFlows.js): alarm is the first of its members
+  alerted, afraid or falling back; seen is within groupFlow.json `play.thingRange` m of its centre, the nearest
+  `play.maxThings` things, a line of sight by the guard AI's (walls and smoke, not glass); two placings of one group under
+  one name are one group in Play.
 - **The graph's moves are the group's, not each member's** (WP-GROUPFLOW): an act moves the whole group (the leader to
   the point, the others in their places behind him, or all fleeing together); a member does not act on his own, and
   *play an order* only marks whom it takes (ai/orders.js `pickMembers`: `task`), it does not run the order's steps.
@@ -453,11 +465,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   chase the roadblock and the PIT stay the code's (rules of the chase's stage, not choices). A moment told in a stage
   with no link out on it stays among the stage's events, and a link on it added by a copy fires later on.
 - **The apes reach their graph only once the presets have loaded** (sim/flowHost.js): the sim imports nothing of ai/,
-  ai/groupFlowPresets.js sets the hook as it loads (the city's code loads it with the simulation); a troop spawned
-  before that, or in a sim without it, runs its code's own whatever apes.json says.
-- **A group's copy drives the city only once the editor has loaded** (ai/groupFlowPresets.js `adoptCityFlows`, called
-  when the editor starts and when a group's graph is shown or changed): a game run without the editor runs the
-  presets.
+  ai/groupFlowPresets.js sets the hook as it loads (the city's code and the scene's models load it with the simulation:
+  models/agentGroup.js, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
+- **A group's copy drives the city where it is in the scene, or the editor is open** (ai/groupFlowPresets.js
+  `setSceneFlows`, WP-GROUPFLOW5; `adoptCityFlows` when the editor starts): a game run without the editor runs the copy
+  saved in the scene playing (a group placed in it), else the preset; a copy in the library only, not placed, drives
+  the city only while the editor is open. With the editor open its copies go before the scene's.
 - **The riot's share of the crowd still in it is measured after the crowd's step** (riot.js `riotFlowStep`), as the
   code did: an edge on `share` fires at the end of the step, other edges at its start.
 - **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`: the fire brigade, the police,

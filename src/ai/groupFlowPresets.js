@@ -28,9 +28,18 @@
  *                                alert → flight → stopped, looking back
  *   cityFlow(machine) → flow     the graph a city machine runs: a group's copy set to drive it, else its preset's
  *   setCityFlow(machine, flow | null), adoptCityFlows(groups)   a group's copy to drive it (flow.drives = machine)
- *   cityFlowSource(machine)      'copy' | 'preset'
- *   machineRun(machine, seed, now) → a run of the graph driving it (WP-GROUPFLOW3: a crime's, a troop's), stepped once;
+ *   cityFlowSource(machine)      'copy' | 'scene' | 'preset'
+ *   machineRun(machine, seed, now, own?) → a run of the graph driving it (WP-GROUPFLOW3: a crime's, a troop's), stepped
+ *                                once; own: a group's graph of its own for this one (WP-GROUPFLOW5: an ape group's troop);
  *                                the sim reaches it through sim/flowHost.js (set when this loads)
+ * WP-GROUPFLOW5 (stage 5): the scenes' groups run their graphs in Play (sim/groupFlows.js):
+ *   playFlowOf(G) → flow | null  what a placed group runs in Play: its graph (flow.play false: none; flow.uses: the
+ *                                preset's, made again from its rules file); shapedLike(flow, 'apes'): an ape group's copy
+ *                                of the apes graph, run as its troop's machine (sim/apes.js) rather than by the group host
+ *   drivesFlowOf(G) → { machine, flow } | null   a group's copy set to drive the city (saved in the scene)
+ *   setSceneFlows({ machine: flow })   the copies set to drive the city saved in the scene now playing (its groups'
+ *                                behaviour.graph.drives): they drive it in a game run without the editor; the editor's
+ *                                (setCityFlow) go first
  * WP-GROUPFLOW3: the police and the apes run from their graphs too (police.json, apes.json driver): their links the
  * code's moments, the choices the graph's (ai/groupFlow.js flowGate), the outcomes told (flowTell); the gangs, the
  * wolves and the herds stay their code's (FLOW_PRESETS[id].why).
@@ -41,7 +50,7 @@ import POLICE_RULES from '../files/rules/police.json' with { type: 'json' };
 import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
 import WOLF_RULES from '../files/rules/wolfPack.json' with { type: 'json' };
 import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
-import { normalizeFlow, newFlowRun, stepFlowSettled, flowGate, flowTell } from './groupFlow.js';
+import { normalizeFlow, newFlowRun, stepFlow, stepFlowSettled, flowGate, flowTell } from './groupFlow.js';
 import { setFlowHost } from '../sim/flowHost.js';
 import { normalizeMorale } from './groupMorale.js';
 import { SPECIES } from '../models/animal.js';
@@ -354,9 +363,19 @@ const CITY = new Map();
 /** The city's and the animals' machines a graph drives (world/life/riot.js, life.js alarm, police.js, sim/apes.js): their presets. */
 export const CITY_MACHINES = Object.keys(FLOW_PRESETS).filter((k) => FLOW_PRESETS[k].machine);
 
-/** The graph the city's machine runs: a group's copy set to drive it, else its preset's. */
+const SCENE = new Map();
+/** The graph the city's machine runs: a group's copy set to drive it (the editor's, else the scene's), else its preset's. */
 export function cityFlow(machine) {
-  return CITY.get(machine) ?? FLOW_PRESETS[machine]?.make() ?? null;
+  return CITY.get(machine) ?? SCENE.get(machine) ?? FLOW_PRESETS[machine]?.make() ?? null;
+}
+/** The scene now playing: its groups' copies set to drive the city (WP-GROUPFLOW5; sim/groupFlows.js when it is built); {}: none. */
+export function setSceneFlows(map = {}) {
+  SCENE.clear();
+  for (const [m, f] of Object.entries(map ?? {})) {
+    const F = CITY_MACHINES.includes(m) ? normalizeFlow(f) : null;
+    if (F) SCENE.set(m, F);
+  }
+  return SCENE.size;
 }
 /** A group's copy to drive the city's machine (its riots, its dangers from now on); null: the preset's again. */
 export function setCityFlow(machine, flow) {
@@ -374,19 +393,63 @@ export function adoptCityFlows(groups = []) {
   }
 }
 /** Who drives the city's machine: 'copy' (a group's) or 'preset'. */
-export const cityFlowSource = (machine) => (CITY.has(machine) ? 'copy' : 'preset');
+export const cityFlowSource = (machine) => (CITY.has(machine) ? 'copy' : SCENE.has(machine) ? 'scene' : 'preset');
 
 /**
  * A run of the graph that drives `machine` (WP-GROUPFLOW3: a crime's, an ape troop's), started at `now` on its own clock
  * (F.clock) and stepped once, so its start stage's rules have run and its links can be taken from the next moment on;
  * strict (its times crossed, not reached, as the code's).
  */
-export function machineRun(machine, seed = 1, now = 0) {
-  const F = newFlowRun(cityFlow(machine), { seed, strict: true });
+export function machineRun(machine, seed = 1, now = 0, own = null) {
+  const F = newFlowRun(normalizeFlow(own) ?? cityFlow(machine), { seed, strict: true });
   F.clock = now;
   stepFlowSettled(F, 0, {});
   return F;
 }
 
-// (the sim's machines (sim/apes.js) reach the graphs through sim/flowHost.js: sim/ imports nothing of ai/)
-setFlowHost({ run: machineRun, gate: flowGate, tell: flowTell });
+/* ---------------- WP-GROUPFLOW5: the scenes' groups in Play ---------------- */
+
+/** A copy of a preset's graph as a group's own (not read-only, not the preset's). */
+function ownCopy(id) {
+  const F = FLOW_PRESETS[id]?.make();
+  if (!F) return null;
+  delete F.readOnly;
+  delete F.preset;
+  return F;
+}
+/** Is flow a copy of the machine's graph (its start stage one of the preset's stages: the code's moments link them)? */
+export function shapedLike(flow, machine) {
+  const P = FLOW_PRESETS[machine]?.make();
+  const F = normalizeFlow(flow);
+  if (!P || !F) return false;
+  const ids = new Set(P.stages.map((q) => q.id));
+  return ids.has(F.start) && F.stages.filter((q) => ids.has(q.id)).length >= Math.min(2, ids.size);
+}
+/**
+ * What a group placed in a scene runs in Play (sim/groupFlows.js): its graph, or null (no graph, its graph kept for the
+ * editor (play false), or a copy that drives the city's machine (drives): the group runs as it always did).
+ * flow.uses: the preset's graph made again from its rules file (its numbers as they are now). An ape group's copy of the
+ * apes graph (shapedLike(flow, 'apes')) is run as its troop's machine instead (models/agentGroup.js, sim/apes.js troopTo).
+ */
+export function playFlowOf(G) {
+  const own = normalizeFlow(G?.behaviour?.graph);
+  if (!own || own.play === false || own.drives) return null;
+  return own.uses && FLOW_PRESETS[own.uses] ? normalizeFlow({ ...ownCopy(own.uses), uses: own.uses }) : own;
+}
+/** A group's copy set to drive the city's machine: { machine, flow } or null (saved in a scene: setSceneFlows). */
+export function drivesFlowOf(G) {
+  const own = normalizeFlow(G?.behaviour?.graph);
+  return own?.drives && CITY_MACHINES.includes(own.drives) ? { machine: own.drives, flow: own } : null;
+}
+
+// (the sim's machines (sim/apes.js) and the scenes' groups (sim/groupFlows.js) reach the graphs through sim/flowHost.js:
+// sim/ imports nothing of ai/)
+setFlowHost({
+  run: machineRun,
+  gate: flowGate,
+  tell: flowTell,
+  // (WP-GROUPFLOW5: a scene's group's own run, its step as the Groups arena's, the scene's copies driving the city)
+  newRun: (flow, seed = 1) => newFlowRun(flow, { seed }),
+  step: (F, dt, ctx) => stepFlow(F, dt, ctx),
+  sceneFlows: setSceneFlows,
+});
