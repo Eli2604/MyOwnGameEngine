@@ -147,6 +147,17 @@ dog's tongue set: [tongue sets](../people/hair-and-faces.md#tongue-sets)).
   put on his track from where he was last seen; when the squad searches a place, it searches round it; at a contact a
   hunting dog is sent; what it finds becomes the squad's (an investigation, the threat moved there). Its barks are not
   news to its own side.
+- <a id="dog-dying"></a>**Shot, and dying** (WP-DOGLIMP, AAA-23): a round meets a dog's body (sim/wounds.js `shoot`: a
+  sphere of `dogHit.r` × its withers round `dogHit.y` × its withers over its feet, sim/dogs.js `dogHitBody`; a
+  soldier's own round passes his own side's dog) and takes a beast's damage off its health (sim/dogs.js `hurtDog`;
+  dead at 0, the killing blow kept: `d.killHit`, where it came from and its damage). Killed in play it goes limp as a
+  beast does ([dying](#dying): render/beastLimp.js, the animals' one shared with the dogs' renderer, render/view.js
+  `DogRenderer.shareLimp`): on the dog's ragdoll (animals.rig.json `dog`, WP-RAGDOLL5) at its breed's withers × its
+  size, at once from the pose it was in (a dog has no death clip: `species.dog.clipDelay` 0), pushed the blow's way;
+  its parts (the body, neck, head, the tail's root, each leg's upper and lower part) follow the ragdoll's bodies by the
+  parted map, its ears, jaw and the rest of its tail keep their pose; come to rest it is frozen. The cap `max` counts
+  the limp dogs and beasts together; a dog past it, beyond `range` m, or dead when its scene began lies on its side as
+  before. Numbers: src/files/rules/beastLimp.json. Test: test/dogLimp.test.js.
 - Wild wolves and pet dogs (`start: 'wild'` / `'pet'`) are in [animal-life.md](animal-life.md#the-animals-days-years-and-moods).
 
 ### What fades a scent
@@ -313,6 +324,7 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
   library and a beast with no rig file (a rabbit, a squirrel, the big cats) keep the death clip on its side as before.
   The ragdolls lie on the world's voxels and its ground (VoxelGridCollider.fromWorld, as the dead men's); the sim's
   record does not move (a.p stays where it fell). Numbers: src/files/rules/beastLimp.json. Test: test/beastLimp.test.js.
+  The working dogs go limp the same way under the same `max` ([working dogs: shot, and dying](#dog-dying), WP-DOGLIMP).
 
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in

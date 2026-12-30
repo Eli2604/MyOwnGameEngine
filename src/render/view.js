@@ -602,6 +602,7 @@ export class View {
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
+    this.dogs.shareLimp(this.animals.limp); // (a dog killed in play goes limp under the beasts' cap, in their physics world: render/beastLimp.js, WP-DOGLIMP)
     this.treeDetailR = new TreeDetailRenderer(this.root); // a tree close up: roots, fungi, climbers, moss, lichen, mistletoe, resin (render/treeDetail.js; PLAN3 FJ)
     this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
     this.swarms = new SwarmRenderer(this.root); // insects and small fish schools painted on a terrain, posed in the GPU (render/swarms.js, PLAN3 HM d)

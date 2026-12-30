@@ -16,6 +16,7 @@ import { GEAR_MUNITIONS, munitionE } from '../ai/gearRigs.js';
 import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
+import { dogHitBody, hurtDog } from './dogs.js';
 import { SPECIES } from '../models/animal.js';
 import { creatureZoneAt } from '../models/creatureZones.js';
 import { zoneScale, userZone, extraZoneAt, itemZoneSet, toItemFrame, strikeZone } from './itemZones.js';
@@ -486,11 +487,19 @@ export function shoot(sim, from, dir, opts = {}) {
   {
     const tA = Math.min(tW, wet ? wet.t + (skip ? 0 : 1.5) : Infinity);
     const an = w.animals?.length ? rayAnimal(w.animals, from, d, tA, beastR) : null;
-    const sea = w.marine?.big?.length ? rayAnimal(w.marine.big, from, d, an ? an.t : tA, (a) => a.radius ?? 0) : null;
+    // (a working dog nearer, sim/dogs.js: its body by its withers; not the shooter's own side's on his own round, WP-DOGLIMP)
+    const sideK = shooter && !seg ? sideOf(shooter) : null;
+    const dog = w.dogs?.length ? rayAnimal(w.dogs, from, d, an ? an.t : tA, (x) => (x === shooter || ignore?.(x) || (sideK && x.side && x.side === sideK) ? 0 : dogHitBody(x).r), (x) => dogHitBody(x).c) : null;
+    const sea = w.marine?.big?.length ? rayAnimal(w.marine.big, from, d, (dog ?? an)?.t ?? tA, (a) => a.radius ?? 0) : null;
     // (a monster of the forest nearer still: a giant spider, sim/giantSpider.js; its own onHit)
-    const big = w.bigBeasts?.length ? rayAnimal(w.bigBeasts, from, d, (sea ?? an)?.t ?? tA, (a) => a.hitR ?? 0) : null;
-    const hit = big ?? sea ?? an;
-    if (hit?.a.onHit) {
+    const big = w.bigBeasts?.length ? rayAnimal(w.bigBeasts, from, d, (sea ?? dog ?? an)?.t ?? tA, (a) => a.hitR ?? 0) : null;
+    const hit = big ?? sea ?? dog ?? an;
+    if (hit && hit === dog) {
+      // (a dog: the round's damage to a beast; dead, its blow kept for its fall: sim/dogs.js hurtDog, render/beastLimp.js)
+      hurtDog(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
+      best = { animal: hit.a, dog: true, p: hit.p, zone: 'body' };
+      skip = null;
+    } else if (hit?.a.onHit) {
       hit.a.onHit(w, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
       best = { animal: hit.a, p: hit.p, zone: 'body' };
     } else if (hit) {

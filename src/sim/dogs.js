@@ -7,6 +7,7 @@ import { heelSpot } from './companions.js';
 import { BREEDS } from '../models/dog.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
+import LIMP from '../files/rules/beastLimp.json' with { type: 'json' };
 import {
   SCENT_GROUND, SCENT_RAIN, SCENT_SMOKE, GUST, groundKind, scentStrength, smokeAt, scentTick, scentPeople as people,
   windOf, smellRange as noseRange, scentAhead as noseAhead, castAhead as castOnRings, dryWay as dryWayFor, CAST, signSkill,
@@ -68,6 +69,35 @@ const BITE_DPS = 9;
 export function dogFoot(d) {
   const B = BREEDS[d.breed] ?? BREEDS.shepherd, s = d.size ?? 1;
   return beastFoot({ sole: 'paw', L: B.withers * 0.16, W: B.withers * 0.135, size: s });
+}
+
+/**
+ * A dog's body for a round (sim/wounds.js shoot): a sphere of rules dogHit.r × its withers (its breed's × its size)
+ * round dogHit.y × its withers over its feet (src/files/rules/beastLimp.json, WP-DOGLIMP). → { r, c }.
+ */
+export function dogHitBody(d) {
+  const wd = (BREEDS[d.breed] ?? BREEDS.shepherd).withers * (d.size ?? 1), H = LIMP.dogHit ?? { r: 0.42, y: 0.72 };
+  return { r: H.r * wd, c: [d.p[0], d.p[1] + H.y * wd, d.p[2]] };
+}
+
+/**
+ * A dog hurt (a round: sim/wounds.js shoot): its health down, where it came from and when; dead at 0, the killing blow
+ * kept (d.killHit: where it came from, its damage, when) for its fall (render/beastLimp.js, WP-DOGLIMP), as
+ * sim/fear.js hurtAnimal keeps a beast's.
+ */
+export function hurtDog(w, d, dmg, from = null) {
+  if (!d || d.dead) return;
+  d.maxHealth ??= d.health ?? 80;
+  d.health = (d.health ?? d.maxHealth) - dmg;
+  d.hurtT = w.time ?? 0;
+  d.hurtFrom = from ? from.slice() : d.hurtFrom ?? null;
+  if (d.health <= 0) {
+    d.health = 0;
+    d.dead = true;
+    d.speed = 0;
+    d.killHit = { from: from ? from.slice() : null, dmg, t: w.time ?? 0 };
+    (w.events ??= []).push({ type: 'animalDown', pos: d.p.slice(), time: w.time ?? 0, name: 'dog' });
+  }
 }
 
 /** The deepest water a dog casting round (search, a lost scent) goes into (m): a stream's edge, not a river. */
