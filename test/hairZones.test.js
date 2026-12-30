@@ -10,7 +10,7 @@ import { ictShellDrop } from '../src/operator/hairGroom.js';
 import { resolveGroom } from '../src/sim/groom.js';
 import { paintZone, presetStrokes, zoneMask, zoneGrow, HAIR_PRESETS } from '../src/sim/hairMask.js';
 
-// FEAT-418 (WP-HAIRZONE2A, stage 2a of docs/plans/hair-growth-brushes.md): the face's hair grown where its zone is painted.
+// FEAT-418 (WP-HAIRZONE2A, stage 2a of docs/plans/history/hair-growth-brushes.md): the face's hair grown where its zone is painted.
 // The beard's cards (beardCardArrays), the ICT head's beard shells (ictBeardArrays), the brows (browCardArrays) and the
 // sculpted head's shells (faceRegions, shellArrays) read the groom's painted zones (operator/hairZones.js); nothing painted
 // gives the very same arrays as before.

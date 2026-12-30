@@ -4,7 +4,7 @@ import CARD_RULES from '../files/rules/hairCards.json' with { type: 'json' };
 import RULES from '../files/rules/hairZones.json' with { type: 'json' };
 
 /**
- * The face's hair grown where its zones are painted (FEAT-418, WP-HAIRZONE2A: stage 2a of docs/plans/hair-growth-brushes.md).
+ * The face's hair grown where its zones are painted (FEAT-418, WP-HAIRZONE2A: stage 2a of docs/plans/history/hair-growth-brushes.md).
  * Pure (no three.js). The generators ask a groom (sim/groom.js resolveGroom: its `zones`) for the zones of one base that
  * have something painted, and grow each where its mask says:
  *

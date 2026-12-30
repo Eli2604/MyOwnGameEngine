@@ -1,4 +1,4 @@
-// Body hair that rises in the cold and lies flat when wet (WP-HAIRCOLD, FEAT-421: stage 5 of docs/plans/hair-growth-brushes.md;
+// Body hair that rises in the cold and lies flat when wet (WP-HAIRCOLD, FEAT-421: stage 5 of docs/plans/history/hair-growth-brushes.md;
 // docs/engine/people/body.md "Body hair in the cold and wet"). The chill that raises the goose bumps (the skin's uSkM.w:
 // operator/rig.js applyLadder, his chill or fear) raises the body hair too: the paint's strands shorter along the lie, their
 // relief and fuzz up (render/bodySkin.js bodyHair, bodyHair.json look.cold; WebGPU render/tslBody.js bodyHairNode); the cards'

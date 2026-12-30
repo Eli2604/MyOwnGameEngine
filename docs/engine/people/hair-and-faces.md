@@ -619,9 +619,8 @@ and crowds with `personLooks` people (a few more short beards and moustaches, dr
 human.html with Beard set (`?quality=high&head=ict&dist=1`): a full beard as locks with a soft line on the cheeks and
 neck, the moustache over the lip, following the mouth.
 
-**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone (painting where the beard, the scalp's and
-the brows' hair grow, with each zone's own properties: [the hair growth brushes plan](../../plans/hair-growth-brushes.md),
-FEAT-417 to FEAT-419); the far-face bake does not read the cards; the moustache's own paint on the far head (it has
+Beards beyond the styles (a goatee, a chinstrap, sideburns) are painted as zones: [hair zones](hair-zones.md)
+(FEAT-417 to FEAT-422). **Left**: the far-face bake does not read the cards; the moustache's own paint on the far head (it has
 none: tiny there).
 
 **Files:** `src/operator/hairCards.js`, `src/operator/hairGroom.js`, `src/operator/hairStrands.js` (`ictBeardMask`
@@ -951,8 +950,8 @@ shows the picked guide and its mirrored partners. `&hair=short&strands=1` shows 
 
 ### Where hair grows, painted: hair zones (FEAT-417)
 
-Stage 1 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE1): the data. Nothing drawn changes
-yet; the generators read the zones from stage 2 (FEAT-418) on.
+WP-HAIRZONE1, round 288: the zones' data. The overview of hair zones (the hair grown from them, the body hair, the
+brush, the budgets) is [hair zones](hair-zones.md); this section is the mask's format in full.
 
 A **zone** is one hair system: where it grows (its mask) and what grows there. The zones are kept in the groom,
 `looks.groom.zones` (an object's `groom.zones`), cleaned by `sim/groom.js normalizeGroom` (`sim/hairMask.js
@@ -990,17 +989,17 @@ normalizeZones`):
 - **The assistant**: `paintHair` (a preset, a spot or a point; shave, erase; mirrored) and `setHairZone` (made, its
   properties, cleared, removed); `listLooks` lists `hairZones` (built-in zones, bases, ranges, presets).
 
-**Left** (stages 2b–6): the scalp drawn from its zone (FEAT-418's second half: `strandArrays`, `scalpCapArrays`, a
-receding hairline), the brush and the panel in the Rig (FEAT-419), body hair from the mask (FEAT-420), the cold and wet
-(FEAT-421), objects (FEAT-422).
+The hair drawn from the zones: [the face's](#the-faces-hair-grown-from-its-zones-feat-418-stage-2a),
+[the scalp's](#the-scalp-grown-from-its-zones-feat-418-stage-2b), [the body's](body.md#body-hair-where-it-is-painted-feat-420),
+[an object's](../editor/objects-editor.md#hair-and-head).
 
 **Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
 (`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
 
 ### Painting where hair grows in the Rig (FEAT-419)
 
-Stage 3 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE3): the zones painted by hand in the
-Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stage 2 (FEAT-418).
+WP-HAIRZONE3, round 293 ([hair zones](hair-zones.md#one-brush-one-panel-feat-419)): the zones painted by hand in the
+Rig's sculpt mode. The panel edits the zones; the hair is grown again from them by the groom's key.
 
 - **Where**: the ✂ Groom tab (`rig/groomPanel.js`): **🌱 Grow here** and **🪒 Shave** in its brush row and the **🌱 Where it
   grows** block (`rig/hairZonePanel.js hairZoneBlock`); the 😀 Face tab's brush row has **🧔 Where hair grows**, which opens
@@ -1066,9 +1065,9 @@ and WebGPU alike draw the same attributes).
   `hairZones.json lab.beardFor` first) and `&beard=<style>`; `faceLab.hairZones { set(list, beard), paint(zone, strokes,
   opts), get() }`.
 
-Not covered here: the beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps
-the formula; the crowd's looks (`personLooks.json`) have no face presets yet; the Rig's live groom (`HairRig.live`) passes
-no zones (the panel's package).
+The beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps the formula:
+[known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422). The crowd's face presets:
+[the crowd's face and body hair](#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairCards.js`,
 `src/operator/hairStrands.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
@@ -1107,8 +1106,9 @@ As in stage 2a the masks are read on the CPU when the arrays are built: no shade
   base scalp too). The old long locks (`cardArrays`) skip triangles the scalp's own zone painted bare.
 - **human.html** `&hair=short&hairZone=recede` (and `widowsPeak`, `lowHairline`, `undercut`, `shavedNape`).
 
-Not covered: the painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the
-fragment's formula) and keeps it; the crowd's looks have no scalp zones.
+The painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the fragment's formula) and
+keeps it ([known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422)); the crowd's looks have no scalp
+zones.
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
 `src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**

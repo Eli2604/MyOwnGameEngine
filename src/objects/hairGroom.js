@@ -18,7 +18,7 @@
  *    comb falls down the surface and away from the piece's middle, laid flat by `lie`; long hair
  *    (past 5 cm) hangs as ribbon cards under gravity.
  *
- * Hair grown where it is painted, on any piece (FEAT-422, WP-HAIRZONE6: stage 6 of docs/plans/hair-growth-brushes.md):
+ * Hair grown where it is painted, on any piece (FEAT-422, WP-HAIRZONE6: stage 6 of docs/plans/history/hair-growth-brushes.md):
  * the groom's `zones` (sim/hairMask.js) are masks in the object's own frame. A built-in zone (scalp, brows, beard) has
  * its hair piece as its default (its whole piece grows, the paint adds or takes away) and its fields are the groom's
  * region's; a zone of the user's own (a goatee, a statue's beard…) has no default and its own fields (length, thickness,
