@@ -1246,7 +1246,8 @@ normalizeAgent.
 ### Crowds
 
 A person's `looks.wounded` (or the scene's `world.casting.wounded`) names a preset of personLooks.json `bandages`
-(`none`, `everyday`, `battle`, `fieldHospital`) or a share 0..1: that share of the crowd gets `count` bandages each,
+(`none`, `everyday`, `battle`, `fieldHospital`) or a share 0..1 (with the `shareFrom` preset's where and how much,
+`battle`): that share of the crowd gets `count` bandages each,
 where and in what state by the preset's weights, by his seed (a stream of its own, so nothing else of his looks changes).
 The default is `none`: nobody is bandaged unasked.
 

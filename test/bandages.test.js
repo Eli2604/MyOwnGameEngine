@@ -55,7 +55,7 @@ test('an entry kept whole and compact: a finger its segment and side, a sided ki
   let L = null;
   for (let i = 0; i < BANDAGES.max + 3; i++) L = withBandage(L, { kind: 'pad', p: [0, 1 + i * 0.01, 0.1] });
   assert.equal(L.length, BANDAGES.max);
-  assert.equal(L.at(-1).p[1], 1 + (BANDAGES.max + 2) * 0.01);
+  assert.ok(Math.abs(L.at(-1).p[1] - (1 + (BANDAGES.max + 2) * 0.01)) < 1e-6, 'the newest kept');
   assert.equal(withoutBandage(L, 'all'), null);
   assert.equal(withoutBandage(L, 0).length, BANDAGES.max - 1);
 });
@@ -140,7 +140,7 @@ test('the fit: a taut hull round the skin (a circle its radius, a square no smal
   const sq = [-0.04, -0.04, 0.04, -0.04, 0.04, 0.04, -0.04, 0.04, 0, 0, 0.01, 0.01];
   const S = hullRadii(sq, 6, 16, 0.01);
   for (const r of S) assert.ok(r >= 0.0399 && r <= 0.0566, `square ${r}`);
-  assert.ok(hullRadii([0.1, 0], 1, 8, 0.03).every((r) => r === 0.03), 'too few: the fallback');
+  assert.ok(hullRadii([0.1, 0], 1, 8, 0.03).every((r) => r === Math.fround(0.03)), 'too few: the fallback');
   // (a cylinder of points along y of radius 0.045 round x = 0.2: the band's radii 0.045 at every ring)
   const P = [];
   for (let y = 0.9; y <= 1.1; y += 0.005) for (let k = 0; k < 32; k++) P.push(0.2 + 0.045 * Math.cos((k / 32) * 2 * Math.PI), y, 0.045 * Math.sin((k / 32) * 2 * Math.PI));
@@ -173,7 +173,8 @@ test('the band\'s mesh: close up its lips and lapped turns, far a plain band; th
   for (let i = 0; i < full.verts; i++) {
     const d = Math.hypot(full.pos[i * 3], full.pos[i * 3 + 1] - 1, full.pos[i * 3 + 2] - 0.042);
     if (d < 0.01) (assert.ok(T[i * 3] < 0.6 && T[i * 3 + 1] < 0.2, 'red at the wound'), red++);
-    if (d > 0.09) (assert.deepEqual([T[i * 3], T[i * 3 + 1], T[i * 3 + 2]], [1, 1, 1]), clean++);
+    // (the stain's edge at most radius × √amount × (1 + noise / 2) ≈ 0.063 m: past 0.07 none)
+    if (d > 0.07) (assert.deepEqual([T[i * 3], T[i * 3 + 1], T[i * 3 + 2]], [1, 1, 1]), clean++);
   }
   assert.ok(red && clean);
   assert.ok(bloodTint(full.pos, [0, 1, 0.042], { amount: 0 }).every((v) => v === 1), 'clean: none');
@@ -337,7 +338,10 @@ test('on a figure: the head\'s three, the torso, a pad, a hand, a wrist and a sl
 
 test('placed by a click: its side, its place along the limb or up the trunk, the finger\'s segment, the pad\'s place; the wound under it', () => {
   const a = REST.foreArmL.toArray(), b = REST.handL.toArray();
-  const mid = a.map((v, i) => v + (b[i] - v) * 0.3 + (i === 2 ? 0.04 : 0));
+  // (0.3 along his bent forearm and 4 cm out from it, square to the bone: the rest pose's forearm reaches forward)
+  const ab = b.map((v, i) => v - a[i]), abl = Math.hypot(...ab), ax = ab.map((v) => v / abl);
+  const out = [0, 0, 1].map((v, i) => v - ax[2] * ax[i]), ol = Math.hypot(...out);
+  const mid = a.map((v, i) => v + ab[i] * 0.3 + (out[i] / ol) * 0.04);
   const e = OB.placeBandage('forearm', { p: mid, n: [0, 0, 1] }, { state: 'bloodied' });
   assert.equal(e.side, 'L');
   assert.ok(Math.abs(e.at - 0.3) < 0.05, `along ${e.at}`);

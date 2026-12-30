@@ -33,7 +33,7 @@
 import * as THREE from 'three';
 import { mat } from '../render/materials.js';
 import { RUNG_NAMES } from '../render/people.js';
-import { REST, BI } from './rig.js';
+import { REST, BI, BONES } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { prepared } from '../rig/rigDetail.js';
 import { bindOfHit } from './traceFig.js';
@@ -87,7 +87,7 @@ export function bandageSite(fig, e) {
     let t = e.at ?? K.at;
     if (e.at == null && e.w) t = clamp(dot(sub(e.w, a), ab) / (len * len), 0, 1);
     t = clamp(t, half / len, 1 - half / len);
-    return { on: 'band', frame: frameAbout(lerp(a, b, t), ab), half, fit: K.fit.map((n) => n + s), cap: FIT.cap.limb };
+    return { on: 'band', frame: frameAbout(lerp(a, b, t), ab), half, fit: K.fit.map((n) => n + s), seg: [a, b], cap: FIT.cap.limb };
   }
   if (K.on === 'wrist') {
     const a = rest('foreArm' + s), b = rest('hand' + s);
@@ -136,7 +136,7 @@ export function bandageSite(fig, e) {
     const nk = rest('neck');
     return {
       on: 'sling', side: s,
-      cradle: { frame: frameAbout(lerp(a, b, (c0 + c1) / 2), ab), half: ((c1 - c0) * len) / 2, fit: ['foreArm' + s, 'hand' + s, 'upperArm' + s], cap: FIT.cap.limb, loose: K.loose },
+      cradle: { frame: frameAbout(lerp(a, b, (c0 + c1) / 2), ab), half: ((c1 - c0) * len) / 2, fit: ['foreArm' + s, 'hand' + s, 'upperArm' + s], seg: [a, b], cap: FIT.cap.limb, loose: K.loose },
       neck: { frame: frameAbout(add(nk, N.centre), N.axis), half: N.width / 2, fit: ['neck', 'chest'], cap: FIT.cap.limb },
     };
   }
@@ -162,13 +162,41 @@ function dominant(g) {
 }
 /** His body's mesh (the full rung's: as built for him). */
 const bodyMesh = (fig) => fig.lod?.[0]?.[0] ?? null;
-/** His skin's points whose strongest bone is one of `bones`: { P (flat xyz), idx (into his body's mesh), n }. */
-function skinPoints(fig, bones) {
+/** A bone's own length at rest: its joint to its first child's (none: null). */
+let CHILD = null; // (built on first use: rig.js imports this file, so BONES is not ready at load)
+const boneSeg = (i) => {
+  if (!CHILD) {
+    CHILD = {};
+    for (const [n, par] of BONES) if (par && !CHILD[par]) CHILD[par] = n;
+  }
+  const n = BONES[i]?.[0], c = n && CHILD[n];
+  return n && c && REST[n] && REST[c] ? [REST[n].toArray(), REST[c].toArray()] : null;
+};
+/** A point's distance to the segment a → b. */
+function segDist(p, a, b) {
+  const ab = sub(b, a), t = clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1), 0, 1);
+  return Math.hypot(...sub(p, lerp(a, b, t)));
+}
+/**
+ * His skin's points whose strongest bone is one of `bones`: { P (flat xyz), idx (into his body's mesh), n }. seg (a limb's
+ * band: its bone's a → b): a point of another bone kept only where it is as near that segment as its own bone's (a bent
+ * elbow's upper arm is not taken into the forearm's wrap).
+ */
+function skinPoints(fig, bones, seg = null) {
   const m = bodyMesh(fig), g = m?.geometry, pos = g?.getAttribute('position');
   if (!pos) return { P: new Float32Array(0), idx: new Int32Array(0), n: 0 };
   const want = new Set(bones.map((b) => BI[b]).filter((i) => i != null));
   const D = dominant(g), P = [], idx = [];
-  for (let i = 0; i < pos.count; i++) if (want.has(D[i])) (P.push(pos.getX(i), pos.getY(i), pos.getZ(i)), idx.push(i));
+  const own = seg ? BI[bones[0]] : null, segs = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    if (!want.has(D[i])) continue;
+    if (seg && D[i] !== own) {
+      if (!segs.has(D[i])) segs.set(D[i], boneSeg(D[i]));
+      const S = segs.get(D[i]), p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      if (S && segDist(p, seg[0], seg[1]) > segDist(p, S[0], S[1])) continue;
+    }
+    P.push(pos.getX(i), pos.getY(i), pos.getZ(i)), idx.push(i);
+  }
   return { P: new Float32Array(P), idx: new Int32Array(idx), n: idx.length };
 }
 /** His ICT head's skin at rest (bind pose), or null. */
@@ -387,7 +415,7 @@ function entryParts(fig, e, level, cloth) {
   const parts = [];
   let covered = false;
   const sourceFor = (S) => {
-    const sk = skinPoints(fig, S.fit ?? []);
+    const sk = skinPoints(fig, S.fit ?? [], S.seg ?? null);
     const H = S.head ? headPoints(fig) : null;
     const P = H ? H.P : sk.P, n = H ? H.n : sk.n;
     const extra = [...(S.extraP ? [{ P: S.extraP, n: S.extraP.length / 3, add: 0 }] : []), ...(over ? cloth : [])];

@@ -196,10 +196,12 @@ const pickW = (R, table) => {
  */
 export function crowdBandages(seed, wounded = undefined, rules = null) {
   if (!rules) return null;
-  let P = typeof wounded === 'string' ? rules.presets?.[wounded] : rules.presets?.[rules.default];
+  // (a share alone: that share with shareFrom's where and how much; nothing given: the default preset)
+  const num = typeof wounded === 'number' && Number.isFinite(wounded);
+  const P = typeof wounded === 'string' ? rules.presets?.[wounded] : rules.presets?.[num ? (rules.shareFrom ?? rules.default) : rules.default];
   if (!P) return null;
   let share = P.share ?? 0;
-  if (typeof wounded === 'number' && Number.isFinite(wounded)) share = clamp(wounded, 0, 1);
+  if (num) share = clamp(wounded, 0, 1);
   if (!(share > 0)) return null;
   const R = rng(hashOf(seed) * 2654435761 + 7919);
   if (!(R() < share)) return null;
