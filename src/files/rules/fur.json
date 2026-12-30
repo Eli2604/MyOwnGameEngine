@@ -1,5 +1,5 @@
 {
-  "about": "Fur that holds up (WP-FUR, AAA-10's fur half; docs/engine/creatures/fur.md): the creatures' shells by their kind's groom, the dogs' legs, the fur's shadow and the wet highlight's cap. Read by sim/kindGroom.js, sim/groom.js, render/furGroom.js, render/furShade.js, render/furShadow.js, render/dogs.js, render/beasts.js, render/apes.js.",
+  "about": "Fur that holds up (WP-FUR, AAA-10's fur half; docs/engine/creatures/fur.md): the creatures' shells by their kind's groom, the dogs' legs, the fur's shadow and the wet highlight's cap. Read by sim/kindGroom.js, sim/groom.js, render/furGroom.js, render/furShade.js, render/furShadow.js, render/dogs.js, render/beasts.js, render/apes.js, and on WebGPU render/tslFur.js, render/tslBeastShell.js, render/tslApeShell.js.",
   "parts": {
     "about": "A creature's base groom (sim/groom.js groomBase): each region's hair length × the breed's or species' fur (a dog's legs short and lying, not half the body's: the shaggy columns), its clump.",
     "len": { "trunk": 1, "leg": 0.3, "head": 0.6, "muzzle": 0.25, "mane": 1, "pale": 0.6 },
@@ -45,6 +45,21 @@
     "strand": [0.86, 0.24, 0.98],
     "root": [0.3, 0.006],
     "bump": 60
+  },
+  "apeShell": {
+    "about": "The apes' and monkeys' coat: their skin and their shells of hair (render/apes.js coatMaterial's GLSL, its numbers the same as these, and its WebGPU port render/tslApeShell.js, WP-APESHELL, which reads them). bare the sculpt's bare channel (aHair.y) by class: shell over it a shell, not the skin; cut over it no hair; short hair shorter than it none; eye over eye[0] an eye (its distance from the axis aHair.y − eye[1]); mouth over it the mouth's inside; teeth over it the teeth (under it the skin); skin over it bare enough to crease. offset the shells' place: none where bare (1 − smoothstep(bare[0], bare[1], aHair.y)), droop how far they hang (s² × the fur). tuft the strands' cell grown in steps of two to stay over tuft × a pixel. len a strand's length (len[0] + len[1] × its hash), cone its cone (jitter in the cell, r2 its radius², taper to its tip), grain the strands' shades even out over a pixel (smoothstep grain[0]..grain[1] of px × density), strand each strand's shade ((strand[0] + strand[1] × its hash) × (strand[2] + strand[3] × s)), root the skin under the hair. eye: the iris (iris[0] + iris[1] × noise at iris[2]), the pupil black (black) to pupil, its rim darker (rim[2] over rim[0]..rim[1]), the white past white. crease the bare skin's creases: across (vn at freq, warped by warp[1] × vn at warp[0]), h their height faded over fade[0]..fade[1] of px × fade[2], a finer grain (grain[1] × vn at grain[0], faded over grainFade), bump the slope's scale. rough the roughness: an eye, the mouth, the teeth, hair (hair[0] − hair[1] × s), the skin. sheen the hair's sheen (its colour × k + add, at most max; sheenRoughness: render/apes.js COAT_SHEEN).",
+    "bare": { "shell": 0.001, "cut": 0.5, "short": 0.002, "eye": [2.9, 3], "mouth": 2.1, "teeth": 1.5, "skin": 0.3 },
+    "offset": { "bare": [0.3, 0.7], "droop": 0.4 },
+    "tuft": 0.75,
+    "len": [0.35, 0.65],
+    "cone": { "jitter": 0.45, "r2": 0.16, "taper": 0.8 },
+    "grain": [0.35, 1.5],
+    "strand": [0.85, 0.3, 0.8, 0.3],
+    "root": 0.78,
+    "eye": { "iris": [0.75, 0.5, 2500], "black": 0.003, "pupil": [0.17, 0.21], "rim": [0.34, 0.44, 0.5], "white": [0.43, 0.49] },
+    "crease": { "freq": [60, 170, 60], "warp": [25, 3], "h": 0.00012, "fade": [0.1, 0.35, 170], "grain": [900, 0.00004], "grainFade": [0.2, 0.6], "bump": 10 },
+    "rough": { "eye": 0.04, "mouth": 0.4, "teeth": 0.22, "hair": [0.75, 0.3], "skin": 0.55 },
+    "sheen": { "k": 1.8, "add": 0.05, "max": 0.6, "roughness": 0.5 }
   },
   "own": {
     "about": "A beast's own groom over its kind's coat (WP-GROOM2; sim/kindGroom.js beastGroom, render/beasts.js setBeastGroom): an animal whose groom sets fields of its own (a scene's, an agent's, the Rig's brushes) draws its hide's shells from a set of groom arrays of its own, shared by every animal of its kind, coat and variant with the same own fields; cache how many such sets a template keeps (past it the oldest dropped, its animals keeping theirs).",

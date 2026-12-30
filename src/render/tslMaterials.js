@@ -29,6 +29,8 @@ import { pbrMacroVary, pbrWeather, pbrHeightK, isGlass, roofShare, withRoof } fr
 import { furShellNode, featherCardNode } from './tslFur.js';
 // (the hoofed beasts' and the fox's hide shells: WP-BEASTSHELL)
 import { beastShellNode } from './tslBeastShell.js';
+// (the apes' and monkeys' coat, their skin and shells of hair: WP-APESHELL)
+import { apeShellNode } from './tslApeShell.js';
 // (the garments' weave, weather and holes: WP-WGPU3E)
 import { clothNode } from './tslCloth.js';
 import { weatherRows, traceLookups } from './tslWeather.js';
@@ -50,7 +52,7 @@ export { aerialFogNode } from './tslAerial.js';
  *
  *   portOf(material)                 -> { via, patches, lost }: how the WebGPU path draws it (pure: no node built)
  *                                       via: 'node' (a node material already), 'tsl:mat' | 'tsl:pbr' | 'tsl:terrain' |
- *                                       'tsl:figure' | 'tsl:cloth' | 'tsl:sea' | 'tsl:sky', stage 2's 'tsl:hair' | 'tsl:shells' | 'tsl:locks' | 'tsl:coat' | 'tsl:fur' | 'tsl:beast' |
+ *                                       'tsl:figure' | 'tsl:cloth' | 'tsl:sea' | 'tsl:sky', stage 2's 'tsl:hair' | 'tsl:shells' | 'tsl:locks' | 'tsl:coat' | 'tsl:fur' | 'tsl:beast' | 'tsl:ape' |
  *                                       'tsl:eye' | 'tsl:particles' | 'tsl:moon' | 'tsl:smoke' (ported: render/tslLook.js,
  *                                       render/tslFx.js, render/tslGroom.js), 'three' (three's
  *                                       node version of its kind), 'hidden' (a ShaderMaterial not ported: not drawn)
@@ -68,9 +70,9 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port; 'tsl:beast': the hoofed beasts' and the
-// fox's hide shells, render/tslBeastShell.js, WP-BEASTSHELL)
+// fox's hide shells, render/tslBeastShell.js, WP-BEASTSHELL; 'tsl:ape': the apes' and monkeys' coat, render/tslApeShell.js, WP-APESHELL)
 // ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:beast', 'tsl:ape', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -808,6 +810,8 @@ export function nodeMaterialFor(m, env = {}) {
   if (P.via === 'tsl:fur') return furShellNode(m, n, P.patches.includes('animals:56') ? 'animal' : 'dog');
   // (the hoofed beasts' and the fox's hide shells: render/tslBeastShell.js, WP-BEASTSHELL)
   if (P.via === 'tsl:beast') return beastShellNode(m, n);
+  // (the apes' and monkeys' coat: their skin and shells of hair, render/tslApeShell.js, WP-APESHELL)
+  if (P.via === 'tsl:ape') return apeShellNode(m, n);
   if (P.via === 'tsl:feathers') return featherCardNode(m, n, (s) => (m.userData?.matU ? matSurface(s) : s));
   if (P.via === 'tsl:eye') return eyeNode(m, n);
   if (P.via === 'tsl:figure') {

@@ -45,6 +45,90 @@ const UR = (k, t) => materialReference(`userData.U.${k}.value`, t);
 /** GLSL's `1 − smoothstep(0, e, x)` (the creases' and lines' profile). */
 const notS = (e, x) => float(1).sub(smoothstep(0.0, e, x));
 
+/* ---------------------------------------- shared with the apes' and monkeys' coat (render/tslApeShell.js, WP-APESHELL) ---------------------------------------- */
+
+/**
+ * The coat's map (furGroom.js COAT_VERTEX) at the vertex on a near one's own copy of its material (userData.coatU:
+ * render/coatTraceFx.js; tslFur.js coatTrace('coatU')), followed when the copy's map is swapped. → { vCtA, vCtB, ctOn }
+ * (vCtA null and ctOn 0 on the kind's shared material: no map read, no aCtUv bound).
+ */
+export function coatMapVaryings(m) {
+  if (!m.userData?.coatU?.uCtOn) return { vCtA: null, vCtB: null, ctOn: float(0) };
+  const ct = coatTrace('coatU');
+  const vCtA = varying(ct.A);
+  const vCtB = varying(ct.B);
+  const ctOn = materialReference('userData.coatU.uCtOn.value', 'vec4').x;
+  ct.follow(m);
+  return { vCtA, vCtB, ctOn };
+}
+
+/**
+ * GLSL's bumpN / apes.js apeBump: the normal sn (view space, the surface's own: tslLook.js surfaceNormalView, never
+ * normalView) tilted by the height's screen slope dH (its dFdx, dFdy × the scale), turned to the side seen. Its
+ * derivatives are taken where it is built: build it before any discard or branch on a varying.
+ */
+export function bumpOn(sn, dH) {
+  const sx = dFdx(positionView), sy = dFdy(positionView);
+  const r1 = cross(sy, sn), r2 = cross(sn, sx);
+  const det = dot(sx, r1).mul(select(frontFacing, float(1), float(-1)));
+  const g = sign(det).mul(r1.mul(dH.x).add(r2.mul(dH.y)));
+  return normalize(sn.mul(abs(det)).sub(g));
+}
+
+/**
+ * furShade.js coatWeather (off where its own map draws its wet and snow) and furGroom.js coatLook on the colour c and the
+ * roughness rough (vars): the season's coat duller, wet darker and smoother, snow on what faces up (N the view normal), the
+ * shell's share (shell); the map's stain, mud (dark wet, pale and caked dry), sand, wet and snow (map: coatMapVaryings; p
+ * the rest-frame point for the sand's grains). cw: the material's uCoatWx.
+ */
+export function coatWeatherLook(c, rough, N, shell, cw, map, p) {
+  const ctOn = map.ctOn;
+  const cwW = clamp(cw.x, 0.0, 1.0).mul(float(1).sub(ctOn)), cwS = clamp(cw.y, 0.0, 1.0).mul(float(1).sub(ctOn));
+  c.assign(mix(c, vec3(lum(c)).mul(0.92), clamp(cw.z, 0.0, 1.0).mul(0.35)));
+  c.mulAssign(float(1).sub(cwW.mul(0.45)));
+  rough.assign(mix(rough, 0.3, cwW.mul(0.7)));
+  const up = normalize(cameraWorldMatrix.mul(vec4(N, 0)).xyz).y;
+  const SNOW = vec3(0.9, 0.92, 0.95);
+  c.assign(mix(c, SNOW, cwS.mul(smoothstep(0.2, 0.7, up)).mul(smoothstep(0.2, 0.9, shell.add(0.3)))));
+  if (!map.vCtA) return;
+  const { vCtA, vCtB } = map;
+  const k = step(0.5, ctOn);
+  const ctW = clamp(vCtA.x, 0.0, 1.0);
+  let c1 = mix(c, mix(c.mul(vCtB.rgb).mul(2.6), vCtB.rgb, 0.45), clamp(vCtA.w, 0.0, 1.0));
+  const ctH = fract(sin(dot(floor(p.mul(400)), vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
+  c1 = mix(c1, mix(vec3(0.16, 0.11, 0.07), vec3(0.44, 0.36, 0.26).mul(ctH.mul(0.3).add(0.8)), clamp(float(1).sub(ctW.mul(2)), 0.0, 1.0)), clamp(vCtA.y.mul(1.4), 0.0, 1.0));
+  c1 = mix(c1, vec3(0.74, 0.66, 0.5), step(float(1).sub(vCtA.z.mul(0.7)), ctH).mul(0.85));
+  c1 = c1.mul(float(1).sub(ctW.mul(0.45)));
+  c1 = mix(c1, SNOW, clamp(vCtB.w.mul(1.3), 0.0, 1.0).mul(smoothstep(-0.1, 0.4, up)));
+  c.assign(mix(c, c1, k));
+  rough.assign(mix(rough, mix(rough, 0.3, ctW.mul(0.7)), k));
+}
+
+/**
+ * Three's light on a coat (the sheen, the probes, the caustics), each directional light's diffuse by the coat's own shade:
+ * furShade.js furSelfShadow(shell, cover, contact) by that light's own direction (WebGL's by the first light's): the far
+ * side's strands darker, with contact the skin at the root darker (fur.json shadow.self, shadow.contact).
+ */
+export function coatShadeLit(n, { shell, cover, normal, contact = false }) {
+  const shade = (L) => {
+    const o = clamp(shell, 0.0, 1.0);
+    let k = mix(SH.self, 1.0, clamp(o.add(0.5).add(dot(normal, L).mul(0.5)), 0.0, 1.0));
+    if (contact) k = k.mul(mix(SH.contact, 1.0, o));
+    return mix(1.0, k, clamp(cover, 0.0, 1.0));
+  };
+  return litWith(n, {
+    probe: true,
+    direct: (d, b, base) => {
+      const { lightDirection: L, reflectedLight } = d;
+      const dd0 = vec3(0).toVar();
+      dd0.assign(reflectedLight.directDiffuse);
+      const r = causticDirect(d, b, base);
+      reflectedLight.directDiffuse.assign(dd0.add(reflectedLight.directDiffuse.sub(dd0).mul(shade(L))));
+      return r;
+    },
+  });
+}
+
 /** What the node port reads (the test): the uniforms by userData.U, the attributes, the coat map's holder. */
 export const BEAST_SHELL_READS = {
   uniforms: ['uPatch', 'uPattern', 'uDensity', 'uCurl', 'uBump', 'uTime', 'uCoatWx'],
@@ -54,7 +138,6 @@ export const BEAST_SHELL_READS = {
 
 /** render/beasts.js hideMaterial's patch ('beasts:1257') on n. */
 export function beastShellNode(m, n) {
-  const hasCt = !!m.userData?.coatU?.uCtOn;
   const aShell = attribute('aShell', 'float'), aHair = attribute('aHair', 'vec3'), aKindG = attribute('aKindG', 'vec4'), aKindF = attribute('aKindF', 'vec3');
   const pos = positionGeometry, nrm = normalGeometry;
   const cw = UR('uCoatWx', 'vec3'), time = UR('uTime', 'float');
@@ -73,14 +156,8 @@ export function beastShellNode(m, n) {
   const vA = varying(vec4(pos, aShell));
   const vB = varying(vec4(aHair, aKindG.y));
   const vTip = varying(aKindG.z);
-  let ct = null, vCtA = null, vCtB = null, ctOn = float(0);
-  if (hasCt) {
-    ct = coatTrace('coatU');
-    vCtA = varying(ct.A);
-    vCtB = varying(ct.B);
-    ctOn = materialReference('userData.coatU.uCtOn.value', 'vec4').x;
-    ct.follow(m);
-  }
+  const map = coatMapVaryings(m);
+  const ctOn = map.ctOn;
   const vFP = vA.xyz, vShell = vA.w, vHair = vB.xyz, dens = vB.w;
   // (its colour by vertex taken in here, before the pattern, as the GLSL's diffuseColor has it)
   const vc = m.vertexColors ? vertexColor() : vec4(1);
@@ -104,13 +181,7 @@ export function beastShellNode(m, n) {
     });
     h.mulAssign(UR('uBump', 'float').mul(float(1).sub(vShell)));
     // (beasts.js bumpN on the surface's own normal, turned to the side seen)
-    const sn = surfaceNormalView();
-    const sx = dFdx(positionView), sy = dFdy(positionView);
-    const dH = vec2(dFdx(h), dFdy(h)).mul(HS.bump);
-    const r1 = cross(sy, sn), r2 = cross(sn, sx);
-    const det = dot(sx, r1).mul(select(frontFacing, float(1), float(-1)));
-    const g = sign(det).mul(r1.mul(dH.x).add(r2.mul(dH.y)));
-    pN.assign(normalize(sn.mul(abs(det)).sub(g)));
+    pN.assign(bumpOn(surfaceNormalView(), vec2(dFdx(h), dFdy(h)).mul(HS.bump)));
     // the strands: a cell of the surface a strand (a mane's, a long hair's drawn out downwards)
     const cp0 = vFP.mul(D);
     const cp = select(vHair.z.greaterThan(HS.stretch.mane[0]), cp0.mul(vec3(1, HS.stretch.mane[1], 1)), select(vHair.z.greaterThan(HS.stretch.long[0]), cp0.mul(vec3(1, HS.stretch.long[1], 1)), cp0));
@@ -143,28 +214,8 @@ export function beastShellNode(m, n) {
     c.mulAssign(mix(fh(q.add(3.7)).mul(HS.strand[1]).add(HS.strand[0]), HS.strand[2], fine));
     c.mulAssign(float(1).sub(float(HS.root[0]).mul(float(1).sub(vShell)).mul(step(HS.root[1], vHair.x)).mul(coarse)));
     c.mulAssign(mix(1.0, vTip, vShell.mul(coarse)));
-    // furShade.js coatWeather (off where its own map draws its wet and snow): the season, wet darker and smoother, snow facing up
     const rough = materialRoughness.toVar('tsl_bsR');
-    const cwW = clamp(cw.x, 0.0, 1.0).mul(float(1).sub(ctOn)), cwS = clamp(cw.y, 0.0, 1.0).mul(float(1).sub(ctOn));
-    c.assign(mix(c, vec3(lum(c)).mul(0.92), clamp(cw.z, 0.0, 1.0).mul(0.35)));
-    c.mulAssign(float(1).sub(cwW.mul(0.45)));
-    rough.assign(mix(rough, 0.3, cwW.mul(0.7)));
-    const up = normalize(cameraWorldMatrix.mul(vec4(pN, 0)).xyz).y;
-    const SNOW = vec3(0.9, 0.92, 0.95);
-    c.assign(mix(c, SNOW, cwS.mul(smoothstep(0.2, 0.7, up)).mul(smoothstep(0.2, 0.9, vShell.add(0.3)))));
-    if (hasCt) {
-      // furGroom.js coatLook: the map's stain, mud (dark wet, pale and caked dry), sand, wet darker and smoother, snow lying
-      const k = step(0.5, ctOn);
-      const ctW = clamp(vCtA.x, 0.0, 1.0);
-      let c1 = mix(c, mix(c.mul(vCtB.rgb).mul(2.6), vCtB.rgb, 0.45), clamp(vCtA.w, 0.0, 1.0));
-      const ctH = fract(sin(dot(floor(vFP.mul(400)), vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
-      c1 = mix(c1, mix(vec3(0.16, 0.11, 0.07), vec3(0.44, 0.36, 0.26).mul(ctH.mul(0.3).add(0.8)), clamp(float(1).sub(ctW.mul(2)), 0.0, 1.0)), clamp(vCtA.y.mul(1.4), 0.0, 1.0));
-      c1 = mix(c1, vec3(0.74, 0.66, 0.5), step(float(1).sub(vCtA.z.mul(0.7)), ctH).mul(0.85));
-      c1 = c1.mul(float(1).sub(ctW.mul(0.45)));
-      c1 = mix(c1, SNOW, clamp(vCtB.w.mul(1.3), 0.0, 1.0).mul(smoothstep(-0.1, 0.4, up)));
-      c.assign(mix(c, c1, k));
-      rough.assign(mix(rough, mix(rough, 0.3, ctW.mul(0.7)), k));
-    }
+    coatWeatherLook(c, rough, pN, vShell, cw, map, vFP);
     pRough.assign(rough);
     return vec4(c, 1);
   })();
@@ -172,20 +223,5 @@ export function beastShellNode(m, n) {
   n.roughnessNode = pRough;
   // the light: three's (the sheen, the probes, the caustics); each directional light's diffuse by the coat's own shade
   // (furShade.js furSelfShadow(vShell, cover, contact): the far side's strands darker, the skin at the root darker)
-  const shade = (L) => {
-    const o = clamp(vShell, 0.0, 1.0);
-    const k = mix(SH.self, 1.0, clamp(o.add(0.5).add(dot(pN, L).mul(0.5)), 0.0, 1.0)).mul(mix(SH.contact, 1.0, o));
-    return mix(1.0, k, clamp(pCover, 0.0, 1.0));
-  };
-  return litWith(n, {
-    probe: true,
-    direct: (d, b, base) => {
-      const { lightDirection: L, reflectedLight } = d;
-      const dd0 = vec3(0).toVar();
-      dd0.assign(reflectedLight.directDiffuse);
-      const r = causticDirect(d, b, base);
-      reflectedLight.directDiffuse.assign(dd0.add(reflectedLight.directDiffuse.sub(dd0).mul(shade(L))));
-      return r;
-    },
-  });
+  return coatShadeLit(n, { shell: vShell, cover: pCover, normal: pN, contact: true });
 }
