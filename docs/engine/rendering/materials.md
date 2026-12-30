@@ -108,11 +108,36 @@ over the surface: hard edges look worn and bevelled and modular pieces' joints a
   (a face of each in one plane: two wall pieces, a jamb under the frame's head, a frame against the opening's reveal) a
   flat strip across the joint; one standing on the other's face (a frame on the wall) a strip folded into the corner,
   half up its side, half on the wall. The far side must lie on the other piece, so nothing is laid over an opening;
-  pieces of one group (`group`) have none between them. `boxPiece` makes a box a piece.
+  pieces of one group (`group`) have none between them. `boxPiece` makes a box a piece. Each piece's triangles are
+  sorted by facing first and an edge outside the other's box is not tried, so pieces cut into many quads (the modular
+  kit's) cost little.
+- **Buried edges**: an edge one of whose faces lies back to back against another face of the same mesh (a wall of
+  several boxes whose faces are cut at other steps: the kit's window piece) gets no strip by the rule (`buried` in
+  `meshEdges`); the brush can still give it one.
+- **The library's own** (WP-EDGEKIT): the crates, barrels and the modular kit's pieces carry an edge-decal layer in
+  their entries. Which part gets which look is in the file's `library` (`objects`: an id's parts by the start of their
+  name; `looks`: the layer's name, tint, opacity and rule): worn wood on the crates' boards, the village crate's battens,
+  the village barrel's heads and the window's frame; chipped paint on the steel drum; worn iron on the village barrel's
+  hoops; scuffed edges on the health crate; chipped stone on every stone part of the kit. `node
+  tools/authoring/addEdgeDecals.mjs [id …]` writes them (the parts' earlier edge-decal layers replaced, their rev
+  raised so their pictures are baked again); tools/authoring/makeModularKit.mjs puts them on the kit it makes.
+  `libraryEdgeLook(id, part)` reads the file. Left out: the scanned barrel (its texture has its own wear) and voxel
+  parts (every voxel's step would be an edge).
+- **A scene's kit seams** (`render/kitSeams.js`, WP-EDGEKIT): each placed piece tagged `modular` (the kit,
+  [the modular kit](../world/modular-kit.md)) tells `KitSeams` when its full mesh is in (render/statue.js `onBuilt`;
+  render/props.js keeps one `KitSeams` a place, beside its props). The file's `kitSeams.delay` (250 ms) after the last
+  one, every piece's mesh is taken in the props' frame (see-through parts left out) and `seamStrips` lays the joints:
+  two walls end to end a flat strip across the joint (the plinths' too), a trim on a wall's top or a wall standing on a
+  floor tile one folded into the corner. The strips are cut into squares of `kitSeams.cell` (8 m, `splitStrips`), each
+  its own `EdgeDecals`, drawn near only by the tier; tinted `kitSeams.color` at `kitSeams.opacity`.
 
 Limits: in the world, a part's strips are its own mesh's edges (a glb's region is its own primitive: the edges where two
-regions meet have no strip); seams are found between box-like pieces cheaply (each edge against the other's
-triangles), not across a whole scene's objects; the trim's seams are one mesh for the world, faded by distance, not cut.
+regions meet have no strip); seams are found between box-like pieces, not across a whole scene's objects (only the
+kit's pieces); the trim's seams are one mesh for the world, faded by distance, not cut. A wall run into a corner column
+(its end inside the column) meets it along no edge of either, so no seam is laid there. A kit piece blown apart keeps
+its seams and its edge strips until the scene is built again. Library objects drawn from their files by
+render/objectFiles.js (the ground props' crate, the vehicles) have no edge decals: only the library objects placed in a
+scene (render/importedModels.js, render/statue.js) and the Objects stage do.
 ## Vertex paint over a material
 
 A placed copy's vertex paint (FEAT-367) is a second patch, `vpaint`, on that copy's own material (render/vertexPaintShader.js):

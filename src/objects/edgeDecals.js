@@ -12,13 +12,15 @@
  *
  *   EDGE_RULES, EDGE_CELLS                  the file's numbers; the atlas's cells (chips, bevel, grime, dents, seam)
  *   normalizeEdgeRule(o)                    a rule cleaned, the file's defaults under it
- *   meshEdges(m)                            the mesh's sharp edges: [{ a, b, len, na, nb, ta, tb, ha, hb, angle, convex, fa, fb }]
+ *   meshEdges(m)                            the mesh's sharp edges: [{ a, b, len, na, nb, ta, tb, ha, hb, angle, convex, fa, fb, buried? }]
  *   selectEdges(m, rule, { region, strokes }) the edges the rule (and the brush's dabs) keep: [{ ...edge, cell, on }]
  *   edgeStrips(m, rule, opts)               → strips { pos, nrm, uv, col, idx, edges } (opts: region, strokes, tint, opacity)
  *   objectEdgeStrips(m)                     every region's edge-decal layers' strips, merged (null: none)
  *   seamStrips(pieces, opts)                the joints where pieces ({ pos, idx } in one frame) meet → strips
  *   boxPiece(min, max)                      a box as a piece ({ pos, idx }, its faces outward)
  *   mergeStrips(list)                       strips merged into one
+ *   splitStrips(S, cell)                    strips cut into cell-m squares (a street's seams drawn near only, square by square)
+ *   libraryEdgeLook(id, part), libraryEdgeIds()  the file's edge decals for the library's crates, barrels and kit pieces
  *   edgeAtlas(rules)                        the atlas made from the file's numbers: { w, h, color, normal, packed, cells }
  *   edgeTierOf(name), edgeDecalShown(dist, radius, tier)   the quality's cut-off: drawn only near
  */
@@ -118,6 +120,21 @@ export function meshEdges(m) {
     }
     return fc[t];
   };
+  // (its triangles by plane: a face lying back to back against another of the mesh is buried, WP-EDGEKIT: the window
+  // piece's wall of four boxes whose faces are cut at other steps, so their touching ends are not merged away)
+  const plane = (n, d) => `${Math.round(n[0] * 500)},${Math.round(n[1] * 500)},${Math.round(n[2] * 500)},${Math.round(d * 2000)}`;
+  const byPlane = new Map();
+  for (let t = 0; t < nt; t++) {
+    const k = plane(fn[t], dot(fn[t], fc[t]));
+    const L = byPlane.get(k);
+    L ? L.push(t) : byPlane.set(k, [t]);
+  }
+  const tri = (t) => ({ a: at(I[t * 3]), b: at(I[t * 3 + 1]), c: at(I[t * 3 + 2]), n: fn[t] });
+  /** Is the point p of face t (just in from an edge) covered by a face of the mesh facing the other way in its plane? */
+  const buriedAt = (t, p) => {
+    const L = byPlane.get(plane(mul(fn[t], -1), -dot(fn[t], fc[t])));
+    return !!L?.some((q) => onTri(p, tri(q), 1e-4));
+  };
   const E = [];
   for (const [k, F] of edges) {
     if (F.length !== 2) continue;
@@ -138,7 +155,9 @@ export function meshEdges(m) {
       return { dir, h: len(cross(sub(c, a), e)) };
     };
     const A = inFace(f), B = inFace(g);
-    E.push({ a, b, len: L, na: fn[f], nb: fn[g], ta: A.dir, tb: B.dir, ha: A.h, hb: B.h, angle, convex: side < 0, fa: f, fb: g });
+    const mid = mul(add(a, b), 0.5);
+    const buried = buriedAt(f, add(mid, mul(A.dir, Math.min(0.005, A.h * 0.25)))) || buriedAt(g, add(mid, mul(B.dir, Math.min(0.005, B.h * 0.25))));
+    E.push({ a, b, len: L, na: fn[f], nb: fn[g], ta: A.dir, tb: B.dir, ha: A.h, hb: B.h, angle, convex: side < 0, fa: f, fb: g, ...(buried ? { buried } : {}) });
   }
   edgeCache.set(m.pos, { idx: m.idx, E });
   return E;
@@ -171,7 +190,8 @@ export function selectEdges(m, rule0, { region = null, strokes = null } = {}) {
   for (const e of meshEdges(m)) {
     if (region != null && m.reg && m.reg[e.fa] !== region && m.reg[e.fb] !== region) continue;
     const mid = mul(add(e.a, e.b), 0.5);
-    let on = e.angle >= rule.angle && (e.convex ? rule.convex : rule.concave) && e.len >= rule.minLength && hashAt(mid, rule.seed, 1) < rule.density;
+    // (a buried edge, a face of it back to back against another of the mesh: none by the rule, the brush may still add one)
+    let on = !e.buried && e.angle >= rule.angle && (e.convex ? rule.convex : rule.concave) && e.len >= rule.minLength && hashAt(mid, rule.seed, 1) < rule.density;
     let by = 'rule';
     if (strokes?.length)
       for (const s of strokes) {
@@ -306,6 +326,52 @@ export function objectEdgeStrips(m) {
   return mergeStrips(list);
 }
 
+/**
+ * Strips cut into squares of cell m (x, z: each strip by its first vertex), each its own: a street's seams drawn near
+ * only cell by cell, not as one mesh as big as the street (render/kitSeams.js). → [{ key, strips }].
+ */
+export function splitStrips(S, cell = RULES.kitSeams.cell) {
+  if (!S?.count) return [];
+  const by = new Map();
+  for (let i = 0; i < S.count; i++) {
+    const k = `${Math.floor(S.pos[i * 18] / cell)},${Math.floor(S.pos[i * 18 + 2] / cell)}`;
+    const L = by.get(k);
+    L ? L.push(i) : by.set(k, [i]);
+  }
+  return [...by].map(([key, L]) => {
+    const n = L.length;
+    const out = { pos: new Float32Array(n * 18), nrm: new Float32Array(n * 18), uv: new Float32Array(n * 12), col: new Float32Array(n * 24), idx: new Uint32Array(n * 12), count: n };
+    L.forEach((i, j) => {
+      out.pos.set(S.pos.subarray(i * 18, i * 18 + 18), j * 18);
+      out.nrm.set(S.nrm.subarray(i * 18, i * 18 + 18), j * 18);
+      out.uv.set(S.uv.subarray(i * 12, i * 12 + 12), j * 12);
+      out.col.set(S.col.subarray(i * 24, i * 24 + 24), j * 24);
+      for (let k = 0; k < 12; k++) out.idx[j * 12 + k] = S.idx[i * 12 + k] - i * 6 + j * 6;
+    });
+    return { key, strips: out };
+  });
+}
+
+/* ---------------- the library's own ---------------- */
+/** A library part's short name (after 'object / '). */
+const partShort = (name) => String(name ?? '').replace(/^.*? \/ /, '');
+/**
+ * The edge-decal look the file gives a part of a library object (`library`: WP-EDGEKIT, the crates, barrels and the
+ * modular kit's pieces): { look, name, color, opacity, edge } or null. Matched by the part's name after 'object / '
+ * starting with the file's key (a village barrel's "Hoops (iron, drawn, when count ≥ 2)" by "Hoops").
+ */
+export function libraryEdgeLook(id, partName, rules = RULES) {
+  const O = rules.library?.objects?.[id];
+  if (!O) return null;
+  const s = partShort(partName);
+  const key = Object.keys(O).find((k) => k !== '_' && s.startsWith(k));
+  const look = key ? O[key] : null;
+  const L = look ? rules.library.looks?.[look] : null;
+  return L ? { look, name: L.name, color: L.color, opacity: L.opacity, edge: { ...L.edge, ...(L.edge?.mix ? { mix: { ...L.edge.mix } } : {}) } } : null;
+}
+/** The library objects given edge decals by the file. */
+export const libraryEdgeIds = (rules = RULES) => Object.keys(rules.library?.objects ?? {}).filter((k) => k !== '_');
+
 /* ---------------- seams: where two placed pieces meet ---------------- */
 /** A box as a piece: 8 corners, 12 triangles facing out. */
 export function boxPiece(min, max) {
@@ -350,23 +416,35 @@ function onTri(p, T, eps) {
  * piece (no strip over an opening). → strips (the 'seam' cell), or null.
  */
 export function seamStrips(pieces, { eps = RULES.seam.eps, width = RULES.seam.width, minLength = RULES.seam.minLength, offset = RULES.strip.offset, tile = RULES.strip.tile, seed = RULES.rule.seed, tint = '#ffffff', opacity = 1 } = {}) {
-  const P = pieces.filter((p) => p?.pos?.length && p?.idx?.length).map((p) => ({ ...p, B: boundsOf(p.pos), T: trisOf(p), E: meshEdges(p) }));
+  const P = pieces.filter((p) => p?.pos?.length && p?.idx?.length).map((p) => {
+    const T = trisOf(p);
+    // (its triangles by facing: a kit piece's faces are cut into many quads, WP-EDGEKIT; an edge is tried against each facing once)
+    const F = [];
+    for (const t of T) {
+      const f = F.find((q) => dot(q.n, t.n) > 0.99);
+      f ? f.T.push(t) : F.push({ n: t.n, T: [t] });
+    }
+    return { ...p, B: boundsOf(p.pos), T, F, E: meshEdges(p) };
+  });
   const seen = new Set();
   const segs = [];
   const qk = (p) => p.map((v) => Math.round(v / (eps * 2))).join(',');
   const overlap = (A, B) => [0, 1, 2].every((k) => A.mn[k] <= B.mx[k] + eps && B.mn[k] <= A.mx[k] + eps);
+  const inside = (p, b) => [0, 1, 2].every((k) => p[k] >= b.mn[k] - eps && p[k] <= b.mx[k] + eps);
   for (const A of P)
     for (const B of P) {
       // (pieces of one group, the wall's round a window, have no seams between them)
       if (A === B || (A.group != null && A.group === B.group) || !overlap(A.B, B.B)) continue;
-      const onB = (p, n) => B.T.some((T) => dot(T.n, n) > 0.99 && onTri(p, T, eps));
+      const onB = (p, n) => B.F.some((f) => dot(f.n, n) > 0.98 && f.T.some((T) => dot(T.n, n) > 0.99 && onTri(p, T, eps)));
       for (const e of A.E) {
         if (e.len < minLength) continue;
         const mid = mul(add(e.a, e.b), 0.5);
+        // (an edge outside B's box lies on none of its faces)
+        if (!inside(e.a, B.B) || !inside(e.b, B.B)) continue;
         // (B's faces the edge lies on: each of its ends and its middle on a triangle of that facing, not one triangle:
         // a face of two triangles has its diagonal across the edge)
         const nBs = [];
-        for (const T of B.T) if (!nBs.some((n) => dot(n, T.n) > 0.99) && onB(e.a, T.n) && onB(e.b, T.n) && onB(mid, T.n)) nBs.push(T.n);
+        for (const f of B.F) if (!nBs.some((n) => dot(n, f.n) > 0.99) && onB(e.a, f.n) && onB(e.b, f.n) && onB(mid, f.n)) nBs.push(f.n);
         if (!nBs.length) continue;
         const key = [qk(e.a), qk(e.b)].sort().join('|');
         if (seen.has(key)) continue;
