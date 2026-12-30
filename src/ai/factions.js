@@ -25,7 +25,7 @@
  *   saveFactions(d, storage)   kept and put in place; resetFactions(storage): the file's again (FEAT-268)
  *   FACTIONS_KEY            the browser's key
  *   factionsToSave() / factionsSaved(parts, o)   (WP-WOUNDSAVE) the file's edited keys ({ factions, relations }: the
- *                           Story's Factions pane 💾 Save to project, files/rulesToProject.js saveFactionsToProject),
+ *                           Story's Factions pane 💾 Save to the project, files/rulesToProject.js saveFactionsToProject),
  *                           and the file marked as written with them (the browser's copy dropped: nothing more kept)
  *
  * Pure: no three.js, no DOM.

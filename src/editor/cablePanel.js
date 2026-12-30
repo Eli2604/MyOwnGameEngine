@@ -1,5 +1,6 @@
 /**
  * Cable Properties folders in Edit world:
+ *  - Links: the objects its nodes are attached or hooked to (the 🔌 Cable tool links them: WP-CABLEUX).
  *  - Hooks: each path node's hook (anchor, load kg, object, free) and a remove action (FEAT-407).
  *  - All cables (width & profile): edit every cable in the scene in one undo step (FEAT-403).
  * The controls use the shared commands in models/cableCommands.js, so the model, scene file and
@@ -7,13 +8,31 @@
  */
 import { CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
 import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode } from '../models/cableCommands.js';
-import { sceneObjectList, resolveCableSources, cableNodeKind } from '../models/cableSources.js';
+import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject } from '../models/cableSources.js';
+
+/** The names of the objects a cable's nodes are attached or hooked to, in path order, each once. */
+export function cableLinks(scene, ob) {
+  const out = [];
+  for (const s of ob?.cable?.strands ?? [])
+    for (const n of s?.path ?? []) {
+      const ref = n.attach?.object ?? n.source?.object ?? (n.hook?.type === 'object' ? n.hook.object : undefined);
+      if (ref == null) continue;
+      const t = findSceneObject(scene, ref);
+      const name = t ? t.params?.name || t.name || t.type : String(ref);
+      if (!out.includes(name)) out.push(name);
+    }
+  return out;
+}
 
 export function cableFolder(ed, gui, ob, change) {
   const C = ed.ctx;
   const S = C.scene;
   const h = S.world?.h ?? C.sim?.world?.h ?? 0.25;
   const strands = ob.cable?.strands ?? [];
+
+  // ---------------- what it links (the 🔌 Cable tool's attach nodes: WP-CABLEUX) ----------------
+  const linked = cableLinks(S, ob);
+  gui.add({ links: linked.length ? linked.join(' ↔ ') : 'Nothing (anchored points only)' }, 'links').name('Links').disable();
 
   // ---------------- strands of this cable ----------------
   const fStrand = gui.addFolder('Strands');

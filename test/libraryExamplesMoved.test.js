@@ -25,10 +25,13 @@ test('the group presets, the ships\' crews and their seamen, the example stories
   // longer looks, so a normalized agent has no outfit, outfitAmount, chains or ropes; with those defaults put back where
   // ai/agents.js LOOKS had them, every crew and ship's agent is as it was)
   const OLD = { outfit: '#5b6347', outfitAmount: 0, chains: false, ropes: false };
+  // (and FEAT-274 WP-REBASE stage 2, docs/engine/people/clothes-and-kit.md: the seamen's kit, null (a rifleman's, the
+  // gunner's a machine gun) before, is the blank person's with a seaman's knife, IFAK and water; with null put back, as it was)
+  const SEAMAN_KIT = JSON.stringify({ base: 'person', primary: 'none', mags: 0, frag: 0, flash: 0, knife: true, medkit: 'ifak', water: 1 });
   const withOld = (v) => {
     if (Array.isArray(v)) return v.map(withOld);
     if (!v || typeof v !== 'object') return v;
-    const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, withOld(x)]));
+    const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'kit' && x && JSON.stringify(x) === SEAMAN_KIT ? null : withOld(x)]));
     if (!o.looks || typeof o.looks !== 'object' || !('tattoos' in o.looks)) return o;
     const L = { outfit: OLD.outfit, outfitAmount: OLD.outfitAmount };
     let past = false;

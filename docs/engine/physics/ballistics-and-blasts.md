@@ -14,6 +14,18 @@ Every rifle, pistol, machine-gun and carbine round (yours, the soldiers', the he
 range's firing points: `sim/wounds.js shoot`, hitscan) that meets a voxel is decided by the stuff, the
 angle and its speed with a simple physical model, not a dice roll.
 
+- **Each round by its name** (`sim/wounds.js BALLISTICS`: its muzzle speed and energy, from the weapons' rig files'
+  munitions, `ai/gearRigs.js firedMunitions`): the rifle's 5.56 mm (910 m/s, 1750 J), the 5.56 mm carbine's from its short
+  barrel (`carbine`, 880 m/s, 1500 J), the marksman's and the gunner's 7.62 mm, the shotgun's buckshot, the pistol's heavy
+  subsonic 9 mm (330 m/s) and the loadout's compact 9 mm secondary's own round (`secondary`, firearms.rig.json `secondary`,
+  a sidearm rig's munition: a 9 × 19 mm 8 g ball at 400 m/s, 640 J, G1 BC 0.14; WP-SIDEARM). The name is the shot's
+  (`shoot`'s `weapon`, the AI's `ai/soldier.js ARMS` kind, the player's gun): its speed sets its ricochets (the 9 mm
+  glances off steel below ~28°, a rifle round below 22°) and its report and crack (the `shot` event's speed and energy:
+  [physics sounds](../sound/physics-sounds.md#gunfire-rounds-and-what-they-hit); `ai/perception.js LOUDNESS` what the
+  enemy hears, 152 dB for the 9 mm carbine against the rifle's 157), its energy what it does to what it hits, and its
+  name its wound (`sim/wounds.js WEAPONS secondary`; `carbine` has none of its own, a rifle round's). Its flight is
+  `sim/bulletFlight.js ROUNDS` of the same name.
+
 - **The stuff** (`ballisticClass`): steel, metal (aluminium, copper, brass), concrete, stone, brick (and
   plaster), wood, glass, earth, sand, water, flesh, soft. Each has:
   - a critical grazing angle θc at 900 m/s (steel 22°, stone 14°, metal 14°, concrete 12°, brick 9°,

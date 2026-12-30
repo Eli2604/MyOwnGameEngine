@@ -9,6 +9,7 @@ the engine as it is now: what a part does, how to use it, its files and its limi
 |---|---|
 | [humans-and-archetypes.md](humans-and-archetypes.md) | The human agent kind, archetypes (soldier, knight, samurai, magician, kung-fu fighter, civilians), sculpts per role, the operator figure (sculpt, surface, rig, hit zones), the character Rig |
 | [anatomy.md](anatomy.md) | The body inside (bones, muscles, vessels, organs), physiology of wounds, x-ray and echo vision, the anatomy reference |
+| [anatomy-view.md](anatomy-view.md) | The anatomy view: any person as skin, muscles and skeleton (BodyParts3D, fetched locally), fitted and skinned to his rig, the x-ray (WP-ANATOMY) |
 | [body.md](body.md) | Skeleton proportions, muscle, fat and skin, brush sculpting, body design, jiggle, digits and the LOD per joint, what a design does in the simulation |
 | [hair-and-faces.md](hair-and-faces.md) | Grooming (hair, beards, an animal's coat), faces that move (the mouth, tongue and lips, the close eye, teeth sets; the human.html lab), the face sculpt, the one way people are drawn and its ladder (faces that live, skin, goosebumps) |
 | [eyes.md](eyes.md) | The eyes' own life: the pupil by the light and the focus, the eyes converging, a lazy eye, tiredness, the iris by seed, the cornea mirroring the scene, the inner corner |

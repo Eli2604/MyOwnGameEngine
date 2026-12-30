@@ -3,6 +3,7 @@ import { resolveGroom, groomBase, groomAt, CREATURE_REGIONS, PATTERNS } from '..
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, CREATURE_WX, furSelfShadow } from './furShade.js';
 import { FUR_RULES, kindFlows, flowLean } from '../sim/kindGroom.js';
 import { furShellDepth } from './furShadow.js';
+import { coatZones, coatField } from '../sim/coatZones.js';
 
 /**
  * The dogs' and animals' coats from their groom (sim/groom.js; the sculpting tool's phase 3): their
@@ -19,6 +20,8 @@ import { furShellDepth } from './furShadow.js';
  * clumped, flattened, darker, glossier; snow white on the back), the wind and its motion sprung.
  * Its breed's or species' coat is the base (groomBase: each part's length from models/dog.js
  * BREEDS' fur, models/animal.js SPECIES'), so a groom of nothing draws the coat as before.
+ * WP-FURBRUSH (the user's 657): its painted zones over it (sim/coatZones.js: the built-in coat shaved or grown back, zones of
+ * its own with their length, density and colours), at each vertex's rest point; none painted: as before.
  */
 /**
  * The coat's own trace map close up (FEAT-197: sim/coatTrace.js, render/coatTraceFx.js): each vertex its texel
@@ -200,6 +203,7 @@ export function applyCreatureGroom(F, kind, ctx, stored, models, doc = null) {
   // (the way the coat lies by region, WP-FUR: the rules' flow, a kind's own over it; laid on its brushes' comb by the region's lie)
   const flows = kindFlows(ctx?.flow ?? null), FK = FUR_RULES.hide.lean;
   const withPat = Object.values(G.regions).find((r) => r.pattern && r.pattern !== 'none');
+  const Z = coatZones(G.zones);
   const patCol = Object.values(G.regions).find((r) => r.patCol)?.patCol;
   for (const m of F.shells ?? []) {
     const R = m.geometry?.userData?.groomRest;
@@ -213,6 +217,7 @@ export function applyCreatureGroom(F, kind, ctx, stored, models, doc = null) {
       p[1] = R.rest[v * 3 + 1];
       p[2] = R.rest[v * 3 + 2];
       groomAt(G, reg, p, f);
+      if (Z) coatField(Z, p, f);
       const b = base[name]?.len ?? 0;
       A[v * 4] = b > 0 ? f.len / b : 1;
       A[v * 4 + 1] = f.dens;
@@ -281,6 +286,8 @@ export function creatureWeather(F, wet = 0, snow = 0) {
 const _ray = new THREE.Raycaster();
 export function pickCreature(F, origin, direction) {
   _ray.set(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());
+  // (WP-FURBRUSH: a hoofed beast's or the fox's skinned hide, render/beasts.js: its rest point from its bind positions)
+  if (F?.beast) return pickHide(F);
   let best = null;
   for (const m of F.shells ?? []) {
     const R = m.geometry?.userData?.groomRest;
@@ -296,4 +303,21 @@ export function pickCreature(F, origin, direction) {
     best = { distance: h.distance, p: rest, n: nrm.toArray(), world: h.point.toArray(), part: R.part[a], mesh: m };
   }
   return best;
+}
+/** (the ray set) A beast's hide picked: its skin's triangle (the shells' innermost drawn as posed), the point in its bind frame. */
+function pickHide(F) {
+  const m = F.merged?.[0];
+  if (!m?.geometry?.attributes?.position) return null;
+  m.updateMatrixWorld(true);
+  m.skeleton?.update?.();
+  const h = _ray.intersectObject(m, false)[0];
+  if (!h?.face) return null;
+  const { a, b, c } = h.face;
+  const P = m.geometry.attributes.position, N = m.geometry.attributes.normal;
+  const [A, B, C] = [a, b, c].map((i) => m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld));
+  const bc = THREE.Triangle.getBarycoord(h.point, A, B, C, new THREE.Vector3());
+  const at = (X, k) => X.getComponent(a, k) * bc.x + X.getComponent(b, k) * bc.y + X.getComponent(c, k) * bc.z;
+  const rest = [0, 1, 2].map((k) => at(P, k));
+  const nrm = N ? new THREE.Vector3(...[0, 1, 2].map((k) => at(N, k))).normalize().toArray() : [0, 1, 0];
+  return { distance: h.distance, p: rest, n: nrm, world: h.point.toArray(), part: -1, mesh: m };
 }

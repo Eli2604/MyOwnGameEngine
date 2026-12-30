@@ -188,7 +188,8 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
     const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root0);
-    const root = G.regions[r] ? root0 : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
+    // (WP-FURBRUSH: a built-in region's own root darkness, when its zone sets one)
+    const root = G.regions[r] ? rootShade(root0, paintedZones(G, r)?.builtIn?.look?.rootDark) : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
   }
   attrs.aHairA = [A, 4, false];
@@ -318,7 +319,7 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
   if (!R || R.dens <= 0) return null;
   const f = {};
   // (FEAT-418 stage 2b: the scalp's own zone painted: no lock on a patch painted bare, a receding hairline's)
-  const ZS = paintedZones(G, 'scalp'), sg = ZS?.builtIn ? builtInGrow(ZS, () => 1) : null, SG0 = sg ? new Float32Array(P.length / 3).fill(-1) : null;
+  const ZS = paintedZones(G, 'scalp'), sg = ZS?.builtIn?.M ? builtInGrow(ZS, () => 1) : null, SG0 = sg ? new Float32Array(P.length / 3).fill(-1) : null;
   const bare = (i) => (SG0[i] >= 0 ? SG0[i] : (SG0[i] = sg(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])))) < 0.05;
   // the scalp's triangles, by area × where it is long
   const tris = [];
@@ -559,6 +560,8 @@ export function guideField(G, h, style) {
   const r = SG.reach;
   let tw = 0, k = 0, w = 0, ox = 0, oy = 0, oz = 0;
   for (const e of E) {
+    // (WP-BEARDGROOM: the face's edits, tagged with their zone, are the beard's and the brows' cards': hairCards.js)
+    if (e.z) continue;
     const d = Math.hypot(e.at[0] - h[0], e.at[1] - h[1], e.at[2] - h[2]);
     if (d >= r) continue;
     const q = 1 - (d / r) ** 2, wi = q * q;

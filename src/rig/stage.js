@@ -43,7 +43,8 @@ import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { headSculptQuery, readyHead } from './headSculpt.js';
 import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
-import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
+import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
+import { birdFlyer } from './birdFlyer.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -93,6 +94,7 @@ import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/tr
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { addMark, healMarks, HIT_MARKS } from '../sim/hitMarks.js';
 import { hitMarksOn, clearHitMarks } from '../operator/hitMarksFig.js';
+import { pickBind, placeBandage } from '../operator/bandages.js';
 import { BodyDrips } from '../render/bodyDrips.js';
 import { drainTears } from '../operator/faceTears.js';
 import { CreatureSplat } from './creatureSplat.js';
@@ -122,6 +124,9 @@ import { RigBench } from './rigBench.js';
 import { gesture, dragDirection, pickZoneByRay } from './testPhysics.js';
 import { benchPropsStage } from './benchPropsStage.js';
 import { benchPropsWiring } from './benchPropsWire.js';
+import { stageObjects } from './stageObjects.js';
+import { heldKit } from './heldWeapon.js';
+import { setGarmentPull, garmentGrab, garmentDrag, garmentLetGo } from '../operator/garmentWear.js';
 import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
@@ -276,6 +281,9 @@ const CSS = `
 .rigst .clipEdit .ae-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .rigst .clipEdit .ae-row button{width:auto;flex:1 1 auto;padding:3px 6px}
 .rigst .flowEdit .ae-sl{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;align-items:center}
+/* (WP-RIGLAYOUT: the ✏️ Clip pane: his voice beside his emotions only when he has one; the sub navigation's panes' summaries) */
+.rigst .voiceEdit:not(:has(.agVoice)){display:none}
+.rigst .rigSubPane .rspBody>details.clipEdit{border:0;padding:0}
 /* the transport bar: in the middle, between the list and the properties */
 .rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
 @media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
@@ -574,6 +582,11 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <p class="hint">rig/rigParts.js: each part on its pivot, about its axis, within its limits; its clips on the transport (Space, ←, →): pause and move a part or the person to key it there. 💾 Save: the world plays it so (the AI and you getting in and out, the doors).</p>
   </section>
 </aside>
+<!-- (WP-RIGLAYOUT: what the sub navigation's panes and the right pane take from the sections above, kept here while not shown:
+     the clip editor, the flow, the soundtrack, his voice, the cloth and skin switches, the hit read-out) -->
+<div data-id="paneHold" hidden>
+  <details class="clipEdit voiceEdit" data-id="voiceEdit" open><summary class="lab">🎙 His voice (beside his emotions; saved with him)</summary><div data-id="voicePanel"></div></details>
+</div>
 `;
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -702,6 +715,26 @@ export function mountRig(root, opts = {}) {
           // (FEAT-381: its left pane in the outliner, its sub navigation in the top bar's second row)
           left: ED.wbLeft,
           subnav: ED.subnav,
+          // (WP-RIGLAYOUT: the sub navigation's panes in the stage (its styles, its elements found by data-id); the clip
+          // editor with its soundtrack and his voice, and the flow, from paneHold: a person's)
+          paneHost: root,
+          paneBody: (id) => {
+            const node = id === 'clip' ? TR.clipEl : id === 'flow' ? TR.flowEl : null;
+            // (not a person's now: back in paneHold, so the stage still finds it by data-id when he is back)
+            if (!(kind === 'human' || kind === 'squad') || standInFor) return void (node && $('paneHold').append(node)), null;
+            return node ?? null;
+          },
+          // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
+          physicsTools: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
+            return { cloth: LAYOUT_OUT.cloth, skin: LAYOUT_OUT.skin };
+          },
+          hitReadout: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit), null;
+            return [LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit];
+          },
           // (FEAT-381: ＋ New animation, a person's: his clip form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH); made, in the list)
           newAnimation: () => {
             if (!(kind === 'human' || kind === 'squad') || standInFor || !selected) return null;
@@ -1124,7 +1157,7 @@ export function mountRig(root, opts = {}) {
       if (ownBody(this.body)) f.setBody(this.body), (this.d.body = this.body);
       else if (this.body) this.d.body = this.body;
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
-      // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
+      // (the head of real proportions, every figure's only head (FEAT-248, WP-NOSCULPTHEAD): operator/ictHead.js; rig.html?head=<any>: his own copy at once)
       if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
@@ -1420,9 +1453,13 @@ export function mountRig(root, opts = {}) {
       f.setAim(null);
       if (this.pk && !d.dead) this.pkStep(dt);
       else d.p[1] = 0;
+      // (WP-RIGFIX5: the stage's solid objects in his way: out of what he cannot step onto, onto what he can, his feet on it)
+      if (!d.dead) stageObj?.keepOut(this);
       g.position.set(d.p[0], d.p[1], d.p[2]);
       g.rotation.y = d.yaw;
       f.update(dt);
+      // (and his hands laid on what they reach into: operator/handReach.js, next frame's pose)
+      if (!d.dead) stageObj?.hands(this, dt);
       if (this.dropT != null && (this.dropT -= dt) <= 0) {
         this.dropT = null;
         this.detach({ secondary: 'secondary', knife: 'knife', torch: 'torch' }[this.fig.weapon] ?? 'rifle'); // (whatever was in his hands)
@@ -1701,8 +1738,12 @@ export function mountRig(root, opts = {}) {
     recoilChanged();
   }
   let loShown = '';
-  /** His kit: the one put on him, else his role's with the weapon he has. */
-  const currentKit = (e) => e.kit ?? fullKit(e.role ?? 'rifleman', e.loadout === 'torch' ? { primary: 'flamer' } : e.loadout === 'unarmed' ? { primary: 'none' } : KIT_PRIMARY[e.loadout] ? { primary: e.loadout } : {});
+  /**
+   * His kit: the one put on him, else his role's with the weapon he has; its primary the one in his hands (WP-RIGFIX5:
+   * a kit given apart from his loadout, a squad's member's or one the Gear tab's primary changed, named another weapon
+   * than the one he held: rig/heldWeapon.js).
+   */
+  const currentKit = (e) => heldKit(e.kit ?? fullKit(e.role ?? 'rifleman', e.loadout === 'torch' ? { primary: 'flamer' } : e.loadout === 'unarmed' ? { primary: 'none' } : KIT_PRIMARY[e.loadout] ? { primary: e.loadout } : {}), e.loadout, e.fig?.primaryKind);
   function showLoadout(e) {
     if (!loReady) return; // (not before the panel is made)
     attachUi?.refresh(e); // (rig/attachPanel.js)
@@ -1711,6 +1752,9 @@ export function mountRig(root, opts = {}) {
     const key = JSON.stringify([kit, fit, e.role]);
     if (key === loShown) return;
     loShown = key;
+    // (WP-RIGFIX5: the Agent tab's kit sections drawn again with it: they were drawn once, before he was on the stage,
+    // with the agent's kit, and kept showing it while he held another weapon)
+    agentUI?.refreshKit?.();
     if (document.activeElement !== $('loRole')) $('loRole').value = e.role ?? 'rifleman';
     for (const [k, F] of Object.entries(KIT_FIELDS)) {
       const c = loCtl[k];
@@ -1841,7 +1885,9 @@ export function mountRig(root, opts = {}) {
   // eslint-disable-next-line no-var
   var agentOpts = null;
   agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
-    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel') },
+    // (WP-RIGLAYOUT: his voice in the ✏️ Clip pane, beside his emotions and the soundtrack)
+    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel'), voice: $('voicePanel') },
+    openVoice: () => globalThis.__rigWorkbenchPanel?.openPane?.('clip'),
     host: root,
     selected: () => selected,
     // an agent of the library onto the figure, whole (the picker: editor/editor.js rigMenu)
@@ -3547,7 +3593,8 @@ export function mountRig(root, opts = {}) {
     TR.bone = null;
     TR.st?.refresh();
     if (!id) {
-      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }));
+      // (WP-RIGLAYOUT: the soundtrack and his voice in the Clip pane all the same)
+      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }), ...[TR.soundEl, TR.voiceEl].filter(Boolean));
       return;
     }
     const D = draftOf(id);
@@ -3555,8 +3602,12 @@ export function mountRig(root, opts = {}) {
     TR.ui = mountClipEditor(el, {
       get: () => draftOf(id).clip,
       clock: TR.clock,
-      sections: ['keys', 'bones', 'root', 'ik'],
+      // (WP-EMOLANE: 'emotions', his face's emotion keys on a lane of their own beside the bones' keys)
+      sections: ['keys', 'emotions', 'bones', 'root', 'ik'],
       keys: false,
+      // (a click or a drag on a lane: held at that time, as the transport's scrub; a drag let go or a button: one undo step)
+      seek: (u) => trSeek(u),
+      cut: () => trHistFlush(true),
       // (the built-in's own motion under the keys, faint in the curves: ai/customAnims.js sampleBase)
       baseOf: (k, name) => trBaseOf(id, k, name),
       head: D.custom ? ' · a new animation, edited at the frame shown' : ' · built-in: edited as a copy over it, at the frame shown',
@@ -3574,6 +3625,12 @@ export function mountRig(root, opts = {}) {
       },
       setGizmos: (on) => (TR.gizmosOn = on),
       selectBone: (b) => trSelectBone(b),
+      // (WP-RIGLAYOUT, the user: "Soundtrack should be merged with clip"; voice "with emotions": the soundtrack's lane under
+      // the keys, his voice beside his emotions, in the one ✏️ Clip pane)
+      after: (sec, host) => {
+        if (sec === 'keys' && TR.soundEl) host.append(TR.soundEl);
+        if (sec === 'emotions' && TR.voiceEl) host.append(TR.voiceEl);
+      },
     });
   }
   /** The built-in's own motion under clip id's keys (a bone's turns or the root's moves at 49 phases), or null (over the rest pose). */
@@ -3606,23 +3663,29 @@ export function mountRig(root, opts = {}) {
     const n = Object.values(D.clip.bones).reduce((s, x) => s + x.keys.length, 0);
     return `Baked: ${Object.keys(D.clip.bones).length} bones, ${n} keys and the root over the rest pose (Ctrl+Z to undo; Save to keep)`;
   }
-  /** ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save), else downloaded as clips.json. */
+  /**
+   * ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save, POST /__dev/clips). WP-SAVEUNIFORM
+   * (one way to save everywhere, ui/projectSave.js): no dev server, said so, nothing downloaded by itself (the clip
+   * library's ⤓ Export hands the animations over).
+   */
   async function trToProject() {
     const L = projectLibrary(customLibrary());
-    const json = JSON.stringify(L);
     const n = `${Object.keys(L.clips).length} animations, ${Object.keys(L.overrides).length} overrides`;
-    try {
-      const r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
-      if (r.ok) return `Written into the project: src/files/clips.js (${n}): shipped with the game from the next load`;
-    } catch {
-      /* (no dev server's save: downloaded instead) */
-    }
-    try {
-      saveFile(new Blob([json], { type: 'application/json' }), 'clips.json').catch(() => {}); // (ui/saveFile.js)
-    } catch {
-      /* (no download here) */
-    }
-    return `Downloaded clips.json (${n}): put it into the project with “node scripts/clips.mjs merge clips.json”, or run the server with --dev-save and press this again`;
+    const [{ saveToProject }, { NO_DEV_SAVE }] = await Promise.all([import('../ui/projectSave.js'), import('../files/rulesToProject.js')]);
+    const noDev = (m) => Object.assign(new Error(m), { code: NO_DEV_SAVE });
+    const R = await saveToProject(async () => {
+      let r;
+      try {
+        r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(L) });
+      } catch (e) {
+        throw noDev(String(e?.message ?? e));
+      }
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 404 || typeof j.written !== 'string') throw noDev('no /__dev/clips here');
+      if (!r.ok) throw new Error(j.error ?? r.status);
+      return { written: [j.written] };
+    }, { file: 'src/files/clips.js', detail: () => `${n}: shipped with the game from the next load` });
+    return R.out === 'kept' ? `Kept in this browser, not in the project: no dev server writes src/files/clips.js here (run npm run serve -- --dev-save and press this again; or ⤓ Export the library and put it in with “node scripts/clips.mjs merge clips.json”).` : R.msg;
   }
   /** Put the library in use again after a save (keepCustom), the edits not saved still in use here. */
   function trKeep() {
@@ -3729,27 +3792,37 @@ export function mountRig(root, opts = {}) {
     tabsEl.after(host);
     TR.save = mountSaveRow(host, { state: trSaveState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups, bake: trBake, toProject: trToProject });
   }
-  trMountEditor();
-  // the flow's options (which joints have trails, the onion's and the strobe's frames), under the Clips folder
+  // the flow's options (which joints have trails, the onion's and the strobe's frames): the sub navigation's 〰 Flow pane
+  // (WP-RIGLAYOUT: kept in paneHold till that pane takes it: rig/rigWorkbenchPanel.js paneBody)
   {
+    const hold = $('paneHold');
     const det = document.createElement('details');
     det.className = 'clipEdit flowEdit';
     det.dataset.id = 'flowEdit';
+    det.open = true;
     const sum = document.createElement('summary');
     sum.className = 'lab';
     sum.textContent = '〰 The flow of the moves (trails, onion, strobe)';
     det.append(sum);
-    $('clipEdit')?.after(det);
+    hold.append(det);
+    TR.flowEl = det;
     mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
-    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it
+    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it; WP-RIGLAYOUT: a
+    // lane under the clip editor's keys (its after: trMountEditor), his voice beside his emotions
     const sd = document.createElement('details');
     sd.className = 'clipEdit soundEdit';
     sd.dataset.id = 'soundEdit';
+    sd.open = true;
     const ss = document.createElement('summary');
     ss.className = 'lab';
-    ss.textContent = '🔊 Soundtrack (sounds, music)';
+    ss.textContent = '🔊 Soundtrack (sounds, music): its lane under the keys';
     sd.append(ss);
-    det.after(sd);
+    hold.append(sd);
+    TR.soundEl = sd;
+    TR.voiceEl = $('voiceEdit');
+    // (the clip editor, ✏️ Edit the clip: out of the Clips section, the ✏️ Clip pane's)
+    TR.clipEl = $('clipEdit');
+    if (TR.clipEl) hold.append(TR.clipEl);
     TR.st = mountSoundtrack(sd, {
       get: () => (TR.e && TR.id ? draftOf(TR.id).clip : null),
       changed: () => trEditing(),
@@ -3762,6 +3835,7 @@ export function mountRig(root, opts = {}) {
       preview: cuePreview,
     });
   }
+  trMountEditor();
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
@@ -3792,10 +3866,12 @@ export function mountRig(root, opts = {}) {
     };
     return b;
   };
+  // (WP-RIGLAYOUT: Damage on click's second switch and its read-out go to the right pane's 🎯 Hit damage: held by reference)
+  const tgFire2El = $('tgFire2'), lastHitEl = $('lastHit');
   const tgAll = tg('tgAll', (v) => (allMode = v));
   const f1 = tg('tgFire', (v) => {
     fireMode = v;
-    $('tgFire2').setAttribute('aria-pressed', String(v));
+    tgFire2El.setAttribute('aria-pressed', String(v));
   });
   tg('tgFire2', (v) => {
     fireMode = v;
@@ -3803,9 +3879,10 @@ export function mountRig(root, opts = {}) {
   });
   tg('tgPull', (v) => {
     pullOn = v;
-    for (const e of soldiers) e.fig.cloth?.setPull(v);
+    for (const e of soldiers) (e.fig.cloth?.setPull(v), setGarmentPull(e.fig, v));
     if (!v) return;
-    const dressed = soldiers.some((e) => e.fig.cloth?.items?.length);
+    // (WP-RIGFIX5: what he wears of his kit pulled too: the foot soldier's jacket and trousers, over his pattern clothes)
+    const dressed = soldiers.some((e) => e.fig.cloth?.items?.length || e.fig.kitGear?.garments?.length);
     toast(dressed ? '✋ Drag his clothes with the mouse (the view turns again when you let go)' : 'He wears no garments cut by pattern yet: Agent › Looks › 👕 Garments by pattern… (try the Soldier’s set), then pull at them here', dressed ? 3000 : 6000);
   });
   // (WP-HEADCLOTH4, the user's answer 489: the head's skin pulled as a tool, as the cloth is: rig/skinPull.js; the Head tab's too)
@@ -3817,6 +3894,11 @@ export function mountRig(root, opts = {}) {
     const own = soldiers.some((e) => e.fig?.ictOn || e.fig?.ictHead);
     toast(own ? '🤏 Drag on his face to pull his skin; let go and it springs back (the view turns again when you let go)' : 'His head’s skin as cloth needs his realistic (ICT) head close up: come closer, or Agent › Looks', own ? 3000 : 6000);
   }
+  // (WP-RIGLAYOUT: ✋ Pull the cloth and 🤏 Pull the skin in the right pane's 🤚 Physics group, Damage on click's second
+  // switch and its read-out in its 🎯 Hit damage (rig/rigWorkbenchPanel.js physicsTools, hitReadout): out of the Clips and
+  // the hit zones' sections (the left pane), kept in paneHold while the right pane does not show them)
+  const LAYOUT_OUT = { cloth: $('tgPull'), skin: skinTgl, fire2: tgFire2El, lastHit: lastHitEl };
+  $('paneHold').append(...Object.values(LAYOUT_OUT).filter(Boolean));
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -4050,13 +4132,18 @@ export function mountRig(root, opts = {}) {
     if (!pullOn || !people() || ev.button !== 0) return;
     const R = pullRay(ev), o = R.origin.toArray(), d = R.direction.toArray();
     let best = null;
-    for (const e of soldiers) {
-      const C = e.fig.cloth;
-      if (!C?.items?.length || !e.fig.group.visible) continue;
-      const h = C.grab(o, d);
-      if (!h) continue;
+    const take = (C, h) => {
+      if (!h) return;
       if (best && best.h.t <= h.t) C.letGo();
       else (best?.C.letGo(), (best = { C, h }));
+    };
+    for (const e of soldiers) {
+      if (!e.fig.group.visible) continue;
+      const C = e.fig.cloth;
+      if (C?.items?.length) take(C, C.grab(o, d));
+      // (what he wears of his kit, pulled as his pattern clothes are: operator/garmentWear.js; WP-RIGFIX5)
+      const fig = e.fig;
+      if (fig.kitGear?.garments?.length) take({ drag: (p) => garmentDrag(fig, p), letGo: () => garmentLetGo(fig) }, garmentGrab(fig, o, d));
     }
     if (!best) return;
     pull.cloth = best.C;
@@ -4085,11 +4172,14 @@ export function mountRig(root, opts = {}) {
     tool: () => pullOn,
     skinTool: () => skinPullOn,
     garmentNearer: (R, dist) => soldiers.some((e) => {
+      if (!e.fig.group.visible) return false;
+      const o = R.ray.origin.toArray(), d = R.ray.direction.toArray();
       const C = e.fig.cloth;
-      if (!C?.items?.length || !e.fig.group.visible) return false;
-      const h = C.grab(R.ray.origin.toArray(), R.ray.direction.toArray());
+      const h = C?.items?.length ? C.grab(o, d) : null;
       if (h) C.letGo();
-      return !!h && h.t < dist;
+      const g = garmentGrab(e.fig, o, d);
+      if (g) garmentLetGo(e.fig);
+      return (!!h && h.t < dist) || (!!g && g.t < dist);
     }),
   }));
   renderer.domElement.addEventListener('pointerup', (ev) => {
@@ -4144,7 +4234,7 @@ export function mountRig(root, opts = {}) {
     if (fireMode) {
       const dmg = 25 * zone.mult;
       enemy.damage(dmg, zone.k);
-      $('lastHit').textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
+      lastHitEl.textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
       toast(`${zone.label} · ${Math.round(dmg)} dmg`);
     }
   });
@@ -4443,7 +4533,13 @@ export function mountRig(root, opts = {}) {
   var propsStage = null;
   // (WP-BENCHOBJ: the stage's side of the objects' gizmo, his clips and their hands: rig/benchPropsWire.js)
   // eslint-disable-next-line no-var
+  // (WP-RIGFIX5: the force test's object and the bench's objects picked, moved, taken off, and in the men's way: rig/stageObjects.js)
+  // eslint-disable-next-line no-var
+  var stageObj = null;
+  // eslint-disable-next-line no-var
   var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
+  stageObj = stageObjects({ scene, camera, renderer, controls, bench: () => bench, props: () => propsStage, propsWire: () => propsWire, panel: () => globalThis.__rigWorkbenchPanel });
+  globalThis.__rigStageObjects = stageObj;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -4498,6 +4594,22 @@ export function mountRig(root, opts = {}) {
           return null;
         },
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
+        // (FEAT-364 WP-WASH4: a bird of the library flying on the spot blows the stage's ground by its species, its wash
+        // only: rig/birdFlyer.js, rig/rigWash.js)
+        washFlyer: birdFlyer({
+          species: () => standInAgent?.animal?.species,
+          size: () => standInAgent?.animal?.size ?? 1,
+          act: () => birdAirAct(standInAgent, S()?.clip, !!S()?.playing),
+          time: () => S()?.t ?? 0,
+          pos: () => {
+            const r = S()?.root;
+            return r ? [r.position.x, r.position.y + (S()?.tall ?? 0.2), r.position.z] : null;
+          },
+          heading: () => {
+            const y = S()?.root?.rotation.y ?? 0;
+            return [Math.cos(y), 0, -Math.sin(y)];
+          },
+        }),
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {
           const m = standInZones?.group.children.find((c) => c.userData.zone?.k === k && c.visible);
@@ -4709,14 +4821,14 @@ export function mountRig(root, opts = {}) {
       return {
         why: null,
         label: '✎ The clip shown…',
-        title: 'His clip shown, keyed at the frame shown (✏️ Edit the clip, below: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
+        title: 'His clip shown, keyed at the frame shown (the sub navigation\'s ✏️ Clip pane: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
         note: mine.length ? 'his own clips:' : 'his own clips: + New animation (🎬 Clips…) or recorded above',
         clips: mine.map((c) => ({ id: c.id, label: c.label ?? c.name ?? c.id })),
         open: (id) => {
           if (id && customLibrary().clips[id]) return openClipEdit(id) ? '' : 'Select a figure first.';
-          const d = $('clipEdit');
-          if (d) (d.open = true), d.scrollIntoView?.({ block: 'nearest' });
-          return 'His keys: ✏️ Edit the clip, below (the clip shown, at the frame shown).';
+          // (WP-RIGLAYOUT: the clip editor is the sub navigation's ✏️ Clip pane)
+          globalThis.__rigWorkbenchPanel?.openPane?.('clip');
+          return 'His keys: the ✏️ Clip pane (the clip shown, at the frame shown).';
         },
       };
     }
@@ -5014,6 +5126,36 @@ export function mountRig(root, opts = {}) {
       if (SPLAT.drips) SPLAT.drips.update(dt * SPLAT.speed, 800);
     },
   };
+  /**
+   * FEAT-435 (WP-BANDAGE): the bandage editor's 🎯 Click where it goes (rig/bandagePanel.js, in the Agent tab's Looks and the
+   * ▸ Wounds block): the next still click on the person on the stage picks a bind-pose point on him (operator/bandages.js
+   * pickBind); his looks set through the agent panel (kept with him: the autosave).
+   */
+  let bandageArm = null, bandageDown = null;
+  globalThis.__rigBandage = {
+    pick(cb) {
+      bandageArm = typeof cb === 'function' ? cb : null;
+    },
+    place: placeBandage,
+    looks: () => agentUI?.agent?.()?.looks ?? selected?.looks ?? null,
+    setLooks: (patch) => agentUI?.setLooks?.(patch),
+  };
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    if (bandageArm && ev.button === 0) bandageDown = [ev.clientX, ev.clientY];
+  });
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    const d = bandageDown, cb = bandageArm;
+    bandageDown = null;
+    if (!cb || !d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) > 6) return;
+    bandageArm = null;
+    const f = people() ? selected?.fig : null;
+    if (!f) return cb(null);
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    f.group?.updateMatrixWorld(true);
+    cb(pickBind(f, rc));
+  });
   /** The workbench zone under a point of the canvas (px): the nearest to the ray within its size. */
   function benchPick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -5616,7 +5758,12 @@ export function mountRig(root, opts = {}) {
     now += dt;
     for (let i = LATER.length - 1; i >= 0; i--) if (now >= LATER[i].at) LATER.splice(i, 1)[0].fn();
     // (the man on the transport: held where it is, or at its speed)
-    for (const e of soldiers) e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    // (WP-EMOLANE: held on a clip with emotion keys, his face keeps its own time, so a scrub in the emotion lane shows live)
+    const heldFeel = TR.held && !!(TR.id && (TR.drafts[TR.id]?.clip ?? CUSTOM[TR.id] ?? OVERRIDE[TR.id])?.emotions?.length);
+    for (const e of soldiers) {
+      if (e.fig) e.fig.faceHeldDt = e === TR.e && heldFeel ? dt : 0;
+      e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
+    }
     // their lights: the pool's few spot lights (render/flashlights.js)
     flashPool ??= new FlashlightPool(scene);
     flashPool.update(soldiers.map((e) => {
@@ -5642,6 +5789,7 @@ export function mountRig(root, opts = {}) {
     if (A && people()) tick(dt);
     // his clothes: pulled at (✋ Pull the cloth) and moving on while the transport holds his pose (his own update ran with no time)
     if (A && people()) for (const e of soldiers) {
+      setGarmentPull(e.fig, pullOn); // (his kit's worn garments: a kit put on him since)
       const C = e.fig.cloth;
       if (!C) continue;
       C.setPull(pullOn);
@@ -5655,6 +5803,8 @@ export function mountRig(root, opts = {}) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
       ring.visible = !selected.d.dead && people() && !benchShot;
     }
+    // (WP-RIGFIX5: the picked object's gizmo and ✕ kept on it)
+    stageObj?.update();
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);
