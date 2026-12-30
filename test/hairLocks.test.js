@@ -61,7 +61,7 @@ const turnY = (a, c = NECK) => {
 const moved = (x) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
 const env = (x, level = 'chain', style = 'bob') => ({ world: moved(x), wind: [0, 0, 0, 0], style, wet: 0, shelter: 1, level });
 
-test('the rules: the locks in hairStyles.json, their swing in hairSwing.json, the swing\'s reach by the tier (ultra farther, medium and high the 6 m and 20 m reference, low and lowest nearer)', () => {
+test('the rules: the locks in hairStyles.json, their swing in hairSwing.json, the swing\'s reach by the tier (a step a tier: ultra farthest, then high, medium the 6 m and 20 m reference, low and lowest nearer)', () => {
   for (const k of ['links', 'max', 'beardMax', 'bins', 'from', 'minLen', 'minDrop', 'minGuides', 'fringeArc', 'reach', 'band']) assert.ok(LOCKS[k] != null, k);
   for (const c of ['fringe', 'lock', 'knot', 'beard']) assert.ok(LOCKS.classes[c].sim.follow, c);
   assert.ok(LOCKS.colliders.skull && LOCKS.colliders.chin, 'the skull and the chin\'s neck');
@@ -73,8 +73,8 @@ test('the rules: the locks in hairStyles.json, their swing in hairSwing.json, th
   // the tiers
   const reach = Object.fromEntries(['ultra', 'high', 'medium', 'low', 'lowest'].map((t) => [t, swingReach(QUALITY_PRESETS[t].figureLadder.hairSwing)]));
   assert.deepEqual(reach.medium, { chain: 6, sway: 20 }, 'medium: the reference');
-  assert.deepEqual(reach.high, reach.medium, 'high: the reference');
-  assert.ok(reach.ultra.chain > reach.medium.chain && reach.ultra.sway > reach.medium.sway, 'ultra farther');
+  assert.ok(reach.high.chain > reach.medium.chain && reach.high.sway > reach.medium.sway, 'high farther than medium (a visible step a tier)');
+  assert.ok(reach.ultra.chain > reach.high.chain && reach.ultra.sway > reach.high.sway, 'ultra farther than high');
   assert.ok(reach.low.chain < reach.medium.chain && reach.lowest.chain <= reach.low.chain && reach.lowest.sway < reach.low.sway, 'low and lowest nearer');
   assert.deepEqual(swingReach(undefined), swingReach(SWING.lod.steps.default), 'no tier: the default step');
   // the level by the reach
@@ -130,8 +130,8 @@ test('the groups: a guide on the ring is no lock, a short or flat one neither; a
   assert.equal(scalpLockGroups(flat, { centre: [0, 0] }).length, 0, 'lying flat: none');
   const short = front.map((P) => resampleFrom(P, 0, 8).map((p) => [p[0], 1.72 - (1.72 - p[1]) * 0.3, p[2]]));
   assert.equal(scalpLockGroups(short, { centre: [0, 0] }).length, 0, 'shorter than minLen: none');
-  // a side lock
-  const side = [hang(0.1, 0, 1.66, 1.5), hang(0.1, 0.01, 1.66, 1.5)];
+  // a side lock (its tip above the ring's reach: sim.rootY − sim.minDrop)
+  const side = [hang(0.1, 0, 1.66, y0 - SIM.minDrop + 0.01), hang(0.1, 0.01, 1.66, y0 - SIM.minDrop + 0.01)];
   assert.equal(scalpLockGroups(side, { centre: [0, 0] })[0].cls, 'lock');
   assert.equal(resampleFrom(side[0], 0.5, 4).length, 5);
 });

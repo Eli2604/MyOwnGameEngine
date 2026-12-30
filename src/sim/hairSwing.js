@@ -36,7 +36,7 @@ export function swingParams(style, wet = 0, R = RULES) {
 
 /**
  * (WP-HAIRCHAINS) How far the hair swings fully (chain, m) and sways cheaply (sway, m) at a tier: the step of render/quality.js
- * figureLadder.hairSwing (0 lowest .. 3 ultra; none: lod.steps.default) read in lod.steps. No table: lod.chainDist, swayDist.
+ * figureLadder.hairSwing (0 lowest .. 4 ultra; none: lod.steps.default) read in lod.steps. No table: lod.chainDist, swayDist.
  */
 export function swingReach(step, R = RULES) {
   const T = R.lod.steps;

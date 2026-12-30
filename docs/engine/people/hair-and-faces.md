@@ -1114,8 +1114,8 @@ them all. Past that the hair has no swing (the pose alone) and the shader's bend
 
 | tier | step | swings fully within | sways cheaply within |
 |---|---|---|---|
-| ultra | 3 | 9 m | 30 m |
-| high | 2 | 6 m | 20 m |
+| ultra | 4 | 9 m | 30 m |
+| high | 3 | 7.5 m | 25 m |
 | medium | 2 | 6 m | 20 m |
 | low | 1 | 3 m | 12 m |
 | lowest | 0 | none | 8 m |

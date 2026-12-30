@@ -437,9 +437,9 @@ export const TIER_SECTIONS = {
     // feet and a dog's or a small animal's paws are; 2 (medium) the reference, ultra and high farther, low and lowest nearer)
     // (hairSwing: WP-HAIRCHAINS, a step of src/files/rules/hairSwing.json lod.steps: how far his hair (the ring's chains, the locks:
     // a fringe, a bob's sides, a bun, a long beard) swings fully, every link sprung, and how far it sways cheaply, one spring for all
-    // (sim/hairSwing.js swingReach); 2 (medium and high) the reference 6 m and 20 m, ultra farther, low and lowest nearer)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4, hairSwing: 3 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3, hairSwing: 2 },
+    // (sim/hairSwing.js swingReach); 2 (medium) the reference 6 m and 20 m, high 3 and ultra 4 farther, low and lowest nearer: a visible step a tier)
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4, hairSwing: 4 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3, hairSwing: 3 },
     medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 2, close: 2, hairSwing: 2 },
     low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 1, close: 1, hairSwing: 1 },
     lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0, close: 0, hairSwing: 0 },
