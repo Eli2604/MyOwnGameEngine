@@ -121,6 +121,32 @@ JS mirrors: `crease`, `wrinkleMasks(…, vary)`, `wrinkleLines(…, vary)`, `wri
 over a fixed pattern at partial coverage. The coverage is sharpened to its own pixel first (hairCards.json
 `alpha.edge.crisp`); see [hair-and-faces.md](hair-and-faces.md) ("The hairline without speckle").
 
+## Soft hair again, the crow's feet as fine creases (WP-HAIRSOFT)
+
+The lead's shot at 75 and 0.5 m after WP-AGESKIN3 (WebGL): the hairline's speckle gone and the forehead's creases reading
+well (kept), but the short grey hair hard, chunky, opaque white shards with jagged outlines and dark gaps of scalp between
+them, and the crow's feet still a comb: a row of short, parallel, evenly long dark strokes.
+
+**The hair**: see [hair-and-faces.md](hair-and-faces.md) ("Soft strands again"): a card's coverage ramp is at least
+`alpha.edge.crisp.soft` wide, and the cap under short hair is shaded as the hair's roots (`cap.open`).
+
+**The crow's feet** (face.json `wrinkles.fan.old`; operator/faceWrinkles.js `wrinkleMasks`, `WRINKLE_GLSL`; WebGPU
+render/tslFace.js): by the skin's old ramp `kO` (0 at 45 and under, so 20 and 45 are as before), the angle's scale is
+`rays × (1 − kO × (fewer + curve × r))`, r the distance from the eye's corner:
+
+- **fewer** rays (×0.7 at the corner) and **finer** (`sharp` + `old.sharp` × kO: the profile's power 6 → 16);
+- **curving apart**: further out the rays are further apart, so the upper ones bend up towards the temple and the lower
+  ones down onto the cheek (`curve` 1/m);
+- **each its own length**: the noise along a ray slower (`lenF` 160 → `old.lenF` 55 by kO), so a ray's stretch of it
+  differs from its neighbour's: one fades out near the corner, the next reaches far, another starts out from it (a break),
+  and their depths differ. No branching as such (see the limits).
+- **mostly shading**: the colour as every line's (`wrinkles.dark`, slight).
+
+The figure's program has no room to spare (the fragment at 87 874 of 88 000 characters; inlined 161 741 of 162 000), so the
+room was made first without changing what is drawn: the eyes' clearing (`wc`) multiplied once over the lines' sum rather
+than into each mask, the corner's distance (`wr`) and the frown's and procerus's depth fade (`zF`) each worked out once.
+After it: 87 896 and 161 763.
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

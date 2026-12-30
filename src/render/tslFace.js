@@ -518,10 +518,11 @@ export function faceSurface(U, b) {
       const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
         .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp))).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
       // (the crow's feet: rays fanning out from the eye's outer corner, shallower where they reach in under the eye)
-      const wq = vec2(ax.sub(WFA.c[0]), h.y.sub(WFA.c[1]));
-      const qC = atan(wq.y, wq.x).mul(WFA.rays).add(WFA.phase).add(wv).toVar('tsl_qC');
+      // (WP-HAIRSOFT, fan.old by kO: fewer, finer, curving apart as they go out, each ray's length its own; faceWrinkles.js)
+      const wq = vec2(ax.sub(WFA.c[0]), h.y.sub(WFA.c[1])), wr = length(wq), FO = WFA.old;
+      const qC = atan(wq.y, wq.x).mul(WFA.rays).mul(one.sub(kO.mul(wr.mul(FO.curve).add(FO.fewer)))).add(WFA.phase).add(wv).toVar('tsl_qC');
       const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax.add(kO.mul(WO.crowX ?? 0))).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, kO.mul(WO.crowH ?? 0).add(WC.halfH), abs(h.y.sub(WRINKLE_EYE[1]).add(kO.mul(WO.crowDown ?? 0))))))
-        .mul(fold(qC, float(WFA.sharp))).mul(lenOf(qC, length(wq).mul(WFA.lenF))).mul(smoothstep(WFA.r0[0], WFA.r0[1], length(wq))).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(aF(300)).mul(wc);
+        .mul(fold(qC, kO.mul(FO.sharp).add(WFA.sharp))).mul(lenOf(qC, wr.mul(kO.mul(FO.lenF - WFA.lenF).add(WFA.lenF)))).mul(smoothstep(WFA.r0[0], WFA.r0[1], wr)).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(aF(300)).mul(wc);
       const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
       const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
         .mul(smoothstep(WR.y0, WR.y0 + 0.006, h.y)).mul(one.sub(smoothstep(WR.y1 - 0.006, WR.y1, h.y))).mul(smoothstep(0.08, 0.09, h.z))

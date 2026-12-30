@@ -419,6 +419,23 @@ without MSAA, where there is no TAA (before the still dither, which then works o
 showed it more against the skin. A side effect: the mixed hair-and-skin pixels at the hairline now mark the skin SSS's
 mask (render/skinSSS.js, the skin's alpha below 0) as one surface or the other coherently, not pixel by pixel.
 
+**Soft strands again** (WP-HAIRSOFT; `hairCards.json alpha.edge.crisp.soft`, `cap.open`): the lead's shot after it (75 at
+0.5 m, WebGL) had no speckle, but short grey hair read as hard, chunky, opaque white shards with jagged outlines and dark
+gaps of scalp between them. Sharpened whole, every partly covered pixel *inside* a card (where the strands are finer than
+a pixel and the atlas's mips average them) went all in or all out at `mid`. Two changes, both paths
+(hairCardMaterial.js, tslLook.js `hairCardNode`):
+
+- A card's ramp is at least `soft` (0.5) of alpha wide: `clamp((a − mid) / max(fwidth(a) × px, soft) + 0.5, 0, 1)`
+  (`uHcAlpha.z`). Where a strand's own edge is resolved (its alpha changing faster than `soft` a pixel) the ramp is the
+  pixel's, as before; inside a card the coverage stays partly covered (see-through strands), and a faint edge, under
+  `mid − soft / 2` (0.1), is still empty, so the faint strands' speckle stays away. The cap (its broken hairline) and the
+  single strands (flyaways, brows: `aLay.z` 1 and 2) keep the pixel's ramp.
+- **The cap under short hair** was shaded as the innermost layer under a full head of long hair (the self-shadow's layer
+  and strand terms, the indirect × `self.ao`) in the roots' darker colour: a dark hole between short cards. Now its layer
+  (`aLay.x`) is `cap.open.layer` under hair of `open.len[0]` (3 cm) or shorter, none from `open.len[1]` (12 cm), and its
+  colour is drawn from the root towards the tip by `tint` × that share (operator/hairCards.js `capOpen`, `capInto`):
+  the gaps read as the hair's roots. Long hair's cap is as before.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.

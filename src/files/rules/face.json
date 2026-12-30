@@ -80,7 +80,14 @@
       "lenF": 160,
       "under": 0.5,
       "underX": [-0.006, 0.004],
-      "r0": [0.009, 0.014]
+      "r0": [0.009, 0.014],
+      "old": {
+        "_": "WP-HAIRSOFT (the lead's shot after WP-AGESKIN3, 75 at 0.5 m: the crow's feet still a comb, a row of short, parallel, evenly long dark strokes). By the skin's old ramp kO (0 at 45 years and under: 20 and 45 as before; operator/faceWrinkles.js wrinkleMasks, WRINKLE_GLSL; render/tslFace.js): the angle's scale rays × (1 − kO × (fewer + curve × r)), r the distance from the corner (m): fewer rays, and further apart the further out, so they curve apart (the upper ones up, the lower down onto the cheek); sharp: their profile's power + this × kO (finer lines); lenF: the noise along each ray from fan.lenF to this (1/m) by kO, slower, so each ray's stretch of it differs: one ending near the corner, the next reaching far, another starting out from it (a break). Mostly shading: the colour as every line's (wrinkles.dark).",
+        "fewer": 0.3,
+        "curve": 7,
+        "sharp": 10,
+        "lenF": 55
+      }
     },
     "brows": {
       "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down).",
