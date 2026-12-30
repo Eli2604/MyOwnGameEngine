@@ -485,6 +485,12 @@ export const CHECKS = {
     { wp: 'WP-HAIR3', title: 'A bun, two braids, an updo', link: '/faces.html?quality=high&hair=bun&yaw=160&dist=0.7',
       steps: ['`&hair=bun` (low on the back of the head), `&hair=updo&yaw=200` (a high twist), `&hair=braids&yaw=150&dist=1.2` (a plait behind each ear, down the back).', 'Each at `&yaw=40` too; `&n=8&dist=3.5`: women with them among the others.'],
       answer: 'Does each look as named (the bun\'s coil, the plaits\' crossing)?', state: 'waiting' },
+    { wp: 'WP-HAIRSWING', title: 'Hair swinging as they run and jump', link: '/?scene=bodyParade&quality=high',
+      steps: ['Fly close (a few metres) to a woman with long hair, a ponytail or braids while they run on the spot and jump in turn; then any scene with people walking close by (Port City\'s park).', 'Walking it bobs a little with each step; running it swings more; in a jump it lifts off the back and drops back on landing, swinging a few times and settling within about three seconds; a turn swings it out.', 'Never through the head, neck, shoulders or a coat\'s collar; further off (beyond about 6 m) a softer sway of the whole hair, far off none (no pop as you fly away and back).'],
+      answer: 'Does the hair swing as hair does when they walk, run and jump; where does it go through them or look stiff or rubbery?', state: 'waiting' },
+    { wp: 'WP-HAIRSWING', title: 'Hair blown by the wind', link: '/?scene=winterPass&quality=high',
+      steps: ['A scene with a strong wind (winterPass, dunes, or any scene with Edit world\'s weather wind set to 10 m/s): close to a figure with long hair or a ponytail.', 'The hair bends downwind and moves with the gusts; under a hat, a hood or a helmet much less; wet hair (rain) hangs heavier and moves less.', 'Short hair and stubble: at most a slight sway; the long hair never blown through the body.'],
+      answer: 'Does the wind move the hair as it should (direction, gusts, sheltered, wet)?', state: 'waiting' },
   ],
   'FEAT-284': [
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/faces.html?quality=high&dist=1',

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { resolveGroom, hairLod } from '../sim/groom.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
-import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
+import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, FUR_WIND } from '../render/furShade.js';
 import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays } from './hairBuild.js';
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
@@ -12,6 +12,7 @@ import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { HairChainSim, wornColliders, movedCollider, SIM as CHAIN_SIM } from './hairChains.js';
+import { swingLevel, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
@@ -681,12 +682,12 @@ export class HairRig {
    * far), their bones set. Nothing when none is drawn (no bone read, no collider built or moved).
    */
   chainStep(dt, mode) {
-    if (!this.chainRigs?.size) return;
+    if (!this.chainRigs?.size) return (this.swingNow = null);
     let drawn = null;
     for (const m of [this.clump, this.cards])
       if (m && m.visible && m.skeleton !== this.fig.skel)
         for (const R of this.chainRigs.values()) if (R.sim && R.skel === m.skeleton) (drawn ??= new Set()).add(R.skel);
-    if (!drawn) return;
+    if (!drawn) return (this.swingNow = null);
     const md = CHAIN_SIM.modes[mode] ?? 'settle';
     // (far off, every so many frames: sim.every)
     this.chainDt = (this.chainDt ?? 0) + dt;
@@ -698,18 +699,46 @@ export class HairRig {
     const head = this.figSkin('head'), chest = this.figSkin('chest');
     if (!head) return;
     const cols = md === 'rigid' ? [] : this.chainColliders({ chest });
+    // (WP-HAIRSWING: his motion through the world and the wind, by the level of detail: every link close up, one spring for
+    // all on the middle rungs, none far off; sim/hairSwing.js)
+    const env = this.swingEnv(md);
+    this.swingNow = env.level;
     for (const R of this.chainRigs.values()) {
       if (!R.sim || !drawn.has(R.skel)) continue;
       // (from a far pose back near: no inertia carried over)
       if (R.mode !== md && md === 'dyn') R.sim.fresh = true;
       R.mode = md;
-      const M = R.sim.step(step, head, chest, cols, md);
+      const M = R.sim.step(step, head, chest, cols, md, env);
       HAIR_STATS.chainSteps++;
       R.bones.forEach((b, l) => {
         b.matrix.fromArray(M, l * 16);
         b.matrixWorldNeedsUpdate = true;
       });
     }
+  }
+  /**
+   * (WP-HAIRSWING) What swings his hair now: his figure's world matrix, the wind at him (his own, sheltered or gusting where
+   * he is: render/bodyWeatherFx.js windLocal, else the view's FUR_WIND; the same as his cloth's), his style, his hair's
+   * wetness (heavier, stiffer), a hat's, hood's or helmet's shelter, and the swing's level (sim/hairSwing.js swingLevel by
+   * the chains' mode and his distance).
+   */
+  swingEnv(md) {
+    const E = (this.swingE ??= { world: new Float64Array(16), wind: [0, 0, 0, 0], style: null, wet: 0, shelter: 1, level: 'none' });
+    E.level = swingLevel(md, this.distance());
+    if (E.level === 'none') return E;
+    const g = this.fig.group;
+    g.updateWorldMatrix(true, false);
+    E.world.set(g.matrixWorld.elements);
+    const Wd = this.fig.windLocal ?? FUR_WIND.value;
+    E.wind[0] = Wd.x;
+    E.wind[1] = Wd.y;
+    E.wind[2] = Wd.z;
+    E.wind[3] = Wd.w;
+    E.style = this.style;
+    const W = this.fig.mat?.userData?.uWx?.value;
+    E.wet = W ? Math.max(W[0], W[4], W[3] * 0.5) : 0;
+    E.shelter = this.fig.kitGear?.coverHead || this.fig.parts?.helmet?.visible ? SWING.wind.shelter : 1;
+    return E;
   }
   ensureCards() {
     if (this.cards !== null || !this.cardFace) return this.cards;
@@ -1148,7 +1177,9 @@ export class HairRig {
       const k = this.fig.group.getWorldScale(_e).x || 1;
       // (the wind where he stands, when the weather gives him his own: render/bodyWeatherFx.js windLocal)
       const o = this.spring.update(_hp.divideScalar(k), dt, _q, this.fig.windLocal ?? null);
-      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) if (M) (M.userData.hair.uFlow.value.copy(o), (M.userData.hair.uTime.value = this.spring.t));
+      // (WP-HAIRSWING: the cards on swinging chains keep only a share of the shader's bend: the chains carry the rest, kept out of the body)
+      const kc = this.swingNow && this.swingNow !== 'none' ? SWING.flowOnChains : 1;
+      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) if (M) (M.userData.hair.uFlow.value.copy(o).multiplyScalar(M === this.shellMat ? 1 : kc), (M.userData.hair.uTime.value = this.spring.t));
     }
     // the weather: his head's mask (sculptLayers.js skinMasks: head is region 0, the face's lower half
     // (the beard) 1; wet, mud, snow, sweat; a sweating brow damp), the rime (uWxE: sim/bodyWeather.js frost)
@@ -1171,7 +1202,8 @@ export class HairRig {
     const brows = this.browCards?.mesh.visible ? Math.round(this.browCards.mesh.geometry.drawRange.count / this.browCards.B.userData.perCard) : 0;
     const bm = this.beardCards?.mesh, beard = bm?.visible ? Math.round(bm.geometry.drawRange.count / this.beardCards.B.userData.perCard) : 0;
     // (WP-HAIR3: the chains' rigs and how they were stepped last)
-    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode }));
+    // (WP-HAIRSWING: and the swing's level, how many steps it took)
+    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode, swing: R.sim.swingLevel ?? 'none', swingSteps: R.sim.swing?.steps ?? 0 }));
     return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains };
   }
 }

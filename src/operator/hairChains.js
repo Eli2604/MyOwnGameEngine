@@ -1,4 +1,5 @@
 import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
+import { HairSwing, swingParams, SWING } from '../sim/hairSwing.js';
 
 /**
  * Long hair that follows the head (FEAT-289, WP-HAIR3). The hair that hangs below the nape is skinned to a few light chains
@@ -17,7 +18,12 @@ import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
  *   heightSkin(q, B)                      → the cards' old skin by height (head, neck, chest)
  *   chainRest(polys, caps)                → the chains from the guides (figure space polylines) or null (nothing hangs)
  *   chainSkin(q, ch, B)                   → a vertex's skin: the head above the chains' root, the links below
- *   HairChainSim                          → step(dt, headSkin, colliders, mode): the links' bone matrices (figure space)
+ *   HairChainSim                          → step(dt, headSkin, chestSkin, colliders, mode, env): the links' bone matrices (figure space)
+ *
+ * WP-HAIRSWING: env (his figure's world matrix, the wind at him, his style, wet and shelter, the swing's level) swings the
+ * links by his body's motion through the world (a walk's bob, a run, a jump, a turn) and blows them in the wind (sim/hairSwing.js,
+ * hairSwing.json): close up every link sprung, the middle rungs one spring for all, none far off; then kept at their length
+ * and out of the colliders as before. Without env (or level none) the chains are WP-HAIR3's.
  */
 export const SIM = RULES.sim;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -408,8 +414,28 @@ export class HairChainSim {
     const o = (i * (this.ch.N + 1) + j) * 3;
     return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -this.r[o], -this.r[o + 1], -this.r[o + 2], 1];
   }
-  step(dt, head, chest = null, cols = [], mode = 'settle') {
+  /**
+   * (WP-HAIRSWING) The swing's state: env { world (his figure's world matrix, column-major 16), wind ([x, y, z, gust] m/s
+   * world), style, wet (0..1), shelter (× the wind), level ('chain' | 'sway' | 'none': sim/hairSwing.js swingLevel) }. A new
+   * level starts again from the pose.
+   */
+  swingFor(env) {
+    const lv = env?.world && env.level && env.level !== 'none' ? env.level : 'none';
+    if (lv !== this.swingLevel || this.fresh) {
+      this.swingLevel = lv;
+      this.swing = lv === 'chain' ? new HairSwing(this.ch.K * this.ch.N) : lv === 'sway' ? new HairSwing(1) : null;
+      this.sway = [0, 0, 0];
+    }
+    return this.swing;
+  }
+  step(dt, head, chest = null, cols = [], mode = 'settle', env = null) {
     const { K, N } = this.ch, S = this.S, r = this.r, p = this.p, prev = this.prev, T = this.T, pads = this.ch.pads;
+    // (WP-HAIRSWING: the hair swung by his body's motion through the world and blown by the wind, by the level of detail)
+    const sw = this.swingFor(env), hs = Math.min(Math.max(dt, 0), 1 / 20);
+    if (sw) sw.begin(hs, env.world, env.wind, swingParams(env.style, env.wet ?? 0), { shelter: env.shelter ?? 1 });
+    const chainSw = sw && this.swingLevel === 'chain', sway = sw && this.swingLevel === 'sway' ? this.sway : null;
+    const q2 = (this._q2 ??= [0, 0, 0]), Lp = (this._Lp ??= new Float64Array(N + 1));
+    let tipN = 0, tx = 0, ty = 0, tz = 0;
     // (the head's turn against his chest: its twist about the chest's vertical and the swing that is the rest of it; each link
     // turned with the chest and by its shares of those)
     const qc = chest ? matQuat(chest) : [0, 0, 0, 1], qh = qMul(qInv(qc), matQuat(head));
@@ -445,7 +471,7 @@ export class HairChainSim {
           T[a + 2] += (chest[2] * x + chest[6] * y + chest[10] * z + chest[14] - T[a + 2]) * w;
         }
       // (the pose itself kept out of the body: drawn towards a point inside it, the links fought the colliders and jumped)
-      const hit = mode === 'rigid' || !this.ch.chainUsed[i] ? null : nearCols(cols, T, o0, N, this._near);
+      let hit = mode === 'rigid' || !this.ch.chainUsed[i] ? null : nearCols(cols, T, o0, N, this._near);
       if (hit?.length)
         for (let j = 1; j <= N; j++) {
           const a = o0 + j * 3;
@@ -467,6 +493,43 @@ export class HairChainSim {
           for (let m = 0; m < 3; m++) p[a + m] = prev[a + m];
         } else for (let m = 0; m < 3; m++) p[a + m] = prev[a + m] = T[a + m];
       }
+      // (WP-HAIRSWING) the swing: close up each link's free point sprung towards this pose (sim/hairSwing.js), kept no
+      // longer than the pose's link from the link above (the swing turns the chain, it does not stretch it; slack it may
+      // be); the middle rungs one spring for all of his hair, each link moved by its share down the chain (its offset from
+      // the last step: no pass of its own)
+      let swung = false;
+      if (this.ch.chainUsed[i] && (chainSw || sway)) {
+        for (let j = 1; j <= N; j++) {
+          const a = o0 + j * 3;
+          Lp[j] = Math.hypot(p[a] - p[a - 3], p[a + 1] - p[a - 2], p[a + 2] - p[a - 1]);
+        }
+        tipN++;
+        tx += p[o0 + N * 3];
+        ty += p[o0 + N * 3 + 1];
+        tz += p[o0 + N * 3 + 2];
+        for (let j = 1; j <= N; j++) {
+          const a = o0 + j * 3;
+          if (chainSw) {
+            q[0] = p[a];
+            q[1] = p[a + 1];
+            q[2] = p[a + 2];
+            sw.point(i * N + j - 1, q, j / N, i, q2);
+            const ex = q2[0] - p[a - 3], ey = q2[1] - p[a - 2], ez = q2[2] - p[a - 1], le = Math.hypot(ex, ey, ez) || 1e-6;
+            // (never longer than the pose's link; slack down to swing.slack of it: hair bunches up, it does not stretch)
+            const f = le > Lp[j] ? Lp[j] / le : le < Lp[j] * SWING.slack ? (Lp[j] * SWING.slack) / le : 1;
+            p[a] = p[a - 3] + ex * f;
+            p[a + 1] = p[a - 2] + ey * f;
+            p[a + 2] = p[a - 1] + ez * f;
+          } else {
+            const w = lerp(SWING.lod.share, j / N);
+            p[a] += sway[0] * w;
+            p[a + 1] += sway[1] * w;
+            p[a + 2] += sway[2] * w;
+          }
+        }
+        swung = true;
+      }
+      if (swung && mode !== 'rigid') hit = nearCols(cols, p, o0, N, this._near);
       // (the links' lengths kept within sim.stretch either way (drawn back by lenK), then out of the colliders, from the root
       // down: the pose is out of the body already, so a link is never deep in one (a hard length from the link above put it
       // there, either side of an arm's axis by turns, and it jumped from one side to the other))
@@ -479,11 +542,30 @@ export class HairChainSim {
             q[0] = p[b] + ex * f;
             q[1] = p[b + 1] + ey * f;
             q[2] = p[b + 2] + ez * f;
-            pushAll(q, hit, S.pad + (pads?.[i * (N + 1) + j] ?? 0), 2);
+            pushAll(q, hit, S.pad + (pads?.[i * (N + 1) + j] ?? 0), swung ? 4 : 2);
             p[a] = q[0];
             p[a + 1] = q[1];
             p[a + 2] = q[2];
           }
+      // (the swing's free points where the links ended: kept at their length and out of the body, their speed by that)
+      if (swung && chainSw)
+        for (let j = 1; j <= N; j++) {
+          const a = o0 + j * 3;
+          q[0] = p[a];
+          q[1] = p[a + 1];
+          q[2] = p[a + 2];
+          sw.commit(i * N + j - 1, q);
+        }
+    }
+    // (the middle rungs' one spring: towards the mean of the used chains' tips this step, its offset used the next)
+    if (sway && tipN) {
+      q[0] = tx / tipN;
+      q[1] = ty / tipN;
+      q[2] = tz / tipN;
+      // (the target where the pose puts the tips, before the swing: the offset the tip's; each link its share of it)
+      sw.point(0, q, 1, 0, q2);
+      sw.commit(0, q2);
+      for (let m = 0; m < 3; m++) sway[m] = q2[m] - q[m];
     }
     this.fresh = false;
     this.steps++;
