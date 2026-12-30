@@ -646,3 +646,41 @@ object says: its entry's `seat` (public/library/objects/props/city/bench: its se
 through src/files/seats.js); they had stood with their backs to the path and their sitters faced the backs. Each sitter
 gets up when his plan's hour there ends (none was found staying in node, near or far; a person of the world sits only
 while his resident does). `test/portCityLife.test.js`.
+
+## Fire hydrants and speed limit signs (FEAT-412)
+
+The city's streets have fire hydrants along their pavements and speed limit signs at their entries (WP-STREETKIT),
+laid from the streets by `src/world/gen/city/streetKit.js` (`buildStreets` calls `layStreetKit`: `S.hydrants`,
+`S.signs`) by the numbers of `src/files/rules/streetKit.json`, and drawn by `src/render/streetKit.js` (from
+`render/cityProps.js`).
+
+- **One limit a road.** A road kind's limit is `src/files/rules/cityRules.json` `roads.<kind>.limit` (km/h: an
+  avenue 50, a street 30), the one source of it: its layout's speed (m/s, `layout.js speedOfLimit`), its streets'
+  `E.limit` and `E.speed` (that limit's), the number its signs show, the pace its drivers keep to and the limit the
+  police measure a speeder against (`world/life/police.js`). A road of an older baked layout with only a speed reads
+  its limit as that speed in km/h rounded to `signs.step` (`limitOf`).
+- **Drivers keep to it.** A driver's own pace (0.92–1.08 of the road's speed, by its id) is at most
+  1 + `drivers.over` of it (`traffic.js addCar`; 0: none over). A speeder (`police.json speeder.vf`) and the
+  emergency services go over it as before.
+- **Hydrants.** One at a corner of every junction (on its first road by angle with room for it past the crossing: a short stub to the city's edge passed over; on the side toward the next road),
+  `hydrants.fromCorner` m past the crossing; then along each road none further apart than `hydrants.spacing`
+  (90 m), the extra ones taking its sides in turn; `hydrants.kerb` m into the pavement; moved along when against a
+  lamp post (`lampStations`, as cityProps stands the lamps); the kerb bays within `hydrants.noParking` m of one on
+  its side kept clear. A fire engine called (`traffic.js dispatch`) drives to the hydrant nearest the fire within
+  `hydrants.reach` m and stops in the lane beside it (`c.hydrant`, its hose `c.hose` m; the dispatch event says
+  which); with none in reach it stops at the road nearest the fire, as before.
+- **Speed limit signs.** At the start of a road's lane on its right (traffic keeps right), `signs.from` m past its
+  junction's crossing, facing the traffic coming: where the limit changes (another road at the junction has another
+  limit), at the city's open ends and on roads longer than `signs.repeatOver` m (`signs.at` 'change'; 'every': at
+  every junction). Its number is its road's limit, stood on its face digit by digit.
+- **The library objects** (made from numbers by `scripts/bakeStreetKit.mjs`, CC0, two levels each):
+  `props/city/fire-hydrant` (a pillar hydrant: flange, barrel, bonnet, pumper and hose nozzles, caps; its nut, bolts
+  and chains small), `props/city/speed-limit-sign` (post, back, white face, red ring; its clamps small) and
+  `props/city/sign-digits` (0–9 side by side, the strokes `bake.digits.glyphs`).
+- **Detail by distance** (`lod`; no Graphics switch): within `lod.near` m the close level with every piece, within
+  `lod.far` the far level without the small pieces, none beyond; a sign's digits within `lod.digits` m. The rungs
+  are given out again when the eye has moved `lod.step` m.
+- **The editor's road tools**: a terrain's road (the terrain tool's Routes in this terrain) has **Speed limit (km/h; 0: the road's
+  own)** with its traffic: its vehicles' limit (`world/transport/routes/flow.js`).
+
+`test/streetKit.test.js`; the limits in [known limitations](../known-limitations.md#street-kit-feat-412).

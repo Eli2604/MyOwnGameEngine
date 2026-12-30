@@ -12024,6 +12024,39 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/fire-hydrant",
+   "name": "Fire hydrant",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.153Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/speed-limit-sign",
+   "name": "Speed limit sign",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.174Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/city/sign-digits",
+   "name": "Sign digits",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:25:21.239Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }
