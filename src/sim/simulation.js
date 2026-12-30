@@ -113,6 +113,7 @@ import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from './lines.js';
+import { stepAnimalTack } from './animalTack.js';
 import { stepSoftBodies } from './softBodies.js';
 import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
@@ -750,6 +751,7 @@ export class Simulation {
     if (w.dogs?.length || w.animals?.length) stepAnimalLife(this, dt), stepMoods(this, dt); // their days, years and moods: sleep, hunt, graze, the seasons; ears, tails, hackles (sim/animalLife.js)
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
+    if (w.dogs?.length || w.animals?.length) stepAnimalTack(this, dt); // a dog's lead, a horse's reins as lines; a tied one by its post (sim/animalTack.js, FEAT-461)
     if (w.groundProps?.length) stepGroundProps(this, dt); // carts behind their horses, balls kicked, crates pushed and dragged: their traces (sim/groundProps.js, FEAT-258)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
     stepInsects(this, dt); // bees round the flowers and their hive, flies round the herds, the dung and the dead (sim/insects.js)

@@ -68,7 +68,7 @@ import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { subjectOptions, sexOptions } from './pictureSubject.js';
-import { objectLooks, objectCoats } from './objectLooks.js';
+import { objectLooks, objectCoats, objectTack } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -587,6 +587,28 @@ export function mountObjectsPanel(root, o = {}) {
       const row = mk('div', 'row');
       row.title = 'Its coats (its entry’s coats: each a groom preset of its species, edited in the Rig: Groom, Save as species preset): shown here, and placed as the animal in it';
       row.append(mk('span', null, 'Coat'), select(CT.list.map((l) => [l.key, l.label]), D.coat ?? CT.default, (v) => setCoat(v), 'objCoat'));
+      list.append(row);
+    }
+    // (a horse's or a dog's tack, its entry's wears.tack: placed as the animal wearing it, FEAT-461 sim/animalTack.js)
+    const TK = objectTack(E);
+    if (TK) {
+      const row = mk('div', 'row');
+      row.title = 'What it wears when placed (its tack: the 📦 kit/tack objects fitted to it; edited further in the Rig, Gear & loadout)';
+      row.append(mk('span', null, 'Tack'));
+      D.tack = (D.tack ?? []).filter((k) => TK.list.some((t) => t.key === k));
+      for (const t of TK.list) {
+        const l = mk('label', null);
+        const i = document.createElement('input');
+        i.type = 'checkbox';
+        i.checked = D.tack.includes(t.key);
+        i.dataset.tack = t.key;
+        i.addEventListener('change', () => {
+          D.tack = i.checked ? [...D.tack, t.key] : D.tack.filter((k) => k !== t.key);
+          if (active === 'place') draw();
+        });
+        l.append(i, ' ' + t.label);
+        row.append(l);
+      }
       list.append(row);
     }
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
@@ -3634,7 +3656,7 @@ export function mountObjectsPanel(root, o = {}) {
   function drawPlace(to) {
     if (!D.entry) return void need(to);
     const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : D.coat ? objectCoats(D.entry)?.list.find((l) => l.key === D.coat)?.label : null;
-    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
+    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null, D.tack?.length ? D.tack : null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
     to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));

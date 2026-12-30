@@ -11807,6 +11807,76 @@
     "lod2.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/dog-collar",
+   "name": "Dog collar",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.905Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/dog-harness",
+   "name": "Dog harness",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.947Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/dog-leash",
+   "name": "Dog leash (hanging)",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:05.961Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/horse-saddle",
+   "name": "Riding saddle",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:06.560Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/horse-bridle",
+   "name": "Bridle and bit",
+   "rev": 8,
+   "savedAt": "2026-12-30T18:33:11.413Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/horse-reins",
+   "name": "Reins (resting on the neck)",
+   "rev": 4,
+   "savedAt": "2026-12-30T18:32:57.288Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
+  },
+  {
+   "id": "kit/tack/saddlebags",
+   "name": "Saddlebags",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:31:07.034Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
   }
  ]
 }

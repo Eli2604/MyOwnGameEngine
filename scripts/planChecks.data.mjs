@@ -3561,6 +3561,26 @@ export const CHECKS = {
         'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
       answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
   ],
+  // ---- tack on animals (WP-TACK, round 383)
+  'FEAT-461': [
+    { wp: 'WP-TACK', title: 'A dog\'s collar, harness and leash, fitted to its breed', link: '/?mode=rig',
+      steps: ['In the 🦴 Rig make a new agent of kind **Dog** (a husky, then a Labrador); in **Gear & loadout** open **Tack: collar and leash** and tick **Collar** and **Leash**; under Cloth choose **Harness**.',
+        'Close up the collar sits round its neck in its fur with a D-ring, buckle and tag; the harness round its chest and over its back; the leash hangs from the ring. Walk and trot it: they move with the dog.',
+        'Change the breed and the size: the collar and harness fit the new neck and chest (a Labrador\'s thicker, a Malinois\' slimmer).',
+        'Step back past 30 m: the collar and leash go, the harness at 40 m.'],
+      answer: 'Do the collar and harness sit on the dog without floating or sinking deep into the fur? Does the leash look like a leash?', state: 'waiting' },
+    { wp: 'WP-TACK', title: 'A dog on a lead in its handler\'s hand, slipping it, and tied to a post', link: '/?mode=edit',
+      steps: ['In Edit world add a squad with a dog agent wearing collar and leash (👥 Groups, its member the dog); press Play: the leash runs from the collar to its handler\'s left hand and sags and swings as he walks.',
+        'Send the dog off (range or track): past about 2.6 m the hand lets go and the lead trails on the ground; when the dog comes back to heel it is clipped on again.',
+        'Place a **Dog** object with Tack **kit** "collar, leash" and **lead** post: a wooden post in front of it, the leash tied to it; the dog stays within reach of the post.'],
+      answer: 'Does the leash read as held, trailing and tied? Does the dog stay by its post?', state: 'waiting' },
+    { wp: 'WP-TACK', title: 'A horse\'s saddle, bridle, reins and saddlebags; ridden and tied', link: '/?mode=edit',
+      steps: ['Place an **Animal**, species horse, Tack **kit** "saddle, bridle, reins, saddlebags": the saddle with its pad, girth round the barrel, stirrups hanging; the bridle on its head with a bit at its mouth; the reins resting on its neck; saddlebags behind the saddle.',
+        'Walk round it and watch it graze: the tack moves with the head, neck and body; an old scene\'s saddled horse (the Pasture\'s) looks saddled as before.',
+        'Ride it (E by it): the reins run from the bit to above the withers where the rider\'s hands are. Set **lead** post on another horse: a post in front of it, the reins tied to it.',
+        'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
+      answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
+  ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
     { wp: 'WP-FASTEN', title: 'A jacket\'s zip open and shut, a shirt\'s buttons undone', link: '/?mode=rig',

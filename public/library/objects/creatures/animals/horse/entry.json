@@ -5103,6 +5103,11 @@
   "bags": [
    "saddlebags",
    "pack"
+  ],
+  "tack": [
+   "saddle",
+   "bridle",
+   "reins"
   ]
  },
  "groomFlow": {

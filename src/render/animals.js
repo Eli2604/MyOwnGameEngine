@@ -36,6 +36,7 @@ import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
+import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -1575,6 +1576,7 @@ export class AnimalRenderer {
       let F = this.figs.get(a);
       // (its body an object of the library that came in after it was built: built again, with it)
       if (F && a.meshId && !F.fitted && fittedEntry(a)) {
+        dropTack(F);
         this.parent.remove(F.root);
         F.root.traverse((o) => o.skeleton?.dispose());
         this.limp.drop(F);
@@ -1674,6 +1676,8 @@ export class AnimalRenderer {
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
       // (its toes, hooves and wing digits up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
       if (F.digits && !limp) poseAnimalDigits(F, a, eye ? d : null, pdt);
+      // (a horse's saddle, bridle, reins and saddlebags, its kit's: render/animalTack.js, FEAT-461)
+      if (F.beast && !F.fitted && wearTack(F, a)) updateTack(F, a, { rung: lod, dist: d });
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
@@ -1695,6 +1699,7 @@ export class AnimalRenderer {
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
         this.limp.drop(F);
+        dropTack(F); // (its tack's geometries and materials shared: out before the rest is disposed)
         this.parent.remove(F.root);
         F.root.traverse((o) => {
           if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)
