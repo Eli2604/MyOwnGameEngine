@@ -63,6 +63,7 @@ import { reflectedSight, REFLECT_K, REFLECT_RANGE } from './reflect.js';
 import { simRandom } from '../sim/rng.js';
 import { patchOf, patchShow } from '../sim/bubblePatches.js';
 import { agentSight, sightSenses } from '../sim/eyeSight.js';
+import { cropSight } from '../sim/crops.js';
 
 const { hypot, min, max, log10, sqrt, acos } = Math;
 const DEG = Math.PI / 180;
@@ -510,6 +511,8 @@ export function perceive(obs, target, dt, ctx = {}) {
       visible = r.clear;
       trans = r.trans ?? 1;
     } else visible = !!r;
+    // (a crop field between: the standing corn hides what is in it, the more of it the line goes through; sim/crops.js)
+    if (visible && ctx.world?.crops) trans *= cropSight(ctx.world, eye, at);
   }
   // not in plain sight: one bounce off a mirror, polished metal, dark glass, still water (ai/reflect.js);
   // the mirror must be in his field of view, the image is less of him and further off, and it works both ways

@@ -53,7 +53,7 @@ import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
-import { FORESTS } from '../models/vegetation.js';
+import { FORESTS, CROP_FIELDS } from '../models/vegetation.js';
 import { DUNE_DEFAULTS, DUNE_SURFACES } from '../models/dunePaint.js';
 import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } from '../models/swarmPaint.js';
 import { IVY_DEFAULTS, IVY_KINDS } from '../models/ivyPaint.js';
@@ -1582,6 +1582,8 @@ export class TerrainMode {
         const ff = gui.addFolder('Forests (fill the fields below)');
         const names = { needle: '🌲 Needle forest (spruce, fir, pine)', broadleaf: '🌳 Oak and mixed broadleaf', jungle: '🌴 Jungle (giants, palms, lianas, ferns)', bamboo: '🎋 Bamboo grove (clumps of culms)' };
         for (const [k, v] of Object.entries(FORESTS)) ff.add({ go: () => (Object.assign(this.veg, v), this.refresh()) }, 'go').name(names[k] ?? k);
+        // (and the fields beside them, FEAT-473: sim/crops.js)
+        ff.add({ go: () => (Object.assign(this.veg, CROP_FIELDS.corn), this.refresh()) }, 'go').name('🌽 Corn field (maize in rows, broken where it is gone through)');
         for (const k of VEG_KEYS) {
           if (k === 'vegSeed') continue;
           const s = VEG_PARAMS[k];

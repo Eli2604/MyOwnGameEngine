@@ -3948,4 +3948,14 @@ export const CHECKS = {
         'With TRELLIS up, `node scripts/personFromPicture.mjs --shell` on the default pirate picture: the TRELLIS shell itself in his garments (the link: the Rig, to compare with **Pirate (from a picture)**); the movie frames show him turning and walking dressed.'],
       answer: 'Is the dressed shell good enough for the test movie, or should the cloth or the hat sit differently?', state: 'waiting' },
   ],
+  'FEAT-473': [
+    { wp: 'WP-CORNFIELD', title: 'A corn field swaying, parting and breaking along the trail', link: '/?project=cornField&quality=high',
+      steps: ['Open the link: a field of maize ~2.3 m tall in rows on soil, each stalk with its leaves arching out and drooping, ears in husks, a tassel on top; the whole field sways in the wind, gusts rolling across it.',
+        'Watch the guard walk his route across it and the horses wander in: behind them the stalks are snapped at knee to waist height and their tops lie the way they went, paler; the guard\'s trail narrow, a horse\'s wider. They stay broken.',
+        'Walk in yourself (**walk**, `&walk=1`): you slow down, hear the rustle, the stalks round you lean away as you push through and snap where you push hard (creep: they only bend). Walk the same way back and forth a few times: the trail widens and lies flatter.',
+        'Stand a few metres inside the field: the guard loses sight of you; looking straight down your own trail he sees more of you.',
+        'Back off to the field\'s far side and further: the stalks turn to cards and then to a canopy without a line where they change; the trail still shows as a lower lane far off.',
+        'The same with `&gpu=webgpu`, and on a lower tier (`&quality=low`).'],
+      answer: 'Does the corn look like a maize field (its height, leaves, tassels, its sway), and do the trails break and stay as they should (narrow for a man, wider for a horse)? Does it slow and hide you believably?', state: 'waiting' },
+  ],
 };
