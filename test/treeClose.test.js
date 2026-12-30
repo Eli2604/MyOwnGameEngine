@@ -191,7 +191,9 @@ test('the mosses grow over wet days and dry and shrink over dry ones, at the rul
   assert.ok(W.water > 0.8 && W.cover > MOSS.start.cover);
   setBarkMoss(W);
   assert.equal(BARK_U.uBarkMoss.value.x, W.cover);
-  assert.match(BARK_LOOK_GLSL, /uBarkMoss\.x/);
+  // (the world's where a tree has none of its own: WP-TREES3)
+  assert.match(BARK_LOOK_GLSL, /mossCW\.x/);
+  assert.match(BARK_LOOK_GLSL, /: uBarkMoss;/);
   setBarkMoss({ cover: 1, water: 0.5 });
 });
 
