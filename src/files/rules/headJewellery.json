@@ -339,6 +339,14 @@
       ]
     }
   },
+  "layers": {
+    "_": "FEAT-368 (WP-JEWEL3, the user's answer 341: a necklace is mostly worn over the clothes): each piece of a kind here is worn over his clothes or under them (tucked), an entry's '~over' or '~under' (e.g. 'neck-pendant~under', 'wrist-cuff@wristR:silver~over'), else its kind's default (kinds): necklaces, pendants and chains over; a bracelet or an arm band under, so a long sleeve hides it and a short or rolled one (its cover ends before the wrist) shows it. Rings have no layer: always shown, hidden in gloves (bodyPoints.under); the head's pieces neither (a helmet, a mask). Under: hidden where his garments cover it (bodyPoints.under, as before). Over: never hidden by his garments; laid on their outer surface (operator/headJewels.js overLift, sim/headJewellery.js jewelProfile, liftOver): his garments' drapes (bind space, their still vertices, a sheer cloth's not) sampled round the piece's axis (axis: the frame's axis the piece goes round: the neck's y, a wrist's and an arm's z along the limb) in bins bearings, within band m of the piece's own span along it at that bearing (where the cloth's surface crosses it: a shoulder sloping away below a necklace is not in its way) and no farther than reach m out from it; at each bearing the cloth's outer face (the drape's mid-surface plus half its cloth's thickness, sim/clothPattern.js CLOTH_MATERIALS thick or the garment's own) and clear m more; the piece widened about its axis by the most any bearing needs (s, at most max: a cloth farther out, a coat buttoned to the chin over a choker, hides it) and, up to its kind's move.across m, moved along its frame's first axis across (the neck's forward: a necklace lies on the chest in front and on the collar behind) and up to move.along m along its axis (the neck's up: lifted onto the cloth over the shoulders rather than spread), in steps of step m, the least move taken (the widening at its mean radius plus the two moves). sheer: a cloth this open or more (CLOTH_MATERIALS open) lies under nothing. labels: the pickers' words.",
+    "kinds": { "neck": "over", "wrist": "under", "arm": "under" },
+    "axis": { "neck": "y", "wrist": "z", "arm": "z" },
+    "labels": { "": "Its kind's way", "over": "Over the clothes", "under": "Under the clothes (tucked)" },
+    "lift": { "clear": 0.001, "reach": 0.05, "band": 0.003, "max": 1.5, "bins": 24, "sheer": 0.15, "step": 0.002 },
+    "move": { "neck": { "across": 0.02, "along": 0.01 }, "wrist": { "across": 0, "along": 0 }, "arm": { "across": 0, "along": 0 } }
+  },
   "metals": {
     "gold": "Gold",
     "silver": "Silver",

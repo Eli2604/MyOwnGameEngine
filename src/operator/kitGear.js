@@ -15,8 +15,8 @@ import { rigFile } from '../rig/rigFiles.js';
 import { gearRigs } from '../ai/gearRigs.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 import { gripSpec, shaftGrip } from './heldItems.js';
-import { headJewelParts } from './headJewels.js';
-import { isHeadJewel, jewelEntry, JEWEL_METALS, HEAD_JEWELLERY } from '../sim/headJewellery.js';
+import { headJewelParts, layerOf, clothUnder, overLift } from './headJewels.js';
+import { isHeadJewel, jewelEntry, jewelLayer, JEWEL_METALS, JEWEL_LEGACY, HEAD_JEWELLERY } from '../sim/headJewellery.js';
 import { skinCover } from './clothFigure.js';
 import { bareHands } from './handSculpt.js';
 
@@ -990,7 +990,8 @@ export function jewelParts(kinds, metal = null, head = null) {
       out.push(...H);
       continue;
     }
-    const I = kitObject('jewel', k);
+    // (an old kind's object, its layer after it: 'chain~under', FEAT-368 WP-JEWEL3)
+    const kid = jewelEntry(k).id, I = kitObject('jewel', kid);
     if (!I) continue;
     out.objects.push(I.object);
     const W = wornParts(I.object);
@@ -1004,6 +1005,8 @@ export function jewelParts(kinds, metal = null, head = null) {
       m.applyMatrix4(PM ?? fittedMatrix(bone));
       m.castShadow = false;
       m.name = 'jewel';
+      const O = JEWEL_LEGACY[kid], Ly = O ? layerOf(k, O.kind, O.at[0], bone, m, null, true) : null;
+      if (Ly) m.userData.layer = Ly;
       out.push({ bone, mesh: m, object: I.object });
     }
   }
@@ -1061,13 +1064,21 @@ function armPlace(p, s) {
  * smocks, a ring inside a glove. A chain or necklace under his garments' cover of his trunk, a bracelet or armband under a
  * sleeve, a ring on a gloved hand, an ear's piece under a helmet, hood or coif, a face's under a balaclava or a mask. Again
  * when what covers him changes (OperatorFigure.applyLadder, each frame: cheap when it has not).
+ * FEAT-368 (WP-JEWEL3, the user's answer 341: a necklace is mostly worn over the shirt): a necklace, bracelet or arm band
+ * worn over his clothes (its entry's '~over', a necklace's own way: sim/headJewellery.js jewelLayer) is never hidden by
+ * them: laid on his garments' outer surface (operator/headJewels.js overLift), hidden only where it would have to spread
+ * past the rules' most (a coat buttoned over a choker); one worn under them (tucked; a bracelet's and arm band's own way)
+ * hidden where they cover it, as before.
  */
 export function jewelsUnder(fig) {
   const J = fig.jewels;
   if (!J) return;
   const C = skinCover(fig), K = fig.kitGear, bare = bareHands(fig), helm = !!(K?.hidesHair || fig.parts?.helmet?.visible), face = !!K?.hidesFace;
-  if (J.underOf && J.underOf.C === C && J.underOf.bare === bare && J.underOf.helm === helm && J.underOf.face === face) return;
-  J.underOf = { C, bare, helm, face };
+  const Ds = C ? (fig.cloth?.items ?? []).map((it) => it.D) : [];
+  const U = J.underOf;
+  if (U && U.C === C && U.bare === bare && U.helm === helm && U.face === face && U.Ds.length === Ds.length && U.Ds.every((D, i) => D === Ds[i])) return;
+  J.underOf = { C, bare, helm, face, Ds };
+  const over = new Map();
   for (const m of J.userData.parts) {
     let under = false;
     const bone = m.parent === fig.headFrame ? 'headFrame' : m.parent?.name ?? '';
@@ -1080,9 +1091,28 @@ export function jewelsUnder(fig) {
         const t = armPlace(_jp, s);
         under = !!C && t != null && t >= C.arms[0] - UNDER.arm && t <= C.arms[1] + UNDER.arm;
       } else under = !!C && _jp.y >= C.trunk[0] && _jp.y <= C.trunk[1] + UNDER.trunk;
+      // (worn over his clothes: on them, not hidden by them; its piece's meshes laid on them together below)
+      const Ly = m.userData.layer;
+      if (Ly && jewelLayer(Ly.entry) === 'over') {
+        let G = over.get(Ly.key);
+        if (!G) over.set(Ly.key, (G = { Ly, meshes: [] }));
+        G.meshes.push(m);
+        under = false;
+      }
     }
     m.userData.under = under;
     m.visible = J.visible && !under;
+  }
+  if (!over.size) return;
+  const cloth = C ? clothUnder(fig) : [];
+  for (const { Ly, meshes } of over.values()) {
+    const R = overLift(meshes, Ly, cloth);
+    for (const m of meshes) {
+      m.userData.lift = R.s;
+      if (!R.far) continue;
+      m.userData.under = true;
+      m.visible = false;
+    }
   }
 }
 
