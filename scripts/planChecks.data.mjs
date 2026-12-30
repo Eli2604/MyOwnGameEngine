@@ -2748,6 +2748,9 @@ export const CHECKS = {
     { wp: null, title: 'Short hair: shells up to 3 cm, cards from 6 cm, the change between', link: '/human.html?quality=high&head=ict&dist=0.6&hair=short',
       steps: ['Open the link: his short hair drawn as shells (a velvet of layers).', 'In the Rig\'s ✂ Groom tab (or the hair length slider) make it 2 cm, 4 cm, 6 cm and 8 cm: from 6 cm it is drawn as cards that hang; between 3 and 6 cm one turns into the other.', 'Move Thickness on short hair: it should make the hair denser (more hairs per cm²), not each hair thicker.', 'Comb the short hair with the guide brush: 260 guide hairs, a stroke moving the hairs within about 3 cm.'],
       answer: 'Does short hair look right at each length, is the change from shells to cards smooth, does Thickness mean denser, and does combing feel right (not too coarse, not too broad)?', state: 'waiting', note: 'The user\'s questions 549-551 (2026-12-30).' },
+    { wp: null, title: 'How fine a painted hair edge is (3 mm on the head, 8 mm on the body)', link: '/human.html?quality=high&head=ict&dist=0.6',
+      steps: ['Paint a beard line along his jaw and cheek with a small brush, then shave a sharp edge into it.', 'Paint a hair edge on his chest or forearm the same way.'],
+      answer: 'Are the painted edges crisp enough on the head (3 mm steps) and on the body (8 mm steps), or do they look blocky? Where?', state: 'waiting', note: 'The user\'s question 658 (2026-12-30).' },
   ],
   'FEAT-375': [
     { wp: 'WP-EMOTE', title: 'A new emotion made by dragging the face\'s points', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1',
