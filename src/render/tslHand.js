@@ -10,7 +10,7 @@ import RELIEF from '../files/rules/skinRelief.json' with { type: 'json' };
  * GLSL, in TSL, reading the figure material's own uniforms (userData.U.uHd, uNl; the code that sets them is the same on both
  * paths: operator/handSculpt.js handState) and the same rules (hands.json plain, skinRelief.json's live weights).
  *
- *   handSurface({ color, rough, vId, vG }) → { color, rough, h }   on the hands' skin (id 1, region 4): a nail's bed, free edge
+ *   handSurface({ color, rough, vId, vG, p, uv }) → { color, rough, h }   on the hands' skin (id 1, region 4): a nail's bed, free edge
  *                                          and polish; the back of the hand's veins, tendons and knuckles (h: the relief's
  *                                          height, m: render/tslSkin.js bumpNormal puts it on the surface's own normal,
  *                                          surfaceNormalView)
@@ -74,8 +74,9 @@ const FRAMES = HAND_FRAMES.map((H) => ({ ...H, A: (() => {
 /** The hands' skin: a nail's bed, free edge and polish (uNl), the back of the hand's relief (uHd). → { color, rough, h }. */
 export function handSurface(b) {
   // (the nails' marks: the figure's meshes all have them; a stand-in's mesh without them reads none, no warning)
-  const uv = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
-  const p = varying(attribute('position', 'vec3'));
+  // (WP-GPUVARY: the figure's own p and uv where given, not two more varyings of the same attributes)
+  const uv = b.uv ?? Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
+  const p = b.p ?? varying(attribute('position', 'vec3'));
   const on = select(abs(b.vId.sub(1)).lessThan(0.5).and(b.vG.x.greaterThan(3.5)).and(b.vG.x.lessThan(4.5)), float(1), float(0)).toVar();
   const Hd = slice4('uHd'), Vn = slice4('uVn'), sweatL = slice4('uWx', 10), sweatR = slice4('uWx', 11);
   // the back of the hand (the nearer hand's frames): veins, tendons, knuckles, raised by warmth and effort as the GLSL's

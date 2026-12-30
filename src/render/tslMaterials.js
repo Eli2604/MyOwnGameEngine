@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshPhongNodeMaterial, MeshToonNodeMaterial, MeshNormalNodeMaterial, MeshMatcapNodeMaterial, LineBasicNodeMaterial, LineDashedNodeMaterial, PointsNodeMaterial, SpriteNodeMaterial, ShadowNodeMaterial } from 'three/webgpu';
 import {
-  Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry,
+  Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry, normalViewGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
   vertexColor, mod,
@@ -18,7 +18,7 @@ import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites
 import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
-import { bumpNormal, curvNode, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
+import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
 const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode } from './tslBody.js';
 import { handSurface } from './tslHand.js';
@@ -559,7 +559,10 @@ export function terrainSurface(ctx) {
 export function figureSurface(m = null) {
   const vId = varying(attribute('aId', 'float')).setInterpolation('flat');
   const vG = varying(attribute('aG', 'vec2'));
-  const vAO = varying(attribute('aAO', 'float'));
+  // (WP-GPUVARY: a vertex stage has 16 outputs, three's own take 6-8 of them (the TAA's velocity two): the occlusion, the cover
+  // cut's skinned flag (shader.js vSk) and the baked curvature (tslSkin.js curvNode's aCurv) one vec4, figureVaryings)
+  const vPk = figureVaryings();
+  const vAO = vPk.x;
   const vUV = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
   // (the bind pose's point: the ICT head's rest (aRest) where his face moves it, else the position; shader.js vObj; one varying)
   const vObj = Fn((builder) =>
@@ -569,7 +572,7 @@ export function figureSurface(m = null) {
   )();
   const U = (k) => arr4(`userData.U.${k}.value`);
   const hit = refF('userData.U.hit.value');
-  const FP = figureProcedural({ vId, vG, vObj, vUV });
+  const FP = figureProcedural({ vId, vG, vObj, vUV, vSk: vPk.y });
   // (WP-WGPU3E: the body's weather by region, its stains and extras, the tattoos' boxes and the trace chart, one array, one
   // buffer; the figure's own material only: its stand-in's GLSL has neither the weather's masks nor the tattoos by picture.
   // WP-WGPU3F: the ICT head's material too (the same program on WebGL: shader.js makeOperatorHeadMaterial), its face's three
@@ -604,7 +607,8 @@ export function figureSurface(m = null) {
       h = h.add(Wt.h.mul(on));
     }
   } else {
-    if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK });
+    // (its p the bind place, vObj: the body's position, one varying for all of them, WP-GPUVARY)
+    if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK, p: vObj });
     // (WP-GPUMARKS2: the neck's creases as the head turns, operator/neckShade.js: render/tslBody.js neckCreaseNode)
     if (FU?.uFE) {
       const C = neckCreaseNode(U('uFE'), vObj);
@@ -638,7 +642,7 @@ export function figureSurface(m = null) {
       }
     }
     // (FEAT-378: the hands sculpted, render/tslHand.js: the nails' polish, the back of the hand's bones, tendons and veins)
-    const H = FU ? handSurface({ color: col, rough: sr, vId, vG }) : null;
+    const H = FU ? handSurface({ color: col, rough: sr, vId, vG, p: vObj, uv: vUV }) : null;
     if (H) {
       col = H.color;
       sr = H.rough;
@@ -661,7 +665,7 @@ export function figureSurface(m = null) {
     }
   }
   // (what shader.js lays over the surface after it: the painted hair line, the tattoo, the mud)
-  const wx = WX && { W: WX, tr: traceLookups(FU0.uTr), on: arr4('userData.U.uTrOn.value'), tatN: refF('userData.U.tatN.value'), tatTex: FU0.tatTex, up: normalWorldGeometry.y };
+  const wx = WX && { W: WX, tr: traceLookups(FU0.uTr), on: arr4('userData.U.uTrOn.value'), tatN: refF('userData.U.tatN.value'), tatTex: FU0.tatTex, up: upOf() };
   pre.push([property('vec3', 'tsl_after'), FP.after(col, sr, wx)]);
   // the relief (shader.js: normal = bumpN(sh × 1.4); the red's by the bones', veins' and tendons' alone, RED_H)
   const N0 = surfaceNormalView();
@@ -676,9 +680,28 @@ export function figureSurface(m = null) {
     sheen: FP.sheen,
     skin: skinK,
     mask: FP.mask,
+    curv: vPk.zw,
     pre,
   };
 }
+
+/**
+ * (WP-GPUVARY) The figure's packed varying: x his occlusion (aAO), y the cover cut's flag (shader.js vSk: 1 on a skinned mesh
+ * whose skinWeight.y is not the hung kit's -1), zw the baked curvature and thinness (aCurv: tslSkin.js curvNode; 0 without it).
+ * One vec4 for what were three outputs (a vec4 of skinWeight among them): his program's vertex stage under WebGPU's 16 outputs
+ * (docs/engine/rendering/renderer-core.md "16 vertex outputs", test/gpuVaryings.test.js).
+ */
+function figureVaryings() {
+  return Fn((builder) => {
+    const G = builder.geometry;
+    const ao = attribute('aAO', 'float');
+    const sk = G?.hasAttribute?.('skinWeight') ? select(attribute('skinWeight', 'vec4').y.lessThan(-0.5), float(0), float(1)) : float(0);
+    const cv = G?.hasAttribute?.('aCurv') ? attribute('aCurv', 'vec2') : vec2(0);
+    return varying(vec4(ao, sk, cv));
+  })();
+}
+/** (WP-GPUVARY) The surface's world up from the view normal's varying (shader.js wxSurf's transformDirectionByInverseViewMatrix(vNormal).y), not one more varying (three's normalWorldGeometry). */
+const upOf = () => normalize(vec4(normalViewGeometry, 0).mul(cameraViewMatrix).xyz).y;
 
 /**
  * operator/clothFigure.js clothMaterial ('clothFigure:157'): the garment's holes, print, fabric (the scan or the weave, the
@@ -820,7 +843,7 @@ export function nodeMaterialFor(m, env = {}) {
     if (!n.isMeshPhysicalNodeMaterial) delete f.sheen;
     // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
     const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
-    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, curvNode()], [aoP, f.ao]] });
+    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao]] });
     // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js)
     withMouthLight(n);
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
