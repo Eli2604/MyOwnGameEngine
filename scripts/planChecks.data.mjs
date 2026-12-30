@@ -3273,6 +3273,15 @@ export const CHECKS = {
         'Add &stagegpu=webgpu to the address and check the same: the column, the framing, the coat close up and its eyes and nose.',
         'Head: one size fits all: the man, framed as before.'],
       answer: 'Is the top left clear at every width? Is the dog framed as you want, head and body? Does its coat read as fur close up, with its eyes and nose clear, on WebGL and WebGPU?', state: 'waiting' },
+    // ---- animal fur that reads as fur up close (WP-FURCLOSE2, round 360)
+    { wp: 'WP-FURCLOSE2', title: 'Animal fur up close: soft strands, no square mosaic, a soft fringe of hairs along the outline', link: '/human.html?head=dog',
+      steps: ['Open the link (npm run dev). Focus on: head (about 1.1 m). The coat: fine strands, soft at their edges, lit along their way with a soft sheen, darker down at their roots; no mosaic of square cells, no dither speckle sweeping over it.',
+        'Look at its outline against the background (the top of its head, its ears, its neck): a soft fringe of hairs standing out of it, not a stair-stepped edge of layers.',
+        'Zoom in with the wheel to about 0.6 m: each strand a tapering hair ending in a point, still soft. Zoom out (Focus on: body, about 3 m): the coat as before (fine grain, no fringe), nothing popping as you pass 1.5 to 2.5 m.',
+        'controls › Hair: change its coat\'s colour: the fringe follows it.',
+        'Add &stagegpu=webgpu: the same strands and fringe (their edges may be a little grainier there).',
+        'In the game (or Edit world), walk close to a cat and a horse (within 2 m): the same soft strands and fringe on them.'],
+      answer: 'Does the dog\'s coat read as fur up close, with a soft outline, at 0.6 m and 1.1 m, and as before at 3 m? A cat and a horse close up too? On WebGL and WebGPU?', state: 'waiting' },
   ],
   'FEAT-447': [
     { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',

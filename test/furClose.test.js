@@ -19,7 +19,7 @@ test('the rules: the close rung within far, its cells finer, its strands inside 
   assert.equal(FUR_CLOSE, C);
   assert.ok(C.near > 0 && C.far > C.near, 'near before far');
   assert.ok(C.px[1] > C.px[0] && C.px[0] > 0);
-  assert.ok(C.fine > 1, 'finer than the far cells');
+  assert.ok(C.fine > 1 && Number.isInteger(C.fine), 'finer than the far cells, nesting in them (WP-FURCLOSE2)');
   // (the ball about its jittered point stays inside its cell: no straight cut edge)
   assert.ok(C.r + C.jitter / 2 <= 0.5, `r ${C.r} + jitter/2 ${C.jitter / 2}`);
   assert.ok(C.taper > 0.5 && C.taper < 1, 'a point at its tip, not nothing');
@@ -34,10 +34,12 @@ test('the GLSL: the close cut wraps the old one, which stays as it was far off',
   const far = 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;';
   const s = furCloseGlsl('gP', '220.0', 'vShell', 'q', 'len', far);
   assert.ok(s.includes(far), 'the far cut kept');
-  assert.match(s, /fcNear\(length\(vViewPosition\), gl_FragCoord\.xy, fcPx\)/);
-  assert.match(s, /fcStrand\(gP, 220\.0, vShell, q, len\)/);
-  assert.match(FUR_CLOSE_GLSL, /float fcStrand\(vec3 gP, float D, float s, out vec3 q, out float len\)/);
-  assert.ok(FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.near)) && FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.taper)));
+  // (WP-FURCLOSE2: the rung by the old cell's hash, not a pixel's dither; the strand's coverage)
+  assert.match(s, /smoothstep\(1\.6, 2\.6, length\(vViewPosition\)\) > fcH\(fcQ0 \+ 7\.7\)/);
+  assert.match(s, /fcStrand\(gP, fcS, fcFine \? fcPf : fcPf \/ 2\.0, vShell, q, len\)/);
+  assert.match(FUR_CLOSE_GLSL, /float fcStrand\(vec3 gP, float S, float w, float s, out vec3 q, out float len\)/);
+  // (fur.json's numbers in the text: the rung's near in the cut (WP-FURCLOSE2), the taper in the strand)
+  assert.ok(s.includes(String(FUR_CLOSE.near)) && FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.taper)));
   // (each shell coat uses it and keeps its old cut text: the far goldens unchanged)
   const dogs = read('src/render/dogs.js'), animals = read('src/render/animals.js'), beasts = read('src/render/beasts.js');
   for (const [name, src] of [['dogs', dogs], ['animals', animals], ['beasts', beasts]]) {

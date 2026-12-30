@@ -434,6 +434,8 @@ export const shadowOr = (colour, shadow) => Fn((builder) => (builder.material?.i
  */
 export const shellCastOn = uniform(0).onObjectUpdate(({ object }) => (object?.customDepthMaterial ? 1 : 0));
 const FUR_SHADOW = FUR_RULES.shadow;
+/** (WP-FURCLOSE2) the coat cards' and fins' strands: rules fur.json fringe. */
+const FRINGE = FUR_RULES.fringe;
 /**
  * (WP-COATSHADOW) render/furShadow.js furShellDepth's opacity, for the shadow pass's colour node: the skin whole; a shell past
  * it (shell 0 .. 1 how far out) dithered at fur.json shadow.opacity × (1 − shell)^shadow.fade; where the object does not
@@ -732,18 +734,49 @@ export function coatCardNode(m, n, strands) {
     If(float(CARDS.coatOpacity).lessThanEqual(cardIgn(screenCoordinate.xy)), () => Discard());
     return vec4(0, 0, 0, 1);
   })();
+  // (WP-FURCLOSE2: the strand's way on the screen and how far along it, for its highlight)
+  const pT = property('vec3', 'tsl_ccT'), pAlong = property('float', 'tsl_ccAlong');
   const colour = Fn(() => {
-    const { sid, along } = strandCut();
+    // (WP-FURCLOSE2: soft strands, render/coatCards.js's: the derivatives first, its coverage across by its width over the
+    // pixel and along to its tip, cut against a still dither (no MSAA on this path); a fin only at the outline and close up)
+    const sx = vCu.x.mul(strands);
+    const wx = max(fwidth(sx), FRINGE.soft).toVar('tsl_ccWx');
+    const wy = max(fwidth(vCu.y), 1e-4).toVar('tsl_ccWy');
+    pT.assign(normalize(dFdx(positionView).mul(dFdx(vCu.y)).add(dFdy(positionView).mul(dFdy(vCu.y))).add(vec3(1e-7))));
+    const sid = floor(sx);
+    const sl = cH(sid.add(vCu.z.mul(97))).mul(0.45).add(0.55);
+    const along = vCu.y.div(sl);
+    const shw = float(1).sub(along).mul(0.42).add(0.05);
+    const a0 = clamp(shw.sub(abs(fract(sx).sub(0.5))).div(wx).add(0.5), 0.0, 1.0).mul(clamp(sl.sub(vCu.y).div(wy).add(0.5), 0.0, 1.0));
+    const sil = float(1).sub(abs(dot(surfaceNormalView(), normalize(positionView))));
+    const fin = smoothstep(FRINGE.sil[0], FRINGE.sil[1], sil).mul(float(1).sub(smoothstep(FRINGE.near, FRINGE.far, length(positionView))));
+    const a = select(vCu.z.greaterThan(1.5), a0.mul(fin), a0);
+    If(a.lessThanEqual(cardIgn(screenCoordinate.xy)), () => Discard());
+    pAlong.assign(clamp(along, 0.0, 1.0));
     let c = materialColor.rgb.mul(vc.rgb);
     const nP = cN(vCP.mul(2.4).add(3.1)).mul(0.72).add(cN(vCP.mul(7.5).add(1.7)).mul(0.28));
     const holstein = mix(c, patch, smoothstep(0.5, 0.53, nP));
     const dapple = mix(c.mul(1.1), c.mul(0.68), smoothstep(0.28, 0.55, cW(vCP.mul(10))));
     c = select(pattern.greaterThan(1.5), dapple, select(pattern.greaterThan(0.5), holstein, c));
-    c = c.mul(along.mul(0.38).add(0.62)).mul(cH(sid.mul(7.3).add(vCu.z.mul(31))).mul(0.2).add(0.9));
+    c = c.mul(pAlong.mul(1 - FRINGE.ao).add(FRINGE.ao)).mul(cH(sid.mul(7.3).add(vCu.z.mul(31))).mul(0.2).add(0.9));
     return vec4(c, 1);
   })();
   n.colorNode = shadowOr(colour, shadowOpacity);
-  return withProbes(n);
+  n.alphaToCoverage = false;
+  // the light: three's (the probes, the caustics), and (WP-FURCLOSE2) two lobes along the strand, rules fur.json fringe.kk
+  const KK = FRINGE.kk;
+  return litWith(n, {
+    probe: true,
+    direct: (d, b, base) => {
+      const { lightDirection: L, lightColor: Lc, reflectedLight } = d;
+      const t1 = dot(pT, normalize(L.add(positionViewDirection)));
+      const sn = max(sqrt(max(0.0, float(1).sub(t1.mul(t1)))), 1e-6);
+      const nl = clamp(dot(surfaceNormalView(), L).mul(0.5).add(0.5), 0.0, 1.0);
+      const spec = vec3(pow(sn, KK[0]).mul(KK[1])).add(diffuseColor.rgb.mul(pow(sn, KK[0] * 0.35).mul(KK[2])));
+      reflectedLight.directSpecular.addAssign(Lc.mul(nl).mul(spec).mul(pAlong.mul(0.65).add(0.35)));
+      return causticDirect(d, b, base);
+    },
+  });
 }
 
 /* ------------------------------------------------------------------- the eye ------------------------------------------------------------------- */

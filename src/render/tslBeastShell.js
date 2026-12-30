@@ -8,6 +8,7 @@ import { surfaceNormalView, litWith, shadowOr, shellShadow, shellCastPosition } 
 import { causticDirect } from './tslCaustics.js';
 import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
 import { furCloseTsl } from './tslFur.js';
+import { cutOut } from './tslGroom.js';
 
 /**
  * The hoofed beasts' and the fox's hide shells on the WebGPU path (WP-BEASTSHELL, AAA-10; docs/engine/creatures/fur.md
@@ -222,7 +223,8 @@ export function beastShellNode(m, n) {
       });
     // (each strand its own shade; darker at the root; the groom's tip over its root)
     const coarse = float(1).sub(fine);
-    c.mulAssign(mix(fh(q.add(3.7)).mul(HS.strand[1]).add(HS.strand[0]), HS.strand[2], fine));
+    // (WP-FURCLOSE2: the close rung's own shade and root occlusion, render/tslFur.js furCloseTsl)
+    c.mulAssign(mix(FC.vary(fh(q.add(3.7))).mul(HS.strand[1]).add(HS.strand[0]), HS.strand[2], fine).mul(FC.ao));
     c.mulAssign(float(1).sub(float(HS.root[0]).mul(float(1).sub(vShell)).mul(step(HS.root[1], vHair.x)).mul(coarse)));
     c.mulAssign(mix(1.0, vTip, vShell.mul(coarse)));
     const rough = materialRoughness.toVar('tsl_bsR');
@@ -231,6 +233,8 @@ export function beastShellNode(m, n) {
     return vec4(c, 1);
   })();
   n.colorNode = shadowOr(colour, shellShadow(vShell));
+  // (WP-FURCLOSE2: an opaque cut-out on this path: no MSAA, no alpha to coverage)
+  cutOut(n);
   n.normalNode = pN;
   n.roughnessNode = pRough;
   // the light: three's (the sheen, the probes, the caustics); each directional light's diffuse by the coat's own shade

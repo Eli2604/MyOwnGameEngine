@@ -11,8 +11,11 @@
  *   creatureMood(face, body)    → the mood (sim/animalLife.js moodStep's fields) for a facial and a body expression
  *   coatOf(hex)                 → { back, body, belly, mask } linear rgb: the coat from one colour (rules creature.coat)
  *   labCreature({ scene })      → { show(on) (→ Promise: built the first time), get shown, face(id), body(id), coat(hex),
- *                                 eyes(hex), focus(v) (its head's world point into v), framing(focus, camera), update(t, dt),
- *                                 state() }
+ *                                 eyes(hex), focus(v) (its head's world point into v), framing(focus, camera), update(t, dt,
+ *                                 eye) (eye: the camera's world position: its fur's shells and fringe by its distance), state() }
+ * WP-FURCLOSE2: its coat's fringe (render/coatCards.js buildPartFins: fins along its outline, close up) built with it, their
+ * colours with the coat's; its shells between the far rungs' within fur.json close.shells.near of the eye, its fins hidden
+ * past fringe.far (render/furClose.js shellsAt).
  *   frameBounds(box, camera, o)  → { centre, dist }: the camera's distance from the box's centre at which the box takes o.fill
  *                                 of the view's height or width (the tighter), plus its half depth (WP-HUMANLABFIX)
  */
@@ -46,7 +49,9 @@ export function frameBounds(box, camera, { fill = 0.6 } = {}) {
 }
 
 export function labCreature({ scene }) {
-  let F = null, D = null, building = null, on = false, faceId = 'calm', bodyId = 'still';
+  let F = null, D = null, CC = null, FC = null, building = null, on = false, faceId = 'calm', bodyId = 'still';
+  const recolour = () => CC?.recolourPartFins(F);
+  const _e = new THREE.Vector3();
   const d = { anim: 'stand', speed: 0, p: [0, 0, 0], seed: CREATURE.seed, mood: creatureMood() };
   const L = { mood: true, twitch: true, hackles: true, face: true };
   const build = async () => {
@@ -54,6 +59,10 @@ export function labCreature({ scene }) {
     await D.dogFigureReady();
     F = D.buildDog(CREATURE.breed, 1);
     if (!F) throw new Error('the dog\'s figure was not read');
+    // (WP-FURCLOSE2: its coat's fringe along its outline close up, its parts' own fins)
+    CC ??= await import('../render/coatCards.js');
+    FC ??= await import('../render/furClose.js');
+    CC.buildPartFins(F, CREATURE.seed ?? 1);
     F.root.position.fromArray(CREATURE.at);
     F.root.rotation.y = (CREATURE.yaw * Math.PI) / 180;
     // (its eyes' own material, so their colour is this dog's)
@@ -91,6 +100,8 @@ export function labCreature({ scene }) {
         U.uBelly.value.setRGB(...C.belly);
         U.uMask.value.setRGB(...C.mask);
       }
+      // (its fringe's fins in the coat's colours too, WP-FURCLOSE2)
+      if (F) recolour();
       return C;
     },
     eyes(hex) {
@@ -114,10 +125,14 @@ export function labCreature({ scene }) {
       const H = F?.head ?? F?.neck ?? F?.root;
       return H ? H.getWorldPosition(v) : v;
     },
-    update(t, dt) {
+    update(t, dt, eye = null) {
       if (!on || !F) return;
       D.poseDog(F, d, t, dt);
       D.poseDogMood(F, d, t, L);
+      // (WP-FURCLOSE2: its shells between the far rungs' and its fringe by its head's distance from the eye)
+      const dist = eye ? api.focus(_e).distanceTo(eye) : null;
+      F.root.traverse((o) => o.isInstancedMesh && o.geometry?.attributes?.aFurK && FC.setShellCount(o, FC.shellsAt(D.DOG_SHELLS, dist)));
+      CC.setCoatFins(F, dist == null || dist < CC.FRINGE.far);
     },
     state: () => ({ shown: on && !!F, face: faceId, body: bodyId, mood: { ...d.mood } }),
   };

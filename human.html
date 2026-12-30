@@ -1732,7 +1732,7 @@ function tick() {
   bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   for (const f of lab.figs) f.mh?.update();
   headCloth.update(dt);
-  creature.update(performance.now() / 1000, dt);
+  creature.update(performance.now() / 1000, dt, camera.position);
   frame();
   anatomy.update(camera);
   renderer.render(scene, camera);
