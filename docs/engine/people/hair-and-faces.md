@@ -602,7 +602,15 @@ woman with a ponytail or long hair running and jumping in `?scene=bodyParade`, w
 a windy scene (`?scene=winterPass`).
 
 **Left**: the hair above the nape (a fringe, the bob's sides, a bun or an updo: no chains) moves by the shader's bend
-alone; no hair-to-hair collision between the chains; faces.html has no `&wind=` (the page is being renamed).
+alone; no hair-to-hair collision between the chains.
+
+**On human.html** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust 0..1>]]` sets the view's wind
+(render/furShade.js `setFurWind`, the `FUR_WIND` the swing reads where no weather gives him his own `windLocal`), e.g.
+`human.html?quality=high&hair=long&wind=6&yaw=60&dist=0.9`. The heading is the way it blows, degrees about his up: 0 from
+his face to his back, 90 (the default) from his right to his left, across the view, 180 from behind; the gust as the
+weather's (0..1). The defaults, the slider's top (20 m/s) and its step are src/files/rules/humanPose.json `wind`
+(ui/humanPose.js `windOf`, `windVector`). The controls tab's **Wind** slider and its heading slider set it live
+(`faceLab.wind(speed, heading, gust)`). Tests: test/humanPose.test.js.
 
 **Files:** `src/sim/hairSwing.js`, `src/files/rules/hairSwing.json`, `src/operator/hairChains.js` (`swingFor`, `step`),
 `src/operator/hairGroom.js` (`swingEnv`, `chainStep`, the cards' `uFlow`). **Tests:** test/hairSwing.test.js.
@@ -2179,6 +2187,12 @@ the choice, and with people (`&person=1` or `n` > 1) the choice's sex draws them
 head preset is read before the figures are made, the dog's object before the first frame, so a bench shot has them.
 ↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`, `sculpted`).
 **Tests:** test/humanPage.test.js.
+
+**Wind and the arms** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust>]]` blows his hair on its chains
+([the swing's wind](#hair-that-swings-and-blows-in-the-wind-wp-hairswing)); `&arm=raise|raiseL|raiseR|down` holds his
+arms in a pose within the joints' ranges, for the wet skin's rivulets ([body: the rivulets](body.md#wet-skin)).
+Both are in the controls tab (the Wind slider, the arm buttons) and on `faceLab` (`wind`, `arm`); human.html's usage
+text says them as it says `&neck=yaw,pitch,roll`.
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 

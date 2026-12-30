@@ -1,0 +1,11 @@
+{
+  "_": "human.html's wind and arm poses (WP-HUMANPOSE, round 315, FEAT-289; ui/humanPose.js windOf, armOf, armIK; the controls tab's Wind slider and Arms buttons). wind: &wind=<speed m/s>[,<heading deg>[,<gust 0..1>]] the view's wind (render/furShade.js FUR_WIND: what the hair swing reads, sim/hairSwing.js via operator/hairGroom.js swingEnv, and the shader's bend); heading the way it blows, about his up: 0 from his face to his back, 90 from his right to his left (across the view), 180 from behind, 270 from his left; heading and gust the defaults when not given; max the slider's top and the most the query takes (m/s); step the slider's step. arms: each pose's hands (L, R: one side only for raiseL, raiseR) put by the climbers' IK within the human joint ranges (operator/rig.js setIKPose { limits: true }: operator/jointLimits.js hingeIK, the ranges of public/examples/rigs/human.rig.json's ragdoll joints and the rig's joint tuning). hand: the hand's target from its shoulder in his own frame (out: to its own side, up, fwd: ahead of him), in his arm's length (shoulder to elbow to wrist); elbow: the way the elbow points (out, up, fwd; a direction). raise: the upper arm out to the side about level and the forearm up, the hand over the elbow (a raised forearm's water runs towards the elbow: WP-RIVULETS); down: hanging at his side, nearly straight. aliases: other names the query takes.",
+  "wind": { "heading": 90, "gust": 0.5, "max": 20, "step": 0.5 },
+  "arms": {
+    "raise": { "sides": ["L", "R"], "label": "🙌 Raise both", "hand": { "out": 0.6, "up": 0.55, "fwd": 0.1 }, "elbow": { "out": 1, "up": -0.5, "fwd": -0.2 } },
+    "raiseL": { "sides": ["L"], "label": "Raise left", "hand": { "out": 0.6, "up": 0.55, "fwd": 0.1 }, "elbow": { "out": 1, "up": -0.5, "fwd": -0.2 } },
+    "raiseR": { "sides": ["R"], "label": "Raise right", "hand": { "out": 0.6, "up": 0.55, "fwd": 0.1 }, "elbow": { "out": 1, "up": -0.5, "fwd": -0.2 } },
+    "down": { "sides": ["L", "R"], "label": "Arms down", "hand": { "out": 0.15, "up": -0.93, "fwd": 0.08 }, "elbow": { "out": 0.3, "up": 0, "fwd": -1 } }
+  },
+  "aliases": { "up": "raise", "raised": "raise", "left": "raiseL", "right": "raiseR", "hang": "down" }
+}

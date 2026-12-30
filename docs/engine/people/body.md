@@ -504,6 +504,16 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
 - human.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
   (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
   `&dress=gym` the body shows.
+- human.html `&arm=raise|raiseL|raiseR|down` (WP-HUMANPOSE, round 315; the controls tab's arm buttons,
+  `faceLab.arm(id)`, null the clip's arms): his arms held so the rivulets' way can be seen, e.g.
+  `human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise`: the upper arms out about
+  level and the forearms up (the hands over the elbows), so the forearms' water runs towards the elbows; `raiseL`,
+  `raiseR` one arm (the other the clip's); `down` both hanging nearly straight, the water to the fingers. Each hand is
+  put by the climbers' IK within the human joint ranges (operator/rig.js `setIKPose({ hands, elbow, limits: true })`:
+  operator/jointLimits.js `hingeIK`, the elbow bent about its own hinge within its range, the shoulder's swing and twist
+  within the ragdoll's joints of human.rig.json widened by its `joint.shoulder` tuning); the targets from his shoulders
+  in his arm's length (src/files/rules/humanPose.json `arms`; ui/humanPose.js `armIK`), set again each frame so a turned
+  figure keeps the pose. Tests: test/humanPose.test.js (each pose within the ranges, the forearm's slope).
 
 **Tests:** test/bodySculpt2.test.js: the amounts by sex, age and growth; the growth saved with the body, the Rig's
 slider and human.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
