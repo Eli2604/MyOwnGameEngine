@@ -41,17 +41,17 @@ import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
 
 const FR = (k, t) => materialReference(`userData.furU.${k}.value`, t);
 const FU = (k, t) => materialReference(`userData.featherU.${k}.value`, t);
-// furGroom.js gH / dogs.js and animals.js fh: the 3-D hash
-const fh = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
+// furGroom.js gH / dogs.js and animals.js fh: the 3-D hash (fh, vn, worley, lum, upOf shared with render/tslBeastShell.js)
+export const fh = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 // furGroom.js gN / animals.js vn: value noise
-const vn = (p) => {
+export const vn = (p) => {
   const i = floor(p), f0 = fract(p);
   const f = f0.mul(f0).mul(f0.mul(-2).add(3));
   const h = (a, b, c) => fh(i.add(vec3(a, b, c)));
   return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y), mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y), f.z);
 };
 // animals.js worley: the nearest of the 27 cells' jittered points
-const worley = (p) => {
+export const worley = (p) => {
   const i = floor(p), f = fract(p);
   let d = float(1);
   for (let x = -1; x <= 1; x++)
@@ -65,9 +65,9 @@ const worley = (p) => {
 };
 /** GLSL's smoothstep with its edges reversed (e0 > e1), as 1 − smoothstep(e1, e0, x): the same curve, defined in WGSL. */
 const rsmooth = (e0, e1, x) => float(1).sub(smoothstep(e1, e0, x));
-const lum = (c) => dot(c, vec3(0.3, 0.59, 0.11));
+export const lum = (c) => dot(c, vec3(0.3, 0.59, 0.11));
 /** The world's up of the geometry's own normal (unflipped: the GLSL's vFurUp from transformedNormal, vNormal). */
-const upOf = () => normalize(cameraWorldMatrix.mul(vec4(normalViewGeometry, 0)).xyz).y;
+export const upOf = () => normalize(cameraWorldMatrix.mul(vec4(normalViewGeometry, 0)).xyz).y;
 
 /* --------------------------------------------------------------- the fur shells --------------------------------------------------------------- */
 
@@ -79,11 +79,13 @@ export const FUR_KINDS = { dog: { droop: 0.35, density: 220 }, animal: { droop: 
 
 /**
  * The coat's trace map at the vertex (furGroom.js COAT_VERTEX): its texel aCtUv in the map (uCt, swapped by
- * render/coatTraceFx.js; nearest as the map is, so each tap is the cell's own value). → { A: vCtA, B: vCtB } (zero off).
+ * render/coatTraceFx.js; nearest as the map is, so each tap is the cell's own value). key: the material's userData holding
+ * uCt and uCtOn ('furU' the merged fur's; 'coatU' a near hoofed beast's own copy of its hide, render/tslBeastShell.js).
+ * → { A: vCtA, B: vCtB } (zero off).
  */
-function coatTrace() {
-  const U = FR('uCtOn', 'vec4');
-  const holder = (m) => m.userData.furU.uCt;
+export function coatTrace(key = 'furU') {
+  const U = materialReference(`userData.${key}.uCtOn.value`, 'vec4');
+  const holder = (m) => m.userData[key]?.uCt;
   const on = step(0.5, U.x);
   const q = attribute('aCtUv', 'vec2').add(0.5).div(U.y);
   const taps = [];

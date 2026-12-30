@@ -1,0 +1,191 @@
+import {
+  Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, materialColor, materialRoughness, vertexColor,
+  positionLocal, positionGeometry, normalGeometry, positionView, cameraWorldMatrix, frontFacing, mix, smoothstep, clamp, floor, fract, dot,
+  normalize, abs, sin, sign, step, select, dFdx, dFdy, fwidth, length, cross,
+} from 'three/tsl';
+import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import { surfaceNormalView, litWith } from './tslLook.js';
+import { causticDirect } from './tslCaustics.js';
+import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
+
+/**
+ * The hoofed beasts' and the fox's hide shells on the WebGPU path (WP-BEASTSHELL, AAA-10; docs/engine/creatures/fur.md
+ * "The hide's shells on WebGPU"; gpuPath.json `ported` 'beasts:1257' tsl:beast). Until now drawn there as three's plain
+ * node material of their kind (their colour, no strands). It mirrors render/beasts.js hideMaterial's GLSL patch and reads
+ * the same uniforms and attributes, so the code that drives them (the season and the weather, CREATURE_WX; the sway's
+ * time; the coat's map, render/coatTraceFx.js; an animal's own groom, render/beasts.js setBeastGroom) is the same on both:
+ *
+ *   beastShellNode(m, n)   on n (three's node version of the hide's MeshPhysicalMaterial, its sheen kept):
+ *     vertex    each instance one shell out along the normal and the coat's flow by aShell (rules fur.json hide.lean), its
+ *               length the hide's own hair × its kind's groom (aKindG.x, the winter coat longer: uCoatWx.z), hanging, a
+ *               long hair's sway (uTime); before skinning, as begin_vertex. The coat's map read at the vertex (a near
+ *               one's own copy: userData.coatU's uCt, uCtOn; tslFur.js coatTrace) where the material has one.
+ *     fragment  the bump (the muscle's swell, the coat's lie, an elephant's creases; uBump) on the surface's own normal
+ *               (tslLook.js surfaceNormalView: never normalView); the strands cut out of each shell (uDensity, uCurl, a
+ *               mane's and long hair's cells drawn down, finer than a pixel no outer shells), thinned by the groom's
+ *               density (aKindG.y); the colour by vertex, a Holstein's patches (uPatch), a dapple grey's dapples, an
+ *               elephant's creases; each strand its shade, the root darker, the groom's tip (aKindG.z); the season and
+ *               the weather (furShade.js coatWeather: wet darker and smoother, snow facing up) and the map's look
+ *               (furGroom.js coatLook: stain, mud, sand, wet, snow).
+ *     light     three's (the sheen, the probes, the caustics), each directional light's diffuse by the coat's own shade
+ *               (furShade.js furSelfShadow with the contact at the root: by that light's own direction).
+ *
+ * The groom: the hide reads what the GLSL reads of it (sim/kindGroom.js hideGroom: each region's length, density and tip,
+ * its lie on the flow; an animal's own fields over its kind's by setBeastGroom's own attributes). A region's clump, curl,
+ * pattern and patCol are drawn by the coat cards (tsl:coat), not by the hide's shells, on either path. The wet highlight's
+ * cap (fur.json wet) is the lobes' (tslGroom.js furWeather): the hide has no lobes on either path, its wet is the
+ * roughness's (0.3) and the darkening. Numbers: fur.json hideShell (the GLSL reads them too), the pattern's shapes as the GLSL.
+ * Its own shadow shape: as the other fur shells', three's shadow pass draws it undisplaced (furShadow.js not ported).
+ */
+
+const HS = FUR_RULES.hideShell;
+const SH = FUR_RULES.shadow;
+const LEAN = FUR_RULES.hide.lean;
+const UR = (k, t) => materialReference(`userData.U.${k}.value`, t);
+/** GLSL's `1 − smoothstep(0, e, x)` (the creases' and lines' profile). */
+const notS = (e, x) => float(1).sub(smoothstep(0.0, e, x));
+
+/** What the node port reads (the test): the uniforms by userData.U, the attributes, the coat map's holder. */
+export const BEAST_SHELL_READS = {
+  uniforms: ['uPatch', 'uPattern', 'uDensity', 'uCurl', 'uBump', 'uTime', 'uCoatWx'],
+  attributes: ['aShell', 'aHair', 'aKindG', 'aKindF'],
+  coat: ['uCt', 'uCtOn'],
+};
+
+/** render/beasts.js hideMaterial's patch ('beasts:1257') on n. */
+export function beastShellNode(m, n) {
+  const hasCt = !!m.userData?.coatU?.uCtOn;
+  const aShell = attribute('aShell', 'float'), aHair = attribute('aHair', 'vec3'), aKindG = attribute('aKindG', 'vec4'), aKindF = attribute('aKindF', 'vec3');
+  const pos = positionGeometry, nrm = normalGeometry;
+  const cw = UR('uCoatWx', 'vec3'), time = UR('uTime', 'float');
+  // BEAST_HAIR_OFFSET, BEAST_HAIR_DROOP and the sway (beasts.js): before skinning, as begin_vertex
+  const hairL = aHair.x.mul(aKindG.x).mul(clamp(cw.z, 0.0, 1.0).mul(HS.winter).add(1));
+  const out = nrm.add(aKindF.mul(LEAN)).mul(aShell).mul(hairL);
+  const droop = aShell.mul(aShell).mul(hairL).mul(aHair.z.mul(HS.droop[1]).add(HS.droop[0]));
+  const sway = aShell.mul(aHair.z).mul(aHair.x).mul(HS.sway.k).mul(sin(time.mul(HS.sway.speed).add(pos.z.mul(HS.sway.z)).add(pos.y.mul(HS.sway.y))));
+  const disp = out.add(vec3(sway, droop.negate(), 0));
+  const baseSetup = n.setupPosition.bind(n);
+  n.setupPosition = (builder) => {
+    positionLocal.addAssign(disp);
+    return baseSetup(builder);
+  };
+  // (the varyings packed: WebGPU's inter-stage variables are 16; vFP and vShell, vHair and the groom's density, the tip)
+  const vA = varying(vec4(pos, aShell));
+  const vB = varying(vec4(aHair, aKindG.y));
+  const vTip = varying(aKindG.z);
+  let ct = null, vCtA = null, vCtB = null, ctOn = float(0);
+  if (hasCt) {
+    ct = coatTrace('coatU');
+    vCtA = varying(ct.A);
+    vCtB = varying(ct.B);
+    ctOn = materialReference('userData.coatU.uCtOn.value', 'vec4').x;
+    ct.follow(m);
+  }
+  const vFP = vA.xyz, vShell = vA.w, vHair = vB.xyz, dens = vB.w;
+  // (its colour by vertex taken in here, before the pattern, as the GLSL's diffuseColor has it)
+  const vc = m.vertexColors ? vertexColor() : vec4(1);
+  n.vertexColors = false;
+  // what the colour's function hands the normal, the roughness and the light
+  const pN = property('vec3', 'tsl_bsN'), pRough = property('float', 'tsl_bsRough'), pCover = property('float', 'tsl_bsCover');
+  n.colorNode = Fn(() => {
+    // the derivatives first, in uniform control flow (before any discard or branch on a varying)
+    const pattern = UR('uPattern', 'float'), D = UR('uDensity', 'float'), curl = UR('uCurl', 'float');
+    const fp = float(0).toVar('tsl_bsFp');
+    fp.assign(length(fwidth(vFP)));
+    const AA = (f) => float(1).sub(smoothstep(0.2, 0.6, fp.mul(f)));
+    // the bump: a height over the surface (the muscle's swell, the coat's lie, veins on a sleek coat; an elephant's creases)
+    const h = float(0).toVar('tsl_bsH');
+    If(pattern.greaterThan(2.5), () => {
+      const n1 = abs(vn(vFP.mul(16)).sub(0.5)), n2 = abs(vn(vFP.mul(vec3(9, 60, 9))).sub(0.5));
+      h.assign(notS(0.05, n1).mul(-0.004).mul(AA(160)).sub(notS(0.03, n2).mul(0.003).mul(AA(1000))).add(vn(vFP.mul(50)).mul(0.0015).mul(AA(50))));
+    }).Else(() => {
+      const lie = notS(0.04, abs(vn(vFP.mul(vec3(7, 2.5, 7))).sub(0.5))).mul(0.0009).mul(step(vHair.x, 0.0065)).mul(AA(90));
+      h.assign(vn(vFP.mul(5)).mul(0.0016).mul(AA(5)).add(vn(vFP.mul(vec3(40, 140, 40))).mul(0.0012).mul(AA(140))).add(lie));
+    });
+    h.mulAssign(UR('uBump', 'float').mul(float(1).sub(vShell)));
+    // (beasts.js bumpN on the surface's own normal, turned to the side seen)
+    const sn = surfaceNormalView();
+    const sx = dFdx(positionView), sy = dFdy(positionView);
+    const dH = vec2(dFdx(h), dFdy(h)).mul(HS.bump);
+    const r1 = cross(sy, sn), r2 = cross(sn, sx);
+    const det = dot(sx, r1).mul(select(frontFacing, float(1), float(-1)));
+    const g = sign(det).mul(r1.mul(dH.x).add(r2.mul(dH.y)));
+    pN.assign(normalize(sn.mul(abs(det)).sub(g)));
+    // the strands: a cell of the surface a strand (a mane's, a long hair's drawn out downwards)
+    const cp0 = vFP.mul(D);
+    const cp = select(vHair.z.greaterThan(HS.stretch.mane[0]), cp0.mul(vec3(1, HS.stretch.mane[1], 1)), select(vHair.z.greaterThan(HS.stretch.long[0]), cp0.mul(vec3(1, HS.stretch.long[1], 1)), cp0));
+    const fine = float(0).toVar('tsl_bsFine');
+    fine.assign(smoothstep(HS.fine[0], HS.fine[1], length(fwidth(cp))));
+    const q = floor(cp);
+    const len = select(curl.greaterThan(0), fh(q).mul(vn(vFP.mul(curl)).mul(0.95).add(0.3)), fh(q));
+    // past the first shell only where it is long enough; finer than a pixel the outer shells go; the groom's density
+    const on = vShell.greaterThan(0.01);
+    If(on.and(len.lessThan(vShell.mul(HS.cut[0]).add(HS.cut[1])).or(vShell.greaterThan(float(1.05).sub(fine))).or(fh(q.add(9.1)).greaterThan(dens))), () => Discard());
+    pCover.assign(float(1).sub(fine));
+    const c = materialColor.rgb.mul(vc.rgb).toVar('tsl_bsC');
+    If(pattern.greaterThan(2.5), () => {
+      // an elephant's hide: a net of creases, deeper and across the legs and the trunk
+      const n1 = abs(vn(vFP.mul(16)).sub(0.5)), n2 = abs(vn(vFP.mul(vec3(9, 60, 9))).sub(0.5));
+      const crease = float(1).sub(smoothstep(0.0, 0.05, n1).mul(0.5)).sub(notS(0.03, n2).mul(0.35));
+      c.mulAssign(mix(crease.mul(0.28).add(0.72).add(vn(vFP.mul(90)).mul(0.08)), 0.86, smoothstep(0.2, 0.6, fp.mul(400))));
+    })
+      .ElseIf(pattern.greaterThan(0.5).and(pattern.lessThan(1.5)), () => {
+        // a Holstein's patches: big, ragged at their edges
+        const nP = vn(vFP.mul(2.4).add(3.1)).mul(0.72).add(vn(vFP.mul(7.5).add(1.7)).mul(0.28));
+        c.assign(mix(c, UR('uPatch', 'color'), smoothstep(0.5, 0.53, nP).mul(vHair.y)));
+      })
+      .ElseIf(pattern.greaterThan(1.5), () => {
+        // a dapple grey: pale rounds in a darker net
+        c.assign(mix(c.mul(1.1), c.mul(0.68), smoothstep(0.28, 0.55, worley(vFP.mul(10))).mul(vHair.y)));
+      });
+    // (each strand its own shade; darker at the root; the groom's tip over its root)
+    const coarse = float(1).sub(fine);
+    c.mulAssign(mix(fh(q.add(3.7)).mul(HS.strand[1]).add(HS.strand[0]), HS.strand[2], fine));
+    c.mulAssign(float(1).sub(float(HS.root[0]).mul(float(1).sub(vShell)).mul(step(HS.root[1], vHair.x)).mul(coarse)));
+    c.mulAssign(mix(1.0, vTip, vShell.mul(coarse)));
+    // furShade.js coatWeather (off where its own map draws its wet and snow): the season, wet darker and smoother, snow facing up
+    const rough = materialRoughness.toVar('tsl_bsR');
+    const cwW = clamp(cw.x, 0.0, 1.0).mul(float(1).sub(ctOn)), cwS = clamp(cw.y, 0.0, 1.0).mul(float(1).sub(ctOn));
+    c.assign(mix(c, vec3(lum(c)).mul(0.92), clamp(cw.z, 0.0, 1.0).mul(0.35)));
+    c.mulAssign(float(1).sub(cwW.mul(0.45)));
+    rough.assign(mix(rough, 0.3, cwW.mul(0.7)));
+    const up = normalize(cameraWorldMatrix.mul(vec4(pN, 0)).xyz).y;
+    const SNOW = vec3(0.9, 0.92, 0.95);
+    c.assign(mix(c, SNOW, cwS.mul(smoothstep(0.2, 0.7, up)).mul(smoothstep(0.2, 0.9, vShell.add(0.3)))));
+    if (hasCt) {
+      // furGroom.js coatLook: the map's stain, mud (dark wet, pale and caked dry), sand, wet darker and smoother, snow lying
+      const k = step(0.5, ctOn);
+      const ctW = clamp(vCtA.x, 0.0, 1.0);
+      let c1 = mix(c, mix(c.mul(vCtB.rgb).mul(2.6), vCtB.rgb, 0.45), clamp(vCtA.w, 0.0, 1.0));
+      const ctH = fract(sin(dot(floor(vFP.mul(400)), vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
+      c1 = mix(c1, mix(vec3(0.16, 0.11, 0.07), vec3(0.44, 0.36, 0.26).mul(ctH.mul(0.3).add(0.8)), clamp(float(1).sub(ctW.mul(2)), 0.0, 1.0)), clamp(vCtA.y.mul(1.4), 0.0, 1.0));
+      c1 = mix(c1, vec3(0.74, 0.66, 0.5), step(float(1).sub(vCtA.z.mul(0.7)), ctH).mul(0.85));
+      c1 = c1.mul(float(1).sub(ctW.mul(0.45)));
+      c1 = mix(c1, SNOW, clamp(vCtB.w.mul(1.3), 0.0, 1.0).mul(smoothstep(-0.1, 0.4, up)));
+      c.assign(mix(c, c1, k));
+      rough.assign(mix(rough, mix(rough, 0.3, ctW.mul(0.7)), k));
+    }
+    pRough.assign(rough);
+    return vec4(c, 1);
+  })();
+  n.normalNode = pN;
+  n.roughnessNode = pRough;
+  // the light: three's (the sheen, the probes, the caustics); each directional light's diffuse by the coat's own shade
+  // (furShade.js furSelfShadow(vShell, cover, contact): the far side's strands darker, the skin at the root darker)
+  const shade = (L) => {
+    const o = clamp(vShell, 0.0, 1.0);
+    const k = mix(SH.self, 1.0, clamp(o.add(0.5).add(dot(pN, L).mul(0.5)), 0.0, 1.0)).mul(mix(SH.contact, 1.0, o));
+    return mix(1.0, k, clamp(pCover, 0.0, 1.0));
+  };
+  return litWith(n, {
+    probe: true,
+    direct: (d, b, base) => {
+      const { lightDirection: L, reflectedLight } = d;
+      const dd0 = vec3(0).toVar();
+      dd0.assign(reflectedLight.directDiffuse);
+      const r = causticDirect(d, b, base);
+      reflectedLight.directDiffuse.assign(dd0.add(reflectedLight.directDiffuse.sub(dd0).mul(shade(L))));
+      return r;
+    },
+  });
+}
