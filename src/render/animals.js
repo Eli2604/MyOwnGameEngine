@@ -35,6 +35,7 @@ import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
+import { BeastLimp } from './beastLimp.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
@@ -1489,6 +1490,8 @@ export class AnimalRenderer {
     this.feathers = new FeatherRenderer(this.group);
     // the furred ones' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
     this.coatCards = new CoatCardRung(COAT_RULES.share.animals);
+    // a beast killed in play going limp: its ragdoll from its rig file, its bones following it, frozen at rest (render/beastLimp.js, WP-BEASTLIMP)
+    this.limp = new BeastLimp();
   }
   /** The scene ready once its animals' bodies of parts are in (render/sceneReady.js: a page fetches them). */
   filesReady(world) {
@@ -1511,6 +1514,7 @@ export class AnimalRenderer {
   update(world, time, dt, eye = null, sim = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
+    if (!this.limp.world || this.limp.of$ !== world) this.limp.setWorld(world);
     const furred = [];
     // (the bodies read from files: every species of the world's asked for at once, render/beasts.js)
     if (A.length !== this.asked) {
@@ -1525,6 +1529,7 @@ export class AnimalRenderer {
       if (F && a.meshId && !F.fitted && fittedEntry(a)) {
         this.parent.remove(F.root);
         F.root.traverse((o) => o.skeleton?.dispose());
+        this.limp.drop(F);
         this.figs.delete(a);
         F = null;
       }
@@ -1542,6 +1547,8 @@ export class AnimalRenderer {
         F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
         a.drawn = !!F;
         if (!F) continue; // (its body's file still coming)
+        // (its rest frames kept for its ragdoll, before it is first posed: render/beastLimp.js)
+        this.limp.built(F, a.species);
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
         if (F.beast) {
@@ -1581,9 +1588,18 @@ export class AnimalRenderer {
         poseSnake(F, a, time, dt);
         continue;
       }
+      // (killed in play: its death clip's first frames upright, then limp, its bones its ragdoll's, then frozen where it lies;
+      // else, or past the rules' count, its death clip on its side as before: render/beastLimp.js, WP-BEASTLIMP)
+      const limp = this.limp.of(F, a, d, dt);
+      if (limp === 'limp' || limp === 'frozen') {
+        if (!F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
+        if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
+        continue;
+      }
+      const side = a.dead && !limp;
       F.root.position.set(a.p[0], a.p[1], a.p[2]);
-      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
-      if (F.beast && a.dead) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
+      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, side ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
+      if (F.beast && side) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
       // (a cat's mood close up by the tier: sim/animalLife.js, render/quality.js TIER_SECTIONS.animalLife)
       if (F.kind === 'feline') {
         const T = LIVE.animalLife ?? MOOD_NEAR;
@@ -1593,7 +1609,9 @@ export class AnimalRenderer {
       const pv = a.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, pt, pdt);
       // (a beast's four hooves on the ground under them, its body pitched up a slope: near only, rig/beastGround.js, AAA-23)
-      if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
+      if (limp) {
+        // (its death clip's first frames: on its feet as it was, not grounded)
+      } else if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
       // (a cat's, a rabbit's, a squirrel's paws on it too, its legs within their ranges: rig/beastGround.js groundParted, AAA-23 stage 2)
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
@@ -1609,11 +1627,14 @@ export class AnimalRenderer {
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
+    // (the limp ones' ragdolls stepped, their bones set; the still ones frozen)
+    this.limp.step(dt);
     this.coatStats = this.coatCards.apply(furred, (F, e) => animalCoatCards(F, e.a));
     // the feathers: cards on the nearest birds, the shading's state on the others near (render/feathers.js)
     if (this.feathers) this.featherStats = this.feathers.update(world, this.figs, eye, dt, time, sim);
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
+        this.limp.drop(F);
         this.parent.remove(F.root);
         F.root.traverse((o) => {
           if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)

@@ -317,8 +317,10 @@ behind, within the rules' `parted.joints` low). The skinned beasts' ground fit r
 (rig/beastGround.js `beastLimits`: bone 2 the lower hinge, bone 0 the upper ball); a beast with no rig file of its own
 takes the horse's (groundIK.json `beasts.joints.fallback`). In the Rig, 🫠 Go limp works on each beast's stand-in (its
 species' rig file; a dog's `dogBreeds`, a cat's `partedAnimals`: rig/stage.js) and on its rig item (`rig:deer` …).
-Not yet: an animal shot in the world still plays its death clip (no beast goes limp in play); the big cats, rabbits and
-squirrels have no ragdoll; a dog's ragdoll is the shepherd's at any breed's size.
+Since WP-BEASTLIMP a beast killed in play goes limp on its ragdoll ([land animals: dying](../creatures/land-animals.md#dying):
+render/beastLimp.js, its bones following the bodies, frozen at rest). Not yet: the big cats, rabbits and squirrels have
+no ragdoll; a dog's ragdoll is the shepherd's at any breed's size, and the working dogs (render/dogs.js) do not go limp
+in play.
 
 **In the Rig workbench** the section is edited under Physics & environment (each part's body, size, mass
 share, parent, joint and limits; its mass); its bodies and its joints' cones and hinge arcs are drawn in
