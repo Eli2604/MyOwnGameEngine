@@ -148,6 +148,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The dog head's groom is kept in this browser** (localStorage `moge.dogHeadGroom`, WP-FURBRUSH), not in a project file.
 - **A creature's zone overlay is depth-tested among its fur** (WP-FURBRUSH): on a long coat the painted mask's points can
   hide under the shells.
+- **A creature's close eye has no socket or lids of its own** (WP-ANIMALEYES): it is moved out along its axis till its iris
+  is before the head's surface at its middle and, on average, round it (render/creatureFace.js `eyeOut`); where the
+  head's side is oblique to an eye looking ahead (a cat's, a tiger's) the iris's inner edge stays under the skin there,
+  as the figure's own ball's did, and the head's surface is not cut round it.
 - **A dog head's own zone does not grow on its bare skin** (the nose, the eyes: `creature.dogHead.bare`); a shave there
   changes nothing.
 - **The face's short fur is the dogs' and the parted animals'** (WP-HUMANLABFIX, render/furClose.js `shortFaceFur`): found by

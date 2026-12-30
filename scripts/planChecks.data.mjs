@@ -3991,6 +3991,13 @@ export const CHECKS = {
         'In a world with animals (`/?scenario=wildlife&walk=1`), walk up to a horse in the sun: its bar is narrow; in shade it opens. Back off past about 30 m: the plain eyes and nostrils again, no gap.',
         'The same close-ups with `&stagegpu=webgpu`.'],
       answer: 'Does each family read as its own close up (the dogs, the big cats\' round pupils, the small ones, the hoofed animals\' bars and nostrils, the fox\'s slit)? Which looks wrong or crude, and where (eye, pupil, nose, whiskers)?', state: 'waiting' },
+    { wp: 'WP-ANIMALEYES', title: 'The animals\' eyes close up seen whole: the tiger\'s not under a dark band, the horse\'s not a dark crescent, the eagle\'s cere on its beak (not out of its head\'s side)', link: '/?mode=rig&pick=sp:tiger&closeUp=animalHead',
+      steps: ['Open the link (WebGL2) and wait for the tiger\'s head: each eye a golden iris with a round black pupil under a clear glossy dome, standing a little out of the fur; no dark band across the eyes. The same for `sp:lion`, `sp:leopard` and `sp:cat` (the cat\'s slit pupil) with `closeUp=animalHead`.',
+        'Open `/?mode=rig&pick=sp:horse&closeUp=animalHead`: a large dark brown eye on each side of the head with a lying bar pupil under a glossy dome, not a thin dark crescent. The same for `sp:deer`, `sp:cattle`, `sp:goat`, `sp:sheep`, `sp:fox`, `sp:boar` and `sp:elephant`.',
+        'Open `/?mode=rig&pick=sp:eagle&closeUp=animalHead`: both eyes amber with a round pupil and the brow ridge; a yellow cere hugging the beak where it leaves the feathers, a dark naris in it each side; nothing yellow sticking out of the head\'s side. The same for `sp:buzzard`, `sp:pigeon` (its white cere) and `sp:owl`.',
+        'Open `/?mode=rig&pick=cr:gorilla&closeUp=animalHead`: the gorilla stands in (not Soldier 1) framed on its head; the same for `cr:chimpanzee`, `cr:macaque`, `cr:capuchin` and `cr:langur`.',
+        'Back off with the mouse wheel past the close rung: the plain eyes again where they were, no jump.'],
+      answer: 'Do the eyes now read whole close up (iris, pupil, glossy dome) on the big cats, the hoofed animals and the birds? Do they stand out of the head about right, or too far (bug-eyed) or not enough? Is the eagle\'s cere right?', state: 'waiting' },
   ],
   // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
   'FEAT-472': [

@@ -222,3 +222,127 @@ test('the apes and the monkeys: human-like eyes with their whites, round pupils 
   run(ApeRenderer, 'apes', { p: [0, 0, 0], yaw: 0, anim: 'stand', phase: 0, speed: 0, size: 1, role: 'female', species: 'chimpanzee', seed: 0.3, dead: false, hidden: false });
   for (const s of Mk.MONKEY_SPECIES) run(MonkeyRenderer, 'monkeys', { p: [0, 0, 0], yaw: 0, anim: 'sit', phase: 0, speed: 0, size: 1, species: s, coat: s, seed: 0.3, dead: false, hidden: false });
 });
+
+// WP-ANIMALEYES (round 428, FEAT-470; the lead's close-up shots: a tiger's eyes under a dark band, a horse's only a dark
+// crescent, an eagle's yellow cere sticking out of its head's side): at the close rung each eye's iris before the head's
+// (or the hide's) own surface along its axis, its pupil smaller than its iris, nothing dark of it wider than its ball, its
+// ring round it; a bird's cere and nares on the beak where it is out of the feathers, the cere no wider than the beak.
+const EYED = ['cat', 'tiger', 'lion', 'leopard', 'squirrel', 'rabbit', 'mouse', 'horse', 'deer', 'cattle', 'goat', 'sheep', 'fox', 'boar', 'elephant', ...BIRDS];
+/** The head's own surface of a figure (not its eyes, pupils or close parts) as meshes a ray can hit, in the world. */
+function headSurface(F) {
+  if (F.beast) return F.merged.filter((m) => m.isSkinnedMesh);
+  const skip = new Set(F.pupils ?? []);
+  for (const e of F.face.eyes) e.mesh.traverse((o) => skip.add(o));
+  const out = [];
+  (F.head?.isObject3D ? F.head : F.root).traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || skip.has(o) || F.faceParts.has(o) || o.name === 'pupil') return;
+    // (a bird's own pupils beside its eyes: dark plain balls, not its head)
+    if (F.face.eyes.some((e) => e.pupil === o)) return;
+    const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    m.matrixWorld.copy(o.matrixWorld);
+    m.matrixAutoUpdate = false;
+    out.push(m);
+  });
+  return out;
+}
+/** How far out along ax from p the surface is: its outermost hit within reach either way (-Infinity: none). */
+function surfaceFrom(surface, p, ax, reach) {
+  const rc = new THREE.Raycaster(p.clone().addScaledVector(ax, reach), ax.clone().negate(), 0, 2 * reach);
+  const hits = rc.intersectObjects(surface, false);
+  return hits.length ? reach - hits[0].distance : -Infinity;
+}
+
+test('the eyes close up: the iris before the head’s surface, the pupil smaller than the iris, nothing dark wider than the ball, the ring round it', async () => {
+  const { buildAnimal, animalFiguresReady, mergeCreature } = await import('../src/render/animals.js');
+  const { buildDog, dogFigureReady } = await import('../src/render/dogs.js');
+  const { pupilScale } = await import('../src/render/creatureFace.js');
+  await animalFiguresReady(EYED);
+  await dogFigureReady();
+  const figs = [...EYED.map((sp) => [sp, buildAnimal(sp, undefined, 1, {})]), ...['shepherd', 'husky'].map((b) => [`dog:${b}`, buildDog(b, 1)])];
+  for (const [sp, F] of figs) {
+    F.setLod?.(0);
+    F.root.updateMatrixWorld(true);
+    for (const m of F.merged ?? []) m.skeleton?.update();
+    const surface = headSurface(F);
+    for (const e of F.face.eyes) {
+      const r = e.r ?? (e.closeGeo.computeBoundingSphere(), e.closeGeo.boundingSphere.radius), q = e.cornea.parent.getWorldQuaternion(new THREE.Quaternion());
+      const ax = e.axis.clone().applyQuaternion(q).normalize(), c = e.cornea.getWorldPosition(new THREE.Vector3());
+      // (its iris's middle, under its pupil, before the head's skin: the fur not over it)
+      const p = e.pupil.getWorldPosition(new THREE.Vector3());
+      const s = surfaceFrom(surface, p, ax, r);
+      assert.ok(s < 0, `${sp}: the iris before the head's surface along its axis (the surface ${(s / r).toFixed(3)} r out from the pupil)`);
+      // (its cornea's top further out still)
+      e.cornea.geometry.computeBoundingBox();
+      assert.ok(surfaceFrom(surface, c.clone().addScaledVector(ax, e.cornea.geometry.boundingBox.max.z), ax, r) < 0, `${sp}: the cornea out of the head`);
+      // (its pupil smaller than its iris, however wide it opens)
+      const P = F.face.pupilOf.get(e.pupil);
+      pupilScale(F, e.pupil, 100);
+      e.pupil.geometry.computeBoundingBox();
+      const half = e.pupil.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(e.pupil.scale).multiplyScalar(0.5);
+      assert.ok(P && half.x < e.rLimb && half.y < e.rLimb, `${sp}: the pupil (${half.x.toFixed(4)}, ${half.y.toFixed(4)}) within the iris (${e.rLimb.toFixed(4)})`);
+      pupilScale(F, e.pupil, 1);
+    }
+  }
+  // (merged as the Rig's stand-in and the world draw them: nothing dark of an eye wider than its ball at the close rung)
+  for (const [sp, F] of figs) {
+    if (!F.beast && !F.faceDraws) mergeCreature(F);
+    F.setLod?.(0);
+    F.root.updateMatrixWorld(true);
+    for (const e of F.face.eyes) {
+      const parts = [];
+      (F.beast ? [e.mesh, e.cornea, e.pupil] : [e.mesh]).forEach((m) => m.traverse((o) => parts.push(o)));
+      for (const o of parts) {
+        const col = o.material?.color;
+        // (its ring the lids' round it: centred on it, below)
+        if (!o.isMesh || !col || o === e.cornea || o.name === 'eyeRing' || Math.max(col.r, col.g, col.b) > 0.1) continue;
+        o.geometry.computeBoundingBox();
+        const size = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).getSize(new THREE.Vector3());
+        assert.ok(Math.max(size.x, size.y, size.z) <= 2 * e.r * 1.05, `${sp}: ${o.name || 'a dark part'} of the eye ${Math.max(size.x, size.y, size.z).toFixed(4)} wide, its ball ${(2 * e.r).toFixed(4)}`);
+      }
+      // (its eye ring centred on it: on its axis, at its limbus)
+      for (const g of e.mesh.children.filter((o) => o.name === 'eyeRing')) {
+        g.geometry.computeBoundingBox();
+        const m = g.localToWorld(g.geometry.boundingBox.getCenter(new THREE.Vector3()));
+        const ax = e.axis.clone().applyQuaternion(e.mesh.getWorldQuaternion(new THREE.Quaternion())).normalize();
+        const d = m.sub(e.cornea.getWorldPosition(new THREE.Vector3()));
+        const along = d.dot(ax), off = d.addScaledVector(ax, -along).length();
+        assert.ok(off < 0.15 * e.r && Math.abs(along) < 0.6 * e.r, `${sp}: its eye ring on its eye (off its axis ${(off / e.r).toFixed(3)} r, along ${(along / e.r).toFixed(3)} r)`);
+        const w = g.geometry.boundingBox.getSize(new THREE.Vector3());
+        assert.ok(Math.max(w.x, w.y) < 3 * e.r, `${sp}: its eye ring round the eye, not past it (${(Math.max(w.x, w.y) / e.r).toFixed(2)} r)`);
+      }
+    }
+  }
+});
+
+test('a bird’s cere and nares on its beak where it is out of the feathers; the cere no wider than the beak', async () => {
+  const { buildAnimal } = await import('../src/render/animals.js');
+  const { ellipsoidOf } = await import('../src/render/creatureFace.js');
+  for (const sp of BIRDS) {
+    const F = buildAnimal(sp, undefined, 1, {});
+    F.root.updateMatrixWorld(true);
+    const hi = new THREE.Matrix4().copy(F.head.matrixWorld).invert();
+    let coat = null;
+    F.head.traverse((o) => o.isMesh && o.material?.userData?.feather && !coat && (coat = o));
+    const HE = ellipsoidOf(coat.geometry, 0.08);
+    const inHead = (o) => {
+      const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(hi, o.matrixWorld));
+      g.computeBoundingBox();
+      return g.boundingBox;
+    };
+    for (const n of F.face.extras.filter((o) => o.name === 'naris')) {
+      const m = inHead(n).getCenter(new THREE.Vector3());
+      assert.ok(m.sub(HE.c).divide(HE.h).length() > 1, `${sp}: its naris out of the head's feathers`);
+    }
+    const cere = F.face.extras.find((o) => o.name === 'cere');
+    if (!cere) continue;
+    // (the beak: the plain part in the head's middle, longest along it)
+    let beak = null, bz = 0;
+    F.head.traverse((o) => {
+      if (!o.isMesh || o.material?.userData?.feather || F.faceParts.has(o) || F.face.eyes.some((e) => e.mesh === o)) return;
+      const B = inHead(o), c = B.getCenter(new THREE.Vector3()), h = B.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+      if (Math.abs(c.x) < h.x * 0.2 && h.z > 0.95 * h.x && c.z > 0 && h.z > bz) (bz = h.z), (beak = h);
+    });
+    const ch = inHead(cere).getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    assert.ok(beak && ch.x <= beak.x, `${sp}: its cere ${ch.x.toFixed(4)} no wider than its beak ${beak?.x.toFixed(4)}`);
+  }
+});
