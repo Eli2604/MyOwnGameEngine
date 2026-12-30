@@ -1,4 +1,4 @@
-import { float, vec2, vec3, attribute, texture, reference, normalize, dot, cross, dFdx, dFdy, positionView, max, min, mix, smoothstep, length, select, inverseSqrt, materialColor, materialRoughness, Loop, Break, If } from 'three/tsl';
+import { float, vec2, vec3, attribute, texture, reference, normalize, dot, cross, dFdx, dFdy, positionView, max, min, mix, smoothstep, length, select, inverseSqrt, materialColor, materialRoughness, Loop, Break, If, Fn } from 'three/tsl';
 import RULES from '../files/rules/lodBake.json' with { type: 'json' };
 import { surfaceNormalView } from './tslLook.js';
 
@@ -34,7 +34,9 @@ export function lodBakeSurface(s, m) {
   const sc = inverseSqrt(max(max(dot(T0, T0), dot(B0, B0)), 1e-30));
   const T = T0.mul(sc).toVar(), B = B0.mul(sc).toVar();
   const depth = L.z.mul(float(1).sub(smoothstep(F.x, F.y, max(length(du1), length(du2))))).toVar();
-  const uvP = uv0.toVar();
+  // (the march in a Fn of its own: If and Loop need a stack to build on, which a surface step has not)
+  const uvP = Fn(() => {
+  const P = uv0.toVar();
   If(L.x.lessThan(0.5).and(L.y.greaterThan(0.5)).and(depth.greaterThan(1e-6)), () => {
     const V = normalize(positionView.negate());
     const Vt = vec3(dot(V, T), dot(V, B), dot(V, N0));
@@ -55,8 +57,10 @@ export function lodBakeSurface(s, m) {
       prevGap.assign(gap);
       d.assign(min(1, d.add(stepD)));
     });
-    uvP.assign(uv0.add(dir.mul(d.sub(0.5))));
+    P.assign(uv0.add(dir.mul(d.sub(0.5))));
   });
+  return P;
+  })();
   const C = texture(U.tLbC.value, uvP).grad(du1, du2).toVar();
   const O = texture(U.tLbO.value, uvP).grad(du1, du2).toVar();
   const t = texture(U.tLbN.value, uvP).grad(du1, du2).xyz.mul(2).sub(1).toVar();

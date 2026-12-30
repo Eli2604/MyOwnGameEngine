@@ -349,6 +349,8 @@ let WALL_U = null;
 function wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) {
   WALL_U ??= reference('value', 'vec4', PBR_UNIFORMS.uPbrPomW);
   const W = WALL_U;
+  // (built in a Fn of its own: If and Loop need a stack to build on, which pbrLookup has not) → (off, useX 1 / 0)
+  const R = Fn(() => {
   let dep = float(0);
   for (const [i, d] of WALL_DEPTHS) dep = select(li.equal(i), float(d), dep);
   const useX = w.x.greaterThanEqual(w.z).toVar();
@@ -381,7 +383,9 @@ function wallPom(T, li, q, dqx, dqy, n, w, sgn, eye) {
     // (back to the unflipped uv: f is ±1 on u)
     off.assign(dir.mul(d).mul(f));
   });
-  return { useX, off };
+  return vec3(off, select(useX, float(1), float(0)));
+  })();
+  return { useX: R.z.greaterThan(0.5), off: R.xy };
 }
 
 /**

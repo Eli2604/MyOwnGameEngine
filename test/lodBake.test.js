@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { normalizeBake, normalizeLod, simplifyMesh } from '../src/objects/lod.js';
 import { LOD_BAKE, rungLook, rungSize, withAtlas, bakeRung, bakedFiles, isBakeFile, traceRay, highDecals } from '../src/objects/lodBake.js';
 import { primitive, VERTEX_ARRAYS } from '../src/objects/design.js';
@@ -192,7 +193,7 @@ test('the walls\' brick by distance: layered near, fading to flat by far; only t
 test('--bake: a code-made ladder wants its maps; a locked one, or one baked already (unless forced), does not', () => {
   const dir = new URL('../public/library/objects/props/containers/crate/', import.meta.url);
   const entry = JSON.parse(fs.readFileSync(new URL('entry.json', dir), 'utf8'));
-  const O = { id: entry.id, dir: dir.pathname.replace(/^\/([A-Za-z]:)/, '$1'), entry };
+  const O = { id: entry.id, dir: fileURLToPath(dir), entry };
   const bare = { ...O, entry: { ...entry, lod: { ...entry.lod, levels: entry.lod.levels.map(({ bake, ...l }) => l) } } };
   assert.equal(wantsBake(bare), true);
   assert.equal(wantsBake({ ...bare, entry: { ...bare.entry, lod: { ...bare.entry.lod, levels: bare.entry.lod.levels.map((l) => ({ ...l, locked: true })) } } }), false);

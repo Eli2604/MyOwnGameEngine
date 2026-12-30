@@ -265,8 +265,9 @@ export const PBR_UNIFORMS = {
   // low in the stones' cracks, grass up over earth); parallax occlusion on paths and paving: each layer's depth in
   // its tile's units (0: none), the steps a pixel (the tier's: setPBRQuality), the footprint it fades out over
   uPbrHB: { value: PBR_LAYERS.map((l) => layerBias(l.name)) },
-  // (a wall layer's too, FEAT-464: brick, ashlar marched on what stands up, render/groundBlend.js wallPomDepth)
-  uPbrPomL: { value: PBR_LAYERS.map((l) => pomDepth(l.name, l.relief, l.tile) || wallPomDepth(l.name, l.relief, l.tile)) },
+  // (a wall layer's too, FEAT-464: brick, ashlar marched on what stands up, render/groundBlend.js wallPomDepth; negative,
+  // so a wall layer only is never marched on what faces up: paths and paving as before)
+  uPbrPomL: { value: PBR_LAYERS.map((l) => pomDepth(l.name, l.relief, l.tile) || -wallPomDepth(l.name, l.relief, l.tile)) },
   uPbrPomN: { value: 0 },
   uPbrPomFade: { value: new THREE.Vector2(...POM.fade) },
   // the walls' parallax by distance (FEAT-464, lodBake.json walls): x its steps, y near m (full), z far m (none)
@@ -847,7 +848,7 @@ vec2 pbrHexO(vec2 uv, float L) {
 // V in its plane's frame (x along u, y out of the face, z along v), n steps (uPbrPomW.x), the depth × k (by the eye's
 // distance: full within uPbrPomW.y m, none past uPbrPomW.z). One call a pixel (the top or a wall): one copy compiled
 vec2 pbrPom(vec2 uv, vec2 dx, vec2 dy, float L, vec3 V, int n, float k) {
-  float depth = uPbrPomL[int(L + 0.5)] * k;
+  float depth = abs(uPbrPomL[int(L + 0.5)]) * k;
   if (n < 1 || depth <= 0.0 || V.y <= 0.05) return vec2(0.0);
   depth *= 1.0 - smoothstep(uPbrPomFade.x, uPbrPomFade.y, max(length(dx), length(dy)));
   if (depth <= 1e-5) return vec2(0.0);
@@ -940,12 +941,12 @@ PbrS pbrSampleD(float L, vec3 p, vec3 dpx, vec3 dpy, vec3 n, float scale) {
   // the walls' brick and ashlar by the eye's distance, FEAT-464: the side projection it faces most)
   vec2 pom = vec2(0.0);
   int pomAx = -1;
-  if (uPbrPomL[li] > 0.0 && dot(pbrEye, pbrEye) > 0.5) {
+  if (uPbrPomL[li] != 0.0 && dot(pbrEye, pbrEye) > 0.5) {
     vec2 pUv = q.xz, pGx = dqx.xz, pGy = dqy.xz;
     vec3 pV = pbrEye;
     int pN = 0;
     float pK = 1.0;
-    if (uPbrPomN > 0.5 && n.y > 0.5 && w.y > 0.03) {
+    if (uPbrPomL[li] > 0.0 && uPbrPomN > 0.5 && n.y > 0.5 && w.y > 0.03) {
       pomAx = 1;
       pN = int(uPbrPomN + 0.5);
     }

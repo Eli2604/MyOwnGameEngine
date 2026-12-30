@@ -27,7 +27,7 @@
  *                                     normalizeBake): <rung>.normal.png, <rung>.orh.png, <rung>.color.png beside it
  */
 import RULES from '../files/rules/lodBake.json' with { type: 'json' };
-import { TriGrid, cornerNormals, weldNearby, boundsOf } from './meshQuery.js';
+import { TriGrid, cornerNormals, weldNearby, boundsOf, faceNormals } from './meshQuery.js';
 import { unwrap } from './uv.js';
 import { dilate, sample } from './bake.js';
 import { edgeAtlas, edgeStrips, edgeLayersOf, mergeStrips } from './edgeDecals.js';
@@ -84,12 +84,12 @@ export function withAtlas(mesh, { angle = RULES.bake.uvAngle } = {}) {
 
 /**
  * Along a ray (unit d) from o, the first point of the mesh within tmax: sphere-traced by the nearest distance (never past
- * a surface). → the distance (hit filled as TriGrid.closest's), or -1.
+ * a surface; accept(t): only the triangles it passes, when given). → the distance (hit filled as TriGrid.closest's), or -1.
  */
-export function traceRay(G, ox, oy, oz, dx, dy, dz, tmax, eps, maxSteps, hit) {
+export function traceRay(G, ox, oy, oz, dx, dy, dz, tmax, eps, maxSteps, hit, accept = null) {
   let t = 0;
   for (let s = 0; s < maxSteps && t <= tmax; s++) {
-    if (!G.closest(ox + dx * t, oy + dy * t, oz + dz * t, tmax - t + eps, hit)) return -1;
+    if (!G.closest(ox + dx * t, oy + dy * t, oz + dz * t, tmax - t + eps, hit, accept)) return -1;
     const d = Math.sqrt(hit.d2);
     if (d <= eps) return t;
     t += d;
@@ -139,6 +139,11 @@ export function bakeRung(high, rung, { size = 256, method = null, parts = null, 
   const cage = B.cageOffset * diag, reach = B.rayDistance * diag, eps = diag * 2e-4;
   const aoD = B.ao.distance * diag, aoS = B.ao.start * diag, dirs = hemisphere(Math.max(0, B.ao.samples | 0));
   const G = new TriGrid(high.pos, high.idx);
+  // (only the full mesh's faces turned towards the rung's normal are its surface there: at a texel on an edge of the
+  // rung, its point on the full mesh's edge too, the face round the corner is as near and must not be taken)
+  const FN = faceNormals(high.pos, high.idx);
+  let fx = 0, fy = 0, fz = 1;
+  const facing = (t) => FN[t * 3] * fx + FN[t * 3 + 1] * fy + FN[t * 3 + 2] * fz > 1e-3;
   const SN = cornerNormals(high.pos, high.idx, weldNearby(high.pos, diag * 1e-6), 35);
   const LN = cornerNormals(lo.pos, lo.idx, weldNearby(lo.pos, diag * 1e-6), 35);
   // the edge decals: their strips (a grid to find them), the atlas they draw
@@ -195,10 +200,11 @@ export function bakeRung(high, rung, { size = 256, method = null, parts = null, 
         (nx /= nl), (ny /= nl), (nz /= nl);
         // the full mesh there: in from the cage along the rung's normal (a card: from outside the object)
         const far = card ? diag : cage;
-        let d = traceRay(G, X + nx * far, Y + ny * far, Z + nz * far, -nx, -ny, -nz, far + (card ? diag : reach), eps, B.maxSteps, hit);
+        (fx = nx), (fy = ny), (fz = nz);
+        let d = traceRay(G, X + nx * far, Y + ny * far, Z + nz * far, -nx, -ny, -nz, far + (card ? diag : reach), eps, B.maxSteps, hit, facing);
         let HX, HY, HZ;
         if (d >= 0) (HX = X + nx * (far - d)), (HY = Y + ny * (far - d)), (HZ = Z + nz * (far - d));
-        else if (!card && G.closest(X, Y, Z, reach, hit)) (HX = hit.x), (HY = hit.y), (HZ = hit.z);
+        else if (!card && (G.closest(X, Y, Z, reach, hit, facing) || G.closest(X, Y, Z, reach, hit))) (HX = hit.x), (HY = hit.y), (HZ = hit.z);
         else {
           // (nothing there: a card's empty texel stays clear, a rung's is grown over by its neighbours)
           if (card && inside) {
