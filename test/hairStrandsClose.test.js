@@ -80,7 +80,9 @@ test('the strands: grown from the guides, a prefix by level, every one a strand 
   for (let v = 0; v < lay.length / 4; v++) {
     assert.equal(lay[v * 4 + 2], 3);
     assert.ok(lay[v * 4 + 3] === 1 || lay[v * 4 + 3] === Math.fround(STRANDS.hairline.vellus.spec));
-    assert.ok(lay[v * 4] >= STRANDS.layer[0] - 1e-6 && lay[v * 4] <= STRANDS.layer[1] + 1e-6);
+    // (WP-HAIRSPECKS: a vellus hair the outer layer, hairline.vellus.layer)
+    if (lay[v * 4 + 3] < 0.999) assert.equal(lay[v * 4], Math.fround(STRANDS.hairline.vellus.layer));
+    else assert.ok(lay[v * 4] >= STRANDS.layer[0] - 1e-6 && lay[v * 4] <= STRANDS.layer[1] + 1e-6);
   }
   // skinned to the head alone
   const si = S.attrs.skinIndex[0], sw = S.attrs.skinWeight[0];
@@ -197,7 +199,8 @@ test('the shader: the strand branch opaque, cut along its length; the cap darken
   assert.match(br, /hcA = step\(hcHash\(vec2\(vHcId \* 97\.3, floor\(vCard\.y \* uHcStrand\.y\)\)\), 1\.0 - smoothstep\(uHcStrand\.x, 1\.0, vCard\.y\)\);/);
   assert.ok(!/fwidth|dFd/.test(br), 'no derivative in the branch');
   assert.ok(!/gl_FragCoord/.test(br), 'no screen-space pattern');
-  assert.match(HAIR_CARD_COLOUR, /hcC \*= 1\.0 - uHcStrand\.w \* clamp\(vLay\.w, 0\.0, 1\.0\);/);
+  // (WP-HAIRSPECKS: the darkening fading across the cap's hairline band, hcOpen)
+  assert.match(HAIR_CARD_COLOUR, /hcC \*= 1\.0 - uHcStrand\.w \* clamp\(vLay\.w, 0\.0, 1\.0\) \* \(1\.0 - hcOpen\);/);
   const m = hairCardMaterial();
   const U = m.userData.hair;
   assert.equal(U.uHcStrand.value.x, STRANDS.tip[0]);

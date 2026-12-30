@@ -32,12 +32,23 @@ import { CARD_RULES, cardWriter, shortTris } from './hairCards.js';
  *   strandWidthK(distance, S)                 → × the strands' width so none is thinner than minPx pixels of the reference view
  *   hairlineIn(d, HL), hairlineKeep(d, HL)   (WP-HAIRLINE) → how far into the hairline's band, the chance a root d m inside it is kept
  *   vellusTris(zs, skin, G, V), isVellus(w)  (WP-BROWHAIRS) → the bare skin a vellus hair roots on; is a strand's aLay.w a vellus's
+ *   vellusSkin(c0, c1, lay, skin, V)         (WP-HAIRSPECKS) → the vellus hairs' colours drawn to his own skin (new arrays) or null
+ *   overhangK(dr, dt, HL, r)                 (WP-HAIRSPECKS) → × a strand's shape so its tip overhangs the hairline no more than its band allows
  *
  * WP-HAIRLINE (round 409): the roots by their distance into the hairline in metres (operator/hairline.js hairlineDist, the cap's
  * own), none in front of hairline.front, kept by lone + (1 − lone) × the band, shorter and finer towards it; the points held
  * between the skin and hug.out over it (the skin by direction, hairStrands.js skullField(…, 0), its error at the root taken off).
  * WP-BROWHAIRS (round 423): the band wider and the line more irregular (hairCards.json strands._4); every hairline.vellus.every-th
  * strand of each prefix a vellus hair: on the bare skin in front of the line (vellusTris), short, fine, pale, lying on the skin.
+ * WP-HAIRSPECKS (round 425): the vellus hairs read as near-black specks: shaded as scalp hair (their layer the roots' 0.15: the
+ * self-shadow exp(-1.1 × …) and the indirect × 0.5; the roots × (1 − shade.rootDark); a share × dark.k; a painted zone's root shade)
+ * in a colour 45 % of the way to a mid brown, ~5 × darker than the skin round them. Now a vellus hair is the outer layer
+ * (hairline.vellus.layer: no self-shadow, the indirect whole), never darker by dark or a zone's root shade, the shader leaves its
+ * root as it is (hairCardMaterial.js: rootDark only where aLay.w is 1), its colour pale of the way to the skin (paleCol; his own
+ * skin × skinLift where known: vellusSkin), thinner (width: under a pixel, the MSAA samples' share: almost see-through) and lying
+ * flatter (lift, out: no depth step for the screen's AO to read as a crease). And the fringe: a strand combed forward over the
+ * hairline is shortened so its tip overhangs the line by no more than hairline.over [at band[0], inside] less up to overJitter of it by its seed (overhangK): the line of
+ * its tips feathered with the roots, not one straight edge of long strands over it.
  */
 export const STRANDS = CARD_RULES.strands;
 /** The most strands a guide at any level (the geometry is built for it; a level draws a prefix). */
@@ -119,6 +130,36 @@ export function vellusTris(zs, skin, G, V) {
 }
 /** (WP-BROWHAIRS) Is a strand of these arrays a vellus hair (its aLay.w, its highlights' share, under 1: hairline.vellus.spec)? */
 export const isVellus = (aLayW) => aLayW < 0.999;
+/**
+ * (WP-HAIRSPECKS) The vellus hairs' colours drawn to his own skin: c0, c1 the strands' aRoot and aTip (sRGB bytes, as written), lay
+ * their aLay, skin his skin's colour (sRGB 0..1, [r, g, b] or { x, y, z }; w 0 or a missing one: none). A vellus hair was written
+ * V.pale of the way to V.paleCol; here that share goes to skin × V.skinLift instead. → { aRoot, aTip } new arrays, or null (no skin,
+ * no vellus hairs).
+ */
+export function vellusSkin(c0, c1, lay, skin, V = STRANDS.hairline?.vellus) {
+  const s = Array.isArray(skin) || ArrayBuffer.isView(skin) ? skin : skin && typeof skin === 'object' ? [skin.x, skin.y, skin.z, skin.w] : null;
+  if (!V || !s || !(s.length < 4 || s[3] > 0) || ![0, 1, 2].every((m) => Number.isFinite(s[m])) || !c0 || !c1 || !lay) return null;
+  const d = [0, 1, 2].map((m) => (clamp(s[m] * (V.skinLift ?? 1)) - V.paleCol[m]) * V.pale * 255);
+  const r = Uint8Array.from(c0), t = Uint8Array.from(c1);
+  let n = 0;
+  for (let v = 0; v < lay.length / 4; v++) {
+    if (!isVellus(lay[v * 4 + 3])) continue;
+    n++;
+    for (let m = 0; m < 3; m++) (r[v * 3 + m] = Math.round(clamp(c0[v * 3 + m] + d[m], 0, 255))), (t[v * 3 + m] = Math.round(clamp(c1[v * 3 + m] + d[m], 0, 255)));
+  }
+  return n ? { aRoot: r, aTip: t } : null;
+}
+/**
+ * (WP-HAIRSPECKS) × a strand's shape (from its root) so its tip, dt m inside the hairline (hairline.js hairlineDist) for a root dr m
+ * inside, comes forward over the line by no more than hairline.over: over[0] for a root at band[0], over[1] for one at band[1]
+ * and further in (hairlineIn between), less by up to hairline.overJitter of it by the strand's own r (0..1: its seed), so the tips
+ * spread over a band too. 1 where it is within that (or combed back), else the share that brings it there.
+ */
+export function overhangK(dr, dt, HL = STRANDS.hairline, r = 0) {
+  if (!HL?.over || !HL.band || !Number.isFinite(dr) || !Number.isFinite(dt)) return 1;
+  const fwd = dr - dt, most = (HL.over[0] + (HL.over[1] - HL.over[0]) * hairlineIn(dr, HL)) * (1 - (HL.overJitter ?? 0) * clamp(r));
+  return fwd > most ? Math.max(0.05, most / fwd) : 1;
+}
 
 /**
  * The strands of a short style's scalp (src as hairStrands.js strandArrays's: { P, N, I, H, tri, mask?, skull, bones }),
@@ -236,6 +277,12 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       const wv = amp * t * Math.sin(ph + t * waves * Math.PI * 2) + (rDir - 0.5) * amp * t;
       for (let m = 0; m < 3; m++) pts[s][m] += sd[m] * wv;
     }
+    // (WP-HAIRSPECKS: a strand combed forward over the hairline no further than hairline.over by its root's place in the band:
+    // its shape from the root shortened, so the fringe's tips feather with the roots, not one straight edge over them)
+    if (!vel && HL?.over && Number.isFinite(dr)) {
+      const k = overhangK(dr, distAt(pts[segs], undefined), HL, rId);
+      if (k < 1) for (let s = 1; s <= segs; s++) for (let m = 0; m < 3; m++) pts[s][m] = h[m] + (pts[s][m] - h[m]) * k;
+    }
     // kept off the skull (the guides' own collide, head-local); (WP-HAIRLINE: hug) else between the skin + lift and out m over it
     // (out[0] at the hairline's band[0], out[1] inside; a stray stray m more at its tip), the skin the head's own radius by
     // direction less that field's error at this root (the root lift off the skin along its normal, over the cap as before):
@@ -251,8 +298,9 @@ export function scalpStrandArrays(src, G, style, o = {}) {
     } else for (let s = 0; s <= segs; s++) g.collide(pts[s], lift);
     // its colours: the groom's here (a painted zone's root shade); a share darker
     const root0 = f.root ?? Rc?.root ?? [0.18, 0.12, 0.08], tip0 = f.tip ?? root0;
-    const dk = rDark < S.dark.share ? S.dark.k : 1;
-    let root = (Y?.look ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);
+    // (WP-HAIRSPECKS: a vellus hair never one of the darker share, nor a painted zone's root shade)
+    const dk = !vel && rDark < S.dark.share ? S.dark.k : 1;
+    let root = (Y?.look && !vel ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);
     // (WP-BROWHAIRS: a vellus hair pale, little pigment in it)
     if (vel) (root = root.map((x, m) => x + (V.paleCol[m] - x) * V.pale)), (tip = tip.map((x, m) => x + (V.paleCol[m] - x) * V.pale));
     const thick = Y?.look ? Y.look.thick ?? 1 : 1;
@@ -272,7 +320,8 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       const wd = (S.width[0] + (S.width[1] - S.width[0]) * t) * thick * hlW;
       const side = norm([0, 1, 2].map((m) => sd[m] + on[m] * sgn)).map((x) => x * wd);
       const fp = fromHead(q), fn = fromHeadDir(on), fs = fromHeadDir(side);
-      const lay = S.layer[0] + (S.layer[1] - S.layer[0]) * t;
+      // (WP-HAIRSPECKS: a vellus hair the outer layer, hairline.vellus.layer: no self-shadow, the indirect light whole)
+      const lay = vel ? V.layer ?? 1 : S.layer[0] + (S.layer[1] - S.layer[0]) * t;
       // (WP-BROWHAIRS: a vellus hair's highlights its share, aLay.w < 1: isVellus)
       for (let e = 0; e < 2; e++) W.vert(fp, fn, fs, [t, e, rId, 0], [lay, 0, 3, vel ? V.spec : 1], [[head, 1]], root, tip);
       if (s < segs) {

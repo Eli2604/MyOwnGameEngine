@@ -260,6 +260,8 @@ float hcSpecK = 1.0;
 float hcStrandSh = 0.0;
 float hcDomO = 0.0;
 float hcDomW = 0.0;
+// (WP-HAIRSPECKS: how far the cap under the strands is out in its hairline band, 0 inside: its layer, as its darkening, towards the outer one)
+float hcOpen = 0.0;
 // (the deep opacity map, render/hairOpacity.js: the hair's opacity in front of c towards the sun, piecewise linear
 // between the slices' ends; and how far the map holds here, fading at its border)
 vec2 hcDomOpacity(vec3 c) {
@@ -319,18 +321,22 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     float hcSf = smoothstep(${CUF(CUS.px[0])}, ${CUF(CUS.px[1])}, 1.0 / max(fwidth(hcXs * ${CUF(CUS.across)}), 1e-4));
     float hcTe = mix(${CUF(CUS.soft)}, ${CUF(1 - CUS.soft)}, hcSt);
     hcA = mix(hcA, mix(hcRa, smoothstep(hcTe - ${CUF(CUS.soft)}, hcTe + ${CUF(CUS.soft)}, hcRa), hcSf), hcOn);
-    hcC = mix(hcC, pow(mix(vRoot, vTip, ${CU.tip.toFixed(3)}), vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w), hcOn);
-    hcDepth = ${CU.depth.toFixed(3)} * hcOn;
+    // (WP-HAIRSPECKS: its darkening (the roots', the cover's, the strands' self-shadow and the inner layer's) fading with its coverage
+    // across the band, so where the strands thin out it is the hair's own colour over the skin, not a full head's dark mass)
+    hcOpen = (1.0 - hcRa) * hcOn;
+    hcC = mix(hcC, pow(mix(vRoot, vTip, ${CU.tip.toFixed(3)}), vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w * hcRa), hcOn);
+    hcDepth = mix(1.0, ${CU.depth.toFixed(3)}, hcRa) * hcOn;
     hcSpecK = mix(hcSpecK, ${CU.spec.toFixed(3)}, hcOn);
     // (WP-HAIRSTRANDS: under the close rung's strands darker by the hair's cover, its opacity here, and its sheen with it)
-    hcC *= 1.0 - uHcStrand.w * clamp(vLay.w, 0.0, 1.0);
+    hcC *= 1.0 - uHcStrand.w * clamp(vLay.w, 0.0, 1.0) * (1.0 - hcOpen);
     hcSpecK *= 1.0 - uHcStrand.w;
   } else if (vLay.z > 1.5) {
     if (vLay.z > 2.5) {
       // (WP-HAIRSTRANDS) a strand grown from a guide: opaque across its ribbon (its edges the geometry's, resolved by the MSAA
       // samples), its tip thinned by a hash cut along its own length (not the screen's: no speckle), root to tip, the roots darker
       hcA = step(hcHash(vec2(vHcId * 97.3, floor(vCard.y * uHcStrand.y))), 1.0 - smoothstep(uHcStrand.x, 1.0, vCard.y));
-      hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y)) * (1.0 - uHcVary.w * (1.0 - smoothstep(0.0, 0.3, vCard.y)));
+      // (WP-HAIRSPECKS: a vellus hair's root (aLay.w under 1) not darker: scalpStrands.js)
+      hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y)) * (1.0 - uHcVary.w * step(0.999, vLay.w) * (1.0 - smoothstep(0.0, 0.3, vCard.y)));
     } else {
     // a flyaway: one strand down the middle of its thin card, fading at its tip
     hcA = (1.0 - smoothstep(0.12, 0.5, abs(vCard.x - 0.5))) * (1.0 - smoothstep(0.6, 1.0, vCard.y));
@@ -400,7 +406,7 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   diffuseColor.a = hcA;
   // how deep in the hair, in strands of opacity: its card's layer, and behind the atlas's front strand
   hcStrandSh = (1.0 - hcDepth) * uHcSelf.y;
-  hcThick = (1.0 - clamp(vLay.x, 0.0, 1.0)) * uHcSelf.x + hcStrandSh;
+  hcThick = (1.0 - mix(clamp(vLay.x, 0.0, 1.0), 1.0, hcOpen)) * uHcSelf.x + hcStrandSh;
   // (the deep opacity map where it is on; not the brows: single strands, their share of the highlights below 1)
   if (uHcDom.x > 0.5) {
     vec2 hcDo = hcDomOpacity(vHcDomC);
@@ -426,7 +432,7 @@ export function cardWetPeak(wet = 0) {
   return Math.min(raw, Math.max(1, CARD_RULES.shade.wetMax ?? 1.6));
 }
 export const HAIR_CARD_LIGHT = `{
-  float hcAo = mix(uHcSelf.w, 1.0, clamp(vLay.x + 0.35 * hcDepth, 0.0, 1.0));
+  float hcAo = mix(uHcSelf.w, 1.0, clamp(mix(vLay.x, 1.0, hcOpen) + 0.35 * hcDepth, 0.0, 1.0));
   reflectedLight.indirectDiffuse *= hcAo;
   reflectedLight.indirectSpecular *= hcAo;
   // (a card is no plastic sheet: the library's direct specular out, the strands' own lobes in)
@@ -537,6 +543,7 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     // (WP-HAIRSTRANDS: and again with the strands from the guides (aLay.z 3, uHcStrand) and the cap darkened under them)
     // (WP-HAIRSTRANDS2: and again with the cap as the strands' mass under them, uHcStrand.z, its uneven soft edge hcVN)
     // (WP-HAIRLINE: and again with the cap's hairline in metres (aCard.x), its band, finer noises and streaks along the comb)
+    // (WP-HAIRSPECKS: and again with the cap's darkening fading across its band (hcOpen) and a vellus hair's root not darker)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)
