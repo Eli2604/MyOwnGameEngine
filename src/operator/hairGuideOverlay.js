@@ -371,6 +371,10 @@ export class HairGuideOverlay {
   setSection(x) {
     return this.each((e) => ({ ...e, x }));
   }
+  /** The picked clump's colour (a '#rrggbb' hex; the root and tip both set to it). */
+  setColour(c) {
+    return this.each((e) => ({ ...e, c }));
+  }
   /** The picked clump lengthened (× f; the edge by its weight). */
   lengthen(f) {
     return this.each((e, L, k) => ({ ...e, k: (e.k ?? 1) * (1 + (f - 1) * k) }));
@@ -406,7 +410,7 @@ export class HairGuideOverlay {
     const L = this.guides[this.sel];
     if (!L) return null;
     const e = this.edits[editAt(this.edits, L)] ?? {};
-    return { gi: this.sel, len: L.len, k: e.k ?? 1, w: e.w ?? 1, x: e.x ?? 'flat', points: L.pts.length, clump: this.clump.length, mirrored: this.mclump.length };
+    return { gi: this.sel, len: L.len, k: e.k ?? 1, w: e.w ?? 1, x: e.x ?? 'flat', c: e.c ?? null, root: L.root ?? null, points: L.pts.length, clump: this.clump.length, mirrored: this.mclump.length };
   }
   dispose() {
     this.group.parent?.remove(this.group);

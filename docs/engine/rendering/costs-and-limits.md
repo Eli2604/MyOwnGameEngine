@@ -124,8 +124,13 @@ not been measured again. What is left:
 
 ### Tests
 
+- The step-budget tests of apes ("a troop a step"), frigateCrew ("a crew of 60") and voxelFlow ("the flood's steps")
+  take their budget with test/costBudget.js `PARALLEL_SLACK` (2×) and name it in the message. Their steps walk the
+  world's arrays: the full suite runs a test file on every core, and they then measure up to twice their idle cost here
+  (16 cores, 8 test files at once, 2026-12-28), while the cache-bound reference `budget()` uses runs at its idle speed.
+  Run alone, the named budget is the one that holds, and a regression of twice a step's cost still fails there.
 - Tests that fail only on a loaded machine or in a long batch (they pass alone): riverPatrols "a day: both squads out
-  at 08:00…", waveSpray "costs… per frame (the spray)", frigateCrew "a crew of 60… under a millisecond", forestCreatures
+  at 08:00…", waveSpray "costs… per frame (the spray)", forestCreatures
   "cost bounded", frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull),
   sceneryPolish "the pasture: the herds keep to their ground…", animalsHerds' cost bound, the cost bounds of introMovie
   and officeMovie ("the costs per beat"), submarine "…within a cost bound", kraken "its step is cheap", worldSurface's

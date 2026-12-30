@@ -113,6 +113,14 @@ export function wetBody(st, v) {
   st.version = (st.version ?? 0) + 1;
   return st;
 }
+/** Sweat on the head region only (the forehead's beads), 0..1 × where it sweats (the brow). */
+export function sweatHead(st, v) {
+  const w = clamp01(+v || 0);
+  const i = 0; // 'head'
+  st.m[i * 4 + 3] = clamp01(w * (REGION_GEO[i]?.sw ?? 0.7) * 1.15);
+  st.version = (st.version ?? 0) + 1;
+  return st;
+}
 /** Every region's sweat set to v (0..1) × where he sweats (REGION_GEO.sw: the back, the armpits, the chest, the brow most). */
 export function sweatBody(st, v) {
   const w = clamp01(+v || 0);

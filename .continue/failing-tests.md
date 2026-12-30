@@ -1,5 +1,73 @@
 # Failing tests (main at 903df07f, 2026-12-10)
 
+## Result: run again on main at 8eb7b33c8, 2026-12-28
+
+Each command below was run one by one. **All 15 failing tests now pass** (14 items; item 8 ran four times, all passed). No code
+change was needed; the later merges fixed them. Results:
+
+| # | Test | Result | Time |
+|---|---|---|---|
+| 1 | materials: no hand-made lit materials | pass | 3.2 s |
+| 2 | village: every model over its voxels | pass | 1.0 s |
+| 3 | acts: a spear and a bow | pass | 0.2 s |
+| 4 | kitFollow: crouched, prone, vaults | pass | 0.1 s |
+| 5 | ice: 1 mm after an hour; 12 cm walked on | pass (5 tests) | 6.1 s |
+| 6 | vehicleWorld: debris dents a car | pass | 0.5 s |
+| 7 | cityLife: fleeing a fire | pass | 0.03 s |
+| 8 | seaLife: a school of fish (x4) | pass 4 of 4 | 0.25 s each |
+| 9 | temple: a grenade through the wall | pass | 2.2 s |
+| 10 | buoyancy: red and blue boats | pass | 5.7 s |
+| 11 | seaDrawn: the sea under the launches | pass (4 tests) | 4.3 s |
+| 12 | riots: the police vans get in | pass (6 tests) | 20.0 s |
+| 13 | frigateBattle: shot hits a hull | pass (6 tests) | 15.0 s |
+| 14 | saveGame: a loaded game does not drift | pass (3 tests) | 1.6 s |
+
+## Full suite: run on main at 8eb7b33c8, 2026-12-28
+
+Command: `npm test` (`node --test "test/**/*.test.js"`). It ran for 11 min 54 s (714205 ms) and exited with code 1.
+
+Totals: 5607 tests, 5588 pass, 17 fail, 2 skipped, 0 cancelled, 0 todo.
+
+### The 8 real failures
+
+Each one failed again when run alone. Most come from work not yet committed (the new `src/vendor/threejs-tree-gen/` folder, the new `cable` model, the changed shader rule).
+
+| # | Test file | Test | Message |
+|---|---|---|---|
+| 1 | test/assistantMcpLoad.test.js | the groups' sizes | `terrain 3704 (under 3667)` |
+| 2 | test/credits.test.js | the vendor licences | `src/vendor/threejs-tree-gen/LICENSE` not in `assets/CREDITS.md` |
+| 3 | test/credits.test.js | the credits are current | credits not regenerated; run `node scripts/credits.mjs` |
+| 4 | test/credits.test.js | a vendored NOTICE is permissive | `src/vendor/threejs-tree-gen/src/studies/NOTICE.md` is not permissive |
+| 5 | test/docLinks.test.js | every link lands | 2 bad anchors in `docs/engine/open-source-tools.md` (`#proc-threetree`, `#comfyui`); 5 `docs/library/*.md` files missing (colombia, countries, michigan, conifers, field-references) |
+| 6 | test/renderCore.test.js | the shader patch rule | `grass.js`, `leaf-opacity.js`, `skin-motion.js`, `tree.js`, `wind.js` set `onBeforeCompile =` (the rule wants `??=` or the helper) |
+| 7 | test/scenes.test.js | every model builds voxels | `cable produced voxels` (line 177/180; the default `cable` params build no voxels) |
+| 8 | test/webgpuPath.test.js | the WebGL path draws as before | `webglMaterialsSnap.mjs` snapshot differs (16 pass, 1 fail in that file) |
+
+### The 3 cost tests that fail only under load
+
+Each one passes when run alone. The full suite runs many files at once, so the timings go over their budgets.
+
+| # | Test file | Test | Message | Alone |
+|---|---|---|---|---|
+| 1 | test/apes.test.js | the cost: a troop a step | `0.3254 ms a step for a troop of 10 near the eye` | pass |
+| 2 | test/frigateCrew.test.js | the cost: a crew of 60 | worst step 36.76 ms | pass |
+| 3 | test/voxelFlow.test.js | the cost: the flood's steps | 2.10 ms a step (budget 2.00) | pass |
+
+6 other failures in the first run were transient (`fleck` a TypeError in `src/operator/clothFigure.js`, from a file that changed during the run). They pass now.
+
+### The 2 skipped tests
+
+Both are in test/gpuAir.test.js. They skip because Node had no WebGPU:
+
+| # | Test | Why it skipped |
+|---|---|---|
+| 1 | real GPU: the WGSL kernels match the CPU air step | `no WebGPU in node (npm i --no-save webgpu)` |
+| 2 | real GPU: a whole simulation runs with the air on the GPU | `no WebGPU in node (npm i --no-save webgpu)` |
+
+The text below is kept as the record of 2026-12-10.
+
+---
+
 15 failures, all already failing before the water-flood commit. Every command here is one Continue may run without asking (npm run …, git log): set its terminal tool to Automatic. Ordered roughly easiest first.
 Use one per chat: type `/fix-test` and paste one block below.
 

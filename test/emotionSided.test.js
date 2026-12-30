@@ -28,7 +28,8 @@ const W = (w, n) => w[NAMES.indexOf(n)];
 
 test('every built-in emotion exactly as before: the face\'s arrays and the 55 ICT weights (the golden made before the sides)', () => {
   assert.deepEqual(GOLD.names, NAMES);
-  assert.deepEqual(Object.keys(GOLD.emotions), Object.keys(SHIPPED.emotions), 'every built-in one');
+  // every built-in one the golden knows still shipped (new built-in ones may be added: the user's swallow, 2026-12-29)
+  for (const e of Object.keys(GOLD.emotions)) assert.ok(e in SHIPPED.emotions, `${e} still built in`);
   for (const e of Object.keys(GOLD.emotions)) {
     let i = 0;
     for (const amt of [1, 0.6]) {

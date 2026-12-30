@@ -71,6 +71,10 @@ export class RopeRenderer {
     this.pegGeo = new THREE.BoxGeometry(0.012, 0.07, 0.02);
     this.pegMat = mat('woodPale', { color: 0xb8925a, rough: 0.7, maps: false });
     this.pegs = null;
+    // (a small steel marker at each cable hook: models/cable.js, sim/hangingCloth.js N.hooks)
+    this.hookGeo = new THREE.SphereGeometry(0.032, 10, 8);
+    this.hookMat = mat('steel', { color: '#b9bdc2', rough: 0.35, metal: 0.75, maps: false });
+    this.hooks = null;
   }
 
   setWorld(world) {
@@ -119,6 +123,7 @@ export class RopeRenderer {
     if (o.dt > 0) this.traces.update(this.sheets, { dt: o.dt, cam: this.haveCam ? this.cam : null, world: w, weather: o.weather });
     this.drawChains(chains);
     this.drawPegs(pegs);
+    this.drawHooks(nets);
     this.drawRigging(w);
     this.drawPulleys(riders);
   }
@@ -177,6 +182,7 @@ export class RopeRenderer {
       const dist = Math.hypot(x[m * 3] - this.cam.x, x[m * 3 + 1] - this.cam.y, x[m * 3 + 2] - this.cam.z);
       r0 = Math.max(r0, 0.0006 * dist);
     }
+    const flat = K.profile === 'flat' ? 0.22 : 1; // (a flat cable or ribbon: its cross-section is thin along one axis)
     let px = 1, py = 0, pz = 0; // (the frame carried along: no twist from one ring to the next)
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
@@ -206,15 +212,16 @@ export class RopeRenderer {
       const end = (k > 0 && N.broken[k - 1]) || (k < n - 1 && N.broken[k]);
       const r = hid ? 0 : end && K.family === 'wire' ? r0 * 1.8 : r0;
       for (let j = 0; j < SIDES; j++) {
-        const th = (j / SIDES) * 2 * Math.PI, c = Math.cos(th), si = Math.sin(th);
+        const th = (j / SIDES) * 2 * Math.PI, c = Math.cos(th), si = Math.sin(th) * flat;
         const nx = sx * c + ux * si, ny = sy * c + uy * si, nz = sz * c + uz * si;
+        const nl = Math.hypot(nx, ny, nz) || 1;
         const v = (k * SIDES + j) * 3;
         P[v] = x[k * 3] + nx * r;
         P[v + 1] = x[k * 3 + 1] + ny * r;
         P[v + 2] = x[k * 3 + 2] + nz * r;
-        Nn[v] = nx;
-        Nn[v + 1] = ny;
-        Nn[v + 2] = nz;
+        Nn[v] = nx / nl;
+        Nn[v + 1] = ny / nl;
+        Nn[v + 2] = nz / nl;
       }
     }
     geo.attributes.position.needsUpdate = true;
@@ -291,6 +298,40 @@ export class RopeRenderer {
     this.pegs.count = pegs.length;
     this.pegs.visible = true;
     this.pegs.instanceMatrix.needsUpdate = true;
+  }
+
+  /** A small steel marker at each hook of a cable (anchor, object or load hook; N.hooks, sim/hangingCloth.js). */
+  drawHooks(nets) {
+    const marks = [];
+    for (const N of nets) if (N.type === 'line' && N.hooks?.length) for (const h of N.hooks) marks.push([N, h]);
+    if (!marks.length) {
+      if (this.hooks) this.hooks.visible = false;
+      return;
+    }
+    if (!this.hooks || this.hooks.instanceMatrix.count < marks.length) {
+      if (this.hooks) this.group.remove(this.hooks);
+      this.hooks = new THREE.InstancedMesh(this.hookGeo, this.hookMat, Math.max(64, Math.ceil(marks.length * 1.5)));
+      this.hooks.castShadow = true;
+      cullDynamic(this.hooks, { pad: 0.05 });
+      this.group.add(this.hooks);
+    }
+    const I = this.hooks, M = new THREE.Matrix4(), p = [0, 0, 0];
+    let k = 0;
+    for (const [N, h] of marks) {
+      if (k >= I.instanceMatrix.count) break;
+      lineAt(N, h.s === 'end' ? N.length : h.s, p);
+      const sc = h.type === 'load' ? 1.5 : 1;
+      M.makeTranslation(p[0], p[1], p[2]);
+      if (sc !== 1) {
+        M.elements[0] = sc;
+        M.elements[5] = sc;
+        M.elements[10] = sc;
+      }
+      I.setMatrixAt(k++, M);
+    }
+    I.count = k;
+    I.visible = k > 0;
+    I.instanceMatrix.needsUpdate = true;
   }
 
   /** A rappel rope's rigging: the sling and carabiner round the anchor (or the bolt's hanger, the eye), the edge protector. */

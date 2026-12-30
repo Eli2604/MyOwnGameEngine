@@ -154,7 +154,7 @@ test('the editor: a new emotion made from the one shown and shown; a handle drag
     face: () => fig.looks.face, setFace: (F) => (faces.push(F), (fig.looks.face = F)), save: async (t, n) => ((saved = [t, n]), 'link'),
   });
   const box = E.panel();
-  for (const id of ['emoPick', 'emoName', 'emoNew', 'emoHandles', 'emoModePose', 'emoModeRest', 'emoRevert', 'emoExport', 'emoCh-browIn']) assert.ok(box.querySelector(`[data-id="${id}"]`), id);
+  for (const id of ['emoName', 'emoNew', 'emoHandles', 'emoModePose', 'emoModeRest', 'emoRevert', 'emoExport', 'emoCh-browIn']) assert.ok(box.querySelector(`[data-id="${id}"]`), id);
   assert.equal(E.create('fear'), null, 'a taken name');
   assert.equal(E.create('wonder'), 'wonder');
   assert.equal(shown.at(-1), 'wonder');

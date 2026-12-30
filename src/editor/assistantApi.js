@@ -47,7 +47,7 @@ import { lipSyncMethods } from './assistantLipsync.js';
 import { rigToolMethods } from './assistantRigTools.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { paramSpecs, setParam } from '../objects/fileParams.js';
-import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
+import { worldRouteNet, waypointProps as waypointPropsFn, showcaseKind } from '../models/routeNet.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { stampAirportStation } from '../models/transitRoutes.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
@@ -133,17 +133,7 @@ export class AssistantApi {
     }
   }
 
-  /** The procedural components generated at a waypoint of a route network (read-only). */
-  async waypointProps(a = {}) {
-    const w = this.ed.ctx?.sim?.world ?? this.ed.ctx?.scene?.world ?? null;
-    const net = worldRouteNet(w);
-    if (!net) return { error: 'The scene has no route network.' };
-    const at = (a && (a.node !== undefined || a.waypoint !== undefined || a.id !== undefined))
-      ? (a.node ?? a.waypoint ?? a.id)
-      : (Number.isFinite(a?.x) && Number.isFinite(a?.z) ? { x: a.x, z: a.z } : null);
-    const props = waypointPropsFn(net, at);
-    return { network: 'routeNet', count: props.length, props };
-  }
+  /** Place real scene objects for the procedural components generated at a waypoint of a route network. */
 
   // ------------------------------------------------------------------ edits: preview, apply
 
@@ -542,7 +532,7 @@ export class AssistantApi {
       const types = ks.filter((t) => MODELS[t] && hit(t)).map((t) => (seen.add(t), { type: t, label: MODELS[t].label }));
       if (types.length) groups.push({ group: g, types });
     }
-    const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
+    const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && t !== 'cable' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
     if (other.length) groups.push({ group: 'Other', types: other });
     // (the 📦 Objects library's: placeObject { object: name })
     const objects = libraryEntries().filter((E) => E.shape && words.every((w) => `${E.name} ${(E.tags ?? []).join(' ')}`.toLowerCase().includes(w))).map((E) => ({ object: E.name, id: E.id, source: E.source }));
@@ -836,6 +826,43 @@ AssistantApi.prototype.plans = {
     else S.objects.push(o);
     const id = this.entries(S).findIndex((e) => e.node === o);
     return { summary: `Place a ${label(a.type).toLowerCase()} at ${o.x}, ${o.z}${o.rotation ? `, turned ${o.rotation}°` : ''}${bad.length ? ` (not its parameters: ${bad.join(', ')})` : ''}`, ghost: ghostBox(o, this.groundY(o.x, o.z)), select: o, result: { id } };
+  },
+  waypointProps(a, T) {
+    const w = this.ed.ctx?.sim?.world ?? this.ed.ctx?.scene?.world ?? null;
+    const net = worldRouteNet(w);
+    if (!net) throw new Error('The scene has no route network.');
+    const at = (a && (a.node !== undefined || a.waypoint !== undefined || a.id !== undefined))
+      ? (a.node ?? a.waypoint ?? a.id)
+      : (Number.isFinite(a?.x) && Number.isFinite(a?.z) ? { x: a.x, z: a.z } : null);
+    const props = waypointPropsFn(net, at);
+    if (!props.length) return { summary: 'No procedural props at this waypoint.', result: { count: 0, placed: [], props: [] } };
+    const propObjectId = (p) => {
+      switch (p.kind) {
+        case 'streetlight': return 'props/city/lamp-post';
+        case 'trafficLight': return 'props/signs/traffic-signal';
+        case 'roundabout': return 'props/city/roundabout-island';
+        case 'crossing': return 'props/signs/sign-post';
+        case 'station': return p.type === 'train' ? 'props/city/train-station' : 'props/city/bus-shelter';
+        case 'showcase': {
+          const kind = showcaseKind(p.type || p.name);
+          const map = { busStop: 'props/city/bus-shelter', trainStation: 'props/city/train-station', streetlight: 'props/city/lamp-post', sign: 'props/signs/sign-post', billboard: 'props/city/billboard', bench: 'props/city/bench', fountain: 'props/city/fountain', statue: 'props/city/statue', flag: 'props/city/flag', kiosk: 'props/city/kiosk', arch: 'props/city/arch', planter: 'props/city/planter', bin: 'props/city/litter-bin' };
+          return map[kind] ?? 'props/signs/sign-post';
+        }
+        default: return null;
+      }
+    };
+    const placed = [];
+    let firstGhost = null;
+    let firstNode = null;
+    for (const p of props) {
+      const oid = propObjectId(p);
+      if (!oid) continue;
+      const r = this.placeLibraryObject({ object: oid, x: p.x, z: p.z, ...(typeof p.y === 'number' ? { y: p.y } : {}), rotation: 0 }, T);
+      placed.push({ prop: p.kind, object: oid, id: r.result?.id, x: p.x, z: p.z });
+      if (!firstGhost) firstGhost = r.ghost;
+      if (!firstNode) firstNode = r.select;
+    }
+    return { summary: `Placed ${placed.length} object(s) from ${props.length} waypoint prop(s).`, ghost: firstGhost, select: firstNode, result: { count: props.length, placed, props } };
   },
   moveObject(a, T) {
     const e = this.entry(a.id, T.scene);

@@ -11,6 +11,7 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { createBodyWeather } from '../sim/bodyWeather.js';
 import { applyBodyWeather, clearBodyWeather } from '../operator/bodyWeatherFig.js';
 import { wetHead, dryHead } from '../sim/headWet.js';
+import { sweatHead } from '../sim/bodyWet.js';
 import { createLips, lipWeatherStep } from '../sim/lipCracks.js';
 import { applyLips } from '../operator/faceMakeup.js';
 import { jewelPickers, scarEditor } from './headJewelPanel.js';
@@ -100,7 +101,7 @@ export function faceTest(env) {
   const { fig, camera, controls, scene } = env;
   const state = { clean: false, hairChecked: false, framed: null, view: 'front', dist: null, pitch: R.frame.pitch, expr: 'calm', amount: 1, play: false, voice: '', line: R.speech.lines[0], sound: true, gaze: { yaw: 0, pitch: 0, focus: R.gaze.focus.start, on: false, cam: false }, light: 1, quality: '', read: '',
     lamp: { on: false, around: R.lamp.around.start, height: R.lamp.height.start, strength: R.lamp.strength.start, kelvin: R.lamp.kelvin.start },
-    wet: { v: 0, dries: true, speed: R.wet.speed.start } };
+    wet: { v: 0, dries: true, speed: R.wet.speed.start, sweat: 0 } };
   let lampL = null, lampH = null, wst = null, emo = null;
   let box = null, fill = null, lightsWas = null, liveWas = null, playT = null, readT = null, rafId = null, frames = 0, fpsAt = 0, fps = 0;
   const btn = (label, fn, title = '', on = false, id = '') => {
@@ -268,6 +269,14 @@ export function faceTest(env) {
     wetHead(wst, state.wet.v);
     applyBodyWeather(fig, wst, true);
     return state.wet.v;
+  }
+  /** Sweat on his forehead, beading and running down, driven like body sweat. */
+  function sweat(v = state.wet.sweat) {
+    state.wet.sweat = Math.max(0, Math.min(1, +v || 0));
+    wst ??= createBodyWeather(0);
+    sweatHead(wst, state.wet.sweat);
+    applyBodyWeather(fig, wst, true);
+    return state.wet.sweat;
   }
   /** dt s of real time: his head dried by speed × as long (the readout's tick). → the wet. */
   function dry(dt) {
@@ -444,7 +453,8 @@ export function faceTest(env) {
     D.append(lab('💧 Wet'),
       rangeRow('Wet', { value: W.v, min: 0, max: 1, step: WR.step, show: (v) => v.toFixed(2), rowId: 'ftWet' }, (v) => wet(v)),
       row(el('label', {}, dries, ' dries'), btn('🚿 Soaked', () => (wet(1), box?.querySelector?.('[data-id="ftWet"]')?.set?.(1)), 'His hair, beard and face soaked', false, 'ftSoak'), btn('Dry', () => (wet(0), box?.querySelector?.('[data-id="ftWet"]')?.set?.(0)), 'Dry at once', false, 'ftDry')),
-      rangeRow('Drying ×', { value: W.speed, min: WR.speed.min, max: WR.speed.max, step: WR.speed.step, show: (v) => '× ' + Math.round(v), rowId: 'ftWetSpeed' }, (v) => (state.wet.speed = v)));
+      rangeRow('Drying ×', { value: W.speed, min: WR.speed.min, max: WR.speed.max, step: WR.speed.step, show: (v) => '× ' + Math.round(v), rowId: 'ftWetSpeed' }, (v) => (state.wet.speed = v)),
+      rangeRow('Sweat', { value: W.sweat, min: 0, max: 1, step: 0.01, show: (v) => v.toFixed(2), rowId: 'ftSweat' }, (v) => sweat(v)));
     // (FEAT-373) the lips: an hour in the cold, an hour indoors, a lick
     const LC = R.lips.cold;
     D.append(lab('👄 Lips'), row(btn('🥶 An hour in the cold', () => lips(LC.hours, LC), `His lips an hour out at ${LC.T} °C, ${Math.round(LC.RH * 100)} % humidity, wind ${LC.wind} m/s: chapped, the cracks deeper (the mouth group's sliders and lip balm on top)`, false, 'ftLipCold'),
@@ -486,6 +496,7 @@ export function faceTest(env) {
       lamp(o);
     }
     if (n('wet') != null) wet(n('wet'));
+    if (n('sweat') != null) sweat(n('sweat'));
     frame(qs.get('view') ?? 'front');
     if (qs.get('say')) say(qs.get('say'));
     return state;
@@ -509,5 +520,5 @@ export function faceTest(env) {
     box = null;
   }
 
-  return { draw, frame, back, express, say, setHair, gaze, light, lamp, wet, dry, lips, quality, jump, fromQuery, readOut, close, state };
+  return { draw, frame, back, express, say, setHair, gaze, light, lamp, wet, sweat, dry, lips, quality, jump, fromQuery, readOut, close, state };
 }

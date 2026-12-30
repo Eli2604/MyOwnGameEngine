@@ -54,6 +54,7 @@ export const licenceFiles = (root = ROOT) => walk(root, WALK, (n) => LICENCE_FIL
 export function licenceName(text) {
   const t = String(text ?? '');
   if (/\bCC0\b|publicdomain\/zero/i.test(t)) return 'CC0 1.0';
+  if (/CC\s*BY\s*4\.0/i.test(t)) return 'CC BY 4.0';
   if (/\bMIT License\b|\bMIT licen[cs]e\b|^MIT$/im.test(t)) return 'MIT';
   if (/Apache License|Apache-2\.0/i.test(t)) return 'Apache-2.0';
   if (/\bISC\b/.test(t)) return 'ISC';

@@ -449,7 +449,33 @@ export class TerrainEditing {
       );
     });
     if (!areas.length) list.append(el('p', { class: 'muted' }, 'No areas: the ground is flat. Add one:'));
-    box.append(list, el('div', { class: 'add' }, ...Object.keys(PRESETS).map((n) => el('button', { title: `A new ${n.toLowerCase()} where the view looks`, onclick: () => this.add(n) }, `+ ${n}`))));
+    const addRow = el('div', { class: 'add' }, ...Object.keys(PRESETS).map((n) => el('button', { title: `A new ${n.toLowerCase()} where the view looks`, onclick: () => this.add(n) }, `+ ${n}`)));
+    const treeBtn = el('button', { title: 'Generate a procedural tree and place it where the view looks', onclick: async () => {
+      try {
+        const { generateTreeMesh, TREE_DEFAULTS } = await import('../objects/treeGen.js');
+        const { modelStore } = await import('../editor/modelStore.js');
+        const { saveDesign, saveLod } = await import('../objects/library.js');
+        const mesh = await generateTreeMesh({});
+        const store = modelStore();
+        const E = await saveDesign(store, mesh, { name: 'Tree', source: 'designed', design: { from: 'tree', tree: { ...TREE_DEFAULTS } }, thumb: null });
+        await saveLod(store, E.id, { count: 2 });
+        await this.ed.placeObject(E);
+      } catch (e) { console.warn('tree', e); }
+    } }, '+ Generate tree');
+    const deadTreeBtn = el('button', { title: 'Generate a procedural dead tree (leafless) and place it where the view looks', onclick: async () => {
+      try {
+        const { generateTreeMesh, TREE_DEFAULTS } = await import('../objects/treeGen.js');
+        const { modelStore } = await import('../editor/modelStore.js');
+        const { saveDesign, saveLod } = await import('../objects/library.js');
+        const mesh = await generateTreeMesh({ habit: 'dead' });
+        const store = modelStore();
+        const E = await saveDesign(store, mesh, { name: 'Dead tree', source: 'designed', design: { from: 'tree', tree: { ...TREE_DEFAULTS, habit: 'dead' } }, thumb: null });
+        await saveLod(store, E.id, { count: 2 });
+        await this.ed.placeObject(E);
+      } catch (e) { console.warn('tree', e); }
+    } }, '+ Dead tree');
+    addRow.append(treeBtn, deadTreeBtn);
+    box.append(list, addRow);
     fa.$children.append(box);
     const a = areas[this.area];
     if (!a) return;

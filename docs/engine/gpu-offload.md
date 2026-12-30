@@ -129,6 +129,17 @@ create billable instances and run commands on them. Delete the instance when the
 compare cost per workload (see the token/second and seconds-per-model measurements below),
 not only the hourly rate.
 
+### RunPod as the provider
+
+RunPod (https://www.runpod.io/pricing) works the same way, without an MCP step: deploy a
+GPU Pod from a CUDA template, open an SSH session, and follow the steps below. RunPod does
+not need the Thunder MCP server; manage the Pod from the RunPod console (or its REST API).
+On-demand Secure Cloud Pods, billed per second, checked December 2026: RTX 4090 24 GB
+$0.89/h, L40S 48 GB $1.09/h, RTX 5090 32 GB $1.39/h, RTX A6000 48 GB $0.69/h, A100 PCIe
+80 GB $2.09/h, A100 SXM 80 GB $2.19/h. Storage adds about $0.10/GB per month (idle volume
+$0.20/GB per month). Use the Pod's exposed HTTPS port for the editor and Continue, or an
+SSH tunnel to a localhost port.
+
 ### Prepare the instance
 
 Pick the GPU class for the job (for example an RTX A6000 48 GB for a balance of VRAM and

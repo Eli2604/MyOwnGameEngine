@@ -295,6 +295,27 @@ cost per frame).
   shawl are rigid pieces on the bones; eyes are real at the full and game spacings, painted on the far and low sculpts.
   A bare-body sculpt of its own (no pockets, no boots, a civilian's neck and shoulders) would remove these.
 
+### Materials, fastenings and worn objects: what there is (FEAT-408 to FEAT-411)
+
+Checked against the request of 2026-12-28. `CLOTH_MATERIALS` (sim/clothPattern.js) has the woven and knitted cloths
+(cotton, wool, leather, canvas, denim, silk, nylon), the four sheer cloths (voile, organza, chiffon, gauze: the skin and
+the garments under them show through, garments.json `sheer`) and **glitter** and **faux fur** (hair, fuzzles). Glitter
+sparkles: its flecks are sequin facets, each turned a little of its own way, and each glints where the light off it
+reaches the eye by the sun's way (read from the scene's directional light as each mesh draws, in view space) and by the
+view's; fixed in the pattern's metres, faded under ~2 px, dull on some flecks (operator/clothFigure.js `clothMaterial`,
+garments.json `glitter`: `gain`, `fleck` m (4 mm: a sequin's size), `tilt`, `sharp`). Close up (0.55 m) on the Rig's Cloth tab the flecks read as sequins and another set of them glints as the camera turns (docs/showcase/gl3-a-crop.jpg). The coat in faux fur, close up, has the pile's clumps and its rim (docs/showcase/fur1-a-crop.jpg).
+Faux fur has a real pile: clumps of hair that lean each their own way, a rim of fuzz where the cloth turns away, and it darkens and mats where it is wet. The pile is a strand pattern in the pattern's metres, fading under ~2 px (operator/clothFigure.js clothMaterial, garments.json fur: hair, clump, rim, wet, dark, tip). It can also be worn as trim, not only as a whole garment: the `hoodTrim` and `cuffTrim` templates (sim/clothPattern.js) are faux-fur bands for a hood's face opening and a cuff.
+- *Hood, pockets, buttons, zip*: the hood is a template (`hood`, two halves sewn over the crown); the cargo trousers'
+  side pockets are two pinned panels, not pockets; there is no zip and no button. FEAT-409 adds them as parts of a
+  pattern, opened or shut by the look.
+- *The library*: a sofa exists (furniture/sofa and furniture/couch: baked foam cushions, no soft bodies), a towel only as
+  the bathroom's box on a rail and the clothesline's cloth; no folded towel, no hanger, no towel over a hanger
+  (FEAT-410).
+- *At the waist and on the hand*: a belt is a kit object (kit/garments/belt, the A belt at his hips) and a wristwatch,
+  rings a necklace and earrings are kit objects (kit/jewellery/*, the watch at the left wrist); by pattern there is no
+  belt and no strap (the band's press is the tightest garment's only), and no garment is fitted to the hand's palm and
+  fingers. FEAT-411 adds the belt and strap as the garment's own band, and the watch, rings and gloves fitted to the hand.
+
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
 

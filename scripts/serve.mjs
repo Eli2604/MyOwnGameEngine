@@ -92,6 +92,7 @@ const IMPORT_MAP = {
     'three/addons/': '/node_modules/three/examples/jsm/',
     'three/examples/': '/node_modules/three/examples/',
     'lil-gui': '/node_modules/lil-gui/dist/lil-gui.esm.js',
+    'threejs-tree-gen': '/src/vendor/threejs-tree-gen/src/index.js',
   },
 };
 const MAP_TAG = `<script type="importmap">${JSON.stringify(IMPORT_MAP)}</script>`;

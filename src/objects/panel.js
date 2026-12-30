@@ -58,6 +58,7 @@ import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pi
 import { pieceWork, proposalWork, describeWork } from './pieceWork.js';
 import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored } from './hairGroom.js';
 import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf } from './headFace.js';
+import { generateTreeMesh, TREE_DEFAULTS } from './treeGen.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
@@ -510,6 +511,26 @@ export function mountObjectsPanel(root, o = {}) {
       tools.append(
         btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object from a primitive or import', '', 'objNavNew'),
         btn('Import', () => openImport(), 'Import a model, photo or point cloud (a dialog)', '', 'objNavImport'),
+        btn('Tree', async () => {
+          say('Generating a tree…');
+          try {
+            const mesh = await generateTreeMesh({});
+            const E = await create({ name: 'Tree', mesh, source: 'designed', design: { from: 'tree', tree: { ...TREE_DEFAULTS } } });
+            const { saveLod } = await import('./library.js');
+            await saveLod(store, E.id, { count: 2 });
+            say('Generated a tree.');
+          } catch (e) { say(`Tree not generated: ${e.message}`); }
+        }, 'Generate a procedural tree (threejs-tree-gen)', '', 'objNavTree'),
+        btn('Dead tree', async () => {
+          say('Generating a dead tree…');
+          try {
+            const mesh = await generateTreeMesh({ habit: 'dead' });
+            const E = await create({ name: 'Dead tree', mesh, source: 'designed', design: { from: 'tree', tree: { ...TREE_DEFAULTS, habit: 'dead' } } });
+            const { saveLod } = await import('./library.js');
+            await saveLod(store, E.id, { count: 2 });
+            say('Generated a dead tree.');
+          } catch (e) { say(`Tree not generated: ${e.message}`); }
+        }, 'Generate a procedural dead tree (leafless, threejs-tree-gen)', '', 'objNavDeadTree'),
       );
       list.append(tools);
       return;
@@ -520,6 +541,26 @@ export function mountObjectsPanel(root, o = {}) {
       btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object', '', 'objNavNew'),
       btn('Import', () => openImport(), 'Import files or create from a photo/cloud (a dialog)', '', 'objNavImport'),
       btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
+      btn('Tree', async () => {
+        say('Generating a tree…');
+        try {
+          const mesh = await generateTreeMesh({});
+          const E = await create({ name: 'Tree', mesh, source: 'designed', design: { from: 'tree', tree: {} } });
+          const { saveLod } = await import('./library.js');
+          await saveLod(store, E.id, { count: 2 });
+          say('Generated a tree.');
+        } catch (e) { say(`Tree not generated: ${e.message}`); }
+      }, 'Generate a procedural tree (threejs-tree-gen)', '', 'objNavTree2'),
+      btn('Dead tree', async () => {
+        say('Generating a dead tree…');
+        try {
+          const mesh = await generateTreeMesh({ habit: 'dead' });
+          const E = await create({ name: 'Dead tree', mesh, source: 'designed', design: { from: 'tree', tree: { ...TREE_DEFAULTS, habit: 'dead' } } });
+          const { saveLod } = await import('./library.js');
+          await saveLod(store, E.id, { count: 2 });
+          say('Generated a dead tree.');
+        } catch (e) { say(`Tree not generated: ${e.message}`); }
+      }, 'Generate a procedural dead tree (leafless, threejs-tree-gen)', '', 'objNavDeadTree2'),
     );
     list.append(navTools);
     // (its looks: the frigate's flags, a dog's breed, an ape's build; drawn on the stage, placed as '<id>#<look>': PLAN3 HL)

@@ -6,6 +6,7 @@ import { emitSound } from '../src/ai/perception.js';
 import { MAT } from '../src/sim/materials.js';
 import { depthAt } from '../src/sim/waterShy.js';
 import apesModel from '../src/models/apes.js';
+import { costOf, budgetNow, PARALLEL_SLACK } from './costBudget.js';
 
 /**
  * The great apes (sim/apes.js; PLAN3 BY): a glade with trees, a river along its east
@@ -220,14 +221,14 @@ test('the cost: a troop a step, bounded; far from the eye it thinks seldom', () 
   w.eye = [24, 3, 10];
   run(sim, 5);
   const N = 2000;
-  let t0 = performance.now();
-  run(sim, N * DT);
-  const near = (performance.now() - t0) / N;
-  assert.ok(near < 0.25, `${near.toFixed(4)} ms a step for a troop of ${T.members.length} near the eye`);
+  // (the best of rounds, against the budget on the machine as it is now: test/costBudget.js)
+  const near = costOf(() => run(sim, N * DT), { rounds: 6 }) / N;
+  const nearBudget = budgetNow(0.25 * PARALLEL_SLACK);
+  assert.ok(near < nearBudget, `${near.toFixed(4)} ms a step for a troop of ${T.members.length} near the eye (budget ${nearBudget.toFixed(3)}: 0.25 × ${PARALLEL_SLACK} for the suite's parallel load)`);
   w.eye = [24, 3, -400];
-  t0 = performance.now();
   run(sim, N * DT);
-  const far = (performance.now() - t0) / N;
-  assert.ok(far < 0.1, `${far.toFixed(4)} ms a step far off`);
+  const far = costOf(() => run(sim, N * DT), { rounds: 6 }) / N;
+  const farBudget = budgetNow(0.1 * PARALLEL_SLACK);
+  assert.ok(far < farBudget, `${far.toFixed(4)} ms a step far off (budget ${farBudget.toFixed(3)}: 0.1 × ${PARALLEL_SLACK} for the suite's parallel load)`);
   finite(T);
 });

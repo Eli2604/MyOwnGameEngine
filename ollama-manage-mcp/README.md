@@ -213,6 +213,10 @@ take over are listed under "Could go local". It writes `tool-usage-<date>.json`/
 `<data dir>/reports` and changes nothing. Run regularly; a category that grows is a candidate
 for a new action here.
 
+Pictures read back (`read: image`) count at about 1600 tokens each, what they cost the model,
+not by their base64 length. Reads over 20,000 characters are listed by file under "Large files
+read whole": the files agents should digest instead of reading.
+
 ## How a planner uses it
 
 The loop:

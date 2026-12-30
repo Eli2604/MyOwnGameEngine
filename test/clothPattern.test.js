@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CLOTH_TEMPLATES, CLOTH_TEMPLATE_KEYS, CLOTH_MATERIALS, templateGarment, normalizeCloth, encodeCloth, decodeCloth, clothBytes, sewn, garmentKey, edgeLength, panelArea, layered } from '../src/sim/clothPattern.js';
 import { drapeGarment, drapeCloth, panelMesh, bodyDistance, growOf, clothLod, kitCap, LiveCloth, bodyCapsules, BONE_NAMES } from '../src/sim/clothDrape.js';
 import { layersPreset } from '../src/sim/bodyLayers.js';
+import GARMENTS from '../src/files/rules/garments.json' with { type: 'json' };
 
 // Cloth by patterns (the sculpting tool's phase 4): panels cut, placed round the bare body, sewn and
 // settled (sim/clothPattern.js, sim/clothDrape.js); the figure and the Rig's tab: test/clothFigure.test.js.
@@ -166,6 +167,35 @@ test('materials differ in drape: leather stands off and stays stiff where silk f
   };
   assert.ok(crease(D.silk) > crease(D.leather), `silk creases more: ${crease(D.silk).toFixed(4)} > ${crease(D.leather).toFixed(4)}`);
   assert.notEqual(garmentKey(templateGarment('skirt', { mat: 'silk' })), garmentKey(templateGarment('skirt', { mat: 'leather' })));
+});
+
+// (FEAT-408: the glitter and faux fur cloths: a material that is dropped or whose numbers break stops here, and each
+// still drapes round him as the leather and silk do)
+test('the glitter and faux fur cloths are there and drape', () => {
+  const keys = new Set();
+  for (const m of ['glitter', 'fauxFur']) {
+    const M = CLOTH_MATERIALS[m];
+    assert.ok(M, `${m}: in CLOTH_MATERIALS`);
+    assert.ok(M.thick > 0 && [M.stretch, M.bend, M.weight, M.friction, M.rough, M.sheen].every(Number.isFinite), `${m}: its numbers`);
+    const g = templateGarment('skirt', { mat: m, thick: M.thick });
+    keys.add(garmentKey(g));
+    const X = drapeGarment(g);
+    assert.ok(X.n > 100, `${m}: a drape of ${X.n} vertices`);
+    assert.ok(finite(X.pos), `${m}: every vertex a finite place`);
+    // the hem's mean distance from his legs' axis: the cloth is round him, not left flat where it was cut
+    let s = 0, n = 0;
+    for (let i = 0; i < X.n; i++) if (X.pos[i * 3 + 1] < 0.62) (s += Math.hypot(X.pos[i * 3], X.pos[i * 3 + 2])), n++;
+    const r = s / Math.max(1, n);
+    assert.ok(n > 50 && r > 0.12 && r < 0.6, `${m}: the skirt round him at ${r.toFixed(3)} m`);
+  }
+  assert.equal(keys.size, 2, 'glitter and faux fur are two cloths, not one');
+  // (the shader's numbers: a pile of real hairs and clumps, and a rim and a wet dark that show)
+  const F = GARMENTS.fur;
+  for (const k of ['hair', 'clump', 'rim', 'wet', 'dark', 'tip']) assert.ok(Number.isFinite(F[k]) && F[k] > 0, `fur.${k}`);
+  assert.ok(F.hair > 0.002 && F.hair < 0.03, `a pile ${F.hair * 1000} mm long`);
+  assert.ok(F.clump > F.hair * 2, 'clumps wider than the hairs');
+  assert.ok(F.rim <= 1 && F.wet <= 1, 'the rim and the wet dark stay within the colour');
+  for (const k of ['gain', 'fleck', 'tilt', 'sharp']) assert.ok(Number.isFinite(GARMENTS.glitter[k]), `glitter.${k}`);
 });
 
 test('the live cloth only runs close up (by tier and distance), tethered, moved by the wind', () => {

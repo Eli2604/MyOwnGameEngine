@@ -51,6 +51,9 @@ import { TerrainMode } from './terrainMode.js';
 import { sceneAreaList } from '../ai/placeAreas.js';
 import { toWorldAreas } from '../ai/placeConvert.js';
 import { PatrolEditing } from './patrolPanel.js';
+import { CableTool } from './cableTool.js';
+import { cableFolder } from './cablePanel.js';
+import { resolveCableSources } from '../models/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { LogicPanel } from './logicPanel.js';
@@ -287,6 +290,8 @@ export class Editor {
     this.terrain = new TerrainEditing(this);
     // a squad's patrol path and area: drawn on the ground, their handles, their panel (editor/patrolPanel.js)
     this.patrol = new PatrolEditing(this);
+    // the 🔌 Cable tool: one path picker for point, attach, curve, edges and surface nodes (editor/cableTool.js, FEAT-394..398)
+    this.cable = new CableTool(this);
     // film cameras: drawn with their view and path, their lens and keys, the movie (editor/cinemaPanel.js)
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
@@ -554,6 +559,7 @@ export class Editor {
     if (!editing && m !== 'play') this.logicPanel?.hide?.();
     if (!editing && m !== 'play' && m !== 'terrain') this.routingPanel?.hide?.();
     this.patrol.setMode(m);
+    this.cable.setMode(m);
     this.cinema.setMode(m);
     this.box.visible = editing && this.sel >= 0;
     C.playGui.domElement.style.display = m === 'play' ? '' : 'none';
@@ -1565,6 +1571,7 @@ export class Editor {
       this.terrain.folder(gui, ob, change);
       gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
     }
+    if (ob.type === 'cable') cableFolder(this, gui, ob, change); // (hooks, and bulk width/profile of all cables: FEAT-407, 403)
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)
     if (ob.type === 'agentGroup' && ob.params?.groupId) gui.add({ open: () => this.selectGroup(ob.params.groupId) }, 'open').name('👥 Open the group in Groups');
     if (RIG_TYPES[ob.type] && rigTargetFor(ob)) gui.add({ rig: () => this.setMode('rig', this.rigTarget()) }, 'rig').name(RIG_BUTTON[RIG_TYPES[ob.type]]);
@@ -1688,12 +1695,13 @@ export class Editor {
       p.append(el('h4', {}, 'From 📦 Objects'), g);
     }
     for (const [t, ks] of GROUPS) add(t, ks);
-    add('Other', Object.keys(MODELS).filter((k) => k !== 'imported' && k !== 'agentGroup')); // (an imported model: from the library)
+    add('Other', Object.keys(MODELS).filter((k) => k !== 'imported' && k !== 'agentGroup' && k !== 'cable')); // (an imported model: from the library; a cable: the 🔌 Cable tool)
     // (the library by category: each heading folds, as it was: ui/tree.js)
     foldHeadings(p, 'palette');
   }
 
   startPlacing(type, params = null) {
+    this.cable?.cancel();
     this.placingParams = params;
     this.palette.hidden = true;
     this.placing = type;
@@ -1705,6 +1713,8 @@ export class Editor {
   /* ---------------- selection and the gizmo ---------------- */
   clickView(e) {
     const C = this.ctx;
+    // drawing a cable: the click adds a point on the geometry (editor/cableTool.js, FEAT-394)
+    if (!this.placing && this.cable.click(e)) return;
     // a note's pin opened, or the 📌 Note tool's click (editor/annotationsUi.js)
     if (!this.placing && this.annotations?.click(e)) return;
     // drawing a patrol: the click is a point of it (editor/patrolPanel.js)
@@ -1866,6 +1876,8 @@ export class Editor {
     if (Object.entries(fields).every(([k, v]) => (k === 'rotation' ? o[k] ?? 0 : o[k]) === v)) return;
     this.snapshot();
     applyRecord(o, fields);
+    // (cable source nodes and object hooks follow the objects they are attached to: FEAT-395..398)
+    if (!pp) resolveCableSources(C.scene, w.h);
     // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
     // FEAT-235 W2, models/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
     if (!pp && onPathKind(o.type) && C.scene.objects.includes(o)) {
@@ -2336,6 +2348,7 @@ export class Editor {
     if ((e.code === 'Escape' || e.key === 'Escape') && this.starts?.armed) return this.starts.disarm();
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
+    if (this.cable.key(e)) return; // (Esc, Enter, Backspace while drawing a cable, FEAT-394)
     if (this.terrain.key(e)) return; // (Esc, Del, Ctrl+D on a terrain's picked area)
     if (this.patrol.key(e)) return; // (Esc, Enter, Del while drawing a patrol, on its picked point)
     if (e.code === 'Escape') {

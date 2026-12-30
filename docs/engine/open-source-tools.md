@@ -30,6 +30,14 @@ splat bundle) fit best in one of two ways:
 | [Kimodo](#kimodo) | Code Apache-2.0; weights NVIDIA terms | No (separate GPU/CPU tool) | Text- and constraint-driven humanoid/robot motion for clips | Already planned in [local-3d-generation.md](local-3d-generation.md) |
 | [AI Motion Studio](#ai-motion-studio-checked-2026-12-25) | MIT toolkit (GitHub: NOASSERTION); its 38 tools each their own | No (shell scripts for coding agents + Python/CUDA tools) | Not a motion tool: an agent workflow for videos. Its catalogue holds three tools worth taking: Manifold (booleans in the browser), whisper.cpp (lip-sync timing), FFmpeg (MP4 export) | Take those three as separate items; do not install the toolkit |
 | [RayEngine](rendering/rayengine-reference.md) | Apache-2.0 | No (C++, DX12/Vulkan/Metal, hardware ray tracing) | Path-traced reference pictures of the look bench's shots, to calibrate GI, shadows and sky | Check it runs on the user's GPU, then a local CLI helper (FEAT-331) |
+| [Three.js Grassworks](#threejs-grassworks) | Proprietary (paid) | No (WebGPU only) | Dense, terrain-aware GPU grass with wind and LOD | Do not integrate; build our own grass; reference only |
+| [wobble-fx](#wobble-fx) | MIT | Yes (Three.js, WebGL2) | Water surface shader: waves, foam, reflections, stylised looks | Vendor snippets into our water renderer (MIT) |
+| [Granularity](#granularity) | GPL-3.0 | No (Windows, NVIDIA/AMD) | Granular physics: sand, cloth, soft bodies, destruction | External tool only; never vendor (GPL) |
+| [Google GNM](#google-gnm) | Apache-2.0 | No (Python + JAX/PyTorch) | Parametric human head and body model, plus face prediction | Local tool server candidate for head generation |
+| [ProcThreeTree](#proc-threetree) | MIT | Yes (Three.js, WebGL2) | Procedural trees, plants and forests with wind, LOD and skinned instances | Vendor the module; add procedural trees to Objects/terrain |
+| [Newton](#newton) | Apache-2.0 | No (Python + NVIDIA Warp/CUDA) | GPU physics solvers (rigid, soft, cloth, MPM) | Reference / optional local tool (P3) |
+| [FluidNinja LIVE-2](#fluidninja-live-2) | Paid (Fab); free non-commercial community | No (Unreal) | Real-time fluid VFX (water, smoke, fire, sand) | Reference only |
+| [ComfyUI](#comfyui) | GPL-3.0 | No (Python + GPU) | Node-based generative AI workflows (image, video, audio, 3D) | External tool / optional local service (P3) |
 
 ---
 
@@ -289,6 +297,121 @@ a separate local tool server (upstream Python needs ~17 GB VRAM; kimodo.cpp runs
 port 8094, loopback only) and an editor adapter that turns root translation and joint rotations into our
 clip format, retargets the skeleton and goes through the library/clip interface. Pick a checkpoint whose
 licence matches the use.
+
+## Grass, water, granular physics and parametric humans (checked 2026-12-27)
+
+### Three.js Grassworks
+
+**What it is.** [grassworks.techredux.co](https://grassworks.techredux.co/) (proprietary, paid): a
+dense, terrain-aware grass system for three.js and WebGPU, built on TSL (Three.js Shading Language). It
+needs `WebGPURenderer`; `WebGLRenderer` is not supported. It gives blade and billboard grass, terrain
+capture, tile management, LOD, wind, and a terrain painter. Version 1.3.0 targets three.js 0.185.0.
+
+**What it could bring.** A ready-made, high-density grass field with wind and LOD, if we ever move to
+WebGPU.
+
+**Fit and recommendation.** Do not integrate. Two reasons:
+- **Renderer mismatch.** The engine renders with `THREE.WebGLRenderer` today (see the AAA plan, A15
+  WebGPU/TSL is still open). Grassworks needs `WebGPURenderer`, so it cannot run in our page as it is.
+- **Licence.** It is a paid product, not open source; shipping it would break the "free and open" stance
+  and decision D2 (small permissive files only).
+
+**What to do instead (add the feature ourselves).** Our ground and vegetation already draws grass
+(`engine/world/terrain-and-vegetation.md`, `docs/engine/rendering/`): instanced blades, wind, and the
+quality tiers. Keep that path and improve it:
+- Add a wind-driven deformation channel to our grass shader (bend by wind gusts, trampling).
+- Add LOD levels to grass (blade count and distance), tied to the quality tier.
+- Add terrain-aware placement (grass maps / density maps) so grass avoids paths, water and buildings.
+- Revisit Grassworks only after the WebGPU migration (A15) is done and measured; treat it as a reference
+  for the wind and tile model, not as a dependency.
+
+### wobble-fx
+
+**What it is.** [dxu/wobble-fx](https://github.com/dxu/wobble-fx) (MIT): a set of interactive Three.js
+labs that take a game effect apart, layer by layer. The first lab, **realistic water**, builds a forest
+pond from a flat blue surface up through transparency, reflections, waves, foam and spray; a second lab,
+**stylized water**, runs nine looks (realistic, cel-shaded, ukiyo-e, pixelated, bioluminescent,
+synthwave, lava, ice, swamp) from one water shader and one wave simulation. Plain JavaScript and GLSL,
+no build step; works on `WebGLRenderer`.
+
+**What it could bring.** Better water surface look for our water (reflections, foam, spray, stylised
+variants), plus a clear, readable shader we can study and adapt. It is MIT, so snippets can be vendored
+under `src/vendor/` with the licence beside them (decision D2).
+
+**Fit and recommendation.** Integrate as shader snippets, not as a library. Our water is a voxel
+simulation (rivers, floods, the sea, waves: `engine/weather-sky-water.md`); wobble-fx is a surface
+shader. The two are different jobs, and the shader should read our simulation's height and flow, not
+replace it.
+- **Take (MIT, vendored snippets):** the wave math shared by GPU and CPU (so a ball and spray read the
+  water height without waiting on the GPU), the reflection/refraction setup, foam from breaking waves,
+  and the stylised-look switches (a look is just a list of settings).
+- **Leave:** the demo scenery, the 111 MiB of scanned assets and textures, and the tour/breakdown UI.
+- **First step:** a small pass in our water renderer that adds foam and reflection using wobble-fx's
+  approach, driven by our water height grid. Priority P3 (polish; our water already works).
+
+### Granularity
+
+**What it is.** [msa206/Granularity](https://github.com/msa206/Granularity) (GPL-3.0-only, with a
+limited linking permission for the Windows app and worker): a free, open-source particle simulator for
+Windows that runs on NVIDIA or AMD GPUs. It simulates sand, cloth, soft bodies and destruction with
+real-time interaction, has a timeline, exports to Blender, and ships a Blender add-on (Blender 4.5 LTS /
+5.2, Windows). It is a desktop app, not a browser library.
+
+**What it could bring.** High-quality granular physics (sand piles, cloth catch, wall shatter, mud,
+jelly) as baked animations or meshes, for scenes that need that look.
+
+**Fit and recommendation.** External tool only, never vendored. Reasons:
+- **Licence.** GPL-3.0 keeps it out of our repository (positioning.md already says GPL tools stay
+  outside). Its linking permission covers its own app and worker, not our code.
+- **Platform.** Windows desktop with a current GPU driver; not a browser module and no WASM build.
+- **Overlap.** We already simulate sand, cloth, tearing and destruction in the voxel world
+  (`engine/physics-and-sound.md`, `src/sim/cloth.js`, `src/sim/clothCut.js`). Granularity is a better
+  *offline* granular solver, not a runtime one.
+
+**How to use it (file in, like Gaea).**
+1. Simulate in Granularity, export to Blender (its built-in export) or to GLB/STL.
+2. Import the result into 📦 Objects as a baked animation or mesh, placed with `placeObject`.
+3. For a live granular effect in the world, keep using our own sim; use Granularity only for offline
+   shots and renders.
+- Priority P3. No code change; documentation only.
+
+### Google GNM
+
+**What it is.** [google/GNM](https://github.com/google/GNM) (Apache-2.0): an open ecosystem of
+parametric human models and a perception stack, starting with **GNM Head** — a statistical 3D model
+of the human head (17,821 vertices, 253 identity components, 383 expression components, plus eyeballs,
+teeth, gums and tongue), with **GNM Body** (preview: full body, head and hands) and **GNM Head
+Prediction** (monocular image/video to head parameters, with landmark regression and a fitter). Python
+3.12+, JAX/PyTorch/TensorFlow/NumPy backends; weights on Hugging Face. Apache-2.0, free for commercial
+use.
+
+**What it could bring.** A ready-made, high-fidelity parametric head (identity + expression + pose) with
+OpenXR blendshapes, and a photo/video to head pipeline. That could feed our people pipeline (faces,
+lip sync, FEAT-213 head playback) with a realistic base head and expression basis, instead of sculpting
+from scratch.
+
+**Fit and recommendation.** Candidate, not yet. It is a Python/JAX stack that needs a GPU and runs
+outside the browser, so it fits our **local tool server** pattern (like TRELLIS.2 and Kimodo), not a
+vendored module. Our people pipeline is already deep (body design, face sculpt, groom, garments, rig,
+lip sync: `engine/people/README.md`, `engine/people/hair-and-faces.md`), so GNM is an *input source*,
+not a replacement.
+- **How it would integrate (if we take it):**
+  1. A loopback-only local service (upstream Python, or a smaller port) that takes an image or a set
+     of identity/expression parameters and returns a GLB head (mesh + blendshapes).
+  2. An adapter in `src/objects/generate.js` / the Objects panel that imports the returned head as a
+     library object, with its blendshapes mapped to our morph targets (`src/objects/headFace.js`).
+  3. Use GNM's expression basis as a reference for our face rig and lip-sync visemes (FEAT-213), not as
+     a runtime dependency.
+- **Limits:** GNM Head is head only (body is a preview); weights and the perception stack are large;
+  running the fitter needs a GPU. The engine must still work with no GNM installed (fallback to our
+  sculpted heads).
+- Priority P2 for a head-generation backend (after TRELLIS.2 is stable); P3 for replacing our face
+  basis. Open question: whether GNM's head topology matches our rig/attachment points; check before
+  committing.
+
+**In one line:** Grassworks is a reference for later (WebGPU). wobble-fx's water shader is worth
+vendoring in snippets. Granularity stays outside as a GPL desktop tool. GNM is a candidate head source
+through a local service.
 
 ## Tools seen in recent posts (checked 2026-12-18)
 
@@ -787,3 +910,122 @@ Not useful here:
 3. **FFmpeg** to export films as MP4.
 
 Each goes through its own plan item and licence check.
+
+## Browser tree generator (checked 2026-12-28)
+
+<a name="proc-threetree"></a>
+### ProcThreeTree
+
+**What it is.** [SamG-Coder/ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (MIT): a browser
+studio and a `threejs-tree-gen` module for Three.js r187. It makes procedural trees, shrubs, grasses,
+flowers, crops and rocks from a recipe (species, seed, height, detail, bark and leaf), with wind
+animation, skinned instances, LOD and impostors. It runs on `WebGLRenderer` with standard depth; an
+optional WebGPU meshlet path exists but is not needed. 2,277 models in the studio library.
+
+**What it could bring.** A ready-made, MIT-licensed procedural vegetation source for our terrain and
+Objects: generate a tree from a recipe or a seed, place it in the world, animate wind, and drop LOD
+levels by distance. It fits the engine's own vegetation path (`engine/world/terrain-and-vegetation.md`)
+and the Objects module, instead of hand-placed GLBs.
+
+**Fit and recommendation.** Integrate as a vendored or imported module (decision D2). It is MIT, runs
+in the browser on the renderer we already use, and imports Three.js directly. Add it lazily so scenes
+without trees load nothing extra. Keep the import-map entry in `scripts/serve.mjs` (lines 86–93) in
+sync, as the top of this page requires.
+
+- **First step:** add `threejs-tree-gen` (or vendor the module and its licence under `src/vendor/`),
+  load it on first use, and expose a "generate tree" action in 📦 Objects / terrain that creates a
+  library object from a species and seed, with wind driven from our render loop.
+- **Limits:** match Three.js 0.187.0 (the version we use); WebGPU meshlets are out of scope for us;
+  large forests need a small pool of variants and instanced transforms, not a unique mesh per tree.
+  Keep the field notices for any bundled collection if generated files are shipped.
+- Priority P2.
+
+## Robotics and GPU physics (checked 2026-12-28)
+
+### Newton
+
+**What it is.** [newton-physics/newton](https://github.com/newton-physics/newton) (Apache-2.0): an
+open-source, GPU-accelerated physics engine for robotics and simulation research, built on NVIDIA
+Warp and OpenUSD. It brings many solvers together (MuJoCo Warp, Kamino, Steel, VBD, implicit MPM,
+Style3D cloth, Featherstone, XPBD and more) behind one scene description, so solvers can be swapped
+or coupled. Python 3.11+, NVIDIA GPU (CUDA), about 8 GB of VRAM quoted.
+
+**What it could bring.** A high-fidelity offline solver for rigid bodies, joints, cloth, soft bodies
+and granular media, as a local tool beside TRELLIS.2 and Granularity. It is the upstream project
+that NEDO (noted above) is being folded into.
+
+**Fit and recommendation.** Reference, and an optional local tool server, not a runtime dependency.
+Our voxel world (fire, air, water, heat, destruction, cloth, sand) stays our own simulation, and
+Newton needs an NVIDIA GPU and a Python stack. A loopback-only service could bake physics to GLB or
+animation, like TRELLIS.2 and Granularity, with our engine still working when it is not installed.
+Priority P3. Do not replace `src/physics/` or `src/sim/`.
+
+## Unreal fluid VFX (checked 2026-12-28)
+
+### FluidNinja LIVE-2
+
+**What it is.** [FluidNinja LIVE-2](https://majorsmash.github.io/fnl-docs-v2/manual/ninjalive2-manual/)
+by Andras Ketzer: a real-time fluid VFX system for Unreal Engine 5.6+, built on Niagara. It uses a
+2D simulation to drive 3D visuals (water, fog, smoke, clouds, fire, sand, snow) and reads inputs such
+as mesh distance fields, terrain height and slope, splines, particles, bones and destructibles. A free
+non-commercial community version exists; the commercial version is sold on Fab.
+
+**What it could bring.** Ideas for our water and effects: 2D sim driving 3D visuals, surface
+alignment to terrain, large-area LOD with a player-attached sim region, and linking one character's
+motion to several effects (footprints plus dust).
+
+**Fit and recommendation.** Reference only. It is an Unreal/Niagara product with its own licence and
+runtime; it does not run in a browser. Take the design ideas (surface alignment, LOD regions,
+input/output pairing) into our water and weather code. Priority none (reference).
+
+## Blender physics, VFX, character and material add-ons (checked 2026-12-28)
+
+Paid and GPL Blender add-ons sold on Superhive (formerly Blender Market). They run inside Blender on
+a workstation, are not part of the engine's runtime, and are **GPL** unless noted: keep them outside
+the repository. They make source assets (meshes, UVs, textures, rigs, animations, materials) that the
+engine imports as GLB/OBJ and textures. The stance is the same as with Blender itself: we take their
+output in or send ours out, never ship them or their code, and add the useful feature to our editor.
+
+| Add-on | Licence | What it does | Feature to add in our editor | Priority |
+|---|---|---|---|---|
+| [X Muscle System](https://superhivemarket.com/products/x-muscle-system) | GPL (Blender) | Physics-based muscles, fat and bones that drive skin deformation | A tissue/jiggle layer in the people body design (soft body on muscles) | P3 |
+| [Auto-Rig Pro](https://superhivemarket.com/products/auto-rig-pro) | GPL (Blender) | Auto-rig humanoid and non-humanoid characters, facial rig, retargeting, engine export | Auto bone placement, facial rig and animation retarget in the Rig | P2 |
+| [Scatter (Geo-Scatter)](https://superhivemarket.com/products/scatter) | GPL (Blender) | Terrain-aware instance scattering with masks, LOD, physics settle | A scatter tool in the terrain editor (instances, masks, LOD, settle) | P2 |
+| [GrassBlade](https://superhivemarket.com/products/grassblade) | GPL (Blender) | Grass, weed, field and meadow asset library with scattering | Reference for grass biomes; our grass stays our own | P3 |
+| [FLIP Fluids](https://superhivemarket.com/products/flipfluids) | GPL add-on; MIT engine | Liquid simulation (FLIP/APIC, whitewater, viscosity, surface tension) | A liquid particle-water option; reference for the water solver | P3 |
+| [RBDLab](https://superhivemarket.com/products/rbdlab) | GPL (Blender) | Fracture, destruction, debris, dust, smoke, metal deformation, cloth | Fracture, debris and dust features in destruction | P2 |
+| [Spyderfy](https://superhivemarket.com/products/spyderfy-bug-system-add-on) | GPL (Blender) | Boid swarms of birds and insects with animated assets | A boid swarm system for creatures and ambient life | P3 |
+| [Simply Cloth Studio](https://superhivemarket.com/products/simply-cloth) | MIT (3.0) | Pattern sewing, draping, pins, curve patterns | Pattern sewing (cut and sew) in garments | P2 |
+| [Fluent Materializer](https://superhivemarket.com/products/fluent-materializer) | GPL (Blender) | Procedural material layers, edge wear, grime, bake | A procedural material layer stack with bake | P3 |
+
+**Stance.** These tools are authors' tools, not runtime parts. Auto-Rig Pro, Scatter, RBDLab and Simply Cloth
+name gaps we already plan to close (rigging, scattering, destruction, garments), so they set the bar for
+our own features. FLIP Fluids' engine is MIT and can inform our water solver, but the add-on stays
+outside. GrassBlade is an asset library we cannot ship. None of them is vendored.
+
+**In one line:** ProcThreeTree is the one to vendor (MIT, browser, WebGL2). Newton and FluidNinja are
+references, with Newton as a possible local physics tool. The Blender add-ons stay outside and set the
+bar for our own rigging, scattering, destruction, garments, grass, fluids, swarms and materials.
+
+<a name="comfyui"></a>
+## ComfyUI (checked 2026-12-28)
+
+**What it is.** [Comfy-Org/ComfyUI](https://github.com/Comfy-Org/ComfyUI) (GPL-3.0): an
+open-source, node-based workflow engine and inference backend for generative AI. You connect nodes
+(load a model, encode a prompt, sample, edit, upscale, save) into a graph that produces images,
+video, audio and 3D. It runs open-weight models on local hardware (from about 4 GB of VRAM) and
+hosted models through Partner Nodes. Client-server design: a Python backend does the work, a
+JavaScript UI shows the graph. It exposes an API and MCP, and supports custom nodes. It wraps many
+open-source models (Stable Diffusion, FLUX and others) into one graph.
+
+**What it could bring.** Asset generation outside the editor: textures, materials, images, video,
+audio and image-to-3D workflows, as graphs the user owns and runs on their own machine or in the
+cloud. A second local generator beside TRELLIS.2.
+
+**Fit and recommendation.** External tool only, never vendored (GPL-3.0). Use its API mode as an
+optional local service: send a prompt or image, receive an asset, import it into 📦 Objects or the
+material library. The engine must keep working with no ComfyUI installed. Priority P3 (asset
+authoring). Do not bundle it or its models.
+
+**In one line:** ComfyUI is a graph-based AI asset factory that runs next to the editor, not inside
+it.

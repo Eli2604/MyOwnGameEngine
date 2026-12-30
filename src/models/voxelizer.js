@@ -382,7 +382,7 @@ export function buildScene(scene) {
     const land = landOwners(world);
     for (const [oi, obj] of deferred.splice(0)) {
       stripGround(world, land);
-      const res = placeObject(world, obj, oi);
+      const res = placeObject(world, obj, oi, { scene });
       if (obj.ignite && res.ignite) ignitions.push(res.ignite);
     }
   };
@@ -397,7 +397,7 @@ export function buildScene(scene) {
       // (and before a thing put down after such a terrain with y 'auto': it stands on the terrain, not on the
       // generator's ground stripped under it; the Port City's baked coasts, FEAT-269)
       if (oi >= nOwn || (deferred.length && obj.y === 'auto' && oi > deferred[0][0])) flush();
-      const res = placeObject(world, obj, oi);
+      const res = placeObject(world, obj, oi, { scene });
       if (obj.ignite && res.ignite) ignitions.push(res.ignite);
       spawn ??= res.spawn;
       return world.origins[oi][1];
@@ -526,7 +526,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
   // voxels' middles, models/primFile.js yPhase)
   // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: models/coatings.js)
-  const built = withCoatings(model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 }), obj.coatings);
+  const built = withCoatings(model.build(params, { h, rng, rig, obj, y: typeof obj.y === 'number' ? obj.y : 0, scene: opts.scene ?? null }), obj.coatings);
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
   const ox = (Math.floor((obj.x ?? world.size[0] / 2) / h) + 0.5) * h;
