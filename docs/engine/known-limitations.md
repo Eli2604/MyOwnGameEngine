@@ -177,6 +177,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
   `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
   a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
+- **A creature's close face is the house cat's only so far** (WP-ANIMALHEADS, render/creatureFace.js,
+  creatureFace.json): the big cats, the small animals, the dogs, the hoofed beasts, the fox, the apes and the birds keep
+  their faces till their data comes (round 404); the hoofed beasts' and the fox's heads are part of one skinned hide, not
+  parts, and need the code to find their eyes and nose on it first. The shapes are made on the figure's ellipsoid parts
+  as it is built (a part that is not an ellipsoid is left as it is) and stay at every rung: the head and muzzle finer
+  (about 700 vertices each) in the merged fur at the far rungs too.
+- **The cat's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
+  shows as the head turns) but is not bent by it; the cornea adds its highlight and the sky, so it brightens what is
+  under it where the sky is bright, and draws no darker. Its pupil is a flat lens on the iris, its width the light at its
+  eyes only in the world (the animals' renderer): the Rig's stand-in keeps its base width.
+- **The whiskers and the lips are rigid** (WP-ANIMALHEADS): drawn on the head, they do not bend against what they touch,
+  move with the whisker pads' muscles or follow the jaw; the lips' line is the upper lip's (on the muzzle), the lower
+  lip none. The whiskers are a few pixels wide close up: they alias without MSAA or the TAA.
+- **The close strands' lie is the comb's, by creature** (WP-ANIMALHEADS, fur.json `close.lie`): a merged coat's short
+  fur lies along its comb within `close.near` of the creature (by its root's distance, not the pixel's), so a creature
+  crossing that distance has its short strands fold down over `near`..`far`; a parted coat (human.html's dog) and the
+  hide's shells keep their own lean.
+- **A coat finer than a pixel is the far cut's** (WP-ANIMALHEADS, fur.json `close.minPx`, `short.minPx`): where the close
+  strands' or the grain's cells are under a pixel the shells go as further off (or the short coat's go solid), so a
+  coat framed whole close by is sleek, not stranded; between the two each old cell is one or the other.
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
@@ -559,8 +579,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   trolley). The foot man is placed on the head man's way (a towed trailer's), not walked round what is in it: at a
   corner he can cut across a car or a building's edge. With nobody to carry, the empty stretcher is picked up at once
   (no lift clip). Far from the focus the stretcher is where they are (the same stages and times). Only a resident is
-  carried away (someone hurt in an assault, a crash's driver, a resident who fell): the player, a soldier or guard of
-  the world and a crash's car the player drove are treated on the spot and left there. The hospital is a door (the
+  carried away to the hospital (someone hurt in an assault, a crash's driver, a resident who fell, the one down nearest
+  a danger with nobody named); a soldier or guard of the world and a crash's car the player drove are treated on the
+  spot and left there. You (FEAT-471) are carried on the stretcher only after a fall of your own (your health at most
+  `ambulance.player.badly`): a car crash, a blow, a shot or a car hitting you does not call the ambulance for you;
+  while you lie there the view is a fixed one from where you lie (player/walk.js), your figure is not drawn on the
+  stretcher in the first-person view, and you cannot wave them off. The hospital is a door (the
   patient out of sight inside for cityAlarm.json `ambulance.stay` s), not a ward. Far from the focus the crew are where
   they are going at once (the same stages and times, nothing walked). The ambulance is drawn as a white van with the
   emergency lights (render/carBodies.js family 'van'), not an ambulance of its own.
@@ -570,16 +594,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   `bodyLanding`: the player, a guard, a climber), a fall from a rope, a rider thrown; the residents of the city never
   fall of their own. Who fell is found by place (a resident within `fall.near` m, a person of the world), not by the
   event, which does not say; at your own landing nobody else is taken to be hurt.
-- **Onlookers stop where they are** (WP-GROUPFLOW3; life.js `onlooker`): those up to cityAlarm.json `onlookers.beyond`
-  m past a danger's reach, out of doors and on foot, stand still facing it (their idle pose) for a while; they do not
-  walk up to a good place, gather round, film it or talk, and someone coming by later stops only if the danger is
-  raised again. Someone hurt comes from a felon's assault in the city's own life (or a story's `alarm(city,
+- **Onlookers gather in a plain ring** (WP-GROUPFLOW3, FEAT-471; life.js `onlooker`, `ringSpot`): those up to
+  cityAlarm.json `onlookers.beyond` m past a danger's reach, out of doors and on foot, walk to a spot of a loose ring
+  round it and stand facing it (their idle pose) for a while; the spots are not checked against buildings, parked cars
+  or the road (one can stand in a wall's face or in the lane), they do not film it, point or talk, the ring keeps its
+  radius when the danger grows, and someone coming by later stops only if the danger is raised again. Someone hurt comes from a felon's assault in the city's own life (or a story's `alarm(city,
   'hurt', p)`), a car crash and a fall (WP-GROUPFLOW6); a car hitting someone on foot and the player's blows are not
   dangers of their own.
-- **A speeder is the city's own cars only** (WP-GROUPFLOW3; police.js `stepSpeeders`): a resident's car on the road,
-  now and then; the player driving fast is not seen as speeding. The patrol sees him by distance (police.json
-  `speeder.sight`), not by its officers' eyes; the ticket is the officers' report by their own car, nobody walks to the
-  speeder's window, and the speeder never gets out.
+- **A speeder is seen by distance** (WP-GROUPFLOW3, FEAT-471; police.js `stepSpeeders`, `stepPlayerSpeeding`): a
+  resident's car now and then, and your car; the patrol sees it by distance (police.json `speeder.sight`), not by its
+  officers' eyes, and the limit is the nearest road's (`speeder.player.offRoad` m off a road: not measured). A
+  resident speeder's ticket is the officers' report by their own car (nobody at his window, he never gets out); yours
+  is written at your window. The fine is a number (`world.playerFines`, the 'fine' event): the game has no money to
+  take it from, and nothing follows an unpaid one. Your pulling over is read from your speed alone (no indicator, no
+  kerb); the patrol's lane point behind you is the nearest road's near side, so on a two-way street it can stop on the
+  other side of the road. The PIT on your car is a push under the world's dynamics, not a contact of the two bodies;
+  the roadblock's car is the world's (solid) only while it stands near you.
 - **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the gangs, the wolves and the
   herds (and the police and the apes run by their code) a stage is read from the machine's own state, so a stage the code passes through within one step is not
   seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.
@@ -696,6 +726,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The old crow's feet do not branch** (WP-HAIRSOFT): their rays are fewer, finer, curve apart and each has its own length
   and breaks, but a ray never forks into two; a fork would need a second crease call a pixel, and the figure's program has
   no room for it (87 896 of 88 000 characters, inlined 161 763 of 162 000).
+- **Old age's finer skin signs are not drawn** (WP-AGESKIN4): no broken veins (telangiectasia) on the nose and cheeks (only
+  their redness, the red map's age share) and the pores do not grow with age (only the crepe is coarser); each would need new
+  fragment text and the figure's program has ~58 characters left (87 942 of 88 000). The old shape (headShape.json `aged`) is
+  the ICT head's only (its rest, near and far rungs): the sculpted head, the fallback before the ICT head is read, keeps the
+  younger shape (`"sculpted": false`). The folds' and marionette lines' grooves are as fine as the ICT mesh (a few mm); the
+  sharper crease on them is the wrinkles' shading. The brows' long strays are straight cards, not curling hairs.
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared

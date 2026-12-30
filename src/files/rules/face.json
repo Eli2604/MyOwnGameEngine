@@ -95,7 +95,8 @@
       "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down). WP-FACEFOLDS2 (the lead's shot of a frown: the '11' long, even, straight bars, a hard dark bar across the nose's top): the frown's lines (frown) each deepest in its middle ((y0 + y1) / 2) and fading to both ends over len (m, a Gaussian along it), bowed out at both ends by bow × the distance from the middle squared ()( ), w (m) their width; the procerus a band of soft creases (the nose's lines' own: wrinkles.nose, their phase from y) full within h / 2 of y, gone at h.",
       "frontalis": { "mid": 0.02, "midFade": 0.02, "spread": 0.45, "arch": 0.004 },
       "corrugator": { "x2": 0.0115, "tilt": 0.2, "second": 0.6 },
-      "procerus": { "y": 0.024, "h": 0.0055, "halfX": 0.008, "down": 0.7 }
+      "procerus_": "WP-AGESKIN4 (the lead's shots of frown and disgust at 70, 0.5 m after WP-FACEFOLDS2: the procerus and the nose's lines a small patch of hard, stacked short dashes with bright edges, like a stencil): h 0.0055 → 0.0065 (a longer fade at its top and foot), down 0.7 → 0.5 (shallower); with the nose's softer creases (nose._4).",
+      "procerus": { "y": 0.024, "h": 0.0065, "halfX": 0.008, "down": 0.5 }
     },
     "age": {
       "_": "FEAT-347: the static age-wrinkle amount (0..1, FaceAnim.setLife({ ageWrinkles }), uFE.y; WP-FACESHAPE's age sets it) added to the age the wrinkles read (his looks' age past 0.35, the sculpt's own: faceWrinkles.js wrinkleAge); deeper: each line's relief times 1 + deeper × that age. FEAT-360 (ages to 150 years, src/files/rules/ageYears.json): past 85 years (his looks' age over 1) the age read goes on rising by over a unit of it, to max at most (the lines darker and deeper still).",
@@ -105,10 +106,11 @@
     },
     "old": {
       "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'forehead lines and faint crow's feet, shallow; the face still reads young'): an old face's own lines, by the skin's old ramp kO (render/skinLook.js, skinLook.json old: 0 to past 45 years, 1 by ~75), so 20 and 45 stay as they were. fore, crow, naso: added to each line's rest weight × kO; deeper: the relief × 1 + deeper × kO more (over age.deeper); sharp: the forehead's lines' sharpness less by this × kO (wider furrows); crowX: the crow's feet's mask reaches this much further in towards the nose (m), crowDown its middle this much lower and crowH its half-height this much taller (m) × kO: the lines under the eyes and over the eye bags (the eyes' clearing, eyeClear, still keeps them off the lids).",
-      "fore": 0.45,
-      "crow": 0.55,
-      "naso": 0.5,
-      "deeper": 1.4,
+      "_4": "WP-AGESKIN4 (the user's check 827 at 75: 'still looks quite young'; the lead's shot: faint forehead lines only, no folds at rest): the old lines' rest weights up (fore 0.45 → 0.9, crow 0.55 → 0.8, naso 0.5 → 0.9: deep furrows, crow's feet and nasolabial folds at rest, not only in expressions) and deeper (1.4 → 2.4). The folds' shape at rest is in the head's geometry (headShape.json aged).",
+      "fore": 0.9,
+      "crow": 0.8,
+      "naso": 0.9,
+      "deeper": 2.4,
       "sharp": 5,
       "crowX": 0.026,
       "crowDown": 0.007,
@@ -130,15 +132,16 @@
     "nose": {
       "_": "WP-FACEFOLDS: the nose wrinkler's lines (AU9, the 'bunny lines') across the upper sides of the nose's bridge, each side by its own nose wrinkler (folds.shapes.nose; none at rest). A patch round c ([|x|, y] head-local m) of radii r, on the skin in front of z (m); WP-FACEFOLDS2 (the lead's shot of disgust: a dense, even hatching over the whole bridge): a few creases, each a crease's cross-section (wrinkles.crease) with its own breaks and depth along it at the close and near rungs (wrinkles.vary: x = |x| × lenF), bent by the warp; their phase (y − procerus.y + bow × x²) × freq (cycles a metre: one crease every 1 / freq m, level over the bridge, falling and curving outwards), sharp their profile's power; weight: the depth at a full nose wrinkle; naso, procerus: how much the nose wrinkler deepens the nasolabial fold and the procerus's lines too.",
       "c": [0.0065, 0.0095],
-      "r": [0.005, 0.0055],
+      "_4": "WP-AGESKIN4 (the lead's shots after WP-FACEFOLDS2: hard, stacked short dashes with bright edges, a stencil): softer creases, no new shader text: sharp 5 → 3 (a broader profile, its lit ridges lower and wider), freq 270 → 200 (one every 5 mm, wider apart: fewer stacked), weight 0.9 → 0.6 (shallower), procerus 0.5 → 0.35, the patch smaller (r 0.005, 0.0055 → 0.0045, 0.005) so the lines fade out before its edge.",
+      "r": [0.0045, 0.005],
       "z": 0.095,
       "bow": 50,
-      "freq": 270,
-      "sharp": 5,
+      "freq": 200,
+      "sharp": 3,
       "lenF": 500,
-      "weight": 0.9,
+      "weight": 0.6,
       "naso": 0.5,
-      "procerus": 0.5
+      "procerus": 0.35
     }
   },
   "tears": {

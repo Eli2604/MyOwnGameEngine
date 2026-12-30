@@ -384,6 +384,37 @@ const BEAST_HAIR_DROOP = `transformed.y -= aShell * aShell * hairL * (${gl(HS.dr
 export const HIDE_KK = FUR_RULES.hideKK;
 export const hideKK = (sp) => HIDE_KK[sp] ?? HIDE_KK.default;
 const gl3 = (x) => x.toFixed(3);
+/**
+ * WP-ANIMALHEADS (FEAT-470): a sleek coat's relief (fur.json hideShell.relief) as its height's slope in the hide's rest frame:
+ * vnD a value noise and its derivative (vn's own cells and curve), beastReliefG(p, fp, hair) the swell's, the lie's and the
+ * veins' slopes summed (each faded out where it is finer than a pixel, fp the rest point's change a pixel), carried to the
+ * screen by the rest point's derivatives (smooth across a triangle), not by dFdx of the height (one value each 2×2 pixels).
+ * Its WebGPU port: render/tslBeastShell.js reliefGrad.
+ */
+const RELIEF = HS.relief;
+const RELIEF_GLSL = `vec4 vnD(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+  float a = fh(i), b = fh(i + vec3(1, 0, 0)), c = fh(i + vec3(0, 1, 0)), d = fh(i + vec3(1, 1, 0));
+  float e = fh(i + vec3(0, 0, 1)), f1 = fh(i + vec3(1, 0, 1)), g = fh(i + vec3(0, 1, 1)), h1 = fh(i + vec3(1, 1, 1));
+  float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f1, k7 = -a + b + c - d + e - f1 - g + h1;
+  float v = a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z;
+  return vec4(v, du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
+}
+vec3 beastReliefG(vec3 p, float fp, float hair) {
+  #define RAA(f) (1.0 - smoothstep(${gl(RELIEF.aa[0])}, ${gl(RELIEF.aa[1])}, (f) * fp))
+  vec4 s = vnD(p * ${gl(RELIEF.swell[1])});
+  vec3 G = ${gl(RELIEF.swell[0] * RELIEF.swell[1])} * s.yzw * RAA(${gl(RELIEF.swell[1])});
+  vec3 lf = vec3(${gl(RELIEF.lie[1])}, ${gl(RELIEF.lie[2])}, ${gl(RELIEF.lie[1])});
+  vec4 l = vnD(p * lf);
+  G += ${gl(RELIEF.lie[0])} * lf * l.yzw * RAA(${gl(Math.max(RELIEF.lie[1], RELIEF.lie[2]))});
+  vec3 vf = vec3(${gl(RELIEF.vein[1])}, ${gl(RELIEF.vein[2])}, ${gl(RELIEF.vein[1])});
+  vec4 v = vnD(p * vf);
+  float x = v.x - 0.5, t = clamp(abs(x) / ${gl(RELIEF.vein[3])}, 0.0, 1.0);
+  G -= ${gl(RELIEF.vein[0])} * (6.0 * t * (1.0 - t) / ${gl(RELIEF.vein[3])}) * sign(x) * vf * v.yzw * step(hair, ${gl(RELIEF.vein[4])}) * RAA(${gl(+(Math.max(RELIEF.vein[1], RELIEF.vein[2]) / RELIEF.vein[3]).toFixed(3))});
+  #undef RAA
+  return G;
+}`;
 
 /**
  * The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples; the
@@ -465,7 +496,8 @@ float worley(vec3 p) {
     d = min(d, dot(r, r));
   }
   return sqrt(d);
-}`,
+}
+${RELIEF_GLSL}`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -476,17 +508,21 @@ float worley(vec3 p) {
   // (each term faded out where it is finer than a pixel: else its slope is noise, a speckle over the coat)
   float fp = length(fwidth(vFP));
   #define AA(f) (1.0 - smoothstep(0.2, 0.6, (f) * fp))
-  float h;
+  float h = 0.0;
+  vec3 rlG = vec3(0.0);
   if (uPattern > 2.5) {
     float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
     h = -0.004 * (1.0 - smoothstep(0.0, 0.05, n1)) * AA(160.0) - 0.003 * (1.0 - smoothstep(0.0, 0.03, n2)) * AA(1000.0) + 0.0015 * vn(vFP * 50.0) * AA(50.0);
   } else {
-    // (the muscle's swell only a hint: stronger, its slope lit the coat in blotches, a giraffe's patches on a chestnut)
-    h = 0.0016 * vn(vFP * 5.0) * AA(5.0) + 0.0012 * vn(vFP * vec3(40.0, 140.0, 40.0)) * AA(140.0);
-    h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065) * AA(90.0);
+    // (WP-ANIMALHEADS: a sleek coat's relief by its slope in the rest frame, fur.json hideShell.relief: the muscle's swell, the
+    // coat's lie, the veins; no screen derivative of the height, whose 2×2 steps and steep crests were the hatching and the white lines)
+    rlG = beastReliefG(vFP, fp, vHair.x);
   }
-  h *= uBump * (1.0 - vShell);
-  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)}, faceDirection);
+  float bk = uBump * (1.0 - vShell);
+  h *= bk;
+  rlG *= bk * ${gl(HS.bump)};
+  rlG *= min(1.0, ${gl(RELIEF.slopeMax)} / max(length(rlG), 1e-6));
+  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * ${gl(HS.bump)} + vec2(dot(rlG, dFdx(vFP)), dot(rlG, dFdy(vFP))), faceDirection);
 }`,
       )
       .replace(
@@ -545,13 +581,15 @@ furGloss = min(1.0 + ${gl3(WET_GLOSS.gain)} * furWetL, ${gl3(WET_GLOSS.max)});`)
       // darker at the root, the far side's depth: render/furShade.js)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {
-  float furOut = vShell;
+  // (WP-ANIMALHEADS: the highlight's height the tips' where the strands are finer than a pixel: no lit line where an outer
+  // shell goes, fur.json hideKK.even)
+  float furOut = mix(vShell, 1.0, smoothstep(0.0, ${gl3(HIDE_KK.even)}, 1.0 - beastCover));
   vec4 beastKK = vec4(uFurKK.x, uFurKK.yzw * mix(${gl3(HIDE_KK.far)}, 1.0, beastCover));
 ${furFragLight('beastKK')}
 }
 ` + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v9';
+  m.customProgramCacheKey = () => 'beast-hide-v10';
   m.userData.U = U;
   return m;
 }

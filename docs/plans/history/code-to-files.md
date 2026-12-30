@@ -251,7 +251,7 @@ and, for the cenote, a live carve of the island's terrain. The user's rule for t
 kept in code needs a really good reason**: most can be ported to an object, a rig, a scene, land data or a
 file-driven builder reading data; one kept in code keeps its numbers and choices in rules or data files.
 
-**Done in stage 1** (WP-MODELFILES, round 408): the catacombs, the catapult and the church are **model files**,
+**Done in stage 1** (WP-MODELFILES, round 413): the catacombs, the catapult and the church are **model files**,
 public/library/models/<model>.json (label, parameter list, `free`/`bake`, shape, hooks as data), read by
 src/files/modelFiles.js and made models by the one generic loader src/models/fileModel.js
 ([model files](../../engine/world/models.md#model-files-the-definition-is-a-file-too)); the cenote is a **terrain
@@ -284,7 +284,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | | terrain, terrainLayer, terrainCharacter, terrainHeightmap, terrainRebuild | the terrain engine: it lays a land's voxels from its heightmap and layers (data), sculpted in the editor; to world/gen/terrain (stage 8) |
 | | rope, cable, curve | swept along the placement's own path between its ends (any run): a file a run would be absurd; their profiles and numbers in rules (cableShapes.json exists) |
 
-**Later stages** (one agent each, rounds 409–415 in [PLAN.md](../PLAN.md), FEAT-200): 2 the twelve `primModel` lists and
+**Later stages** (one agent each, rounds 414–420 in [PLAN.md](../PLAN.md), FEAT-200): 2 the twelve `primModel` lists and
 the mixed models' baked halves to model files; 3 the entry and layout models' lists; 4 the record placements; 5 the
 small props and the places laid in code; 6 the vehicles, the port, docks and cloth works as layouts with parameters,
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models

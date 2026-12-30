@@ -207,8 +207,8 @@ export function deformHead(H, spec, vals, R = HEAD_SHAPE) {
 
 /* ------------------------------------------------------------------ the sculpted head (the fallback, the far meshes) */
 
-/** The region sliders the sculpted head takes, in its uniform's order (those with pulls; FEAT-349 WP-PERSONBODY). */
-export const HS_KEYS = SHAPE_KEYS.filter((k) => HEAD_SHAPE.fields[k].pulls?.length || HEAD_SHAPE.fields[k].neg?.length);
+/** The region sliders the sculpted head takes, in its uniform's order (those with pulls; FEAT-349 WP-PERSONBODY; WP-AGESKIN4: not those with sculpted false, the ICT head's only). */
+export const HS_KEYS = SHAPE_KEYS.filter((k) => (HEAD_SHAPE.fields[k].pulls?.length || HEAD_SHAPE.fields[k].neg?.length) && HEAD_SHAPE.fields[k].sculpted !== false);
 /** Its uniform's size (vec4s): uHS (operator/garment.js). */
 export const HS_N = Math.max(1, Math.ceil(HS_KEYS.length / 4));
 /** The sculpted head's landmarks (head-local m; the rules' sculpted: its eyes' middles, chin, nose tip, bridge). */
@@ -227,7 +227,9 @@ export function headShapeUniforms(face, ctx = {}, out = new Float32Array(HS_N * 
 export function sculptedShape(r, vals, d = [0, 0, 0], eye = false, R = HEAD_SHAPE) {
   const tmp = [0, 0, 0], m = [0, 0, 0], Fd = R.sculpted?.fade ?? [-1, -1];
   const t = Math.min(1, Math.max(0, (r[1] - Fd[0]) / (Fd[1] - Fd[0]))), fade = t * t * (3 - 2 * t);
-  for (const Q of shapePulls(vals, SCULPTED_ANCHORS, R)) {
+  // (WP-AGESKIN4: a field with sculpted false is the ICT head's only, its rest and far rung: not in the sculpted head's program)
+  const own = Object.fromEntries(Object.entries(vals ?? {}).filter(([k]) => R.fields[k]?.sculpted !== false));
+  for (const Q of shapePulls(own, SCULPTED_ANCHORS, R)) {
     if (eye && !Q.eyes) continue;
     const e = eye ? SCULPTED_ANCHORS.eye?.[r[0] < 0 ? 0 : 1] : null;
     pullAt(Q, e ? e[0] : r[0], e ? e[1] : r[1], e ? e[2] : r[2], m, tmp);

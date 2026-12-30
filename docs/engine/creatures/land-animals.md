@@ -208,6 +208,47 @@ and white scut).
 and a wall, a tiger at the far end that hunts you).
 **Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
 
+### A face close up (WP-ANIMALHEADS)
+
+FEAT-470 stage 1, round 403 (the user's answer 885: every animal close up as the dog; the lead's shot of the cat's head in
+the Rig, `/?mode=rig&pick=sp:cat&closeUp=animalHead`: the nose a shiny brown ball, the eyes flat green discs with black
+dots, the fur stippled). A creature's face close up is one code for every creature of parts (render/creatureFace.js;
+render/animals.js `buildParted`, the dogs' renderer switches its rung too) and each species only its data
+(src/files/rules/creatureFace.json `species`). Stage 1 gives the house cat its data; a species not named keeps its face
+as it was (the big cats, the small animals, the dogs: round 404).
+
+- **The head and muzzle** (`shapeCreatureFace`, as it is built, before the face's short fur): a part of the figure that is
+  an ellipsoid is remade finer (its `segments`), so its outline and what is shaped on it hold close up. The muzzle gets
+  two whisker pads (bulges at `pads.at`, `r`, `out`), a philtrum (a groove down its middle) and a flatter front. The
+  ears' fronts are drawn in the pale part with their fur `ears.len` × longer (their inner fur).
+- **The nose leather** (`closeCreatureFace`, after the nose's leather): the nose's sphere shaped as a cat's leather. It
+  is wide at the top and tilted back, narrowing to its tip over the philtrum, with two comma nostrils pushed in, a dark
+  nostril inside each, and the notch under it. Matte: the cat's roughness in fur.json `nose.species` (0.45 → 0.68). Its
+  far twin keeps the plain ball.
+- **The eyes**: each eye's ball remade with the iris a flat disc set back under the limbus (`recess`). Its colours come
+  from the figure's eye colour: a radial grain of fibres, a lighter inner ring and a darker limbal ring (a texture made
+  once per colour). A clear cornea is domed over it (`dome`): black, its reflection added, so the highlight and the sky
+  sit on a bulge in front of an iris with real depth under it. On WebGL and WebGPU alike: plain materials, no shader of
+  their own.
+- **The pupil** is the figure's own, posed by the cat's mood (wide in fear, shut asleep). It is now a child of its eye (it
+  closes with the eye) and a lens on the iris: a vertical slit (`pupil` 'slit', `w`, `h`) or round. Its width follows
+  the light at the eyes (`creatureFaceLight`): the people's tools (operator/eyeAim.js `eyeLuxAt`, operator/eyeLife.js
+  `pupilMm`) give the pupil's diameter for that light, mapped on the species' widths (`light.wide`: bright, dark) and eased
+  by `light.tau`. The Rig's stand-in has no world light: its pupil is the base width.
+- **Whiskers** in rows on the pads (`whiskers.rows`), tapered, fanned, drooping and swept back; **the lips'** dark line
+  down the philtrum and out under the pads.
+
+Detail by distance: the shapes are the creature's at every rung (cheap). The close eyes, the corneas, the nostrils, the
+lips and the whiskers are drawn at the close rungs only (`lodMax` 1: render/animals.js `animalLod`, close and near).
+Merged (render/animals.js `mergeCreature`: `F.faceParts` each material a draw of its own, `F.faceDraws`) those draws are
+hidden past them and the eyes' plain twins (the figure's own balls) are drawn with the plain parts. Not merged, the
+eyes' geometry and material are swapped. A merged cat draws four more draws close up (eyes, corneas, whiskers, the lips
+and nostrils). Its fur close up: [the fur close up without stipple or hatching](fur.md#no-stipple-no-hatching-close-up-wp-animalheads).
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js`, `render/animals.js`
+(`buildParted`, `mergeCreature`, `poseCatMood`), `render/dogs.js`, `src/files/rules/creatureFace.json`,
+`src/files/rules/fur.json` (`nose.species.cat`); test/animalHeads.test.js.
+
 ## Mice, snakes and birds
 
 More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):

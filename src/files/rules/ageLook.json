@@ -6,20 +6,27 @@
     "face": [[0, 0], [40, 0], [55, 0.3], [70, 0.65], [85, 0.9], [150, 1.1]],
     "shape": [[0, 0], [35, 0], [50, 0.35], [65, 0.7], [80, 0.9], [150, 1]],
     "posture": [[0, 0], [55, 0], [70, 0.45], [85, 0.85], [150, 1]],
-    "old": [[0, 0], [50, 0], [60, 0.35], [70, 0.7], [80, 0.95], [90, 1], [150, 1.1]]
+    "old": [[0, 0], [50, 0], [60, 0.35], [70, 0.7], [80, 0.95], [90, 1], [150, 1.1]],
+    "aged_": "WP-AGESKIN4 (the user's check 827 at 75: 'still looks quite young'; his reference photos of a man ~75 and one 85+): the old face's own shape (headShape.json aged: the hollows, the folds and marionette lines as relief, the hooded lids, the bags and tear troughs, the nose and ears larger), 0 to 55 years (20 and 45 as they were), rising on past 75 so 85+ reads older than 75.",
+    "aged": [[0, 0], [55, 0], [65, 0.3], [75, 0.65], [85, 0.88], [95, 1], [150, 1]]
   },
   "old": {
     "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'almost no jowls, nasolabial folds, eye bags or drooping lids; the lips barely thinner'). Added to his face's sliders over the face curve's (sim/ageLook.js ageFace) by the old curve (0 to 50 years, so 20 and 45 stay as they were): the sagging (headShape.json sag: the jowls, the folds beside the nose, the eye bags, the jaw's line softer; over his age's own, headShape.json age), a softer jaw under the chin (doubleChin), the lids hooded and the opening narrower, the brows lower, the lips thinner, the mouth's corners down, the lips' upright lines deeper and the lips drier and paler (sim/lipCracks.js lipLines, lipChapped).",
     "sag": 0.45,
     "doubleChin": 0.35,
-    "hood": 0.35,
+    "hood": 0.5,
     "eyeOpening": -0.25,
-    "browHeight": -0.2,
-    "upperLip": -0.35,
-    "lowerLip": -0.3,
-    "corners": -0.25,
+    "browHeight": -0.3,
+    "upperLip": -0.45,
+    "lowerLip": -0.4,
+    "corners": -0.4,
     "lipLines": 0.9,
-    "lipChapped": 0.3
+    "lipChapped": 0.3,
+    "_4": "WP-AGESKIN4 (the user's check 827: 'still looks quite young' at 75): hood 0.35 → 0.5, browHeight -0.2 → -0.3, upperLip -0.35 → -0.45, lowerLip -0.3 → -0.4, corners -0.25 → -0.4 (the mouth's corners turned down)."
+  },
+  "aged": {
+    "_": "WP-AGESKIN4: added to his face's sliders by the aged curve (sim/ageLook.js ageFace): the head's old shape (headShape.json aged).",
+    "aged": 1
   },
   "face": {
     "_": "Added to his face's sliders (sim/faceSculpt.js FACE_FIELDS, sim/headShape.js fields; each kept in its range) at the face curve's 1: thinner lips (their fullness), thinner and shorter brows and lashes, the mouth's corners down, the upper lids hooded, the neck's cords (the ICT head's region move). His own sliders kept under it: an old man keeps his full lips, thinner.",
@@ -34,7 +41,12 @@
   },
   "brows": {
     "_": "The groomed brows' density × (1 - thin × the face curve) (sim/groom.js groomBase).",
-    "thin": 0.35
+    "thin": 0.35,
+    "old_": "WP-AGESKIN4 (the reference photos: an old man's brows coarser, untidier, a few long hairs): by the old curve, the brows' hairs longer (len × 1 + longer × it), and a share of them (stray × it) strayLen times as long and turned by up to strayTurn (radians) more (operator/hairCards.js browCardArrays: the groom's brows' stray, strayLen, strayTurn).",
+    "longer": 0.3,
+    "stray": 0.12,
+    "strayLen": 1.8,
+    "strayTurn": 0.5
   },
   "body": {
     "_": "The body's shape by his age, through the body design's own inputs (sim/bodyDesign.js): each fat region's share × (1 + its value × the shape curve) (the belly and flanks gaining, the limbs and seat losing), every muscle's volume + muscle × the curve and its definition × (1 + definition × the curve), the posture's stoop and head forward at least their value × the posture curve. Applied to a body kept as it was before (ageBody's base), so the slider goes back.",

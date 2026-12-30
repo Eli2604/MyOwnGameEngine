@@ -1,4 +1,4 @@
-import { sendCar } from '../../world/transport/routes/traffic.js';
+import { sendCar, lanePointNear, handOver, letGo } from '../../world/transport/routes/traffic.js';
 import { lanePos } from '../../world/gen/city/streets.js';
 import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
 
@@ -31,6 +31,15 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  *  - A speeder (WP-GROUPFLOW3: police.js speederSeen, a crime 'speeding'): chased the same while he flees (T.speeding);
  *    one who pulls over (T.pulledOver) is stopped once he stands at the kerb ('pulledOver'); his car not towed: the
  *    ticket written, he drives on (police.js).
+ *  - You speeding (FEAT-471, WP-CITYRESCUE; police.js stepPlayerSpeeding, police.json speeder.player; the user's answer
+ *    845: you are caught as anyone): the same chase after your car (H.me: where it is, its way, its speed): the lights
+ *    on behind you; you pull over (below stopV m/s for stopHold s, it within stopNear m, inside pullOverIn s): it stops
+ *    behind m behind you, the officers out (the ticket at your window, police.js). Not stopped in time: you flee
+ *    ('playerFlees'), and the chase goes on as for any fleeing car: the roadblock (a second free car to a lane point
+ *    blockLead s ahead of you at your speed, if it can be there PURSUIT.margin s first; the roadblock's car the world's
+ *    near you, traffic.js handOver: you hit it), the PIT (close behind you at speed: your car's rear quarter pushed under
+ *    the world's dynamics, pitKick) and boxed in (stopped with it close behind you, or at the roadblock); lost as
+ *    any. Out of your car: the officers out where you are, the chase on foot if you run (police.js).
  *  - The crime's state on the way: H.crimeTo (police.js; its graph told the car lost, WP-GROUPFLOW3).
  *  - The roadblock and the PIT are the police graph's choices (WP-GROUPFLOW6): H.choose(city, C, 'roadblock' | 'pit')
  *    (police.js crimeChoice: a rule of its pursuit stage fires the order) before a second car is sent ahead, and before
@@ -45,6 +54,8 @@ import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
  */
 // (its numbers in src/files/rules/police.json pursuit, WP-GROUPFLOW2; a copy: a test may change one)
 export const PURSUIT = JSON.parse(JSON.stringify(POLICE_RULES.pursuit));
+// (you speeding: police.json speeder.player, FEAT-471; a copy: a test may change one)
+export const PLAYER_STOP = JSON.parse(JSON.stringify(POLICE_RULES.speeder.player));
 const hyp = Math.hypot;
 
 /** The patrol car after the stolen car T: its way to T's lane, PURSUIT.ahead m past it (not while turning). */
@@ -134,6 +145,8 @@ function liftBlock(city, b, H) {
   if (!b) return;
   const c = b.car;
   c.block = false;
+  // (the world's car while it blocked your way: back to the traffic, FEAT-471)
+  if (c.held === 'block') letGo(c);
   if (city.blocks) city.blocks = city.blocks.filter((q) => q !== c);
   if (['block', 'blocking'].includes(b.state)) H.resumePatrol(city, b);
 }
@@ -152,7 +165,8 @@ export function stepPursuits(city, sim, dtc, H) {
     city.pursuits = L.filter((C) => {
       const P = C.pursuit;
       if (!P || P.state !== 'chase') return false;
-      stepPursuit(city, sim, C, P, dtc, H);
+      if (P.player) stepPlayerPursuit(city, sim, C, P, dtc, H);
+      else stepPursuit(city, sim, C, P, dtc, H);
       return P.state === 'chase';
     });
   }
@@ -284,8 +298,10 @@ function stopped(city, sim, C, P, how, H) {
 
 function end(city, C, P, state, H) {
   const T = P.car;
-  T.flee = false;
-  T.chased = null;
+  if (T) {
+    T.flee = false;
+    T.chased = null;
+  }
   P.state = state;
   P.t1 = city.t;
   liftBlock(city, P.block, H);
@@ -294,5 +310,175 @@ function end(city, C, P, state, H) {
   if (u.state === 'pursuit') H.resumePatrol(city, u);
   if (H.crimeTo) H.crimeTo(city, C, state, 'pursuitLost', false);
   else C.state = state;
-  H.log(`the pursuit of car ${T.id}: ${state}`);
+  H.log(`the pursuit of ${T ? `car ${T.id}` : 'you'}: ${state}`);
+}
+
+/* ------------------------------------------------------------------ you speeding (FEAT-471) */
+
+/**
+ * Unit u after you (crime C, a speeder: police.js playerSpeederSeen): lights and siren behind you. H.me(city, sim) →
+ * { x, z, fwd: [x, z], v, len, car } (your car, the city's frame) or null (not in one). Returns the pursuit.
+ */
+export function startPlayerPursuit(city, sim, u, C, H) {
+  const me = H.me(city, sim);
+  const P = (C.pursuit = { player: true, car: null, lead: u, block: null, t0: city.t, state: 'chase', how: null, pitT: 0, farT: 0, stillT: 0, replanT: -1e9, fled: false, blockT: null });
+  u.state = 'pursuit';
+  u.crime = C;
+  u.retire = false;
+  C.unit = u;
+  C.state = 'pursuit';
+  C.waiting = false;
+  const c = u.car;
+  c.siren = c.emergency = true;
+  if (me) chasePlayer(city, c, me, P);
+  P.replanT = city.t;
+  (city.pursuits ??= []).push(C);
+  H.log(`unit ${u.id} lights you up (${me ? hyp(c.x - me.x, c.z - me.z).toFixed(0) : '?'} m off)`);
+  H.event({ type: 'pursuit', crime: C.kind, car: 'player', unit: u.id, pos: me ? [me.x, city.S.y, me.z] : C.at.slice(), name: 'a patrol car behind you, lights and siren: pull over' });
+  return P;
+}
+
+/** The patrol car after you: a lane point behind you (you slowing for it, not fled), or ahead of you (PURSUIT.ahead m). */
+function chasePlayer(city, c, me, P) {
+  const lead = P.fled || me.v > PLAYER_STOP.stopV * 4 ? PURSUIT.ahead : -PLAYER_STOP.behind;
+  const q = lanePointNear(city.S, me.x + me.fwd[0] * lead, me.z + me.fwd[1] * lead);
+  const D = c.dest;
+  // (not sent again to where it is already going)
+  if (c.state === 'drive' && D && D.e === q.e && D.dir === q.dir && Math.abs(D.s - q.s) < 5) return;
+  if (c.state !== 'drive' && c.e === q.e && c.dir === q.dir && Math.abs(c.s - q.s) < 5) return;
+  sendCar(city, c, q);
+  c.pursuing = null;
+}
+
+function stepPlayerPursuit(city, sim, C, P, dtc, H) {
+  const t = city.t, u = P.lead, c = u.car, V = PLAYER_STOP, y = city.S.y;
+  if (!city.cars.includes(c) || u.state !== 'pursuit') return end(city, C, P, 'lost', H);
+  const me = H.me(city, sim);
+  if (!me) {
+    // (out of your car: the officers out where you are; the chase on foot if you run, police.js)
+    const p = H.playerAt(city, sim);
+    if (p) return stoppedPlayer(city, C, P, p, 'onFoot', H);
+    // (nowhere for a moment, getting out: waited PURSUIT.replan s before it is given up)
+    P.goneT = (P.goneT ?? 0) + dtc;
+    if (P.goneT > PURSUIT.replan) return end(city, C, P, 'lost', H);
+    return;
+  }
+  P.goneT = 0;
+  if (t - P.replanT >= PURSUIT.replan) {
+    chasePlayer(city, c, me, P);
+    P.replanT = t;
+  }
+  const d = hyp(c.x - me.x, c.z - me.z);
+  // stopped: pulled over (not fled), or boxed in / at the roadblock
+  P.stillT = me.v < V.stopV ? P.stillT + dtc : 0;
+  const B = P.block;
+  const atBlock = B?.state === 'blocking' && hyp(B.car.x - me.x, B.car.z - me.z) < PURSUIT.block;
+  if (P.stillT >= V.stopHold && (d < V.stopNear || atBlock)) {
+    const how = !P.fled ? 'pulledOver' : atBlock ? 'roadblock' : 'boxed';
+    if (P.fled) H.event({ type: 'boxedIn', crime: C.kind, car: 'player', unit: u.id, pos: [me.x, y, me.z], name: atBlock ? 'you are stopped at the roadblock' : 'you are boxed in' });
+    return stoppedPlayer(city, C, P, [me.x, y, me.z], how, H);
+  }
+  // not stopped in time: you flee
+  if (!P.fled && t - P.t0 > V.pullOverIn) playerFlees(city, C, P, me, H);
+  if (P.fled) {
+    // the roadblock ahead of you; lifted once you are past it, another tried further on
+    if (B && (B.state === 'block' || B.state === 'blocking')) {
+      const ahead = (B.car.x - me.x) * me.fwd[0] + (B.car.z - me.z) * me.fwd[1];
+      if (ahead < -PURSUIT.block) {
+        if (B.state === 'blocking') liftBlock(city, B, H);
+        else H.resumePatrol(city, B);
+        P.block = null;
+      } else if (B.state === 'blocking' && !B.car.phys && sim?.world) handOver(city, sim, B.car, 'block');
+    } else if (!B || !(B.state === 'block' || B.state === 'blocking')) {
+      P.block = null;
+      if (P.blockT == null || t - P.blockT >= PURSUIT.replan * 4) {
+        P.blockT = t;
+        const b = H.freeUnit(city, [me.x, y, me.z]);
+        if (b && b !== u) blockPlayer(city, b, P, C, me, H);
+      }
+    }
+    // the PIT: close behind you on the road at speed, a moment
+    const rx = c.x - me.x, rz = c.z - me.z;
+    const along = rx * me.fwd[0] + rz * me.fwd[1];
+    const lat = Math.abs(rx * me.fwd[1] - rz * me.fwd[0]);
+    const close = along < 0 && -along - (me.len + c.len) / 2 < PURSUIT.pitGap && lat < (c.w ?? 2);
+    const fast = me.v > PURSUIT.pitV[0] && me.v < PURSUIT.pitV[1] && c.v > PURSUIT.pitV[0];
+    if (close && fast && t - P.t0 > PURSUIT.pitAfter) {
+      P.pitT += dtc;
+      if (P.pitT >= PURSUIT.pitHold) {
+        if (!H.choose || H.choose(city, C, 'pit', 'pit')) pitPlayer(city, C, P, me, rx * me.fwd[1] - rz * me.fwd[0], H);
+        P.pitT = 0;
+      }
+    } else P.pitT = Math.max(0, P.pitT - dtc);
+  }
+  // lost
+  P.farT = d > PURSUIT.loseD ? P.farT + dtc : 0;
+  if (P.farT > PURSUIT.lose || t - P.t0 > PURSUIT.maxT) {
+    H.event({ type: 'pursuitLost', crime: C.kind, car: 'player', unit: u.id, pos: [me.x, y, me.z], name: 'you got away from the police' });
+    return end(city, C, P, 'lost', H);
+  }
+}
+
+/** You did not pull over: the chase is on (the fine fineFled once you are stopped). */
+function playerFlees(city, C, P, me, H) {
+  P.fled = true;
+  C.fled = true;
+  H.event({ type: 'playerFlees', crime: C.kind, car: 'player', unit: P.lead.id, pos: [me.x, city.S.y, me.z], name: 'you flee the police' });
+  H.log('you flee the police');
+}
+
+/** A second unit b to a lane point PLAYER_STOP.blockLead s ahead of you at your speed, if it can be there first. */
+function blockPlayer(city, b, P, C, me, H) {
+  const S = city.S;
+  const lead = PLAYER_STOP.blockLead * me.v;
+  const q = lanePointNear(S, me.x + me.fwd[0] * lead, me.z + me.fwd[1] * lead);
+  const E = S.edges[q.e];
+  if (!E) return false;
+  const tB = (hyp(q.x - b.car.x, q.z - b.car.z) * 1.4) / (E.speed * 1.25);
+  const tT = lead / Math.max(me.v, 1);
+  if (tB + PURSUIT.margin >= tT) return false;
+  // (the graph's choice: its pursuit stage's roadblock rule, WP-GROUPFLOW6)
+  if (H.choose && !H.choose(city, C, 'roadblock', 'roadblock')) return false;
+  b.state = 'block';
+  b.crime = C;
+  b.retire = false;
+  b.car.siren = b.car.emergency = true;
+  b.blockAt = { e: q.e, dir: q.dir, s: q.s };
+  sendCar(city, b.car, b.blockAt, { onArrive: () => roadblock(city, b, P, C, H) });
+  P.block = b;
+  H.log(`unit ${b.id} to block your way ahead (${lead.toFixed(0)} m on)`);
+  return true;
+}
+
+/** The PIT on your car: its rear quarter pushed (a yaw kick and a slide under the world's dynamics); side: the patrol car's side of you. */
+function pitPlayer(city, C, P, me, side, H) {
+  const Q = me.car, K = PURSUIT.pitKick;
+  const dir = side >= 0 ? 1 : -1;
+  if (Q) {
+    Q.wz = (Q.wz ?? 0) + dir * K.yaw;
+    Q.vx = (Q.vx ?? 0) * K.keep + Math.sin(Q.yaw) * dir * K.slide;
+    Q.vz = (Q.vz ?? 0) * K.keep + Math.cos(Q.yaw) * dir * K.slide;
+  }
+  P.pitN = (P.pitN ?? 0) + 1;
+  H.event({ type: 'pit', crime: C.kind, car: 'player', unit: P.lead.id, pos: [me.x, city.S.y, me.z], name: 'the patrol car spins you out (a PIT)' });
+  H.log(`unit ${P.lead.id}: the PIT on you at ${me.v.toFixed(0)} m/s`);
+}
+
+/** You are stopped (pulled over, boxed in, at the roadblock, on foot): the patrol car there, the officers out. */
+function stoppedPlayer(city, C, P, at, how, H) {
+  const u = P.lead, c = u.car;
+  c.pursuing = null;
+  c.state = 'scene';
+  c.v = 0;
+  c.wait = Infinity;
+  c.dest = null;
+  c.aside = 0;
+  C.at = at.slice();
+  H.onScene(city, u);
+  liftBlock(city, P.block, H);
+  P.state = 'stopped';
+  P.how = how;
+  P.t1 = city.t;
+  H.event({ type: 'pursuitEnd', crime: C.kind, car: 'player', unit: u.id, how, pos: C.at.slice(), name: `you are stopped (${how})` });
+  H.log(`unit ${u.id}: you stopped (${how}) after ${(city.t - P.t0).toFixed(0)} s`);
 }

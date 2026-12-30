@@ -16,7 +16,7 @@ import { F_BURNING } from '../../sim/world.js';
 import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
-import { startAmbulance, stepAmbulances, hurtResident } from './ambulance.js';
+import { startAmbulance, stepAmbulances, hurtResident, hurtPlayer } from './ambulance.js';
 // (FEAT-467: the fire engine's crew lays its hose from the hydrant and puts the fire out)
 import { startFireCrew, stepFireCrews } from './fireCrew.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
@@ -1618,7 +1618,9 @@ function crashDanger(city, ev) {
 const isFall = (ev) => (ev.type === 'impact' && ev.kind === 'landing' && (ev.speed ?? 0) >= ALARM.fall.speed) || ALARM.fall.events.includes(ev.type);
 /**
  * Someone fell (WP-GROUPFLOW6): a resident there (within fall.near m, a person of the world) down, hurt; you, when you are
- * there (the landing yours: nobody else hurt; the crew treat you on the spot); onlookers, an ambulance.
+ * there (the landing yours: nobody else hurt); onlookers, an ambulance. You badly hurt (FEAT-471: your health at most
+ * ambulance.player.badly, or not known): down where you fell till the crew carry you on the stretcher to the ambulance and
+ * treat you there (world/life/ambulance.js hurtPlayer); else they treat you on the spot.
  */
 function fallDanger(city, sim, ev) {
   const p = fromView(city, ev.pos);
@@ -1634,7 +1636,16 @@ function fallDanger(city, sim, ev) {
     }
   }
   if (r) hurtResident(city, r, { why: 'a fall' });
-  return alarm(city, 'fall', p, { why: ev.name ?? 'a fall', hurt: r });
+  let hurt = r;
+  if (mine) {
+    const H = sim.ai.player.health;
+    if ((H == null || H <= ALARM.ambulance.player.badly) && !city.playerHurt) {
+      const me = fromView(city, sim.ai.player.p);
+      hurtPlayer(city, { p: [me[0], city.S.y, me[2]], yaw: (sim.ai.player.faceYaw ?? 0) - (city.view?.yaw ?? 0), why: ev.name ?? 'a fall' });
+      hurt = 'player';
+    }
+  }
+  return alarm(city, 'fall', p, { why: ev.name ?? 'a fall', hurt });
 }
 
 /** Run from danger I: out of the building he is in, along the pavements to safety; then wait there. */
@@ -1699,17 +1710,48 @@ function flee(city, r, I, t) {
 
 /**
  * An onlooker (WP-GROUPFLOW3; cityAlarm.json onlookers): out of doors, not watching this one already, cityAlarm.json's
- * share of them stop where they are, turned to the danger, and watch a while (an activity 'watching'), then on with
- * their day.
+ * share of them gather round the danger (FEAT-471, WP-CITYRESCUE, the user's answer 845): each walks to a spot of a
+ * loose ring round it (ringSpot), turned to it, and watches a while (an activity 'watching': watch [s, s more], so they
+ * drift off one by one), then on with his day.
  */
 function onlooker(city, r, I, t, here) {
   const O = ALARM.onlookers;
   if (r.inside || r.watching === I.id || r.trip?.flee) return;
   if (city.rand() >= O.share) return;
   r.watching = I.id;
-  const yaw = Math.atan2(I.p[0] - here[0], I.p[2] - here[2]);
-  sendResident(city, r, { kind: 'out', p: here.slice(), yaw, anim: 'idle' }, 'watching', O.watch[0] + city.rand() * O.watch[1]);
-  r.log.push(`${clockText(t)} stops and watches (${I.why ?? I.kind})`);
+  const q = ringSpot(city, I, here);
+  const yaw = Math.atan2(I.p[0] - q[0], I.p[2] - q[2]);
+  const place = { kind: 'out', p: q, yaw, anim: 'idle' };
+  const act = { kind: 'watching', place, from: t, to: t + O.watch[0] + city.rand() * O.watch[1] };
+  // (on foot from where he is: no car, no bus for a few dozen metres)
+  if (r.trip) r.cur = { kind: 'walking', place: { kind: 'out', p: here.slice(), yaw: r.yaw, anim: 'idle' }, from: t, to: t };
+  const from = r.cur?.place ?? { kind: 'out', p: here.slice(), yaw: r.yaw, anim: 'idle' };
+  startTrip(city, r, act, t, { legs: [walkBetween(city, r, from, place)] });
+  r.log.push(`${clockText(t)} gathers to watch (${I.why ?? I.kind})`);
+}
+
+/**
+ * A spot of the loose ring of onlookers round danger I for one who comes from `here` (cityAlarm.json onlookers.ring):
+ * someone hurt, a crash, a fall (the kinds nobody runs from) ring.near [m, m more] round it, the others ring.pad m past
+ * its reach; on his side of it (turned up to ring.jitter rad), ring.gap m from the others' (turned along the ring, ring.tries
+ * times at most). The spots taken: I.ring. Returns [x, y, z].
+ */
+function ringSpot(city, I, here) {
+  const G = ALARM.onlookers.ring;
+  const close = ALARM.stay.includes(I.kind);
+  const R = (close ? G.near[0] : I.r + G.pad) + city.rand() * G.near[1];
+  const a0 = Math.atan2(here[0] - I.p[0], here[2] - I.p[2]) + (city.rand() * 2 - 1) * G.jitter;
+  const taken = (I.ring ??= []);
+  const step = G.gap / Math.max(R, 1e-3);
+  let q = null;
+  for (let k = 0; k < G.tries; k++) {
+    // (0, +1, −1, +2, −2 … steps of gap along the ring)
+    const a = a0 + step * Math.ceil(k / 2) * (k % 2 ? 1 : -1);
+    q = [I.p[0] + Math.sin(a) * R, I.p[2] + Math.cos(a) * R];
+    if (!taken.some((s) => hyp(s[0] - q[0], s[1] - q[1]) < G.gap)) break;
+  }
+  taken.push(q);
+  return [q[0], city.S.y, q[1]];
 }
 
 /** In off the street (a riot near): home if it is near, else the nearest shop; a while there. */

@@ -3466,6 +3466,18 @@ export const CHECKS = {
         '20 (`/human.html?age=20&dist=0.5`) and 45 (`/human.html?age=45&dist=0.5`): the crow\'s feet as before.',
         'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
       answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
+    // (WP-AGESKIN4, round 402: the user's check 827 at 75, 'still looks quite young', and his answer 813)
+    { wp: 'WP-AGESKIN4', title: 'At 75 and 90 he reads as old at rest: furrows, folds, hooded lids, bags, hollows, thin lips; 20 and 45 as before', link: '/human.html?age=75&dist=0.9',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): at rest, deep forehead furrows, crow\'s feet, a nasolabial fold from the nose\'s wing past the mouth\'s corner with the cheek bulging over it, and a marionette line on to the jowl; the upper lids hooded, the brows\' tails lower, puffy bags with a darker hollow under them; hollow temples and cheeks; thinner lips with the corners turned down; the nose and ears a little larger.',
+        'The skin: an even, natural unevenness (no blotchy patches), small light-brown age spots, redder on the nose and cheeks, darker under the eyes; a little less glow through the skin than before (813). The brows longer and untidier, a few long hairs.',
+        'Open 90 (`/human.html?age=90&dist=0.9`): older than 75 (heavier lids and bags, deeper folds, darker under the eyes). Then 0.5 m and 1.5 m (`&dist=0.5`, `&dist=1.5`) and 4 m (`&dist=4`): the shape still there far away.',
+        '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before.',
+        'The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Does 75 now read like the first photo and 90 like the second? Anything overdone (a groove too hard, ears or nose too big), or still missing?', state: 'waiting' },
+    { wp: 'WP-AGESKIN4', title: 'The nose\'s and the procerus\'s lines soft, not a stencil', link: '/human.html?expr=disgust&dist=0.5&age=70',
+      steps: ['Open the link (WebGL2): across the nose\'s bridge a few soft creases, wider apart, fading out at their ends; no patch of hard, stacked short dashes with bright edges.',
+        'Then `&expr=frown`: across the nose\'s root between the brows a soft band of creases, no stamped dashes. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Do the nose\'s and the procerus\'s lines read as skin now? Too faint?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [
@@ -3814,6 +3826,28 @@ export const CHECKS = {
       answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
   ],
   // ---- the stretcher and the fire crew's hose (WP-RESCUEGEAR, round 394)
+  'FEAT-471': [
+    // (WP-CITYRESCUE, round 405: the city's police and rescue treat the player as anyone; the user's answers 845 and 862)
+    { wp: 'WP-CITYRESCUE', title: 'The police pull you over when you speed; flee and they chase you', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city, take a car (one of yours, so it is not a theft) and drive past a patrol car on its round at well over the limit (half again the speed of the traffic).',
+        'It comes after you, lights and siren. Slow down and stop at the side of the road within about 25 s: it stops behind you, an officer walks up to your window (the left, the driver\'s door) and stands there a minute writing; a line says "You are fined €120 for speeding"; they get back in and drive off.',
+        'Do it again after five minutes, but keep driving: after about 25 s a line says you flee; the patrol stays after you, a second patrol car may block the road ahead (you hit it if you drive into it), and close behind you at speed it can spin you out (a PIT). Stop: you are boxed in, the ticket at your window, €450.',
+        'Stopped, drive off again while the officer writes: they get back in and come after you again. Stopped, get out and walk away more than 15 m: they run you down and arrest you.'],
+      answer: 'Does the stop read as a traffic stop (where the patrol car stops, the officer at your window, the time it takes)? Are 25 s to pull over and the fines right? Should a fine take money once the game has it?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'Badly hurt: the paramedics carry you on the stretcher and treat you at the ambulance', link: '/?scenario=portCity&quality=high',
+      steps: ['In the Port city, with your health low (under 60: take a few hits first), jump from a roof or a wall high enough to land hard (about 2.5 m or more).',
+        'You lie where you fell, the view from the ground, a line saying you are badly hurt; you cannot move. Someone calls an ambulance.',
+        'Its two paramedics come with the stretcher, kneel and give first aid, lift you onto it and carry you to the van\'s back (the view rides along, a little higher), put you down there and treat you a minute or so.',
+        'Then a line says the paramedics have patched you up: you can move again, your health back to at least 80; they slide the empty stretcher into the van by its back doors and drive off. No hospital.',
+        'Jump again with full health: you get up at once; the paramedics come, treat at the spot and leave.'],
+      answer: 'Does being carried and treated read right from your own eyes? Is the wait and the treatment too long for a game? Should you be able to wave them off?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'The ambulance takes the hurt away; onlookers gather round', link: '/?scenario=portCity&quality=high',
+      steps: ['In the evening (more people out) knock someone down in a street, or cause a crash: the onlookers do not freeze where they are; they walk up to a loose ring round him (6 to 10 m), each on his own side, a little apart, facing him; round a fire they stay outside its reach.',
+        'They drift off one by one over the next two minutes.',
+        'The ambulance comes; the paramedics draw the stretcher out of the van\'s back doors (behind the van, not out of its side), carry him on it between them into the van by the back doors, along the van, and drive off with him with the siren on.',
+        'A blast near someone already down: the ambulance takes the one down nearest it.'],
+      answer: 'Does the ring of onlookers look natural (distance, spacing, how long they stay)? Does the stretcher now go in and out by the back doors?', state: 'waiting' },
+  ],
   'FEAT-467': [
     { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
       steps: ['Open the Port city, go out on a street near people and knock someone down (or have a story hurt him): someone calls an ambulance.',
@@ -3872,5 +3906,16 @@ export const CHECKS = {
         'Back the camera off: the horse\'s highlight softens to about a third where the hairs are too fine to see; the coat still reads sleek.',
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
+  ],
+  // ---- every animal close up as the dog (WP-ANIMALHEADS, round 403)
+  'FEAT-470': [
+    { wp: 'WP-ANIMALHEADS', title: 'The cat\'s face close up: a cat\'s muzzle and nose, eyes with depth and a slit pupil, fine fur; the horse\'s hide clean', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat\'s head: its muzzle has two rounded whisker pads with a groove between them, whiskers fanning out from the pads and the dark line of the lips; the nose is a small pink leather triangle, wide on top, pointed at the bottom, with two comma nostrils (dark inside), matte with a fine pebble, not a shiny ball.',
+        'Its eyes: a green iris with fine radial grain, a darker ring at its edge, set back under a clear glossy dome (the highlight sits on the dome, in front of the iris; turn the camera and the iris shifts behind it); the pupil a narrow vertical slit, not a black dot.',
+        'Its fur close up: fine streaks lying back over the head, not a stipple of dots; its ears\' insides pale with longer fur.',
+        'In a world with a cat (`/?scenario=wildlife&walk=1`), walk up to one in the sun: its slits narrow; in shade or at dusk they widen. Back off past about 30 m: the plain eyes and nose (a few pixels there).',
+        'Open `/?mode=rig&pick=sp:horse&closeUp=animalBody&quality=high`: the neck and shoulder smooth with a fine short-coat sheen: no stippled or stepped hatching, no hard white curved lines (a few soft vein ridges at most).',
+        'The same with `&stagegpu=webgpu` (the cat and the horse).'],
+      answer: 'Does the cat\'s face read as a cat\'s close up (nose, eyes, pupil, whiskers, fur)? Is the horse\'s neck clean now? Anything still crude, which part?', state: 'waiting' },
   ],
 };

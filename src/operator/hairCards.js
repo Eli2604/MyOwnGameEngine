@@ -662,6 +662,13 @@ export function browCardArrays(H, P, N, I, skinEnd, G, count = 70, { seed = 5, X
     // (shorter at the very inner end: the brow's head is short hairs standing up)
     const head = 1 - sstep(BR.inner[0], BR.inner[1], ax);
     let len = (BR.len[0] + (BR.len[1] - BR.len[0]) * rnd()) * (1 - 0.3 * tail) * (1 - BR.innerLen * head) * Math.min(1.4, Math.max(0.6, R.len / 0.008));
+    // (WP-AGESKIN4: an old man's few long stray hairs, the groom's brows' stray (sim/ageLook.js browAgeOf); the random draws only
+    // where there are strays, so a younger man's brows are the same cards as before)
+    if (R.stray > 0 && rnd() < R.stray) {
+      len *= R.strayLen ?? 1;
+      const tw = (rnd() * 2 - 1) * (R.strayTurn ?? 0), sx = norm(cross(nh, d));
+      d = norm(d.map((x, m) => x * Math.cos(tw) + sx[m] * Math.sin(tw)));
+    }
     const tilt = Math.max(0, BR.tilt + (rnd() - 0.5) * 2 * BR.tiltJitter) * (1 - 0.4 * Math.max(head, tail));
     const bf = BE ? faceEditField(BE, h) : null;
     let wk = 1;

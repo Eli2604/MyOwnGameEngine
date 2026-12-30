@@ -213,6 +213,49 @@ of 88 000 (test/bodyFix.test.js); the Rig's program **95 719 → 95 868** charac
 
 The program's cache key is `operator-v29`. Tests: test/faceFolds.test.js (the WP-FACEFOLDS2 tests), test/ageSkin.test.js.
 
+## Old age at rest, as in the photos (WP-AGESKIN4)
+
+The user's check (827) at 75: "still looks quite young". The lead's shot (human.html?dist=0.9&age=75): a smooth face with
+faint forehead lines, no folds at rest, no bags, jowls or hooded lids, full pink lips, an even skin with a few blotchy
+patches. The user's two reference photos (a man of about 75 and one of 85 or more) were described and built from in general
+terms. The figure's fragment program has no room (87 945 of 88 000 characters), so **the shape is in the geometry** and the
+lines and tone are in the rules' numbers:
+
+- **The old face's shape** (headShape.json `aged`, 12 pulls, built into the ICT head at rest and so into its near and far
+  rungs: operator/ictHead.js ictRest, operator/ictFar.js farShape): the temples and the cheeks under the cheekbones hollow;
+  **the nasolabial fold as relief**, a groove from the nose's wing to past the mouth's corner with the cheek's pad bulging
+  over it beside it; **the marionette lines**, a groove from the mouth's corner down towards the jaw, with the jowl beside
+  them; the upper lids **hooded** (the skin above the crease moved down over it) and the brows' tails lower; the eye bags
+  fuller with a hollow under them (the tear trough); the eyes reading a little sunken by the hollows round them (the eyeballs never moved: test/headShape.test.js); the nose longer
+  and larger, its tip down; the ears larger and longer. Its value comes from a new curve, ageLook.json `curves.aged` (0 up
+  to 55 years, 0.65 at 75, 0.88 at 85, 1 at 95), through `ageFace` (the rules' `aged` section), so 85 and over read older
+  than 75 while `sag` is already at its full 1 by 75. `"sculpted": false` keeps it out of the sculpted head's uniform (sim/headShape.js HS_KEYS) and vertex
+  program (only the fallback before the ICT head is read; ~4 100 characters of vertex text it would have cost).
+- **The old sliders stronger** (ageLook.json `old`): hood 0.35 → 0.5, brow height −0.2 → −0.3, lips −0.35/−0.3 → −0.45/−0.4,
+  the mouth's corners −0.25 → −0.4.
+- **The lines at rest** (face.json `wrinkles.old`): forehead 0.45 → 0.9, crow's feet 0.55 → 0.8, nasolabial 0.5 → 0.9, depth
+  `deeper` 1.4 → 2.4: deep furrows and folds at rest, not only in expressions.
+- **The skin** (skinLook.json): the mottling finer, softer and fainter (`mottle` f 9 → 14, e 0.35-0.85 → 0.2-0.9, k 0.5 → 0.4,
+  old 0.8 → 0.5) and the age spots smaller, fewer and lighter (`old.spots` f 30 → 60, e 0.68 → 0.7, a lighter brown): an even,
+  natural unevenness, not patches; the ~1 cm age blotches of skinDetail fainter (operator/skinShader.js, render/tslBody.js:
+  .45 → .25) and its crepe coarser (.00005 → .00008); ruddier (`face.red.age` 0.8 → 1.2: the cheeks', the nose's and the ears'
+  red map) and darker under the eyes (`face.dark.age` 0.15 → 0.3, so it goes on darkening to 90; `old` 0.3 → 0.45).
+- **The brows** (ageLook.json `brows`; sim/ageLook.js `browAgeOf`, sim/groom.js, operator/hairCards.js browCardArrays): by
+  the old curve longer (× 1.3) and a share (12 %) of long stray hairs, 1.8 × as long and turned up to 0.5 rad off the brow's
+  line. The random draws for the strays happen only where there are some, so a younger man's brows are the same cards. The
+  scalp hair is untouched.
+- **The light through the skin** (the user's answer 813, skin.json `sss.strength`): × 0.82 (0.48, 0.41, 0.28 → 0.39, 0.34,
+  0.23), against the plastic look (the post-process SSS on high and ultra, WebGL and WebGPU).
+- **The nose's and the procerus's lines** (the lead's shots after WP-FACEFOLDS2: a small patch of hard, stacked short
+  dashes with bright edges, like a stencil): softer creases by numbers only (face.json `wrinkles.nose`: sharp 5 → 3, freq
+  270 → 200, weight 0.9 → 0.6, procerus 0.5 → 0.35, the patch a little smaller so they fade before its edge;
+  `brows.procerus`: h 0.0055 → 0.0065, a longer fade; down 0.7 → 0.5).
+
+20 and 45 are unchanged: the aged curve is 0 to 55 years and the old one to 50, and the skin's old ramp kO is 0 at 45. The
+fragment program after it: **87 945 → 87 942** characters (test/bodyFix.test.js), the Rig's **95 868 → 95 865** and **161 813 →
+161 810** inlined (test/figureCompile.test.js); the vertex stage as before (32 959). The cache key is `operator-v30`.
+`browAgeOf(a)` (sim/ageLook.js) gives the brows' age in JS. Tests: test/ageSkin.test.js (the WP-AGESKIN4 tests).
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

@@ -174,7 +174,9 @@ test('the fur\'s numbers kept by the port (a change to the GLSL shows here)', ()
     [groom, "transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);", 'aShell.mul(aShell).mul(gFur).mul(float(K.droop).mul(float(1).sub(min(1.0, gRaise))).add(gWet.mul(0.5)))'],
     [groom, 'transformed += uFlow * aShell * aShell * gFur * 1.5;', 'flow.mul(aShell.mul(aShell).mul(gFur).mul(1.5))'],
     [groom, 'vCtA.x = max(vCtA.x, 0.7 * vCtA.y);', 'max(a.x, a.y.mul(0.7))'],
-    [groom, 'vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);', 'nrm.add(aComb.xyz.mul(1.2)).sub(vec3(0, gWet.mul(0.5), 0))'],
+    // (WP-ANIMALHEADS: at the close rung a short coat lies along its comb, fur.json close.lie: lieK more along it)
+    [groom, 'vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);', 'nrm.add(aComb.xyz.mul(lieK.add(1.2))).sub(vec3(0, gWet.mul(0.5), 0))'],
+    [groom, 'gDir += aComb.xyz * ${CLOSE_LIE.lie.toFixed(3)} * (1.0 - smoothstep(', 'const lieK = float(FC0.lie)'],
     [groom, "furVertTan('normal + aComb.xyz * 1.5 + vec3(0.0, -0.3, 0.0)')", 'nrm.add(aComb.xyz.mul(1.5)).add(vec3(0, -0.3, 0))'],
   ];
   for (const [src, g, t] of pairs) {
