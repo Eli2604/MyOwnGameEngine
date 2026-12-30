@@ -125,5 +125,22 @@
       "facing": [0.2, 0.65],
       "reach": [1.6, 2.4]
     }
+  },
+  "mask": {
+    "_": "WP-HAIRZONE4 (FEAT-420, stage 4 of docs/plans/hair-growth-brushes.md): the body hair grown where it is painted, through one small texture in the trace map's chart (sim/traceMap.js TR_CHART: each weather region a tile; operator/bodyHairMask.js the bake, render/bodySkin.js and render/tslBody.js the read, operator/bodyHairCards.js the cards). size: the texture [width, height] (texels; the chart's 8 × 4 cells, 32 texels a cell). Per texel R the density's shape (look's formulas at amounts 1, the armpits left out, + the painted delta), G the armpits' (the curl's weight; × uBH.z), B the length (× 128/255: 0.5 as now; a zone's len over lenRef, at most twice), A the lie's turn in the skin's plane (128 none; a zone's turn −1..1 × turn rad). The shader × the region's amount (uBH, uBH2: sex, age, growth). march: each texel's point found on the bare body (operator/sculpt.js skinDepth) along its ray from the region's axis on the tiles whose look needs the skin's place (the trunk, the upper arms, the hands): step the least step (m), tries the most steps, max the farthest (m); the other tiles take the region's cylinder. reach: the painted mask sampled along each texel's ray from reach[0] to reach[1] m off its point, every step m, the value of most weight kept (a fat or thin body's skin is off the default's). lenRef: the length a body zone's len is measured against (m: hairMask.json bases.body.props.len). zones: the tiles (TR_REGIONS) each built-in body zone's length and turn apply to (armpits: where G is over pitLeast; body: all).",
+    "size": [256, 128],
+    "march": { "step": 0.0015, "tries": 24, "max": 0.4 },
+    "reach": [-0.016, 0.048],
+    "step": 0.008,
+    "turn": 1.5708,
+    "lenRef": 0.012,
+    "pitLeast": 0.3,
+    "zones": {
+      "arms": ["upperArmL", "upperArmR", "foreArmL", "foreArmR"],
+      "chest": ["neck", "chest", "belly"],
+      "back": ["back", "seat"],
+      "legs": ["thighL", "thighR", "shinL", "shinR", "footL", "footR"],
+      "hands": ["handL", "handR"]
+    }
   }
 }

@@ -20,6 +20,7 @@ import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHAPE_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
+import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
@@ -73,6 +74,8 @@ export function makeOperatorMaterial() {
   teethUniforms(null, {}, U.uTE.value, U.uTP.value);
   // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
   Object.assign(U, skinUniformValues());
+  // (WP-HAIRZONE4: the body hair's chart, the shared default until his body zones are painted: operator/bodyHairMaskFig.js)
+  U.uBhM.value = defaultChartTexture();
   // (FEAT-341, AAA A6: the tier's skin and eye switches and the pre-integrated table, shared; uWrk his own: skinA6.js)
   Object.assign(U, a6Uniforms());
   // his fat and muscle swinging (jiggleShader.js; OperatorFigure.jiggleStep writes each lump's offset): all 0, nothing moves

@@ -12,7 +12,7 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
@@ -35,7 +35,8 @@ import { beastShellNode } from './tslBeastShell.js';
 import { apeShellNode } from './tslApeShell.js';
 // (the garments' weave, weather and holes: WP-WGPU3E)
 import { clothNode } from './tslCloth.js';
-import { weatherRows, traceLookups } from './tslWeather.js';
+import { weatherRows, traceLookups, TRACE_ROWS } from './tslWeather.js';
+import { defaultChartTexture } from '../operator/bodyHairMaskFig.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -671,11 +672,16 @@ export function figureSurface(m = null) {
     // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
-      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : [])]);
+      // (WP-HAIRZONE4: the trace chart's rows the body hair's chart is read by: the weather's one array's (WX), else after uWx's)
+      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
       const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : W0.element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
-      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV });
+      // (WP-HAIRZONE4: his body hair's chart, uBhM: operator/bodyHairMaskFig.js binds his own or the default; read at level 0)
+      const bhm = { get value() { return FU.uBhM?.value ?? defaultChartTexture(); } };
+      const CA = WX ? WX.node : W0, c0 = WX ? WX.at.chart : W0.at[W0.at.length - 1];
+      const chart = { tap: (uvN) => liveTexture(bhm, uvN, (v, uu) => texture(v, uu, float(0))), row: (j, k) => CA.element(j.mul(5).add(c0 + k)) };
+      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart });
       col = mix(col, T.color, hairOn);
       sr = mix(sr, T.rough, hairOn);
       const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv: Rv ?? (W0 && FU.uRv ? (i) => W0.element(i.add(18)) : null) });

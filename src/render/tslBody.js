@@ -5,6 +5,10 @@ import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
 import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
 import { slice4 } from './tslHand.js';
+import HAIR_RULES from '../files/rules/bodyHair.json' with { type: 'json' };
+
+/** (WP-HAIRZONE4) the body hair's chart's rules (bodyHair.json mask: its size, the turn). */
+const BHM = HAIR_RULES.mask;
 
 /**
  * Body hair and wet skin on the WebGPU path (FEAT-379 stage 2, WP-BODYSCULPT2): render/bodySkin.js's GLSL in TSL, the same
@@ -14,7 +18,11 @@ import { slice4 } from './tslHand.js';
  * surfaceNormalView(), never normalView).
  *
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
- *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet; (WP-HANDBACKS)
+ *   bhChartRegionNode(p, vG)                     (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region its chart is read at
+ *   bhChartUV(row, p)                            (WP-HAIRZONE4) bodySkin.js bhUV: the point's place in the chart (row(k): its region's rows)
+ *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *                                                (WP-HAIRZONE4) where it grows, how long and its lie's turn from the figure's body hair
+ *                                                chart (chart { tap(uv), row(j, k) }: uBhM at level 0, the trace chart's rows); (WP-HANDBACKS)
  *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
  *                                                (handHair: bodySkin.js bhHand, the nearest of HAND_HAIR_SEGS' bones, × uBH.x)
  *   wetSkinNode(s, { p, vG, W, Rv })             → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets; (WP-RIVULETS)
@@ -106,39 +114,64 @@ const handHair = Fn(([p, rg]) => {
 }).setLayout({ name: 'tsl_bhHand', type: 'vec4', inputs: [{ name: 'p', type: 'vec3' }, { name: 'rg', type: 'float' }] });
 /* /glsl:bhHand */
 
-/** bodySkin.js bhDensity: { d, U, curl }. */
-function density(p, vG, BH, BH2) {
+/**
+ * (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region the body hair's chart is read at, a float index: the trunk's (part 0) by
+ * its height and side (the neck above 1.42 m, the chest or back down to 1.17 m, the belly or back to 0.97 m, the belly or seat
+ * below: every trunk point inside its own tile), the rest skinShader.js wxRegion's. (operator/bodyHairMask.js chartRegion)
+ */
+export function bhChartRegionNode(p, vG) {
+  const b = select(p.z.lessThan(-0.02), float(1), float(0));
+  const trunk = select(p.y.greaterThan(1.42), float(1), select(p.y.lessThan(0.97), b.mul(2).add(3), select(p.y.greaterThan(1.17), b.mul(2).add(2), b.add(3))));
+  return select(vG.x.lessThan(0.5), trunk, wxRegionNode(p, vG));
+}
+/**
+ * (WP-HAIRZONE4) bodySkin.js bhUV: a bind-pose point's place in the body hair's chart, its region's tile (row(k): the region's
+ * chart rows, render/tslWeather.js TRACE_ROWS: [a, L], [d, span], [F, 0], [S, 0], tile), half a texel inside it.
+ */
+export function bhChartUV(row, p) {
+  const A = row(0), D = row(1), F = row(2), S = row(3), T = row(4);
+  const q = p.sub(A.xyz);
+  const h = vec2(0.5, 0.5).div(T.zw.mul(vec2(BHM.size[0], BHM.size[1])));
+  const u = atan(dot(q, S.xyz), dot(q, F.xyz)).div(D.w.mul(6.2831853)).add(0.5);
+  const v = dot(q, D.xyz).div(A.w);
+  return T.xy.add(clamp(vec2(u, v), h, vec2(1, 1).sub(h)).mul(T.zw));
+}
+/**
+ * bodySkin.js bhDensity (WP-HAIRZONE4: from the chart): { d, U, curl, len }. chart { tap(uv) → vec4 (uBhM at level 0), row(j, k) →
+ * vec4 (region j's chart row k) }: R × the region's amount, the armpits' G × uBH.z, the lie turned by A, the length B.
+ */
+function density(p, vG, BH, BH2, chart) {
   const rg = vG.x, t = vG.y;
-  const q = vec3(abs(p.x), p.y, p.z);
-  const pit = BH.z.mul(float(1).sub(smoothstep(L.armpit.r * 0.45, L.armpit.r, length(q.sub(c3(L.armpit.c))))));
-  const fr = smoothstep(-0.03, 0.03, p.z);
-  const ch = smoothstep(L.chest.y[0], L.chest.y[1], p.y).mul(float(1).sub(smoothstep(L.chest.y[2], L.chest.y[3], p.y))).mul(float(1).sub(smoothstep(L.chest.x[0], L.chest.x[1], q.x)));
-  const tr = float(1).sub(smoothstep(L.trail.x[0], L.trail.x[1], q.x)).mul(smoothstep(L.trail.y[0], L.trail.y[0] + 0.03, p.y)).mul(float(1).sub(smoothstep(L.trail.y[1] - 0.03, L.trail.y[1], p.y)));
-  const bk = BH2.x.mul(smoothstep(L.back.y[0], L.back.y[1], p.y)).mul(float(1).sub(smoothstep(1.42, 1.5, p.y)));
-  const trunk = max(mix(bk, BH.y.mul(max(ch, tr)), fr), pit);
-  const armD = BH.x.mul(select(t.lessThan(1), t.mul(0.4).add(0.6).mul(L.arms.upper), float(1))).mul(float(1).sub(smoothstep(L.arms.wrist[0], L.arms.wrist[1], t)));
-  const arm = select(t.lessThan(0.4), max(armD, pit), armD);
-  const leg = BH.w.mul(select(t.lessThan(0), float(0), select(t.lessThan(1), float(L.legs.thigh), select(t.lessThan(1.85), float(L.legs.shin), float(L.legs.foot)))));
+  const j = int(bhChartRegionNode(p, vG).add(0.5));
+  const M = chart.tap(bhChartUV((k) => chart.row(j, k), p)).toVar();
+  const curl = M.y.mul(BH.z);
   // (WP-HANDBACKS: the backs of his hands, a share of the forearms' amount, their lie the nearest bone's)
   const onHand = rg.greaterThan(3.5).and(rg.lessThan(4.5));
   const hh = handHair(p, rg);
-  const d = select(rg.lessThan(0.5), trunk, select(rg.lessThan(1.5), arm, select(rg.lessThan(2.5), leg, select(onHand, BH.x.mul(hh.x), float(0)))));
-  return { d, U: select(onHand, hh.yzw, lie(p, vG)), curl: select(onHand, float(0), pit) };
+  const a = select(rg.lessThan(0.5), mix(BH2.x, BH.y, smoothstep(-0.03, 0.03, p.z)), select(rg.lessThan(1.5), select(t.greaterThan(2), float(0), BH.x), select(rg.lessThan(2.5), BH.w, select(onHand, BH.x.mul(hh.x), float(0)))));
+  // (the lie turned by A in the skin's plane: about the chart axis's normal at p)
+  const q = p.sub(chart.row(j, 0).xyz), Ax = chart.row(j, 1).xyz;
+  const nr = normalize(q.sub(Ax.mul(dot(q, Ax))));
+  const w = M.w.sub(0.50196).mul((BHM.turn * 255) / 127);
+  const U0 = select(onHand, hh.yzw, lie(p, vG));
+  return { d: max(M.x.mul(a), curl), U: U0.mul(cos(w)).add(cross(nr, U0).mul(sin(w))), curl, len: M.z };
 }
 
 /**
  * bodySkin.js bodyHair: s { color, rough }, o { p (bind pose), vG, BH, BH2 (vec4 uniforms), hair (the head hair's colour,
- * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null) } → { color, rough, h }.
+ * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null), chart (WP-HAIRZONE4:
+ * the body hair's chart, density's) } → { color, rough, h }.
  */
-export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null }) {
-  const D = density(p, vG, BH, BH2);
+export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
+  const D = density(p, vG, BH, BH2, chart);
   let d = D.d;
   if (uv) d = d.mul(select(vG.x.lessThan(2.5).and(uv.y.greaterThan(0.001)), float(1).sub(smoothstep(0.35, 0.65, uv.y)), float(1)));
   d = d.toVar();
   const wt = clamp(max(W.x, W.w.mul(0.8)), 0, 1);
   const F = mix(float(1), float(L.clumpFreq), wt).mul(L.freq);
   let q = p.mul(F);
-  q = q.sub(D.U.mul(dot(q, D.U)).mul(L.stretch).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
+  // (WP-HAIRZONE4: drawn out further the longer the chart says: B 128 as before)
+  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
   const a = aF(p, F);
   const n = vn(q).mul(0.65).add(vn(q.mul(2.1).add(7.3)).mul(0.35));
   const st = smoothstep(float(0.55).sub(d.mul(0.3)), float(0.8).sub(d.mul(0.2)), n);

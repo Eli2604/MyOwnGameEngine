@@ -18,6 +18,9 @@ import { VEIN_FRAMES, HAND_HAIR_SEGS } from './skinShader.js';
  *    turned by up to spread; the armpits' curled along their length. Rising off the skin by the tilt at the root, curving back
  *    to lie on it at the tip, following the skin's curvature along the hair (its triangle's normals): a hair across a limb
  *    stays on it.
+ *  - **Painted** (WP-HAIRZONE4, FEAT-420): with o.density (operator/bodyHairFig.js: his own chart, operator/bodyHairMask.js
+ *    chartDensity, when his body zones are painted) the roots, their length and their lie's turn are the chart's, as the
+ *    shader draws them: none where a zone is shaved, more where one is grown; nothing painted: the formulas, as before.
  *  - **The backs of the hands** (WP-HANDBACKS, round 271): on his hands' mesh (part 4) the backs of the hands and of the
  *    fingers' first segments (bhHandAt: bodySkin.js bhHand), a share of the forearms' amount, lying along the nearest bone
  *    (from the wrist to the knuckles, down the finger), none on the palm; their length cards.len.hands.
@@ -173,7 +176,8 @@ function skinAt(SI, SW, vs, ws) {
 /**
  * The cards on a body mesh. src { P, N (positions and normals, bind pose, figure space), G (aG: part, along), I (the index),
  * id (aId), UV (aUV, or null), SI, SW (skinIndex, skinWeight) }; o { BH, BH2 (the figure's uniforms), root (sRGB: bodyHairColour),
- * seed, max (the most cards: maxBudget) }. → { attrs (hairCards.js's layout), index, roots (Float32Array: rg, t, y a card, for
+ * seed, max (the most cards: maxBudget), density (WP-HAIRZONE4: (p, rg, t, uvY) → { d, pit, len, turn }: operator/bodyHairMask.js
+ * chartDensity on his painted chart; none: the formulas, bhDensityAt) }. → { attrs (hairCards.js's layout), index, roots (Float32Array: rg, t, y a card, for
  * what covers them), userData: { cards, perCard, mass } } or null where nothing grows.
  */
 export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
@@ -185,6 +189,8 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
   if (!max) return null;
   const growth = clamp(BH2[1] ?? 1);
   const pt = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  // (WP-HAIRZONE4: the painted chart's density, length and turn when he has painted body zones; else the formulas)
+  const dens = o.density ?? ((p, rg, t, uy) => bhDensityAt(p, rg, t, uy, BH, BH2));
   // the triangles of the bare skin below the head where the hair grows, by their density-weighted area
   const tris = [], cum = [];
   let total = 0;
@@ -196,7 +202,7 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
     if ((rg > 2.5 && !(rg > 3.5 && rg < 4.5)) || Math.abs(G[b * 2] - rg) > 0.5 || Math.abs(G[c * 2] - rg) > 0.5) continue;
     const A = pt(a), B = pt(b), Cc = pt(c), M = [0, 1, 2].map((m) => (A[m] + B[m] + Cc[m]) / 3);
     const tt = (G[a * 2 + 1] + G[b * 2 + 1] + G[c * 2 + 1]) / 3, uy = UV ? (UV[a * 2 + 1] + UV[b * 2 + 1] + UV[c * 2 + 1]) / 3 : 0;
-    const { d } = bhDensityAt(M, rg, tt, uy, BH, BH2);
+    const { d } = dens(M, rg, tt, uy);
     if (d < C.min) continue;
     const ar = Math.hypot(...cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]])) / 2;
     total += ar * d;
@@ -216,7 +222,7 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
     // a triangle by its mass, a place in it; (WP-HANDBACKS) the place's own density at least min, else another (a triangle is
     // taken by its middle's density: on the edge of a patch, on a hand's back by its side, a corner of it can have none; at
     // most cards.tries places, the last kept)
-    let a, b, c, ws, vs, p, nr, rg, tv, uy, d, pit;
+    let a, b, c, ws, vs, p, nr, rg, tv, uy, d, pit, D;
     for (let tr = 0, tries = Math.max(1, C.tries ?? 1); tr < tries; tr++) {
       const x = rnd() * total;
       let lo = 0, hi = cum.length - 1;
@@ -234,7 +240,7 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
       (p = at(P, 3)), (nr = norm(at(N, 3)));
       (rg = G[vs[ws.indexOf(Math.max(...ws))] * 2]), (tv = G[a * 2 + 1] * ws[0] + G[b * 2 + 1] * ws[1] + G[c * 2 + 1] * ws[2]);
       uy = UV ? UV[a * 2 + 1] * ws[0] + UV[b * 2 + 1] * ws[1] + UV[c * 2 + 1] * ws[2] : 0;
-      ({ d, pit } = bhDensityAt(p, rg, tv, uy, BH, BH2));
+      ({ d, pit } = D = dens(p, rg, tv, uy));
       if (d >= C.min) break;
     }
     const reg = bhRegion(p, rg, d, pit);
@@ -244,13 +250,18 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
     dir = [dir[0] - nr[0] * dn, dir[1] - nr[1] * dn, dir[2] - nr[2] * dn];
     if (Math.hypot(...dir) < 0.15) dir = cross(nr, Math.abs(nr[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]);
     dir = norm(dir);
+    // (WP-HAIRZONE4: a painted zone's turn of the lie, in the skin's plane)
+    if (D.turn) {
+      const sd = norm(cross(nr, dir));
+      dir = norm(dir.map((q, m) => q * Math.cos(D.turn) + sd[m] * Math.sin(D.turn)));
+    }
     const curly = reg === 'armpits';
     const turn = curly ? rnd() * Math.PI * 2 : (rnd() + rnd() - 1) * C.spread;
     const side0 = norm(cross(nr, dir));
     dir = norm(dir.map((q, m) => q * Math.cos(turn) + side0[m] * Math.sin(turn)));
     const kv = clamp(curvAlong(P, N, a, b, c, dir), C.curv[0], C.curv[1]);
     const LR = C.len[reg] ?? C.len.arms;
-    const len = (LR[0] + (LR[1] - LR[0]) * rnd()) * (1 - gl + gl * growth);
+    const len = (LR[0] + (LR[1] - LR[0]) * rnd()) * (1 - gl + gl * growth) * (D.len ?? 1);
     const tilt = Math.max(0, C.tilt + (rnd() - 0.5) * 2 * C.tiltJitter);
     const curl = curly ? C.curl * clamp(d > 0 ? pit / d : 0) * (rnd() < 0.5 ? -1 : 1) : 0;
     const cid = rnd();
