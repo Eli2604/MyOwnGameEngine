@@ -23,6 +23,9 @@ import { mat } from './materials.js';
  *  - bars (`doorBars`): a dungeon gate of wrought-iron bars riveted to flat straps,
  *               with a heavy lock box (you see, and shoot, through it)
  *
+ * A double door (a prim's doorRig 'double': rig/rigParts.js doorDouble) is two leaves, each half its width, hinged at
+ * its two sides and swinging open together to the same side (FEAT-456 WP-DOORS2: sim/doorWalk.js opens it by both).
+ *
  * It swings open on its hinge when the simulation opens it, darkens as its voxels
  * char, loses its glass when that breaks, and gives way to the voxels (what is left
  * of them) once it has burnt or been blown away for the most part.
@@ -126,7 +129,7 @@ export class DoorRenderer {
       it.batched = [];
       const c = it.pivot.position;
       const cell = `${Math.floor(c.x / DOOR_CELL)},${Math.floor(c.z / DOOR_CELL)}`;
-      it.leaf.traverse((m) => {
+      it.pivot.traverse((m) => {
         if (!m.isMesh || m.isInstancedMesh || !m.visible || Array.isArray(m.material)) return;
         const key = cell + '|' + templateKey(m.material);
         (parts.get(key) ?? parts.set(key, []).get(key)).push({ it, m });
@@ -214,7 +217,7 @@ export class DoorRenderer {
       P.needsUpdate = true;
     }
     it.batched = null;
-    it.leaf.traverse((m) => m.isMesh && m.layers.set(0));
+    it.pivot.traverse((m) => m.isMesh && m.layers.set(0));
   }
 
   /** The door's box, the axis it is thin along, what it is made of. */
@@ -271,21 +274,41 @@ export class DoorRenderer {
     const leaf = new THREE.Group();
     pivot.add(leaf);
     const type = d.bars ? 'bars' : d.style === 'security' ? 'security' : main === 'steel' ? 'steel' : main === 'aluminium' ? 'glass' : glassBox ? 'office' : 'plank';
-    const parts = this[type](leaf, W, H, T, glassBox, lo, wide);
-    leaf.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
+    // (a double: two leaves of half its width, the second hinged at the far side, turned round to face the same way:
+    // its local +x back along the width, its swing mirrored; a vision panel's place is the single leaf's, so none)
+    const double = doorRigOf(d) === 'doorDouble';
+    const Wl = double ? W / 2 : W;
+    const parts = this[type](leaf, Wl, H, T, double ? null : glassBox, lo, wide);
+    let leaf2 = null;
+    if (double) {
+      const pivot2 = new THREE.Group();
+      pivot2.position.x = W;
+      pivot2.rotation.y = Math.PI;
+      leaf2 = new THREE.Group();
+      pivot2.add(leaf2);
+      pivot.add(pivot2);
+      const p2 = this[type](leaf2, Wl, H, T, null, lo, wide);
+      if (parts && p2) {
+        parts.glass = [...(parts.glass ?? []), ...(p2.glass ?? [])];
+        parts.mats = [...(parts.mats ?? []), ...(p2.mats ?? [])];
       }
-    });
+    }
+    for (const L of [leaf, leaf2])
+      L?.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
     // (its boards, straps, rivets and hinges one mesh per material: ~40 draws were a door; the
     // glass kept apart, it goes when it breaks)
     mergeByMaterial(leaf, new Set(parts?.glass ?? []));
+    if (leaf2) mergeByMaterial(leaf2, new Set(parts?.glass ?? []));
     this.group.add(pivot);
     // hide the voxels it stands for
     for (const i of d.voxels) w.flags[i] |= F_HIDDEN;
     w.geomVersion++;
-    return { d, k, pivot, leaf, W, angle: 0, n0: d.voxels.length, glassMeshes: parts?.glass ?? [], mats: parts?.mats ?? [], gone: false };
+    return { d, k, pivot, leaf, leaf2, W, Wl, angle: 0, n0: d.voxels.length, glassMeshes: parts?.glass ?? [], mats: parts?.mats ?? [], gone: false };
   }
 
   box(parent, mat, w, h, t, x, y, z) {
@@ -510,9 +533,12 @@ export class DoorRenderer {
       } else {
         it.angle = -1.55 * u;
         it.leaf.rotation.y = it.angle;
+        // (a double's other leaf: turned round at the far side, so its swing the other way round)
+        if (it.leaf2) it.leaf2.rotation.y = -it.angle;
       }
       // (the leaf as drawn, for a hand on it as it swings: sim/handContacts.js doorLeaf, followDoor; AAA-23 stage 4)
-      const L = (d.leafDrawn ??= { pivot: [0, 0, 0], yaw: 0, slide: 0, W: it.W });
+      // (a double's: its first leaf, half the width; sim/doorWalk.js takes both by the clip's grips)
+      const L = (d.leafDrawn ??= { pivot: [0, 0, 0], yaw: 0, slide: 0, W: it.Wl ?? it.W });
       it.pivot.position.toArray(L.pivot);
       L.yaw = it.pivot.rotation.y + (k === 'doorSliding' ? 0 : it.angle);
       L.slide = k === 'doorSliding' ? -it.leaf.position.x : 0;

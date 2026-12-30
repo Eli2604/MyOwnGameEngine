@@ -1,6 +1,6 @@
 {
  "id": "kit/outfits/riot-police",
- "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield)",
+ "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield, the duty belt)",
  "tags": [
   "outfit",
   "kit",
@@ -67,7 +67,8 @@
     "t": "jacket",
     "object": "kit/garments/tunic",
     "col": "$cloth",
-    "thick": 4
+    "thick": 4,
+    "fasten": "zip"
    },
    {
     "slot": "feet",
@@ -86,7 +87,10 @@
   "gear": {
    "head": "military",
    "face": "gasMask",
-   "shield": "riot"
+   "shield": "riot",
+   "acc": [
+    "dutyBelt"
+   ]
   }
  }
 }

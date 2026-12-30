@@ -1,6 +1,8 @@
 import { islandFall } from './islandFall.js';
-import { islandCenote } from './cenote.js';
-const CENOTE_WX_HOLD = 6; // mm of rain the cenote's table holds (sim/cenote.js CENOTE_WX.hold)
+import { cenoteStamp } from '../world/gen/terrain/cenote.js';
+import { tuned } from '../rig/rigTuning.js';
+// (the cenote's weather tuning: the rain its table holds, mm; sim/cenote.js CENOTE_WX, public/examples/rigs/cenote.rig.json)
+const CENOTE_WX = tuned('cenote#cenote');
 import { placeRowBoat } from './rowBoat.js';
 import { LANDS } from './fantasyIsland.js';
 
@@ -13,7 +15,8 @@ import { LANDS } from './fantasyIsland.js';
  * stream on a rocky height falling over a cliff into a pool, a walkway behind the
  * falling water, and a river from the pool down to the sea (models/islandFall.js). Optionally a
  * cenote: a sinkhole in a table of limestone open to the sky, the sea's water in it, a stair down
- * into it and a flooded passage out under the land to the sea (models/cenote.js).
+ * into it and a flooded passage out under the land to the sea (a terrain feature: world/gen/terrain/cenote.js, its numbers
+ * src/files/rules/cenote.json; the island gives it its record, cenoteFeature).
  *
  * The terrain is a height field. To keep the simulation small only its top
  * layers are voxels (the hills are hollow inside, nobody digs there).
@@ -52,7 +55,7 @@ export default {
     fallWidth: { value: 2.4, min: 1, max: 5, step: 0.1, label: 'Width of the fall (m)' },
     riverWidth: { value: 2, min: 1, max: 4, step: 0.1, label: 'River width (m)' },
     flow: { value: 1, min: 0, max: 5, step: 0.05, label: 'Water over the fall (m³/s)' },
-    // a cenote (models/cenote.js): a sinkhole in the limestone, the sea's water in it, a flooded passage to the sea
+    // a cenote (world/gen/terrain/cenote.js): a sinkhole in the limestone, the sea's water in it, a flooded passage to the sea
     cenote: { value: false, label: 'Cenote: a sinkhole with a pool and a flooded passage to the sea' },
     cenoteX: { value: -0.1, min: -0.8, max: 0.8, step: 0.01, label: 'Cenote at X (share of half width)' },
     cenoteZ: { value: -0.05, min: -0.8, max: 0.8, step: 0.01, label: 'Cenote at Z (share of half depth)' },
@@ -100,7 +103,7 @@ export default {
         // down at least to its lowest neighbour's top: where the ground steps down (the shore,
         // the canal banks) there is no gap to see through under the thin shell of voxels
         const nb = Math.min(height(cx - step, cz), height(cx + step, cz), height(cx, cz - step), height(cx, cz + step));
-        // (round the cenote and over its passage the rock is solid down to the base: models/cenote.js)
+        // (round the cenote and over its passage the rock is solid down to the base: world/gen/terrain/cenote.js)
         const bottom = cen?.solid(cx, cz) ? 0 : Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h)); // (at least 0.6 m of ground: a blast digs a crater in it, not a hole through)
         prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, sward ? y - h : y, z + step], material: lime ? 'bedrock' : rock ? 'hillRock' : sand ? 'beachSand' : road ? 'quarrySand' : 'soil', anchored: true, color: sward ? [0.3, 0.24, 0.16] : color, variation: 0.05 });
         if (sward) prims.push({ shape: 'box', min: [x, y - h, z], max: [x + step, y, z + step], material: 'grass', moisture: 0.2, color, variation: 0.04, anchored: true });
@@ -170,8 +173,8 @@ export function islandTerrain(p, h) {
   // the waterfall, its pool and the river (models/islandFall.js): it reshapes the terrain round it
   const fall = p.waterfall ? islandFall(p, { h, sea, W, D, ground: (x, z) => ground(x, z) }) : null;
   const fallen = fall ? (x, z) => fall.shape(x, z, ground(x, z)) : ground;
-  // the cenote, its stair and its passage to the sea (models/cenote.js): it reshapes the terrain round it too
-  const cen = p.cenote ? islandCenote(p, { h, sea, W, D, ground: (x, z) => fallen(x, z) }) : null;
+  // the cenote, its stair and its passage to the sea (a terrain feature stamped in: world/gen/terrain/cenote.js): it reshapes the terrain round it too
+  const cen = p.cenote ? cenoteStamp(cenoteFeature(p, W, D), { h, sea, W, D, ground: (x, z) => fallen(x, z) }) : null;
   const height = cen ? (x, z) => cen.shape(x, z, fallen(x, z)) : fallen;
   return { W, D, sea, height, ground, fall, cen, pondC, pondDist, land: ext };
 }
@@ -232,7 +235,7 @@ function finishIsland(p, h, T, prims) {
     ...(fall ? { rivers: [fall.river], loose: fall.loose } : {}),
     // the cenote (sim/cenote.js, render/cenote.js), and the fish of its pool and its passage (sim/seaLife.js: damselfish
     // and snappers; no sharks, nothing of the open sea's)
-    ...(cen ? { cenotes: [{ ...cen.record, wet0: p.cenoteWet ?? 0, store0: (p.cenoteWet ?? 0) * CENOTE_WX_HOLD }] } : {}),
+    ...(cen ? { cenotes: [{ ...cen.record, wet0: p.cenoteWet ?? 0, store0: (p.cenoteWet ?? 0) * CENOTE_WX.hold }] } : {}),
     ...(cen && p.cenoteFish ? { seaLife: cenoteFish(cen.record, p.seed) } : {}),
     sea: { level: sea, box: [0, 0, 0, 0] },
     heaters: p.hut
@@ -245,6 +248,15 @@ function finishIsland(p, h, T, prims) {
     floats,
     spawn: { p: [px + p.pierLength - 2, ph, pz], yaw: 0 },
   };
+}
+
+/**
+ * The island's cenote as a terrain feature's record (world/gen/terrain/cenote.js cenoteStamp): its place in the island's
+ * frame (its scene's share of the half sizes), its rim, depth, passage's way and dog-leg. When the island's land is a
+ * file (FEAT-200, a later stage of WP-MODELFILES), this record is what its land data keeps.
+ */
+export function cenoteFeature(p, W, D) {
+  return { kind: 'cenote', at: [p.cenoteX * W, p.cenoteZ * D], radius: p.cenoteRadius, rim: p.cenoteRim, depth: p.cenoteDepth, heading: p.cenoteHeading, bend: p.cenoteBend ?? 3, seed: p.seed ?? 1 };
 }
 
 /** The fish a cenote brings (models/seaLife.js's spec, as the area gives it): a school in its pool, one in its passage, one off its exit. */

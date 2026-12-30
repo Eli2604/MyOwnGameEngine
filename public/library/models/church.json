@@ -1,0 +1,23 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "church",
+ "label": "Gothic church (under construction)",
+ "about": "A gothic church under construction (the dragon isle's): a single-aisle nave of three rib-vaulted bays with transept arms on the middle bay, a polygonal apse and a west tower. Finished: the nave, the north transept arm and the apse, with stained glass in bar tracery, a slate roof, buttresses with pinnacles, a carved west portal, pews, an altar, an inlaid rosette at the crossing. Being built: the tower and the south arm, their masonry stopping at ragged tops, their timber frames, trusses, centering and tie rods in plain view, pole scaffolding and a treadwheel crane round them. Simulated as voxels (stone, slate, floor, timber and scaffolding hidden and drawn as beams and boards, the glass hidden and drawn as stained glass: it cracks with heat and breaks to arrows and blasts, pews, the west door); drawn only (render/church.js, from its file's point `drawing`): tracery, vaults, ribs, pinnacles, the sun through the glass. The stairwell down to the crypt in the north arm and its two torches are its file's points. Local frame: x east (altar), z south, y up, origin on the floor at the crossing centre.",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/church",
+  "h": 0.4,
+  "note": "One library object, made for the dragon isle's voxels of 0.4 m by tools/authoring/makeBuildingFiles.mjs; no parameter shapes it."
+ },
+ "params": {
+  "crypt": { "value": "", "label": "Zone the crypt stairs (north arm) lead down to (empty: none)" }
+ },
+ "hooks": {
+  "points": {
+   "portals": { "type": "portal", "to": "crypt", "note": "the crypt's stairs: their portal leads to the zone `crypt` names; none when empty" },
+   "heaters": { "type": "heater", "note": "the stairwell's two torches" },
+   "drawing": { "type": "drawing", "prop": "church", "note": "what render/church.js draws over its voxels" }
+  }
+ }
+}

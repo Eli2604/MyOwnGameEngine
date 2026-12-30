@@ -133,12 +133,16 @@ test('a game\'s figure close up: his own ICT head\'s skin swings as he turns, sl
   f.dispose();
 });
 
-test('a figure with the sculpted head, or a lab\'s own (manual), pays nothing; the Rig\'s sculpt mode uses his own', async () => {
+test('a figure on the ICT head\'s far rung, or a lab\'s own (manual), pays nothing; the Rig\'s sculpt mode uses his own', async () => {
   const { OperatorFigure, S } = await sailor();
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
-  await f.setHeadModel('sculpted');
+  // (WP-NOSCULPTHEAD: the old sculpted head is gone; past the near rung his head is the ICT head's far rung, no skin as cloth)
+  const { loadIctFar } = await import('../src/operator/ictFar.js');
+  await loadIctFar();
+  f.detail = false;
   for (let i = 0; i < 5; i++) f.update(1 / 60);
-  assert.equal(f.headCloth, undefined, 'the sculpted head: none made');
+  assert.ok(f.ictMesh?.geometry?.userData?.ictFar, 'the far rung');
+  assert.equal(f.headCloth, undefined, 'the far rung: none made');
   f.dispose();
   const g = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   const hc = headClothOf(g, { manual: true });

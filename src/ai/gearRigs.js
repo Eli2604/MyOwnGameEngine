@@ -13,8 +13,11 @@
  *              `woundKind`: the bow's the arrow's, the crossbow's the bolt's); `drawnBy: 'figure'` (the figure draws
  *              it: operator/rig.js setSword, setPrimary) or `drawnFrom` (the object kitGear draws when it has none of
  *              its own: the banner spear the spear's): operator/kitGear.js WEAPON_OBJECTS
- *   a sidearm  the loadout's compact carbine (the secondary): not a hand weapon of the Agent tab; its zero, loadout.*,
- *              wound.* and its round as a munition (sim/bulletFlight.js ROUNDS; not in GEAR_MUNITIONS)
+ *   a sidearm  the loadout's compact 9 mm carbine (the secondary, firearms#secondary): not a hand weapon of the Agent
+ *              tab; its zero, loadout.*, wound.* (WEAPONS secondary) and its round as a munition (SIDEARM_MUNITIONS
+ *              secondary: sim/bulletFlight.js ROUNDS, sim/wounds.js BALLISTICS, gearMunition; not in GEAR_MUNITIONS, the
+ *              hand weapons' and missiles' alone). WP-SIDEARM: 'secondary' is the one name of that gun and its round (the
+ *              5.56 mm carbine is firearms#carbine); an older file's sidearm with woundKind 'carbine' is read as its own id
  *   a launcher the same without a hand weapon (the slingers' sling)
  *   a shield   tuning: shape, w, h, kg (in wood), cover, block, boss, mat
  *   materials  tuning by material, '<mat>.<key>': label, face, layers, kgK, colour, rim
@@ -25,7 +28,8 @@
  *   SHIELD_MAT_RIGS       { mat: { label, face, layers, kgK, colour, rim? } } (live)
  *   GEAR_MUNITIONS        { id: munition + { weapon, rig: 'file#rig' } } every gear rig's rounds and missiles by id
  *                         ('rifle', 'arrow', 'bolt', 'stone', 'pilum', …), each id once
- *   gearMunition(kind)    the munition of a kind (a weapon or a missile; 'bullet' the rifle's), or null
+ *   gearMunition(kind)    the munition of a kind (a weapon, the sidearm's round or a missile; 'bullet' the rifle's), or null
+ *   firedMunitions()      { id: munition } the hand weapons', launchers' and sidearms' munitions (sim/wounds.js BALLISTICS)
  *   munitionE(m)          its energy at the muzzle or release (J): its own (a firearm's), else ½ m v0²
  *   SIDEARM_RIGS          { id: { label, zero? } } the sidearm rigs (live); SIDEARM_MUNITIONS their rounds as GEAR_MUNITIONS
  *   GEAR_WOUNDS           { kind: { dmg, pen, penHelmet, bleed } } each weapon and sidearm rig's wound.* (live)
@@ -76,7 +80,9 @@ export function loadGearRigs() {
       REFS[id] = `${file}#${id}`;
       if (hasGroup(rig, 'loadout')) GEAR_LOADOUTS[id] = tuned(REFS[id], {}, { group: 'loadout' });
       if (hasGroup(rig, 'wound')) {
-        const kind = rig.woundKind ?? id;
+        // (WP-SIDEARM: the 9 mm secondary's wound was named 'carbine', the 5.56 mm carbine's name: an older copy of the
+        // file read under the sidearm's own id)
+        const kind = gear === 'sidearm' && rig.woundKind === 'carbine' ? id : rig.woundKind ?? id;
         if (GEAR_WOUNDS[kind]) throw new Error(`Wound “${kind}” twice (${file}#${id})`);
         GEAR_WOUNDS[kind] = tuned(REFS[id], {}, { group: 'wound' });
       }
@@ -92,7 +98,8 @@ export function loadGearRigs() {
         if (GEAR_MUNITIONS[mid]) throw new Error(`Munition “${mid}” twice: ${GEAR_MUNITIONS[mid].rig} and ${file}#${id}`);
         GEAR_MUNITIONS[mid] = { ...M, weapon: id, rig: `${file}#${id}` };
       }
-  // (the sidearm's round: its flight, sim/bulletFlight.js ROUNDS; not a hand weapon's munition, so not GEAR_MUNITIONS)
+  // (the sidearm's round: its flight, report and ricochets, sim/bulletFlight.js ROUNDS and sim/wounds.js BALLISTICS; not a
+  // hand weapon's munition, so not GEAR_MUNITIONS: gearMunition and firedMunitions read both)
   for (const { file, id, rig } of gearRigs('sidearm'))
     for (const [mid, M] of Object.entries(munitionsOf(rig))) {
       if (GEAR_MUNITIONS[mid] || SIDEARM_MUNITIONS[mid]) throw new Error(`Munition “${mid}” twice (${file}#${id})`);
@@ -112,6 +119,14 @@ export function onGearRetune(id, fn) {
 /** Its energy (J) at the muzzle or at release: its own figure, else ½ m v0². */
 export const munitionE = (m) => (m?.energy != null ? m.energy : 0.5 * (m?.mass ?? 0) * (m?.v0 ?? 0) ** 2);
 /** The munition of a kind the code names (a weapon's round, a missile; 'bullet': the rifle's), or null. */
-export const gearMunition = (kind) => GEAR_MUNITIONS[ALIAS[kind] ?? kind] ?? null;
+export const gearMunition = (kind) => GEAR_MUNITIONS[ALIAS[kind] ?? kind] ?? SIDEARM_MUNITIONS[kind] ?? null;
+/** Every round and missile by id: the hand weapons' and launchers' (GEAR_MUNITIONS) and the sidearms' (SIDEARM_MUNITIONS). */
+export const firedMunitions = () => ({ ...GEAR_MUNITIONS, ...SIDEARM_MUNITIONS });
+/**
+ * A firearm's weight in his hands (kg) from its loadout.* (gearLoadout, or a live table of the group): loadout.kg (empty,
+ * with its optic) and the magazine in it (loadout.magKg); null without loadout.kg. One number for ai/weapons.js HANDLING,
+ * ai/recoil.js GUNS and the loadout (ai/loadout.js counts kg and the magazines, the one in it among them).
+ */
+export const loadedKg = (L) => (L?.kg == null ? null : Math.round((L.kg + (L.magKg ?? 0)) * 1000) / 1000);
 
 loadGearRigs();

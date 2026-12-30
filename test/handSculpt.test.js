@@ -71,7 +71,8 @@ test('saved in the agent file (WP-HANDSPLIT: the anatomy with his body, the styl
   const a = normalizeAgent({ name: 'H', kind: 'human', looks: { hands } });
   assert.deepEqual(a.looks.hands, HS.looksHands(hands));
   assert.deepEqual(a.body.hands, HS.bodyHands(hands));
-  assert.deepEqual(HS.mergeHands(a.body.hands, a.looks.hands), HS.normalizeHands(hands), 'drawn as they were');
+  const { fat: _f, ...noFat } = hands;
+  assert.deepEqual(HS.mergeHands(a.body.hands, a.looks.hands), HS.normalizeHands(noFat), 'drawn as they were (the old hand fat dropped: the body\'s, WP-HANDLOD)');
   const b = normalizeAgent(JSON.parse(JSON.stringify(a)));
   assert.deepEqual(b.looks.hands, a.looks.hands, 'loaded as saved');
   assert.deepEqual(b.body, a.body, 'loaded as saved');
@@ -99,11 +100,14 @@ test('what shows through the skin: the bones, tendons and veins more as the fat 
   assert.ok(reliefOf({ fat: 1 }).bones < 0, 'plump: dimples over the knuckles');
   const b = reliefOf({ fat: 0.4 }).veins;
   for (const k of ['age', 'warm', 'effort']) assert.ok(reliefOf({ fat: 0.4, [k]: 1 }).veins > b, k);
-  // (the figure's uniform: on with his hands, by his own fat)
-  const lean = figure({ fat: 0.05 }, null), plump = figure({ fat: 0.95 }, null), plain = figure(null, null);
+  // (the figure's uniform: on with his hands, by his body's fat (WP-HANDLOD: no hand fat of its own))
+  const mock = (fat) => ({ looks: { hands: { fingers: { all: { len: 1.05 } } } }, body: fat == null ? null : { layers: { fat: { total: fat } } }, mat: { userData: { uHd: { value: [0, 0, 0, 0] }, uNl: { value: new Float32Array(20) } } } });
+  const lean = mock(0.05), plump = mock(0.4);
+  HC.handState(lean, 0), HC.handState(plump, 0);
   const L = lean.mat.userData.uHd.value, P = plump.mat.userData.uHd.value;
-  assert.equal(L[3], 1);
+  assert.ok(L[3] >= 1, 'on with his hands (2 at the close rung: the fine relief, WP-HANDSKIN)');
   assert.ok(L[0] > P[0] && L[1] > P[1] && L[2] > P[2], `lean ${L} against plump ${P}`);
+  const plain = figure(null, null);
   assert.deepEqual([...plain.mat.userData.uHd.value], [0, 0, 0, 0], 'no hands set, no body fat: as before');
 });
 
@@ -285,7 +289,7 @@ test('long nails: a plate past each fingertip by its length, its shape\'s outlin
   }
 });
 
-test('the hand\'s own fat: the mesh fuller (plump) or thinner (lean) along its normals, none at the wrist', () => {
+test('the design\'s fat (WP-HANDLOD: the body\'s, withBodyFat): the mesh fuller (plump) or thinner (lean) along its normals, none at the wrist', () => {
   const g0 = A.person[3];
   const plump = HC.shapedHands(g0, HS.normalizeHands({ fat: 1 }), undefined, RIG), lean = HC.shapedHands(g0, HS.normalizeHands({ fat: 0 }), undefined, RIG);
   const P0 = g0.attributes.position.array, N0 = g0.attributes.normal.array;
@@ -380,12 +384,9 @@ test('the Rig\'s Hands section: a finger\'s length and thickness, the nails, the
   col.dispatch('input');
   assert.deepEqual(HS.polishOf(H, 'ringL'), { colour: '#123456', gloss: HS.HAND_RULES.polish.gloss });
   assert.equal(HS.polishOf(H, 'ringR'), null, 'that nail only');
-  const fat = q('handFat');
-  fat.value = 0.15;
-  fat.dispatch('input');
-  assert.equal(H.fat, 0.15);
-  q('handFatBody').click();
-  assert.ok(!('fat' in (H ?? {})), 'the body\'s fat again');
+  // (WP-HANDLOD: no fat slider; the hands follow his body's fat, age and skin's stiffness)
+  assert.equal(q('handFat'), null, 'no hand fat');
+  assert.ok(q('handsFromBody'), 'the note: his body\'s');
   q('handsReset').click();
   assert.equal(H, null);
 });

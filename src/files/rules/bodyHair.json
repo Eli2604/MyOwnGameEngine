@@ -49,6 +49,8 @@
   },
   "cards": {
     "_": "WP-BODYHAIR (FEAT-379, round 246): short body hair as cards over the painted hair, the close rung only (operator/bodyHairCards.js the arrays, operator/bodyHairFig.js the mesh; docs/engine/people/body.md 'Body hair as cards'). Each card one hair (the hair cards' single strand down a thin card, operator/hairCardMaterial.js aLay.z 2), rooted on the bare skin (aId 1) by the painted hair's own density (bodySkin.js bhDensity: the same regions, amounts uBH/uBH2 and briefs' mark), lying along the skin in its lie (down the upper arm and the forearm to the hand, down the trunk and the legs, the chest's a little outward, the armpits' curled), skinned as its root's triangle (its corners' weights by the root's place). perM2: cards a square metre of skin at density 1 (the count = the density-weighted area × perM2, at most the budget). budget: the most cards drawn by the tier's hair-cards step (render/quality.js figureLadder.hairCards 0..4; 0 none), a prefix of one random order (built once for the largest, no rebuild when the tier changes). near: drawn within this many m of the camera (and only at the close rung, on the detailed body, with no outfit painted on it). min: the density under which no root is put (a triangle by its middle's, then each root's own: tries places at most, the last kept; WP-HANDBACKS). len: [min, max] m by region (armpits by their curl; hands the backs of the hands and fingers', WP-HANDBACKS). hands: the most of the tier's budget his hands' cards take (their own mesh, on his hands' mesh and its digit bones: operator/bodyHairFig.js; his body's the rest), × (1 - growthLen + growthLen × the growth: short when cut or fine). width: [root, tip] m. segs: segments a card. lift: m off the skin at the root. tilt: rad off the skin at the root (± tiltJitter), the hair curving back to lie on it at the tip; the skin's own curvature along the hair (from its triangle's normals, clamped to curv [min, max] 1/m) followed so a hair across a limb lies on it. spread: rad each hair turned in the skin's plane (triangular). chestOut: how far the chest's hairs turn outward from straight down. curl: rad the armpits' hairs turn along their length (× their curl). tip: the tip's colour × the root's (sRGB). dark: × the head hair's colour (the painted hair's look.dark is used where this is null). spec: a hair's share of the strands' two highlights (aLay.w). seed: the roots' stream.",
+    "wind": 0.1,
+    "wind_": "WP-HAIRWIND: how far the wind and his motion bend his body hair: each card's bend weight its length (m) × wind (its aCard.w, as the beard's len × beard.wind in hairCards.json; hairCardMaterial.js bends a card by the square of how far along × min(1, 4 aCard.w) × its uFlow, the spring's 0..1.1: operator/bodyHairFig.js, render/furShade.js FurSpring); 0: none",
     "perM2": 30000,
     "budget": { "0": 0, "1": 0, "2": 1500, "3": 3000, "4": 5000 },
     "near": 3,
@@ -69,6 +71,8 @@
     "lift": 0.0003,
     "tilt": 0.22,
     "tiltJitter": 0.08,
+    "coldTilt": 0.87,
+    "cold_": "WP-HAIRCOLD (FEAT-421): coldTilt the tilt (rad) off the skin a hair is lifted to about its root at full chill (look.cold's raise: the chill less his wet there; operator/bodyHairFig.js uBhUp, operator/hairCardMaterial.js and render/tslLook.js hairCardNode lift each single strand by (coldTilt − tilt) × the raise about its root, before skinning). Each card's weather group (trunk, arms, legs, hands: its root's region, operator/bodyHairCards.js bhWetGroup) and length ride in its aLay.y (the group + the length × 10), the material's uBhWet the four groups' wet (the wettest region of each, its sweat × 0.8): a card as wet as its own part of him, not his wettest.",
     "curv": [-40, 60],
     "spread": 0.35,
     "chestOut": 0.35,
@@ -91,6 +95,13 @@
     "wetRough": 0.22,
     "sheen": 0.08,
     "height": 0.00003,
+    "cold": {
+      "_": "WP-HAIRCOLD (FEAT-421, stage 5 of docs/plans/history/hair-growth-brushes.md): the chill that raises his goose bumps (the skin's uSkM.w: operator/rig.js applyLadder, his chill (sim/bodyWeather.js chillOf, chillStep) or fear; 0 past the near rung) raises the body hair too, less where his skin is wet (the raise max(0, chill − the region's wet)). At full chill: stretch the strands' stretch along the lie (look.stretch's: a raised hair is seen end-on, short dashes, not lines), height × the strands' relief, sheen × the fuzz at grazing angles (WebGL only: the WebGPU port has no skin sheen). wetStretch: the stretch where the region is fully wet (the hairs plastered flat: drawn out further).",
+      "stretch": 0.45,
+      "height": 2.5,
+      "sheen": 2.5,
+      "wetStretch": 0.94
+    },
     "armpit": {
       "c": [0.165, 1.32, 0],
       "r": 0.05
@@ -127,7 +138,7 @@
     }
   },
   "mask": {
-    "_": "WP-HAIRZONE4 (FEAT-420, stage 4 of docs/plans/hair-growth-brushes.md): the body hair grown where it is painted, through one small texture in the trace map's chart (sim/traceMap.js TR_CHART: each weather region a tile; operator/bodyHairMask.js the bake, render/bodySkin.js and render/tslBody.js the read, operator/bodyHairCards.js the cards). size: the texture [width, height] (texels; the chart's 8 × 4 cells, 32 texels a cell). Per texel R the density's shape (look's formulas at amounts 1, the armpits left out, + the painted delta), G the armpits' (the curl's weight; × uBH.z), B the length (× 128/255: 0.5 as now; a zone's len over lenRef, at most twice), A the lie's turn in the skin's plane (128 none; a zone's turn −1..1 × turn rad). The shader × the region's amount (uBH, uBH2: sex, age, growth). march: each texel's point found on the bare body (operator/sculpt.js skinDepth) along its ray from the region's axis on the tiles whose look needs the skin's place (the trunk, the upper arms, the hands): step the least step (m), tries the most steps, max the farthest (m); the other tiles take the region's cylinder. reach: the painted mask sampled along each texel's ray from reach[0] to reach[1] m off its point, every step m, the value of most weight kept (a fat or thin body's skin is off the default's). lenRef: the length a body zone's len is measured against (m: hairMask.json bases.body.props.len). zones: the tiles (TR_REGIONS) each built-in body zone's length and turn apply to (armpits: where G is over pitLeast; body: all).",
+    "_": "WP-HAIRZONE4 (FEAT-420, stage 4 of docs/plans/history/hair-growth-brushes.md): the body hair grown where it is painted, through one small texture in the trace map's chart (sim/traceMap.js TR_CHART: each weather region a tile; operator/bodyHairMask.js the bake, render/bodySkin.js and render/tslBody.js the read, operator/bodyHairCards.js the cards). size: the texture [width, height] (texels; the chart's 8 × 4 cells, 32 texels a cell). Per texel R the density's shape (look's formulas at amounts 1, the armpits left out, + the painted delta), G the armpits' (the curl's weight; × uBH.z), B the length (× 128/255: 0.5 as now; a zone's len over lenRef, at most twice), A the lie's turn in the skin's plane (128 none; a zone's turn −1..1 × turn rad). The shader × the region's amount (uBH, uBH2: sex, age, growth). march: each texel's point found on the bare body (operator/sculpt.js skinDepth) along its ray from the region's axis on the tiles whose look needs the skin's place (the trunk, the upper arms, the hands): step the least step (m), tries the most steps, max the farthest (m); the other tiles take the region's cylinder. reach: the painted mask sampled along each texel's ray from reach[0] to reach[1] m off its point, every step m, the value of most weight kept (a fat or thin body's skin is off the default's). lenRef: the length a body zone's len is measured against (m: hairMask.json bases.body.props.len). zones: the tiles (TR_REGIONS) each built-in body zone's length and turn apply to (armpits: where G is over pitLeast; body: all).",
     "size": [256, 128],
     "march": { "step": 0.0015, "tries": 24, "max": 0.4 },
     "reach": [-0.016, 0.048],

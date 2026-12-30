@@ -1,6 +1,10 @@
 import { strokeThroughLines, boxOf, setPin, unpin, sweepCut } from './lines.js';
 
 import { PRIMARY } from '../ai/loadout.js';
+import CLIP_OBJECTS from '../files/rules/clipObjects.json' with { type: 'json' };
+
+/** The curtain clip's stand before the step through (FEAT-456: src/files/rules/clipObjects.json curtain). */
+const CURTAIN = CLIP_OBJECTS.curtain;
 
 /**
  * Cloth in the way of the fighting and the moving (PLAN3 EX; the cloth itself: sim/lines.js, the one
@@ -211,7 +215,7 @@ export function clothAhead(sim, m, dt, o = {}) {
     m.clothAct = { kind: 'draw', N, t0: now, cap: { a: [0, 0, 0], b: [0, 0, 0], r: CLOTH_ACT.draw.hand, m: 25, v: [0, 0, 0], src: m } };
     setClip(m, 'curtainAside', CLOTH_ACT.draw.dur, now);
     w.events?.push({ type: 'clothAct', kind: 'draw', pos: m.p.slice(), time: now, name: `${m.name ?? 'He'} draws ${N.name} aside` });
-    return CLOTH_ACT.draw.pace;
+    return CURTAIN.standPace;
   }
   m.clothDone = { N, until: now + CLOTH_ACT.again };
   return (m.clothPace = CLOTH_ACT.barge.pace);
@@ -260,7 +264,9 @@ function stepAct(sim, m, A, now) {
       }
       if (t >= D.to + 0.14) letGo(A);
     }
-    return D.pace;
+    // (FEAT-456 WP-SKILLDOOR: he stands while his hand draws it aside, then steps through, as the clip's legs do:
+    // src/files/rules/clipObjects.json curtain.stepFrom; the clip had walked him on the spot the whole time)
+    return t < CURTAIN.stepFrom ? CURTAIN.standPace : D.pace;
   }
   // cutting his way through: the blade in at head height, drawn down to the ground
   const K = CLOTH_ACT.cut;

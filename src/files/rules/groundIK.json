@@ -3,9 +3,16 @@
   "version": 1,
   "note": "Full-body IK on uneven ground (AAA-23 stage 1, WP-ANIM1; docs/engine/editor/animation-editor.md#feet-on-uneven-ground): each foot put on the ground under it (a probe per foot: sim/ground.js groundAt, the terrain smoothed through its columns' tops), its sole turned to the ground within the ankle's range, the hips lowered so the lower foot reaches (two-bone IK, the knees within their range and kept forward), the upper body balanced over the feet; eased on and off. The joints' ranges are the rig files' (public/examples/rigs/human.rig.json ragdoll and tuning joint.*: operator/jointLimits.js); the sole's point is the human rig's ground.contacts. Lengths in m (× the figure's or the animal's size), times in s.",
   "enabled": true,
-  "lod": { "note": "Feet and paws fitted to the ground by the figure's rung of detail, not by a Graphics switch nor the tier (WP-ANIM3, round 295; the user: on at the close rungs, where it is seen and the machine has the budget, off at the far ones, where nobody notices; the rungs are already the machine's budget): each family's last rung fitted (0 the nearest). people: render/enemies.js's level (FIGURE_LOD: 0 … 3), the player 0; beasts and parted: render/animals.js animalLod (0 within 12 m, 1 within 30 m × the tier's creatureLod, 2 beyond), a dog the same by its distance (render/dogs.js). operator/groundIK.js feetFitAt.", "people": 1, "beasts": 1, "parted": 0 },
-  "tiers": { "ultra": true, "high": true, "medium": true, "low": false, "lowest": false },
-  "tiersNote": "tiers: what the Graphics setting Feet and hands' auto reads by default (operator/groundIK.js groundIKNow); the hands go by their own rules' (handReach.json), the feet by lod above.",
+  "lod": { "note": "Feet and paws fitted to the ground by the figure's rung of detail, not by a Graphics switch nor the tier (WP-ANIM3, round 295; the user: on at the close rungs, where it is seen and the machine has the budget, off at the far ones, where nobody notices; the rungs are already the machine's budget): each family's last rung fitted (0 the nearest). people: render/enemies.js's level (FIGURE_LOD: 0 … 3), the player 0; beasts and parted: render/animals.js animalLod (0 within 12 m, 1 within 30 m × the tier's creatureLod, 2 beyond), a dog the same by its distance (render/dogs.js). operator/groundIK.js feetFitAt. These people, beasts, parted are the fallbacks where close (below) has none. close (WP-HANDLOD, the user's answers 701, 702: no Graphics switch, the close ranges by the tier): by the step of render/quality.js figureLadder.close (ultra 4, high 3, medium 2, low 1, lowest 0; default where there is no tier): people the last rung of the people's ladder whose feet are fitted and whose hands reach (operator/handReach.js handsOnRung), beasts and parted m from the eye within which an animal's feet (a horse, a deer …) or paws (a dog, a cat, the small animals) are fitted (render/animals.js, render/dogs.js F.fitDist; operator/groundIK.js feetFitWithin). Step 2 (medium) is the reference the rungs had before (people the nearest 2 of 4 rungs, beasts 30 m, dogs and small animals 12 m); ultra and high reach farther, low and lowest nearer.", "people": 1, "beasts": 1, "parted": 0,
+    "close": {
+      "default": 2,
+      "0": { "people": 0, "beasts": 15, "parted": 6 },
+      "1": { "people": 0, "beasts": 22, "parted": 9 },
+      "2": { "people": 1, "beasts": 30, "parted": 12 },
+      "3": { "people": 1, "beasts": 40, "parted": 16 },
+      "4": { "people": 2, "beasts": 50, "parted": 20 }
+    }
+  },
   "human": {
     "clips": ["idle", "walk", "run", "aim", "aimWalk", "crouch", "crouchAim", "knifeReady", "guard", "swordGuard", "pistolHold", "fistsUp", "shieldRest", "talk", "drinkBar", "stretch", "warmHands", "radio", "shoot", "reload"],
     "blend": 0.15,

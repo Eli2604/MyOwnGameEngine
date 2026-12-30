@@ -1213,7 +1213,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.275Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The crow, its file its source (FEAT-200): a simple stand-in of the crow at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the crow from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1221,6 +1221,44 @@
  "coats": {
   "crow": {
    "label": "Crow — crow",
+   "colours": {
+    "base": [
+     0.035,
+     0.035,
+     0.045
+    ],
+    "stripe": [
+     0.02,
+     0.02,
+     0.025
+    ],
+    "belly": [
+     0.04,
+     0.04,
+     0.05
+    ],
+    "pattern": 10,
+    "mane": [
+     0.1,
+     0.12,
+     0.22
+    ],
+    "beak": [
+     0.03,
+     0.03,
+     0.03
+    ],
+    "legs": [
+     0.04,
+     0.04,
+     0.04
+    ],
+    "eye": [
+     0.05,
+     0.04,
+     0.03
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

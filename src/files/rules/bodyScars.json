@@ -1,0 +1,28 @@
+{
+  "_": "Scars on the body (FEAT-462, WP-BODYSCARS, the user's: 'allow scars to appear not only on head but also belly, chest, knees, legs, arms'; sim/bodyScars.js, operator/sculptLayers.js bodyScarsOn): each in a zone of his body (zones: a limb's or the trunk's axis a → b in the figure's bind pose, a the end nearer his middle or up; r its skin's distance from it, m; t, dir where a scar laid by the zone alone goes: t of the way along, toward dir; rot its turn there), placed at a bind-pose point on his skin (x, y, z: where it was clicked, human.html's scars tab Where: body, or the zone's own spot, the Rig's Looks › Skin), sized (len its length, w its width, m), turned (rot degrees about the skin's normal: 0 round the limb or across the trunk toward his left (on his front), 90 along it toward a) and aged (age 0 fresh: red, glossy, a little raised .. 1 old: pale and a little sunken, as the face's: src/files/rules/faceScars.json), saved in looks.bodyScars. Drawn in his body's skin, the scars' slots of his material (operator/skinShader.js uScA, uScB: a segment and its width; uScB.w its freshness: fresh .. old the lerp of fresh and old, below 0 sunken, WP-BODYSCARS) on WebGL and WebGPU (render/tslBody.js scarMark), its relief at the close rung only, its colour wherever the skin's detail is drawn. max: the most kept (the slots are four, shared with his body layer's own scars (sim/bodyLayers.js skin.scars, the sculpt mode's), then his wounds, then his bruises: a wound takes the last scar's slot while it shows, a bruise only a free one). The zone of a point: the zone whose axis is nearest, by (its distance - r) / r (× prefer: the knee over the thigh and shin where they meet), within off; on the trunk (trunk true) a point whose way out from the axis has z below backZ is on his back. The segment drawn: its ends wrapped round the zone's axis at the skin's distance there, the line between them pushed out so it lies as near the skin at its middle as at its ends; across a narrow limb shortened so that gap stays within sag × its width. snap: in the operator the middle moved to his skin (the nearest vertex of his body as he is built) where it lies further than that off it (a body made fatter or thinner since). brush: a new scar's length, width, turn and age, each slider's step; erase: how near (m, to its line) a click takes one away.",
+  "max": 4,
+  "range": { "len": [0.005, 0.3], "w": [0.001, 0.02], "rot": [-180, 180], "age": [0, 1], "p": [-1, 2] },
+  "defaults": { "len": 0.05, "w": 0.004, "rot": 70, "age": 0.8 },
+  "fresh": 0.35,
+  "old": -0.1,
+  "sag": 0.35,
+  "snap": 0.004,
+  "off": 0.9,
+  "backZ": -0.35,
+  "brush": { "len": 0.05, "w": 0.004, "rot": 70, "age": 0.5, "step": { "len": 0.005, "w": 0.0005, "rot": 5, "age": 0.05 }, "erase": 0.02 },
+  "zones": {
+    "chest": { "label": "Chest", "a": [0, 1.47, 0.005], "b": [0, 1.15, 0], "r": 0.13, "trunk": true, "t": 0.45, "dir": [0.3, 0, 1], "rot": 20 },
+    "belly": { "label": "Belly", "a": [0, 1.15, 0], "b": [0, 0.9, 0], "r": 0.13, "trunk": true, "t": 0.45, "dir": [0.25, 0, 1], "rot": 90 },
+    "back": { "label": "Back", "a": [0, 1.47, 0.005], "b": [0, 0.9, 0], "r": 0.12, "trunk": true, "only": "back", "t": 0.35, "dir": [-0.3, 0, -1], "rot": 10 },
+    "upperArmL": { "label": "Left upper arm", "a": [0.215, 1.42, 0.02], "b": [0.272, 1.159, 0.133], "r": 0.05, "t": 0.5, "dir": [1, 0, 0], "rot": 75 },
+    "upperArmR": { "label": "Right upper arm", "a": [-0.215, 1.42, 0.01], "b": [-0.349, 1.183, 0.11], "r": 0.05, "t": 0.5, "dir": [-1, 0, 0], "rot": 75 },
+    "foreArmL": { "label": "Left forearm", "a": [0.272, 1.159, 0.133], "b": [0.074, 1.051, 0.282], "r": 0.042, "t": 0.45, "dir": [0.2, 1, 0], "rot": 70 },
+    "foreArmR": { "label": "Right forearm", "a": [-0.349, 1.183, 0.11], "b": [-0.137, 1.229, 0.248], "r": 0.042, "t": 0.45, "dir": [-0.2, 1, 0], "rot": 70 },
+    "thighL": { "label": "Left thigh", "a": [0.1, 0.95, 0], "b": [0.115, 0.52, 0.045], "r": 0.075, "t": 0.4, "dir": [0.6, 0, 1], "rot": 80 },
+    "thighR": { "label": "Right thigh", "a": [-0.1, 0.95, 0], "b": [-0.115, 0.52, 0.045], "r": 0.075, "t": 0.4, "dir": [-0.6, 0, 1], "rot": 80 },
+    "kneeL": { "label": "Left knee", "a": [0.112, 0.6, 0.037], "b": [0.117, 0.46, 0.04], "r": 0.055, "prefer": 0.7, "t": 0.45, "dir": [0, 0, 1], "rot": 85 },
+    "kneeR": { "label": "Right knee", "a": [-0.112, 0.6, 0.037], "b": [-0.117, 0.46, 0.04], "r": 0.055, "prefer": 0.7, "t": 0.45, "dir": [0, 0, 1], "rot": 85 },
+    "shinL": { "label": "Left shin", "a": [0.115, 0.52, 0.045], "b": [0.125, 0.1, 0], "r": 0.052, "t": 0.4, "dir": [0.2, 0, 1], "rot": 80 },
+    "shinR": { "label": "Right shin", "a": [-0.115, 0.52, 0.045], "b": [-0.125, 0.1, 0], "r": 0.052, "t": 0.4, "dir": [-0.2, 0, 1], "rot": 80 }
+  }
+}

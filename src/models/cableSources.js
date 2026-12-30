@@ -14,7 +14,10 @@
  * hooks) from their references when the scene is built or a source object moves.
  */
 import { CABLE_NODE_KINDS, normalizeCableNode, normalizeCableHook, cableLocalToWorld, worldToCableLocal } from './cableData.js';
-import { flattenObjects, rotationMatrix } from './composite.js';
+import { rotationMatrix } from './composite.js';
+import { CURVE_RULES, normalizeCurve, curvePolyline, defaultCurve, curveSnapPoints, alongCount } from './curveMath.js';
+import { parsePath } from '../ai/patrol.js';
+import { curveOfNode } from './curve.js';
 
 export { CABLE_NODE_KINDS };
 
@@ -115,53 +118,44 @@ export function worldToObject(obj, p, h = 0.25) {
 
 /* ---------------- curves ---------------- */
 
-function controlPoints(raw) {
-  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.points) ? raw.points : Array.isArray(raw?.controls) ? raw.controls : Array.isArray(raw?.positions) ? raw.positions : [];
-  return list.map((q) => (Array.isArray(q) ? vec3(q) : q && typeof q === 'object' ? vec3(q.point ?? q.p ?? q.p) : null)).filter(Boolean);
+/** A patrol path's or a vehicle's lap's points (their object's frame, on the ground: x, z), or null. */
+function drawnPathOf(obj) {
+  const p = obj?.params ?? {};
+  const lift = CURVE_RULES.pathLift;
+  if (Array.isArray(p.lap) && p.lap.length >= 2) {
+    const pts = p.lap.filter((q) => Array.isArray(q) && q.length >= 2 && finite(q[0]) && finite(q[1])).map((q) => [+q[0], lift, +q[1]]);
+    return pts.length >= 2 ? pts : null;
+  }
+  if (typeof p.patrolPath === 'string' && p.patrolPath.trim()) {
+    const pts = parsePath(p.patrolPath).map((w) => [w.p[0], lift, w.p[1]]);
+    return pts.length >= 2 ? pts : null;
+  }
+  return null;
 }
 
-function catmull(p0, p1, p2, p3, t) {
-  const t2 = t * t, t3 = t2 * t;
-  return [0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3));
+/** The curve an object holds (its own frame): a curve object's, params.curve / path, or a drawn patrol path or lap (WP-CABLES3). */
+export function curveOf(obj) {
+  if (!obj || typeof obj !== 'object') return null;
+  if (obj.type === 'curve') return curveOfNode(obj);
+  const raw = obj.curve ?? obj.params?.curve ?? obj.params?.path ?? obj.path ?? (obj.type === 'curve' || obj.type === 'path' ? obj.params?.points ?? obj.points ?? defaultCurve() : null);
+  const C = raw ? normalizeCurve(Array.isArray(raw) ? { points: raw, type: obj.params?.curveType } : { ...raw, type: raw.type ?? obj.params?.curveType }) : null;
+  if (C) return C;
+  const drawn = drawnPathOf(obj);
+  return drawn ? { type: 'poly', points: drawn } : null;
 }
 
 /**
  * The points of a curve object (as a polyline in world coordinates), or null when the object has
- * no curve/path points. Accepts params.curve / params.path / object.curve / object.path:
- * an array of points, { type: 'bezier', points|controls }, { type: 'nurbs', points|controls } or
- * { points }. Curve points are in the object's frame; the result is in the world.
+ * no curve/path points. A curve object (models/curve.js), params.curve / params.path / object.curve /
+ * object.path (an array of points or { type: 'bezier' | 'nurbs' | 'poly', points, weights?, degree? },
+ * models/curveMath.js), or a path already in the scene: a squad's patrol path, a vehicle's lap.
+ * Curve points are in the object's frame; the result is in the world.
  */
 export function curvePointsOf(obj, h = 0.25) {
-  if (!obj || typeof obj !== 'object') return null;
-  const raw = obj.params?.curve ?? obj.curve ?? obj.params?.path ?? obj.path ?? (obj.type === 'curve' || obj.type === 'path' ? obj.params?.points ?? obj.points : null);
-  if (!raw) return null;
-  const cps = controlPoints(raw);
-  if (cps.length < 2) return null;
-  let local;
-  const type = String(raw?.type ?? obj.params?.curveType ?? '').toLowerCase();
-  if (type === 'bezier' && cps.length >= 4) {
-    local = [];
-    for (let i = 0; i + 3 < cps.length; i += 3) {
-      const [a, b, c, d] = cps.slice(i, i + 4);
-      const steps = 16;
-      for (let s = i === 0 ? 0 : 1; s <= steps; s++) {
-        const t = s / steps, u = 1 - t;
-        local.push([
-          u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
-          u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1],
-          u * u * u * a[2] + 3 * u * u * t * b[2] + 3 * u * t * t * c[2] + t * t * t * d[2],
-        ]);
-        if (i + 3 >= cps.length - 1 && s === steps) break;
-      }
-    }
-  } else if (type === 'nurbs' || raw?.smooth) {
-    local = [];
-    const steps = 8;
-    for (let i = 0; i < cps.length - 1; i++) {
-      const p0 = cps[Math.max(0, i - 1)], p1 = cps[i], p2 = cps[i + 1], p3 = cps[Math.min(cps.length - 1, i + 2)];
-      for (let s = i === 0 ? 0 : 1; s <= steps; s++) local.push(catmull(p0, p1, p2, p3, s / steps));
-    }
-  } else local = cps;
+  const C = curveOf(obj);
+  if (!C) return null;
+  const local = curvePolyline(C);
+  if (!local || local.length < 2) return null;
   return local.map((q) => objectToWorld(obj, q, h));
 }
 
@@ -215,10 +209,60 @@ export function nearestOnPolyline(points, p) {
 /** All curve objects in a scene: [{ node, ref, points }]. */
 export function sceneCurves(scene, h = 0.25) {
   const out = [];
-  for (let i = 0; i < sceneObjectList(scene).length; i++) {
-    const node = sceneObjectList(scene)[i];
+  const list = sceneObjectList(scene);
+  for (let i = 0; i < list.length; i++) {
+    const node = list[i];
+    if (node?.type === 'cable') continue;
     const points = curvePointsOf(node, h);
-    if (points?.length >= 2) out.push({ node, ref: objectRef(scene, node), points });
+    if (points?.length >= 2) out.push({ node, ref: i, points });
+  }
+  return out;
+}
+
+/**
+ * A click at world point p on the scene's curves (WP-CABLES3, FEAT-395): the curve of `target` if it has
+ * one, else the nearest; its end or a control point when within the rules' snap, else the point at that
+ * distance along it. → { ref, t, point, snapped: 'end' | 'control' | null, distance } or null.
+ */
+export function pickOnCurve(scene, p, target = null, h = 0.25, snap = CURVE_RULES.snap) {
+  const curves = sceneCurves(scene, h);
+  if (!curves.length) return null;
+  const own = target ? curves.filter((c) => c.node === target) : [];
+  let best = null;
+  for (const c of own.length ? own : curves) {
+    const near = nearestOnPolyline(c.points, p);
+    if (near && (!best || near.distance < best.distance)) best = { ...near, ref: c.ref, c };
+  }
+  if (!best) return null;
+  const C = curveOf(best.c.node);
+  let snapped = null;
+  for (const q of curveSnapPoints(C)) {
+    const w = objectToWorld(best.c.node, q.p, h);
+    if (len(sub(w, p)) <= snap) {
+      const on = nearestOnPolyline(best.c.points, w);
+      if (!snapped || on.distance < snapped.on.distance) snapped = { on, kind: q.end ? 'end' : 'control' };
+    }
+  }
+  if (snapped) return { ref: best.ref, t: r4(snapped.on.t), point: snapped.on.point, snapped: snapped.kind, distance: best.distance };
+  return { ref: best.ref, t: r4(best.t), point: best.point, snapped: null, distance: best.distance };
+}
+
+/**
+ * The curve nodes from t0 to t1 on one curve (both ends included), enough of them that the cable follows
+ * the curve's bends (models/curveMath.js alongCount). Each a curve node (it follows the curve).
+ */
+export function curveStretchNodes(scene, ref, t0, t1, h = 0.25, extra = {}) {
+  const target = findSceneObject(scene, ref);
+  const pts = curvePointsOf(target, h);
+  if (!pts?.length) throw new Error(`No curve path on object ${String(ref)}.`);
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += len(sub(pts[i], pts[i - 1]));
+  const n = alongCount(Math.abs(t1 - t0) * total);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const t = t0 + ((t1 - t0) * k) / (n - 1);
+    const hook = k === 0 ? extra.startHook : k === n - 1 ? extra.endHook : extra.midHook;
+    out.push(curveNode(scene, ref, t, h, hook === undefined ? {} : { hook }));
   }
   return out;
 }

@@ -17,6 +17,10 @@
  *    order, the next after a while, on the threat (horse archers: their horses with them).
  *
  * Every member carries the group's name (`group`): the Story names groups (story/story.js).
+ * Its behaviour graph (WP-GROUPFLOW5): run in Play where it is set to (ai/groupFlowPresets.js playFlowOf): a 'groupFlow'
+ * prop where the group stands, { group, kind, flow, seed }, that sim/groupFlows.js steps on the world; an ape group's
+ * copy of the apes graph its troop's own (the apes prop's flow, sim/apes.js); a copy set to drive the city (drives,
+ * drivesFlow) driving it while the scene plays, editor or not.
  * The params hold the group's id and a copy of its definition, its agents' own with it (def): the
  * scene loads without the library.
  */
@@ -29,6 +33,9 @@ import { BREEDS } from './dog.js';
 import formation from './formation.js';
 import { DRILLS } from '../ai/formations.js';
 import { FACTION_IDS } from '../ai/factions.js';
+import { playFlowOf, drivesFlowOf, shapedLike } from '../ai/groupFlowPresets.js';
+// (the squad driver the scenes' groups' graphs use, added to sim/flowHost.js as it loads: WP-GROUPFLOW5)
+import '../ai/groupFlowPlay.js';
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params).map(([k, s]) => [k, s.value]));
 
@@ -41,6 +48,12 @@ export function expandGroup(p) {
   const name = p.name || G.name;
   const L = placeMembers(G, []);
   const out = { prims: [], enemies: [], dogs: [], animals: [], props: [], seaLife: [] };
+  // (WP-GROUPFLOW5: its graph run in Play (sim/groupFlows.js), an ape group's copy of the apes graph its troop's; a copy
+  // set to drive the city, the scene's while it plays)
+  const flow = playFlowOf(G);
+  const troopFlow = flow && L.some((m) => m.as === 'ape') && shapedLike(flow, 'apes') ? flow : null;
+  const drv = drivesFlowOf(G);
+  if ((flow && !troopFlow) || drv) out.props.push({ type: 'groupFlow', params: { group: name, groupId: G.id, kind: G.kind, seed: p.seed ?? 1, ...(flow && !troopFlow ? { flow } : {}), ...(drv ? { drives: drv.machine, drivesFlow: drv.flow } : {}) }, p: [0, 0, 0] });
   // a ship's crew: its men aboard her (the vessel its child, src/ai/crews/crewGroups.js crewFromGroup at her stations), none on the ground
   if (G.behaviour.vessel) return out;
   // a formation in its drill: its men (their own kit, looks, trees) in its ranks, run by sim/formations.js
@@ -129,7 +142,7 @@ export function expandGroup(p) {
   // the apes: a troop where the group stands (sim/apes.js), of each kind
   const apes = {};
   for (const m of L.filter((q) => q.as === 'ape')) apes[m.ref] = (apes[m.ref] ?? 0) + 1;
-  for (const [species, count] of Object.entries(apes)) out.props.push({ type: 'apes', params: { species, count: Math.min(12, count), range: Math.max(6, Math.min(50, range)), seed: p.seed ?? 1, group: name }, p: [0, 0, 0] });
+  for (const [species, count] of Object.entries(apes)) out.props.push({ type: 'apes', params: { species, count: Math.min(12, count), range: Math.max(6, Math.min(50, range)), seed: p.seed ?? 1, group: name, ...(troopFlow ? { flow: troopFlow } : {}) }, p: [0, 0, 0] });
   // the fish: a school in the water round the group (sim/seaLife.js), of each kind
   const fish = {};
   for (const m of L.filter((q) => q.as === 'fish')) fish[m.ref] = (fish[m.ref] ?? 0) + 1;
