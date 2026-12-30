@@ -161,7 +161,8 @@ function capInto(src, G, style, W) {
     const root0 = Y?.look ? rootShade(f.root ?? [0.23, 0.16, 0.11], Y.look.rootDark) : f.root ?? [0.23, 0.16, 0.11];
     // (WP-HAIRSOFT, cap.open: under short hair a layer further out, its colour towards the tip's: the gaps the hair's roots)
     const op = capOpen(f.len), tip = f.tip ?? root0, root = root0.map((x, k) => x + (tip[k] - x) * op * CR.open.tint);
-    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [op * CR.open.layer, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, root);
+    // (WP-HAIRSTRANDS2: the tip's colour its aTip: under the close rung's strands the cap is drawn towards it, their own mass)
+    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [op * CR.open.layer, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, tip);
     map.set(i, v);
     return v;
   };
@@ -185,8 +186,8 @@ const slotOf = (r, curly) => (curly && CURLY_FROM < RULES.atlas.slots ? CURLY_FR
 /** Whether a style's cards are curly (its cards' curl at least curly.amp): the curly slots, the corkscrew. */
 export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp;
 
-/** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). WP-HAIRSTRANDS: the close rung's strands rooted on them too (operator/scalpStrands.js). */
-export function shortTris(src, G) {
+/** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). WP-HAIRSTRANDS: the close rung's strands rooted on them too (operator/scalpStrands.js); WP-HAIRSTRANDS2: o.min the least mask of a triangle (the cards' 0.3; the strands' strands.hairline.from, thinning out by their own draw). */
+export function shortTris(src, G, o = {}) {
   const ZS = src.zones ?? null, SR = RULES.short, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
   if (ZS ? !ZS.sys.some((Y) => Y.R.len >= SR.minLen) : !R || !(R.dens > 0) || !(R.len >= SR.minLen)) return null;
   const { P, I } = src, f = {}, tris = [];
@@ -194,7 +195,7 @@ export function shortTris(src, G) {
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], b = I[t + 1], c = I[t + 2];
     const m = src.tri(a, b, c);
-    if (!(m > 0.3)) continue;
+    if (!(m > (o.min ?? 0.3))) continue;
     const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
     const s = ZS ? ZS.best(a, b, c)[1] : 0;
     groomAt(G, ZS ? ZS.sys[s].R : R, g, f);

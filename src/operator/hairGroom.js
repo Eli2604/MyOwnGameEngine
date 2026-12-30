@@ -1504,6 +1504,8 @@ export class HairRig {
       }
       if (on && k && LR) k.geometry.setDrawRange(0, k.geometry.userData.capIndex ?? Infinity);
       if (this.clumpMat) this.clumpMat.userData.hair.uHcStrand.value.w = on ? STRANDS.cover : 0;
+      // (WP-HAIRSTRANDS2: the cap under them their own mass, its edge uneven and soft: strands.capUnder; further the cap as before)
+      if (this.clumpMat) this.clumpMat.userData.hair.uHcStrand.value.z = on ? 1 : 0;
       if (on && this.shells?.[0] && this.shells[0] !== this.beardIct) this.shells[0].visible = false;
     }
     // (WP-HAIRSTRANDS: the strands never thinner than strands.minPx pixels of the reference view: the samples see each one)

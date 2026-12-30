@@ -730,7 +730,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   for strands and ~4 × the triangles). The step from cards to strands at 1.6 m is a switch, not a blend. Off the ICT head
   (the sculpted far head) none. The strands are at least 0.8 pixels wide (`minPx`, so the samples see each one): wider than a real
   hair (~0.07 mm), ~0.5 mm at 0.6 m and wider further out; they are fewer than a real scalp's (up to 7800 against ~100 000), the dark cap
-  filling between. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
+  filling between (WP-HAIRSTRANDS2: the cap drawn as their mass, their colour and sheen, not dark; at 70 the grey is mixed
+  evenly into every strand and the cap, not salt and pepper: no strand is wholly white). The cap's uneven edge is a value
+  noise on WebGL2 and WebGPU alike, soft only where it is blended (WebGL2's stage); with alpha to coverage or WebGPU's
+  still dither it is sharpened to the pixel, uneven but not soft. The skin past the cap (a forehead under a fringe) is darkened only by the strands' shadows, not by a
   cover term (the skin's program is at its size limit). Each strand is a flat ribbon at 45°: seen exactly along it, thinner.
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)

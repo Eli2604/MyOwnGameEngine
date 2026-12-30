@@ -110,12 +110,15 @@
     "clump": 0.55,
     "clumpPow": 1.5,
     "wave": { "amp": 0.0012, "waves": [1.2, 2.4] },
-    "stray": { "share": 0.035, "out": 0.004 },
+    "stray": { "share": 0.02, "out": 0.003 },
     "dark": { "share": 0.12, "k": 0.6 },
     "layer": [0.15, 0.9],
     "tip": [0.6, 28],
-    "cover": 0.55,
-    "order": 0
+    "cover": 0.15,
+    "order": 0,
+    "_2": "WP-HAIRSTRANDS2 (round 401, FEAT-463; the lead's shots of human.html?expr=frown|disgust&dist=0.5&age=70: the short hair a flat black sheet, a helmet, with a hard jagged edge across the forehead and temples and a few pale strands standing out of it). The causes: (1) at 0.5 m the strands (3640-7800, a root 0.8 px wide) cover about half to one layer of the scalp, so most of what is seen is the cap under them, and the cap was drawn as the innermost hair: the roots' colour × (1 − shade.rootDark) × (1 − cover 0.55 × its opacity), its self-shadow the deepest (hcDepth 0: + self.strand), its highlights × (1 − cover): a dark brown's ~0.007 albedo, unlit, black; (2) the cap's edge was the scalp mask's per-vertex opacity through a 0.24-wide step (its per-strand threshold faded out where its stripes are finer than a pixel, cap.fine: all of 0.5 m), so its outline followed the ICT head's triangles: a hard, jagged line; the strands began only at triangles whose mask is over 0.3, cut along whole triangles too, leaving a band of black cap with no hair over it at the forehead and temples; (3) against that black the few strays (stray.share, 4 mm off the head) and the strands catching the R lobe stood out pale. Now under the strands (uHcStrand.z 1: only where they are drawn, the close rung; further the cap as before) the cap is the strands' own mass: capUnder.tip (its colour from the root towards the tip, the groom's tip now written as the cap's aTip), capUnder.depth (its self-shadow as a strand that far out, 1 a strand's), capUnder.spec (its share of the two highlights along its comb: the light along the hair; WebGPU's tangent from the comb's stripes, not the card's v), cover 0.15 (a little darker, not black); its edge capUnder.mid ± capUnder.noise (a value noise at capUnder.scale [coarse, fine] cycles a metre on the cap's own place, two octaves: uneven, not the triangles') over a ramp of ± capUnder.soft (blended on WebGL2's stage: the skin showing through). hairline: the strands rooted from triangles whose mask is over hairline.from (was the short cards' 0.3), each root kept where a random draw is under smoothstep(edge[0], edge[1], its mask + (noise − 0.5) × hairline.noise) (the noise at hairline.scale cycles a metre on the head: an uneven, thinning hairline), else drawn again (up to tries: the count kept), and narrower there (× hairline.width at edge[0], whole at edge[1]): fine strands thinning out over the skin. stray: fewer and nearer (0.035 → 0.02, 4 → 3 mm).",
+    "capUnder": { "tip": 0.5, "depth": 0.6, "spec": 0.6, "mid": 0.6, "soft": 0.2, "noise": 0.35, "scale": [150, 410] },
+    "hairline": { "from": 0.12, "edge": [0.15, 0.75], "noise": 0.3, "scale": 140, "width": 0.6, "tries": 8 }
   },
   "brows": {
     "len": [0.006, 0.0095],
