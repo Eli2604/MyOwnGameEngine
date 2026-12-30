@@ -11,9 +11,9 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { HairChainSim, wornColliders, movedCollider, SIM as CHAIN_SIM } from './hairChains.js';
+import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SIM } from './hairChains.js';
 import { swingLevel, SWING } from '../sim/hairSwing.js';
-import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
+import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, faceGuideArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
@@ -459,7 +459,8 @@ export function ictShellDrop(G, levels = CARD_RULES.levels) {
 /** The brow cards' arrays on an ICT rest head for a groom (the most any level draws; shared by every figure wearing both). */
 function browsOnIct(R, D, G) {
   const M = (R.hairBrowCards ??= new Map());
-  const key = G.shapeKey ?? G.key; // (FEAT-374: not made again for the guides edited by hand)
+  // (FEAT-374: not made again for the scalp's guides edited by hand; WP-BEARDGROOM: made again for the brows' own)
+  const key = (G.shapeKey ?? G.key) + (G.faceEditKey ?? '');
   if (M.has(key)) return M.get(key);
   const most = Math.max(...Object.values(CARD_RULES.levels).map((l) => l.brows ?? 0));
   const r = most > 0 ? browCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, most) : null;
@@ -482,10 +483,11 @@ function strandsOnIct(R, D, G, style, key, seed, bones) {
 /** (FEAT-357) The beard's cards and strands on an ICT rest head for a groom (hairCards.js beardCardArrays; shared by every figure wearing both). */
 function beardCardsOnIct(R, D, G) {
   const M = (R.hairBeardCards ??= new Map());
-  const key = G.shapeKey ?? G.key;
+  // (WP-BEARDGROOM: made again for the beard's guides edited by hand; a long beard rests on the chest's collider)
+  const key = (G.shapeKey ?? G.key) + (G.faceEditKey ?? '');
   if (M.has(key)) return M.get(key);
   HAIR_STATS.built++;
-  const r = beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine });
+  const r = beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine, caps: G.faceEditKey ? hairCapsules() : null });
   M.set(key, r);
   return r;
 }
@@ -505,6 +507,24 @@ function ictBeard(R, D, G) {
   return B;
 }
 
+/**
+ * (WP-BEARDGROOM) A long beard's hanging vertices (B.hang, 0..1) skinned by that share by their height (hairChains.js
+ * heightSkin: head, neck, chest of skel), the rest by their triangle's corner (si, sw: written); the four largest kept.
+ */
+function hangSkin(B, si, sw, skel) {
+  const names = skel?.bones?.map((b) => b.name) ?? [];
+  const BI = { head: Math.max(0, names.indexOf('head')), neck: Math.max(0, names.indexOf('neck')), chest: Math.max(0, names.indexOf('chest')) };
+  const P = B.attrs.position[0], H = B.hang;
+  for (let v = 0; v < H.length; v++) {
+    const hv = H[v];
+    if (!(hv > 0)) continue;
+    const W = new Map();
+    for (let k = 0; k < 4; k++) if (sw[v * 4 + k] > 0) W.set(si[v * 4 + k], (W.get(si[v * 4 + k]) ?? 0) + sw[v * 4 + k] * (1 - hv));
+    for (const [b, w] of heightSkin([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], BI)) W.set(b, (W.get(b) ?? 0) + w * hv);
+    const top = [...W].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((x, e) => x + e[1], 0) || 1;
+    for (let k = 0; k < 4; k++) (si[v * 4 + k] = top[k]?.[0] ?? 0), (sw[v * 4 + k] = (top[k]?.[1] ?? 0) / tot);
+  }
+}
 /** (FEAT-357) The highest level the beard's rules have. */
 const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Number));
 
@@ -777,14 +797,18 @@ export class HairRig {
    * (FEAT-374) his guide strands as grown on the head he wears now (the ICT head's own scalp, else the sculpted head's), the
    * edits by hand on them: { guides (head-local: pts, len, r.h the root, raw and base where edited), collide, style } or
    * null (no hair on his scalp, his face not made yet). WP-HAIRSTRAND2: short hair's too (hairBuild.js shortGuideArrays: its
-   * edits comb and lengthen the shells round them).
+   * edits comb and lengthen the shells round them). WP-BEARDGROOM: on the ICT head the face's too, after the scalp's
+   * (hairCards.js faceGuideArrays: the beard's and its painted zones', the brows'; each its zone as face, its own collide and
+   * grow), their edits read by the beard's and the brows' cards; { …, face: how many }.
    */
   guideSet() {
     if (!this.cardFace) return null;
     const R = this.ictRest(), D = R ? ictHeadReady() : null;
     const src = R && D ? ictSrc(R, D, this.boneIdx()) : sculptSrc(this.cardFace, this.boneIdx());
     const g = strandStyle(this.style) ? strandArrays(src, this.G, this.style, { seed: this.cardSeed(), guides: true }) : shortGuideArrays(src, this.G, this.style, { seed: this.cardSeed() });
-    return g?.guides ? { guides: g.guides, collide: g.collide, style: this.style, ict: !!(R && D) } : null;
+    const fg = R && D ? faceGuideArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), this.G, { jawLine, caps: hairCapsules() }) : null;
+    const guides = [...(g?.guides ?? []), ...(fg?.guides ?? [])];
+    return guides.length ? { guides, collide: g?.collide ?? fg.collide, style: this.style, ict: !!(R && D), face: fg?.guides.length ?? 0 } : null;
   }
   /** (FEAT-374) his guides edited by hand: the groom's `guides` (sim/hairGuideEdits.js) set, his strands and cards grown again. */
   setGuides(edits) {
@@ -900,13 +924,13 @@ export class HairRig {
    * skinned as that triangle's nearest corner; the hair cards' material (the head hair's: one look, one wet cap).
    */
   fitBeardCards(R, D, drawn) {
-    const C = this.beardCards;
-    if (C?.mesh && (C.R !== R || C.drawn !== drawn || C.Gkey !== (this.G?.key ?? null))) {
+    const C = this.beardCards, gk = this.G ? this.G.key + (this.G.faceEditKey ?? '') : null;
+    if (C?.mesh && (C.R !== R || C.drawn !== drawn || C.Gkey !== gk)) {
       C.mesh.parent?.remove(C.mesh);
       this.meshes = this.meshes.filter((x) => x !== C.mesh);
       C.mesh.geometry.dispose();
     }
-    if (C === null || C?.R !== R || C?.drawn !== drawn || C?.Gkey !== (this.G?.key ?? null)) this.beardCards = R && D && drawn ? { R, D, drawn, mesh: null, Gkey: this.G?.key ?? null } : null;
+    if (C === null || C?.R !== R || C?.drawn !== drawn || C?.Gkey !== gk) this.beardCards = R && D && drawn ? { R, D, drawn, mesh: null, Gkey: gk } : null;
   }
   ensureBeardCards() {
     const C = this.beardCards;
@@ -927,6 +951,9 @@ export class HairRig {
         const a = B.tri[c * 3 + w.indexOf(Math.max(...w))];
         for (let v = c * perV; v < (c + 1) * perV; v++) for (let k = 0; k < 4; k++) (si[v * 4 + k] = SI[a * 4 + k]), (sw[v * 4 + k] = SW[a * 4 + k]);
       }
+      // (WP-BEARDGROOM: a long beard's hanging vertices skinned further to the neck and the chest by their height, as the long
+      // hair's cards are: hairChains.js heightSkin; so it follows the neck when he bows his head)
+      if (B.userData.hangs) hangSkin(B, si, sw, this.fig.ictMesh?.skeleton ?? this.fig.skel);
     }
     const head = this.fig.ictMesh;
     const mat = (this.clumpMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
@@ -1041,11 +1068,13 @@ export class HairRig {
     const f = this.fig, face = this.faceGeo();
     const R = this.ictRest();
     const drawn = R ? f.ictMesh?.geometry ?? null : null;
-    if (R === this.ictR && face === this.ictFace && drawn === this.ictDrawn && this.ictGKey === (this.G?.key ?? null)) return;
+    // (WP-BEARDGROOM: the face's edits too: the beard's and the brows' cards made again for them)
+    const gk = this.G ? this.G.key + (this.G.faceEditKey ?? '') : null;
+    if (R === this.ictR && face === this.ictFace && drawn === this.ictDrawn && this.ictGKey === gk) return;
     this.ictR = R;
     this.ictFace = face;
     this.ictDrawn = drawn;
-    this.ictGKey = this.G?.key ?? null;
+    this.ictGKey = gk;
     const D = R ? ictHeadReady() : null;
     for (const m of this.meshes) {
       if (m === this.beardIct || m === this.browCards?.mesh || m === this.beardCards?.mesh) continue;

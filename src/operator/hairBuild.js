@@ -559,6 +559,8 @@ export function guideField(G, h, style) {
   const r = SG.reach;
   let tw = 0, k = 0, w = 0, ox = 0, oy = 0, oz = 0;
   for (const e of E) {
+    // (WP-BEARDGROOM: the face's edits, tagged with their zone, are the beard's and the brows' cards': hairCards.js)
+    if (e.z) continue;
     const d = Math.hypot(e.at[0] - h[0], e.at[1] - h[1], e.at[2] - h[2]);
     if (d >= r) continue;
     const q = 1 - (d / r) ** 2, wi = q * q;

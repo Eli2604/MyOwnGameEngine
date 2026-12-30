@@ -114,9 +114,11 @@ test('a stroke\'s dabs: spaced along it, a tube a dab per segment, the head\'s d
   assert.equal(T.sample([0.105, 0.75, 0.02]), 0, 'not inside the bone');
 });
 
-test('the excluded places only lose hair: the lips, the eyelids, the nostrils', () => {
+test('the excluded places only lose hair: the lips, the eyelids, the nostrils, the eyeballs', () => {
   for (const p of [[0, -0.056, 0.104], [0.033, 0.018, 0.09], [-0.033, 0.018, 0.09], [0.016, -0.03, 0.104]]) assert.ok(excludedAt(p), JSON.stringify(p));
   for (const p of [[0, -0.09, 0.088], [0.05, -0.03, 0.075], [0, 0.1, 0.05]]) assert.ok(!excludedAt(p), JSON.stringify(p));
+  // (WP-BEARDGROOM, the user's answer 653: and the eyeballs)
+  for (const p of [[0.031, 0.017, 0.082], [-0.031, 0.017, 0.082], [0.031, 0.017, 0.071]]) assert.ok(excludedAt(p), 'an eyeball ' + JSON.stringify(p));
   const M = new HairMask(HC, 'head');
   M.stroke({ pts: [[0, -0.056, 0.104]], n: [0, 0, 1], r: 0.02, strength: 1 });
   assert.equal(zoneGrow(M, [0, -0.056, 0.104], 0), 0, 'none grows on his lips');

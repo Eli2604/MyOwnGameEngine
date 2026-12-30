@@ -779,7 +779,7 @@ normalizeZones`):
 - **The mask** (`HairMask`): a sparse grid of signed bytes in the zone's frame: `head` (head-local rest m, 3 mm cells),
   `bind` (the bind pose, 8 mm), `object` (the object's own; its cell kept as `h`). grow(p) = clamp(default(p) +
   mask(p), 0, 1) (`zoneGrow`); nothing painted: the default itself (`growFn` gives the formula back as it is). On the
-  head the lips, the eyelids and the nostrils (`hairMask.json exclude`) can only lose hair.
+  head the lips, the eyelids, the nostrils and the eyeballs (`hairMask.json exclude`; the eyeballs WP-BEARDGROOM) can only lose hair.
 - **Strokes as data**: `{ pts, n, r, strength, falloff, op: grow | shave | erase, depth, tube }`; each cell takes the most
   any dab of one stroke gives it (no build-up within a stroke), a disc under the brush where the normal is known (a ball
   without; a shell round a limb with `tube`), mirrored by the frame's x, one undo step a stroke.
@@ -916,6 +916,82 @@ fragment's formula) and keeps it; the crowd's looks have no scalp zones.
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
 `src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
 test/hairScalpZones.test.js.
+
+### Face hair made longer with strands: beards, moustaches, brows (WP-BEARDGROOM)
+
+FEAT-374, round 322; the user's answers 653-654 (2026-12-30): "hair can be painted anywhere on the head except the lips,
+eyelids, nostrils and the eyeballs" and "we paint it, and then, as with hair on the scalp, you can make it longer with
+strands; same for eyebrows etc." The face's hair is painted first (its zones, above), then grown longer, combed and thickened
+with guide strands in 🧵 Strands, as the scalp's are. It is the same pipeline: the same overlay, the same edits in the
+groom's `guides`, the same cards.
+
+**Never on the eyeballs**: `hairMask.json exclude.eyeballs` (an ellipsoid round each eye, mirrored in x) joins the lips,
+the eyelids and the nostrils. Painting there can only take hair away (`sim/hairMask.js excludedAt`, `eyeballAt`). The beard's
+cards (`beardSystem`) and the face's guides (`faceRoots`) skip any root in an eyeball.
+
+**The face's guides** (`src/operator/hairCards.js faceGuideArrays`, numbers in `hairGuideEdit.json face`; on the ICT head):
+- **The beard**: the beard's formula with its style's zone and painted delta, and the user's zones of base beard (a goatee,
+  sideburns, a moustache). Roots are picked by area × grow, `beard.perM2` of the grow-weighted area (6 to 140; a full beard
+  about 100, a moustache a few), no two nearer than `gap` × their spacing. Each is laid as its cards are (`beardFlow`, or the
+  comb for a zone whose flow is `comb`, off the skin by 1 − lie), as long as its system's hair there, in `segs` (6) steps.
+- **The brows**: `brows.count` (9) a side where the brows' density (`browDensity`, their painted delta, the user's brow
+  zones) is at least `brows.min`, laid along the brow (up at the inner end, out, down at the tail).
+- `HairRig.guideSet` puts them after the scalp's (`{ guides, face: how many }`). Each guide has its zone as `face`
+  (`'beard'` or `'brows'`), its own `collide` (the neck and the chest) and, for the beard, its own `grow(k)`.
+
+**The edits** (`src/sim/hairGuideEdits.js`): kept in the same `groom.guides` list, each tagged `z: 'beard' | 'brows'`.
+- An edit is matched, clumped and mirrored only among the guides of its own zone (`guideZone`; the scalp's have none). So a
+  sideburn's edit never lands on the temple's hair, and a clump on the chin takes no scalp guides.
+- k runs in `face.len` (0.3 to 40), past the painted 8 cm cap. The scalp's stay in `len` (0.3 to 3).
+- The scalp's shells read the scalp's edits alone (`hairBuild.js guideField`). `resolveGroom` keys the face's edits apart
+  (`faceEditKey`): the beard's and the brows' cards are made again for them (`beardCardsOnIct`, `browsOnIct`), the scalp's
+  strands, cards and shells are not. A groom without face edits is keyed exactly as before.
+
+**What the edits do to the cards** (`faceEditField`: the edits within `reach`, 16 mm, of a root, each weighed 1 at its root
+to 0 at the reach):
+- **Longer** (× k, `long.max` 45 cm at most), **thicker** (× w, the cards' width), **combed** towards the moved tip (`comb`).
+- **A beard that hangs** (`faceHang`): a beard hair lengthened past `long.from` (3 cm) turns from its way off the skin to
+  gravity as it passes `long.bend` (1 to 7 cm, by `hang` 0.9). The guides' moved tip pulls every step. It is kept off the neck
+  (`long.neck`, a cylinder under the jaw) and the chest (`long.caps`: the torso's collider, `hairStyles.json collide`). The
+  guide lengthened in the overlay grows the same way (its `grow(k)`), so the line drawn is where the cards hang.
+- **Following the head**: each card still hangs on its root's triangle (`beardFollow`), so it turns with the jaw and the
+  lips at the chin. Along the hair, from `long.skin` (3 to 10 cm), its vertices go over to their rest place moved with the
+  root (`B.hang`, `B.root0`) and are skinned by height to the head, the neck and the chest (`hairGroom.js hangSkin`,
+  `hairChains.js heightSkin`, as the long hair's cards). A long beard follows the chin and then the neck and the chest when
+  he bows or turns his head.
+- **The brows**: longer (`brows.max` 6 cm at most), thicker and combed. They stay laid on the skin (the brow cards' own cap
+  over it).
+- A beard with any edit is drawn in `long.segs` (8) steps a card instead of 3. A beard without edits is byte for byte as
+  before (test: the brows and the beard unchanged by other zones' edits).
+- The colour and the cross-section of an edit do nothing on the face's cards.
+
+**Detail by distance**: the long beard and the groomed brows are the beard's and the brows' cards: drawn where those are
+(the beard's cards at levels 1 to 4, the close rungs; the brows' at the close rung on high and ultra). Further away the
+painted hair and the beard's shells stay as they are (8 cm at most).
+
+**The editor** (`rig/strandEditTab.js`, the Rig's ✂ Groom 🧵 Strands and human.html's 🧵 Strands): **Show** picks whose guides
+are drawn and picked (All, Scalp, Beard, Brows: `HairGuideOverlay.setOnly`). The readout names a beard or a brow strand.
+Move, Lengthen, the clump, ⇋ Mirror, ＋ Longer, thickness, reset and undo work as on the scalp. Saved with the groom (into the
+agent, as the scalp's edits).
+
+**human.html**: `&beardLong=k` and `&browLong=k` make every beard guide (its painted zones' too) or every brow guide k ×
+longer (`faceLab.strands.lengthenZone(zone, k)`). `&strands=1&strandZone=beard` opens the panel on the beard's guides.
+
+**Bench shots**: none change (nothing is edited unless the user does it). For the lead:
+`human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6` (a long beard hanging over the chest),
+`…&beardLong=12&yaw=60&neck=0.5,0,0` (it follows the bowed neck), `…&beard=full&strands=1&strandZone=beard&dist=0.6` (the
+beard's guides), `…&browLong=3&dist=0.4` (long brows).
+
+**Left**: the sculpted head has no face guides (its beard is shells); the far-face bake and the painted far rung keep the
+painted length; a long beard does not swing on chains (it hangs at rest and follows the bones); the colour and the
+cross-section of an edit are the scalp's only.
+
+**Files:** `src/operator/hairCards.js` (`faceGuideArrays`, `faceHang`, `hangCollide`, `beardSystem`, `mergeBeards`,
+`beardFollow`, `browCardArrays`), `src/sim/hairGuideEdits.js`, `src/sim/hairMask.js` (`eyeballAt`), `src/sim/groom.js`
+(`faceEditKey`), `src/operator/hairBuild.js` (`guideField`), `src/operator/hairGroom.js` (`guideSet`, `hangSkin`, the keys),
+`src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
+`src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
+test/beardGroom.test.js, test/hairMask.test.js.
 
 ## Faces that move
 
