@@ -310,6 +310,16 @@
    "bytes": 5204
   },
   {
+   "id": "pirate-from-a-picture",
+   "title": "Pirate (from a picture)",
+   "category": "Humans",
+   "preset": true,
+   "thumbnail": "agents/pirate-from-a-picture.svg",
+   "file": "agents/pirate-from-a-picture.agent.json",
+   "summary": "A person made from a picture (FEAT-472, WP-SHELLCLOTH): his body the library's pirate (creatures/humans/pirate: one standing shell, as TRELLIS makes of a picture), rigged as a person, his own…",
+   "bytes": 4171
+  },
+  {
    "id": "jet-pilot",
    "title": "Jet pilot",
    "category": "Humans",

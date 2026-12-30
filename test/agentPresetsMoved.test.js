@@ -31,7 +31,9 @@ const REBASED = ['Knight', 'Samurai', 'Civilian', 'Legionary', 'Pikeman', 'Horse
 // by presetUpdates.json): compared as they were before.
 const CIVILIANS = ['Civilian'];
 const asBefore = (a) => (CIVILIANS.includes(a?.name) && a.archetype === 'civilian' ? { ...a, archetype: 'soldier' } : a);
-const notNew = (name) => !KITS_NEW.includes(name) && !BLANK.includes(name);
+// WP-SHELLCLOTH (FEAT-472): a person whose body is the library's pirate as a picture's shell, in cloth garments: new.
+const SHELLS = ['Pirate (from a picture)'];
+const notNew = (name) => !KITS_NEW.includes(name) && !BLANK.includes(name) && !SHELLS.includes(name);
 // (WP-REBASE stage 3: the soldiers' kits name their base too, 'soldier', with the old saves' migration's version, ai/oldKits.js)
 const unbased = (a) => {
   if (!a?.kit?.base) return a;

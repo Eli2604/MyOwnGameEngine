@@ -493,8 +493,46 @@ mock's own picture has a pose, any other picture is matched by its mesh alone (`
 person is shaped by his pose).
 
 The earlier steps that rigged, clothed and groomed the TRELLIS shell itself (`rigStep`, `clotheStep`, `groomStep` in
-`pictureSteps.js`) are kept as functions (and tested) but no longer run: a person from a picture is the blank person
-now, the shell only a guide. 📦 Objects' **🧍 Rig as a person** still rigs a mesh as a person when asked.
+`pictureSteps.js`) are kept as functions (and tested): by default a person from a picture is the blank person, the
+shell only a guide; with `--shell` the shell itself is rigged and dressed (next section). 📦 Objects' **🧍 Rig as a
+person** still rigs a mesh as a person when asked.
+
+### The shell itself, dressed in cloth (--shell, WP-SHELLCLOTH)
+
+FEAT-472 (the user's answer 717, "plan cloth now"; P0 for the test script later used as a movie): a person whose body
+is the picture's TRELLIS shell (one mesh, its clothes painted on) wears real cloth garments simulated over it, as the
+blank person does.
+
+- **The shell as a person.** Rigged as a person (`objects/humanFit.js fitHuman`, the 📦 entry's own rig when it has
+  one) and drawn as one (`render/fittedPerson.js`: skinned, a person's clips retargeted).
+- **His garments** (`src/objects/shellCloth.js`, its numbers `src/files/rules/shellCloth.json`): his looks' pattern
+  garments (`looks.cloth`, the same as any person's) draped on the average body in the operator's bind pose
+  (`sim/clothDrape.js drapeCloth`), then carried onto the shell bone by bone (`shellMaps`: each bone turned onto the
+  shell's, its length the shell's, across scaled by his height) and fitted with the shell as the collider
+  (`fitDrapes`: pushed out of it, layered over the garment under it, skinned to the shell's skin under it).
+- **The paint under them.** A shell vertex a garment covers (one of its garments' nearest vertices within `cover.reach`,
+  in front of it) is sunk along its normal (`cover.sink` plus how far it stood in front of the cloth, at most
+  `cover.maxShare` of its distance to its bone's axis), feathered over `cover.feather` rings; uncovered skin (his face,
+  his hands) stays where it was. A piece of the shell that a worn object replaces (a painted hat under the cocked hat:
+  `pieces`, by its mesh's or material's name) is hidden.
+- **His kit over them.** His kit's hat (`kitObjects.head`) and the accessories worn at `body` (a belt) are fitted by
+  `pictureSteps.js clotheStep` to the shell and his garments (the belt round the coat at his hips), each by the
+  picture's outfit's spec (`personFromPicture.json clothe`) or its kind's (`worn.byKind`).
+- **By distance.** As every person's cloth (`clothLod`, the quality's cloth tier and `clothNear`): close up a coat's
+  live panels are simulated against his limbs' capsules carried onto the shell; past that baked on his bones. WebGL and
+  WebGPU alike (the people's cloth material).
+- **Chosen as any person.** A human agent with `looks.shell: '<📦 entry id>'` (`ai/agents.js shellOf`): the Rig stands
+  him in on that object (`rig/standIn.js`), and his clothes and kit are changed by the same Looks and Gear panels and
+  the assistant's tools (`setAgentLooks`, `dressAgent`, `wearGarment`) as anyone's. The example agent **Pirate (from a
+  picture)** (`public/examples/agents/pirate-from-a-picture.agent.json`) is the library's pirate in a shirt, breeches
+  and his coat, with the belt and the cocked hat.
+- **The script.** `--shell`: step 6 rigs the shell (shot `rigged`), step 7 dresses it (garments read from the picture
+  when its pose and pixels are known, else the rules' `script` outfit: the pirate's shirt, breeches and coat, belt and
+  cocked hat; shot `shellDressed`), checked: every garment fitted, at least `script.coveredMin` of the shell under
+  cloth, at most `script.pokeMax` of the covered paint still through it (an upper bound: armpits and crotch count),
+  and the worn objects' fit checks.
+
+Limits: [known limitations](known-limitations.md#people).
 
 ### What the picture shows: a person, an animal or an object
 
