@@ -100,3 +100,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
   file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
   file written), till ↺ Built-in.
+
+- **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
+- **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)
+- **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
+- **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
+- **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)

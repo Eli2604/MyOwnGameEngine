@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fromHead, fromHeadDir, toHeadDir } from './hairBuild.js';
 import { GUIDE_EDIT, applyGuideEdits, clumpOf, mirrorClump, mirrorDir, dragGuide, pullGuide, withGuideEdit, editAt, normalizeGuideEdits, guideZone } from '../sim/hairGuideEdits.js';
-import { chainSkin, heightSkin } from './hairChains.js';
+import { heightSkin, hairSkin } from './hairChains.js';
 
 /**
  * A figure's hair guides drawn over his head to be picked and edited (FEAT-374, WP-HAIRSTRAND): each guide strand (his
@@ -132,8 +132,9 @@ export class HairGuideOverlay {
     const f = this.fig, h = f.hair, sk = f.skel;
     if (!sk?.bones?.length || !sk.boneInverses) return null;
     const B = h?.boneIdx?.() ?? boneIdxOf(sk);
-    const m = [h?.clump, h?.cards].find((x) => x && x.visible !== false && x.skeleton?.bones && x.skeleton !== sk && x.geometry?.userData?.chains);
-    return m ? { skel: m.skeleton, ch: m.geometry.userData.chains, B } : { skel: sk, ch: null, B };
+    // (WP-HAIRCHAINS: or on its locks: a fringe, a bob's sides, a knot)
+    const m = [h?.clump, h?.cards].find((x) => x && x.visible !== false && x.skeleton?.bones && x.skeleton !== sk && (x.geometry?.userData?.chains || x.geometry?.userData?.locks));
+    return m ? { skel: m.skeleton, ch: m.geometry.userData.chains ?? null, lk: m.geometry.userData.locks ?? null, B } : { skel: sk, ch: null, lk: null, B };
   }
   /** A bone's skinning matrix now (its world × its bind's inverse: three's own), kept for this frame. */
   boneMat(R, b) {
@@ -166,10 +167,10 @@ export class HairGuideOverlay {
   skin() {
     const R = (this.rig = this.skinRig());
     this.mats.clear();
-    const key = R ? R.skel.uuid + '|' + (R.ch?.key ?? '-') : '';
+    const key = R ? R.skel.uuid + '|' + (R.ch?.key ?? '-') + '|' + (R.lk?.key ?? '-') : '';
     if (key !== this.skinKey) {
       this.skinKey = key;
-      for (const L of this.guides) L.sw = R ? L.fig.map((q) => (R.ch ? chainSkin(q, R.ch, R.B) : heightSkin(q, R.B))) : null;
+      for (const L of this.guides) L.sw = R ? L.fig.map((q) => (R.ch || R.lk ? hairSkin(q, R.ch, R.lk, R.B) : heightSkin(q, R.B))) : null;
     }
     const M0 = R ? null : this.headMatrix(_h).elements;
     const pos = this.lines.geometry.getAttribute('position');

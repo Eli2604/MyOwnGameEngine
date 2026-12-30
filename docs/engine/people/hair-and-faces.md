@@ -601,8 +601,8 @@ tests unchanged). `stats().chains` reports each rig's `swing` level and `swingSt
 woman with a ponytail or long hair running and jumping in `?scene=bodyParade`, walking close by in a city scene, and in
 a windy scene (`?scene=winterPass`).
 
-**Left**: the hair above the nape (a fringe, the bob's sides, a bun or an updo: no chains) moves by the shader's bend
-alone; no hair-to-hair collision between the chains.
+**Left**: no hair-to-hair collision between the chains. (The hair above the nape, a fringe, the bob's sides, a bun or an
+updo, swings on locks of its own since WP-HAIRCHAINS, [below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).)
 
 **On human.html** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust 0..1>]]` sets the view's wind
 (render/furShade.js `setFurWind`, the `FUR_WIND` the swing reads where no weather gives him his own `windLocal`), e.g.
@@ -984,7 +984,7 @@ longer (`faceLab.strands.lengthenZone(zone, k)`). `&strands=1&strandZone=beard` 
 beard's guides), `…&browLong=3&dist=0.4` (long brows).
 
 **Left**: the sculpted head has no face guides (its beard is shells); the far-face bake and the painted far rung keep the
-painted length; a long beard does not swing on chains (it hangs at rest and follows the bones); the colour and the
+painted length; a long beard swings on locks of its own since WP-HAIRCHAINS ([below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains)); the colour and the
 cross-section of an edit are the scalp's only.
 
 **Files:** `src/operator/hairCards.js` (`faceGuideArrays`, `faceHang`, `hangCollide`, `beardSystem`, `mergeBeards`,
@@ -1065,6 +1065,80 @@ Ctrl+Y over a beard, scalp, shave and dye sequence.
 `src/rig/hairZonePanel.js`, `src/rig/strandEditTab.js`, `src/rig/sculptPanel.js`, `src/sim/groom.js` (`GroomDoc.load`),
 `src/operator/hairGroom.js` (`drawKey`, `unchanged`), `src/files/rules/barber.json`. **Tests:** test/groomHistory.test.js,
 test/hairClippings.test.js, test/hairZonePanel.test.js, test/groomFigure.test.js.
+
+### A fringe, a bob's sides, a bun and a long beard swinging (WP-HAIRCHAINS)
+
+FEAT-374, round 333; the lead's triage of the user's 728-730 (2026-12-30). Until now only the hair hanging below the nape
+swung, on the ring's chains ([above](#hair-that-swings-and-blows-in-the-wind-wp-hairswing)). A fringe, a bob's sides, a bun,
+an updo and a long beard (WP-BEARDGROOM's cards past 3 cm) moved only by the shader's bend and followed the head rigidly.
+Now they swing on short chains of their own, the **locks**. At the close rungs they swing with the head's motion, the wind and
+gravity, as long hair does, and the colliders keep them off the face, the neck, the chest and the shoulders. Farther away they
+keep the shader's bend.
+
+**The locks** (`src/operator/hairChains.js`, numbers in `src/files/rules/hairStyles.json` `locks`). Each lock is a chain of
+`links` (4) links. Its root rides the head; its links are posed and swung as the ring's are (`HairChainSim`, the swing of
+WP-HAIRSWING). Each class has its own `sim` numbers (`locks.classes`) and its own swing (`hairSwing.json styles`):
+- **fringe and lock** (`scalpLockGroups`): the scalp's guides that do not reach the ring. These are the guides whose lowest
+  point is above `sim.rootY − sim.minDrop`, or every guide when the style's `sim.ring` is false (the bob). A guide counts if it
+  is at least `minLen` long and its tip hangs `minDrop` below its point at `from` of its length; the root's share stays on the
+  head. Guides are binned by their root's angle round the head (`bins` 12). A bin of `minGuides` makes a lock: the mean of
+  their paths from that point to the tip. A bin within `fringeArc` of the front is a fringe (its own stiffer, shorter swing);
+  the others are locks and swing as the style does (a bob's).
+- **knot** (`knotGroup`): a bun's or an updo's coil is one chain from its tie, through the coil's middle and past it by
+  `knot.past` × its radius (an updo's roll included). It is stiff and heavy, so it barely moves. A tied style has no other
+  locks.
+- **beard** (`beardLockGroups`): a long beard's cards whose tip hangs (WP-BEARDGROOM's `hang` ≥ `beard.hang`), binned by
+  their root's head-local x across the chin (`beard.bins` 5). Each lock runs from where its cards start to hang. Its tip rests
+  a little on the chest (`anchor`).
+- **At rest** (`lockRest`): each point is kept out of the colliders by its own pad (how much nearer the body its guides lie,
+  + `sim.spread`), as the ring's are, so at rest nothing moves (the cards are as built).
+- **The colliders**: the body's (the torso, the upper arms, the ragdoll's neck capsule, a worn collar), plus two of the locks'
+  own (`locks.colliders`, head-local through the head's frame: `headColliders`). These are an elliptic section round the skull
+  and face on the head bone, and the neck under the chin (an open cylinder, WP-BEARDGROOM's `face.long.neck`) on the neck bone.
+
+**The skin** (`lockSkin`, `hairSkin`). A card vertex is skinned to its two nearest locks within `reach` (`knot.reach`,
+`beard.reach` for those). The two are blended by distance, and each share fades in over `band` from the lock's root and out by
+the distance. On a lock the vertex takes the two links either side of where it lies along it. The rest stays as before (by
+height: head, neck, chest; the ring's chains below the nape). The beard's hanging vertices (`hangSkin`) go to its locks the same
+way, and their root part still follows the jaw's triangle (`beardFollow`).
+
+**The bones**. A scalp rig has his bones, the ring's 60 (`RING_BONES`) and always `locks.max` (16) × 4 locks' bones
+(`LOCK_BONES`), so a rig's bone count never changes when its hair is grown again. A bob or a bun now gets a rig: before, it had
+no chains and stayed on his skeleton. A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
+mesh's skinning is three's own; no shader change, so the figure's vertex outputs and fragment are as they were. The scalp's
+strands' overlay rides its locks too (`hairGuideOverlay.js skinRig`).
+
+**How far, by the tier** (`render/quality.js figureLadder.hairSwing`, a step of `hairSwing.json lod.steps`, read by
+`sim/hairSwing.js swingReach`). Within `chain` m every link of the ring and the locks is sprung. Within `sway` m one spring sways
+them all. Past that the hair has no swing (the pose alone) and the shader's bend.
+
+| tier | step | swings fully within | sways cheaply within |
+|---|---|---|---|
+| ultra | 4 | 9 m | 30 m |
+| high | 3 | 7.5 m | 25 m |
+| medium | 2 | 6 m | 20 m |
+| low | 1 | 3 m | 12 m |
+| lowest | 0 | none | 8 m |
+
+The distance decides: the shells' rung (`settle`) now swings fully within reach too (`lod.modes.settle` is `chain`). Before,
+medium, which never draws the strands, only swayed. The painted rung has none. Close up a lock's step costs about as much as a
+ring chain's (a few µs a lock).
+
+**Bench shots**: none of the still shots change (a still head in still air: every lock at rest). For the lead, by tier
+(`&quality=`):
+- a bob turning its head, close: `human.html?quality=high&hair=bob&yaw=60&dist=0.9&neck=1.2,0,0` (turned) and `&neck=0,-0.5,0` (looking down); far
+  (`&dist=8`, then `&dist=25`);
+- a long beard bowing: `human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6&neck=0,-0.5,0` (looking down), `&neck=1.2,0,0` (turned);
+- in the wind: `…&wind=8,90,0.6`;
+- a bun: `&hair=bun&yaw=160&neck=1.2,0,0`.
+
+**Files:** `src/operator/hairChains.js` (`scalpLockGroups`, `knotGroup`, `beardLockGroups`, `lockRest`, `lockSkin`,
+`hairSkin`, `lockSims`, `headColliders`), `src/operator/hairStrands.js` (`scalpLocks`), `src/operator/hairCards.js` (the clump
+cards' `locks`), `src/operator/hairGroom.js` (`chainRig`, `chainStep`, `headCols`, `bindColliders`, `hangSkin`, the beard's rig),
+`src/operator/hairGuideOverlay.js`, `src/sim/hairSwing.js` (`swingReach`, `swingLevel`), `src/render/quality.js`
+(`figureLadder.hairSwing`), `src/files/rules/hairStyles.json` (`locks`, the bob's `sim.ring`), `src/files/rules/hairSwing.json`
+(`styles` fringe, knot, beard; `lod.steps`). **Tests:** test/hairLocks.test.js, test/hairSwing.test.js, test/hairFollow.test.js.
+**Limits:** [known limitations](../known-limitations.md).
 
 ## Faces that move
 
