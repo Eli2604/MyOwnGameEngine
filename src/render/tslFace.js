@@ -504,13 +504,20 @@ export function faceSurface(U, b) {
       // near rungs (uSkM.z not 1) the lines bent by a warp of sines (wv) and each broken and deepened by its own along it; the far rung's
       // regular and without the noise)
       const near = abs(SKM.z.sub(1)).greaterThan(0.5);
-      const wv = float(0).toVar('tsl_wv');
+      // (WP-FACEFOLDS2: the warp by x on the forehead, by |x| off it: the crow's feet and the nose's lines each side alike)
+      const wv = float(0).toVar('tsl_wv'), wva = float(0).toVar('tsl_wva');
+      const warp = (u) => sin(u.mul(WV.warp[0]).add(sin(h.y.mul(WV.warp[2]).add(u.mul(WV.warp[3]))).mul(WV.warp[1]))).mul(WV.bend / 2);
       If(near, () => {
-        wv.assign(sin(h.x.mul(WV.warp[0]).add(sin(h.y.mul(WV.warp[2]).add(h.x.mul(WV.warp[3]))).mul(WV.warp[1]))).mul(WV.bend / 2));
+        wv.assign(warp(h.x));
+        wva.assign(warp(ax));
       });
-      const fold = (q, s0) => {
+      // (WP-FACEFOLDS2, faceWrinkles.js WRINKLE_FN: g the phase's rate (cycles a metre); by the pixel's size no crease thinner than
+      // its pixel (its power at most crease.aa[0] / d²), and faded out where the lines come closer than a couple of pixels)
+      const fold = (q, s0, g) => {
         const c = max(cos(q.mul(6.2832)).mul(0.5).add(0.5), 0.0);
-        return pow(c, s0).mul(1 + WK.ridge).sub(pow(c, s0.mul(WK.wide)).mul(WK.ridge));
+        const d = gFw.mul(g);
+        const s = min(s0, float(WK.aa[0]).div(d.mul(d).add(1e-9)));
+        return pow(c, s).mul(1 + WK.ridge).sub(pow(c, s.mul(WK.wide)).mul(WK.ridge)).mul(one.sub(smoothstep(WK.aa[1], WK.aa[2], d)));
       };
       const lenOf = (q, x) => {
         const l = float(1).toVar();
@@ -522,21 +529,27 @@ export function faceSurface(U, b) {
       };
       const qF = h.y.sub(WKC.w.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).add(wv).toVar('tsl_qF');
       const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
-        .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp))).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
+        .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp), WF.freq + WK.warpRate)).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
       // (the crow's feet: rays fanning out from the eye's outer corner, shallower where they reach in under the eye)
       // (WP-HAIRSOFT, fan.old by kO: fewer, finer, curving apart as they go out, each ray's length its own; faceWrinkles.js)
       const wq = vec2(ax.sub(WFA.c[0]), h.y.sub(WFA.c[1])), wr = length(wq), FO = WFA.old;
-      const qC = atan(wq.y, wq.x).mul(WFA.rays).mul(one.sub(kO.mul(wr.mul(FO.curve).add(FO.fewer)))).add(WFA.phase).add(wv).toVar('tsl_qC');
+      const qC = atan(wq.y, wq.x).mul(WFA.rays).mul(one.sub(kO.mul(wr.mul(FO.curve).add(FO.fewer)))).add(WFA.phase).add(wva).toVar('tsl_qC');
+      const gC = float(WFA.rays).div(max(wr, 0.005)).add(kO.mul(Math.round((WFA.rays * FO.curve * Math.PI) / 2))).add(WK.warpRate);
       const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax.add(kO.mul(WO.crowX ?? 0))).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, kO.mul(WO.crowH ?? 0).add(WC.halfH), abs(h.y.sub(WRINKLE_EYE[1]).add(kO.mul(WO.crowDown ?? 0))))))
-        .mul(fold(qC, kO.mul(FO.sharp).add(WFA.sharp))).mul(lenOf(qC, wr.mul(kO.mul(FO.lenF - WFA.lenF).add(WFA.lenF)))).mul(smoothstep(WFA.r0[0], WFA.r0[1], wr)).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(aF(300)).mul(wc);
+        .mul(fold(qC, kO.mul(FO.sharp).add(WFA.sharp), gC)).mul(lenOf(qC, wr.mul(kO.mul(FO.lenF - WFA.lenF).add(WFA.lenF)))).mul(smoothstep(WFA.r0[0], WFA.r0[1], wr)).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(wc);
       const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
-      const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
-        .mul(smoothstep(WR.y0, WR.y0 + 0.006, h.y)).mul(one.sub(smoothstep(WR.y1 - 0.006, WR.y1, h.y))).mul(smoothstep(0.08, 0.09, h.z))
+      // (WP-FACEFOLDS2: the frown's "11" each deepest in its middle, fading to both ends, bowed out at them: face.json frown.len, bow, w)
+      const ym = (WR.y0 + WR.y1) / 2;
+      const wFr = exp(sq(ax.sub(0.006).sub(sq(h.y.sub(ym)).mul(WR.bow)).div(WR.w)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(WR.w)).negate()).mul(COR.second))
+        .mul(exp(sq(h.y.sub(ym).div(WR.len)).negate())).mul(smoothstep(0.08, 0.09, h.z))
         .mul(one.sub(smoothstep(WR.halfX + COR.x2 - 0.006, WR.halfX + COR.x2 - 0.002, ax))).mul(wc);
-      const wPr = exp(sq(h.y.sub(PRO.y).div(PRO.h)).negate()).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(wc);
+      // (WP-FACEFOLDS: the nose wrinkler's lines across the bridge's sides, face.json wrinkles.nose; WP-FACEFOLDS2: a few creases, level
+      // over the bridge and curving down outwards, each its own breaks and depth; the procerus a band of the same creases)
+      const qN = h.y.sub(PRO.y).add(ax.mul(ax).mul(WNO.bow)).mul(WNO.freq).add(wva).toVar('tsl_qN');
+      const kN = fold(qN, float(WNO.sharp), ax.mul(WNO.freq * WNO.bow).add(WNO.freq + WK.warpRate)).mul(lenOf(qN, ax.mul(WNO.lenF))).toVar('tsl_kN');
+      const wPr = one.sub(smoothstep(PRO.h / 2, PRO.h, abs(h.y.sub(PRO.y)))).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(kN).mul(wc);
       const wMid = one.sub(smoothstep(FRO.mid, FRO.mid + FRO.midFade, ax));
-      // (WP-FACEFOLDS: the nose wrinkler's lines across the bridge's sides, face.json wrinkles.nose)
-      const wNo = pow(cos(h.y.add(ax.mul(WNO.slope)).mul(WNO.freq)).mul(0.5).add(0.5), WNO.sharp).mul(e2(vec2(ax.sub(WNO.c[0]), h.y.sub(WNO.c[1])).div(vec2(...WNO.r)))).mul(step(WNO.z, h.z)).mul(wc);
+      const wNo = kN.mul(e2(vec2(ax.sub(WNO.c[0]), h.y.sub(WNO.c[1])).div(vec2(...WNO.r)))).mul(step(WNO.z, h.z)).mul(wc);
       const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(kO.mul(WO.fore ?? 0)).add(mix(wS.x, WKC.x, wMid)))
         .add(wCr.mul(ag.mul(WC.rest).add(kO.mul(WO.crow ?? 0)).mul(0.6).add(wS.y)))
         .add(wNa.mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(kO.mul(WO.naso ?? 0)).mul(0.8).add(wS.z)))

@@ -179,7 +179,39 @@ own lines.
   (test/figureCompile.test.js), with the nose's lines added. No new texture read, no vertex output (WebGPU's figure
   outputs as they were). WebGPU's head (render/tslFace.js) reads the same three vec4s (`U4At('uWrk', i)`).
 
-The program's cache key is `operator-v28`. Tests: test/faceFolds.test.js.
+Tests: test/faceFolds.test.js.
+
+### Folds that read as skin (WP-FACEFOLDS2)
+
+The lead's shots (human.html `?expr=disgust` and `?expr=frown`, `&dist=0.5&age=70`, WebGL2) showed the folds working but not
+reading as skin. Three fixes, the same on WebGL (operator/faceWrinkles.js) and WebGPU (render/tslFace.js):
+
+- **The nose's lines** were a dense, even hatching (a cosine at 2.5 mm over the whole bridge). Now a few creases: a crease's
+  cross-section (`wrinkles.crease`, the one the forehead's and the crow's feet's lines have) about every 3.7 mm
+  (`nose.freq` 270 cycles a metre), level over the bridge and curving down outwards (`nose.bow`: y + bow × x²), 2 to 4 a
+  side within the patch (`nose.c`, `nose.r`), each with its own breaks and depth along it at the close and near rungs
+  (`vary.len`, `nose.lenF`) and bent by the warp (uneven spacing).
+- **The crow's feet** on his right were stair-stepped, blocky bands. Cause: no line had a fade for its own pixel size.
+  The old crow's feet's power (6 + 10 at 75) made them thinner than a pixel at 0.5 m, and a sub-pixel crease, its relief
+  turned into a normal from the 2 × 2 pixels' derivatives (shader.js `bumpN`), steps from block to block. The fixed
+  `aF(300)` fade only began further away. The side that lit at a grazing angle showed it. The warp of sines (`vary`) was
+  also by x, so the two sides had different patterns. Now the crease (`wkC`, TSL `fold`) takes its phase's rate g (cycles
+  a metre: the forehead's freq, the crow's feet's rays over the distance from the eye's corner, the nose's freq, each plus
+  `crease.warpRate`). With d = gFw × g, its power is at most `crease.aa[0]` / d² (no crease thinner than its pixel), and
+  its depth fades out from d = `aa[1]` to `aa[2]`. The warp is by |x| off the forehead, so both sides are alike; the
+  forehead keeps x, so it has no kink in its middle.
+- **The frown's "11"** were long, even, straight bars. Now each is deepest in its middle and fades to both ends (a
+  Gaussian along it, `frown.len`), bowed out at both ends (`frown.bow`: )( ), `frown.w` its width. **The procerus** was one
+  hard dark bar across the nose's top. Now it is a band of the nose's soft creases: full within `procerus.h` / 2 of its
+  y, gone at `h`, shorter sideways (`procerus.halfX`).
+
+One crease a pixel still: the program has one `wkC` call, now in three parts (the forehead above `fore.y0` − 1.5 mm; the
+crow's feet out past the middle of the gap between the nose's patch and their mask; the nose's and the procerus's lines in
+the middle below), and the frown's lines are Gaussians as before. Sizes: the WebGL fragment **87 796 → 87 945** characters
+of 88 000 (test/bodyFix.test.js); the Rig's program **95 719 → 95 868** characters and **161 697 → 161 813** inlined of
+162 000 (test/figureCompile.test.js). No new texture read, no new vertex output.
+
+The program's cache key is `operator-v29`. Tests: test/faceFolds.test.js (the WP-FACEFOLDS2 tests), test/ageSkin.test.js.
 
 ## Limits
 

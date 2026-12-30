@@ -54,11 +54,13 @@
     "fore": { "rest": 0.22, "brows": 1.0, "y0": 0.058, "y1": 0.094, "freq": 130, "sharp": 10, "halfW": 0.05 },
     "crow": { "rest": 0.25, "smile": 0.8, "squint": 0.9, "x0": 0.051, "x1": 0.07, "halfH": 0.013 },
     "naso": { "rest": 0.3, "smile": 0.9, "lipUp": 0.6 },
-    "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055 },
+    "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055, "len": 0.0085, "bow": 15, "w": 0.0012 },
     "depth": 0.0003,
     "dark": 0.09,
     "crease": {
-      "_": "WP-AGESKIN3 (the lead's shot at 75 and 0.5 m: the forehead's lines and the crow's feet drawn as even red and bluish-white stripes). A line is a crease: shading from its relief, not paint. Each line's cross-section (c = 0.5 + 0.5 cos of its phase, 1 on the line): (1 + ridge) × c^sharp − ridge × c^(sharp × wide): the fold, with a low lit ridge each side of it. redFollow: how much of the lines' relief the skin's red light sees (operator/shader.js sN0, the light under the skin; 0 was the pores' 0: each line's side away from the light a red stripe, the side towards it a bluish-white one, the stripes the lead saw); the shader puts redFollow / skinRelief.json redFollow of it into shM. spec: the specular (sOil) less in the fold by this × its depth (the crease's occlusion). dark (above): the colour in the fold only, slight.",
+      "_": "WP-AGESKIN3 (the lead's shot at 75 and 0.5 m: the forehead's lines and the crow's feet drawn as even red and bluish-white stripes). A line is a crease: shading from its relief, not paint. Each line's cross-section (c = 0.5 + 0.5 cos of its phase, 1 on the line): (1 + ridge) × c^sharp − ridge × c^(sharp × wide): the fold, with a low lit ridge each side of it. redFollow: how much of the lines' relief the skin's red light sees (operator/shader.js sN0, the light under the skin; 0 was the pores' 0: each line's side away from the light a red stripe, the side towards it a bluish-white one, the stripes the lead saw); the shader puts redFollow / skinRelief.json redFollow of it into shM. spec: the specular (sOil) less in the fold by this × its depth (the crease's occlusion). dark (above): the colour in the fold only, slight. aa (WP-FACEFOLDS2; the lead's shot at 70, 0.5 m: the crow's feet stair-stepped, blocky bands on one side): each line faded by its own pixel size, d = the pixel's size (gFw) × its phase's rate (cycles a metre, worked out per line: the forehead's freq, the crow's feet's rays over the distance from the corner, the nose's freq): its power at most aa[0] / d² (no line thinner than its pixel: a sub-pixel crease, its relief made a normal by the 2 × 2 pixels' derivatives, was the blocky steps) and its depth × smoothstep(aa[2], aa[1], d) (gone where the lines come closer than a couple of pixels). warpRate: the warp's (vary) share of a line's rate, cycles a metre.",
+      "aa": [0.2, 0.3, 0.6],
+      "warpRate": 30,
       "ridge": 0.4,
       "wide": 0.3,
       "redFollow": 0.8,
@@ -90,10 +92,10 @@
       }
     },
     "brows": {
-      "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down).",
+      "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down). WP-FACEFOLDS2 (the lead's shot of a frown: the '11' long, even, straight bars, a hard dark bar across the nose's top): the frown's lines (frown) each deepest in its middle ((y0 + y1) / 2) and fading to both ends over len (m, a Gaussian along it), bowed out at both ends by bow × the distance from the middle squared ()( ), w (m) their width; the procerus a band of soft creases (the nose's lines' own: wrinkles.nose, their phase from y) full within h / 2 of y, gone at h.",
       "frontalis": { "mid": 0.02, "midFade": 0.02, "spread": 0.45, "arch": 0.004 },
       "corrugator": { "x2": 0.0115, "tilt": 0.2, "second": 0.6 },
-      "procerus": { "y": 0.024, "h": 0.0011, "halfX": 0.011, "down": 0.7 }
+      "procerus": { "y": 0.024, "h": 0.0055, "halfX": 0.008, "down": 0.7 }
     },
     "age": {
       "_": "FEAT-347: the static age-wrinkle amount (0..1, FaceAnim.setLife({ ageWrinkles }), uFE.y; WP-FACESHAPE's age sets it) added to the age the wrinkles read (his looks' age past 0.35, the sculpt's own: faceWrinkles.js wrinkleAge); deeper: each line's relief times 1 + deeper × that age. FEAT-360 (ages to 150 years, src/files/rules/ageYears.json): past 85 years (his looks' age over 1) the age read goes on rising by over a unit of it, to max at most (the lines darker and deeper still).",
@@ -126,13 +128,14 @@
       }
     },
     "nose": {
-      "_": "WP-FACEFOLDS: the nose wrinkler's lines (AU9, the 'bunny lines') across the upper sides of the nose's bridge, each side by its own nose wrinkler (folds.shapes.nose; none at rest). A patch round c ([|x|, y] head-local m) of radii r, on the skin in front of z (m); lines level along y + slope × |x| (falling outwards), freq radians a metre, sharp their profile's power; weight: the depth at a full nose wrinkle; naso, procerus: how much the nose wrinkler deepens the nasolabial fold and the procerus's lines too.",
-      "c": [0.0065, 0.009],
-      "r": [0.0045, 0.0075],
+      "_": "WP-FACEFOLDS: the nose wrinkler's lines (AU9, the 'bunny lines') across the upper sides of the nose's bridge, each side by its own nose wrinkler (folds.shapes.nose; none at rest). A patch round c ([|x|, y] head-local m) of radii r, on the skin in front of z (m); WP-FACEFOLDS2 (the lead's shot of disgust: a dense, even hatching over the whole bridge): a few creases, each a crease's cross-section (wrinkles.crease) with its own breaks and depth along it at the close and near rungs (wrinkles.vary: x = |x| × lenF), bent by the warp; their phase (y − procerus.y + bow × x²) × freq (cycles a metre: one crease every 1 / freq m, level over the bridge, falling and curving outwards), sharp their profile's power; weight: the depth at a full nose wrinkle; naso, procerus: how much the nose wrinkler deepens the nasolabial fold and the procerus's lines too.",
+      "c": [0.0065, 0.0095],
+      "r": [0.005, 0.0055],
       "z": 0.095,
-      "slope": 0.9,
-      "freq": 2500,
-      "sharp": 4,
+      "bow": 50,
+      "freq": 270,
+      "sharp": 5,
+      "lenF": 500,
       "weight": 0.9,
       "naso": 0.5,
       "procerus": 0.5

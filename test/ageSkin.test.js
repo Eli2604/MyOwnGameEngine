@@ -294,7 +294,7 @@ test('WP-AGESKIN3: a wrinkle is a crease: its relief in the red\'s normal, a fol
   assert.ok(Math.abs(crease(0.5, 10, 0)) < 1e-6);
   // (the shader the same)
   assert.equal((WRINKLE_GLSL.match(/wkC\(/g) ?? []).length, 1, 'one crease a pixel: wkC and its noise inlined once (shaderCompile.json maxInlined)');
-  assert.ok(WRINKLE_FN.startsWith('float wkC(float q,float s,float x)') && WRINKLE_FN.includes('uSkM.z!=1.?'), 'the noise at the close and near rungs only');
+  assert.ok(WRINKLE_FN.startsWith('float wkC(float q,float s,float x,float g)') && WRINKLE_FN.includes('uSkM.z!=1.?'), 'the noise at the close and near rungs only');
   assert.match(WRINKLE_GLSL, /shM-=[\d.]+\*wd;/);
   assert.match(WRINKLE_GLSL, /sOil\*=1\.-[\d.]+\*wl;/);
   assert.match(WRINKLE_GLSL, /atan\(wq\.y,wq\.x\)\*/, 'the crow\'s feet fan from the eye\'s corner');
@@ -437,5 +437,5 @@ test('WP-HAIRSOFT: the old crow\'s feet fewer, finer, curving apart, each its ow
   assert.match(WRINKLE_GLSL, /atan\(wq\.y,wq\.x\)\*[\d.]+\*\(1\.-kO\*\([\d.]+\+[\d.]+\*wr\)\)/);
   assert.equal((WRINKLE_GLSL.match(/length\(wq\)/g) ?? []).length, 1);
   assert.equal((WRINKLE_GLSL.match(/\*wc/g) ?? []).length, 1);
-  assert.match(read('src/render/tslFace.js'), /fold\(qC, kO\.mul\(FO\.sharp\)\.add\(WFA\.sharp\)\)/);
+  assert.match(read('src/render/tslFace.js'), /fold\(qC, kO\.mul\(FO\.sharp\)\.add\(WFA\.sharp\), gC\)/);
 });
