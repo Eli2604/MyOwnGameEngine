@@ -3697,7 +3697,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Show Brows: 9 lines a brow. Pick one, ＋ Longer three times and ✥ Move its tip up: the brow hairs round it longer and combed up. Or &browLong=3.
    - Paint (Rig 🌱 Where it grows, or &hairZone) close round his eyes: no hair on the eyeballs (as none on the lips, the lids and the nostrils).
    - 💾 Save to agent, reload with &agent=<name>: the long beard and the brows back; in the Rig's ✂ Groom 🧵 Strands the same edits.
-   - Step back (dist 3 and more): the beard drawn as painted (8 cm at most), no long cards.
+   - Step back past the beard's cards (dist 8): the beard drawn as painted (8 cm at most), no long cards.
    - *Note:* The user's answers 653-654 (2026-12-30).
    - **Answer:** Can you make the painted beard and the brows longer with the strands as on the scalp, does a long beard hang over the chest and follow the jaw, neck and chest, and is there never hair on the eyeballs?
 
