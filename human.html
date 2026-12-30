@@ -208,6 +208,7 @@ import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
 import { setFurWind } from './src/render/furShade.js';
 import { speechLab } from './src/ui/speechLab.js';
+import { anatomyPanel } from './src/ui/anatomyPanel.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -337,6 +338,10 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+// (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
+// &xray=0..1 for shots: its parts read before the first frame)
+const anatomy = (lab.anatomy = anatomyPanel(lab, { qs }));
+await anatomy.ready;
 /** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
 lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
 // (WP-HANDLOD: no &handFat: the hands follow the body's fat, &fatness; an old link's is ignored)
@@ -407,6 +412,8 @@ await Promise.all([loadIctHead().catch(() => {}), loadIctFar().catch(() => {})])
 const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
 const orbit = (lab.view = { ...view0 });
 let focusPart = 'head';
+// (WP-ANATOMY: &anatomy= frames him whole)
+if (anatomy.viewDist) (focusPart = 'body'), qs.has('dist') || (orbit.dist = view0.dist = anatomy.viewDist);
 const smoothC = new THREE.Vector3(0, 1.6, 0);
 const frame = () => {
   scene.updateMatrixWorld(true);
@@ -1127,6 +1134,8 @@ function drawRightPane() {
           rpBody.append(row);
         }
       }
+    } else if (focusPart === 'body') {
+      rpBody.append(anatomy.el);
     } else {
       const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'No controls for this focus yet.'; rpBody.append(hint);
     }
@@ -1239,6 +1248,8 @@ function drawRightPane() {
       armRow.append(b);
     }
     rpBody.append(windL, armRow);
+    // (WP-ANATOMY: skin, muscles, skeleton and the x-ray)
+    rpBody.append(anatomy.el);
     // body & skin group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Body & skin', style: 'font-weight:bold;margin-top:6px' }));
     const fatL = document.createElement('label'); fatL.textContent = 'Fat ';
@@ -1411,6 +1422,7 @@ function tick() {
   for (const f of lab.figs) f.mh?.update();
   headCloth.update(dt);
   frame();
+  anatomy.update(camera);
   renderer.render(scene, camera);
   perf.update(raw, renderer);
   if (++frames === 4) lab.ready = true;
