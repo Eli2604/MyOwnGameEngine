@@ -596,6 +596,20 @@ export function figureSurface(m = null) {
     metal = F.metal;
     h = h.add(F.h);
     em = em.add(F.em);
+    // (WP-SCARGPU: skinShader.js SKIN_AFTER's skinDetail over the face's look, as on WebGL, where his head's program is his body's
+    // (shader.js makeOperatorHeadMaterial: the same uSkL, uSkM, uScA, uScB): the age's blotches and drier skin over the face's
+    // scars too, the neck's cords, a wound or bruise at his head (render/tslBody.js skinMarksNode); the arms' veins not: none here)
+    if (FU.uScA && FU.uScB && FU.uSkL && FU.uSkM) {
+      const SkR = FU.uSkR ? U('uSkR') : vec4(0);
+      const Hd = FU.uHd ? U('uHd') : vec4(0);
+      const M = skinMarksNode({ color: col, rough: sr }, { p: vObj, vG, SkL: U('uSkL'), SkM: U('uSkM'), SkR, Hd });
+      pre.push([M.color, M.run()]);
+      col = mix(col, M.color, skinK);
+      sr = mix(sr, M.rough, skinK);
+      // (the tendons' height into both normals, the GLSL's sh and shM: the red's normal, n0, by them)
+      rh = M.hr.mul(skinK);
+      h = h.add(M.h.mul(skinK)).add(rh);
+    }
     // (WP-WGPU3F: a wet face, skinShader.js wxSurf's wet skin under the weather's masks (uSkM.y): darker, glossier, sweat's sheen,
     // the beads and rivulets (render/tslBody.js wetSkinNode, as on the body's material: before the rest of wxSurf, in after()))
     if (WX && FU.uSkM) {
