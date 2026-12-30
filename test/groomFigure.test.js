@@ -32,7 +32,6 @@ const finite = (g) => Array.from(g.attributes.position.array).every(Number.isFin
 
 test('hairstyles on the figure: short, long, ponytail, a beard; shells where it grows, cards for what hangs, skinned with his body’s inverses', () => {
   const f = new OperatorFigure(A);
-  const inv = f.skel.boneInverses.map((m) => m.clone());
   for (const [hair, hangs] of [['short', false], ['long', true], ['ponytail', true], ['beard', false]]) {
     f.setLooks({ hair, beard: hair === 'beard' ? 'full' : 'stubble', hairColour: '#6b4a2a' });
     f.update(1 / 30);
@@ -60,6 +59,9 @@ test('hairstyles on the figure: short, long, ponytail, a beard; shells where it 
     // (WP-HAIR3: the card meshes on his bones and the long hair's chains after them: his bones and inverses first)
     for (const m of f.hair.meshes) assert.ok(m.isSkinnedMesh && (m.skeleton === f.skel || (m.skeleton.bones.length > f.skel.bones.length && f.skel.bones.every((b, i) => m.skeleton.bones[i] === b && m.skeleton.boneInverses[i] === f.skel.boneInverses[i]))));
   }
+  // (FEAT-468, WP-AGEBIND: his seeded person's age reshapes his body in setLooks (operator/rig.js bodyAt), so his inverses are
+  // his aged body's: the same as a bare figure given that body has, the hair having changed none of them)
+  const inv = new OperatorFigure(A).setBody(f.body).skel.boneInverses;
   assert.ok(f.skel.boneInverses.every((m, i) => m.equals(inv[i])), 'his body’s inverses kept');
   // a beard: more of the face grown than stubble
   f.setLooks({ hair: 'none', beard: 'stubble' });

@@ -1234,7 +1234,9 @@ export class ClothRig {
     // (his meshes put back by someone else while he is bare (the sculpt mode closing, a bake): taken again)
     if (bare && fig.detail && !fig.fleshLive) {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
-      if (legs && legs.geometry !== fig.A.person[1]) this.retake();
+      // (his flesh bake of it is his too: an aged or built body draws each mesh as its bake, userData.fleshOf its base;
+      // FEAT-468 WP-AGEBIND: compared raw, every aged bare figure took his meshes again every frame)
+      if (legs && (legs.geometry?.userData?.fleshOf ?? legs.geometry) !== fig.A.person[1]) this.retake();
       else this.fit();
     } else if (bare && fig.detail) this.fit();
     if (bare && fig.detail) this.kitNow();
