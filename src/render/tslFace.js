@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod, normalLocal,
-  uniform, diffuseColor, normalView,
+  uniform, diffuseColor,
 } from 'three/tsl';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
@@ -173,13 +173,12 @@ export function withMouthLight(n) {
  * which is wrong: faces.html `&mouthDbg=<mode>` (read when the head's node material is built; setMouthDebug for the tests).
  *   albedo    the surface's colour, unlit (three's diffuseColor after the face's look)
  *   normal    the base normal (tslLook.js surfaceNormalView: the mouth's turn in it), view space as rgb (0.5 + 0.5 n)
- *   bumped    the normal the light reads (the relief on it), the same
  *   light     every light on a white surface (the colour 1: what reaches it)
  *   indirect  the same with the directional lights left out (the hemisphere fill and the environment only)
  *   ao        the occlusion the indirect light is multiplied by (aAO's smoothstep), grey
  *   id        the part by its id (21 the mouth's inside red, 22 the teeth white, 1 the skin tan, 23 the eyes blue, others grey)
  */
-export const MOUTH_DEBUG_MODES = ['albedo', 'normal', 'bumped', 'light', 'indirect', 'ao', 'id'];
+export const MOUTH_DEBUG_MODES = ['albedo', 'normal', 'light', 'indirect', 'ao', 'id'];
 let MOUTH_DEBUG = null;
 /** The debug mode set for the tests (null: the page's), else the page's `mouthDbg` (one of MOUTH_DEBUG_MODES) or null. */
 export function mouthDebugMode() {
@@ -214,7 +213,6 @@ export function withMouthDebug(n, mode, P, o) {
   }
   if (mode === 'albedo') n.outputNode = rgb(diffuseColor.rgb);
   else if (mode === 'normal') n.outputNode = rgb(surfaceNormalView().mul(0.5).add(0.5));
-  else if (mode === 'bumped') n.outputNode = rgb(normalView.mul(0.5).add(0.5));
   else if (mode === 'ao') n.outputNode = rgb(vec3(P.ao));
   else if (mode === 'id') {
     const id = P.id ?? varying(attribute('aId', 'float')).setInterpolation('flat');

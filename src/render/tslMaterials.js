@@ -723,7 +723,7 @@ export function nodeMaterialFor(m, env = {}) {
     // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js)
     withMouthLight(n);
     const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
-    // (WP-MOUTHGPU2: faces.html &mouthDbg=albedo|normal|bumped|light|indirect|ao|id, the ICT head shown as one input of its light)
+    // (WP-MOUTHGPU2: faces.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }
   if (P.via === 'tsl:terrain') {

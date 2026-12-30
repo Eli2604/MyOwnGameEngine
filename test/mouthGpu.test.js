@@ -171,7 +171,7 @@ test('&mouthDbg: each mode builds the head shown as one input; the body\'s mater
       assert.equal(mouthDebugMode(), mode);
       const n = nodeMaterialFor(makeOperatorHeadMaterial(makeOperatorMaterial()), ENV);
       assert.equal(n.userData.mouthDbg, mode);
-      if (['albedo', 'normal', 'bumped', 'ao', 'id'].includes(mode)) assert.ok(n.outputNode, `${mode}: the output replaced`);
+      if (['albedo', 'normal', 'ao', 'id'].includes(mode)) assert.ok(n.outputNode, `${mode}: the output replaced`);
       else assert.equal(n.outputNode, null, `${mode}: lit as ever, a white surface`);
       const b = compiled(n, headGeometry());
       assert.ok(b.fragmentShader.length > 0, `${mode} builds`);
@@ -186,5 +186,5 @@ test('&mouthDbg: each mode builds the head shown as one input; the body\'s mater
     setMouthDebug(null);
   }
   const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
-  assert.match(html, /&mouthDbg=albedo\|normal\|bumped\|light\|indirect\|ao\|id/);
+  assert.match(html, /&mouthDbg=albedo\|normal\|light\|indirect\|ao\|id/);
 });
