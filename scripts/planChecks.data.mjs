@@ -3162,6 +3162,12 @@ export const CHECKS = {
         'Open `/?scenario=carrier`: go below deck by the hatch: the server room\'s fire after ~25 s, the gas line bursting after ~150 s, the sprinklers; the lower decks\' fuel line bursting and flooding; the base on the islet (headquarters door, guard post barrier).',
         'In Edit world pick a castle, a sluice and the frigate: their Parameters list as before (the frigate\'s flag lists the nations), Its file shows their baked file (none for the sluice: a layout).'],
       answer: 'Do these scenes look and play as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES3', title: 'The smithy, the temple, the mill, the houses, the deck and the office block from their model files, as before', link: '/?scenario=smithyplace',
+      steps: ['Open the link: the smith at his forge, the charcoal glowing in the fire pot, the blade heated, hammered on the anvil, quenched in the slack tub (steam), ground and put on the rack; you start at the doorway.',
+        'Open `/?scenario=fantasy`: the temple on the summit (its braziers smoking inside the great door, the candles), the water mill on the river (its wheel turning), the village houses round the square, the smithy off it.',
+        'Open `/?scenario=squadRange`: a gunner climbs the raised deck\'s stairs as overwatch. Open `/?scenario=furnishedHouse` and `/?scenario=officeMovie`: the furniture as bodies, the office block\'s finishes (panels, ceilings, doors) as before.',
+        'In Edit world pick a house: the House panel (writes its file) still shows the generator\'s parameters; change Storeys: a new file is written and the scene names it. Pick a brazier, set its radius to 0.5: a wider bowl and a bigger fire. Pick the temple: Its file shows buildings/temple.'],
+      answer: 'Do these scenes look and play as before? Does the house panel still write a new house?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

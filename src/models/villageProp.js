@@ -30,9 +30,17 @@
  * placement's middle (0: the horse stands in its shafts), its load on its wheels, its ruts and the horse's hoof prints in
  * the ground (sim/groundProps.js, the rig ground-props#cart on this same file's object, props/village/cart; models/
  * groundProp.js groundPropSpec): no voxels then, drawn where the sim has it (render/groundProps.js).
+ *
+ * Kept in code (FEAT-200 WP-MODELFILES3, docs/plans/history/code-to-files.md): one type of thirteen kinds built three
+ * ways (the cobbles drawn along a way, no voxels; a hitched cart a moving prop of the sim, models/groundProp.js; the
+ * rest its kind's file laid by its kind's own parameters, clamped and rounded, the fence's bays worked out of its
+ * length), and its kinds' tables (PROP_KINDS, VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS, propCtx) are read by the
+ * tests (village, villagePropFiles, insects). Splitting it a model file a kind would change every scene's type.
+ * Its numbers: src/files/rules/villageProps.json.
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';
 import { groundPropSpec, groundPropBuilt } from './groundProp.js';
+import PROPS from '../files/rules/villageProps.json' with { type: 'json' };
 
 export const PROP_KINDS = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'cobbles', 'hive', 'dung'];
 
@@ -69,9 +77,10 @@ export function propCtx(kind, p = {}) {
     ctx[k] = v;
   }
   if (kind === 'fence') {
-    // (its bays: a post every 1.25 m or so, the rails stretched to them; the file made at 4 m, three bays)
-    const n = Math.max(1, Math.round(ctx.length / 1.25));
-    Object.assign(ctx, { n, bay: ctx.length / n, sx: ctx.length / n / (4 / 3) });
+    // (its bays: a post every 1.25 m or so, the rails stretched to them; the file made at 4 m, three bays: src/files/rules/villageProps.json)
+    const F = PROPS.fence;
+    const n = Math.max(1, Math.round(ctx.length / F.bay));
+    Object.assign(ctx, { n, bay: ctx.length / n, sx: ctx.length / n / (F.madeLength / F.madeBays) });
   }
   return ctx;
 }

@@ -1,10 +1,14 @@
-import { buildingPrims, buildingFurniture, buildingPoints, buildingRig } from './buildingFile.js';
+import { buildingPoints, buildingRig } from './buildingFile.js';
 import { layoutSpaces, layoutBoxes } from '../rig/rigLayout.js';
 import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from './officeBlockPlan.js';
 
 export { OFFICE_BLOCK_FILE, partitionsOf };
 
 /**
+ * The office block as its file says (FEAT-200; the model is its model file, public/library/models/officeBlock.json,
+ * WP-MODELFILES3): OFFICE_BLOCK, doorsOf and the finishes' record officeDress (models/modelDerived.js gives it to the
+ * model file's build), read from the file's spaces and points.
+ *
  * The office building of the office movie (src/office/: ?scenario=officeMovie): a two-storey office
  * block with a lab wing, its rooms, doors and furniture. The scene (public/examples/scenes/officeMovie/) sets
  * its glazing (window objects in its facades), its cameras, the power cabinet, the servers, the
@@ -101,22 +105,8 @@ const boxOf = (type) => {
   return [...Q.min, ...Q.max];
 };
 
-export default {
-  label: 'Office block with a lab (the office movie)',
-  params: {
-    furnished: { value: true, label: 'Furnished (desks, chairs, screens; the lab’s benches, glassware, chemicals)' },
-  },
-  build(p, { h = 0.25 } = {}) {
-    const prims = buildingPrims(OFFICE_BLOCK_FILE, h);
-    if (!prims) {
-      console.warn(`officeBlock: ${OFFICE_BLOCK_FILE} is not read (models/buildingFile.js loadBuildingFiles)`);
-      return { prims: [] };
-    }
-    const B = OFFICE_BLOCK;
-    // its finishes, drawn over its voxels (render/officeDress.js)
-    const dress = { B: { W: B.W, D: B.D, wall: B.wall, floors: B.floors, ceilings: B.ceilings, roof: B.roof, doorH: B.doorH, rooms: B.rooms, entrance: B.entrance, labDoor: B.labDoor, windows: B.windows }, partitions: partitionsOf(), doors: doorsOf(), plant: boxOf('plant'), hood: boxOf('hood'), hatch: boxOf('hatch') };
-    const props = [{ type: 'officeDress', p: [0, 0, 0], params: dress }];
-    if (!p.furnished) return { prims, props };
-    return { prims, furniture: buildingFurniture(OFFICE_BLOCK_FILE, { furnished: true }), props };
-  },
-};
+/** Its finishes' record, drawn over its voxels (render/officeDress.js, the prop 'officeDress'): its sizes, rooms, windows, doors and boxes. */
+export function officeDress() {
+  const B = OFFICE_BLOCK;
+  return { B: { W: B.W, D: B.D, wall: B.wall, floors: B.floors, ceilings: B.ceilings, roof: B.roof, doorH: B.doorH, rooms: B.rooms, entrance: B.entrance, labDoor: B.labDoor, windows: B.windows }, partitions: partitionsOf(), doors: doorsOf(), plant: boxOf('plant'), hood: boxOf('hood'), hatch: boxOf('hatch') };
+}

@@ -179,7 +179,7 @@ registry (models/index.js) names them by one line each. The hooks:
 | `doors [{ door, open }]` | the prims of a door shut or open by a condition | the castle's portcullis and gates; the castle court's drawbridge (its deck and its raised leaf) |
 | `set [{ in, where, index, first, keepIf, fields, remove, last, when, unless }]` | what the baked file built changed in place: `in` a path (`heaters[]` each item, `fountains[].spouts[]`, `settle` an object), `where` items by their fields (equal, `{ not }`, `{ truthy }`), `keepIf` a matched item dropped when false, `fields` set (`gasPipe.power` into a copy of that object), `remove` fields deleted, `last` moved to the end; an item's own fields are `$its_<field>`, its index `$i` | the hallway's burst, way out and extinguisher; the castle court's spouts and drawing; the dusty altar's dust; the spaceship's fire and her voxels shown at another size; the guard post's gate; the waystone's portal and start |
 | `drop [{ key, when, unless, delete }]` | a list emptied (or the key deleted) when it holds | the colossus's torch put out; the hallway's sprinklers; the spaceship's cargo |
-| `emit [{ into, when, unless, repeat, let, item \| items \| value }]` | a list made from the placement (the first emit into a key empties it) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns |
+| `emit [{ into, when, unless, repeat, let, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns |
 
 A hook's **value**: a number, a string, an array or an object of values; `"$name"` (the placement's parameter, `h`, a
 `let`, a repeat's name, as it is), `"=…"` (a sum of them: rig/rigLayout.js `layoutExpr`, which has `mod` and `pick`
@@ -189,9 +189,22 @@ for this), `"…${name}…"` (a string with it in); `{ "@if": cond, then, else }
 where }` (the water wheel's frame boxes and axle), `{ "@point": 'kind.name' }` (a kind's point its own code works out,
 rig/kindPoints.js: `frigate.entryPort`, registered by src/vehicles/ship/register.js), `{ "@make": maker, args }` (drawing
 or physics data from numbers, engine code: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record from
-its leaf and the library entry's gate block). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
+its leaf and the library entry's gate block; `officeDress`, the office block's finishes' record, models/officeBlockFile.js). An
+**entry's own values** (models/entryModel.js, WP-MODELFILES3): `{ "@filePoint": type, name, field, else }` and
+`{ "@filePoints": type, field }` (its file's layout points, laid by its context: the deck's lookouts and stairs, the
+mill's axle, the brazier's fire), `{ "@ignite": true, else }` (where its fire starts), `{ "@furniture": ctx }` (its
+furniture as bodies: the furnished house, the office block), `{ "@cell": [x, y, z] }` and `{ "@cellBox": [x0, y0, z0,
+x1, y1, z1], … }` (on the voxel cell grid: the smithy's stations, poses and charcoal). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
 `{ param, is, min, max }`), `all`, `any`, `not`, `{ test: value, above, below, atLeast, atMost }`, `{ has: key }` (the baked
 file built that).
+
+An `entry` shape may say more than its id (models/entryModel.js builds it, the hooks after, `$fileId` the file laid):
+`ctx` (the context its layout is laid by and its points read with: the brazier's height and radius, the mill's axle and
+race wall, the temple's open doors), `derive` (names worked out before: the mill's `high`, `{ test: '$axleHeight', above:
+0.5 }`), `idParam` (the parameter naming its file: the house's and the village house's `file`), `pick` (the file whose
+sizes the placement's are, `{ table, match }`: the temples'); and the file `clamp` (parameters clamped to their range:
+the brazier's) and `generator` (the editor's generator of its files, models/modelGenerators.js: the house's, whose panel
+writes a new file).
 
 The simulation reads what the hooks make (the world's portals, heaters and enemies; `world.catapults` from the
 catapult's record): no model has code of its own. A model file's parameters that **shape** it pick its baked file;
@@ -206,10 +219,14 @@ court, the crypt chapel, the dusty altar, the fairground, the frigate, the hallw
 causeway and waystone, the ship section, the spaceship, the ten water works (spout, hose jet, sluice, water wheel,
 tipping trough, flume, cistern, weir, lock, culvert: `layout` shapes) and the baked halves of the mixed models (the
 carrier's `carrierBelow`, the military base's headquarters, barracks, helipad and guard post, the guarded office)
-(WP-MODELFILES2 stage 2, 2026-12-30). Each built the same as its code did, to the bit, for its defaults, every scene's
+(WP-MODELFILES2 stage 2, 2026-12-30); the brazier, the deck, the furnished house, the house, the mill, the office block,
+the smithy, the temple and the village house (`entry` shapes; WP-MODELFILES3 stage 3, 2026-12-30: the temple's candles,
+braziers and webs models/templeObject.js, the village house's plan models/villageHousePlan.js, the office block's frame
+models/officeBlockFile.js; the drone camp, the village props and the city building stay code, with their reasons in the
+inventory). Each built the same as its code did, to the bit, for its defaults, every scene's
 placement and each parameter changed in turn (prims, heaters, portals, records, softs, mills, gates: compared; the one
 difference a ship section's heater without `blast` rather than `blast: undefined` at a 0 J burst, which the voxelizer
-makes the same). Their `src/models/*.js` are deleted; the water wheel's drawing is models/wheelDrawn.js. The models still
+makes the same; stage 3's all the same but the furnished house built with no voxel size, now 0.1 m). Their `src/models/*.js` are deleted; the water wheel's drawing is models/wheelDrawn.js. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

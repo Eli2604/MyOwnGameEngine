@@ -64,7 +64,7 @@ export const CASTLE_HILL = { c: [128, 39], r: 16.5, level: 9 };
 export const CASTLE_APPROACH = { x: 128, z0: 8.5, z1: 26, half: 4.6, level: 9, flatFrom: 14.5, grade: 0.4, ditch: { z0: 21.0, z1: 24.4, half: 6.5, depth: 3.4 } };
 /** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
-/** The temple's place on the summit (models/temple.js templeObject). */
+/** The temple's place on the summit (models/templeObject.js templeObject). */
 export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
 /** The siege field: north of the village, under the hills, a catapult on the slope (sim/catapult.js). */
 export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };

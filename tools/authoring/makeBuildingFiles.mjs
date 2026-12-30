@@ -13,8 +13,8 @@
  */
 import { Building, bakeBuilding, standBuilding } from '../../src/models/buildingDesign.js';
 import { houseDesign } from '../../src/models/houseGenerator.js';
-import { TEMPLE_FILES } from '../../src/models/temple.js';
-import { VILLAGE_HOUSES } from '../../src/models/villageHouse.js';
+import { TEMPLE_FILES } from '../../src/models/templeObject.js';
+import { VILLAGE_HOUSES } from '../../src/models/villageHousePlan.js';
 import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../../src/models/villageHouseDesign.js';
 import { DOCK_DESIGNS } from '../../src/models/docksDesign.js';
 import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../../src/models/furnishedHouseDesign.js';

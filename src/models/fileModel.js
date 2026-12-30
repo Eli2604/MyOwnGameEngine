@@ -27,8 +27,9 @@
  *                                          deleted; `last` the matched items moved to the end. An item's own fields are
  *                                          $its_<field> (an array's also $its_<field>0…), its index $i
  *   drop [{ key, when?, unless?, delete? }] a list emptied (or the key deleted) when it holds
- *   emit [{ into, when?, unless?, repeat?, let?, item | items | value }]
- *                                          a list made from the placement (the first emit into a key empties it), or
+ *   emit [{ into, when?, unless?, repeat?, let?, item | items | value, append? }]
+ *                                          a list made from the placement (the first emit into a key empties it, unless
+ *                                          `append`: added to what its file built, the smithy's charcoal to its prims), or
  *                                          `value` a key set; `repeat` { as, count } | { as, over: […] } (as: a name or
  *                                          names for a tuple) | { as, from, step?, while } (a counter, or with `step` a
  *                                          sum, while the condition holds), several nested in turn
@@ -48,6 +49,12 @@
  * (drawing or physics data from numbers: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record
  * from its leaf), { "@literal": v }. A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
  * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that).
+ * An entry's own values (models/entryModel.js): { "@filePoint": type, name?, field?, else? } and { "@filePoints": type,
+ * field? } (its file's layout points, laid by its context), { "@ignite": true, else? } (where its fire starts),
+ * { "@furniture": ctx } (its furniture as bodies), { "@cell": [x, y, z] } and { "@cellBox": [x0, y0, z0, x1, y1, z1], … }
+ * (on the voxel cell grid: the smithy's); its makers `officeDress`. An entry laid by a context (`shape.ctx`), picked by
+ * a parameter (`idParam`) or by its sizes (`pick`), with `derive`d names, `clamp`ed parameters or the editor's
+ * `generator`: models/entryModel.js builds it, these hooks after.
  *
  *   fileModel(name)        → the MODELS entry (null: no file)
  *   setModelRegistry(M)    the models a `with` hook builds (models/index.js gives its MODELS)
@@ -61,6 +68,9 @@ import { layoutExpr, layoutHolds } from '../rig/rigLayout.js';
 import { tuningTable } from '../rig/rigTuning.js';
 import { kindPoint } from '../rig/kindPoints.js';
 import { NATION_IDS } from '../ai/nations.js';
+// (an entry's own values (@filePoint, @ignite, @furniture, @cell …), its makers, and the entry laid by a context or
+// picked by the placement: models/entryModel.js, WP-MODELFILES3)
+import { entryModel, ENTRY_VALUES, ENTRY_MAKERS } from './entryModel.js';
 
 let REGISTRY = {};
 /** The models a `with` hook may build (models/index.js MODELS). */
@@ -207,13 +217,14 @@ function val(v, c) {
     return p;
   }
   if ('@make' in v) {
-    const f = MAKERS[v['@make']];
+    const f = MAKERS[v['@make']] ?? ENTRY_MAKERS[v['@make']];
     if (!f) {
       console.warn(`fileModel: no maker '${v['@make']}'`);
       return null;
     }
     return f(...val(v.args ?? [], c));
   }
+  for (const k in v) if (k[0] === '@' && ENTRY_VALUES[k]) return ENTRY_VALUES[k](v, c, val);
   const o = {};
   for (const [k, x] of Object.entries(v)) {
     const y = val(x, c);
@@ -221,6 +232,9 @@ function val(v, c) {
   }
   return o;
 }
+
+/** A value of the hooks' language (see the head of this file) for a context's names: the entry model's shape (models/entryModel.js). */
+export const hookValue = (v, ctx, more = {}) => val(v, { ctx, out: {}, ...more });
 
 /** Every context a repeat (or several nested) makes. */
 function* repeats(R, c) {
@@ -299,8 +313,8 @@ function setOp(out, S, c) {
 }
 
 /** The hooks of a model file applied to what its shape built, for a placement's parameters p. */
-export function applyHooks(out, hooks = {}, p = {}, { h, entry } = {}) {
-  let c = { ctx: { ...p, h: p.h ?? h }, out, entry };
+export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx } = {}) {
+  let c = { ctx: { ...p, h: p.h ?? h }, out, entry, file, layoutCtx };
   c = withLets(c, hooks.let);
   for (const D of hooks.doors ?? []) {
     const open = holds(D.open, c);
@@ -315,7 +329,7 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry } = {}) {
   const started = new Set();
   for (const E of hooks.emit ?? []) {
     const isValue = 'value' in E;
-    if (!isValue && !started.has(E.into)) {
+    if (!isValue && !E.append && !started.has(E.into)) {
       started.add(E.into);
       out[E.into] = [];
     }
@@ -403,6 +417,7 @@ export function fileModel(name) {
   }
   const S = D.shape ?? { kind: 'generated' };
   const params = paramsOf(D.params);
+  if (S.kind === 'entry' && (S.ctx || S.idParam || S.pick || S.derive || D.clamp || D.generator)) return entryModel(name, D, params);
   if (S.kind === 'entry') {
     return {
       label: D.label,
@@ -416,7 +431,7 @@ export function fileModel(name) {
           console.warn(`${name}: ${S.id} is not read (models/buildingFile.js loadBuildingFiles)`);
           return { prims: [] };
         }
-        return applyHooks({ prims, ...pointHooks(S.id, D.hooks?.points, p) }, D.hooks, p, { h });
+        return applyHooks({ prims, ...pointHooks(S.id, D.hooks?.points, p) }, D.hooks, p, { h, file: S.id });
       },
       fileStatus: () => S.id,
     };

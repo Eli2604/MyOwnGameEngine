@@ -1,5 +1,5 @@
 /**
- * A smith at work (models/smithy.js): he forges a sword at his charcoal forge, quenches it in the
+ * A smith at work (library/models/smithy.json): he forges a sword at his charcoal forge, quenches it in the
  * slack tub, tempers and grinds it and puts it in his shop. All of it is the voxel physics:
  *
  * THE FORGE is a fire pot full of forge charcoal voxels (materials.js forgeCoal) burning in the
@@ -182,7 +182,7 @@ const norm = (v) => {
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 
-/** A smithy record (built by models/smithy.js) placed in the world: its points in world coordinates. */
+/** A smithy record (built by library/models/smithy.json) placed in the world: its points in world coordinates. */
 export function placeSmithy(s, toWorld, rot, owner, Ta = 20) {
   const st = {};
   for (const [k, v] of Object.entries(s.stations)) st[k] = Object.fromEntries(Object.entries(v).map(([n, q]) => [n, toWorld(...q)]));
@@ -842,7 +842,7 @@ export function stepSmith(S, dt, env) {
   if (!sm) return;
   const F = S.forge;
   const ev = (type, extra = {}) => env.event?.({ type, time: env.time ?? S.time, ...extra });
-  sm.t += dt * (S.pace ?? 1); // (his work pace: the scene's setting, models/smithy.js)
+  sm.t += dt * (S.pace ?? 1); // (his work pace: the scene's setting, library/models/smithy.json)
   const b = S.blade;
   switch (sm.state) {
     case 'start': {
@@ -974,7 +974,7 @@ export function stepSmith(S, dt, env) {
         } else {
           // a blow: the hotter the steel, the more it moves
           const soft = Math.min(1.25, Math.max(0.05, (b.T - 650) / (HEATS.forging - 650)));
-          // (a skilled smith moves more steel a blow: models/smithy.js smithSkill, 0.5 a journeyman)
+          // (a skilled smith moves more steel a blow: library/models/smithy.json smithSkill, 0.5 a journeyman)
           b.progress = Math.min(1, b.progress + (soft / (b.heats * SMITH_WORK.heatBlows)) * (0.5 + (S.skill ?? 0.5)));
           b.blows = (b.blows ?? 0) + 1;
           b.heatBlows++;

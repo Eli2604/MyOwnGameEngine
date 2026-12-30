@@ -1,0 +1,109 @@
+/**
+ * What a model file whose shape is one library entry adds to models/fileModel.js's hooks (FEAT-200, WP-MODELFILES3:
+ * the brazier, deck, furnished house, house, mill, office block, smithy, temple, village house). The hooks (let, emit,
+ * @if, @make …) are fileModel's; this module gives them an entry's own values, its makers, and the entry built by a
+ * context or picked by the placement.
+ *
+ * An entry's own values (fileModel's `val` asks ENTRY_VALUES for an `@` key it does not know):
+ *   { "@filePoint": type, name?, field?, else? }   its file's first layout point of that type (that name), or a field
+ *                                                  of it, laid by its context (`shape.ctx`); none: `else`
+ *   { "@filePoints": type, field? }                all of them (or that field of each)
+ *   { "@ignite": true, else? }                     where its fire starts (models/buildingFile.js buildingIgnite)
+ *   { "@furniture": ctx }                          its furniture as bodies for that context (buildingFurniture)
+ *   { "@cell": [x, y, z] }                         a point on the voxel cell grid: x and z less half a voxel
+ *   { "@cellBox": [x0, y0, z0, x1, y1, z1], …}     a box of cells (by its first and last cells' faces), a tenth of a
+ *                                                  voxel in, its other fields as given (the smithy's charcoal)
+ * Its makers (`@make`, ENTRY_MAKERS): `officeDress` (models/officeBlockFile.js: the office block's finishes' record
+ * for render/officeDress.js, read from its file's spaces and points; shared with the office movie's code).
+ *
+ * The entry built here (entryModel) when its shape says more than an id:
+ *   clamp: [param …]           those parameters clamped to their min and max (rig/rigLayout.js layoutContext)
+ *   shape.derive { name: v }   names worked out from the parameters before the entry is laid (each sees those before)
+ *   shape.idParam              the parameter naming its file (empty: shape.id)
+ *   shape.pick { table: { <id>: { <param>: value … } }, match: [param …] }   the file whose sizes the placement's are
+ *                              (its parameters filled with their defaults); none: shape.id, warned
+ *   shape.ctx { name: v }      the context its layout is laid by (its `when`s, its "=…"; its points read with it)
+ *   generator: '<name>'        the editor's generator of its files (models/modelGenerators.js: the house's)
+ * then fileModel's hooks on what it built, with `fileId` (the file laid) among the names.
+ *
+ * Pure: no three.js, no DOM.
+ */
+import { buildingPrims, buildingPoints, buildingFurniture, buildingIgnite } from './buildingFile.js';
+import { layoutContext } from '../rig/rigLayout.js';
+import { applyHooks, hookValue } from './fileModel.js';
+import { officeDress } from './officeBlockFile.js';
+import { MODEL_GENERATORS } from './modelGenerators.js';
+
+/** An entry's own values (see the head of this file): (v, c, val) → value; c.file its entry, c.layoutCtx its context. */
+export const ENTRY_VALUES = {
+  '@filePoint': (v, c, val) => {
+    const all = buildingPoints(c.file, v['@filePoint'], c.layoutCtx ?? {});
+    const P = v.name ? all.find((q) => q.name === v.name) : all[0];
+    if (!P) return val(v.else, c);
+    return v.field ? P[v.field] : P;
+  },
+  '@filePoints': (v, c) => {
+    const all = buildingPoints(c.file, v['@filePoints'], c.layoutCtx ?? {});
+    return v.field ? all.map((P) => P[v.field]) : all;
+  },
+  '@ignite': (v, c, val) => buildingIgnite(c.file, c.layoutCtx ?? {}) ?? ('else' in v ? val(v.else, c) : null),
+  '@furniture': (v, c, val) => buildingFurniture(c.file, val(v['@furniture'], c)),
+  '@cell': (v, c, val) => {
+    const [x, y, z] = val(v['@cell'], c), s = c.ctx.h / 2;
+    return [x - s, y, z - s];
+  },
+  '@cellBox': (v, c, val) => {
+    const [x0, y0, z0, x1, y1, z1] = val(v['@cellBox'], c), s = c.ctx.h / 2, m = c.ctx.h * 0.1;
+    const { '@cellBox': _b, ...rest } = v;
+    return { shape: 'box', min: [x0 - s + m, y0 + m, z0 - s + m], max: [x1 - s - m, y1 - m, z1 - s - m], ...val(rest, c) };
+  },
+};
+
+/** Its makers (`@make`): code that is the engine's, shared with what is not a model. */
+export const ENTRY_MAKERS = { officeDress };
+
+/** The file a placement's parameters (filled) pick: idParam's, the table's whose sizes match, else the shape's id. */
+function pickId(name, S, D, p) {
+  if (S.idParam && p[S.idParam]) return p[S.idParam];
+  if (S.pick) {
+    const q = { ...Object.fromEntries(Object.entries(D.params ?? {}).map(([k, s]) => [k, s.value])), ...p };
+    const id = Object.keys(S.pick.table).find((f) => S.pick.match.every((k) => S.pick.table[f][k] === q[k]));
+    if (!id) console.warn(`${name}: no file of these sizes (${S.pick.match.map((k) => q[k]).join(', ')}): its model file's shape.pick`);
+    return id ?? S.id;
+  }
+  return S.id;
+}
+
+/** The model of a model file whose entry is laid by a context or picked by the placement (params: the editor's). */
+export function entryModel(name, D, params = D.params ?? {}) {
+  const S = D.shape ?? {};
+  const G = D.generator ? MODEL_GENERATORS[D.generator] : null;
+  if (D.generator && !G) console.warn(`${name}: no generator '${D.generator}' (models/modelGenerators.js)`);
+  const clampSpecs = Object.fromEntries((D.clamp ?? []).map((k) => [k, params[k]]).filter(([, s]) => s));
+  return {
+    label: D.label,
+    about: D.about,
+    params,
+    fromFile: true,
+    file: S.id,
+    ...(G ? { generator: G } : {}),
+    build(p0, { h = S.h ?? 0.1 } = {}) {
+      // (a parameter not given: its default)
+      const p = { ...p0 };
+      for (const [k, s] of Object.entries(params)) p[k] ??= s.value;
+      const v = { ...p, ...layoutContext(clampSpecs, Object.fromEntries(Object.keys(clampSpecs).map((k) => [k, p[k]]))), h };
+      for (const [k, x] of Object.entries(S.derive ?? {})) v[k] = hookValue(x, v);
+      const id = pickId(name, S, D, p);
+      v.fileId = id;
+      const layoutCtx = hookValue(S.ctx ?? {}, v);
+      const prims = buildingPrims(id, h, layoutCtx);
+      if (!prims) {
+        console.warn(`${name}: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
+        return { prims: [] };
+      }
+      const { h: _h, ...names } = v;
+      return D.hooks ? applyHooks({ prims }, D.hooks, names, { h, file: id, layoutCtx }) : { prims };
+    },
+    fileStatus: (p = {}) => pickId(name, S, D, p),
+  };
+}
