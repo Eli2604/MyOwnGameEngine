@@ -4,6 +4,7 @@ import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, CARD_RULES_BH } from './bodyHairCards.js';
 import { skinCover, skinCovered } from './clothFigure.js';
 import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
+import { FurSpring } from '../render/furShade.js';
 
 /**
  * A figure's short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): the
@@ -19,6 +20,10 @@ import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHai
  *    those whose roots his garments by patterns cover (operator/clothFigure.js skinCover, skinCovered): the index rebuilt only
  *    when the budget or what covers him changes;
  *  - **wet** as his skin is (his body weather's wettest region, uWx: clumped darker and glossier, the hair cards' own wet).
+ *  - (WP-HAIRWIND) **blown** by the wind at him (his windLocal, else the view's FUR_WIND: the scenes' weather, human.html's
+ *    Wind) and his motion: their own spring (render/furShade.js FurSpring, as his head hair's) in his frame into the cards'
+ *    uFlow, bending each by its length × cards.wind (its aCard.w: operator/bodyHairCards.js; hairCardMaterial.js); still air
+ *    and still him: no bend.
  *  - (WP-HAIRZONE4, FEAT-420) **his body hair's chart** bound first, every frame at every rung (operator/bodyHairMaskFig.js
  *    bodyHairChartOn: the shared default, or his own when his body zones are painted; the paint reads it at every distance); the
  *    cards rooted, lengthened and turned by it when it is his own (operator/bodyHairMask.js chartDensity), built again when it changes.
@@ -28,6 +33,7 @@ import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHai
  *    cards.hands of the budget, his body's the rest; built again when his hands' geometry changes (shaped, attached to the digit bones, a pose baked).
  *
  *   stepBodyHair(fig, close, d)   → the meshes' state this frame (operator/rig.js ladderStep: close his rung is CLOSE, d m to the camera)
+ *   bodyHairFlow(fig, S, H, dt?)  (WP-HAIRWIND) the wind and his motion into his cards' uFlow (each frame from stepBodyHair)
  *   bodyHairStats(fig)            → { cards (drawn now), built (cards made), shown, hands (drawn on his hands) }
  *   disposeBodyHair(fig)          → his cards freed
  */
@@ -146,7 +152,29 @@ export function stepBodyHair(fig, close, d = 0) {
     for (let i = 0; i + 3 < W.length; i += 4) wet = Math.max(wet, W[i], W[i + 3] * 0.8);
     H.uFurWx.value.set(Math.min(1, wet), 0);
   }
+  if (H?.uFlow) bodyHairFlow(fig, S, H);
   return S;
+}
+
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+/**
+ * (WP-HAIRWIND) The wind and his motion on his body hair's cards: their spring (FurSpring) in his frame into H.uFlow (his cards'
+ * material's uniforms); S his cards' state (the spring kept on it); dt the step (s; default the time since the last call).
+ */
+export function bodyHairFlow(fig, S, H, dt = null) {
+  const g = fig?.group;
+  if (!g || !H?.uFlow) return null;
+  const now = (globalThis.performance?.now?.() ?? Date.now()) / 1000;
+  if (dt == null) dt = S.flowT != null ? Math.min(0.1, Math.max(0, now - S.flowT)) : 0;
+  S.flowT = now;
+  const sp = (S.spring ??= new FurSpring());
+  g.getWorldPosition(_p);
+  g.getWorldQuaternion(_q).invert();
+  const k = g.getWorldScale(_s).x || 1;
+  const o = sp.update(_p.divideScalar(k), dt, _q, fig.windLocal ?? null);
+  H.uFlow.value.copy(o);
+  if (H.uTime) H.uTime.value = sp.t;
+  return H.uFlow.value;
 }
 
 /** What is drawn now: { cards (drawn), built (made), shown, hands (of them on his hands: drawn) }. */

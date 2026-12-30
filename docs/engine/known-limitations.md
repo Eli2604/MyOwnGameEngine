@@ -6,6 +6,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **human.html's wind is one wind on all of him** (WP-HAIRWIND): the weather's 2 m wind with its gusts at his feet, not by
+  height (his hair at 1.7 m gets the 2 m wind, as the scenes' men do) and not the air grid's sheltered wind (the page has no
+  walls). Stubble and short body hair painted on the skin (the far rungs, past the cards and shells) do not sway; only the
+  shells, cards and chains do.
+- **The scenes' men get the weather's gusts each frame, at his feet** (WP-HAIRWIND): the wind his body weather sampled a few
+  times a second, × `gustAt` there and then; where the air grid runs, its own wind without the weather's gusts.
 - **The anatomy view's parts are one man's** (BodyParts3D, WP-ANATOMY): fitted to the rig joint to joint, not to the
   skin's surface, so where the figure's sculpt differs a bone can come near or through the skin, the neck between C7
   and the atlas is stretched (1.2–1.5×) to the rig's neck and head joints, and the source has no latissimus dorsi,
