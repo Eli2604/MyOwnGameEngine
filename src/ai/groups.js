@@ -4,6 +4,7 @@ import { SEA_SPECIES } from '../models/seaLife.js';
 import { normalizeAgent, agentToMan, withCompanionDef, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
 import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { readExampleItems } from '../files/exampleItems.js';
+import { readPublicJson } from '../files/publicFiles.js';
 import { parkMiller } from '../sim/rng.js';
 import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
@@ -615,7 +616,7 @@ export const GROUP_PRESETS = GROUP_EXAMPLE_FILES.flatMap((e) => e.file?.groups ?
 /**
  * A group of the library by what a link names (?mode=groups&group=…: WP-FIX13): its id (preset-sniper), its name
  * (Sniper team), or the id of the example file it comes from (sniper-team: public/examples/groups/). null when none
- * is (a scene's id, fightYard, is not a group: ?project=fightYard opens it).
+ * is (a scene's id, fightYard, is not a group: ?project=fightYard opens it; sceneNamed says which).
  */
 export function findGroup(lib, id) {
   if (id == null || id === '') return null;
@@ -623,6 +624,21 @@ export function findGroup(lib, id) {
   if (own) return own;
   const ids = (GROUP_EXAMPLE_FILES.find((e) => e.id === id)?.file?.groups ?? []).map((g) => g?.id);
   return lib.find((q) => ids.includes(q.id)) ?? null;
+}
+
+/**
+ * What a link's group= names when it is no group (WP-FIGHTYARD): a scene of the examples (public/examples/scenes/index.json:
+ * a project's id, fightYard, or the id of a scene file in one) → { id, title } of its project (?project=<id> opens it), or null.
+ */
+export async function sceneNamed(id) {
+  if (id == null || id === '') return null;
+  try {
+    const I = await readPublicJson('examples/scenes/index.json');
+    const P = (I?.projects ?? []).find((p) => p.id === id || (p.scenes ?? []).some((s) => String(s).split('/').pop().replace(/(\.scene)?\.json$/i, '') === id));
+    return P ? { id: P.id, title: P.title ?? P.id } : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ================= the library (as the agents': ai/agents.js) ================= */

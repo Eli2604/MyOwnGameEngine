@@ -1041,6 +1041,9 @@ export const CHECKS = {
     { wp: 'WP-RIGUI', title: 'The looks where they are made', link: '/?mode=rig',
       steps: ['Wears & looks › Looks (a soldier, the crusader): no clothing colour, garment, hair, beard, skin or age fields; each kit piece **📦 Open in Objects**; **🎒 Choose in Gear & loadout**.', 'A civilian: "Clothing colour …"; **✕ Take off**.', '**😀 Face…**: skin dark, age 0.8, shown and kept; **✂ Groom…**: a hair colour kept.'],
       answer: 'Do the looks open where they are made?', state: 'waiting' },
+    { wp: 'WP-FIGHTYARD', title: 'The Groups page on the fight yard\'s link: it opens, says the fight yard is a scene and links it', link: '/?mode=groups&group=fightYard',
+      steps: ['The page as linked (a fresh or private window is the harder case): the Groups page answers within a minute: the left dock reads "No group", under it "⚠ “fightYard” is a scene, not a group" and "▸ Open the scene: Fight yard…"; no figures on the stage; the console (F12) without an error.', 'Click ▸ Open the scene: the fight yard opens in Play (`/?project=fightYard`), the five pairs fighting.', '`/?mode=groups&group=sniper-team`: the sniper team on the stage from the start (the fire team not shown first); then `/?mode=groups` alone (a fresh window): the fire team; note how long each takes to show its figures.', 'Pick another group from 👥 Groups ▾ on the fight yard\'s link: it is shown and built as before.'],
+      answer: 'Does /?mode=groups&group=fightYard open at once with the scene said and linked? How long do /?mode=groups (the fire team) and /?mode=groups&group=sniper-team take on a fresh window: does either hang?', state: 'waiting' },
   ],
   'FEAT-317': [
     { wp: 'WP-RIG2', title: 'Hit areas drawn', link: '/?mode=rig',

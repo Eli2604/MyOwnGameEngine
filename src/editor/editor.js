@@ -594,6 +594,8 @@ export class Editor {
       const asked = m === 'rig' && !this.rigShown && !what ? urlRigKind() : null;
       const target = m === 'rig' ? what ?? (asked ? null : this.rigTarget()) ?? (this.rigShown || asked ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
+      // (the Groups' stage made for a link's group: that one built from the start, not the one kept first; WP-FIGHTYARD)
+      if (m === 'groups' && typeof target === 'string' && !this.stages.groups) this.groupLink = target;
       const st = await this.stage(m);
       if (this.mode !== m) return;
       st.show();
@@ -938,7 +940,11 @@ export class Editor {
 
   /** The Groups stage's options (src/editor/groups/stage.js): the libraries, the group shown, placing, files. */
   groupsOpts() {
+    // (a link's group, ?mode=groups&group=…: shown from the start; one not in the library: none, said; WP-FIGHTYARD)
+    const link = this.groupLink ?? null;
+    this.groupLink = null;
     return {
+      link,
       toolbar: this.topBar.tools('groups'),
       groups: () => ensureGroups(),
       agents: () => ensureLibrary(),
