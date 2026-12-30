@@ -1,0 +1,666 @@
+{
+ "id": "props/rescue/stretcher",
+ "name": "Stretcher",
+ "tags": [
+  "rescue",
+  "ambulance",
+  "stretcher",
+  "medical"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 34344
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 15520
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.07
+ },
+ "parts": [
+  {
+   "name": "object / Poles",
+   "color": "#c9ccd0",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "aluminium",
+    "kind": "aluminium",
+    "color": "#c9ccd0",
+    "draw": {
+     "color": "#c9ccd0"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Handles",
+   "color": "#1d1f22",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#1d1f22",
+    "draw": {
+     "color": "#1d1f22"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Spreaders",
+   "color": "#b8bcc0",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "aluminium",
+    "kind": "aluminium",
+    "color": "#b8bcc0",
+    "draw": {
+     "color": "#b8bcc0"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Canvas",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "canvas",
+    "kind": "canvas",
+    "color": "#d8641e",
+    "draw": {
+     "color": "#d8641e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Straps (small)",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "canvas",
+    "kind": "canvas",
+    "color": "#1a1a1c",
+    "draw": {
+     "color": "#1a1a1c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Legs (small)",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#8e9296",
+    "draw": {
+     "color": "#8e9296"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 7,
+ "shape": {
+  "min": [
+   -0.30047348141670227,
+   0,
+   -1.149999976158142
+  ],
+  "max": [
+   0.30047348141670227,
+   0.16300000250339508,
+   1.149999976158142
+  ],
+  "size": [
+   0.6009469628334045,
+   0.16300000250339508,
+   2.299999952316284
+  ],
+  "cell": 0.07,
+  "origin": [
+   -0.31500000000000006,
+   -0.02349999874830247,
+   -1.155
+  ],
+  "n": [
+   9,
+   3,
+   33
+  ],
+  "cells": "EgABAgcAAQISAAECBwABAhIAAQEHBAEBAQYHAAEGCQMBAQcDAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBARIAAQEHBAEBEgABAQcEAQESAAEBBwQBAQEGBwABBgkDAQEHAwEBEgABAQcEAQESAAECBwABAhIAAQIHAAEC",
+  "count": 291,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.163
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.15
+   ],
+   [
+    0,
+    0,
+    1,
+    1.15
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.89856,
+    -0.43886,
+    0.39596
+   ],
+   [
+    0.58195,
+    -0.72974,
+    -0.35891,
+    0.49118
+   ],
+   [
+    0.22252,
+    0.97493,
+    0,
+    0.22122
+   ],
+   [
+    1,
+    0,
+    0,
+    0.30047
+   ],
+   [
+    0.99862,
+    -0.05246,
+    0,
+    0.29286
+   ],
+   [
+    0,
+    -0.89761,
+    0.44079,
+    0.3983
+   ],
+   [
+    -0.99862,
+    -0.05246,
+    0,
+    0.29286
+   ],
+   [
+    -0.88316,
+    -0.42531,
+    0.19783,
+    0.43447
+   ],
+   [
+    0.62349,
+    0.78183,
+    0,
+    0.30607
+   ],
+   [
+    0.90097,
+    0.43388,
+    0,
+    0.33436
+   ],
+   [
+    0.4824,
+    -0.78695,
+    -0.3847,
+    0.48502
+   ],
+   [
+    0.20049,
+    -0.87842,
+    -0.4338,
+    0.44872
+   ],
+   [
+    0.87963,
+    -0.43122,
+    0.20077,
+    0.43604
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.30047
+   ],
+   [
+    -0.90097,
+    0.43388,
+    0,
+    0.33436
+   ],
+   [
+    -0.62349,
+    0.78183,
+    0,
+    0.30607
+   ],
+   [
+    -0.22252,
+    0.97493,
+    0,
+    0.22122
+   ],
+   [
+    -0.87963,
+    -0.43122,
+    0.20077,
+    0.43604
+   ],
+   [
+    0.88316,
+    -0.42531,
+    0.19783,
+    0.43447
+   ],
+   [
+    0.58159,
+    -0.72929,
+    0.36039,
+    0.49283
+   ],
+   [
+    0.2007,
+    -0.87935,
+    0.43182,
+    0.44639
+   ],
+   [
+    0.20755,
+    -0.87817,
+    0.43098,
+    0.44755
+   ],
+   [
+    -0.88234,
+    -0.42491,
+    -0.2023,
+    0.43942
+   ],
+   [
+    -0.58159,
+    -0.72929,
+    0.36039,
+    0.49283
+   ],
+   [
+    -0.20755,
+    -0.87817,
+    0.43098,
+    0.44755
+   ],
+   [
+    -0.2007,
+    -0.87935,
+    0.43182,
+    0.44639
+   ],
+   [
+    0.88234,
+    -0.42491,
+    -0.2023,
+    0.43942
+   ],
+   [
+    -0.4824,
+    -0.78695,
+    -0.3847,
+    0.48502
+   ],
+   [
+    -0.58195,
+    -0.72974,
+    -0.35891,
+    0.49118
+   ],
+   [
+    -0.20049,
+    -0.87842,
+    -0.4338,
+    0.44872
+   ]
+  ],
+  "tris": 552
+ },
+ "category": "Props",
+ "design": {
+  "from": "rescueGear"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Poles",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Handles",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Spreaders",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Canvas",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Straps (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Legs (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 196,
+    "vertices": 236,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-poles",
+   "name": "Poles",
+   "regions": [
+    0
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-handles",
+   "name": "Handles",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-spreaders",
+   "name": "Spreaders",
+   "regions": [
+    2
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-canvas",
+   "name": "Canvas",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-straps-small-",
+   "name": "Straps (small)",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-legs-small-",
+   "name": "Legs (small)",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A paramedics' pole stretcher (FEAT-467): two aluminium poles 2.3 m long with rubber grips at their ends, an orange canvas 1.9 m long between them on two spreaders, three black straps across it and four short legs (the straps and legs small: close up only). Its centre on the ground at the origin, +z its head end, set down on its legs (the canvas 0.142 m up). Carried by the ambulance's crew, two men, the hurt on it, slid onto the van's floor (src/world/life/ambulance.js), drawn by src/render/rescueGear.js. Its sizes src/files/rules/rescueGear.json stretcher. Baked by scripts/bakeRescueGear.mjs (CC0).",
+ "savedAt": "2026-12-30T20:01:59.840Z"
+}

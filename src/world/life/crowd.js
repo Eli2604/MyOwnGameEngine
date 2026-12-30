@@ -23,6 +23,8 @@ import { idCounter } from '../../sim/ids.js';
  * the rest are drawn as instances (render/cityLife.js). Cheap: a few multiplications each a step.
  */
 export const CROWD = { nearR: 70, maxNear: 24, replan: 2 };
+/** The clips walked while carrying (moving when he has a goal): the fireman's carry, the stretcher's ends, the hose (FEAT-467). */
+const CARRY_CLIPS = new Set(['fireCarry', 'stretcherHead', 'stretcherFoot', 'hoseAdvance']);
 const hyp = Math.hypot;
 const N = idCounter('cityAgent'); // (sim/ids.js: saved with a game)
 const CITY_OF = new WeakMap(); // agent → his city (for his way round what is in the way)
@@ -530,8 +532,9 @@ export function agentRecs(city, sim) {
     e.p = [q[0], y, q[2]];
     e.yaw = a.yaw + (city.view?.yaw ?? 0);
     e.anim = a.act?.anim ?? a.anim;
-    e.moving = e.anim === 'walk' || e.anim === 'run' || e.anim === 'boundWalk' || (e.anim === 'fireCarry' && !!a.goal);
-    e.speed = e.moving ? a.speed : 0;
+    // (one the code moves itself, the stretcher's foot man after its head man: a.pace m/s, FEAT-467)
+    e.moving = a.pace > 0 || e.anim === 'walk' || e.anim === 'run' || e.anim === 'boundWalk' || (CARRY_CLIPS.has(e.anim) && !!a.goal);
+    e.speed = e.moving ? (a.pace > 0 ? a.pace : a.speed) : 0;
     e.state = e.anim === 'run' ? 'flee' : 'calm';
     e.shield = !!a.shield;
   }

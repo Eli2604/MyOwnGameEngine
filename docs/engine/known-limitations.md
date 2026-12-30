@@ -527,10 +527,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   bins (sim.addTorch where the world has its air; the 'fire' event either way).
 - **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`: the fire brigade, the police,
   an ambulance): a `call` act for another service is ignored.
-- **The ambulance's crew carry the hurt over the shoulder, not on a stretcher** (WP-GROUPFLOW6; world/life/ambulance.js):
-  the rig has no stretcher prop nor a two-man carry clip, so the lead carries him in the fireman's carry (the clips
-  `liftCasualty` / `lifted`, `fireCarry` / `carried`, `putDownCasualty` / `setDown`, as the squads' retreat) with
-  the other at his side; the back doors do not open, he is put out of sight as he is set down. Only a resident is
+- **The ambulance's stretcher slides through its closed back doors** (WP-GROUPFLOW6, WP-RESCUEGEAR; world/life/ambulance.js):
+  the van's back doors do not open; the stretcher slides in and out through them, and the hurt lies on it on the
+  van's floor, drawn there (seen through its windows, if at all). The stretcher's head end is the end nearer the way
+  the crew came: the hurt lies on it as he lay (his head to the end it was nearer), so now and then he is carried
+  feet first and loaded so. He is lifted across by the two kneeling (no log roll, no scoop stretcher, no wheeled
+  trolley). The foot man is placed on the head man's way (a towed trailer's), not walked round what is in it: at a
+  corner he can cut across a car or a building's edge. With nobody to carry, the empty stretcher is picked up at once
+  (no lift clip). Far from the focus the stretcher is where they are (the same stages and times). Only a resident is
   carried away (someone hurt in an assault, a crash's driver, a resident who fell): the player, a soldier or guard of
   the world and a crash's car the player drove are treated on the spot and left there. The hospital is a door (the
   patient out of sight inside for cityAlarm.json `ambulance.stay` s), not a ward. Far from the focus the crew are where
@@ -763,9 +767,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Street kit (FEAT-412)
 
-- **No hose is drawn**: a fire engine called to a fire stops beside the hydrant nearest it (within `hydrants.reach`
-  of src/files/rules/streetKit.json) and knows it (`c.hydrant`, `c.hose` m), but no crew couples a hose to it and
-  none is laid to the fire; the fire is not put out by it. (WP-STREETKIT)
+- **The fire crew's hose and water are simple** (WP-RESCUEGEAR; world/life/fireCrew.js, src/files/rules/rescueGear.json):
+  one hose an engine, from the hydrant's side outlet straight to the nozzle (no supply line from the hydrant to the
+  engine's pump, no dividing breeching, no second line); while it is being walked out it is its plain path, and only
+  once charged, near the focus, a line of the line simulation (it does not stiffen nor kink with the pressure; it
+  lies on the ground and is pushed by bodies, not by cars, and goes through walls). The water is aimed at the
+  danger's point, not at what burns; the world's fire is put out by a douse there every `water.every` s
+  (`sim.douse`, radius `water.radius`) and its torches (a riot's car or bin) at the knock-down, the drops drawn only
+  near the eye. From the engine's own tank the water lasts `water.tank` / `water.flow` s; if that is under
+  `water.knockDown` the fire is left burning (no second engine, no refill: 'tankEmpty'). A riot's burnt car keeps its
+  mark (`car.burning`). (WP-STREETKIT, WP-RESCUEGEAR)
 - **A driver reads the road's limit, not the sign he passed**: every road has its own limit and a sign stands wherever
   it changes, so the two agree; a road whose limit changes along it is not possible. (WP-STREETKIT)
 - **The signs stand on the city's own streets only**: the terrain's drawn roads (the editor's road tools) have a
