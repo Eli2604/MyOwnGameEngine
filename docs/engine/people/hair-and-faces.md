@@ -543,8 +543,7 @@ strands' editor edits their guides.
 `faces.html?hair=longWoman&neck=1.2,0,0&yaw=150&dist=0.9`, `&neck=-1.2,0,0`, `&neck=0,0.5,0` (looking up); with a coat
 `&outfit=…`; the tied styles `&hair=bun&yaw=160`, `&hair=updo&yaw=200`, `&hair=braids&yaw=150&dist=1.2`.
 
-**Left**: the figure's own motion (walking, running) does not swing the hair (the chains follow his head and chest, not
-the world); the hair above the nape stays on the head bone; the colliders are capsules and cylinders (in the crease where
+**Left**: (the figure's own motion and the wind swing the chains since WP-HAIRSWING, [below](#hair-that-swings-and-blows-in-the-wind-wp-hairswing)); the hair above the nape stays on the head bone; the colliders are capsules and cylinders (in the crease where
 the arm meets the torso a chain can be wedged up to ~1 cm into one); the tied styles' looks need the user's eye (the knot's
 coil, the plait's crossing). (The strands' editor's overlay now rides the chains too: WP-HAIRSTRAND2 below.)
 
@@ -552,6 +551,61 @@ coil, the plait's crossing). (The strands' editor's overlay now rides the chains
 `src/operator/hairCards.js` (the clump cards' skin), `src/operator/hairGroom.js` (`chainBind`, `chainRig`, `chainStep`,
 `chainColliders`), `src/operator/hairBuild.js` (`combOf`), `src/files/rules/hairStyles.json` (`sim`, `collide.fit`,
 `collide.worn`, the styles), `src/files/rules/personLooks.json`, `src/ai/agents.js`. **Tests:** test/hairFollow.test.js.
+
+### Hair that swings and blows in the wind (WP-HAIRSWING)
+
+FEAT-289, the user's answer 483 ("hair swing when walking, running, jumping (rigging) and wind (physics)"). The chains of
+WP-HAIR3 followed his head and chest in his figure's frame, not the world: walking, running or jumping the hair hung as
+if he stood still, and only the shader's bend (`uFlow`, furShade.js `FurSpring`: the wind less his head's speed, not kept
+out of the body) moved it in the wind.
+
+**The swing** (`src/sim/hairSwing.js`, pure, numbers in `src/files/rules/hairSwing.json`): each link's point is a free
+point in the world, a damped spring towards where his pose puts it (the WP-HAIR3 pose above: head, chest, anchor, the
+colliders), carried into the world by his figure's matrix. Nothing else acts on it but the air: gravity is in the pose
+already, so his body's acceleration is what swings it.
+- **Walking** the step's bob and sway shake the pose: the tips lag and swing at the step's period; **running** the bob is
+  larger and the air through the hair (the wind less the point's own speed) streams it back; **a jump**: in the air the
+  pose falls with him and the free points do not, so the hair lifts off its rest (up to `max`), landing throws it down
+  and it settles in a few swings; **a turn** swings it out (the tips furthest from the axis lag most).
+- **The wind** (the same as his cloth's: render/bodyWeatherFx.js `windLocal` where he stands, else the view's
+  `FUR_WIND`; its gusts as the cloth's swell, `wind.gust`, and a flutter a chain, `wind.flutter`): a quadratic drag on
+  the air through the point, at most `wind.max`; × `wind.shelter` under a hat, a hood or a helmet (`kitGear.coverHead`, his
+  own helmet shown). **Wet** hair (his head's wet, as the hair's shader reads it) stiffer, more damped, less blown and
+  swinging less far (`wet`).
+- **By style** (`styles`, `default` for the rest): `k` and `c` root to tip (the tip's natural frequency √k / 2π: about
+  0.75 Hz a ponytail, 0.85 loose long hair), `drag`, `max` (the furthest a point swings from its pose, m). A ponytail
+  looser and longer swinging, braids heavier and less blown, a bob short and stiff.
+- **Kept as hair**: in his frame each swung point is held within `max` of its pose, then no longer than the pose's link from
+  the link above and no shorter than `slack` of it (the swing turns the chain and may bunch it, as in a jump's flight; it
+  never stretches it: a hanging chain held at its length would not rise). Too long, a link is shortened along the pose's
+  link only, its swing across it kept: drawn straight back to the link above, a run's 6 cm bob (more than a link) pulled
+  the swung links in every step and the speed taken from that move threw away the stream behind him (running streamed it
+  back 7 mm, less than walking's 10). Then the WP-HAIR3 pass keeps it within `sim.stretch`
+  and out of the colliders (head, neck, shoulders, a worn collar; the colliders looked for round the swung chain, four
+  passes); the world point is moved to where the link ended and its speed changed by that move (no push back into the
+  body next step). A pose point that jumps more than `teleport` m in a step (a cut, a teleport) starts again there.
+- **By detail level** (`lod`): the chains' mode (`sim.modes` by the groom's mode) by `lod.modes`, then the distance:
+  **chain** (dyn, within `chainDist` 6 m) every link sprung; **sway** (settle, or close past 6 m, within `swayDist` 20 m)
+  one spring for all of his hair at the mean of the chains' tips, each link moved by its share (`lod.share` root to tip)
+  of its last offset, then the colliders as before; **none** past (or rigid): WP-HAIR3's chains alone, the swing's state
+  dropped (a figure coming back near starts from his pose). A change of level starts again from the pose.
+- **The shader's bend** on the cards while their chains swing: × `flowOnChains` (0.4: the chains carry the rest, kept out
+  of the body); the shells keep it whole. **Short hair, stubble and beards** have no chains: the shader's sway alone
+  (FurSpring, as before; no shader change).
+
+`HairRig.swingEnv` gathers what swings it (his figure's world matrix, the wind, his style, wet, shelter, the level);
+`HairChainSim.step(dt, head, chest, cols, mode, env)` takes it; without `env` the chains are WP-HAIR3's exactly (its
+tests unchanged). `stats().chains` reports each rig's `swing` level and `swingSteps`.
+
+**Bench shots**: none of the still shots change (a still figure in still air: the swing is at rest). The lead's shots: a
+woman with a ponytail or long hair running and jumping in `?scene=bodyParade`, walking close by in a city scene, and in
+a windy scene (`?scene=winterPass`).
+
+**Left**: the hair above the nape (a fringe, the bob's sides, a bun or an updo: no chains) moves by the shader's bend
+alone; no hair-to-hair collision between the chains; faces.html has no `&wind=` (the page is being renamed).
+
+**Files:** `src/sim/hairSwing.js`, `src/files/rules/hairSwing.json`, `src/operator/hairChains.js` (`swingFor`, `step`),
+`src/operator/hairGroom.js` (`swingEnv`, `chainStep`, the cards' `uFlow`). **Tests:** test/hairSwing.test.js.
 
 ### Hair strands edited by hand (FEAT-374)
 
