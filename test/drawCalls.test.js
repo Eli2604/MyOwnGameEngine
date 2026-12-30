@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer, animalLod, SHELL_LOD } from '../src/render/animals.js';
 import { shellsAt } from '../src/render/furClose.js';
+import { creatureFaceLod } from '../src/render/creatureFace.js';
 import { SPECIES } from '../src/models/animal.js';
 
 const drawn = (root) => {
@@ -21,7 +22,13 @@ test('a creature merged: a few draws where its parts were each one, every vertex
     const before = drawn(F.root);
     mergeCreature(F);
     const after = drawn(F.root);
-    assert.ok(after <= 5 && (before <= 5 || after * 4 <= before), `${sp}: ${before} draws -> ${after}`);
+    // (WP-ANIMALHEADS, 2 and 3: its close face's draws of their own at the close rungs only, known-limitations; past them
+    // its draws as before)
+    const face = F.faceDraws?.length ?? 0;
+    assert.ok(after - face <= 5 && (before <= 5 || (after - face) * 4 <= before), `${sp}: ${before} draws -> ${after} (${face} its close face's)`);
+    creatureFaceLod(F, 2);
+    assert.equal(drawn(F.root), after - face, `${sp}: far off, no close face`);
+    creatureFaceLod(F, 0);
     // posed after the merge, as in a frame: the skinned vertex is the part's vertex where the part is
     poseAnimal(F, { species: sp, anim: 'walk', speed: 1, p: [0, 0, 0] }, 1.3, 0.016);
     F.root.position.set(3, 1, -2);
@@ -85,8 +92,9 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   animals.splice(1, 1);
   R.update({ animals }, 0.2, 0.016, new THREE.Vector3(0, 1, 0));
   assert.equal(R.figs.size, 3);
-  // draws in all: a handful each
-  assert.ok(drawn(root) <= 3 * 5, `${drawn(root)} draws for 3 animals`);
+  // draws in all: a handful each (WP-ANIMALHEADS: and the close faces' draws of the near ones, at the close rungs only)
+  const faces = [...R.figs.values()].reduce((n, F) => n + (F.root.visible ? (F.faceDraws ?? []).filter((m) => m.visible).length : 0), 0);
+  assert.ok(drawn(root) - faces <= 3 * 5, `${drawn(root)} draws for 3 animals (${faces} their close faces')`);
   // a snake (one mesh in the world's frame, its rings' radii its own): drawn where it lies, no NaN
   // (its culling radius once overwrote its rings' radii: every vertex NaN)
   const snakes = [{ species: 'grassSnake', p: [3, 0, 1], yaw: 0.5, anim: 'bask', speed: 0 }, { species: 'adder', p: [4, 0, 2], yaw: 1, anim: 'move', speed: 0.2, wave: 0.1 }];
@@ -109,7 +117,7 @@ test('a working dog merged as the animals are: its fur one draw, its parts where
     const F = buildDog(breed, 1);
     const before = drawn(F.root);
     mergeCreature(F);
-    const after = drawn(F.root);
+    const after = drawn(F.root) - (F.faceDraws?.length ?? 0); // (WP-ANIMALHEADS2: its close face's draws at the close rungs only)
     assert.ok(after <= 5 && after * 5 <= before, // (WP-FURCLOSE3: the nose's leather its own material, one draw more)
       `${breed}: ${before} -> ${after}`);
     assert.ok(F.shells.length === 1 && F.shells[0].geometry.instanceCount > 1, 'its fur: shells in one instanced draw');

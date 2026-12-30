@@ -1076,7 +1076,8 @@ export function stepNet(N, dt, env = {}) {
     }
   }
   if (N.rail) slideRings(N);
-  if (holds && !N.mesh && (N._moved ?? 0) > SETTLE) tearBetween(N);
+  // (cloth only: a line held by a hand and a snag, a horse's reins in its rider's hands since WP-TACK2, has no cloth to rip)
+  if (holds && !isLine && !N.mesh && N.M && (N._moved ?? 0) > SETTLE) tearBetween(N);
   // heat (the world's temperatures), damage by heat, and the breaks
   heatAndBreak(N, dt, env);
   N._moved = (N._moved ?? 0) + 1;

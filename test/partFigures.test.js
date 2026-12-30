@@ -92,7 +92,9 @@ test('every one builds from its file, poses and merges as before; a coat it has 
     const F = buildDog(b, 1);
     for (const anim of ['stand', 'walk', 'sit', 'howl', 'bite']) poseDog(F, { anim, speed: anim === 'walk' ? 1.2 : 0 }, 0.4, 0.05);
     mergeCreature(F);
-    assert.ok(F.merged.length >= 2 && F.merged.length <= 4, `${b}: ${F.merged.length} draws`);
+    // (WP-ANIMALHEADS2: its close face's draws of their own besides, hidden past the close rungs: render/creatureFace.js)
+    const face = F.faceDraws?.length ?? 0;
+    assert.ok(F.merged.length - face >= 2 && F.merged.length - face <= 4, `${b}: ${F.merged.length} draws (${face} its close face's)`);
     assert.ok(F.ears.length === 2 && F.tail.length === 3 && F.legs.RH.low.isObject3D);
   }
   for (const sp of Object.keys(PARTS_FIGURES)) {
