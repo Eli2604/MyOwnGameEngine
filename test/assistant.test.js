@@ -824,7 +824,7 @@ test('playBenchClip (FEAT-316, WP-PROPPLAY): what a person can play listed; no o
   const r = await api.call('playBenchClip', { who: 'ann' });
   assert.ok(!r.error, r.error);
   assert.deepEqual(r.choices, []);
-  assert.match(r.note, /Objects with it/);
+  assert.match(r.note, /📦 Objects/);
   assert.match((await api.call('playBenchClip', { who: 'Nobody' })).error, /No one called/);
   assert.match((await api.call('playBenchClip', { who: 'Ann', object: 'props/none' })).error, /No placed/);
   assert.equal(ann.actTask, undefined, 'nothing started');

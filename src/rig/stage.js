@@ -278,6 +278,9 @@ const CSS = `
 .rigst .clipEdit .ae-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .rigst .clipEdit .ae-row button{width:auto;flex:1 1 auto;padding:3px 6px}
 .rigst .flowEdit .ae-sl{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;align-items:center}
+/* (WP-RIGLAYOUT: the ✏️ Clip pane: his voice beside his emotions only when he has one; the sub navigation's panes' summaries) */
+.rigst .voiceEdit:not(:has(.agVoice)){display:none}
+.rigst .rigSubPane .rspBody>details.clipEdit{border:0;padding:0}
 /* the transport bar: in the middle, between the list and the properties */
 .rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
 @media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
@@ -576,6 +579,11 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <p class="hint">rig/rigParts.js: each part on its pivot, about its axis, within its limits; its clips on the transport (Space, ←, →): pause and move a part or the person to key it there. 💾 Save: the world plays it so (the AI and you getting in and out, the doors).</p>
   </section>
 </aside>
+<!-- (WP-RIGLAYOUT: what the sub navigation's panes and the right pane take from the sections above, kept here while not shown:
+     the clip editor, the flow, the soundtrack, his voice, the cloth and skin switches, the hit read-out) -->
+<div data-id="paneHold" hidden>
+  <details class="clipEdit voiceEdit" data-id="voiceEdit" open><summary class="lab">🎙 His voice (beside his emotions; saved with him)</summary><div data-id="voicePanel"></div></details>
+</div>
 `;
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -704,6 +712,26 @@ export function mountRig(root, opts = {}) {
           // (FEAT-381: its left pane in the outliner, its sub navigation in the top bar's second row)
           left: ED.wbLeft,
           subnav: ED.subnav,
+          // (WP-RIGLAYOUT: the sub navigation's panes in the stage (its styles, its elements found by data-id); the clip
+          // editor with its soundtrack and his voice, and the flow, from paneHold: a person's)
+          paneHost: root,
+          paneBody: (id) => {
+            const node = id === 'clip' ? TR.clipEl : id === 'flow' ? TR.flowEl : null;
+            // (not a person's now: back in paneHold, so the stage still finds it by data-id when he is back)
+            if (!(kind === 'human' || kind === 'squad') || standInFor) return void (node && $('paneHold').append(node)), null;
+            return node ?? null;
+          },
+          // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
+          physicsTools: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
+            return { cloth: LAYOUT_OUT.cloth, skin: LAYOUT_OUT.skin };
+          },
+          hitReadout: () => {
+            const man = (kind === 'human' || kind === 'squad') && !standInFor;
+            if (!man) return void $('paneHold').append(LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit), null;
+            return [LAYOUT_OUT.fire2, LAYOUT_OUT.lastHit];
+          },
           // (FEAT-381: ＋ New animation, a person's: his clip form beside him (blank, a duplicate, a recording, 🎥 a video, a BVH); made, in the list)
           newAnimation: () => {
             if (!(kind === 'human' || kind === 'squad') || standInFor || !selected) return null;
@@ -1843,7 +1871,9 @@ export function mountRig(root, opts = {}) {
   // eslint-disable-next-line no-var
   var agentOpts = null;
   agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
-    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel') },
+    // (WP-RIGLAYOUT: his voice in the ✏️ Clip pane, beside his emotions and the soundtrack)
+    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel'), voice: $('voicePanel') },
+    openVoice: () => globalThis.__rigWorkbenchPanel?.openPane?.('clip'),
     host: root,
     selected: () => selected,
     // an agent of the library onto the figure, whole (the picker: editor/editor.js rigMenu)
@@ -3549,7 +3579,8 @@ export function mountRig(root, opts = {}) {
     TR.bone = null;
     TR.st?.refresh();
     if (!id) {
-      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }));
+      // (WP-RIGLAYOUT: the soundtrack and his voice in the Clip pane all the same)
+      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }), ...[TR.soundEl, TR.voiceEl].filter(Boolean));
       return;
     }
     const D = draftOf(id);
@@ -3580,6 +3611,12 @@ export function mountRig(root, opts = {}) {
       },
       setGizmos: (on) => (TR.gizmosOn = on),
       selectBone: (b) => trSelectBone(b),
+      // (WP-RIGLAYOUT, the user: "Soundtrack should be merged with clip"; voice "with emotions": the soundtrack's lane under
+      // the keys, his voice beside his emotions, in the one ✏️ Clip pane)
+      after: (sec, host) => {
+        if (sec === 'keys' && TR.soundEl) host.append(TR.soundEl);
+        if (sec === 'emotions' && TR.voiceEl) host.append(TR.voiceEl);
+      },
     });
   }
   /** The built-in's own motion under clip id's keys (a bone's turns or the root's moves at 49 phases), or null (over the rest pose). */
@@ -3741,27 +3778,37 @@ export function mountRig(root, opts = {}) {
     tabsEl.after(host);
     TR.save = mountSaveRow(host, { state: trSaveState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups, bake: trBake, toProject: trToProject });
   }
-  trMountEditor();
-  // the flow's options (which joints have trails, the onion's and the strobe's frames), under the Clips folder
+  // the flow's options (which joints have trails, the onion's and the strobe's frames): the sub navigation's 〰 Flow pane
+  // (WP-RIGLAYOUT: kept in paneHold till that pane takes it: rig/rigWorkbenchPanel.js paneBody)
   {
+    const hold = $('paneHold');
     const det = document.createElement('details');
     det.className = 'clipEdit flowEdit';
     det.dataset.id = 'flowEdit';
+    det.open = true;
     const sum = document.createElement('summary');
     sum.className = 'lab';
     sum.textContent = '〰 The flow of the moves (trails, onion, strobe)';
     det.append(sum);
-    $('clipEdit')?.after(det);
+    hold.append(det);
+    TR.flowEl = det;
     mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
-    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it
+    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it; WP-RIGLAYOUT: a
+    // lane under the clip editor's keys (its after: trMountEditor), his voice beside his emotions
     const sd = document.createElement('details');
     sd.className = 'clipEdit soundEdit';
     sd.dataset.id = 'soundEdit';
+    sd.open = true;
     const ss = document.createElement('summary');
     ss.className = 'lab';
-    ss.textContent = '🔊 Soundtrack (sounds, music)';
+    ss.textContent = '🔊 Soundtrack (sounds, music): its lane under the keys';
     sd.append(ss);
-    det.after(sd);
+    hold.append(sd);
+    TR.soundEl = sd;
+    TR.voiceEl = $('voiceEdit');
+    // (the clip editor, ✏️ Edit the clip: out of the Clips section, the ✏️ Clip pane's)
+    TR.clipEl = $('clipEdit');
+    if (TR.clipEl) hold.append(TR.clipEl);
     TR.st = mountSoundtrack(sd, {
       get: () => (TR.e && TR.id ? draftOf(TR.id).clip : null),
       changed: () => trEditing(),
@@ -3774,6 +3821,7 @@ export function mountRig(root, opts = {}) {
       preview: cuePreview,
     });
   }
+  trMountEditor();
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
@@ -3804,10 +3852,12 @@ export function mountRig(root, opts = {}) {
     };
     return b;
   };
+  // (WP-RIGLAYOUT: Damage on click's second switch and its read-out go to the right pane's 🎯 Hit damage: held by reference)
+  const tgFire2El = $('tgFire2'), lastHitEl = $('lastHit');
   const tgAll = tg('tgAll', (v) => (allMode = v));
   const f1 = tg('tgFire', (v) => {
     fireMode = v;
-    $('tgFire2').setAttribute('aria-pressed', String(v));
+    tgFire2El.setAttribute('aria-pressed', String(v));
   });
   tg('tgFire2', (v) => {
     fireMode = v;
@@ -3829,6 +3879,11 @@ export function mountRig(root, opts = {}) {
     const own = soldiers.some((e) => e.fig?.ictOn || e.fig?.ictHead);
     toast(own ? '🤏 Drag on his face to pull his skin; let go and it springs back (the view turns again when you let go)' : 'His head’s skin as cloth needs his realistic (ICT) head close up: come closer, or Agent › Looks', own ? 3000 : 6000);
   }
+  // (WP-RIGLAYOUT: ✋ Pull the cloth and 🤏 Pull the skin in the right pane's 🤚 Physics group, Damage on click's second
+  // switch and its read-out in its 🎯 Hit damage (rig/rigWorkbenchPanel.js physicsTools, hitReadout): out of the Clips and
+  // the hit zones' sections (the left pane), kept in paneHold while the right pane does not show them)
+  const LAYOUT_OUT = { cloth: $('tgPull'), skin: skinTgl, fire2: tgFire2El, lastHit: lastHitEl };
+  $('paneHold').append(...Object.values(LAYOUT_OUT).filter(Boolean));
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -4156,7 +4211,7 @@ export function mountRig(root, opts = {}) {
     if (fireMode) {
       const dmg = 25 * zone.mult;
       enemy.damage(dmg, zone.k);
-      $('lastHit').textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
+      lastHitEl.textContent = `Last hit: ${zone.label} ×${zone.mult.toFixed(1)} = ${Math.round(dmg)} damage on ${enemy.name}.`;
       toast(`${zone.label} · ${Math.round(dmg)} dmg`);
     }
   });
@@ -4737,14 +4792,14 @@ export function mountRig(root, opts = {}) {
       return {
         why: null,
         label: '✎ The clip shown…',
-        title: 'His clip shown, keyed at the frame shown (✏️ Edit the clip, below: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
+        title: 'His clip shown, keyed at the frame shown (the sub navigation\'s ✏️ Clip pane: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
         note: mine.length ? 'his own clips:' : 'his own clips: + New animation (🎬 Clips…) or recorded above',
         clips: mine.map((c) => ({ id: c.id, label: c.label ?? c.name ?? c.id })),
         open: (id) => {
           if (id && customLibrary().clips[id]) return openClipEdit(id) ? '' : 'Select a figure first.';
-          const d = $('clipEdit');
-          if (d) (d.open = true), d.scrollIntoView?.({ block: 'nearest' });
-          return 'His keys: ✏️ Edit the clip, below (the clip shown, at the frame shown).';
+          // (WP-RIGLAYOUT: the clip editor is the sub navigation's ✏️ Clip pane)
+          globalThis.__rigWorkbenchPanel?.openPane?.('clip');
+          return 'His keys: the ✏️ Clip pane (the clip shown, at the frame shown).';
         },
       };
     }

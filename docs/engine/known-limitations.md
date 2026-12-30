@@ -187,6 +187,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
 
+- **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
+  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
+  Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
+- **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its
+  🦴 Keys & IK timeline (rig/beastClipPanel.js) and its flow is not drawn; while it is on the stage those panes are
+  hidden (kept open, they come back with a person).
+- **A Rig pane has two closes** (WP-RIGLAYOUT, rig/rigSubPanes.js): its **✕ Close** (and Esc) closes it; the editor's
+  pane ✕ in its corner (ui/panes.js) folds it to a tab at its edge, as every pane's does. Esc closes the pane used last,
+  not one chosen, and not while typing in a field.
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder

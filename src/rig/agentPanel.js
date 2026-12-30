@@ -23,7 +23,8 @@ import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigRe
  *
  *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer;
  *            a human's voice (audio/voice.js: sex, pitch, timbre, age, breath, rasp, loudness, rate, the
- *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own)
+ *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own): drawn in the Rig's ✏️ Clip pane
+ *            beside his emotions when o.panes.voice is given (WP-RIGLAYOUT), saved on him as before
  *   Looks    a human's: references only (FEAT-273, rig/rigReferences.js): what he wears (his kit's garments and objects,
  *            each with 📦 Open in Objects; his older looks' clothing, still drawn, with ✕ Take off) and his head as set
  *            (preset, face, hair, beard, skin, age, groom) with 😀 Face… and ✂ Groom… (made on the head), the person he is
@@ -39,7 +40,8 @@ import { wearsOf, headOf, oldLooksOff, personChoices, pickPerson } from './rigRe
  *
  * mountAgentPanel(el, { panes: { looks, body, skills } (the sections' elements; else all in el),
  *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B), openObject(id) (📦 Objects),
- *   openFace(A) (the sculpt mode's Face tab), openTab(t),
+ *   openFace(A) (the sculpt mode's Face tab), openTab(t), panes.voice (his voice's host: the Rig's ✏️ Clip pane, WP-RIGLAYOUT),
+ *   openVoice() (the agent item's 🎙 Voice… button: that pane opened),
  *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), openGroups(A) (the 👥 Groups
  *   module: the squad designer's place now), onAgent(A) (the selection
  *   changed: the top bar's label, the sections for its kind), storage, delay (ms; 0: at once) })
@@ -51,7 +53,8 @@ export function mountAgentPanel(el, o) {
   // (the names it has read or written: one in the kept library that is not among them was put there elsewhere since, the
   // assistant's newAgent, the look bench's agent (editor.js benchFigure); an autosave of this copy keeps it, not writes over it)
   let known = new Set(lib.map((a) => a.name));
-  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el };
+  // (WP-RIGLAYOUT: voice, his voice's host: the Rig's ✏️ Clip pane, beside his emotions and the soundtrack)
+  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el, voice: o.panes?.voice ?? el };
   const split = !!o.panes;
   let current = null; // (its name in the library)
   let A = normalizeAgent({ name: 'Soldier' });
@@ -219,7 +222,14 @@ export function mountAgentPanel(el, o) {
       }
     }
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: on its own figure here, as the world draws it`));
-    if (A.kind === 'human') drawVoice(el);
+    // (WP-RIGLAYOUT, the user: voice "make[s] more sense to have in the clip and soundtrack and with emotions": drawn in
+    // the Clip pane when given (o.panes.voice), a note and its button here; saved on the agent as before, A.voice)
+    if (panes.voice !== el) panes.voice.replaceChildren();
+    if (A.kind === 'human' && panes.voice !== el) {
+      drawVoice(panes.voice);
+      el.append(mk('p', 'hint', RIG_NAV.text.voiceMoved));
+      if (o.openVoice) el.append(btn(RIG_NAV.text.voiceOpen, () => o.openVoice(), 'His voice: in the ✏️ Clip pane (the sub navigation), beside his emotions and the soundtrack', '', 'agentVoiceOpen'));
+    } else if (A.kind === 'human') drawVoice(el);
     // (the kit's Looks part is mounted in drawLooks: skin, scars, tattoos and limbs; an animal's gear: cloth and bags)
     if (split) panes.gear.replaceChildren();
     if (A.kind === 'human') mountKit(panes.gear, split ? 'gear' : undefined);
@@ -290,7 +300,7 @@ export function mountAgentPanel(el, o) {
         const F = VOICE_FIELDS[k];
         const own = A.voice && k in A.voice;
         let row = null;
-        const i = Object.assign(inp('range', V[k], (v) => (set(k, v), (row.firstChild.textContent = F.label))), { min: F.min, max: F.max, step: F.step });
+        const i = Object.assign(inp('range', V[k], (v) => (set(k, v), ((row?.firstChild ?? row?.children?.[0]) || {}).textContent = F.label)), { min: F.min, max: F.max, step: F.step });
         i.value = V[k];
         i.dataset.voice = k;
         box.append((row = field(`${F.label}${own ? '' : ' (auto)'}`, i)));

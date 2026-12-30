@@ -240,7 +240,7 @@ export const studioMethods = {
     if (!e) throw new Error(`No one called "${a.who}" in the world (listPeople).`);
     const B = await import('../rig/benchPlayWorld.js');
     const choices = B.benchPlayChoices(w, e);
-    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (Animations › Objects with it), then place that object' };
+    if (!a.object && !a.anim) return { who: e.name ?? a.who, choices: choices.slice(0, 20), note: choices.length ? 'playBenchClip { who, object, anim } plays one' : 'none: key a clip with an object in the Rig (its sub navigation’s 📦 Objects), then place that object' };
     const opts = { object: a.object ?? null, anim: a.anim ?? null };
     if (a.walk === false) B.startObjectPlay(w, e, opts);
     else B.benchPlayTask(sim, e, opts);
