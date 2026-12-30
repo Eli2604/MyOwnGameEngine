@@ -1750,7 +1750,9 @@ changes).
 **The painted strip's missing teeth** (WP-TEETH3): the ICT head's teeth are painted on the strip's ten slots a row, and its
 three molars each side used to share the end slot (0, 9) with the second premolar, so one missing premolar darkened four
 teeth. Now each molar lies a band past the ten (ictHead.js `ictAttributes`): it takes the end slot's shade but not its
-missing or gold (garment.js: `ow`), so a missing tooth darkens only itself.
+missing or gold (garment.js: `ow`), so a missing tooth darkens only itself. The WebGPU path reads the strip the same way
+(WP-TEETH4: render/tslFace.js `teethStripMarks`, its `own` the GLSL's `ow`; no uniform added): each of the 32 teeth on
+WebGL's slot, the molars on none (test/teeth4.test.js).
 
 **Dental braces** (`looks.face.braces`: a style of the rules' `braces.styles`: steel, gold, clear ceramic brackets on a
 steel wire): a bracket on the front of each present tooth from the first molars to the first molars (sim/teethVary.js

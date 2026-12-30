@@ -2552,6 +2552,9 @@ export const CHECKS = {
     { wp: 'WP-TEETH3', title: 'A missing tooth darkens only itself; a tooth picked by a click', link: '/faces.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10',
       steps: ['The realistic head, mouth open, turned: the back premolar on his right of each row gone; the molars behind it white as the rest (they used to go dark with it).', 'Click a front tooth in his open mouth: the corner says which (Upper 8 of 16 …); click the lips: no tooth.', 'In the Rig\'s 😀 Face tab with the mouth open (a preview expression, or say a line and pause): click a tooth; the 🦷 Teeth group opens with it picked under A tooth of his own; turn it: that tooth moves.'],
       answer: 'Is only the missing tooth dark, and does a click pick the tooth you clicked?', state: 'waiting' },
+    { wp: 'WP-TEETH4', title: 'On WebGPU too a missing tooth darkens only itself', link: '/faces.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&yaw=25&missing=0,10&stagegpu=webgpu',
+      steps: ['The realistic head on the WebGPU path, mouth open, turned: the back premolar on his right of each row gone; the three molars behind it white as the rest (they used to go dark with it on this path).', 'In Edge (WebGPU on); beside it the same link without &stagegpu=webgpu (WebGL): the teeth look the same.'],
+      answer: 'On WebGPU, is only the missing tooth dark, as on WebGL?', state: 'waiting' },
   ],
   'FEAT-370': [
     { wp: 'WP-CAUSTICS', title: 'The net of light on a shallow bed at noon', link: '/?scenario=riverBank&quality=high',
