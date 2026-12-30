@@ -40,6 +40,7 @@ import { SO_GLSL } from './specularOcclusion.js';
  *   ssrHiZBuild(o), ssrMarchHiZ(o)  the mip chain and the hierarchical march on the CPU (the shaders')
  *   ssrWeight(o)               the weight of a found reflection (the shader's)
  *   ssrBlendWeight(o)          a blended surface's confidence in its hit (SSR_BLEND_GLSL's)
+ *   ssrHitOK(o)                (WP-SSR2, second pass) whether a found surface counts: in front of the start's plane, finite
  *   ssrDetail(N, enc)          the depth's normal bent by the encoded detail (the trace's)
  *   SSR_BLEND_UNIFORMS, ssrBlendPatch(shader)   the blended surfaces' trace, for their patches
  */
@@ -294,6 +295,18 @@ export function ssrDetail(N, enc, strength = RULES.detail.strength, range = RULE
   return dot3(Nd, N) > 0.2 ? Nd : N;
 }
 
+/**
+ * (WP-SSR2, second pass) Whether a found reflection counts (the shaders' ssrHitOK: SSR_GUARD_GLSL): P the start's view position, Ng
+ * the start's normal from the depth (unit, turned to the eye), Hp the found surface's view position (from the depth at
+ * the hit), w its weight, col its colour [r, g, b]. The found surface must stand in front of the start's plane by
+ * guard.plane + guard.planeGrow × the start's distance (a ray off a flat wall cannot meet that wall again, nor anything
+ * behind it), and the weight and colour must be finite. false: a miss (the pixel keeps the reflection it was drawn with).
+ */
+export function ssrHitOK({ P, Ng, Hp, w = 1, col = [0, 0, 0] }, R = RULES) {
+  if (!Hp || !Number.isFinite(w) || !col.every(Number.isFinite) || !Hp.every(Number.isFinite)) return false;
+  return dot3(sub(Hp, P), Ng) > R.guard.plane + R.guard.planeGrow * -P[2];
+}
+
 // ---- the shaders ----
 
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -301,6 +314,21 @@ const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/**
+ * (WP-SSR2, second pass) ssrHitOK's GLSL, in the trace: the found surface in front of the start's plane (the depth's
+ * normal), the weight and the colour finite numbers. false: a miss. (Not yet in the blended surfaces' own trace: the
+ * sea's program text is pinned by test/pond.test.js; a later pass with the lead re-pinning it.)
+ */
+export const SSR_GUARD_GLSL = /* glsl */ `
+#define SSRG_PLANE ${f(RULES.guard.plane)}
+#define SSRG_PLANE_GROW ${f(RULES.guard.planeGrow)}
+bool ssrFinite3(vec3 v) { return !(any(isnan(v)) || any(isinf(v))); }
+bool ssrHitOK(vec3 P, vec3 Ng, vec3 Hp, float w, vec3 col) {
+  if (isnan(w) || isinf(w) || !ssrFinite3(col) || !ssrFinite3(Hp)) return false;
+  return dot(Hp - P, Ng) > SSRG_PLANE + SSRG_PLANE_GROW * -P.z;
+}
+`;
 
 /** The trace (half resolution): see the head. */
 export const SSR_TRACE = /* glsl */ `
@@ -325,6 +353,7 @@ export const SSR_TRACE = /* glsl */ `
 #define MAX_HIZ ${SSR_MAX_HIZ}
 #define DET_RANGE ${f(RULES.detail.range)}
 ${SO_GLSL}
+${SSR_GUARD_GLSL}
 uniform sampler2D tColor;
 uniform highp sampler2D tDepth;
 uniform sampler2D tMat;
@@ -464,18 +493,23 @@ void main() {
   if (d0 >= 1.0 || m.g < 0.25 || m.r >= uMaxRough) { gl_FragColor = vec4(0.0); return; }
   float rough = m.r, metal = clamp((m.g - 0.5) * 2.0, 0.0, 1.0);
   vec3 P = ssrView(uv, d0);
-  vec3 N = ssrNormal(uv, d0, P);
+  // (Ng the depth's own normal: the surface's plane, its Fresnel, the start's offset; N bent by the detail: the ray alone)
+  vec3 Ng = ssrNormal(uv, d0, P);
   vec3 V = normalize(P);
-  if (dot(N, V) > 0.0) N = -N;
-  // (WP-SSR2: the normal map's ripples, where the program wrote them)
-  if (uDetail > 0.0) N = ssrDetail(N, mm.ba);
+  if (dot(Ng, V) > 0.0) Ng = -Ng;
+  vec3 N = Ng;
+  // (WP-SSR2: the normal map's ripples, where the program wrote them; a bend that turns it from the eye refused)
+  if (uDetail > 0.0) N = ssrDetail(Ng, mm.ba);
+  if (dot(N, V) >= 0.0) N = Ng;
   // the ray: jittered by the roughness's lobe, a new sample each frame (the TAA's average is the glossy blur)
   vec2 xi = vec2(ssrHash(gl_FragCoord.xy + uFrame * vec2(17.0, 59.0)), ssrHash(gl_FragCoord.yx * 1.37 + uFrame * vec2(41.0, 7.0)));
   float a = rough * rough * JITTER;
   vec3 H = a > 1e-4 ? ssrGgx(N, a, xi) : N;
   vec3 R = reflect(V, H);
-  if (dot(R, N) <= 0.0) R = reflect(V, N);
-  vec3 O = P + N * BIAS;
+  // (never under the surface's own plane: the bent normal's mirror, else the depth's normal's)
+  if (dot(R, N) <= 0.0 || dot(R, Ng) <= 0.0) R = reflect(V, N);
+  if (dot(R, Ng) <= 0.0) R = reflect(V, Ng);
+  vec3 O = P + Ng * BIAS;
   float prevT = 0.0, hitT = -1.0;
   vec4 hs = vec4(0.0);
   // (WP-SSR2: the hierarchical march where the tier has it; the linear one the fallback)
@@ -511,8 +545,9 @@ void main() {
     * (1.0 - smoothstep(F_TOWARD, F_TOWARD + 0.3, R.z)) * (1.0 - F_EDGE * clamp(hs.w / thh, 0.0, 1.0))
     * (1.0 - smoothstep(FADE_FROM, uMaxRough, rough));
   float f0 = mix(F0_DIEL, 1.0, metal);
-  float fres = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);
-  float lift = 1.0 + WET_LIFT * uMatWx.x * smoothstep(UP_FROM, UP_TO, dot(N, uUp));
+  // (the depth's normal's Fresnel: a normal map's bend toward grazing does not make a dull surface a mirror)
+  float fres = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(Ng, -V), 0.0, 1.0), 5.0);
+  float lift = 1.0 + WET_LIFT * uMatWx.x * smoothstep(UP_FROM, UP_TO, dot(Ng, uUp));
   float w = min(MAX_W, conf * fres * INTENSITY * lift);
   // (specular occlusion: a crease, the underside of an eave does not mirror what the ray found there)
   if (uSO > 0.0) {
@@ -523,10 +558,18 @@ void main() {
     w *= mix(1.0, so, uSO);
   }
   vec3 col = textureLod(tColor, h, 0.0).rgb;
-  // (a metal's reflection in its own colour: the hue of what it was drawn with)
+  // (a metal's reflection in its own colour: the hue of what it was drawn with; none where it was drawn black, which
+  // has no hue to give: the reflection is not put out by it)
   vec3 base = textureLod(tColor, uv, 0.0).rgb;
   float bl = dot(base, vec3(0.2126, 0.7152, 0.0722));
-  col *= mix(vec3(1.0), clamp(base / max(bl, 1e-3), 0.0, 2.0), metal);
+  vec3 tint = bl > 1e-3 ? clamp(base / bl, 0.0, 2.0) : vec3(1.0);
+  col *= mix(vec3(1.0), tint, metal);
+  // (WP-SSR2, second pass: ssrHitOK: the found surface in front of the start's plane, by the depth's normal (a ray off
+  // a flat wall or a pane cannot meet that wall again nor what is behind it: the hierarchical march's false candidates
+  // on big flat walls), the weight and colour finite. Else a miss: the pixel keeps the probe's or the sky's reflection
+  // it was drawn with, never a black one)
+  float dh = ssrDepth(h);
+  if (dh >= 1.0 || !ssrHitOK(P, Ng, ssrView(h, dh), w, col) || !(w > 0.0)) { gl_FragColor = vec4(0.0); return; }
   col = clamp(col, vec3(0.0), vec3(6.0e4));
   gl_FragColor = vec4(col * w, w);
 }`;
@@ -542,7 +585,11 @@ uniform float uBilateral;
 varying vec2 vUv;
 float cz(vec2 uv, float d) { vec4 v = uProjInv * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return -v.z / v.w; }
 void main() {
-  if (uBilateral < 0.5) { gl_FragColor = texture2D(tSsr, vUv); return; }
+  if (uBilateral < 0.5) {
+    vec4 b = texture2D(tSsr, vUv);
+    gl_FragColor = any(isnan(b)) || any(isinf(b)) ? vec4(0.0) : clamp(b, vec4(0.0), vec4(6.0e4, 6.0e4, 6.0e4, 1.0));
+    return;
+  }
   float d = textureLod(tDepth, vUv, 0.0).r;
   if (d >= 1.0) { gl_FragColor = vec4(0.0); return; }
   float z = cz(vUv, d);
@@ -563,7 +610,9 @@ void main() {
       acc += texelFetch(tSsr, k, 0) * w;
       ws += w;
     }
-  gl_FragColor = acc / max(ws, 1e-6);
+  vec4 r = acc / max(ws, 1e-6);
+  // (WP-SSR2, second pass: what is not a finite number blends nothing: the frame as it was, never black)
+  gl_FragColor = any(isnan(r)) || any(isinf(r)) ? vec4(0.0) : clamp(r, vec4(0.0), vec4(6.0e4, 6.0e4, 6.0e4, 1.0));
 }`;
 
 /**
@@ -870,18 +919,22 @@ export class SSRPass extends Pass {
    * (WP-SSR2) The min-depth chain from the scene's depth: its first level from the depth, each further one from the one
    * below, a draw each into its level (three's setRenderTarget at a mip level, the viewport the level's). While a level
    * is drawn the texture's base and top level are the level below alone, so the one drawn into is not one it can
-   * sample (WebGL's feedback rule); after, the whole chain for the trace.
+   * sample (WebGL's feedback rule); after, the whole chain for the trace. → whether the chain's levels could be set
+   * (WP-SSR2, second pass: where not, the trace marches linearly this frame: an incomplete chain reads zeros)
    */
   buildHiZ(renderer, depth, camera) {
     const rt = this.hiz, n = this.hizLevels, B = this.hizMat.uniforms;
     const W = rt.width, H = rt.height;
     const gl = renderer.getContext?.();
     const range = (base, top) => {
-      const tex = gl && renderer.properties?.get(rt.texture)?.__webglTexture;
-      if (!tex) return;
+      // (no context: a renderer stand-in, nothing to set)
+      if (!gl) return true;
+      const tex = renderer.properties?.get(rt.texture)?.__webglTexture;
+      if (!tex) return false;
       renderer.state.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, base);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, top);
+      return true;
     };
     B.tDepth.value = depth;
     B.uProjInv.value.copy(camera.projectionMatrixInverse);
@@ -899,7 +952,7 @@ export class SSRPass extends Pass {
     }
     rt.viewport.set(0, 0, W, H);
     B.tPrev.value = null;
-    range(0, n - 1);
+    return range(0, n - 1);
   }
 
   render(renderer, writeBuffer, readBuffer) {
@@ -928,8 +981,8 @@ export class SSRPass extends Pass {
     try {
       renderer.autoClear = true;
       // (WP-SSR2: the chain first, where the tier marches through it)
-      if (this.cfg?.hiz && this.hizLevels > 0) this.buildHiZ(renderer, S.depthTexture, cam);
-      U.uHiZ.value.x = this.cfg?.hiz && this.hizLevels > 0 ? 1 : 0;
+      const chain = !!this.cfg?.hiz && this.hizLevels > 0 && this.buildHiZ(renderer, S.depthTexture, cam) !== false;
+      U.uHiZ.value.x = chain ? 1 : 0;
       renderer.setRenderTarget(this.target);
       renderer.autoClear = true;
       this.traceQuad.render(renderer);

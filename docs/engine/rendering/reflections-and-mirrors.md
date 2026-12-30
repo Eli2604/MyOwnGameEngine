@@ -142,6 +142,21 @@ the sky or the probe (render/ssr.js `SSRPass`, one pass of [the frame's chain](l
   copy (a planar reflection's or a probe's do not), and only with its depth (`uSsrB.x`, set for each draw). Each
   writes 'not traced' into the material output under it (render/velocity.js `ssrOwn`, `SSR_OWN`), so the pass does
   not also trace the opaque surface seen through it.
+- **What a hit must pass; a miss is never black** (WP-SSR2's second pass, 2026-12-30: the harbour on high showed its
+  voxel terminal nearly black, white streaks along its window rows): a found surface counts only where it stands in
+  front of the plane of the surface the ray left (render/ssr.js `ssrHitOK`, `SSR_GUARD_GLSL`: its normal from the
+  depth, by ssr.json `guard.plane` m + `guard.planeGrow` × the distance), so a ray off a flat wall, a roof or a pane
+  cannot meet that wall again or what is behind it (the hierarchical march's false candidates on big flat walls; a
+  pane's ray on the wall round it, or a placed window's on the room behind it), and only with a finite weight and
+  colour. Anything else is a miss, and a miss writes nothing to blend: the pixel keeps the probe's or the sky's
+  reflection it was drawn with (the trace, and the composite, which also drops a value that is not a number; the
+  window glass's and the sea's own trace already keep their own reflection on a miss, the plane guard not yet in it:
+  the sea's program text is pinned by test/pond.test.js). The Fresnel, the wet lift and the start's offset are the depth's
+  normal's: the normal map's detail bends the ray alone (a bend toward grazing made a dull wall a 92 % mirror), and a
+  ray it bends under the surface's plane is mirrored about the depth's normal. A metal drawn black gives its
+  reflection no hue (its tint once put the reflection out). Where the chain's levels cannot be set (its texture not
+  made yet) the trace marches linearly that frame rather than read an incomplete chain's zeros. The voxel walls keep
+  their own roughness (0.85 dry: not traced); only a voxel window's quad writes the glass's, inside its glass branch.
 - **The cost** (estimates until the bench and the laptop measure them): at 1080p on high, the linear trace ~0.5 M pixels
   × 32 steps + 4 halvings of a depth fetch each, ~0.8–1.5 ms on a mid discrete GPU, the composite ~0.2 ms; ultra (48
   steps, 60 m) ~1.2–2 ms. The hierarchical march (WP-SSR2): its chain ~0.1 ms (the first level a quarter of the frame's
@@ -165,6 +180,7 @@ ssrConfig(QUALITY_PRESETS.high.ssr, { taa: true }); // → the tier's numbers, o
 ssrMarch({ O, R, project, sceneZ, steps, refine, maxDist }); ssrWeight({ uv, t, maxDist, Rz, rough, ... }); // the shader's, on the CPU
 ssrHiZBuild({ depth, W, H }); ssrMarchHiZ({ O, R, project, near, hiz, sceneZ, maxDist, iters }); // WP-SSR2: the chain, the walk
 ssrDetail(N, [b, a]); ssrBlendWeight({ uv, t, maxDist, Rz });                // the detail's bend; a blended surface's confidence
+ssrHitOK({ P, Ng, Hp, w, col });                    // WP-SSR2 second pass: a found surface counts (in front of the start's plane, finite)
 ssrSkip(material);                                  // never traced (a screen, a mirror of its own)
 ssrOwn(material); ssrBlendPatch(shader);            // WP-SSR2: a blended surface tracing its own (its patch: ssrOverV / ssrOverW)
 ```
