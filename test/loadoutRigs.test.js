@@ -21,7 +21,7 @@ const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/rigTuningMoved.json'
 
 test('no code table of the loadout\'s numbers is left', () => {
   assert.doesNotMatch(src('ai/loadout.js'), /mag: \{ rounds: \d/, 'PRIMARY, SIDEARM: no magazine literal');
-  assert.doesNotMatch(src('ai/loadout.js'), /kg: \d+(\.\d+)?, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword/, 'no blade weight literal');
+  assert.doesNotMatch(src('ai/loadout.js'), /kg: (?!0,)\d+(\.\d+)?, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword/, 'no blade weight literal (the builder\'s kg: 0 is a placeholder fillPrimary fills from the rig)');
   assert.doesNotMatch(src('ai/soldier.js'), /size: \d+, mags: \d+/, 'ARMS: no literal');
   assert.doesNotMatch(src('sim/wounds.js'), /\{ dmg: [\d.]+, pen: /, 'WEAPONS: no literal');
   assert.doesNotMatch(src('sim/bulletFlight.js'), /secondary: \{ v: /, 'the secondary\'s round is its rig\'s');
