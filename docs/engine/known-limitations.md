@@ -162,7 +162,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   noise's edge. The nose leather's pebbled maps are the tiers' with the PBR maps on leather (render/noseLeather.js: the
   dogs', cats', big cats' and small animals'); the hoofed beasts', the fox's and the birds' noses and beaks keep their plain
   material. A parted creature's nose is the front-most plain part of its head (WP-ANIMALTOOLS): a figure whose nose is not
-  its own part shows its plain material.
+  its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
+  `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
+  a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
@@ -456,7 +458,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. An animal's
   close-ups (WP-ANIMALTOOLS: its head, body, front and hind paws) are framed at its bones by name: a creature, a vehicle or
   a plant has none, and a bird's or a snake's paws frame the bones it has of those names (none: nothing to frame). Both
-  paws' regions show every leg's rows (their names do not say front or hind by their start).
+  paws' regions show every leg's rows (their names do not say front or hind by their start). A close-up frames its region
+  from the bones' places when it is picked (WP-ANIMALFIX): a clip played after moves the head or paws out of the middle
+  (pick the region again), and the workbench's left pane over the stage is not allowed for (the region framed in the
+  middle of the whole canvas).
 - **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.

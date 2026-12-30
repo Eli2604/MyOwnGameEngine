@@ -3706,6 +3706,13 @@ export const CHECKS = {
         'In the Rig pick a **House cat**, a **Tiger**, a **Rabbit** and a **Mouse** and zoom on the nose: pebbled leather with a slight sheen (pink on the cat, rabbit and mouse; dark on the tiger), as the dog\'s; the eyes and tongue as before.',
         'Open `/human.html?head=dog`: on **controls** set the Hair colour to a red; the whole dog turns red. Open the **actions** tab (the close-up head as cloth): its coat is red too. Set the eye colour on **👁 eyes**: both show it.'],
       answer: 'Do the animals\' close-ups frame the head and paws well for a dog, a cat and a horse, and do the panes show the right parts? Do the hooves of the cattle, sheep, goats and boars look right close up? Does the cat\'s nose read as leather? Does the dog keep one colour on both its models?', state: 'waiting' },
+    { wp: 'WP-ANIMALFIX', title: 'An animal\'s close-up frames its head or paws, not the whole of it; the nose leather only up close', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat: **🔍 Close-up** shows 🐾 Head lit and the camera is close on the cat\'s head and muzzle (about a quarter of a metre off), not the whole cat.',
+        'Click **🐎 Body**, **🐾 Front paws**, **🐾 Hind paws** in turn: each frames its part (the hind paws from behind); the mouse wheel still zooms in a little. **Whole**: the camera back where it was.',
+        'Do the same with `/?mode=rig&pick=dog:shepherd&closeUp=head` (its head) and `/?mode=rig&pick=sp:horse&closeUp=forePaws` (its front hooves).',
+        'Pick a person and **😀 Face**: the camera nearer his face than before (his face fills the view, not his head and shoulders).',
+        'In a world with cats or dogs (a village), walk close: the nose pebbled leather; back off past about 30 m: a plain nose (it is a few pixels there).'],
+      answer: 'Do the cat\'s, the dog\'s and the horse\'s close-ups frame what they say, from the link and from the buttons? Is the person\'s face close-up now too close, or right?', state: 'waiting' },
   ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [

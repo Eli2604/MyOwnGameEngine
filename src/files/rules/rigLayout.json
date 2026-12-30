@@ -57,6 +57,9 @@
     ],
     "near": 0.2,
     "nearDefault": 0.05,
+    "orbitAbout": "WP-ANIMALFIX (FEAT-466, the lead's shot: a cat's Head close-up framed the whole cat): the stage's orbit holds the camera at least its minDistance (1 m) off its target, and a close-up nearer than that (a cat's head ~0.25 m, a dog's ~0.55 m, a person's face ~0.37 m) was pushed back to it. In a close-up the orbit's least distance is orbitIn × the close-up's distance (at most the stage's: the wheel still zooms in a little), its own back for Whole. urlWaitS: how long ?closeUp= waits for the workbench, and with &pick=dog:|sp: for its stand-in (s).",
+    "orbitIn": 0.5,
+    "urlWaitS": 60,
     "keys": {
       "kit:weapons": ["hands", "body"],
       "kit:shield": ["hands", "body"],

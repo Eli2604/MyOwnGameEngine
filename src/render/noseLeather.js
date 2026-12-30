@@ -12,15 +12,25 @@
  *                                the front-most plain part of its head (+z its rest frame) that is not an eye, a pupil, its
  *                                tongue or teeth, nor glowing (a cat's, a squirrel's eyes) → mesh or null
  *   noseLeather(F, species?)     its nose's material the leather (F.nose set) → the mesh, or null where it has none such
+ *   noseLeatherAt(rung)          whether the leather is drawn at that rung (the rules' nose.lodMax: close and near)
+ *   noseLeatherLod(F, rung)      the leather or the plain nose by the rung (see below)
  *
- * Its pebbled maps are the quality tier's (the PBR maps on the leather, as every library material's): far off they are
- * mip-mapped away, so it costs one material of its own (one draw for a merged creature) at every rung.
+ * WP-ANIMALFIX (FEAT-466, the user's rule "detail by distance"): its pebbled maps were drawn at every rung, one draw of its
+ * own a merged creature (crowds of small animals included). Now only at the rules' close rungs (fur.json nose.lodMax: the
+ * creatures' rungs, render/animals.js animalLod, 0 close, 1 near): its plain nose (F.noseFar: a twin of the nose in its
+ * old material, a child of it, invisible but while it is merged) is merged with the plain parts (no draw of its own) and
+ * shown past them. Merged (render/animals.js mergeCreature: F.noseMesh the leather's own draw): the leather's draw hidden
+ * and the twin's bone at its scale far off; up close the leather drawn and the twin's bone at nothing (its vertices one
+ * point, nothing drawn). Not merged: the nose's material swapped. Set by the animals' and the dogs' renderers each rung
+ * change; a stand-in in the Rig (rung 0) keeps the leather.
  */
 import * as THREE from 'three';
 import { mat } from './materials.js';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 export const NOSE_LEATHER = FUR_RULES.nose;
+/** WP-ANIMALFIX: whether the leather is drawn at a rung (0 close, 1 near, 2 far: render/animals.js animalLod). */
+export const noseLeatherAt = (rung = 0) => (rung ?? 0) <= (NOSE_LEATHER.lodMax ?? 1);
 
 /** A species' nose leather numbers: its own (nose.species) over the dog's (nose.scale, nose.rough). */
 export const noseRules = (species = null) => ({ scale: NOSE_LEATHER.scale, rough: NOSE_LEATHER.rough, ...(NOSE_LEATHER.species?.[species] ?? {}) });
@@ -64,7 +74,36 @@ export function noseLeather(F, species = null) {
   const nose = findNose(F);
   if (!nose?.material?.color) return null;
   const R = noseRules(species);
-  nose.material = mat('leather', { color: nose.material.color, rough: R.rough, scale: R.scale, rain: 0 });
+  const plain = nose.material;
+  const leather = mat('leather', { color: plain.color, rough: R.rough, scale: R.scale, rain: 0 });
+  nose.material = leather;
+  // (WP-ANIMALFIX: its plain twin, drawn past the close rungs: merged with the plain parts; invisible unless merged)
+  const far = new THREE.Mesh(nose.geometry, plain);
+  far.name = 'noseFar';
+  far.castShadow = nose.castShadow;
+  far.receiveShadow = nose.receiveShadow;
+  far.visible = false;
+  nose.add(far);
   F.nose = nose;
+  F.noseFar = far;
+  F.noseMats = { leather, plain };
+  F.noseOn = null;
   return nose;
+}
+
+/**
+ * WP-ANIMALFIX: the leather or the plain nose by the rung (noseLeatherAt). Merged: F.noseMesh (the leather's own draw)
+ * shown or hidden, the twin's bone (F.noseFar) at nothing or its scale; not merged: the nose's material. → whether the
+ * leather is drawn now.
+ */
+export function noseLeatherLod(F, rung = 0) {
+  if (!F?.nose || !F.noseMats) return false;
+  const on = noseLeatherAt(rung);
+  if (F.noseOn === on) return on;
+  F.noseOn = on;
+  if (F.noseMesh) {
+    F.noseMesh.visible = on;
+    F.noseFar?.scale.setScalar(on ? 0 : 1);
+  } else if (!F.merged?.length) F.nose.material = on ? F.noseMats.leather : F.noseMats.plain;
+  return on;
 }

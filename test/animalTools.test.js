@@ -133,8 +133,8 @@ test('814 the panel: a dog’s close-up row has its own regions; a person’s re
   // (the stage: an animal's region framed on its stand-in at its bones; ?closeUp= waits for it)
   const st = read('src/rig/stage.js');
   assert.match(st, /if \(R\.layout === 'animal'\) return frameCreatureCloseUp\(R\)/);
-  assert.match(st, /creatureCloseUpPoints\(named, R, ground\)/);
-  assert.match(st, /closeUpOpts\(R, S\.tall \?\? 1\)/);
+  // (WP-ANIMALFIX: the maths in rig/closeUp.js creatureCloseUpFrame: its points and its sizes × its shoulder height)
+  assert.match(st, /creatureCloseUpFrame\(named, R, \{ ground, front: front\.toArray\(\), size: S\.tall \?\? 1/);
   assert.match(st, /const beast = \/\^\(dog\|sp\):\/\.test/);
 });
 
