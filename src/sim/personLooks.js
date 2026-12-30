@@ -25,7 +25,8 @@ import { drawMakeup, pickInRegions } from './faceMakeup.js';
 import { normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { drawTeeth } from './teethVary.js';
 import { jewelModelOf, pickJewel } from './headJewellery.js';
-import { crowdHands } from './handShape.js';
+import { crowdHands, splitHands } from './handShape.js';
+import { handsOnly, withHands } from './body.js';
 import { sexBody } from './bodyDesign.js';
 import { setBodyHair, personGrowth } from './bodyHair.js';
 import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
@@ -188,9 +189,11 @@ export function personOf(seed, rules = RULES, o = {}) {
   body = setBodyHair(body, build.hair);
   // (FEAT-376: crooked, uneven and missing teeth, braces for the young, by his age; a stream of its own, sim/teethVary.js)
   drawTeeth(rng(variant * 2246822519 + 131071), age, face, rules.teeth);
-  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own)
-  const hands = crowdHands(rng(variant * 668265263 + 524287), sex);
-  if (hands) looks.hands = hands;
+  // (FEAT-378: the hands by chance, src/files/rules/hands.json crowd: their type, nails and polish (their fat the body's); a stream of their own.
+  // WP-HANDSPLIT: the type (the fingers' anatomy) with the body (build.hands, body.hands), the nails and polish with the looks)
+  const hands = splitHands(crowdHands(rng(variant * 668265263 + 524287), sex));
+  if (hands.looks) looks.hands = hands.looks;
+  if (hands.body) (build.hands = hands.body), (body = withHands(body, hands.body));
   // (WP-PERSON2: moles and old scars on his face, each a stream of its own, after the rest)
   skinMarks(rng(variant * 3266489917 + 1048573), sex, age, face, M);
   // (WP-PERSON2: the scalp's stubble, shaved or cut close by his hair style; a stream of its own)
@@ -210,9 +213,10 @@ const nearest = (v, list) => (list?.length ? list.reduce((a, b) => (Math.abs(b -
 export function classBody(sex, build) {
   const C = SCULPT.person.classes ?? {};
   const s = { fatness: nearest(build.fatness, C.fatness), muscle: nearest(build.muscle, C.muscle), height: nearest(build.height ?? 1, C.height), neck: nearest(build.neck ?? 1, C.neck) };
-  const key = [sex, s.fatness, s.muscle, s.height, s.neck, build.hair ?? ''].join('|');
+  // (WP-HANDSPLIT: his hands' anatomy, build.hands, on it: a few types, hands.json crowd)
+  const key = [sex, s.fatness, s.muscle, s.height, s.neck, build.hair ?? '', build.hands ? JSON.stringify(build.hands) : ''].join('|');
   let B = CLASS_BODIES.get(key);
-  if (!B) CLASS_BODIES.set(key, (B = setBodyHair(sexBody(sex === 'woman' ? 'female' : 'male', s), build.hair ?? null)));
+  if (!B) CLASS_BODIES.set(key, (B = withHands(setBodyHair(sexBody(sex === 'woman' ? 'female' : 'male', s), build.hair ?? null), build.hands)));
   return B;
 }
 /**
@@ -266,7 +270,7 @@ export function looksSex(L, rules = RULES) {
   return undefined;
 }
 /** The sex a body of his own settles (sim/bodyDesign.js: the woman's preset a woman), or undefined (none). */
-export const bodySex = (B) => (B && typeof B === 'object' ? (B.preset === 'woman' ? 'woman' : 'man') : undefined);
+export const bodySex = (B) => (B && typeof B === 'object' && !handsOnly(B) ? (B.preset === 'woman' ? 'woman' : 'man') : undefined);
 const PEOPLE = new Map();
 /**
  * The person his looks take (personOf; looks.person a number: that variant; his seed, else his name), the sex his looks settle

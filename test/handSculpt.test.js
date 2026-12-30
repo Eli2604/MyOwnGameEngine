@@ -66,21 +66,24 @@ test('the hands\' file: kept in range, only what differs; a finger by its role (
   assert.deepEqual(HS.normalizeHands(JSON.parse(JSON.stringify(h))), h, 'saved and loaded: the same');
 });
 
-test('saved in the agent file with his looks; a crowd\'s hands by chance (few meshes: the rules\' types)', () => {
+test('saved in the agent file (WP-HANDSPLIT: the anatomy with his body, the styling with his looks); a crowd\'s hands by chance (few meshes: the rules\' types)', () => {
   const hands = { fingers: { all: { len: 1.1 } }, nails: { len: 0.004, shape: 'square' }, polish: { colour: '#7a0f2e', gloss: 0.6 }, fat: 0.2 };
   const a = normalizeAgent({ name: 'H', kind: 'human', looks: { hands } });
-  assert.deepEqual(a.looks.hands, HS.normalizeHands(hands));
+  assert.deepEqual(a.looks.hands, HS.looksHands(hands));
+  assert.deepEqual(a.body.hands, HS.bodyHands(hands));
+  assert.deepEqual(HS.mergeHands(a.body.hands, a.looks.hands), HS.normalizeHands(hands), 'drawn as they were');
   const b = normalizeAgent(JSON.parse(JSON.stringify(a)));
   assert.deepEqual(b.looks.hands, a.looks.hands, 'loaded as saved');
+  assert.deepEqual(b.body, a.body, 'loaded as saved');
   assert.equal(normalizeAgent({ name: 'H', kind: 'human', looks: { hands: { fingers: {} } } }).looks.hands, undefined, 'the sculpt\'s: none kept');
   const keys = new Set();
   let polished = 0, women = 0;
   for (let s = 0; s < 400; s++) {
     const P = personOf(s);
-    const h = P.looks.hands ?? null;
+    const h = HS.mergeHands(P.body?.hands, P.looks.hands);
     keys.add(HS.shapeKey(h));
     if (P.sex === 'woman') (women++, (polished += h?.polish ? 1 : 0));
-    assert.deepEqual(personOf(s).looks.hands ?? null, h, 'the same seed the same hands');
+    assert.deepEqual(HS.mergeHands(personOf(s).body?.hands, personOf(s).looks.hands), h, 'the same seed the same hands');
   }
   assert.ok(keys.size > 1 && keys.size <= HS.HAND_RULES.cache.budget / 2, `${keys.size} hand meshes in a crowd`);
   assert.ok(polished > 0 && polished < women, `${polished} of ${women} women polished`);

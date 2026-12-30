@@ -6,7 +6,7 @@ import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
 import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
-import { normalizeHands } from '../sim/handShape.js';
+import { splitHands } from '../sim/handShape.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
@@ -146,6 +146,7 @@ export function normalizeAgent(a = {}) {
   o.kind = KINDS.includes(o.kind) ? o.kind : 'human';
   // (how he is sculpted, ai/archetypes.js SCULPTS: his own; null, his role's or his archetype's)
   o.sculpt = o.kind === 'human' && SCULPTS[a.sculpt] ? a.sculpt : null;
+  let oldHands = null; // (WP-HANDSPLIT: an old save's hands' anatomy, from its looks to its body)
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
   if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, markings: 'none', tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
   else o.dog = null;
@@ -186,10 +187,12 @@ export function normalizeAgent(a = {}) {
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
-    // (his hands sculpted, FEAT-378 sim/handShape.js: fingers, nails, polish, fat; only what differs from the sculpt's)
+    // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
+    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
     if (o.looks.hands !== undefined) {
-      const hd = normalizeHands(o.looks.hands);
-      if (hd) o.looks.hands = hd;
+      const hd = splitHands(o.looks.hands);
+      if (hd.body) oldHands = hd.body;
+      if (hd.looks) o.looks.hands = hd.looks;
       else delete o.looks.hands;
     }
   }
@@ -205,7 +208,7 @@ export function normalizeAgent(a = {}) {
   if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
-  o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
+  o.body = o.kind === 'human' ? normalizeBody(oldHands && !a.body?.hands ? { ...(a.body ?? {}), hands: oldHands } : a.body) : null;
   // (a human's companion animal at his heel: a breed 'dog:shepherd', a species 'sp:cat' or an agent of the
   // library 'agent:Rex'; on his left or right; none: no key. The Rig shows it with him: rig/standIn.js heelStep)
   const comp = o.kind === 'human' ? normalizeCompanion(a.companion) : null;

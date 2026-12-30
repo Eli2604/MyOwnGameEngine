@@ -5,6 +5,7 @@ import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountBodySection } from './bodyPanel.js';
+import { normalizeBody } from '../sim/body.js';
 import { mountHandsSection } from './handsPanel.js';
 import { mk } from '../ui/dom.js';
 import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechFor, setPlayerVoice } from '../audio/voice.js';
@@ -56,6 +57,7 @@ export function mountAgentPanel(el, o) {
   let A = normalizeAgent({ name: 'Soldier' });
   let bound = null; // (the man it is on: only his changes are saved to it)
   let bodyUI = null;
+  let handsBodyUI = null; // (WP-HANDSPLIT: the Body pane's hands, his body.hands)
   let kitUIs = []; // (the kit sections: rig/agentKitPanel.js; gear in Gear & loadout, skin and limbs in Looks)
   let pending = null;
   /** The library's copy of the agent edited here as last read or written (reload: an edit made elsewhere told apart). */
@@ -403,6 +405,17 @@ export function mountAgentPanel(el, o) {
       to.append(hb);
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
       groomButton(to);
+      // (FEAT-378 WP-HANDSPLIT: his nails and their polish, his looks.hands, rig/handsPanel.js; the fingers and fat in Body)
+      mountHandsSection(to, {
+        part: 'looks',
+        get: () => A.looks?.hands ?? null,
+        set: (h) => {
+          A.looks = { ...A.looks, hands: h ?? undefined };
+          if (!h) delete A.looks.hands;
+          show();
+          ch();
+        },
+      });
       if (split) mountKit(to, 'looks');
     } else if (A.kind === 'dog' || A.kind === 'animal') {
       // (a dog is an animal: one list of breeds, the dog breeds and the animals' species)
@@ -457,7 +470,7 @@ export function mountAgentPanel(el, o) {
   }
   function drawBody(to) {
     if (split) to.replaceChildren();
-    bodyUI = null;
+    bodyUI = handsBodyUI = null;
     if (A.kind !== 'human') return;
     head(to, "Body (his skeleton: his height is his bones')");
     bodyUI = mountBodySection(to, {
@@ -466,13 +479,18 @@ export function mountAgentPanel(el, o) {
       // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
       sculpt: o.openSculpt ? () => o.openSculpt() : null,
     });
-    // (FEAT-378: his hands sculpted, rig/handsPanel.js: kept in his looks)
-    mountHandsSection(to, {
-      get: () => A.looks?.hands ?? null,
+    // (FEAT-378: his hands sculpted, rig/handsPanel.js. WP-HANDSPLIT: their anatomy, the fingers and the fat, kept with his body
+    // (body.hands: it follows his build); the nails and polish in Looks)
+    const bodyNow = () => (o.selected?.() ? o.body?.() ?? null : A.body);
+    handsBodyUI = mountHandsSection(to, {
+      part: 'body',
+      get: () => bodyNow()?.hands ?? null,
       set: (h) => {
-        A.looks = { ...A.looks, hands: h ?? undefined };
-        if (!h) delete A.looks.hands;
-        show();
+        const B = normalizeBody({ ...(bodyNow() ?? A.body ?? {}), hands: h ?? undefined });
+        A.body = B;
+        o.setBody?.(B);
+        // (the skeleton's section keeps the body's other parts: told of the hands)
+        bodyUI?.refresh?.();
         touch();
       },
     });
@@ -531,7 +549,7 @@ export function mountAgentPanel(el, o) {
   return {
     refresh: draw,
     refreshSummary: () => {},
-    refreshBody: () => bodyUI?.refresh(),
+    refreshBody: () => (bodyUI?.refresh(), handsBodyUI?.refresh()),
     /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
     refreshKit: () => kitUIs.forEach((u) => u.refresh()),
     agent: () => A,

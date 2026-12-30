@@ -814,7 +814,8 @@ History: [PLAN3 phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-mu
 
 ## Hands sculpted
 
-His hands' own shape and nails (FEAT-378, WP-HANDSCULPT), kept in his looks as `looks.hands` (saved in the agent file;
+His hands' own shape and nails (FEAT-378, WP-HANDSCULPT), saved in the agent file: their anatomy with his body
+(`body.hands`), their styling in his looks (`looks.hands`; [body against looks](#body-against-looks), WP-HANDSPLIT;
 sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid over the baked bare hands (sculpt.js
 `handsBare`, baked by WP-RIGFAST) after the bake: sculpt.js is not touched, nothing is re-sculpted.
 
@@ -863,19 +864,49 @@ the figure wears the sculpt's hands meanwhile), else on the page's thread (node,
 the geometry over the sculpt's buffers). A crowd's hands by chance (sim/personLooks.js `personOf`, `crowdHands`: hands.json `crowd`): one of
 four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
 
-**Where**: the Rig's Agent tab, Body pane, the Hands section under the skeleton (rig/handsPanel.js: a finger on both
-hands or one, its length and thickness; the nails' length and shape; the polish on all nails, a hand or the finger
-picked; the fat or the body's). faces.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
+**Where**: the Rig's Agent tab (rig/handsPanel.js): the Body pane's Hands section under the skeleton, his anatomy (a
+finger on both hands or one, its length and thickness; the fat or the body's); the Looks pane's Hands section, his
+styling (the nails' length and shape; the polish on all nails, a hand or the finger picked). faces.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
 `faceLab.handLooks({ … })` live.
 
 **WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
-knuckles as a height on the surface's own normal, render/tslSkin.js `bumpNormal` with `surfaceNormalView`). Not yet:
-the gloves (the soldier's) take none of it; the hands' shape is made on the main thread.
+knuckles as a height on the surface's own normal, render/tslSkin.js `bumpNormal` with `surfaceNormalView`). The gloves
+are the same shaped mesh on either backend; the nails, polish and relief are the bare skin's alone (none drawn on a glove).
+
+### Body against looks
+
+The user (2026-12-30): "keep difference between body variations and look variations" (WP-HANDSPLIT):
+
+- **Body variations** (anatomy; `body.hands = { fingers, fat }`, sim/body.js `normalizeBody` keeps it with his
+  proportions, layers and sculpt, so it follows his build): the fingers' length and thickness, the hand's own fat (none:
+  his body's fat, `layers.fat.total`, as before), and so the knuckles', bones', tendons' and veins' relief worked from
+  that fat and his age. Edited in the Body pane; kept through a preset or design picked (`presetBody`, `designBody`,
+  `sexBody` keep it).
+- **Look variations** (styling; `looks.hands = { nails, polish }`): the nails' length and shape, the polish's colour
+  and gloss. Edited in the Looks pane.
+- **Drawn merged** (operator/handSculpt.js `handState`, sim/handShape.js `mergeHands`): the anatomy his looks'
+  own where they have any (an old save not loaded through `normalizeAgent`, faces.html's `faceLab.handLooks`), else
+  his body's, else the person his looks take (`personOfLooks`: its `build.hands`; a man with no body of his own, as
+  the Rig draws him, or a body of his own without hands); the styling his looks'. A man's own polish no longer takes his
+  person's finger type away (it did while both lived in the looks). A body that says nothing but his hands (`handsOnly`: a man with no body of
+  his own whose fingers were set) counts as none: he wears his person's class body (or his sculpt's) with those hands
+  (`ownBody`, `withHands`: render/enemies.js, render/people.js, models/squad.js, rig/stage.js `looksOn`).
+- **Old saves**: `normalizeAgent` moves the anatomy of an old `looks.hands` into `body.hands` (`splitHands`;
+  a body's own hands win), so it draws the same.
+- **Crowds** (sim/personLooks.js `personOf`): the hands' type (the fingers) drawn from the same stream as before, kept
+  with the person's body (`build.hands`, on its class body: `classBody`), the nails and polish with the looks.
+- **By the rung** (hands.json `lod`, `handLod`): close up (rungs 0 close and 1 near) his own design (the shaped mesh
+  and bones: the fingers, long nails, the fat) and the relief through the skin; farther (2 figure, 3 crowd) the shared
+  sculpt's hands and no relief (uHd off), so no ~130 ms design is made for a figure nobody sees closely. The polish (a
+  uniform) is kept at every rung.
+- **Gloves** are gear on the hand: they take his anatomy as the bare hands do (`glovedHands`, shaped by the same
+  design: the fingers' length and thickness, the hand's fat), the long nails only as room under the fingertips; the
+  nails and polish are hidden (the glove is no skin: `nailSurf`, `handSkin` run on the skin's region only).
 
 **Files:** `src/sim/handShape.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,
 `src/render/tslHand.js`, `src/rig/handsPanel.js`, `src/files/rules/hands.json`, `src/files/rules/skinRelief.json`
 
-**Tests:** test/handSculpt.test.js
+**Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js
 
 ## What a design does in the simulation
 
