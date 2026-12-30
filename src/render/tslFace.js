@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   Fn, Loop, Break, float, vec2, vec3, vec4, uniformArray, property, attribute, varying, reference, If, positionView, positionViewDirection,
-  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, exp2, atan, select, step, fwidth, length, cross, refract, dFdx, dFdy, mod, normalLocal,
 } from 'three/tsl';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
@@ -15,6 +15,7 @@ import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
 import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
 import { MOUTH_IN, ICT_LIP_GLSL } from '../operator/garment.js';
+import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
@@ -129,6 +130,37 @@ export const headL = (p) => {
   const q = p.sub(vec3(...HF.o));
   return vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
 };
+/**
+ * (WP-MOUTHGPU, FEAT-332) The light in the mouth on the WebGPU path: the inside's normals (its walls, gums, tongue: id 21; the
+ * teeth: 22) on a head (aG.x 2.5..3.5) turned towards the head's forward by face.json mouthLight.forward, as faceRig.js
+ * FACE_VERT does on WebGL (mouthNormal: in the head's frame, mixed with +z, unit, back to the figure's), so the light that
+ * comes in at the lips reaches it. Without it (the figure's vertex shader is not ported) the inside drew black on WebGPU at
+ * an open jaw, as it did on WebGL before FEAT-286. On the bind normal before three's skinning turns it (normalLocal), as the
+ * GLSL's objectNormal: the base normal every slot reads (tslLook.js surfaceNormalView) carries it. No uniform: the frame and
+ * the weight are literals.
+ */
+export const mouthNormalTilt = Fn(() => {
+  const id = attribute('aId', 'float'), g = attribute('aG', 'vec2');
+  const on = g.x.greaterThan(2.5).and(g.x.lessThan(3.5)).and(abs(id.sub(FID.mouth)).lessThan(0.5).or(abs(id.sub(FID.teeth)).lessThan(0.5)));
+  const HX = vec3(...HF.x), HY = vec3(...HF.y), HZ = vec3(...HF.z), n = normalLocal;
+  const t = normalize(mix(vec3(dot(n, HX), dot(n, HY), dot(n, HZ)), vec3(0, 0, 1), MOUTH_LIGHT.forward));
+  normalLocal.assign(select(on, HX.mul(t.x).add(HY.mul(t.y)).add(HZ.mul(t.z)), n));
+}, 'void');
+/**
+ * The figure's node material n with the mouth's light (mouthNormalTilt) put in its vertex stage before skinning (three's
+ * NodeMaterial.setupPosition skins first, then positionNode: the tilt must come before it). On a geometry with aId, aG and
+ * normals only (the figure's). → n.
+ */
+export function withMouthLight(n) {
+  const setup = n.setupPosition;
+  n.setupPosition = function (builder) {
+    const G = builder.geometry;
+    if (G?.hasAttribute?.('aId') && G.hasAttribute('aG') && G.hasAttribute('normal')) mouthNormalTilt();
+    return setup.call(this, builder);
+  };
+  n.userData.mouthLight = MOUTH_LIGHT.forward;
+  return n;
+}
 /** The dark-skin scale of blushing (garment.js bdk; face.json blush.dark; blushMul's k). */
 const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lum[1], lumOf(t)));
 /** blushing's neck and throat (garment.js skinSurf, face.json blush.neck), its weight at head-local hn. */

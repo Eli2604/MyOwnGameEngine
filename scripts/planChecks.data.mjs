@@ -76,6 +76,9 @@ export const CHECKS = {
       answer: 'Does each close-up show its own agent (looks and kit) at the framing it says, and do coats and shore show the wolves and the sand-meets-rock edge? If a wolf has wandered out of the coats shot, where was it?', state: 'waiting' },
   ],
   'FEAT-332': [
+    { wp: 'WP-MOUTHGPU', title: 'The inside of the open mouth on WebGPU: dark red, not black, as on WebGL', link: '/faces.html?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu',
+      steps: ['In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).', 'The jaw open: behind the teeth the mouth\'s walls, gums and tongue a dark red-pink, darker towards the back, the gaps of the missing teeth showing it; the teeth as before.'],
+      answer: 'Does the inside of the mouth look the same on WebGPU as on WebGL (if not: lighter, darker, which part)?', state: 'waiting' },
     { wp: 'WP-WGPU3E', title: 'The sailor\'s shirt and waistcoat on WebGPU: the weave, the seams, the relief, as on WebGL', link: '/faces.html?n=1&dist=1&stagegpu=webgpu',
       steps: ['In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).', 'The shirt and the waistcoat close: the cloth\'s weave and its fine relief catching the light, the seams turned in with their stitches, the soft wrinkles; the waistcoat\'s fitted cloth not flat or plastic; nothing flickering in streaks as he moves.', 'The console: no `skipped` (uniform buffers) message, no TSL warning.'],
       answer: 'Does the cloth look the same on WebGPU as on WebGL (if not: which garment, and what is flatter or different)?', state: 'waiting',
