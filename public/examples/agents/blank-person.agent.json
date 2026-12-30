@@ -1,0 +1,157 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Blank person",
+ "agents": [
+  {
+   "name": "Blank person",
+   "kind": "human",
+   "notes": "The blank whole person every person is built from (WP-BLANKBODY): his body, neck, head, hands and feet with the body's and the face's defaults, in a plain undyed base layer and barefoot; no kit, outfit, weapon, holster, sheath or helmet (his kit starts from nothing: base person). The pirate, the soldier, the villager… are each this person with their own clothes, gear and looks; a new person in the editors starts as him.",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "recruit",
+   "rank": "",
+   "kit": {
+    "base": "person"
+   },
+   "skills": [
+    "swim",
+    "jump"
+   ],
+   "looks": {
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#3a2a1c",
+    "beard": "stubble",
+    "age": 0.3,
+    "tattoos": false,
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "n": "Base layer trousers",
+       "col": "#cdc6b6",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "tshirt",
+       "n": "Base layer shirt",
+       "col": "#d9d3c5",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "body": null,
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

@@ -1668,7 +1668,8 @@ export function mountRig(root, opts = {}) {
     input.setAttribute('aria-label', F.label);
     input.addEventListener(F.options || F.bool ? 'change' : 'input', () => {
       const v = F.bool ? input.checked : F.options ? input.value : +input.value;
-      for (const t of gearTargets()) wearKit(t, { ...currentKit(t), [key]: v });
+      // (what it starts from: his kit made again from it, the blank person's or the soldier's, FEAT-274 WP-BLANKBODY)
+      for (const t of gearTargets()) wearKit(t, key === 'base' ? { base: v } : { ...currentKit(t), [key]: v });
       onChange();
     });
     loCtl[key] = input;
@@ -1712,7 +1713,7 @@ export function mountRig(root, opts = {}) {
       const c = loCtl[k];
       if (!c || document.activeElement === c) continue;
       if (F.bool) c.checked = !!kit[k];
-      else c.value = kit[k];
+      else c.value = kit[k] ?? (F.options ? F.options[0] : 0); // (no base named: the soldier's)
       if (loCtl[k + 'O']) loCtl[k + 'O'].textContent = String(kit[k]);
     }
     $('loFit').value = fit;

@@ -11,7 +11,9 @@ Back to [the editor's documentation index](../editor-and-tools.md).
 
 The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File section:
 
-- **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from.
+- **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from. A human starts from
+  the blank person (Blank: body, head, hands and feet, a plain base layer, no kit; WP-BLANKBODY,
+  [the blank person](../people/clothes-and-kit.md#the-blank-person-wp-blankbody)).
 - **Open…**: the agent library by kind, searchable; after it the other rig objects (a squad, the dragon, the phoenix, a
   car, a jet, a boat, the helicopter…), every dog breed, species and stand-in vehicle, and the rigged objects of
   📦 Objects (editor/libraryFileMenu.js `rigOthers`, `openRig`).

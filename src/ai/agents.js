@@ -16,6 +16,7 @@ import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -253,6 +254,19 @@ export const AGENT_EXAMPLE_FILES = await readExampleItems('agents');
 export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
   .map((e) => (e.file?.agents ?? []).find((a) => a?.name === e.title))
   .filter(Boolean);
+/**
+ * The blank person (FEAT-274 WP-BLANKBODY, the user's answer 359): one whole person every person is built from, his body,
+ * neck, head, hands and feet with the body's and the face's defaults, no kit (his kit's base 'person': ai/loadout.js
+ * KIT_BASES), no outfit, weapon, holster, sheath or helmet. The library agent src/files/rules/blankPerson.json names
+ * (public/examples/agents/blank-person.agent.json); the editors' new person is a copy of him (newAgent, templatesFor's
+ * blank). null if his file is missing.
+ */
+const BLANK_ENTRY = AGENT_EXAMPLE_FILES.find((e) => e.id === BLANK.agent) ?? null;
+export const BLANK_PERSON = BLANK_ENTRY ? ((BLANK_ENTRY.file?.agents ?? []).find((a) => a?.name === BLANK_ENTRY.title) ?? BLANK_ENTRY.file?.agents?.[0] ?? null) : null;
+/** A copy of the blank person (normalized; a fresh object), with the fields given over him. */
+export function blankPerson(over = {}) {
+  return normalizeAgent({ ...JSON.parse(JSON.stringify(BLANK_PERSON ?? { kind: 'human', kit: { base: 'person' } })), ...over });
+}
 
 const KEY = 'fireSim.agents';
 export function loadLibrary(storage = globalThis.localStorage) {
@@ -433,17 +447,19 @@ export function saveAsPreset(a, storage = globalThis.localStorage) {
     return null;
   }
 }
-/** What a new agent can start from: blank, the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
+/** What a new agent can start from: blank (a human: the blank person), the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
 export function templatesFor(lib, kind, mine = loadUserPresets()) {
   // (a dog is an animal: the animal templates hold the dog breeds too)
   const same = (a) => a.kind === kind || (kind === 'animal' && a.kind === 'dog');
-  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+  // (the blank: a human the blank person, WP-BLANKBODY; offered as the blank only, not again as a preset)
+  return [['', 'Blank'], ...AGENT_PRESETS.filter((a) => same(a) && a !== BLANK_PERSON).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
 }
 /** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
 export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, mine = loadUserPresets()) {
   const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('u:') ? mine.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
   const keep = src && (src.kind === kind || (kind === 'animal' && src.kind === 'dog'));
-  const base = keep ? JSON.parse(JSON.stringify(src)) : { kind };
+  // (a blank human: the blank person, not the soldier DEFAULT, WP-BLANKBODY)
+  const base = keep ? JSON.parse(JSON.stringify(src)) : kind === 'human' && BLANK_PERSON ? JSON.parse(JSON.stringify(BLANK_PERSON)) : { kind };
   const made = base.kind ?? kind;
   const a = normalizeAgent({ ...base, kind: made, name: uniqueName(lib, name || src?.name || KIND_LABELS[made].replace(/ \(.*/, '')) });
   lib.push(a);
