@@ -21,9 +21,12 @@
  *                                          carry.js) when he holds one, else the prop's fixed tip
  *   attachSource(fig, attach)              where it is read from: 'object' (the 📦 object's tip), 'fixed' (a
  *                                          prop's tip of the rules), 'bone', or null
- *   heldOn(fig, bone)                      the 📦 object he holds on that hand (its holder), or null
- *   heldTip(holder)                        its tip in the holder's frame ({ at: Vector3, from: 'file' |
- *                                          'bounds' }, kept per model), or null
+ *   heldOn(fig, bone)                      the 📦 object he holds on that hand (its holder), or null; the one
+ *                                          he carries first, else an object of the Rig's bench his hands hold
+ *                                          now (fig.benchHeld, rig/benchPropsStage.js: WP-BENCHTIP)
+ *   heldTip(holder, bone)                  its tip in the holder's frame ({ at: Vector3, from: 'file' |
+ *                                          'bounds' }, kept per model and grip), or null; a bench object's
+ *                                          bounds read from that hand's grip point
  *
  * WP-LIGHTPAINT2: the same effects on the men in Play and in a film's world scene: rig/vfxWorld.js (StageEffect,
  * stepEffect and VfxLibraryReader shared from here).
@@ -43,11 +46,19 @@ function boneOf(fig, name) {
   return fig?.bones?.[name] ?? fig?.group?.getObjectByName?.(name) ?? fig?.getObjectByName?.(name) ?? null;
 }
 
-/** The 📦 object he holds on that hand (its holder on him, its model loaded: objects/carry.js), or null. */
+/**
+ * The 📦 object he holds on that hand (its holder on him, its model loaded: objects/carry.js), or null. None carried:
+ * an object of the Rig's bench his hands hold now (WP-BENCHTIP: fig.benchHeld, rig/benchPropsStage.js; drawn, its
+ * model loaded, held by that hand or both).
+ */
 export function heldOn(fig, bone) {
   for (const h of fig?.carried ?? []) {
     const p = h.userData?.carry;
     if (h.parent && p && (p.at ?? 'handR') === bone && h.children.length) return h;
+  }
+  for (const g of fig?.benchHeld ?? []) {
+    const B = g.userData?.benchHeld;
+    if (g.parent && g.visible !== false && B?.model?.parent === g && B.bones.includes(bone)) return g;
   }
   return null;
 }
@@ -57,12 +68,17 @@ const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _bb = new THREE.Box3()
  * The tip of the 📦 object a holder holds, in the holder's frame: from its file (a node named tip, lens, flame,
  * muzzle…, or a node's extras tip: [x, y, z]), else from its bounds (the far end of its longest axis from his grip).
  * Kept on the holder per model (the object changed: read again). → { at: Vector3, from } or null.
+ * A bench object (WP-BENCHTIP: its group's userData.benchHeld): its model, and his grip the grip point of that hand
+ * (bone) in its frame, not the holder's origin (kept per grip too: the grip points moved, read again).
  */
-export function heldTip(holder) {
-  const model = holder?.children?.[0];
+export function heldTip(holder, bone = null) {
+  const B = holder?.userData?.benchHeld;
+  const model = B ? B.model : holder?.children?.[0];
   if (!model) return null;
+  const grip = (B && (B.grip?.[bone] ?? B.grip?.handR)) || [0, 0, 0];
+  const key = B ? `${model.uuid}|${grip.join(',')}` : model.uuid;
   const C = holder.userData.vfxTip;
-  if (C && C.key === model.uuid) return C.tip;
+  if (C && C.key === key) return C.tip;
   holder.updateWorldMatrix(true, true);
   const inv = _m.copy(holder.matrixWorld).invert();
   let tip = null;
@@ -81,10 +97,10 @@ export function heldTip(holder) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       box.union(_bb.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
     });
-    const at = box.isEmpty() ? null : tipFromBounds(box.min.toArray(), box.max.toArray(), [0, 0, 0]);
+    const at = box.isEmpty() ? null : tipFromBounds(box.min.toArray(), box.max.toArray(), grip);
     if (at) tip = { at: new THREE.Vector3(at[0], at[1], at[2]), from: 'bounds' };
   }
-  holder.userData.vfxTip = { key: model.uuid, tip };
+  holder.userData.vfxTip = { key, tip };
   return tip;
 }
 
@@ -94,7 +110,7 @@ export function attachSource(fig, attach) {
   if (!L || !boneOf(fig, L.bone)) return null;
   if (!L.prop) return 'bone';
   const h = heldOn(fig, L.bone);
-  return h && heldTip(h) ? 'object' : 'fixed';
+  return h && heldTip(h, L.bone) ? 'object' : 'fixed';
 }
 
 /** The attachment (an effect's attach) in the world, or null (no such bone, no attachment). */
@@ -106,7 +122,7 @@ export function attachWorld(fig, attach, out = new THREE.Vector3()) {
   b.updateWorldMatrix(true, false);
   // (WP-LIGHTPAINT2: a held prop's tip from the 📦 object in that hand, its offset still in the bone's frame)
   const h = L.prop ? heldOn(fig, L.bone) : null;
-  const T = h ? heldTip(h) : null;
+  const T = h ? heldTip(h, L.bone) : null;
   if (T) {
     h.updateWorldMatrix(true, false);
     _v.copy(T.at).applyMatrix4(h.matrixWorld).applyMatrix4(_m.copy(b.matrixWorld).invert());

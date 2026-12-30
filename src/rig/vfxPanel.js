@@ -166,10 +166,10 @@ export class VfxPanel {
       A.offset.forEach((v, i) => off.append(el('input', { type: 'number', step: 0.01, min: -2, max: 2, value: v, style: 'width:4.5em', title: 'xyz'[i], onchange: (e) => { const o = [...A.offset]; o[i] = +e.target.value; this.setAttach({ offset: o }); } })));
       P.append(off);
       if (A.prop) {
-        // (where its tip is read from on the selected man: the 📦 object in that hand, or the fixed tip)
+        // (where its tip is read from on the selected man: the 📦 object in that hand, carried or the bench's (WP-BENCHTIP), or the fixed tip)
         const fig = this.man()?.fig ?? null;
         const src = fig ? attachSource(fig, A) : null;
-        P.append(el('p', { class: 'muted small', 'data-id': 'vfxTipFrom' }, src === 'object' ? 'Its tip: the 📦 object in his hand (its file\'s tip, or the far end of its bounds).' : `Its tip: a fixed point in the hand's frame (no 📦 object in his ${A.bone === 'handL' ? 'left' : 'right'} hand: give him one in Gear & loadout › Props from 📦 Objects).`));
+        P.append(el('p', { class: 'muted small', 'data-id': 'vfxTipFrom' }, src === 'object' ? 'Its tip: the 📦 object in his hand, carried or held from the bench (its file\'s tip, or the far end of its bounds).' : `Its tip: a fixed point in the hand's frame (no 📦 object in his ${A.bone === 'handL' ? 'left' : 'right'} hand: give him one in Gear & loadout › Props from 📦 Objects, or let him grab an object of the bench).`));
       }
       this.renderWorld(P, D);
     }

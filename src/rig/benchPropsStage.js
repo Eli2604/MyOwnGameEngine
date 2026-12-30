@@ -21,6 +21,11 @@
  *   S.letGo()                                      the gizmo let go of it
  *   S.now(id)                                      → { at, rot } where it is drawn now (the item's frame)
  *   S.dispose()
+ *
+ * WP-BENCHTIP (FEAT-365): what his hands hold now is put on his figure each step (fig.benchHeld: the objects' groups,
+ * each group's userData.benchHeld { bones, grip, model }) so the VFX read a held prop's tip from a bench object as
+ * from the 📦 object he carries (rig/vfxStage.js heldOn, heldTip): a prop swung on the bench paints its trail. The
+ * Rig's stage and a bench clip played in the world (render/benchPlayDraw.js) alike.
  */
 import * as THREE from 'three';
 import { BP, propPose, gripTargets, handsFrame } from './benchProps.js';
@@ -33,7 +38,7 @@ export function benchPropsStage({ scene, load = null } = {}) {
   load ??= (id) => import('../render/importedModels.js').then((M) => M.loadImportedModel(id));
   const holders = new Map(); // id → { group, object, token }
   const tape = new Map(); // anim → Map(bucket → frames)
-  let fig = null, anim = null, clipCarrier = null, gripsOf = null, lastDef = null;
+  let fig = null, anim = null, clipCarrier = null, gripsOf = null, lastDef = null, heldFig = null;
   const inv = new THREE.Matrix4();
   // (the gizmo's handle: an object in the scene the stage's TransformControls moves; held: { id, mode })
   const proxy = new THREE.Object3D();
@@ -98,6 +103,7 @@ export function benchPropsStage({ scene, load = null } = {}) {
           const m = model.clone(true);
           m.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
           group.add(m);
+          holders.get(id).model = m;
         })
         .catch((e) => console.warn('rig: the bench object not loaded', p.object, e));
     }
@@ -108,6 +114,11 @@ export function benchPropsStage({ scene, load = null } = {}) {
     clipCarrier = cc;
     lastDef = def ?? null;
     const list = def?.benchProps ?? [];
+    // (WP-BENCHTIP: the objects in his hands told to his figure, this step's only; another figure: the old one's taken)
+    if (heldFig && heldFig !== fig) delete heldFig.benchHeld;
+    heldFig = fig?.bones ? fig : null;
+    const heldNow = [];
+    if (heldFig) heldFig.benchHeld = heldNow;
     if (!fig?.group) {
       for (const h of holders.values()) h.group.visible = false;
       return;
@@ -151,6 +162,12 @@ export function benchPropsStage({ scene, load = null } = {}) {
       }
       h.group.matrixWorldNeedsUpdate = true;
       h.group.visible = true;
+      // (held by his hands: its tip read by the VFX, rig/vfxStage.js heldOn; its grip points the hands' in its frame)
+      const hb = pose.held === 'hands' ? ['handL', 'handR'] : pose.held === 'handL' || pose.held === 'handR' ? [pose.held] : null;
+      if (hb && h.model) {
+        h.group.userData.benchHeld = { bones: hb, grip: { handL: p.grip?.L ?? [0, 0, 0], handR: p.grip?.R ?? [0, 0, 0] }, model: h.model };
+        heldNow.push(h.group);
+      } else delete h.group.userData.benchHeld;
       const G = anim ? gripTargets(def, anim, p.id, t, carrier) : null;
       if (G?.L) reachL.push([G.L, G.w]);
       if (G?.R) reachR.push([G.R, G.w]);
@@ -231,6 +248,8 @@ export function benchPropsStage({ scene, load = null } = {}) {
     tape.clear();
     proxy.parent?.remove(proxy);
     held = null;
+    if (heldFig) delete heldFig.benchHeld;
+    heldFig = null;
   }
   return { set, step, carrier, now, dispose, holders, showGrips, handle, handleValue, letGo, setDragging, proxy, get held() { return held; } };
 }
