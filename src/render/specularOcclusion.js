@@ -27,12 +27,20 @@ import RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
  * conesSO (the visibility cone against the reflection's cone, Jimenez et al. 2016, over the same for the open surface) in
  * place of Lagarde's; the SSR's reflection too. Where the tier has no bent strength, as before.
  *
+ * (WP-DARKWALLS2) The cones' occlusion is floored at 1 − specFloor × (1 − ao) (volumetricFog.json bent.specFloor): the
+ * visibility cone is narrowed alike on every side of the bent normal, so at a grazing view (a wall seen from above, its
+ * reflection near the horizon) any ao under 1 left the reflection's cone outside it and the occlusion went to 0; on a
+ * metal (all of its light specular) the harbour terminal's open outer walls drew black at high. The diffuse is not
+ * touched by it (bentDiffuse), only the specular share.
+ *
  *   lagardeSO(NdotV, ao, rough)   Lagarde & de Rousiers 2014 (Moving Frostbite to PBR, p. 77)
  *   specShare(NdotV, rough, metal) the share of a pixel's light that is specular (approximate)
  *   soConfig(tier, { ao })        → the tier's strength, on where the tier's AO is
  *   bentDiffuse(ao, bUp, nUp)     the diffuse occlusion through the bent cone (WP-FOG2)
  *   capsIntersection(c1, c2, cd)  the solid angle (/ 2π) two cones share (Oat & Sander 2007, as Jimenez 2016 smooths it)
- *   conesSO(cosBR, cosNR, ao, r)  the specular occlusion of the bent cone against the reflection's (WP-FOG2)
+ *   conesSO(cosBR, cosNR, ao, r)  the specular occlusion of the bent cone against the reflection's (WP-FOG2), floored by
+ *                                 the ao (bentSpecFloor, WP-DARKWALLS2)
+ *   bentSpecFloor(ao)             1 − specFloor × (1 − ao): the least the cones' occlusion may be
  *   installBentNormals(ao)        three's GTAO made to find the bent normal (once); false where its shader is not as expected
  */
 export const SO_RULES = RULES.specOcc;
@@ -102,10 +110,20 @@ export function capsIntersection(cosCap1, cosCap2, cosDist) {
 }
 
 /**
+ * (WP-DARKWALLS2) The least the cones' specular occlusion may be: 1 − specFloor × (1 − ao), the reflection losing at most
+ * specFloor times what the diffuse loses (volumetricFog.json bent.specFloor). An open wall (ao 0.9) keeps 0.85 whatever
+ * the angle; a deep crease (ao 0.3) is left to the cones.
+ */
+export function bentSpecFloor(ao, k = BENT_RULES.specFloor) {
+  return clamp01(1 - k * (1 - clamp01(ao)));
+}
+
+/**
  * The specular occlusion of the bent cone (visibility ao round the bent normal) against the reflection's cone (from the
  * roughness, alpha = rough²: cos = 2^(−3.32 alpha²)), over the same for the open hemisphere round the normal: an open
  * surface 1 at any angle; cosBR, cosNR the reflection's angle to the bent normal and to the normal. A mirror (alpha under
- * 0.01) none (its cone too thin to say).
+ * 0.01) none (its cone too thin to say). Never under bentSpecFloor(ao) (WP-DARKWALLS2: at a grazing view the cones alone
+ * gave an open wall with ao 0.9 nothing).
  */
 export function conesSO(cosBR, cosNR, ao, rough) {
   const a = rough * rough;
@@ -114,7 +132,7 @@ export function conesSO(cosBR, cosNR, ao, rough) {
   const open = capsIntersection(0, cosAs, cosNR);
   const so = open > 1e-4 ? clamp01(capsIntersection(cosAv, cosAs, cosBR) / open) : 1;
   const t = clamp01((a - 0.01) / 0.08);
-  return 1 + (so - 1) * t * t * (3 - 2 * t);
+  return Math.max(1 + (so - 1) * t * t * (3 - 2 * t), bentSpecFloor(ao));
 }
 
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -130,6 +148,8 @@ float soShare(float NdotV, float r, float m) {
 }
 // (WP-FOG2: GTAO's bent normals) the bent normal from the AO target's green and blue: a frame round the direction to the eye
 #define SO_TILT ${f(BENT_RULES.skyTilt)}
+// (WP-DARKWALLS2) the cones' occlusion never under 1 - SO_FLOOR (1 - ao): bentSpecFloor
+#define SO_FLOOR ${f(BENT_RULES.specFloor)}
 vec3 soBent(vec2 gb, vec3 toEye) {
   vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 b = cross(toEye, a);
@@ -150,7 +170,7 @@ float soCones(vec3 B, vec3 N, vec3 R, float ao, float r) {
   float cosAs = exp2(-3.321928 * a * a);
   float open = soCaps(0.0, cosAs, dot(N, R));
   float so = open > 1e-4 ? clamp(soCaps(cosAv, cosAs, dot(B, R)) / open, 0.0, 1.0) : 1.0;
-  return mix(1.0, so, smoothstep(0.01, 0.09, a));
+  return max(mix(1.0, so, smoothstep(0.01, 0.09, a)), clamp(1.0 - SO_FLOOR * (1.0 - clamp(ao, 0.0, 1.0)), 0.0, 1.0));
 }
 float soBentDiffuse(float ao, float bUp, float nUp) {
   float a = clamp(ao, 0.0, 1.0);

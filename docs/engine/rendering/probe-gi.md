@@ -163,6 +163,12 @@ closed building on the harbour's 1 m grid, the probes at about 4 m):
 The offset was right: along the shading normal, out of the wall. A closed building's inside stays dark (its floor's
 factor about 0.18 in the test).
 
+The terminal stayed black at high after this (WP-DARKWALLS2, 2026-12-30): with the passes switched one at a time it
+was lit with the AO, the bent normals or the specular occlusion off, black with the medium tier's probe lookup and
+with the SSR off. The rest of the cause was the screen's bent-normal specular occlusion, not the probes: at a grazing
+view it took an open wall's reflection to 0 (see [specular occlusion, bent normals](lighting-and-frame.md#specular-occlusion);
+`volumetricFog.json` `bent.specFloor`).
+
 ## Costs
 
 Measured in node on the laptop (a 96 × 24 × 96 m world of 0.5 m voxels, 40 buildings; scratch bench):
