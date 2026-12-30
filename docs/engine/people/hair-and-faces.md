@@ -690,6 +690,52 @@ shows the picked guide and its mirrored partners. `&hair=short&strands=1` shows 
 `src/operator/hairGroom.js` (`guideSet`), `src/sim/groom.js` (`resolveGroom`), `src/rig/strandEditTab.js`,
 `src/files/rules/hairGuideEdit.json`, `faces.html`. **Tests:** test/hairStrand2.test.js.
 
+### Where hair grows, painted: hair zones (FEAT-417)
+
+Stage 1 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE1): the data. Nothing drawn changes
+yet; the generators read the zones from stage 2 (FEAT-418) on.
+
+A **zone** is one hair system: where it grows (its mask) and what grows there. The zones are kept in the groom,
+`looks.groom.zones` (an object's `groom.zones`), cleaned by `sim/groom.js normalizeGroom` (`sim/hairMask.js
+normalizeZones`):
+
+```json
+{ "beard":  { "base": "beard", "mask": "<b64>" },
+  "goatee": { "base": "beard", "label": "Goatee", "preset": "goatee", "mask": "<b64>", "len": 0.02, "dens": 0.95,
+              "clump": 0.35, "curl": 0.2, "lie": 0.7, "thick": 1.2, "rootDark": 0.2, "root": "#2a1a10", "tip": "#4a3020",
+              "flow": "beard" },
+  "chest":  { "base": "body", "mask": "<b64>", "len": 0.016, "turn": 0.2 } }
+```
+
+- **Built-in zones** (`hairMask.json builtIn`): `scalp`, `brows`, `beard` keep their formula (`scalpMask`,
+  `browMask`, `ictBeardMask`) as the default and their fields in `groom.regions`: the zone holds only its mask;
+  `body`, `arms`, `chest`, `armpits`, `legs`, `back`, `hands` (the body hair, `bhDensity`) hold their mask, length,
+  density, turn and colours. A zone of the user's own (any other name) has a `base` (the generator: `scalp`, `beard`,
+  `brows`, `body`) and no default.
+- **The mask** (`HairMask`): a sparse grid of signed bytes in the zone's frame: `head` (head-local rest m, 3 mm cells),
+  `bind` (the bind pose, 8 mm), `object` (the object's own; its cell kept as `h`). grow(p) = clamp(default(p) +
+  mask(p), 0, 1) (`zoneGrow`); nothing painted: the default itself (`growFn` gives the formula back as it is). On the
+  head the lips, the eyelids and the nostrils (`hairMask.json exclude`) can only lose hair.
+- **Strokes as data**: `{ pts, n, r, strength, falloff, op: grow | shave | erase, depth, tube }`; each cell takes the most
+  any dab of one stroke gives it (no build-up within a stroke), a disc under the brush where the normal is known (a ball
+  without; a shell round a limb with `tube`), mirrored by the frame's x, one undo step a stroke.
+- **Saved** as base64 of runs over consecutive cells (a run of one value or a byte a cell): a goatee ~2.8 kB, a chest
+  ~11 kB, both legs ~40 kB.
+- **Presets** (`hairMask.json presets`, `HAIR_PRESETS`): goatee, soulPatch, chinstrap, sideburns, muttonChops,
+  horseshoe, pencilMoustache, cheeks, neck (face); recede, widowsPeak, lowHairline, undercut, shavedNape (scalp); unibrow,
+  browSlitL/R (brows); chest, belly, back, shoulders, armpits, armpitL/R, upperArms, forearms, arms, armL/R, thighs,
+  shins, legs, legL/R, handsBack (body). A new zone from a preset takes its properties.
+- **The keys**: the zones go into `groomKey` only when there are some (an old groom's key as before); the scalp zone's
+  mask into `resolveGroom`'s `seedKey` (a painted hairline grows the guides anew).
+- **The assistant**: `paintHair` (a preset, a spot or a point; shave, erase; mirrored) and `setHairZone` (made, its
+  properties, cleared, removed); `listLooks` lists `hairZones` (built-in zones, bases, ranges, presets).
+
+**Left** (stages 2–6): drawing the zones (FEAT-418), the brush and the panel in the Rig (FEAT-419), body hair from the
+mask (FEAT-420), the cold and wet (FEAT-421), objects (FEAT-422).
+
+**Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
+(`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,

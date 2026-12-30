@@ -79,7 +79,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |
 | agents | the agents library: make, delete, kit, voice, skills, looks | `listAgents`, `getAgent`, `newAgent`, `deleteAgent`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `listSkills`, `setAgentSkills`, `listLooks`, `setAgentLooks`, `showAgent` |
-| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `splat` |
+| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat` |
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
@@ -165,6 +165,7 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
 | --- | --- |
 | `sculptFace` (edit) | The sculpt brushes on his face at its spots (forehead, brow(L/R), eye, underEye, noseBridge, nose, noseTip, nostril, cheek, cheekbone, upperLip, lowerLip, mouthCorner, chin, jaw, temple, ear), in the head's frame, mirrored; a face `preset` first. Applied live in the Rig's sculpt mode, kept in his body's sculpt. |
 | `groomBrush` (edit) | The Groom tab's brushes (comb a way, grow, cut, fill, thin, clump, curl, straighten, paint a colour, pattern, reset, mask, unmask) at the scalp's, brows' and beard's spots or a point of his head; mirrored; no figure needed. |
+| `paintHair`, `setHairZone` (edit) | Where his hair grows, per zone ([hair zones](../people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417)): grow, shave or erase at a preset (goatee, sideburns, recede, chest, armL…), a spot or a point, mirrored; a zone made, its properties (length, density, clump, curl, lie, thickness, root darkening, colours), cleared or removed. Data only until stage 2 draws it. |
 | `getGarment` (read), `editGarment` (edit) | A garment's pattern: panels' points and edges (length, bulge, pinned, sewn), seams; set cloth, colours, print, ease, layer (or a library material), move/insert/delete points, an edge's bulge, a dart, sew, unpick, pin, live, place, add (mirrored) and remove panels, reset, take it off. |
 | `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events; set, delete, move and ease keys, the root, events, length, loop and blends; rename or change it. |
 | `setAgentSculpt` (edit) | A human from an archetype's sculpt (soldier … horseArcher): body, looks, clothes, archetype; `newAgent { sculpt }` too. |

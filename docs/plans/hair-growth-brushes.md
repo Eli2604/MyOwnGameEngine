@@ -243,6 +243,24 @@ Each stage is one agent package, in this order. Bench shots are the lead's; the 
 | 5 | [FEAT-421](PLAN.md#feat-421) | S | people | Body hair in the cold and wet: raised by the chill (paint and cards), plastered wet, the cards' own region's wet; WebGPU. | new test/bodyHairCold.test.js (the GLSL and the TSL read the chill; the cards' tilt by `uBhUp`; a card's region's wet), test/bodyFix.test.js, test/bodySculpt2.test.js | faces.html `&dress=gym&bodyHair=1&cold=1` (needs a lab switch: the chill set) close on the forearm; `&bodyWet=1` the same arm |
 | 6 | [FEAT-422](PLAN.md#feat-422) | M | editor | Hair grown on any library object: zones in the object's frame, `objects/hairGroom.js` on any piece, 📦 Objects › Hair's 🌱 block, `paintObjectHair`. | new test/objectHairZones.test.js (a bust with no hair piece grows a painted beard; a hair piece unchanged), test/assistantObjects.test.js | 📦 Objects: a statue's head with a painted beard |
 
+### What stage 1 delivered (WP-HAIRZONE1, round 288, 2026-12-30)
+
+- `src/sim/hairMask.js` and `src/files/rules/hairMask.json` as designed above, with these choices: a stroke's cells
+  take the most any of its dabs gives (no build-up within a stroke); three ops, **grow**, **shave** and **erase** (back to
+  the default, not bare); a dab is a disc ±1.8 cells thick when the normal is known, a ball without; the body's limbs
+  painted by a **tube** stroke (a shell round the bone); presets' points are near the skin, so their discs are thicker
+  (`brush.presetDepth`).
+- The encoding is runs (a run of one value, or a byte a cell) rather than the groom's per-cell keys: a goatee ~2.8 kB,
+  a sideburn pair ~1.9 kB, a chest ~11 kB, both legs ~40 kB (the tubes' shells are thick; a tighter shell is a stage 4 job,
+  when the chart texture shows where the skin is).
+- `groom.zones` in `normalizeGroom` (old saves unchanged), `groomKey` (only when there are zones), `resolveGroom`'s
+  `zones` and `seedKey` (the scalp's mask); an object's groom keeps its zones in its own frame.
+- `growFn(zone, formula)` is the generators' hook: the formula itself back while nothing is painted. The generators are
+  not changed yet.
+- The assistant's `paintHair`, `setHairZone` and `listLooks`' `hairZones`; the `body` group's words learn moustache,
+  goatee, sideburns, armpits, shave.
+- [Hair zones in the engine docs](../engine/people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;

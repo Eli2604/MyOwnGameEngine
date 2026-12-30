@@ -149,6 +149,7 @@ export const studioMethods = {
     const FS = await import('../sim/faceScars.js');
     const TV = await import('../sim/teethVary.js');
     const { JEWELLERY } = await import('../ai/agentKit.js');
+    const HM = await import('../sim/hairMask.js');
     return {
       // (FEAT-355: age in years: sim/ageYears.js, src/files/rules/ageYears.json)
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, k === 'age' ? { label: 'Age (years: grey, lined, sagging as he ages)', value: AY.yearsOf(f.value), min: AY.AGE_YEARS.from, max: AY.AGE_YEARS.to } : { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
@@ -159,6 +160,8 @@ export const studioMethods = {
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
       // (FEAT-368: the head jewellery library and the face's scars, sim/headJewellery.js, sim/faceScars.js)
       jewellery: { use: 'looks.jewellery: a list of model ids (one a kind\'s place; "id@point" at a point of its kind\'s points, e.g. "ring-signet@indexR1", "wrist-cuff@wristR"; "id:metal" for its own metal) and the old kinds; looks.metal over the models\' own', points: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).filter(([, K]) => K.points).map(([k, K]) => [k, K.points])), kinds: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).map(([k, K]) => [k, Object.fromEntries(K.models.map((id) => [id, HJ.jewelName(id)]))])), metals: Object.keys(HJ.JEWEL_METALS), oldKinds: Object.keys(JEWELLERY) },
+      // (FEAT-417: where hair grows, painted per zone: sim/hairMask.js, src/files/rules/hairMask.json; paintHair, setHairZone)
+      hairZones: { use: 'paintHair paints a zone (grow, shave, erase) at a preset or a spot; setHairZone makes one and sets its properties. Built-in zones keep their formula, the paint adds or takes away; scalp, brows and beard take their properties from groom regions. Head frame: m, x his left, y up from the eyes, z forward; body zones: the bind pose (m, x his left).', builtIn: HM.BUILT_IN_ZONES, bases: Object.fromEntries(Object.entries(HM.HAIR_MASK.bases).map(([k, B]) => [k, { frame: B.frame, len: B.len, strandsPerCm2: B.perCm2 }])), props: { len: 'm (by its base)', ...Object.fromEntries(Object.entries(HM.HAIR_MASK.props).map(([k, r]) => [k, r])), root: '#rrggbb', tip: '#rrggbb', flow: HM.HAIR_MASK.flows }, presets: Object.fromEntries(Object.entries(HM.HAIR_PRESETS).map(([k, P]) => [k, { label: P.label, zone: P.zone, base: P.base, ...(P.op ? { op: P.op } : {}) }])) },
       faceScars: { use: 'looks.face.scars: [{ x, y (head-local m: x his left, y up from the eyes), len, w (m), rot (deg, 0 across), age (0 fresh red .. 1 pale silver) }]', max: FS.SCAR_MAX, range: FS.FACE_SCARS.range },
     };
   },
