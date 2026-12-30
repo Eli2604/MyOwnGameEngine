@@ -2036,6 +2036,24 @@ through the brackets a row: one mesh in his head's frame (operator/teethBraces.j
 library's kinds (no hand-made material), each vertex following its tooth's vertex as the face moves (as the head jewellery
 follows the skin); drawn only on his own moving ICT head (the close rung) where his rung shows jewellery.
 
+**The close-up teeth on WebGPU** (WP-GPUTEETH2, round 323; the user's questions 600 and 604): on WebGL the painted strip and
+the close-up teeth (operator/faceTeeth.js: a mesh a tooth and the gums, id 22 with aUV.x > 1.5) cross-fade by a screen
+dither as `uTE[33].w` goes 0 .. 1 over `TC.FADE` s (operator/rig.js `updateFace`, the same uniform on both paths): a
+strip pixel is cut where w > 0 and w > the dither, a close-up one where w ≤ it. The WebGPU path did neither: the figure's
+vertex shader is not ported, so the close-up parts stayed as baked (folded, no area) and the strip stayed whole, a pop
+where WebGL fades. Now render/tslTeeth.js ports the three pieces on the figure's material (render/tslMaterials.js
+`figureSurface`, the vertex hook `withMouthLight`'s): `teethFadeNode` (the cut, from the drawn material's `uTE[33]`:
+one vec4 in the object group, no buffer), `teethPlaceNode` (faceTeeth.js `teethP` and `teethN` before skinning, on a
+sculpted head's close-up parts where w > 0: `uTE` and `uTP` one uniform array) and `teethCloseSurface` (the enamel and
+gums, `TEETH_FRAG_SURF` but its light under the surface). The dither is WebGL's (WebGPU's pixel rows count from the top:
+the same pattern, mirrored). A close-up part's pixel where the teeth do not show (w 0: every far rung, and the ICT head,
+whose own `uTE` is all 0) is cut, so no region-22 part is ever drawn unplaced on WebGPU. The sculpted head's other face
+moves (its jaw, the teeth's size slider) are not on this path (gpuPath.json `notPorted`): its close-up teeth sit at rest
+with the rest of that head. No vertex output added (the figure stays within 14). The large pale shape at the right of the
+open mouth in the lead's WebGPU shot (`&mouthDbg=id`: region 22) was not found in the ICT head's geometry (its 32 teeth all
+in place, no teeth triangle shared with another part, the same on both paths); the cut above removes any unplaced
+close-up part, and the test plan's `&mouthDbg=id` shot says whether it is gone.
+
 **Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
 **Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
 its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back** (the front 20; a molar's missing is its
@@ -2052,8 +2070,8 @@ query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `br
 **Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
 `src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `human.html`,
 `src/operator/faceTeeth.js`, `src/operator/garment.js`, `src/rig/headBrush.js`, `src/rig/sculptPanel.js`,
-`src/editor/assistantStudio.js`.
-**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js.
+`src/editor/assistantStudio.js`, `src/render/tslTeeth.js`.
+**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js, test/gpuTeeth2.test.js.
 
 ### Emotions edited: new emotions, the face's points dragged (FEAT-375)
 
