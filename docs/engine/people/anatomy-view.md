@@ -3,7 +3,8 @@
 Any person can be shown as layers: his skin (with his hair, clothes and kit), his muscles and his skeleton, each on
 or off, with an x-ray slider that fades his skin and clothes. The bones and muscles are fitted to his body and
 skinned to his rig, so they move with him in every pose and clip. Stage 1 (WP-ANATOMY, FEAT-439, round 341) is the
-view in human.html. The body's inside for wounds, x-ray and echo vision is a separate model:
+view in human.html. Stage 2 (WP-ANATOMY2, round 355) frames the whole body or a region for any height, and brings the
+view into the Rig and the Objects editor ([the editors](#the-editors-rig-and-objects)). The body's inside for wounds, x-ray and echo vision is a separate model:
 [anatomy.md](anatomy.md).
 
 ## Source and licence
@@ -121,8 +122,19 @@ rungs.
   The note under them says how many parts there are, with their credit, or "Not fetched: run node
   scripts/fetchAnatomy.mjs". The parts are read the first time a layer is asked for.
 - **The link.** `&anatomy=skeleton|muscles|both` turns those layers on with the x-ray at its top
-  (`anatomy.json view.xray`). It frames him whole (`view.dist`, the body focus), and the parts are read before the
-  first frame. `&xray=0..1` sets the slider.
+  (`anatomy.json view.xray`). It frames him whole (the body focus, see Framing), and the parts are read before the
+  first frame. `&xray=0..1` sets the slider, `&anatomyRegion=<region>` the Frame list.
+- **Framing** (stage 2; the lead's stage-1 shot cut his head off at the fixed 2.6 m). The **Frame** list (`anatomyRegion`,
+  ⤢ frames it again) picks a region: the whole body, head and neck, trunk, arms, hands, legs or feet
+  (`anatomy.json frame.regions`). The camera is then centred on it and set back so it fits, for any height of figure:
+  - the region's box is his bones' world places and its ends: the crown above his head joint along his head's up, the
+    soles below each foot and its toe, the fingers' ends past each hand along the forearm (`frame.crown`, `sole`,
+    `toe`, `hand`), padded (`pad`), all × his size: his bones' world lengths over the rest pose's (`scaleChain`),
+    so a taller man, a smaller woman or a scaled figure frames the same (`anatomyLayers.js anatomyRegionBox`);
+  - the distance fits the box's height in the camera's vertical field and its widest way across in the horizontal one,
+    × `margin`, plus half its depth, never under `minDist` (`frameBox`);
+  - human.html centres the view on the region each frame (it follows his clip); the wheel still zooms, a focus picked
+    gives the old framing back.
 - **The x-ray.**
   - Each of his own materials fades to 1 − x-ray: transparent, its depth not written.
   - A shared library material's mesh is hidden from `xray.hideShared` up, and all of him from `xray.hideAt`.
@@ -139,10 +151,33 @@ rungs.
 - **Cost.** Each figure has two draws per rung: the bones' and the muscles'. The close rung is used within 4 m of
   his chest and the mid rung within 14 m (`rungs.*.within`). Beyond that nothing is drawn.
 - **Code.**
-  - `src/operator/anatomyLayers.js`: `loadAnatomy`, `AnatomyLayers` (set, update, stats, dispose) and
-    `anatomyModeOf`.
-  - `src/ui/anatomyPanel.js`: the group and the link.
+  - `src/operator/anatomyLayers.js`: `loadAnatomy`, `AnatomyLayers` (set, update, stats, dispose),
+    `anatomyModeOf`, and the framing: `anatomyScale`, `anatomyRegionBox`, `frameBox`, `anatomyFraming`.
+  - `src/ui/anatomyPanel.js`: the group and the link (its Frame list, `framing`, `frame`, `release`).
+  - `src/ui/anatomyGroup.js`: the editors' group, a toggle over the same panel, and `orbitTo`.
   - The page's `lab.anatomy` gives `set`, `state` and `stats`.
+
+## The editors: Rig and Objects
+
+Stage 2 brings the same group (`src/ui/anatomyGroup.js`) into the editors: a **🦴 Anatomy view** toggle
+(`anatomyOn`) and under it human.html's Skin, Muscles, Skeleton, X-ray and Frame. Turned on, the target is framed
+whole, head to soles (the editor's orbit: its target moved onto the region, the view's way kept); turned off, every
+layer is taken off and his own meshes and the SSS are given back.
+
+- **The Rig** (`?mode=rig`): a group of its own in the right pane, under its tabs (`rig/rigWorkbenchPanel.js`
+  `o.anatomyGroup`), on the **selected agent** (`rig/stage.js` `rigAnat`):
+  - a person: his own figure, his skeleton and muscles fitted to his body, following his clips;
+  - an animal's stand-in (a dog, an animal, a creature): its skin and the x-ray only (below);
+  - anything else (a vehicle, a prop): the group says the view is a person's or an animal's.
+- **The Objects editor**: a creature object (`design.creature`: a dog or an animal opened from *Creatures*) shows the
+  group at the top of its properties (`objects/panel.js` `o.anatomyGroup`, `objects/stage.js` `objAnat`), on its
+  mesh or its look's variant drawn in its place.
+- **No anatomy data for a species.** BodyParts3D is a human body. Where there is none (every animal for now), the group
+  says so (`anatomy.json species.noData`), its Muscles and Skeleton boxes are off and its Frame list frames it whole
+  (its meshes' box). Its skin and the x-ray work as a person's: the same fade, the same hiding by layers. This is in
+  [known limitations](../known-limitations.md#people).
+- **Detail by distance.** The layers are a close-up feature, the same rungs everywhere: the close rung within 4 m of
+  his chest, the mid within 14 m, nothing further (`rungs.*.within`). There is no Graphics switch for them.
 
 ## Limits
 
@@ -165,7 +200,7 @@ These are also listed in [known limitations](../known-limitations.md#people).
   ported figure program ignores it, the skin steps from whole to hidden at `xray.hideAt` instead of fading (the
   lead's shot checks). With the SSS pass on, WebGL's alpha holds its mask, which is why the panel turns the pass
   off.
-- **Stage 1 is human.html only.** Still to come:
-  - the Rig's and the Objects editor's view;
+- **Still to come** (after stage 2):
+  - an animal's skeleton and muscles, once a permissive source is found;
   - the crowd, which needs a far rung and instancing;
   - the muscles driving the body's bulge and jiggle.

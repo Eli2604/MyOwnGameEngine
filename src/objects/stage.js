@@ -48,6 +48,7 @@ import { objectCables } from './objCableTool.js';
 import { forceStage } from './forceStage.js';
 import { FORCE_RULES, createForceSet, fieldPushed, pushOfDrag, placeElement } from './forceElements.js';
 import { objectEdgeDecals } from '../render/edgeDecals.js';
+import { anatomyGroup } from '../ui/anatomyGroup.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -1011,12 +1012,24 @@ export function mountObjects(root, opts = {}) {
     tickAnimatedTextures(dt);
     splat.tick(dt);
     forces.tick(dt);
+    // (WP-ANATOMY2: a creature object's anatomy view: its skin and x-ray)
+    objAnatomy?.update();
     // (another object opened: its own force elements)
     if (forcesFor !== objId()) (forcesFor = objId()), forces.sync(), (fieldCache = null), applyField(true);
     controls.update();
     renderer.render(scene, camera);
   }
 
+  let objAnatomy = null;
+  const objAnat = () => (objAnatomy ??= anatomyGroup({
+    target: () => {
+      const E = panel?.doc?.()?.entry;
+      const g = look.variant ?? view;
+      return E?.design?.creature && g ? { group: g, label: E.name ?? E.design.creature } : null;
+    },
+    camera: () => camera,
+    controls: () => controls,
+  }));
   leftForTool(controls, canvas, (e) => {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
@@ -1100,6 +1113,9 @@ export function mountObjects(root, opts = {}) {
     },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
+    // (WP-ANATOMY2, FEAT-439 stage 2: a creature object's 🦴 Anatomy view, as a person's: no anatomy data for an animal yet,
+    // so its skin and the x-ray fade its mesh (or its look's variant drawn in its place) and the group says so; ui/anatomyGroup.js)
+    anatomyGroup: (E) => (E?.design?.creature ? objAnat().el : null),
     onSection: (k) => (tools.section(k), k !== 'physics' && cables?.wants() && cables.arm(false), forces.show(k === 'physics'), (fieldCache = null), applyField(true), opts.onSection?.(k)),
     onGroomLive: (D) => syncGroom(D),
     onHeadLive: (D) => syncHeadFace(D),

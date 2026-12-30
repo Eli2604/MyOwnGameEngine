@@ -108,6 +108,8 @@ import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
 import { clipsFor as keyedClipsFor } from './beastClips.js';
 import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
+import { closeUpRegion, closeUpFrame, CLOSE_UP } from './closeUp.js';
+import FACE_TEST_RULES from '../files/rules/faceTest.json' with { type: 'json' };
 import { creatureHitZones } from './creatureHitZones.js';
 import { notify } from '../ui/dialogs.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
@@ -145,6 +147,7 @@ import { libraryId } from '../objects/libraryIds.js';
 import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
 import { ownBody, withHands } from '../sim/body.js';
 import { mountSkinPull } from './skinPull.js';
+import { anatomyGroup } from '../ui/anatomyGroup.js';
 
 /**
  * His looks on his figure (WP-PERSON2, FEAT-291): a person by default (sim/personLooks.js; his looks' person false: off), seeded
@@ -725,6 +728,8 @@ export function mountRig(root, opts = {}) {
             return node ?? null;
           },
           // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
+          // (WP-RIGLAYOUT2: 🔍 Close-up: the camera framed on a region of the selected man; Whole: back where it was)
+          onCloseUp: (region) => frameCloseUp(region),
           physicsTools: () => {
             const man = (kind === 'human' || kind === 'squad') && !standInFor;
             if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
@@ -755,6 +760,8 @@ export function mountRig(root, opts = {}) {
           onZonePick: (z) => bench?.setHover?.(z),
           // (FEAT-170: one Rig UI: docked in the properties for every kind, its sections the only ones)
           dock: ED.gui.$children,
+          // (WP-ANATOMY2: the right pane's 🦴 Anatomy view on the selected agent: rigAnat, below)
+          anatomyGroup: () => rigAnat().el,
           onSection: (sec) => wbSection(sec),
           extraSections: () => (kind === 'human' || kind === 'squad' ? ownSections(sectionsFor(agentUI?.agent()?.kind ?? 'human')) : []),
           // (FEAT-171: an animation recorded from motion capture, a person's skeleton; keys and IK on a timeline)
@@ -1641,6 +1648,19 @@ export function mountRig(root, opts = {}) {
   ring.position.y = 0.02;
   ring.visible = false;
   scene.add(ring);
+  // (WP-ANATOMY2, FEAT-439 stage 2: the anatomy view on the selected agent, ui/anatomyGroup.js: a person his skeleton and
+  // muscles; an animal's stand-in its skin and x-ray only (no anatomy data for it yet); anything else none. Made on first
+  // use: the right pane's group, rig/rigWorkbenchPanel.js anatomyGroup)
+  let rigAnatomy = null;
+  const rigAnat = () => (rigAnatomy ??= anatomyGroup({
+    target: () => {
+      if (standIn) return standInAgent?.kind === 'vehicle' ? null : { group: standIn.root, label: standInName ?? 'this animal' };
+      if (!people() || !(kind === 'human' || kind === 'squad')) return null;
+      return selected?.fig ? { fig: selected.fig } : null;
+    },
+    camera: () => camera,
+    controls: () => controls,
+  }));
   function select(e) {
     selected = e;
     agentUI?.refreshBody?.();
@@ -2037,6 +2057,50 @@ export function mountRig(root, opts = {}) {
       bench?.setOverlays(rigOverlays);
       showHitZones();
     }
+  }
+  /**
+   * WP-RIGLAYOUT2 (FEAT-446 stage 2): the workbench's 🔍 Close-up on a region of the selected man (rigLayout.json closeUp,
+   * rig/closeUp.js closeUpFrame): the camera before it, the near plane brought in as close as the region needs (at most its
+   * nearDefault: a hand or the face close up was cut by the 5 cm plane before), where it was kept for Whole. → a message
+   * for the panel's status, or '' when framed.
+   */
+  var closeUpWas = null;
+  function frameCloseUp(region) {
+    const R = closeUpRegion(region);
+    if (R.id === 'all') {
+      if (closeUpWas) {
+        camera.position.copy(closeUpWas.p);
+        controls.target.copy(closeUpWas.t);
+        camera.near = closeUpWas.near;
+        camera.updateProjectionMatrix();
+        controls.update();
+        closeUpWas = null;
+      }
+      return '';
+    }
+    const man = (kind === 'human' || kind === 'squad') && !standInFor ? selected ?? soldiers[0] : null;
+    const f = man?.fig;
+    if (!f?.bones) return 'A close-up needs a person on the stage.';
+    f.group.updateMatrixWorld(true);
+    const pts = [];
+    for (const at of R.at ?? []) {
+      // (the face's middle as the face test has it: operator/rig.js headPoint, faceTest.json frame.middle)
+      if (at === 'face') {
+        const M = FACE_TEST_RULES.frame.middle;
+        pts.push((typeof f.headPoint === 'function' && M ? f.headPoint(M[0], M[1], M[2]) : f.bones.head.getWorldPosition(new THREE.Vector3())).toArray());
+      } else if (f.bones[at]) pts.push(f.bones[at].getWorldPosition(new THREE.Vector3()).toArray());
+    }
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(f.group.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+    const F = closeUpFrame(pts, front.toArray(), { fov: camera.fov, aspect: camera.aspect, half: R.half, halfW: R.halfW, lift: R.lift ?? 0, spread: R.spread ?? 0, yaw: R.yaw ?? 0, pitch: R.pitch ?? 0, near: CLOSE_UP.near });
+    if (!F) return 'Nothing of that region to frame.';
+    closeUpWas ??= { p: camera.position.clone(), t: controls.target.clone(), near: camera.near };
+    controls.target.fromArray(F.target);
+    camera.position.fromArray(F.position);
+    camera.near = F.near;
+    camera.updateProjectionMatrix();
+    camera.lookAt(controls.target);
+    controls.update();
+    return '';
   }
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
@@ -5463,6 +5527,16 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
+    // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up)
+    if (qs.get('closeUp')) {
+      let tries = 0;
+      const go = () => {
+        const P = globalThis.__rigWorkbenchPanel;
+        if (P?.setCloseUp) return void P.setCloseUp(qs.get('closeUp'));
+        if (++tries < 100) setTimeout(go, 100);
+      };
+      go();
+    }
     // (ready (a script's, a bench shot's) once the kit the men show is in too: each asks for his, the rest never read)
     return Promise.all(soldiers.map((e) => e.fig.askKit?.())).then(() => !disposed && (kind === 'human' || kind === 'squad') && (statsEl.textContent = humanStats()));
   });
@@ -5805,6 +5879,8 @@ export function mountRig(root, opts = {}) {
     }
     // (WP-RIGFIX5: the picked object's gizmo and ✕ kept on it)
     stageObj?.update();
+    // (WP-ANATOMY2: the anatomy view's layers on the selected agent, by the camera's distance)
+    rigAnatomy?.update();
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);

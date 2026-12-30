@@ -16,6 +16,12 @@
  *   L.update(camera)                               each frame: the rung, his body's muscle, his own meshes hidden or faded
  *   L.dispose()
  *   anatomyModeOf('skeleton'|'muscles'|'both')     → the layers a link asks for (&anatomy=)
+ *
+ * Stage 2 (WP-ANATOMY2): new AnatomyLayers(creature, null) (a figure with no anatomy data: { group } only) keeps the skin
+ * and the x-ray, no skeleton or muscles; the framing of a region of him for any height of figure (rules frame):
+ *   anatomyRegionBox(fig, region)                  → { min, max } (world, m): his bones and ends (crown, soles, hands)
+ *   frameBox(box, { fov, aspect })                 → { centre, dist }: the camera's distance to fit it
+ *   anatomyFraming(fig, camera, region)            → { centre (Vector3), dist, region }
  */
 import * as THREE from 'three';
 import { BONES, REST, BI } from './rig.js';
@@ -111,7 +117,7 @@ export class AnatomyLayers {
     this.group.name = 'anatomy';
     this.group.userData.anatomyLayer = true;
     this.meshes = {};
-    for (const [name, F] of Object.entries(A.fits)) {
+    for (const [name, F] of Object.entries(A?.fits ?? {})) {
       const set = {};
       for (const kind of ['bone', 'muscle']) {
         if (!F[kind].idx.length) continue;
@@ -129,8 +135,8 @@ export class AnatomyLayers {
       }
       this.meshes[name] = set;
     }
-    const person = fig.group.children.find((c) => c.name === 'person') ?? fig.group;
-    person.add(this.group);
+    // (no anatomy data (a creature): no meshes of its own, nothing added to it)
+    if (Object.keys(this.meshes).length) (fig.group.children.find((c) => c.name === 'person') ?? fig.group).add(this.group);
     this.fitMuscle();
   }
 
@@ -166,7 +172,7 @@ export class AnatomyLayers {
 
   /** His own meshes (not the anatomy's): body, head, hair, clothes, kit. */
   *ownMeshes() {
-    const stack = [this.fig.group];
+    const stack = this.fig.group ? [this.fig.group] : [];
     while (stack.length) {
       const o = stack.pop();
       if (o.userData?.anatomyLayer) continue;
@@ -228,9 +234,10 @@ export class AnatomyLayers {
 
   /** Each frame: the rung by the camera's distance to his chest, his muscle when his body changed, his own meshes kept hidden or faded (new ones too). */
   update(camera) {
-    if (this.fig.body !== this.bodyKey) this.fitMuscle();
+    if ((this.fig.body ?? null) !== this.bodyKey) this.fitMuscle();
     let rung = null;
-    if (camera) {
+    if (!Object.keys(this.meshes).length) rung = null;
+    else if (camera && this.fig.bones?.chest) {
       this.fig.bones.chest.getWorldPosition(_c);
       const d = camera.getWorldPosition(new THREE.Vector3()).distanceTo(_c);
       for (const [name, R] of Object.entries(this.R.rungs)) if (name !== 'about' && this.meshes[name] && d < R.within && (rung == null || R.within < this.R.rungs[rung].within)) rung = name;
@@ -254,4 +261,86 @@ export class AnatomyLayers {
     for (const set of Object.values(this.meshes)) for (const m of Object.values(set)) m.geometry.dispose();
     for (const m of Object.values(this.mats)) m.dispose();
   }
+}
+
+/* ------------------------------------------------------------------ framing (WP-ANATOMY2) */
+
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+/** His size: his bones' world lengths along the chain over the rest pose's (operator/rig.js REST); 1 without them. */
+export function anatomyScale(fig, F = ANATOMY.frame) {
+  const B = fig?.bones;
+  if (!B) return 1;
+  let w = 0, r = 0;
+  for (const [a, b] of F.scaleChain) {
+    if (!B[a] || !B[b] || !REST[a] || !REST[b]) continue;
+    w += B[a].getWorldPosition(_a).distanceTo(B[b].getWorldPosition(_b));
+    r += REST[a].distanceTo(REST[b]);
+  }
+  return r > 0 && w > 0 ? w / r : 1;
+}
+
+/**
+ * A region of him as a world box ({ min, max }, m): his bones' places (rules frame.regions[region].bones) and its ends
+ * (crown: above his head along its up; soles: below each foot and its toe; hands: past each hand along its forearm),
+ * padded, all × his size (anatomyScale). A figure with no bones (a creature): its meshes' box, the region ignored.
+ * Null when there is nothing to frame.
+ */
+export function anatomyRegionBox(fig, region = 'whole', F = ANATOMY.frame) {
+  const box = new THREE.Box3();
+  const B = fig?.bones;
+  if (!B?.head) {
+    if (!fig?.group) return null;
+    fig.group.updateMatrixWorld(true);
+    box.setFromObject(fig.group);
+    return box.isEmpty() ? null : { min: box.min.toArray(), max: box.max.toArray() };
+  }
+  const R = F.regions[region] ?? F.regions.whole;
+  (fig.group ?? B.head.parent)?.updateMatrixWorld?.(true);
+  const k = anatomyScale(fig, F);
+  for (const n of R.bones) if (B[n]) box.expandByPoint(B[n].getWorldPosition(_p));
+  const ends = R.ends ?? [];
+  if (ends.includes('crown')) {
+    B.head.getWorldQuaternion(_q);
+    box.expandByPoint(B.head.getWorldPosition(_p).add(_a.set(0, F.crown * k, 0).applyQuaternion(_q)));
+  }
+  for (const s of ['L', 'R']) {
+    const foot = B['foot' + s], hand = B['hand' + s], fore = B['foreArm' + s];
+    if (ends.includes('soles') && foot) {
+      foot.getWorldPosition(_p);
+      box.expandByPoint(_a.copy(_p).add(_b.set(0, -F.sole * k, 0)));
+      foot.getWorldQuaternion(_q);
+      box.expandByPoint(_a.copy(_p).add(_b.set(0, -F.sole * k, F.toe * k).applyQuaternion(_q)));
+    }
+    if (ends.includes('hands') && hand && fore) {
+      hand.getWorldPosition(_p);
+      const d = _a.copy(_p).sub(fore.getWorldPosition(_b));
+      if (d.lengthSq() > 1e-8) box.expandByPoint(_b.copy(_p).addScaledVector(d.normalize(), F.hand * k));
+    }
+  }
+  if (box.isEmpty()) return null;
+  box.expandByScalar((R.pad ?? F.pad) * k);
+  return { min: box.min.toArray(), max: box.max.toArray() };
+}
+
+/**
+ * The camera's distance to frame a box: its height in the vertical field (fov, degrees), its widest way across (x or z:
+ * the view turns round it) in the horizontal one (× aspect), × margin, plus half its depth; never under minDist.
+ * → { centre: [x, y, z], dist }.
+ */
+export function frameBox(box, { fov = 35, aspect = 1, margin = ANATOMY.frame.margin, minDist = ANATOMY.frame.minDist } = {}) {
+  const size = box.max.map((v, i) => v - box.min[i]);
+  const centre = box.max.map((v, i) => (v + box.min[i]) / 2);
+  const t = Math.tan(((fov * Math.PI) / 180) / 2);
+  const across = Math.max(size[0], size[2]);
+  const dV = size[1] / 2 / t, dH = across / 2 / (t * Math.max(0.1, aspect));
+  return { centre, dist: Math.max(minDist, Math.max(dV, dH) * margin + across / 2) };
+}
+
+/** A region of him framed for this camera: { centre (Vector3), dist, region } or null (nothing to frame). */
+export function anatomyFraming(fig, camera, region = 'whole', F = ANATOMY.frame) {
+  const box = anatomyRegionBox(fig, region, F);
+  if (!box) return null;
+  const R = frameBox(box, { fov: camera?.fov ?? 35, aspect: camera?.aspect ?? 1, margin: F.margin, minDist: F.minDist });
+  return { centre: new THREE.Vector3(...R.centre), dist: R.dist, region: fig?.bones?.head ? region : 'whole' };
 }

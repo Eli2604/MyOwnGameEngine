@@ -53,10 +53,11 @@ function muscleOf(L) {
  * How much of each group of the relief shows on a body (0..1): L his layers (sim/bodyLayers.js; null the average man),
  * effort and heat 0..1 (the veins filled: working, hot). Falls as his fat rises (never rises with it).
  */
-export function reliefAmounts(L, { effort = 0, heat = 0 } = {}, rules = RULES) {
+export function reliefAmounts(L, { effort = 0, heat = 0, age: ageIn = null } = {}, rules = RULES) {
   const fat = L?.fat?.total ?? 0.18;
   const { v, d } = muscleOf(L);
-  const age = clamp(L?.skin?.age ?? 0, 0, 1);
+  // (FEAT-455: the skin's ageing given (sim/ageLook.js skinAgeOf: his looks' age when his body has none), else his layers' own)
+  const age = clamp(Number.isFinite(ageIn) ? ageIn : L?.skin?.age ?? 0, 0, 1);
   const out = {};
   for (const g of RELIEF_GROUPS) {
     const G = rules.groups[g];

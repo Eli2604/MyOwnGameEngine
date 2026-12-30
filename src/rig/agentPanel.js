@@ -366,12 +366,17 @@ export function mountAgentPanel(el, o) {
       // places): his garments and kit are 📦 objects (made in Objects, chosen and fitted in Gear & loadout); his face,
       // hair, beard, skin and age are made on the head (😀 Face, ✂ Groom). His older looks are kept and still drawn.
       const TX = RIG_NAV.text;
+      // (WP-RIGLAYOUT2: each block marked for the close-ups by region, rigLayout.json closeUp keys: tag:… on the block,
+      // wear:<slot> on a wears row, head:<key> on a head row; rig/closeUp.js closeUpCss hides those not in the region)
+      const tag = (id) => to.lastElementChild && (to.lastElementChild.dataset.closeup = id);
       head(to, TX.wearsHead);
+      tag('wearsHead');
       const wl = mk('div', 'rigRefs');
       wl.dataset.id = 'rigWears';
       for (const [i, w] of wearsOf(A).entries()) {
         const row = mk('div', 'row');
         row.dataset.wear = String(i);
+        if (w.slot) row.dataset.wearSlot = w.slot;
         row.append(mk('span', w.old ? 'muted' : null, w.old ? `${w.label} (${TX.oldLooks})` : w.label));
         if (w.object && o.openObject) row.append(btn(TX.openObjects, () => o.openObject(w.object), `${w.object}: its cloth, colour and pattern, made in Objects`, '', 'openObject'));
         if (w.old) row.append(btn(TX.takeOff, () => ((A.looks = oldLooksOff(A.looks, w.old)), show(), ch(), drawLooks(to)), 'Off him (back to what he is deployed as wears)', '', 'takeOff-' + w.old));
@@ -382,8 +387,10 @@ export function mountAgentPanel(el, o) {
         const gb = mk('div', 'row');
         gb.append(btn(TX.openGear, () => o.openTab('gear'), 'His garments, armour and kit: chosen and fitted on him', '', 'openGear'));
         to.append(gb);
+        tag('openGear');
       }
       head(to, TX.headHead);
+      tag('headHead');
       const hl = mk('div', 'rigRefs');
       hl.dataset.id = 'rigHead';
       for (const r of headOf(A)) {
@@ -400,6 +407,7 @@ export function mountAgentPanel(el, o) {
       ps.dataset.id = 'personPick';
       ps.title = pc.now;
       to.append(field(TX.person ?? 'Person', ps));
+      tag('person');
       const pr = mk('div', 'row');
       pr.append(btn(TX.personRoll ?? '🎲 Another person', () => {
         const n = pc.options.length - 2, cur = Number.isInteger(A.looks?.person) ? A.looks.person : -1;
@@ -410,11 +418,13 @@ export function mountAgentPanel(el, o) {
         drawLooks(to);
       }, 'One of the people at random: its sex, skin, hair, beard and age into his looks; its face, moles, scars and stubble by its number', '', 'personRoll'));
       to.append(pr);
+      tag('person');
       const hb = mk('div', 'row');
       if (o.openFace) hb.append(btn(TX.openFace, () => o.openFace(A), 'His head preset, face, skin and age: the sculpt mode’s Face tab', '', 'openFace'));
       to.append(hb);
+      tag('openFace');
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
-      groomButton(to);
+      if (groomButton(to)) tag('groom');
       // (FEAT-378 WP-HANDSPLIT: his nails and their polish, his looks.hands, rig/handsPanel.js; the fingers and fat in Body)
       mountHandsSection(to, {
         part: 'looks',
@@ -467,7 +477,7 @@ export function mountAgentPanel(el, o) {
    * sim/groom.js). Comb, cut, grow, thin, clump, curl, paint.
    */
   function groomButton(to) {
-    if (!o.openGroom) return;
+    if (!o.openGroom) return false;
     const b = mk('button');
     b.type = 'button';
     b.textContent = '✂ Groom…';
@@ -477,6 +487,7 @@ export function mountAgentPanel(el, o) {
     const g = A.kind === 'human' ? A.looks?.groom : (A.kind === 'dog' ? A.dog : A.animal)?.groom;
     const base = A.kind === 'human' ? 'his style’s' : A.kind === 'dog' ? 'its breed’s coat' : 'its species’ coat';
     to.append(field(g ? `Groom (${g.cells ? 'brushed' : 'regions'})` : `Groom (${base})`, b));
+    return true;
   }
   function drawBody(to) {
     if (split) to.replaceChildren();

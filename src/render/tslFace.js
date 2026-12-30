@@ -20,7 +20,8 @@ import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
-import { h31, vn, facePores, regionPores } from './tslSkin.js';
+import { h31, vn, facePores, regionPores, skinLookFace } from './tslSkin.js';
+import { SKIN_LOOK } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
 /**
@@ -89,8 +90,8 @@ export const FACE_GLSL_NUMBERS = {
   nose: { c: [0, -0.012], r: [0.011, 0.02], z: 0.085, glsl: 'e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)' },
   ears: { x: [0.066, 0.08], glsl: 'smoothstep(.066,.08,ax)' },
   cheekZ: { z: 0.03, glsl: '*step(.03,h.z)' },
-  flush: { glsl: 'float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);' },
-  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));' },
+  flush: { glsl: 'skw=min(skw,1.);float flush=skw.z;' },
+  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)+.8*kA,0.,2.2));' },
   pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
   neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
@@ -118,7 +119,6 @@ export const FACE_GLSL_NUMBERS = {
   // body's looks, not its material's 0.8, the matte skin the old scar's smooth line stood out on as a white streak)
   skinRough: { base: 0.5, vary: 0.12, freq: 90, glsl: 'sr=.5+.12*vn(p*90.);' },
   // (WP-WGPU3C: the T-zone's shine on the forehead and the nose)
-  tZone: { k: 0.13, y: [0.045, 0.075], z: [0.04, 0.08], nose: [0.012, 0.012, 0.03], glsl: 'sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));' },
 };
 
 /** (WP-GPULOOK) The bare skin's roughness at p (garment.js skinSurf: its base and the value noise's share). */
@@ -380,7 +380,7 @@ export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS]
  */
 export function faceSurface(U, b) {
   const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
-  const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
+  const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP'), SKL = U4('uSkL');
   const A6 = reference('value', 'vec4', A6_UNIFORM);
   // (the three arrays in one uniform buffer: uFX, then uTD, then uMK; on the figure's head material the weather's rows after them
   // in the same one, b.W: render/tslWeather.js weatherRows with faceRows(U) first, WP-WGPU3F)
@@ -401,6 +401,7 @@ export function faceSurface(U, b) {
     metal: property('float', 'tsl_fm'),
     h: property('float', 'tsl_fh'),
     em: property('vec3', 'tsl_fe'),
+    oil: property('float', 'tsl_foil2'),
   };
   const run = Fn(() => {
     const p = vObj;
@@ -415,7 +416,8 @@ export function faceSurface(U, b) {
     const ax = abs(h.x).toVar('tsl_ax');
     const t = b.tone;
     const sc = vec3(b.color).toVar('tsl_sc'), sr = float(b.rough).toVar('tsl_sr'), sm = float(b.metal).toVar('tsl_sm');
-    const sh = float(0).toVar('tsl_sh'), em = vec3(0).toVar('tsl_sEm');
+    const sh = float(0).toVar('tsl_sh'), em = vec3(0).toVar('tsl_sEm'), oil = float(1).toVar('tsl_fOil');
+    const kA = min(SKL.z, 1).toVar('tsl_kA');
     const cr = select(SKM.z.lessThan(0.5).or(SKM.z.greaterThan(2.5)), float(1), float(0));
     const ict = vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5));
     const face = is(1).and(vG.x.greaterThan(2.5)).and(vG.x.lessThan(3.5));
@@ -433,10 +435,11 @@ export function faceSurface(U, b) {
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
       facePores({ sc, sr, sh }, { h, ax, cr, aF });
       // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
-      const flush = e2(vec2(ax.sub(0.046), h.y.add(0.014)).div(vec2(0.02, 0.018))).mul(step(0.035, h.z))
-        .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(0.7))
-        .add(smoothstep(0.068, 0.082, ax).mul(0.5));
-      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)), 0.0, 2.2))));
+      // (FEAT-455: the face's regions are the flush's map, and they set the roughness, the oil and the under-eye's darker: skinLook.js)
+      const LF = skinLookFace({ sc, sr }, { h, kA });
+      const flush = LF.flush;
+      oil.assign(LF.oil);
+      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)).add(kA.mul(SKIN_LOOK.face.red.age)), 0.0, 2.2))));
       sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(0.98, 1.0, 1.02)), max(FM.z.negate(), 0).mul(0.45)));
       // blushing (FEAT-347): the cheeks most, the ears, the nose; less on a dark skin
       const bl = e2(vec2(ax.sub(BL.cheeks.c[0]), h.y.sub(BL.cheeks.c[1])).div(vec2(...BL.cheeks.r))).mul(step(N.cheekZ.z, h.z)).mul(BL.cheeks.w)
@@ -478,7 +481,7 @@ export function faceSurface(U, b) {
       // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
       lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG });
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
-      sr.subAssign(smoothstep(N.tZone.y[0], N.tZone.y[1], h.y).mul(step(N.tZone.z[0], h.z)).add(e2(vec2(h.x, h.y.add(N.tZone.nose[0])).div(vec2(N.tZone.nose[1], N.tZone.nose[2]))).mul(step(N.tZone.z[1], h.z))).mul(N.tZone.k));
+      // (the T-zone's shine is the regions' oil now: skinLookFace above, FEAT-455)
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
@@ -743,6 +746,7 @@ export function faceSurface(U, b) {
     out.metal.assign(sm);
     out.h.assign(sh);
     out.em.assign(em);
+    out.oil.assign(oil);
     return sc;
   });
   return { ...out, run };

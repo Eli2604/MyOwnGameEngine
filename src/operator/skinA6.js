@@ -326,7 +326,7 @@ const SPEC_LINE = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometry
 const SPEC_A6 = `bool a6Two=sSSS>.5&&uA6.x>1.5;PhysicalMaterial a6m=material;
 	if(a6Two)a6m.roughness=clamp(material.roughness*${f(SP.lobe0)},.045,1.);
 	vec3 specularBRDF=BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m);
-	if(a6Two){a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(specularBRDF,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}`;
+	if(a6Two){a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(specularBRDF,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}specularBRDF*=sOil;`;
 
 /**
  * (after three's opaque_fragment) the skin's pixels marked in the alpha for the SSS pass (render/skinSSS.js) while it is on:

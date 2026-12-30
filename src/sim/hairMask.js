@@ -809,7 +809,7 @@ export function normalizeZones(Z, { object = false, creature = false } = {}) {
           o.preset = z.preset;
           o.amt = amt;
           if (Own?.size) o.own = Own.encode();
-        }
+        } else continue; // (a reference at amount 0 with no changes of his own grows nothing: dropped, as a zone with no mask)
       }
       if (builtIn && !zoneIsRef(o)) delete o.preset;
     }

@@ -595,6 +595,8 @@ export function figureSurface(m = null) {
   const flash = (c) => mix(c, vec3(0.75, 0.04, 0.02), hit.mul(0.5));
   const FU = m?.userData?.U;
   let col = FP.color, sr = FP.rough, metal = FP.metal, h = FP.h, em = FP.em, rh = null;
+  // (FEAT-455: the skin's oil, the specular's factor: render/skinLook.js; the face's regions' over the body's base on the ICT head)
+  let oil = FP.oil;
   // (WP-GPUTEETH2: the body's sculpted head's close-up teeth, render/tslTeeth.js: uTE and uTP one array, read by the vertex
   // stage's placing (teethPlaceNode, put in by nodeMaterialFor) and their surface here; the ICT head's own are all 0, his
   // kit has none: neither)
@@ -608,6 +610,7 @@ export function figureSurface(m = null) {
     metal = F.metal;
     h = h.add(F.h);
     em = em.add(F.em);
+    oil = oil.mul(F.oil);
     // (WP-SCARGPU: skinShader.js SKIN_AFTER's skinDetail over the face's look, as on WebGL, where his head's program is his body's
     // (shader.js makeOperatorHeadMaterial: the same uSkL, uSkM, uScA, uScB): the age's blotches and drier skin over the face's
     // scars too, the neck's cords, a wound or bruise at his head (render/tslBody.js skinMarksNode); the arms' veins not: none here)
@@ -737,6 +740,7 @@ export function figureSurface(m = null) {
     ao: aoD,
     sheen: FP.sheen,
     skin: skinK,
+    oil,
     // (WP-GPUTEETH2: the painted strip and the close-up teeth cross-faded by WebGL's dither on uTE[33].w, render/tslTeeth.js;
     // a close-up part where the teeth do not show cut, never drawn unplaced)
     mask: FU?.uTE ? FP.mask.and(teethFadeNode({ vId, vUV })) : FP.mask,
@@ -926,7 +930,8 @@ export function nodeMaterialFor(m, env = {}) {
     if (!n.isMeshPhysicalNodeMaterial) delete f.sheen;
     // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
     const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
-    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao]] });
+    const oilP = property('float', 'tsl_oil');
+    apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao], [oilP, f.oil]] });
     // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js;
     // WP-GPUNECKHAIR: the neck moved by the head's turn before skinning, the sculpted head's and the trapezius: tslBody.js neckMoveNode)
     // (WP-GPUTEETH2: and the sculpted head's close-up teeth placed on the arch, faceTeeth.js TEETH_VERT: render/tslTeeth.js)
@@ -935,7 +940,7 @@ export function nodeMaterialFor(m, env = {}) {
     withMouthLight(n, nk || tp ? () => (nk?.(), tp?.()) : null);
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
     n.userData.skinSSS = true;
-    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
+    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES.look.skin.wrap } };
     // (WP-MOUTHGPU2: human.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }
