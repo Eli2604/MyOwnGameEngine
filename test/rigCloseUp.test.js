@@ -19,13 +19,15 @@ const memStorage = () => {
 const byAttr = (root, k, v) => root.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
 const allAttr = (root, k) => root.querySelectorAll('*').filter((n) => n.getAttribute(k) != null);
 
-test('the rules: Whole and five regions; the sections they hold are the workbench’s and the agent’s; a person’s only', () => {
+test('the rules: Whole and five regions; the sections they hold are the workbench’s and the agent’s; a person’s and an animal’s', () => {
   assert.deepEqual(CLOSE_UP_IDS, ['all', 'face', 'head', 'body', 'hands', 'feet']);
   const ids = new Set([...RIG_SECTIONS, ...OWN_SECTIONS].map((s) => s.id));
   for (const s of CLOSE_UP_SECTIONS) assert.ok(ids.has(s), `${s}: a section`);
   for (const s of ['looks', 'gear', 'skeleton', 'body', 'tuning']) assert.ok(CLOSE_UP_SECTIONS.includes(s), s);
   assert.equal(closeUpOffered(rigLayoutOf('human').id), true);
-  for (const k of ['dog', 'car', 'dragon', 'plant', 'parts']) assert.equal(closeUpOffered(rigLayoutOf(k).id), false, k);
+  for (const k of ['car', 'dragon', 'plant', 'parts']) assert.equal(closeUpOffered(rigLayoutOf(k).id), false, k);
+  // (WP-ANIMALTOOLS, FEAT-466: an animal's own close-ups, test/animalTools.test.js)
+  for (const k of ['dog', 'animal']) assert.equal(closeUpOffered(rigLayoutOf(k).id), true, k);
   assert.equal(closeUpRegion('nope').id, 'all');
   for (const R of CLOSE_UP_REGIONS) {
     if (R.id === 'all') continue;

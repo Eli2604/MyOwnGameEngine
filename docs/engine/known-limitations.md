@@ -159,8 +159,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The short coat has no direction of its own** (WP-FURCLOSE3, render/furClose.js): where the fur is short the close rung's
   grain is a smooth noise, the same every way (no streaks along the coat's lie), and it follows the surface only through
   the shells; between `fur.json` `short.len[0]` and `len[1]` its patches and the round strands' meet along a smooth
-  noise's edge. The nose leather is the dogs' (render/dogs.js `noseLeather`): the cats', the big cats' and the small
-  animals' noses keep their plain material, and its pebbled maps are the tiers' with the PBR maps on leather.
+  noise's edge. The nose leather's pebbled maps are the tiers' with the PBR maps on leather (render/noseLeather.js: the
+  dogs', cats', big cats' and small animals'); the hoofed beasts', the fox's and the birds' noses and beaks keep their plain
+  material. A parted creature's nose is the front-most plain part of its head (WP-ANIMALTOOLS): a figure whose nose is not
+  its own part shows its plain material.
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
@@ -214,7 +216,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   a dog's and a big cat's paw is one rounded mesh, not toes; its front skinned to the toe bones bends and spreads as
   a whole, the pads and the claws are not shapes of their own (a cat's claws out are its paw's front turned down). The
   dog's dewclaw has no shape on the leg's mesh: its bones are posed, nothing follows them.
-- **A horse's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
+- **A cloven hoof moves as one** (WP-ANIMALTOOLS): the deer's, cattle's, sheep's, goats' and boars' hooves take the
+  horse's digit (`horse.rig.json` horse: the pastern and the coffin joint a leg, scaled by its cannon); their two claws
+  are one shape on the coffin bone and do not part under the weight, and their dewclaws are not posed.
+- **A hoofed beast's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
   gait and the planted-hoof fit; turning it under the load would slide the planted hoof. The pastern and the coffin
   joint flex through the stance and the hoof is turned back level, the cannon is not lowered.
 - **A bird's minor wing digit has no vertices of its own** (WP-CREATUREDIGITS): the hand panel has no shape for it; it is
@@ -432,8 +437,10 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   on the main thread the first time the bare body is made in a browser; kept in the figure cache after.
 - **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
   group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
-  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
-  person's only (an animal's head or paws: its tabs as before).
+  a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. An animal's
+  close-ups (WP-ANIMALTOOLS: its head, body, front and hind paws) are framed at its bones by name: a creature, a vehicle or
+  a plant has none, and a bird's or a snake's paws frame the bones it has of those names (none: nothing to frame). Both
+  paws' regions show every leg's rows (their names do not say front or hind by their start).
 - **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
   (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
   pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
@@ -611,8 +618,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   his gaze does not turn to them. (WP-HUMANLABUX)
 - **human.html's dog: two models**: the moods, eye and coat colours are shown on the game's whole dog (render/dogs.js); the
   skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
-  its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
-  man. (WP-HUMANLABUX)
+  its groom is open. Their coat and eye colours are one (ui/humanLabCreature.js `dogLooks`, WP-ANIMALTOOLS); the head's
+  eyes are the vertices nearest the sculpt's eye colour, so a vertex blended between the eye and its lid takes the nearer.
+  The moods are the whole dog's only. The hands, body and feet panes still act on the hidden man. (WP-HUMANLABUX)
 - **A crowd person's hair class is set with his looks**: a change of quality tier while he stands there changes his
   distance limits (paintNear, cardsNear) at once, but which share of the crowd keeps its drawn face and body zones changes
   only when his looks are set again (a new figure, a scene loaded). (WP-CROWDHAIR)

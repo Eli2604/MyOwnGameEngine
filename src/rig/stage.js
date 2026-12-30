@@ -108,9 +108,9 @@ import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindC
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
-import { clipsFor as keyedClipsFor } from './beastClips.js';
+import { clipsFor as keyedClipsFor, bonesOf as beastBonesOf } from './beastClips.js';
 import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
-import { closeUpRegion, closeUpFrame, CLOSE_UP } from './closeUp.js';
+import { closeUpRegion, closeUpFrame, closeUpOpts, creatureCloseUpPoints, CLOSE_UP } from './closeUp.js';
 import FACE_TEST_RULES from '../files/rules/faceTest.json' with { type: 'json' };
 import { creatureHitZones } from './creatureHitZones.js';
 import { notify } from '../ui/dialogs.js';
@@ -2099,6 +2099,9 @@ export function mountRig(root, opts = {}) {
       }
       return '';
     }
+    // (WP-ANIMALTOOLS: an animal's region, a dog's, a cat's, a horse's stand-in: at its own bones by their names, its sizes × its
+    // shoulder height, rigLayout.json closeUp.creature; rig/closeUp.js creatureCloseUpPoints)
+    if (R.layout === 'animal') return frameCreatureCloseUp(R);
     const man = (kind === 'human' || kind === 'squad') && !standInFor ? selected ?? soldiers[0] : null;
     const f = man?.fig;
     if (!f?.bones) return 'A close-up needs a person on the stage.';
@@ -2113,6 +2116,10 @@ export function mountRig(root, opts = {}) {
     }
     const front = new THREE.Vector3(0, 0, 1).applyQuaternion(f.group.getWorldQuaternion(new THREE.Quaternion())).setY(0);
     const F = closeUpFrame(pts, front.toArray(), { fov: camera.fov, aspect: camera.aspect, half: R.half, halfW: R.halfW, lift: R.lift ?? 0, spread: R.spread ?? 0, yaw: R.yaw ?? 0, pitch: R.pitch ?? 0, near: CLOSE_UP.near });
+    return putCloseUp(F);
+  }
+  /** The camera put where a close-up frames (the place before it kept for Whole). → '' or why not. */
+  function putCloseUp(F) {
     if (!F) return 'Nothing of that region to frame.';
     closeUpWas ??= { p: camera.position.clone(), t: controls.target.clone(), near: camera.near };
     controls.target.fromArray(F.target);
@@ -2122,6 +2129,23 @@ export function mountRig(root, opts = {}) {
     camera.lookAt(controls.target);
     controls.update();
     return '';
+  }
+  /**
+   * WP-ANIMALTOOLS (FEAT-466): an animal's close-up on its stand-in (a dog, an animal): its bones by name (rig/beastClips.js
+   * bonesOf: a part-built one's and a skinned beast's alike), the region's points let down toward its root's height
+   * (R.drop: its paws), framed as a person's with the region's sizes × its shoulder height (S.tall).
+   */
+  function frameCreatureCloseUp(R) {
+    const S = standIn;
+    const F = S && ['dog', 'animal'].includes(S.kind) ? S.figure : null;
+    if (!F?.root) return 'A close-up of an animal needs the animal on the stage.';
+    F.root.updateMatrixWorld(true);
+    const named = {};
+    for (const [n, o] of Object.entries(beastBonesOf(F))) if (o?.isObject3D) named[n] = o.getWorldPosition(new THREE.Vector3()).toArray();
+    const ground = F.root.getWorldPosition(new THREE.Vector3()).y;
+    const pts = creatureCloseUpPoints(named, R, ground);
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(F.root.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+    return putCloseUp(closeUpFrame(pts, front.toArray(), { fov: camera.fov, aspect: camera.aspect, ...closeUpOpts(R, S.tall ?? 1), near: CLOSE_UP.near }));
   }
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
@@ -5570,12 +5594,16 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
-    // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up)
+    // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up.
+    // WP-ANIMALTOOLS: with &pick=dog:<breed>|sp:<species> once its stand-in is up and the workbench on it: its own region
+    // (animalHead, animalBody, forePaws, hindPaws; a person's name its alias))
     if (qs.get('closeUp')) {
       let tries = 0;
+      const beast = /^(dog|sp):/.test(qs.get('pick') ?? '');
       const go = () => {
         const P = globalThis.__rigWorkbenchPanel;
-        if (P?.setCloseUp) return void P.setCloseUp(qs.get('closeUp'));
+        const up = !beast || (standIn?.figure?.root && ['dog', 'animal'].includes(P?.curItem?.()?.kind));
+        if (P?.setCloseUp && up) return void P.setCloseUp(qs.get('closeUp'));
         if (++tries < 100) setTimeout(go, 100);
       };
       go();

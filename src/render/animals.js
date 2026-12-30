@@ -37,6 +37,7 @@ import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
+import { noseLeather } from './noseLeather.js';
 import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -281,6 +282,9 @@ function buildParted(sp, coatName, size) {
   const F = { ...refs, root, phase: 0 };
   // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
   shortFaceFur(F);
+  // (WP-ANIMALTOOLS, FEAT-466: its nose leather pebbled as the dog's, the species' numbers: render/noseLeather.js, fur.json
+  // nose.species; a species not named there keeps its plain nose)
+  noseLeather(F, sp);
   // (a big cat's toes, claws and dewclaws from its rig file's tables, its paws skinned to them: render/creatureDigits.js,
   // WP-CREATUREDIGITS; the rules' quad.species say which)
   const qk = CREATURE_DIGITS.quad.species[sp];

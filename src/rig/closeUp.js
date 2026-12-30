@@ -27,12 +27,34 @@
  *                                   section: a section open now, editing: a Skeleton & IK row being edited }): Whole always
  *   outlinesBackFor(section)        whether opening that section brings them back in a close-up
  *
+ * WP-ANIMALTOOLS (FEAT-466, the user's rule "animals use the same tools and brushes as people"): an animal's close-ups
+ * (rigLayout.json closeUp.creature): its own regions (Whole, its head, its body, its front and its hind paws or hooves),
+ * framed at its own bones by their names, its sizes × its shoulder height, its names sorted by its own classes and its
+ * Looks' and Gear's parts by its own keys. Each region carries its layout (R.layout: 'person' or 'animal'), so a region
+ * found by its id sorts names by its layout's classes.
+ *   closeUpRegions(layoutId)        the regions of a layout's close-ups (Whole first), the person's for any other
+ *   closeUpLayoutOf(layoutId)       'animal' for the creature's layouts, else 'person'
+ *   creatureCloseUpPoints(named, R, groundY)  the points an animal's region frames: R.at's bones found by name in named
+ *                                   ({ name: [x, y, z] } world), each let down toward groundY by R.drop (pure)
+ *   closeUpOpts(R, size)            closeUpFrame's half, halfW, lift, spread, yaw, pitch for a region (× size when perSize)
+ *
  * Pure but for filterNames (it takes DOM elements): no three.js.
  */
 import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
 
 export const CLOSE_UP = NAV.closeUp;
-export const CLOSE_UP_REGIONS = CLOSE_UP.regions;
+export const CLOSE_UP_REGIONS = CLOSE_UP.regions.map((r) => ({ ...r, layout: 'person' }));
+/** WP-ANIMALTOOLS: an animal's close-ups (rules closeUp.creature). */
+export const CREATURE_CLOSE_UP = CLOSE_UP.creature ?? { layouts: [], regions: [], aliases: {}, classes: [], keys: {} };
+export const CREATURE_CLOSE_UP_REGIONS = (CREATURE_CLOSE_UP.regions ?? []).map((r) => ({ ...r, layout: 'animal' }));
+/** The close-ups' layout for an item's layout: 'animal' for the creature's (rules creature.layouts), else 'person'. */
+export const closeUpLayoutOf = (layoutId) => ((CREATURE_CLOSE_UP.layouts ?? []).includes(layoutId) || layoutId === 'animal' ? 'animal' : 'person');
+/** The regions of a layout's close-ups (Whole first). */
+export const closeUpRegions = (layoutId = 'person') => (closeUpLayoutOf(layoutId) === 'animal' ? CREATURE_CLOSE_UP_REGIONS : CLOSE_UP_REGIONS);
+const LAYOUT = {
+  person: { regions: CLOSE_UP_REGIONS, classes: CLOSE_UP.classes, keys: CLOSE_UP.keys },
+  animal: { regions: CREATURE_CLOSE_UP_REGIONS, classes: CREATURE_CLOSE_UP.classes ?? [], keys: CREATURE_CLOSE_UP.keys ?? {} },
+};
 export const CLOSE_UP_IDS = CLOSE_UP_REGIONS.map((r) => r.id);
 /** The outlines in a close-up (WP-RIGCLOSE): hidden in the regions of hideIn, back for the sections of backFor. */
 export const CLOSE_UP_OUTLINES = CLOSE_UP.outlines ?? { hideIn: [], backFor: [] };
@@ -54,25 +76,33 @@ export const CLOSE_UP_SECTIONS = CLOSE_UP.sections.slice();
 /** Whether an item of this layout (person, animal, creature …) has close-ups. */
 export const closeUpOffered = (layoutId) => (CLOSE_UP.only ?? []).includes(layoutId);
 
-/** A region's rules; any id not a region's: the whole ('all'). */
-export function closeUpRegion(id) {
-  return CLOSE_UP_REGIONS.find((r) => r.id === id) ?? CLOSE_UP_REGIONS.find((r) => r.id === 'all');
+/**
+ * A region's rules; any id not a region's: the whole ('all'). layoutId given: among that layout's regions (an animal's: a
+ * person's region asked for is its alias, rules creature.aliases); none: the person's, then the animal's (their ids differ).
+ */
+export function closeUpRegion(id, layoutId = null) {
+  if (layoutId != null) {
+    const L = closeUpLayoutOf(layoutId), list = LAYOUT[L].regions;
+    const want = L === 'animal' && !list.some((r) => r.id === id) ? CREATURE_CLOSE_UP.aliases?.[id] ?? id : id;
+    return list.find((r) => r.id === want) ?? list.find((r) => r.id === 'all');
+  }
+  return CLOSE_UP_REGIONS.find((r) => r.id === id) ?? CREATURE_CLOSE_UP_REGIONS.find((r) => r.id === id && id !== 'all') ?? CLOSE_UP_REGIONS.find((r) => r.id === 'all');
 }
 
-/** The class of a name by its start (rules classes, in their order); none matching: body. */
-export function nameClass(name) {
+/** The class of a name by its start (the layout's rules classes, in their order); none matching: body. */
+export function nameClass(name, layoutId = 'person') {
   const n = String(name ?? '').toLowerCase();
-  for (const C of CLOSE_UP.classes) if (C.match.some((m) => n.startsWith(m.toLowerCase()))) return C.id;
+  for (const C of LAYOUT[closeUpLayoutOf(layoutId)].classes) if (C.match.some((m) => n.startsWith(m.toLowerCase()))) return C.id;
   return 'body';
 }
-/** Whether a region shows a name (its class among the region's); the whole shows all. */
+/** Whether a region shows a name (its class, by the region's layout, among the region's); the whole shows all. */
 export function regionShowsName(region, name) {
   const R = closeUpRegion(region);
-  return R.id === 'all' || (R.classes ?? []).includes(nameClass(name));
+  return R.id === 'all' || (R.classes ?? []).includes(nameClass(name, R.layout));
 }
 
-/** The regions a part shows in (rules keys), or null: every region (a part no rule names is never lost). */
-export const keyRegions = (key) => CLOSE_UP.keys[key] ?? null;
+/** The regions a part shows in (the layout's rules keys), or null: every region (a part no rule names is never lost). */
+export const keyRegions = (key, layoutId = 'person') => LAYOUT[closeUpLayoutOf(layoutId)].keys[key] ?? null;
 
 const attr = (v) => String(v).replace(/["\\]/g, '\\$&');
 /** A part's elements: kit:<group> [data-kit-group], head:<row> [data-head], wear:<slot> [data-wear-slot], tag:<id> [data-closeup], css:<selector>. */
@@ -93,10 +123,11 @@ export function keySelector(key) {
  */
 export function closeUpCss(scope = '.wbCloseUp') {
   const out = [];
-  for (const R of CLOSE_UP_REGIONS) {
+  // (each layout's regions by its own keys: an animal's regions by the creature's, WP-ANIMALTOOLS)
+  for (const R of [...CLOSE_UP_REGIONS, ...CREATURE_CLOSE_UP_REGIONS]) {
     if (R.id === 'all') continue;
     const sels = [];
-    for (const [key, regions] of Object.entries(CLOSE_UP.keys)) {
+    for (const [key, regions] of Object.entries(LAYOUT[R.layout].keys)) {
       if (regions.includes(R.id)) continue;
       const s = keySelector(key);
       if (s) sels.push(`${scope}[data-closeup-region="${R.id}"] ${s}`);
@@ -131,6 +162,27 @@ export function filterNames(root, region) {
     }
   }
   return n;
+}
+
+/**
+ * WP-ANIMALTOOLS: the points an animal's region frames (pure; arrays): the region's at names looked up in named ({ name:
+ * [x, y, z] }, its bones' world places; a name it has not: skipped), each let down toward groundY (its root's height) by
+ * R.drop of its height above it (a leg's lowest bone is at its knee or fetlock, the paw below). → [[x, y, z]] (none: []).
+ */
+export function creatureCloseUpPoints(named, R, groundY = 0) {
+  const out = [];
+  const drop = Math.max(0, Math.min(1, R?.drop ?? 0));
+  for (const n of R?.at ?? []) {
+    const p = named?.[n];
+    if (!Array.isArray(p) || p.length < 3) continue;
+    out.push([p[0], p[1] - (p[1] - groundY) * drop, p[2]]);
+  }
+  return out;
+}
+/** closeUpFrame's options for a region: its half, halfW and lift × size when the region is perSize (an animal's: its shoulder height). */
+export function closeUpOpts(R, size = 1) {
+  const k = R?.perSize ? Math.max(1e-3, +size || 1) : 1;
+  return { half: (R?.half ?? 0.3) * k, halfW: (R?.halfW ?? 0.3) * k, lift: (R?.lift ?? 0) * k, spread: R?.spread ?? 0, yaw: R?.yaw ?? 0, pitch: R?.pitch ?? 0 };
 }
 
 /**

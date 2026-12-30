@@ -282,7 +282,7 @@ import { humanWind, windGroup } from './src/ui/humanWind.js';
 import { speechLab } from './src/ui/speechLab.js';
 import { anatomyPanel } from './src/ui/anatomyPanel.js';
 import { slider as rangeRow } from './src/ui/dom.js';
-import { labCreature, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
+import { labCreature, dogLooks, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
 import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam } from './src/ui/humanLabUx.js';
 
 const qs = new URLSearchParams(location.search);
@@ -1169,6 +1169,8 @@ if (qs.get('emote') === '1') {
   emoDialog.append(emo.panel());
   emo.show(true);
 }
+// (WP-ANIMALTOOLS, FEAT-466: the dog's colours in one place, its whole dog's and its close-up head's: ui/humanLabCreature.js dogLooks)
+lab.dogLooks = dogLooks();
 // (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)
 const headCloth = mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit });
 headCloth.box?.remove();
@@ -1200,7 +1202,7 @@ const dogShown = () => lab.headCloth?.state?.().preset === 'dog';
 // (WP-HUMANLABUX, the user: "we also had emotions for animals, and the pane isn't updated": with the dog chosen the game's
 // whole dog stands in the man's place (ui/humanLabCreature.js: its moods, its eyes, its coat), and the pane's groups act on
 // it; its head as cloth (skin, strands) shows instead while the actions tab or its groom is open)
-const creature = (lab.creature = labCreature({ scene }));
+const creature = (lab.creature = labCreature({ scene, looks: lab.dogLooks }));
 const syncCreature = () => {
   const dog = dogShown(), close = rpActive === 'actions' || !!lab.headCloth?.groom?.tab;
   lab.headCloth?.hideHead?.(dog && !close);
@@ -1677,7 +1679,7 @@ function drawRightPane() {
     // (WP-HUMANLABUX: the dog's eyes' colour)
     rpBody.append(groupTitle('Eyes (the dog)', true));
     const eyeL = Object.assign(document.createElement('label'), { className: 'sl ag' });
-    const eyeI = Object.assign(document.createElement('input'), { type: 'color', value: CREATURE.eyes });
+    const eyeI = Object.assign(document.createElement('input'), { type: 'color', value: lab.dogLooks.get().eyes ?? CREATURE.eyes });
     eyeI.dataset.id = 'creatureEyes';
     eyeI.oninput = () => creature.eyes(eyeI.value);
     eyeL.append(Object.assign(document.createElement('span'), { textContent: 'Eye colour' }), eyeI);

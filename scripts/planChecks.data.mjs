@@ -3658,6 +3658,16 @@ export const CHECKS = {
         'In the 🦴 Rig make a horse agent: **Tack** offers Barding and Caparison; tick one and change its field, charge and device (saltire, chevron…): the horse\'s cloth follows. In 📦 Objects the horse\'s **Tack** row offers them too.'],
       answer: 'Does the cloth look like a knight\'s horse cloth, hanging from under the saddle without gaps or the hide poking through? Does it move like cloth close up? Are the colours the knight\'s?', state: 'waiting' },
   ],
+  // ---- animals get the people's tools (WP-ANIMALTOOLS, round 393)
+  'FEAT-466': [
+    { wp: 'WP-ANIMALTOOLS', title: 'An animal\'s close-ups in the Rig, hooves on cattle, sheep, goats and boars, a cat\'s nose leather, the lab dog\'s one colour', link: '/?mode=rig&pick=dog:shepherd',
+      steps: ['In the 🦴 Rig pick a **German shepherd** (or open the link): under the right pane\'s tabs **🔍 Close-up** offers Whole · 🐾 Head · 🐎 Body · 🐾 Front paws · 🐾 Hind paws. Click **Head**: the camera frames its head and muzzle; the pane shows its Looks, Gear (its collar) and the head\'s, jaw\'s and ears\' bones and tuning only. **Front paws**: the camera low at its front paws, the toes\' and legs\' rows only. **Whole**: the camera back.',
+        'Pick a **Horse** (sp:horse) and a **House cat** (sp:cat): the same close-ups, the horse\'s head and hooves framed as large as the cat\'s head and paws; **Hind paws** from behind.',
+        'Open `/?scenario=pasture` (or a farm with cattle, sheep, goats; a wood with boars) and walk close (under 8 m) to a cow, a sheep, a goat and a boar walking: their hooves fold back as they lift and level as they land, as the horse\'s do; far off as before.',
+        'In the Rig pick a **House cat**, a **Tiger**, a **Rabbit** and a **Mouse** and zoom on the nose: pebbled leather with a slight sheen (pink on the cat, rabbit and mouse; dark on the tiger), as the dog\'s; the eyes and tongue as before.',
+        'Open `/human.html?head=dog`: on **controls** set the Hair colour to a red; the whole dog turns red. Open the **actions** tab (the close-up head as cloth): its coat is red too. Set the eye colour on **👁 eyes**: both show it.'],
+      answer: 'Do the animals\' close-ups frame the head and paws well for a dog, a cat and a horse, and do the panes show the right parts? Do the hooves of the cattle, sheep, goats and boars look right close up? Does the cat\'s nose read as leather? Does the dog keep one colour on both its models?', state: 'waiting' },
+  ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
     { wp: 'WP-FASTEN', title: 'A jacket\'s zip open and shut, a shirt\'s buttons undone', link: '/?mode=rig',

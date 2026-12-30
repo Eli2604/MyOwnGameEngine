@@ -320,7 +320,11 @@ the big cats', the small animals', the hoofed beasts' and the fox's, on WebGL an
   is built) the library's leather (render/materials.js `'leather'`: its pebbled cells and creases, the oil glossier in
   patches) in the same colour, at `nose.scale` × the layer's tile (cells about 1.4 mm), `nose.rough`: a slight sheen.
   The textured leather is the tiers' with the PBR library's maps on cloth and leather (render/quality.js `materials.maps`
-  2); below, a plain leather of that colour and roughness.
+  2); below, a plain leather of that colour and roughness. WP-ANIMALTOOLS (FEAT-466, the triage's 832): the same code
+  (render/noseLeather.js `noseLeather(F, species)`) gives the cats', the big cats' and the small animals' (squirrel, rabbit,
+  mouse) noses their leather as they are built (render/animals.js `buildParted`), each species' `nose.species` scale and
+  rough over the dog's (a cat's cells finer, a mouse's finest); its nose the front-most plain part of its head that is not
+  an eye, a pupil, its tongue or teeth (`findNose`). A species not named keeps its plain nose.
 
 The far rungs as they were (the far goldens unchanged): the short coat is in the close rung's branch, and the fins are
 drawn only within `fringe.far`. The program keys bumped (`dog-fur-v5`, `dog-fur-merged-v6`, `animal-fur-v4`,
