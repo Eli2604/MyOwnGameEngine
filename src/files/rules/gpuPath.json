@@ -18,11 +18,19 @@
   "pbrContext": {
     "_": "On the WebGPU path the PBR library's layers are baked by a small hidden WebGL2 renderer (render/pbr.js as ever) and read back into texture arrays the node materials sample (pbr.js pbrContext): their size a side, at most, whatever the tier's bake size.",
     "maxSize": 512,
-    "fillEveryMs": 400
+    "badExtremeShare": 0.6,
+    "badExtremeShare_": "a layer read back from the baker whose colour bytes are this share or more at 0 or 255 is taken as misread (WP-GPUWORLD3: the quay's copy white with black streaks): not marked ready, its mean colour drawn, and logged (pbr.js PBR_FILL_LOG)",
+    "fillEveryMs": 400,
+    "fillBudgetMs": 12,
+    "fillBudgetMs_": "the WebGPU world's fill (render/view.js nodePbrFill → pbr.js pbrContextFill, wait false): layers already baked are read back from the baker until this many ms are spent in a call (at least one a call), the rest at the next call, every fillEveryMs; a layer not baked yet is never waited for (WP-GPUWORLD3, sixth pass: 8 s waited per layer, four of ~40 in after 50 s)"
   },
   "post": {
     "_": "The node post-processing's numbers where they are not the WebGL chain's own (render/post.js): the bloom's (UnrealBloom's strength, radius, threshold in the WebGL chain), the firefly cap is post.js FIREFLY_CAP.",
-    "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 }
+    "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 },
+    "guardMax": 60000,
+    "finiteMax": 3.0e38,
+    "finiteMax_": "tslFog.js finiteOr's bound (WP-GPUWORLD3, fourth pass): a value is a number where |x| < this, a plain comparison (false for a NaN and an Inf), not a test of the float's bits",
+    "guardMax_": "the firefly guard's largest value (post.js FIREFLY guardSafe's 6.0e4, held to its text by test/webgpuGuard.test.js): +Inf and what is over it end here, under the half-float target's 65504"
   },
   "sea": {
     "_": "The sea on the WebGPU path (WP-WGPU3B, FEAT-332 stage 3): ocean.js's patch is ported whole but what notPorted lists (render/tslShore.js; its numbers are the WebGL patch's own and the rules' it reads: seaCoast.json, seaState.js SWASH_RUN, waterOptics.js). mirror: the scene mirrored at the water's level drawn on this path too (render/waterMirror.js: the oblique near plane in WebGPU's 0..1 depth, the sun's shadow map kept from the frame), the sea's port reading it; false: the sky's colour mirrored, as the setting's 'sky'.",
@@ -61,6 +69,8 @@
     { "what": "MakeHuman's eyes (operator/skinA6.js mhEyeShader, A6)", "patch": "mhEye:a6", "via": "tsl:eye", "has": "the cornea shell's patch left out, the iris seen through the cornea (refracted, eyeShade 2), the limbal ring by the view's angle, the cornea's gloss over the iris; with the figure's uEyP on the material (WP-HEADGPU) the pupil by the light and the white reddened (operator/eyeShade.js EYE_MH)" },
     { "what": "the particles (render/particles.js: flames, embers, sparks, smoke puffs, steam, dust, drops, spray, chips)", "tag": "particles", "via": "tsl:particles", "has": "each particle's motion from its spawn data in the vertex stage (drag, accel, wind), turned or streaked along its motion, its envelope; the round puff, its broken edge, the blackbody's colour or lit by the sun, sky and fire, fogged; drawn in the scene's pass (the overlay put in the scene on this path)" },
     { "what": "a placed copy's vertex paint (render/vertexPaintShader.js, FEAT-367: the modular kit's moss, dirt, damp, soot)", "patch": "vpaint", "via": "tsl:vpaint", "has": "the four layers blended over the base port's surface (the library's, the PBR sets', three's own colour) by the mesh's aPaint weights, each edge moved by its noise height, its grain between two colours, normal or multiply, its roughness and metalness: the same uniforms (userData.vpU) as the GLSL patch" },
+    { "what": "the settled dust's live layer (render/dustLayer.js, PLAN3 EW: dust, sand and snow on a patch close up)", "patch": "dustLayer", "via": "tsl:dust", "has": "render/tslMaterials.js dustSurface (WP-GPUWORLD3): lifted by the thickness, its grain, its opacity by the thickness and cut under 0.01, from the patch's own uniforms (userData.dustU); unported it was the base's plaster opaque and unlifted over the whole patch (the harbour's quay white, z-fighting with its ground). Not yet: the slope's lighting" },
+    { "what": "the island group's terrain round the zone (render/archipelago.js: the sea floor and the other islands out to the horizon)", "patch": "archipelago:98", "via": "tsl:arch", "has": "render/tslMaterials.js archSurface (WP-GPUWORLD3): cut out over the zone's box and the area beside's (uZone, uZone2), coloured as the GLSL by height over the sea and slope (sand and coral heads under water, beaches, grass, rock, ash, snow by uSnowCover), from the patch's uniforms (userData.archU); unported it was a plain white sheet through the zone at its ground's height (the harbour's white quay, z-fighting). Not yet: the photographed textures and normals (uPhotoOn), the water's tint over the sea floor (addUnderwater)" },
     { "what": "the moon (render/sky.js)", "tag": "moon", "via": "tsl:moon", "has": "the maria, highlands, craters and rays, the phase, the limb, the Earth's shadow in an eclipse" },
     { "what": "the smoke and steam of the air grid (render/smoke.js)", "tag": "smoke", "via": "tsl:smoke", "has": "its points drawn as instanced sprites (render/tslFx.js pointsAsSprites: WebGPU draws a point one pixel big) from the same buffers, the wisps, the round puff" }
   ],
@@ -87,7 +97,7 @@
     { "what": "the volumetric fog's shadow map (no light shafts, no carve) and its froxel grid (AAA-24, WP-FOG)", "reason": "the sun's shadow map is a WebGL depth texture; this path marches each pixel in the node post (render/tslFog.js); the grid wants a compute pass" },
     { "what": "GTAO's diffuse darkening (its specular occlusion is on, AAA-24)", "reason": "three's GTAONode runs on high and ultra for the specular occlusion only; the frame × the AO all over waits for the look to be compared with WebGL's" },
     { "what": "the media pass (fog banks, dust, the air grid's smoke)", "reason": "a GLSL march (render/media.js)" },
-    { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap is ported; the neighbour test reads four taps of the scene pass, kept for stage 2" },
+    { "what": "the firefly guard's lone-pixel test (speckle)", "reason": "the cap and guardSafe are ported (render/nodePost.js guardSafe, WP-GPUWORLD3); the neighbour test reads four taps of the scene pass, kept for stage 2" },
     { "what": "SMAA", "reason": "FXAA's node is used for both 'smaa' and 'fxaa' on this path" },
     { "what": "TAAU (the upscale of medium and low) and the reactive mask", "reason": "TAA is three's TRAANode here (FEAT-339), at the chain's own resolution: the WebGL path's own resolve (render/taa.js: the upscale, the reactive mask, RCAS) is GLSL; three's TAAUNode (r187) to be tried in stage 2" },
     { "what": "the senses pass, the cinema's lens and looks (cinePost, filmStylePass), the volume renderer, the water's mirror and the reflection probes", "reason": "WebGL render targets drawn with GLSL passes; switched off on the WebGPU path" }

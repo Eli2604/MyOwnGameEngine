@@ -2805,8 +2805,10 @@ export class View {
     if (t - P.at < P.fillEvery) return;
     P.at = t;
     if ([...P.ctx.wanted].every((k) => P.ctx.filled.has(k))) return;
+    // (never waiting for a bake: the layers baked read back within a budget a call, the rest at the next; WP-GPUWORLD3)
+    const R = this.nodes.RULES.pbrContext;
     P.running = this.nodes
-      .pbrContextFill(P.ctx, P.baker)
+      .pbrContextFill(P.ctx, P.baker, { badExtremeShare: R.badExtremeShare, wait: false, budgetMs: R.fillBudgetMs })
       .catch((e) => console.warn('pbr layers for WebGPU', e))
       .finally(() => (P.running = null));
   }

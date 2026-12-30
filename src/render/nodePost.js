@@ -1,5 +1,5 @@
 import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
-import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
+import { pass, renderOutput, uniform, uint, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, blendColor, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -38,7 +38,11 @@ import { SSS_OUTPUT, sssTaps, withSkinOutput, skinSSSNode } from './tslSkinSSS.j
  *             scene pass's MRT outputs), blended over the colour before the TAA, at ssr.json webgpu's resolutionScale;
  *             where the tier's ssr is on and the TAA is (stochastic: its GGX rays resolved by TRAA). The water's mask
  *             (WebGL's SSR_SKIP) is not on this path: the node reflects the water's surface too
- *   guard     the firefly guard's cap (post.js FIREFLY_CAP: the luminance a pixel keeps, its hue kept)
+ *   guard     the firefly guard (post.js FIREFLY's guardSafe, ported whole by WP-GPUWORLD3: guardSafe below): a channel
+ *             that is not a number makes the pixel black, +Inf and anything over gpuPath.json post.guardMax the largest,
+ *             then (where the tier has the guard) its luminance capped at FIREFLY_CAP, its hue kept; the "safe" part on
+ *             every tier, before the bloom (one NaN or Inf through the bloom's smallest mips spread over the whole frame:
+ *             the harbour's sparkling red haze, the half-float scene target's overflow of a glossy metal's sun peak)
  *   bloom     three's BloomNode over the part above the threshold (post.js softBloom's soft knee and BLOOM_CLAMP,
  *             worked out here: the node is given what is over, threshold 0); strength and radius: gpuPath.json post
  *   output    tone mapping (the renderer's curve: ACES filmic, AgX or PBR Neutral, render/toneCurve.js; its exposure) and
@@ -61,8 +65,63 @@ export function passPlan(o) {
   if (o.ssr || o.so) names.push('normal', 'metalrough');
   // (WP-SKIN8: the skin's specular and mask for its SSS, render/tslSkinSSS.js; its depth read too)
   if (o.sss) names.push(SSS_OUTPUT);
+  // (?gpuPost=show:albedo or show:rm: each material's albedo, or its roughness and metalness, as one more output)
+  if (o.dbg) names.push('dbg');
   const samples = o.taa || o.ssr || o.so || o.vfog || o.sss ? 0 : null;
   return { names, samples, key: `${names.join(',')}|${samples}` };
+}
+
+/** The bisecting switch's names (WP-GPUWORLD3): what `?gpuPost=` may turn off, and what it may show in place of the frame. */
+export const POST_DEBUG = { off: ['taa', 'ssr', 'so', 'vfog', 'bloom', 'firefly', 'grade', 'preguard', 'soview'], show: ['output', 'normal', 'metalrough', 'velocity', 'ssr', 'ao', 'albedo', 'rm', 'so'] };
+/**
+ * `?gpuPost=` read (pure; WP-GPUWORLD3): comma-separated, `-ssr` turns that effect off whatever the tier, `show:normal`
+ * draws one of the scene pass's outputs (or the SSR's, the AO's) as the frame, untouched by the rest. For bisecting a
+ * look that only the higher tiers break, in one shot each. → { off: Set, show: string | null }.
+ */
+export function postDebug(search = '') {
+  const v = new URLSearchParams(search).get('gpuPost') ?? '';
+  const off = new Set(), out = { off, show: null };
+  for (const t of v.split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (t.startsWith('-') && POST_DEBUG.off.includes(t.slice(1))) off.add(t.slice(1));
+    else if (t.startsWith('show:') && POST_DEBUG.show.includes(t.slice(5))) out.show = t.slice(5);
+  }
+  return out;
+}
+
+const EXP_BITS = 0x7f800000, FRAC_BITS = 0x007fffff;
+/**
+ * post.js FIREFLY's guardSafe in TSL (WP-GPUWORLD3): c a vec3 node; cap the luminance kept (null: not capped). Tested by
+ * the bits, as the GLSL (WGSL, like D3D's compiler, may take a float to be never NaN and fold c != c away): a NaN channel
+ * makes the pixel black; +Inf, -Inf and the rest clamped to [0, gpuPath.json post.guardMax]; then the luminance capped.
+ */
+export function guardSafe(c, cap = FIREFLY_CAP) {
+  const EXP = uint(EXP_BITS), FRAC = uint(FRAC_BITS), ZERO = uint(0);
+  const top = float(RULES.post.guardMax);
+  const ch = ['x', 'y', 'z'].map((k) => {
+    const b = floatBitsToUint(c[k]);
+    const special = b.bitAnd(EXP).equal(EXP);
+    return { special, nan: special.and(b.bitAnd(FRAC).notEqual(ZERO)) };
+  });
+  const nan = ch[0].nan.or(ch[1].nan).or(ch[2].nan);
+  // (+Inf the largest, -Inf none: the clamp alone would leave a NaN where the compiler folds it)
+  const sp = vec3(...ch.map((q, i) => select(q.special.and(c[['x', 'y', 'z'][i]].greaterThan(0)), float(1), float(0))));
+  let o = mix(clamp(c, vec3(0), vec3(top)), vec3(top), sp);
+  if (cap != null) {
+    const l = luminance(o);
+    o = select(l.greaterThan(cap), o.mul(float(cap).div(max(l, 1e-4))), o);
+  }
+  return select(nan, vec3(0), o);
+}
+
+/**
+ * A colour clamped to [0, gpuPath.json post.guardMax] (WP-GPUWORLD3): +Inf the largest, -Inf and negatives 0, a NaN what the
+ * GPU's max and min make of it (the other operand: 0). Clamp alone, no select (a branch around a texture read is a suspect
+ * for the third and fourth passes' black frame: tslFog.js finiteOr). For the frame before the specular occlusion's factor
+ * and before the TAA.
+ */
+export function safeColor(c) {
+  const top = float(RULES.post.guardMax);
+  return clamp(c, vec3(0), vec3(top));
 }
 
 export const GRADE_DEFAULTS ={ contrast: 1.06, saturation: 1.08, warm: [1.02, 1.0, 0.97], cool: [0.97, 0.99, 1.03], vignette: 0.22 };
@@ -102,21 +161,23 @@ export class NodePost {
     this.vfogUserOff = false;
     this.vfogOn = false;
     this.soStrength = uniform(0);
+    this.debug = postDebug(globalThis.location?.search ?? '');
     this.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2 });
   }
 
   /** The chain for a tier's options (post.js configure's: bloom, aa, grade, firefly); built again only when they change. */
   configure(p) {
-    const taa = !!p.taa?.on && !p.taaOff;
+    const D = this.debug ?? postDebug();
+    const taa = !!p.taa?.on && !p.taaOff && !D.off.has('taa');
     // (WP-SSR: three's SSRNode where the tier has it and the TAA is on, as on the WebGL path: render/ssr.js ssrConfig)
-    const ssrOn = !!p.ssr?.on && taa && !p.ssrOff;
+    const ssrOn = !!p.ssr?.on && taa && !p.ssrOff && !D.off.has('ssr');
     // (AAA-24: the volumetric fog by the tier and the settings; the specular occlusion where the tier has it, with the TAA)
     this.lastConfig = p;
-    const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff });
+    const V = vfogConfig(p.vfog, { off: !!p.vfogOff || this.vfogUserOff || D.off.has('vfog') });
     this.vfogOn = V.on;
-    const so = soConfig(p.specOcc, { ao: taa });
+    const so = soConfig(p.specOcc, { ao: taa && !D.off.has('so') });
     this.soStrength.value = so.strength;
-    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
+    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -131,6 +192,7 @@ export class NodePost {
     // (WP-SSR: the view normal and the metalness/roughness as two more outputs, 8 bits a channel, where the SSR is on)
     const outs = { output };
     if (o.taa) outs.velocity = velocity;
+    if (o.dbg) outs.dbg = o.dbg === 'albedo' ? vec4(diffuseColor.rgb, 1) : vec4(roughness, metalness, 0, 1);
     if (o.ssr || o.so) {
       outs.normal = directionToColor(normalView);
       outs.metalrough = vec2(metalness, roughness);
@@ -153,9 +215,23 @@ export class NodePost {
     // WP-SKIN8 (AAA-2): the skin's separable SSS first, after the scene and before anything else of the chain (as WebGL's)
     this.sssCam ??= { camera: this.camera };
     if (o.sss) base = skinSSSNode(base, S.getTextureNode('depth'), S.getTextureNode(SSS_OUTPUT), this.sssCam, o.sss, { texture: !!o.ssr });
+    const raw = base;
+    // (the guards before the occlusion's factor and the TAA: ?gpuPost=-preguard leaves them out, for bisecting)
+    const pre = !this.debug?.off?.has('preguard');
     this.ssrNode = null;
     this.aoNode = null;
+    this.soFactor = null;
     if (o.ssr || o.so) for (const k of ['normal', 'metalrough']) S.getTexture(k).type = UnsignedByteType;
+    // (?gpuPost=show: of the scene pass's own outputs: drawn straight from the pass, before any effect or guard is built)
+    const show = this.debug?.show;
+    const has = (k) => passPlan(o).names.includes(k);
+    const early =
+      show === 'output' ? raw.rgb
+      : show === 'velocity' && has('velocity') ? vec3(S.getTextureNode('velocity').xy.mul(50).add(0.5), 0)
+      : (show === 'normal' || show === 'metalrough') && has(show) ? vec3(S.getTextureNode(show).rgb)
+      : (show === 'albedo' || show === 'rm') && has('dbg') ? vec3(S.getTextureNode('dbg').rgb)
+      : null;
+    if (early) return vec4(early, 1);
     if (o.ssr) {
       const nTex = S.getTextureNode('normal');
       const mr = S.getTextureNode('metalrough');
@@ -177,10 +253,18 @@ export class NodePost {
       const aoNode = gtao(depth, sample((u) => colorToDirection(nTex.sample(u))), this.camera);
       aoNode.resolutionScale = 0.5;
       this.aoNode = aoNode;
-      const N = colorToDirection(nTex.sample(screenUV));
-      const V = normalize(getViewPosition(screenUV, depth.sample(screenUV).r, cameraProjectionMatrixInverse).negate());
+      // (WP-GPUWORLD3, the harbour's sparkles, gone with ?gpuPost=-so: the view ray by the scene camera's own inverse
+      // projection, as three's GTAO and SSR take it (this graph is drawn on a quad of its own, whose camera
+      // cameraProjectionMatrixInverse would be); the normal unit; the factor in [0, 1] whatever comes in (tslFog.js soNode);
+      // and the frame made safe before it is multiplied: a sun peak over the half-float target's largest is +Inf, and
+      // Inf × a factor of 0 (a metal's grazing edge in its occlusion) NaN, which the TAA's history kept and spread)
+      // (?gpuPost=-soview: the second pass's cameraProjectionMatrixInverse again, for bisecting)
+      this.soProjInv = this.debug?.off?.has('soview') ? cameraProjectionMatrixInverse : uniform(this.camera.projectionMatrixInverse);
+      const N = normalize(colorToDirection(nTex.sample(screenUV)));
+      const V = normalize(getViewPosition(screenUV, depth.sample(screenUV).r, this.soProjInv).negate());
       const f = soNode(dot(N, V), aoNode.getTextureNode().sample(screenUV).r, mr.sample(screenUV).g, mr.sample(screenUV).r, this.soStrength);
-      base = vec4(base.rgb.mul(f), base.a);
+      this.soFactor = f;
+      base = vec4((pre ? safeColor(base.rgb) : base.rgb).mul(f), base.a);
     }
     // AAA-24: the volumetric fog over the frame and its reflections, before the TAA (render/tslFog.js)
     this.fogNode = null;
@@ -189,10 +273,21 @@ export class NodePost {
       this.fogNode = fogMarchNode(base, S.getTextureNode('depth'), this.fogU, { steps: o.vfog.steps, lights: o.vfog.lights });
       base = this.fogNode;
     }
+    // (the TAA's input made safe too: its history feeds itself, so one NaN or Inf pixel stays and spreads, frame on frame;
+    // the guard after it is too late for the history: WP-GPUWORLD3)
+    if (o.taa && pre) base = vec4(safeColor(base.rgb), base.a);
     let c = o.taa ? traa(base, S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : base.rgb;
-    if (o.firefly) {
-      const l = luminance(c);
-      c = c.mul(min(float(1), float(FIREFLY_CAP).div(max(l, 1e-4))));
+    // the guard: not a number black, +Inf the largest, the luminance capped where the tier has it (post.js FIREFLY's
+    // guardSafe; the bare cap before made an Inf channel NaN, Inf × 0, and the bloom spread it over the frame: WP-GPUWORLD3)
+    c = guardSafe(c, o.firefly ? FIREFLY_CAP : null);
+    // (?gpuPost=show:…: one of the inputs drawn as the frame, for bisecting: postDebug)
+    if (show) {
+      const pick =
+        show === 'ssr' && this.ssrNode ? this.ssrNode.rgb
+        : show === 'ao' && this.aoNode ? vec3(this.aoNode.getTextureNode().r)
+        : show === 'so' && this.soFactor ? vec3(this.soFactor)
+        : null;
+      if (pick) return vec4(pick, 1);
     }
     if (o.bloom) {
       // the bright pass as post.js softBloom: the soft knee over the threshold, each pixel's share clamped

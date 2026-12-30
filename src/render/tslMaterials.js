@@ -4,6 +4,7 @@ import {
   Fn, float, int, diffuseColor, vec2, vec3, vec4, uniformArray, reference, materialReference, texture, attribute, varying, positionLocal, positionWorld, normalLocal, normalWorldGeometry,
   modelScale, modelWorldMatrix, modelWorldMatrixInverse, modelViewMatrix, cameraViewMatrix, cameraProjectionMatrix, materialColor, materialRoughness, materialMetalness,
   property, If, Discard, min, mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, pow, sin, cos, sqrt, exp, select, dFdx, dFdy, length, cross, step,
+  vertexColor, mod,
 } from 'three/tsl';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { patchesOf } from './shaderPatch.js';
@@ -65,7 +66,8 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
+// ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust', 'tsl:arch'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -108,6 +110,48 @@ export function convert(m) {
   const n = new C();
   for (const k in m) n[k] = m[k];
   return n;
+}
+
+/**
+ * Everything a ray from the camera through a point of the screen meets (WP-GPUWORLD3: the harbour's quay drawn white over
+ * its own surface, z-fighting with it in a streaked noise, so a second surface lies on the ground there): every shown mesh
+ * hit, nearest first, with how the WebGPU path draws its material (portOf: via, the patches, those lost), its colour,
+ * vertex colours, map, transparency, polygon offset, render order and layers. sx, sy: 0..1 from the top left. In the
+ * console (either path): `(await import('/src/render/tslMaterials.js')).gpuHitsAt(__fs.view, 0.5, 0.7)`.
+ */
+export function gpuHitsAt(view, sx = 0.5, sy = 0.7, max = 12) {
+  const rc = new THREE.Raycaster();
+  rc.layers.enableAll();
+  rc.setFromCamera(new THREE.Vector2(sx * 2 - 1, 1 - sy * 2), view.camera);
+  const shown = (o) => {
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  return rc
+    .intersectObject(view.scene, true)
+    .filter((h) => shown(h.object))
+    .slice(0, max)
+    .map((h) => {
+      const o = h.object;
+      const m = Array.isArray(o.material) ? o.material[h.face?.materialIndex ?? 0] : o.material;
+      const P = portOf(m);
+      return {
+        d: +h.distance.toFixed(4),
+        name: o.name || o.parent?.name || '',
+        type: o.type,
+        mat: m?.type ?? null,
+        via: P.via,
+        patches: P.patches,
+        lost: P.lost,
+        color: m?.color?.getHexString?.() ?? null,
+        vertexColors: !!m?.vertexColors,
+        map: !!m?.map,
+        transparent: !!m?.transparent,
+        polygonOffset: m?.polygonOffset ? [m.polygonOffsetFactor, m.polygonOffsetUnits] : null,
+        renderOrder: o.renderOrder,
+        layers: o.layers.mask,
+      };
+    });
 }
 
 // (WP-GPUWORLD: classic material -> whether the WebGPU path does not draw it: portOf's 'hidden', or a stand-in given)
@@ -284,14 +328,17 @@ function pbrTap(T, uv, gx, gy, li) {
  * projection hex-tiled, the normals joined by the whiteout blend; the layer's mean colour until it is in.
  * → { a, h, r, m, n } nodes. The large-scale variation (pbrMacroVary, by the tier's uPbrMacro) over the baked layer, as
  * WebGL's (render/tslPbr.js, WP-WGPU3D); the parallax occlusion on paths and paving is not ported (gpuPath.json).
+ * wn: the normal the projections are weighted by where not n (WebGL's pbrWN: the voxel surface's face normal where its
+ * smoothed normal leans far off it), also the large-scale variation's plane, as WebGL's.
  */
-export function pbrLookup(ctx, L, p, n, scale = float(1)) {
+export function pbrLookup(ctx, L, p, n, scale = float(1), wn = null) {
   const T = tablesOf(ctx);
   const li = int(L.add(0.5)).toVar();
   const its = float(1).div(T.rows.element(li).x.mul(scale)).toVar();
   const q = p.mul(its).toVar();
   const dqx = dFdx(p).mul(its).toVar(), dqy = dFdy(p).mul(its).toVar();
-  let w = abs(n);
+  const wN = wn ?? n;
+  let w = abs(wN);
   w = w.mul(w);
   w = w.mul(w);
   w = w.div(w.x.add(w.y).add(w.z)).toVar();
@@ -317,7 +364,7 @@ export function pbrLookup(ctx, L, p, n, scale = float(1)) {
   A = A.toVar();
   B = B.toVar();
   // (the large scale over the baked layer only: WebGL's lookup returns the mean colour unvaried until the layer is in)
-  const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, n, q, dqx, dqy, scale);
+  const V = pbrMacroVary({ a: A.xyz, r: B.z }, T, li, p, wN, q, dqx, dqy, scale);
   return {
     a: mix(baseR.xyz, V.a, ready).toVar(),
     h: mix(float(0.5), A.w, ready).toVar(),
@@ -378,6 +425,20 @@ export function pbrSurface(m, ctx) {
 
 /* ----------------------------------------------------------- the voxel surface ----------------------------------------------------------- */
 
+/**
+ * `?gpuSurf=` read (pure; WP-GPUWORLD3): the voxel surface draws one of its inputs as its albedo (see it with
+ * `?gpuPost=show:albedo`): on (uPbrOn's step), ready (the corner's layer in this copy), tex (that layer's raw albedo
+ * texel, mip 0, from above), a (the blended albedo before the vertex colour), vc (the vertex colour alone, as three
+ * multiplies it in: it was 1 / vc × vc, always white, before the sixth pass), ids (the layer's index / the layers' count,
+ * pure red where the index is out of range), tile (its tile / 8 m), k (the index in bands: red (k mod 4) / 3, green
+ * (floor(k / 4) mod 4) / 3, blue floor(k / 16) / 2). → the name or null.
+ */
+export const SURF_DEBUG = ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile', 'k'];
+export function surfDebug(search = '') {
+  const v = new URLSearchParams(search).get('gpuSurf');
+  return SURF_DEBUG.includes(v) ? v : null;
+}
+
 /** render/worldSurface.js's surface (injectPBR 'voxel'): the triangle's three layers blended by weight and height. */
 export function terrainSurface(ctx) {
   const ids = varying(attribute('aPbrIds', 'vec3')).setInterpolation('flat');
@@ -387,6 +448,12 @@ export function terrainSurface(ctx) {
   const on = refF('userData.surfaceU.uPbrOn.value');
   const p = positionWorld;
   const nw = normalize(normalWorldGeometry);
+  // (the projections by the face where the smooth normal leans far off it: WebGL's pbrWN in pbrMain, as on what is left
+  // of a terrace's riser, which the top projection stretched into streaks; WP-GPUWORLD3)
+  const gN0 = cross(dFdx(p), dFdy(p)).toVar();
+  const gl = length(gN0);
+  const gN = gN0.div(max(gl, 1e-30)).mul(select(dot(gN0, nw).lessThan(0), float(-1), float(1))).toVar();
+  const wn = select(gl.greaterThan(1e-12), normalize(mix(nw, gN, smoothstep(0.92, 0.7, dot(gN, nw)))), nw).toVar();
   // (each layer once: a corner of the same layer adds its weight to the first)
   const eq = (a, b) => abs(a.sub(b)).lessThan(0.5);
   const lw = vec3(
@@ -400,7 +467,7 @@ export function terrainSurface(ctx) {
   const glass = isGlass(ids.x).or(isGlass(ids.y)).or(isGlass(ids.z)).toVar();
   const K = [];
   ['x', 'y', 'z'].forEach((c) => {
-    const s = pbrLookup(ctx, ids[c], p, nw);
+    const s = pbrLookup(ctx, ids[c], p, nw, float(1), wn);
     T = s.T;
     const k = pbrHeightK(lw[c], s.h, s.li, glass, s.T).toVar();
     K.push(k);
@@ -426,7 +493,11 @@ export function terrainSurface(ctx) {
   // on what stands up and the settled cover where no live patch lies (stage 2), then the wet: the order of WebGL's pbrMain
   let sv = pbrWeather({ color: a, rough: r, metal: mt, h, n }, T, liTop, p, nw, misc.x, misc.y, float(1), float(1));
   sv = pbrDecal(sv, liTop, p, nw, misc.y, float(1));
-  sv = settleCover(sv, p, nw, float(1), true);
+  // (the settled layer's colour as it is, not tinted by the voxel's: the vertex colour multiplies the albedo after this,
+  // so the cover goes on the albedo × it and is divided by it again, as WebGL's pbrMain)
+  const vc = max(vertexColor().rgb, vec3(0.05)).toVar();
+  sv = settleCover({ ...sv, color: sv.color.mul(vc) }, p, nw, float(1), true);
+  sv = { ...sv, color: sv.color.div(vc) };
   a = sv.color;
   r = sv.rough;
   mt = sv.metal;
@@ -438,8 +509,29 @@ export function terrainSurface(ctx) {
   n = normalize(mix(n, nw, pool));
   // under a roof the sky's light only through the openings (PBR_ROOF_GLSL; withRoof on the indirect light)
   const roofP = property('float', 'tsl_roof');
+  // (?gpuSurf=: one of the surface's inputs as its albedo, for the lead's shots of the white quay: surfDebug)
+  let color = mix(vec3(1), a, onK);
+  const dbg = surfDebug(globalThis.location?.search ?? '');
+  if (dbg) {
+    const ready0 = step(0.5, T.baseR.element(li0).w);
+    const tile0 = T.rows.element(li0).x;
+    const tap = texture(T.A, p.xz.div(max(tile0, 1e-3))).depth(li0).level(0).rgb;
+    const pick = {
+      on: vec3(onK),
+      ready: vec3(ready0),
+      tex: tap,
+      a,
+      vc: vec3(1),
+      ids: select(ids.x.lessThan(-0.5).or(ids.x.greaterThan(PBR_LAYERS.length - 0.5)), vec3(1, 0, 0), vec3(ids.x.div(PBR_LAYERS.length))),
+      tile: vec3(tile0.div(8)),
+      k: vec3(mod(float(li0), 4).div(3), mod(floor(float(li0).div(4)), 4).div(3), floor(float(li0).div(16)).div(2)),
+    }[dbg];
+    // (divided by the vertex colour, which three multiplies the albedo by after this: the albedo shown is the value itself;
+    // vc: 1, so what is shown is the vertex colour three multiplies in)
+    color = dbg === 'vc' ? pick : pick.div(vc);
+  }
   return {
-    color: mix(vec3(1), a, onK),
+    color,
     rough: mix(float(0.85), r, onK),
     metal: mt.mul(onK),
     normal: worldToView(normalize(mix(nw, n, onK))),
@@ -745,8 +837,80 @@ export function nodeMaterialFor(m, env = {}) {
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
+  // (the settled dust's live layer: lifted by its thickness, seen as thick as it is, WP-GPUWORLD3)
+  if (P.patches.includes('dustLayer') && m.userData?.dustU) s = dustSurface(s, n, m.userData.dustU);
+  // (the islands round the zone: cut out over the zone, coloured by height and slope, WP-GPUWORLD3)
+  if (P.patches.includes('archipelago:98') && m.userData?.archU) s = archSurface(s, m.userData.archU);
   // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
   return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) });
+}
+
+/**
+ * The settled dust's live layer (render/dustLayer.js dustPatch, its GLSL in TSL; WP-GPUWORLD3): each vertex lifted by
+ * U.lift and the thickness there (tDustT, √ coded, × uDustP.x mm, × uDustP.y m a mm), its colour by a grain finer than a
+ * cell, its opacity 1 − e^(−t × (0.8 + 0.4 grain) / uDustF.x) × uDustF.y, and cut under 0.01. Unported, three's plain
+ * conversion drew the layer's plaster opaque and unlifted over the whole patch: the harbour's quay white, its own surface
+ * showing through in streaks where the two fought for the depth. The slope's lighting (the GLSL's objectNormal) is left out.
+ * U: material.userData.dustU (the patch's uniforms and lift). → the surface, n's position and opacity set.
+ */
+export function dustSurface(s, n, U) {
+  const P = reference('value', 'vec4', U.uDustP);
+  const F = reference('value', 'vec4', U.uDustF);
+  const uv0 = attribute('aDustUv', 'vec2');
+  const tv = texture(U.tDustT.value, uv0).level(0).r;
+  const tV = tv.mul(tv).mul(P.x);
+  n.positionNode = positionLocal.add(vec3(0, float(U.lift ?? 0).add(tV.mul(P.y)), 0));
+  const t = varying(tV);
+  const g = varying(uv0).mul(F.zw);
+  const dustH = (q) => {
+    let p = fract(q.mul(vec2(0.1031, 0.103)));
+    p = p.add(dot(p, p.yx.add(33.33)));
+    return fract(p.x.add(p.y).mul(p.x));
+  };
+  const grain = dustH(floor(g.mul(6.0))).mul(0.5).add(dustH(floor(g.mul(23.0))).mul(0.5)).toVar();
+  const a = float(1).sub(exp(t.negate().mul(grain.mul(0.4).add(0.8)).div(F.x))).mul(F.y);
+  n.opacityNode = a;
+  const mask = s.mask ? s.mask.and(a.greaterThanEqual(0.01)) : a.greaterThanEqual(0.01);
+  return { ...s, color: vec3(s.color ?? materialColor).mul(grain.mul(0.28).add(0.86)), mask };
+}
+
+/**
+ * The island group's terrain round the zone (render/archipelago.js 'archipelago:98', its GLSL in TSL; WP-GPUWORLD3): cut
+ * out over the zone's box and the area beside's (uZone, uZone2: its voxels are the ground there), coloured as the GLSL by
+ * the height over the sea and the slope: the sea floor's sand with coral heads, beaches, grass, rock where steep or high,
+ * ash on the cones, snow by uSnowCover. Unported, three's plain conversion drew it white and uncut: a sheet through the
+ * zone at its ground's height, z-fighting with it (the harbour's white quay, its streaks). Not yet: the photographed
+ * textures and their normals (uPhotoOn), the water's tint over the sea floor (addUnderwater).
+ * U: material.userData.archU. → the surface.
+ */
+export function archSurface(s, U) {
+  const z1 = reference('value', 'vec4', U.uZone);
+  const z2 = reference('value', 'vec4', U.uZone2);
+  const sea = reference('value', 'float', U.uSea);
+  const snow = reference('value', 'float', U.uSnowCover);
+  const p = positionWorld;
+  const N = normalize(normalWorldGeometry).toVar();
+  const inBox = (z) => p.x.greaterThan(z.x).and(p.x.lessThan(z.z)).and(p.z.greaterThan(z.y)).and(p.z.lessThan(z.w));
+  const keep = inBox(z1).or(inBox(z2)).not();
+  const ht = p.y.sub(sea).toVar();
+  const steep = float(1).sub(N.y);
+  const hash = (q) => fract(sin(dot(q, vec2(127.1, 311.7))).mul(43758.5453));
+  const noise = (q) => {
+    const i = floor(q), f = fract(q);
+    const u = f.mul(f).mul(vec2(3.0).sub(f.mul(2.0)));
+    return mix(mix(hash(i), hash(i.add(vec2(1, 0))), u.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x), u.y);
+  };
+  const sandC = vec3(0.62, 0.55, 0.4), grassC = vec3(0.1, 0.16, 0.05), rockC = vec3(0.24, 0.22, 0.2), ashC = vec3(0.07, 0.065, 0.06);
+  const coral = smoothstep(0.58, 0.78, noise(p.xz.div(6.0)).mul(0.65).add(noise(p.xz.div(1.7)).mul(0.35))).mul(smoothstep(-9.0, -1.5, ht));
+  const under = mix(sandC, vec3(0.26, 0.22, 0.18).mul(noise(p.xz.mul(1.3)).mul(0.5).add(0.75)), coral.mul(0.65));
+  const beach = float(1).sub(smoothstep(1.2, 2.6, ht));
+  const rocky = smoothstep(0.35, 0.6, steep).add(smoothstep(55.0, 90.0, ht));
+  let land = mix(grassC, sandC, beach);
+  land = mix(land, rockC, clamp(rocky, 0, 1).mul(float(1).sub(beach)));
+  land = mix(land, ashC, smoothstep(45.0, 70.0, ht).mul(smoothstep(0.25, 0.45, steep)).mul(0.6));
+  let col = select(ht.lessThan(0), under, land);
+  col = mix(col, vec3(0.9, 0.92, 0.95), snow.mul(smoothstep(0.5, 0.85, N.y)).mul(smoothstep(0.4, 1.6, ht)));
+  return { ...s, color: col, mask: s.mask ? s.mask.and(keep) : keep };
 }
 
 /** Whether the caustics light it (render/tslCaustics.js, FEAT-370): opaque, not a water's own surface (userData.noCaustics), as WebGL's OPAQUE and CA_SKIP. */
@@ -772,7 +936,9 @@ export function installNodeMaterials(renderer, env = {}) {
       n = nodeMaterialFor(m, env);
     } catch (e) {
       STATS.errors++;
-      if (STATS.errors <= 5) console.warn(`tslMaterials: ${m.name || m.type} (${P.via}) fell back to three's node material:`, e?.message ?? e);
+      // (an error, not a warning: a port that fails is drawn as three's own, the voxel surface white × its vertex colour with
+      // the roughness 1, as the harbour's quay looked, and that read as a look fault, not a failure: WP-GPUWORLD3)
+      if (STATS.errors <= 5) console.error(`tslMaterials: ${m.name || m.type} (${P.via}) fell back to three's node material:`, e?.stack ?? e?.message ?? e);
       n = null;
     }
     // (three's own conversion: the probes on its light as on every lit WebGL program, and the clouds' shadow where patched)

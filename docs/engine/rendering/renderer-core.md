@@ -597,6 +597,93 @@ On high and ultra the skin's separable SSS comes first, after the scene (WP-SKIN
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).
 
+The firefly guard is WebGL's whole (render/post.js FIREFLY `guardSafe`, ported as nodePost.js `guardSafe` by
+WP-GPUWORLD3): by the bits (WGSL, like D3D's compiler, may fold a `c != c` NaN test away), a NaN channel makes the
+pixel black, +Inf and anything over gpuPath.json `post.guardMax` (WebGL's 6.0e4, under the half-float target's 65504)
+the largest, then the luminance capped at FIREFLY_CAP where the tier has the guard; the safe part on every tier,
+before the bloom. Before it only the cap was ported, `c × min(1, cap / luminance)`: an Inf channel (a glossy metal's sun
+peak over the half-float scene target's largest, once the harbour's voxel surface was lit) became Inf × 0 = NaN, and
+the bloom's smallest mips spread it over the frame: the whole view a dark red haze with sparkles on every edge.
+test/webgpuGuard.test.js evaluates the guard's WGSL and the voxel surface's and a PBR set's lit fragments (first frame
+and after the layers are in) in node with test/helpers/wgslEval.mjs, a one-lane WGSL interpreter.
+
+For bisecting a look only the higher tiers break, `?gpuPost=` (nodePost.js `postDebug`, WP-GPUWORLD3): comma-separated,
+`-taa`, `-ssr`, `-so`, `-vfog`, `-bloom`, `-firefly`, `-grade` turn that effect off whatever the tier; `show:output`,
+`show:normal`, `show:metalrough`, `show:velocity`, `show:ssr`, `show:ao`, `show:so` (the specular occlusion's factor) draw that input as the frame (untoned), and
+`show:albedo` or `show:rm` add one output to the scene pass with each material's albedo, or its roughness (r) and
+metalness (g). E.g. `/?scenario=harbour&gpu=webgpu&gpuPost=-ssr`, `…&gpuPost=show:albedo`.
+
+The specular occlusion only darkens (WP-GPUWORLD3: the harbour's sparkles were gone with `?gpuPost=-so`): tslFog.js
+`soNode` clamps its inputs (the GTAO's occlusion, the roughness, the metalness, N·V) and the factor to [0, 1], by clamp
+alone, no branch (with `finiteOr`'s selects in it, the third and fourth passes, the frame went black but for sparks;
+the cause not pinned down, a branch around the texture reads the suspect). The node post takes
+the view ray by the scene camera's own inverse projection (a uniform of `camera.projectionMatrixInverse`, as three's GTAO
+and SSR do: its graph is drawn on a quad whose camera `cameraProjectionMatrixInverse` would be), the normal unit, and
+guards the frame before it is multiplied (a sun peak over the half-float target is +Inf, and Inf × a factor of 0 NaN)
+and again before the TAA, whose history feeds itself: one NaN or Inf pixel there stays and spreads frame on frame, the
+guard after it too late for the history. Those two guards are nodePost.js `safeColor`, a clamp to [0, `post.guardMax`]
+(no branch either); `?gpuPost=-preguard` leaves them out and
+`?gpuPost=-soview` takes the old view ray, for bisecting. `show:output`, `show:normal`, `show:metalrough`,
+`show:velocity`, `show:albedo` and `show:rm` return straight from the scene pass, before any effect or guard is built.
+
+The voxel surface's inputs one at a time: `?gpuSurf=` (tslMaterials.js `surfDebug`) draws one of them as its albedo, to
+see with `?gpuPost=show:albedo`: `on` (uPbrOn's step), `ready` (the corner's layer in the node path's copies), `tex`
+(that layer's raw albedo texel, mip 0, projected from above), `a` (the blended albedo before the vertex colour), `vc`
+(the vertex colour alone), `ids` (the layer's index over the layers' count), `tile` (its tile over 8 m).
+Since the sixth pass, `vc` shows the vertex colour as three multiplies it in; before, it drew 1 / vc × vc, white
+whatever the colour. `ids` is pure red where the index is out of range. `k` draws the index in bands: red (k mod 4) / 3,
+green (⌊k / 4⌋ mod 4) / 3, blue ⌊k / 16⌋ / 2. On the CPU side, worldSurface.js `surfIdsStats(near, r)` counts the
+surfaces' triangles per layer, taken from each triangle's first corner. For each layer it gives the vertex colour's mean
+and least, and it counts the indices out of range. The ids are a Float32 vec3, the same on all three corners of a
+triangle (non-indexed) and a flat varying: a triangle fan of different layers shows as a starburst in `ids`. Paving (38
+of 42) draws at 0.9 there, nearly white.
+
+The harbour's white quay (WP-GPUWORLD3) was not the voxel surface. `gpuHitsAt` named it: the island group's terrain
+(render/archipelago.js, patch `archipelago:98`). On WebGL its patch discards it over the zone's box (uZone) and over
+the area beside (uZone2), because the voxels are the ground there. Unported, it was a plain white sheet through the zone
+at the ground's height, z-fighting with it. It is ported now as `tsl:arch` (tslMaterials.js `archSurface`):
+- it is cut out over both boxes;
+- it is coloured as the GLSL, by height over the sea and by slope (sand and coral heads, beaches, grass, rock, ash, snow);
+- its uniforms come from `userData.archU`.
+
+Not ported yet: the photographed textures and the water's tint over the sea floor. The settled dust's live layer
+(render/dustLayer.js, patch `dustLayer`) was also unported, and was suspected first. Unported, it was drawn as its base's plain conversion: the plaster opaque, not
+lifted, over the whole patch. It sat on the ground's own height and z-fought with it, so the quay showed white with the
+surface's colour in streaks. That is why no `gpuSurf` mode could change it. It is ported now as `tsl:dust`
+(tslMaterials.js `dustSurface`):
+- each vertex is lifted by the layer's thickness;
+- the colour gets its grain;
+- the opacity follows the thickness, and the layer is cut under 0.01;
+- the uniforms are the patch's own, from `userData.dustU`.
+
+The slope's lighting is not ported yet. To find what is drawn at a point of the screen, run
+`(await import('/src/render/tslMaterials.js')).gpuHitsAt(__fs.view, sx, sy)`. It lists every shown mesh a ray from the
+camera meets, nearest first, with how this path draws its material: via, patches, those lost.
+
+The layers' copies are read back from the hidden baker (pbr.js `pbrContextFill`); each fill is logged in pbr.js
+`PBR_FILL_LOG` (the layer, the copy's and the baker's sizes, the colour bytes' mean and the share at 0 or 255, the first
+texels' bytes, the layer's mean colour). A layer read back with gpuPath.json `pbrContext.badExtremeShare` of its colour
+bytes at 0 or 255 is taken as misread (the harbour's quay: `gpuSurf=tex` white with black streaks): a console warning,
+not marked ready, its mean colour drawn.
+
+The WebGPU world's fill (view.js `nodePbrFill`, every gpuPath.json `pbrContext.fillEveryMs`) passes `wait: false`: it
+never waits for a bake. It used to wait up to 8 s for each layer not baked yet, one after another, so after 50 s only
+four of the voxel surface's ~40 layers were in (the harbour's quay not among them). Now every wanted layer is asked of
+the baker (`pbrWant`), and a stalled bake is started again (layers wanted and not baked, no bake under way: `wantNew` set,
+`pbrTick`). Then only the layers already baked in the arrays drawn are read back, until `pbrContext.fillBudgetMs` is spent
+(at least one layer a call), and only those layers are uploaded again (three's `addLayerUpdate`). A layer is marked
+ready (`uPbrLRdy`) once its bytes are in; until then it draws its mean colour. Where the fill stands is in pbr.js
+`PBR_FILL_STATE`: wanted, filled, ready, pending, baked, the arrays' size and the bigger ones', busy, kicked, calls. The
+editor stage's fills (pbrDrawsWith, objects/layerTextures.js) still wait, as before.
+
+The voxel surface (tslMaterials.js `terrainSurface`) follows WebGL's pbrMain in two more places (WP-GPUWORLD3): the
+projections weighted by the face's own normal where the smoothed one leans far off it (WebGL's `pbrWN`, from
+`cross(dFdx(p), dFdy(p))`: pbrLookup's `wn`, also the large-scale variation's plane), which kept the top projection from
+stretching into streaks on what is left of a riser; and the settled cover put on the albedo × the vertex colour and
+divided by it again, its colour not tinted by the voxel's. A port that throws in nodeMaterialFor is drawn as three's
+own conversion and now logs a console error (it was a warning): the voxel surface drawn so is white × its vertex colour
+with the roughness 1, which reads as a look fault, not a failure; `nodeMaterialStats()` counts them.
+
 Every material drawn into the scene pass writes every one of its MRT outputs (WP-GPUWORLD; the world view was black
 when one did not: an invalid pipeline invalidates the frame's whole command buffer). So a port gives its colour by
 `outputNode` or `colorNode`, never `fragmentNode` (three leaves a fragmentNode out of the MRT: the particles and the

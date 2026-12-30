@@ -108,8 +108,56 @@ export function shoreLayers(lay, pos, nv, level) {
  * Same interface as the voxel view's other surfaces (render/view.js): setWorld, setVisible,
  * update(time, camera), invalidate, pick(raycaster), mode ('realistic' | 'thermal'), cut.
  */
+/** The surfaces made (surfIdsStats reads their batches). */
+const SURFACES = new Set();
+/**
+ * What the surfaces' batches carry, read on the CPU (WP-GPUWORLD3, the WebGPU quay: is its layer index or its vertex
+ * colour what the GPU is given?): per layer by its triangles' first corner (aPbrIds.x): the triangles, the vertex colour's
+ * mean and least (the 'color' attribute: what three multiplies the albedo by), and the indices out of range (bad: under 0,
+ * at or over the layers' count, not a whole number). In the console: `(await import('/src/render/worldSurface.js')).surfIdsStats()`.
+ * near [x, y, z] (world metres) and r: only triangles whose first corner is within r of it (the quay: a point on it).
+ */
+export function surfIdsStats(near = null, r = 6) {
+  const by = new Map();
+  let bad = 0, tris = 0;
+  const badIds = [];
+  for (const s of SURFACES)
+    for (const b of s.batches ?? []) {
+      const g = b.mesh?.geometry;
+      const ids = g?.attributes.aPbrIds?.array, col = g?.attributes.color?.array, pos = g?.attributes.position?.array;
+      if (!ids || !col || !pos) continue;
+      b.mesh.updateWorldMatrix(true, false);
+      const M = b.mesh.matrixWorld.elements;
+      for (let v = 0; v + 2 < ids.length / 3; v += 3) {
+        if (near) {
+          const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+          const wx = M[0] * x + M[4] * y + M[8] * z + M[12], wy = M[1] * x + M[5] * y + M[9] * z + M[13], wz = M[2] * x + M[6] * y + M[10] * z + M[14];
+          if ((wx - near[0]) ** 2 + (wy - near[1]) ** 2 + (wz - near[2]) ** 2 > r * r) continue;
+        }
+        tris++;
+        const k = ids[v * 3];
+        if (!(k >= 0 && k < PBR_LAYERS.length && Number.isInteger(k))) {
+          bad++;
+          if (badIds.length < 16) badIds.push(k);
+          continue;
+        }
+        let e = by.get(k);
+        if (!e) by.set(k, (e = { layer: PBR_LAYERS[k].name, k, tris: 0, vc: [0, 0, 0], vcMin: 9 }));
+        e.tris++;
+        for (let c = 0; c < 3; c++) {
+          const x = (col[v * 3 + c] + col[v * 3 + 3 + c] + col[v * 3 + 6 + c]) / 3;
+          e.vc[c] += x;
+          e.vcMin = Math.min(e.vcMin, x);
+        }
+      }
+    }
+  const layers = [...by.values()].sort((a, b) => b.tris - a.tris).map((e) => ({ ...e, vc: e.vc.map((x) => +(x / e.tris).toFixed(3)), vcMin: +e.vcMin.toFixed(3) }));
+  return { tris, bad, badIds, layers };
+}
+
 export class WorldSurface {
   constructor(parent) {
+    SURFACES.add(this);
     this.group = new THREE.Group();
     this.group.name = 'worldSurface';
     parent.add(this.group);

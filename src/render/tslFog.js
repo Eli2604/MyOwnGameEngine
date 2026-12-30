@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import {
   Fn, Loop, float, vec2, vec3, vec4, uniform, uniformArray, screenUV, screenCoordinate, getViewPosition, cameraProjectionMatrixInverse,
   cameraWorldMatrix, cameraPosition, exp, exp2, pow, max, min, clamp, mix, dot, length, normalize, fract, smoothstep, select,
+  abs,
 } from 'three/tsl';
+import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { VFOG_RULES, VFOG_TERMS, VFOG_MAX_LAMPS, weatherMedium } from './froxelFog.js';
 import { SO_RULES } from './specularOcclusion.js';
 
@@ -18,7 +20,9 @@ import { SO_RULES } from './specularOcclusion.js';
  *              (no shafts, no carve: gpuPath.json postLeft), no froxel grid (a compute pass's work)
  *   fogUniforms()  the uniforms it reads; setFogUniforms(U, o) fills them from render/froxelFog.js setScene's inputs
  *   soNode(NdotV, ao, rough, metal, strength)  the factor the frame is multiplied by: Lagarde's specular occlusion on the
- *              specular share (the AO three's GTAONode's)
+ *              specular share (the AO three's GTAONode's); clamped to [0, 1] (it only darkens)
+ *   finiteOr(x, d)  x where it is a number, d where it is a NaN or an Inf (|x| < gpuPath.json post.finiteMax: false for both);
+ *              not for a texture read (a select is a branch)
  */
 
 export function fogUniforms() {
@@ -151,12 +155,28 @@ export function fogMarchNode(color, depth, U, { steps = 16, lights = 4 } = {}) {
 /** Lagarde's specular occlusion (specularOcclusion.js lagardeSO) as a node. */
 export const lagardeNode = (NdotV, ao, rough) => clamp(pow(max(NdotV, 0).add(ao), exp2(rough.mul(-16).sub(1))).sub(1).add(ao), 0, 1);
 
-/** The frame's factor: 1 on the diffuse share, Lagarde's so on the specular share (as specularOcclusion.js soBlend with the AO's diffuse left out). */
+/**
+ * x where it is a number, else d: |x| < gpuPath.json post.finiteMax, a comparison that is false for a NaN and for an Inf.
+ * Not in the specular occlusion's factor (WP-GPUWORLD3, fifth pass): with it there, from the third pass, the lead's frame
+ * was black but for sparks, and the pass-2 factor with a clamp alone did not do that. The cause is not pinned down: three
+ * builds a select as an if/else, and WGSL allows textureSample (implicit derivatives) only in uniform control flow; in a
+ * small build the sample is hoisted out of the branch, so that is a suspect, not a finding.
+ */
+export const finiteOr = (x, d) => select(abs(float(x)).lessThan(float(GPU_RULES.post.finiteMax)), float(x), float(d));
+
+/**
+ * The frame's factor: 1 on the diffuse share, Lagarde's so on the specular share (as specularOcclusion.js soBlend with the
+ * AO's diffuse left out). It only darkens (WP-GPUWORLD3): its inputs and the factor clamped to [0, 1], by clamp alone
+ * (min and max, no branch; see finiteOr for why not more).
+ */
 export function soNode(NdotV, ao, rough, metal, strength) {
   const f0 = SO_RULES.f0;
-  const F = float(f0).add(float(1 - f0).mul(pow(float(1).sub(clamp(NdotV, 0, 1)), 5)));
-  const one = float(1).sub(rough);
+  const nv = clamp(NdotV, 0, 1);
+  const a = clamp(ao, 0, 1);
+  const r = clamp(rough, 0, 1);
+  const F = float(f0).add(float(1 - f0).mul(pow(float(1).sub(nv), 5)));
+  const one = float(1).sub(r);
   const diel = F.mul(one).mul(one);
   const share = diel.add(float(1).sub(diel).mul(clamp(metal, 0, 1)));
-  return mix(float(1), lagardeNode(NdotV, ao, rough), share.mul(strength));
+  return clamp(mix(float(1), lagardeNode(nv, a, r), share.mul(clamp(strength, 0, 1))), 0, 1);
 }
