@@ -65,7 +65,14 @@
     "tools",
     "ground-props",
     "alien",
-    "robot"
+    "robot",
+    "deer",
+    "cattle",
+    "sheep",
+    "goat",
+    "boar",
+    "fox",
+    "elephant"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -206,6 +213,13 @@
     "football": "ground-props#football",
     "groundCrate": "ground-props#crate",
     "alien": "alien#alien",
-    "robot": "robot#robot"
+    "robot": "robot#robot",
+    "deer": "deer#deer",
+    "cattle": "cattle#cattle",
+    "sheep": "sheep#sheep",
+    "goat": "goat#goat",
+    "boar": "boar#boar",
+    "fox": "fox#fox",
+    "elephant": "elephant#elephant"
   }
 }

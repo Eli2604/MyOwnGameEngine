@@ -4465,8 +4465,16 @@ export function mountRig(root, opts = {}) {
     if (man && standInFor) {
       const S = () => standIn;
       return Object.assign(T, {
-        // (FEAT-203: its species' own rig file's ragdoll, a horse's; else its kind's)
-        ragdoll: () => rigFileOfItem(standInAgent?.animal?.species ?? standInAgent?.kind)?.rig?.ragdoll ?? null,
+        // (FEAT-203: its species' own rig file's ragdoll, a horse's, a deer's, an elephant's … (WP-RAGDOLL5); a dog's its
+        // breeds' rig's, a cat's the parted animals' (animals.rig.json dog, parted); else its kind's)
+        ragdoll: () => {
+          const A = standInAgent;
+          for (const n of [A?.animal?.species, A?.kind === 'dog' ? 'dogBreeds' : null, A?.animal?.species === 'cat' ? 'partedAnimals' : null, A?.kind]) {
+            const r = n ? rigFileOfItem(n)?.rig?.ragdoll : null;
+            if (r) return r;
+          }
+          return null;
+        },
         root: () => S()?.root, flesh: standInAgent?.kind !== 'vehicle' && standInAgent?.kind !== 'rigged', frameScale: item === 'dog' || item === 'animal' ? (S()?.tall ?? 1) * 0.8 : 1, sways: 0.6,
         ownZones: (on) => setStandInZones(on),
         zoneAt: (k) => {

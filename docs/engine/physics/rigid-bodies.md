@@ -276,7 +276,7 @@ back.
 |---|---|
 | `ragdollSpec(section, { k, age, lod })` | the one loader |
 | `rigRagdoll('dragon', { k, age, lod })` | a rig's ragdoll (cached) |
-| `limpRigs()` | the rigs that can go limp: the dragon, the human, the horse |
+| `limpRigs()` | the rigs that can go limp: the dragon, the human, the horse, the other beasts (deer, cattle, sheep, goat, boar, fox, elephant), the dog and the cat |
 | `ragdollPose(spec, { chains, bones, limbs, fold })` | the pose of a creature drawn from its points (the dragon) |
 | `Ragdoll.read()` | the generic read-back: bones, chains' points and rolls, limbs' root, knee and end, wings' fold and droop |
 
@@ -286,7 +286,39 @@ render/enemies.js takes it for a man who dies more than `RAGDOLLS_FROM_FILES.far
 
 Tests: test/ragdollGolden.test.js runs falls against recorded ones (test/fixtures/ragdollGolden.json: a 9 m
 dragon and the man fall exactly so; another size within millimetres to centimetres); test/ragdollRig.test.js
-(the horse, horse.rig.json).
+(the horse, horse.rig.json); test/ragdoll5.test.js (the other beasts).
+
+### The beasts' ragdolls
+
+Each beast goes limp from its own rig file (WP-RAGDOLL5, AAA-23), its joints' ranges by its anatomy, not the horse's:
+public/examples/rigs/deer, cattle, sheep, goat, boar, fox and elephant .rig.json (one rig each, its 📦 object the
+species'; in the index and the Rig's Object list under Creatures), and the dog's and the cat's in animals.rig.json
+(`dog`, `parted`). Each has the horse's parts (hindquarters, barrel, neck, head, tail and four legs in two; the
+elephant a trunk on its head too) at its own size (k = 1: the species' shoulder height; its mass at k = 1).
+
+| Beast | Spine | Neck | Head | Tail | Leg ball | Fore lower hinge | Hind lower hinge |
+|---|---|---|---|---|---|---|---|
+| horse (as it was) | 0.25 | 0.75 | 0.6 | 0.9 | 0.8 | knee −0.05…1.9 | hock −1.9…0.05 |
+| deer | 0.3 | 0.85 | 0.65 | 0.7 | 0.85 | knee −0.05…2.0 | hock −2.0…0.05 |
+| cattle | 0.2 | 0.5 | 0.55 | 1.0 | 0.7 | knee −0.05…1.8 | hock −1.75…0.05 |
+| sheep | 0.25 | 0.6 | 0.6 | 0.5 | 0.75 | knee −0.05…1.9 | hock −1.8…0.05 |
+| goat | 0.3 | 0.8 | 0.7 | 0.6 | 0.85 | knee −0.05…2.0 | hock −1.9…0.05 |
+| boar | 0.2 | 0.3 | 0.45 | 0.8 | 0.6 | knee −0.05…1.6 | hock −1.6…0.05 |
+| fox | 0.45 | 0.9 | 0.75 | 1.1 | 1.0 | wrist −0.1…2.1 | hock −2.0…0.1 |
+| elephant (trunk 1.2) | 0.12 | 0.25 | 0.35 | 0.7 | 0.5 | wrist −0.05…1.3 | ankle −0.6…0.05 |
+| dog (animals#dog) | 0.4 | 0.85 | 0.7 | 1.1 | 1.0 | elbow −2.0…0.2 | stifle −0.2…2.0 |
+| cat (animals#parted) | 0.55 | 0.95 | 0.8 | 1.3 | 1.1 | elbow −2.2…0.2 | stifle −0.2…2.2 |
+
+Cones in rad (each a twist of its own); a hinge about x, + the foot swinging back. The hoofed and the fox stand on their
+toes with the leg's middle joint low: the fore one the wrist (the "knee", folding back), the hind one the hock (folding
+forward; the stifle is inside the upper part, as in the skinned beasts' legs, bone 1). A dog's and a cat's two-part legs
+have the elbow and the stifle in the middle (their figures' `top` and `low` parts: the paw folds forward in front, back
+behind, within the rules' `parted.joints` low). The skinned beasts' ground fit reads the same ranges
+(rig/beastGround.js `beastLimits`: bone 2 the lower hinge, bone 0 the upper ball); a beast with no rig file of its own
+takes the horse's (groundIK.json `beasts.joints.fallback`). In the Rig, 🫠 Go limp works on each beast's stand-in (its
+species' rig file; a dog's `dogBreeds`, a cat's `partedAnimals`: rig/stage.js) and on its rig item (`rig:deer` …).
+Not yet: an animal shot in the world still plays its death clip (no beast goes limp in play); the big cats, rabbits and
+squirrels have no ragdoll; a dog's ragdoll is the shepherd's at any breed's size.
 
 **In the Rig workbench** the section is edited under Physics & environment (each part's body, size, mass
 share, parent, joint and limits; its mass); its bodies and its joints' cones and hinge arcs are drawn in
