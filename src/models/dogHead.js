@@ -29,6 +29,12 @@
  *                          creature.dogHead.bare). → the vertices changed. null groom: as built. Its entry's groom (animalHead's
  *                          groom) is drawn when it is built.
  *   DOG_HEAD_GROOM         the groom's context (a dog's: its breed's head region the base the brushes scale)
+ *   tintDogHead(D, { coat, eyes })  WP-ANIMALTOOLS (FEAT-466, the triage's 807): its coat and its eyes in the colours set on
+ *                          human.html's whole dog (linear rgb arrays; null: as built): its coat's vertices (by 1 − their
+ *                          bare) and its eyes' (the vertices nearest the sculpt's eye colour of its named colours, bare)
+ *                          each the colour × their own shade against the built one (the mask's and the ears' darker
+ *                          coat kept darker), under its groom (the colours as built that groomDogHead paints over). → the
+ *                          vertices changed
  */
 import * as THREE from 'three';
 import { sculpt } from '../render/sculpt.js';
@@ -138,6 +144,8 @@ export function buildDogHead(P = dogHeadSpec()) {
   const axis = new THREE.Vector3().fromArray(P.shake.axis).normalize();
   const D = {
     group, pivot, mesh, sculpt: M, rest, skin, shakeT: -1, id: group.userData.object,
+    /** Its sculpt's named colours (linear: coat, mask, ear, nose, lip, eye), what tintDogHead reads its parts by. */
+    colours: P.colours ?? {},
     shake() {
       D.shakeT = 0;
     },
@@ -158,6 +166,52 @@ export function buildDogHead(P = dogHeadSpec()) {
   // (WP-FURBRUSH: its entry's groom, when it has one)
   if (P.groom) groomDogHead(D, P.groom);
   return D;
+}
+
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/**
+ * (WP-ANIMALTOOLS) Its coat and eyes in the colours given (linear rgb; null: as built): on its colours as built (D.built),
+ * then its groom drawn over them again. → the vertices changed.
+ */
+export function tintDogHead(D, { coat = null, eyes = null } = {}) {
+  const g = D?.mesh?.geometry, A = g?.attributes;
+  if (!A?.color || !A.aHair) return 0;
+  D.base ??= { hair: A.aHair.array.slice(), color: A.color.array.slice(), kind: A.aKindG.array.slice() };
+  D.built ??= D.base.color.slice();
+  const C0 = D.built, out = D.base.color, H = D.base.hair, K = D.colours ?? {}, n = C0.length / 3;
+  const coatL = K.coat ? lum(K.coat) : 0, eyeL = K.eye ? lum(K.eye) : 0;
+  // (its eyes: the vertices whose built colour is nearer the eye's than any other named colour's)
+  const named = Object.entries(K).filter(([, c]) => Array.isArray(c) && c.length >= 3);
+  const nearest = (r, gg, b) => {
+    let best = null, bd = Infinity;
+    for (const [k, c] of named) {
+      const d = (r - c[0]) ** 2 + (gg - c[1]) ** 2 + (b - c[2]) ** 2;
+      if (d < bd) (bd = d), (best = k);
+    }
+    return best;
+  };
+  let ch = 0;
+  const c = [0, 0, 0];
+  for (let v = 0; v < n; v++) {
+    for (let k = 0; k < 3; k++) c[k] = C0[v * 3 + k];
+    const bare = Math.max(0, Math.min(1, H[v * 2 + 1] ?? 0));
+    let was = true;
+    if (coat && coatL > 0 && bare < 1) {
+      const s = lum(c) / coatL, w = 1 - bare;
+      for (let k = 0; k < 3; k++) c[k] = c[k] * (1 - w) + Math.min(1, coat[k] * s) * w;
+      was = false;
+    }
+    if (eyes && eyeL > 0 && bare > 0.5 && nearest(C0[v * 3], C0[v * 3 + 1], C0[v * 3 + 2]) === 'eye') {
+      const s = lum([C0[v * 3], C0[v * 3 + 1], C0[v * 3 + 2]]) / eyeL;
+      for (let k = 0; k < 3; k++) c[k] = Math.min(1, eyes[k] * s);
+      was = false;
+    }
+    if (!was) ch++;
+    for (let k = 0; k < 3; k++) out[v * 3 + k] = c[k];
+  }
+  D.tint = { coat, eyes };
+  groomDogHead(D, D.groom);
+  return ch;
 }
 
 /** (WP-FURBRUSH) The dog head's groom context: a dog's (DOG_HEAD.breed, else the first breed), its region the head. */

@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { HEAD_CLOTH, skinStiffOf, normalizeHeadSkin } from '../sim/headCloth.js';
 import { normalizeBody } from '../sim/body.js';
 import { headClothOf, headMatrix } from '../operator/headClothFig.js';
-import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM } from '../models/dogHead.js';
+import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../models/dogHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { HAIR_MASK } from '../sim/hairMask.js';
 
@@ -67,6 +67,12 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
         // (WP-FURBRUSH: its groom kept in this browser, over its entry's)
         const kept = keptGroom();
         if (kept) groomDogHead(dog, kept);
+        // (WP-ANIMALTOOLS, FEAT-466: its coat and eyes the lab dog's, one store with the whole dog: ui/humanLabCreature.js
+        // dogLooks; now and at each change)
+        lab.dogLooks?.on?.((L) => {
+          tintDogHead(dog, { coat: L.coat ? new THREE.Color(L.coat).toArray() : null, eyes: L.eyes ? new THREE.Color(L.eyes).toArray() : null });
+          coat = null;
+        });
         scene.add(dog.group);
         return D;
       });

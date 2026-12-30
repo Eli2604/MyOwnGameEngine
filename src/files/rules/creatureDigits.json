@@ -31,7 +31,7 @@
   "hoof": {
     "about": "A hoofed beast's hoof (render/beasts.js): the digit of its leg below the fetlock in horse.rig.json (fetlock, pastern, coffin joint); the fetlock is the leg's own bone 3, posed by the gait and the ground fit, so two bones are added a leg (the pastern and the coffin joint, children of bone 3 at the table's places scaled by the beast's cannon against the horse's). Its hide and its hoof below the pastern are theirs, blended across each joint's plane over band × the joint's r. On the ground (the leg's fold 0) the stand pose, through the stance the weight on it (load, added a joint × the sine of the stance's progress: the pastern let down, the coffin joint against it so the sole stays as it was; the fetlock's own drop is not added: it is bone 3, and the planted hoof would slide), lifted toward lift by the fold, a horse dozing on a hind leg its tip pose, lying folded (lift); flat: at contact the pastern and coffin turn the hoof back level against the leg's pitch (pastern its share of it, the coffin the rest; each within its range).",
     "ref": "horse#horse",
-    "species": ["horse", "deer"],
+    "species": ["horse", "deer", "cattle", "sheep", "goat", "boar"],
     "band": 0.8, "flat": 1, "pastern": 0.4, "load": [0, -0.12, 0.12],
     "anims": { "lie": "lift", "ruminate": "lift" },
     "doze": { "RH": "tip" }
