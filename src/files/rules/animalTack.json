@@ -1,0 +1,146 @@
+{
+  "_": "Tack on animals (FEAT-461, WP-TACK): a dog's collar, leash and harness, a horse's saddle (its pad, girth, stirrups), bridle and bit, reins and saddlebags, worn by the people's tools: kit.json's tables (animalTack, animalCloth, animalBags, animalLeads) and kitObjects (tack, animalCloth, animalBags: the 📦 library objects kit/tack/*), an agent's kit.gear (ai/agentKit.js normalizeGear: tack, lead), a placed dog's or animal's `kit` and `lead` (models/dog.js, models/animal.js). The numbers here: each creature kind's frame and fit (kinds), the anchors the lead and the reins hang from (anchors), the lines (lines), the post a lead is tied to (post), the detail by rung (lod) and the shapes the bake makes them from (bake: scripts/bakeAnimalTack.mjs). sim/animalTack.js reads them; render/animalTack.js draws them.",
+  "kinds": {
+    "_": "Who wears tack. dog: the dogs (world.dogs; models/dog.js), each piece of its objects on one of its parts' nodes (frame node: authored in that node's own frame on the shepherd at size 1, render/dogs.js buildDog), fitted to the breed by its scale (its withers) and its fur (fit: about the node's z axis through centre, the object's inner radius R at size 1 grown by the breed's fur × furK and the breed's neck or chest × its own); horse: the horses (world.animals of these species), each piece on its figure's bones (frame bind: authored in the figure's bind pose, public/library/objects/creatures/animals/horse/figure.glb, its root scaled by the animal's size; a piece on several bones '@a~b' blends them by distance).",
+    "dog": {
+      "frame": "node",
+      "bones": ["body", "neck", "head"],
+      "fit": {
+        "neck": { "centre": [0, 0], "R": 0.074, "furK": 0.45, "by": "neck" },
+        "body": { "centre": [0, 0.02], "R": 0.165, "furK": 0.35, "by": "chest" },
+        "head": { "centre": [0, 0], "R": 0.08, "furK": 0.3, "by": "neck" }
+      },
+      "breeds": {
+        "_": "Each breed's neck and chest × the shepherd's (its build beyond its withers: a Labrador's thick neck, a Malinois' slim one).",
+        "shepherd": { "neck": 1, "chest": 1 },
+        "malinois": { "neck": 0.95, "chest": 0.96 },
+        "labrador": { "neck": 1.07, "chest": 1.06 },
+        "husky": { "neck": 1, "chest": 0.98 },
+        "wolf": { "neck": 1.03, "chest": 1.02 }
+      }
+    },
+    "horse": {
+      "frame": "bind",
+      "species": ["horse"]
+    }
+  },
+  "anchors": {
+    "_": "The points a lead or the reins hang from, each on a bone in its kind's frame (at), and where it is on the creature at rest (rest: its root's frame at size 1, ×s for a dog's breed and size; what the simulation uses where the renderer has not posed it yet: sim/animalTack.js anchorOf). The renderer puts the posed one on the creature each frame it draws it (e.tackPose).",
+    "dog": {
+      "ring": { "bone": "neck", "at": [0, 0.093, 0.172], "rest": [0, 0.785, 0.423] },
+      "harnessRing": { "bone": "body", "at": [0, 0.222, 0.1], "rest": [0, 0.722, 0.1] }
+    },
+    "horse": {
+      "bitL": { "bone": "head", "at": [0.112, 1.566, 1.7], "rest": [0.112, 1.566, 1.7] },
+      "bitR": { "bone": "head", "at": [-0.112, 1.566, 1.7], "rest": [-0.112, 1.566, 1.7] },
+      "withers": { "bone": "chest", "at": [0, 1.69, 0.7], "rest": [0, 1.69, 0.7] },
+      "hands": { "bone": "body", "at": [0, 1.96, 0.6], "rest": [0, 1.96, 0.6] }
+    }
+  },
+  "hand": {
+    "_": "Where a man holds a lead when the renderer has not said (his root's frame, m): his left hand by his side (a dog heels on his left), a little forward.",
+    "side": 0.24,
+    "fwd": 0.12,
+    "up": 0.86
+  },
+  "lines": {
+    "_": "The lead and the reins as lines of the one line simulation (sim/lines.js makeLine; drawn by render/ropes.js like every rope): kind (its line kind: d, kg a metre, breaking load, stretch EA, bending EI, look, colour), length (m), letGo (a dog's lead: held past this many metres from the ring the hand lets go, the lead trailing; clipped on again when the dog is back at heel within clipAt m), reach (a creature tied to a post goes no farther from it than the lead's length and this × its size), points (at most). Made within sim.within m of the eye, dropped past sim.drop (the resting reins drawn on the neck, a dog's lead hanging, render/animalTack.js).",
+    "leash": {
+      "kind": { "label": "Leash (nylon webbing, 16 mm)", "family": "fibre", "d": 0.012, "kgm": 0.03, "breakN": 4000, "EA": 15000, "EI": 0.00008, "seg": 0.1, "drag": 1.2, "heat": { "burn": 220 }, "look": "braid", "color": "#2c3a52" },
+      "length": 1.6,
+      "letGo": 2.6,
+      "clipAt": 1.3,
+      "reach": 0.4,
+      "points": 18
+    },
+    "reins": {
+      "kind": { "label": "Reins (leather, 18 mm)", "family": "fibre", "d": 0.012, "kgm": 0.08, "breakN": 6000, "EA": 30000, "EI": 0.0004, "seg": 0.12, "drag": 1.2, "heat": { "burn": 250 }, "look": "cord", "color": "#3b2416" },
+      "length": 2.8,
+      "reach": 1.6,
+      "points": 26
+    },
+    "sim": { "within": 40, "drop": 50 }
+  },
+  "post": {
+    "_": "The post a lead or the reins are tied to (lead 'post': a wooden post placed with the dog or the horse, models/dog.js, models/animal.js): where it stands in front of the creature (its root's frame, m), its height and radius, the ring the line is tied to (m up).",
+    "dog": { "at": [0.5, 0, 1.3], "h": 1.0, "r": 0.05, "ring": 0.62 },
+    "horse": { "at": [0.4, 0, 2.6], "h": 1.25, "r": 0.07, "ring": 1.05 }
+  },
+  "lod": {
+    "_": "Detail by the creature's rung (render/animals.js animalLod: 0 close, 1 near, 2 far): the object's level drawn at each (0 its full mesh with its small pieces, 1 its lod1.glb, no small pieces); past far m (× its size) an item is not drawn at all (a collar's few pixels), null: drawn as far as the creature is (a saddle under its rider). Shadows from the close and near rungs only.",
+    "level": [0, 1, 1],
+    "small": [0],
+    "shadow": [0, 1],
+    "far": { "collar": 30, "leash": 30, "harness": 40, "saddle": null, "bridle": 80, "reins": 80, "saddlebags": 120 }
+  },
+  "bake": {
+    "_": "The shapes the objects are made from (scripts/bakeAnimalTack.mjs, CC0: our own numbers): each band, strap and slab fitted to the body by rays cast at it (the dog's parts at size 1, the horse's hide in its bind pose): stations in the frame named, widths w, thicknesses t, the gap to the skin (clear), how far out a ray starts back toward the skin (far: within the part, not through another), the materials (the material library's kinds and colours). segs: the rays round a ring and the grid of a slab at each level (0: object.glb, 1: lod1.glb).",
+    "segs": [{ "ring": 48, "grid": [22, 14], "tube": 10 }, { "ring": 16, "grid": [8, 6], "tube": 5 }],
+    "looks": {
+      "leather": { "kind": "leather", "color": "#5a3520" },
+      "darkLeather": { "kind": "leather", "color": "#2e1b10" },
+      "webbing": { "kind": "fabric", "color": "#2c3a52" },
+      "pad": { "kind": "fabric", "color": "#e9e3d6" },
+      "steel": { "kind": "steel", "color": "#b8bcc0" },
+      "brass": { "kind": "brass", "color": "#b08a3e" }
+    },
+    "dogCollar": {
+      "id": "kit/tack/dog-collar", "name": "Dog collar", "kg": 0.12,
+      "z": 0.172, "w": 0.022, "t": 0.0045, "clear": 0.002,
+      "ring": { "R": 0.011, "r": 0.0022 },
+      "buckle": { "theta": 95, "w": 0.026, "h": 0.03, "t": 0.004 },
+      "tag": { "theta": 180, "r": 0.012, "t": 0.0015, "drop": 0.016 }
+    },
+    "dogHarness": {
+      "id": "kit/tack/dog-harness", "name": "Dog harness", "kg": 0.45,
+      "chest": { "z": 0.1, "w": 0.04, "t": 0.004, "clear": 0.003 },
+      "neck": { "centre": [0, 0.09, 0.345], "normal": [0, 0.62, 0.78], "w": 0.03, "t": 0.004, "clear": 0.003 },
+      "back": { "w": 0.035, "t": 0.004 },
+      "belly": { "w": 0.03, "t": 0.004 },
+      "handle": { "at": 0.45, "len": 0.11, "h": 0.04, "w": 0.025, "t": 0.006 },
+      "ring": { "R": 0.012, "r": 0.0024 },
+      "buckle": { "w": 0.03, "h": 0.024, "t": 0.006 }
+    },
+    "dogLeash": {
+      "id": "kit/tack/dog-leash", "name": "Dog leash (hanging)", "kg": 0.15,
+      "w": 0.016, "t": 0.003,
+      "path": [[0, 0.785, 0.423], [0.05, 0.66, 0.5], [0.08, 0.46, 0.52], [0.085, 0.3, 0.46], [0.07, 0.24, 0.38]],
+      "loop": { "R": 0.06 },
+      "hook": { "len": 0.045, "r": 0.004 }
+    },
+    "horseSaddle": {
+      "id": "kit/tack/horse-saddle", "name": "Riding saddle", "kg": 9,
+      "axisY": 1.18,
+      "pad": { "z": [-0.17, 0.5], "theta": 68, "t": 0.012, "clear": 0.003, "round": 0.25 },
+      "seat": { "z": [-0.1, 0.44], "theta": 40, "t": 0.008, "profile": [[-0.1, 0.1], [-0.05, 0.06], [0.06, 0.02], [0.22, 0.018], [0.34, 0.05], [0.44, 0.085]] },
+      "flap": { "z": [0.06, 0.42], "theta": [36, 84], "t": 0.006, "lift": 0.004 },
+      "girth": { "z": 0.27, "w": 0.075, "theta": 62, "t": 0.008, "clear": 0.004 },
+      "leather": { "theta": 46, "z": 0.27, "x": 0.405, "y": 0.8, "w": 0.028, "t": 0.005 },
+      "iron": { "x": 0.415, "y": 0.715, "w": 0.12, "h": 0.13, "r": 0.0075, "tread": [0.115, 0.012, 0.05] },
+      "buckle": { "w": 0.05, "h": 0.04, "t": 0.006 }
+    },
+    "horseBridle": {
+      "id": "kit/tack/horse-bridle", "name": "Bridle and bit", "kg": 1.4,
+      "crown": { "centre": [0, 1.84, 1.365], "normal": [0, -0.183, 0.983], "far": 0.5, "w": 0.026, "t": 0.005, "clear": 0.004 },
+      "brow": { "centre": [0, 1.963, 1.45], "normal": [0, -0.92, 0.39], "far": 0.3, "theta": 62, "w": 0.02, "t": 0.005, "clear": 0.004 },
+      "nose": { "centre": [0, 1.72, 1.63], "normal": [0, -0.75, 0.66], "far": 0.22, "w": 0.032, "t": 0.006, "clear": 0.004 },
+      "cheek": { "w": 0.024, "t": 0.005, "clear": 0.005 },
+      "bit": { "r": 0.0075, "ringR": 0.032, "ringr": 0.0045 },
+      "buckle": { "w": 0.03, "h": 0.024, "t": 0.005 }
+    },
+    "horseReins": {
+      "id": "kit/tack/horse-reins", "name": "Reins (resting on the neck)", "kg": 0.6,
+      "w": 0.018, "t": 0.005, "clear": 0.008,
+      "path": [[0.112, 1.556, 1.672], [0.16, 1.62, 1.42], [0.205, 1.61, 1.16], [0.215, 1.62, 0.96], [0.14, 1.72, 0.82], [0, 1.775, 0.78]],
+      "chain": ["chest", "neck", "neck2", "head"]
+    },
+    "saddlebags": {
+      "id": "kit/tack/saddlebags", "name": "Saddlebags", "kg": 3.5,
+      "axisY": 1.2,
+      "cover": { "z": [-0.4, -0.12], "theta": 64, "t": 0.005, "clear": 0.004 },
+      "bag": { "z": [-0.37, -0.15], "theta": [60, 104], "t": 0.01, "bulge": 0.085 },
+      "flap": { "z": [-0.38, -0.14], "theta": [56, 74], "t": 0.005 },
+      "buckle": { "w": 0.03, "h": 0.026, "t": 0.005 }
+    }
+  }
+}

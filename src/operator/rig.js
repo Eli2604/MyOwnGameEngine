@@ -94,6 +94,7 @@ import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
 import { crowdHairLooks } from '../sim/crowdHair.js';
+import { sightOf, eyeLookOf, yearsOfLooks } from '../sim/eyeSight.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
@@ -124,7 +125,7 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
-import { fleshFigure, fleshDetail, skinAgeOn } from './sculptLayers.js';
+import { fleshFigure, fleshDetail, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
 import { ageFace } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
@@ -139,6 +140,8 @@ import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
+import { phonePlaceAt, PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS } from '../sim/phoneCalls.js';
+import { phoneStep } from './phoneHold.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4020,6 +4023,56 @@ export const DOOR_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, obje
 const DOOR_ACT_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, [DOOR_CLIPS[n], (t) => doorPose(n, t)]]));
 const DOOR_LABELS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
 
+/* ---------- a phone call and a text (FEAT-458 WP-PHONECALL; sim/phoneCalls.js, src/files/rules/phoneCalls.json) ---------- */
+/**
+ * A phone clip (phoneTake, phoneToEar, phoneCall, phoneFromEar, phoneText, phoneStow): standing, the right hand on the
+ * phone's place of the rules (its grip there, the hand turned to the phone's way: kW, the knife's turn, as the phone is
+ * held in the grip's frame: operator/phoneHold.js), the elbow by the place's pole (up and out at the ear), the head and
+ * spine as the place has them; the left hand at his side, or on the phone (the text), or, on the call, making its point
+ * (gesture: swinging before him, the head nodding, the weight shifting); writing, the head bobbing a little.
+ */
+function phonePose(name, t, u) {
+  const p = stance(pose0());
+  const Q = phonePlaceAt(name, t);
+  const R = PHONE_RULES;
+  p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+  p.rTW = Q.at.slice();
+  p.rPole = Q.pole.slice();
+  if (Q.dir && Q.kW > 0) {
+    p.kW = Q.kW;
+    p.kDir = Q.dir.slice();
+    p.kEdge = Q.edge.slice();
+  }
+  p.lTW = lerpA(R.rest.L, Q.left, Q.leftW);
+  p.lPole = Q.poleL.slice();
+  p.head = Q.head.slice();
+  p.spine = [Q.spine, 0, 0];
+  p.chest = [Q.spine * 0.5, 0, 0];
+  const len = objectClipLength(name);
+  if (name === 'phoneCall') {
+    // (loops: whole cycles of the gesture over the clip, so its end meets its start)
+    const G = R.gesture, g = TAU * u * Math.max(1, Math.round(len / G.period));
+    p.lTW = [G.at[0] + G.amp[0] * sin(g), G.at[1] + G.amp[1] * sin(2 * g + 0.5), G.at[2] + G.amp[2] * cos(g)];
+    p.lPole = [1, -0.7, 0.1];
+    p.head[0] += G.nod * sin(2 * g);
+    p.head[1] += G.nod * sin(g);
+    p.hipsPos = [p.hipsPos[0] + G.sway * sin(g), p.hipsPos[1], p.hipsPos[2]];
+  } else if (name === 'phoneText') {
+    const T = R.type, g = TAU * u * Math.max(1, Math.round(len / T.period));
+    p.head[0] += T.bob * sin(g);
+  }
+  return p;
+}
+/** A phone clip's pose at t s (its loop's u from t: the tests', the tools'). */
+export const phoneClipPose = (name, t) => phonePose(name, t, (t / (objectClipLength(name) || 1)) % 1);
+const PHONE_CLIP_NAMES = PHONE_CLIPS.filter((n) => clipObjectOf(n)?.object?.type === 'phone');
+/** The phone clips' lengths (s): sim/phoneCalls.js keeps time with them. */
+export const PHONE_CLIP_LENGTHS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
+const PHONE_ACT_CLIPS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, [PHONE_CLIP_LENGTHS[n], (t, u) => phonePose(n, t, u)]]));
+const PHONE_LABELS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
+/** The phone's one-shots (the take, to and from the ear, the stow); the call and the text loop. */
+const PHONE_ONCE = Object.fromEntries(PHONE_CLIP_NAMES.filter((n) => !PHONE_LOOPS[n]).map((n) => [n, 1]));
+
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
  * Over a low wall: from the crouch he rises just enough for his eyes to clear the top (the legs
@@ -4500,13 +4553,15 @@ const CLIPS = {
   ...CLOTH_ACT_CLIPS,
   // a door by its handle or slid, walked through, closed behind him (FEAT-456: sim/doorWalk.js)
   ...DOOR_ACT_CLIPS,
+  // a phone call and a text: the phone from the pocket, at the ear, in both hands, put away (FEAT-458: sim/phoneCalls.js)
+  ...PHONE_ACT_CLIPS,
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])) };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])), ...PHONE_ONCE };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4515,7 +4570,7 @@ export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stair
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
-  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...DOOR_LABELS, ...PEEK_TORCH_LABELS };
+  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...DOOR_LABELS, ...PHONE_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
 // the retreat's clips (ai/retreat.js): the one-shots, their walking speeds, the aimed one, their names
 Object.assign(ONCE, RETREAT_ONCE);
@@ -4527,7 +4582,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 });
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -7489,6 +7544,7 @@ export class OperatorFigure {
     };
     if (U.uCloth) U.uCloth.value = L?.teamAmount > 0 ? [...hex(L.team, [0.36, 0.39, 0.28]), L.teamAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
     this.looks = L ?? null;
+    this.applySight();
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
@@ -8527,6 +8583,8 @@ export class OperatorFigure {
     if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
+    // (a phone in his hand through the phone clips, his fingers on it close up, his lips on the call: operator/phoneHold.js, FEAT-458)
+    if (this.phoneObj || String(this.shown ?? '').startsWith('phone')) phoneStep(this, dt);
     // (WP-EMOLANE: a clip held by the Rig's transport gets no time, but its emotion keys scrubbed in the lane move his face
     // live: the stage gives the face its own time then, faceHeldDt; 0 or unset everywhere else)
     this.updateFace(dt > 0 ? dt : this.faceHeldDt || 0);
@@ -8711,8 +8769,21 @@ export class OperatorFigure {
     stepBodyHair(this, rung === RUNG.CLOSE, d);
     return { rung, d, allows: this.rungAllows };
   }
-  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
+  /**
+   * (FEAT-460, WP-SIGHT) his eyes by his sight (sim/eyeSight.js: his looks' sight, else his age's): the lens's haze on his face
+   * (operator/faceAnim.js eyesM: uFM), the arcus's ring and the pupil's slowness on his eyes' life (operator/eyeAim.js stepEyes).
+   */
+  applySight(sight = sightOf(this.looks, this.body)) {
+    const k = eyeLookOf(sight, yearsOfLooks(this.looks, this.body));
+    this.eyeSight = sight;
+    this.eyeArcus = k.arcus;
+    this.face?.setLife({ haze: k.haze });
+    return this;
+  }
+  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]; his sight, FEAT-460). */
   setLife(s = {}) {
+    // (FEAT-460: an agent's own sight, lifeOf's, over his looks')
+    if (Number.isFinite(s.sight) && s.sight !== this.eyeSight) this.applySight(s.sight);
     this.face.setLife(s);
     this.fearGoose = s.goose ?? 0;
     // (FEAT-348: his eyes' tiredness and crying's red, operator/eyeAim.js; any left out kept)
@@ -8751,9 +8822,11 @@ export class OperatorFigure {
   /**
    * His wounds where he was hit (this.woundSlots: sim/hitMarks.js woundSlots, operator/hitMarksFig.js; FEAT-273) and then his
    * bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free
-   * (skinShader.js: a wound b.w > 0, a bruise a width < 0).
+   * (skinShader.js: a wound b.w > 0, a bruise a width < 0). (FEAT-462 WP-BODYSCARS) The slots are four: a wound takes the last
+   * scar's slot while it shows (the scars put back when it goes: operator/sculptLayers.js bodyScarsOn); a bruise only a free one.
    */
   showBruises() {
+    if (this.scarsDisplaced) (this.scarsDisplaced = false), bodyScarsOn(this);
     this.bruisesShown = this.bruises;
     this.woundsShown = this.woundSlots;
     const U = this.mat?.userData;
@@ -8763,6 +8836,8 @@ export class OperatorFigure {
     let n = 0;
     if (U.scarBase != null) n = Math.min(4, U.scarBase);
     else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
+    const nw = Math.min(4, this.woundSlots?.length ?? 0);
+    if (n > 4 - nw) (n = 4 - nw), (this.scarsDisplaced = true);
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
     for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
       a.set(W[0], n * 4);
@@ -10208,6 +10283,8 @@ export class OperatorFigure {
     B = normalizeBody(B);
     if (!B && !this.body) return this;
     this.body = B;
+    // (his body's skin age is his age where it has its own: his eyes' by it, FEAT-460)
+    this.applySight();
     const Lo = rigLayout(B);
     const b = this.bones;
     for (const [n, par] of BONES) {

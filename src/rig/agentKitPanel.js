@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { weaponChoices } from './heldWeapon.js';
@@ -12,6 +12,10 @@ import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
 import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
+import { tackOffer } from '../sim/animalTack.js';
+import { ANIMAL_LEADS, ANIMAL_TACK } from '../ai/agentKit.js';
+import { sightValue } from '../sim/eyeSight.js';
+import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../sim/bodyScars.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -174,7 +178,7 @@ export function mountKitSection(el, o) {
   function refresh() {
     root.replaceChildren();
     const part = o.part ?? null;
-    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth and bags' : 'Kit: what he carries and wears'));
+    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth, bags and tack' : 'Kit: what he carries and wears'));
     const K = kit();
     const G = gear();
     const L = looks();
@@ -371,7 +375,18 @@ export function mountKitSection(el, o) {
     if (G.cloth) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
     d = group('animalBags', '🎒 Bags');
     d.append(field('Bags', sel(Object.entries(ANIMAL_BAGS).map(([k, B]) => [k, B.label]), G.bags ?? 'none', (v) => setGear({ bags: v === 'none' ? undefined : v }), 'bags')));
-    root.append(mk('p', 'hint', 'Its cloth and bags are saved with the agent.'));
+    /* its tack (FEAT-461): a dog's collar and leash, a horse's saddle, bridle and reins, by its kind (sim/animalTack.js) */
+    const ck = o.creature?.() ?? null;
+    const offer = ck ? tackOffer(ck).filter((t) => t.table === 'tack') : [];
+    if (offer.length) {
+      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle and reins');
+      const on = new Set(G.tack ?? []);
+      for (const t of offer) d.append(field(t.label, check(on.has(t.key), (v) => setGear({ tack: v ? [...on, t.key] : [...on].filter((k) => k !== t.key) }), 'tack:' + t.key), ANIMAL_TACK[t.key]?.needs ? 'Drawn with its ' + ANIMAL_TACK[t.key].needs.join(' or ') : ''));
+      const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => ck === 'dog' || k !== 'hand');
+      d.append(field(ck === 'dog' ? 'Its leash' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
+      d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.'));
+    }
+    root.append(mk('p', 'hint', 'Its cloth, bags and tack are saved with the agent.'));
     }
 
     if (!part || part === 'looks') {
@@ -384,30 +399,41 @@ export function mountKitSection(el, o) {
       bg.append(field(`Bruise: ${label}`, check(br.has(z), (v) => setLook({ bruises: (v ? [...(L.bruises ?? []), { zone: z, age: 0.3 }] : (L.bruises ?? []).filter((b) => b.zone !== z)) }), `bruise:${z}`)));
     d.append(bg);
     d.append(field('A blind eye', sel([['none', 'None'], ['left', 'Left'], ['right', 'Right']], L.blindEye ?? 'none', (v) => setLook({ blindEye: v === 'none' ? undefined : v }), 'blindEye')));
-    // scars: into his body's skin layer (sim/bodyLayers.js; the sculpt mode draws and edits the same)
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: his eyes' look and his sight in the game; 1 at the slider's end
+    // and none set: his age's, sim/eyeSight.js; ✕ his age's again)
+    const sr0 = mk('div', 'row');
+    sr0.append(range(sightValue(L.sight) ?? 1, 0, 1, 0.01, (v) => setLook({ sight: sightValue(v) }), 'sight'), button('✕', () => setLook({ sight: undefined }), 'His sight from his age again', 'sightByAge'));
+    d.append(field('Sight (1 sharp, 0 blind; ✕ by his age)', sr0));
+    // scars on his body (FEAT-462 WP-BODYSCARS: his looks' bodyScars, sim/bodyScars.js: a zone, its own spot there, a length and an
+    // age; human.html's scars tab, Where: body, places them by a click); his body layer's own (the sculpt mode's two clicks) kept
     const B = o.body?.() ?? null;
     const scars = B?.layers?.skin?.scars ?? [];
+    const bscars = normalizeBodyScars(L.bodyScars) ?? [];
     const sr = mk('div', 'row');
-    const spot = sel(Object.entries(MARK_SPOTS), 'foreArmR', () => {}, 'scarSpot');
+    const spot = sel(Object.entries(BODY_SCARS.zones).map(([k, Z]) => [k, Z.label]), 'foreArmR', () => {}, 'scarSpot');
     const size = range(0.5, 0, 1, 0.05, () => {}, 'scarSize');
-    d.append(field('A scar at', spot), field('Its size', size));
+    const age = range(BODY_SCARS.brush.age, 0, 1, 0.05, () => {}, 'scarAge');
+    d.append(field('A scar at', spot), field('Its size', size), field('Its age (fresh .. old)', age, 'Fresh: red, glossy, a little raised; old: pale and a little sunken'));
     sr.append(button('+ Scar', () => {
-      const s = scarAt(spot.value, +size.value, scars.length + 1);
+      const R = BODY_SCARS.range.len;
+      const s = bodyScarAt(spot.value, { len: R[0] + (0.15 - R[0]) * +size.value, w: 0.002 + 0.006 * +size.value, age: +age.value }, bscars.length + 1);
       if (!s) return;
-      const b = JSON.parse(JSON.stringify(B ?? { preset: 'average' }));
-      b.layers ??= {};
-      b.layers.skin ??= {};
-      b.layers.skin.scars = [...(b.layers.skin.scars ?? []), s].slice(-4);
-      o.setBody(b);
-      refresh();
-    }, 'A scar there (his body’s skin layer: the sculpt mode edits it too)', 'addScar'));
-    if (scars.length) sr.append(button(`✕ ${scars.length} scar${scars.length > 1 ? 's' : ''}`, () => {
-      const b = JSON.parse(JSON.stringify(B));
-      b.layers.skin.scars = [];
-      o.setBody(b);
-      refresh();
+      setLook({ bodyScars: normalizeBodyScars([...bscars, s].slice(-BODY_SCAR_MAX)) ?? undefined });
+    }, `A scar there (his looks; at most ${BODY_SCAR_MAX} with the sculpt mode's: the skin's four slots, shared with his wounds and bruises)`, 'addScar'));
+    if (bscars.length || scars.length) sr.append(button(`✕ ${bscars.length + scars.length} scar${bscars.length + scars.length > 1 ? 's' : ''}`, () => {
+      if (scars.length) {
+        const b = JSON.parse(JSON.stringify(B));
+        b.layers.skin.scars = [];
+        o.setBody(b);
+      }
+      setLook({ bodyScars: undefined });
     }, 'Take his scars away', 'clearScars'));
     d.append(sr);
+    if (bscars.length) {
+      const list = mk('div', 'row');
+      bscars.forEach((s, i) => list.append(button(`✕ ${BODY_SCARS.zones[s.zone].label} (${s.age < 0.34 ? 'fresh' : s.age < 0.67 ? 'healing' : 'old'})`, () => setLook({ bodyScars: normalizeBodyScars(bscars.filter((_, j) => j !== i)) ?? undefined }), 'Take this scar away', `scar:${i}`)));
+      d.append(list);
+    }
     if (o.openSculpt) d.append(button('🗿 Sculpt: skeleton, muscle, scars by brush…', () => o.openSculpt(), 'The sculpt mode (PLAN3 CM)', 'sculpt'));
     // tattoos: placed, scaled and turned, from a design or a picture
     const marks = normalizeMarks(L.marks) ?? [];

@@ -15,7 +15,9 @@
  *    under it (on the body beneath).
  *  - What shows on the skin (veins, tendons, age, scars) and the weather's masks (wet, mud, snow,
  *    sweat per region of the body: `skinMasks`, for phase 5) are uniforms of his material
- *    (operator/skinShader.js), read by the one shared program.
+ *    (operator/skinShader.js), read by the one shared program. His scars' slots (`bodyScarsOn`, FEAT-462 WP-BODYSCARS):
+ *    his body layer's own scars, then his looks' body scars (sim/bodyScars.js), then (operator/rig.js showBruises) his
+ *    wounds and bruises.
  *
  * The Rig's sculpt mode (rig/sculptPanel.js) edits on a live copy (`startSculpt`): the brushes'
  * vertices moved in place, uploaded by range. `skinPositions` and `pickFigure`: his posed meshes on
@@ -29,6 +31,8 @@ import { workers } from '../ui/workers.js';
 import { reliefAmounts, RELIEF_GROUPS } from '../render/skinRelief.js';
 import { bodyHairOfBody, setBodyHair } from '../sim/bodyHair.js';
 import { skinAgeOf } from '../sim/ageLook.js';
+import { bodyScarSlots, bodyScarsKey, zoneRho, BODY_SCARS } from '../sim/bodyScars.js';
+import { onSkin } from './hitMarksFig.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
@@ -254,9 +258,53 @@ function applyAge(fig, B, U = fig.mat?.userData) {
   }
   return R;
 }
-/** (FEAT-455) His age put on his skin again (OperatorFigure.setLooks: his looks' age changed): the uniforms only, his scars' slots kept. */
+/**
+ * (FEAT-455) His age put on his skin again (OperatorFigure.setLooks: his looks' age changed): the uniforms only; his scars' slots
+ * kept unless his looks' body scars changed (FEAT-462: then put again, bodyScarsOn).
+ */
 export function skinAgeOn(fig) {
-  applyAge(fig, fig.flesh?.B ?? fig.body ?? null);
+  const B = fig.flesh?.B ?? fig.body ?? null;
+  applyAge(fig, B);
+  if (scarsKey(fig, B) !== fig.scarsKey) bodyScarsOn(fig);
+  return fig;
+}
+const scarsKey = (fig, B) => JSON.stringify(B?.layers?.skin?.scars ?? []) + '|' + bodyScarsKey(fig.looks?.bodyScars) + '|' + (fig.flesh?.key ?? '');
+/**
+ * (FEAT-462, WP-BODYSCARS) His scars into his material's slots (operator/skinShader.js uScA, uScB; render/tslBody.js on WebGPU):
+ * his body layer's own (sim/bodyLayers.js skin.scars: segments, their line pale) then his looks' body scars (sim/bodyScars.js:
+ * each in its zone, aged), at most the four slots (MAX_SCARS) together; uSkM.x and scarBase their count, so his wounds and
+ * bruises go after them (operator/rig.js showBruises, put again at his next ladder step). A body scar's middle moved to his skin
+ * (the nearest vertex of his body as he is built, onSkin) where it lies further than the rules' snap off it.
+ */
+export function bodyScarsOn(fig, B = fig.flesh?.B ?? fig.body ?? null) {
+  const U = fig.mat?.userData;
+  if (!U?.uScA) return fig;
+  const own = (B?.layers?.skin?.scars ?? []).slice(0, MAX_SCARS);
+  const a = U.uScA.value, b = U.uScB.value;
+  a.fill(0);
+  b.fill(0);
+  own.forEach((s, i) => {
+    a.set([s[0], s[1], s[2], s[6]], i * 4);
+    b.set([s[3], s[4], s[5], 0], i * 4);
+  });
+  const list = fig.looks?.bodyScars;
+  // (each one's skin found once per list and body: onSkin scans his mesh)
+  const rk = bodyScarsKey(list) + '|' + (fig.flesh?.key ?? '') + '|' + !!fig.detail;
+  if (fig.scarRho?.key !== rk) fig.scarRho = { key: rk, v: [] };
+  const rho = (s, i) => {
+    const V = fig.scarRho.v;
+    if (V[i] === undefined) {
+      const p = [s.x, s.y, s.z], r0 = zoneRho(s.zone, p), r1 = zoneRho(s.zone, onSkin(fig, p));
+      V[i] = r0 != null && r1 != null && Math.abs(r1 - r0) > BODY_SCARS.snap ? r1 : null;
+    }
+    return V[i];
+  };
+  const n = own.length + (Array.isArray(list) && list.length ? bodyScarSlots(list, own.length, a, b, MAX_SCARS - own.length, rho) : 0);
+  U.uSkM.value[0] = n;
+  // (how many are his own: the wounds and bruises go in the slots after them, operator/rig.js showBruises: shown again)
+  U.scarBase = n;
+  fig.bruisesShown = {};
+  fig.scarsKey = scarsKey(fig, B);
   return fig;
 }
 function applySkin(fig, B) {
@@ -267,16 +315,8 @@ function applySkin(fig, B) {
   const R = applyAge(fig, B, U);
   v[0] = B?.layers ? (B.layers.skin?.veins == null ? Math.max(S.veins, R.veins) : S.veins) : 0;
   v[1] = B?.layers ? S.tendons : 0;
-  const a = U.uScA.value, b = U.uScB.value;
-  a.fill(0);
-  b.fill(0);
-  S.scars.slice(0, MAX_SCARS).forEach((s, i) => {
-    a.set([s[0], s[1], s[2], s[6]], i * 4);
-    b.set([s[3], s[4], s[5], 0], i * 4);
-  });
-  U.uSkM.value[0] = S.scars.length;
-  // (how many are his own: the wounds and bruises go in the slots after them, operator/rig.js showBruises)
-  U.scarBase = Math.min(MAX_SCARS, S.scars.length);
+  // (his scars: his body layer's and his looks' body scars, FEAT-462)
+  bodyScarsOn(fig, B);
   return fig;
 }
 /**

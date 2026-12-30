@@ -26,6 +26,7 @@ import ALARM_RULES from '../../files/rules/cityAlarm.json' with { type: 'json' }
 import { newFlowRun, stepFlowSettled } from '../../ai/groupFlow.js';
 import { cityFlow } from '../../ai/groupFlowPresets.js';
 import { SEATS, seatYaw } from '../../files/seats.js';
+import { residentPhone } from '../../sim/phoneCalls.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -1995,6 +1996,12 @@ function updateRecs(city, sim, t) {
     e.p = [q[0], y, q[2]];
     e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
+    // (standing about at his place: now and then a call taken or a text written, if he stays long enough for it; off
+    // his place the phone is gone: sim/phoneCalls.js, FEAT-458)
+    const standing = !moving && !r.trip && r.anim === 'idle' && !r.ctl;
+    const left = Number.isFinite(r.cur?.to) ? (r.cur.to - t) / Math.max(1e-6, Number.isFinite(city.rate) ? city.rate : 1) : Infinity;
+    const ph = e.phone || standing ? residentPhone(e, w?.time ?? 0, { standing, left, id: r.id, age: r.age }) : null;
+    if (ph) e.anim = ph;
     // sitting or asleep: on the seat or the bed that is there (the furniture's bodies: sim/furniture.js)
     // (on a park's bench: its seat is where his place is, not a piece of the world's furniture)
     if (w?.furniture?.length && !(r.cur?.place?.bench && !r.trip)) onFurniture(w, e, moving);

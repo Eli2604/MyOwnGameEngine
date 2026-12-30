@@ -27,7 +27,10 @@
  *    holster for the 9 mm, its shell, trigger-guard cover, retention hood and lever, the drop mount on the belt; in the
  *    pistol's frame as the leather holster is, kit.json holsters.duty; kit/tools/duty-belt: the black nylon duty belt
  *    fitted round his hips with its buckle, keepers, the cuff case, the radio pouch with its radio and the torch pouch with
- *    its torch, kit.json accessories.dutyBelt), worn by the patrol officer and the riot police.
+ *    its torch, kit.json accessories.dutyBelt), worn by the patrol officer and the riot police;
+ *  - made here from numbers (WP-PHONECALL, FEAT-458): a smartphone (kit/tools/cellphone: a slab with rounded corners and
+ *    edges, its glass screen on the front, the camera island on its back, its side keys), held in the hand through the
+ *    phone clips (operator/phoneHold.js; src/files/rules/phoneCalls.json).
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
@@ -37,7 +40,8 @@
  *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
  *                                             across the stock's deck and its string to the prod's tips, WP-XBOW;
  *                                             flintlock, holster: the pirate's own, WP-REBASE;
- *                                             duty-holster, duty-belt: the police's, WP-KITPIC)
+ *                                             duty-holster, duty-belt: the police's, WP-KITPIC;
+ *                                             cellphone: the phone, WP-PHONECALL)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -200,7 +204,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster', 'duty-holster', 'duty-belt'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster', 'duty-holster', 'duty-belt', 'cellphone'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -225,7 +229,7 @@ if (REST_KEYS.some(want)) {
   /** The figure's head frame (operator/sculpt.js P.H: x his left, y up, z forward) into figure space. */
   const headToFig = (x, y, z) => [0, 1, 2].map((k) => OP.H.o[k] + OP.H.x[k] * x + OP.H.y[k] * y + OP.H.z[k] * z);
   const leg = (s) => ({ kn: REST['shin' + s].toArray(), an: REST['foot' + s].toArray() });
-  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber', steel: 'steel' };
+  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber', steel: 'steel', screen: 'glass', glass: 'glass' };
   const RIGID = { role: 'body', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
 
   const knit = mat('fabric', { color: '#141516', rough: 0.98 });
@@ -492,6 +496,48 @@ if (REST_KEYS.some(want)) {
           ['Radio @hips', [boxOn(0.058, 0.036, 0.036, 95, TOP + 0.016, poly, 0.008), (() => { const P = on(80, 0.008 + 0.018, TOP + 0.07); return at(new THREE.CylinderGeometry(0.005, 0.006, 0.075, 8), poly, P.p); })()]],
           ['Torch pouch @hips', [cylOn(0.021, 0.085, 45, TOP - 0.042, nylon, 0.004, true)]],
           ['Torch @hips', [cylOn(0.018, 0.034, 45, TOP + 0.014, steel, 0.007), cylOn(0.015, 0.06, 45, TOP - 0.03, steel, 0.01)]],
+        ];
+      },
+    },
+    // (the phone, WP-PHONECALL, FEAT-458: made from numbers, CC0. In its own frame: its middle at the origin, its long
+    // axis +y (its top), its width along x, its screen on its front (+z); operator/phoneHold.js holds it in the grip's frame)
+    cellphone: {
+      id: 'kit/tools/cellphone', name: 'Smartphone', kg: 0.19, tags: ['gear', 'phone', 'cellphone', 'electronics', 'tool', 'held'], levels: true,
+      notes: 'A smartphone (WP-PHONECALL, FEAT-458: made by script from numbers, CC0): a slab 147 × 71 × 7.8 mm with rounded corners and edges, its Body an anodised aluminium frame and back, its Screen of black glass on the front (a thin bezel round it, the earpiece slot above it), the Camera island on its back (three lenses and a flash), the Keys on its sides (the power key on the right, the volume keys on the left). Authored with its middle at the origin, its top +y, its screen +z. Held in the right hand through the phone clips (taken from the trouser pocket, at the ear for a call, in both hands for a text: operator/phoneHold.js, src/files/rules/phoneCalls.json).',
+      pieces: () => {
+        const L = 0.147, W = 0.071, T = 0.0078, R = 0.009, BV = 0.0016;
+        const alu = mat('aluminium', { color: '#3a3d42', rough: 0.4 });
+        const glass = mat('screen', { color: '#07080a', rough: 0.08 });
+        const lens = mat('glass', { color: '#111316', rough: 0.05 });
+        /** A rounded rectangle w × h, corner r, centred on the origin. */
+        const rr = (w, h, r) => {
+          const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2;
+          s.moveTo(x0 + r, y0);
+          s.lineTo(x0 + w - r, y0);
+          s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+          s.lineTo(x0 + w, y0 + h - r);
+          s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+          s.lineTo(x0 + r, y0 + h);
+          s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+          s.lineTo(x0, y0 + r);
+          s.quadraticCurveTo(x0, y0, x0 + r, y0);
+          return s;
+        };
+        // (the slab: its outline less the edge's round, extruded and bevelled round to its full size)
+        const body = new THREE.ExtrudeGeometry(rr(W - 2 * BV, L - 2 * BV, R - BV), { depth: T - 2 * BV, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 8 });
+        body.translate(0, 0, -(T - 2 * BV) / 2);
+        // (the screen: a thin glass over the front, a bezel of 1.6 mm left round it; the earpiece's slot above it)
+        const screen = new THREE.ShapeGeometry(rr(W - 0.0032, L - 0.0032, R - 0.0016), 8);
+        const slot = new THREE.BoxGeometry(0.012, 0.0012, 0.0004);
+        // (the camera island at the back's top left, its three lenses and the flash)
+        const island = new THREE.ExtrudeGeometry(rr(0.03, 0.03, 0.007), { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 6 });
+        const lensAt = [[-0.007, 0.007], [-0.007, -0.007], [0.007, 0.007]];
+        const key = (h) => new THREE.BoxGeometry(0.0012, h, 0.0028);
+        return [
+          ['Body', [at(body, alu, [0, 0, 0])]],
+          ['Screen', [at(screen, glass, [0, 0, T / 2 + 0.0002]), at(slot, alu, [0, L / 2 - 0.0045, T / 2 + 0.0004])]],
+          ['Camera', [at(island, alu, [0.0165, L / 2 - 0.0215, -T / 2], { rot: [Math.PI, 0, 0] }), ...lensAt.map(([x, y]) => at(new THREE.CylinderGeometry(0.0045, 0.0048, 0.0016, 18), lens, [0.0165 + x, L / 2 - 0.0215 + y, -T / 2 - 0.0016], { rot: [Math.PI / 2, 0, 0] })), at(new THREE.CylinderGeometry(0.0018, 0.0018, 0.0006, 10), mat('plastic', { color: '#e8e2c8', rough: 0.3 }), [0.0235, L / 2 - 0.0285, -T / 2 - 0.0012], { rot: [Math.PI / 2, 0, 0] })]],
+          ['Keys', [at(key(0.024), alu, [-W / 2 - 0.0004, 0.025, 0]), at(key(0.012), alu, [W / 2 + 0.0004, 0.035, 0]), at(key(0.012), alu, [W / 2 + 0.0004, 0.019, 0])]],
         ];
       },
     },

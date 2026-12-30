@@ -3532,6 +3532,31 @@ export const CHECKS = {
       answer: 'Are the roadblock and the PIT where you want them in the graph (as rules of the chase, or as stages of their own)? Is the riot\'s escalation (march, rampage, fires) at the right pace? Is the over-the-shoulder carry acceptable until there is a stretcher, and should the player be taken to the hospital too?', state: 'waiting' },
   ],
   // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
+  // ---- a phone call and a text (WP-PHONECALL, round 382)
+  'FEAT-458': [
+    { wp: 'WP-PHONECALL', title: 'The phone clips in the Rig: taken out, at the ear, a text, put away', link: '/?mode=rig',
+      steps: ['In the Rig\'s clip list play **Phone: out of the trouser pocket, a look at its screen**: his right hand goes down to his right trouser pocket, comes up with a phone (a black smartphone, rounded corners, a glass screen) and he looks at its screen.',
+        'Play **Phone: up to the ear**, then **Phone call: at the ear …** (it loops): the phone against his right ear, its screen to his cheek, the elbow up and out, the head tilted a little to it; his left hand makes its point before him; close up his lips move.',
+        'Play **Phone: a text written …** (it loops): the phone in both hands before his chest, his head down; close up (zoom in on the hands) both thumbs over its screen, pressing in turn.',
+        'Play **Phone: back into the trouser pocket**: the phone goes back into the pocket and is gone; the hand comes back to his side.',
+        'With a phone clip playing, ✏️ Edit: the section **The object (its tracks…)** shows **In his hand** (0 in the pocket, 1 in the hand).'],
+      answer: 'Does the phone sit in his hand and move with it (not floating, not through his fingers or his head)? Do the call and the text look natural?', state: 'waiting',
+      note: 'The phone\'s place in the hand and the hand\'s turn are numbers in src/files/rules/phoneCalls.json (inHand, places), set without a browser: if the screen faces his palm, inHand.rot\'s 3.14159 is the one to flip.' },
+    { wp: 'WP-PHONECALL', title: 'The city\'s residents take a call or write a text now and then', link: '/?scenario=city',
+      steps: ['Walk among the residents standing about (outside a shop, in the park, at a place they wait): now and then one takes his phone out of his pocket, holds it to his ear and talks a while (his free hand making its point), or writes a text with his head down, then puts it away.',
+        'One that moves on (his day goes on, a danger) puts no phone in his pocket first: it is just gone.',
+        'Scene editor: an **Actor** with act **phone** (or **phoneText**): he takes a call (a text) again every **Again every** s.'],
+      answer: 'Is it often enough, but not too often (src/files/rules/phoneCalls.json city.every)? Does it look natural in the street?', state: 'waiting' },
+  ],
+  'FEAT-462': [
+    { wp: 'WP-BODYSCARS', title: 'Scars on the belly, chest, knees, legs and arms', link: '/human.html?dress=gym&dist=2.2&bodyScars=belly:0.1;chest:1;kneeL:0.5;foreArmR:0.9',
+      steps: ['Four scars show on his skin: a fresh red one on the belly, an old pale one on the chest, a healing one on the left knee, an old one on the right forearm.',
+        'Come close (the scroll wheel): the old ones look a little sunken, the fresh one a little raised and glossy; further off only their colour.',
+        'Right pane, the scars tab, Where: Body. Press 🎯 Click on him to lay a scar, take one away first (✕), then click his thigh or shin: a scar appears where you clicked, the list names its zone.',
+        'Pick it in the list and move the Length, Rotation and Age sliders: it changes as you move them. Where: Head still gives the face\'s scar sliders as before.',
+        'With &agent=<a name> and 💾 Save to agent in the 🧵 Strands panel, reload with the same &agent: the body scars come back.'],
+      answer: 'Do the body scars sit where you click and look like scars (fresh red to old pale) up close? Is four at most enough?', state: 'waiting' },
+  ],
   'FEAT-456': [
     { wp: 'WP-SKILLDOOR', title: 'The climber is his own man: lean build, climbing kit and skill set, no soldier skills', link: '/?mode=rig',
       steps: ['Open the agents\' library and choose **Climber**: his build is lean (long forearms, narrow waist), his kit a harness, chalk bag, rope and climbing shoes; no rifle.',
@@ -3568,6 +3593,16 @@ export const CHECKS = {
         'Focus on the face and open the mouth: the close-up teeth fade in as you come close, as on WebGL.'],
       answer: 'Do the hands, the veins and the teeth look the same on WebGPU as on WebGL?', state: 'waiting' },
   ],
+  // ---- a sight slider: blindness and the eyes ageing (WP-SIGHT, round 384)
+  'FEAT-460': [
+    { wp: 'WP-SIGHT', title: 'Sight: the eye clouds as it fails, blind is milky white; by age by default', link: '/human.html?quality=high&dist=0.35&cy=0.03&age=80',
+      steps: ['The page as linked: an 80-year-old close up. His eyes show a faint milky haze over the pupil and a thin grey-white ring just inside the iris\'s edge (the arcus).',
+        'Open the 👁 eyes tab: **Sight** reads about 0.7 *(by age)*. Drag it to 1: the haze goes (the ring stays faintly: his age\'s); drag it down to 0.3, then 0: the haze thickens over the pupil and spreads over the iris until the eye is milky white-grey.',
+        'Press **↺ Sight by age**: back to his age\'s. Try `&age=30`: clear eyes, no ring; `&sight=0.2` on the link: clouded at once.',
+        'Dim the lights (or compare a bright and a dark scene): with a low sight his pupils change size slowly and only a little.',
+        'Step back (`&dist=2.5`): the light haze and the ring are gone at that distance; a blind eye (sight 0) still reads milky.'],
+      answer: 'Do the haze, the ring and the blind eye look right, and does the slider by age feel right? Anything too strong or too faint?', state: 'waiting' },
+  ],
   // ---- the police's duty holster and belt; a person's sex and age from a picture (WP-KITPIC, round 366)
   'FEAT-436': [
     { wp: 'WP-KITPIC', title: 'The patrol officer\'s black polymer duty holster and duty belt', link: '/?bench=rig-police&tier=ultra&mode=rig&nopanel=1&t=0',
@@ -3583,6 +3618,26 @@ export const CHECKS = {
         'In Physics › What the picture shows: Person (found), and under it **Sex** (the read one marked with its confidence) and **Age (years)**, with a hint listing the cues.',
         'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
       answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
+  ],
+  // ---- tack on animals (WP-TACK, round 383)
+  'FEAT-461': [
+    { wp: 'WP-TACK', title: 'A dog\'s collar, harness and leash, fitted to its breed', link: '/?mode=rig',
+      steps: ['In the 🦴 Rig make a new agent of kind **Dog** (a husky, then a Labrador); in **Gear & loadout** open **Tack: collar and leash** and tick **Collar** and **Leash**; under Cloth choose **Harness**.',
+        'Close up the collar sits round its neck in its fur with a D-ring, buckle and tag; the harness round its chest and over its back; the leash hangs from the ring. Walk and trot it: they move with the dog.',
+        'Change the breed and the size: the collar and harness fit the new neck and chest (a Labrador\'s thicker, a Malinois\' slimmer).',
+        'Step back past 30 m: the collar and leash go, the harness at 40 m.'],
+      answer: 'Do the collar and harness sit on the dog without floating or sinking deep into the fur? Does the leash look like a leash?', state: 'waiting' },
+    { wp: 'WP-TACK', title: 'A dog on a lead in its handler\'s hand, slipping it, and tied to a post', link: '/?mode=edit',
+      steps: ['In Edit world add a squad with a dog agent wearing collar and leash (👥 Groups, its member the dog); press Play: the leash runs from the collar to its handler\'s left hand and sags and swings as he walks.',
+        'Send the dog off (range or track): past about 2.6 m the hand lets go and the lead trails on the ground; when the dog comes back to heel it is clipped on again.',
+        'Place a **Dog** object with Tack **kit** "collar, leash" and **lead** post: a wooden post in front of it, the leash tied to it; the dog stays within reach of the post.'],
+      answer: 'Does the leash read as held, trailing and tied? Does the dog stay by its post?', state: 'waiting' },
+    { wp: 'WP-TACK', title: 'A horse\'s saddle, bridle, reins and saddlebags; ridden and tied', link: '/?mode=edit',
+      steps: ['Place an **Animal**, species horse, Tack **kit** "saddle, bridle, reins, saddlebags": the saddle with its pad, girth round the barrel, stirrups hanging; the bridle on its head with a bit at its mouth; the reins resting on its neck; saddlebags behind the saddle.',
+        'Walk round it and watch it graze: the tack moves with the head, neck and body; an old scene\'s saddled horse (the Pasture\'s) looks saddled as before.',
+        'Ride it (E by it): the reins run from the bit to above the withers where the rider\'s hands are. Set **lead** post on another horse: a post in front of it, the reins tied to it.',
+        'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
+      answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
   ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [

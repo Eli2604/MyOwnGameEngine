@@ -17,6 +17,7 @@ import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { normalizeBandages } from '../sim/bandages.js';
+import { normalizeBodyScars } from '../sim/bodyScars.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
 import { fromOldKit } from './oldKits.js';
@@ -128,11 +129,13 @@ export function companionSpec(c, lib = []) {
   if (!A) return null;
   if (A.kind === 'dog') {
     const D = A.dog;
-    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A) };
+    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
   }
   const N = A.animal;
-  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A) };
+  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
 }
+/** A dog's or an animal's tack as the creature spawned from it carries it ({ gear } or nothing: its kit's gear, FEAT-461 sim/animalTack.js). */
+export const tackOwn = (A) => (A?.kit?.gear ? { gear: structuredClone(A.kit.gear) } : {});
 /** An agent's own tracking override as the beast or man spawned from it carries it ({ tracking } or nothing: WP-TRACK2). */
 export const trackOwn = (A) => (A?.tracking ? { tracking: { ...A.tracking } } : {});
 /** The sources an agent's own tracking may set (the tracking core's, and cast: casting round for a lost trail). */
@@ -191,6 +194,12 @@ export function normalizeAgent(a = {}) {
       const bd = normalizeBandages(o.looks.bandages);
       if (bd) o.looks.bandages = bd;
       else delete o.looks.bandages;
+    }
+    // (his scars on the body, FEAT-462 WP-BODYSCARS: placed in human.html's scars tab and the Rig's Looks › Skin; sim/bodyScars.js)
+    if (o.looks.bodyScars !== undefined) {
+      const bs = normalizeBodyScars(o.looks.bodyScars);
+      if (bs) o.looks.bodyScars = bs;
+      else delete o.looks.bodyScars;
     }
     // (the crowd's wounded, FEAT-435: a preset of personLooks.json bandages or a share 0..1; none: the rules' default)
     if (o.looks.wounded !== undefined && !(typeof o.looks.wounded === 'string' || (typeof o.looks.wounded === 'number' && o.looks.wounded >= 0 && o.looks.wounded <= 1))) delete o.looks.wounded;
@@ -399,8 +408,8 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
-  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
-  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
+  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}), ...tackOwn(d) }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}), ...tackOwn(a) }, x: -1.5 - k * 0.8, z: -1 }));
   const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);

@@ -125,6 +125,13 @@ export const FACEGEAR = KIT.facegear;
 /** An animal's cloth (over its back) and bags: what it carries (ai/agents.js kit.gear). */
 export const ANIMAL_CLOTH = KIT.animalCloth;
 export const ANIMAL_BAGS = KIT.animalBags;
+/**
+ * An animal's tack (FEAT-461, WP-TACK): a dog's collar and leash, a horse's saddle, bridle and reins (gear.tack, a list; its
+ * harness and saddlebags are its cloth and bags), each a 📦 library object (KIT_OBJECTS.tack) fitted to its body
+ * (sim/animalTack.js, render/animalTack.js); where its lead or reins go (gear.lead: ANIMAL_LEADS).
+ */
+export const ANIMAL_TACK = KIT.animalTack;
+export const ANIMAL_LEADS = KIT.animalLeads;
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
 export const ACCESSORIES = KIT.accessories;
 /**
@@ -304,6 +311,11 @@ export function normalizeGear(g) {
   }
   const bags = pick(g.bags, ANIMAL_BAGS);
   if (bags && bags !== 'none') o.bags = bags;
+  // (its tack, FEAT-461: in the table's order, each once; where its lead or reins go, auto left out)
+  const tack = Array.isArray(g.tack) ? Object.keys(ANIMAL_TACK).filter((k) => g.tack.includes(k)) : [];
+  if (tack.length) o.tack = tack;
+  const lead = pick(g.lead, ANIMAL_LEADS);
+  if (lead && lead !== 'auto') o.lead = lead;
   const feet = pick(g.feet, FOOTWEAR);
   if (feet && feet !== 'auto') o.feet = feet;
   const shoe = normalizeShoe(g.shoe);

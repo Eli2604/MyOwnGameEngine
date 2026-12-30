@@ -43,6 +43,7 @@ import { NECK_TURN } from '../sim/neckTurn.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
+import { EYE_SIGHT, sightValue } from '../sim/eyeSight.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
@@ -287,7 +288,8 @@ export const BLUSH = FACE_RULES.blush;
  * heat: his body's warmth, sim/bodyWeather.js heat), blindL, blindR (an eye blind: 1 clouded, 2 scarred; his looks'
  * blindEye 'left', 'right', 'both', blindKind), freckles (his looks', 0..1), goose (0..1: fear; the cold is the
  * body's weather's: operator/rig.js), blush (0..1, FEAT-347: embarrassed or ashamed: e.embarrassed, e.mood 'embarrassed',
- * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age) }.
+ * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age), sight (FEAT-460: the agent's own,
+ * e.sight 0..1, when he has one: over his looks'; operator/rig.js setLife) }.
  */
 export function lifeOf(e, time = 0) {
   if (!e) return {};
@@ -314,6 +316,8 @@ export function lifeOf(e, time = 0) {
     bruises: bruisesOf(e, time),
     // (FEAT-348: his eyes' tiredness, operator/eyeLife.js tiredOf: his fatigue or his stamina's lack; rig.js setLife)
     tired: tiredOf(e),
+    // (FEAT-460, WP-SIGHT: his own sight where the agent has one, sim/eyeSight.js; else his looks' drawn: rig.js setLooks)
+    ...(sightValue(e.sight) !== undefined ? { sight: sightValue(e.sight) } : {}),
   };
 }
 
@@ -522,7 +526,8 @@ export class FaceAnim {
     this.M = [0, 0, 0, 0];
     // (FEAT-347) E (blush, ageWrinkles: the static age-wrinkle amount, 0, 0): garment.js uFE
     this.E = [0, 0, 0, 0];
-    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0 };
+    // (FEAT-460, WP-SIGHT: haze, his lens's clouding by his sight, sim/eyeSight.js eyeLookOf: on uFM.x, uFM.y where no blind eye is)
+    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0, haze: 0 };
     this.vocalExpr = null;
     this.earAt = 3 + this.rand() * 8;
     this.earT = -1;
@@ -800,15 +805,26 @@ export class FaceAnim {
     return this;
   }
 
-  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles, blush, ageWrinkles; any left out kept). */
+  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles, blush, ageWrinkles, haze; any left out kept). */
   setLife(s = {}) {
     for (const k in this.life) if (s[k] != null) this.life[k] = s[k];
     this.E[1] = Math.max(0, Math.min(1, this.life.ageWrinkles));
     // (what does not move is written at once: the blind eye and the freckles at any level)
-    this.M[0] = this.life.blindL;
-    this.M[1] = this.life.blindR;
+    this.eyesM();
     this.M[3] = this.life.freckles;
     return this;
+  }
+  /**
+   * (FEAT-460, WP-SIGHT) each eye's state on uFM.x (his left), uFM.y (his right): a blind eye's (1 clouded, 2 scarred), else
+   * his lens's haze (0..1: garment.js and render/tslFace.js draw it over the pupil, spreading over the iris; 1 the clouded
+   * blind eye's milky white). Detail by distance (eyeSight.json lod): graded at the close level only; further out only a
+   * haze of farHaze or more (the painted eye's milky look), none below it.
+   */
+  eyesM() {
+    const D = EYE_SIGHT.lod, h = Math.max(0, Math.min(1, +this.life.haze || 0));
+    const hz = this.level >= D.close || h >= D.farHaze ? h : 0;
+    this.M[0] = this.life.blindL > 0 ? this.life.blindL : hz;
+    this.M[1] = this.life.blindR > 0 ? this.life.blindR : hz;
   }
   /**
    * A captured face for this frame (ARKit's blendshapes by name, 0..1: MediaPipe's, a lip-sync track's frame), or null:
@@ -972,6 +988,7 @@ export class FaceAnim {
     if (level !== this.level) {
       this.level = level;
       this.dirty = true;
+      this.eyesM();
     }
     if (level <= 0 || (level === 1 && (this.expr === 'dead' || this.expr === 'asleep' || !this.eyes))) {
       if (this.act || this.lean || this.head[0] || this.head[1] || this.head[2]) this.letGo();

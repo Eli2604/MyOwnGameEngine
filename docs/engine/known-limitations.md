@@ -15,6 +15,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The tongue stuck out is drawn close up only** (WP-TONGUESNEEZE): the tongue exists on the close rung's heads (the
   face's level 2); further out sticking out the tongue shows as the open jaw and the face's pose.
 
+- **Body scars are four at most and share their slots** (FEAT-462, WP-BODYSCARS): his material has four scar slots
+  (`uScA[4]`, `uScB[4]`), shared by his body layer's own scars, his looks' body scars, his wounds and his bruises; a fifth
+  scar is not laid, a wound takes the last scar's slot while it shows (the scar back when it goes) and a bruise shows only
+  in a free slot. More would mean more slots in a fragment program with no room (87 962 of 88 000 characters).
+- **A body scar is a straight line** (WP-BODYSCARS): a segment wrapped round its zone's axis as a cylinder; across a narrow
+  limb it is shortened (an 8 cm scar round a forearm is drawn ~3 cm), and on a flat or hollow part (the chest's middle,
+  the small of the back) a long scar across may fade a little at its ends. No curved or zigzag scars, no surgical stitch
+  marks and no burn patches (the face's scars have neither either); its age gives fresh red and raised .. old pale and
+  sunken, not a choice of raised (keloid) or sunken at the same age.
+- **A body scar is laid on his body as built then** (WP-BODYSCARS): a body made much fatter or thinner since moves its
+  middle to his skin (the nearest vertex), its ends wrapped at that distance; a scar laid near a joint (the elbow, the
+  knee's back) is not bent with the joint's crease, as none of the skin's marks are.
+
 - **human.html's wind is one wind on all of him** (WP-HAIRWIND): the weather's 2 m wind with its gusts at his feet, not by
   height (his hair at 1.7 m gets the 2 m wind, as the scenes' men do) and not the air grid's sheltered wind (the page has no
   walls). Stubble and short body hair painted on the skin (the far rungs, past the cards and shells) do not sway; only the
@@ -227,6 +240,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   page is opened again only where the clip is made after the Rig mounts. Copy it into the rules (⧉ As JSON) to keep it.
 - **The Rig's curtain is the library's Curtains object** (WP-DOORS2): its cloth is gathered by a scale towards his left,
   not draped (the world's curtains, models/clothWorks.js, are simulated cloth).
+
+- **A phone call is taken standing** (FEAT-458, sim/phoneCalls.js): a city resident takes a call or writes a text only
+  standing about at his place, not seated (a café, a desk, a bench) nor on his way; there is no seated or walking phone
+  clip. Off his place mid-call the phone is gone at once (no stow played). The phone's place in his hand and his hand's
+  turn are the rules' numbers (phoneCalls.json inHand, places), set without a look in a browser: the lead's shot tunes them.
+  A child and an old man use the same clips. (WP-PHONECALL)
 
 ## Weapons
 
@@ -611,6 +630,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Age and skin (FEAT-455)
 
+- **His sight's look is the ICT head's own eyeball's** (WP-SIGHT, FEAT-460): MakeHuman's eyes (`face.mhEyes`, their own
+  material and texture) show neither the lens's haze nor the arcus; the haze is one for both eyes (his sight is one
+  number), a blind eye of his looks on its side only. The haze is drawn as a milky layer over the iris's colour, not
+  light scattered in the lens (no glow round the pupil against a light); presbyopia is in the age curve's loss of range
+  and detail, not a near-only blur. The figure's fragment after it: 87 958 of 88 000 characters, inlined 161 838 of
+  162 000 (lines of the eye's GLSL joined and two needless ifs dropped to pay for it).
+
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
   (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
   further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
@@ -618,7 +644,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
   WP-AGESKIN3's creases (~170 characters more: `wkC`, the noise, the fan, the red's share) were paid for by the same short
   name on 43 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): the fragment 87 874 of 88 000 and
-  the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30.
+  the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30. WP-BODYSCARS (FEAT-462) added 14 for an old body scar's sunken line (skinDetail's scar loop): 87 948 → 87 962, inlined 161 815 → 161 829.
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
@@ -664,3 +690,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
 - **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
   impostors keep one specular and roughness. (WP-AGESKIN)
+
+## Animal tack (FEAT-461)
+
+- **The rider's hands are an estimate**: the reins' middle is pinned to a point above the withers (animalTack.json
+  `anchors.horse.hands`), not to the rider's posed hands. (WP-TACK)
+- **A led horse**: a horse following its handler keeps its reins on its neck; only a dog's lead goes to a hand.
+  (WP-TACK)
+- **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
+  over it. (WP-TACK)
+- **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
+  (WP-TACK)
+- **Only dogs and horses wear tack**: the elephant's howdah and the knights' barding are still the figure's own
+  variants; a donkey, a camel or cattle have none. (WP-TACK)
+- **A dog's blanket and coat, a horse's blanket, harness, pack and pouches are still not drawn** (data only, as before);
+  only the dog's harness and the horse's saddlebags are objects. (WP-TACK)
+- **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
+- **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
+  figure's. (WP-TACK)

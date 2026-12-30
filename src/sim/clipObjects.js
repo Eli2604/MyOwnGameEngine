@@ -15,7 +15,9 @@
  *   clipLength(name)           its length (s); startOf(K, up) when a track first rises (falls)
  *   keyAt(K, t)                a [[t, v]] track at t, eased (smoothstep) between its keys, held past its ends
  *   travelAt(K, t)             a [[t, x, z]] track at t → [x, z]
- *   clipObjectState(name, t)   → { type, open, gather, travel: [x, z], hand: { s, w } | null } or null
+ *   clipObjectState(name, t)   → { type, open, gather, travel: [x, z], held, hand: { s, w } | null } or null
+ *                              (held: a thing held in his hand, the phone's clips, FEAT-458 WP-PHONECALL: 0 in his pocket
+ *                              .. 1 in his hand; the figure draws it, operator/phoneHold.js)
  *   leafToClip(obj, q)         a point of the door's leaf frame (x along it from the hinge, z its swing side) → the clip's frame
  *   handleAt(name, t)          the door's handle at t, in his frame at t (the clip's frame less its travel) → [x, y, z] or null
  *   handTarget(name, t)        the wrist's target and weight at t: { s, p, w } (p kept within the arm's reach) or null
@@ -26,9 +28,9 @@
  *   handleAt(name, t, o)       o: { W (the leaf's width), hand ('hand' | 'hand2': which hand's grip) }; a double's
  *                              leaves (doorDouble), a grip along the leaf (hand.r) and at a height (hand.y)
  *   handTargets(name, t, o)    every hand's target at t: [{ s, p, w, leaf }] (a double's two)
- *   setClipObjectTracks(name, tracks)   the clip's tracks (open, gather, travel, hand.w …) edited (the Rig's clip
+ *   setClipObjectTracks(name, tracks)   the clip's tracks (open, gather, travel, held, hand.w …) edited (the Rig's clip
  *                              editor: rig/clipObjectEdits.js), over the rules' (null: back to them)
- *   clipObjectTracks(name)     the tracks as they are now (edited or the rules') → { open, gather, travel, hand, hand2 }
+ *   clipObjectTracks(name)     the tracks as they are now (edited or the rules') → { open, gather, travel, held, hand, hand2 }
  *   vehicleClip(name, kind)    a car clip's part clip on vehicle kind (car, suv, van: its own getIn / getOut, its times
  *                              scaled by the two clips' lengths) → { id, from, span } or null
  */
@@ -42,7 +44,7 @@ const num = (v, d = 0) => (Number.isFinite(+v) && v !== null ? +v : d);
 
 /** The tracks edited in the Rig's clip editor, by clip (over the rules' own). */
 const EDITED = new Map();
-const TRACKS = ['open', 'gather', 'travel'];
+const TRACKS = ['open', 'gather', 'travel', 'held'];
 
 /** The clip's entry (its edited tracks over the rules'), or null. */
 export function clipObjectOf(name) {
@@ -71,7 +73,7 @@ export function clipObjectTracks(name) {
   const C = clipObjectOf(name);
   if (!C) return null;
   const cp = (K) => (Array.isArray(K) ? K.map((q) => q.slice()) : null);
-  return { open: cp(C.open), gather: cp(C.gather), travel: cp(C.travel), hand: cp(C.hand?.w), hand2: cp(C.hand2?.w), edited: EDITED.has(name) };
+  return { open: cp(C.open), gather: cp(C.gather), travel: cp(C.travel), held: cp(C.held), hand: cp(C.hand?.w), hand2: cp(C.hand2?.w), edited: EDITED.has(name) };
 }
 
 /** A clip's length (s): its tracks' last key (a car's clip: its span). */
@@ -79,7 +81,7 @@ export function clipLength(name) {
   const C = clipObjectOf(name);
   if (!C) return 0;
   let L = C.object?.span ?? 0;
-  for (const k of ['open', 'gather', 'travel']) for (const q of C[k] ?? []) L = Math.max(L, q[0]);
+  for (const k of TRACKS) for (const q of C[k] ?? []) L = Math.max(L, q[0]);
   for (const h of ['hand', 'hand2']) for (const q of C[h]?.w ?? []) L = Math.max(L, q[0]);
   return L;
 }
@@ -119,6 +121,8 @@ export function clipObjectState(name, t) {
     open: keyAt(C.open, t),
     gather: keyAt(C.gather, t),
     travel: travelAt(C.travel, t),
+    // (a thing held in his hand, FEAT-458: 0 in his pocket .. 1 in his hand; none: 0)
+    held: keyAt(C.held, t),
     hand: C.hand ? { s: C.hand.s === 'R' ? 'R' : 'L', w: Math.max(0, Math.min(1, keyAt(C.hand.w, t))) } : null,
   };
 }

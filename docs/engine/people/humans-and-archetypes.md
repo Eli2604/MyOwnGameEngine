@@ -187,6 +187,43 @@ wrists are `lTW` / `rTW`): the door clips' hands only reached the handle by the 
 1.8 m double); the world's IK takes the hand to a wider one's handle. A double door is not closed behind by hand. The
 furnished house's doorways have no leaves, so its family walks through none there.
 
+## A phone call and a text
+
+WP-PHONECALL ([FEAT-458](../../plans/PLAN.md#feat-458)), the user's request "human rig: cellphone calling". A person
+takes his phone (the 📦 library's `kit/tools/cellphone`: a smartphone made from numbers by
+`scripts/bakeWornGear.mjs cellphone`, CC0, its object and two lighter levels) out of his right trouser pocket, looks at
+it, and either holds it to his ear and talks or writes a text, then puts it back.
+
+- **The clips** (operator/rig.js `phonePose`; the Rig's clip list and the assistant's `listClips` by their labels):
+  `phoneTake` (out of the pocket, a look at its screen), `phoneToEar`, `phoneCall` (looped: at the ear, the elbow up
+  and out, the head tilted a little to it, the free left hand making its point, a nod, the weight shifting),
+  `phoneFromEar`, `phoneText` (looped: held in both hands before his chest, the head down, a small bob) and `phoneStow`
+  (back into the pocket). The right hand goes to the phone's place by the grip's point and is turned to the phone's way
+  (the pose's `kW`, `kDir`, `kEdge`: the knife's turn), so the phone in the hand's grip frame lies as the place says.
+  Their places (the pocket, the look, the ear, the text), the gesture's and the bob's numbers: `src/files/rules/phoneCalls.json`.
+- **The clip keeps its object** ([clips that keep their object](../editor/animation-editor.md#clips-that-keep-their-object)):
+  `src/files/rules/clipObjects.json` has each phone clip with `object.type` `phone` and a `held` track (0 in his pocket ..
+  1 in his hand; the clip editor keys it as the others). The figure holds it (`operator/phoneHold.js` `phoneStep`, from
+  OperatorFigure.update after the pose): the phone on his right hand's grip (`inHand` in that frame), shown from held 0.5,
+  so it moves with his hand in the Rig, the clip editor and the world alike.
+- **By the figure's rung**: his fingers on it are the rig file's
+  poses (public/examples/rigs/human.rig.json `phoneThumb`, `phoneTap`; the call hand a grip of `handPose.hold`'s radius)
+  through `fig.handPose` (operator/figureDetail.js `handPoseOf`): the digits posed on the close rung, the hands drawn whole
+  in that pose on the near rung, nothing further off; writing, the thumbs press in turn every `handPose.tapEvery` s. On
+  the call his lips go on a murmur (`murmur.lines`, never heard) at his face's level 2 only, unless a line of his own is
+  going. The phone's own levels (object, lod1, lod2) by its size on the screen.
+- **The city's residents** (`src/world/life/life.js` `updateRecs`, `sim/phoneCalls.js` `residentPhone`): one of the near
+  ones standing about at his place (`idle`, not on his way, not held by the police) checks every `city.tick` s and takes a
+  call or writes a text with a chance of tick / `city.every` × his age's share (`city.ages`); `city.text` of them texts;
+  a call's talk `city.callFor`, a text's `city.textFor` s; none started unless his plan keeps him there for all of it.
+  The draw is a hash of the resident and the tick (no random stream taken from). Moved on (a danger, the police) the phone
+  is gone at once.
+- **Actors** (`models/actor.js`): the acts `phone` and `phoneText` (`sim/acts.js`, `sim/phoneCalls.js` `actorPhone`),
+  again every `every` s.
+
+**Limits:** see [known limitations › people](../known-limitations.md#people): only a standing resident takes a call (not
+one seated or walking); the phone's place in the hand is the rules' numbers.
+
 ## Sculpted for the role
 
 `SCULPTS` (ai/archetypes.js): each archetype, the soldier's roles (marksman, medic, officer) and the civilian is

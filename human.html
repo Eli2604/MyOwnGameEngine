@@ -157,6 +157,17 @@
   &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
               brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
               his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
+  &sight=0..1   (FEAT-460, WP-SIGHT) every figure's sight, 1 sharp .. 0 blind (his looks' sight; left out his age's: presbyopia
+              and the lens clouding after 60, src/files/rules/eyeSight.json): the lens's haze over the pupil spreading over the
+              iris, the arcus's grey-white ring inside the iris's edge (close up), a blind eye's milky white-grey, the pupil
+              slower and less; in the game his sight range, detail and notice (ai/perception.js); the 👁 eyes tab's Sight
+              slider; faceLab.sight(v) (null: his age's again)
+  &bodyScars=<zone>[:age];<x>,<y>,<z>,<len>,<rot>,<age>[,<w>];…   (FEAT-462, WP-BODYSCARS) scars on the body (src/files/rules/bodyScars.json
+              zones: chest, belly, back, upperArmL/R, foreArmL/R, thighL/R, kneeL/R, shinL/R): a zone alone its own spot, else a
+              bind-pose point on his skin (m), its length (m), turn (degrees: 0 round the limb or across the trunk, 90 along it),
+              age (0 fresh red .. 1 old, pale and sunken) and width (m); at most 4, the skin's slots shared with &wound and
+              &bruises (a wound takes the last scar's slot while it shows). The scars tab's Where: body lays one by a click on
+              him; faceLab.bodyScars(list), faceLab.bodyScarAt(x, y, o)
   &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
@@ -240,13 +251,15 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
+import { BODY_SCARS, BODY_SCAR_MAX, normalizeBodyScars, bodyZoneOf, bodyScarAdd, bodyScarAt as bodyScarOnZone } from './src/sim/bodyScars.js';
 import { normalizeBandages } from './src/sim/bandages.js';
 import { pickBind, placeBandage } from './src/operator/bandages.js';
 import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
 import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
 import { ageBody } from './src/sim/ageLook.js';
-import { reliefOn } from './src/operator/sculptLayers.js';
+import { sightOf, sightValue } from './src/sim/eyeSight.js';
+import { reliefOn, bodyScarsOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
 import { dressedAs } from './src/ai/archetypes.js';
@@ -425,6 +438,18 @@ lab.age = (years, o = {}) => {
   return a;
 };
 if (qs.has('age')) lab.age(num('age', 30));
+/**
+ * (FEAT-460, WP-SIGHT) Every figure's sight, 1 sharp .. 0 blind (his looks' sight: the lens's haze, the arcus, a blind eye's
+ * milky white-grey, the pupil slower and less; sim/eyeSight.js); null: his age's again. Kept in the agent bound (🧵 Strands'
+ * 💾 Save to agent, &agent=) as his face is. → the sight as kept (undefined: by his age).
+ */
+lab.sight = (v) => {
+  const s = sightValue(v);
+  lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), sight: s }));
+  lab.strands?.touch?.();
+  return s;
+};
+if (qs.has('sight')) lab.sight(num('sight', 1));
 // (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
 // &xray=0..1 for shots: its parts read before the first frame)
 // (WP-ANATOMY2: its Frame list frames a region of him, his whole body head included for any height: anatFrame, below)
@@ -899,6 +924,43 @@ lab.scars = (list) =>
     f.looks = { ...(f.looks ?? {}), face };
     f.applyFace();
   });
+// (FEAT-462, WP-BODYSCARS: scars on the body, on every figure: lab.bodyScars(list) (sim/bodyScars.js entries, or tokens: 'zone[:age]' the
+// zone's own spot, 'x,y,z,len,rot,age[,w]' a bind-pose point on his skin); the query's bodyScars=belly:0.2;kneeL;…; lab.bodyScarAt(x, y, o)
+// a scar where a screen point (css px) meets his body, as the scars tab's click with Where: body; saved with his looks (looks.bodyScars))
+const bodyScarToken = (t, i) => {
+  if (t && typeof t === 'object') return t;
+  const [a, b] = String(t).split(':');
+  if (BODY_SCARS.zones[a]) return bodyScarOnZone(a, b != null && b !== '' ? { age: +b } : {}, i + 1);
+  const [x, y, z, len, rot, age, w] = String(t).split(',').map(Number);
+  return { zone: bodyZoneOf([x, y, z]), x, y, z, len, rot, age, w };
+};
+lab.bodyScars = (list) => {
+  const L = normalizeBodyScars((Array.isArray(list) ? list : String(list ?? '').split(';').filter(Boolean)).map(bodyScarToken));
+  lab.figs.forEach((f) => {
+    const looks = { ...(f.looks ?? {}) };
+    if (L) looks.bodyScars = L;
+    else delete looks.bodyScars;
+    f.looks = looks;
+    bodyScarsOn(f);
+  });
+  return L;
+};
+/** (a bind-pose point on him, pickBind's) a scar laid there by the brush o → what it did, or why not. */
+lab.bodyScarHit = (h, o = {}) => {
+  const res = bodyScarAdd(lab.figs[0]?.looks?.bodyScars, h?.p, { ...BODY_SCARS.brush, ...o });
+  if (res.done) lab.bodyScars(res.list);
+  return res.done ?? res.why;
+};
+lab.bodyScarAt = (x, y, o = {}) => {
+  const r = renderer.domElement.getBoundingClientRect(), R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  for (const f of lab.figs) {
+    f.group?.updateMatrixWorld(true);
+    const h = pickBind(f, R);
+    if (h) return lab.bodyScarHit(h, o);
+  }
+  return 'not on his body';
+};
 if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
 // (FEAT-435, WP-BANDAGE: bandages on every figure: lab.bandages(list) (sim/bandages.js entries, or 'kind[@at][:state]' tokens:
 // a side L or R, a finger's segment indexR2, a limb's place 0..1 or the torso's height m); the query's
@@ -920,6 +982,7 @@ lab.bandages = (list) => {
 lab.bandageArm = null;
 lab.bandagePick = (cb) => (lab.bandageArm = cb);
 if (qs.get('bandages')) lab.bandages(qs.get('bandages'));
+if (qs.get('bodyScars')) lab.bodyScars(qs.get('bodyScars'));
 if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
 // (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
 // out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
@@ -1017,8 +1080,14 @@ if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('un
 // face on him at start and bound; ai/agentLooksSave.js)
 lab.strands = mountStrandPanel({
   fig, scene, camera, canvas: renderer.domElement, bar, agent: qs.get('agent') || null,
-  looks: () => ({ face: fig.looks?.face ?? undefined }),
-  applyLooks: (L) => { if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); }); },
+  // (FEAT-460: his sight kept with him too; none: his age's. FEAT-462: his body scars saved and read with his face)
+  looks: () => ({ face: fig.looks?.face ?? undefined, sight: sightValue(fig.looks?.sight), bodyScars: fig.looks?.bodyScars ?? undefined }),
+  applyLooks: (L) => {
+    if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); });
+    const s = sightValue(L.sight);
+    lab.figs.forEach((f) => { if (sightValue(f.looks?.sight) !== s) f.setLooks({ ...(f.looks ?? {}), sight: s }); });
+    lab.bodyScars(L.bodyScars ?? null);
+  },
 });
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
@@ -1432,6 +1501,64 @@ function jewelKindRows(kind, K) {
   out.push(row);
   return out;
 }
+// (FEAT-462 WP-BODYSCARS: the scars tab's Where: body. 🎯 armed, each still click on him lays a scar there (its zone by where:
+// src/files/rules/bodyScars.json), by the brush's length, width, turn and age; a scar picked in the list takes the sliders too)
+let scarWhere = null, bodyScarPicked = -1, bodyScarArmed = false;
+const bodyBrush = { len: BODY_SCARS.brush.len, w: BODY_SCARS.brush.w, rot: BODY_SCARS.brush.rot, age: BODY_SCARS.brush.age };
+const bodyScarSay = { text: '' };
+function bodyScarArm(on) {
+  bodyScarArmed = on;
+  if (!on) {
+    if (lab.bandageArm?.bodyScar) lab.bandageArm = null;
+    return;
+  }
+  const cb = (h) => {
+    if (!bodyScarArmed || rpActive !== 'scars') return void (bodyScarArmed = false);
+    bodyScarSay.text = h ? lab.bodyScarHit(h, bodyBrush) : 'not on his body';
+    bodyScarPicked = (lab.figs[0]?.looks?.bodyScars?.length ?? 0) - 1;
+    bodyScarArm(true);
+    drawRightPane();
+  };
+  cb.bodyScar = true;
+  lab.bandagePick(cb);
+}
+function drawBodyScars() {
+  const list = normalizeBodyScars(lab.figs[0]?.looks?.bodyScars) ?? [];
+  if (bodyScarPicked >= list.length) bodyScarPicked = list.length - 1;
+  const el = (tag, o) => Object.assign(document.createElement(tag), o);
+  const hint = el('div', { className: 'hint', textContent: `${list.length}/${BODY_SCAR_MAX} scars on his body (the skin's four slots, shared: a wound takes the last scar's while it shows, a bruise only a free one). Fresh: red and a little raised; old: pale and a little sunken. Relief close up only.` });
+  hint.style.cssText = 'font-size:12px;color:#aaa';
+  const arm = el('button', { textContent: bodyScarArmed ? '🎯 Click on him… (on)' : '🎯 Click on him to lay a scar', title: 'Each still click on his body lays a scar there: belly, chest, back, arms, thighs, knees, shins' });
+  arm.dataset.id = 'bodyScarArm';
+  if (bodyScarArmed) arm.style.background = '#3a6ea5';
+  arm.onclick = () => (bodyScarArm(!bodyScarArmed), drawRightPane());
+  rpBody.append(hint, arm);
+  if (bodyScarSay.text) rpBody.append(el('div', { className: 'hint', textContent: bodyScarSay.text }));
+  const S = list[bodyScarPicked];
+  for (const [k, label, min, max, step] of [['len', 'Length', 0.005, 0.3, BODY_SCARS.brush.step.len], ['w', 'Width', 0.001, 0.02, BODY_SCARS.brush.step.w], ['rot', 'Rotation', -180, 180, BODY_SCARS.brush.step.rot], ['age', 'Age', 0, 1, BODY_SCARS.brush.step.age]]) {
+    rpBody.append(rangeRow(label, { value: S ? S[k] : bodyBrush[k], min, max, step, show: (v) => (+v).toFixed(step < 0.001 ? 4 : step < 0.01 ? 3 : step < 1 ? 2 : 0), rowId: 'bodyScar-' + k, title: S ? 'The scar picked' : 'The next scar laid' }, (v) => {
+      bodyBrush[k] = +v;
+      const P = list[bodyScarPicked];
+      if (P) lab.bodyScars(list.map((q, i) => (i === bodyScarPicked ? { ...q, [k]: +v } : q)));
+    }));
+  }
+  list.forEach((q, i) => {
+    const row = el('div', { className: 'row' });
+    const pick = el('button', { textContent: `${i === bodyScarPicked ? '▶ ' : ''}${BODY_SCARS.zones[q.zone].label} · ${(q.len * 100).toFixed(1)} cm · ${q.age < 0.34 ? 'fresh' : q.age < 0.67 ? 'healing' : 'old'}`, title: 'Pick it: the sliders move it' });
+    pick.dataset.id = 'bodyScar-' + i;
+    pick.onclick = () => ((bodyScarPicked = i === bodyScarPicked ? -1 : i), drawRightPane());
+    const x = el('button', { textContent: '✕', title: 'Take it away' });
+    x.onclick = () => (lab.bodyScars(list.filter((_, j) => j !== i)), (bodyScarPicked = -1), drawRightPane());
+    row.append(pick, x);
+    rpBody.append(row);
+  });
+  if (list.length) {
+    const all = el('button', { textContent: '✕ All body scars' });
+    all.dataset.id = 'bodyScarsClear';
+    all.onclick = () => (lab.bodyScars(null), (bodyScarPicked = -1), drawRightPane());
+    rpBody.append(all);
+  }
+}
 function drawRightPane() {
   // (WP-HUMANLABUX: the tabs by Focus on, rules humanLabUx.json pane: the head's; any other focus its own tab and controls)
   const tabs = paneTabs(focusPart, { dog: dogShown() });
@@ -1592,7 +1719,20 @@ function drawRightPane() {
       wearKitGear(f, { ...base, gear });
     });
     glL.append(Object.assign(document.createElement('span'), { textContent: 'Glasses' }), glSel);
-    rpBody.append(retinaColourL, browsL, glL);
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: the lens's haze over the pupil, the arcus's ring, a blind eye's
+    // milky white, the pupil slower; left alone his age's (sim/eyeSight.js); in the game his sight; lab.sight, &sight=)
+    const ownSight = () => sightValue(fig.looks?.sight) !== undefined;
+    const sightL = rangeRow('Sight', { value: sightOf(fig.looks, fig.body), min: 0, max: 1, step: 0.01, show: (v) => (+v).toFixed(2) + (ownSight() ? '' : ' (by age)'), rowId: 'eyesSight', title: 'How well he sees: 1 sharp, 0 blind. Older eyes cloud (a milky haze over the pupil, a grey ring at the iris\'s edge), a blind eye is milky white; in the game he sees less far and less detail. Left alone: his age\'s' }, (v) => {
+      lab.sight(v);
+      sightL.set(v);
+    });
+    const sightAge = Object.assign(document.createElement('button'), { textContent: '↺ Sight by age', title: 'His sight from his age again (presbyopia and the lens clouding after 60; a child\'s sharp)' });
+    sightAge.dataset.id = 'eyesSightAge';
+    sightAge.onclick = () => {
+      lab.sight(null);
+      sightL.set(sightOf(fig.looks, fig.body));
+    };
+    rpBody.append(retinaColourL, browsL, sightL, sightAge, glL);
     if (JEWEL_KINDS.brow) rpBody.append(...jewelKindRows('brow', JEWEL_KINDS.brow));
   } else if (rpActive === 'beard') {
     // (WP-HUMANLABUX: beard & moustache, a group of its own (from controls), the head's only)
@@ -1637,10 +1777,25 @@ function drawRightPane() {
     }));
     rpBody.append(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'A sling holds the arm best with the controls tab\'s 🩹 sling arms (&arm=slingL).' }));
   } else if (rpActive === 'scars') {
+    // (FEAT-462 WP-BODYSCARS: Where: head, the face's scar by its sliders; or body, a click on him lays one, drawBodyScars)
+    const where = scarWhere ?? (focusPart === 'head' ? 'head' : 'body');
+    const wr = Object.assign(document.createElement('div'), { className: 'row' });
+    wr.append(Object.assign(document.createElement('span'), { textContent: 'Where: ' }));
+    for (const [k, t] of [['head', 'Head'], ['body', 'Body']]) {
+      const b = Object.assign(document.createElement('button'), { textContent: t, title: k === 'head' ? 'A scar on his face (head-local, its sliders)' : 'Scars on his body: belly, chest, back, arms, thighs, knees, shins (a click on him lays one)' });
+      b.dataset.id = 'scarWhere-' + k;
+      b.style.cssText = k === where ? 'background:#3a6ea5' : '';
+      b.onclick = () => { scarWhere = k; if (k === 'head') bodyScarArm(false); drawRightPane(); };
+      wr.append(b);
+    }
+    rpBody.append(wr);
+    if (where === 'body') drawBodyScars();
+    else {
     const scar = { x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: 0 };
     for (const [k, label, min, max, step] of [['x','Across',-0.08,0.08,0.002],['y','Up',-0.12,0.09,0.002],['len','Length',0.005,0.08,0.002],['w','Width',0.001,0.01,0.001],['rot','Rotation',-180,180,1],['age','Age',0,1,0.05]]) {
       // (WP-HUMANLABUX: the shared row, ui/dom.js slider, as the 🦷 teeth tab's: lined up in one grid)
       rpBody.append(rangeRow(label, { value: scar[k], min, max, step, show: (v) => (+v).toFixed(step < 0.01 ? 3 : step < 1 ? 2 : 0), rowId: 'scar-' + k }, (v) => { scar[k] = v; lab.scars([scar]); }));
+    }
     }
   } else if (rpActive === 'controls') {
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
