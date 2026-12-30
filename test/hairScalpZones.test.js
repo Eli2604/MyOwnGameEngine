@@ -61,7 +61,7 @@ const FRONT = (() => {
 const inPatch = (h, k = 0.5) => Math.hypot(h[0] - FRONT.c[0], h[1] - FRONT.c[1], h[2] - FRONT.c[2]) < FRONT.r * k;
 /** A groom with the front patch shaved (the built-in scalp's own zone), on the looks given. */
 function shaved(L) {
-  const g = paintZone(L.groom ?? { v: 1 }, 'scalp', [{ pts: [FRONT.c], r: FRONT.r, falloff: 'constant', op: 'shave' }], { mirror: false }).groom;
+  const g = paintZone(L.groom ?? { v: 1 }, 'scalp', [{ pts: [FRONT.c], r: FRONT.r, strength: 1, falloff: 'constant', op: 'shave' }], { mirror: false }).groom;
   return resolveGroom('human', L, g);
 }
 const bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
@@ -162,7 +162,7 @@ test('the receding hairline preset: the temples bare, the rest as grown', () => 
 
 test('a zone of his own on the scalp grows its own length (it takes the scalp where painted); on a bald head, only there', () => {
   const crest = (L, props) => {
-    const g = paintZone(L.groom ?? { v: 1 }, 'crest', [{ pts: [FRONT.c], r: FRONT.r, falloff: 'constant' }], { mirror: false, base: 'scalp', props }).groom;
+    const g = paintZone(L.groom ?? { v: 1 }, 'crest', [{ pts: [FRONT.c], r: FRONT.r, strength: 1, falloff: 'constant' }], { mirror: false, base: 'scalp', props }).groom;
     return resolveGroom('human', L, g);
   };
   const G = crest(LONG, { len: 0.15, dens: 0.9 });
