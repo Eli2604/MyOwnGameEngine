@@ -44,14 +44,30 @@
   "over": 1.2,
   "sight": 70,
   "flee": 0.35,
-  "pullOver": 30
+  "pullOver": 30,
+  "player": {
+   "_": "You speeding (FEAT-471, WP-CITYRESCUE; police.js stepPlayerSpeeding, ai/commanders/pursuit.js the player's chase): a patrol car on its beat (its crew aboard) within speeder.sight m sees your car over speeder.over × the limit of the road you are on (within offRoad m of one) and lights you up (the same 'speeder' choice of the police graph as for anyone). You pull over: below stopV m/s for stopHold s with it within stopNear m, inside pullOverIn s of the lights; it stops behind m behind you, an officer walks to your window (window: [m out beside your door, m ahead of your car's middle]) and writes the ticket (police.json police.report s): the fine (€ fine). Not stopped within pullOverIn s, or off again at driveOff m/s (or on foot walkOff m from your car) while they are at it: you flee, the chase as for any fleeing speeder (pursuit.json's numbers: the roadblock blockLead s ahead at your speed, the PIT), the fine fineFled once you are stopped; on foot, the chase on foot and the arrest. again: s after a ticket before you are stopped again.",
+   "offRoad": 12,
+   "stopV": 1.0,
+   "stopHold": 3,
+   "stopNear": 45,
+   "pullOverIn": 25,
+   "behind": 9,
+   "window": [0.5, 0.5],
+   "driveOff": 4,
+   "walkOff": 15,
+   "blockLead": 10,
+   "fine": 120,
+   "fineFled": 450,
+   "again": 300
+  }
  },
  "stages": [
   { "id": "crime", "label": "A crime (a car stolen; a car too fast)", "states": ["planned", "prowl", "committed"], "does": "a felon at work: a burglary, a car stolen, a robbery or an assault; the player's own crimes too; a car driving too fast" },
   { "id": "reported", "label": "Called in", "states": ["reported"], "does": "a witness, the victim or the owner calls the police" },
   { "id": "dispatched", "label": "A patrol car sent", "states": ["assigned"], "does": "the nearest free patrol car, lights and siren, through red lights, the cars ahead pulling over" },
-  { "id": "pursuit", "label": "The car chase", "states": ["pursuit"], "does": "the thief still at the wheel, or a speeder seen by a patrol: the patrol car after the car itself, close behind; a second car's roadblock ahead; the PIT once the chase is on long enough; a speeder who does not flee pulls over" },
-  { "id": "onScene", "label": "On the scene", "states": ["onScene"], "does": "one officer questions the caller, the other searches round the scene; the stopped car's thief out on foot; a speeder stopped: the ticket written at his window" },
+  { "id": "pursuit", "label": "The car chase", "states": ["pursuit"], "does": "the thief still at the wheel, or a speeder seen by a patrol: the patrol car after the car itself, close behind; a second car's roadblock ahead; the PIT once the chase is on long enough; a speeder who does not flee pulls over; you too (FEAT-471): you pull over or flee" },
+  { "id": "onScene", "label": "On the scene", "states": ["onScene"], "does": "one officer questions the caller, the other searches round the scene; the stopped car's thief out on foot; a speeder stopped: the ticket written at his window; you: the ticket at your window and a fine, or after you again if you drive off" },
   { "id": "footChase", "label": "The chase on foot", "states": ["chase"], "does": "the suspect seen within sight: both officers run him down" },
   { "id": "arrested", "label": "Arrested", "states": ["arrested"], "does": "he gives up, or resists and is thrown and cuffed; walked to the car, driven to the cells" },
   { "id": "closed", "label": "Report written", "states": ["report"], "does": "nobody found: the report written, back on patrol; a speeder's ticket written, he drives on" },

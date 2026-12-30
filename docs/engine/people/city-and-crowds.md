@@ -322,9 +322,30 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   the car chase above; one in three flees, the others pull over 30 m on (`pulledOver`). Stopped, both officers write
   the ticket at their car (the `report`), the car is not towed, and he drives on to where he was going at his own
   pace (`test/groupFlow3.test.js`). `opts.speeders: false` turns them off.
+- **You speeding** (FEAT-471, WP-CITYRESCUE, the user's answer 845: the city treats you as anyone; police.json
+  `speeder.player`; `police.js` `stepPlayerSpeeding`, `playerSpeederSeen`; `ai/commanders/pursuit.js`
+  `startPlayerPursuit`): a patrol on its beat with its crew aboard, within 70 m of your car going over 1.2× the limit
+  of the road you are on (within `offRoad` 12 m of it), lights you up: a crime `speeding` with you its suspect, the
+  police graph's same `speeder` link (a copy without it lets you go). You **pull over** (under `stopV` 1 m/s for
+  `stopHold` 3 s, the patrol within `stopNear` 45 m, inside `pullOverIn` 25 s): it stops behind you, an officer walks
+  to your window (the driver's, the left) and writes the ticket (the task `ticket`, police.report 60 s), the other by
+  their car: the **fine** (`fine` €120; the event `fine`, `world.playerFines`). Not stopped in time you **flee**
+  (`playerFlees`): the chase as for any fleeing car, the patrol aiming ahead of you; the **roadblock** (a second free
+  car to a lane point `blockLead` 10 s ahead of you at your speed, if it can be there first; near you it is the
+  world's car, `traffic.js` `handOver`, so you hit it), the **PIT** (close behind you at speed: your car's rear
+  quarter pushed under the world's dynamics, `pursuit.pitKick`), **boxed in** (stopped with it close behind, or at the
+  roadblock); then the ticket and `fineFled` €450. Driving off while they write it (over `driveOff` 4 m/s): after you
+  again once they are back in (the graph's link *drivesOff* from the scene to the chase). On foot more than `walkOff`
+  15 m from where you stopped: the chase on foot and the arrest as for any suspect. Lost as any (350 m for 90 s). Not
+  stopped again within `again` 300 s of a ticket. `opts.playerSpeeding: false` turns it off
+  (`test/speedingPlayer.test.js`).
 - **Onlookers and the ambulance** (WP-GROUPFLOW3; `life.js` `alarm`, cityAlarm.json `onlookers`): at a fire, a
-  blast or someone hurt, half of those out of doors up to 60 m past its reach stop where they are, turned to it, and
-  watch for one to three minutes (an activity `watching`). Someone hurt (an assault's victim, `alarm(city, 'hurt',
+  blast or someone hurt, half of those out of doors up to 60 m past its reach **gather round it** (FEAT-471,
+  WP-CITYRESCUE, the user's answer 845; `onlooker`, `ringSpot`, `onlookers.ring`): each walks to a spot of a loose
+  ring round it, on his own side of it (turned up to `jitter` 0.35 rad), `gap` 1.4 m from the others' (turned along
+  the ring if taken) — 6–10 m round someone hurt, a crash or a fall (`ring.near`), `pad` 8 m past its reach round a
+  fire or a blast — stands there facing it and watches for one to three minutes (an activity `watching`, each his
+  own time), so they drift off one by one (`test/onlookersGather.test.js`). Someone hurt (an assault's victim, `alarm(city, 'hurt',
   p)`): nobody runs, the first near calls an **ambulance**: a van (`traffic.js` `dispatch(city, 'ambulance', p)`,
   kind `ambulance`) out of the hospital with its lights and siren. A blast calls one too.
 - **The ambulance takes the hurt away** (WP-GROUPFLOW6; `src/world/life/ambulance.js`, cityAlarm.json `ambulance`):
@@ -332,8 +353,16 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   to the hurt, put it down beside him, kneel and give first aid (45–90 s), lift him across onto it, lift it and carry
   it to its back between them, the load shared, and slide it in onto the van's floor, where he lies on it
   (`ambulanceThere`, `ambulanceLoaded`; [the stretcher](#rescue-gear-the-stretcher-and-the-hose-feat-467)); it drives to the hospital with its siren on, where he stays four hours
-  (`hospital`) before going home. Nobody to carry (the player, a soldier, the hurt already up): they treat at the spot
-  and drive back. The danger's graph is told (`loaded`: its stage *the hurt taken away*). Near the focus they walk
+  (`hospital`) before going home. Nobody named hurt at the danger (a blast, a crash whose driver was not hurt): they
+  take the one down nearest it within `findR` 25 m (a resident hurt, an assault's victim; FEAT-471). Nobody to carry (a
+  soldier, the hurt already up, you not badly hurt): they treat at the spot and drive back.
+- **You badly hurt** (FEAT-471, WP-CITYRESCUE, the user's answer 862; cityAlarm.json `ambulance.player`,
+  `ambulance.js` `hurtPlayer`): your own fall with your health at most `badly` 60 (or not known) holds you where you
+  fell (`city.playerHurt`; `world.playerRescue` for `player/walk.js`: lying, the view from where you lie, your
+  controls off; `playerHurt`). The crew come as for anyone, give first aid, lift you onto the stretcher and carry you
+  to the van's back, put you down there (`setDown`) and treat you on it (`treatAt`, 60–90 s); then you get up
+  (`playerTreated`; `world.playerHealed`: your health at least `heal` 80) and they slide the empty stretcher in and
+  drive back: no hospital. No ambulance within `wait` 600 s: you get up untreated (`test/rescuePlayer.test.js`). The danger's graph is told (`loaded`: its stage *the hurt taken away*). Near the focus they walk
   and run with the clips; far off they are where they are going at once (the same times).
 - **A car crash and a fall** (WP-GROUPFLOW6; `life.js` `crashDanger`, `fallDanger`; cityAlarm.json `crash`, `fall`):
   a world car's crash of 6 m/s or more (sim/occupants.js `crash`) is a danger `crash`: nobody runs, onlookers stop and
@@ -703,7 +732,11 @@ geometry), with clips of their own (`operator/rig.js` `RESCUE_CLIPS`) and drawn 
   `handY` m; at the back the head man steps aside and the foot man slides it in onto the floor (`load` s). The hurt
   lies on it (`onStretcherLow`, `onStretcher`: on his back, raised to its canvas) and rides on it to the hospital.
   The states: `drive`, `fetch`, `toPatient`, `lower`, `toTreat`, `treat`, `transfer`, `lift`, `carry`, `load`,
-  `toHospital` (`back`: nobody to carry, the empty stretcher back in).
+  `toHospital` (`back`: nobody to carry, the empty stretcher back in; `setDown`, `treatAt`: you, treated on it at the
+  van, FEAT-471). The van's frame (FEAT-471): a car of the traffic heads (cos yaw, −sin yaw), a figure and the
+  stretcher (sin yaw, cos yaw); `sim/rescueGear.js` `carFace(car)` is the van's way as a figure's yaw, and `vanSpot`,
+  `vanBack` lie on its axis behind its middle, so the stretcher goes in and out by the back doors, along the van (it
+  had gone in by its side before).
 - **The hose** (`src/world/life/fireCrew.js`, `hose`, `water`, `fireCrew`): at the fire the engine's four get
   out (`fireCrewThere`) and take the gear off it (`out` s); the hoseman couples the hose to the side outlet of the
   hydrant the engine stopped by (or, with none in reach, to the engine's pump: its tank) crouching (`coupleHose`,
