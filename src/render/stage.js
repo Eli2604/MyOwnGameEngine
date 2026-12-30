@@ -325,8 +325,9 @@ class EditorStage {
     if (!camera.parent) camera.updateMatrixWorld();
     this.rig.nextFrame();
     this.rig.update();
-    // (FEAT-346, WP-HAIRSHADOW: the hair's deep opacity map from the key, the tier's dom: high and ultra; render/hairOpacity.js)
-    if (!this.webgpu) this.hairDomFor(scene, camera);
+    // (FEAT-346, WP-HAIRSHADOW: the hair's deep opacity map from the key, the tier's dom: high and ultra; render/hairOpacity.js;
+    // WP-GPUNECKHAIR: on the WebGPU path too, its passes render/tslHairDom.js)
+    this.hairDomFor(scene, camera);
     r.setRenderTarget(null);
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);

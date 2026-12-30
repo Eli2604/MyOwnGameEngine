@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { BI } from '../src/operator/rig.js';
 import { parseIctHead, setIctHead, IctHead, NECK_FOOT } from '../src/operator/ictHead.js';
 import { NECK_TURN, clampTurn, splitTurn, lookTurn, turnEuler, turnOf, neckDrives, neckPulls, neckShadeOf, neckUnpack, sculptNeckMove, neckCrease, trapMove } from '../src/sim/neckTurn.js';
-import { NECK_GLSL_SIZE, NECK_VERT_DECL, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_CREASE_GLSL } from '../src/operator/neckShade.js';
+import { NECK_GLSL_SIZE, NECK_VERT_DECL, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_CREASE_GLSL, NECK_CREASE_VERT } from '../src/operator/neckShade.js';
 import { GARMENT_VERT_DECL, GARMENT_VERT_NORMAL, GARMENT_VERT, GARMENT_FRAG_FN, GARMENT_UNIFORMS } from '../src/operator/garment.js';
 import { NeckBend } from '../src/operator/neckBend.js';
 
@@ -238,12 +238,15 @@ test('WP-NECK2: the neck in the figure\'s own program: the drives packed, the sc
 test('WP-NECK2: a few lines in the figure\'s program, no program and no uniform of their own', () => {
   assert.ok(GARMENT_VERT_DECL.includes(NECK_VERT_DECL) && GARMENT_VERT_NORMAL.includes(NECK_HEAD_GLSL) && GARMENT_VERT_NORMAL.includes(NECK_TRAP_GLSL));
   assert.ok(GARMENT_VERT.includes('transformed+=nkT;') && GARMENT_FRAG_FN.includes(NECK_CREASE_GLSL));
+  // (WP-GPUNECKHAIR: the creases' smooth share in the vertex stage, after the neck's drives are read back)
+  assert.ok(GARMENT_VERT.includes(NECK_CREASE_VERT) && GARMENT_VERT_NORMAL.indexOf('vec3 nkN') >= 0);
   // (the sculpted head's only: the ICT head has its own on the CPU, operator/neckBend.js)
   assert.match(NECK_HEAD_GLSL, /fid<3&&!fIct/);
   // (in the vertex stage before the face's moves read fP; the move added after the head's transformed)
   assert.ok(GARMENT_VERT_NORMAL.indexOf('vec3 nkN') < GARMENT_VERT_NORMAL.indexOf('bool fHead'));
   assert.ok(GARMENT_VERT.indexOf('if(fHead)transformed=fP;') < GARMENT_VERT.indexOf('transformed+=nkT;'));
   assert.ok(!GARMENT_UNIFORMS.some((u) => /nk|neck/i.test(u)), 'no uniform of its own: uFE.z, uFE.w');
-  // (the Rig's program size, WP-RIGLOAD: very little added)
-  assert.ok(NECK_GLSL_SIZE.vertex < 1600 && NECK_GLSL_SIZE.fragment < 900, JSON.stringify(NECK_GLSL_SIZE));
+  // (the Rig's program size, WP-RIGLOAD: very little added; WP-GPUNECKHAIR moved the creases' smooth share from the fragment
+  // (0.75 k) to the vertex stage: the fragment's now about 0.3 k)
+  assert.ok(NECK_GLSL_SIZE.vertex < 2200 && NECK_GLSL_SIZE.fragment < 400, JSON.stringify(NECK_GLSL_SIZE));
 });

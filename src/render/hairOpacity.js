@@ -18,6 +18,11 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
  *
  * Medium and below: no target, no pass, nothing compiled (the cards' shader skips it by its uniform, uHcDom.x 0).
  *
+ * The WebGPU path (WP-GPUNECKHAIR): the same two passes with two node materials a head of hair (render/tslHairDom.js, registered
+ * here by setHairDomGpu when the path's node materials load: its first depth, its opacity summed), the same targets, uniforms and
+ * numbers; its sun's box in WebGPU's clip space (z 0..1 as it is, the map's rows from the top: DOM_U.uHcDomMat's z left as the
+ * projection has it, the cards' read flips v: render/tslLook.js hairCardNode), as three's own shadow matrix there.
+ *
  *   hairDomCaster(mesh)          a hair card mesh drawn into the map (its customDepthMaterial a hairCardDepth)
  *   DOM_U                        the cards' shader's uniforms (shared by every hair card material)
  *   DOM_PASS_U                   the depth material's (its mode: 0 the shadow pass as before, 1 the first depth, 2 the opacity)
@@ -25,6 +30,7 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
  *   domFit(c, r, sunDir, pad)    the sun's box round them: { pos, half, far }
  *   opacityIn(o, t, B)           the opacity in front of a point t behind the first hair (the cards' shader's, in JS)
  *   new HairOpacityMap()         .update(renderer, { scene, camera, sunDir, tier }) → on; .off(); .dispose()
+ *   setHairDomGpu(make)          the WebGPU path's passes: make(mesh) → { first, sum } (render/tslHairDom.js)
  */
 export const DOM = SHADOW_RULES.dom;
 
@@ -49,6 +55,13 @@ export const DOM_PASS_U = {
   uDomPx: { value: new THREE.Vector2(1, 1) },
   uHcDomB: DOM_U.uHcDomB,
 };
+
+let GPU_MAKE = null;
+/** (WP-GPUNECKHAIR) The WebGPU path's two node materials for a hair mesh: make(mesh) → { first, sum } (render/tslHairDom.js). */
+export function setHairDomGpu(make) {
+  GPU_MAKE = make;
+}
+export const hairDomGpu = () => GPU_MAKE;
 
 const CASTERS = new Set();
 const READY = new WeakSet(), PENDING = new WeakSet();
@@ -107,6 +120,8 @@ export function domFit(c, r, sunDir, pad = DOM.pad) {
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 const BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+// (WebGPU's clip space: z already 0..1, as three's LightShadow there)
+const BIAS_GPU = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1);
 
 /** A hair mesh's sphere in the world: its geometry's (bind space) carried by its head bone (or its own matrix). */
 function sphereOf(m, out) {
@@ -141,15 +156,18 @@ export class HairOpacityMap {
     this.drawn = 0; // (meshes drawn into it the last frame)
     this._cc = new THREE.Color();
   }
-  ensure(size) {
-    if (this.size === size) return;
+  ensure(size, gpu = false) {
+    if (this.size === size && this.gpu === gpu) return;
     this.dispose();
     this.size = size;
-    // the first depth (its colour unused), and the opacity's slices (half floats: summed past 1, blended)
-    this.first = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true, depthTexture: new THREE.DepthTexture(size, size), type: THREE.UnsignedByteType });
+    this.gpu = gpu;
+    // the first depth (its colour unused), and the opacity's slices (half floats: summed past 1, blended); WebGPU's targets three's
+    // plain RenderTarget
+    const RT = gpu ? THREE.RenderTarget : THREE.WebGLRenderTarget;
+    this.first = new RT(size, size, { depthBuffer: true, depthTexture: new THREE.DepthTexture(size, size), type: THREE.UnsignedByteType });
     this.first.texture.name = 'hairDomFirstColour';
     this.first.depthTexture.name = 'hairDomFirst';
-    this.map = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+    this.map = new RT(size, size, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     this.map.texture.name = 'hairDom';
     DOM_PASS_U.uDomPx.value.set(1 / size, 1 / size);
   }
@@ -165,6 +183,9 @@ export class HairOpacityMap {
    */
   update(renderer, { scene, camera, sunDir, tier }) {
     if (!tier?.on || !(tier.size > 0) || !renderer || !sunDir) return this.off(), false;
+    // (WebGPU: its passes' node materials, render/tslHairDom.js, once the path's node materials are loaded)
+    const gpu = !!renderer.isWebGPURenderer;
+    if (gpu && !GPU_MAKE) return this.off(), false;
     // the heads of hair: shown under this scene, their spheres
     const list = [];
     for (const m of CASTERS) {
@@ -180,9 +201,11 @@ export class HairOpacityMap {
     camera.getWorldPosition(_v);
     const P = list.length ? pickHair(list, _v) : null;
     if (!P) return this.off(), false;
-    this.ensure(tier.size);
+    this.ensure(tier.size, gpu);
     const F = domFit(P.c, P.r, sunDir);
     const cam = this.cam;
+    // (the projection in the renderer's own clip space: WebGPU's z 0..1)
+    if (renderer.coordinateSystem !== undefined) cam.coordinateSystem = renderer.coordinateSystem;
     cam.left = cam.bottom = -F.half;
     cam.right = cam.top = F.half;
     cam.near = 0;
@@ -193,13 +216,14 @@ export class HairOpacityMap {
     if (Math.abs(sunDir.y) > 0.99) cam.up.set(0, 0, 1);
     cam.lookAt(P.c);
     cam.updateMatrixWorld();
-    DOM_U.uHcDomMat.value.copy(BIAS).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    DOM_U.uHcDomMat.value.copy(gpu ? BIAS_GPU : BIAS).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     const S = DOM.slices;
     DOM_U.uHcDomB.value.set(S[0] / F.far, S[1] / F.far, S[2] / F.far, 0);
     DOM_U.uHcDom.value.set(1, DOM.bias / F.far, DOM.k, DOM.edge);
     DOM_U.uHcDomDir.value.copy(sunDir).normalize();
     const meshes = list.filter((h) => P.keys.has(h.key)).map((h) => h.m);
     const r = renderer;
+    if (gpu) return this.updateGpu(r, meshes);
     // (its depth program, the one variant these passes draw, compiled in the background first: off till it is in)
     if (this.compiling(r, meshes)) return this.off(), false;
     // the two passes, each mesh with its own depth material (its wind, its width), restored after
@@ -255,6 +279,82 @@ export class HairOpacityMap {
     return true;
   }
   /**
+   * (WP-GPUNECKHAIR) The two passes on the WebGPU path: each mesh with its own two node materials (render/tslHairDom.js: their
+   * blending, depth and colour mask their own, the first depth's texture read by the second), compiled in the background first.
+   */
+  updateGpu(r, meshes) {
+    const sets = meshes.map((m) => [m, GPU_MAKE(m)]).filter(([, s]) => s);
+    if (!sets.length) return this.off(), false;
+    if (this.compilingGpu(r, sets)) return this.off(), false;
+    const was = { target: r.getRenderTarget(), auto: r.autoClear, alpha: r.getClearAlpha() };
+    r.getClearColor(this._cc);
+    r.autoClear = false;
+    const draw = (k) => {
+      for (const [m, s] of sets) {
+        const mat = m.material;
+        m.material = s[k];
+        try {
+          r.render(m, this.cam);
+        } finally {
+          m.material = mat;
+        }
+      }
+    };
+    try {
+      // 1. the first depth
+      r.setRenderTarget(this.first);
+      r.clear(false, true, false);
+      draw('first');
+      // 2. the opacity summed into the slices behind it (RGB added, A the first depth: its minimum)
+      for (const [, s] of sets) s.setFirst?.(this.first.depthTexture);
+      r.setRenderTarget(this.map);
+      r.setClearColor(0x000000, 1);
+      r.clear(true, false, false);
+      draw('sum');
+    } finally {
+      r.setClearColor(this._cc, was.alpha);
+      r.autoClear = was.auto;
+      r.setRenderTarget(was.target);
+    }
+    DOM_U.uHcDomMap.value = this.map.texture;
+    this.drawn = sets.length;
+    this.on = true;
+    return true;
+  }
+  /**
+   * (WebGPU) the first depth's node material compiled in the background (three's compileAsync into its target) → whether one
+   * still is. (The sum's, small, as it is first drawn: it reads the first depth's texture, made by the first pass.)
+   */
+  compilingGpu(r, sets) {
+    if (typeof r.compileAsync !== 'function') return false;
+    let wait = false;
+    for (const [m, s] of sets)
+      for (const [k, target] of [['first', this.first]]) {
+        const d = s[k];
+        if (READY.has(d)) continue;
+        wait = true;
+        if (PENDING.has(d)) continue;
+        PENDING.add(d);
+        const mat = m.material, was = r.getRenderTarget();
+        m.material = d;
+        r.setRenderTarget(target);
+        let p = null;
+        try {
+          p = r.compileAsync(m, this.cam);
+        } catch {
+          p = null;
+        } finally {
+          m.material = mat;
+          r.setRenderTarget(was);
+        }
+        Promise.resolve(p).then(
+          () => READY.add(d),
+          () => READY.add(d),
+        );
+      }
+    return wait;
+  }
+  /**
    * (the depth materials' program as these passes draw it: no lights, into the map's target; three's compileAsync, the
    * page not held by a compile on D3D) → whether one is still compiling.
    */
@@ -291,5 +391,6 @@ export class HairOpacityMap {
     this.map?.dispose();
     this.first = this.map = null;
     this.size = 0;
+    this.gpu = false;
   }
 }

@@ -137,6 +137,20 @@ uniform (`uHcDom.x` 0), with no define and no program of its own.
   for every head of hair. No new program family per hair kind. The Rig's figure count (test/rigPrograms.test.js, 9) is
   unchanged: it counts the figure's own materials.
 
+**On the WebGPU path** (WP-GPUNECKHAIR): the same two passes, targets, uniforms and numbers. The patched depth material
+has no port there, so each head of hair has two small node materials of its own (render/tslHairDom.js `hairDomNodes`,
+one pair a depth material, registered with hairOpacity.js by `setHairDomGpu` when the path's node materials load): `first`
+(depth tested and written, no colour) and `sum` (no depth, RGB added, A by the minimum). Each draws the card as
+`hairCardDepth` does: its width before skinning, the wind's bend after, its opacity. `sum` reads the first depth by its
+texel (`textureLoad`: the two targets are the same size). Their states are their own, so nothing is switched or put back.
+The targets are three's plain `RenderTarget`. The sun's box is in WebGPU's clip space (z 0..1 as the projection gives
+it, as three's own shadow matrix there). The cards' TSL (render/tslLook.js `hairCardNode`) reads the map as the GLSL
+does, with v flipped (WebGPU's rows run from the top). Their place in the map is worked out in the vertex stage and carried
+in one vec4 with the card's id, so the cards have no more vertex outputs than before (12). The first pass's material is
+compiled in the background (`compileAsync`) and the map stays off until it is in; the second, small, compiles when it is
+first drawn (it reads the first pass's depth texture). Both views draw it on both paths (render/view.js `fitShadows`,
+render/stage.js `draw`).
+
 **Per-frame cost** (estimates): two draws of each head of hair in the map (the clump cards, ~740-1110 cards, and the
 beard's) into 256² (high) or 512² (ultra). GPU about 0.05-0.15 ms. CPU: two renderer calls a mesh, one sphere a mesh, no
 scene walk (≈0.05 ms). Memory: 256² × (RGBA half + 32-bit depth + RGBA8 colour) ≈ 0.9 MB on high, 3.5 MB on ultra. In

@@ -245,9 +245,15 @@ const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = S
 const RG = PO.regions;
 const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
 
-/** (vertex) the baked curvature (aCurv.x, 1/m; 0 on a mesh without it) and thinness (aCurv.y, 0..1: bakeSkin). */
+/**
+ * (vertex) the baked curvature (aCurv.x, 1/m; 0 on a mesh without it) and thinness (aCurv.y, 0..1: bakeSkin). WP-GPUNECKHAIR:
+ * vCurv.x the pre-integrated table's row for it, worked out here (a6CurvRow, smooth across a triangle: the bake is within
+ * 0.5..cMax already) and not again in each light's a6PreInt; A6_CURV0 the fallback's row (a mesh without it).
+ */
+export const a6CurvRow = (c) => `clamp((${c}>0.?${c}:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)}`;
+export const A6_CURV0 = f(Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height);
 export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;' + EYE_VERT_DECL;
-export const A6_VERT = 'vCurv=aCurv;';
+export const A6_VERT = `vCurv=vec2(${a6CurvRow('aCurv.x')},aCurv.y);`;
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
 export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying vec2 vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
@@ -257,9 +263,9 @@ export const A6_FRAG_FN = `
 // (A6) the pre-integrated table at N.L (red: the normal before the relief, nl0; green, blue: after it, nl) and the baked curvature
 // (WP-FIGCOMPILE: read at its one level (it has no mips: the same texels), so no gradient operation sits in the lights'
 // loops behind an if: on D3D (ANGLE) that failed the figure's first compile and had it compiled all over again)
-vec3 a6PreInt(float nl0,float nl){float cv=clamp((vCurv.x>0.?vCurv.x:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)};
- float k=${f((P.width - 1) / P.width)},o=${f(0.5 / P.width)};
- return vec3(textureLod(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,cv),0.).r,textureLod(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,cv),0.).gb);}
+// (WP-GPUNECKHAIR: vCurv.x the table's row, from the vertex stage: A6_VERT)
+vec3 a6PreInt(float nl0,float nl){float k=${f((P.width - 1) / P.width)},o=${f(0.5 / P.width)};
+ return vec3(textureLod(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,vCurv.x),0.).r,textureLod(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,vCurv.x),0.).gb);}
 // (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; vCurv.y the baked thinness)
 vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.y*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)})*vec3(${TR.tint.map((v) => f(v * TR.scale)).join(',')});}
 // (A6) a 3D cell pattern: the distance to the nearest of the jittered points of the 2x2x2 cells round p (0..~1)

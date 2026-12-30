@@ -282,7 +282,7 @@ test('6. the figure\'s program: the relief one loop (not 29 inlined copies), cul
   assert.ok(calls('rlSeg') <= 2, 'rlSeg declared and called once: the relief a loop');
   assert.match(BODY_RELIEF_GLSL, /for\(int i=0;i<uOpN\*\d+;i\+\+\)/, 'its bound one the compiler cannot see (not unrolled)');
   assert.match(BODY_RELIEF_GLSL, /if\(dot\(e,e\)>S\.w\)continue;/, 'each line skipped outside its sphere');
-  assert.ok(f.length < 88500, `the fragment's text ${f.length}`); // 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900
+  assert.ok(f.length < 88000, `the fragment's text ${f.length}`); // 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000
   assert.ok(samplers <= 8, `${samplers} samplers (the 780M's 16 units)`);
 });
 

@@ -16,7 +16,7 @@ import { GPU_RULES, uniformBuffersPerStage } from '../src/render/gpuPath.js';
 import { parseIctHead, setIctHead } from '../src/operator/ictHead.js';
 import { MARKS_GLSL, scarMark } from '../src/render/tslBody.js';
 import { SKIN_FRAG_FN, SKIN_FRAG_DECL } from '../src/operator/skinShader.js';
-import { NECK_CREASE_GLSL } from '../src/operator/neckShade.js';
+import { NECK_CREASE_GLSL, NECK_CREASE_VERT } from '../src/operator/neckShade.js';
 import { NECK_TURN } from '../src/sim/neckTurn.js';
 import { woundSlots } from '../src/sim/hitMarks.js';
 
@@ -343,11 +343,12 @@ const between = (s, a, b, what) => {
 };
 
 test('the marks\' literals: MARKS_GLSL\'s lines in the GLSL as written; every number of the port\'s blocks in the GLSL it ports', () => {
-  for (const s of MARKS_GLSL) assert.ok(SKIN_FRAG_FN.includes(s) || NECK_CREASE_GLSL.includes(s), s);
+  for (const s of MARKS_GLSL) assert.ok(SKIN_FRAG_FN.includes(s) || NECK_CREASE_GLSL.includes(s) || NECK_CREASE_VERT.includes(s), s);
   const GLSL = {
     handVeins: between(SKIN_FRAG_FN, 'float handVeins(vec3 p,', 'return r*smoothstep(.004,.009,back);}', 'handVeins') + ' HL=vec2(L.toFixed(4))',
     marks: between(SKIN_FRAG_FN, ' // tendons: the backs of the hands', 'sr=mix(sr,.32-.17*l,s);}', 'marks') + ' 0.0004 (TEND_SH)',
-    crease: NECK_CREASE_GLSL + ' f(F.freq * 2 * Math.PI) NECK_PACK',
+    // (WP-GPUNECKHAIR: its smooth share in the vertex stage, NECK_CREASE_VERT)
+    crease: NECK_CREASE_VERT + NECK_CREASE_GLSL + ' f(F.freq * 2 * Math.PI) NECK_PACK',
   };
   // (the port's own small numbers: a JS loop's bounds and indices, 0.5 and 1)
   const OWN = new Set([0, 1, 2, 3, 4, 0.5]);
@@ -368,6 +369,7 @@ test('the rules: veins of a hand not sculpted, tendons, age, the body\'s scars a
   for (const s of ['the tendons and the age\'s blotches', 'the veins of a hand not sculpted', 'the body\'s scars and bruises', 'the neck\'s crease']) assert.ok(!left.includes(s), `no longer left: ${s}`);
   // (the port wired where the body's skin is drawn, the head's crease in its face)
   const mats = src('render/tslMaterials.js'), face = src('render/tslFace.js');
-  assert.ok(mats.includes('skinMarksNode({ color: col, rough: sr }') && mats.includes('neckCreaseNode(U(\'uFE\'), vObj)'));
-  assert.ok(face.includes('neckCreaseNode(FE, p)'));
+  // (WP-GPUNECKHAIR: by the vertex stage's share, vNk: the figure's packed varyings; the head's the same, else its own)
+  assert.ok(mats.includes('skinMarksNode({ color: col, rough: sr }') && mats.includes('neckCreaseNode(NK.FE, vNk)'));
+  assert.ok(face.includes('neckCreaseNode(FE, b.nk ?? neckCreaseAmps(FE, p))'));
 });

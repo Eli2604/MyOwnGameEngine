@@ -880,8 +880,8 @@ export class View {
     // (the screen-space contact shadows: the sun's share of the light by its intensity, render/contactShadows.js)
     this.post?.contact?.set(CT, sd, S.intensity > 0 ? Math.min(1, this.sun.intensity / 2.4) : 0, nearOn ? NC : null, !!this.post.taaOn);
     // (WP-HAIRSHADOW: the hair's deep opacity map from the sun round the hair near the camera, the tier's dom: high and
-    // ultra; render/hairOpacity.js. Off: no target, no pass)
-    const domOn = !this.webgpu && !!CT?.dom?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
+    // ultra; render/hairOpacity.js. Off: no target, no pass. WP-GPUNECKHAIR: on the WebGPU path too, render/tslHairDom.js)
+    const domOn = !!CT?.dom?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
     if (domOn || this.hairDom) (this.hairDom ??= new HairOpacityMap()).update(this.renderer, { scene: this.scene, camera: this.camera, sunDir: sd, tier: domOn ? CT.dom : null });
   }
 
