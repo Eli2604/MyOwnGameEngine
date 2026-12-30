@@ -478,6 +478,21 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
   the sweat in beads once over `look.bead.from` (cells of jittered drops, each a glossy dome), the rain's beads on skin
   wet under the hold, and the water over the hold in rivulets (thin stripes down the trunk and legs, along the limb on
   the arms). The body hair clumps.
+- **The rivulets run** (WP-RIVULETS, round 310, the user's answer 379f): close up the rivulets flow down the skin, on both
+  paths. sim/bodyWet.js `rivuletFlow` keeps a phase for each region (metres run along its lie): the speed is
+  `rivulets.speed` at full wet (`look.run.full`), `least` of it where the rivulets start (`look.run.from`), times
+  gravity's share along the lie, so the water runs downhill in world space (a raised forearm's towards the elbow, the
+  trunk's down while he stands, little along a level arm). operator/bodyWeatherFig.js `rivuletsOnFigure`, called each
+  frame from the figure's update (operator/rig.js), turns each region's bind-pose lie by its bone (`rivulets.lie`: the
+  body's up, or the arm's upper or lower bone) and writes the phases into the material's `uRv` (5 vec4: 18 regions,
+  then the gate at `uRv[4].z`). The shader (`wetSkin`; `wetSkinNode` in TSL, its rows in the weather's one
+  uniform array) moves the stripes a little (`look.run.trail`) and the gaps between the drops by the whole phase
+  (`look.run.gap`: a coarser noise that changes as it runs, with fewer gaps the wetter the skin), so gaps appear
+  and travel rather than the streaks scrolling as one. **Level of detail:** they run only on the people's ladder's
+  rungs up to `rivulets.maxRung` (0: the close rung). Beyond it the phases are held and the gate is 0, so the shader
+  draws the still rivulets of before. The phase wraps at `rivulets.wrap` m to keep the noise precise. Fragment stage
+  only: no vertex output added. Known limit: the arm mesh's wrist band (part 1, t ≥ 2) lies along the forearm but reads
+  the hand region's phase (the hand's lie is the body's up), so there the flow can run the wrong way.
 - **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
   `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into the figure's relief (render/tslSkin.js `bumpNormal`), the normal bent from
   `surfaceNormalView()`.
@@ -493,7 +508,9 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
 **Tests:** test/bodySculpt2.test.js: the amounts by sex, age and growth; the growth saved with the body, the Rig's
 slider and human.html; a crowd's growth by chance; a shower wetting from above, running down, dripping off the chin,
 elbows and fingertips, and drying; the runoff's flow; sweat in beads; the drops from the sites' bones; the GLSL and the
-uniforms; the figure's uniforms from his body; the WGSL within the uniform buffers' limit. The lead's shot: the gym's bare
+uniforms; the figure's uniforms from his body; the WGSL within the uniform buffers' limit. test/rivulets.test.js: the rivulets running downhill over
+time (down the trunk, towards the elbow on a raised forearm), nothing moving beyond the rung threshold, the speeds from
+the rules and the wet, the figure's bones turning the lies, both paths' code. The lead's shot: the gym's bare
 man's arms his skin (the painted outfit off), nothing covering them; a muscled man's arm, pecs and traps within a
 bodybuilder's, no shelf; the woman and the fat man.
 

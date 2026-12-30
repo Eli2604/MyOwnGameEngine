@@ -583,7 +583,9 @@ export function figureSurface(m = null) {
   const FU0 = m?.userData?.U;
   const headM = !!m?.userData?.head;
   const full = !!FU0?.uWx && patchesOf(m).includes('shader:39');
-  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16]]) : null;
+  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, 5]] : [])]) : null;
+  // (WP-RIVULETS: the rivulets' rows (uRv: sim/bodyWet.js rivuletFlow's phases and gate) in the same one array)
+  const Rv = WX && FU0.uRv ? (i) => WX.node.element(i.add(WX.at.uRv)) : null;
   const skinK = FP.skin, tone = FP.tone;
   const pre = [[property('vec3', 'tsl_proc'), FP.run()]];
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
@@ -618,7 +620,7 @@ export function figureSurface(m = null) {
     if (WX && FU.uSkM) {
       const W = WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx));
       const on = skinK.mul(select(U('uSkM').y.greaterThan(0.5), float(1), float(0)));
-      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv });
       col = mix(col, Wt.color, on);
       sr = mix(sr, Wt.rough, on);
       h = h.add(Wt.h.mul(on));
@@ -669,13 +671,14 @@ export function figureSurface(m = null) {
     // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
-      const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : vec4s(FU.uWx, 18).element(int(wxRegionNode(vObj, vG).add(0.5)));
+      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : [])]);
+      const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : W0.element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
       const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV });
       col = mix(col, T.color, hairOn);
       sr = mix(sr, T.rough, hairOn);
-      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv: Rv ?? (W0 && FU.uRv ? (i) => W0.element(i.add(18)) : null) });
       col = mix(col, Wt.color, skinK);
       sr = mix(sr, Wt.rough, skinK);
       h = h.add(T.h.mul(hairOn)).add(Wt.h.mul(skinK));

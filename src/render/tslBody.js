@@ -1,4 +1,4 @@
-import { Fn, If, float, vec2, vec3, vec4, select, attribute, positionLocal, normalLocal, normalize, cross, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, select, attribute, positionLocal, normalLocal, normalize, cross, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
 import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader.js';
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
@@ -17,7 +17,9 @@ import { slice4 } from './tslHand.js';
  *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet; (WP-HANDBACKS)
  *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
  *                                                (handHair: bodySkin.js bhHand, the nearest of HAND_HAIR_SEGS' bones, × uBH.x)
- *   wetSkinNode(s, { p, vG, W })                 → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets
+ *   wetSkinNode(s, { p, vG, W, Rv })             → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets; (WP-RIVULETS)
+ *                                                Rv(i) the rivulets' row i of uRv (an int node → vec4; null: still): running
+ *                                                close up as bodySkin.js wetSkin (the region's phase, the gate uRv[4].z)
  *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
  *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
  *                                                the forearm's median and its back) and the external jugular down the neck's side,
@@ -153,8 +155,12 @@ export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null }) {
 }
 const step01 = (x) => select(x.greaterThan(0), float(1), float(0));
 
-/** skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W } → { color, rough, h }. */
-export function wetSkinNode(s, { p, vG, W }) {
+/**
+ * skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W, Rv } → { color, rough, h }.
+ * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z);
+ * none: the still rivulets.
+ */
+export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   const B = WET_LOOK.bead, RN = WET_LOOK.run;
   const wet = W.x, sw = W.w;
   let color = s.color.mul(mix(float(1), float(WET_BASE.dark), wet));
@@ -162,9 +168,20 @@ export function wetSkinNode(s, { p, vG, W }) {
   // the rivulets: the water over the hold, thin stripes along the lie
   const rn = smoothstep(RN.from, RN.full, wet);
   const U = lie(p, vG);
-  let q = p.mul(RN.across);
+  // (WP-RIVULETS: running close up: the region's phase f (m along the lie) × the gate g; the stripes creep by trail of it, the
+  // gaps between the drops run the whole of it, changing as they go, fewer the wetter)
+  let f = float(0), g = float(0);
+  if (Rv) {
+    const k = floor(wxRegionNode(p, vG).add(0.5)), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
+    const R = Rv(int(row));
+    g = Rv(int(4)).z;
+    f = select(c.lessThan(0.5), R.x, select(c.lessThan(1.5), R.y, select(c.lessThan(2.5), R.z, R.w))).mul(g);
+  }
+  const GP = RN.gap;
+  let q = p.sub(U.mul(f.mul(RN.trail))).mul(RN.across);
   q = q.sub(U.mul(dot(q, U)).mul(1 - RN.along / RN.across));
-  const r = smoothstep(RN.edge[0], RN.edge[1], vn(q)).mul(rn).mul(aF(p, RN.across));
+  const gap = smoothstep(GP.edge[0], GP.edge[1], vn(p.sub(U.mul(f)).mul(GP.freq).add(f.mul(GP.morph))).add(rn.mul(GP.wet)));
+  const r = smoothstep(RN.edge[0], RN.edge[1], vn(q)).mul(rn).mul(aF(p, RN.across)).mul(mix(float(1), gap, g));
   color = color.mul(mix(float(1), float(RN.dark), r));
   rough = mix(rough, float(RN.rough), r);
   let h = r.mul(RN.height);
