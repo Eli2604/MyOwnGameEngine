@@ -10,6 +10,9 @@ import { gearMunition } from '../ai/gearRigs.js';
 import { pipeTimes, muzzleFrom, dartMunition } from '../ai/blowpipe.js';
 import { blowDart } from './darts.js';
 import { idleReach, endIdle, IDLE_RULES } from './handHolds.js';
+import { walkDoorAhead, stepDoorWalk } from './doorWalk.js';
+import { simRandom } from './rng.js';
+import { actorPhone } from './phoneCalls.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -29,6 +32,11 @@ import { idleReach, endIdle, IDLE_RULES } from './handHolds.js';
  *  - railLean, wallLean, barRest, ladderHold (sim/handHolds.js idleReach, WP-REACH): standing at what is near him, his
  *    hands on it (a railing, a wall, a bar top or a table's edge, a ladder's sides) for idle.actor.lean s, then free
  *    for idle.actor.rest s, again and again.
+ *  - visit: to the target and back (a room of the house and home again), again every `every` s.
+ *  - phone, phoneText: a call taken (the phone from his pocket, at his ear, talking, put away) or a text written (both
+ *    thumbs on its screen), again every `every` s (sim/phoneCalls.js, FEAT-458 WP-PHONECALL).
+ * A shut door across a walk to its place (the house's family going to a seat or a room, any act's walk): up to it, by
+ * its handle, through, closed behind him or left (sim/doorWalk.js, FEAT-456 WP-DOORS2); at a run he goes on as before.
  * e.act: { kind, steps, k (the step), t (in it), done }.
  */
 export const C4 = { kg: 0.5, joulesPerKg: 6.7e6, safe: 12 };
@@ -80,6 +88,12 @@ export function stepActs(sim, dt) {
       finish(e);
       continue;
     }
+    // (through a door on his way: its walk has him, the act's clock held meanwhile; WP-DOORS2)
+    if (S.to && e.doorWalk) {
+      const r = stepDoorWalk(sim, e, dt);
+      e.p[1] = floorY(w, e.p[0], e.p[2], e.p[1]);
+      if (!r.done) continue;
+    }
     A.t += dt;
     if (S.to) {
       // walking (or running) to its place
@@ -87,6 +101,7 @@ export function stepActs(sim, dt) {
       const dx = to[0] - e.p[0], dz = to[2] - e.p[2];
       const d = Math.hypot(dx, dz);
       const v = S.run ? 3.4 : 1.35;
+      if (d > 0.15 && A.t < (S.max ?? 30) && !S.run && w.doors?.length && walkDoorAhead(sim, e, [to], { rand: simRandom })) continue;
       if (d > 0.15 && A.t < (S.max ?? 30)) {
         const s = Math.min(d, v * dt);
         e.p[0] += (dx / d) * s;
@@ -141,7 +156,7 @@ function actorTarget(e) {
 export const IDLE_ACTS = Object.keys(IDLE_RULES.acts);
 
 /** The acts done again and again (every `every` s): the others once. */
-const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive'];
+const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive', 'visit', 'phone', 'phoneText'];
 /** The actors of a scene: each starts his act when it is time (a spear, a bow, a jump, a dive: again and again). */
 export function stepActors(sim, dt) {
   const w = sim.world;
@@ -179,6 +194,9 @@ export function stepActors(sim, dt) {
     if (R.act === 'c4') c4Breach(sim, e, T, n);
     else if (R.act === 'sit') sit(sim, e, seatNear(w, e.p, 8));
     else if (R.act === 'bound') bind(sim, e, 'zip');
+    else if (R.act === 'visit') visit(sim, e, T, R);
+    // (a call or a text, standing where he is: its clips in turn, FEAT-458)
+    else if (R.act === 'phone' || R.act === 'phoneText') startAct(sim, e, 'phone', actorPhone(R.act === 'phoneText' ? 'text' : 'call').map((s) => ({ anim: s.anim, dur: s.dur })));
     else if (R.act === 'cutter') {
       const across = [-n[2], 0, n[0]];
       laserCutAct(sim, e, [T[0] - across[0] * 0.6, T[1], T[2] - across[2] * 0.6], [T[0] + across[0] * 0.6, T[1], T[2] + across[2] * 0.6], { n, time: 60 });
@@ -193,6 +211,12 @@ export function stepActors(sim, dt) {
       if (C) (R.act === 'jumpIn' ? jumpIn : caveDive)(sim, e, C);
     }
   }
+}
+
+/** To the target (another room) and back home, a while there (half his every); through the doors between (WP-DOORS2). */
+export function visit(sim, e, T, R = {}) {
+  const home = (R.home ?? e.p).slice();
+  return startAct(sim, e, 'visit', [{ to: [T[0], e.p[1], T[2]] }, { anim: 'idle', dur: Math.max(1, (R.every ?? 6) / 2) }, { to: home, face: [Math.sin(R.yaw0 ?? 0), 0, Math.cos(R.yaw0 ?? 0)] }]);
 }
 
 /** An actor's idle act (railLean …): leaning idle.actor.lean s (his contacts set again each step), then free idle.actor.rest s. */

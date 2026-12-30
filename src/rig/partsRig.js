@@ -120,6 +120,38 @@ function panelFor(k, id, P, paint) {
   return g;
 }
 
+/** A rig kind's mesh: the vehicle's own, a van's, a doorway's or a gate's frame. */
+function buildRigMesh(k) {
+  return k === 'car' ? buildCarMesh({}) : k === 'suv' ? buildSuvMesh({}) : k === 'van' ? buildVan() : k === 'tank' ? buildTankMesh({}) : k === 'helicopter' ? buildHeliMesh({}) : k === 'boat' ? buildBoatMesh({}) : k === 'jet' ? buildJet({}) : buildFrame(k);
+}
+/**
+ * A rig kind's mesh with its moving parts on their pivots, on its own (FEAT-456 WP-SKILLDOOR: the object a clip keeps, drawn
+ * with it in the Rig's clip view: rig/clipObjectPreview.js): { group, dims, kind, pose(id, v), dispose() }; pose turns or
+ * runs part id to value v (rad or m, within its limits) as the parts pane does.
+ */
+export function partsModel(k) {
+  if (!RIGS[k]) return null;
+  const self = { m: buildRigMesh(k) };
+  self.dims = self.m.dims ?? RIGS[k].dims;
+  const pivots = {};
+  for (const id of Object.keys(RIGS[k].parts)) pivots[id] = PartsRig.prototype.rigPart.call(self, k, id);
+  return {
+    group: self.m.group, dims: self.dims, kind: k, pivots,
+    pose(id, v) {
+      const R = pivots[id];
+      if (!R) return;
+      const P = partDef(k, id);
+      const T = partTransform(P, v);
+      R.o.position.copy(R.base.pos);
+      R.o.rotation.copy(R.base.rot);
+      if (T.rot) R.o.rotation[P.axis] = R.base.rot[P.axis] + T.rot['xyz'.indexOf(P.axis)];
+      else R.o.position[P.axis] = R.base.pos[P.axis] + T.pos['xyz'.indexOf(P.axis)];
+      if (k === 'helicopter') self.m.group.updateMatrix();
+    },
+    dispose: () => self.m.dispose?.(),
+  };
+}
+
 export class PartsRig {
   constructor({ scene, camera, controls, clock, makeFigure = () => null, toast = () => {}, storage = globalThis.localStorage }) {
     Object.assign(this, { scene, camera, controls, clock, makeFigure, toast, storage });
@@ -175,7 +207,7 @@ export class PartsRig {
     if (!RIGS[k]) k = 'car';
     this.free();
     this.kind = k;
-    const m = (this.m = k === 'car' ? buildCarMesh({}) : k === 'suv' ? buildSuvMesh({}) : k === 'van' ? buildVan() : k === 'tank' ? buildTankMesh({}) : k === 'helicopter' ? buildHeliMesh({}) : k === 'boat' ? buildBoatMesh({}) : k === 'jet' ? buildJet({}) : buildFrame(k));
+    const m = (this.m = buildRigMesh(k));
     this.holder.add(m.group);
     if (k === 'helicopter') m.group.updateMatrix();
     this.dims = m.dims ?? RIGS[k].dims;

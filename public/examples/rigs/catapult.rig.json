@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The siege catapult and its crew (models/catapult.js places it, sim/catapult.js plays its shots: wind, light, loose, the swing): its arm's and bolt's masses, its angles and the windlass's time as its tuning (PLAN3 HH, FEAT-206 WP-3; what was CATAPULT in sim/catapult.js). The arm's length, its springs' stiffness and the release angle are the placed one's parameters.",
+  "note": "The siege catapult and its crew (library/models/catapult.json places it, sim/catapult.js plays its shots: wind, light, loose, the swing): its arm's and bolt's masses, its angles and the windlass's time as its tuning (PLAN3 HH, FEAT-206 WP-3; what was CATAPULT in sim/catapult.js). The arm's length, its springs' stiffness and the release angle are the placed one's parameters.",
   "rigs": {
     "catapult": {
       "id": "catapult",

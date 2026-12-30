@@ -140,7 +140,7 @@ export function faceTest(env) {
   /* ---------- the camera up front, lit; and back ---------- */
   function frame(view = state.view) {
     if (!(view in R.frame.views)) view = 'front';
-    if (!state.framed) state.framed = { p: camera.position.clone(), t: controls?.target?.clone?.() ?? null };
+    if (!state.framed) state.framed = { p: camera.position.clone(), t: controls?.target?.clone?.() ?? null, near: camera.near };
     const m = faceMid();
     const F = faceFrame(m.at.toArray(), front().toArray(), { fov: camera.fov ?? 36, aspect: camera.aspect ?? 1, dist: state.dist, yaw: R.frame.views[view], pitch: state.pitch, lift: m.lift });
     // (FEAT-355: the Rig's overlays off while his face is framed: the boxes, hit areas and bone lines were drawn over it)
@@ -148,6 +148,10 @@ export function faceTest(env) {
     controls?.target?.fromArray?.(F.target);
     camera.position.fromArray(F.position);
     camera.lookAt(new THREE.Vector3().fromArray(F.target));
+    // (WP-RIGLAYOUT2: the near plane brought in with the face (a fifth of the distance, as Edit world's 🙂 Face): the Rig's
+    // 5 cm plane cut what came closer to the lens, a shoulder in profile or at a short dist; put back on Back)
+    const nearNow = Math.max(0.005, Math.min(state.framed.near ?? camera.near, F.dist * 0.2));
+    if (Number.isFinite(nearNow) && camera.near !== nearNow) (camera.near = nearNow), camera.updateProjectionMatrix?.();
     controls?.update?.();
     if (!fill) {
       fill = new THREE.DirectionalLight(R.fill.colour, R.fill.intensity * state.light);
@@ -164,6 +168,7 @@ export function faceTest(env) {
     if (fill) scene.remove(fill, fill.target), fill.dispose?.(), (fill = null);
     if (state.clean) (state.clean = false), env.clean?.(false);
     if (state.framed) {
+      if (state.framed.near != null && camera.near !== state.framed.near) (camera.near = state.framed.near), camera.updateProjectionMatrix?.();
       camera.position.copy(state.framed.p);
       if (state.framed.t) controls?.target?.copy?.(state.framed.t), camera.lookAt(state.framed.t);
       controls?.update?.();

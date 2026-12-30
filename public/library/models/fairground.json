@@ -1,0 +1,125 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "fairground",
+ "label": "Fairground (balloons, darts, a ball, jelly, a water bed, sandbags: soft bodies)",
+ "about": "A fairground (PLAN3 FF; the soft bodies of sim/softBodies.js): a balloon seller's cart with a bunch of helium balloons tied to its pole, a darts stall with balloons tied over its board, a table of jellies, a small shop with a water bed on its frame, a bouncy ball and a beach ball by the path, a pile of sandbags, and a man walking his round with a balloon on a string in his hand. Its run (sim/fairground.js, again and again): darts thrown at the board's balloons (they burst and are tied again), a shot from the shooting gallery now and then at the bunch, a balloon let go that rises and drifts off on the wind, the ball dropped and the beach ball kicked, the table knocked (the jellies wobble), a hand pressing the water bed, the sandbags dropped onto the pile in turn. The rest is the solver's: the wind, the bodies walking by, the shots you fire, what you cut. Its stalls are its file's voxels; its soft bodies (softs: sim/softBodies.js addBuiltSofts), its man (enemies) and its run's record (fairground: its points in its frame and how often) its hooks', from the placement's parameters; its run's times' defaults and ranges its rig file's tuning (public/examples/rigs/fairground.rig.json: dart.every, shot.every, letGo.every; FEAT-206).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at e381db53 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs fairground`; read by models/primFile.js. No parameter shapes it: one file for all."
+ },
+ "free": ["balloons","board","dartEvery","shotEvery","letGoEvery","carried"],
+ "params": {
+  "balloons": {"value":8,"min":2,"max":14,"step":1,"label":"The seller's balloons"},
+  "board": {"value":12,"min":3,"max":16,"step":1,"label":"Balloons on the darts board"},
+  "dartEvery": {"tuning":["fairground#fairground","dart.every"],"label":"A dart thrown every (s)"},
+  "shotEvery": {"tuning":["fairground#fairground","shot.every"],"label":"A shot from the gallery every (s)"},
+  "letGoEvery": {"tuning":["fairground#fairground","letGo.every"],"label":"A balloon let go every (s)"},
+  "carried": {"value":true,"label":"A man walking his round with a balloon"}
+ },
+ "hooks": {
+  "let": {"colors":["#d8262c","#2f6fb8","#f2c230","#2e9b4e","#e8579a","#8a4fc8","#f07a1e","#e8e8e8"],"knot":[-6.6,1.75,0]},
+  "emit": [
+   {
+    "into": "softs",
+    "note": "the bunch tied at the top of the seller's cart's pole (its knot), round it",
+    "repeat": {"as":"k","count":"=round($balloons)"},
+    "let": {"n":"=round($balloons)","a":"=$k/$n*pi*2","rr":"=0.34+mod($k,3)*0.14","L":"=1.0+mod($k,4)*0.18"},
+    "item": {
+     "kind": "balloon",
+     "gas": "helium",
+     "at": ["=$knot0+cos($a)*$rr","=$knot1+$L+0.18","=$knot2+sin($a)*$rr"],
+     "color": {"@pick":"$k","from":"$colors"},
+     "string": {"length":"$L","to":"$knot"},
+     "prop": "bunch",
+     "key": "bunch${k}"
+    }
+   },
+   {
+    "into": "softs",
+    "note": "balloons tied over the darts stall's board (its face to +z), four to a row",
+    "repeat": {"as":"k","count":"=round($board)"},
+    "let": {"nx":"=-3.0+mod($k,4)*0.66","ny":"=0.7+floor($k/4)*0.5","nz":-3},
+    "item": {
+     "kind": "balloon",
+     "gas": "helium",
+     "size": 0.75,
+     "at": ["$nx","=$ny+0.27","=$nz+0.13"],
+     "color": {"@pick":"=$k+2","from":"$colors"},
+     "string": {"length":0.1,"to":["$nx","$ny","$nz"]},
+     "detail": 1,
+     "prop": "board",
+     "key": "board${k}"
+    }
+   },
+   {
+    "into": "softs",
+    "note": "the jellies on their plates on the table (let down onto a plate: each settles as the voxels have it)",
+    "repeat": {"as":["x","c"],"over":[[1.5,"#c8203a"],[2.1,"#2e9b4e"],[2.7,"#f07a1e"]]},
+    "item": {"kind":"jelly","at":["$x","=0.79+0.15",-2.2],"color":"$c","prop":"jelly","key":"jelly${x}"}
+   },
+   {
+    "into": "softs",
+    "note": "the water bed on its frame in the shop (inside its lip)",
+    "let": {"bx0":6.2,"bx1":8.4,"bz0":-3.6,"bz1":-1.9,"by":0.3},
+    "item": {
+     "kind": "waterBed",
+     "at": ["=($bx0+$bx1)/2","=$by+0.14","=($bz0+$bz1)/2"],
+     "size": ["=(($bx1-$bx0)/2-0.02)/0.95",1,"=(($bz1-$bz0)/2-0.02)/0.75"],
+     "prop": "bed",
+     "key": "bed"
+    }
+   },
+   {
+    "into": "softs",
+    "note": "the balls by the path",
+    "items": [
+     {"kind":"ball","at":[0.6,2.2,1.3],"color":"#2f6fb8","prop":"ball","key":"ball"},
+     {"kind":"beachBall","at":[3.6,0.3,1.5],"prop":"beachBall","key":"beachBall"}
+    ]
+   },
+   {
+    "into": "softs",
+    "note": "the sandbags: a low wall of them",
+    "repeat": {"as":"k","count":3},
+    "item": {"kind":"sandbag","at":["=10+$k*0.64",0.12,-1.6],"prop":"sandbag","key":"sandbase${k}"}
+   },
+   {
+    "into": "softs",
+    "note": "and three more dropped onto it in turn",
+    "repeat": {"as":"k","count":3},
+    "item": {"kind":"sandbag","at":["=10.3+$k*0.5","=0.9+$k*0.45","=-1.6+($k-1)*0.08"],"prop":"sandDrop","key":"sanddrop${k}"}
+   },
+   {
+    "into": "enemies",
+    "when": "carried",
+    "note": "the man with the balloon, walking his round",
+    "item": {
+     "p": [-4,0,0.3],
+     "yaw": "=pi/2",
+     "clothWalk": {"route":[[10,0.4,2],[-4,0.3,2]],"pace":1.1,"wait":1,"loop":true,"blade":false},
+     "guardCtl": true,
+     "loadout": "unarmed",
+     "kit": {"primary":"none"},
+     "name": "the man with the balloon",
+     "key": "balloonMan"
+    }
+   }
+  ],
+  "record": {
+   "key": "fairground",
+   "note": "what sim/fairground.js runs it by: its points in its frame and how often",
+   "data": {
+    "points": {
+     "thrower": [-2,1.55,2.2],
+     "gun": [7,1.4,3.5],
+     "ballDrop": [0.6,2.2,1.3],
+     "kick": [3.6,0.3,1.5],
+     "press": [7.3,1.4,-2.75],
+     "knot": [-6.6,1.75,0]
+    }
+   },
+   "params": ["dartEvery","shotEvery","letGoEvery"]
+  }
+ }
+}

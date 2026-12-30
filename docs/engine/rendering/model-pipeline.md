@@ -11,7 +11,8 @@ The library's models made smaller and faster to draw in plain JS, with nothing i
 | Reading the files back | `src/objects/glbRead.js readGlbMesh` (the world, the sim's prebuild), `src/models/meshTools.js parseModel` (three.js's GLTFLoader: the editor) |
 | Texture rungs by tier | `src/render/pbrScans.js scanRung` |
 | The last run's numbers | [model-pipeline-report.json](model-pipeline-report.json) |
-| Tests | `test/modelPipeline.test.js` |
+| The rungs' baked maps (normal, height + AO + roughness, colour) | `src/objects/lodBake.js`, its numbers `src/files/rules/lodBake.json`; drawn by `src/render/lodDetail.js` (WebGL) and `src/render/tslLodBake.js` (WebGPU) |
+| Tests | `test/modelPipeline.test.js`, `test/lodBake.test.js` |
 
 ## What the script does
 
@@ -21,6 +22,8 @@ node scripts/optimizeModels.mjs --dry           what it would do, measured; noth
 node scripts/optimizeModels.mjs --only a,b      those objects only
 node scripts/optimizeModels.mjs --check         exit 1 where a file it can take is not optimised, or a rung is missing
 node scripts/optimizeModels.mjs --no-rungs      no detail ladders made
+node scripts/optimizeModels.mjs --bake          also each code-made ladder made again with its rungs' maps baked (FEAT-464)
+node scripts/optimizeModels.mjs --no-bake       ladders made without their maps
 ```
 
 For each object of `public/library/objects/`:
@@ -41,7 +44,18 @@ For each object of `public/library/objects/`:
 
 A 16-bit point within half a step of a millimetre is read as on it (`readGlbMesh`, WP-FIX5): the engine's own files are mostly made on the millimetre (a wall from 2.15 to 2.25 m), and a face exactly on a voxel's middle moved by the step either way had the voxel world fill walls a voxel thicker (the furnished house: 6627 voxels more, its nightstands pushed off the wall). Such points now come back exactly as they were; a point off the millimetre moves at most one step.
 
-## Textures
+## Detail baked into the lighter rungs
+
+A lighter rung keeps the full mesh's look in maps baked from it ([FEAT-464](../../plans/PLAN.md#feat-464), `objects/lodBake.js`; its numbers in `src/files/rules/lodBake.json`). When this script makes a ladder (`bake.onMake`), or makes one again with `--bake` (`objects/library.js saveLod`'s `bake` option), each made rung gets (the Objects editor's own ladders are not baked: a bake takes 20–40 s an object, and a ladder made again there drops its maps until `--bake` runs again):
+
+- **An atlas** of its own on a second uv (`uv1`, written as glTF's `TEXCOORD_1`; its first uv, the tiled maps' and the looks', is kept): the rung unwrapped 'smart' (`objects/uv.js`), its charts at one scale (`uvScale`: metres a uv unit).
+- **Three PNGs beside its .glb** (`lod1.normal.png`, `lod1.orh.png`, `lod1.color.png`), `bake.size` per rung (512 the first, 256 after; a billboard's 256): for each texel a ray from the rung's surface along its normal, from `cageOffset` out to `rayDistance` past it (shares of the object's size), sphere-traced to the full mesh (no cage mesh of its own); else the nearest point.
+  - **normal**: the full mesh's normal in the rung's tangent space (three.js's frame without tangents, as `objects/bake.js`);
+  - **orh**: R its ambient occlusion (`ao`: rays over the hemisphere), G its roughness (the worn edges' where they are), B its height over the rung (0.5 on it, ±`cageOffset`);
+  - **color**: its colour (the region's colour × the vertex colour; its image map where one is decoded, in a browser), A the edge decals' wear (the part's **Edge decals** layers, [materials](materials.md#edge-decals), their strips' atlas baked in: colour, roughness and relief). A billboard's: its card seen head on, A its cover (cut out).
+- **Its level's record** (`lod.levels[k].bake`: `{ size, normal, orh, color, uvScale, height, cutout? }`), the files in the entry and the index.
+
+`--bake` makes each code-made ladder again (its recipes and thresholds; a ladder with a locked level, made by hand or imported, is kept as it is) with its maps; `--only a,b --bake` bakes those again even when they have them. It takes about 20–40 s an object. The baked maps are not part of the thumbnail (it is the full mesh's). How the rungs draw them: [materials, detail by rung](materials.md#detail-by-rung).
 
 The scanned PBR sets (`assets/textures/<layer>/`) are 1K in the repo (albedo, normal and height), 512 for the occlusion, roughness and metalness map, as JPEG. `pbrScans.js loadScans(names, { size })` takes the tier's texture size (`render/quality.js` `tex`, the size the material arrays are baked at) and `scanRung` picks each map's file: a larger rung listed in the manifest under the layer's `rungs` (`{ "2048": { "albedo": "albedo-2k.webp" } }`) when the tier asks for at least that size, a WebP one only where the browser decodes it; else the 1K file. No set has a larger rung yet, so every tier reads the 1K files as before.
 

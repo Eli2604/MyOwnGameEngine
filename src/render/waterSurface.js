@@ -86,7 +86,7 @@ export const WATER_UNIFORMS = {
   uWDepthTex: { value: null },
   uWDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWHole: { value: new THREE.Vector4(0, 0, 0, 0) },
-  // a cenote (models/cenote.js; render/cenote.js sets them: setWaterCenote): its opening (x, z, radius, the rim's
+  // a cenote (world/gen/terrain/cenote.js; render/cenote.js sets them: setWaterCenote): its opening (x, z, radius, the rim's
   // height; radius 0: none), the sun's rays in its water (towards the sun, bent by Snell's law; w its strength)
   // and in the air; its flooded passage (the mouth and how wide the cave's reach is; the exit and how far the
   // light of an end carries, m), how dark it is (0: as lit as the rest), 1 where the sun's own light is cut too
@@ -365,7 +365,7 @@ export function smoothWaterColumns(cols, nx, r) {
 }
 
 /**
- * The basins of a world: a fountain's pond (w.fountains: models/castleCourt.js), round, held in a
+ * The basins of a world: a fountain's pond (w.fountains: library/models/castleCourt.json), round, held in a
  * stone ring. Its water's voxels are a stair-stepped disc (and where the grid cuts the ring some
  * stand a voxel higher or lie under the coping), so its surface is not drawn column by column but
  * as one round sheet at its level, inside its ring. Each: { c: [x, z], r (the water's radius),

@@ -78,7 +78,7 @@ export class MhOnFigure {
   update() {
     const f = this.fig, head = f.ictMesh, D = ictHeadReady();
     for (const o of this.sets) {
-      const on = !!(D && head && f.ictOn && head.visible);
+      const on = !!(D && head && f.ictOn && head.visible && !head.geometry?.userData?.ictFar); // (none on the far rung: WP-NOSCULPTHEAD)
       o.mesh.visible = on;
       if (!on) continue;
       // (FEAT-350: mascara on the lashes: darker, the alpha test lower so more of each lash shows; src/files/rules/makeup.json mascara.mh)

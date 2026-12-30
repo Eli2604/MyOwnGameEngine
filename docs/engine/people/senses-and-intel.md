@@ -15,6 +15,12 @@ and the command (radios, headset cameras, the intel board). What the teams do wi
   per kind (`SENSES`): a squad man up to 400 m as far as the weather allows, a guard alone 22 m, the dragon 45 m
   (13 m dozing), the phoenix 9 m. **Experience** scales them (`SKILL_SENSES`, ai/experience.js: an elite man sees
   further and notices sooner).
+- **His own eyes** (FEAT-460, WP-SIGHT; sim/eyeSight.js, src/files/rules/eyeSight.json `game`): his sight 1 sharp .. 0
+  blind, his looks' `sight` or his age's (failing from the mid-forties, faster after 60), or an agent's own `sight`.
+  A short-sighted or old man sees less far (his range × `game.range`), makes out less detail (`perceive`: a target's
+  size × `game.acuity`) and notices slower; blind (under 0.05) he sees nothing and leans on his ears (hearing × 1.35).
+  The same number draws his eyes ([sight](eyes.md#sight-blindness-and-the-eyes-ageing-feat-460)). Agents with no looks,
+  and young ones, see as before.
 - **Sight**: from his eye (standing, crouched, prone, peeking: `eyeOf`), in his field of view (slower at its edge),
   through the voxels (walls and roofs block; glass and foliage dim; smoke builds up and blocks). **Noticing builds up**
   (`perceive`): close and plain, a fraction of a second; far, in the dark, through smoke, half behind cover, still or

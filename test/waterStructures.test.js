@@ -8,7 +8,7 @@ import { terrainField } from '../src/models/terrain.js';
 import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/models/terrainLayer.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 import { followPaths, linkToPath, pathPlace, PATH_STRUCTURES } from '../src/models/pathStructures.js';
-import { WATER_FILES } from '../src/models/waterWorks.js';
+import { WATER_FILES } from '../src/models/buildingFile.js';
 import { PRIM_FILES } from '../src/models/generatedFiles.js';
 import { readFileSync, readdirSync } from 'node:fs';
 

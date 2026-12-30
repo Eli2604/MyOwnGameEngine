@@ -7,7 +7,7 @@
  * cloth. Metres and factors as the file has them. Done when called (as the Rig's own controls are): live at once (the
  * next mark, the marks shown take their sizes), kept in this browser. save: true writes them into the project's
  * src/files/rules/hitMarks.json (WP-WOUNDSAVE: the dev server, files/rulesToProject.js saveWoundsToProject, as the Rig's
- * ▸ Wounds 💾 Save to project and defineEmotion's save do): { saved }, or kept in this browser with notSaved (no dev server).
+ * ▸ Wounds 💾 Save to the project and defineEmotion's save do): { saved }, or kept in this browser with notSaved (no dev server).
  *
  *   tuneHitMarks({ weapon, values: { path: value }, colour, reset, save })   → { weapon, mark, values, set, saved | notSaved }
  */

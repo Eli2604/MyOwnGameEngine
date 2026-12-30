@@ -2900,7 +2900,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.382Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (creatures/animals/cat/figure.glb, its lion variant: render/animals.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -2908,6 +2908,29 @@
  "coats": {
   "lion": {
    "label": "Lion — lion",
+   "colours": {
+    "base": [
+     0.76,
+     0.58,
+     0.32
+    ],
+    "stripe": [
+     0.4,
+     0.26,
+     0.12
+    ],
+    "belly": [
+     0.86,
+     0.75,
+     0.56
+    ],
+    "pattern": 0,
+    "mane": [
+     0.36,
+     0.22,
+     0.1
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

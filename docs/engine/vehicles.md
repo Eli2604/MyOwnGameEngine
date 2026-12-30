@@ -131,7 +131,7 @@ Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md
 
 Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#cost-and-tests).
 
-## The frigate (src/vehicles/ship/frigateLayout.js, models/frigate.js, render/frigate.js)
+## The frigate (src/vehicles/ship/frigateLayout.js, library/models/frigate.json, render/frigate.js)
 
 Now in [The frigate](vehicles/frigate.md#the-frigate).
 

@@ -36,8 +36,9 @@
  */
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
-import { normalizeGuideEdits, guideEditsKey } from './hairGuideEdits.js';
-import { FALLOFFS, normalizeZones, zonesKey } from './hairMask.js';
+import { normalizeGuideEdits, guideEditsKey, scalpEdits } from './hairGuideEdits.js';
+import { FALLOFFS, normalizeZones, zonesKey, hasZoneMask, zoneMaskKey } from './hairMask.js';
+import { browThinOf, browAgeOf } from './ageLook.js';
 
 /* ---------- the regions and their fields ---------- */
 export const HUMAN_REGIONS = ['scalp', 'brows', 'beard', 'body'];
@@ -91,7 +92,13 @@ export function groomBase(kind, ctx = {}, models = {}) {
     const hs = HAIR_STYLES[L.hair] ?? HAIR_STYLES.short;
     const bs = L.hair === 'beard' || L.beard === true || L.beard === 'full' ? BEARD_STYLES.full : BEARD_STYLES[L.beard] ?? BEARD_STYLES.clean;
     R.scalp = { ...F0, ...hs, root: rgbHex(root), tip: rgbHex(mixRGB(tip, [1, 1, 1], 0.06)) };
-    R.brows = { ...F0, ...BROWS, root: rgbHex(mixRGB(root, [0, 0, 0], 0.15)), tip: rgbHex(tip) };
+    // (FEAT-455, WP-AGESKIN: an old man's brows thinner, sim/ageLook.js browThinOf: src/files/rules/ageLook.json brows.thin)
+    // (WP-AGESKIN4: and coarser, untidier: longer hairs and a few long strays, browAgeOf; none under 50 years, the brows as before)
+    const BA = browAgeOf(L.age);
+    R.brows = { ...F0, ...BROWS, dens: +(BROWS.dens * browThinOf(L.age)).toFixed(3), root: rgbHex(mixRGB(root, [0, 0, 0], 0.15)), tip: rgbHex(tip) };
+    if (BA.stray > 0 || BA.len !== 1) Object.assign(R.brows, { len: +(BROWS.len * BA.len).toFixed(4), stray: BA.stray, strayLen: BA.strayLen, strayTurn: BA.strayTurn });
+    // (WP-BROWHAIRS: salt and pepper, a share of the hairs grey: ageLook.json brows.grey; none under 50 years)
+    if (BA.grey > 0 && BA.greyCol) Object.assign(R.brows, { grey: BA.grey, greyCol: BA.greyCol });
     R.beard = { ...F0, ...bs, root: rgbHex(mixRGB(root, [0, 0, 0], 0.08)), tip: rgbHex(mixRGB(tip, GREY, age * 0.3)) };
     R.body = { ...F0, ...BODY_HAIR, root: rgbHex(mixRGB(root, [0, 0, 0], 0.1)), tip: rgbHex(tip) };
     return R;
@@ -176,7 +183,8 @@ export function normalizeGroom(g, kind = 'human') {
     if (Object.keys(f).length) out.flow = f;
   }
   // (FEAT-417: the hair growth zones, a man's or an object's (its own frame); none in an old save: nothing added)
-  const zones = kind === 'human' ? normalizeZones(g.zones, { object: g.object === true }) : null;
+  // (WP-FURBRUSH, the user's 657: a dog's and an animal's zones are its coat's, in its rest frame: sim/coatZones.js)
+  const zones = kind === 'human' ? normalizeZones(g.zones, { object: g.object === true }) : normalizeZones(g.zones, { creature: true });
   if (zones) out.zones = zones;
   return out.regions || out.cells || out.guides || out.flow || out.zones ? out : null;
 }
@@ -194,16 +202,21 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
   // edit; seedKey the style base's alone: the strands' seed, so brushing or editing grows the same guides again and an edit
   // finds its own)
   // (FEAT-417: a painted hairline grows the guides anew: the scalp zone's mask in the seed's key; none painted, the key as before)
-  const guides = g?.guides ?? null, ek = guides ? '|ge' + guideEditsKey(guides) : '', sz = g?.zones?.scalp?.mask ? '|sz' + zonesKey(g.zones.scalp.mask) : '', seedKey = groomKey(kind, ctx, null) + sz;
+  // (WP-BEARDGROOM: the face's edits, tagged with their zone, keyed apart as faceEditKey: the beard's and the brows' cards on the ICT
+  // head are made again for them, the scalp's strands, cards and shells not; a groom without any keyed as before)
+  const guides = g?.guides ?? null, se = guides ? scalpEdits(guides) : null, fe = guides && se?.length !== guides.length ? guides.filter((e) => e.z) : null;
+  const ek = se ? '|ge' + guideEditsKey(se) : '', faceEditKey = fe ? '|fe' + guideEditsKey(fe) : '', sz = hasZoneMask(g?.zones?.scalp) ? '|sz' + zonesKey(zoneMaskKey(g.zones.scalp)) : '', seedKey = groomKey(kind, ctx, null) + sz;
   const zones = g?.zones ?? null;
+  // (WP-HAIRLINE: a man's stored age, which his hairline's temple corners recede by: operator/hairline.js recedeOf; in groomKey already)
+  const age = kind === 'human' && Number.isFinite(ctx?.age) ? ctx.age : null;
   // (WP-HAIRSTRAND2: short hair's guides are drawn by its shells, operator/hairBuild.js guideField: their edits in the shells' key)
   const sk = kind === 'human' && !HAIR_RULES.styles[ctx?.hair] ? ek : '';
   if (doc) {
     const shapeKey = groomKey(kind, ctx, g) + '|live' + doc.ver + '.' + doc.size + sk;
-    return { kind, regions, doc, guides, zones, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
+    return { kind, regions, doc, guides, zones, shapeKey, seedKey, faceEditKey, age, key: sk ? shapeKey : shapeKey + ek };
   }
   const shapeKey = groomKey(kind, ctx, g) + sk;
-  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, zones, shapeKey, seedKey, key: sk ? shapeKey : shapeKey + ek };
+  return { kind, regions, doc: g?.cells ? docOf(g.cells, g.h) : null, guides, zones, shapeKey, seedKey, faceEditKey, age, key: sk ? shapeKey : shapeKey + ek };
 }
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {
@@ -323,6 +336,14 @@ export class GroomDoc {
   }
   redo() {
     return this._swap(this.redos, this.undos);
+  }
+  /** (WP-BARBER) The grid as saved put back (the Groom tab's one history: a step undone or redone): its cells; its own undo dropped. */
+  load(cells = '') {
+    this.cells = cells ? GroomDoc.decode(cells, this.h).cells : new Map();
+    this.undos.length = 0;
+    this.redos.length = 0;
+    this.cur = null;
+    this.ver++;
   }
   maskAt(p) {
     if (!this.mask.size) return 0;

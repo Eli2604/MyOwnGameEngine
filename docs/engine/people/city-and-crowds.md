@@ -65,7 +65,11 @@ while `world.city` is there.
   - The nearest outdoors (within 80 m of the player, or of the camera when nobody walks; height
     difference counted double; at most 32: `LIFE` in `src/world/life/life.js`) are also people of the world
     (`world.enemies` records, `civilian`, drawn by `render/enemies.js` in their clothes' colours, hurt
-    like anyone), who wait at crossings and open doors they pass. Switching near/far keeps s.
+    like anyone), who wait at crossings and open doors they pass. A shut door of the world on the walk (its door
+    mark within `residents.lead` m) is walked through by its handle at the world's pace ([the door
+    walk-through](humans-and-archetypes.md#the-door-walk-through), WP-DOORS2): the walk's s held meanwhile, then on
+    from the walk's nearest point past it; a door he left open shut by the city after `residents.closer` s
+    (src/files/rules/doorWalk.json). A fast clock (over 1.5×) opens it as before. Switching near/far keeps s.
   - The nearest cars (within 70 m, at most 4, clock at real time) are world cars (`sim/cars.js`
     dynamics, `ai/carDriver.js` driving along the lane's points at the lane model's speed); the rest
     move on their lanes.
@@ -240,6 +244,11 @@ the local model), `src/files/rules/traffic.json` (kinds, defaults, the model's n
 Police and crime (`src/world/life/police.js`) and riots (`src/world/life/riot.js`) run in the city's step
 (`src/world/life/life.js` `advanceCity`), on its streets and in its traffic.
 
+Their numbers are in src/files/rules/police.json (police, pursuit and speeders), riot.json and cityAlarm.json
+(the alarm: reach, services, onlookers, shelter). The riot's phases, the alarm's response and calls and the police's
+choices run as graphs (`driver: "graph"`; "code" runs the old state machine): the Groups editor shows them under City,
+watches them and lets a group's copy drive them ([group-behaviour-graph.md](../editor/group-behaviour-graph.md)).
+
 ### People on foot
 
 The non-residents on foot (officers out of their cars, a riot's crowd, riot police, a shopkeeper) are
@@ -307,6 +316,60 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
     a quarter of an hour. Lost: over 350 m off for 90 s, or 15 minutes.
   - Events `pursuit`, `roadblock`, `boxedIn`, `pit`, `pursuitEnd`, `pursuitLost`
     (`test/cityPursuit.test.js`).
+- **Speeders** (WP-GROUPFLOW3; police.json `speeder`): now and then (every ~15 minutes of the clock, its own random
+  numbers) a resident's car on the road drives too fast (1.4× its road's limit, 4 minutes). A patrol car on its beat
+  that sees one within 70 m over 1.2× the limit goes after it (`speederSeen`: a crime `speeding`, event `speeder`):
+  the car chase above; one in three flees, the others pull over 30 m on (`pulledOver`). Stopped, both officers write
+  the ticket at their car (the `report`), the car is not towed, and he drives on to where he was going at his own
+  pace (`test/groupFlow3.test.js`). `opts.speeders: false` turns them off.
+- **You speeding** (FEAT-471, WP-CITYRESCUE, the user's answer 845: the city treats you as anyone; police.json
+  `speeder.player`; `police.js` `stepPlayerSpeeding`, `playerSpeederSeen`; `ai/commanders/pursuit.js`
+  `startPlayerPursuit`): a patrol on its beat with its crew aboard, within 70 m of your car going over 1.2× the limit
+  of the road you are on (within `offRoad` 12 m of it), lights you up: a crime `speeding` with you its suspect, the
+  police graph's same `speeder` link (a copy without it lets you go). You **pull over** (under `stopV` 1 m/s for
+  `stopHold` 3 s, the patrol within `stopNear` 45 m, inside `pullOverIn` 25 s): it stops behind you, an officer walks
+  to your window (the driver's, the left) and writes the ticket (the task `ticket`, police.report 60 s), the other by
+  their car: the **fine** (`fine` €120; the event `fine`, `world.playerFines`). Not stopped in time you **flee**
+  (`playerFlees`): the chase as for any fleeing car, the patrol aiming ahead of you; the **roadblock** (a second free
+  car to a lane point `blockLead` 10 s ahead of you at your speed, if it can be there first; near you it is the
+  world's car, `traffic.js` `handOver`, so you hit it), the **PIT** (close behind you at speed: your car's rear
+  quarter pushed under the world's dynamics, `pursuit.pitKick`), **boxed in** (stopped with it close behind, or at the
+  roadblock); then the ticket and `fineFled` €450. Driving off while they write it (over `driveOff` 4 m/s): after you
+  again once they are back in (the graph's link *drivesOff* from the scene to the chase). On foot more than `walkOff`
+  15 m from where you stopped: the chase on foot and the arrest as for any suspect. Lost as any (350 m for 90 s). Not
+  stopped again within `again` 300 s of a ticket. `opts.playerSpeeding: false` turns it off
+  (`test/speedingPlayer.test.js`).
+- **Onlookers and the ambulance** (WP-GROUPFLOW3; `life.js` `alarm`, cityAlarm.json `onlookers`): at a fire, a
+  blast or someone hurt, half of those out of doors up to 60 m past its reach **gather round it** (FEAT-471,
+  WP-CITYRESCUE, the user's answer 845; `onlooker`, `ringSpot`, `onlookers.ring`): each walks to a spot of a loose
+  ring round it, on his own side of it (turned up to `jitter` 0.35 rad), `gap` 1.4 m from the others' (turned along
+  the ring if taken) — 6–10 m round someone hurt, a crash or a fall (`ring.near`), `pad` 8 m past its reach round a
+  fire or a blast — stands there facing it and watches for one to three minutes (an activity `watching`, each his
+  own time), so they drift off one by one (`test/onlookersGather.test.js`). Someone hurt (an assault's victim, `alarm(city, 'hurt',
+  p)`): nobody runs, the first near calls an **ambulance**: a van (`traffic.js` `dispatch(city, 'ambulance', p)`,
+  kind `ambulance`) out of the hospital with its lights and siren. A blast calls one too.
+- **The ambulance takes the hurt away** (WP-GROUPFLOW6; `src/world/life/ambulance.js`, cityAlarm.json `ambulance`):
+  there, its two paramedics (green, `role: 'paramedic'`) get out, draw the stretcher out of its back and carry it
+  to the hurt, put it down beside him, kneel and give first aid (45–90 s), lift him across onto it, lift it and carry
+  it to its back between them, the load shared, and slide it in onto the van's floor, where he lies on it
+  (`ambulanceThere`, `ambulanceLoaded`; [the stretcher](#rescue-gear-the-stretcher-and-the-hose-feat-467)); it drives to the hospital with its siren on, where he stays four hours
+  (`hospital`) before going home. Nobody named hurt at the danger (a blast, a crash whose driver was not hurt): they
+  take the one down nearest it within `findR` 25 m (a resident hurt, an assault's victim; FEAT-471). Nobody to carry (a
+  soldier, the hurt already up, you not badly hurt): they treat at the spot and drive back.
+- **You badly hurt** (FEAT-471, WP-CITYRESCUE, the user's answer 862; cityAlarm.json `ambulance.player`,
+  `ambulance.js` `hurtPlayer`): your own fall with your health at most `badly` 60 (or not known) holds you where you
+  fell (`city.playerHurt`; `world.playerRescue` for `player/walk.js`: lying, the view from where you lie, your
+  controls off; `playerHurt`). The crew come as for anyone, give first aid, lift you onto the stretcher and carry you
+  to the van's back, put you down there (`setDown`) and treat you on it (`treatAt`, 60–90 s); then you get up
+  (`playerTreated`; `world.playerHealed`: your health at least `heal` 80) and they slide the empty stretcher in and
+  drive back: no hospital. No ambulance within `wait` 600 s: you get up untreated (`test/rescuePlayer.test.js`). The danger's graph is told (`loaded`: its stage *the hurt taken away*). Near the focus they walk
+  and run with the clips; far off they are where they are going at once (the same times).
+- **A car crash and a fall** (WP-GROUPFLOW6; `life.js` `crashDanger`, `fallDanger`; cityAlarm.json `crash`, `fall`):
+  a world car's crash of 6 m/s or more (sim/occupants.js `crash`) is a danger `crash`: nobody runs, onlookers stop and
+  watch, the police and an ambulance are called; hit hard (9 m/s) the city's car there stops for good (towed a quarter of
+  an hour on) and its driver, a resident, lies hurt beside his door. A landing at 7 m/s or more (about a 2.5 m drop,
+  sim/impact.js `bodyLanding`), a fall from a rope, a rider thrown, is a danger `fall`: a resident who fell lies hurt,
+  an ambulance comes.
 - **On the scene**: the officers get out; one questions the caller (who waits outdoors, or at his
   building's door) for 40 s; the other searches the pavements within 30 m (after a robbery or assault,
   once the victim says which way he ran: round there). An officer who sees the suspect outdoors within
@@ -339,11 +402,15 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
   - After 45 s someone at a window calls it in (`callPolice`, crime `riot`): two to four vans of four
     riot police are sent, by its size.
 - **Marching**: along the avenue at 0.7 m/s, chanting (a noise every 4 s), turning back at the end of
-  its run, stopping short of the police. Every ~15 s something: a shop window smashed (the shop's glass
-  voxels by its door knocked out where the world has them, with their sound, `sim/impact.js`;
-  `shopSmashed`), a smashed shop looted (three go in: `shopLooted`, `unit.looted`), a parked car set on
-  fire (burnt black; a 1.2 MW world fire for a quarter of an hour via `sim.addTorch`; `carBurning`; the
-  `fire` event calls the fire brigade), a bin set on fire.
+  its run, stopping short of the police.
+- **The rampage** (WP-GROUPFLOW6: a stage of its own, 20 s into the march; riot.json `rampageAfter`): on along the
+  avenue, every ~15 s a shop window smashed (the shop's glass voxels by its door knocked out where the world has
+  them, with their sound, `sim/impact.js`; `shopSmashed`) or a smashed shop looted (three go in: `shopLooted`,
+  `unit.looted`).
+- **The fire-setting** (45 s into the rampage; `firesAfter`): among the smashing and looting a parked car set on
+  fire (burnt black; a 1.2 MW world fire for a quarter of an hour via `sim.addTorch`; `carBurning`; the `fire` event
+  calls the fire brigade), a bin set on fire. The police line, when it forms, ends either; the crowd at the line
+  smashes and burns as before.
 - **The police line**: the vans stop ~50 m ahead of the crowd; riot police form a shield line across
   the avenue and pavements (`policeLine`), advance at 0.45 m/s to 9 m from the crowd's front and hold.
   Bold rioters come forward and throw stones and bottles (near the player a world stone,
@@ -609,3 +676,92 @@ object says: its entry's `seat` (public/library/objects/props/city/bench: its se
 through src/files/seats.js); they had stood with their backs to the path and their sitters faced the backs. Each sitter
 gets up when his plan's hour there ends (none was found staying in node, near or far; a person of the world sits only
 while his resident does). `test/portCityLife.test.js`.
+
+## Fire hydrants and speed limit signs (FEAT-412)
+
+The city's streets have fire hydrants along their pavements and speed limit signs at their entries (WP-STREETKIT),
+laid from the streets by `src/world/gen/city/streetKit.js` (`buildStreets` calls `layStreetKit`: `S.hydrants`,
+`S.signs`) by the numbers of `src/files/rules/streetKit.json`, and drawn by `src/render/streetKit.js` (from
+`render/cityProps.js`).
+
+- **One limit a road.** A road kind's limit is `src/files/rules/cityRules.json` `roads.<kind>.limit` (km/h: an
+  avenue 50, a street 30), the one source of it: its layout's speed (m/s, `layout.js speedOfLimit`), its streets'
+  `E.limit` and `E.speed` (that limit's), the number its signs show, the pace its drivers keep to and the limit the
+  police measure a speeder against (`world/life/police.js`). A road of an older baked layout with only a speed reads
+  its limit as that speed in km/h rounded to `signs.step` (`limitOf`).
+- **Drivers keep to it.** A driver's own pace (0.92–1.08 of the road's speed, by its id) is at most
+  1 + `drivers.over` of it (`traffic.js addCar`; 0: none over). A speeder (`police.json speeder.vf`) and the
+  emergency services go over it as before.
+- **Hydrants.** One at a corner of every junction (on its first road by angle with room for it past the crossing: a short stub to the city's edge passed over; on the side toward the next road),
+  `hydrants.fromCorner` m past the crossing; then along each road none further apart than `hydrants.spacing`
+  (90 m), the extra ones taking its sides in turn; `hydrants.kerb` m into the pavement; moved along when against a
+  lamp post (`lampStations`, as cityProps stands the lamps); the kerb bays within `hydrants.noParking` m of one on
+  its side kept clear. A fire engine called (`traffic.js dispatch`) drives to the hydrant nearest the fire within
+  `hydrants.reach` m and stops in the lane beside it (`c.hydrant`, its hose `c.hose` m; the dispatch event says
+  which); with none in reach it stops at the road nearest the fire, as before. Its crew couple a hose to it and put
+  the fire out ([the hose](#rescue-gear-the-stretcher-and-the-hose-feat-467)).
+- **Speed limit signs.** At the start of a road's lane on its right (traffic keeps right), `signs.from` m past its
+  junction's crossing, facing the traffic coming: where the limit changes (another road at the junction has another
+  limit), at the city's open ends and on roads longer than `signs.repeatOver` m (`signs.at` 'change'; 'every': at
+  every junction). Its number is its road's limit, stood on its face digit by digit.
+- **The library objects** (made from numbers by `scripts/bakeStreetKit.mjs`, CC0, two levels each):
+  `props/city/fire-hydrant` (a pillar hydrant: flange, barrel, bonnet, pumper and hose nozzles, caps; its nut, bolts
+  and chains small), `props/city/speed-limit-sign` (post, back, white face, red ring; its clamps small) and
+  `props/city/sign-digits` (0–9 side by side, the strokes `bake.digits.glyphs`).
+- **Detail by distance** (`lod`; no Graphics switch): within `lod.near` m the close level with every piece, within
+  `lod.far` the far level without the small pieces, none beyond; a sign's digits within `lod.digits` m. The rungs
+  are given out again when the eye has moved `lod.step` m.
+- **The editor's road tools**: a terrain's road (the terrain tool's Routes in this terrain) has **Speed limit (km/h; 0: the road's
+  own)** with its traffic: its vehicles' limit (`world/transport/routes/flow.js`).
+
+`test/streetKit.test.js`; the limits in [known limitations](../known-limitations.md#street-kit-feat-412).
+
+## Rescue gear: the stretcher and the hose (FEAT-467)
+
+The ambulance's crew carry the hurt on a stretcher and the fire engine's crew lay a hose to the fire (WP-RESCUEGEAR),
+by the numbers of `src/files/rules/rescueGear.json` (read by `src/sim/rescueGear.js`, which also holds the carry's
+geometry), with clips of their own (`operator/rig.js` `RESCUE_CLIPS`) and drawn by `src/render/rescueGear.js`.
+
+- **The stretcher** (`src/world/life/ambulance.js`, `carry`): a pole stretcher, `props/rescue/stretcher` in the
+  library (made from numbers by `scripts/bakeRescueGear.mjs`, CC0, two levels: its straps and legs small). Out of the
+  van's back (`slideOut` s), carried empty to the hurt and put down beside him, along him (`lower` s); first aid;
+  the two kneel on his other side and lift him across onto it (`transfer` s: `stretcherTransfer`, the hurt
+  `liftedOnto`); they step to its ends and lift it together (`lift` s: `stretcherLiftHead`, `stretcherLiftFoot`; he
+  `stretcherRaised`); the head man leads to the van's back with his hands at his sides (`stretcherHead`), the foot
+  man follows with his hands before him (`stretcherFoot`), each half the load, the stretcher between their grips at
+  `handY` m; at the back the head man steps aside and the foot man slides it in onto the floor (`load` s). The hurt
+  lies on it (`onStretcherLow`, `onStretcher`: on his back, raised to its canvas) and rides on it to the hospital.
+  The states: `drive`, `fetch`, `toPatient`, `lower`, `toTreat`, `treat`, `transfer`, `lift`, `carry`, `load`,
+  `toHospital` (`back`: nobody to carry, the empty stretcher back in; `setDown`, `treatAt`: you, treated on it at the
+  van, FEAT-471). The van's frame (FEAT-471): a car of the traffic heads (cos yaw, −sin yaw), a figure and the
+  stretcher (sin yaw, cos yaw); `sim/rescueGear.js` `carFace(car)` is the van's way as a figure's yaw, and `vanSpot`,
+  `vanBack` lie on its axis behind its middle, so the stretcher goes in and out by the back doors, along the van (it
+  had gone in by its side before).
+- **The hose** (`src/world/life/fireCrew.js`, `hose`, `water`, `fireCrew`): at the fire the engine's four get
+  out (`fireCrewThere`) and take the gear off it (`out` s); the hoseman couples the hose to the side outlet of the
+  hydrant the engine stopped by (or, with none in reach, to the engine's pump: its tank) crouching (`coupleHose`,
+  `couple` s; `hoseCoupled`), the next opens the hydrant; the hoseman walks it to `standOff` m short of the fire
+  (`hoseAdvance`), laid on the ground behind him, his backup behind him; it fills (`charge` s) and the water plays
+  (`waterOn`; `hoseNozzle`, `hoseBackup`): `sim.douse` at the fire every `water.every` s (`water.flow` l/s), its
+  torches out after `water.knockDown` s and the danger over (`fireOut`). From a hydrant it plays `water.hydrant` s,
+  from the tank `water.tank` / `water.flow` s, a shorter time (too short: `tankEmpty`, the fire burns on). They
+  roll it up (`makeUp` s) and drive back. The states: `drive`, `out`, `couple`, `lay`, `charge`, `spray`,
+  `makeUp`, `back`, `home`.
+  The engine's frame (FEAT-471, WP-FIRECREW): as the van's, `carFace(car)` turns a figure's frame to the engine's real
+  heading (+x its left, +z ahead; its yaw is not a figure's): `sim/rescueGear.js` `engineSpot(car, v)`, `crewSpot(car, k)`.
+  The crew get out and back in at `fireCrew.getOut` (two at its sides by the cab doors, two behind its back), the
+  pump outlet the hose starts from with no hydrant is at its back (`hose.engine`), the hoseman and the pump man stand
+  behind it (`hose.places.pump`, `pumpMan`), the rest on its kerb side (`standBy`). The places are worked out from
+  its pose at the kerb (`traffic.js` `carPose` on arrival: it pulls over after its last pose). Before, its yaw was
+  read as a figure's and the crew stepped out ahead of and behind it, the outlet on its side.
+- **Detail by distance** (the user's rule; `lod`, no Graphics switch): near the focus (`crowd.js` `CROWD.nearR`)
+  the crews walk with their clips and the charged hose is a line of the line simulation (`sim/lines.js` `makeLine`,
+  pinned at the outlet and in the hoseman's hands; drawn by `render/ropes.js`); further they are where they are going
+  at once (the same stages and times) and the hose is its plain path on the ground. By the eye: the stretcher's close
+  level within `lod.near` m, its far level within `lod.far`; a plain hose within `lod.hoseFar`; the water's drops
+  (`render/spray.js`) within `lod.water`. The fire is put out the same at any distance.
+- **The Rig**: the clips under *Rescue* in the animations, and *Stretcher carry (head end + foot end)* among the
+  casualty acts (the two men walking, `rig/objects.js` `CASUALTY_ACTS.stretcherHead`).
+
+`test/rescueGear.test.js`; the limits in [known limitations](../known-limitations.md#people) (the ambulance's
+stretcher) and [street kit](../known-limitations.md#street-kit-feat-412) (the hose).

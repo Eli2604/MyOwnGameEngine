@@ -100,7 +100,7 @@ export function createSimulation(scene, prebuilt = null) {
   // the deploy point, where you are put down walking (sim/sceneStarts.js, FEAT-380)
   if (deploySpawn(scene)) sim.markers.push(deployMarker(sim, scene.deploy));
   // candles (and the like) that get a fine world of their own close up
-  // a wall torch (a flame on a drawn torch, models/catacombs.js and others) gets its head in detail close up
+  // a wall torch (a flame on a drawn torch, library/models/catacombs.json and others) gets its head in detail close up
   for (const ht of world.heaters) if (ht.label === 'torch' && ht.light && !ht.kind && !ht.detail) ht.detail = { type: 'torch' };
   if (world.heaters.some((ht) => ht.detail)) sim.patches = new DetailPatches(sim);
   for (const ht of world.heaters) {

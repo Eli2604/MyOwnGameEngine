@@ -14,13 +14,15 @@
    "skill": "veteran",
    "rank": "CPT",
    "kit": {
+    "base": "soldier",
     "primary": "pistol",
     "sidearm": "none",
     "pack": "none",
     "helmet": false,
     "armour": "soft",
     "radio": "handheld",
-    "frag": 0
+    "frag": 0,
+    "v": 1
    },
    "skills": [
     "firearms",

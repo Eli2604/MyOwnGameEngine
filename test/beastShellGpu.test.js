@@ -188,7 +188,8 @@ test('the GLSL as before, its numbers and the port\'s from the rules (fur.json h
   assert.ok(f.includes('else if (vHair.z > 0.25) cp *= vec3(1.0, 0.4, 1.0);'));
   assert.ok(f.includes('float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));'));
   assert.ok(f.includes('if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;'));
-  assert.ok(f.includes('c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);'));
+  // (WP-FURCLOSE2: the close rung's own shade and root occlusion, render/furClose.js fcV, fcAo)
+  assert.ok(f.includes('c *= mix(0.86 + 0.24 * fcV(fh(q + 3.7)), 0.98, fine) * fcAo;'));
   assert.ok(f.includes('c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);'));
   assert.ok(f.includes('vec2(dFdx(h), dFdy(h)) * 60.0'));
   // the port reads the same rules

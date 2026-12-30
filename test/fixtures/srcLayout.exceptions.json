@@ -39,7 +39,6 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/blast.js -> src/models/vehicleZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/bodies.js -> src/models/animal.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cars.js -> src/models/car.js",
-    "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cenote.js -> src/models/cenote.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cetaceans.js -> src/models/seaLife.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/climbGym.js -> src/models/climbGym.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/climbGym.js -> src/render/quality.js",

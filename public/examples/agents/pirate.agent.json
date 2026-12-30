@@ -7,9 +7,9 @@
   {
    "name": "Pirate",
    "kind": "human",
-   "notes": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a cocked hat, a sabre and a pistol.",
+   "notes": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a cocked hat, a sabre and his flintlock pistol in a leather holster on his belt (WP-REBASE: his own, not the soldier's 9 mm or thigh holster).",
    "nodeClips": null,
-   "archetype": "soldier",
+   "archetype": "pirate",
    "role": "rifleman",
    "skill": "regular",
    "rank": "",
@@ -28,6 +28,8 @@
     "knife": false,
     "torch": false,
     "gear": {
+     "pistol": "flintlock",
+     "holster": "belt",
      "head": "hat",
      "face": "none",
      "acc": [

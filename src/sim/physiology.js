@@ -19,6 +19,8 @@
  * `m.speedFactor` and `m.crawling` (a leg under 0.4: he limps; both: he crawls), and health falls
  * with the blood (`sim.ai.damage`).
  */
+import { coversWound } from './bandages.js';
+
 export const BLOOD_L = 5;
 const HP_PER_L = 20;
 const FLESH = { penetrating: 0.12, stab: 0.1, cut: 0.15, blunt: 0.01 };
@@ -118,6 +120,13 @@ export function stepPhysiology(sim, dt) {
     const moving = m.moving || (m.speed ?? 0) > 0.5;
     for (const r of m.woundList) {
       const p = init(r);
+      // (FEAT-435: a bandage he wears from the editor (his looks' bandages, sim/bandages.js) over a wound bandages it; looked at
+      // again when his bandages change)
+      const bl = m.looks?.bandages ?? null;
+      if (!p.bandaged && p.bandageSeen !== bl) {
+        p.bandageSeen = bl;
+        if (bl && coversWound(bl, r)) p.bandaged = true;
+      }
       p.clot *= Math.exp(-(dt / CLOT_T) * (moving ? 0.5 : 1) * 1.1);
       p.clot = Math.max(p.clot, p.bandaged ? 0 : 0.0);
       rate += bleedRate(r);

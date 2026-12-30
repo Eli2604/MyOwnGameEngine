@@ -62,6 +62,8 @@ import { submergedRange, WATER_VIS, BUBBLE_RANGE, UNDER } from './dive.js';
 import { reflectedSight, REFLECT_K, REFLECT_RANGE } from './reflect.js';
 import { simRandom } from '../sim/rng.js';
 import { patchOf, patchShow } from '../sim/bubblePatches.js';
+import { agentSight, sightSenses } from '../sim/eyeSight.js';
+import { cropSight } from '../sim/crops.js';
 
 const { hypot, min, max, log10, sqrt, acos } = Math;
 const DEG = Math.PI / 180;
@@ -132,19 +134,24 @@ export function senses(a = {}, kind = KIND_OF(a)) {
   const num = (v, d) => (Number.isFinite(v) ? v : d);
   // (blinded by a flash or by dust, deafened by a bang: sim/senses.js e.dulled; blinded he still makes out what is at arm's length)
   const D = a.dulled;
-  const sight = num(a.sightRange, base.sightRange) * sk.sight;
+  // (FEAT-460, WP-SIGHT: his own eyes, 1 sharp .. 0 blind: his looks' sight or his age's, sim/eyeSight.js: a short-sighted man
+  // sees less far and less detail, notices slower; blind, nothing (range 0) and he leans on his ears)
+  const E = sightSenses(agentSight(a));
+  const sight = num(a.sightRange, base.sightRange) * sk.sight * E.range;
   return {
     kind,
     sightRange: D && D.sightK < 1 ? Math.min(sight, D.blindNow > 0.5 ? DULLED_SIGHT : Math.max(sight * D.sightK, DULLED_SIGHT)) : sight,
     fov: num(a.fov, base.fov),
     peripheral: num(a.peripheral, base.peripheral),
-    react: num(a.react, base.react) * sk.react,
+    react: num(a.react, base.react) * sk.react * E.react,
     nightSight: num(a.nightSight, nightSightOf(a) ?? base.nightSight),
-    hearing: num(a.hearing, base.hearing) * sk.hearing * (D?.hearK ?? 1),
+    hearing: num(a.hearing, base.hearing) * sk.hearing * (D?.hearK ?? 1) * E.hearing,
     hearingPad: num(a.hearingPad, base.hearingPad) * (D?.hearK ?? 1),
     heat: !!a.thermal || !!a.heatSight,
     investigate: num(a.investigateRange, base.investigate),
     restRange: base.restRange,
+    acuity: E.acuity,
+    blind: E.blind,
   };
 }
 
@@ -504,6 +511,8 @@ export function perceive(obs, target, dt, ctx = {}) {
       visible = r.clear;
       trans = r.trans ?? 1;
     } else visible = !!r;
+    // (a crop field between: the standing corn hides what is in it, the more of it the line goes through; sim/crops.js)
+    if (visible && ctx.world?.crops) trans *= cropSight(ctx.world, eye, at);
   }
   // not in plain sight: one bounce off a mirror, polished metal, dark glass, still water (ai/reflect.js);
   // the mirror must be in his field of view, the image is less of him and further off, and it works both ways
@@ -534,7 +543,7 @@ export function perceive(obs, target, dt, ctx = {}) {
     // (tear gas in his eyes: slower to make anything out, sim/gas.js)
     // (seen in a small mirror: less of it, less sharp: ai/peek.js MIRROR_SIGHT)
     if (obs.peek?.mirror) exposure *= MIRROR_SIGHT_K;
-    const rate = noticeRate({ q: dEff / max(1e-6, range), view: via ? 1 : view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
+    const rate = noticeRate({ q: dEff / max(1e-6, range), view: via ? 1 : view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: (target.size ?? 1) * (prof.acuity ?? 1), camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
     s.a = min(1, s.a + rate * dt * (recent ? 6 : 1));
   }
   const seen = s.a >= 1;
@@ -609,9 +618,13 @@ export function noticePatch(obs, P, dt, ctx = {}) {
 export const THRESHOLD = 25, ALPHA = 0.02;
 /** Each wall between takes this off (dB), up to WALL_MAX. */
 export const WALL_DB = 12, WALL_MAX = 40;
-/** Loudness at 1 m (dB) of the sounds the simulation makes. */
+/**
+ * Loudness at 1 m (dB) of the sounds the simulation makes. The guns by the round's name (sim/wounds.js shoot): the 5.56 mm
+ * carbine's short barrel a little louder than the rifle's; the compact 9 mm secondary's (WP-SIDEARM: 'secondary', its
+ * pistol-calibre round from a longer barrel) quieter, the pistol's quieter still; the flintlock's black powder between.
+ */
 export const LOUDNESS = {
-  rifle: 157, carbine: 152, mg: 159, shotgun: 156, pistol: 150, suppressed: 125,
+  rifle: 157, carbine: 158, secondary: 152, flintlock: 154, mg: 159, shotgun: 156, pistol: 150, suppressed: 125,
   explosion: 180, grenade: 175, flashbang: 172, rocket: 165, bow: 55,
   footstepCrawl: 30, footstepSneak: 38, footstepWalk: 45, footstepRun: 57, footstepSprint: 61,
   voice: 60, shout: 85, radio: 58, door: 75, glass: 90, impact: 80,

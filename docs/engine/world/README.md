@@ -14,11 +14,12 @@ its limits; the history is in [PLAN3](../../plans/PLAN3.md) and git.
 | [port-city.md](port-city.md) | The Port city world: the harbour and its container terminal, the highway, the city (layout, buildings, insides), the climbing gym, the railway to Eastgate |
 | [modular-kit.md](modular-kit.md) | The modular kit (stone wall, corner, trim, window, floor sharing one tiling look, snapped to a grid) and vertex paint: each placed copy's moss, dirt, damp and soot painted with the brush or set by rules (FEAT-367) |
 | [region.md](region.md) | The region scene: three cities with their airports, stations and harbours along a coast, linked by flights, trains, buses, roads and a ferry; the travellers in and out of the airports |
+| [islands-from-place.md](islands-from-place.md) | An island group from its place on Earth in one go (FEAT-474): `scripts/islandsFromPlace.mjs` with the Falklands, Fiji, the Isles of Scilly or any latitude and longitude; open heights and OpenStreetMap, procedural terrain detail and cover by climate, houses from footprints, streets, piers, boats and ferry routes, as a region scene, shot step by step for a movie |
 
 ## Known limits
 
 Each page ends with its own **Limits**: [places](places-and-zones.md#limits), [terrain and vegetation](terrain-and-vegetation.md#limits),
-[the Fantasy world](fantasy-world.md#limits), [the Port city](port-city.md#limits). The ones to act on are also items in
+[the Fantasy world](fantasy-world.md#limits), [the Port city](port-city.md#limits), [an island group from its place](../known-limitations.md#an-island-group-from-its-place-feat-474). The ones to act on are also items in
 [the plan](../../plans/PLAN.md#area-world).
 
 Related: the weather, sky and water of these worlds in [weather-sky-water.md](../weather-sky-water.md); how they are

@@ -21,7 +21,7 @@ const fakeSim = (player = null) => ({
 function town(o = {}) {
   const sim = fakeSim(o.player ?? null);
   // (the cars' world dynamics near the player off, but in the cost test: the riot's logic is what is tested)
-  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, physics: false, ...o.city });
+  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, physics: false, speeders: false, ...o.city });
   let d = 120;
   while (weekday(city, d) !== 6) d++;
   setCityTime(city, o.hour ?? 15, d);
@@ -223,22 +223,39 @@ test('riot gear for you: a shield and a helmet from a riot van; the rioters thro
   const L = riot.line;
   const me = sim.ai.player;
   me.riotGear = { shield: true, helmet: true };
-  const front = riot.crowd.find((a) => a.state !== 'arrested');
+  const front0 = riot.crowd.find((a) => a.state !== 'arrested');
   sim.world.playerHits = [];
   let got = 0;
-  for (let k = 0; k < 3000 && got < 3; k++) {
-    const f = riot.crowd.filter((a) => !a.gone && a.bold > 0.45).sort((a, b) => Math.hypot(a.p[0] - me.p[0], a.p[2] - me.p[2]) - Math.hypot(b.p[0] - me.p[0], b.p[2] - me.p[2]))[0] ?? front;
-    // (you stand 12 m before the nearest of them, facing him)
+  // (each hit judged where you stood and faced when it landed: player/walk.js takes them frame by frame; the stones come
+  // from whichever of the crowd threw, not only the one nearest you: those from within 60° of where you face are the
+  // shield's, the others not. WP-STREETKIT: facing only the nearest, the old test held by the crowd's layout of the day)
+  const landed = [];
+  let front = 0;
+  for (let k = 0; k < 3000 && (got < 3 || front < 1); k++) {
+    const bold = riot.crowd.filter((a) => !a.gone && a.bold > 0.45);
+    const f = bold.sort((a, b) => Math.hypot(a.p[0] - me.p[0], a.p[2] - me.p[2]) - Math.hypot(b.p[0] - me.p[0], b.p[2] - me.p[2]))[0] ?? front0;
+    // (you stand 12 m before the nearest of them, facing the bold of the crowd within 30 m of him)
     const dx = me.p[0] - f.p[0], dz = me.p[2] - f.p[2], d = Math.hypot(dx, dz) || 1;
     me.p = [f.p[0] + (dx / d) * 12, 0, f.p[2] + (dz / d) * 12];
-    me.dir = [-dx / d, 0, -dz / d];
+    const near = bold.filter((a) => Math.hypot(a.p[0] - f.p[0], a.p[2] - f.p[2]) < 30);
+    const cx = near.reduce((s, a) => s + a.p[0], 0) / (near.length || 1) - me.p[0], cz = near.reduce((s, a) => s + a.p[2], 0) / (near.length || 1) - me.p[2];
+    const cd = Math.hypot(cx, cz) || 1;
+    me.dir = near.length ? [cx / cd, 0, cz / cd] : [-dx / d, 0, -dz / d];
     step(sim);
+    for (const h of sim.world.playerHits.slice(got)) {
+      const ax = h.from[0] - me.p[0], az = h.from[2] - me.p[2];
+      const ahead = (ax * me.dir[0] + az * me.dir[2]) / (Math.hypot(ax, az) || 1) > 0.5;
+      landed.push({ h, G: riotGearHit(me.riotGear, h, { p: me.p.slice(), dir: me.dir.slice() }), ahead });
+      if (ahead && h.zone !== 'legs') front++;
+    }
     got = sim.world.playerHits.length;
   }
   assert.ok(L && riot.atPlayer > 0 && got > 0, `stones at you (${riot.atPlayer} thrown, ${got} landed)`);
-  for (const h of sim.world.playerHits) {
-    const G = riotGearHit(me.riotGear, h, me);
-    if (h.zone !== 'legs') assert.equal(G.on, 'shield', 'from the front: on the shield');
+  assert.ok(front > 0, 'some from the front');
+  for (const { h, G, ahead } of landed) {
+    if (h.zone === 'legs') assert.notEqual(G.on, 'shield', 'the legs under it');
+    else if (ahead) assert.equal(G.on, 'shield', 'from the front: on the shield');
+    else assert.notEqual(G.on, 'shield', 'from the side: past it');
   }
   // from behind: the helmet takes a stone to the head, the shield nothing
   const behind = { zone: 'head', weapon: 'stone', from: [me.p[0] - me.dir[0] * 10, 1.8, me.p[2] - me.dir[2] * 10] };

@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { REST, BONES } from '../src/operator/rig.js';
 import { handReach, palmPoint, HAND_REACH_RULES } from '../src/operator/handReach.js';
-import { setGroundIKSetting } from '../src/operator/groundIK.js';
 import { jointReport } from '../src/operator/jointLimits.js';
 import { touchHand, touchBar, touchDoor, touchRail, liveTouch, letGo } from '../src/sim/handContacts.js';
 import { World } from '../src/sim/world.js';
@@ -73,7 +72,6 @@ test('the contact hook: held while it is set again, let go by itself, none for t
 });
 
 test('leaning at the bar: his left palm on the counter\'s top within 1 cm, palm down, the elbow, wrist and shoulder in range', () => {
-  setGroundIKSetting('on');
   for (const yaw of [0, 1.1]) {
     const f = person(5, 0.3, 5, yaw);
     const e = { p: [5, 0.3, 5], yaw };
@@ -126,7 +124,6 @@ test('a counter found ahead of him in a voxel world: its near edge, at its heigh
 });
 
 test('eased on and off: no jump in the hand, the clip\'s own pose where it is off', () => {
-  setGroundIKSetting('on');
   const f = person();
   const e = { p: [5, 0, 5], yaw: 0 };
   const clipH = f.bones.handL.getWorldPosition(new THREE.Vector3());
@@ -169,7 +166,6 @@ test('eased on and off: no jump in the hand, the clip\'s own pose where it is of
 });
 
 test('the first frames of the blend: the hand moves off the clip\'s smoothly (no step at the start)', () => {
-  setGroundIKSetting('on');
   const f = person();
   const e = { p: [5, 0, 5], yaw: 0 };
   const clipH = f.bones.handL.getWorldPosition(new THREE.Vector3());
@@ -181,7 +177,6 @@ test('the first frames of the blend: the hand moves off the clip\'s smoothly (no
 });
 
 test('pushing a door open: his right palm on its face at the handle, the normal towards him, in range', () => {
-  setGroundIKSetting('on');
   // (a door across x at z = 6 (its voxels 5 cm, 0.9 m wide, 2 m high), he before it at z = 5.6, facing it, as he stops at it)
   const h = 0.05, nx = 200, ny = 60;
   const voxels = [];
@@ -203,7 +198,6 @@ test('pushing a door open: his right palm on its face at the handle, the normal 
 });
 
 test('far off (not the nearest level of detail, a far rung of the people\'s ladder) or a skipped clip: the clip as it is', () => {
-  setGroundIKSetting('on');
   const f = person();
   const e = { p: [5, 0, 5], yaw: 0 };
   touchBar(null, e, 1.06);
@@ -222,11 +216,9 @@ test('far off (not the nearest level of detail, a far rung of the people\'s ladd
   run(f, 10);
   assert.ok(f.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) < 1e-9, 'a far rung: none');
   f.rung = null;
-  setGroundIKSetting('on');
 });
 
 test('leaning on a ship\'s railing: his left hand closed round its top, in range', () => {
-  setGroundIKSetting('on');
   // (a railing 1.0 m high, 0.45 m before him)
   const e = { p: [0, 0, 0], yaw: 0 };
   const c = touchRail({ time: 2 }, e, [0.15, 1.0, 0.45]);

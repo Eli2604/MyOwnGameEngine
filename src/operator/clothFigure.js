@@ -9,6 +9,7 @@ import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { workers } from '../ui/workers.js';
+import { defineBuilder, cacheSlot, workerCached, keepCached, loadStat } from './figureCache.js';
 import { rigLayout, REST } from './rig.js';
 import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
@@ -16,6 +17,9 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { tuned } from '../rig/rigTuning.js';
 import { loadScans } from '../render/pbrScans.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
+import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
+import { clothKindsFrame, clothKindsClear } from './clothPile.js';
+import { fastenFrame, fastenClear } from './clothFasten.js';
 import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
@@ -112,13 +116,20 @@ export function paintedOn(fig, on) {
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
-export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0, fits: 0, fitMs: 0 };
+export const CLOTH_STATS = { drapes: 0, drapeMs: 0, inWorker: 0, workerMs: 0, fits: 0, fitMs: 0, kept: 0 };
 /** The drape worker (sim/clothDrape.worker.js), where there are workers; off: on this thread (the tests set it). */
 export const DRAPE_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('../sim/clothDrape.worker.js', import.meta.url), { type: 'module' }) };
 // (one of the page's workers, ui/workers.js; two at most, each keeps the body's field it sampled; not the scene's: a drape is kept by design)
 workers.kind('drape', { make: () => DRAPE_WORKER.make(), on: () => DRAPE_WORKER.on, max: 2, perWorker: 1, scene: false });
 /** (the drapes being made in a worker: key → the callbacks waiting for it) */
 const PENDING = new Map();
+/**
+ * (WP-SCULPTCACHE2, FEAT-453) The drapes kept in this browser between opens (operator/figureCache.js, builder 'drape': the
+ * drape worker's modules, sim/clothDrape.js and all it imports, the patterns' too): keyed by the worker's whole job (the
+ * clothes, his build's layers, the kit), looked up before it is sent. Only here, at the cache's door: what drapes them is
+ * untouched.
+ */
+defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js'] });
 /**
  * The drapes of these clothes on this build: taken from the cache, or made. With ready (a function), where
  * there are workers, made in one and null returned: ready() is called when they are in (or made here, if the
@@ -143,16 +154,40 @@ function drapesFor(cloth, L, kit, ready = null) {
       PENDING.delete(key);
       for (const f of waiting) f();
     };
-    const id = workers.send('drape', { cloth, L, kit: !!kit }, [], {
-      done: (r) => {
-        CLOTH_STATS.inWorker++;
-        CLOTH_STATS.workerMs += r.ms ?? 0;
-        keep(key, r.D);
-        call();
-      },
-      // (the worker failed or could not take it: made here, a moment later; cancelled (the page hidden): asked again)
-      fail: (err) => (err?.cancelled ? call() : setTimeout(() => (drapesFor(cloth, L, kit), call()), 0)),
-    });
+    const msg = { cloth, L, kit: !!kit };
+    let slot = null;
+    const send = () =>
+      workers.send('drape', msg, [], {
+        done: (r) => {
+          CLOTH_STATS.inWorker++;
+          CLOTH_STATS.workerMs += r.ms ?? 0;
+          // (kept for the next open: WP-SCULPTCACHE2; a copy taken now)
+          if (slot) keepCached(slot.key, slot.inH, r.D);
+          keep(key, r.D);
+          call();
+        },
+        // (the worker failed or could not take it: made here, a moment later; cancelled (the page hidden): asked again)
+        fail: (err) => (err?.cancelled ? call() : setTimeout(() => (drapesFor(cloth, L, kit), call()), 0)),
+      });
+    // (WP-SCULPTCACHE2: as an earlier open's worker draped them for the same job, read first; the worker only if not)
+    if (DRAPE_WORKER.on && cacheSlot('drape', 'x') !== null) {
+      PENDING.set(key, waiting);
+      const t0 = performance.now();
+      workerCached('drape', msg)
+        .catch(() => null)
+        .then((S) => {
+          if (S?.value) {
+            CLOTH_STATS.kept++;
+            keep(key, S.value);
+            loadStat('drapeKept', performance.now() - t0);
+            return call();
+          }
+          slot = S;
+          if (!send()) setTimeout(() => (drapesFor(cloth, L, kit), call()), 0);
+        });
+      return null;
+    }
+    const id = send();
     if (id) {
       PENDING.set(key, waiting);
       return null;
@@ -178,6 +213,17 @@ function keep(key, D) {
 function disposeDrapes(v) {
   for (const g of v.geo.values()) g.dispose();
   for (const F of v.fit.values()) for (const g of F.geo.values()) g.dispose();
+}
+/**
+ * A design's drapes on the average body, as a person's are made (the cache's, or the worker's: WP-SHELLCLOTH, a person
+ * whose body is a picture's shell, render/shellCloth.js fits them to it). → { gs (its garments in layer order), D (their
+ * drapes, the same order) }; with ready and a worker, null while they are draped (ready() called when they are in).
+ */
+export function drapesOf(cloth, ready = null) {
+  const C = normalizeCloth(cloth);
+  if (!C) return { gs: [], D: [] };
+  const V = drapesFor(C, null, false, ready);
+  return V ? { gs: layered(C), D: V.D } : null;
 }
 /** Forget the drapes (a test, a scene change). */
 export function clearDrapes() {
@@ -504,6 +550,10 @@ export const FABRICS = {
 };
 // (the sheer cloths' own: src/files/rules/garments.json sheer.cloths)
 for (const [k, c] of Object.entries(GARMENTS.sheer.cloths)) FABRICS[k] = c.fabric;
+// (the hair-like cloths' own, FEAT-408 WP-CLOTHMAT: src/files/rules/clothKinds.json hairy.cloths)
+for (const [k, c] of Object.entries(CLOTH_KINDS.hairy.cloths)) FABRICS[k] = c.fabric;
+/** A cloth's pile in the fragment (fabW's uFur, uFur2): faux fur's (garments.json fur) or a hair-like cloth's (clothKinds.json); null: none. */
+export const pileLook = (mat) => (mat === 'fauxFur' ? GARMENTS.fur : CLOTH_KINDS.hairy.cloths[mat]?.pile ?? null);
 const KNITTED = new Set(['tshirt', 'scarf', 'hood', 'gloves']);
 /** A garment's fabric (FABRICS) by its cloth and its template. */
 export const fabricKeyOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? 'woolKnit' : FABRICS[g.mat] ? g.mat : 'cotton');
@@ -542,7 +592,7 @@ export const FABRIC_SCAN_STATS = { garments: 0 };
 const FABRIC_GLSL = `
 uniform vec4 uFab;uniform vec4 uFab2;varying float vSeam;vec2 fabG,fabD1,fabD2;float fabR;vec4 fabS;
 uniform sampler2D uScA,uScN;uniform vec4 uScan;uniform vec3 uScM;uniform float uScF;uniform vec4 uWr;varying vec3 vStr;
-float fabGl;uniform vec3 uGltSun;uniform vec4 uGlt;uniform vec4 uFur;uniform vec2 uFur2;
+float fabGl;uniform vec3 uGltSun;uniform vec4 uGlt;uniform vec4 uGlt2;uniform vec2 uGlt3;uniform vec4 uFur;uniform vec2 uFur2;
 float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  int k=int(uFab.x+.5);float p=uFab.y,A=uFab.z,S=uFab.w;
  const float TP=6.2831853;
@@ -647,8 +697,13 @@ export function clothMaterial(g) {
   const GLT = GARMENTS.glitter;
   // (FEAT-408: the faux fur's pile: hair length m, clump size m, the rim's strength, the extra dark of wet fur, the
   // strands' light and dark, the lean's slope; garments.json fur. uFur.x and uFur.w are 0 on every other cloth: its wet the cloths' own .45 and no more, WP-MAINFIX)
-  const FUR = GARMENTS.fur;
-  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(g.mat === 'fauxFur' ? FUR.hair : 0, FUR.clump, FUR.rim, g.mat === 'fauxFur' ? FUR.wet : 0) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  // (WP-CLOTHMAT: the hair-like cloths' pile the same, their own numbers: clothKinds.json hairy.cloths' pile; pileLook)
+  const PL = pileLook(g.mat), FUR = PL ?? GARMENTS.fur;
+  // (WP-CLOTHMAT: uGlt2, the glitter by tier and distance: x the share of the sequins that glint, y the dust's gain, z its
+  // flecks' size × the sequins', w the share of them that glint (uGlt3: their tilt and sharpness); set each frame by operator/clothPile.js clothKindsFrame.
+  // Where nothing sets it (a worn library garment, the node tests): every sequin, no dust, the look before)
+  const GD = CLOTH_KINDS.glitter;
+  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGlt2: { value: new THREE.Vector4(1, 0, GD.dustSize, GD.dustShare) }, uGlt3: { value: new THREE.Vector2(GLT.tilt * GD.dustTilt, GLT.sharp * GD.dustSharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(PL ? FUR.hair : 0, FUR.clump, FUR.rim, PL ? FUR.wet : 0) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
@@ -756,12 +811,19 @@ ${FABRIC_GLSL}`)
  // under ~2 pixels, so far off it is only the cloth's sheen, never a firefly
  fabGl=0.;
  if(uGlt.x>0.){float af=1.-smoothstep(.35,.8,fabFw/uGlt.y);
+  vec3 t1=normalize(cross(normal,abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));vec3 t2=cross(normal,t1);
+  vec3 H=normalize(uGltSun+normalize(vViewPosition));
   if(af>.001){vec2 cell=floor(vCl.xy/uGlt.y);float h1=clH(cell),h2=clH(cell+19.7),h3=clH(cell+53.1);
-   vec3 t1=normalize(cross(normal,abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));vec3 t2=cross(normal,t1);
    float ta=6.2831853*h2;vec3 nf=normalize(normal+(t1*cos(ta)+t2*sin(ta))*uGlt.z*(.5+.5*h3));
-   vec3 H=normalize(uGltSun+normalize(vViewPosition));
    float gl=pow(max(dot(nf,H),0.),uGlt.w)*(.35+.65*h1);
-   fabGl=af*gl;}}
+   // (WP-CLOTHMAT: the tier's and the distance's share of the sequins that glint, uGlt2.x: the rest the satin's sheen)
+   fabGl=af*gl*step(clH(cell+87.3),uGlt2.x);}
+  // the glitter dust (WP-CLOTHMAT): finer flecks between the sequins, tilted further, sharper, a share of them, close up on
+  // the higher tiers (uGlt2.y; clothKinds.json glitter, tiers dust); faded under ~2 pixels as the sequins
+  float fd=uGlt.y*uGlt2.z;float ad=(1.-smoothstep(.35,.8,fabFw/fd))*uGlt2.y;
+  if(ad>.001){vec2 c2=floor(vCl.xy/fd+7.3);float d1=clH(c2+3.1),d2=clH(c2+41.9);
+   float da=6.2831853*d2;vec3 nd=normalize(normal+(t1*cos(da)+t2*sin(da))*uGlt3.x*d1);
+   fabGl+=ad*pow(max(dot(nd,H),0.),uGlt3.y)*step(d1,uGlt2.w);}}
  // (the relief under a pixel widens the highlight rather than flickering in streaks: Kaplanyan's specular AA,
  // garments.json specAA)
  {vec3 ndx=dFdx(normal),ndy=dFdy(normal);float kv=min(uSAA.x*(dot(ndx,ndx)+dot(ndy,ndy)),uSAA.y);
@@ -783,7 +845,7 @@ ${FABRIC_GLSL}`)
       W.set(e[0] * X + e[4] * Y + e[8] * Z, e[1] * X + e[5] * Y + e[9] * Z, e[2] * X + e[6] * Y + e[10] * Z).normalize();
     };
   }
-  mat.customProgramCacheKey = () => 'cloth-v8';
+  mat.customProgramCacheKey = () => 'cloth-v9';
   // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
   mat.clone = () => clothMaterial(g);
   return mat;
@@ -897,7 +959,8 @@ export class ClothRig {
     const C = normalizeCloth(cloth);
     const L = B?.layers ?? this.fig.flesh?.B?.layers ?? null;
     const armour = !!this.fig.armour && !!this.fig.lod?.find(([m, k]) => k === 'carrier' && m.visible);
-    const key = C ? clothKey(C) + '|' + (L ? layersKey(L) : 'avg') + (armour ? '|kit' : '') + '|' + JSON.stringify(C.g.map((g) => [g.col, g.col2, g.print])) : '';
+    // (a fastening's kind is not in the drape's key, the pattern being the same for a zip and buttons: FEAT-409)
+    const key = C ? clothKey(C) + '|' + (L ? layersKey(L) : 'avg') + (armour ? '|kit' : '') + '|' + JSON.stringify(C.g.map((g) => [g.col, g.col2, g.print, ...(g.fasten ? [g.fasten] : [])])) : '';
     if (key === this.key) return this;
     this.clear();
     this.key = key;
@@ -1128,6 +1191,8 @@ export class ClothRig {
   }
   clear() {
     this.grabbed = null;
+    clothKindsClear(this);
+    fastenClear(this);
     for (const it of this.items) {
       it.mesh.parent?.remove(it.mesh);
       it.liveMesh?.parent?.remove(it.liveMesh);
@@ -1169,14 +1234,17 @@ export class ClothRig {
     // (his meshes put back by someone else while he is bare (the sculpt mode closing, a bake): taken again)
     if (bare && fig.detail && !fig.fleshLive) {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
-      if (legs && legs.geometry !== fig.A.person[1]) this.retake();
+      // (his flesh bake of it is his too: an aged or built body draws each mesh as its bake, userData.fleshOf its base;
+      // FEAT-468 WP-AGEBIND: compared raw, every aged bare figure took his meshes again every frame)
+      if (legs && (legs.geometry?.userData?.fleshOf ?? legs.geometry) !== fig.A.person[1]) this.retake();
       else this.fit();
     } else if (bare && fig.detail) this.fit();
     if (bare && fig.detail) this.kitNow();
     // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the painted
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
     // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
-    const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
+    const dist = this.distance();
+    const L = clothLod(this.tier ?? Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), dist, LIVE.clothNear ?? 4);
     const loBare = !!fig.A?.lo?.clothLo;
     const mode = !bare || !this.on ? 'painted' : !fig.detail ? (loBare || this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
     this.loBare = loBare;
@@ -1225,12 +1293,20 @@ export class ClothRig {
         it.wet = Math.max(wet, it.traceWet ?? 0);
       }
     }
+    // the cloths beyond the weaves by the tier and his distance (FEAT-408, WP-CLOTHMAT: the glitter's sequins and dust, the
+    // piles' shells; operator/clothPile.js)
+    clothKindsFrame(this, dist, LIVE.name);
     // the live cloth and what is easing back onto the drape, stepped on his bones as they are now; where something
     // poses him after his update (a ragdoll: operator/ragdoll.js applyBones), on those (late), not on his clip's
     if (dt > 0) {
       if (fig.lateBones) (this.lateDt = dt), (this.lateL = L);
       else this.step(dt, L);
     }
+    // (its fastenings and pockets by the rung for his distance, on the cloth as it was just stepped: FEAT-409,
+    // operator/clothFasten.js; again after a late step)
+    this.fastenDist = dist;
+    // (WP-CLOTHCOST: where the step waits for late(), placed there once, on the cloth as stepped; not here as well)
+    if (this.lateDt == null) fastenFrame(this, dist, LIVE.name);
   }
   /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
   step(dt, L) {
@@ -1250,6 +1326,7 @@ export class ClothRig {
     if (dt == null) return;
     this.lateDt = null;
     this.step(dt, this.lateL);
+    fastenFrame(this, this.fastenDist ?? 0, LIVE.name);
   }
   /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
   skinNow(it) {

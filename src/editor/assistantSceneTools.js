@@ -16,7 +16,11 @@ import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/light
 import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/light.js';
 import { pathLength } from '../models/cable.js';
 import { createCableNode, editCableNode, editCablesNodes, addPathNodesToCable, addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, splitCableNode, cableWorldPoints, blenderImportArgs } from '../models/cableCommands.js';
-import { resolveCableSources } from '../models/cableSources.js';
+import { resolveCableSources, findSceneObject, edgesOf, worldToObject } from '../models/cableSources.js';
+import { cableFromCurve, cableFromEdgePoints, createHangingCable, attachCablePoint, detachCablePoint, setCableSegment, setCableHang, insertCableHook, removeCableHookAt } from '../models/cableCommands.js';
+import { edgesFromSegments, edgeChain } from '../models/cableShapes.js';
+import { CURVE_TYPES, normalizeCurve } from '../models/curveMath.js';
+import { curveOfNode } from '../models/curve.js';
 import { normalizeWhen } from '../models/lightWhen.js';
 import { setKey, sortKeys } from '../cinema/keyframes.js';
 import { normalizeRiver, riverSpeed, riverArrows } from '../models/terrainLayer.js';
@@ -139,6 +143,13 @@ export const sceneMethods = {
     };
   },
 };
+
+/** A new cable's plan result (its id, ghost, selection). */
+function planResult(api, S, node, h, summary) {
+  const id = typeof api?.entries === 'function' ? api.entries(S).findIndex((e) => e.node === node) : S.objects.indexOf(node);
+  const pts = cableWorldPoints(node, h);
+  return { summary, ghost: cableGhost(pts, node.rotation ?? 0), select: node, result: { id, cable: { ...node.params, points: pts.length, strands: node.cable.strands.length } } };
+}
 
 /** Add a cable object to a scene copy (the createCable plan; addCable is its old name). */
 function planCreateCable(a, T, api) {
@@ -355,6 +366,115 @@ export const scenePlans = {
       select: nodes[0],
       result: { ids, cables: nodes.map((n, k) => ({ id: ids[k], name: n.params.name, kind: n.params.kind, strands: n.cable.strands.length, points: n.cable.strands.reduce((q, st) => q + st.path.length, 0) })) },
     };
+  },
+  /* ---------------- WP-CABLES3: curves, cables from curves and edges, hanging, attach, hooks anywhere ---------------- */
+  addCurve(a, T) {
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const pts = (Array.isArray(a.points) ? a.points : []).filter((p) => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every((v) => Number.isFinite(+v))).map((p) => p.slice(0, 3).map(Number));
+    if (pts.length < 2) throw new Error('addCurve needs points: at least two [x, y, z] world points (its control points).');
+    const type = a.type ?? 'bezier';
+    if (!CURVE_TYPES.includes(type)) throw new Error(`type must be one of ${CURVE_TYPES.join(', ')}.`);
+    const o = { type: 'curve', params: { ...defaultParams('curve'), curveType: type, closed: !!a.closed, ...(a.name ? { name: String(a.name).slice(0, 120) } : {}) }, x: r2(pts[0][0]), z: r2(pts[0][2]), y: r2(pts[0][1] - h), rotation: 0, ignite: false };
+    o.curve = normalizeCurve({ type, points: pts.map((p) => worldToObject(o, p, h)) });
+    const S = T.scene;
+    (S.objects ??= []).push(o);
+    const id = typeof this.entries === 'function' ? this.entries(S).findIndex((e) => e.node === o) : S.objects.length - 1;
+    return {
+      summary: `Add a ${type} curve${o.params.name !== 'Curve' ? ` “${o.params.name}”` : ''} of ${pts.length} control points${o.params.closed ? ', closed' : ''}`,
+      ghost: cableGhost(pts, 0),
+      select: o,
+      result: { id, curve: { ...o.params, points: pts.length } },
+    };
+  },
+  editCurve(a, T) {
+    const { node, id } = findOfType(T, a, 'curve');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const changed = [];
+    if (a.rename !== undefined) (node.params.name = String(a.rename).slice(0, 120)), changed.push(`name → ${node.params.name}`);
+    if (a.type !== undefined) {
+      if (!CURVE_TYPES.includes(a.type)) throw new Error(`type must be one of ${CURVE_TYPES.join(', ')}.`);
+      node.params.curveType = a.type;
+      changed.push(`type → ${a.type}`);
+    }
+    if (a.closed !== undefined) (node.params.closed = !!a.closed), changed.push(`closed → ${!!a.closed}`);
+    const C = curveOfNode(node);
+    if (Array.isArray(a.points)) {
+      const pts = a.points.filter((p) => Array.isArray(p) && p.length >= 3).map((p) => worldToObject(node, p.slice(0, 3).map(Number), h));
+      if (pts.length < 2) throw new Error('points: at least two [x, y, z] world points.');
+      C.points = pts;
+      changed.push(`${pts.length} points`);
+    }
+    if (a.move) {
+      const i = Number(a.move.index);
+      if (!C.points[i]) throw new Error(`No control point ${a.move.index} (the curve has ${C.points.length}: 0 to ${C.points.length - 1}).`);
+      if (!Array.isArray(a.move.to) || a.move.to.length < 3) throw new Error('move.to: [x, y, z] world point.');
+      C.points[i] = worldToObject(node, a.move.to.slice(0, 3).map(Number), h);
+      changed.push(`point ${i} moved`);
+    }
+    if (!changed.length) throw new Error('Nothing to change: give rename, type, closed, points or move { index, to }.');
+    node.curve = normalizeCurve({ ...C, closed: undefined });
+    // (the cables on it follow it)
+    const moved = resolveCableSources(T.scene, h);
+    return { summary: `Curve${node.params.name ? ` “${node.params.name}”` : ''}: ${changed.join(', ')}${moved ? `; ${moved} cable${moved === 1 ? '' : 's'} on it followed` : ''}`, select: node, result: { id, curve: { ...node.params, points: node.curve.points.length }, cablesFollowed: moved } };
+  },
+  addCableFromCurve(a, T) {
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const S = T.scene;
+    const node = cableFromCurve(S, a, h);
+    (S.objects ??= []).push(node);
+    resolveCableSources(S, h);
+    return planResult(this, S, node, h, `Add a cable on curve ${a.curve}${a.to ? ` to curve ${a.to.curve ?? a.to.object}` : ` from t ${a.t0 ?? 0} to ${a.t1 ?? 1}`}: ${node.cable.strands[0].path.length} nodes on it (it follows the curve)`);
+  },
+  addCableFromEdges(a, T) {
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const S = T.scene;
+    let pts = a.points, closed = !!a.closed;
+    if (!Array.isArray(pts)) {
+      const target = findSceneObject(S, a.object);
+      if (!target) throw new Error('Give object (its id or name) and edge (an edge index of edgesOf: its own edges or its box), or points (the vertices in order).');
+      const E = edgesFromSegments(edgesOf(target, h));
+      const chain = edgeChain(E, Number(a.edge ?? 0), a.mode ?? 'chain');
+      if (!chain) throw new Error(`No edge ${a.edge} on that object (it has ${E.edges.length}).`);
+      pts = chain.points;
+      closed = false;
+    }
+    const node = cableFromEdgePoints(S, a.object ?? null, pts, { ...a, closed }, h);
+    (S.objects ??= []).push(node);
+    resolveCableSources(S, h);
+    return planResult(this, S, node, h, `Add a cable along ${node.cable.strands[0].path.length} edge vertices${a.object != null ? ` of object ${a.object} (it follows it)` : ''}, pinned at each`);
+  },
+  addHangingCable(a, T) {
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const S = T.scene;
+    const node = createHangingCable(S, a, h);
+    (S.objects ??= []).push(node);
+    resolveCableSources(S, h);
+    const n = (a.anchors ?? a.points ?? []).length;
+    return planResult(this, S, node, h, n === 1 ? `Add a cable hanging from one anchor${a.length ? `, ${a.length} m long${a.coil ? ', the rest coiled at its foot' : ''}` : ''}` : `Add a cable hanging between ${n} anchors in its catenary`);
+  },
+  attachCable(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const op = a.op ?? 'attach';
+    let r, what;
+    if (op === 'attach') (r = attachCablePoint(node, T.scene, a, h)), (what = `node ${r.index} attached to object ${r.object} (it follows it)`);
+    else if (op === 'detach') (r = detachCablePoint(node, a, h)), (what = `node ${r.index} let go of its object`);
+    else if (op === 'segment' || op === 'unsegment') (r = setCableSegment(node, { ...a, on: op === 'segment' }, h)), (what = `the stretch from node ${r.from} to ${r.to} ${r.on ? 'held along what it lies on' : 'let go'}`);
+    else if (op === 'hang' || op === 'unhang') (r = setCableHang(node, { strand: a.strand, hang: op === 'unhang' ? false : { slack: a.hangSlack, length: a.length, coil: a.coil } })), (what = r.hang ? 'hanging in its catenary' : 'laid straight');
+    else throw new Error('op: attach, detach, segment, unsegment, hang or unhang.');
+    resolveCableSources(T.scene, h);
+    return { summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: ${what}`, ghost: cableGhost(cableWorldPoints(node, h), node.rotation ?? 0), select: node, result: { id, ...r } };
+  },
+  setCableHook(a, T) {
+    const { node, id } = findOfType(T, a, 'cable');
+    const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
+    const op = a.op ?? 'add';
+    let r, what;
+    if (op === 'add') (r = insertCableHook(node, a, h)), (what = `a ${r.hook.type} hook at node ${r.index}${r.added ? ' (put in there)' : ''}`);
+    else if (op === 'remove') (r = removeCableHookAt(node, a, h)), (what = `the hook at node ${r.index} taken off (${r.removed === 'node' ? 'its node with it' : r.removed === 'free' ? 'it hangs free' : 'a plain anchor'})`);
+    else throw new Error('op: add or remove.');
+    resolveCableSources(T.scene, h);
+    return { summary: `Cable${node.params.name ? ` “${node.params.name}”` : ''}: ${what}`, ghost: cableGhost(cableWorldPoints(node, h), node.rotation ?? 0), select: node, result: { id, ...r } };
   },
   addLight(a, T) {
     if (num(a.x) === undefined || num(a.z) === undefined) throw new Error('addLight needs x and z (metres).');

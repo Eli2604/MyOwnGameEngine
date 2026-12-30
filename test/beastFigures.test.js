@@ -50,7 +50,9 @@ test('the renderer draws the file: the hide and the plain parts are its geometri
   assert.ok(fig, 'read at once in node');
   const a = buildBeast('horse', 'chestnut', 1, { tack: 'saddle', seed: 0.2 });
   const b = buildBeast('horse', 'chestnut', 1.1, { tack: 'saddle', seed: 0.7 });
-  const V = fig.data.variants['chestnut|0|saddle'];
+  // (a saddled horse's hide the untacked one: its saddle, bridle and reins the kit's, render/animalTack.js, FEAT-461)
+  const V = fig.data.variants['chestnut|0|0'];
+  assert.equal(a.T.variant, 'chestnut|0|0');
   assert.equal(a.T.lods[0].attributes.position.array, fig.geometries[V.hide].attributes.position.array, 'its hide the file’s');
   assert.equal(a.T.plainGeo.attributes.position.array, fig.geometries[V.plain].attributes.position.array, 'its plain parts the file’s');
   assert.equal(a.T, b.T, 'one template a variant');
