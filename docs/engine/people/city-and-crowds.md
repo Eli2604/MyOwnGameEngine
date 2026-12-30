@@ -240,6 +240,11 @@ the local model), `src/files/rules/traffic.json` (kinds, defaults, the model's n
 Police and crime (`src/world/life/police.js`) and riots (`src/world/life/riot.js`) run in the city's step
 (`src/world/life/life.js` `advanceCity`), on its streets and in its traffic.
 
+Their numbers are in src/files/rules/police.json (police and pursuit), riot.json and cityAlarm.json
+(the alarm: reach, services, shelter). The riot's phases and the alarm's response and calls run as graphs
+(`driver: "graph"`; "code" runs the old state machine): the Groups editor shows them under City, watches
+them and lets a group's copy drive them ([group-behaviour-graph.md](../editor/group-behaviour-graph.md)).
+
 ### People on foot
 
 The non-residents on foot (officers out of their cars, a riot's crowd, riot police, a shopkeeper) are

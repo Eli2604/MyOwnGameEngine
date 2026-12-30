@@ -10,6 +10,8 @@ import { impact } from '../../sim/impact.js';
 import { MAT } from '../../sim/materials.js';
 import { cursor } from '../../sim/events.js';
 import RIOT_RULES from '../../files/rules/riot.json' with { type: 'json' };
+import { newFlowRun, stepFlowSettled } from '../../ai/groupFlow.js';
+import { cityFlow } from '../../ai/groupFlowPresets.js';
 
 /**
  * Riots (no three.js): a crowd that gathers on an avenue, marches and chants, smashes, burns and
@@ -46,6 +48,13 @@ import RIOT_RULES from '../../files/rules/riot.json' with { type: 'json' };
  *    close; a little up while it chants) against each rioter's boldness: one by one they run off
  *    along the avenue and down the side streets and are gone; when few are left the riot is over
  *    ('riotDispersed'), the police go back to their vans and to the station.
+ * Who runs its phases (WP-GROUPFLOW2): riot.json `driver` 'graph' (the Groups editor's riot graph,
+ * ai/groupFlowPresets.js riotFlow, or a group's copy set to drive the city's riots: riot.flow, a run of ai/groupFlow.js;
+ * its stage is riot.phase, its stages' flags what the crowd does: march, chant, vandal, disperse; its call act calls the
+ * police) or 'code' (the phases above on their own, each doing what riot.json's phases' flags say). The two are the same
+ * with the preset's graph: the graph is stepped where the code tests its phases (before the crowd's step: the time; on
+ * the police line; after the crowd's step: the share left, measured only then). city.opts.riotDriver (or startRiot's
+ * o.driver) overrides the file's (the tests compare the two).
  * The player in it (a story's conversation sets the flags: story/dialogue.js 'said'): `joinedRiot`
  * he is one of the crowd (close to the line, he is arrested: 'arrest', suspect 'player');
  * `helpedPolice` a rioter he knocks down is arrested; `guardShop` the shopkeeper's shop is not
@@ -55,6 +64,12 @@ import RIOT_RULES from '../../files/rules/riot.json' with { type: 'json' };
 export const RIOT = { ...RIOT_RULES.riot, vans: [...RIOT_RULES.riot.vans], throwEvery: [...RIOT_RULES.riot.throwEvery] };
 /** Its phases in order (riot.phase): the rules file's, the graph's stages. */
 export const RIOT_PHASES = RIOT_RULES.phases.map((p) => p.id);
+/** What the crowd does in each phase (riot.json phases' flags): the code's own, by riot.phase. */
+const PHASE_DOES = Object.fromEntries(RIOT_RULES.phases.map((p) => [p.id, new Set(p.flags ?? [])]));
+/** Does the crowd do `what` now (march, chant, vandal, disperse): its graph's flag, else its phase's. */
+export function riotDoing(riot, what) {
+  return riot.flow ? !!riot.flow.flags[what] : !!PHASE_DOES[riot.phase]?.has(what);
+}
 const NAMES = ['Kai', 'Rex', 'Dani', 'Jojo', 'Ash', 'Sven', 'Milo', 'Tess', 'Bo', 'Ravi', 'Nico', 'Lou', 'Max', 'Yara', 'Finn', 'Ines', 'Remy', 'Zara'];
 const HOODS = [[0.12, 0.12, 0.13], [0.2, 0.22, 0.25], [0.25, 0.12, 0.1], [0.1, 0.16, 0.22], [0.3, 0.3, 0.28], [0.18, 0.2, 0.12]];
 const hyp = Math.hypot;
@@ -162,6 +177,11 @@ export function startRiot(sim, o = {}) {
   }
   pushEvent(city, { type: 'riotStarted', pos: riot.centre.slice(), size, riot: riot.id, name: `a riot on the avenue: ${size} people` });
   logR(city, riot, `a riot breaks out (${size})`);
+  // (its phases run by the graph: its start stage entered now)
+  if ((o.driver ?? city.opts?.riotDriver ?? RIOT_RULES.driver) === 'graph') {
+    riot.flow = newFlowRun(cityFlow('riot'), { seed: riot.id, strict: true });
+    riotFlowStep(city, sim, riot);
+  }
   return riot;
 }
 
@@ -252,16 +272,19 @@ function stepRiot(city, sim, riot, dt) {
     if ((s - front) * side > 0) front = s;
   }
   riot.front = front;
-  // the phases
-  if (riot.phase === 'gathering' && t - riot.t0 > RIOT.gather) {
-    riot.phase = 'marching';
-    logR(city, riot, 'the crowd marches');
+  // the phases (the graph's: its time on, its call; the code's own)
+  if (riot.flow) riotFlowStep(city, sim, riot);
+  else {
+    if (riot.phase === 'gathering' && t - riot.t0 > RIOT.gather) {
+      riot.phase = 'marching';
+      logR(city, riot, 'the crowd marches');
+    }
+    if (!riot.called && t - riot.t0 > RIOT.call) {
+      riot.called = true;
+      callPolice(city, sim, riot);
+    }
   }
-  if (!riot.called && t - riot.t0 > RIOT.call) {
-    riot.called = true;
-    callPolice(city, sim, riot);
-  }
-  if (riot.phase === 'marching') {
+  if (riotDoing(riot, 'march')) {
     riot.s += riot.dir * RIOT.march * dt;
     if (riot.s > X.s1 - 25 || riot.s < X.s0 + 25) {
       riot.dir = -riot.dir;
@@ -274,14 +297,14 @@ function stepRiot(city, sim, riot, dt) {
   riot.centre = [c[0], S.y, c[1]];
   // chanting (heard by the world)
   riot.chantT += dt;
-  if (riot.chantT > RIOT.chant && riot.phase !== 'dispersed' && act0.length) {
+  if (riot.chantT > RIOT.chant && riotDoing(riot, 'chant') && act0.length) {
     riot.chantT = 0;
     const w = sim?.world;
     if (w) (w.noises ??= []).push({ p: agentPos(city, riot.centre), loud: RIOT.chantLoud, dB: RIOT.chantDb, time: w.time ?? 0, kind: 'chant', source: null });
     for (const a of act0) if (R() < 0.3 && !a.act) act(a, R() < 0.5 ? 'fistsUp' : 'signalHalt', t, 1.2);
   }
   // vandalism as it goes
-  if (riot.phase !== 'dispersed' && riot.phase !== 'gathering') {
+  if (riotDoing(riot, 'vandal')) {
     riot.vandalT -= dt;
     if (riot.vandalT <= 0) {
       riot.vandalT = RIOT.vandal * (0.6 + R() * 0.8);
@@ -294,20 +317,68 @@ function stepRiot(city, sim, riot, dt) {
   for (const a of riot.crowd.slice()) stepRioter(city, sim, riot, a, dt);
   // the police
   stepPolice(city, sim, riot, dt);
-  // over: few left
-  if (riot.phase !== 'dispersed' && t - riot.t0 > RIOT.endAfter && active(riot).length <= Math.max(3, riot.size * RIOT.dispersed)) {
+  // over: few left (the graph's links out to its end, the share left measured now)
+  if (riot.flow) riotFlowStep(city, sim, riot, [], true);
+  else if (riot.phase !== 'dispersed' && t - riot.t0 > RIOT.endAfter && active(riot).length <= Math.max(RIOT.fewest, riot.size * RIOT.dispersed)) {
     riot.phase = 'dispersed';
-    riot.endT = t;
-    for (const a of riot.crowd) if (a.state !== 'arrested' && a.state !== 'gone' && a.state !== 'fleeing') goAway(riot, a, 'walk');
-    pushEvent(city, { type: 'riotDispersed', pos: riot.centre.slice(), riot: riot.id, arrests: riot.arrests, looted: riot.looted.length, name: `the riot over: ${riot.arrests} arrested` });
-    // the shutters up again half an hour on (the shops open again)
-    for (const S2 of city.shutters ?? []) if (S2.riot === riot && S2.up == null) S2.up = t + SHUTTER.reopen;
-    logR(city, riot, `dispersed (${riot.arrests} arrests)`);
+    disperse(city, riot, t);
   }
-  if (riot.phase === 'dispersed' && !riot.crowd.length && !riot.police.some((a) => !a.inCar) && t - riot.endT > 30) {
+  if (riot.endT != null && !riot.crowd.length && !riot.police.some((a) => !a.inCar) && t - riot.endT > 30) {
     riot.over = true;
     if (riot.keeper) removeAgent(city, riot.keeper);
   }
+}
+
+/** The riot over: those still in the crowd walk off, 'riotDispersed', the shutters up again later. */
+function disperse(city, riot, t) {
+  riot.endT = t;
+  for (const a of riot.crowd) if (a.state !== 'arrested' && a.state !== 'gone' && a.state !== 'fleeing') goAway(riot, a, 'walk');
+  pushEvent(city, { type: 'riotDispersed', pos: riot.centre.slice(), riot: riot.id, arrests: riot.arrests, looted: riot.looted.length, name: `the riot over: ${riot.arrests} arrested` });
+  // the shutters up again half an hour on (the shops open again)
+  for (const S2 of city.shutters ?? []) if (S2.riot === riot && S2.up == null) S2.up = t + SHUTTER.reopen;
+  logR(city, riot, `dispersed (${riot.arrests} arrests)`);
+}
+
+/** The share of the crowd still in it (0..1; RIOT.fewest or fewer: none left). */
+function activeShare(riot) {
+  const n = active(riot).length;
+  return n <= RIOT.fewest ? 0 : n / Math.max(1, riot.size);
+}
+
+/**
+ * The riot's graph on (riot.flow, driver 'graph'): on to the riot's age, with `events` (the police line's), its
+ * stage riot.phase, its effects done (its call to the police: callPolice once; its world events pushed), and its
+ * flags' disperse the riot's end. end: after the crowd's step (the share of the crowd left is measured only then;
+ * before it, the crowd counts as whole).
+ */
+function riotFlowStep(city, sim, riot, events = [], end = false) {
+  const F = riot.flow;
+  const before = F.stage;
+  const dt = Math.max(0, city.t - riot.t0 - F.t);
+  const L = riot.line;
+  const ctx = {
+    name: 'rioters',
+    members: () => [],
+    events: () => events,
+    share: (k) => (k === 'active' && end ? activeShare(riot) : 1),
+    centre: riot.centre?.slice(),
+    home: riot.centre ? [riot.centre[0], riot.centre[2]] : [0, 0],
+    threat: L ? at(riot.X, L.s, 0) : null,
+  };
+  const { out } = stepFlowSettled(F, dt, ctx);
+  riot.phase = F.stage;
+  if (F.stage !== before) logR(city, riot, `the graph: ${before} → ${F.stage}`);
+  for (const e of out) {
+    if (e.kind !== 'emit') continue;
+    const ev = e.event;
+    if (ev.type === 'groupTold' && /police/i.test(String(ev.to))) {
+      if (!riot.called) {
+        riot.called = true;
+        callPolice(city, sim, riot);
+      }
+    } else pushEvent(city, { ...ev, pos: riot.centre.slice(), riot: riot.id });
+  }
+  if (riotDoing(riot, 'disperse') && riot.endT == null) disperse(city, riot, city.t);
 }
 
 /** The flags a story's conversation set (its 'said' events): the player's part in it. */
@@ -442,7 +513,7 @@ function stepRioter(city, sim, riot, a, dt) {
   if (a.downed && riot.player.police && a.near) return arrestRioter(city, riot, a, null, 'you');
   // breaking: in the gas, or the crowd's will less than his
   const g = gasAt(riot, a.p, t);
-  if ((g && R() < dt * 0.05 * (1.2 - a.bold)) || riot.morale < (1 - a.bold) * 0.75 || riot.phase === 'dispersed') {
+  if ((g && R() < dt * 0.05 * (1.2 - a.bold)) || riot.morale < (1 - a.bold) * 0.75 || riotDoing(riot, 'disperse')) {
     if (g) act(a, 'hitHead', t, 0.8); // (coughing, eyes streaming)
     goAway(riot, a, 'run');
     return;
@@ -462,7 +533,7 @@ function stepRioter(city, sim, riot, a, dt) {
   if (L?.formed && a.bold > 0.55) slot = at(X, L.s - L.side * (RIOT.hold - 4 + (1 - a.bold) * 8), a.slot[1]);
   a.goal = slot;
   a.reach = 0.8;
-  a.speed = riot.phase === 'marching' ? 1.1 : 1.6;
+  a.speed = riotDoing(riot, 'march') ? 1.1 : 1.6;
   const there = moveAgent(a, dt);
   if (there) {
     // facing the police (or the way they march)
@@ -700,16 +771,18 @@ function stepPolice(city, sim, riot, dt) {
   const L = riot.line, t = city.t, X = riot.X;
   if (!L || !riot.police.length) return;
   const onFoot = riot.police.filter((a) => !a.inCar);
-  const dispersed = riot.phase === 'dispersed';
+  const dispersed = riotDoing(riot, 'disperse');
   // formed: all at their places
   if (!L.formed && !dispersed) {
     const ok = onFoot.length >= Math.min(L.n, 4) && onFoot.every((a) => a.task !== 'line' || hyp(...dxz(at(X, L.s, a.slotX), a.p)) < 1.2);
     if (ok && riot.vans.every((u) => u.state === 'riot')) {
       L.formed = true;
       L.t = t;
-      riot.phase = 'confront';
       const q = at(X, L.s, 0);
-      pushEvent(city, { type: 'policeLine', pos: agentPos(city, [q[0], city.S.y, q[1]]), riot: riot.id, officers: onFoot.length, name: 'the riot police form a line' });
+      const ev = pushEvent(city, { type: 'policeLine', pos: agentPos(city, [q[0], city.S.y, q[1]]), riot: riot.id, officers: onFoot.length, name: 'the riot police form a line' });
+      // (the graph's link on the line's event, now; the code's own phase)
+      if (riot.flow) riotFlowStep(city, sim, riot, [ev]);
+      else riot.phase = 'confront';
       logR(city, riot, `the line formed (${onFoot.length})`);
     }
   }

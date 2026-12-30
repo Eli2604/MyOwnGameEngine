@@ -1,0 +1,48 @@
+{
+ "format": "fireSim.police",
+ "version": 1,
+ "note": "The city's police, its crime and the car chase (world/life/police.js POLICE, ai/commanders/pursuit.js PURSUIT; moved here from the code unchanged, WP-GROUPFLOW2) and their stages as the Groups editor shows them read-only as a graph (ai/groupFlowPresets.js policeFlow). police: patrols (cars out by day, at night), shifts (the hours they change), felons (the share of the adults who commit crimes), crimeOdds (a felon's odds an hour), walk and run (m/s of an officer), sight (m: an officer who sees the suspect this near gives chase), catchD (m: caught), surrender (his odds of giving up), question, search, report (s of each on the scene), custody (s in the cells), lose (s out of sight before a chase on foot is given up). pursuit: replan (s between the patrol car's new ways), ahead (m past the stolen car it aims for), box (m behind it: boxed in), block (m: the roadblock close ahead), pitGap (m close behind for the PIT), pitV [m/s, m/s] (both between), pitHold (s held), pitAfter (s into the chase), lose and loseD (s further than loseD m: lost), maxT (s at most), margin (s the roadblock must be there before it), tow (s before a stopped car is towed), spin (s of a PIT's spin). stages: the crime's states (C.state; a pursuit's P.state) in order, each with the label the graph shows and what happens there, in words.",
+ "police": {
+  "patrols": { "day": 2, "night": 4 },
+  "shifts": [6, 14, 22],
+  "felons": 0.03,
+  "crimeOdds": 0.02,
+  "walk": 1.5,
+  "run": 4.4,
+  "sight": 28,
+  "catchD": 1.2,
+  "surrender": 0.65,
+  "question": 40,
+  "search": 150,
+  "report": 60,
+  "custody": 43200,
+  "lose": 25
+ },
+ "pursuit": {
+  "replan": 1.5,
+  "ahead": 40,
+  "box": 12,
+  "block": 16,
+  "pitGap": 5.5,
+  "pitV": [4, 24],
+  "pitHold": 2,
+  "pitAfter": 12,
+  "lose": 90,
+  "loseD": 350,
+  "maxT": 900,
+  "margin": 4,
+  "tow": 900,
+  "spin": 1.4
+ },
+ "stages": [
+  { "id": "crime", "label": "A crime (a car stolen)", "states": ["planned", "prowl", "committed"], "does": "a felon at work: a burglary, a car stolen, a robbery or an assault; the player's own crimes too" },
+  { "id": "reported", "label": "Called in", "states": ["reported"], "does": "a witness, the victim or the owner calls the police" },
+  { "id": "dispatched", "label": "A patrol car sent", "states": ["assigned"], "does": "the nearest free patrol car, lights and siren, through red lights, the cars ahead pulling over" },
+  { "id": "pursuit", "label": "The car chase", "states": ["pursuit"], "does": "the thief still at the wheel: the patrol car after the car itself, close behind; a second car's roadblock ahead; the PIT once the chase is on long enough" },
+  { "id": "onScene", "label": "On the scene", "states": ["onScene"], "does": "one officer questions the caller, the other searches round the scene; the stopped car's thief out on foot" },
+  { "id": "footChase", "label": "The chase on foot", "states": ["chase"], "does": "the suspect seen within sight: both officers run him down" },
+  { "id": "arrested", "label": "Arrested", "states": ["arrested"], "does": "he gives up, or resists and is thrown and cuffed; walked to the car, driven to the cells" },
+  { "id": "closed", "label": "Report written", "states": ["report"], "does": "nobody found: the report written, back on patrol" },
+  { "id": "lost", "label": "Lost", "states": ["lost", "maxT"], "does": "the stolen car too far for too long, or the chase too long: back on patrol" }
+ ]
+}

@@ -9,6 +9,7 @@ import { resolveMelee, applyMelee } from '../../ai/melee.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { startPursuit, stepPursuits } from '../../ai/commanders/pursuit.js';
 import { cursor } from '../../sim/events.js';
+import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
 
 /**
  * The city's police and its crime (no three.js): patrols, felonies, the calls, the officers' work.
@@ -53,13 +54,8 @@ import { cursor } from '../../sim/events.js';
  * The officers on foot are agents of src/world/life/crowd.js (people of the world near the player, in
  * the police's uniform); in their car they ride in it.
  */
-export const POLICE = {
-  patrols: { day: 2, night: 4 },
-  shifts: [6, 14, 22],
-  felons: 0.03, crimeOdds: 0.02,
-  walk: 1.5, run: 4.4, sight: 28, catchD: 1.2, surrender: 0.65,
-  question: 40, search: 150, report: 60, custody: 12 * 3600, lose: 25,
-};
+// (its numbers in src/files/rules/police.json, WP-GROUPFLOW2: the Groups editor's police graph reads them there too, ai/groupFlowPresets.js)
+export const POLICE = JSON.parse(JSON.stringify(POLICE_RULES.police));
 const NAMES = ['Jansen', 'Peeters', 'Maes', 'Claes', 'Willems', 'Wouters', 'Smit', 'Visser', 'De Vries', 'Mertens', 'Dubois', 'Lambert', 'Hendrickx', 'Bos', 'Vos', 'Mulder', 'Goossens', 'Jacobs'];
 const LOOT = ['a laptop', 'jewellery', 'cash', 'a television', 'a camera', 'a games console', 'watches', 'a bicycle'];
 const hyp = Math.hypot;

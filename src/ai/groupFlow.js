@@ -40,13 +40,19 @@
  *   flowToGraph(flow) → G           the node graph (ids: s:<stage>, r:<rule>, r:<rule>:if<k>, r:<rule>:do<k>, l<k>)
  *   graphToFlow(G) → { flow, problems }
  *   nodeIdsOf(rule) → { on, if: [..], do: [..] } the graph's node ids of a rule (the trace lights them)
- *   newFlowRun(flow, { seed }) → F; stepFlow(F, dt, ctx) → effects
+ *   newFlowRun(flow, { seed, strict }) → F; stepFlow(F, dt, ctx) → effects
+ *     strict: its times (inStage, after, time) crossed, not reached (> not >=): the city's own tests, so a host that
+ *     drives the city by its clock acts on the same step the code did (WP-GROUPFLOW2)
  *     ctx: { name, members(), things(), noises(), events(), moments(), blocks(a, b), share(kind), home, threat }
  *     effects: { kind: 'emit', event } · { kind: 'formation', shape, spacing } · { kind: 'order', order, n, role } ·
  *              { kind: 'noise', noise } · { kind: 'stage', from, to } · and the rules' (say, world, log)
  *     F.directive: { kind: 'behave', mode? } | { kind: 'move', to, run } | { kind: 'hold' } | { kind: 'follow' } |
  *                  { kind: 'flee', from, to } | { kind: 'attack', at } (what the group's movement does now)
- *     F.lit: { [node id]: time it last fired } · F.stage · F.trace
+ *     F.lit: { [node id]: time it last fired } · F.stage · F.trace · F.did: the group acts that fired in the last step
+ *   stepFlowSettled(F, dt, ctx) → { out, did }   a step, then (dt 0, no events) again while it moved on to a stage, so
+ *                                   the new stage's start rules have run: what a host driving the city reads (WP-GROUPFLOW2)
+ *   flow.drives: 'riot' | 'alarm' (a city's graph copied into a group and set to drive the city's machine of that name:
+ *                ai/groupFlowPresets.js setCityFlow)
  */
 import RULES from '../files/rules/groupFlow.json' with { type: 'json' };
 import { evalCond, matchEvent, runActions, trace as logTrace } from '../logic/rules.js';
@@ -263,6 +269,7 @@ export function normalizeFlow(f) {
   if (loose.length) out.loose = loose;
   if (f.readOnly) out.readOnly = true;
   if (typeof f.preset === 'string') out.preset = f.preset.slice(0, 40);
+  if (typeof f.drives === 'string' && f.drives) out.drives = f.drives.slice(0, 40);
   if (f.name) out.name = String(f.name).slice(0, 80);
   return out;
 }
@@ -317,7 +324,7 @@ export function flowToGraph(flow) {
   for (const r of F.rules) addRule(r, null);
   (F.loose ?? []).forEach((q, k) => node(`l${k}`, q.kind, q.at, clone(q.fields)));
   for (const e of F.edges) G.edges.push({ id: e.id, from: `s:${e.from}`, to: `s:${e.to}`, when: clone(e.when), ...(e.label ? { label: e.label } : {}) });
-  for (const k of ['readOnly', 'preset', 'name']) if (F[k] !== undefined) G[k] = F[k];
+  for (const k of ['readOnly', 'preset', 'name', 'drives']) if (F[k] !== undefined) G[k] = F[k];
   return G;
 }
 
@@ -371,7 +378,7 @@ export function graphToFlow(G) {
   };
   const edges = (G.edges ?? []).map((e) => ({ id: e.id, from: sid(e.from), to: sid(e.to), when: clone(e.when ?? {}), ...(e.label ? { label: e.label } : {}) })).filter((e) => e.from && e.to);
   if (!stages.length) problems.push('no stage: add one (its rules run while it is the group’s)');
-  const flow = normalizeFlow({ version: 1, start: start ?? stages[0]?.id, stages, rules, edges, ...(loose.length ? { loose } : {}), ...(G.readOnly ? { readOnly: true } : {}), ...(G.preset ? { preset: G.preset } : {}), ...(G.name ? { name: G.name } : {}) });
+  const flow = normalizeFlow({ version: 1, start: start ?? stages[0]?.id, stages, rules, edges, ...(loose.length ? { loose } : {}), ...(G.readOnly ? { readOnly: true } : {}), ...(G.preset ? { preset: G.preset } : {}), ...(G.name ? { name: G.name } : {}), ...(G.drives ? { drives: G.drives } : {}) });
   return { flow, problems };
 }
 
@@ -395,7 +402,7 @@ export function checkFlow(flow) {
 /* ---------------- the interpreter ---------------- */
 
 /** A run of a flow: its stage, its time, its flags and counters (logic/rules.js's state, the rules' own actions use it), its directive. */
-export function newFlowRun(flow, { seed = 1 } = {}) {
+export function newFlowRun(flow, { seed = 1, strict = false } = {}) {
   const F = normalizeFlow(flow) ?? flowFromBehaviour({});
   return {
     flow: F,
@@ -417,9 +424,11 @@ export function newFlowRun(flow, { seed = 1 } = {}) {
     trace: [],
     events: [],
     directive: { kind: 'behave' },
+    did: [],
     target: null,
     lit: {},
     rand: parkMiller(Math.abs(Math.round(seed)) || 1),
+    ...(strict ? { strict: true } : {}),
   };
 }
 
@@ -473,7 +482,8 @@ export function flowCond(c, F, ctx = {}) {
   if (c.all) return c.all.every((q) => flowCond(q, F, ctx));
   if (c.any) return c.any.some((q) => flowCond(q, F, ctx));
   if (c.not) return !flowCond(c.not, F, ctx);
-  if (c.inStage != null) return F.stageT + 1e-9 >= +c.inStage;
+  if (c.inStage != null) return F.strict ? F.stageT > +c.inStage : F.stageT + 1e-9 >= +c.inStage;
+  if (c.time != null && F.strict) return F.since > +c.time;
   if (c.seen) return !!seenThing(ctx, c.seen, c.range);
   if (c.told !== undefined) return F.events.some((ev) => toldMatch(ev, ctx.name, c.told));
   if (c.event) return F.events.filter((ev) => matchEvent(ev, c)).length >= (c.count ?? 1);
@@ -529,6 +539,8 @@ function runActs(list, i, F, ctx, out, src, ev, ids) {
       runActions([a], 0, F, ctx, out, src, ev);
       continue;
     }
+    // (the acts that fired this step: a host driving the city reads them, WP-GROUPFLOW2)
+    (F.did ??= []).push(a);
     if (a.behave !== undefined) F.directive = { kind: 'behave', ...(typeof a.behave === 'string' && a.behave !== 'layers' ? { mode: a.behave } : {}) };
     else if (a.move !== undefined) {
       const to = pointOf(F, ctx, a.move, a.at);
@@ -582,6 +594,7 @@ function ready(r, F, ctx) {
  */
 export function stepFlow(F, dt = 0, ctx = {}) {
   const out = [];
+  F.did = [];
   F.t += dt;
   F.since = F.t;
   if (!F.entered) F.stageT += dt;
@@ -613,7 +626,8 @@ export function stepFlow(F, dt = 0, ctx = {}) {
         if (ready(r, F, ctx)) fire(r, F, ctx, out, null);
       }
     } else if (on.after != null) {
-      if (!st.inStage && (own ? F.stageT : F.t) + 1e-9 >= on.after && ready(r, F, ctx)) fire(r, F, ctx, out, null);
+      const now = own ? F.stageT : F.t;
+      if (!st.inStage && (F.strict ? now > on.after : now + 1e-9 >= on.after) && ready(r, F, ctx)) fire(r, F, ctx, out, null);
     } else if (on.seen) {
       const q = seenThing(ctx, on.seen, on.range);
       if (q && !st.was && ready(r, F, ctx)) {
@@ -655,6 +669,25 @@ export function stepFlow(F, dt = 0, ctx = {}) {
   // (an event a rule emits carries it: that rule does not hear itself)
   for (const e of out) if (e.kind === 'emit' && e.rule) e.event.flowRule = e.rule;
   return out;
+}
+
+/**
+ * A step, then again (dt 0, no new events) while it moved on to another stage, so that stage's start rules have run
+ * too (at most 8 stages in a step): { out (all the effects), did (all the group acts that fired) }. A host that drives
+ * the city by the graph (world/life/riot.js, life.js alarm) reads what to do from it.
+ */
+export function stepFlowSettled(F, dt = 0, ctx = {}) {
+  const out = stepFlow(F, dt, ctx);
+  const did = [...(F.did ?? [])];
+  const quiet = { ...ctx, events: () => [], noises: () => [], moments: () => [] };
+  for (let k = 0; k < 8 && out.some((e) => e.kind === 'stage') && F.entered; k++) {
+    const more = stepFlow(F, 0, quiet);
+    out.push(...more);
+    did.push(...(F.did ?? []));
+    if (!more.some((e) => e.kind === 'stage')) break;
+  }
+  F.did = did;
+  return { out, did };
 }
 
 /** The nodes lit within the last `for` s (the editor's trace): node ids, and the stage's. */

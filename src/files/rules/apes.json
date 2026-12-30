@@ -1,0 +1,35 @@
+{
+ "format": "fireSim.apes",
+ "version": 1,
+ "note": "Great apes' troops (sim/apes.js APE; moved here from the code unchanged, WP-GROUPFLOW2) and the troop's modes as the Groups editor shows them read-only as a graph (ai/groupFlowPresets.js apesFlow). species: shoulder (its height on all fours, m), kg, walk and run (m/s), climb (m/s), waterShy (the deepest water it steps into, m), bough (the thinnest bough that bears it, m). roles: the troop's members by rank, size against the silverback's, kg its weight's share. alertAt (m: a man this near is watched: the silverback rises, puts himself between), displayAt (m: and this near is displayed at: rise, hoot, chest-beat, throw, a bluff charge), stopShort (m: where a charge ends), calm (s after a fright before it forages again), fireAt (m: a fire this near frightens it), think (s between the troop's looks round), follow (m: further than this from its place behind the silverback a member goes to it), dt (s: its steps). frightDb, frightReach, frightFresh (a noise this loud (dB) within this many m, heard within frightFresh s: a fright), alarmHold (s it stays on the alert after the man was last near), forage [s, s more at most] the silverback feeds before moving on, travelFor (s at most to the next spot), afterFlee and afterAlarm [s, s more at most] of feeding after a flight or an alarm. modes: the troop's modes (T.mode; the silverback's display an act within the alarm) in order, each with the label the graph shows and what happens there, in words.",
+ "ape": {
+  "species": {
+   "gorilla": { "label": "Gorilla (western lowland)", "shoulder": 1.05, "kg": 160, "walk": 1.1, "run": 6.5, "climb": 0.7, "waterShy": 0.3, "bough": 0.05 },
+   "chimpanzee": { "label": "Chimpanzee", "shoulder": 0.78, "kg": 50, "walk": 1.2, "run": 7, "climb": 1.5, "waterShy": 0.2, "bough": 0.03 }
+  },
+  "roles": { "silverback": { "size": 1, "kg": 1 }, "blackback": { "size": 0.9, "kg": 0.75 }, "female": { "size": 0.8, "kg": 0.5 }, "young": { "size": 0.5, "kg": 0.18 } },
+  "alertAt": 24,
+  "displayAt": 14,
+  "stopShort": 2.6,
+  "calm": 18,
+  "fireAt": 12,
+  "think": 0.25,
+  "follow": 5,
+  "dt": 0.05,
+  "frightDb": 110,
+  "frightReach": 90,
+  "frightFresh": 0.6,
+  "alarmHold": 6,
+  "forage": [14, 20],
+  "travelFor": 60,
+  "afterFlee": [15, 15],
+  "afterAlarm": [10, 10]
+ },
+ "modes": [
+  { "id": "forage", "label": "Foraging round the silverback", "does": "the silverback feeds a while; the others in their places round him by rank (the blackback and the females behind and to the sides, the young by their mothers): sitting and feeding, carrying stems, grooming, the young climbing" },
+  { "id": "travel", "label": "On to another spot (he leads)", "does": "the silverback knuckle-walks to another spot of the range by a dry way; the troop follows, at a run when left behind; he waits for the last" },
+  { "id": "alarm", "label": "A man near: on the alert", "does": "the silverback rises and looks, puts himself between the man and the troop; the troop draws in behind him" },
+  { "id": "display", "label": "The display (a bluff charge)", "does": "nearer, or coming on: he rises, hoots, beats his chest, throws a branch or a stone, charges on all fours and stops short, slaps the ground, goes back" },
+  { "id": "flee", "label": "Flight", "does": "a shot, a blast, fire, or a man close with the silverback down: the females and the young first, the silverback last and between; along the bank, not into deep water" }
+ ]
+}

@@ -244,10 +244,16 @@ test('the riot as a read-only graph: its stages riot.js\'s phases, its numbers r
   assert.deepEqual(edge('marches').when, { inStage: RIOT.gather });
   assert.deepEqual(edge('line2').when, { event: 'policeLine' });
   assert.deepEqual(edge('over3').when, { all: [{ time: RIOT.endAfter }, { share: 'active', atMost: RIOT.dispersed }] });
-  const rule = (s, r) => F.stages.find((q) => q.id === s).rules.find((q) => q.id === r);
-  assert.deepEqual(rule('gathering', 'call').on, { after: RIOT.call });
-  assert.deepEqual(rule('marching', 'chant2').on, { every: RIOT.chant });
-  assert.deepEqual(rule('confront', 'vandal3').on, { every: RIOT.vandal });
+  // (WP-GROUPFLOW2: the call a rule of every stage, as riot.js's; each stage's start sets what the crowd does there,
+  // riot.json phases' flags: the graph drives the riot by them)
+  const call = F.rules.find((q) => q.id === 'call');
+  assert.deepEqual(call.on, { after: RIOT.call });
+  assert.deepEqual(call.do, [{ call: 'police', msg: 'riot' }]);
+  for (const P of RIOT_RULES.phases) {
+    const st = F.stages.find((q) => q.id === P.id);
+    const set = st.rules[0].do.find((a) => a.set)?.set.flags;
+    assert.deepEqual(Object.keys(set).filter((k) => set[k]).sort(), [...P.flags].sort(), P.id);
+  }
   assert.deepEqual(checkFlow(F), []);
   assert.ok(FLOW_PRESETS.riot.make().stages.length === 4);
   // (it runs: gathering, then marching after RIOT.gather s, then the line on its event)
@@ -265,7 +271,7 @@ test('the riot as a read-only graph: its stages riot.js\'s phases, its numbers r
 test('riot.js reads riot.json: its numbers unchanged', () => {
   assert.deepEqual(RIOT, {
     size: 60, gather: 60, call: 45, march: 0.7, chant: 4, vandal: 15, vans: [2, 4], perVan: 4, gap: 1.3,
-    advance: 0.45, hold: 9, gasEvery: 25, gasR: 9, gasT: 45, snatch: 15, throwEvery: [3, 9], dispersed: 0.2, gone: 85,
+    advance: 0.45, hold: 9, gasEvery: 25, gasR: 9, gasT: 45, snatch: 15, throwEvery: [3, 9], dispersed: 0.2, fewest: 3, gone: 85,
     tire: 2400, endAfter: 20, chantLoud: 120, chantDb: 90,
   });
   assert.deepEqual(SHUTTER, { width: 7, height: 3.2, down: 8, reopen: 1800 });

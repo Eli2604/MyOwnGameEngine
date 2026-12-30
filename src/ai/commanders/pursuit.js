@@ -1,5 +1,6 @@
 import { sendCar } from '../../world/transport/routes/traffic.js';
 import { lanePos } from '../../world/gen/city/streets.js';
+import POLICE_RULES from '../../files/rules/police.json' with { type: 'json' };
 
 /**
  * A stolen car chased on the road (PLAN3 AJ; no three.js): when a car theft is called in while the
@@ -34,7 +35,8 @@ import { lanePos } from '../../world/gen/city/streets.js';
  *   startPursuit(city, u, C, H)       H: police.js's hooks { onScene, resumePatrol, freeUnit, leaveAt, log, event }
  *   stepPursuits(city, sim, dtc, H)   (stepPolice, each step)
  */
-export const PURSUIT = { replan: 1.5, ahead: 40, box: 12, block: 16, pitGap: 5.5, pitV: [4, 24], pitHold: 2, pitAfter: 12, lose: 90, loseD: 350, maxT: 900, margin: 4, tow: 900, spin: 1.4 };
+// (its numbers in src/files/rules/police.json pursuit, WP-GROUPFLOW2; a copy: a test may change one)
+export const PURSUIT = JSON.parse(JSON.stringify(POLICE_RULES.pursuit));
 const hyp = Math.hypot;
 
 /** The patrol car after the stolen car T: its way to T's lane, PURSUIT.ahead m past it (not while turning). */
