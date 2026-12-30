@@ -63,7 +63,8 @@ const TAGGED = Object.fromEntries(RULES.ported.filter((p) => p.tag).map((p) => [
 // ('tsl:vpaint' last: a copy's vertex paint is laid over whichever port draws its base, FEAT-367: render/tslVertexPaint.js)
 // ('tsl:fur', 'tsl:feathers': the creatures' fur shells and the feathers' cards, render/tslFur.js, WP-WGPU3A; the cards are
 // the library's too, 'mat': theirs first, the library's look laid over by their port)
-const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint'];
+// ('tsl:dust' after it: the settled dust's live layer over its base, render/dustLayer.js, WP-GPUWORLD3)
+const ORDER = ['tsl:hair', 'tsl:shells', 'tsl:locks', 'tsl:coat', 'tsl:fur', 'tsl:feathers', 'tsl:eye', 'tsl:figure', 'tsl:cloth', 'tsl:terrain', 'tsl:sea', 'tsl:pbr', 'tsl:mat', 'tsl:vpaint', 'tsl:dust'];
 
 /** The classic material types three's node library converts (three/webgpu StandardNodeLibrary). */
 const NODE_CLASS = {
@@ -106,6 +107,48 @@ export function convert(m) {
   const n = new C();
   for (const k in m) n[k] = m[k];
   return n;
+}
+
+/**
+ * Everything a ray from the camera through a point of the screen meets (WP-GPUWORLD3: the harbour's quay drawn white over
+ * its own surface, z-fighting with it in a streaked noise, so a second surface lies on the ground there): every shown mesh
+ * hit, nearest first, with how the WebGPU path draws its material (portOf: via, the patches, those lost), its colour,
+ * vertex colours, map, transparency, polygon offset, render order and layers. sx, sy: 0..1 from the top left. In the
+ * console (either path): `(await import('/src/render/tslMaterials.js')).gpuHitsAt(__fs.view, 0.5, 0.7)`.
+ */
+export function gpuHitsAt(view, sx = 0.5, sy = 0.7, max = 12) {
+  const rc = new THREE.Raycaster();
+  rc.layers.enableAll();
+  rc.setFromCamera(new THREE.Vector2(sx * 2 - 1, 1 - sy * 2), view.camera);
+  const shown = (o) => {
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  return rc
+    .intersectObject(view.scene, true)
+    .filter((h) => shown(h.object))
+    .slice(0, max)
+    .map((h) => {
+      const o = h.object;
+      const m = Array.isArray(o.material) ? o.material[h.face?.materialIndex ?? 0] : o.material;
+      const P = portOf(m);
+      return {
+        d: +h.distance.toFixed(4),
+        name: o.name || o.parent?.name || '',
+        type: o.type,
+        mat: m?.type ?? null,
+        via: P.via,
+        patches: P.patches,
+        lost: P.lost,
+        color: m?.color?.getHexString?.() ?? null,
+        vertexColors: !!m?.vertexColors,
+        map: !!m?.map,
+        transparent: !!m?.transparent,
+        polygonOffset: m?.polygonOffset ? [m.polygonOffsetFactor, m.polygonOffsetUnits] : null,
+        renderOrder: o.renderOrder,
+        layers: o.layers.mask,
+      };
+    });
 }
 
 // (WP-GPUWORLD: classic material -> whether the WebGPU path does not draw it: portOf's 'hidden', or a stand-in given)
@@ -771,8 +814,39 @@ export function nodeMaterialFor(m, env = {}) {
   else if (P.patches.includes('mat') && m.userData?.matU) s = matSurface(s);
   // (a placed copy's vertex paint over it: moss, dirt, damp, soot, FEAT-367)
   if (P.patches.includes('vpaint')) s = vertexPaintSurface(s, m);
+  // (the settled dust's live layer: lifted by its thickness, seen as thick as it is, WP-GPUWORLD3)
+  if (P.patches.includes('dustLayer') && m.userData?.dustU) s = dustSurface(s, n, m.userData.dustU);
   // the clouds' shadow where the WebGL patch has it (render/clouds.js addCloudShadow: gpuPath.json cloudShadow), the probes
   return litWith(apply(n, s), { cloud: cloudShadowed(P.patches), probe: true, caustic: causticOn(m) });
+}
+
+/**
+ * The settled dust's live layer (render/dustLayer.js dustPatch, its GLSL in TSL; WP-GPUWORLD3): each vertex lifted by
+ * U.lift and the thickness there (tDustT, √ coded, × uDustP.x mm, × uDustP.y m a mm), its colour by a grain finer than a
+ * cell, its opacity 1 − e^(−t × (0.8 + 0.4 grain) / uDustF.x) × uDustF.y, and cut under 0.01. Unported, three's plain
+ * conversion drew the layer's plaster opaque and unlifted over the whole patch: the harbour's quay white, its own surface
+ * showing through in streaks where the two fought for the depth. The slope's lighting (the GLSL's objectNormal) is left out.
+ * U: material.userData.dustU (the patch's uniforms and lift). → the surface, n's position and opacity set.
+ */
+export function dustSurface(s, n, U) {
+  const P = reference('value', 'vec4', U.uDustP);
+  const F = reference('value', 'vec4', U.uDustF);
+  const uv0 = attribute('aDustUv', 'vec2');
+  const tv = texture(U.tDustT.value, uv0).level(0).r;
+  const tV = tv.mul(tv).mul(P.x);
+  n.positionNode = positionLocal.add(vec3(0, float(U.lift ?? 0).add(tV.mul(P.y)), 0));
+  const t = varying(tV);
+  const g = varying(uv0).mul(F.zw);
+  const dustH = (q) => {
+    let p = fract(q.mul(vec2(0.1031, 0.103)));
+    p = p.add(dot(p, p.yx.add(33.33)));
+    return fract(p.x.add(p.y).mul(p.x));
+  };
+  const grain = dustH(floor(g.mul(6.0))).mul(0.5).add(dustH(floor(g.mul(23.0))).mul(0.5)).toVar();
+  const a = float(1).sub(exp(t.negate().mul(grain.mul(0.4).add(0.8)).div(F.x))).mul(F.y);
+  n.opacityNode = a;
+  const mask = s.mask ? s.mask.and(a.greaterThanEqual(0.01)) : a.greaterThanEqual(0.01);
+  return { ...s, color: vec3(s.color ?? materialColor).mul(grain.mul(0.28).add(0.86)), mask };
 }
 
 /** Whether the caustics light it (render/tslCaustics.js, FEAT-370): opaque, not a water's own surface (userData.noCaustics), as WebGL's OPAQUE and CA_SKIP. */

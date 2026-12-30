@@ -420,3 +420,30 @@ test('the WebGPU fill: no wait for a bake, every wanted layer asked of the baker
   assert.deepEqual(pbr.PBR_FILL_STATE.ready, []);
   assert.deepEqual([...C.uniforms.uPbrLRdy.value].filter((v) => v), [], 'nothing ready: every layer its mean colour');
 });
+
+// WP-GPUWORLD3, sixth pass c: the quay's white was the settled dust's live layer (render/dustLayer.js, patch 'dustLayer'),
+// unported: three's plain conversion drew its plaster opaque and unlifted over the whole patch, z-fighting with the ground.
+test('the dust layer ported: lifted, its opacity by the thickness, cut under 0.01, its uniforms from userData.dustU', async () => {
+  const { portOf, gpuHitsAt } = await import('../src/render/tslMaterials.js');
+  const { matUnique } = await import('../src/render/materials.js');
+  const { patchShader } = await import('../src/render/shaderPatch.js');
+  assert.equal(typeof gpuHitsAt, 'function');
+  const m = matUnique('plaster', { color: [0.8, 0.78, 0.7], rough: 1, maps: false, vary: 0, settle: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  patchShader(m, 'dustLayer', () => {});
+  const tex = new THREE.DataTexture(new Uint8Array(16), 4, 4, THREE.RedFormat, THREE.UnsignedByteType);
+  Object.defineProperty(m.userData, 'dustU', { value: { tDustT: { value: tex }, uDustP: { value: new THREE.Vector4(8, 0.0035, 0.25, 0.25) }, uDustCell: { value: new THREE.Vector2(0.1, 0.1) }, uDustF: { value: new THREE.Vector4(1, 1, 4, 4) }, lift: 0.0035 } });
+  const P = portOf(m);
+  assert.deepEqual(P.lost, [], 'dustLayer no longer lost');
+  const n = nodeMaterialFor(m, ENV);
+  assert.ok(n.positionNode && n.opacityNode, 'lifted, its opacity set');
+  assert.ok(n.transparent && !n.depthWrite, 'blended over the ground, as WebGL');
+  const g = new THREE.PlaneGeometry();
+  g.setAttribute('aDustUv', new THREE.BufferAttribute(new Float32Array(8), 2));
+  const built = compile(n, g, false);
+  assert.match(built.b.vertexShader, /aDustUv/);
+  assert.match(built.b.fragmentShader, /discard/);
+  // the view's layer hands its uniforms over (source: the WebGL patch unchanged)
+  const src = readFileSync(new URL('../src/render/dustLayer.js', import.meta.url), 'utf8');
+  assert.match(src, /patchShader\(m, 'dustLayer', dustPatch\(U\)\);\s*\n[^\n]*\n\s*Object\.defineProperty\(m\.userData, 'dustU', \{ value: \{ \.\.\.U, lift: LIFT \}/);
+  assert.equal(GPU_RULES.ported.find((p) => p.patch === 'dustLayer')?.via, 'tsl:dust');
+});

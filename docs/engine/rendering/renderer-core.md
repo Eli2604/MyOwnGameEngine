@@ -589,6 +589,20 @@ and least, and it counts the indices out of range. The ids are a Float32 vec3, t
 triangle (non-indexed) and a flat varying: a triangle fan of different layers shows as a starburst in `ids`. Paving (38
 of 42) draws at 0.9 there, nearly white.
 
+The harbour's white quay (WP-GPUWORLD3) came from the settled dust's live layer (render/dustLayer.js, patch
+`dustLayer`), not from the voxel surface. Unported, it was drawn as its base's plain conversion: the plaster opaque, not
+lifted, over the whole patch. It sat on the ground's own height and z-fought with it, so the quay showed white with the
+surface's colour in streaks. That is why no `gpuSurf` mode could change it. It is ported now as `tsl:dust`
+(tslMaterials.js `dustSurface`):
+- each vertex is lifted by the layer's thickness;
+- the colour gets its grain;
+- the opacity follows the thickness, and the layer is cut under 0.01;
+- the uniforms are the patch's own, from `userData.dustU`.
+
+The slope's lighting is not ported yet. To find what is drawn at a point of the screen, run
+`(await import('/src/render/tslMaterials.js')).gpuHitsAt(__fs.view, sx, sy)`. It lists every shown mesh a ray from the
+camera meets, nearest first, with how this path draws its material: via, patches, those lost.
+
 The layers' copies are read back from the hidden baker (pbr.js `pbrContextFill`); each fill is logged in pbr.js
 `PBR_FILL_LOG` (the layer, the copy's and the baker's sizes, the colour bytes' mean and the share at 0 or 255, the first
 texels' bytes, the layer's mean colour). A layer read back with gpuPath.json `pbrContext.badExtremeShare` of its colour
