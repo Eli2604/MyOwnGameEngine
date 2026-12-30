@@ -53,7 +53,9 @@ function hoofDigits(sp, bones, H, P) {
  *    the hooves, the tail, the ears; its coat's colours by vertex (a deer's pale rump, a horse's
  *    points, its blaze and socks, a Hereford's white face, a fox's bib), its hair by vertex (aHair:
  *    length, pattern, long: a mane, a tail). The plain parts: hooves, eyes, noses, antlers, horns,
- *    tusks, a horse's saddle, bridle and reins, a caparison, a howdah. Its look by species (the
+ *    tusks, a horse's saddle, bridle and reins, a caparison, a howdah (a horse's saddle, bridle, reins and its knight's
+ *    barding no longer drawn from them: its kit's, render/animalTack.js, FEAT-461 and FEAT-465; the knight's lance and
+ *    shield still the barding variant's, knightArms). Its look by species (the
  *    file's look: the shells of fur, the strands' density, roughness, sheen, curl, bump, how far
  *    the legs fold).
  *  - Its coat drawn: a Holstein's patches and a dapple grey's dapples in the shader; fur as shells
@@ -157,6 +159,49 @@ function variantOf(fig, coatName, male, tack) {
   const [c0, m0, t0] = fig.data.default.split('|');
   for (const k of [`${coatName}|${male ? 1 : 0}|0`, `${coatName}|0|${tack || 0}`, `${coatName}|0|0`, `${c0}|${male ? 1 : 0}|${tack || 0}`, `${c0}|${m0}|${t0}`]) if (V[k]) return k;
   return fig.data.default;
+}
+
+/**
+ * A knight's lance and shield on his horse (FEAT-465): its figure's barding variant's plain parts on the lance's and the
+ * shield's bones, alone (the barding's cloth and saddle left: its kit's, render/animalTack.js), shared by every knight's
+ * horse of the species and coat. → BufferGeometry (skinned on the figure's bones) or null.
+ */
+const ARMS = new Map();
+function knightArms(sp, coatName) {
+  const fig = beastFigure(sp);
+  if (!fig) return null;
+  const key = `${sp}|${coatName}`;
+  if (ARMS.has(key)) return ARMS.get(key);
+  const keys = Object.keys(fig.data.variants);
+  const vk = keys.find((k) => k.startsWith(coatName + '|') && k.endsWith('|barding')) ?? keys.find((k) => k.endsWith('|barding'));
+  const G = vk ? fig.geometries[fig.data.variants[vk].plain] : null;
+  const on = new Set(['lance', 'shield'].map((n) => fig.bones.findIndex((b) => b.name === n)).filter((k) => k >= 0));
+  let g = null;
+  if (G?.index && G.attributes.skinIndex && on.size) {
+    const si = G.attributes.skinIndex.array, sw = G.attributes.skinWeight.array, I = G.index.array;
+    // (a point's bone: its heaviest)
+    const boneOf = (v) => {
+      let b = -1, w = -1;
+      for (let k = 0; k < 4; k++) if (sw[v * 4 + k] > w) (w = sw[v * 4 + k]), (b = si[v * 4 + k]);
+      return b;
+    };
+    const tris = [];
+    for (let t = 0; t + 2 < I.length; t += 3) if (on.has(boneOf(I[t])) && on.has(boneOf(I[t + 1])) && on.has(boneOf(I[t + 2]))) tris.push(I[t], I[t + 1], I[t + 2]);
+    if (tris.length) {
+      const used = [...new Set(tris)].sort((a, b) => a - b), re = new Map(used.map((v, k) => [v, k]));
+      g = new THREE.BufferGeometry();
+      for (const [n, a] of Object.entries(G.attributes)) {
+        const s = a.itemSize, src = a.array, out = new src.constructor(used.length * s);
+        used.forEach((v, k) => {
+          for (let c = 0; c < s; c++) out[k * s + c] = src[v * s + c];
+        });
+        g.setAttribute(n, n === 'skinIndex' ? new THREE.Uint16BufferAttribute(out instanceof Uint16Array ? out : Uint16Array.from(out), s) : new THREE.BufferAttribute(out, s, a.normalized));
+      }
+      g.setIndex(tris.map((v) => re.get(v)));
+    }
+  }
+  ARMS.set(key, g);
+  return g;
 }
 
 const TEMPLATES = new Map();
@@ -520,8 +565,10 @@ const IDENTITY = new THREE.Matrix4();
 export function buildBeast(species, coatName, size = 1, a = {}) {
   const S = SPECIES[species];
   const coat = COATS[coatName] ? coatName : S.coats[0];
-  // (a horse's saddle and bridle its kit's, drawn over its untacked hide: render/animalTack.js, FEAT-461; others' saddles their figure's)
-  const saddle = a.tack === true || a.tack === 'saddle' ? (TACK.kinds.horse.species.includes(species) ? 0 : 'saddle') : a.tack;
+  // (a horse's saddle and bridle its kit's, drawn over its untacked hide: render/animalTack.js, FEAT-461; a knight's horse's
+  // barding its kit's too, FEAT-465: the figure's barding variant retired for horses; others' saddles their figure's)
+  const horse = TACK.kinds.horse.species.includes(species);
+  const saddle = a.tack === true || a.tack === 'saddle' ? (horse ? 0 : 'saddle') : a.tack === 'barding' && horse ? 0 : a.tack;
   const T = template(species, coat, !!a.male, saddle || (a.howdah ? 'howdah' : 0));
   if (!T) return null;
   const root = new THREE.Group();
@@ -557,6 +604,18 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     root.add(m);
     cullSkinned(m, { pad: 0.05, hair: { attr: 'aHair', k: 3.5 } }); // (by its bones; the hair's shells stand off the hide: render/culling.js)
   }
+  // (a knight's horse: his lance and shield on its frame, the barding variant's alone, FEAT-465; its cloth its kit's)
+  const armsGeo = horse && a.tack === 'barding' ? knightArms(species, coat) : null;
+  const arms = armsGeo ? new THREE.SkinnedMesh(armsGeo, T.plainMat) : null;
+  if (arms) {
+    armsGeo.boundingSphere ??= T.plainGeo.boundingSphere;
+    arms.bind(skeleton, IDENTITY);
+    arms.castShadow = arms.receiveShadow = true;
+    arms.userData.shared = true;
+    arms.name = 'beast:arms';
+    root.add(arms);
+    cullSkinned(arms, { pad: 0.05 });
+  }
   // (its shells cast as drawn on the tiers that cast the fur's shadow, WP-FUR: render/furShadow.js; a bare hide its own shape)
   if (!T.bare) furShadow(hide, (T.furDepth ??= beastShellDepth()));
   const F = {
@@ -570,15 +629,17 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     phase: (a.seed ?? Math.random()) % 1,
     merged: [hide, plain],
     shells: [],
-    casters: [hide, plain],
+    casters: arms ? [hide, plain, arms] : [hide, plain],
     details: [],
     cullR: T.radius * size,
     skeleton,
+    arms,
   };
   F.setLod = (lod) => {
     F.lod = lod;
     hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
+    if (arms) arms.castShadow = lod < 2;
   };
   // (WP-FURCLOSE2: within the rules' close.shells.near its shells and those between them, the close level; render/animals.js)
   F.setClose = (on) => {

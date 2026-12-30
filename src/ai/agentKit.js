@@ -308,6 +308,9 @@ export function normalizeGear(g) {
   if (cloth && cloth !== 'none') {
     o.cloth = cloth;
     if (hexOk(g.clothColour)) o.clothColour = hexOk(g.clothColour);
+    // (a heraldic cloth's charge and device, FEAT-465: a knight's horse's barding, caparison; sim/animalTack.js tackHeraldry)
+    if (hexOk(g.clothColour2)) o.clothColour2 = hexOk(g.clothColour2);
+    if (typeof g.clothDevice === 'string' && /^[a-z]{2,12}$/.test(g.clothDevice)) o.clothDevice = g.clothDevice;
   }
   const bags = pick(g.bags, ANIMAL_BAGS);
   if (bags && bags !== 'none') o.bags = bags;
