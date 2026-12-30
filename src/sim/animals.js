@@ -19,6 +19,7 @@ import { weatherWind } from './wind.js';
 import { airReach, trackStep, readSigns, scentTick, signSkill, TRACKING } from './tracking.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
+import { ledOffset } from './animalTack.js';
 import { tuned } from '../rig/rigTuning.js';
 import { randomInPoly } from '../ai/patrol.js';
 import { groundLoadOf } from './groundProps.js';
@@ -500,7 +501,8 @@ function idle(sim, a, S, dt) {
  * A man's companion following him (a.handler, a.heelSide: sim/companions.js): to its spot at his side
  * (further out for a big beast: heelOffset) at a pace for how far off it is (closing the gap: a walk
  * beside him, its run to catch up; a bird flies to catch up), round what is in its way (move); there,
- * it faces his way, and a cat sits when he has stood a moment. By him where he fell, if he is dead.
+ * it faces his way, and a cat sits when he has stood a moment. By him where he fell, if he is dead. A horse he leads by
+ * its reins (sim/animalTack.js ledOffset, WP-TACKREINS) walks at his shoulder, its reins in his hand.
  */
 export function followStep(sim, a, S, dt) {
   const h = a.handler;
@@ -509,8 +511,8 @@ export function followStep(sim, a, S, dt) {
     a.anim = S.kind === 'feline' ? 'sit' : 'stand';
     return;
   }
-  const O = heelOffset(a.species);
-  const want = heelSpot(h, a.heelSide, O.lat, O.back);
+  const O = ledOffset(a) ?? heelOffset(a.species);
+  const want = heelSpot(h, O.side ?? a.heelSide, O.lat, O.back);
   const dd = Math.hypot(want[0] - a.p[0], want[2] - a.p[2]);
   const G = S.gaits;
   if (dd > 0.35) {

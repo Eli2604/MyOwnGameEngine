@@ -1,0 +1,113 @@
+{
+  "_": "FEAT-200 WP-MODELFILES3: the drone camp's layout numbers (src/models/droneCamp.js lays its pieces by them for its radius R, gate, drones and jammers; the generator kept in code: a ring of bastions round any radius with a gap at any bearing, docs/plans/history/code-to-files.md). m in the camp's frame (x east, z south). cell: a bastion's cell along the ring (its cage's width, the cells sharing walls); gateGap: m either side of the gate's bearing left open (as an arc length: the angle gateGap / R); padSpots [x, z]: the launch pads in turn (as many as drones, at least two), those closer than padInside to the ring left out; padY: a pad's top (the drones parked on it); desk, mast, panel [x, y, z]: the operations desk across the command tent, the radio mast, the power panel where the cables come in; jammerSpots [x, z]: the jammers in turn, the first GNSS, then comms, alternating; lamps [kx, cx, kz, cz]: a floodlight pole at x = kx·R + cx, z = kz·R + cz, its head lampY up; sandbagsIn: m in from the ring towards the gate, sandbagsZ: then along z; commandTentX: the command tent's middle east of the origin; crewTent: the crews' tents at ±bearing° round the origin, r out; midFallback: a piece's middle when its file is not read.",
+  "cell": 1.1,
+  "gateGap": 2.2,
+  "padSpots": [
+    [
+      5.2,
+      -5.4
+    ],
+    [
+      7.2,
+      -2.6
+    ],
+    [
+      5.2,
+      5.4
+    ],
+    [
+      7.2,
+      2.6
+    ],
+    [
+      3,
+      -7.2
+    ],
+    [
+      3,
+      7.2
+    ],
+    [
+      -1,
+      -7.6
+    ],
+    [
+      -1,
+      7.6
+    ]
+  ],
+  "padInside": 1.2,
+  "padY": 0.12,
+  "desk": [
+    2.6,
+    0,
+    0
+  ],
+  "mast": [
+    -6.8,
+    0,
+    1.6
+  ],
+  "jammerSpots": [
+    [
+      -6.6,
+      -1.8
+    ],
+    [
+      -7.6,
+      -0.4
+    ],
+    [
+      -6.2,
+      3.9
+    ],
+    [
+      -5.6,
+      -3.4
+    ]
+  ],
+  "panel": [
+    -4.2,
+    0,
+    1.4
+  ],
+  "lamps": [
+    [
+      0,
+      0.8,
+      -1,
+      1.6
+    ],
+    [
+      0,
+      0.8,
+      1,
+      -1.6
+    ],
+    [
+      1,
+      -2.2,
+      0,
+      0.2
+    ],
+    [
+      -1,
+      1.8,
+      0,
+      -2.6
+    ]
+  ],
+  "lampY": 5.2,
+  "sandbagsIn": 1.6,
+  "sandbagsZ": -0.8,
+  "commandTentX": 1.6,
+  "crewTent": {
+    "bearing": 120,
+    "r": 5.4
+  },
+  "midFallback": [
+    0,
+    0.68,
+    0
+  ]
+}

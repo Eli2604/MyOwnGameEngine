@@ -6,6 +6,9 @@ import { mat } from './materials.js';
 import { whenIsOn } from '../models/lightWhen.js';
 import { worldLampCtx } from '../models/pieceLightWorld.js';
 import { fileShape, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
+// (its fire hydrants and speed limit signs, by rung; the lamps where src/world/gen/city/streetKit.js knows them: FEAT-412)
+import { StreetKitProps } from './streetKit.js';
+import { lampStations } from '../world/gen/city/streetKit.js';
 
 /**
  * The props' shapes are library files (WP-L: made by git e0001b44:scripts/makeRenderFiles.mjs from the code that made them here,
@@ -42,6 +45,8 @@ const SHAPE_OF = {
  *  - a litter bin by every second post, a bench (timber slats on cast-iron ends) by every third,
  *    facing the road;
  *  - bollards at the corners, where the pavements meet the crossings;
+ *  - fire hydrants along the pavements and speed limit signs at the roads' entries (FEAT-412: render/streetKit.js,
+ *    drawn by the eye's distance, its own group);
  *  - on the flat roofs (not the houses' gables): air-conditioning units, vent stacks with their
  *    cowls, a skylight or two on the bigger ones (the roof itself drawn as ballast gravel:
  *    render/worldSurface.js streetLayer);
@@ -55,7 +60,7 @@ const SHAPE_OF = {
  *
  * Painted dark green-grey metal (the library's steel and iron), timber slats, a little dirt.
  *
- *   const P = new CityProps(parent); P.update(world)   (each frame: builds once a city is there)
+ *   const P = new CityProps(parent); P.update(world, eye)   (each frame: builds once a city is there; eye [x, y, z]: the street kit's rungs)
  */
 export class CityProps {
   constructor(parent) {
@@ -64,6 +69,7 @@ export class CityProps {
     this.group.name = 'cityProps';
     parent.add(this.group);
     this.built = null;
+    this.kit = new StreetKitProps(parent);
     const paint = material('steel', { color: '#3a4a42', roughness: 1.6, metalness: 0.35, space: 'object' });
     const iron = material('wroughtIron', { color: '#2a2e2c', space: 'object' });
     const wood = material('timberPlanks', { color: '#a77a52', scale: 0.4, space: 'object' });
@@ -92,12 +98,15 @@ export class CityProps {
     };
   }
 
-  update(world) {
+  update(world, eye = null) {
     const city = world?.city;
     if (!city?.S) return;
     // (the lamp lenses: lit by night, dark by day: models/lightWhen.js)
     this.parts.lens.mat.emissiveIntensity = whenIsOn('night', worldLampCtx(world)) ? 0.9 : 0.05;
-    if (this.built === city) return;
+    if (this.built === city) {
+      this.kit.update(eye);
+      return;
+    }
     // (built once its files are in)
     if (!this.filesReady()) return;
     for (const [kind, [file, piece]] of Object.entries(SHAPE_OF)) this.parts[kind].geo = fileShape(CITY_PROP_FILES[file], piece);
@@ -106,7 +115,7 @@ export class CityProps {
 
   /** Its props' files read (render/fileShapes.js). */
   filesReady() {
-    return fileShapesReady(Object.values(CITY_PROP_FILES));
+    return fileShapesReady(Object.values(CITY_PROP_FILES)) && this.kit.filesReady();
   }
 
   build(world, city) {
@@ -124,15 +133,13 @@ export class CityProps {
     const put = (kind, x, z, yaw) => at[kind].push([x, yAt(x, z), z, yaw]);
     for (const e of S.edges) {
       const A = S.nodes[e.a];
-      const alongX = Math.abs(e.uz) < 1e-6;
-      const off = e.halfW + 0.6;
-      const n = Math.floor(e.len / 30);
-      // the side the lamps stand on (as models/cityStreets.js: +z of a road along x, +x of one along z)
-      const sx = alongX ? 0 : 1, sz = alongX ? 1 : 0;
-      const yawRoad = Math.atan2(sz, -sx); // (+x of the prop towards the road: -side)
-      for (let k = 1; k < n; k++) {
-        const s = (e.len * k) / n;
-        const x = A.x + e.ux * s + sx * off, z = A.z + e.uz * s + sz * off;
+      // (every ~30 m, the side the lamps stand on as models/cityStreets.js: +z of a road along x, +x of one along z;
+      // src/world/gen/city/streetKit.js lampStations, its hydrants kept clear of them)
+      const lamps = lampStations(S, e);
+      for (let i = 0; i < lamps.length; i++) {
+        const { x, z, sx, sz } = lamps[i];
+        const k = i + 1;
+        const yawRoad = Math.atan2(sz, -sx); // (+x of the prop towards the road: -side)
         put('post', x, z, yawRoad);
         put('lens', x, z, yawRoad);
         const tx = e.ux, tz = e.uz;
@@ -158,6 +165,8 @@ export class CityProps {
         }
       }
     }
+    // the fire hydrants and speed limit signs (render/streetKit.js: drawn by the eye's distance)
+    this.kit.build(city, yAt);
     // the park's benches (src/world/life/life.js parkBenches: those resting in the park sit on them; FEAT-292)
     for (const B of city.benches ?? []) {
       put('benchWood', B.x, B.z, B.yaw);
@@ -252,6 +261,7 @@ export class CityProps {
       this.group.remove(m);
       m.dispose?.();
     }
+    this.kit?.dispose();
     this.built = null;
   }
 }

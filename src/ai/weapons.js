@@ -17,7 +17,9 @@
  *  - carry / aim: how he carries it (low ready, compressed ready for the pistol, hip carry for
  *    the heavy ones) and how he aims it (at the shoulder; the pistol out at arm's length, square
  *    to the target; the flame gun from the hip).
- *  - mass (kg in his hands; the flame gun's tanks on his back counted) and what it allows:
+ *  - mass (kg in his hands, loaded; the flame gun's tanks on his back counted): its rig file's, nowhere else (WP-SIDEARM:
+ *    MASS_RIG, the rig's loadout.kg and the magazine in it, ai/gearRigs.js loadedKg; live on the Rig's edit), the one
+ *    number the loadout (ai/loadout.js) and the recoil (ai/recoil.js GUNS) read too; and what it allows:
  *    moves[act] is true (as without it), false (not with this weapon: the AI and the player do
  *    something else, the rig greys the act out), or a number (allowed, that many times slower;
  *    for 'sprint', 'walk' and 'crawl' the pace: a factor on the speed). 'drop' is the deepest
@@ -29,6 +31,8 @@
  * ai/parkour.js), sprint (the run).
  */
 import { CUSTOM, handsAllow } from './customReg.js';
+import { loadedKg } from './gearRigs.js';
+import { tuned, onRetune } from '../rig/rigTuning.js';
 
 /** The groups the per-act rules fall back on: an act not named itself takes its group's rule. */
 const GROUP = {
@@ -40,31 +44,32 @@ const GROUP = {
 
 export const HANDLING = {
   rifle: {
-    slot: 'slung across the back', label: 'Rifle (5.56 mm)', gun: 'rifle', mass: 3.4, hands: 2,
+    slot: 'slung across the back', label: 'Rifle (5.56 mm)', gun: 'rifle', mass: 0, hands: 2,
     grip: 'Right hand on the pistol grip, left on the foregrip under the handguard',
     carry: 'low ready', aim: 'shoulder, bladed', fire: 'single, burst, auto',
     moves: {},
   },
+  // (the compact 9 mm secondary's handling, firearms#secondary; its round and wound are 'secondary' in sim/wounds.js)
   carbine: {
-    slot: 'across the back, the other diagonal', label: 'Carbine (9 mm, the secondary)', gun: 'carbine', mass: 2.7, hands: 2,
+    slot: 'across the back, the other diagonal', label: 'Carbine (9 mm, the secondary)', gun: 'carbine', mass: 0, hands: 2,
     grip: 'Right hand on the pistol grip, left on the magazine well',
     carry: 'low ready, compact', aim: 'shoulder, bladed', fire: 'single, burst, auto',
     moves: {},
   },
   shotgun: {
-    slot: 'slung across the back', label: 'Pump shotgun (12 gauge)', gun: 'shotgun', mass: 3.6, hands: 2,
+    slot: 'slung across the back', label: 'Pump shotgun (12 gauge)', gun: 'shotgun', mass: 0, hands: 2,
     grip: 'Right hand on the grip, left on the pump (worked back and forward after every round)',
     carry: 'low ready, muzzle down', aim: 'shoulder, weight forward', fire: 'single, pump between rounds',
     moves: { sprint: 0.97 },
   },
   pistol: {
-    slot: 'in a holster on the right hip', label: 'Pistol (9 mm)', gun: 'pistol', mass: 0.9, hands: 1,
+    slot: 'in a holster on the right hip', label: 'Pistol (9 mm)', gun: 'pistol', mass: 0, hands: 1,
     grip: 'One hand moving; aimed, both (the left cupping the right on the grip)',
     carry: 'compressed ready (close to the chest, muzzle down)', aim: 'arms out, square to the target (isosceles)', fire: 'single',
     moves: { sprint: 1.04 },
   },
   mg: {
-    slot: 'slung across the back', label: 'Machine gun (7.62 mm, the gunner)', gun: 'mg', mass: 11, hands: 2,
+    slot: 'slung across the back', label: 'Machine gun (7.62 mm, the gunner)', gun: 'mg', mass: 0, hands: 2,
     grip: 'Right hand on the pistol grip, left over the top of the handguard (the weight)',
     carry: 'hip carry, muzzle low', aim: 'shoulder, leaning in', fire: 'burst, auto',
     // too heavy to roll with: he dives flat into cover instead; vaults slowly (side vault), no
@@ -72,7 +77,7 @@ export const HANDLING = {
     moves: { roll: false, diveProne: true, crawl: 0.7, vaultSpeed: false, vault: 1.25, climbJump: false, mantle: 1.3, dropRoll: false, drop: 2.0, slideCover: false, sprint: 0.85 },
   },
   torch: {
-    slot: 'the wand clipped at the right side, the tanks on the back', label: 'Flame gun (tanks on the back)', gun: 'torch', mass: 30, hands: 2,
+    slot: 'the wand clipped at the right side, the tanks on the back', label: 'Flame gun (tanks on the back)', gun: 'torch', mass: 0, hands: 2,
     grip: 'Rear hand on the trigger grip, front hand on the wand\'s grip; the hose to the tanks on his back',
     carry: 'hip carry, wand low', aim: 'from the hip', fire: 'a stream, standing only',
     // 30 kg of tanks on his back: no rolling over them, no diving or crawling flat on them (a
@@ -99,6 +104,25 @@ export const HANDLING = {
   none: { slot: '', label: 'Empty-handed', gun: null, mass: 0, hands: 0, grip: 'Hands free', carry: '', aim: '', fire: '', moves: { sprint: 1.03 } },
 };
 export const WEAPON_KINDS = Object.keys(HANDLING);
+/**
+ * Where each gun's mass is (WP-SIDEARM, the user's rule: one number, in its rig file): the handling kinds' and the
+ * marksman rifle's (ai/recoil.js GUNS). WEAPON_MASS[kind] (kg loaded, in his hands) and HANDLING[kind].mass are set from
+ * it, again on the Rig's edit. The hand torch, the sword, the knife have no rig of their own yet: their mass stays here
+ * (docs/engine/known-limitations.md).
+ */
+export const MASS_RIG = { rifle: 'firearms#rifle', carbine: 'firearms#secondary', shotgun: 'firearms#shotgun', pistol: 'firearms#pistol', mg: 'firearms#mg', torch: 'firearms#flameGun', marksman: 'firearms#marksman' };
+export const WEAPON_MASS = {};
+for (const [kind, ref] of Object.entries(MASS_RIG)) {
+  const L = tuned(ref, {}, { group: 'loadout' });
+  const fill = () => {
+    const kg = loadedKg(L);
+    if (kg == null) throw new Error(`No loadout.kg in ${ref}: the ${kind}'s mass (ai/weapons.js MASS_RIG)`);
+    WEAPON_MASS[kind] = kg;
+    if (HANDLING[kind]) HANDLING[kind].mass = kg;
+  };
+  fill();
+  onRetune(ref, fill);
+}
 /**
  * What a man carries, in the order he switches through them (each on him where its slot says):
  * his primary (none when unarmed), the carbine on his back, the knife on his thigh (m.noKnife: gone),

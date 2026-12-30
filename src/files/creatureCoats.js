@@ -4,9 +4,10 @@
  *
  *   public/library/objects/creatures/<group>/<name>/entry.json
  *     species   the species key the coats are of (models/animal.js SPECIES: 'grassSnake' in grass-snake/)
- *     coats     { <coat>: { species?, label, groom, featherTracts? } }, in the species' order (its first the one it
+ *     coats     { <coat>: { species?, label, colours?, groom, featherTracts? } }, in the species' order (its first the one it
  *               wears by default); a coat of another species names it (the leopard, a coat of the tiger's entry; the
  *               magpie on the crow's, its featherTracts its own)
+ *               colours: the coat shaders' colours (WP-COATS2: models/animal.js COATS, read through files/coatColours.js)
  *     groomFlow the way its coats lie by region in its rest frame (WP-FUR, sim/kindGroom.js; each coat's `flow`)
  *
  *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of
@@ -16,7 +17,9 @@
  *                                            tracts: { sp: a bird's featherTracts (sim/featherCoat.js, FEAT-334) } }
  *   catalogOfEntries(entries)            the same from entries in hand (tests, the dev server)
  *   coatsOfEntry(E)                      → [{ species, coat, label, groom }] an entry's coats
- *   entryWithCoat(E, species, coat, groom)  → a copy of the entry with that coat's groom (to save it: an object save)
+ *   entryWithCoat(E, species, coat, groom)  → a copy of the entry with that coat's groom (to save it: an object save; the
+ *                                          coat's other fields, its colours, featherTracts, kept)
+ *   isCoatColours(v)                     whether v is a coat's colours (an object, its base an rgb triple)
  *
  * Pure but for the read (files/publicFiles.js): no three.js, no DOM.
  */
@@ -24,6 +27,9 @@ import { readPublicJson } from './publicFiles.js';
 
 const BASE = 'library/objects/';
 const isCreature = (id) => String(id ?? '').startsWith('creatures/');
+
+/** Whether v is a coat's colours (coats.<coat>.colours: an object, its base an rgb triple; WP-COATS2). */
+export const isCoatColours = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.base) && v.base.length === 3 && v.base.every((x) => typeof x === 'number');
 
 /** An entry's coats: [{ species, coat, label, groom, flow }] (none: []; flow its entry's groomFlow or null). */
 export function coatsOfEntry(E) {
@@ -78,6 +84,8 @@ export function entryWithCoat(E, species, coat, groom, label = null) {
   if (!E || typeof E !== 'object') throw new Error('No entry');
   const was = E.coats?.[coat];
   const sp = E.species ?? species;
-  const c = { ...(species !== sp ? { species } : {}), label: String(label ?? was?.label ?? coat), groom: JSON.parse(JSON.stringify(groom)) };
+  // (its other fields kept: its colours, a bird's own tracts; WP-COATS2)
+  const { species: _s, label: _l, groom: _g, ...rest } = was ?? {};
+  const c = { ...(species !== sp ? { species } : {}), label: String(label ?? was?.label ?? coat), ...JSON.parse(JSON.stringify(rest)), groom: JSON.parse(JSON.stringify(groom)) };
   return { ...E, species: sp, coats: { ...(E.coats ?? {}), [coat]: c } };
 }

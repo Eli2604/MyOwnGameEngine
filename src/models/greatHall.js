@@ -1,5 +1,5 @@
 /**
- * The castle's great hall (PLAN3 BT), in the castle's frame (models/castle.js: origin the middle of
+ * The castle's great hall (PLAN3 BT), in the castle's frame (library/models/castle.json: origin the middle of
  * the courtyard on the ground, the gate to -x; put it where the castle is, turned as it is): a stone
  * hall along the inside of the castle's back wall (its own -z), from the gatehouse to the keep, 7.6 m
  * deep, its walls 6 m to the wall plate, a steep roof of shingles on hammer-beam trusses (drawn).

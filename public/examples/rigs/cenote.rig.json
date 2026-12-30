@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The cenote's weather (models/cenote.js places it, sim/cenote.js plays it): the rain the table round the rim holds and lets drip into the shaft, the walls wetting and drying, the mist, the drips' rings, the roots and vines and the pours over the lip, as its tuning (PLAN3 HH, FEAT-206 WP-5; what was CENOTE_WX in sim/cenote.js).",
+  "note": "The cenote's weather (world/gen/terrain/cenote.js places it, sim/cenote.js plays it): the rain the table round the rim holds and lets drip into the shaft, the walls wetting and drying, the mist, the drips' rings, the roots and vines and the pours over the lip, as its tuning (PLAN3 HH, FEAT-206 WP-5; what was CENOTE_WX in sim/cenote.js).",
   "rigs": {
     "cenote": {
       "id": "cenote",

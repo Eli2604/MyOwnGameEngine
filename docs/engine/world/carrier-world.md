@@ -85,7 +85,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   on any surface with `"y": "auto"`.
 - **The catacombs** (the scene `catacombs` is the same place) belong to the island: the stairs down are in the north
   arm of the church (the crypt), built only when you first go down. Off their east passage lies an **underground
-  church** (models/cryptChapel.js): benches, an altar under a cross with burning candles on it (drawn, each a small
+  church** (library/models/cryptChapel.json): benches, an altar under a cross with burning candles on it (drawn, each a small
   flame that lights the vault), tall candles on stands either side. The skulls in the ossuary walls are a real skull
   model (CC0, Khronos glTF samples) reduced to 3,000 triangles (render/models/skull.bin).
 - **The campfire** burns on an islet out on the reef (a second boat at the island's pier): a log-cabin fire lit from

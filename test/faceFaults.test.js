@@ -272,7 +272,8 @@ test('FEAT-287, FEAT-290: the wrinkles off the eyes and lids, each by its expres
   assert.ok(wrinkleWeights([0, 0, 0, 0], [0, 0, 0, 0], 1).fore <= 0.25, 'an old man\'s forehead at rest a quarter of it');
   // the shader the same, on the skin at rest (the ICT head's aRest)
   assert.ok(SRC('garment.js').includes('${WRINKLE_GLSL}') && WRINKLE_GLSL.includes('wFo'), 'skinSurf paints them');
-  assert.ok(WRINKLE_GLSL.includes('uFB') && WRINKLE_GLSL.includes('uFG.z'), 'weighted by the pose');
+  // (WP-FACEFOLDS: the pose's and the shapes' weights per side worked out on the CPU, faceWrinkles.js foldWeights, into uWrk)
+  assert.ok(WRINKLE_GLSL.includes('uWrk[0]') && WRINKLE_GLSL.includes('uWrk[2]') && !WRINKLE_GLSL.includes('uFB'), 'weighted by the expression, each side its own');
 });
 
 test('FEAT-288: the lips\' colour on the lips as they move (hoot, joy): the ICT skin painted at its rest place', () => {

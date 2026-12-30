@@ -1,0 +1,62 @@
+{
+ "id": "kit/outfits/jet-pilot",
+ "name": "Outfit: jet pilot (a sage flight suit, flying boots and gloves)",
+ "tags": [
+  "outfit",
+  "kit",
+  "modern",
+  "pilot",
+  "military"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "The jet pilot's (FEAT-468 WP-PEOPLEREAL: ai/archetypes.js jetPilot): his clothes are his own (his looks' garments by patterns: the Jet pilot agent's flight suit and life vest, or ai/archetypes.js SCULPTS.jetPilot); the outfit gives his far meshes and the crowd far off his suit's colour (`cloth`); his helmet, harness and pistol are his kit's. Its garments by slot the library garments those come from. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "jetPilot",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/shirt",
+   "feet": "kit/garments/boots",
+   "hands": "kit/garments/gloves"
+  },
+  "colours": {
+   "cloth": [
+    0.42,
+    0.45,
+    0.34
+   ]
+  },
+  "wear": [],
+  "gear": {}
+ }
+}

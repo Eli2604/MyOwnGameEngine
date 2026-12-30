@@ -7,7 +7,7 @@ import { patchShader } from './shaderPatch.js';
 import { maxAnisotropy } from './gpuAdapter.js';
 import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
 import { openDb } from '../ui/store.js';
-import { HEIGHT_BLEND, layerBias, pomSteps, pomDepth, POM } from './groundBlend.js';
+import { HEIGHT_BLEND, layerBias, pomSteps, pomDepth, POM, WALL_POM, wallPomDepth } from './groundBlend.js';
 
 /**
  * The procedural PBR material library: textured, lit surfaces with no image files.
@@ -265,9 +265,13 @@ export const PBR_UNIFORMS = {
   // low in the stones' cracks, grass up over earth); parallax occlusion on paths and paving: each layer's depth in
   // its tile's units (0: none), the steps a pixel (the tier's: setPBRQuality), the footprint it fades out over
   uPbrHB: { value: PBR_LAYERS.map((l) => layerBias(l.name)) },
-  uPbrPomL: { value: PBR_LAYERS.map((l) => pomDepth(l.name, l.relief, l.tile)) },
+  // (a wall layer's too, FEAT-464: brick, ashlar marched on what stands up, render/groundBlend.js wallPomDepth; negative,
+  // so a wall layer only is never marched on what faces up: paths and paving as before)
+  uPbrPomL: { value: PBR_LAYERS.map((l) => pomDepth(l.name, l.relief, l.tile) || -wallPomDepth(l.name, l.relief, l.tile)) },
   uPbrPomN: { value: 0 },
   uPbrPomFade: { value: new THREE.Vector2(...POM.fade) },
+  // the walls' parallax by distance (FEAT-464, lodBake.json walls): x its steps, y near m (full), z far m (none)
+  uPbrPomW: { value: new THREE.Vector4(WALL_POM.steps, WALL_POM.near, WALL_POM.far, 0) },
   // the decals' map (render/decals.js; none: an empty one, off)
   uDecE1: { value: emptyMap() },
   uDecE2: { value: emptyMap() },
@@ -762,6 +766,7 @@ uniform float uPbrHB[PBR_N];
 uniform float uPbrPomL[PBR_N];
 uniform float uPbrPomN;
 uniform vec2 uPbrPomFade;
+uniform vec4 uPbrPomW;
 uniform highp sampler2D uDecE1;
 uniform highp sampler2D uDecE2;
 uniform vec4 uDecMap;
@@ -774,6 +779,8 @@ struct PbrS { vec3 a; float h; vec3 n; float r; float m; };
 vec3 pbrWN = vec3(0.0);
 // towards the eye (world space), where the surface is in the world's frame: parallax occlusion on (zero: off)
 vec3 pbrEye = vec3(0.0);
+// the eye's distance (m; with pbrEye): the walls' parallax by it (FEAT-464)
+float pbrEyeD = 0.0;
 
 vec2 pbrH22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
 float pbrVN(vec2 p) {
@@ -836,10 +843,12 @@ vec2 pbrHexO(vec2 uv, float L) {
 // parallax occlusion on paths and paving (FEAT-335; render/groundBlend.js pomSteps, pomDepth): the top projection's
 // uv moved to where the eye's ray (V: towards the eye, world space) meets the layer's height map, stepped down in
 // uPbrPomN steps (a run-time bound: one copy of the body compiled) and refined between the last two; faded out where
-// a texel is under a pixel (dx, dy: uv's footprint). A layer's depth in its tile's units (its relief over its tile)
-vec2 pbrPom(vec2 uv, vec2 dx, vec2 dy, float L, vec3 V) {
-  float depth = uPbrPomL[int(L + 0.5)];
-  int n = int(uPbrPomN + 0.5);
+// a texel is under a pixel (dx, dy: uv's footprint). A layer's depth in its tile's units (its relief over its tile).
+// On walls too (FEAT-464, render/groundBlend.js wallPomDepth): a side projection's uv (as its tap reads it: f flips u),
+// V in its plane's frame (x along u, y out of the face, z along v), n steps (uPbrPomW.x), the depth × k (by the eye's
+// distance: full within uPbrPomW.y m, none past uPbrPomW.z). One call a pixel (the top or a wall): one copy compiled
+vec2 pbrPom(vec2 uv, vec2 dx, vec2 dy, float L, vec3 V, int n, float k) {
+  float depth = abs(uPbrPomL[int(L + 0.5)]) * k;
   if (n < 1 || depth <= 0.0 || V.y <= 0.05) return vec2(0.0);
   depth *= 1.0 - smoothstep(uPbrPomFade.x, uPbrPomFade.y, max(length(dx), length(dy)));
   if (depth <= 1e-5) return vec2(0.0);
@@ -928,19 +937,47 @@ PbrS pbrSampleD(float L, vec3 p, vec3 dpx, vec3 dpy, vec3 n, float scale) {
   vec4 A = vec4(0.0), B = vec4(0.0);
   vec3 nn = vec3(0.0);
   float tw = 0.0;
-  // (parallax occlusion on what faces up, paths and paving: the top projection's uv moved, pbrPom)
+  // (parallax occlusion on what faces up, paths and paving: the top projection's uv moved, pbrPom; on what stands up,
+  // the walls' brick and ashlar by the eye's distance, FEAT-464: the side projection it faces most)
   vec2 pom = vec2(0.0);
-  if (uPbrPomN > 0.5 && uPbrPomL[li] > 0.0 && n.y > 0.5 && w.y > 0.03 && dot(pbrEye, pbrEye) > 0.5) pom = pbrPom(q.xz, dqx.xz, dqy.xz, L, pbrEye);
+  int pomAx = -1;
+  if (uPbrPomL[li] != 0.0 && dot(pbrEye, pbrEye) > 0.5) {
+    vec2 pUv = q.xz, pGx = dqx.xz, pGy = dqy.xz;
+    vec3 pV = pbrEye;
+    int pN = 0;
+    float pK = 1.0;
+    if (uPbrPomL[li] > 0.0 && uPbrPomN > 0.5 && n.y > 0.5 && w.y > 0.03) {
+      pomAx = 1;
+      pN = int(uPbrPomN + 0.5);
+    }
+    else if (uPbrPomW.x > 0.5 && abs(n.y) < 0.5) {
+      int wx = w.x >= w.z ? 0 : 2;
+      pK = 1.0 - smoothstep(uPbrPomW.y, uPbrPomW.z, pbrEyeD);
+      if (pK > 0.01 && w[wx] > 0.03) {
+        float fx = wx == 2 ? -sgn.z : sgn.x;
+        vec2 f = vec2(fx, 1.0);
+        pomAx = wx;
+        pN = int(uPbrPomW.x + 0.5);
+        pUv = (wx == 0 ? q.zy : q.xy) * f;
+        pGx = (wx == 0 ? dqx.zy : dqx.xy) * f;
+        pGy = (wx == 0 ? dqy.zy : dqy.xy) * f;
+        pV = wx == 0 ? vec3(pbrEye.z * fx, pbrEye.x * sgn.x, pbrEye.y) : vec3(pbrEye.x * fx, pbrEye.z * sgn.z, pbrEye.y);
+      }
+    }
+    if (pomAx >= 0) pom = pbrPom(pUv, pGx, pGy, L, pV, pN, pK);
+  }
   for (int ax = 0; ax < uPbr3; ax++) {
     float wa = w[ax];
     if (wa <= 0.03) continue;
     // (the plane's two axes: x zy, y xz, z xy; f flips u on the far faces)
-    vec2 uv = ax == 0 ? q.zy : ax == 1 ? q.xz + pom : q.xy;
+    vec2 uv = ax == 0 ? q.zy : ax == 1 ? q.xz : q.xy;
     vec2 gx = ax == 0 ? dqx.zy : ax == 1 ? dqx.xz : dqx.xy;
     vec2 gy = ax == 0 ? dqy.zy : ax == 1 ? dqy.xz : dqy.xy;
     vec2 np = ax == 0 ? n.zy : ax == 1 ? n.xz : n.xy;
     float fx = ax == 2 ? -sgn.z : sgn[ax];
     vec2 f = vec2(fx, 1.0);
+    // (the march's move: the top's in its own uv, a wall's in the flipped one its tap reads)
+    if (ax == pomAx) uv += ax == 1 ? pom : pom * f;
     vec4 a, b;
     pbrTap(uv * f, gx * f, gy * f, L, a, b);
     vec3 tn = vec3(b.xy * 2.0 - 1.0, 0.0); tn.x *= fx; tn.z = sqrt(max(0.0, 1.0 - dot(tn.xy, tn.xy)));
@@ -1098,6 +1135,7 @@ PbrS pbrMain(vec3 nw) {
   PbrS s;
   if (uPbrOn < 0.5) { s.a = vec3(1.0); s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; return s; }
   pbrEye = normalize(cameraPosition - vPbrP); // (the world's frame: parallax occlusion on paths and paving)
+  pbrEyeD = length(cameraPosition - vPbrP);
   // the triangle's layers (each once: a corner of the same layer adds its weight to the first),
   // blended by weight and height, and the char: one loop over them, so pbrSampleD is compiled once
   vec3 lw;
@@ -1190,7 +1228,7 @@ PbrS pbrMain(vec3 nw) {
       T = cross(Bt, nw);
       s.n = normalize(T * tn.x + Bt * tn.y + nw * tn.z);
     }
-  }` : `${objSpace ? '' : 'pbrEye = normalize(cameraPosition - vPbrP);'}\ns = pbrSample(uPbrLayer, vPbrP, nw, uPbrScale);`}
+  }` : `${objSpace ? '' : 'pbrEye = normalize(cameraPosition - vPbrP); pbrEyeD = length(cameraPosition - vPbrP);'}\ns = pbrSample(uPbrLayer, vPbrP, nw, uPbrScale);`}
   s.n = normalize(mix(nw, s.n, uPbrNrm));
   vec3 pw = ${scaled ? '(modelMatrix * vec4(vPbrP / vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)), 1.0)).xyz' : objSpace ? '(modelMatrix * vec4(vPbrP, 1.0)).xyz' : 'vPbrP'};
   vec3 nWorld = ${objSpace ? 'normalize(mat3(modelMatrix) * nw)' : 'nw'};

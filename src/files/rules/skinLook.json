@@ -1,0 +1,247 @@
+{
+  "_": "The skin's look by region and by age (FEAT-455, WP-AGESKIN; src/render/skinLook.js, written into operator/garment.js skinSurf for WebGL and render/tslFigure.js, render/tslFace.js, render/tslSkin.js for WebGPU from these same numbers). The user's check (2026-12-30): 'The skin still remains having a very plastic look.' What made it plastic: one specular level everywhere (three's dielectric F0 0.04, a touch above skin's ~0.028) at one roughness (0.5 ± 0.06 by a 1 cm noise, only the forehead and the nose smoother), nothing drier on the cheeks or shinier on the chin, the pores and fine lines faded out past ~0.15 m (skin.json spotFade: right for the speckle, but nothing left between them and the 2 cm mottling), no darker skin under the eyes or at the elbows and knees, no redness of its own at the nose's wings, the cheeks and the ears. Everything here is a few instructions a pixel; by tier where it costs more (render/quality.js figureLadder skinShade: lowest 1, low 2, medium and up 3: the pores by region, skin.json): the region maps, the oil, the mottling and the joints at every tier, the sheen broken at the 4 mm scale from tiers.breakup on.",
+  "tiers": {
+    "_": "The skinShade (uA6.x) a part is drawn from.",
+    "breakup": 2
+  },
+  "oil": {
+    "_": "The skin's specular × base everywhere (0.72: F0 ~0.029, skin's own, where three's dielectric is 0.04); an oily region's (the face's regions' oil weight) × (1 + gain × its weight × (1 - ageLoss × his skin's age)): the T-zone shines, an old face less.",
+    "base": 0.72,
+    "gain": 0.55,
+    "ageLoss": 0.5
+  },
+  "breakup": {
+    "_": "The sheen's roughness broken at a scale that still resolves at 0.5-4 m (f cells a metre, ± k/2), where the pores and fine lines have faded (skin.json spotFade).",
+    "f": 240,
+    "k": 0.1,
+    "oil": {
+      "_": "FEAT-455 stage 2 (WP-AGESKIN2, the plastic look at 1.5-4 m): the specular's strength (the oil) × 1 + k × (a value noise at f cells a metre - 0.5): a ~3 cm breakup of the sheen's brightness that still resolves at 4 m, where the 4 mm roughness breakup is finer than a pixel and the highlight read as one even plastic sheet. Every tier (one noise).",
+      "f": 30,
+      "k": 0.45
+    }
+  },
+  "mottle": {
+    "_": "The skin's own uneven colour at the hand's scale (f cells a metre): × tint by k where the value noise is between e (all skin, every tier).",
+    "_4": "WP-AGESKIN4 (the user's check 827; the lead's shot at 75: an even skin with a few blotchy patches): finer (f 9 → 14), softer (e 0.35-0.85 → 0.2-0.9) and fainter (k 0.5 → 0.4, old 0.8 → 0.5): an even, natural unevenness, not patches.",
+    "f": 14,
+    "e": [
+      0.2,
+      0.9
+    ],
+    "k": 0.4,
+    "tint": [
+      1.03,
+      0.95,
+      0.95
+    ],
+    "_5": "WP-AGESKIN5: old 0.5 → 0.65 (the old ramp ~0.77 at 75 now, old.ramp_5): 75 as before, 90 a little more uneven.",
+    "old": 0.65
+  },
+  "old": {
+    "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'no age spots, the face still reads young'): the old skin's own look by the old ramp kO = smoothstep(ramp[0], ramp[1], his skin's age (uSkL.z, ageLook.json's skin curve)): 0 to 45 years (the skin curve's 0.25 there) and under, 1 by ~75, so 20 and 45 stay as they were. The face's wrinkles read it too (face.json wrinkles.old). spots: the age spots (solar lentigines), sparse brown patches where a value noise (f cells a metre) is between e, the colour × tint × kO (every skin part, every tier); mottle.old: the uneven colour's k × (1 + old × kO); face.dark.old: the under-eye's and the temples' darkness + old × kO; thin: the thin skin of old age (the temples, under the eyes: the regions' thin weight; the backs of the hands), paler and bluish, the colour × tint by kO × the weight (hand: the hands').",
+    "ramp_5": "WP-AGESKIN5 (the lead's shots: 90 barely differed from 75): 0.85 → 1 with ageLook.json's skin curve 0.78 at 75: kO ~0.77 at 75 and 1 at 90, no longer full by 75. Every weight by kO × 1.3 (here: mottle.old, spots, thin, face.dark.old; face.json wrinkles.old and fan.old), so 75 is as before and 90 ~30 % older; 45 and under still 0 (the skin curve's 0.25 < 0.3).",
+    "ramp": [
+      0.3,
+      1
+    ],
+    "spots": {
+      "_4": "WP-AGESKIN4: smaller and fewer (f 30 → 60 cells a metre: spots of ~5-8 mm, not 2 cm blotches; e 0.68 → 0.7) and a lighter brown (tint 0.78, 0.64, 0.5 → 0.84, 0.72, 0.6).",
+      "_5": "WP-AGESKIN5 (the lead's shots at 75 and 90: large, flat, round orange-tan discs 2-3 cm across, hard-edged, like make-up dabs). Cause: these spots: a value noise at 60 cells a metre cut over a narrow band (e 0.7-0.8): where it passes 0.75 it makes blobs ~0.9 of a cell (~1.5 cm) across, the neighbouring high corners merging into 2-3 cm, hard-edged (0.1 of the noise from none to full), every one at the full tint (blue × 0.6: orange); skinShader.js's ~1 cm age blotches (orange too, hard-edged) under them. Now solar lentigines: f 150 (cells of 6.7 mm: spots ~3-7 mm, the largest ~1 cm; ~0.18 a cm², some 50 on the face), soft-edged and of uneven depth (the band e[0] - more × kO to e[1], wide: most spots light, few reaching the full tint), more and larger with age (the band's foot lower by more × kO: 0.73 at 75, 0.70 at 90), a browner, less orange tint (0.8, 0.72, 0.66); the noise band-limited to the pixel (shader.js vA: gone to its mean, so no spots, where its cells are under ~3 pixels: from ~2 m off, every rung; the close rungs show them).",
+      "f": 150,
+      "e": [
+        0.84,
+        0.95
+      ],
+      "more": 0.14,
+      "tint": [
+        0.8,
+        0.72,
+        0.66
+      ]
+    },
+    "thin": {
+      "_5": "WP-AGESKIN5: what each takes off × 1.3 (tint 0.88, 0.91, 0.98 → 0.84, 0.88, 0.97; hand 0.9, 0.92, 0.98 → 0.87, 0.9, 0.97): the old ramp ~0.77 at 75 now (ramp_5).",
+      "tint": [
+        0.84,
+        0.88,
+        0.97
+      ],
+      "hand": [
+        0.87,
+        0.9,
+        0.97
+      ]
+    }
+  },
+  "face": {
+    "_": "The face's regions (head-local m: x to his left, y up, z forward; each mirrored: |x|, so one in the middle has c.x 0), each a gaussian ellipse c, r from z forward on (its depth), with its weights (each summed over the regions, at most 1): oil (shinier, smoother: the T-zone; it took the old T-zone line's place), dry (rougher: the cheeks, the temples, the ears), red (the flush's map: the cheeks, the nose, its wings, the ears; the seed's flush and blushing by it, and his age's redness: × (1 + age × his skin's age) in the flush's amount), dark (the skin under the eyes). Eight (the GLSL's loop of uOpN × 2). rough: the roughness by dry (+) and oil (-); dark: the under-eye's colour × tint by (k + age × his skin's age).",
+    "regions": [
+      {
+        "name": "forehead",
+        "c": [
+          0,
+          0.062
+        ],
+        "r": [
+          0.045,
+          0.022
+        ],
+        "z": 0.045,
+        "oil": 1,
+        "dry": 0,
+        "red": 0,
+        "dark": 0
+      },
+      {
+        "name": "nose",
+        "c": [
+          0,
+          -0.015
+        ],
+        "r": [
+          0.011,
+          0.03
+        ],
+        "z": 0.075,
+        "oil": 1,
+        "dry": 0,
+        "red": 0.7,
+        "dark": 0
+      },
+      {
+        "name": "chin",
+        "c": [
+          0,
+          -0.092
+        ],
+        "r": [
+          0.017,
+          0.013
+        ],
+        "z": 0.05,
+        "oil": 0.7,
+        "dry": 0,
+        "red": 0,
+        "dark": 0
+      },
+      {
+        "name": "cheeks",
+        "c": [
+          0.047,
+          -0.028
+        ],
+        "r": [
+          0.022,
+          0.024
+        ],
+        "z": 0.03,
+        "oil": 0,
+        "dry": 1,
+        "red": 1,
+        "dark": 0
+      },
+      {
+        "name": "underEye",
+        "thin": 0.6,
+        "c": [
+          0.031,
+          0.003
+        ],
+        "r": [
+          0.013,
+          0.0065
+        ],
+        "z": 0.05,
+        "oil": 0,
+        "dry": 0.3,
+        "red": 0,
+        "dark": 1
+      },
+      {
+        "name": "noseWings",
+        "c": [
+          0.016,
+          -0.024
+        ],
+        "r": [
+          0.007,
+          0.008
+        ],
+        "z": 0.065,
+        "oil": 0.5,
+        "dry": 0,
+        "red": 0.8,
+        "dark": 0
+      },
+      {
+        "name": "ears",
+        "c": [
+          0.074,
+          0
+        ],
+        "r": [
+          0.012,
+          0.03
+        ],
+        "z": -0.04,
+        "oil": 0,
+        "dry": 0.4,
+        "red": 0.5,
+        "dark": 0
+      },
+      {
+        "name": "temples",
+        "thin": 1,
+        "c": [
+          0.058,
+          0.045
+        ],
+        "r": [
+          0.012,
+          0.02
+        ],
+        "z": 0,
+        "oil": 0,
+        "dry": 0.6,
+        "red": 0,
+        "dark": 0.15
+      }
+    ],
+    "rough": {
+      "dry": 0.1,
+      "oil": 0.13
+    },
+    "dark": {
+      "_4": "WP-AGESKIN4 (the reference photos: darker under the eyes, more so at 85+): age 0.15 → 0.3 (his skin's age goes on rising to 90 years), old 0.3 → 0.45.",
+      "k": 0.12,
+      "age": 0.3,
+      "_5": "WP-AGESKIN5: old 0.45 → 0.62 (the old ramp ~0.77 at 75 and his skin's age 0.78 there: 75 as before), so 90 is darker under the eyes (0.92 against 75's 0.71 over k).",
+      "old": 0.62,
+      "tint": [
+        0.55,
+        0.7,
+        0.62
+      ]
+    },
+    "red": {
+      "_": "his skin's age's redness in the flush's amount (garment.js skinSurf's flush: .3 × the map × (.5 + .5 × the seed's flush + 1.3 × effort's + age × his skin's age))",
+      "_4": "WP-AGESKIN4 (the reference photos: an old man's skin ruddy, red on the nose and cheeks): 0.8 → 1.2.",
+      "_5": "WP-AGESKIN5: 1.2 → 1.3 (his skin's age 0.78 at 75 now, ageLook.json skin_5): 75 as red as before, 90 a little redder.",
+      "age": 1.3
+    }
+  },
+  "joints": {
+    "_": "The elbows and knees (the arms' and legs' t at 1: their joint, wd its half-width in t): rougher (rough + age × his skin's age), the colour × tint by (dark + ageDark × his skin's age).",
+    "t": 1,
+    "wd": 0.07,
+    "rough": 0.1,
+    "age": 0.1,
+    "dark": 0.06,
+    "ageDark": 0.06,
+    "tint": [
+      0.82,
+      0.8,
+      0.82
+    ]
+  }
+}

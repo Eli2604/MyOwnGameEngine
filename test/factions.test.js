@@ -1,7 +1,8 @@
 // FEAT-243 (6): the nations and the armies' sides in one factions file (src/files/rules/factions.json), their
 // relations, and a story's action setting one. WP-WOUNDSAVE (the user's "make uniform"): the Story's Factions pane
-// 💾 Save to project writes them into the file through the dev server (files/rulesToProject.js, POST /__dev/rules; a fake
-// fetch here, scripts/devRules.mjs writing a copy in a temporary folder); with no dev server the file is handed over.
+// 💾 Save to the project writes them into the file through the dev server (files/rulesToProject.js, POST /__dev/rules; a fake
+// fetch here, scripts/devRules.mjs writing a copy in a temporary folder); with no dev server it says so (WP-SAVEUNIFORM:
+// no download by itself), ⇩ Export hands the file over.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -117,7 +118,7 @@ test('the dev server writes factions.json\'s factions and relations only, in the
   }
 });
 
-test('the Story\'s Factions pane: 💾 Save to project through the dev server, the browser\'s copy dropped; no dev server: handed over', async () => {
+test('the Story\'s Factions pane: 💾 Save to the project through the dev server, the browser\'s copy dropped; no dev server: said so, no download; ⇩ Export always there', async () => {
   installFakeDom();
   const { mountFactionsPane } = await import('../src/story/factionsPane.js');
   const storage = memStorage();
@@ -134,8 +135,11 @@ test('the Story\'s Factions pane: 💾 Save to project through the dev server, t
     const P = mountFactionsPane(box, { saveRules: () => saveFactionsToProject({ fetch, storage }), save: async () => (downloads++, 'saved') });
     const btn = box.querySelector('[data-id="factionsSave"]');
     assert.ok(btn, 'the 💾 button');
-    assert.match(btn.textContent, /💾 Save to project/);
+    assert.equal(btn.textContent, '💾 Save to the project');
     assert.doesNotMatch(box.textContent, /⤓ factions\.json/);
+    const ex = box.querySelector('[data-id="factionsExport"]');
+    assert.ok(ex, '⇩ Export always there');
+    assert.equal(ex.textContent, '⇩ Export');
     assert.equal(await P.saveToProject(), 'saved');
     assert.equal(downloads, 0);
     const [url, body] = posts.at(-1);
@@ -145,9 +149,12 @@ test('the Story\'s Factions pane: 💾 Save to project through the dev server, t
     assert.equal(body.parts.factions.france.name, 'the Kingdom of France');
     assert.equal(storage.getItem(FACTIONS_KEY), null, 'marked written: nothing more kept in this browser');
     assert.equal(FACTIONS.france.name, 'the Kingdom of France', 'still live');
-    // no dev server: the whole file handed over instead
+    // no dev server (WP-SAVEUNIFORM): said so, kept in this browser, nothing downloaded by itself
     const P2 = mountFactionsPane(document.createElement('div'), { saveRules: () => saveFactionsToProject({ storage, fetch: fakeFetch(404, {}) }), save: async (text, name) => (downloads++, assert.equal(name, 'factions.json'), assert.equal(JSON.parse(text).factions.france.name, 'the Kingdom of France'), 'saved') });
-    assert.equal(await P2.saveToProject(), 'downloaded');
+    assert.equal(await P2.saveToProject(), 'kept');
+    assert.equal(downloads, 0, 'no automatic download');
+    // ⇩ Export: the whole file handed over
+    assert.equal(await P2.exportFile(), 'exported');
     assert.equal(downloads, 1);
     // the server refusing: said so, no download
     const P3 = mountFactionsPane(document.createElement('div'), { saveRules: () => saveFactionsToProject({ storage, fetch: fakeFetch(400, { error: 'relations: …' }) }), save: async () => (downloads++, 'saved') });

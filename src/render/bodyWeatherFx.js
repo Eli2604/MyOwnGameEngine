@@ -7,12 +7,13 @@ import { drainTears } from '../operator/faceTears.js';
 import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
-import { weatherWind } from '../sim/wind.js';
+import { weatherWind, gustAt } from '../sim/wind.js';
 import { coveringOf } from '../sim/coatShed.js';
 import { SPECIES } from '../models/animal.js';
 import { reliefOn } from '../operator/sculptLayers.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { hitMarksOn } from '../operator/hitMarksFig.js';
+import { simBandages } from '../sim/bandages.js';
 
 /**
  * The weather on the people and animals of a scene, each frame (the sculpting tool's phase 5; the
@@ -97,9 +98,13 @@ export class BodyWeatherFx {
       if (applyBodyWeather(f, st)) S.applied++;
       // (FEAT-273: where he was hit, his wounds, the blood and the holes in his clothes: operator/hitMarksFig.js; nothing for one never hit)
       if (e.hitMarks || f.hitMarksOf) hitMarksOn(f, e, w.time ?? 0, st);
+      // (FEAT-435: the wounds a medic or he himself bandaged (sim/physiology.js) drawn bandaged over them: operator/bandages.js)
+      if (e.woundList || f.simBandages) bandagedOn(f, e);
       // (FEAT-379 stage 2: his effort and heat from his work and the weather, his veins filled through his skin: render/skinRelief.js)
       if (t) reliefLive(f, st);
-      windOnFigure(f, st, dt, this.t);
+      // (WP-HAIRWIND: the weather's gusts on his wind each frame, as on the scenes' flags and flames: sim/wind.js gustAt;
+      // not on the air's grid's own wind, which has its own; human.html the same through sim/wind.js figureWind)
+      windOnFigure(f, st, dt, this.t, st.env && !st.env.fromAir && !st.env.indoor ? gustAt(weather, w.time ?? this.t, e.p[0], e.p[2]) : 1);
       // (FEAT-347: the tears that fell off his chin or jaw, operator/faceTears.js)
       if (f.tearOut?.length) drainTears(f, this.drips, this.parent, e.p[1]);
       if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
@@ -283,4 +288,20 @@ function recentImpacts(w) {
     out.push(I[i]);
   }
   return out;
+}
+
+/**
+ * (FEAT-435, WP-BANDAGE) The simulation's bandages on his figure: his wounds bandaged (r.ph.bandaged: a medic's or his own
+ * treatment, sim/physiology.js) as entries over them (sim/bandages.js simBandages: the kind its segment is drawn as, over its
+ * hit mark), worked out again only when how many he has or how many are bandaged changes; drawn by operator/bandages.js.
+ */
+export function bandagedOn(f, e) {
+  const L = e.woundList ?? [];
+  let n = 0;
+  for (const r of L) if (r?.ph?.bandaged) n++;
+  const key = L.length * 1000 + n;
+  if (f.simBandagesKey === key && f.simBandagesOf === e) return;
+  f.simBandagesKey = key;
+  f.simBandagesOf = e;
+  f.simBandages = n ? simBandages(L, e.hitMarks) : null;
 }

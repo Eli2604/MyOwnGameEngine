@@ -9,7 +9,7 @@
  *    (bakeCurvature: the ICT head's aCurv), a fallback where a mesh has none. Replaces the GJ wrap (kept at skinShade 0);
  *  - two specular lobes on skin (skinShade 2);
  *  - pores by region (forehead, cheeks, nose, chin) at the close rung (skinShade 3), procedural (the plan's D4);
- *  - the wrinkles (operator/faceWrinkles.js) also weighted by the ICT head's own expression shapes (wrinkleFromShapes);
+ *  - the wrinkles' expression share per side (operator/faceWrinkles.js foldWeights: uWrk, three vec4s, his own; WP-FACEFOLDS);
  *  - the eye: the cornea's highlight and the limbal ring by the view's angle (eyeShade 1); the iris refracted through the
  *    cornea (a parallax by its depth), the lids' occlusion on the ball's reflections, a wet line on the lower lid (2);
  *  - the frame's skin pixels marked for the separable SSS (render/skinSSS.js, sss > 0: high and ultra), with their
@@ -22,7 +22,6 @@
  *   bakeCurvature(pos, nrm, idx)      → the same smoothed once over the neighbours and clamped to the table's
  *   bakeThin(pos, nrm, ids)           → each vertex's thinness 0..1 for the light through it (WP-SKIN7: ears, nostrils)
  *   bakeSkin(pos, nrm, idx, ids)      → aCurv: (curvature, thinness) a vertex (the ICT head, his own meshes: rig.js)
- *   wrinkleFromShapes(w, names, out)  → [browUp, smile, lipUp, browDown] from the expression shapes' weights
  *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, 0] (uA6)
  *   a6Uniforms()                      → { uA6, uPreInt, uWrk } for a material (uA6, uPreInt shared)
  *   patchOperatorA6({ fn, frag, light }) → the operator's chunks with A6's spliced in
@@ -31,7 +30,6 @@
 import * as THREE from 'three';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from '../render/quality.js';
-import { shapeIndex } from './faceShapes.js';
 import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH } from './eyeShade.js';
 
 export const SKIN_RULES = SKIN;
@@ -194,20 +192,6 @@ export function bakeSkin(pos, nrm, idx, ids = null) {
   return out;
 }
 
-/* ---------- the wrinkles by the expression shapes ---------- */
-
-const WRK = ['browUp', 'smile', 'lipUp', 'browDown'];
-/** [browUp, smile, lipUp, browDown] (0..1) from the ICT expression shapes' weights (by names): each its shapes' largest × factor (skin.json wrinkleShapes). */
-export function wrinkleFromShapes(w, names, out = new Float32Array(4), W = SKIN.wrinkleShapes) {
-  const I = shapeIndex(names), at = (n) => (I[n] !== undefined ? w[I[n]] : Math.max(I[n + '_L'] !== undefined ? w[I[n + '_L']] : 0, I[n + '_R'] !== undefined ? w[I[n + '_R']] : 0));
-  WRK.forEach((k, i) => {
-    let v = 0;
-    for (const [n, f] of Object.entries(W[k])) if (n !== '_') v = Math.max(v, at(n) * f);
-    out[i] = Math.min(1, Math.max(0, v));
-  });
-  return out;
-}
-
 /* ---------- the tier ---------- */
 
 /** The A6 switches (uA6): x skinShade (0 the GJ wrap, 1 pre-integrated, 2 + two lobes, 3 + pores by region), y eyeShade (0..2), z the SSS mask written (the pass on). */
@@ -227,19 +211,20 @@ export const A6_UNIFORM = {
   set value(v) {}, // (three's clone writes it: ignored, the tier decides)
 };
 const PRE_UNIFORM = { value: null };
-/** The A6 uniforms of one material: uA6 and the table shared, uWrk its own (the ICT head's: rig.js ictMeshOn binds his own). */
+/** The A6 uniforms of one material: uA6 and the table shared, uWrk its own (the wrinkles' expression per side, faceWrinkles.js foldWeights: rig.js updateFace writes it). */
 export function a6Uniforms() {
   PRE_UNIFORM.value ??= preIntTexture();
   // (FEAT-348: the eyes' own, operator/eyeShade.js: uEyA, uEyP the figure's, uEyeEnv shared)
-  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uWrk: { value: new Float32Array(4) }, ...eyeUniforms() };
+  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uWrk: { value: new Float32Array(12) }, ...eyeUniforms() };
 }
 export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uWrk', ...EYE_UNIFORM_NAMES];
 
 /* ---------- GLSL ---------- */
 
+// (short literals, WP-AGESKIN2: no leading 0, no trailing zeros, '1.' not '1.0': the figure's program at its size budget, test/bodyFix.test.js)
 const f = (v) => {
-  const s = (+v).toFixed(6).replace(/0+$/, '');
-  return s.endsWith('.') ? s + '0' : s;
+  const s = (+v).toFixed(6).replace(/0+$/, '').replace(/^(-?)0\./, '$1.');
+  return s === '.' || s === '-.' ? '0.' : s;
 };
 const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
 const RG = PO.regions;
@@ -256,7 +241,7 @@ export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;' + EYE_VER
 export const A6_VERT = `vCurv=vec2(${a6CurvRow('aCurv.x')},aCurv.y);`;
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
-export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk;uniform sampler2D uPreInt;varying vec2 vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
+export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk[3];uniform sampler2D uPreInt;varying vec2 vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
 
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
@@ -326,7 +311,7 @@ const SPEC_LINE = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometry
 const SPEC_A6 = `bool a6Two=sSSS>.5&&uA6.x>1.5;PhysicalMaterial a6m=material;
 	if(a6Two)a6m.roughness=clamp(material.roughness*${f(SP.lobe0)},.045,1.);
 	vec3 specularBRDF=BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m);
-	if(a6Two){a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(specularBRDF,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}`;
+	if(a6Two){a6m.roughness=clamp(material.roughness*${f(SP.lobe1)},.045,1.);specularBRDF=mix(specularBRDF,BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,a6m),${f(SP.mix)});}specularBRDF*=sOil;`;
 
 /**
  * (after three's opaque_fragment) the skin's pixels marked in the alpha for the SSS pass (render/skinSSS.js) while it is on:
@@ -344,8 +329,6 @@ export const A6_SPLICES = {
     [' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n}', ' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n a6EyeAfter(er);\n}'],
     // the pores by region, after the face's own fine relief
     ['sh+=.00001*vA(h,2400.)*(1.-lip);', 'sh+=.00001*vA(h,2400.)*(1.-lip);\n if(cr>0.&&uA6.x>2.5)a6Pores(h,ax,lip);'],
-    // the wrinkles: the larger of the pose's channels and the ICT head's own shapes' (uWrk)
-    ['bDn=max(-uFB.x,0.);', 'bDn=max(-uFB.x,0.);bUp=max(bUp,uWrk.x);bSm=max(bSm,uWrk.y);bLu=max(bLu,uWrk.z);bDn=max(bDn,uWrk.w);'],
   ],
   frag: [
     // the eyeball: a wet line along the lower lid's edge, the lids' occlusion at eyeShade 2 too (not only the close eye's),

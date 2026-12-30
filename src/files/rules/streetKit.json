@@ -1,0 +1,79 @@
+{
+  "_": "The city's street kit (FEAT-412, WP-STREETKIT; src/world/gen/city/streetKit.js lays it, src/render/streetKit.js draws it, scripts/bakeStreetKit.mjs makes its library objects; docs/engine/people/city-and-crowds.md 'Fire hydrants and speed limit signs'): fire hydrants along the pavements and speed limit signs at the roads' entries. The limit a sign shows is the road's own (src/files/rules/cityRules.json roads.<kind>.limit, km/h: the one source of it; a road of a baked layout without one: its speed in km/h rounded to signs.step), the same number its drivers keep to (world/transport/routes/traffic.js) and the police's speeders are measured against (world/life/police.js). Lengths in metres.",
+  "hydrants": {
+    "_": "Where the hydrants stand (streetKit.js layHydrants): one at a corner of every junction (3 roads or more: on its first road by angle with room for it past the crossing, a short stub to the city's edge passed over; on the side toward the next road), past the crossing by fromCorner; then along each road, the gaps between its hydrants (its ends counted covered by a corner one) filled so none is longer than spacing, the extra ones taking the road's sides in turn. kerb: from the kerb's edge into the pavement; noParking: kerb bays within this of a hydrant on its side kept clear (streets.js slots: blocked); clearOfLamp: moved along by `nudge` when within this of a lamp post (render/cityProps.js's, streetKit.js lampStations). reach: a fire engine called to a fire couples to the nearest hydrant within reach of it (its hose; traffic.js dispatch), else stops at the road nearest the fire as before.",
+    "spacing": 90,
+    "fromCorner": 4,
+    "kerb": 0.55,
+    "noParking": 5,
+    "clearOfLamp": 1.6,
+    "nudge": 2.4,
+    "reach": 120
+  },
+  "signs": {
+    "_": "The speed limit signs (streetKit.js laySigns): at the start of a road's lane (its right side, traffic keeping right), `from` m past its junction's crossing, facing the traffic coming. at: 'change' (where a road's limit differs from another road's at the junction it starts from, at the city's open ends, and on roads longer than repeatOver m), 'every' (at every junction). kerb: from the kerb's edge. step: a limit rounded to this (km/h). The sign's sizes are the object's (bake.sign); its digits drawn on it from bake.digits.",
+    "at": "change",
+    "from": 9,
+    "kerb": 0.45,
+    "repeatOver": 200,
+    "step": 5
+  },
+  "drivers": {
+    "_": "The city's drivers keep to the limit (traffic.js addCar): a driver's own pace (0.92 .. 1.08 of the road's speed, by its id) at most 1 + over of it. A speeder (police.json speeder.vf) and the emergency services go over it as before.",
+    "over": 0
+  },
+  "lod": {
+    "_": "Detail by distance from the eye (render/streetKit.js; the user's rule, detail by rung, no Graphics switch): within near m the close level (object.glb: every piece, the small ones too: a hydrant's caps' chains, bolts and nut, a sign's clamps); within far m the far level (lod1.glb, the small pieces left out); further none. A sign's digits within digits m (their close level within near). The rungs are given out again when the eye has moved `step` m.",
+    "near": 22,
+    "far": 320,
+    "digits": 70,
+    "step": 4
+  },
+  "looks": {
+    "_": "Their looks (the material library's kinds, render/pbr.js material, and these colours): the hydrant's body painted, its caps and nut, the sign's post and back galvanised, its face white sheeting, its ring red, its digits black.",
+    "hydrant": { "kind": "steel", "color": "#b8201a", "roughness": 1.4, "metalness": 0.3 },
+    "hydrantCap": { "kind": "steel", "color": "#d8d4c8", "roughness": 1.3, "metalness": 0.35 },
+    "chain": { "kind": "steel", "color": "#6a6c6a", "roughness": 1.0, "metalness": 0.7 },
+    "post": { "kind": "steel", "color": "#9ea3a3", "roughness": 1.2, "metalness": 0.6 },
+    "face": { "kind": "steel", "color": "#f2f2ee", "roughness": 1.6, "metalness": 0.05 },
+    "ring": { "kind": "steel", "color": "#c8141c", "roughness": 1.5, "metalness": 0.05 },
+    "digit": { "kind": "steel", "color": "#141414", "roughness": 1.7, "metalness": 0.05 }
+  },
+  "bake": {
+    "_": "The shapes (scripts/bakeStreetKit.mjs, CC0: our own numbers), their base on the ground at the origin, +x toward the road (a hydrant's pumper nozzle; a sign's face toward the traffic coming). segs: round segments at each level (0: object.glb, 1: lod1.glb). hydrant: a pillar hydrant: its flange (r, h), barrel (r, h), the bonnet's dome (r, h), the operating nut (r: a pentagon, h), the pumper nozzle to +x (r, len, at height y) and two hose nozzles to ±z (r, len, y), their caps (r, t), the chains from caps to the barrel (small: link r, links), the flange's bolts (small: n, r). sign: the post (r, h: the ground to its top), the plate (R, t; its centre at y, in front of the post by gap), the red ring (inner radius share ri of R), the clamps round the post (small: two, r, h). digits: a glyph's height and stroke (m), its advance (m), the depth out of the face, and the pitch they are laid out at side by side in props/city/sign-digits (0 .. 9 along −z, read from +x).",
+    "segs": [{ "round": 28, "arc": 14 }, { "round": 10, "arc": 6 }],
+    "hydrant": {
+      "flange": { "r": 0.17, "h": 0.06 },
+      "barrel": { "r": 0.11, "h": 0.56 },
+      "bonnet": { "r": 0.125, "h": 0.1 },
+      "nut": { "r": 0.03, "h": 0.045 },
+      "band": { "r": 0.13, "h": 0.04, "y": 0.5 },
+      "pumper": { "r": 0.06, "len": 0.13, "y": 0.4, "cap": 0.075, "capT": 0.035 },
+      "hose": { "r": 0.04, "len": 0.1, "y": 0.42, "cap": 0.05, "capT": 0.03 },
+      "chain": { "r": 0.006, "links": 7 },
+      "bolts": { "n": 6, "r": 0.012 }
+    },
+    "sign": {
+      "post": { "r": 0.032, "h": 2.6 },
+      "plate": { "R": 0.32, "t": 0.012, "y": 2.25, "gap": 0.04 },
+      "ring": { "ri": 0.78, "t": 0.004 },
+      "clamps": { "r": 0.042, "h": 0.04, "dy": 0.16 }
+    },
+    "digits": {
+      "height": 0.27, "stroke": 0.042, "advance": 0.2, "depth": 0.003, "pitch": 0.3,
+      "glyphsNote": "Each digit's strokes in a cell 0.6 wide (u, to the right as read) and 1 high (v, up), scaled by height, centred on (0.3, 0.5): a line through its points [[u, v], …] or an arc [cu, cv, ru, rv, from°, to°] (angles from +u toward +v, straight from the one to the other; segs' arc points a half turn).",
+      "glyphs": {
+        "0": [{ "arc": [0.3, 0.5, 0.3, 0.5, 0, 360] }],
+        "1": [{ "line": [[0.1, 0.78], [0.32, 1], [0.32, 0]] }],
+        "2": [{ "arc": [0.3, 0.7, 0.28, 0.3, 160, -20] }, { "line": [[0.563, 0.597], [0, 0], [0.6, 0]] }],
+        "3": [{ "arc": [0.3, 0.77, 0.26, 0.23, 150, -90] }, { "arc": [0.3, 0.27, 0.3, 0.27, 90, -150] }],
+        "4": [{ "line": [[0.45, 0], [0.45, 1], [0, 0.32], [0.6, 0.32]] }],
+        "5": [{ "line": [[0.56, 1], [0.1, 1], [0.07, 0.51]] }, { "arc": [0.3, 0.31, 0.3, 0.31, 140, -150] }],
+        "6": [{ "arc": [0.3, 0.31, 0.3, 0.31, 0, 360] }, { "arc": [0.6, 0.31, 0.6, 0.67, 105, 180] }],
+        "7": [{ "line": [[0, 1], [0.6, 1], [0.2, 0]] }],
+        "8": [{ "arc": [0.3, 0.77, 0.24, 0.23, 0, 360] }, { "arc": [0.3, 0.27, 0.3, 0.27, 0, 360] }],
+        "9": [{ "arc": [0.3, 0.69, 0.3, 0.31, 0, 360] }, { "arc": [0, 0.69, 0.6, 0.67, -75, 0] }]
+      }
+    }
+  }
+}

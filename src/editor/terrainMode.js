@@ -53,7 +53,7 @@ import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
-import { FORESTS } from '../models/vegetation.js';
+import { FORESTS, CROP_FIELDS } from '../models/vegetation.js';
 import { DUNE_DEFAULTS, DUNE_SURFACES } from '../models/dunePaint.js';
 import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } from '../models/swarmPaint.js';
 import { IVY_DEFAULTS, IVY_KINDS } from '../models/ivyPaint.js';
@@ -1503,6 +1503,10 @@ export class TerrainMode {
             const keep = (patch) => this.setRouteProp('traffic', keptTraffic({ ...(raw && typeof raw === 'object' ? raw : {}), ...patch }));
             uf.add(tv, 'on').name('Traffic (off: none)').onChange((v) => keep({ on: !!v }));
             uf.add(tv, 'scale', 0, SCALE_MAX, 0.05).name('Traffic density (× the day’s curve, 0: none)').onFinishChange((v) => keep({ scale: v }));
+            // (its speed limit, km/h: its vehicles' (world/transport/routes/flow.js); 0: its kind's own. A city's streets read
+            // theirs from src/files/rules/cityRules.json roads, the number their speed limit signs show: FEAT-412)
+            const lv = { limit: raw && typeof raw === 'object' && raw.limit > 0 ? +raw.limit : 0 };
+            uf.add(lv, 'limit', 0, 130, 5).name('Speed limit (km/h; 0: the road’s own)').onFinishChange((v) => keep({ limit: v > 0 ? v : undefined }));
           }
           uf.add(view, 'lanes', ROUTE_LIMITS.lanes[0], ROUTE_LIMITS.lanes[1], 1).name('Lanes (1: one way)').onFinishChange((v) => this.setRouteProp('lanes', v));
           uf.add(view, 'height', ROUTE_LIMITS.height[0], ROUTE_LIMITS.height[1], 0.5).name('Height (m: bridge / underground)').onFinishChange((v) => this.setRouteProp('height', v));
@@ -1578,6 +1582,8 @@ export class TerrainMode {
         const ff = gui.addFolder('Forests (fill the fields below)');
         const names = { needle: '🌲 Needle forest (spruce, fir, pine)', broadleaf: '🌳 Oak and mixed broadleaf', jungle: '🌴 Jungle (giants, palms, lianas, ferns)', bamboo: '🎋 Bamboo grove (clumps of culms)' };
         for (const [k, v] of Object.entries(FORESTS)) ff.add({ go: () => (Object.assign(this.veg, v), this.refresh()) }, 'go').name(names[k] ?? k);
+        // (and the fields beside them, FEAT-473: sim/crops.js)
+        ff.add({ go: () => (Object.assign(this.veg, CROP_FIELDS.corn), this.refresh()) }, 'go').name('🌽 Corn field (maize in rows, broken where it is gone through)');
         for (const k of VEG_KEYS) {
           if (k === 'vegSeed') continue;
           const s = VEG_PARAMS[k];

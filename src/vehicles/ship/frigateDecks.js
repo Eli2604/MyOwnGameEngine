@@ -2,7 +2,7 @@ import { innerHalf, railY, DECK_Y, BREAKS } from './frigateLayout.js';
 
 /**
  * The frigate's decks as a walk body (sim/walkBodies.js), for when she is under way: her voxels
- * (the decks you walk at anchor, models/frigate.js) cannot sail with her, so while she sails her
+ * (the decks you walk at anchor, library/models/frigate.json) cannot sail with her, so while she sails her
  * decks, ladders, sides and what stands on deck are boxes in her own frame (from the layout's
  * walk colliders), moved with her every step (origin: her frame's origin; R: her whole rotation,
  * heading, heel and pitch, so a deck slopes as she heels; yaw: her heading, to turn who rides). The

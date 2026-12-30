@@ -6,6 +6,8 @@ import { fullKit } from '../ai/loadout.js';
  * Hannibal's, a howdah on each with its men (the first the king, in his crown and robe).
  *  kind       knights: armoured knights (helm, plate, surcoat; lance, sword, shield) on horses in
  *             their colours' barding; elephants: war elephants with a howdah, the king and archers in it
+ *  cloth      (knights) their horses' cloth over the kit's saddle, bridle and reins (FEAT-465, sim/animalTack.js): barding
+ *             (to the knees) or a caparison (over the neck, near the ground), in the knight's colours
  *  count      how many horses or elephants
  *  route      where they ride: 'x,z; x,z; ...' (m from where the object stands); one point: they stand
  *  side       their side (men of another side they charge)
@@ -16,6 +18,7 @@ export default {
   label: 'Cavalry (knights on horses; war elephants with a king)',
   params: {
     kind: { value: 'knights', options: ['knights', 'elephants'], label: 'Kind (knights on barded horses; war elephants with a howdah)' },
+    cloth: { value: 'barding', options: ['barding', 'caparison'], label: 'Horse cloth (knights: barding to the knees, or a caparison over the neck)' },
     count: { value: 4, min: 1, max: 12, step: 1, label: 'How many (horses, elephants)' },
     route: { value: '0,0; 30,0; 30,20; 0,20', label: 'Route (x,z; ... m from here; one point: they stand)' },
     side: { value: 'blue', options: ['blue', 'red'], label: 'Side (they charge men of the other)' },
@@ -40,7 +43,7 @@ export default {
       // in their column, the first at the head (facing +z)
       const z = -k * (elephants ? 7.5 : 1.9), x = elephants ? 0 : k % 2 ? 0.9 : -0.9;
       const id = `${key}#${k}`;
-      animals.push({ p: [x, 0, z], home: [0, 0, 0], yaw: 0, species: elephants ? 'elephant' : 'horse', coat: elephants ? 'elephant' : COATS[k % COATS.length], size: 1, range: 30, health: elephants ? 900 : 300, kg: elephants ? 4500 : 500, seed: ((k * 0.37 + (p.seed ?? 1) * 0.11) % 1), mountId: id, cav, cavIndex: k, ...(elephants ? { howdah: true } : { tack: 'barding' }) });
+      animals.push({ p: [x, 0, z], home: [0, 0, 0], yaw: 0, species: elephants ? 'elephant' : 'horse', coat: elephants ? 'elephant' : COATS[k % COATS.length], size: 1, range: 30, health: elephants ? 900 : 300, kg: elephants ? 4500 : 500, seed: ((k * 0.37 + (p.seed ?? 1) * 0.11) % 1), mountId: id, cav, cavIndex: k, ...(elephants ? { howdah: true } : { tack: 'barding', ...(p.cloth === 'caparison' ? { gear: { cloth: 'caparison' } } : {}) }) });
       if (!elephants) {
         enemies.push({ p: [x, 0, z], archetype: 'knight', kit: knightKit, rides: id, seat: 0, side: cav.side, name: `Knight ${k + 1}`, skills: ['kendo', 'grappling', 'equipment', 'jump', 'horse'] });
         continue;

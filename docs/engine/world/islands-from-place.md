@@ -1,0 +1,146 @@
+# An island group from its place, step by step
+
+One command makes a whole island group into a region scene from open data: the land and the sea bed, the coast,
+the cover, the towns with their houses and streets, the harbours with their piers and boats, the roads, and the boat
+routes between the islands ([FEAT-474](../../plans/PLAN.md#feat-474), WP-GEOISLANDS, stage 1). It works like
+[a person from a picture](../local-3d-generation.md#a-person-from-a-picture-step-by-step): every step is checked
+(a PASS or FAIL line with its numbers), every step gets a 1280 × 720 picture from one map camera, and the pictures,
+then a flight over the result, are numbered as one frame sequence for a movie. The [movie scene](movie-scene.md)
+(FEAT-475) takes its scene on: the people from pictures, the library's objects, a storyline and groups, then play.
+
+```
+node scripts/islandsFromPlace.mjs                       the Falkland Islands (--preset falklands, the default)
+node scripts/islandsFromPlace.mjs --preset fiji         western Viti Levu (Nadi, Lautoka, Port Denarau), the Mamanuca and Yasawa islands
+node scripts/islandsFromPlace.mjs --preset scilly       the Isles of Scilly (small: a quick real run)
+node scripts/islandsFromPlace.mjs --lat 49.93 --lon -6.31 --radius 9   any place (radius: half the square's side, km)
+node scripts/islandsFromPlace.mjs --place "Isles of Scilly"            a name, looked up with Nominatim (one request)
+node scripts/islandsFromPlace.mjs --mock                the stored made-up island group (offline)
+   [--biome subpolar|tropical|temperate] [--no-shots] [--no-pictures] [--out <folder>] [--url <dev server>] [--browser <exe>]
+```
+
+The output goes to `bench/islands-from-place/<date-time>/`, which is gitignored: `step01-place.png` …
+`step08-scene.png` (the maps), `step08-view-<name>.png` (the scene in the editor, when a browser runs),
+`frames/flight-0001.png` …, `movie/frame-00001.png` … (each picture held 1.5 s at 24 fps, then the flight),
+`islands.scene.json` and `project.json`, `attribution.txt` and `log.json`. The script prints the FFmpeg command that joins
+the frames (you don't need FFmpeg to run it). `--no-shots` skips the browser: the maps are still drawn (they need no
+browser), and the flight goes over the map. `--no-pictures` skips all pictures.
+
+To open the scene: `?scene=/bench/islands-from-place/<run>/islands.scene.json&as=edit` on the dev server.
+
+## The steps
+
+| # | Step | What it does | Its checks |
+|---|---|---|---|
+| 1 | place | Turns a preset (`geoIslands.json presets`), a latitude and longitude with a radius, or a name (Nominatim) into bounds and a local frame: x east, z south, in metres from the middle (equirectangular) | the bounds are the right way round; the size is 1 to 400 km |
+| 2 | heights | Fills a grid of the whole region (100 m apart, made coarser if needed so it stays under `grid.maxFarCells`) with heights from the terrain tiles at zoom 10. Sea depths are the tiles' bathymetry | some land, some sea, under 5 % unknown |
+| 3 | osm | Gets OpenStreetMap data with the Overpass API: one light query over the region, cut into tiles no wider than 160 km (places, ferry routes, harbours, main roads, coastline, land cover, lakes). Then it picks the **focus areas** and runs one detailed query for each (buildings, all roads and paths, piers, quays, breakwaters, slipways) | a town, village or harbour exists; focus areas were picked |
+| 4 | terrain | Lays out the places on one grid. In the focus tiles it reads the heights at zoom 13 and adds procedural detail on top. It paints the cover everywhere | there are places; every layer is complete and above the base; the detail stays within 6 m of the highest real ground; at least two cover classes |
+| 5 | towns | Makes houses from the building footprints and fills settled places that have none. Lays the streets | houses placed; each one is a library file; streets laid |
+| 6 | ports | Builds piers and quays as decks, breakwaters as rock ridges, and moors boats | a pier at each harbour; boats along it |
+| 7 | routes | Makes the boat routes between the islands with a port stop at each end and a ferry line on each. The roads between the towns were laid in step 5 | every route passes the Route tool's `normalizeRoute`; boat routes exist when there are two islands; each line has two stops |
+| 8 | scene | Writes the region scene, then (with a browser) opens it in the editor for the views and the flight | the start place is a zone; every layer reads back; the scene carries the attribution |
+
+## The places: focus areas and far land
+
+An island group is too big for one place at walking detail (the Falklands are about 265 × 160 km). So the region
+is split into **focus areas** and **far places**, all on one grid, side by side, never overlapping (a world of
+places, [region.md](region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2)):
+
+- **Focus areas**: a 2.4 km square around each town, village or hamlet (OSM `place`) and harbour. A harbour within
+  1.8 km of a place joins that place's area. Places count 5 for a city, 4 a town, 2 a village or harbour, 1 a hamlet;
+  the best 6 are kept. Each area is cut into **focus tiles** of 600 m (voxel 1 m, terrain base 10 m, layer cell 2 m):
+  real heights from zoom-13 tiles, the procedural detail, houses, streets, piers and boats.
+- **Far places**: the rest of the region as tiles of 16.2 km (27 focus tiles). Only tiles with land are kept. A far
+  tile that holds focus tiles is cut into rectangles around them. Each has voxel 10 m and a layer cell of 100 m, with
+  the far grid's heights, the cover, and the main roads (`streets.farClasses`). Their zone group `geoIslands` is listed
+  in `farView.json groups`, so from a distance each is drawn as its far rung.
+
+The sea's level is the world's 0. A place with sea has its terrain's `sea: true` and `level: 0`, its origin `base` m
+under 0. The sea bed is held to 9.5 m (`sea.maxDepth`) because the terrain's base holds no deeper. A place with no sea
+sits at its lowest ground. Each zone keeps `geo` (its kind, its rectangle in the region's frame, its datum, its
+cell); the scene keeps `scene.geo` (the place, the bounds, the frame's corner, the sources).
+
+## The terrain: real heights with procedural detail
+
+In the focus tiles (`geoIslands.json detail`) the real heights stay as they are, and the detail is added on top.
+The detail is at most 35 % of the local relief and never more than 6 m:
+
+- **noise**: five octaves from 64 m, 1.6 m high (less on low ground);
+- **ridges and gullies**: ridged noise (90 m, 2.4 m) on slopes steeper than 6°;
+- **outcrops**: ground steeper than 28° is painted rock, with 1.2 m bumps;
+- **cliffs**: sea within 14 m of land higher than 6 m is cut down to the sea bed;
+- **beaches**: low (< 3 m), gentle (< 6°) ground within 60 m of the sea becomes sand, smoothed down to the water.
+  This happens where a patch noise allows, or wherever OSM marks a beach;
+- land that OSM covers (buildings, land cover) is raised to at least 0.6 m.
+
+The detail is painted into each terrain's **layer** (models/terrainLayer.js: `h`, `s`, `v`). This is the same layer
+the Terrain mode's raise, paint and vegetation brushes write, so the land can be edited like any painted land.
+Lakes (OSM `natural=water`) become the terrain's water areas, each at its own level.
+
+## The cover by climate
+
+The cover comes from OSM's land cover where OSM has it (`cover.osm`: woods, scrub, heath, grassland, fields,
+beaches, rock, wetlands, mangroves, reefs, residential land). Elsewhere it comes from the biome's rules: the first rule
+that matches the node's height, slope, distance to the sea, exposure to the prevailing wind, and a patch noise. Each
+cover class is a surface plus a vegetation setting (models/vegetation.js). The sea bed is classed by depth and
+distance from land.
+
+| Biome | Chosen for | The cover |
+|---|---|---|
+| `subpolar` | the Falklands (and latitudes over 50°) | treeless: heath (diddle-dee, red berries) on exposed and higher ground, white grass, tussac by the shore, peat bog on flat ground, stone runs on mid slopes, rock, white sand beaches; kelp offshore, weed on the rocks |
+| `tropical` | Fiji (and latitudes under 23.5°) | rainforest on windward slopes and high ground, dry grass in the lee, cane fields on flat inland ground, coconut palms along the coasts, mangroves on low sheltered shores, white sand; coral reefs, lagoons and sea grass in the shallows |
+| `temperate` | the Isles of Scilly | heath on exposed ground, pasture and small fields, woods in the shelter, sandy coves; sea grass and kelp |
+
+## Towns, ports and routes
+
+- **Houses** (`towns`): each building footprint becomes an oriented box, whose long side is the house's width. OSM
+  `building=*` chooses a house generator file, a village house file, or a library building. The library house closest
+  in size is used when its area is within 0.6 to 1.6 of the footprint's. Otherwise the nearest one is placed as a
+  library object scaled to fit (at most ×4). Churches, sheds, warehouses, garages and offices use the library's church,
+  tiled shed, garage and office block, scaled. If a settled place has fewer than 6 buildings within its radius, houses
+  are added along its roads: one every 16 m on both sides, 9 m back from the road, on dry ground no steeper than 14°.
+  The most added is 8 for a hamlet, 40 for a village, 120 for a town, 300 for a city. A place with no road gets a
+  spiral of houses around its middle instead.
+- **Streets and roads** (`streets`): each OSM road is cut at the place edges, and each piece becomes a route of that
+  place's terrain (the Route tool's record, with the class's width, lanes and surface). The network joins route ends
+  that are within 12 m. A settled place with no road gets a straight road to the nearest place on the same land.
+- **Ports** (`ports`): a pier or quay is a road route raised 1.6 m over the sea (a deck). A breakwater is a ridge of
+  rock painted into the layer. Boats are moored every 14 m on both sides of a pier, over the water (the library's
+  motorboat, rowboat, sailing dinghy and motor launch, in turn). A harbour with no pier gets one 60 m long, pointing to
+  its deepest side.
+- **Boat routes** (`routes`): OSM's `route=ferry` ways become sea routes (`kind: 'sea'`, world/transport/sea/drawnRoute.js)
+  on the place where they start. A port stop goes at each end: the nearest harbour, or else the nearest place, within
+  1.5 km. A ferry line runs every 120 minutes from 07:30 to 18:30. If OSM has no ferries, routes are made between
+  harbours on different islands: the nearest pairs, joined so each island connects once, with straight legs that cross
+  at most 8 % land and are at most 60 km long. The ferries are the service's (as in the region), not the voyages'.
+
+## The data and its licences
+
+No API keys are used. The script identifies itself with a generic client name and sends no personal data. It makes
+one request at a time, with a pause between, and caches every answer in `bench/islands-from-place/cache/`. Real data
+and everything made from it stay local and out of git.
+
+- **Heights**: the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the Registry of Open Data on AWS
+  (Mapzen's terrarium encoding: height = R × 256 + G + B / 256 − 32768). Data: SRTM, GMTED2010, ETOPO1 with
+  GEBCO-derived bathymetry, and others, with attribution as in
+  [tilezen/joerd's attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The sea bed comes
+  from the same tiles.
+- **OpenStreetMap** (ODbL) over the Overpass API. "© OpenStreetMap contributors" appears in `scene.attribution`, in the
+  scene's description, in `attribution.txt`, and along the bottom of every picture and frame.
+- **Nominatim** (only with `--place`): one request, following its usage policy.
+- The **mock** (`test/fixtures/islandsFromPlace/mock-islands.json`) is a made-up island group, the Skerries, placed in
+  open water. Its heights and OSM-like extract were written by hand. It contains no real data.
+
+## Files
+
+- `scripts/islandsFromPlace.mjs`: the command, the network and cache, the terrain tiles, the library's footprints,
+  the steps, the maps' camera, the editor's shots, the movie.
+- `src/world/gen/geo/`: `geoFrame.js` (the frame, tiles, grids, noise, polygons and lines), `geoOsm.js` (the queries
+  and features), `geoLand.js` (the layout, heights, detail, cover and layers), `geoBuilt.js` (towns, streets, ports,
+  boat routes), `geoScene.js` (the scene), `geoMap.js` (the maps).
+- `src/files/rules/geoIslands.json`: every number.
+- `test/geoIslands.test.js`: the mock end to end, plus the frame, presets, queries, cover rules, houses and layout.
+
+## Limits
+
+See [known limitations](../known-limitations.md#an-island-group-from-its-place-feat-474).

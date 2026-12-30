@@ -40,10 +40,11 @@ import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects
 import { TopBar, moduleOf } from './topBar.js';
 import { SceneStartsBar } from './sceneStartsBar.js';
 import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
-import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
+import { ensureLibrary, saveLibrary, describeAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
-import { ensureGroups, saveGroups, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
+import { adoptCityFlows } from '../ai/groupFlowPresets.js';
+import { ensureGroups, saveGroups, describeGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -52,7 +53,11 @@ import { sceneAreaList } from '../ai/placeAreas.js';
 import { toWorldAreas } from '../ai/placeConvert.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CableTool } from './cableTool.js';
+import { LightTool } from './lightTool.js';
+import { LightMarkers } from './lightMarkers.js';
+import { lightParamFolders } from './lightPanel.js';
 import { cableFolder } from './cablePanel.js';
+import { CurveMarkers, curveFolder } from './curveMarkers.js';
 import { resolveCableSources } from '../models/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
@@ -64,7 +69,7 @@ import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
 import { stampAirportStation } from '../models/transitRoutes.js';
-import { lookedId, coatPlacement } from '../objects/objectLooks.js';
+import { lookedId, coatPlacement, objectTack } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { fileParamsFolder } from './fileParamsPanel.js';
 import { SceneFiles } from './fileMenu.js';
@@ -81,6 +86,7 @@ import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
+import { DUPLICATE_LABEL, DUPLICATE_KEY } from '../files/duplicate.js';
 import { CoatBrush } from './coatBrush.js';
 import { VertexPaintBrush } from './vertexPaintBrush.js';
 import { kitSnapOf, snapRecord } from '../objects/vertexPaint.js';
@@ -135,7 +141,7 @@ export const GROUPS = [
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
   ['Trees', Object.keys(TREE_OBJECTS)],
   ['Water & air', ['waterVortex', 'windHose', 'windJet', 'mill']],
-  // the water works (models/waterWorks.js; FEAT-325): what pours, jets, feeds and holds water, each with its flow, speed
+  // the water works (their model files, library/models/; FEAT-325): what pours, jets, feeds and holds water, each with its flow, speed
   // and times; the water paths they take it from are the terrain's (Terrain › Polyline › 〰 River)
   ['Water', ['spout', 'hoseJet', 'flume', 'cistern', 'sluice', 'waterWheel', 'tipFrame', 'weir', 'canalLock', 'culvert']],
   ['Camp & power', ['droneCamp', 'solarPark', 'windTurbine', 'campPatrol', 'campIsland']],
@@ -292,6 +298,11 @@ export class Editor {
     this.patrol = new PatrolEditing(this);
     // the 🔌 Cable tool: one path picker for point, attach, curve, edges and surface nodes (editor/cableTool.js, FEAT-394..398)
     this.cable = new CableTool(this);
+    // the 💡 Light button (placing a light) and every light's icon (click, move, aim, cone: editor/lightTool.js, lightMarkers.js; WP-LIGHTUX)
+    this.lightTool = new LightTool(this);
+    this.lights = new LightMarkers(this);
+    // the scene's curves (no voxels): drawn, picked by their line, their points' handles dragged (editor/curveMarkers.js, WP-CABLES3)
+    this.curves = new CurveMarkers(this);
     // film cameras: drawn with their view and path, their lens and keys, the movie (editor/cinemaPanel.js)
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
@@ -391,6 +402,8 @@ export class Editor {
     this.showRigSelection();
     // the Groups' group (ai/groups.js: the library seeded with the presets)
     this.groupId = loadGroupSel() ?? ensureGroups()[0]?.id ?? null;
+    // (WP-GROUPFLOW2) a group's copy of a city graph set to drive the city's riots or dangers: the city runs it
+    adoptCityFlows(ensureGroups());
     this.showGroupSelection();
     // the Objects' object (the model library's: editor/modelStore.js), kept for the next visit
     this.objectId = remembered(OBJECT_KEY, null, (v) => !!v);
@@ -494,7 +507,7 @@ export class Editor {
       row.prepend(box);
     }
     const b = (label, fn, title, cls = '') => el('button', { type: 'button', class: `tool ${cls}`.trim(), title, onclick: fn }, label);
-    const acts = (name, act) => [b('⧉ Duplicate', () => act('duplicate'), `A copy of ${name}`), b('✎ Rename…', () => act('rename'), `Rename ${name}`), b('🗑 Delete…', () => act('delete'), `Delete ${name} from the library`, 'x')];
+    const acts = (name, act) => [b(DUPLICATE_LABEL, () => act('duplicate'), `A copy of ${name}, whole, opened (${DUPLICATE_KEY}; Ctrl+Z right after takes it back)`), b('✎ Rename…', () => act('rename'), `Rename ${name}`), b('🗑 Delete…', () => act('delete'), `Delete ${name} from the library`, 'x')];
     if (key === 'rig') {
       const cur = this.rigKind === 'human' && this.rigAgent && ensureLibrary().some((a) => a.name === this.rigAgent) ? this.rigAgent : null;
       box.replaceChildren(...(cur ? acts(cur, (w) => this.agentAct(w, cur)) : []));
@@ -560,7 +573,10 @@ export class Editor {
     if (!editing && m !== 'play' && m !== 'terrain') this.routingPanel?.hide?.();
     this.patrol.setMode(m);
     this.cable.setMode(m);
+    this.lightTool.setMode(m);
     this.cinema.setMode(m);
+    this.lights.setMode(m);
+    this.curves.setMode(m);
     this.box.visible = editing && this.sel >= 0;
     C.playGui.domElement.style.display = m === 'play' ? '' : 'none';
     if (editing) {
@@ -883,13 +899,8 @@ export class Editor {
   /** Duplicate, rename or delete an agent of the library (the stage's own copy read again). */
   async agentAct(what, name) {
     const lib = ensureLibrary();
-    if (what === 'duplicate') {
-      const a = duplicateAgent(lib, name);
-      if (!a) return;
-      saveLibrary(lib);
-      this.stages.rig?.agents?.reload();
-      return this.selectAgent(a.name);
-    }
+    // (⧉ Duplicate: the one shared way, editor/libraryFileMenu.js duplicate, WP-DUPLICATE)
+    if (what === 'duplicate') return this.libraryFiles.duplicate('agent', name);
     if (what === 'rename') {
       const to = await askText(`Rename the agent "${name}" to:`, name);
       if (!to || to.trim() === name) return;
@@ -957,6 +968,8 @@ export class Editor {
       },
       place: (G) => this.placeGroup(G),
       files: this.libraryFiles,
+      // (WP-GROUPFLOW2) the running world: the behaviour graph's 👁 Watch reads the city's and the animals' machines in it
+      world: () => this.ctx.sim?.world ?? null,
       // (the scene's terrain areas: a group's home as a place in the world, ai/placeAreas.js, FEAT-232)
       sceneAreas: () => sceneAreaList(this.ctx.scene?.objects ?? []),
       drawPlace: async () => {
@@ -1030,11 +1043,7 @@ export class Editor {
     const lib = ensureGroups();
     const G = lib.find((g) => g.id === id);
     if (!G) return;
-    if (what === 'duplicate') {
-      const c = duplicateGroup(lib, id);
-      saveGroups(lib);
-      return c && this.selectGroup(c.id);
-    }
+    if (what === 'duplicate') return this.libraryFiles.duplicate('group', id);
     if (what === 'rename') {
       const to = await askText(`Rename the group "${G.name}" to:`, G.name);
       if (!to || to.trim() === G.name) return;
@@ -1092,7 +1101,7 @@ export class Editor {
         this.showObjectSelection(E);
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
-      place: (E, look, coat) => this.placeObject(E, look, coat),
+      place: (E, look, coat, tack) => this.placeObject(E, look, coat, tack),
       openRig: async (motion) => {
         if (!motion?.entry) return;
         if (motion.kind === 'human') await this.setMode('rig', { kind: 'human' });
@@ -1151,10 +1160,7 @@ export class Editor {
   async objectAct(what, E) {
     const S = modelStore();
     const L = await import('../objects/library.js');
-    if (what === 'duplicate') {
-      const c = await L.duplicateObject(S, E.id);
-      return c && this.selectObject(c.id);
-    }
+    if (what === 'duplicate') return this.libraryFiles.duplicate('object', E.id);
     if (what === 'rename') {
       const to = await askText(`Rename the object "${E.name}" to:`, E.name);
       if (to == null) return;
@@ -1174,7 +1180,7 @@ export class Editor {
   }
   /** An object into the scene where the view looks (an imported object of its library id), selected in Edit world. */
   /** An object of the library placed where the view looks; look: one of its looks (objects/objectLooks.js: its id '<id>#<look>', PLAN3 HL). */
-  async placeObject(E, look = null, coat = null) {
+  async placeObject(E, look = null, coat = null, tack = null) {
     const C = this.ctx;
     const t = C.view.controls?.target;
     const q = t ? C.view.root.worldToLocal(t.clone()) : null;
@@ -1185,6 +1191,14 @@ export class Editor {
     // (a creature in one of its coats: the animal of its species in it, FEAT-275; its body this object when rigged)
     const inCoat = coat ? coatPlacement(L, coat) : null;
     const node = inCoat ? { type: 'animal', params: { ...defaultParams('animal'), ...(rig ?? {}), ...inCoat }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (wearing its tack, FEAT-461: a horse as the animal, a dog as a dog of its breed, its kit's words: sim/animalTack.js tackParam)
+    const TK = tack?.length ? objectTack(L) : null;
+    if (TK) {
+      const kit = tack.filter((k) => TK.list.some((t) => t.key === k)).join(', ');
+      if (TK.kind === 'dog') Object.assign(node, { type: 'dog', params: { ...defaultParams('dog'), breed: TK.breed, kit } }), delete node.ignite;
+      else if (node.type === 'animal') node.params.kit = kit;
+      else Object.assign(node, { type: 'animal', params: { ...defaultParams('animal'), species: L.species, count: 1, kit } }), delete node.ignite;
+    }
     // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
     stampAirportStation(node, C.scene.objects);
     this.snapshot();
@@ -1192,7 +1206,7 @@ export class Editor {
     await this.setMode('edit');
     this.selectNode(node);
     this.rebuild();
-    this.setHint(`Placed: ${E.name}${look || coat ? ` (${look ?? coat})` : ''} (📦 Objects).`);
+    this.setHint(`Placed: ${E.name}${look || coat ? ` (${look ?? coat})` : ''}${TK ? ` wearing ${node.params.kit}` : ''} (📦 Objects).`);
   }
 
   worldMode() {
@@ -1446,6 +1460,10 @@ export class Editor {
     const e = this.cur();
     const ob = e?.node;
     const change = () => this.commit();
+    // (the 🔌 Cable tool on: its settings here, not in the sub navigation: editor/cableTool.js, WP-CABLEUX)
+    if (this.cable?.active) return void this.cable.folder(gui);
+    // (the 💡 Light button on: the new light's settings here: editor/lightTool.js, WP-LIGHTUX)
+    if (this.lightTool?.active) return void this.lightTool.folder(gui);
     if (!ob) {
       // nothing selected: the world itself
       const ws = S.world;
@@ -1516,7 +1534,12 @@ export class Editor {
     // (the settings panels' readouts follow every change: weight and speeds, editor/settingsPanel.js)
     let refresh = () => {};
     const changed = () => (change(), refresh());
-    for (const [key, spec] of Object.entries(M?.params ?? {})) {
+    // (a light: the one light panel, editor/lightPanel.js, shared with the 💡 Light button and human.html; live while it moves, kept when let go: WP-LIGHTUX)
+    if (ob.type === 'light') {
+      const i = this.sel;
+      lightParamFolders(fp, ob.params, { folder: folderOf, onChange: () => this.lights.live(ob, i), onFinishChange: changed });
+    }
+    for (const [key, spec] of Object.entries(ob.type === 'light' ? {} : M?.params ?? {})) {
       if (spec.list) continue; // (a list: a panel of its own, below)
       ob.params[key] ??= spec.value;
       const f = folderOf(spec.group);
@@ -1529,6 +1552,19 @@ export class Editor {
       // (the squad's size and roles change its makeup: the Men panel is made again)
       const makeup = (ob.type === 'squad' && ['size', 'droneOperator', 'flameTrooper'].includes(key)) || (ob.type === 'enemy' && key === 'loadout');
       c.name(spec.label ?? key).onFinishChange(makeup ? () => (change(), this.buildProps()) : changed);
+    }
+    // (a model whose shape is a baked file a parameter set, FEAT-200 WP-MODELFILES: which file these settings read, or
+    // that they need a bake and the authoring script's command; its builder is no longer code)
+    if (M?.fileStatus) {
+      const st = { s: '' };
+      const sc = fp.add(st, 's').name('Its file').disable();
+      const show = () => {
+        st.s = M.fileStatus({ ...defaultParams(ob.type), ...ob.params }, ws.h, typeof ob.y === 'number' ? ob.y : 0);
+        sc.updateDisplay();
+      };
+      show();
+      const r0 = refresh;
+      refresh = () => (r0(), show());
     }
     // (a generator's parameters: the house's, PLAN3 HI. They are its file's (the entry's generator.params); a change
     // writes the file of the new ones (models/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
@@ -1577,7 +1613,8 @@ export class Editor {
       this.terrain.folder(gui, ob, change);
       gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
     }
-    if (ob.type === 'cable') cableFolder(this, gui, ob, change); // (hooks, and bulk width/profile of all cables: FEAT-407, 403)
+    if (ob.type === 'cable') cableFolder(this, gui, ob, change); // (hooks, hanging, attach, and many cables at once: FEAT-398, 403, 404, 407)
+    if (ob.type === 'curve') curveFolder(this, gui, ob, change); // (its points, and a cable along it: FEAT-395)
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)
     if (ob.type === 'agentGroup' && ob.params?.groupId) gui.add({ open: () => this.selectGroup(ob.params.groupId) }, 'open').name('👥 Open the group in Groups');
     if (RIG_TYPES[ob.type] && rigTargetFor(ob)) gui.add({ rig: () => this.setMode('rig', this.rigTarget()) }, 'rig').name(RIG_BUTTON[RIG_TYPES[ob.type]]);
@@ -1720,6 +1757,8 @@ export class Editor {
   clickView(e) {
     const C = this.ctx;
     // drawing a cable: the click adds a point on the geometry (editor/cableTool.js, FEAT-394)
+    // the 💡 Light button on: the click places a light (editor/lightTool.js, WP-LIGHTUX)
+    if (!this.placing && this.lightTool.click(e)) return;
     if (!this.placing && this.cable.click(e)) return;
     // a note's pin opened, or the 📌 Note tool's click (editor/annotationsUi.js)
     if (!this.placing && this.annotations?.click(e)) return;
@@ -1727,6 +1766,10 @@ export class Editor {
     if (!this.placing && this.patrol.click(e)) return;
     // a film camera (drawn, no voxels): picked by what is drawn
     if (!this.placing && this.cinema.click(e)) return;
+    // a light (no voxels): picked by its icon (editor/lightMarkers.js, WP-LIGHTUX)
+    if (!this.placing && this.lights.click(e)) return;
+    // a curve (no voxels): picked by its line (editor/curveMarkers.js, WP-CABLES3)
+    if (!this.placing && this.curves.click(e)) return;
     // a world of places: a click on another place's box or name goes there
     if (!this.placing && C.pickPlace?.(e)) return;
     const hit = C.view.pick(e.clientX, e.clientY);
@@ -1803,11 +1846,13 @@ export class Editor {
     this.gizmo.enabled = on;
     this.gizmoHelper.visible = on;
     // (a film camera is drawn as one: no box round it)
-    this.box.visible = on && this.node()?.type !== 'camera';
+    this.box.visible = on && this.node()?.type !== 'camera' && this.node()?.type !== 'light';
     if (on) this.placeGizmo();
     else this.terrain.drawOutlines();
     this.patrol.draw();
     this.cinema.draw();
+    this.lights?.draw();
+    this.curves?.draw();
     if (fromUser || this.mode === 'edit') this.refresh();
     if (this.mode === 'terrain') this.terrainMode.refresh();
   }
@@ -2354,6 +2399,7 @@ export class Editor {
     if ((e.code === 'Escape' || e.key === 'Escape') && this.starts?.armed) return this.starts.disarm();
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
+    if (this.lightTool.key(e)) return; // (Esc: the 💡 Light button off)
     if (this.cable.key(e)) return; // (Esc, Enter, Backspace while drawing a cable, FEAT-394)
     if (this.terrain.key(e)) return; // (Esc, Del, Ctrl+D on a terrain's picked area)
     if (this.patrol.key(e)) return; // (Esc, Enter, Del while drawing a patrol, on its picked point)
@@ -2367,7 +2413,9 @@ export class Editor {
       if (this.sel >= 0) (e.preventDefault(), this.remove());
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') {
       e.preventDefault();
-      this.duplicate();
+      // (the selection duplicated; nothing selected: the scene, ⧉ Duplicate…, WP-DUPLICATE)
+      if (this.sel >= 0) this.duplicate();
+      else this.files?.duplicate?.();
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
       e.preventDefault();
       e.shiftKey ? this.doRedo() : this.doUndo();

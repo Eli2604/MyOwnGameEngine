@@ -28,7 +28,7 @@
     "_": "(WP-SHADERCOST; test/shaderCost.test.js, docs/engine/rendering/renderer-core.md 'The figure's kit its own program') His kit's program (operator/shader.js makeOperatorKitMaterial: the rifle, magazine, carbine, helmet and pack) against his body's, both as test/shaderCost.test.js compiles them (a scene's sun shadowed and its sky): its fragment's inlined size (what FXC compiles) at most maxInlinedShare of his body's, its vertex stage's at most maxVertexInlinedShare; the skin's, the face's and the garments' functions never reached from its main() (skinOnly).",
     "maxInlinedShare": 0.4,
     "maxVertexInlinedShare": 0.1,
-    "skinOnly": ["skinSurf", "garment", "cloth", "skinDetail", "eyeSurf", "armVeins", "handSkin", "skinLife", "bodyHair", "a6Pores", "a6PreInt", "camo", "coverCut"]
+    "skinOnly": ["skinSurf", "garment", "cloth", "skinDetail", "eyeSurf", "armVeins", "handSkin", "handFine", "skinLife", "bodyHair", "a6Pores", "a6PreInt", "camo", "coverCut"]
   },
   "standIn": {
     "_": "(WP-SHADERCOST2; test/shaderCost2.test.js, docs/engine/rendering/renderer-core.md 'The figure's programs: what they cost to compile') The figure's stand-in (operator/shader.js makeOperatorLite), drawn by the background compile (render/asyncCompile.js) till his own program is in: three's standard material skinned by three's own skinning, each part a flat colour from its id. What it adds to a plain skinned MeshStandardMaterial's text compiled in the same scene, in characters as handed to the driver (maxOwnFragment, maxOwnVertex), and its inlined size against his body's program (maxInlinedShare its fragment's, maxVertexInlinedShare its vertex stage's). Before: his whole vertex stage (50 k characters) and a 109 k character fragment on the pasture, as slow to compile as his own.",
@@ -36,6 +36,11 @@
     "maxOwnVertex": 2600,
     "maxInlinedShare": 0.25,
     "maxVertexInlinedShare": 0.12
+  },
+  "load": {
+    "_": "(WP-SHADERCACHE, FEAT-438; render/asyncCompile.js loadNeeds and idle(ms, true), main.js settleScene; docs/engine/rendering/renderer-core.md 'Shaders compiled once') What the loading screen waits for: the programs of what is drawn on the screen (not what the background compile's walk found off it) whose bounds come within nearM metres of the camera, and not marked late (a flag of that name on the object's, its material's or its geometry's userData: ictFar the far rung's head, compileLate any far rung's own meshes). The rest (off the screen, far, far rungs, another quality tier's programs, made when the tier changes) compiles on in the background behind its stand-in after the screen has gone. The captures and the films' hold (fire.sceneReady) still wait for every program.",
+    "nearM": 80,
+    "late": ["compileLate", "ictFar"]
   },
   "warmUp": {
     "_": "(WP-SHADERCOST) The figure made off the scene to compile his programs ahead (render/enemies.js warmUp) kept, not disposed, till his programs are ready or holdMs has passed: disposed at once, three let his programs go (no other material had them yet) and the driver's compile of them was thrown away; the scene's figures then compiled them all again from the start.",

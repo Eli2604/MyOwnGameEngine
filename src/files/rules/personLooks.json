@@ -83,5 +83,16 @@
   "scalp": {
     "man": { "none": { "chance": 0.75, "fall": 0.7, "len": [0.0012, 0.0035], "dens": [0.5, 0.85] }, "short": { "chance": 0.35, "fall": 0.3, "len": [0.0042, 0.0075], "dens": [0.7, 0.92] } },
     "woman": { "none": { "chance": 0.8, "fall": 0.5, "len": [0.0012, 0.0035], "dens": [0.5, 0.8] }, "short": { "chance": 0.15, "fall": 0.3, "len": [0.0042, 0.0075], "dens": [0.7, 0.9] } }
+  },
+  "bandages": {
+    "_": "FEAT-435 (WP-BANDAGE; sim/bandages.js crowdBandages, its own block): a share of the crowd wounded and bandaged. A person's looks.wounded (or the scene's casting.wounded, render/people.js) names a preset or gives a share 0..1 (that share with shareFrom's where and how much); none: the default preset (none: nobody, so a person never gets a bandage unasked). Each preset: share (of the people wounded), count [min, max] bandages each, where (a kind of src/files/rules/bandages.json by weight: a sided kind's side even, a finger's finger and segment by chance), states (by weight), blood [min, max] (a bloodied one's spread), over (the chance it is wrapped over the clothes). By the person's seed, a stream of its own.",
+    "default": "none",
+    "shareFrom": "battle",
+    "presets": {
+      "none": { "share": 0 },
+      "everyday": { "share": 0.03, "count": [1, 1], "where": { "plaster": 5, "finger": 2, "hand": 1, "wrist": 2, "forearm": 1, "forehead": 1, "pad": 0.5 }, "states": { "clean": 6, "dirty": 2, "bloodied": 1, "wet": 0.5 }, "blood": [0.1, 0.35], "over": 0 },
+      "battle": { "share": 0.25, "count": [1, 2], "where": { "forehead": 3, "eye": 1, "chin": 0.5, "upperArm": 2, "forearm": 2, "hand": 1.5, "thigh": 2, "shin": 1, "torso": 1.5, "pad": 1, "sling": 1 }, "states": { "bloodied": 5, "dirty": 3, "clean": 1, "wet": 1 }, "blood": [0.3, 0.9], "over": 0.6 },
+      "fieldHospital": { "share": 0.85, "count": [1, 3], "where": { "forehead": 3, "eye": 1.5, "chin": 1, "upperArm": 2, "forearm": 2, "hand": 2, "finger": 1, "wrist": 1, "thigh": 2.5, "shin": 2, "torso": 3, "pad": 1.5, "sling": 2 }, "states": { "clean": 4, "bloodied": 4, "dirty": 1 }, "blood": [0.15, 0.7], "over": 0.2 }
+    }
   }
 }

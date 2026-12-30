@@ -4,24 +4,30 @@
  * docs/engine/editor-and-tools.md "The editor's layout"):
  *
  *   left dock    the outliner: the group's members, one line each (the leader first), its summary
- *   right dock   the properties: the active section's panel only
- *   bottom strip the stage's own tools, in the Behaviour section only: ▶ Preview, ⏸, ↺ Reset, ⚠ Threat
- *   bar          the sections in the top bar's second row: Members · Formation · Behaviour · Home area · Place
+ *   right dock   the properties: the active section's panel, then (in Members and Behaviour: the rules' foldGroups)
+ *                the foldable groups Formation and Home area (WP-GROUPSUX, FEAT-447: once sections of the bar)
+ *   bottom strip the stage's own tools, in the Behaviour section only: ▶ Preview, ⏸, ↺ Reset, ⚠ Threat, and the arena's
+ *                palette (WP-GROUPFLOW: a wall, a low wall, a door, cover, a fire, a car; ✕ the one picked)
+ *   the view     in the Behaviour section (WP-GROUPFLOW, FEAT-448): the group's behaviour graph (editor/groups/flowEditor.js)
+ *                between the docks, the small arena (the stage's 3D view) in its corner playing it
+ *   bar          the sections in the top bar's second row: Members · Behaviour · Place (src/files/rules/groupsUx.json)
+ *   right-click  on the stage and on the members' list: ＋ Add members…, undo, redo; on a member its own menu
  *
  * The sections:
- *   Members    its name (renamed in the library), kind, side, call sign, notes; its members: the
- *              library's agents with counts (the Rig's squad designer moved here: humans, dogs, animals,
- *              vehicles), species with counts (birds, deer, sheep, wolves, fish, apes)
- *   Formation  a line, a wedge, a column, a circle, a loose herd, a flock cloud; spacing; facing
+ *   Members    its name (renamed in the library), kind, side, call sign, notes; its members are added in the
+ *              left pane: ＋ Add members opens the picker under the list (the library's agents with counts, the
+ *              Rig's squad designer moved here: humans, dogs, animals, vehicles; species with counts: birds,
+ *              deer, sheep, wolves, fish, apes)
+ *   Formation  (a foldable group) a line, a wedge, a column, a circle, a loose herd, a flock cloud; spacing; facing
  *   Behaviour  its mode and its settings: squad tactics (the squad's tree, ai/squadSkills.js), a patrol
  *              route (points with waits, posts), a crew's vehicle, flocking (separation, alignment,
  *              cohesion, wander), grazing (moving on), following the leader, fleeing (at, to), the threat
- *   Home area  a radius, or a polygon (its corners)
+ *   Home area  (a foldable group) a radius, or a polygon (its corners), or a place in the world
  *   Place      into the scene (Edit world) as one object; the library exported and imported as JSON
  *
  * Every change is saved to the group in the library a moment later (as the Rig's agents are).
  *
- * Members (PLAN3 FY): dragged in from the palette of the Members section (the library's agents by
+ * Members (PLAN3 FY): dragged in from the picker (＋ Add members, under the list; once the Members section's palette) (the library's agents by
  * kind, the species by kind; searched) onto the members' list or the stage (where it lands: the
  * nearest place in the formation, editor/groups/stage.js); a click on a tile adds one too. Dragged out of the
  * list (onto anywhere but it), or Delete on one picked: taken out. A kind's ×n is the count of a big
@@ -30,7 +36,11 @@
  *
  *   const P = mountGroupsPanel(root, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G),
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat }, link });
- *   P.select(id); P.section('formation'); P.group(); P.reload();
+ *   P.select(id); P.section('behaviour'); P.group(); P.reload();
+ *   P.section('formation' | 'home'): their foldable group unfolded (in Members); P.fold(k, folded); P.openPicker();
+ *   P.contextMenu(e, j)
+ *   (WP-GROUPFLOW) P.flow: the graph editor (flowEditor.js); P.arenaTool() the arena palette's kind picked (null: none);
+ *   P.arena(fn, why): the arena changed (one undo step); P.arenaPick(id) / P.arenaPicked(): the obstacle picked
  *   (link: what the page's address names, ?mode=groups&group=<link>: that group shown from the start, the group before
  *   never built; one not in the library: none shown, said in the status (a scene's id: a link to open it). WP-FIGHTYARD)
  */
@@ -44,18 +54,31 @@ import { SQUAD_TREE } from '../../ai/squadSkills.js';
 import { MORALE_CAUSES } from '../../ai/groupMorale.js';
 import { openOverlay, setOverlaySection } from '../../ui/overlay.js';
 import { mk, slider as rangeRow } from '../../ui/dom.js';
-import { registerPane, typing } from '../../ui/panes.js';
-import { mountTree, treeTools, foldHeadings } from '../../ui/tree.js';
+import { registerPane, typing, setPane, paneHidden } from '../../ui/panes.js';
+import { mountTree, treeTools, foldHeadings, setFold } from '../../ui/tree.js';
+import UX from '../../files/rules/groupsUx.json' with { type: 'json' };
 import { openContextMenu } from '../../ui/contextMenu.js';
+import { mountFlowEditor } from './flowEditor.js';
+import { flowOf } from '../../ai/groupFlow.js';
+import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
+import { CUE_EVENTS } from '../../ai/groups.js';
 
-/** The sections, in the bar's order. */
-export const GROUP_SECTIONS = [
-  ['members', 'Members', 'Who is in it: agents of the library and species, how many of each; its name, kind, side'],
-  ['formation', 'Formation', 'How they stand: a line, a wedge, a column, a circle, a loose herd, a flock cloud'],
+/** Every section the bar may show (the rules' sections pick them, in this order). */
+const SECTION_DEFS = [
+  ['members', 'Members', 'The group: its name, kind, side, faction, call sign, notes (members are added from the list on the left: ＋ Add members, or a right-click)'],
   ['behaviour', 'Behaviour', 'What they do: tactics, a patrol route, a crew’s vehicle, flocking, grazing, following the leader, fleeing; ▶ Preview it'],
-  ['home', 'Home area', 'Where they keep to: a radius or a polygon'],
   ['place', 'Place', 'Into the scene (Edit world) as one object; export and import'],
 ];
+/** The sections, in the bar's order (WP-GROUPSUX: Formation and Home area are foldable groups of the right pane now). */
+export const GROUP_SECTIONS = SECTION_DEFS.filter((s) => UX.sections.includes(s[0]));
+/**
+ * The right pane's foldable groups (WP-GROUPSUX, FEAT-447: once sections of the bar), shown under the section's panel in
+ * the rules' foldGroups.showIn sections; each one's fold remembered (ui/tree.js, under foldGroups.foldKey).
+ */
+export const GROUP_FOLDS = [
+  ['formation', 'Formation', 'How they stand: a line, a wedge, a column, a circle, a loose herd, a flock cloud; spacing, facing'],
+  ['home', 'Home area', 'Where they keep to: a radius or a polygon, or a place in the world'],
+].sort((a, b) => UX.foldGroups.order.indexOf(a[0]) - UX.foldGroups.order.indexOf(b[0]));
 
 const btn = (text, fn, title = '', cls = '', id = '') => {
   const b = mk('button', cls, text);
@@ -119,6 +142,7 @@ export function mountGroupsPanel(root, o = {}) {
   let dragged = null; // a palette tile being dragged ({ agent } or { species })
   let out = null; // a member being dragged out of the list
   let query = ''; // the palette's search
+  let pickerOpen = !!UX.picker.openAtStart; // the Add members picker, under the members' list (WP-GROUPSUX)
   // undo / redo: one step per member added or taken out (and the ×n, the + species)
   const U = [], R = [];
   const snap = () => {
@@ -252,6 +276,8 @@ export function mountGroupsPanel(root, o = {}) {
       y: e.clientY,
       title: j === 0 ? 'The leader' : `Member ${j + 1}`,
       items: [
+        addItem(),
+        '-',
         { label: '★ Make the leader', disabled: j === 0, title: 'It changes places with the leader (the first: the others follow him)', action: () => swapMembers(j, 0) },
         { label: '↑ A place forward', disabled: j === 0, action: () => swapMembers(j, j - 1) },
         { label: '↓ A place back', disabled: j >= n - 1, action: () => swapMembers(j, j + 1) },
@@ -260,6 +286,36 @@ export function mountGroupsPanel(root, o = {}) {
         { label: 'Take out', key: 'Del', danger: true, action: () => removeMember(j) },
       ],
     });
+  }
+  /** The context menus' Add members item (WP-GROUPSUX): the picker opened under the members' list. */
+  const addItem = () => ({ label: '＋ Add members…', disabled: !G, title: 'The picker of the library’s agents and the species, under the members’ list (drag a tile onto the list or the stage, or click it)', action: () => openPicker() });
+  /**
+   * The group's right-click menu (WP-GROUPSUX), on the stage and on the members' list: Add members, undo, redo; on a
+   * member (j, the stage's figure under the click), the member's own menu.
+   */
+  function groupMenu(e, j = null) {
+    if (!G) return null;
+    if (j != null && j >= 0) return memberMenu(e, j, memberList(G, agents()).length);
+    return openContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      title: `${GROUP_KINDS[G.kind].icon} ${G.name}`,
+      items: [
+        addItem(),
+        '-',
+        { label: '↶ Undo', key: 'Ctrl+Z', disabled: !U.length, action: () => back(U, R) },
+        { label: '↷ Redo', key: 'Ctrl+Y', disabled: !R.length, action: () => back(R, U) },
+      ],
+    });
+  }
+  /** The Add members picker opened (the left pane shown if it was folded to its tab; its search focused) or closed. */
+  function openPicker(open = true) {
+    pickerOpen = !!open && !!G;
+    if (pickerOpen && paneHidden('groups', 'members')) setPane('groups', 'members', false);
+    listKey = '';
+    drawList();
+    if (pickerOpen) list.querySelector('[data-id="grpPalSearch"]')?.focus?.();
+    return pickerOpen;
   }
   /** A member picked (the stage's click on its figure): lit in the list (Delete takes it out). */
   function pickMember(k) {
@@ -297,7 +353,10 @@ export function mountGroupsPanel(root, o = {}) {
   props.dataset.id = 'grpProps';
   const strip = mk('div', 'grp-strip');
   strip.dataset.id = 'grpStrip';
-  root.append(list, props, strip);
+  // (WP-GROUPFLOW) the behaviour graph, in the view between the docks in the Behaviour section
+  const flowBox = mk('div', 'grp-flow');
+  flowBox.dataset.id = 'grpFlow';
+  root.append(list, props, strip, flowBox);
   // each dock folds to a tab at its edge (ui/panes.js); the view framed in the room left (editor/groups/stage.js)
   registerPane(list, { module: 'groups', id: 'members', label: 'Members', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), o.onLayout?.()) });
   registerPane(props, { module: 'groups', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
@@ -335,7 +394,7 @@ export function mountGroupsPanel(root, o = {}) {
   // (the list drawn for: its members, name, the one picked; a change of anything else, a slider dragged, only its words)
   let listKey = '';
   function drawList() {
-    const key = G ? JSON.stringify([G.id, G.name, G.kind, G.members, picked]) : '';
+    const key = G ? JSON.stringify([G.id, G.name, G.kind, G.members, picked, pickerOpen]) : '';
     const stEl = list.querySelector('[data-id="grpStatus"]');
     if (G && key === listKey && stEl) {
       stEl.textContent = status.text;
@@ -366,6 +425,10 @@ export function mountGroupsPanel(root, o = {}) {
     }
     const head = mk('h4', null, 'Members');
     list.append(head);
+    // (WP-GROUPSUX: Add members by the list, not in the right pane; it opens the picker under the list, or closes it)
+    const add = btn(pickerOpen ? '✕ Close the picker' : '＋ Add members', () => openPicker(!pickerOpen), 'The library’s agents and the species: drag a tile onto the list or the stage, or click it (also in the right-click menu)', pickerOpen ? 'grp-add on' : 'grp-add', 'grpAddMembers');
+    add.setAttribute('aria-expanded', String(pickerOpen));
+    list.append(add);
     const L = memberList(G, agents());
     const box = mk('div', 'list grp-drop');
     box.dataset.id = 'grpMembers';
@@ -408,7 +471,13 @@ export function mountGroupsPanel(root, o = {}) {
     });
     const T = mountTree(box, nodes, { key: `groups:${G.id}`, selected: picked != null ? `m:${picked}` : null, counts: false });
     head.append(treeTools(T));
-    if (!L.length) box.append(mk('p', 'hint', 'No members yet: drag them in from the palette (Members, on the right) onto this list or the stage.'));
+    if (!L.length) box.append(mk('p', 'hint', 'No members yet: ＋ Add members (above, or a right-click here or on the stage), then drag them onto this list or the stage.'));
+    // (its right-click away from a member: the group's menu, Add members first; a member's own row has its menu: tree.js prevents the default)
+    box.addEventListener('contextmenu', (e) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault?.();
+      groupMenu(e);
+    });
     // a tile dropped here: one more; a member dragged out of the list: taken out
     box.addEventListener('dragover', (e) => {
       if (!dragged) return;
@@ -438,6 +507,12 @@ export function mountGroupsPanel(root, o = {}) {
       });
     }
     list.append(box);
+    if (pickerOpen) {
+      const pk = mk('div', 'grp-picker');
+      pk.dataset.id = 'grpPicker';
+      drawPicker(pk);
+      list.append(pk);
+    }
     list.append(mk('p', 'hint grp-desc', describeGroup(G, agents())));
     const st = mk('p', 'grp-status', status.text);
     st.dataset.id = 'grpStatus';
@@ -473,9 +548,15 @@ export function mountGroupsPanel(root, o = {}) {
     notes.value = G.notes;
     notes.addEventListener('input', () => ((G.notes = notes.value), touch()));
     to.append(field('Notes', notes));
-    // the palette (PLAN3 FY): the library's agents and the species, by kind, searched; a tile dragged
-    // onto the members' list or the stage adds one there (a click: at the end); the kinds fold
-    to.append(mk('div', 'lab', 'Add members: drag them in'));
+    to.append(mk('p', 'hint', 'Members: ＋ Add members by the list on the left (or a right-click on the list or the stage). Drag a member out of the list, or pick it and press Delete, to take it out; ×n sets how many of a kind at once. Ctrl+Z undoes.'));
+  }
+
+  /**
+   * The Add members picker (PLAN3 FY's palette; WP-GROUPSUX: under the members' list in the left pane, opened by ＋ Add
+   * members or the right-click menu): the library's agents and the species, by kind, searched; a tile dragged onto the
+   * members' list or the stage adds one there (a click: at the end); the kinds fold.
+   */
+  function drawPicker(to) {
     const q = mk('input');
     q.type = 'search';
     q.placeholder = 'Search agents and species…';
@@ -493,7 +574,8 @@ export function mountGroupsPanel(root, o = {}) {
         b.type = 'button';
         b.draggable = true;
         b.title = `${title}: drag onto the members or the stage (a click adds one)`;
-        if (m.agent) b.dataset.member = m.agent;
+        // (data-agent, not data-member: the list's members are [data-member] and the picker is under them now)
+        if (m.agent) b.dataset.agent = m.agent;
         else b.dataset.species = m.species;
         b.append(mk('span', 'ic', iconOf(m)), mk('span', 'nm', label));
         b.addEventListener('dragstart', (e) => {
@@ -530,8 +612,7 @@ export function mountGroupsPanel(root, o = {}) {
     fill();
     to.append(q, pal);
     const first = { flock: 'starling', herd: 'deer', pack: 'wolf', school: 'sardine', troop: 'gorilla' }[G.kind] ?? 'deer';
-    to.append(btn('+ 6 of a species', () => (snap(), G.members.push({ species: GROUP_SPECIES[first] ? first : Object.keys(GROUP_SPECIES)[0], count: 6 }), touch(), draw()), 'Six animals of the group’s species at once (their count on the left: ×n)', '', 'grpAddSpecies'));
-    to.append(mk('p', 'hint', 'On the left: drag a member out of the list, or pick it and press Delete, to take it out; ×n sets how many of a kind at once. Ctrl+Z undoes.'));
+    to.append(btn('+ 6 of a species', () => (snap(), G.members.push({ species: GROUP_SPECIES[first] ? first : Object.keys(GROUP_SPECIES)[0], count: 6 }), touch(), draw()), 'Six animals of the group’s species at once (their count in the list: ×n)', '', 'grpAddSpecies'));
   }
 
   function drawFormation(to) {
@@ -541,7 +622,7 @@ export function mountGroupsPanel(root, o = {}) {
       b.setAttribute('aria-pressed', String(k === G.formation.shape));
       shapes.append(b);
     }
-    to.append(mk('div', 'lab', 'Formation'), shapes);
+    to.append(mk('div', 'lab', 'Shape'), shapes);
     to.append(slider('Spacing (m)', G.formation.spacing, 0.3, 12, 0.1, (v) => ((G.formation.spacing = v), touch()), 'grpSpacing'));
     to.append(slider('Facing (°)', G.formation.facing, -180, 180, 5, (v) => ((G.formation.facing = v), touch()), 'grpFacing'));
     to.append(mk('p', 'hint', 'The leader (★, the first member) at the front; the others in their places behind him, turned as he is when they move.'));
@@ -756,12 +837,45 @@ export function mountGroupsPanel(root, o = {}) {
     drawList();
     props.replaceChildren();
     strip.hidden = active !== 'behaviour' || !G;
+    flowBox.hidden = active !== 'behaviour' || !G;
+    if (!flowBox.hidden) flow.show();
     if (!G) return;
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     panel.append(mk('div', 'lab', GROUP_SECTIONS.find((s) => s[0] === active)[1]));
-    ({ members: drawMembers, formation: drawFormation, behaviour: drawBehaviour, home: drawHome, place: drawPlace })[active](panel);
+    ({ members: drawMembers, behaviour: drawBehaviour, place: drawPlace })[active](panel);
     props.append(panel);
+    if (UX.foldGroups.showIn.includes(active)) drawFolds(props);
+  }
+  const FOLD_DRAW = { formation: (to) => drawFormation(to), home: (to) => drawHome(to) };
+  /**
+   * The right pane's foldable groups under the section's panel (WP-GROUPSUX: Formation, Home area): each a heading that
+   * folds its body (ui/tree.js foldHeadings), its fold remembered under the rules' foldKey; folded at the start as the
+   * rules' folded says. Kept plain (a heading and a body each) so more groups slot in (WP-GROUPFLOW).
+   */
+  function drawFolds(to) {
+    for (const [k, label, title] of GROUP_FOLDS) {
+      const box = mk('div', 'grp-fold');
+      box.dataset.group = k;
+      const h = mk('h4', 'grp-fold-head', label);
+      h.dataset.fold = k;
+      h.dataset.id = `grpFold-${k}`;
+      h.title = `${title} (a click folds or unfolds it)`;
+      const body = mk('div', 'grp-fold-body');
+      body.dataset.section = k;
+      FOLD_DRAW[k](body);
+      box.append(h, body);
+      to.append(box);
+      foldHeadings(box, UX.foldGroups.foldKey, { heading: 'h4', folded: !!UX.foldGroups.folded[k] });
+    }
+  }
+  /** A foldable group of the right pane folded or unfolded (remembered); unfolded, shown in a section that has it. */
+  function fold(k, folded = false) {
+    if (!GROUP_FOLDS.some((f) => f[0] === k)) return false;
+    setFold(UX.foldGroups.foldKey, k, !!folded);
+    if (!folded && !UX.foldGroups.showIn.includes(active)) return section(UX.foldGroups.showIn[0]), true;
+    draw();
+    return true;
   }
 
   // the strip: the preview's transport (the Behaviour section's)
@@ -774,7 +888,68 @@ export function mountGroupsPanel(root, o = {}) {
   moraleRead.dataset.id = 'grpMoraleRead';
   strip.append(play, pause, reset, threat, moraleRead);
 
+  /* ---------------- WP-GROUPFLOW: the behaviour graph and the arena ---------------- */
+  const flow = mountFlowEditor(flowBox, {
+    flow: () => (G ? flowOf(G) : null),
+    // (one undo step a change of the graph: the group before it kept)
+    commit: (F, why) => {
+      if (!G) return;
+      snap();
+      G.behaviour.graph = F;
+      touch();
+      o.onFlow?.(G, why);
+    },
+    lists: { behaviours: ['layers', ...Object.keys(BEHAVIOURS)], formations: Object.keys(FORMATIONS), cues: CUE_EVENTS },
+    // (a city's graph shown read-only: the stage's preview plays it)
+    onPreset: (id) => o.onFlowPreset?.(id),
+    // (WP-GROUPFLOW2) the running world, for 👁 Watch
+    world: () => o.world?.() ?? null,
+    groupId: () => G?.id ?? null,
+  });
+  let arenaTool = null; // (the palette's kind picked: the next click on the arena's ground puts one there)
+  let arenaPicked = null; // (an obstacle picked: ✕ or Delete takes it out)
+  const arenaBtns = {};
+  const arenaBar = mk('span', 'grp-arenaBar');
+  arenaBar.dataset.id = 'grpArenaBar';
+  arenaBar.append(mk('span', 'readout', 'Arena:'));
+  for (const [k, K] of Object.entries(ARENA_KINDS)) {
+    const b = btn(`${K.icon} ${K.label}`, () => setArenaTool(arenaTool === k ? null : k), `${K.label}: click, then click the arena’s ground to put one there (drag one to move it; right-drag turns it)`, '', `grpArena-${k}`);
+    arenaBtns[k] = b;
+    arenaBar.append(b);
+  }
+  const arenaDel = btn('✕', () => arenaPicked && editArena((A) => removeObstacle(A, arenaPicked), 'remove'), 'Take the obstacle picked out (Delete)', '', 'grpArenaDel');
+  arenaBar.append(arenaDel);
+  strip.append(arenaBar);
+  function setArenaTool(k) {
+    arenaTool = k && ARENA_KINDS[k] ? k : null;
+    for (const [q, b] of Object.entries(arenaBtns)) b.classList.toggle('on', q === arenaTool);
+    o.onArenaTool?.(arenaTool);
+  }
+  /** The arena changed by fn(A) (one undo step), saved with the group (its test arena, not a scene). → fn's answer. */
+  function editArena(fn, why = 'arena') {
+    if (!G) return null;
+    snap();
+    G.arena = JSON.parse(JSON.stringify(G.arena ?? { obstacles: [] }));
+    const r = fn(G.arena);
+    if (why === 'remove') arenaPicked = null;
+    touch();
+    o.onArena?.(G, why);
+    return r;
+  }
+  const onArenaKey = (e) => {
+    if (active !== 'behaviour' || !arenaPicked || typing(e.target) || root.hidden) return;
+    const k = e.code ?? e.key;
+    if (k === 'Delete' && editArena((A) => removeObstacle(A, arenaPicked), 'remove')) e.preventDefault?.();
+  };
+  globalThis.addEventListener?.('keydown', onArenaKey);
+
   function section(k) {
+    // (the old sections Formation and Home area, WP-GROUPSUX: their foldable group unfolded in the right pane instead)
+    if (GROUP_FOLDS.some((f) => f[0] === k)) {
+      fold(k, false);
+      props.querySelector?.(`[data-id="grpFold-${k}"]`)?.scrollIntoView?.({ block: 'start' });
+      return;
+    }
     if (!GROUP_SECTIONS.some((s) => s[0] === k)) return;
     active = k;
     // (the overlays opened in a section are shown with it only: ui/overlay.js)
@@ -819,9 +994,18 @@ export function mountGroupsPanel(root, o = {}) {
   return {
     /** (the tests) the last name not found looked up among the scenes: → its scene or null. */
     looked: () => looked,
-    el: { list, props, strip, tabs },
+    el: { list, props, strip, tabs, flow: flowBox },
     sections: GROUP_SECTIONS.map((s) => s[0]),
     section,
+    /** (WP-GROUPSUX) the right pane's foldable groups: their keys; one folded or unfolded (remembered). */
+    folds: GROUP_FOLDS.map((f) => f[0]),
+    fold,
+    /** (WP-GROUPSUX) the Add members picker under the members' list: opened, closed, whether open. */
+    openPicker: () => openPicker(true),
+    closePicker: () => openPicker(false),
+    pickerOpen: () => pickerOpen,
+    /** (WP-GROUPSUX) the group's right-click menu at e's point (the stage's, the list's); j: the member under it, if any. */
+    contextMenu: (e, j = null) => groupMenu(e, j),
     active: () => active,
     select: pick,
     group: () => G,
@@ -837,7 +1021,17 @@ export function mountGroupsPanel(root, o = {}) {
     dragging: (e) => (e ? takeDrag(e) : dragged),
     undo: () => back(U, R),
     redo: () => back(R, U),
-    dispose: () => globalThis.removeEventListener?.('keydown', onKey),
+    /** (WP-GROUPFLOW) the behaviour graph's editor; the arena: its palette's kind, a change (one undo step), the one picked. */
+    flow,
+    arenaTool: () => arenaTool,
+    setArenaTool,
+    arena: editArena,
+    addObstacle: (kind, x, z, yaw = 0) => editArena((A) => addObstacle(A, kind, x, z, yaw), 'add'),
+    moveObstacle: (id, x, z, yaw) => editArena((A) => moveObstacle(A, id, x, z, yaw), 'move'),
+    removeObstacle: (id) => editArena((A) => removeObstacle(A, id), 'remove'),
+    arenaPick: (id) => ((arenaPicked = id ?? null), arenaDel.classList.toggle('on', !!arenaPicked), arenaPicked),
+    arenaPicked: () => arenaPicked,
+    dispose: () => (globalThis.removeEventListener?.('keydown', onKey), globalThis.removeEventListener?.('keydown', onArenaKey), flow.dispose()),
   };
 }
 

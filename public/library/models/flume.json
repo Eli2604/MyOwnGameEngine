@@ -1,0 +1,36 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "flume",
+ "label": "Flume (a trough on trestles from a water path’s end, pouring at its lip)",
+ "about": "A flume (FEAT-325: a pond's feed, a visible thing): a timber trough on trestles from its head (x = 0, at the end of a water path) to its lip (x = length), pouring there: into a pond, onto a wheel, onto the ground. Its stream's `head`: where it takes its water (sim/waterForce.js: the path ending there, its flow, up to the flume's own; none there: its own flow). `feed`: shut while the flushing gate of the pond it pours into is open (its lip over the pond). One of the water works (PLAN3 FL, FEAT-235, FEAT-325: sim/waterForce.js, drawn by render/waterForce.js and render/waterworks.js); its frame: x the way the water goes, y up, origin on the ground (on a water path: on its bed, its width, depth and place the path's: models/pathStructures.js).",
+ "shape": {
+  "kind": "layout",
+  "file": "props/water/flume",
+  "note": "Its shape the library object props/water/flume (a layout of boxes, cylinders and wedges sized by its parameters, laid for any value: models/layoutModel.js; FEAT-235 W2); its parameters the entry's, then these (what it passes to the simulation)."
+ },
+ "params": {
+  "flow": {"value":400,"min":0,"max":5000,"step":10,"label":"Flow (l/s; at most what its water path brings)"},
+  "speed": {"value":0.9,"min":0.1,"max":4,"step":0.1,"label":"Speed over its lip (m/s)"},
+  "from": {"value":0,"min":0,"max":600,"step":1,"label":"Opened at (s)"},
+  "until": {"value":0,"min":0,"max":3600,"step":1,"label":"Shut at (s; 0: never)"}
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "spouts",
+    "item": {
+     "p": ["=$length+0.02","=$height+0.05",0],
+     "v": ["$speed",0,0],
+     "Q": "=$flow/1000",
+     "spread": "=$width*0.9",
+     "kind": "flume",
+     "feed": true,
+     "head": [0,"$height",0],
+     "from": {"@if":"from","then":"$from","else":null},
+     "until": {"@if":"until","then":"$until","else":null}
+    }
+   }
+  ]
+ }
+}

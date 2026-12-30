@@ -37,7 +37,7 @@ test('&wind=: the speed, the heading (the way it blows) and the gust read; the d
 });
 
 test('&arm=: raise, raiseL, raiseR, down in any case and by alias; none for the clip\'s own arms', () => {
-  assert.deepEqual(ARM_MENU.map((o) => o.id), ['raise', 'raiseL', 'raiseR', 'down']);
+  assert.deepEqual(ARM_MENU.map((o) => o.id), ['raise', 'raiseL', 'raiseR', 'down', 'slingL', 'slingR', 'sneezeR']); // (FEAT-435: the sling's arm; FEAT-457: the sneeze into the elbow)
   for (const o of ARM_MENU) assert.ok(o.label, o.id);
   for (const id of ['raise', 'raiseL', 'raiseR', 'down']) assert.equal(armOf(q(`arm=${id}`)), id);
   assert.equal(armOf(q('arm=RAISEL')), 'raiseL');
@@ -144,12 +144,13 @@ test('human.html: &wind= and &arm= read, the controls tab\'s Wind slider and arm
   const html = read('human.html');
   assert.match(html, /import \{ windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE \} from '\.\/src\/ui\/humanPose\.js'/);
   assert.match(html, /const W = windOf\(qs\);/);
-  assert.match(html, /setFurWind\(/);
+  // (WP-HAIRWIND: the wind set through ui/humanWind.js, the world's figureWind each frame)
+  assert.match(html, /windHW\.step\(/);
   assert.match(html, /if \(armOf\(qs\)\) lab\.arm\(armOf\(qs\)\)/);
   assert.match(html, /f\.setIKPose\(armIK\(f, f\.armHeld\)\)/, 'the targets from his shoulders again each frame');
-  assert.match(html, /windI\.dataset\.id = 'faceWind'/);
+  assert.match(html, /windGroup\(windHW\)/);
   assert.match(html, /b\.dataset\.id = 'faceArm'/);
-  assert.match(html, /&wind=<m\/s>\[,<heading>\[,<gust 0\.\.1>\]\]/);
+  assert.match(html, /&wind=<m\/s>\[,<heading>\[,<gusts 0\.\.1>\]\]/);
   assert.match(html, /&arm=raise\|raiseL\|raiseR\|down/);
   const doc = read('docs/engine/people/hair-and-faces.md');
   assert.match(doc, /&wind=/);

@@ -16,6 +16,7 @@
 import { LINE_KINDS } from '../sim/lines.js';
 import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, CABLE_DEFAULT_COLOUR, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath, toCableLocal } from './cableData.js';
 import { resolveCableNode } from './cableSources.js';
+import { hangLayout, segmentPins } from './cableShapes.js';
 
 export { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath } from './cableData.js';
 
@@ -185,14 +186,26 @@ export function compileCableLines(node, params, opts = {}) {
     const nodes = S.path;
     if (nodes.length < 2) continue;
     const pts = nodes.map((n) => n.point);
-    const s = [0];
+    let s = [0];
     for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
-    const len = s[s.length - 1];
+    let len = s[s.length - 1];
     if (!(len > 1e-3)) continue;
     const P = strandParams(base, S);
     const K = cableKind(P);
+    // (a hanging strand, FEAT-398: laid in its catenary between its pinned nodes, a free end straight down
+    // (coiled at its foot), its length its hang's; its nodes' places along it from there: models/cableShapes.js)
+    let laid = pts;
+    let hungLength = 0;
+    if (S.hang) {
+      const pinned = nodes.map((n) => !n.hook || n.hook.type === 'anchor' || n.hook.type === 'object');
+      const H = hangLayout(pts, pinned, S.hang);
+      laid = H.points;
+      s = H.s;
+      hungLength = H.length;
+      len = H.length;
+    }
     let minGap = len;
-    for (let i = 1; i < pts.length; i++) minGap = Math.min(minGap, s[i] - s[i - 1]);
+    for (let i = 1; i < pts.length; i++) minGap = Math.min(minGap, Math.max(1e-3, s[i] - s[i - 1]));
     const seg = Math.max(0.02, Math.min(K.seg, minGap * 0.5, len / 8));
     const pins = [];
     const loads = [];
@@ -215,15 +228,19 @@ export function compileCableLines(node, params, opts = {}) {
         hooks.push({ s: s[i], type: hk.type, ...(hk.object !== undefined ? { object: hk.object } : {}), ...(hk.strength ? { strength: hk.strength } : {}), ...(hk.voxel ? { voxel: true } : {}) });
       }
     }
-    const slack = Math.max(0, +P.slack || 0);
+    // (FEAT-404: a stretch held along the object it lies on: pinned every so often between its two nodes)
+    if (!S.hang)
+      for (let i = 0; i + 1 < nodes.length; i++) if (nodes[i].segment) for (const q of segmentPins(pts, s[i], s[i + 1])) pins.push({ s: q.s, at: q.at, kind: 'segment', strength: 0, voxel: false });
+    const slack = S.hang ? 0 : Math.max(0, +P.slack || 0);
     const baseName = P.name || 'Cable';
     const name = S.name || (strands.length > 1 && k > 0 ? `${baseName} ${k + 1}` : baseName);
     out.push({
       id: `cable:${S.id ?? k}`,
       strand: k,
       kind: K,
-      points: pts,
-      length: len + slack,
+      points: laid,
+      length: (S.hang ? hungLength : len) + slack,
+      ...(S.hang ? { hang: true } : {}),
       seg,
       voxels: true,
       pins,

@@ -55,7 +55,9 @@ import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
+import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
+import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
@@ -73,7 +75,8 @@ import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToFigure } from '../sim/bikeDynamics.js';
-import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
+import { PRIMARY as KIT_PRIMARY, fullKit, asPerson } from '../ai/loadout.js';
+import { PISTOLS, HOLSTERS } from '../ai/agentKit.js';
 import { BOW, CARRY as BOW_CARRY, bowTimes, bowPhase, bowGrip, anchor as bowAnchor, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep, wearQuiver } from './bowRig.js';
 import { crossbowStep } from './crossbowRig.js';
@@ -91,6 +94,8 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { personLooks } from '../sim/personLooks.js';
+import { crowdHairLooks } from '../sim/crowdHair.js';
+import { sightOf, eyeLookOf, yearsOfLooks } from '../sim/eyeSight.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
@@ -99,18 +104,19 @@ import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
-import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
-import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
+import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
+import { HAIR_ACC, pressOf, pressKey } from '../sim/hairAccessories.js';
+import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
-import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+import { FaceAnim, faceView, faceLod, FACE_ONCE } from './faceAnim.js';
 // (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
 import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
@@ -121,9 +127,12 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
-import { fleshFigure, fleshDetail } from './sculptLayers.js';
+import { fleshFigure, fleshDetail, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
+import { ageFace, bodyAtAge } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
-import { loadBakedParts } from '../files/figureSculpt.js';
+import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
+import { figureCacheOn, inputHash, builderVersion, warmFigureCache, warmRecent, takeCached, keepCached, loadStat } from './figureCache.js';
+import { vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES } from './skinA6.js';
 import { loadWornGear } from './wornGear.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
@@ -132,9 +141,16 @@ import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
+import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
+import { phonePlaceAt, PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS } from '../sim/phoneCalls.js';
+import { phoneStep } from './phoneHold.js';
+// (FEAT-467: the stretcher's carry and the fire hose, their numbers: src/files/rules/rescueGear.json)
+import { RESCUE } from '../sim/rescueGear.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
+// (WP-TONGUESNEEZE: his trunk leant forward about his side, as the IK pose's lean)
+const SIDE_X = new THREE.Vector3(1, 0, 0);
 export const P = SC.P;
 const TAU = Math.PI * 2;
 const { sin, cos } = Math;
@@ -175,6 +191,24 @@ function segParam(p, a, b) {
   const t = p.clone().sub(a).dot(ab) / ab.lengthSq();
   const tc = Math.max(0, Math.min(1, t));
   return { t, d: p.distanceTo(a.clone().addScaledVector(ab, tc)) };
+}
+/**
+ * Where p is along a limb of two segments (a to b, b to c: 0 at a, 1 at the joint b, 2 at c): the reading of the segment
+ * nearer it, blended into the other's over SKIN_SEAM.crease (m) of the difference of their distances (WP-RIGCLOSE: picked
+ * outright, a bent elbow's or knee's crease jumped from all upper arm to all forearm in one edge).
+ */
+function limbAlong(p, a, b, c) {
+  const u = segParam(p, a, b), v = segParam(p, b, c);
+  const R = SKIN_SEAM.crease;
+  const s = R > 0 ? sm01((u.d - v.d) / (2 * R) + 0.5) : v.d < u.d ? 1 : 0;
+  return u.t * (1 - s) + (1 + v.t) * s;
+}
+/** An arm's skin weights at p (its side R or L, t along it: limbAlong): the trunk's at its top fading into the upper arm's, then the forearm's past the elbow. */
+function armWeights(p, side, t) {
+  const wC = 1 - sm01((t + 0.05) / 0.3);
+  const wF = sm01((t - 0.88) / 0.24);
+  const wU = Math.max(0, 1 - wC - wF);
+  return [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
 }
 function trunk(y) {
   if (y < 0.98) return [['hips', 1]];
@@ -229,30 +263,34 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       G[i * 2] = 3;
     } else if (name === 'legs' || (lb && (lb[i] === 6 || lb[i] === 7))) {
       // (the legs' mesh; the bare body's legs: sculpt.js anat, labels 6 and 7)
-      const L = legs[p.x < 0 ? 0 : 1];
-      const side = p.x < 0 ? 'R' : 'L';
-      const u = segParam(p, L.hip, L.knee);
-      const v = segParam(p, L.knee, L.ank);
-      const a = v.d < u.d ? 1 + v.t : u.t;
-      const wH = 1 - sm01((a + 0.04) / 0.26);
-      const wS = sm01((a - 0.9) / 0.2);
-      const wT = Math.max(0, 1 - wH - wS);
-      const wF = sm01((0.16 - p.y) / 0.07);
-      w = [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]];
+      const leg = (k) => {
+        const L = legs[k], side = k ? 'L' : 'R';
+        const a = limbAlong(p, L.hip, L.knee, L.ank);
+        const wH = 1 - sm01((a + 0.04) / 0.26);
+        const wS = sm01((a - 0.9) / 0.2);
+        const wT = Math.max(0, 1 - wH - wS);
+        const wF = sm01((0.16 - p.y) / 0.07);
+        return { a, w: [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]] };
+      };
+      // (WP-RIGCLOSE: across the crotch's middle the two legs' weights blended over SKIN_SEAM.mid either side, not split
+      // at x = 0: the inseam tore between the thighs in a stride or a crouch)
+      const X = SKIN_SEAM.mid, t = X > 0 ? sm01((p.x + X) / (2 * X)) : p.x < 0 ? 0 : 1;
+      const own = leg(t < 0.5 ? 0 : 1);
+      w = t <= 0 || t >= 1 ? own.w : [...leg(0).w.map(([b, x]) => [b, x * (1 - t)]), ...leg(1).w.map(([b, x]) => [b, x * t])];
+      if (w !== own.w) {
+        const m = new Map();
+        for (const [b, x] of w) m.set(b, (m.get(b) ?? 0) + x);
+        w = [...m];
+      }
       G[i * 2] = 2;
-      G[i * 2 + 1] = a;
+      G[i * 2 + 1] = own.a;
     } else {
       const l = lb[i];
       if (l === 3 || l === 4) {
         const a = A[l - 3];
         const side = l === 3 ? 'R' : 'L';
-        const u = segParam(p, a.S, a.E);
-        const v = segParam(p, a.E, a.C);
-        const t = v.d < u.d ? 1 + v.t : u.t;
-        const wC = 1 - sm01((t + 0.05) / 0.3);
-        const wF = sm01((t - 0.88) / 0.24);
-        const wU = Math.max(0, 1 - wC - wF);
-        w = [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+        const t = limbAlong(p, a.S, a.E, a.C);
+        w = armWeights(p, side, t);
         G[i * 2] = 1;
         G[i * 2 + 1] = t;
       } else if (l === 5) {
@@ -265,7 +303,25 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
         const N = ANAT_NECK, k = 1 - sm01((Math.hypot(p.x, p.z - N.z) - N.r) / N.fade);
         const tN = sm01((p.y - N.y0) / N.rise) * k, tH = sm01((p.y - N.head) / N.headFade) * k;
         w = [['chest', 1 - tN], ['neck', tN - tH], ['head', tH]];
-      } else w = trunk(p.y);
+      } else {
+        w = trunk(p.y);
+        // (WP-RIGCLOSE: the trunk's skin round a shoulder within SKIN_SEAM.shoulder of the upper arm's line takes the arm's
+        // weights as the arm's own skin there does, fading out over shoulderFade: the sculpted groups' border runs round the
+        // shoulder anywhere from a quarter of the way down the upper arm to above it, and on it all chest met three quarters arm)
+        const SS = SKIN_SEAM;
+        if (lb && SS.shoulder > 0)
+          for (let k = 0; k < 2; k++) {
+            const u = segParam(p, A[k].S, A[k].E);
+            const f = 1 - sm01((u.d - SS.shoulder) / Math.max(1e-4, SS.shoulderFade));
+            if (!(f > 0) || u.t < -0.05) continue;
+            const aw = armWeights(p, k ? 'L' : 'R', limbAlong(p, A[k].S, A[k].E, A[k].C));
+            const m = new Map();
+            for (const [b, x] of w) m.set(b, x * (1 - f));
+            for (const [b, x] of aw) m.set(b, (m.get(b) ?? 0) + x * f);
+            w = [...m];
+            break;
+          }
+      }
     }
     w = w.filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const s = w.reduce((a, x) => a + x[1], 0) || 1;
@@ -274,6 +330,139 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
+}
+/**
+ * The seams of a part's skin weights (WP-RIGCLOSE, FEAT-446 stage 3; human.rig.json tuning, group skinSeam): skinRange
+ * weighs each vertex by its sculpted group and the bone segment nearest it, so where the group or the segment changes the
+ * weights jump in one edge: the bare body's trunk (all hips) against its legs (all thigh) round the seat and the groin,
+ * the left leg against the right at the crotch, the upper arm against the forearm in the elbow's crease, the arm against
+ * the chest at the shoulder. Posed (a step, a run, a crouch) that one edge stretched up to 60 times: the legs looked
+ * stitched on at the hips, the arm torn at the shoulder. jump: an edge whose two vertices' weights differ by more than
+ * this (half their summed difference, 0..1) is a seam; band: the vertices within this of a seam (m, along the mesh's
+ * edges) are smoothed; passes: each pass takes a band vertex halfway to its neighbours' mean (the rest stay as weighed);
+ * mid: the legs' weights (the legs' mesh, the bare body's legs) blended from the right leg's to the left's over this either
+ * side of the crotch's middle (m), not split at x = 0; crease: a limb's place along it blended between its two segments'
+ * readings over this difference of their distances (m), not the nearer's alone (operator/rig.js limbAlong); shoulder,
+ * shoulderFade: the trunk's skin within shoulder of an upper arm's line (m, past its start) weighted as the arm's own skin
+ * there, fading out over shoulderFade further.
+ */
+export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05 }, { group: 'skinSeam' });
+/**
+ * The parts whose seams are smoothed: the bare body (one closed mesh, no seams, pockets, pads or straps). Not the clothed
+ * body and legs: their pockets, straps and boots' parts are pieces of their own in the mesh, and smoothed apart from the
+ * cloth under them they came off it posed (a run's sleeve 30 → 73 times an edge, a crouch's legs 10 → 75); the hands keep
+ * their digits' own (figureDetail.js), the face its neck's.
+ */
+const SEAM_PARTS = new Set(['anat']);
+/** W's weights (SI, SW: four a vertex) smoothed across their seams over the mesh (pos, idx) in place (SKIN_SEAM). → how many vertices changed. */
+export function smoothSkinSeams(W, pos, idx, o = SKIN_SEAM) {
+  const { SI, SW } = W ?? {};
+  const n = (pos?.length ?? 0) / 3;
+  if (!SI || !SW || !idx?.length || !n || !(o.passes > 0) || !(o.band > 0)) return 0;
+  // (the mesh's edges: each vertex's neighbours, packed)
+  const deg = new Uint32Array(n + 1);
+  for (let t = 0; t + 2 < idx.length; t += 3) for (let k = 0; k < 3; k++) (deg[idx[t + k]] += 2);
+  const start = new Uint32Array(n + 1);
+  for (let i = 0; i < n; i++) start[i + 1] = start[i] + deg[i];
+  const nb = new Uint32Array(start[n]), fill = start.slice(0, n);
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    (nb[fill[a]++] = b), (nb[fill[a]++] = c), (nb[fill[b]++] = a), (nb[fill[b]++] = c), (nb[fill[c]++] = a), (nb[fill[c]++] = b);
+  }
+  const diff = (a, b) => {
+    let s = 0;
+    for (let k = 0; k < 4; k++) {
+      const wa = SW[a * 4 + k];
+      if (!(wa > 0)) continue;
+      let wb = 0;
+      for (let j = 0; j < 4; j++) if (SI[b * 4 + j] === SI[a * 4 + k]) wb += SW[b * 4 + j];
+      s += Math.abs(wa - wb);
+    }
+    for (let k = 0; k < 4; k++) {
+      const wb = SW[b * 4 + k];
+      if (!(wb > 0)) continue;
+      let wa = 0;
+      for (let j = 0; j < 4; j++) if (SI[a * 4 + j] === SI[b * 4 + k]) wa += SW[a * 4 + j];
+      if (!(wa > 0)) s += wb;
+    }
+    return s / 2;
+  };
+  // (the seams' vertices, then the band round them: the distance along the edges, a queue relaxing it)
+  const dist = new Float32Array(n).fill(Infinity), queue = [];
+  for (let i = 0; i < n; i++)
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j > i && diff(i, j) > o.jump) {
+        if (dist[i]) (dist[i] = 0), queue.push(i);
+        if (dist[j]) (dist[j] = 0), queue.push(j);
+      }
+    }
+  if (!queue.length) return 0;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      const d = dist[i] + Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+      if (d < dist[j] && d <= o.band) (dist[j] = d), queue.push(j);
+    }
+  }
+  const band = [];
+  for (let i = 0; i < n; i++) if (dist[i] <= o.band) band.push(i);
+  // (each band vertex's weights over the bones the band has, dense; its neighbours outside the band are constant: summed
+  // once; each neighbour once, however many triangles share the edge)
+  const slot = new Int32Array(n).fill(-1);
+  band.forEach((i, s) => (slot[i] = s));
+  const boneK = new Int32Array(BONES.length).fill(-1), boneOf = [];
+  const kOf = (bn) => (boneK[bn] < 0 ? ((boneK[bn] = boneOf.length), boneOf.push(bn), boneK[bn]) : boneK[bn]);
+  for (const i of band)
+    for (let e = start[i] - 1; e < start[i + 1]; e++) {
+      const v = e < start[i] ? i : nb[e];
+      for (let k = 0; k < 4; k++) if (SW[v * 4 + k] > 0) kOf(SI[v * 4 + k]);
+    }
+  const K = boneOf.length, B = band.length;
+  let W0 = new Float32Array(B * K), W1 = new Float32Array(B * K);
+  const ext = new Float32Array(B * K), cnt = new Float32Array(B), inner = [], innerAt = new Uint32Array(B + 1), seen = new Int32Array(n).fill(-1);
+  for (let s = 0; s < B; s++) {
+    const i = band[s];
+    for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > 0) W0[s * K + boneK[SI[i * 4 + k]]] += SW[i * 4 + k];
+    innerAt[s] = inner.length;
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j === i || seen[j] === s) continue;
+      seen[j] = s;
+      cnt[s]++;
+      if (slot[j] >= 0) inner.push(slot[j]);
+      else for (let k = 0; k < 4; k++) if (SW[j * 4 + k] > 0) ext[s * K + boneK[SI[j * 4 + k]]] += SW[j * 4 + k];
+    }
+  }
+  innerAt[B] = inner.length;
+  const IN = Uint32Array.from(inner);
+  for (let p = 0; p < o.passes; p++) {
+    for (let s = 0; s < B; s++) {
+      const m = cnt[s], o0 = s * K;
+      if (!m) {
+        for (let k = 0; k < K; k++) W1[o0 + k] = W0[o0 + k];
+        continue;
+      }
+      const h = 0.5 / m;
+      for (let k = 0; k < K; k++) W1[o0 + k] = 0.5 * W0[o0 + k] + h * ext[o0 + k];
+      for (let q = innerAt[s]; q < innerAt[s + 1]; q++) {
+        const o1 = IN[q] * K;
+        for (let k = 0; k < K; k++) W1[o0 + k] += h * W0[o1 + k];
+      }
+    }
+    [W0, W1] = [W1, W0];
+  }
+  // (back to four a vertex: the largest, summing to 1)
+  const top = [];
+  band.forEach((i, s) => {
+    top.length = 0;
+    for (let k = 0; k < K; k++) if (W0[s * K + k] > 1e-4) top.push([boneOf[k], W0[s * K + k]]);
+    top.sort((x, y) => y[1] - x[1]);
+    const k4 = top.slice(0, 4), sum = k4.reduce((a, x) => a + x[1], 0) || 1;
+    for (let k = 0; k < 4; k++) (SI[i * 4 + k] = k4[k]?.[0] ?? 0), (SW[i * 4 + k] = k4[k] ? k4[k][1] / sum : 0);
+  });
+  return band.length;
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -299,18 +488,84 @@ function geometryOf(d, off, skin, skinned = null) {
   g.setAttribute('aUV', new THREE.BufferAttribute(d.uv, 2));
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+  // (WP-SCULPTCACHE: the curvature and the weights read back from this browser's cache when kept on an earlier open)
+  const D = skin && d.idx.length ? skinDerived(d, skin, skinned) : null;
   // (WP-SKIN7, FEAT-341: his own meshes' skin its own curvature and thinness, not the fallback: operator/skinA6.js bakeSkin; once a sculpt)
-  if (SKIN_PARTS.has(skin) && d.idx.length) g.setAttribute('aCurv', new THREE.BufferAttribute((d.skinA6 ??= bakeSkin(d.pos, d.nrm, d.idx, d.id)), 2));
+  if (SKIN_PARTS.has(skin) && d.idx.length) g.setAttribute('aCurv', new THREE.BufferAttribute(D.curv, 2));
   if (skin) {
-    const { SI, SW, G } = skinned ?? skinWeights(skin, d.pos, d.lb);
+    const { SI, SW, G } = D?.W ?? skinned ?? skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
   }
   // (a garment's: how far each vertex is out from the bare body's skin: operator/sculptLayers.js reads his sculpt there)
   if (d.sk) g.userData.skinDepth = d.sk;
+  if (d.partKey) GEO_PART.set(g, d.partKey);
   g.computeBoundingSphere();
   return g;
+}
+/**
+ * A skinned part's curvature and thinness (bakeSkin) and its skin weights and regions (skinWeights): read back from this
+ * browser's cache (operator/figureCache.js; WP-SCULPTCACHE, FEAT-453) when an earlier open kept them for the same inputs
+ * (the part's arrays as they are now, the bare neck's numbers) and the same code, else built and kept. d.partKey: the part
+ * and spacing (sculptParts), none: built, not kept. → { curv (null: no skin of its own), W: { SI, SW, G } }.
+ */
+let SKIN_V = null;
+const skinVersion = () =>
+  (SKIN_V ??= builderVersion('skin', 2, [skinWeights, skinStart, skinRange, segParam, limbAlong, armWeights, trunk, sm01, smoothSkinSeams, [...SEAM_PARTS], bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
+const skinSlot = (d) => `skin|${skinVersion()}|${d.partKey}`;
+/** A geometry made from a sculpted part → that part's key (name@spacing): bareFeet keeps its result under it. */
+const GEO_PART = new WeakMap();
+/**
+ * The sculpt's code (its hash; a built page: the bake's, from the baked parts' index): what bareFeet's shrink-wrap onto
+ * the bare body's skin (sculpt.js skinDepth) is of. Read once, while the first parts are read (sculptParts).
+ */
+let SCULPT_ID = null, SCULPT_ID_P = null;
+const sculptId = () =>
+  (SCULPT_ID_P ??= partCodeVersion('person')
+    .then((v) => v ?? bakedIndex().then((I) => I?.parts?.[sculptPartKey('person', LOD.game.person)]?.code ?? null))
+    .then((v) => (SCULPT_ID = v), () => null));
+let FEET_V = null;
+const feetSlot = (k) => (SCULPT_ID ? `feet|${(FEET_V ??= builderVersion('feet', 1, [bareFeet]))}.${SCULPT_ID}|${k}` : null);
+/** The cache's entries a part's build may take (its skin; the legs' bare feet too). */
+const derivedSlots = (d) => (d?.partKey ? [skinSlot(d), ...(d.n === 'legs' && feetSlot(d.partKey) ? [feetSlot(d.partKey)] : [])] : []);
+/** The cache's entry for d skinned as skin (null: none kept, or other inputs); its inputs' hash noted on d for keeping. */
+function skinTake(d, skin) {
+  if (!d.partKey || !figureCacheOn()) return null;
+  const t0 = nowMs();
+  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : '') + (SEAM_PARTS.has(skin) || skin === 'legs' || skin === 'body' ? JSON.stringify(SKIN_SEAM) : ''));
+  const v = takeCached(skinSlot(d), d.skinIn);
+  loadStat('figureCache', nowMs() - t0);
+  return v;
+}
+function skinDerived(d, skin, skinned = null) {
+  const own = SKIN_PARTS.has(skin);
+  const hit = d.skinHit !== undefined ? d.skinHit : skinTake(d, skin);
+  d.skinHit = undefined;
+  if (hit && (!own || hit.curv)) {
+    if (own) d.skinA6 = hit.curv;
+    return { curv: own ? hit.curv : null, W: { SI: hit.SI, SW: hit.SW, G: hit.G } };
+  }
+  let curv = own ? d.skinA6 ?? null : null, W = skinned;
+  if (own && !curv) {
+    const t0 = nowMs();
+    curv = d.skinA6 = bakeSkin(d.pos, d.nrm, d.idx, d.id);
+    loadStat('skinA6', nowMs() - t0);
+  }
+  if (!W) {
+    const t0 = nowMs();
+    W = skinWeights(skin, d.pos, d.lb);
+    loadStat('skinWeights', nowMs() - t0);
+  }
+  // (WP-RIGCLOSE: the weights' seams smoothed over the mesh: the bare body's legs no longer stitched on at the hips)
+  if (SEAM_PARTS.has(skin)) {
+    const t0 = nowMs();
+    smoothSkinSeams(W, d.pos, d.idx);
+    loadStat('skinSeams', nowMs() - t0);
+  }
+  if (d.skinIn) keepCached(skinSlot(d), d.skinIn, { curv, SI: W.SI, SW: W.SW, G: W.G });
+  d.skinIn = undefined;
+  return { curv, W };
 }
 
 /* ================= pose solver ================= */
@@ -3658,7 +3913,10 @@ export const CLOTH_CLIPS = { curtainAside: 1.25, clothSlash: 1.25 };
 function curtainAsidePose(t) {
   const D = CLOTH_CLIPS.curtainAside;
   const f = (TAU * t) / 1.1;
-  const p = walkLegs(pose0(), f, 0.34);
+  // (FEAT-456 WP-SKILLDOOR: standing while the hand draws it aside, then the step through, as far as the clip's travel
+  // carries him (src/files/rules/clipObjects.json); it walked on the spot the whole clip, so in the Rig he walked
+  // while he drew it, and in the world he walked into it at the walk's pace)
+  const p = travelLegs(pose0(), 'curtainAside', t);
   const out = env(t, 0, 0.18, D - 0.3, D), sw = sm01((t - 0.18) / 0.62);
   p.spine = [0.06, -0.06 * sin(f) + 0.1 * sw * out, 0];
   p.chest = [0.03, 0.16 * sw * out, 0];
@@ -3702,7 +3960,258 @@ const CLOTH_ACT_CLIPS = {
   curtainAside: [CLOTH_CLIPS.curtainAside, (t) => curtainAsidePose(t)],
   clothSlash: [CLOTH_CLIPS.clothSlash, (t) => clothSlashPose(t)],
 };
-const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside (walking)', clothSlash: 'Cut a way through canvas' };
+const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside, step through', clothSlash: 'Cut a way through canvas' };
+
+/* ---------- doors opened and walked through (FEAT-456 WP-SKILLDOOR; sim/doorWalk.js, src/files/rules/clipObjects.json) ---------- */
+/** A clip's length (s): its tracks' last key. */
+const objectClipLength = (name) => clipLength(name) || 1;
+/** The path walked by t along the clip's travel (m): his strides keep pace with it, so the feet do not slide. */
+function travelled(K, t) {
+  let s = 0, a = travelAt(K, 0);
+  const n = Math.max(2, Math.ceil(t / 0.05));
+  for (let i = 1; i <= n; i++) {
+    const b = travelAt(K, (t * i) / n);
+    s += Math.hypot(b[0] - a[0], b[1] - a[1]) * (b[1] < a[1] - 1e-6 ? -1 : 1);
+    a = b;
+  }
+  return s;
+}
+/**
+ * His legs as the clip carries him (its travel, clipObjects.json): standing where it holds him, walking where it moves
+ * him, as fast as it does (the stride by the path walked, backwards for a step back); stance and walk blended by speed.
+ */
+function travelLegs(p, name, t) {
+  const C = clipObjectOf(name);
+  const L = objectClipLength(name);
+  const a = travelAt(C?.travel, Math.max(0, t - 0.04)), b = travelAt(C?.travel, Math.min(L, t + 0.04));
+  const v = Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(1e-3, Math.min(L, t + 0.04) - Math.max(0, t - 0.04));
+  const k = sm01(v / 0.55);
+  const S = stance(pose0()), W = walkLegs(pose0(), (TAU * travelled(C?.travel, t)) / 1.4, 0.34);
+  for (const q of ['hipsPos', 'hips', 'thighR', 'shinR', 'footR', 'thighL', 'shinL', 'footL']) p[q] = lerpA(S[q], W[q], k);
+  return p;
+}
+/**
+ * A door's clip (doorPush, doorPull, doorSlideL/R, doorCloseR, doorSlideCloseR/L): his legs as the clip carries him,
+ * the hand on its side on the door's handle where the handle is (sim/clipObjects.js handTarget: the leaf's swing or
+ * slide keyed in the clip, the arm's reach kept), the other arm at his side swinging with the walk; his chest and eyes
+ * after the hand, turned back over his shoulder for a door closed behind him.
+ */
+function doorPose(name, t) {
+  const p = travelLegs(pose0(), name, t);
+  // (each hand on its grip: one, or a double door's two, WP-DOORS2; the first leads the chest)
+  const HS = handTargets(name, t);
+  const H = HS[0] ?? null;
+  const s = H?.s ?? 'R', sg = s === 'L' ? 1 : -1;
+  const w = H?.w ?? 0;
+  const f = (TAU * travelled(clipObjectOf(name)?.travel, t)) / 1.4;
+  p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+  const rest = (q) => [q === 'L' ? 0.23 : -0.23, 0.93, 0.03 + (q === 'L' ? -1 : 1) * 0.1 * sin(f)];
+  // (the pose's wrist targets are lTW / rTW: WP-SKILLDOOR wrote LTW / RTW, so the hand never went to the handle)
+  p.lTW = rest('L');
+  p.rTW = rest('R');
+  for (const h of HS) p[h.s === 'L' ? 'lTW' : 'rTW'] = lerpA(rest(h.s), h.p, h.w);
+  p.lPole = [1, -0.6, -0.5];
+  p.rPole = [-1, -0.6, -0.5];
+  // (behind him: the chest turned back over the hand's shoulder, the head further; else a little towards it, leant in)
+  const back = H ? H.p[2] < -0.05 : false;
+  const turn = back ? 0.75 * w : HS.length > 1 ? 0 : 0.18 * w * Math.sign(H?.p[0] ?? 0);
+  p.spine = [0.05 + (back ? 0 : 0.08 * w), 0.4 * turn * (back ? sg : 1), 0];
+  p.chest = [0.02, 0.6 * turn * (back ? sg : 1), 0];
+  p.head = [-0.06, 0.5 * turn * (back ? sg : 1), 0];
+  return p;
+}
+// (WP-DOORS2: a pulled door shut behind him from the far side; a double door's both leaves pushed or pulled)
+const DOOR_CLIP_NAMES = ['doorPush', 'doorPull', 'doorSlideL', 'doorSlideR', 'doorCloseR', 'doorSlideCloseR', 'doorSlideCloseL', 'doorCloseL', 'doorPushDouble', 'doorPullDouble'].filter((n) => clipObjectOf(n));
+/** The door clips' lengths (s): sim/doorWalk.js keeps time with them. */
+export const DOOR_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
+const DOOR_ACT_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, [DOOR_CLIPS[n], (t) => doorPose(n, t)]]));
+const DOOR_LABELS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
+
+/* ---------- a phone call and a text (FEAT-458 WP-PHONECALL; sim/phoneCalls.js, src/files/rules/phoneCalls.json) ---------- */
+/**
+ * A phone clip (phoneTake, phoneToEar, phoneCall, phoneFromEar, phoneText, phoneStow): standing, the right hand on the
+ * phone's place of the rules (its grip there, the hand turned to the phone's way: kW, the knife's turn, as the phone is
+ * held in the grip's frame: operator/phoneHold.js), the elbow by the place's pole (up and out at the ear), the head and
+ * spine as the place has them; the left hand at his side, or on the phone (the text), or, on the call, making its point
+ * (gesture: swinging before him, the head nodding, the weight shifting); writing, the head bobbing a little.
+ */
+function phonePose(name, t, u) {
+  const p = stance(pose0());
+  const Q = phonePlaceAt(name, t);
+  const R = PHONE_RULES;
+  p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+  p.rTW = Q.at.slice();
+  p.rPole = Q.pole.slice();
+  if (Q.dir && Q.kW > 0) {
+    p.kW = Q.kW;
+    p.kDir = Q.dir.slice();
+    p.kEdge = Q.edge.slice();
+  }
+  p.lTW = lerpA(R.rest.L, Q.left, Q.leftW);
+  p.lPole = Q.poleL.slice();
+  p.head = Q.head.slice();
+  p.spine = [Q.spine, 0, 0];
+  p.chest = [Q.spine * 0.5, 0, 0];
+  const len = objectClipLength(name);
+  if (name === 'phoneCall') {
+    // (loops: whole cycles of the gesture over the clip, so its end meets its start)
+    const G = R.gesture, g = TAU * u * Math.max(1, Math.round(len / G.period));
+    p.lTW = [G.at[0] + G.amp[0] * sin(g), G.at[1] + G.amp[1] * sin(2 * g + 0.5), G.at[2] + G.amp[2] * cos(g)];
+    p.lPole = [1, -0.7, 0.1];
+    p.head[0] += G.nod * sin(2 * g);
+    p.head[1] += G.nod * sin(g);
+    p.hipsPos = [p.hipsPos[0] + G.sway * sin(g), p.hipsPos[1], p.hipsPos[2]];
+  } else if (name === 'phoneText') {
+    const T = R.type, g = TAU * u * Math.max(1, Math.round(len / T.period));
+    p.head[0] += T.bob * sin(g);
+  }
+  return p;
+}
+/** A phone clip's pose at t s (its loop's u from t: the tests', the tools'). */
+export const phoneClipPose = (name, t) => phonePose(name, t, (t / (objectClipLength(name) || 1)) % 1);
+const PHONE_CLIP_NAMES = PHONE_CLIPS.filter((n) => clipObjectOf(n)?.object?.type === 'phone');
+/** The phone clips' lengths (s): sim/phoneCalls.js keeps time with them. */
+export const PHONE_CLIP_LENGTHS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
+const PHONE_ACT_CLIPS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, [PHONE_CLIP_LENGTHS[n], (t, u) => phonePose(n, t, u)]]));
+const PHONE_LABELS = Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
+/** The phone's one-shots (the take, to and from the ear, the stow); the call and the text loop. */
+const PHONE_ONCE = Object.fromEntries(PHONE_CLIP_NAMES.filter((n) => !PHONE_LOOPS[n]).map((n) => [n, 1]));
+
+/* ---------- rescue gear (FEAT-467, WP-RESCUEGEAR): the stretcher's two-man carry, the hurt on it, the fire hose ---------- */
+/**
+ * The paramedics' stretcher (world/life/ambulance.js) and the fire crew's hose (world/life/fireCrew.js), keyed from
+ * src/files/rules/rescueGear.json (sim/rescueGear.js RESCUE: carry, hose, clips). The carry's two ends: the head man leads,
+ * his hands at his sides a little behind him on the head handles (carry.headGrip), the foot man follows, his hands
+ * before him (carry.footGrip); both walk the carry's stride (clips.gait). Lifting it (stretcherLiftHead / Foot,
+ * carry.lift s) from a squat at the handles set down (clips.liftLow) to the carry; lowering it the same backwards
+ * (carry.lower s). The hurt lifted across onto it (stretcherTransfer, kneeling on his other side; the hurt's half
+ * liftedOnto: his root slid across by the code, his hips raised onto the canvas with a little arc); lying on it set down
+ * (onStretcherLow), raised with it (stretcherRaised), carried (onStretcher). The hose: coupled at the hydrant crouching
+ * (coupleHose, hose.couple s), walked to the fire with the nozzle (hoseAdvance), played braced (hoseNozzle; his backup
+ * hoseBackup).
+ */
+const RG = RESCUE.clips, RCA = RESCUE.carry;
+/** A left-hand point's mirror for the right hand. */
+const mirX = (v) => [-v[0], v[1], v[2]];
+/** Arrays eased between keys [[t, value...]] (smoothstep), held past the ends. */
+function keyArr(K, t) {
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1];
+  const u = sm01((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
+  return a.slice(1).map((v, j) => (Array.isArray(v) ? v.map((x, k) => x + (b[j + 1][k] - x) * u) : v + (b[j + 1] - v) * u));
+}
+/** Both hands on the stretcher's handles at grip (the left; the right its mirror), the elbows by where the grip is. */
+function stretcherArms(p, grip, behind) {
+  return freeHands(p, grip.slice(), mirX(grip), behind ? [1, -0.3, -0.6] : [1, -0.6, -0.5], behind ? [-1, -0.3, -0.6] : [-1, -0.6, -0.5]);
+}
+function stretcherWalk(u, grip, behind) {
+  const f = TAU * u;
+  const p = walkLegs(pose0(), f, RG.gait.amp);
+  p.hipsPos[1] -= 0.03;
+  p.spine = [behind ? 0.04 : 0.1, 0.02 * sin(f), 0];
+  p.head = [behind ? -0.04 : -0.1, 0, 0];
+  stretcherArms(p, grip, behind);
+  // (the load sways the grips a little with the stride)
+  p.lTW[1] += 0.008 * sin(2 * f);
+  p.rTW[1] += 0.008 * sin(2 * f);
+  return p;
+}
+/** Squatting at the handles (e: 0 standing .. 1 down), the grips at height y. */
+function stretcherSquat(e, grip, behind) {
+  const p = pose0();
+  const c = crouchLegs(pose0());
+  for (const k of ['hipsPos', 'thighR', 'thighL', 'shinR', 'shinL', 'footR', 'footL']) p[k] = c[k].map((v) => v * e);
+  const g = [grip[0], grip[1] + (RG.liftLow - grip[1]) * e, grip[2] + (behind ? 0 : 0.12 * e)];
+  p.spine = [(behind ? 0.12 : 0.55) * e, 0, 0];
+  p.head = [(behind ? -0.05 : -0.3) * e, 0, 0];
+  return stretcherArms(p, g, behind);
+}
+/** Lifting at the head end or the foot end: from the squat at the handles to the carry, at t of the lift. */
+function stretcherLift(t, behind) {
+  const grip = behind ? RCA.headGrip : RCA.footGrip;
+  const L = RCA.lift;
+  return keyed([[0, stretcherSquat(1, grip, behind)], [0.3 * L, stretcherSquat(1, grip, behind)], [L, stretcherSquat(0, grip, behind)]], t);
+}
+/** The hurt on his back, flat, his arms by his sides, his hips raised h m off the ground's lying (onto the canvas). */
+function stretcherLying(h, f = 0) {
+  const p = lying(pose0());
+  p.thighR = [0.05, 0, -0.06]; p.thighL = [0.05, 0, 0.06]; p.shinR = [0.12, 0, 0]; p.shinL = [0.12, 0, 0]; p.footR = [0.6, 0, 0]; p.footL = [0.6, 0, 0];
+  p.head = [0.3, 0, 0];
+  p.hipsPos = [0, RG.lying + h + 0.004 * sin(f), 0];
+  return p;
+}
+const bedLowY = () => RESCUE.stretcher.legH + RESCUE.stretcher.bed.t;
+const bedHighY = () => RCA.handY - RCA.drop;
+/** Braced to the hose's push: the left foot ahead, the knees given, leaning into it. */
+function hoseBrace(p) {
+  p.thighL = [-0.35, 0, 0.1]; p.shinL = [0.35, 0, 0]; p.footL = [0, 0, 0];
+  p.thighR = [0.25, 0, -0.1]; p.shinR = [0.2, 0, 0]; p.footR = [-0.2, 0, 0];
+  p.hipsPos = [0, -0.08, 0];
+  p.spine = [0.18, 0, 0]; p.head = [-0.1, 0, 0];
+  return p;
+}
+const RESCUE_CLIPS = {
+  stretcherHead: [RG.gait.cycle, (t, u) => stretcherWalk(u, RCA.headGrip, true)],
+  stretcherFoot: [RG.gait.cycle, (t, u) => stretcherWalk(u, RCA.footGrip, false)],
+  stretcherLiftHead: [RCA.lift, (t) => stretcherLift(t, true)],
+  stretcherLiftFoot: [RCA.lift, (t) => stretcherLift(t, false)],
+  stretcherLowerHead: [RCA.lower, (t) => stretcherLift(RCA.lift * (1 - t / RCA.lower), true)],
+  stretcherLowerFoot: [RCA.lower, (t) => stretcherLift(RCA.lift * (1 - t / RCA.lower), false)],
+  // kneeling on the hurt's other side: hands under him, lifted, across onto the canvas beyond, back
+  stretcherTransfer: [RCA.transfer, (t) => {
+    const p = droneKneel(pose0(), 1);
+    p.wRot = [0, 0, 0]; p.wOff = [0, 0, 0];
+    const [hand, lean] = keyArr(RG.transfer, t);
+    freeHands(p, hand, mirX(hand), [1, -0.6, -0.4], [-1, -0.6, -0.4]);
+    p.spine = [lean, 0, 0]; p.chest = [lean * 0.3, 0, 0]; p.head = [-lean * 0.5, 0, 0];
+    return p;
+  }],
+  liftedOnto: [RCA.transfer, (t) => {
+    const [s0, s1] = RG.slide;
+    const e = sm01((t / RCA.transfer - s0) / (s1 - s0));
+    return stretcherLying(bedLowY() * e + RG.arc * sin(Math.PI * e));
+  }],
+  onStretcherLow: [4, (t, u) => stretcherLying(bedLowY(), TAU * u)],
+  stretcherRaised: [RCA.lift, (t) => stretcherLying(bedLowY() + (bedHighY() - bedLowY()) * sm01((t / RCA.lift - 0.3) / 0.7))],
+  onStretcher: [4, (t, u) => stretcherLying(bedHighY(), TAU * u)],
+  // at the hydrant's outlet, crouched: the coupling twisted home, then the valve
+  coupleHose: [RESCUE.hose.couple, (t, u) => {
+    const C = RG.couple, L = RESCUE.hose.couple;
+    const p = stretcherSquat(C.kneel, [0.25, 0.97, 0.07], false);
+    const g = env(t, 0, 0.6, L - 0.6, L);
+    const a = TAU * C.turns * u;
+    const hand = [C.hands[0] + C.twist * cos(a), C.hands[1] + C.twist * sin(a), C.hands[2]];
+    const rest = [0.25, 0.97, 0.07];
+    freeHands(p, rest.map((v, i) => v + (hand[i] - v) * g), mirX(rest).map((v, i) => v + (mirX(hand)[i] - v) * g), [1, -0.6, -0.5], [-1, -0.6, -0.5]);
+    p.spine = [0.45 * g + 0.1, 0, 0]; p.head = [-0.2 * g, 0, 0];
+    return p;
+  }],
+  hoseAdvance: [RG.gait.cycle, (t, u) => {
+    const p = walkLegs(pose0(), TAU * u, 0.24);
+    p.spine = [0.12, 0, 0];
+    return freeHands(p, RG.advance.left.slice(), RG.advance.right.slice());
+  }],
+  hoseNozzle: [RG.nozzle.period, (t, u) => {
+    const p = hoseBrace(pose0());
+    const s = RG.nozzle.sweep * sin(TAU * u);
+    return freeHands(p, [RG.nozzle.left[0] + s, RG.nozzle.left[1], RG.nozzle.left[2]], [RG.nozzle.right[0] + s * 0.6, RG.nozzle.right[1], RG.nozzle.right[2]]);
+  }],
+  hoseBackup: [RG.nozzle.period, (t, u) => {
+    const p = hoseBrace(pose0());
+    p.spine = [0.22, 0, 0];
+    return freeHands(p, RG.backup.left.slice(), RG.backup.right.slice());
+  }],
+};
+/** The rescue clips (they place the hands themselves: no weapon), its one-shots, the walked ones' speeds, their names. */
+export const RESCUE_CLIP_NAMES = Object.keys(RESCUE_CLIPS);
+const RESCUE_ONCE = { stretcherLiftHead: 1, stretcherLiftFoot: 1, stretcherLowerHead: 1, stretcherLowerFoot: 1, stretcherTransfer: 1, liftedOnto: 1, stretcherRaised: 1, coupleHose: 1 };
+const RESCUE_LABELS = {
+  stretcherHead: 'Stretcher: head end (leads)', stretcherFoot: 'Stretcher: foot end (follows)', stretcherLiftHead: 'Stretcher: lift (head end)', stretcherLiftFoot: 'Stretcher: lift (foot end)',
+  stretcherLowerHead: 'Stretcher: put down (head end)', stretcherLowerFoot: 'Stretcher: put down (foot end)', stretcherTransfer: 'Stretcher: lift the hurt onto it (kneeling)', liftedOnto: 'Lifted onto the stretcher (the hurt)',
+  onStretcherLow: 'On the stretcher, set down (the hurt)', stretcherRaised: 'Raised on the stretcher (the hurt)', onStretcher: 'On the stretcher, carried (the hurt)',
+  coupleHose: 'Couple a hose (at the hydrant)', hoseAdvance: 'Walk the hose to the fire', hoseNozzle: 'Hose: the nozzle on the fire', hoseBackup: 'Hose: backing up the nozzle',
+};
 
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
@@ -4182,13 +4691,19 @@ const CLIPS = {
   // peeking over a wall and round corners, slicing the pie; the hand torch drawn and put away
   ...PEEK_TORCH_CLIPS,
   ...CLOTH_ACT_CLIPS,
+  // a door by its handle or slid, walked through, closed behind him (FEAT-456: sim/doorWalk.js)
+  ...DOOR_ACT_CLIPS,
+  // a phone call and a text: the phone from the pocket, at the ear, in both hands, put away (FEAT-458: sim/phoneCalls.js)
+  ...PHONE_ACT_CLIPS,
+  // the stretcher's two-man carry, the hurt on it, the fire hose (FEAT-467: world/life/ambulance.js, fireCrew.js)
+  ...RESCUE_CLIPS,
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])), ...PHONE_ONCE };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4197,19 +4712,23 @@ export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stair
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
-  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...PEEK_TORCH_LABELS };
+  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...DOOR_LABELS, ...PHONE_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
 // the retreat's clips (ai/retreat.js): the one-shots, their walking speeds, the aimed one, their names
 Object.assign(ONCE, RETREAT_ONCE);
 Object.assign(MOVING, { aimWalkBack: 1.0, fireCarry: 0.85 });
 Object.assign(AIMING, { aimWalkBack: 1 });
 Object.assign(LABELS, RETREAT_LABELS);
+// the rescue gear's (FEAT-467): its one-shots, the carry's and the hose's walking speeds, their names
+Object.assign(ONCE, RESCUE_ONCE);
+Object.assign(MOVING, { stretcherHead: RESCUE.carry.walk, stretcherFoot: RESCUE.carry.walk, hoseAdvance: RESCUE.fireCrew.walk });
+Object.assign(LABELS, RESCUE_LABELS);
 /** Without a rifle: what each clip becomes. */
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 });
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -4619,19 +5138,39 @@ export function weaponPose(kind, name, t = 0) {
   return (S && !NO_STYLE[name] ? styled(S, name, fn) : fn)(t, t / dur);
 }
 let CLIP_CACHE = null;
-/** The clips (baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k', the sword's (moving) as name + '_s'. */
+/**
+ * The clips (each baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k', the sword's
+ * (moving) as name + '_s'. Every name is there from the start; each clip is baked when it is first read (WP-SCULPTCACHE,
+ * FEAT-453: all of them, ~1300, were seconds of the page's thread before the first figure showed; a figure plays a few),
+ * then kept: the same clip every read after.
+ */
 export function operatorClips() {
   if (CLIP_CACHE) return CLIP_CACHE;
   const c = {};
+  const lazy = (k, make) =>
+    Object.defineProperty(c, k, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const t0 = nowMs();
+        const v = make();
+        loadStat('clips', nowMs() - t0);
+        BASE_CLIPS.add(v);
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+        return v;
+      },
+      set(v) {
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+      },
+    });
   for (const k in CLIPS) {
-    c[k] = makeClip(k, CLIPS[k][0], CLIPS[k][1]);
-    if (k === 'swim') c.swim_u = c.swim;
-    else if (!UNARMED_AS[k] && !NO_UNARMED[k]) c[k + '_u'] = makeClip(k + '_u', CLIPS[k][0], unarm(k, CLIPS[k][1]));
-    if (!KNIFE_AS[k] && !NO_UNARMED[k]) c[k + '_k'] = makeClip(k + '_k', CLIPS[k][0], knifeAs(k, CLIPS[k][1]));
-    if (SWORD_MOVES[k]) c[k + '_s'] = makeClip(k + '_s', CLIPS[k][0], swordAs(k, CLIPS[k][1]));
+    lazy(k, () => makeClip(k, CLIPS[k][0], CLIPS[k][1]));
+    if (k === 'swim') lazy('swim_u', () => c.swim);
+    else if (!UNARMED_AS[k] && !NO_UNARMED[k]) lazy(k + '_u', () => makeClip(k + '_u', CLIPS[k][0], unarm(k, CLIPS[k][1])));
+    if (!KNIFE_AS[k] && !NO_UNARMED[k]) lazy(k + '_k', () => makeClip(k + '_k', CLIPS[k][0], knifeAs(k, CLIPS[k][1])));
+    if (SWORD_MOVES[k]) lazy(k + '_s', () => makeClip(k + '_s', CLIPS[k][0], swordAs(k, CLIPS[k][1])));
   }
   CLIP_CACHE = c;
-  for (const k in c) BASE_CLIPS.add(c[k]);
   return c;
 }
 /**
@@ -4823,7 +5362,9 @@ function stagedAssets(lod, onProgress, sync) {
   if (staged[lod]) return staged[lod];
   const S = (staged[lod] = { lod, units: {}, A: null });
   S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
+    const t0 = nowMs();
     const A = Object.assign(assemble({ ...R, ...W }), { lod });
+    loadStat('assemble', nowMs() - t0);
     /** His kit units (KIT_UNITS names; none: all) loaded and filled in. → Promise of A. */
     A.loadKit = (units = Object.keys(KIT_UNITS)) =>
       Promise.all([].concat(units).map((u) => {
@@ -4892,12 +5433,18 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
       if (finished || !d || results[d.n]) return;
       // (sculpted: kept in this browser for the next visit, operator/sculptCache.js)
       if (!kept) keepPart(key(d.n), d);
+      // (its key: what the figure's cache keeps its skin under, operator/figureCache.js)
+      d.partKey = key(d.n);
       results[d.n] = d;
       P.delete(key(d.n));
       onProgress?.(d.n, 1);
       if (Object.keys(results).length === names.length) {
         finished = true;
-        resolve(results);
+        if (tSculpt != null) loadStat('sculpt', nowMs() - tSculpt);
+        // (what an earlier open kept of their build read first, in one go: WP-SCULPTCACHE; WP-SCULPTCACHE2: and the latest
+        // entries of the builders on this thread, the ICT head at rest, the close detail's skin, the hair on the ICT head)
+        const R = Object.values(results);
+        (figureCacheOn() ? sculptId().then(() => Promise.all([warmFigureCache(R.flatMap(derivedSlots)), warmRecent()])) : Promise.resolve()).then(() => resolve(results), () => resolve(results));
       }
     };
     const runSync = (n) => {
@@ -4973,16 +5520,20 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
       w.postMessage({ list: list.map((n) => ({ n, h: H[n] })) });
     };
     // the parts kept in this browser from an earlier visit first (none in Node, sync): only the rest sculpted
+    let tSculpt = null;
     const start = (todo) => {
       if (!todo.length) return;
+      tSculpt = nowMs();
       dealOut(todo);
     };
     // (the baked files first: read, not sculpted; then what this browser kept; the rest sculpted)
     const fromCache = (names) => {
       if (!names.length) return;
       if (sync) return void start(names);
+      const t0 = nowMs();
       cachedParts(names.map(key)).then(
         (got) => {
+          loadStat('partCache', nowMs() - t0);
           const todo = [];
           names.forEach((n, i) => (got[i] ? done({ ...got[i], n }, true) : todo.push(n)));
           start(todo);
@@ -4992,8 +5543,10 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
     };
     if (live) return void fromCache(names);
     for (const n of names) P.get(key(n)).where = 'file';
+    const tFiles = nowMs();
     loadBakedParts(names, H).then(
       (F) => {
+        loadStat('files', nowMs() - tFiles);
         const rest = [];
         for (const n of names) {
           if (!F[n]) {
@@ -5123,7 +5676,11 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
     // (the body's weights a slice a frame, then its geometry on a frame of its own)
-    const bw = sync ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
+    // (kept from an earlier open: neither sliced nor worked out; WP-SCULPTCACHE)
+    R.anat.skinHit = skinTake(R.anat, 'anat');
+    const tW = nowMs();
+    const bw = sync || R.anat.skinHit ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
+    if (bw) loadStat('skinWeights', nowMs() - tW);
     if (!sync) await nextFrame();
     const body = geometryOf(R.anat, null, 'anat', bw);
     if (!sync) await nextFrame();
@@ -5169,6 +5726,14 @@ export function loadViewModelAssets(A, { lod = 'full', sync = false } = {}) {
  * the glove's knuckle pad a dark plank across them).
  */
 function bareSet(A, R) {
+  const t0 = nowMs();
+  try {
+    return bareSetOf(A, R);
+  } finally {
+    loadStat('assemble', nowMs() - t0);
+  }
+}
+function bareSetOf(A, R) {
   toFigure(P.H, R.faceBare);
   return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), R.handsBare ? sculptedBareHands(R.handsBare) : bareHands(A.person[3])];
 }
@@ -5196,6 +5761,18 @@ export function bareFeet(legs) {
   if (BARE_FEET_CACHE.has(legs)) return BARE_FEET_CACHE.get(legs);
   const g = legs.clone();
   const p = g.attributes.position, e = BARE_FEET.eps;
+  // (kept in this browser from an earlier open: the same legs, the same numbers, the same code; WP-SCULPTCACHE)
+  const slot = figureCacheOn() && GEO_PART.has(legs) ? feetSlot(GEO_PART.get(legs)) : null;
+  const t0 = nowMs();
+  const inH = slot ? inputHash([legs.attributes.position.array, legs.index?.array], JSON.stringify(BARE_FEET)) : null;
+  const hit = slot ? takeCached(slot, inH) : null;
+  if (hit && g.attributes.normal && hit.pos.length === p.array.length) {
+    p.array.set(hit.pos);
+    g.attributes.normal.array.set(hit.nrm);
+    loadStat('figureCache', nowMs() - t0);
+    BARE_FEET_CACHE.set(legs, g);
+    return g;
+  }
   const sd = (x, y, z) => SC.skinDepth(x, y, z);
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -5213,6 +5790,8 @@ export function bareFeet(legs) {
     p.setXYZ(i, x, Math.max(0.001, y), z);
   }
   g.computeVertexNormals();
+  loadStat('bareFeet', nowMs() - t0);
+  if (slot) keepCached(slot, inH, { pos: p.array, nrm: g.attributes.normal.array });
   BARE_FEET_CACHE.set(legs, g);
   return g;
 }
@@ -5233,36 +5812,6 @@ function bareHands(g) {
   h.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
   h.boundingSphere = g.boundingSphere;
   return h;
-}
-
-/** A beard's shell for a face's geometry (figure space, skinned: A.person[2]); cached per geometry. null: none. */
-const BEARDS = new WeakMap();
-export function beardGeometry(face) {
-  if (!face?.attributes?.aId || !face.index) return null;
-  if (BEARDS.has(face)) return BEARDS.get(face);
-  const P = face.attributes.position.array, N = face.attributes.normal.array, F = SC.P.H;
-  const toHead = (i) => {
-    const q0 = P[i * 3] - F.o[0], q1 = P[i * 3 + 1] - F.o[1], q2 = P[i * 3 + 2] - F.o[2];
-    return [q0 * F.x[0] + q1 * F.x[1] + q2 * F.x[2], q0 * F.y[0] + q1 * F.y[1] + q2 * F.y[2], q0 * F.z[0] + q1 * F.z[1] + q2 * F.z[2]];
-  };
-  const S = beardShell(P, N, face.index.array, face.attributes.aId.array, toHead);
-  let g = null;
-  if (S) {
-    g = new THREE.BufferGeometry();
-    const nv = S.verts.length;
-    for (const [k, a] of Object.entries(face.attributes)) {
-      const w = a.itemSize, src = a.array, out = new src.constructor(nv * w);
-      for (let j = 0; j < nv; j++) for (let c = 0; c < w; c++) out[j * w + c] = src[S.verts[j] * w + c];
-      if (k === 'position') for (let j = 0; j < nv; j++) for (let c = 0; c < 3; c++) out[j * 3 + c] += N[S.verts[j] * 3 + c] * S.off[j];
-      if (k === 'aId') out.fill(2);
-      if (k === 'aUV') for (let j = 0; j < nv; j++) out[j * 2 + 1] = 1; // (all beard: garment.js blends by it)
-      g.setAttribute(k, new THREE.BufferAttribute(out, w));
-    }
-    g.setIndex(nv > 65535 ? S.idx : new THREE.BufferAttribute(new Uint16Array(S.idx), 1));
-    g.computeBoundingSphere();
-  }
-  BEARDS.set(face, g);
-  return g;
 }
 
 function assemble(R) {
@@ -5373,6 +5922,8 @@ function fillKit(A, R) {
 function rl2w(x, y, z) {
   return new THREE.Vector3(...[0, 1, 2].map((k) => P.R.x[k] * x + P.R.y[k] * y + P.R.z[k] * z));
 }
+/** The same as a rotation (a library object authored rifle-local, the pirate's flintlock and holster: WP-REBASE). */
+const RL_BASIS = new THREE.Matrix4().makeBasis(new THREE.Vector3(...P.R.x), new THREE.Vector3(...P.R.y), new THREE.Vector3(...P.R.z));
 /**
  * The compact carbine: the rifle with its stock folded short and its barrel cut down; the
  * grips stay where they are, so the hands fit it as they do the rifle. → a new geometry.
@@ -5993,7 +6544,7 @@ export function coatSkirtGeometry() {
 let FACE_SEED = 0;
 // (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
 const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler();
-const _nt = [0, 0, 0], _ns = [0, 0];
+const _nt = [0, 0, 0], _ns = [0, 0], _au = new Float32Array(14);
 const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
 const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
@@ -6087,7 +6638,6 @@ const _jigA = [0, 0, 0];
 const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
 // (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
 const BIND_I = new THREE.Matrix4();
-const NO_WRINKLE = new Float32Array(4); // (FEAT-341: the ICT head's wrinkles by shapes when it is the shared still copy)
 // the anatomy's segments on the figure's bones (render/anatomyVision.js drawn on him: the x-ray, the echo)
 const SEG_BONE = { head: 'head', neck: 'neck', chest: 'chest', abdomen: 'spine', pelvis: 'hips', trunk: 'spine' };
 for (const s of ['L', 'R']) for (const k of ['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']) SEG_BONE[k + s] = k + s;
@@ -6138,8 +6688,11 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
   return jewelParts(kinds, metal, head);
 }
 
-/** The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: the sculpted head stays. */
-export const ICT_LOAD = { tried: false, failed: false };
+/**
+ * The ICT head's files asked for once by the first figure that wants them (FEAT-248); failed: his far rung stays
+ * (operator/ictFar.js). far: the far rung's bake, asked for the same way (WP-NOSCULPTHEAD).
+ */
+export const ICT_LOAD = { tried: false, failed: false, far: { tried: false, failed: false } };
 
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
@@ -6189,6 +6742,9 @@ export class OperatorFigure {
       this.lod.push([m, 'person', i]);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (WP-NOSCULPTHEAD: the old sculpted head (A.person[2]) never drawn: the ICT head at every rung (ictStep, farStep); its
+      // mesh stays as his hair's, brows' and beard's scaffold, operator/hairGroom.js faceGeo)
+      if (i === 2) m.visible = false;
       person.add(m);
       m.bind(skel, BIND_I);
     });
@@ -6404,13 +6960,23 @@ export class OperatorFigure {
     this.zones = zones ? figureZoneMeshes(bones, this) : [];
     this.mixer = new THREE.AnimationMixer(g);
     this.actions = {};
+    // (each action made, and its clip baked, when first read: operatorClips; WP-SCULPTCACHE. swapClips puts its own in place)
+    const keepAction = (k, a) => Object.defineProperty(this.actions, k, { value: a, enumerable: true, configurable: true, writable: true });
     for (const k in A.clips) {
-      const a = this.mixer.clipAction(A.clips[k]);
-      if (ONCE[k.replace(/_[uk]$/, '')]) {
-        a.setLoop(THREE.LoopOnce);
-        a.clampWhenFinished = true;
-      }
-      this.actions[k] = a;
+      Object.defineProperty(this.actions, k, {
+        enumerable: true,
+        configurable: true,
+        get: () => {
+          const a = this.mixer.clipAction(A.clips[k]);
+          if (ONCE[k.replace(/_[uk]$/, '')]) {
+            a.setLoop(THREE.LoopOnce);
+            a.clampWhenFinished = true;
+          }
+          keepAction(k, a);
+          return a;
+        },
+        set: (a) => keepAction(k, a),
+      });
     }
     this.mixer.addEventListener('finished', (e) => {
       if (e.action !== this.current || !ONCE[this.shown] || this.shown === 'die') return;
@@ -6603,6 +7169,7 @@ export class OperatorFigure {
       const src = this.A.guns?.pistol;
       if (src) g.add(src.clone());
       P.sidePistol = g;
+      if (this.pistolLook) ((this.pistolLookOn = null), this.setPistolLook(this.pistolLook));
     }
     if (P.sidePistol && !P.sidePistol.userData.pivot) {
       if (kind === 'pistol' && P.sidePistol.parent !== this.bones.hips) {
@@ -6612,6 +7179,27 @@ export class OperatorFigure {
         P.sidePistol.quaternion.copy(H.q);
       }
       P.sidePistol.visible = kind === 'pistol';
+    }
+    return this;
+  }
+  /**
+   * His pistol's look (WP-REBASE: a kit from the blank person carries his own, the pirate's flintlock; ai/agentKit.js
+   * PISTOLS): its library object (id) in the pistol's frame (rifle-local, as the 9 mm is drawn: RL_BASIS), in place of
+   * the 9 mm, in its holster and in his hand; null: the 9 mm. It fights as the loadout's pistol.
+   */
+  setPistolLook(id = null) {
+    this.pistolLook = id;
+    const g = this.parts.sidePistol;
+    if (!g || this.pistolLookOn === id) return this;
+    this.pistolLookOn = id;
+    const nine = g.children.find((c) => c.name === 'pistol');
+    for (const c of [...g.children]) if (c.userData.pistolLook) g.remove(c);
+    if (nine) nine.visible = !id;
+    if (id) {
+      const m = kitObjectModel(id);
+      m.userData.pistolLook = true;
+      m.quaternion.setFromRotationMatrix(RL_BASIS);
+      g.add(m);
     }
     return this;
   }
@@ -6866,18 +7454,22 @@ export class OperatorFigure {
    * show in place of his looks' (the Rig's Face tab, live). rebuild: his hair made again if it changed.
    */
   applyFace(rebuild = true, face = undefined) {
-    const f = face !== undefined ? face : this.looks?.face ?? null;
     // (seed: his ICT head's own irregular shape by his looks' seed or name, FEAT-290, ictHead.js irregularOf; a figure
     // with neither keeps the plain head, shared with every such figure)
     // (age: his looks' age, the head's sagging and the asymmetry's seed, FEAT-349: sim/headShape.js shapeValues)
     const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null, age: Number.isFinite(this.looks?.age) ? this.looks.age : null };
+    // (FEAT-455, WP-AGESKIN: his age's thinning over his face's sliders, sim/ageLook.js ageFace: the lips, brows and lashes
+    // thinner, the corners down, the lids hooded, the neck's cords; the same face when young, so its key and caches stay)
+    // (kept while his face and age are the same: one object, as the face's own was)
+    const raw = face !== undefined ? face : this.looks?.face ?? null, AM = this.ageFaceMemo;
+    const f = AM && AM.raw === raw && AM.age === ctx.age ? AM.f : (this.ageFaceMemo = { raw, age: ctx.age, f: ageFace(raw, ctx.age) }).f;
     // (what the ICT head is built for: his face as shown, the Rig's live one too)
     this.faceNow = f;
     this.faceCtxNow = ctx;
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
-    // (FEAT-349 WP-PERSONBODY: the head's region moves on his sculpted head too, the fallback and his far meshes: garment.js uHS)
+    // (FEAT-349 WP-PERSONBODY: the head's region moves on the old sculpted head's mesh too, his hair's scaffold: garment.js uHS)
     const HSU = this.mat?.userData?.garment?.uHS;
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
@@ -6915,24 +7507,20 @@ export class OperatorFigure {
     return this;
   }
   /**
-   * His head (AAA-1 step A5, WP-HEAD; FEAT-248 every figure's default: human.rig.json tuning head.model): 'ict' the
-   * ICT-FaceKit head of real proportions (operator/ictHead.js) in place of the sculpted one wherever he is drawn whole (the
-   * close rung his own moving copy, the near rung a still copy shared by every figure of his face; his far meshes the
-   * sculpted head's); 'sculpted' (or null) the sculpted head at every rung. The ICT files loaded once for all; not to be
-   * read (a node test, a page without the library): the sculpted head, the fallback. → a Promise of the head (null: none).
+   * His head (AAA-1 step A5, WP-HEAD; FEAT-248; WP-NOSCULPTHEAD, FEAT-373: the only head since the user's "remove the old
+   * sculpted head", 2026-12-30): the ICT-FaceKit head of real proportions (operator/ictHead.js) at every rung: the close rung
+   * his own moving copy, the near rung a still copy shared by every figure of his face, his far meshes (and wherever its
+   * files are not read yet) its far rung, decimated with its look baked (operator/ictFar.js). Attaches his own copy now.
+   * kind: none, 'ict', or an old save's or link's 'sculpted': the ICT head all the same. → a Promise of his own copy.
    */
   setHeadModel(kind = null) {
-    this.headModel = kind === 'ict' ? 'ict' : 'sculpted';
-    if (this.headModel !== 'ict') {
-      this.dropIct();
-      return Promise.resolve(null);
-    }
+    this.headModel = 'ict';
     return loadIctHead().then((D) => {
-      if (this.headModel === 'ict' && !this.gone && !this.ictHead) this.attachIct(D);
+      if (!this.gone && !this.ictHead) this.attachIct(D);
       return this.ictHead;
     });
   }
-  /** (setHeadModel's, dispose's) the ICT head off him: his own copy freed, the shared one let go, the sculpted head shown. */
+  /** (dispose's) the ICT head off him: his own copy freed, the shared ones (the near copy, the far rung) let go. */
   dropIct() {
     if (this.ictMesh) {
       this.showIct(false);
@@ -6942,11 +7530,13 @@ export class OperatorFigure {
     this.mhET = null;
     this.ictHead?.dispose();
     ictRelease(this.ictNear);
-    this.ictHead = this.ictNear = this.ictMesh = this.ictMat = null;
+    ictRelease(this.ictNearKept);
+    ictFarRelease(this.ictFar);
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
   }
-  /** His head's model now: his own (setHeadModel) or the default (human.rig.json head.model). */
+  /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
-    return this.headModel ?? (ICT_USE.model === 'ict' ? 'ict' : 'sculpted');
+    return 'ict';
   }
   /**
    * The body his ICT head goes into: the mesh he is drawn with close up (his bake of his build's muscle and fat, the bare
@@ -6956,9 +7546,13 @@ export class OperatorFigure {
     const m = this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
     return this.detail && m?.geometry?.getAttribute('aG') ? m.geometry : this.A.person?.[0] ?? null;
   }
-  /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
-  ictSpec() {
-    const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
+  /** (farStep's) the body his far rung goes into: the mesh he is drawn with now (his low meshes far off), else his assets' own. */
+  farBody() {
+    return this.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0]?.geometry ?? this.A.person?.[0] ?? null;
+  }
+  /** (attachIct's, the shared copy's, the far rung's) what the ICT head is built from for him: his skeleton's indices, his body's (body: ictBody's) bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
+  ictSpec(body = this.ictBody()) {
+    const G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
     return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null, ...seamOf(body) } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
   }
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
@@ -6988,25 +7582,18 @@ export class OperatorFigure {
       m.bind(this.skel, BIND_I);
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
-    // (FEAT-341, AAA A6: the wrinkles by his own head's shapes while it moves; the shared still copy none)
-    const wk = this.ictMat.userData.uWrk;
-    if (wk) wk.value = geo === this.ictHead?.geometry ? this.ictHead.wrinkle : NO_WRINKLE;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
-   * whole (else his far meshes: the sculpted head); the files read once for every figure, the sculpted head meanwhile and
+   * whole (else his far meshes: the far rung, farStep); the files read once for every figure, the far rung meanwhile and
    * where they cannot be read. → whether the ICT head shows.
    */
   ictStep(lv, dt) {
-    if (this.headModelNow() !== 'ict' || !this.detail) {
-      if (this.ictOn) this.showIct(false);
-      return false;
-    }
     const D = ictHeadReady();
-    if (!D) {
-      if (!ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
-      return false;
-    }
+    if (!D && !ICT_LOAD.tried) (ICT_LOAD.tried = true), loadIctHead().catch((e) => ((ICT_LOAD.failed = true), (ICT_LOAD.error = String(e?.message ?? e))));
+    if (!this.detail || !D) return this.farStep(D, dt);
+    // (back from the far rung: the near copy he wore before it, if it is still his face's)
+    if (!this.ictNear && this.ictNearKept) (this.ictNear = this.ictNearKept), (this.ictNearKept = null), (this.ictNearIdle = 0);
     if (lv === 2) this.attachIct(D);
     else {
       // (his own kept a while after the close rung, then freed; meanwhile, or without it, the shared still copy)
@@ -7026,30 +7613,70 @@ export class OperatorFigure {
         if (expired) (this.ictHead.dispose(), (this.ictHead = null));
       } else {
         if (expired) (this.ictHead.dispose(), (this.ictHead = null));
-        if (this.ictOn) this.showIct(false);
-        return false;
+        return this.farStep(D, 0);
       }
     }
     if (!this.ictOn) this.showIct(true);
     return true;
   }
-  /** The ICT head shown (the sculpted head's mesh hidden) or the sculpted one. */
+  /**
+   * (ictStep's) his far rung (WP-NOSCULPTHEAD, operator/ictFar.js): past the near rung (his low meshes), and before the ICT
+   * head's files are read, the ICT head decimated with its look baked, in place of the old sculpted head. His own identity
+   * once the files are in (built at most rules build.perFrame a frame across all figures: the default man's meanwhile),
+   * shared by every figure of his face and body. His own moving copy freed after head.ownKeep s as at the near rung; the
+   * near copy put by (his hair fits to the head he wears, operator/hairGroom.js ictRest) and let go after head.ownKeep s.
+   * → whether a head shows (false: the far rung's bake not read yet, or unreadable).
+   */
+  farStep(D, dt) {
+    if (this.ictHead && (this.ictOwnIdle = (this.ictOwnIdle ?? 0) + dt) > ICT_USE.ownKeep) (this.ictHead.dispose(), (this.ictHead = null));
+    if (this.ictNear) {
+      if (this.ictNearKept && this.ictNearKept !== this.ictNear) ictRelease(this.ictNearKept);
+      (this.ictNearKept = this.ictNear), (this.ictNear = null), (this.ictNearIdle = 0);
+    }
+    if (this.ictNearKept && (this.ictNearIdle = (this.ictNearIdle ?? 0) + dt) > ICT_USE.ownKeep) (ictRelease(this.ictNearKept), (this.ictNearKept = null));
+    const F = ictFarReady();
+    if (!F) {
+      const L = ICT_LOAD.far;
+      if (!L.tried) (L.tried = true), loadIctFar().catch((e) => ((L.failed = true), (L.error = String(e?.message ?? e))));
+      if (this.ictOn) this.showIct(false);
+      return false;
+    }
+    const body = this.farBody(), cap = farCapOf(this.looks), face = this.faceNow ?? this.looks?.face ?? null, ctx = this.faceCtxNow ?? {};
+    const ready = face?.head ? headPresetReady(face.head) : 0;
+    let M = this.farMemo;
+    if (!M || M.face !== face || M.ctx !== ctx || M.body !== body || M.cap !== cap || M.D !== D || M.ready !== ready) {
+      const spec = { ...this.ictSpec(body), cap };
+      M = this.farMemo = { face, ctx, body, cap, D, ready, spec, key: ictFarKey(F, D, spec) };
+    }
+    if (this.ictFar?.key !== M.key) {
+      // (his own identity built in its turn; the default man's meanwhile)
+      const old = this.ictFar;
+      if (!D || ictFarRests().has(M.key) || FAR_BUILD.take()) this.ictFar = ictFarRest(F, D, M.spec);
+      else if (!old) this.ictFar = ictFarRest(F, null, M.spec);
+      if (this.ictFar !== old) ictFarRelease(old);
+    }
+    const fresh = !this.ictMesh;
+    this.ictMeshOn(this.ictFar.geometry);
+    if (fresh) this.applyFace(false);
+    if (!this.ictOn) this.showIct(true);
+    return true;
+  }
+  /** The ICT head shown or not (WP-NOSCULPTHEAD: the old sculpted head's mesh is never drawn: his hair's scaffold only). */
   showIct(on) {
     this.ictOn = on;
     if (this.ictMesh) this.ictMesh.visible = on;
     const fm = this.lod.find(([, k, i]) => k === 'person' && i === 2)?.[0];
-    if (fm) fm.visible = !on;
-    // (the sculpted jaw's beard shell off with it: on the ICT head his groom grows the beard on its own skin, FEAT-289)
-    if (this.beardMesh) this.beardMesh.visible = this.detail && !(on && this.hair);
+    if (fm) fm.visible = false;
   }
   setLooks(L) {
     // (what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; on by default since WP-PERSON2, looks.person
     // false off, a number that person; his freckles on his face)
     L = personLooks(L);
+    // (WP-CROWDHAIR: the crowd's face and body hair cut to his class at the tier: sim/crowdHair.js, render/quality.js crowdHair)
+    L = crowdHairLooks(L, LIVE.crowdHair);
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
-    this.beardMesh = null;
     const U = this.mat?.userData ?? {};
     const hex = (h, d) => {
       const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
@@ -7059,6 +7686,11 @@ export class OperatorFigure {
     };
     if (U.uCloth) U.uCloth.value = L?.teamAmount > 0 ? [...hex(L.team, [0.36, 0.39, 0.28]), L.teamAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
     this.looks = L ?? null;
+    // (FEAT-468, WP-PEOPLEREAL: his looks' age reshapes his body too, as human.html's slider does: sim/ageLook.js bodyAtAge over
+    // the body he was given; cached, so only a new age step bakes again; ageHold: a slider moving, his body by it when let go)
+    const G = this.bodyGiven !== undefined ? this.bodyGiven : this.body ?? null;
+    if (this.skel && !this.ageHold && bodyAtAge(G, this.looks) !== (this.body ?? null)) this.bodyAt(G);
+    this.applySight();
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
@@ -7069,6 +7701,9 @@ export class OperatorFigure {
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
     this.applyFace(false);
+    // (FEAT-455, WP-AGESKIN: his looks' age on his skin too: the body's, the neck's, the face's and the hands' uSkL.z, the veins
+    // showing; operator/sculptLayers.js skinAgeOn. Before it only the Body tab's own skin age reached his body's skin)
+    skinAgeOn(this);
     if (!L) {
       this.hair?.dispose();
       this.hair = null;
@@ -7106,23 +7741,8 @@ export class OperatorFigure {
         tail.rotation.x = 0.35;
       }
     }
-    // a beard: a shell over his jaw's own skin (faceRig.js beardShell: the same both sides, its thickness
-    // fuller at the chin), skinned as his face and moved by its rig (the jaw); on his far meshes it is the
-    // painted one only (garment.js: uBuild.w). (A sphere's band on the head bone was a beard on one jaw.)
-    this.beardMesh = null;
-    if (L.hair === 'beard' || L.beard === true || L.beard === 'full') {
-      const geo = beardGeometry(this.A.person?.[2]);
-      const body = this.lod?.[0]?.[0];
-      if (geo && body?.parent) {
-        const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
-        b.frustumCulled = false;
-        b.castShadow = b.receiveShadow = true;
-        b.visible = this.detail && !(this.ictOn && groomed);
-        body.parent.add(b);
-        b.bind(this.skel, BIND_I);
-        this.looksParts.push(b);
-      }
-    }
+    // (a beard: his groom's on the ICT head's own skin, operator/hairGroom.js; the old sculpted jaw's shell went with that head,
+    // WP-NOSCULPTHEAD; far off the painted one, garment.js uBuild.w)
     return this;
   }
 
@@ -7296,11 +7916,34 @@ export class OperatorFigure {
     } else g.visible = false;
   }
   /**
-   * The knife in the right hand, or in its sheath: back in it, drawn as his kit has it and never under another outfit than
-   * the soldier's (beltOff). (FEAT-274 WP-BLANKBODY: this was put right every frame after WP-KITFIX2 hid the soldier's
-   * sheathed knife at the pirate's hip; it changes only here, when the knife goes back in, setLoadout and setOutfit.)
+   * Whether the soldier's webbing is drawn on him (FEAT-274 WP-REBASE; it was the beltOff workaround): the thigh holster,
+   * the knife in its sheath on his thigh, the flash-bang and the torch on his belt are the soldier's kit, drawn on a kit
+   * that starts from the soldier's and is worn as a soldier. A kit from the blank person (the knight's, king's, samurai's,
+   * the pirate's) has none of it: his own belt, knife and holster are his kit's (operator/kitGear.js wearKitGear's own
+   * knife, setLoadout's own holster). Under another outfit his kit is worn as the blank person's (setLoadout, asPerson:
+   * WP-REBASE stage 2), so none of it there either.
+   */
+  get webbing() {
+    return this.kitBase !== 'person' && !this.ownOutfit;
+  }
+  /**
+   * Whether he is dressed in an outfit of his own (a knight's, a robe, a seaman's, a civilian's: setOutfit), not the
+   * soldier's (FEAT-274 WP-REBASE stage 2). Its own pieces stand for his kit's helmet, armour and pack there (his loadout's
+   * numbers for the AI: what stops a hit, what he carries), and his IFAK and water are carried in it (no soldier's pouch
+   * on a robe): setLoadout.
+   */
+  get ownOutfit() {
+    return this.outfit != null && this.outfit !== 'soldier';
+  }
+  /**
+   * The knife in the right hand, or in its sheath: back in it, drawn as his kit has it and only on a soldier (webbing).
+   * (FEAT-274 WP-BLANKBODY: this was put right every frame after WP-KITFIX2 hid the soldier's sheathed knife at the
+   * pirate's hip; it changes only here, when the knife goes back in, setLoadout and setOutfit.) A knife of his own in its
+   * scabbard at his belt (a kit from the blank person, WP-REBASE): its blade not there while it is in his hand.
    */
   holdKnife(inHand) {
+    const own = this.kitGear?.ownKnife?.blade;
+    if (own) own.visible = !inHand;
     const k = this.parts.knife;
     const par = inHand ? this.bones.handR : this.bones.thighR;
     if (k.userData.pivot || k.parent === par) return;
@@ -7308,7 +7951,9 @@ export class OperatorFigure {
     const T = inHand ? this.A.knifeHand : this.A.knifeSheath;
     k.position.copy(T.p);
     k.quaternion.copy(T.q);
-    if (!inHand) k.visible = this.kitFlags?.knife !== false && !this.beltOff;
+    if (!inHand) k.visible = this.kitFlags?.knife !== false && this.webbing;
+    // (his own knife out of its scabbard: the figure's knife in his hand, shown; the soldier's as it was)
+    else if (own) k.visible = true;
   }
   /** With armour (the plate carrier, its plates and pouches) or in his shirt. */
   setArmour(on) {
@@ -7815,10 +8460,6 @@ export class OperatorFigure {
         const src = this.detail || !A.lo ? A : A.lo;
         for (const [m, k, i] of this.lod ?? []) if (k === 'person') m.geometry = src.person[i];
       }
-      if (this.beardMesh) {
-        const g = beardGeometry(A.person[2]);
-        if (g) this.beardMesh.geometry = g;
-      }
     };
     if (!want) return put(null);
     const lod = this.A0?.lod ?? this.A.lod;
@@ -7854,7 +8495,6 @@ export class OperatorFigure {
     }
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
-    if (this.beardMesh) this.beardMesh.visible = hi && !(this.ictOn && this.hair);
     this.cloth?.carrier();
     // (his clothes' state for the rung he is on now, not at his next posing: far off that can be frames away, FEAT-262)
     this.cloth?.update(0);
@@ -8029,7 +8669,7 @@ export class OperatorFigure {
       }
     } else {
       this.flashHand.visible = false;
-      this.flashBelt.visible = this.kitFlags?.flash !== false && !this.beltOff; // (none left in his loadout: setLoadout; none under an outfit, WP-BLANKBODY)
+      this.flashBelt.visible = this.kitFlags?.flash !== false && this.webbing; // (none left in his loadout: setLoadout; only on a soldier, WP-BLANKBODY, WP-REBASE)
     }
     // the weapon dropped (dropWeapon): it leaves his hands, he is bare-handed
     if (this.dropping && this.shown === 'dropWeapon' && a && a.time >= DROP_T) {
@@ -8089,7 +8729,11 @@ export class OperatorFigure {
     if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
-    this.updateFace(dt);
+    // (a phone in his hand through the phone clips, his fingers on it close up, his lips on the call: operator/phoneHold.js, FEAT-458)
+    if (this.phoneObj || String(this.shown ?? '').startsWith('phone')) phoneStep(this, dt);
+    // (WP-EMOLANE: a clip held by the Rig's transport gets no time, but its emotion keys scrubbed in the lane move his face
+    // live: the stage gives the face its own time then, faceHeldDt; 0 or unset everywhere else)
+    this.updateFace(dt > 0 ? dt : this.faceHeldDt || 0);
     // (WP-RIVULETS: his wet skin's rivulets running down close up, by his rung (just set by updateFace's ladderStep): operator/bodyWeatherFig.js)
     rivuletsOnFigure(this, dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
@@ -8100,6 +8744,8 @@ export class OperatorFigure {
     detailStep(this, dt);
     // (FEAT-368: the rings on his fingers on the fingers' own bones while they are made, operator/headJewels.js)
     if (this.jewels) followFingerJewels(this);
+    // (FEAT-435: a finger's bandage on the finger's own bone while they are made, operator/bandages.js)
+    if (this.bandages?.fingers) followFingerBandages(this);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
@@ -8138,9 +8784,9 @@ export class OperatorFigure {
     // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
     stepEyes(this, dt, lv, _fo, _fz);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
-    // the near rung; his far meshes' sculpted head beyond)
+    // the near rung; its far rung beyond, and before its files are read: WP-NOSCULPTHEAD, operator/ictFar.js)
     const ictShown = this.ictStep(lv, dt);
-    if (ictShown && lv === 2) {
+    if (ictShown && lv === 2 && this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) {
       // (FEAT-368: the head jewellery following his skin as it moves, operator/headJewels.js)
       if (this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null)) (followHeadJewels(this), followBraces(this));
       // (FEAT-351: the neck answering the head's turn, his own copy only: operator/neckBend.js; the neck's muscles and
@@ -8149,6 +8795,11 @@ export class OperatorFigure {
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
+    // (WP-FACEFOLDS, FEAT-463 stage 2: the wrinkles deepened by the face's action units, each side its own: his own ICT head's
+    // shapes as mixed at the close rung, the pose at the near rung's still copy, none past face.json wrinkles.folds.rung (only the
+    // age's own lines there); faceWrinkles.js foldWeights into his head's uWrk)
+    const wk = this.ictMat?.userData.uWrk?.value;
+    if (wk) foldsOf(this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry ? this.ictHead.aus : poseAUs(F.B, F.G, _au), ictShown && R.rung <= FOLD_RUNG, wk);
     // (FEAT-377, WP-HEADCLOTH2: his head's skin as cloth on his own moving ICT head, the close rung's, by the rules' budget
     // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
     // lips and teeth collide by his rung, headCloth.json collide)
@@ -8269,8 +8920,21 @@ export class OperatorFigure {
     stepBodyHair(this, rung === RUNG.CLOSE, d);
     return { rung, d, allows: this.rungAllows };
   }
-  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
+  /**
+   * (FEAT-460, WP-SIGHT) his eyes by his sight (sim/eyeSight.js: his looks' sight, else his age's): the lens's haze on his face
+   * (operator/faceAnim.js eyesM: uFM), the arcus's ring and the pupil's slowness on his eyes' life (operator/eyeAim.js stepEyes).
+   */
+  applySight(sight = sightOf(this.looks, this.body)) {
+    const k = eyeLookOf(sight, yearsOfLooks(this.looks, this.body));
+    this.eyeSight = sight;
+    this.eyeArcus = k.arcus;
+    this.face?.setLife({ haze: k.haze });
+    return this;
+  }
+  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]; his sight, FEAT-460). */
   setLife(s = {}) {
+    // (FEAT-460: an agent's own sight, lifeOf's, over his looks')
+    if (Number.isFinite(s.sight) && s.sight !== this.eyeSight) this.applySight(s.sight);
     this.face.setLife(s);
     this.fearGoose = s.goose ?? 0;
     // (FEAT-348: his eyes' tiredness and crying's red, operator/eyeAim.js; any left out kept)
@@ -8299,17 +8963,23 @@ export class OperatorFigure {
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
+    // (FEAT-459: what he wears in his hair to its own rung: hairAccessories.json lod.rung, the close and near ones)
+    this.jewels?.setHair?.(this.rung != null && this.rung <= HAIR_ACC.lod.rung);
     // (FEAT-291: a piece under his clothes or kit not drawn: operator/kitGear.js jewelsUnder)
     if (this.jewels) jewelsUnder(this);
+    // (FEAT-435: his bandages (his looks' and the simulation's) by his rung: operator/bandages.js)
+    bandagesStep(this);
     // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
     kitLadder(this);
   }
   /**
    * His wounds where he was hit (this.woundSlots: sim/hitMarks.js woundSlots, operator/hitMarksFig.js; FEAT-273) and then his
    * bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free
-   * (skinShader.js: a wound b.w > 0, a bruise a width < 0).
+   * (skinShader.js: a wound b.w > 0, a bruise a width < 0). (FEAT-462 WP-BODYSCARS) The slots are four: a wound takes the last
+   * scar's slot while it shows (the scars put back when it goes: operator/sculptLayers.js bodyScarsOn); a bruise only a free one.
    */
   showBruises() {
+    if (this.scarsDisplaced) (this.scarsDisplaced = false), bodyScarsOn(this);
     this.bruisesShown = this.bruises;
     this.woundsShown = this.woundSlots;
     const U = this.mat?.userData;
@@ -8319,6 +8989,8 @@ export class OperatorFigure {
     let n = 0;
     if (U.scarBase != null) n = Math.min(4, U.scarBase);
     else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
+    const nw = Math.min(4, this.woundSlots?.length ?? 0);
+    if (n > 4 - nw) (n = 4 - nw), (this.scarsDisplaced = true);
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
     for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
       a.set(W[0], n * 4);
@@ -8343,6 +9015,10 @@ export class OperatorFigure {
   setJewellery(list = null) {
     this.jewelKey = list;
     wearJewellery(this, list, this.looks?.metal ?? null, this.jewelHead());
+    // (FEAT-459: his hair made again when what he wears in it changes, pressed under it: operator/hairGroom.js withPress; a groom
+    // being brushed (the Rig's Groom tab) takes it when it is set again)
+    const H = this.hair;
+    if (H && H.mode === 'set' && (H.G?.pressKey ?? '') !== pressKey(pressOf(list))) H.set({ ...(H.looks ?? this.looks ?? {}), jewellery: list ?? undefined });
     return this;
   }
   /** (setJewellery's) his head for the head jewellery (FEAT-368, operator/headJewels.js): its model, and the ICT head's shape at rest and its skin's vertices. */
@@ -8357,6 +9033,8 @@ export class OperatorFigure {
    * (update's) his neck and head turned (FEAT-351, sim/neckTurn.js): part of the way to lookTarget (the look's share within
    * its comfortable reach; the eyes the rest, faceAnim.js) plus a held pose (setHeadPose), within the neck's limits, eased;
    * split between the neck bone and the head (the head's share by the rules: the top of the neck turns the head most).
+   * WP-TONGUESNEEZE (FEAT-457): his face's own over it, not eased again (faceAnim.js FaceAnim.head: an emotion's tilt, a
+   * sneeze's draw back and throw forward; FaceAnim.lean: his trunk leant, the spine and chest by faceLife.json once.lean).
    */
   turnHead(dt, bend) {
     const T = this.headTurn, LK = NECK_TURN.look;
@@ -8392,10 +9070,19 @@ export class OperatorFigure {
       bend(this.bones.spine, _fq.setFromAxisAngle(UP, this.lookBody * LB.spine).clone());
       bend(this.bones.chest, _fq.setFromAxisAngle(UP, this.lookBody * LB.chest).clone());
     }
-    if (Math.abs(T[0]) < 1e-3 && Math.abs(T[1]) < 1e-3 && Math.abs(T[2]) < 1e-3) return;
+    // (WP-TONGUESNEEZE) his face's own: his trunk's lean (a sneeze's), the head's turn (an emotion's tilt, a sneeze's) over the look
+    const live = this.shown !== 'die', FL = live ? this.face.lean : 0, FH = live ? this.face.head : null;
+    if (FL) {
+      // (about his side as his hips have it, as the wind's lean: + forward)
+      const S = FACE_ONCE.lean, ax = _fv.copy(SIDE_X).applyQuaternion(_fq.copy(this.bones.hips.quaternion).invert()).clone();
+      bend(this.bones.spine, _fq.setFromAxisAngle(ax, FL * S.spine).clone());
+      bend(this.bones.chest, _fq.setFromAxisAngle(ax, FL * S.chest).clone());
+    }
+    const TT = FH && (FH[0] || FH[1] || FH[2]) ? clampTurn([T[0] + FH[0], T[1] + FH[1], T[2] + FH[2]]) : T;
+    if (Math.abs(TT[0]) < 1e-3 && Math.abs(TT[1]) < 1e-3 && Math.abs(TT[2]) < 1e-3) return;
     // (the neck its share; the head what makes the two together the whole turn: the angles of two turns do not add)
-    const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(T).neck), 'YXZ')).clone();
-    const qH = qN.clone().invert().multiply(_fq.setFromEuler(_fe.set(...turnEuler(T), 'YXZ')));
+    const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(TT).neck), 'YXZ')).clone();
+    const qH = qN.clone().invert().multiply(_fq.setFromEuler(_fe.set(...turnEuler(TT), 'YXZ')));
     bend(this.bones.neck, qN);
     bend(this.bones.head, qH);
   }
@@ -8914,6 +9601,7 @@ export class OperatorFigure {
    */
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
+    const wasOwn = this.ownOutfit;
     const u = this.mat?.userData?.uCloth;
     // (its own cloth kept: his side's colour, when he has none, gives this back)
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
@@ -8929,35 +9617,23 @@ export class OperatorFigure {
     this.wearOutfitCloth();
     // the clothes painted on the body far off (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
     this.setGarment(garmentOf(id, o ?? {}));
-    if (id !== 'soldier') {
-      // (none of the soldier's kit shows under it)
-      this.setArmour(false);
-      if (this.parts.helmet) this.parts.helmet.visible = false;
-      if (this.parts.pack) this.parts.pack.visible = false;
-      // nor his belt's: the kit setLoadout hung on him (the IFAK and its red cross, the canteen, the
-      // grenades, the flash-bang, the torch, the knife's sheath, the carbine on his back), which showed
-      // on a gentleman's coat; police keep the pistol at the hip
-      const police = id === 'police' || id === 'riotPolice';
-      for (const [k, p] of Object.entries(this.loParts ?? {})) if (!(police && k === 'holster')) for (const m of [p].flat()) m.visible = false;
-      for (const m of [this.flashBelt, this.torchBelt, this.sheath]) if (m) m.visible = false;
-      // (and his headset's boom mic: a figure made bare-handed for an outfit had it till a kit with no radio came, FEAT-274
-      // WP-BLANKBODY; police keep theirs)
-      if (!police && this.parts.mic) this.parts.mic.visible = false;
-      // (and kept off: holdTorch put the torch back on his hip every frame, a black bar through a pirate's thigh, FEAT-361)
-      this.beltOff = true;
-      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
-      const sec = this.parts.secondary;
-      if (sec?.parent === this.bones.chest && !sec.userData.pivot) sec.visible = false;
-      const sp = this.parts.sidePistol;
-      if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
-    } else {
-      // (the soldier's outfit: his belt's kit as his kit has it, none if it starts from the blank person: setLoadout)
-      this.beltOff = this.kitBase === 'person';
-      // (the sheath and the knife in it as his kit has them: none for a kit without a knife, the blank person's, FEAT-274
-      // WP-BLANKBODY; the sheath had come back on whatever he carried, at a pirate's hip; the rest of his kit: setLoadout's)
-      const knife = this.kitFlags?.knife !== false && !this.beltOff;
-      if (this.sheath) this.sheath.visible = knife;
-      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = knife;
+    // (no piece of the soldier's kit hidden here any more, FEAT-274 WP-REBASE stage 2: every kit worn under an outfit of
+    // its own is the blank person's (the archetypes', the crews', the civilians', the police's), and his kit is drawn as it
+    // says by setLoadout, which knows his outfit (ownOutfit: the outfit's own pieces for his helmet, armour and pack, his
+    // IFAK and water carried in it, no soldier's webbing; a kit that still starts from the soldier's, an old save's, worn
+    // as the blank person's: asPerson). So when he goes into an outfit of his own or back into the soldier's, his kit is
+    // put on again; a figure given no kit yet (dressed by an outfit alone: the faces page, a fresh one) wears the blank
+    // person's with what he holds)
+    if (!this.guns) {
+      // (a figure without its weapon rig, a bare skeleton (the tests' stand-ins, made without the constructor): no kit was
+      // drawn on it to put on again; under any outfit of his own the soldier's pieces it has go)
+      if (this.ownOutfit) {
+        for (const k of ['helmet', 'pack']) if (this.parts?.[k]) this.parts[k].visible = false;
+        this.setArmour?.(false);
+      }
+    } else if (wasOwn !== this.ownOutfit) {
+      if (this.kitGivenNow !== undefined) this.setLoadout(this.kitGivenNow);
+      else if (this.ownOutfit) this.setLoadout({ base: 'person', primary: this.loadout === 'unarmed' ? 'none' : this.loadout === 'torch' ? 'flamer' : KIT_PRIMARY[this.loadout] ? this.loadout : 'rifle' }, { fresh: true });
     }
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
@@ -9077,15 +9753,20 @@ export class OperatorFigure {
     }
   }
 
-  setLoadout(kit = {}) {
-    const k = fullKit(undefined, kit);
+  setLoadout(kit = {}, { fresh = false } = {}) {
+    // (the kit he was given, put on again as he goes into an outfit of his own or back into the soldier's: setOutfit; not
+    // the blank person's that a figure dressed by an outfit alone is given, fresh)
+    if (!fresh) this.kitGivenNow = kit;
+    // under an outfit of his own a kit that still starts from the soldier's (an old save's: WP-REBASE stage 3) is worn as
+    // the blank person's with what he holds (ai/loadout.js asPerson), not hidden piece by piece (FEAT-274 WP-REBASE stage 2)
+    const inOutfit = this.ownOutfit;
+    const k = fullKit(undefined, inOutfit ? asPerson(kit) : kit);
     const P = (this.loParts ??= {});
     // what his kit starts from (FEAT-274 WP-BLANKBODY, ai/loadout.js KIT_BASES): the blank person's or the soldier's. The
     // soldier's webbing (the thigh holster, the knife in its sheath, the flash-bang and the torch on his belt) is the
-    // soldier's: none on a kit that starts from the blank person, as none under another outfit than the soldier's (beltOff;
+    // soldier's: none on a kit that starts from the blank person, as none under another outfit than the soldier's (webbing;
     // a pirate's, a villager's: the soldier's sheath had shown at the pirate's hip)
     this.kitBase = k.base === 'person' ? 'person' : 'soldier';
-    this.beltOff = this.kitBase === 'person' || (this.outfit != null && this.outfit !== 'soldier');
     const T = (w, bone) => V3(w).sub(REST[bone]);
     // (the kit's pouches, straps and gear from the material library, render/materials.js: shared by every man's)
     const kitMat = (color, o = {}) => mat((o.metalness ?? 0) >= 0.5 ? 'gunmetal' : o.transparent ? 'glass' : 'fabric', { color, roughness: 0.85, ...o });
@@ -9120,7 +9801,8 @@ export class OperatorFigure {
     // the pack: none, the assault pack, the rucksack (the pack scaled up about its middle, a bedroll on top)
     const pack = this.parts.pack, pm = pack.children[0];
     flags.pack = k.pack !== 'none';
-    pack.visible = flags.pack;
+    // (under an outfit of his own its own pieces stand for his helmet, armour and pack: ownOutfit)
+    pack.visible = flags.pack && !inOutfit;
     const big = k.pack === 'rucksack';
     const c = T(PACK_C, 'chest');
     const s = big ? [1.2, 1.45, 1.6] : [1, 1, 1];
@@ -9170,9 +9852,9 @@ export class OperatorFigure {
       return g;
     }) && flags.pack;
     // helmet, night vision on it (flipped up)
-    this.parts.helmet.visible = !!k.helmet;
+    this.parts.helmet.visible = !!k.helmet && !inOutfit;
     flags.helmet = !!k.helmet;
-    flags.nvg = show('nvg', k.nvg && k.helmet, () => {
+    flags.nvg = show('nvg', k.nvg && k.helmet && !inOutfit, () => {
       const g = new THREE.Group();
       const mount = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.02), this.A.black);
       mount.position.set(0, 0.105, 0.115);
@@ -9204,7 +9886,7 @@ export class OperatorFigure {
       return g;
     });
     // armour: none, the carrier (soft or plates), heavy (shoulder pads on the upper arms)
-    this.setArmour(k.armour !== 'none');
+    this.setArmour(k.armour !== 'none' && !inOutfit);
     flags.armour = k.armour;
     const pads = make('shoulders', () =>
       ['L', 'R'].map((side) => {
@@ -9215,7 +9897,7 @@ export class OperatorFigure {
         return m;
       }),
     );
-    for (const m of pads) m.visible = k.armour === 'heavy';
+    for (const m of pads) m.visible = k.armour === 'heavy' && !inOutfit;
     flags.shoulders = k.armour === 'heavy';
     // the sidearm: the carbine across his back, a pistol in a holster on the right hip, or none
     this.setSidearm(k.sidearm);
@@ -9223,6 +9905,26 @@ export class OperatorFigure {
     flags.sidearm = k.sidearm;
     // (the holster on the right thigh, where the pistol goes: HIP_SLOT)
     flags.holster = show('holster', k.sidearm === 'pistol' && this.kitBase !== 'person', () => box(0.05, 0.17, 0.11, '#1d1f1c', [-0.235, 0.9, 0.0], 'hips'));
+    // his own pistol and its holster (a kit from the blank person, WP-REBASE: the pirate's flintlock in a leather holster on
+    // his belt; ai/agentKit.js PISTOLS, HOLSTERS): the pistol's look its library object in the pistol's frame, the holster
+    // where the pistol rides at his hip (holstered: the sidearm's place), in the same frame
+    const own = this.kitBase === 'person' && k.sidearm === 'pistol';
+    this.setPistolLook(own ? PISTOLS[k.gear?.pistol]?.object ?? null : null);
+    const hId = own ? HOLSTERS[k.gear?.holster]?.object ?? null : null;
+    if (P.ownHolster && P.ownHolster.userData.object !== hId) (P.ownHolster.parent?.remove(P.ownHolster), delete P.ownHolster);
+    flags.ownHolster = show('ownHolster', !!hId, () => {
+      const g = new THREE.Group();
+      g.name = 'ownHolster';
+      g.userData.object = hId;
+      const H = holstered();
+      g.position.copy(H.p);
+      g.quaternion.copy(H.q);
+      const m = kitObjectModel(hId);
+      m.quaternion.setFromRotationMatrix(RL_BASIS);
+      g.add(m);
+      this.bones.hips.add(g);
+      return g;
+    });
     // grenades: frags (up to 4 shown) and smokes (up to 2) on the carrier; the flash-bang on the belt
     const frags = Math.min(4, k.frag ?? 0), smokes = Math.min(2, k.smoke ?? 0);
     make('frags', () => {
@@ -9248,29 +9950,32 @@ export class OperatorFigure {
     flags.frags = frags;
     flags.smokes = smokes;
     flags.flash = (k.flash ?? 0) > 0;
-    this.flashBelt.visible = flags.flash && !this.beltOff;
+    this.flashBelt.visible = flags.flash && this.webbing;
     // medical: an IFAK at the back of the belt; the medic's bag on the left hip (a red cross on each)
-    flags.ifak = show('ifak', k.medkit === 'ifak', () => cross(box(0.15, 0.1, 0.06, '#566048', [0, 0.97, -0.165], 'hips'), 0.04));
+    // (under an outfit of his own his IFAK and water are carried in it, not in the soldier's pouches on a robe: ownOutfit)
+    flags.ifak = show('ifak', k.medkit === 'ifak' && !inOutfit, () => cross(box(0.15, 0.1, 0.06, '#566048', [0, 0.97, -0.165], 'hips'), 0.04));
     flags.medbag = show('medbag', k.medkit === 'bag', () => {
       const m = box(0.12, 0.24, 0.26, '#566048', [-0.25, 0.9, -0.03], 'hips');
       m.rotation.y = Math.PI / 2;
       return cross(m, 0.08);
     });
     // water, the hand torch, the knife, the rope coil, a breaching bar on the pack
-    flags.water = show('canteen', (k.water ?? 0) > 0, () => {
+    flags.water = show('canteen', (k.water ?? 0) > 0 && !inOutfit, () => {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 12), kitMat('#3f4733'));
       m.position.copy(T([-0.17, 0.95, -0.13], 'hips'));
       this.bones.hips.add(m);
       return m;
     });
-    if (this.torchBelt) this.torchBelt.visible = !!k.torch && !this.beltOff;
-    if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
+    if (this.torchBelt) this.torchBelt.visible = !!k.torch && this.webbing;
+    // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch; back again with his kit's
+    // torch, after an outfit's blank person's kit without one: WP-REBASE stage 2)
+    this.hasTorch = !!k.torch;
     flags.torch = !!k.torch;
-    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && !this.beltOff;
+    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && this.webbing;
     flags.knife = !!k.knife;
     // (its sheath and webbing on his right thigh with it: none without a knife, FEAT-274 WP-BLANKBODY; the empty sheath had
     // stayed on a pirate, a villager, every kit without a knife: setLoadout never took it off)
-    if (this.sheath) this.sheath.visible = flags.knife && !this.beltOff;
+    if (this.sheath) this.sheath.visible = flags.knife && this.webbing;
     if (this.A.coil) this.setCoil(!!k.rope);
     flags.rope = !!k.rope;
     flags.breach = show('halligan', k.breach, () => {
@@ -9356,6 +10061,9 @@ export class OperatorFigure {
     // (the kit's objects his outfit names under his own: people/kit/outfits.js withOutfitGear)
     this.kitOwn = k;
     wearKitGear(this, withOutfitGear(k, this.outfitDressed?.gear ?? null));
+    // (his helmet as his kit has it once more: the gear taken off may have put back what it found when it was worn, the
+    // riot police's helmet (kitGear helmetForced) a moment ago; a helmet his gear wears as its own stays: WP-REBASE stage 2)
+    this.parts.helmet.visible = this.kitGear?.helmetForced ? true : !!k.helmet && !inOutfit;
     return flags;
   }
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */
@@ -9422,7 +10130,7 @@ export class OperatorFigure {
     if (a && this.shown === 'drawTorch') inHand = a.time >= TORCH_T.draw * 0.5;
     else if (a && this.shown === 'stowTorch') inHand = a.time < TORCH_T.stow * 0.5;
     this.torchMesh.visible = inHand;
-    this.torchBelt.visible = this.hasTorch && !inHand && !this.beltOff;
+    this.torchBelt.visible = this.hasTorch && !inHand && this.webbing;
     this.torchLens.visible = inHand && this.torchOn && !drawing;
     this.torchBeam.visible = this.torchLens.visible;
     if (!inHand) return;
@@ -9729,9 +10437,20 @@ export class OperatorFigure {
    * echo on him (showAnatomy) are his own anatomy's.
    */
   setBody(B = null) {
-    B = normalizeBody(B);
+    return this.bodyAt(normalizeBody(B));
+  }
+  /**
+   * (setBody's, setLooks': FEAT-468, WP-PEOPLEREAL) His given body (normalized; kept as bodyGiven) drawn at his looks' age
+   * (sim/ageLook.js bodyAtAge: the belly fuller, less muscle, a stoop; the same object while his age's step is the same; a body
+   * with its own skin age as it is). this.body is the body drawn (read back and set again, it has its age's skin age: never aged twice).
+   */
+  bodyAt(G) {
+    this.bodyGiven = G ?? null;
+    let B = bodyAtAge(this.bodyGiven, this.looks);
     if (!B && !this.body) return this;
     this.body = B;
+    // (his body's skin age is his age where it has its own: his eyes' by it, FEAT-460)
+    this.applySight();
     const Lo = rigLayout(B);
     const b = this.bones;
     for (const [n, par] of BONES) {
@@ -9962,6 +10681,7 @@ export class OperatorFigure {
   }
   dispose() {
     this.gone = true;
+    dropBandages(this);
     this.dropIct();
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);
