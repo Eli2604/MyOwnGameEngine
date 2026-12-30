@@ -28,7 +28,11 @@ import { regionAt, chartOf, chartPoint, FLUIDS } from './traceMap.js';
  *   hitMarkEdits()                     { path: value } where it differs from the file
  *   applyHitMarkEdits(edits) / resetHitMarks()      set several; the file's values again
  *   loadHitMarkEdits(storage) / saveHitMarkEdits(storage)   kept in this browser (in a page: loaded at once)
- *   hitMarksFileText()                 the rules file as it is now (⤓ hitMarks.json)
+ *   hitMarksFileText()                 the rules file as it is now (handed over when no dev server saves it)
+ *   hitMarksToSave() / hitMarksSaved(parts, o)   (WP-WOUNDSAVE) the file's tuned keys as set ({ types, size, paint }: the
+ *                                      Rig's 💾 Save to project, the assistant's tuneHitMarks save, files/rulesToProject.js
+ *                                      saveWoundsToProject), and the file marked as written with them (nothing more kept
+ *                                      in this browser for them; ↺ goes back to them)
  *   hitMarksTuneV()                    bumped by every change; retuneMarks(e) his marks' sizes by the rules now
  *   bloodColour()                      the blood's colour (sRGB) the marks paint with
  */
@@ -332,8 +336,20 @@ export function saveHitMarkEdits(storage) {
     return false;
   }
 }
+/** (WP-WOUNDSAVE) The keys the editors tune, as set now: what is written into src/files/rules/hitMarks.json. */
+export const hitMarksToSave = () => ({ types: clone(RULES.types), size: clone(RULES.size), paint: clone(RULES.paint) });
 /**
- * The rules file as it is now (⤓ hitMarks.json: to put in src/files/rules/): two spaces, a section's small tables and
+ * (WP-WOUNDSAVE) The file written with these (hitMarksToSave's): the file's own values are them now (no edit left to keep:
+ * the browser's copy dropped; ↺ back to them). → the keys marked.
+ */
+export function hitMarksSaved(parts = hitMarksToSave(), o = {}) {
+  const keys = ['types', 'size', 'paint'].filter((k) => isPlain(parts?.[k]));
+  for (const k of keys) FILE[k] = clone(parts[k]);
+  saveHitMarkEdits(o.storage);
+  return keys;
+}
+/**
+ * The rules file as it is now (to put in src/files/rules/: handed over when no dev server saves it): two spaces, a section's small tables and
  * lists on one line as the file has them.
  */
 export function hitMarksFileText(R = RULES) {

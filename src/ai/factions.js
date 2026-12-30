@@ -24,6 +24,9 @@
  *   loadFactions(storage)   the edits kept in the browser (the Story's Factions pane) put in place; → the data
  *   saveFactions(d, storage)   kept and put in place; resetFactions(storage): the file's again (FEAT-268)
  *   FACTIONS_KEY            the browser's key
+ *   factionsToSave() / factionsSaved(parts, o)   (WP-WOUNDSAVE) the file's edited keys ({ factions, relations }: the
+ *                           Story's Factions pane 💾 Save to project, files/rulesToProject.js saveFactionsToProject),
+ *                           and the file marked as written with them (the browser's copy dropped: nothing more kept)
  *
  * Pure: no three.js, no DOM.
  */
@@ -178,6 +181,22 @@ export function resetFactions(storage) {
   }
   for (const id of Object.keys(FACTIONS)) if (!FILE.factions?.[id]) delete FACTIONS[id];
   return applyFactionsData(clone(FILE)) && factionsData();
+}
+/** (WP-WOUNDSAVE) The keys the Story's Factions pane edits, as they are now: what is written into src/files/rules/factions.json. */
+export function factionsToSave() {
+  const d = factionsData();
+  return { factions: d.factions, relations: d.relations.note == null ? { default: d.relations.default, pairs: d.relations.pairs } : d.relations };
+}
+/** (WP-WOUNDSAVE) The file written with these (factionsToSave's): the file as loaded has them, the browser's copy dropped. */
+export function factionsSaved(parts = factionsToSave(), o = {}) {
+  if (isPlain(parts?.factions)) FILE.factions = clone(parts.factions);
+  if (isPlain(parts?.relations)) FILE.relations = clone(parts.relations);
+  try {
+    store(o.storage)?.removeItem(FACTIONS_KEY);
+  } catch {
+    /* (no storage) */
+  }
+  return Object.keys(FILE.factions ?? {});
 }
 // (in a page: the edits the Story's Factions pane kept put in place before anything reads the factions)
 if (typeof window !== 'undefined' && typeof document !== 'undefined') loadFactions();

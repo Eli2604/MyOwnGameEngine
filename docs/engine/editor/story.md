@@ -66,8 +66,11 @@ editor's *Faction*, [groups](groups.md#a-group)); the AI fights a hostile one, n
 (`ai/sides.js` `hostile`). A story's choice changes a pair while the game runs (above).
 
 The edits are kept in the browser (`localStorage` `fireSim.factions`: `ai/factions.js` `loadFactions` puts them in
-place when the page loads, `saveFactions`, `resetFactions`); **⤓ factions.json** writes the file to put in
-`src/files/rules/`, **↺ The file's** drops the edits. The file starts with one example alliance: Spain and France
+place when the page loads, `saveFactions`, `resetFactions`); **💾 Save to project** writes them into
+`src/files/rules/factions.json` (WP-WOUNDSAVE: through the dev server, files/rulesToProject.js `saveFactionsToProject`,
+`POST /__dev/rules`, as every rules file the editors change is saved; only its `factions` and `relations`, the file
+in its own layout), the browser's copy then dropped. With no dev server the file is handed over as a download instead,
+to put there. **↺ The file's** drops the edits. The file starts with one example alliance: Spain and France
 allied (the Bourbon Family Compact of the 1780s, against Great Britain). The assistant reads and sets them too:
 `listFactions`, `setFactions { faction, remove, pairs }`.
 

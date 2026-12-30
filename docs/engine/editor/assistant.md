@@ -83,7 +83,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
 | groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |

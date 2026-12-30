@@ -2,22 +2,34 @@
 // marks' numbers (src/files/rules/hitMarks.json) set live in the Rig's Test physics › 💥 Hit › ▸ Wounds
 // (rig/woundTune.js) and by the assistant's tuneHitMarks (editor/assistantWounds.js): the next mark takes them, the
 // marks shown take their new sizes, the blood is painted in the colour set; kept in this browser, read back, the
-// file written with them, ↺ the file's values.
+// file written with them, ↺ the file's values. WP-WOUNDSAVE (the user's "make uniform"): 💾 Save to project writes them
+// into src/files/rules/hitMarks.json through the dev server (files/rulesToProject.js, POST /__dev/rules; a fake fetch
+// here, scripts/devRules.mjs writing a copy in a temporary folder), the browser's edits then marked written; with no dev
+// server the file is handed over instead.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { installFakeDom } from './fakeDom.js';
 import {
   HIT_MARKS, addMark, holeSlots, hitMarkValue, setHitMarkValue, hitMarkEdits, resetHitMarks, loadHitMarkEdits, saveHitMarkEdits,
-  hitMarksFileText, bloodColour, hitMarkPaths,
+  hitMarksFileText, bloodColour, hitMarkPaths, hitMarksToSave, hitMarksSaved,
 } from '../src/sim/hitMarks.js';
+import { saveWoundsToProject } from '../src/files/rulesToProject.js';
+import { writeRules, WRITABLE } from '../scripts/devRules.mjs';
 import { TraceMap, TR_REGIONS } from '../src/sim/traceMap.js';
 import { hitMarksOn } from '../src/operator/hitMarksFig.js';
 import { WOUND_TUNE, woundTuneBlock, woundRows, woundSummary, setWound, setBloodColour, resetWounds, saveWoundsFile } from '../src/rig/woundTune.js';
 import { woundMethods, WOUND_TOOLS } from '../src/editor/assistantWounds.js';
 import { TOOLS, TOOL_GROUPS, pickToolGroups } from '../src/editor/assistantTools.js';
 
-const FILE = JSON.parse(fs.readFileSync(new URL('../src/files/rules/hitMarks.json', import.meta.url), 'utf8'));
+const FILE_TEXT = fs.readFileSync(new URL('../src/files/rules/hitMarks.json', import.meta.url), 'utf8');
+const FILE = JSON.parse(FILE_TEXT);
+/** The module's own idea of the file as it is on disk (a test that marked a save written puts it back). */
+const fileAgain = () => (hitMarksSaved({ types: FILE.types, size: FILE.size, paint: FILE.paint }, { storage: memStorage() }), resetHitMarks());
+/** A dev server's answer (fetch's): status, its JSON; the posts kept. */
+const fakeFetch = (status, body, posts = []) => async (url, o) => (posts.push([url, JSON.parse(o.body)]), { ok: status < 300, status, json: async () => body });
 const memStorage = () => {
   const m = new Map();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
@@ -140,11 +152,14 @@ test('kept in this browser and read back; the file written with them; ↺ the fi
     assert.ok(near(hitMarkValue('stab.width'), FILE.types.stab.width));
     assert.deepEqual(loadHitMarkEdits(storage).sort(), ['paint.col', 'stab.width']);
     assert.ok(near(hitMarkValue('stab.width'), 0.006));
-    // ⤓ hitMarks.json: the whole file with them, every other number as it was
+    // no dev server (WP-WOUNDSAVE): the whole file handed over instead, with them, every other number as it was
     let saved = null;
-    const text = await saveWoundsFile({ save: async (t, name) => ((saved = { t, name }), 'saved') });
+    const r = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch: fakeFetch(404, {}) }), save: async (t, name) => ((saved = { t, name }), 'saved') });
+    assert.equal(r, 'downloaded');
     assert.equal(saved.name, 'hitMarks.json');
-    const J = JSON.parse(text);
+    assert.match(WOUND_TUNE.status, /No dev server .*handed over instead/);
+    assert.ok(storage.getItem(HIT_MARKS.tune.store), 'still kept in this browser');
+    const J = JSON.parse(saved.t);
     assert.equal(J.types.stab.width, 0.006);
     assert.deepEqual(J.paint.col, [0.3765, 0, 0]);
     assert.deepEqual({ ...J, types: { ...J.types, stab: { ...J.types.stab, width: FILE.types.stab.width } }, paint: { ...J.paint, col: FILE.paint.col } }, FILE, 'the rest as the file has it');
@@ -194,5 +209,128 @@ test('the assistant\'s tuneHitMarks: reads a weapon\'s numbers, sets them (a wea
     assert.equal(storage.getItem(HIT_MARKS.tune.store), null);
   } finally {
     resetHitMarks();
+  }
+});
+
+/* ------------------------------------------------------------------ WP-WOUNDSAVE: into the project's file */
+
+test('💾 Save to project: the numbers as set written into hitMarks.json through the dev server, the browser\'s edits marked written', async () => {
+  installFakeDom();
+  const storage = memStorage();
+  try {
+    WOUND_TUNE.open = true;
+    const B = woundTuneBlock({ force: 'bullet', storage });
+    const btn = find(B, 'data-id', 'wbWoundsSave');
+    assert.match(btn.textContent, /💾 Save to project/);
+    assert.doesNotMatch(btn.textContent, /⤓/);
+    assert.match(btn.attrs.title, /src\/files\/rules\/hitMarks\.json/);
+    setWound('stab.width', 6, { storage });
+    setBloodColour('#600000', { storage });
+    const posts = [];
+    const fetch = fakeFetch(200, { written: ['src/files/rules/hitMarks.json'], file: 'hitMarks.json', keys: ['types', 'size', 'paint'] }, posts);
+    let downloads = 0;
+    const r = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch }), save: async () => (downloads++, 'saved') });
+    assert.equal(r, 'saved');
+    assert.equal(downloads, 0, 'no download when the dev server saves');
+    const [url, body] = posts.at(-1);
+    assert.equal(url, '/__dev/rules');
+    assert.equal(body.file, 'hitMarks.json');
+    assert.deepEqual(Object.keys(body.parts), ['types', 'size', 'paint']);
+    assert.equal(body.parts.types.stab.width, 0.006);
+    assert.deepEqual(body.parts.paint.col, [0.3765, 0, 0]);
+    assert.match(WOUND_TUNE.status, /Saved to the project: src\/files\/rules\/hitMarks\.json \(2 numbers changed\)/);
+    // marked written: the file's values are these now, nothing more kept in this browser, ↺ stays on them
+    assert.deepEqual(hitMarkEdits(), {});
+    assert.equal(storage.getItem(HIT_MARKS.tune.store), null);
+    assert.equal(woundRows('knife').find((x) => x.path === 'stab.width').edited, false);
+    resetWounds({ storage });
+    assert.ok(near(hitMarkValue('stab.width'), 0.006), '↺: the values saved');
+  } finally {
+    fileAgain();
+    WOUND_TUNE.open = false;
+  }
+});
+
+test('the dev server refusing the save: said so, kept in this browser, no download in its place', async () => {
+  const storage = memStorage();
+  try {
+    setWound('cut.len', 90, { storage });
+    let downloads = 0;
+    const r = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch: fakeFetch(400, { error: 'types.cut.len: a number' }) }), save: async () => (downloads++, 'saved') });
+    assert.equal(r, 'failed');
+    assert.equal(downloads, 0);
+    assert.match(WOUND_TUNE.status, /Not saved: .*types\.cut\.len/);
+    assert.deepEqual(Object.keys(hitMarkEdits()), ['cut.len'], 'still an edit');
+    assert.ok(storage.getItem(HIT_MARKS.tune.store));
+    // a server that answers with its page (no /__dev/rules there): as no dev server, handed over
+    const r2 = await saveWoundsFile({ storage, saveRules: () => saveWoundsToProject({ storage, fetch: async () => ({ ok: true, status: 200, json: async () => { throw new Error('not JSON'); } }) }), save: async () => (downloads++, 'saved') });
+    assert.equal(r2, 'downloaded');
+    assert.equal(downloads, 1);
+  } finally {
+    resetHitMarks();
+  }
+});
+
+test('the dev server writes hitMarks.json\'s types, size and paint only, in the file\'s own layout', async () => {
+  assert.deepEqual(Object.keys(WRITABLE['hitMarks.json']), ['types', 'size', 'paint']);
+  const root = fs.mkdtempSync(join(tmpdir(), 'woundsave-'));
+  try {
+    fs.mkdirSync(join(root, 'src', 'files', 'rules'), { recursive: true });
+    const p = join(root, 'src', 'files', 'rules', 'hitMarks.json');
+    fs.writeFileSync(p, FILE_TEXT);
+    // nothing changed: the file as it was, byte for byte
+    await writeRules(root, { file: 'hitMarks.json', parts: hitMarksToSave() });
+    assert.equal(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), FILE_TEXT.replace(/\r\n/g, '\n'));
+    // changed: only those lines differ (a weapon's size not in the file added on a line of its own)
+    const parts = hitMarksToSave();
+    parts.types.cut.len = 0.08;
+    parts.size.dagger = 1.2;
+    parts.paint.col = [0.5, 0, 0];
+    const res = await writeRules(root, { file: 'hitMarks.json', parts });
+    assert.deepEqual(res.written, ['src/files/rules/hitMarks.json']);
+    assert.deepEqual(res.keys, ['types', 'size', 'paint']);
+    const text = fs.readFileSync(p, 'utf8');
+    assert.ok(text.includes('\r\n'), 'CRLF on disk');
+    const J = JSON.parse(text);
+    assert.equal(J.types.cut.len, 0.08);
+    assert.equal(J.size.dagger, 1.2);
+    assert.deepEqual(J.paint.col, [0.5, 0, 0]);
+    assert.deepEqual({ ...J, types: FILE.types, size: FILE.size, paint: FILE.paint }, FILE, 'the rest as it was');
+    const was = FILE_TEXT.replace(/\r\n/g, '\n').split('\n'), now = text.replace(/\r\n/g, '\n').split('\n');
+    assert.equal(now.length, was.length + 1, 'one line more: the dagger\'s size');
+    assert.ok(now.includes('    "mace": 1.25, "warHammer": 1.15, "goedendag": 1.3, "fist": 0.8, "hail": 0.4,'), 'the sizes\' lines kept as they were');
+    assert.ok(now.includes('    "dagger": 1.2'));
+    // only these keys, each checked
+    await assert.rejects(writeRules(root, { file: 'hitMarks.json', key: 'weapons', value: {} }), /key/);
+    await assert.rejects(writeRules(root, { file: 'hitMarks.json', key: 'size', value: { rifle: -1 } }), /size\.rifle/);
+    await assert.rejects(writeRules(root, { file: 'hitMarks.json', key: 'paint', value: { col: [2, 0, 0] } }), /paint\.col/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the assistant\'s tuneHitMarks save: true writes the project\'s file the same way; no dev server: kept, said so', async () => {
+  const storage = memStorage();
+  const api = { o: { storage } };
+  const was = globalThis.fetch;
+  const posts = [];
+  try {
+    assert.equal(WOUND_TOOLS[0].input.properties.save.type, 'boolean');
+    globalThis.fetch = fakeFetch(200, { written: ['src/files/rules/hitMarks.json'], file: 'hitMarks.json', keys: ['types', 'size', 'paint'] }, posts);
+    const r = await woundMethods.tuneHitMarks.call(api, { weapon: 'fist', values: { 'bruise.radius': 0.05 }, save: true });
+    assert.deepEqual(r.saved, ['src/files/rules/hitMarks.json']);
+    assert.equal(posts.at(-1)[1].parts.types.bruise.radius, 0.05);
+    assert.deepEqual(r.edited, [], 'marked written');
+    fileAgain();
+    globalThis.fetch = async () => {
+      throw new Error('connection refused');
+    };
+    const r2 = await woundMethods.tuneHitMarks.call(api, { weapon: 'fist', values: { 'bruise.radius': 0.05 }, save: true });
+    assert.equal(r2.kept, 'this browser');
+    assert.match(r2.notSaved, /npm run dev/);
+    assert.deepEqual(r2.edited, ['bruise.radius']);
+  } finally {
+    globalThis.fetch = was;
+    fileAgain();
   }
 });
