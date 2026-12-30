@@ -31,7 +31,9 @@ test('the dual specular lobe: its numbers in skin.json, used by both paths\' ski
   assert.match(ts, /roughness\.mul\(SP\.lobe0\)/);
   assert.match(ts, /roughness\.mul\(SP\.lobe1\)/);
   assert.match(ts, /SP\.mix\)/);
-  assert.match(ts, /lobes\.sub\(ggx\(roughness\)\)/);
+  // (three's single lobe, g0 = ggx(roughness), taken back out; FEAT-455 reuses it for the skin's oil)
+  assert.match(ts, /g0 = ggx\(roughness\)/);
+  assert.match(ts, /lobes\.sub\(g0\)/);
 });
 
 test('the SSS: the tier\'s kernel on high and ultra, none on medium, low and lowest (both paths)', () => {

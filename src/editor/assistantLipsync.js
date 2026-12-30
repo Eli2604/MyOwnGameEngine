@@ -9,12 +9,18 @@
  *   listLipSyncTracks  (read)   the tracks kept in this browser
  *   playLipSyncTrack   (view)   play a stored track on a head model (its morph targets + head turn)
  *   deleteLipSyncTrack (view)   remove a stored track
+ *   lipSyncFromAudio   (view)   WP-LIPSYNC2: a recording kept with a 📦 object's head: its sound (a file of the object), its
+ *                               words (the captions, the lip reading), the mouth keys (audio/lipAudio.js) and an emotion
+ *                               over the line (the emotion keys); the recording drives the mouth (objects/panel.js
+ *                               speechFromRecording, the panel's Speech from a recording)
  *
  * No helper server by default: the capture runs in the browser. A configured external server URL
  * is kept for the external tools (OpenFace, v2bm, …), which are not installed by default.
  */
 import { objectsStage } from './assistantObjects.js';
 import { mediaFile } from './assistantGenerate.js';
+import { docOf } from './assistantObjects.js';
+import { emotionOf, emotionNames } from '../sim/faceEmotions.js';
 import { LIPSYNC_SOURCES, LIPSYNC_SOURCE_KEYS, LIPSYNC_KEY, LIPSYNC_TRACKS_KEY, LIPSYNC_DEFAULTS, loadLipSyncConfig, saveLipSyncConfig, loadLipSyncTracks, saveLipSyncTracks } from './lipSyncSources.js';
 export { LIPSYNC_SOURCES, LIPSYNC_SOURCE_KEYS, LIPSYNC_KEY, LIPSYNC_TRACKS_KEY, LIPSYNC_DEFAULTS, loadLipSyncConfig, saveLipSyncConfig, loadLipSyncTracks, saveLipSyncTracks };
 
@@ -162,6 +168,35 @@ export const lipSyncMethods = {
       summary: `${name}: ${track.frames.length} frames ready. Give object (a 📦 Objects entry) to play it on a head model, or call attachLipSyncPlayback(root, frames) yourself.`,
       track: name,
       frames: track.frames.length,
+    };
+  },
+  /**
+   * (WP-LIPSYNC2, FEAT-213) A recording kept with a 📦 object's head: its sound (a file of the object's entry: in the project
+   * with it), its words (the captions, the lip reading; the mouth follows their spelling timed by the sound), the mouth keys
+   * and an emotion over the line (the emotion keys: emotion, amount); a head face made first when it has none; played once
+   * on the stage (play: false not). Where a speech line is stored too, the recording drives the mouth.
+   */
+  async lipSyncFromAudio(a = {}) {
+    const src = a.sound ?? a.audio ?? a.recording;
+    if (!src) throw new Error('Give the recording: sound (a data URL, base64 or a URL the page can fetch), or file through MCP (a path on this machine).');
+    const emotion = a.emotion == null || a.emotion === '' ? null : String(a.emotion);
+    if (emotion && emotion !== 'calm' && !emotionOf(emotion)) throw new Error(`emotion: one of ${emotionNames().join(', ')}`);
+    const file = await mediaFile(src, { name: String(a.fileName ?? a.name ?? 'line').trim() || 'line', mime: a.mime, what: 'sound' });
+    const { P, D } = await docOf(this, a, a.play !== false);
+    if (!P.speechFromRecording) throw new Error('This 📦 Objects panel cannot keep a speech.');
+    const { take, track } = await P.speechFromRecording({ bytes: new Uint8Array(await file.arrayBuffer()), name: file.name, mime: file.type || a.mime || null, text: a.text ?? '', emotion, amount: a.amount ?? null });
+    const played = a.play !== false && !!(await P.previewSpeech?.());
+    const { shapesLine } = await import('../audio/lipAudio.js');
+    return {
+      summary: `${D.entry.name}: ${file.name} kept with its head (its sound ${take.sound}${take.text ? ', its words' : ''}, ${take.keys.length} mouth keys over ${take.dur.toFixed(1)} s${take.emotion ? `, ${take.emotion}` : ''}); the recording drives the mouth${played ? ', played once' : ''}.`,
+      object: D.entry.name,
+      sound: take.sound,
+      duration: take.dur,
+      keys: take.keys.length,
+      text: take.text ?? '',
+      emotion: take.emotion ?? null,
+      shapes: shapesLine(track, 30),
+      played,
     };
   },
   /** Remove a stored track. */

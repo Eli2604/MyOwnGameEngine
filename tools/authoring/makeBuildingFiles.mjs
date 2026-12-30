@@ -518,7 +518,7 @@ const sheetOf = (poly, t) => {
   return prismOf(poly, n);
 };
 
-// The gothic church of the dragon isle (models/church.js; scene: the island's plateau, h 0.4, its crypt's stairs to
+// The gothic church of the dragon isle (library/models/church.json; scene: the island's plateau, h 0.4, its crypt's stairs to
 // the catacombs): a nave of three bays with transept arms on the middle one, a polygonal apse and a west tower. The
 // nave, the north arm and the apse finished (ashlar walls 80 cm, stained glass in their windows (2 cm panes), a slate
 // roof (4 cm of slates), buttresses, the west portal's door, pews, the altar); the tower and the south arm still being
@@ -924,7 +924,7 @@ B['buildings/church'] = () => {
   const r4 = (o) => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)));
   const points = { origin: { type: 'origin', at: at([0, 0, 0]), note: 'the crossing’s middle on its floor: the frame its scene places it in, and its drawing’s' } };
   points.drawing = { type: 'drawing', at: at([0, 0, 0]), kind: 'church', spec: r4(spec), note: 'what render/church.js draws (tracery, vaults, ribs, beams, boards, the glass) and where its parts’ voxels are, in its own frame' };
-  points.crypt = { type: 'portal', at: at([0, FD / 2, (cz0 + cz1) / 2]), r: 1.3, label: 'Stairs: down to the crypt and the catacombs', arrive: { p: r4([0, 0, cz0 + 1.4]), yaw: 0 }, note: 'mid-flight on the crypt’s stairs: the scene names the zone it leads to (models/church.js crypt)' };
+  points.crypt = { type: 'portal', at: at([0, FD / 2, (cz0 + cz1) / 2]), r: 1.3, label: 'Stairs: down to the crypt and the catacombs', arrive: { p: r4([0, 0, cz0 + 1.4]), yaw: 0 }, note: 'mid-flight on the crypt’s stairs: the scene names the zone it leads to (library/models/church.json crypt)' };
   heaters.forEach((H, k) => (points[`torch${k + 1}`] = { type: 'heater', at: at(H.pos), power: H.power, radius: H.radius, height: H.height, light: true, label: H.label, note: 'a torch over the crypt’s stairwell' }));
   return {
     b: b0, layout: { points }, kg: 2000000, hp: 30000, zones: 4, name: 'Church (the dragon isle’s)', tags: ['church', 'building', 'stone', 'gothic'],

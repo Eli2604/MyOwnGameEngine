@@ -21,7 +21,8 @@
  * to the project** (WP-FACEEDIT, the user's answer 384/387: saved as the editor's other saves) writes them into
  * src/files/rules/faceEmotions.json through the dev server (files/rulesToProject.js, POST /__dev/rules: npm run dev, or
  * serve.mjs --dev-save), the file the game ships with: every person, crowd and the assistant has them by name from it; on
- * human.html and in the Rig alike. **⇩ Export** (an extra) still hands the file over as a download.
+ * human.html and in the Rig alike. **⇩ Export** hands the file over as a download. Both by ui/projectSave.js, as every
+ * block that edits a rules file saves (WP-SAVEUNIFORM: one way everywhere; no automatic download).
  *
  *   emotionEditor(env) → { panel(), show(on), mode(m), select(name), create(name), dragHandle(id, dh), setChannel(k, v),
  *     mirror(on), oneSide(on), setLife(k, v), setEase(v), setShape(name, v), revert(), saveToProject(), exportFile(), close(),
@@ -35,6 +36,7 @@ import { h, slider } from '../ui/dom.js';
 import { faceOverlay } from '../ui/faceOverlay.js';
 import { saveFile } from '../ui/saveFile.js';
 import { saveEmotionsToProject } from '../files/rulesToProject.js';
+import { SAVE_LABEL, EXPORT_LABEL, saveTitle, exportTitle, saveToProject as projectSave, exportFile as projectExport } from '../ui/projectSave.js';
 import {
   EMOTION_KEYS, EMOTION_RANGES, FACE_HANDLES, emotionName, emotionNames, emotionOf, defineEmotion, removeEmotion, isBuiltIn,
   isEdited, keepEmotions, emotionFileText, screenToHead, dragPose, dragFace, handleAt,
@@ -181,23 +183,18 @@ export function emotionEditor(env) {
 
   /** (WP-FACEEDIT) the emotions made and tweaked written into src/files/rules/faceEmotions.json (the dev server). → 'saved' | 'kept'. */
   async function saveToProject() {
-    try {
-      const r = await (env.saveRules ?? saveEmotionsToProject)();
-      state.msg = `Saved to the project: src/files/rules/faceEmotions.json (${(r?.names ?? []).length} emotions made or tweaked)`;
-      redraw();
-      return 'saved';
-    } catch (e) {
-      state.msg = `Kept in this browser, not in the project: ${e?.message ?? e}`;
-      redraw();
-      return 'kept';
-    }
+    const R = await projectSave(env.saveRules ?? (() => saveEmotionsToProject()), { file: 'src/files/rules/faceEmotions.json', detail: (r) => `${(r?.names ?? []).length} emotions made or tweaked` });
+    state.msg = R.msg;
+    redraw();
+    // ('kept' too when the server refused: nothing written, the edits still in this browser)
+    return R.out === 'saved' ? 'saved' : 'kept';
   }
 
   async function exportFile() {
-    const r = await (env.save ?? saveFile)(emotionFileText(), 'faceEmotions.json');
-    state.msg = r === 'declined' ? 'Not saved' : 'faceEmotions.json handed over: put it in src/files/rules/';
+    const R = await projectExport(emotionFileText(), 'faceEmotions.json', { save: env.save ?? saveFile, dir: 'src/files/rules/' });
+    state.msg = R.msg;
     redraw();
-    return r;
+    return R.out === 'declined' ? 'declined' : R.out === 'failed' ? 'failed' : 'saved';
   }
 
   function show(on = !state.shown) {
@@ -272,8 +269,8 @@ export function emotionEditor(env) {
       line(name, btn('＋ New', () => create(name.value), 'A new emotion by this name, from the one edited (its pose, life and shapes)', false, 'emoNew')),
       line(
         btn('↺ Revert', () => revert(), 'A built-in emotion back as faceLife.json has it; a new one taken away', false, 'emoRevert'),
-        btn('💾 Save to the project', () => saveToProject(), 'The emotions made and tweaked here written into the project (src/files/rules/faceEmotions.json, the dev server: npm run dev): every person, crowd and the assistant has them by name', false, 'emoSave'),
-        btn('⇩ Export', () => exportFile(), 'An extra: faceEmotions.json handed over as a file', false, 'emoExport'),
+        btn(SAVE_LABEL, () => saveToProject(), `${saveTitle('src/files/rules/faceEmotions.json')} Every person, crowd and the assistant has them by name.`, false, 'emoSave'),
+        btn(EXPORT_LABEL, () => exportFile(), exportTitle('faceEmotions.json', 'src/files/rules/'), false, 'emoExport'),
       ),
       ...(state.msg ? [h('div', { className: 'hint', textContent: state.msg })] : []),
     );

@@ -1,0 +1,143 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "cornField",
+ "name": "Corn field: stalks that sway, part and break along the trail (FEAT-473)",
+ "description": "A field of maize two and a half metres tall in its rows on tilled soil, swaying in a summer wind (sim/crops.js, render/cornField.js). A guard walks his route across it, a pair of horses graze along its edge and wander in: where they push through, the stalks part and bend, and where the push is strong enough they snap and fall the way they went, and stay broken. A man leaves a narrow trail, a horse a wider one; walk the same way again and it widens and flattens. Go in yourself: the corn slows you, rustles, snaps as you break it, and hides you from the guard a few metres in (his view down your own trail is clearer). The Terrain editor’s Plant brush paints more of it (🌽 Corn field).",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Corn field: stalks that sway, part and break along the trail (FEAT-473)",
+  "description": "A field of maize two and a half metres tall in its rows on tilled soil, swaying in a summer wind (sim/crops.js, render/cornField.js). A guard walks his route across it, a pair of horses graze along its edge and wander in: where they push through, the stalks part and bend, and where the push is strong enough they snap and fall the way they went, and stay broken. A man leaves a narrow trail, a horse a wider one; walk the same way again and it widens and flattens. Go in yourself: the corn slows you, rustles, snaps as you break it, and hides you from the guard a few metres in (his view down your own trail is clearer). The Terrain editor’s Plant brush paints more of it (🌽 Corn field).",
+  "world": {
+   "size": [
+    52,
+    8,
+    46
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 24,
+   "humidity": 0.5,
+   "windSpeed": 4,
+   "windDir": 250,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 17.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    26,
+    5.5,
+    3
+   ],
+   "target": [
+    26,
+    1.2,
+    18
+   ]
+  },
+  "walkStart": {
+   "p": [
+    26,
+    null,
+    7
+   ],
+   "yaw": 3.14
+  },
+  "objects": [
+   {
+    "type": "vegetation",
+    "params": {
+     "shape": "rectangle",
+     "width": 34,
+     "depth": 26,
+     "trees": "none",
+     "shrubs": 0,
+     "flowers": 0,
+     "corn": 7.5,
+     "cornRowAngle": 0,
+     "vegSeed": 7
+    },
+    "x": 26,
+    "z": 24
+   },
+   {
+    "type": "vegetation",
+    "params": {
+     "shape": "rectangle",
+     "width": 50,
+     "depth": 4,
+     "trees": "none",
+     "shrubs": 0,
+     "flowers": 1.5,
+     "flowerColor": "wildflowers",
+     "grassTufts": 2,
+     "vegSeed": 9
+    },
+    "x": 26,
+    "z": 8.5
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0.5,
+     "patrol": "route",
+     "patrolWidth": 30,
+     "patrolDepth": 1,
+     "seed": 4
+    },
+    "x": 26,
+    "z": 22,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "horse",
+     "count": 2,
+     "range": 7,
+     "seed": 5
+    },
+    "x": 15,
+    "z": 14
+   },
+   {
+    "type": "fence",
+    "x": 26,
+    "z": 4
+   }
+  ]
+ }
+}

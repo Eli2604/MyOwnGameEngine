@@ -32,7 +32,7 @@ shared page. Back to the [index](../editor-and-tools.md).
 - **Scenes · <project>** (when a project is open, FEAT-9): its scene files, the one open marked (● ; *(start)* after
   the start scene, • after one changed and not saved): click one to open it (the scene open is kept with the project,
   its changes too, till Save: switching does not lose them). **+ Add scene…** (a name asked: an empty piece of ground,
-  a new scene file `<name>.scene.json`), **Duplicate this scene** (a copy as it is now, "<name> copy"), **Rename this
+  a new scene file `<name>.scene.json`), **⧉ Duplicate this scene** (a copy as it is now, "<name> (copy)": [Duplicate](#duplicate-one-way-everywhere-wp-duplicate)), **Rename this
   scene…** (its name and its file's), **Delete this scene** (not the last; the start moves to the first left). All are
   written on **Save**: the project file, the scene open, every scene changed or added; the files of the scenes deleted
   or renamed away removed from its folder. The project's start stays its start (saving another scene does not make it
@@ -345,12 +345,84 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 `scripts/build-rig-artifact.mjs`) through the page's `downloads` capability, which asks the viewer (publish it with
 `capabilities: { downloads: true }`); anywhere else by a download link.
 
+## Saving to the project: one way everywhere (WP-SAVEUNIFORM)
+
+Every editor block that edits a rules or data file of the project saves the same way (FEAT-273; the user's rule of
+384/387, "make uniform"; the lead's sorting of 748, 755, 762, 771, 772, 2026-12-30):
+
+- **Kept in this browser at once.** Each edit is kept as it is made (the block's own store), read back when a page opens.
+- **💾 Save to the project** writes the file in the repo through the dev server: `npm run dev`, or
+  `npm run serve -- --dev-save` (`POST /__dev/rules`, scripts/devRules.mjs; only from this machine). Without the dev
+  server it says so (run `npm run dev`) and the edits stay in this browser. A save the server refuses (a value out of
+  place) is said so too.
+- **⇩ Export** is always there: the file handed over (`ui/saveFile.js`), to put in the project by hand.
+- **No automatic downloads.** No block hands a file over unless ⇩ Export is pressed.
+
+One shared helper, not one per block: `src/ui/projectSave.js` (`SAVE_LABEL`, `EXPORT_LABEL`, their tooltips,
+`saveToProject(run, { file, detail })` → saved, kept or failed with its message; `exportFile(text, name)`), on
+`src/files/rulesToProject.js` (the posts to the dev server; `DEV_SAVE_HINT`). The blocks:
+
+| Block | File | 💾 writes |
+|---|---|---|
+| ✎ Emotions (human.html, the Rig's 😀 Face) | src/files/rules/faceEmotions.json | `emotions` |
+| The Rig's ▸ Wounds (Test physics › 💥 Hit) | src/files/rules/hitMarks.json | `types`, `size`, `paint` |
+| The Story's Factions pane | src/files/rules/factions.json | `factions`, `relations` |
+| The Rig's workbench (Tuning, Layout, weights, every table; 📁 Import/Export) and 🎬 Rig events | public/examples/rigs/`<name>`.rig.json | the whole file (`POST /__dev/rules { rig, text }`: only a file the folder's index lists) |
+| The Rig's ⇪ To the project (animations) | src/files/clips.js | the library (`POST /__dev/clips`, `npm run serve -- --dev-save`) |
+
+Saved elsewhere, as before: 📦 Objects' Save to the project (`/__dev/objects`), a person's groom, face and speech into
+his agent (💾 Save to agent: the Rig's library, not a file). 📦 Objects' *Save rig file* keeps a new rig file in this
+browser (⇩ Export beside it): a new rig file joins the project by hand (its line in public/examples/rigs/index.json).
+
+The assistant's tools save the same way with `save: true`: `defineEmotion`, `tuneHitMarks`, `setFactions`,
+`setRigTuning` (once the change is in place: `saved`, or `kept: 'this browser'` with `notSaved` saying why).
+`designBody` sets the head skin's stiffness too (`skin.stiffness`: the body's `headSkin`, 762).
+`test/saveUniform.test.js`, `test/woundTune.test.js`, `test/factions.test.js`, `test/faceEdit.test.js`.
+
+## Duplicate: one way everywhere (WP-DUPLICATE)
+
+To start a variant from something that exists (FEAT-451; the user, 2026-12-30: "to make editing a variation easier, can
+we clone a rig, object, scene or group to start off from?"), every editor duplicates the same way:
+
+- **Where.** **⧉ Duplicate “X”  Ctrl+D** in the module's ▾ picker (its File section: the Rig's agents, 👥 Groups,
+  📦 Objects), **⧉ Duplicate** at the head of its second row (`libActs`), and a card's **right-click** menu in File ›
+  Open… (yours: ⧉ Duplicate; an example's: ⧉ Duplicate, a copy of it into your library). The Scene: **⧉ Duplicate…** in
+  the 🌍 Scene ▾ picker's File section, **⧉ Duplicate this scene** under *Scenes*, an example card's right-click
+  *⧉ Duplicate as a new project*.
+- **Ctrl+D** duplicates the one open in the Rig (an agent), 👥 Groups and 📦 Objects. Where Ctrl+D meant something
+  already it still does: Edit world's selection (an object), a terrain's picked area, the Story's nodes. In Edit world
+  with nothing selected, Ctrl+D is the scene's ⧉ Duplicate….
+- **What.** A copy of everything, named "<name> (copy)", then "(copy 2)", "(copy 3)" … (a copy's copy counts on, not
+  "(copy) (copy)"): an agent's looks, kit, clips, voice, groom, bandages; a group's members, formation, home and its
+  whole behaviour (layers, orders, cues, a graph); an object's mesh and files, regions, materials and layers, pieces,
+  lines, LODs, groom, rig and the clips kept for it, and its library pieces (children), each copied with it. A fresh id
+  (re-pointed where the item names itself). Fields a library does not know yet are kept on the copy (`keepUnknown`):
+  what the library then keeps is what it saves.
+- **Built-in items.** A preset agent or group, a project-library object, an example (a card's right-click): copied into
+  your library, yours to edit; the original stays as it is.
+- **Saved and opened.** The copy is kept as every library item is (this browser's library: the agents', groups',
+  objects' store; their 💾 and ⇩ as before) and opened in its module, a toast saying so.
+- **One undo step.** **Ctrl+Z** right after (the copy still as made, still open) takes the copy out and opens the
+  original again; once the copy is edited, Ctrl+Z is the module's own undo. The Scene's duplicate is one step of the
+  scene's undo.
+- **A scene** asks how (when there is a choice): **As a new project** (the scene as it is now, a project of its own in
+  this browser, unsaved: Save asks for its folder, as Save as does; kept in the version history), **As a new scene of
+  this project**, **As a variant of it** (a scene file naming this one as its `base` and where it starts: its place and
+  view, files/sceneFile.js `variantFile`; offered when the scene is a kept file of a project or an example).
+
+One shared module, not one per editor: `src/files/duplicate.js` (`copyName`, `deepCopy`, `repoint`, `keepUnknown`,
+`duplicateRecord`, `DuplicateHistory`), its numbers and labels in `src/files/rules/duplicate.json`. The libraries'
+`duplicateAgent` (ai/agents.js), `duplicateGroup` (ai/groups.js), `duplicateObject` (objects/library.js) use it; the
+editors' side is `editor/libraryFileMenu.js` `duplicate` (agents, groups, objects; `duplicateExample`, `copyText`) and
+`editor/fileMenu.js` `duplicate` (the scene). The assistant's **`duplicate`** tool (kind, name) copies an agent, group or
+object the same way (its file, the main item renamed, taken in: one undo step). `test/duplicate.test.js`.
+
 ## Files
 
 - `src/files/sceneFile.js`, `project.js`, `sceneKeys.js` (the formats and the scenes by key: the game's too, so not in editor/: WP-EDITORSPLIT)
 - `src/editor/openDialog.js`, `fileMenu.js`, `versions.js`
 - `src/editor/libraryFileMenu.js`, `libraryFiles.js`, `libraryExamples.js`
-- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
+- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/ui/projectSave.js`, `src/files/rulesToProject.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
 - `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
 - Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/projectScenes.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,

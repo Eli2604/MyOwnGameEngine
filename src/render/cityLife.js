@@ -73,7 +73,7 @@ const MAX_P = 1500, MAX_C = 600;
 /** The clips in which one goes somewhere (the far figures swing their legs and arms). */
 const WALKS = { walk: 1, run: 1, stairsUp: 1, stairsDown: 1, boundWalk: 1, aimWalk: 1 };
 const SITS = new Set(['sitChair', 'deskSit', 'sitBench', 'sit']);
-const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1] };
+const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1], ambulance: [5.6, 2.0, 2.4] };
 
 export class CityLifeRenderer {
   constructor(parent, { maxPeople = MAX_P, maxCars = MAX_C, countAs = 'city' } = {}) {

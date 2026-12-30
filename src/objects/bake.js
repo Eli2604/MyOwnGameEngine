@@ -20,8 +20,8 @@ import { TriGrid, cornerNormals, weldNearby, boundsOf } from './meshQuery.js';
 
 const SLOT_NEUTRAL = { map: null, rough: [255, 204, 0, 255], metal: [0, 0, 0, 255], ao: [255, 255, 255, 255], emissive: [0, 0, 0, 255] };
 
-/** Bilinear RGBA of an image at uv (rows from the top: v = 1 at row 0; wrapped). */
-function sample(img, u, v, o) {
+/** Bilinear RGBA of an image at uv (rows from the top: v = 1 at row 0; wrapped). (objects/lodBake.js reads with it too) */
+export function sample(img, u, v, o) {
   const { w, h, data } = img;
   const fx = (u - Math.floor(u)) * w - 0.5, fy = (1 - (v - Math.floor(v))) * h - 0.5;
   const x0 = Math.floor(fx), y0 = Math.floor(fy);

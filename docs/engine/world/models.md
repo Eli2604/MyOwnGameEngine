@@ -134,7 +134,7 @@ so scenes, the editor and the assistant place and edit it as before.
   it built (test/primFiles.test.js). A new set of parameters (the editor's) has no file till the script makes one:
   the model then lays nothing and warns (`no file for these parameters … tools/authoring/primFiles.mjs <model> makes one`).
 
-**Read from their files**: the catacombs, the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
+**Read from their files**: the catacombs (a model file since WP-MODELFILES: [below](#model-files-the-definition-is-a-file-too)), the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
 sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
 altar, the frigate (in her berth), the catapult's frame and the castle's court: 0 voxels differ in every check (the
 castle's scenes: up to 3 % of two roofs' boards, where a shape's edge falls on a voxel's middle). The drone camp's
@@ -150,6 +150,45 @@ the island (its rng by its place in the scene), the base's blast walls and roads
 suits better than a file a parameter set; the water works went that way (FEAT-235 W2: their per-size files and
 scripts/makeWaterWorksFiles.mjs retired). What src/render drew in code is files too:
 [shapes from library files](../rendering/renderer-core.md#shapes-from-library-files).
+
+## Model files: the definition is a file too
+
+A model whose shape is a file no longer needs a `src/models/<model>.js` for the rest (FEAT-200, WP-MODELFILES): its
+**model file**, `public/library/models/<model>.json` (listed in that folder's `index.json`), holds its label, its
+`about`, its parameter list (`params`: `{ value, min, max, step, options, label }`, the editor's knobs and the
+assistant's, as `MODELS[type].params` gave them), `free`, `flags` and `bake` (as for `primModel` above), its shape
+(`shape.kind`: `generated`, a baked file a parameter set under `generated/<model>/`, read through `primModel`; or
+`entry` with its `id` and `h`, one library object such as `buildings/church`) and its **behaviour hooks as data**.
+`src/files/modelFiles.js` reads them before anything that imports it runs (top-level await, the pattern of
+files/simFiles.js); `src/models/fileModel.js` (`fileModel(name)`) makes each a model, one generic loader for all; the
+registry (models/index.js) names them by one line each. The hooks:
+
+| Hook | What it makes | Used by |
+|---|---|---|
+| `portalsTo { param }` | the file's portals lead to the zone the parameter names; none when it is empty | the catacombs' stairs (`exitTo`) |
+| `points { portals, heaters, drawing }` | an entry's layout points as portals (`to`: a parameter), heaters, and a prop drawn over its voxels (`prop`: its type, the point's `spec`) | the church: the crypt's stairs (`crypt`), its two torches, render/church.js's drawing |
+| `units { when, as, list, fields, params }` | men placed with it (`world.enemies`): each list item's place and role (`as`: `{ role, k }` under that key), the `fields` as given, `params` from the placement's; only when the parameter `when` is set | the catapult's crew of six (`catapultCrew`), worked by sim/catapult.js |
+| `with [{ model, params, at }]` | another model built beside it (its prims and heaters moved by `at`) | the catapult's brazier (its own file) |
+| `record { key, data, params }` | a record for the simulation (`built[key]`: the `data` and the placement's `params`) | the catapult's axle, pile, brazier and windlass for sim/catapult.js |
+
+The simulation reads what the hooks make (the world's portals, heaters and enemies; `world.catapults` from the
+catapult's record): no model has code of its own. A model file's parameters that **shape** it pick its baked file;
+a set no scene used has none, and the model's builder is no longer code, so the editor says so: the object's
+*Parameters* show **Its file** (models/primFile.js `fileStatus`: the file's id, the nearest voxel size's, or *needs a
+bake … node tools/authoring/primFiles.mjs <model>*, which runs the old builder from git for the scenes' sets: save
+the scene with the new setting first). The model then lays nothing and warns, as before. tools/authoring/primFiles.mjs
+reads a model file's `free`, `flags` and `bake` from the registry.
+
+**Model files**: the catacombs, the catapult and the church (WP-MODELFILES stage 1, 2026-12-30; built the same as
+their code did, to the bit: their prims, portals, heaters, crew and records compared). The other models read from
+their files still keep their parameter list in a `src/models/*.js`; they follow in later stages
+([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
+
+**Terrain features**: the cenote is no model of its own either: a terrain feature stamped into the island's ground
+as it is built (`src/world/gen/terrain/cenote.js` `cenoteStamp(feature, …)`, the island's record from its parameters
+`models/island.js cenoteFeature`), its shape's numbers in `src/files/rules/cenote.json` (sim/cenote.js reads the
+stair's width there: its layering exception is gone). When the island's land becomes a file (a later stage), the
+record is what its land data keeps.
 
 ## Layouts with parameters: a library object for any value
 

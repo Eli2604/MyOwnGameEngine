@@ -1,11 +1,11 @@
 import HAIR from '../files/rules/bodyHair.json' with { type: 'json' };
 import { SC } from './sculpt.js';
 import { TR_CHART, TR_REGIONS } from '../sim/traceMap.js';
-import { HAIR_MASK, zoneMask } from '../sim/hairMask.js';
+import { HAIR_MASK, zoneMask, hasZoneMask, zoneMaskKey, RefMask } from '../sim/hairMask.js';
 import { bhDensityAt, bhHandAt } from './bodyHairCards.js';
 
 /**
- * The body hair's chart texture (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/hair-growth-brushes.md; docs/engine/people/
+ * The body hair's chart texture (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/history/hair-growth-brushes.md; docs/engine/people/
  * body.md "Body hair where it is painted"): where the short body hair grows, how long and which way it lies, baked into one
  * small RGBA8 texture laid out as the trace map's chart (sim/traceMap.js TR_CHART: each weather region a tile, unwrapped round
  * its axis in the bind pose), so the skin's shader finds a point's texel by the chart's own lookup (render/bodySkin.js bhUV,
@@ -176,12 +176,15 @@ export function bodyZones(zones) {
 }
 /** What a figure's chart is baked from: '' when no body zone would change it (no mask, no length, no turn). */
 export function bodyZonesKey(zones) {
-  const Z = bodyZones(zones).filter(([, z]) => z?.mask || Number.isFinite(z?.len) || Number.isFinite(z?.turn));
-  return Z.length ? JSON.stringify(Z.map(([k, z]) => [k, z.mask ?? '', z.len ?? null, z.turn ?? null, z.dens ?? null, z.h ?? null])) : '';
+  // (WP-CROWDHAIR: a preset's reference by its preset, amount and changes: the same for everyone who has it, so his chart is shared)
+  const Z = bodyZones(zones).filter(([, z]) => hasZoneMask(z) || Number.isFinite(z?.len) || Number.isFinite(z?.turn));
+  return Z.length ? JSON.stringify(Z.map(([k, z]) => [k, zoneMaskKey(z), z.len ?? null, z.turn ?? null, z.dens ?? null, z.h ?? null])) : '';
 }
 /** A mask's box (its cells' centres, ± a cell), kept with it. */
 const BOXES = new WeakMap();
 function boxOf(M) {
+  // (WP-CROWDHAIR: a reference with no changes of his own: its preset's box, the shared mask not made whole)
+  if (M instanceof RefMask && !M.own) return boxOf(M.base);
   let b = BOXES.get(M);
   if (!b) {
     b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];

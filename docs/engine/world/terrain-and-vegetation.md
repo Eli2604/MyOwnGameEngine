@@ -231,6 +231,53 @@ meadow).
 
 Phase: [PLAN3 BP](../../plans/history/plan3-ba-bz.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees).
 
+## A corn field
+
+[FEAT-473](../../plans/PLAN.md#feat-473), WP-CORNFIELD. Try it: `?project=cornField` (*Corn field*: a guard walks his
+route across it, two horses wander in; `&walk=1` to go in yourself). The numbers: src/files/rules/crowns.json `corn`,
+next to the grass's.
+
+**Sown as ground cover.** Any vegetation setting (a vegetation patch, a terrain's area, the Terrain mode's Plant brush,
+whose *Forests* folder has a 🌽 *Corn field* button; the Terrain panel's *Corn field* area) has `corn` (stalks a m²; a
+field 7–9) and `cornRowAngle` (the rows' way, ° from north–south). models/vegetation.js `sowRows` puts them in rows
+`rowSpacing` (76 cm) apart, jittered, their leaves turned across the row, as the ground cover's candidates of type 3
+(`[x, z, 3, seed, yaw]`). Once the scene is built sim/groundCover.js `placeGroundCover` stands each on the ground's top
+(soil, grass or mud) and sim/crops.js `plantCrops` makes them one field, `world.crops`: typed arrays per stalk (its
+foot, height 2–2.5 m, yaw, its lean and its way, its break: `snap` height and `fall`, the passes and strain on it), a
+grid of 1 m cells and a cover grid of the standing ones. The save (sim/snapshot.js) takes it as it takes the ground's
+marks: a trail stays.
+
+**Broken along the trail.** What goes through it reaches it the way it reaches the ground: every part in the one contact
+image (sim/groundMarks.js `stampContacts` → sim/crops.js `cropContacts`, FEAT-246), so a man's boots, a horse's hooves,
+a dog's paws, a car's tyres and a tank's tracks (FEAT-258), a body falling, a slide, a cart's wheels all count. Each part
+stands for its maker's body (`classes`, by its `by`; an animal by its weight): a print for the stride behind it, a
+wheel's patch for itself, widened to the class's half-width `r` (a man 0.3 m, a horse ~0.45, a vehicle's wheel 0.6: a
+swath), `margin` m more less and less. One pass (one maker within `passGap` s) puts `push` × its share ×
+√(its pace over a walk's, past easing) on each stalk; passes add up. At `break.at` it snaps at the class's height and its
+top falls the way the maker went, parted outwards, as far as till its tip lies on the ground; short of it, it is bent and
+keeps a share of the lean. Broken it stays broken; each later pass lays it flatter and lower, and the edges of a path
+used again give way too. Creeping through (slower than `ease`) breaks nothing. A broken stalk snaps audibly (twigSnap:
+the world's noises, so a guard hears it, and the listener's `w.plantEvents`).
+
+**A walker in it** (sim/undergrowth.js `brushThrough`, the player's and every agent's): the standing stalks within
+`slow.r` slow him (× 1 − `perStalk` each, at least `min`; on a broken trail few are left standing), count for the
+rustle (`sound.leaves` leaves each: audio/physics.js leafRustle) and push his bend (`w.bends`) aside, which the near
+stalks part round. **Hidden**: ai/perception.js multiplies what a guard sees by sim/crops.js `cropSight`, e^−τ along the
+line of sight below the standing stalks' tops (`hide`: per stalk a m², in 0.5 m cells): a few metres in a man is lost to
+sight, more of him shows down his own trail, nothing hides him from above the tops.
+
+**Drawn** (render/cornField.js inside render/groundCover.js, by the grass tufts' rungs, render/coverLod.js; the tier's
+`corn.tiers`): near, every stalk in full (a stem, twelve leaves alternating, arching and drooping with a raised midrib
+and wavy edges, the lowest two dry; one or two ears in husks with silk; the tassel; three shapes, ~450–500 triangles),
+swaying and parting round the walkers, casting the sun's shadow on the better tiers; further, a share of them as card
+stalks (32 triangles), swaying; past that, the field as canopy cards a `farCell` (1.5 m) cell, as tall as its standing
+stalks and lower where they are broken. A broken stalk is its stub (its torn top pale) and its top lying from the
+break, paler. The sway is a shear of each stalk about its foot by the trees' wind (render/trees.js windU), its gusts
+rolling across the field, worked out each frame for the near and middle rungs: all in the instances' matrices, so
+WebGL and WebGPU draw it alike, with the material library's foliage.
+
+Tests: test/cornField.test.js. Limits: [known limitations](../known-limitations.md#corn-field-feat-473).
+
 ## Trees close up
 
 Try it: `?project=oldWood` (*The old wood*; `&walk=1` starts you at the ancient oak). A tree has one level-of-detail

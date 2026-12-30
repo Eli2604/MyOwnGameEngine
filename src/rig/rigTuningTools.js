@@ -5,12 +5,14 @@
  * (rig/rigTuning.js retune: the drivers' tables set again).
  *
  *   rigTuningMethods.getRigTuning({ rig, group, query })   the item's tuning rows (as edited, else its file's)
- *   rigTuningPlans.setRigTuning({ rig, key, value | values, reset }, T)   one or more values set (within their ranges)
+ *   rigTuningPlans.setRigTuning({ rig, key, value | values, reset, save }, T)   one or more values set (within their ranges);
+ *                                         save: true (WP-SAVEUNIFORM) its rig file written into the project as the Rig's 💾
+ *                                         Save to the project does (kept in this browser, the dev server; none: said so)
  *
  * A rig is named by its workbench item id ('frigate'), by 'file#rig', or by its file ('frigate': its first rig);
  * none: the workbench's item.
  */
-import { rigFileOfItem, rigRef, ITEM_RIG_FILES } from './rigFiles.js';
+import { rigFileOfItem, rigRef, ITEM_RIG_FILES, rigFile, withRigEdits, keepRigFile, rigFileText } from './rigFiles.js';
 import { tuningTable, tuningRows, setTuningValue, retune } from './rigTuning.js';
 import { loadRigEvents } from './rigEvents.js';
 
@@ -66,11 +68,21 @@ export const rigTuningPlans = {
       T.lib[t.key] = { ...cur, tuning: table };
     }
     const said = a.reset ? 'its file’s values again' : pairs.map(([k]) => `${k} = ${JSON.stringify(table[k].value)}${table[k].unit ? ` ${table[k].unit}` : ''}`).join(', ');
+    const result = { rig: t.key, values: Object.fromEntries((a.reset ? Object.keys(table) : pairs.map(([k]) => k)).map((k) => [k, table[k].value])) };
+    const storage = this?.o?.storage;
     return {
-      summary: `Rig “${t.key}” tuning: ${said} (live; 💾 Save the rig file keeps it).`,
-      result: { rig: t.key, values: Object.fromEntries((a.reset ? Object.keys(table) : pairs.map(([k]) => k)).map((k) => [k, table[k].value])) },
-      // (live at once: the workbench's copy of the store and the drivers' tables)
-      afterApply: () => {
+      summary: `Rig “${t.key}” tuning: ${said} (live; ${a.save ? 'its rig file to the project: saved, or notSaved and kept in this browser' : 'save: true, or the Rig’s 💾 Save to the project, writes its rig file'}).`,
+      result,
+      // (live at once: the workbench's copy of the store and the drivers' tables; WP-SAVEUNIFORM save: its rig file kept in
+      // this browser and written into public/examples/rigs/ through the dev server, as the Rig's 💾 does)
+      afterApply: async () => {
+        if (a.save && T.live !== false) {
+          const { saveRigFileToProject } = await import('../files/rulesToProject.js');
+          const tun = T.lib[t.key]?.tuning;
+          const file = tun ? withRigEdits(rigFile(t.file), { [t.id]: { tuning: tun } }) : rigFile(t.file);
+          keepRigFile(t.file, file, storage ?? undefined);
+          Object.assign(result, await saveRigFileToProject(t.file, rigFileText(file)).then((r) => ({ saved: r.written }), (e) => ({ kept: 'this browser', notSaved: String(e?.message ?? e) })));
+        }
         const W = globalThis.__rigWorkbenchPanel;
         if (W?.rigs) {
           W.rigs[t.key] = T.lib[t.key];

@@ -41,6 +41,8 @@ const G = [
   ['Water', /^(swim|treadWater|drown|finKick|duckDive|surfacing)/],
   ['Vehicles', /^(car|boat|sitAim|sitShoot|bike)/],
   ['Casualties', /^(hit$|die$|woundedDown|dragCasualty|dragged|firstAid|carried|liftCasualty|lifted|putDownCasualty|setDown)/],
+  // (FEAT-467: the stretcher's carry and the hurt on it, the fire hose)
+  ['Rescue', /^(stretcher|liftedOnto|onStretcher|coupleHose|hose(Advance|Nozzle|Backup))/],
 ];
 /** The groups' names (a custom clip's group is one of these, or a new one). */
 export const GROUP_NAMES = [...G.map(([g]) => g), 'Other'];

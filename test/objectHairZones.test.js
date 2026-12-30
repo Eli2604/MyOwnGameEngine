@@ -1,4 +1,4 @@
-// FEAT-422 (WP-HAIRZONE6, stage 6 of docs/plans/hair-growth-brushes.md): hair grown on any library object where it is
+// FEAT-422 (WP-HAIRZONE6, stage 6 of docs/plans/history/hair-growth-brushes.md): hair grown on any library object where it is
 // painted: the groom's zones in the object's own frame (sim/hairMask.js), objects/hairGroom.js growing shells and cards
 // on any triangle the paint reaches, the 📦 Objects › Hair's 🌱 block, saved with the object.
 import { test } from 'node:test';

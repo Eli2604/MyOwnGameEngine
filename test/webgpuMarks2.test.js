@@ -294,7 +294,7 @@ const SKINS = [[0.6, 0.31, 0.2], [0.36, 0.2, 0.12], [0.08, 0.04, 0.025]];
 
 test('one slot\'s mark: render/tslBody.js scarMark as the GLSL\'s loop body: a scar, a wound fresh .. closing, a bruise fresh .. yellowed', () => {
   const cases = [];
-  for (const w of [0.002, 0.005]) for (const l of [0, 0.02, 0.4, 1]) cases.push({ Aw: w, Bw: l, what: l > 0 ? `a wound, freshness ${l}` : 'a scar' });
+  for (const w of [0.002, 0.005]) for (const l of [-0.1, -0.02, 0, 0.02, 0.4, 1]) cases.push({ Aw: w, Bw: l, what: l > 0 ? `a wound, freshness ${l}` : l < 0 ? `an old body scar (FEAT-462), ${l}` : 'a scar' });
   for (const r of [0.02, 0.04]) for (const ag of [0, 0.3, 0.6, 1]) cases.push({ Aw: -r, Bw: ag, what: `a bruise, age ${ag}` });
   for (const sc of SKINS)
     for (const c of cases)
@@ -319,6 +319,12 @@ test('one slot\'s mark: render/tslBody.js scarMark as the GLSL\'s loop body: a s
   assert.ok(evalNode(fresh.h) < 0 && evalNode(closed.h) > 0, 'sunken fresh, raised closed');
   assert.ok(evalNode(fresh.rough) < evalNode(closed.rough), 'wetter, glossier fresh');
   assert.ok(cc[0] > sc[0] && cc[1] < sc[1], `the closed scar pale pinkish: ${cc}`);
+  // (FEAT-462 WP-BODYSCARS: an old body scar, its freshness below 0: sunken, paler than the closed line, as rough as the face's old)
+  const old = scarMark(vec3(...sc), float(0.5), float(0.004), float(-0.1), float(0), float(1), float(0.5));
+  const oc = evalNode(old.color);
+  assert.ok(evalNode(old.h) < 0, 'sunken old');
+  assert.ok(oc[0] > cc[0] && oc[1] > cc[1], `paler than the closed line: ${oc}`);
+  assert.ok(Math.abs(evalNode(old.rough) - 0.337) < 1e-6, 'its roughness');
   // off the line (past its width) the skin as it was
   const off = scarMark(vec3(...sc), float(0.5), float(0.004), float(1), float(0.0045), float(1), float(0.5));
   evalNode(off.color).forEach((x, j) => assert.ok(Math.abs(x - sc[j]) < 1e-9, 'past its width: the skin'));

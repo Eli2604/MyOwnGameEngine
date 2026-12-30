@@ -23,7 +23,7 @@ test('human.html: the lab under its new name, its Head select in the top bar and
   assert.match(html, /<title>Human lab<\/title>/);
   assert.match(html, /import \{ humanHeadOf, humanHead, headLooks, HUMAN_HEAD_MENU \} from '\.\/src\/ui\/humanHeads\.js'/);
   assert.match(html, /headSel\.dataset\.id = 'humanHead'/);
-  assert.match(html, /bar\.prepend\(headSel\)/);
+  assert.match(html, /bar\.prepend\(labelled\('head', \[headSel, headOut\]\)\)/); // (WP-HUMANLABUX: labelled "Head:")
   assert.match(html, /lab\.humanHead = async/);
   assert.match(html, /&head=generic\|male\|female\|dog/);
   // (the cloth's own human/dog select no longer shown: the Head select chooses)
@@ -45,7 +45,10 @@ test('the choices: generic (the default), male, female, dog in the menu; the old
   assert.equal(of('').id, 'generic');
   assert.equal(HUMAN_HEADS.default, 'generic');
   assert.equal(of('head=ict').id, 'generic', 'the ICT head: the one size fits all one');
-  assert.equal(of('head=sculpted').model, 'sculpted');
+  // (WP-NOSCULPTHEAD: the old sculpted head removed; an old link's &head=sculpted gets the default, the ICT head)
+  assert.equal(of('head=sculpted').id, 'generic');
+  assert.equal(of('head=sculpted').model, 'ict');
+  assert.ok(Object.values(HUMAN_HEADS.heads).every((H) => H.model === 'ict'), 'every choice the ICT head');
   assert.equal(of('clothHead=dog').id, 'dog');
   assert.equal(of('head=Female').id, 'female');
   assert.equal(of('head=nonsense').id, 'generic');
