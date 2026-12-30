@@ -116,7 +116,8 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   with people, or a city whose people will come near), one figure is made off the scene and compiled for the screen and
   for the composer's render target (render/view.js `compileAhead`: `renderer.compile` lists its materials' programs,
   then they are polled every 10 ms until each is ready, `isReady`, where the browser has `KHR_parallel_shader_compile`;
-  not `compileAsync`, which in some browsers never settled), then disposed of; the people are drawn as the instanced
+  not `compileAsync`, which in some browsers never settled), then disposed of once its programs are in (WP-SHADERCOST,
+  `holdWarm`: disposed at once, three let the programs go and the driver's compile was thrown away); the people are drawn as the instanced
   human until it is done. The wait is capped (4 s in `warmUp`): past it the figures compile when first drawn. The
   clothes' program is compiled with them.
 - **Programs compiled in the background** (render/asyncCompile.js, on by default; `?asyncCompile=0` for three's own
@@ -133,6 +134,63 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   not linked yet; off, three's uniforms read waits the same, so the background compile is what keeps the page going.
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
+
+## The figure's programs: what they cost to compile (WP-SHADERCOST)
+
+The lead's probe (2026-12-30, headless Edge, a Radeon 780M, WebGL2 through ANGLE/D3D11, an empty shader cache):
+`/?scenario=pasture` froze ~90 s on its first load, 89 s in three's `WebGLProgram` first use (the link-status query, which
+waits for the driver). The culprit the figures' MeshPhysicalMaterial program (operator/shader.js `operatorShader`): 188 k
+characters of fragment and 50 k of vertex in that scene. Other large programs (the world's surface, 153 k; `pbr:bark`, 142 k)
+compile in seconds: the size of the text is not what D3D's compiler (FXC) is slow on, the size of what it compiles is.
+
+**Why it was slow** (test/helpers/programStats.mjs counts it; test/shaderCost.test.js, a sun shadowed and the sky):
+
+- **His whole program twice.** His kit (the rifle, its magazine, the carbine on his back, the helmet, the pack) hangs on his
+  bones as plain meshes drawn with his own material: three made his program a second time, unskinned, the skin, face, eyes,
+  garments and the skin's light in it for parts that have none of them. Two full compiles for one figure.
+- **Everything inlined.** FXC writes every function out at each call: his surface's value noise `vn` (an 8-corner hash loop)
+  120 times, `fbm` 21, `vQ` 36, `vA` 26; the skin `skinSurf` (23 k inlined), the garments (12.6 k), the skin's detail (9.6 k),
+  the weather `wxSurf` (9.5 k), the cloth (5.8 k), the eye (4.7 k). His fragment's active text is 91 k characters, 126 k with
+  every call written out, 163 loops and 345 ifs counted per copy, 744 calls.
+- **One branch for every part, all compiled.** surf() picks the part by a flat varying id: the driver cannot know which ids a
+  mesh has, so every branch (17 parts, the camouflage's five patches of four-octave noise among them) is in every program.
+- **Constant-bound loops copied out.** A loop with a constant bound is unrolled: his scars, wounds and bruises (four, with a
+  noise in each) were four copies; loops bounded by a uniform (`uOpN`, 4, which the compiler cannot count) stay one.
+- (Already gone, WP-FIGCOMPILE: gradient operations under a loop or an if, indexed local arrays in the noise, the third GGX
+  lobe; see [the Rig](../editor/rig.md#the-figures-program-compiled-in-less-time).)
+
+**What changed** (the same look):
+
+- **The kit its own program** (operator/shader.js `makeOperatorKitMaterial`, operator/rig.js `kitMat`): his material's kind, his
+  uniforms (one hit flash, his mud, weather, clay view and stand-in), its own key (`operator-kit-v1`). Its parts are only the
+  kit's ids (`KIT_IDS`: 3 helmet, 5 black polymer, 6 metal, 7 lens, 10 and 13 tan polymer and rail, 12 webbing, 14 flag, 15
+  coyote pack; sculpt.js `gStock`, `gReceiver`, `gFront`, `gMag`, `gHelmet`, `gPack` and the helmet's and pack's library files,
+  operator/wornGear.js `OP_IDS`, held by the test; a region given another id in the Objects editor draws plain grey), so its fragment
+  (`kitFragment`, cut from his by named anchors: a missing one throws) has only those ids' branches (the lens without the
+  sunglasses' eye), none of the garments, face, eyes or skin detail, no cover cut (a kit's `vSk` is 0), no tattoos (skin
+  only), three's own light in place of the skin's (`sSSS` is 0 off the skin, so the same numbers), no SSS mask, no red's
+  normal; in its weather the skin's paths folded to constants. Its vertex stage (`operatorKitVertex`) writes the id, uv,
+  occlusion and bind point (the body's garment thickness, face rig, jiggle and press all key on attributes the kit has not).
+  Its fragment inlines to **38 k (30 % of his body's)**, 41 loops and 70 ifs (163 and 345); its vertex stage to under 1 k
+  (48 k). The Rig's rigid parts (operator/rigidSkin.js) draw with it too, skinned: the Rig's figure has two physical
+  programs, his body's and his kit's (src/files/rules/shaderCompile.json `rig.maxFigurePhysical` 2).
+- **His scars' loop bounded by `uOpN`** (operator/skinShader.js): one loop, not four copies.
+- **The warm-up's programs kept** (render/enemies.js `holdWarm`): the figure made off the scene to compile his programs
+  ahead is disposed once they are in (or after `warmUp.holdMs`, 3 min), not straight after his stand-in's: three let his
+  programs go with it, the driver's compile thrown away, and the scene's figures compiled them again from the start.
+- **The stall**: with KHR_parallel_shader_compile the background compile (render/asyncCompile.js, above) already draws the
+  figures as their stand-in while his program compiles and the loading screen says how many programs are still compiling
+  (main.js `settleScene`, `load.shaders`). Without the extension no WebGL page can keep going: three's first query of a
+  program waits for it. `?shaderStats=1` says which case a browser is in.
+
+**Expected**: the pasture's two full figure programs become one full and one about a third of it; on the lead's machine
+from ~90 s of figure compile to roughly the body's alone (~45 s, behind the stand-ins where the extension is there) plus a
+few seconds for the kit. To be measured by the lead: the pasture's first load and `?shaderStats=1`'s times.
+
+**`?shaderStats=1`** (render/shaderStats.js): logs whether the driver compiles in the background, then each program as it
+comes in: its name (its material's: `operator` his body's, `operator:kit` his kit's; else its patches' key), its vertex
+and fragment sizes as handed to the driver, the time from its link to the driver's "done" (polled every 250 ms), and how
+long the page waited on its first query. `fire.shaderStats()` prints the table, slowest first.
 
 ## The WebGPU path
 
