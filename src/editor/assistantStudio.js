@@ -838,7 +838,7 @@ export const studioPlans = {
     if (bad.length) throw new Error(`No garment ${bad.join(', ')} (the templates: ${P.CLOTH_TEMPLATE_KEYS.join(', ')}).`);
     const badMat = a.garments.filter((g) => g.material && !P.CLOTH_MATERIALS[g.material]).map((g) => g.material);
     if (badMat.length) throw new Error(`No cloth ${badMat.join(', ')} (${P.CLOTH_MATERIAL_KEYS.join(', ')}).`);
-    const made = a.garments.map((g) => P.templateGarment(g.template, { ...(g.material ? { mat: g.material, thick: P.CLOTH_MATERIALS[g.material].thick } : {}), ...(g.colour ? { col: g.colour } : {}), ...(g.colour2 ? { col2: g.colour2 } : {}), ...(g.print ? { print: g.print } : {}), ...(g.ease !== undefined ? { ease: g.ease } : {}), ...(g.layer !== undefined ? { layer: g.layer } : {}), ...(g.name ? { n: g.name } : {}) }));
+    const made = a.garments.map((g) => P.templateGarment(g.template, { ...(g.material ? { mat: g.material, thick: P.CLOTH_MATERIALS[g.material].thick } : {}), ...(g.colour ? { col: g.colour } : {}), ...(g.colour2 ? { col2: g.colour2 } : {}), ...(g.print ? { print: g.print } : {}), ...(g.ease !== undefined ? { ease: g.ease } : {}), ...(g.layer !== undefined ? { layer: g.layer } : {}), ...(g.name ? { n: g.name } : {}), ...(g.fasten && g.fasten !== 'none' ? { fasten: g.fasten } : {}), ...(g.open !== undefined ? { open: g.open } : {}), ...(g.pockets ? { pockets: g.pockets } : {}) }));
     const had = a.keep ? P.normalizeCloth(A.looks?.cloth)?.g ?? [] : [];
     const cloth = P.normalizeCloth({ v: 1, g: [...had, ...made] });
     const looks = { ...(A.looks ?? {}) };

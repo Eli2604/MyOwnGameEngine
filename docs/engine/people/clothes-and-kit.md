@@ -527,9 +527,9 @@ reaches the eye by the sun's way (read from the scene's directional light as eac
 view's; fixed in the pattern's metres, faded under ~2 px, dull on some flecks (operator/clothFigure.js `clothMaterial`,
 garments.json `glitter`: `gain`, `fleck` m (4 mm: a sequin's size), `tilt`, `sharp`). Close up (0.55 m) on the Rig's Cloth tab the flecks read as sequins and another set of them glints as the camera turns (docs/showcase/gl3-a-crop.jpg). The coat in faux fur, close up, has the pile's clumps and its rim (docs/showcase/fur1-a-crop.jpg).
 Faux fur has a real pile: clumps of hair that lean each their own way, a rim of fuzz where the cloth turns away, and it darkens and mats where it is wet. The pile is a strand pattern in the pattern's metres, fading under ~2 px (operator/clothFigure.js clothMaterial, garments.json fur: hair, clump, rim, wet, dark, tip). It can also be worn as trim, not only as a whole garment: the `hoodTrim` and `cuffTrim` templates (sim/clothPattern.js) are faux-fur bands for a hood's face opening and a cuff.
-- *Hood, pockets, buttons, zip*: the hood is a template (`hood`, two halves sewn over the crown); the cargo trousers'
-  side pockets are two pinned panels, not pockets; there is no zip and no button. FEAT-409 adds them as parts of a
-  pattern, opened or shut by the look.
+- *Hood, pockets, buttons, zip*: the hood is a template (`hood`, two halves sewn over the crown). FEAT-409 (WP-FASTEN)
+  adds a zip, buttons, snaps, a hood's drawstring and pockets as parts of the pattern, opened or shut by the look's own
+  fields: see [fastenings and pockets](#fastenings-and-pockets). A buckle is FEAT-411's (the belt).
 - *The library*: a sofa exists (furniture/sofa and furniture/couch: baked foam cushions, no soft bodies), a towel only as
   the bathroom's box on a rail and the clothesline's cloth; no folded towel, no hanger, no towel over a hanger
   (FEAT-410).
@@ -577,6 +577,84 @@ equivalent distance. There is no Graphics switch.
   glitter (sequin, glitter, lamé), faux fur (fur, shearling, plush), mohair and angora from a piece's name.
 
 Limits: [known limitations](../known-limitations.md).
+
+### Fastenings and pockets
+
+FEAT-409, WP-FASTEN (round 371). The numbers are in src/files/rules/fastenings.json. The pattern's side is
+sim/clothFasten.js (pure, no three.js); the pieces drawn on the drape are operator/clothFasten.js, called each frame from
+operator/clothFigure.js `ClothRig.update`.
+
+**In the look.** A garment has three fields of its own, saved with it as every other field (sim/clothPattern.js
+`encodeCloth`; an outfit's `wear` entry, the assistant's `dressAgent` and the Rig take them):
+
+- `fasten`: one of its template's `fastens.kinds`. The shirt: buttons, snaps. The jacket: zip, buttons, snaps. The
+  coat: buttons, zip. The combat smock: zip, snaps, buttons. The waistcoat: buttons, snaps. The trousers and cargo
+  trousers: a zip or buttons at the fly. The breeches: buttons at the fly. The hood: a drawstring.
+- `open`: 0 shut to 1 open, from the top down. Buttons and snaps go by whole buttons (the template's `count`); a zip
+  by `split.openStep`.
+- `pockets`: patch, welt, flap or none, on the template's pocket spots. The shirt has a chest pocket; the jacket and the
+  coat hip pockets; the smock chest and hip pockets; the waistcoat two small ones; the trousers back pockets; the cargo
+  trousers thigh and back pockets.
+
+A garment without them is cut as it always was, so no saved look and no outfit changes unless it asks.
+
+**The pattern.** With a fastening on the front (`line: 'front'`), the front panel is cut in two at its middle
+(`splitAtCentre`). The curves crossing the middle (the neckline, the hem) are cut exactly (de Casteljau) and their
+bulges read back. The halves are `frontL` (his left, u > 0) and `frontR`, each marked `half`. sim/clothDrape.js
+`placePanel` places a row of a half by twice its reach from the middle, so a half lies where the whole did. The two
+are joined up the middle by the closure: `fz` where it is shut (sewn to the other half's `fz`) and `fo` where it is
+open (not sewn, an opening for `sewn()`). The open part runs from the top down to `open` × its length (buttons: to
+between the last undone button and the next).
+
+Where it is open, the halves are cut back from the middle: `split.part.top` at the top, eased in over `part.reach` of
+opening, and `part.hem` at the hem once it is open all the way. The drape lets the two sides part and the cloth either
+side follows them. The collar's front is cut in two with it and parted where the top is open.
+
+The trousers' fly (`line: 'fly'`) is the top `fly.len` of the centre front seam, cut out of `cf`
+(`splitEdgeByV`). It is shut (`fz`, sewn) or open (`fo`) from the waist down; the crotch's curve stays `cf`.
+
+**Pockets.** A patch pocket is a panel on its spot, placed on its host panel as the host is placed. It is sewn
+(pinned) on three sides, its top is the opening, and its `lift` stands it `pocket.lift` m out over the cloth under it:
+sim/clothDrape.js `drapeGarment` offsets each vertex by its panel's lift as well as the garment's own. A flap is a
+panel sewn along its top over the opening, lifted further, with a button at its bottom. A welt has no panel: its two lips
+and the dark slit are drawn on the host. Each pocket is at least `pocket.reach` deep, so a hand goes in:
+`pocketReach` gives its opening on the pattern, and `pocketPlaces(it)` gives it on the drape (bind pose, its normal
+and its way across). The cargo trousers keep their two pinned side panels unless the garment asks for pockets; then
+those panels make way for the pockets asked for (`none` takes them off).
+
+**The pieces.** `fastenItems(g, T)` lists what is drawn, in the pattern's metres:
+- a zip's teeth (both sides' interleaved down the shut part, each side its own up the open part), its tapes and slider
+  (where the shut part ends; at the top when it is all shut, at the bottom of the right side when it is all open);
+- buttons on the seam where shut; where open, on the right half in from its edge, with their buttonholes on the left;
+- snaps and, where open, their sockets;
+- a hood's two cord ends with their aglets;
+- a welt's lips;
+- a flap's button.
+
+operator/clothFasten.js `fastenHardware` stands each piece on the drape where its pattern says. `locate` finds the
+drape triangle holding its (panel, u, v); a piece more than 12 mm off the cloth is not drawn, such as a tucked shirt's
+buttons under his waistband. Each piece is turned with the cloth there (its normal; its way along from the triangle's map
+of uv to place) and skinned as the cloth under it (its triangle's bones by the weights, the four most). The metal pieces
+(teeth, slider, snaps) and the rest (tape, buttons, holes, lips, cords) are two groups of one mesh, coloured by vertex,
+in the material library's `steel` and `plastic` (render/materials.js `mat`). There is no shader change on either path.
+
+**By distance.** There is no Graphics switch (`rungs`; the tier scales the distances):
+- within `close` (1.6 m on medium): every tooth, the buttons round with their thread holes, the buttonholes, the
+  slider's pull;
+- within `mid` (5 m): the zip's tapes and slider, the buttons as plain eight-sided discs, the welts and the cords;
+- further off, and on his far meshes: none. The cloth's own seam line (`aSeam`) still draws the closure.
+
+Over the baked drape the pieces are a skinned mesh, made once a rung and a drape. While the garment is simulated close up
+(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast no shadow.
+
+**Where.** The Rig's 👕 Cloth tab has Fastening, Open (or Undone) and Pockets for a garment whose template has them
+(rig/clothPanel.js `api.fasten`; sim/clothPattern.js `refasten` cuts the template's pattern again, and keeps a pattern
+edited by hand as it is). The assistant's `dressAgent` takes `fasten`, `open` and `pockets` per garment. In the
+outfits' files: the pirate's shirt is open at the neck (three of seven buttons undone); the police shirt is buttoned
+with a patch pocket; the rioter's jacket zip is half open, his hood has its drawstring and his trousers a zip fly and back
+welts; the riot police jacket is zipped shut.
+
+Tests: test/clothFasten.test.js. Limits: [known limitations](../known-limitations.md).
 
 ### The user's cloth findings (FEAT-353)
 

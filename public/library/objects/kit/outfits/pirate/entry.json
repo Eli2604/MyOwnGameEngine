@@ -89,7 +89,9 @@
     "col": "$cloth",
     "ease": 0.12,
     "if": "!stripe",
-    "tuck": true
+    "tuck": true,
+    "fasten": "buttons",
+    "open": 0.43
    },
    {
     "slot": "body",
@@ -100,7 +102,9 @@
     "print": "stripes",
     "ease": 0.12,
     "if": "stripe",
-    "tuck": true
+    "tuck": true,
+    "fasten": "buttons",
+    "open": 0.43
    },
    {
     "slot": "legs",

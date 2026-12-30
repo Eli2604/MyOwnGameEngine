@@ -67,7 +67,8 @@
     "t": "jacket",
     "object": "kit/garments/tunic",
     "col": "$cloth",
-    "thick": 4
+    "thick": 4,
+    "fasten": "zip"
    },
    {
     "slot": "feet",
