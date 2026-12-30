@@ -495,18 +495,23 @@ export function faceSurface(U, b) {
       const kO = smoothstep(SKIN_LOOK.old.ramp[0], SKIN_LOOK.old.ramp[1], kA);
       const wc = smoothstep(W.eyeClear * 0.8, W.eyeClear, length(vec3(ax, h.y, h.z).sub(vec3(...WRINKLE_EYE))));
       // (WP-AGESKIN3, operator/faceWrinkles.js WRINKLE_FN, crease: each line a fold with a low ridge each side; at the close and
-      // near rungs (uSkM.z not 1) the lines bent by one noise (wv) and each broken and deepened by its own along it; the far rung's
+      // near rungs (uSkM.z not 1) the lines bent by a warp of sines (wv) and each broken and deepened by its own along it; the far rung's
       // regular and without the noise)
       const near = abs(SKM.z.sub(1)).greaterThan(0.5);
       const wv = float(0).toVar('tsl_wv');
-      If(near, () => wv.assign(vn(h.mul(WV.f)).sub(0.5).mul(WV.bend)));
+      If(near, () => {
+        wv.assign(sin(h.x.mul(WV.warp[0]).add(sin(h.y.mul(WV.warp[2]).add(h.x.mul(WV.warp[3]))).mul(WV.warp[1]))).mul(WV.bend / 2));
+      });
       const fold = (q, s0) => {
         const c = max(cos(q.mul(6.2832)).mul(0.5).add(0.5), 0.0);
         return pow(c, s0).mul(1 + WK.ridge).sub(pow(c, s0.mul(WK.wide)).mul(WK.ridge));
       };
       const lenOf = (q, x) => {
         const l = float(1).toVar();
-        If(near, () => l.assign(smoothstep(WV.len[0], WV.len[1], vn(vec3(x, floor(q.add(0.5)), 1)))));
+        If(near, () => {
+          const n = h31(vec3(floor(q.add(0.5))));
+          l.assign(smoothstep(WV.len[0], WV.len[1], sin(x.mul(n.add(1)).add(n.mul(6.2832))).mul(0.5).add(0.5)));
+        });
         return l;
       };
       const qF = h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).add(wv).toVar('tsl_qF');
@@ -514,9 +519,9 @@ export function faceSurface(U, b) {
         .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp))).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
       // (the crow's feet: rays fanning out from the eye's outer corner, shallower where they reach in under the eye)
       const wq = vec2(ax.sub(WFA.c[0]), h.y.sub(WFA.c[1]));
-      const qC = atan(wq.y, wq.x).mul(WFA.rays).add(wv).toVar('tsl_qC');
+      const qC = atan(wq.y, wq.x).mul(WFA.rays).add(WFA.phase).add(wv).toVar('tsl_qC');
       const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax.add(kO.mul(WO.crowX ?? 0))).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, kO.mul(WO.crowH ?? 0).add(WC.halfH), abs(h.y.sub(WRINKLE_EYE[1]).add(kO.mul(WO.crowDown ?? 0))))))
-        .mul(fold(qC, float(WFA.sharp))).mul(lenOf(qC, length(wq).mul(WFA.lenF))).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(aF(300)).mul(wc);
+        .mul(fold(qC, float(WFA.sharp))).mul(lenOf(qC, length(wq).mul(WFA.lenF))).mul(smoothstep(WFA.r0[0], WFA.r0[1], length(wq))).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(aF(300)).mul(wc);
       const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
       const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
         .mul(smoothstep(WR.y0, WR.y0 + 0.006, h.y)).mul(one.sub(smoothstep(WR.y1 - 0.006, WR.y1, h.y))).mul(smoothstep(0.08, 0.09, h.z))

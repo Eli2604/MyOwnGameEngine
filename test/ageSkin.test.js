@@ -248,10 +248,11 @@ test('WP-AGESKIN3: a wrinkle is a crease: its relief in the red\'s normal, a fol
   assert.ok(ridge < -0.03 && ridge > -0.3, `a ridge each side: ${ridge}`);
   assert.ok(Math.abs(crease(0.5, 10, 0)) < 1e-6);
   // (the shader the same)
+  assert.equal((WRINKLE_GLSL.match(/wkC\(/g) ?? []).length, 1, 'one crease a pixel: wkC and its noise inlined once (shaderCompile.json maxInlined)');
   assert.ok(WRINKLE_FN.startsWith('float wkC(float q,float s,float x)') && WRINKLE_FN.includes('uSkM.z!=1.?'), 'the noise at the close and near rungs only');
   assert.match(WRINKLE_GLSL, /shM-=[\d.]+\*wd;/);
   assert.match(WRINKLE_GLSL, /sOil\*=1\.-[\d.]+\*wl;/);
-  assert.match(WRINKLE_GLSL, /wkC\(atan\(wq\.y,wq\.x\)\*/, 'the crow\'s feet fan from the eye\'s corner');
+  assert.match(WRINKLE_GLSL, /atan\(wq\.y,wq\.x\)\*/, 'the crow\'s feet fan from the eye\'s corner');
   assert.ok(WRINKLE_GLSL.includes('bDn=max(-uFB.x,0.);'), 'skinA6.js\'s anchor kept');
   const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
   const i = GARMENT_FRAG_FN.indexOf(WRINKLE_FN);

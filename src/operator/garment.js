@@ -516,17 +516,17 @@ export const GARMENT_FRAG = `
   if(vUV.y>7.5){bool lu=vUV.y<9.5;float t=vUV.y-(lu?8.:10.),u=vUV.x,ly=u>2.?1.:0.;u-=4.*ly;
    float K=(lu?46.:18.)*(1.+.6*uFX[13].z),su=(u+(.05*u+.02)*t*t)*K+ly*.5;float i=floor(su),hh=fract(sin(i*12.9898+ly*78.233)*43758.5453);
    float ln=.55+.45*hh,fs=fract(su)-.5+(hh-.5)*.3*t,w=.36*${MK_CARD_WIDEN}*(1.-.85*min(t/ln,1.));vec2 sg=vec2(1.+.05*t*t,2.*t*(.05*u+.02))*K;float aa=(abs(dot(sg,gUx))+abs(dot(sg,gUy)))*.75+1e-4;
-   float cov=(1.-smoothstep(w-aa,w+aa,abs(fs)))*(1.-smoothstep(ln-.05,ln,t));
+   float cov=(1.-smS(w-aa,w+aa,abs(fs)))*(1.-smS(ln-.05,ln,t));
    if(cov<max(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),.04))discard;}
   vec3 lc=(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)))*.45;${MK_LASH_CARD}sc=lc*(.8+.4*fract(vUV.x*37.));sr=.55;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);} // (a lash: faceRig.js)
- else if(id==20){float lv=vUV.y>1.5?vUV.y-2.:vUV.y;float up=vUV.y>1.5?0.:1.;float la=1.-smoothstep(.02,.07+.05*up,lv);
-  sc=mix(sc,lin(vec3(.06,.04,.035)),la*(.3+.4*up));sc*=mix(.9,1.,smoothstep(0.,.6,lv));sr=mix(sr,.4,la);}
- else if(id==1&&vUV.x>1.001){float rd=smoothstep(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
+ else if(id==20){float lv=vUV.y>1.5?vUV.y-2.:vUV.y;float up=vUV.y>1.5?0.:1.;float la=1.-smS(.02,.07+.05*up,lv);
+  sc=mix(sc,lin(vec3(.06,.04,.035)),la*(.3+.4*up));sc*=mix(.9,1.,smS(0.,.6,lv));sr=mix(sr,.4,la);}
+ else if(id==1&&vUV.x>1.001){float rd=smS(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
  else if(id==23){eyeSurf();vec3 hl=headL(p);
   // (PLAN3 ET) red eyes: the white reddened, more towards its edge; tears: a wetter, brighter film; a blind eye: clouded
   // milky over the iris and pupil (1), or scarred, dull and grey all over (2)
   float er=length(vUV);if(uFL.w>0.)sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er));
-  float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.62,.58,.57))*(.9+.15*vn(vec3(vUV*24.,2.))),.95):mix(sc,lin(vec3(.78,.8,.83))*(.9+.12*vn(vec3(vUV*30.,1.))),(1.-smoothstep(.4,.52,er))*.95);
+  float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.62,.58,.57))*(.9+.15*vn(vec3(vUV*24.,2.))),.95):mix(sc,lin(vec3(.78,.8,.83))*(.9+.12*vn(vec3(vUV*30.,1.))),(1.-smS(.4,.52,er))*.95);
   sr=mix(sr,.02,uFL.z);
   // (AAA-1) the lids' shade on the ball, as a close-up shows it: a soft band under the upper lid's edge (its lashes and
   // its own shadow), less over the lower, the corners darker; the edges where this pose has them (faceRig.js lidPoint:
@@ -537,11 +537,11 @@ export const GARMENT_FRAG = `
    float u=clamp(atan(fsx*q.x,q.z)/${FC.TH},-1.,1.),k=1.-u*u,c=${FC.TILT}*u,ph=asin(clamp(q.y,-1.,1.)),ld=fsx>0.?uFA.y:uFA.z;
    float lo=c-${FC.AL}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z),op=c+${FC.AU}*(1.+.35*uFX[3].x)*k;
    float ed=ld>=0.?mix(op,lo-.03*k,min(ld,1.)):op-ld*${FC.WIDE}*k;
-   sc*=mix(.28,1.,smoothstep(0.,.22,ed-ph))*mix(.7,1.,smoothstep(0.,.12,ph-lo))*mix(.72,1.,smoothstep(0.,.45,k));
+   sc*=mix(.28,1.,smoothstep(0.,.22,ed-ph))*mix(.7,1.,smoothstep(0.,.12,ph-lo))*mix(.72,1.,smS(0.,.45,k));
    // (FEAT-233 T5, the close eye: uFG.w 2) the eye-occlusion shell, drawn on the ball itself (a shell over it would be
    // blended: a material and a draw of its own): a softer, wider shade under both lids and into the corners, the
    // ball's sharp reflections dulled there (as the lids hide the sky from it), a little colour taken out of it
-   if(uFG.w>1.5){float oc=(1.-.42*(1.-smoothstep(0.,.38,ed-ph)))*(1.-.22*(1.-smoothstep(0.,.22,ph-lo)))*(1.-.3*(1.-smoothstep(.12,.6,k)));
+   if(uFG.w>1.5){float oc=(1.-.42*(1.-smS(0.,.38,ed-ph)))*(1.-.22*(1.-smoothstep(0.,.22,ph-lo)))*(1.-.3*(1.-smS(.12,.6,k)));
     sc=mix(vec3(dot(sc,vec3(.3333))),sc,.75+.25*oc)*oc;sr=mix(.35,sr,oc*oc);}}}
  // (the mouth's inside: dark red-pink, not black (FEAT-233 T2's browser check: the teeth read against it), darker towards the
  // back (its depth at rest, fd), its floor pinker; a little of the light through the lips (sEm), most at the front)
@@ -558,12 +558,12 @@ export const GARMENT_FRAG = `
  else if(id==22){if(uTE[33].w>0.&&uTE[33].w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int ki=int(floor(ta))+5;bool ow=ki>=0&&ki<=9;int k=clamp(ki,0,9)+(vUV.x>.5?10:0);
   vec3 tc=${teethShadeGlsl('uFX[6].y')}*(.92+.1*vA(p,3000.)); // (FEAT-349: bleached .. natural off-white .. stained, sim/headShape.js)
   bool gd=ow&&((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, models/teethSet.js)
-  sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.13*uFX[6].w;
-  if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smoothstep(gp,gp+.05,db));
+  sc=tc*(1.-.45*(1.-smS(0.,.07,db)));float gp=.13*uFX[6].w;
+  if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smS(gp,gp+.05,db));
   if(ow&&((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}
   sr=gd?.3:.22;sm=gd?.85:0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);${MK_LASH_ICT}
  // (hair or beard by the skin: its triangle's skin side the skin's, sculpt.js uvHead)
- if((id==2||id==19)&&vG.x>2.5&&vG.x<3.5&&vUV.y<.999){float hm=smoothstep(.25,.65,vUV.y);vec3 st=lin(uSkin.a>0.?uSkin.rgb:vec3(.8,.58,.45))*.95;sc=mix(st,sc,hm);sh*=hm;sr=mix(.5,sr,hm);sSheen*=hm;}
+ if((id==2||id==19)&&vG.x>2.5&&vG.x<3.5&&vUV.y<.999){float hm=smS(.25,.65,vUV.y);vec3 st=lin(uSkin.a>0.?uSkin.rgb:vec3(.8,.58,.45))*.95;sc=mix(st,sc,hm);sh*=hm;sr=mix(.5,sr,hm);sSheen*=hm;}
 `;

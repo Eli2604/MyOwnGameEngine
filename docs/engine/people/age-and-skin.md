@@ -105,10 +105,13 @@ tslMaterials.js `n0`):
   light under the skin rounds it); its cross-section a fold with a low lit ridge each side (`crease.ridge`, `wide`); the
   colour darker only in the fold and only a little (`dark` 0.18 → 0.09); the specular less in the fold (`crease.spec`: its
   occlusion, on `sOil`).
-- **Varied** at the close and near rungs (uSkM.z not 1; the far rung keeps the regular lines and none of the noise): one value
-  noise bends the forehead's lines and the crow's feet (`vary.f`, `bend`: the spacing and the curve vary), and each line has
-  its own noise along it (`vary.lenF`, `len`): broken lines of their own lengths and depths.
-- **The crow's feet fan** out from the eye's outer corner (`fan.c`, `rays`, `sharp`, `lenF`); where they reach in under the
+- **Varied** at the close and near rungs (uSkM.z not 1; the far rung keeps the regular lines and none of the variation): a warp of
+  sines bends the forehead's lines and the crow's feet (`vary.warp`, `bend`: the spacing and the curve vary), and each line has
+  its own wave along it, its rate and phase from a hash of the line (`vary.lenF`, `len`): broken lines of their own lengths
+  and depths. Sines and a hash, not value noise, and one crease call a pixel (the forehead's above, the crow's feet's below):
+  the figure's program inlined is at FXC's ceiling (shaderCompile.json `maxInlined`, test/figureCompile.test.js).
+- **The crow's feet fan** out from the eye's outer corner (`fan.c`, `rays`, `sharp`, `lenF`), a gap level with the corner
+  (`phase`) and fading in from 9 to 14 mm out (`r0`), so none lies on the lids or the squint's skin by the corner; where they reach in under the
   eye (the old mask, `old.crowX`) they are shallower (`fan.under`): fine, short lines.
 
 The weights by age and expression are as before, so 20 and 45 keep their faint lines; they are drawn by the same crease.

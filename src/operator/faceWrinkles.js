@@ -24,7 +24,7 @@
  * stripe), the side towards it the reverse (bluish-white); and the lines were one cosine, evenly spaced copies. Now: the relief
  * in the red's normal too (face.json wrinkles.crease.redFollow), each line a fold with a low ridge each side (crease), the
  * fold's colour a little darker and its specular less (dark, crease.spec: the occlusion), and at the close and near rungs
- * (uSkM.z not 1) the lines bent by one noise and each broken and deepened by its own (wrinkles.vary); the crow's feet rays
+ * (uSkM.z not 1) the lines bent by a warp of sines and each broken and deepened by its own (wrinkles.vary); the crow's feet rays
  * fanning out from the eye's outer corner, shallower where they reach in under the eye (wrinkles.fan).
  *
  *   WRINKLES                     the numbers
@@ -85,7 +85,9 @@ export function vn(x) {
 export function crease(q, s, x, vary = 0, W = WRINKLES) {
   const C = W.crease, c = 0.5 + 0.5 * Math.cos(q * 2 * Math.PI);
   const p = (1 + C.ridge) * Math.pow(c, s) - C.ridge * Math.pow(c, C.wide * s);
-  return vary ? p * ss(W.vary.len[0], W.vary.len[1], vn([x, Math.floor(q + 0.5), 1])) : p;
+  if (!vary) return p;
+  const n = h31(new Array(3).fill(Math.floor(q + 0.5)));
+  return p * ss(W.vary.len[0], W.vary.len[1], 0.5 + 0.5 * Math.sin(x * (1 + n) + 2 * Math.PI * n));
 }
 
 /**
@@ -97,17 +99,17 @@ export function wrinkleMasks(h, o = {}, W = WRINKLES, upIn = 0, kO = 0, vary = 0
   const de = Math.hypot(ax - E[0], y - E[1], z - E[2]);
   const clear = ss(W.eyeClear * 0.8, W.eyeClear, de);
   const F = W.fore, C = W.crow, R = W.frown, B = W.brows, FR = B.frontalis, CO = B.corrugator, PR = B.procerus, OL = W.old ?? {}, V = W.vary, FA = W.fan;
-  // (WP-AGESKIN3: one noise bends the lines, the spacing and the curve each place's own)
-  const wv = vary ? vn([x * V.f, y * V.f, z * V.f]) - 0.5 : 0;
+  // (WP-AGESKIN3: a warp of sines bends the lines, the spacing and the curve each place's own)
+  const wv = vary ? (V.bend / 2) * Math.sin(x * V.warp[0] + V.warp[1] * Math.sin(y * V.warp[2] + x * V.warp[3])) : 0;
   // (the lines bowed up in the middle by the inner brows raised)
-  const q = (y - FR.arch * Math.max(0, upIn) * (1 - ss(0, F.halfW, ax))) * F.freq + 0.3 * Math.sin(x * 60) + V.bend * wv;
+  const q = (y - FR.arch * Math.max(0, upIn) * (1 - ss(0, F.halfW, ax))) * F.freq + 0.3 * Math.sin(x * 60) + wv;
   o.fore = ss(F.y0, F.y0 + 0.008, y) * (1 - ss(F.y1 - 0.008, F.y1, y)) * (1 - ss(F.halfW * 0.7, F.halfW, ax)) * (z > 0.06 ? 1 : 0) * crease(q, F.sharp - (OL.sharp ?? 0) * kO, x * V.lenF, vary, W) * clear;
   o.mid = 1 - ss(FR.mid, FR.mid + FR.midFade, ax);
   // (FEAT-455 stage 2: old, reaching in under the eyes: crowX, crowDown, crowH by kO)
   // (WP-AGESKIN3: rays fanning out from the eye's outer corner, fan.c; shallower where they reach in under the eye)
   const axo = ax + (OL.crowX ?? 0) * kO, cx = ax - FA.c[0], cy = y - FA.c[1], r = Math.hypot(cx, cy);
   o.crow = ss(C.x0, C.x0 + 0.004, axo) * (1 - ss(C.x1 - 0.008, C.x1, ax)) * (1 - ss(0, C.halfH + (OL.crowH ?? 0) * kO, Math.abs(y - E[1] + (OL.crowDown ?? 0) * kO)))
-    * crease(Math.atan2(cy, cx) * FA.rays + V.bend * wv, FA.sharp, r * FA.lenF, vary, W) * (FA.under + (1 - FA.under) * ss(FA.c[0] + FA.underX[0], FA.c[0] + FA.underX[1], ax)) * clear;
+    * crease(Math.atan2(cy, cx) * FA.rays + FA.phase + wv, FA.sharp, r * FA.lenF, vary, W) * ss(FA.r0[0], FA.r0[1], r) * (FA.under + (1 - FA.under) * ss(FA.c[0] + FA.underX[0], FA.c[0] + FA.underX[1], ax)) * clear;
   o.naso = Math.exp(-sq((ax - 0.0138 + 0.35 * y) / 0.0035)) * ss(-0.05, -0.042, y) * ss(-0.012, -0.02, y) * ss(0.07, 0.08, z) * 0.45 * clear;
   o.frown = (Math.exp(-sq((ax - 0.006) / 0.0012)) + CO.second * Math.exp(-sq((ax - CO.x2 - CO.tilt * (y - R.y0)) / 0.0012))) * ss(R.y0, R.y0 + 0.006, y) * (1 - ss(R.y1 - 0.006, R.y1, y)) * ss(0.08, 0.09, z) * (1 - ss(R.halfX + CO.x2 - 0.006, R.halfX + CO.x2 - 0.002, ax)) * clear;
   o.proc = Math.exp(-sq((y - PR.y) / PR.h)) * (1 - ss(PR.halfX * 0.6, PR.halfX, ax)) * ss(0.08, 0.09, z) * clear;
@@ -153,17 +155,19 @@ const W = WRINKLES, F = W.fore, C = W.crow, N = W.naso, R = W.frown, OL = W.old 
  * (WP-AGESKIN3) A line's cross-section, crease(): its phase q, its power s, x its length's noise's place along it (uSkM.z not 1,
  * the close and near rungs; the far rung's whole). Before skinSurf (garment.js: smS defined, vn, uSkM in scope).
  */
-export const WRINKLE_FN = `float wkC(float q,float s,float x){float c=.5+.5*cos(q*6.2832);return(${f(1 + CR.ridge)}*pow(c,s)-${f(CR.ridge)}*pow(c,${f(CR.wide)}*s))*(uSkM.z!=1.?${SMS}(${f(V.len[0])},${f(V.len[1])},vn(vec3(x,floor(q+.5),1.))):1.);}`;
+export const WRINKLE_FN = `float wkC(float q,float s,float x){float c=.5+.5*cos(q*6.2832),n=h31(vec3(floor(q+.5)));return(${f(1 + CR.ridge)}*pow(c,s)-${f(CR.ridge)}*pow(c,${f(CR.wide)}*s))*(uSkM.z!=1.?${SMS}(${f(V.len[0])},${f(V.len[1])},.5+.5*sin(x*(1.+n)+6.2832*n)):1.);}`;
 /**
  * In skinSurf after the brows and lips (h, ax, E, de (the eye's middle's distance: WRINKLE_EYE's), ag, kO (render/skinLook.js: the
- * old ramp), sc, sh, shM, sOil in scope; uFB, uFG the pose). WP-AGESKIN3: the lines bent by one noise (wv) and each its own
- * (wkC), the crow's feet rays from the eye's corner; their relief in the red's normal too (shM × WRINKLE_RED), the fold's colour
+ * old ramp), sc, sh, shM, sOil in scope; uFB, uFG the pose). WP-AGESKIN3: the lines bent by a warp of sines (wv) and each its own
+ * (wkC, one call), the crow's feet rays from the eye's corner; their relief in the red's normal too (shM × WRINKLE_RED), the fold's colour
  * and specular a little less.
  */
-export const WRINKLE_GLSL = `{float bIn=max(uFB.x,0.),bOu=max(uFB.y,0.),wc=${SMS}(${f(W.eyeClear * 0.8)},${f(W.eyeClear)},de),wv=uSkM.z!=1.?${f(V.bend)}*vn(h*${f(V.f)})-${f(V.bend / 2)}:0.;
- float wFo=${SMS}(${f(F.y0)},${f(F.y0 + 0.008)},h.y)*${SMS}(${f(F.y1)},${f(F.y1 - 0.008)},h.y)*${SMS}(${f(F.halfW)},${f(F.halfW * 0.7)},ax)*step(.06,h.z)*wkC((h.y-${f(FRO.arch)}*bIn*${SMS}(${f(F.halfW)},0.,ax))*${f(F.freq)}+.3*sin(h.x*60.)+wv,${f(F.sharp)}-${f(OL.sharp ?? 0)}*kO,h.x*${f(V.lenF)})*wc;
- vec2 wq=vec2(ax-${f(FA.c[0])},h.y-${f(FA.c[1])});
- float wCr=${SMS}(${f(C.x0)},${f(C.x0 + 0.004)},ax+${f(OL.crowX ?? 0)}*kO)*${SMS}(${f(C.x1)},${f(C.x1 - 0.008)},ax)*${SMS}(${f(C.halfH)}+${f(OL.crowH ?? 0)}*kO,0.,abs(h.y-${f(WRINKLE_EYE[1])}+${f(OL.crowDown ?? 0)}*kO))*wkC(atan(wq.y,wq.x)*${f(FA.rays)}+wv,${f(FA.sharp)},length(wq)*${f(FA.lenF)})*mix(${f(FA.under)},1.,${SMS}(${f(FA.c[0] + FA.underX[0])},${f(FA.c[0] + FA.underX[1])},ax))*aF(300.)*wc;
+export const WRINKLE_GLSL = `{float bIn=max(uFB.x,0.),bOu=max(uFB.y,0.),wc=${SMS}(${f(W.eyeClear * 0.8)},${f(W.eyeClear)},de),wv=uSkM.z!=1.?${f(V.bend / 2)}*sin(h.x*${f(V.warp[0])}+${f(V.warp[1])}*sin(h.y*${f(V.warp[2])}+h.x*${f(V.warp[3])})):0.;
+ vec2 wq=vec2(ax-${f(FA.c[0])},h.y-${f(FA.c[1])});bool wU=h.y>.045;
+ // (one crease a pixel: the forehead's above, the crow's feet's below (their masks apart): wkC and its noise inlined once)
+ float wk=wkC((wU?(h.y-${f(FRO.arch)}*bIn*${SMS}(${f(F.halfW)},0.,ax))*${f(F.freq)}+.3*sin(h.x*60.):atan(wq.y,wq.x)*${f(FA.rays)}+${f(FA.phase)})+wv,wU?${f(F.sharp)}-${f(OL.sharp ?? 0)}*kO:${f(FA.sharp)},wU?h.x*${f(V.lenF)}:length(wq)*${f(FA.lenF)});
+ float wFo=${SMS}(${f(F.y0)},${f(F.y0 + 0.008)},h.y)*${SMS}(${f(F.y1)},${f(F.y1 - 0.008)},h.y)*${SMS}(${f(F.halfW)},${f(F.halfW * 0.7)},ax)*step(.06,h.z)*wk*wc;
+ float wCr=${SMS}(${f(C.x0)},${f(C.x0 + 0.004)},ax+${f(OL.crowX ?? 0)}*kO)*${SMS}(${f(C.x1)},${f(C.x1 - 0.008)},ax)*${SMS}(${f(C.halfH)}+${f(OL.crowH ?? 0)}*kO,0.,abs(h.y-${f(WRINKLE_EYE[1])}+${f(OL.crowDown ?? 0)}*kO))*wk*${SMS}(${f(FA.r0[0])},${f(FA.r0[1])},length(wq))*mix(${f(FA.under)},1.,${SMS}(${f(FA.c[0] + FA.underX[0])},${f(FA.c[0] + FA.underX[1])},ax))*aF(300.)*wc;
  float wNa=exp(-sq((ax-.0138+.35*h.y)/.0035))*${SMS}(-.05,-.042,h.y)*${SMS}(-.012,-.02,h.y)*${SMS}(.07,.08,h.z)*.45*wc;
  float wFr=(exp(-sq((ax-.006)/.0012))+${f(COR.second)}*exp(-sq((ax-${f(COR.x2)}-${f(COR.tilt)}*(h.y-${f(R.y0)}))/.0012)))*${SMS}(${f(R.y0)},${f(R.y0 + 0.006)},h.y)*${SMS}(${f(R.y1)},${f(R.y1 - 0.006)},h.y)*${SMS}(.08,.09,h.z)*${SMS}(${f(R.halfX + COR.x2 - 0.002)},${f(R.halfX + COR.x2 - 0.006)},ax)*wc;
  float wPr=exp(-sq((h.y-${f(PRO.y)})/${f(PRO.h)}))*${SMS}(${f(PRO.halfX)},${f(PRO.halfX * 0.6)},ax)*${SMS}(.08,.09,h.z)*wc;

@@ -440,8 +440,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
   WP-AGESKIN3's creases (~170 characters more: `wkC`, the noise, the fan, the red's share) were paid for by the same short
-  name on 31 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): about 50
-  under where it was again.
+  name on 43 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): the fragment 87 874 of 88 000 and
+  the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30.
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
