@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { installFakeDom } from './fakeDom.js';
+import { startBridge, request, pageStream, testAgent } from './mcpBridge.js';
 import { TOOLS, toolNamed, checkArgs, mcpTools } from '../src/editor/assistantTools.js';
 import { notesOf, normalizeNotes, normalizeNote, notePosition, offsetFrom, addNote, editNote, replyNote, resolveNote, deleteNote, changeNotes, filterNotes, notesContext, nextNoteId, normalizeSketch, pinSize, PIN, stripUids, noteLabel } from '../src/editor/annotations.js';
 import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
@@ -271,69 +269,6 @@ test('the assistant’s notes: previewed (nothing changes), applied as one undo 
   assert.equal(ed.undo.length, steps - 1);
 });
 
-/** The bridge run as an MCP client runs it. */
-function startBridge(token) {
-  const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token], { stdio: ['pipe', 'pipe', 'pipe'] });
-  let buf = '';
-  const waiting = new Map();
-  p.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const m = JSON.parse(buf.slice(0, i));
-      buf = buf.slice(i + 1);
-      waiting.get(m.id)?.(m);
-    }
-  });
-  const port = new Promise((res) => {
-    let err = '';
-    p.stderr.on('data', (d) => {
-      err += d;
-      const m = /listening on 127\.0\.0\.1:(\d+)/.exec(err);
-      if (m) res(+m[1]);
-    });
-  });
-  let id = 0;
-  const rpc = (method, params) =>
-    new Promise((res) => {
-      const k = ++id;
-      waiting.set(k, res);
-      p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: k, method, params })}\n`);
-    });
-  return { p, port, rpc };
-}
-function post(port, path, headers, body) {
-  return new Promise((res, rej) => {
-    const q = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers }, (r) => {
-      r.resume();
-      r.on('end', () => res({ ok: r.statusCode < 300, status: r.statusCode }));
-    });
-    q.on('error', rej);
-    q.end(body);
-  });
-}
-/** A fake editor page: the bridge's events read, each answered by the page's own BridgeClient over a real AssistantApi. */
-function fakePage(port, token, client) {
-  return new Promise((res) => {
-    const q = http.get({ host: '127.0.0.1', port, path: `/page/events?token=${token}`, headers: { Origin: 'http://localhost:5244' } }, (r) => {
-      let buf = '';
-      r.on('data', (d) => {
-        buf += d;
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, i);
-          buf = buf.slice(i + 2);
-          const ev = /event: (\w+)/.exec(block)?.[1];
-          const data = /data: (.*)/.exec(block)?.[1];
-          if (ev === 'hello') res(q);
-          if (ev === 'request') client.onRequest(data);
-        }
-      });
-    });
-  });
-}
-
 test('engine://annotations through the bridge: listed, read from the page (its BridgeClient, a real AssistantApi), the tools called', async (t) => {
   assert.equal(PAGE_RESOURCES['engine://annotations'], 'listAnnotations');
   const { ed, api } = await makeApi();
@@ -341,14 +276,21 @@ test('engine://annotations through the bridge: listed, read from the page (its B
   await api.call('addAnnotation', { text: 'Move the crate?', apply: true });
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);
   const B = startBridge(token);
-  t.after(() => B.p.kill());
+  // (WP-MCPFLAKE: one teardown, in order: the page's replies and stream, then the bridge's exit)
+  let page = null;
+  t.after(async () => {
+    await page?.close();
+    await B.close();
+  });
   const port = await B.port;
   await B.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-  const client = new BridgeClient(api, { fetch: (url, init) => post(port, '/page/reply', { ...init.headers, Origin: 'http://localhost:5244' }, init.body) });
+  const agent = testAgent();
+  const client = new BridgeClient(api, {
+    fetch: (url, init) => request(port, '/page/reply', { method: 'POST', headers: { ...init.headers, Origin: 'http://localhost:5244' }, body: init.body, agent }).then((r) => ({ ok: r.status < 300, status: r.status })),
+  });
   client.port = port;
   client.token = token;
-  const page = await fakePage(port, token, client);
-  t.after(() => page.destroy());
+  page = await pageStream(port, token, (data) => client.onRequest(data), agent);
   const res = await B.rpc('resources/list', {});
   assert.ok(res.result.resources.some((r) => r.uri === 'engine://annotations'));
   const read = await B.rpc('resources/read', { uri: 'engine://annotations' });

@@ -53,6 +53,10 @@ and tool groups, the object-to-rig workflow, motion capture and model generation
   `GET /page/events?token=…` (server-sent events: the requests) and answers on `POST /page/reply`
   (`X-Engine-Token`). The token is random (or `--token`, `ENGINE_MCP_TOKEN`); a request without it, from
   another host name (DNS rebinding) or another site's origin is refused; the server binds 127.0.0.1 only.
+  A refused request's body is drained, so its client reads the 403 rather than a reset. When the MCP
+  client goes (stdin ends) the bridge ends the page's stream, closes its idle sockets and waits for its
+  server to close (anything still busy is cut after a second), then exits: the page sees its stream end
+  cleanly, not a reset (WP-MCPFLAKE).
 - Tool implementations by area: `assistantObjects.js` (📦 Objects), `assistantStudio.js` (scenes, people,
   groups, camera, movie), `assistantAuthoring.js` (face, groom, garments, clip keys, materials),
   `assistantScripts.js` (scripts), `assistantLibrary.js` (library files), `assistantSceneTools.js`
@@ -277,6 +281,14 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 - `scripts/mcp-showcase.mjs`: the MCP test drive that builds a whole scene.
 - Tests: `test/assistant*.test.js`; `test/assistantMcpLoad.test.js` holds each group's size budget (a new
   tool goes into a group, with short descriptions).
+- `test/mcpBridge.js` (WP-MCPFLAKE): the bridge run over stdio and a fake editor page, shared by
+  `test/assistant.test.js`, `test/assistantMcpLoad.test.js` and `test/annotations.test.js` (its page answers through
+  its own BridgeClient: `pageStream`). Its `close()`s await every reply the page
+  posted, the page's stream and the bridge's exit (stdin ended; killed only if it hangs), and its HTTP
+  requests use an agent of their own with no keep-alive pool. A test with a bridge registers one
+  `t.after` that closes the page first, then the bridge. Killing the bridge while a page reply's answer
+  was still unread made "read ECONNRESET" after the test ended on a busy machine: on Windows a reset
+  drops the bytes not yet read.
 
 ## Files
 

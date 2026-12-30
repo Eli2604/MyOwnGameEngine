@@ -2,70 +2,9 @@
 // over stdio with a fake editor page; the word patterns that pick the groups (GG, GH); the groups' sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { TOOLS, TOOL_GROUPS, pickToolGroups, toolsOfGroups, mcpToolTokens } from '../src/editor/assistantTools.js';
+import { startBridge, fakePage } from './mcpBridge.js';
 
-/** The server over stdio: rpc() answers, and the notifications it sends (seen). */
-function startBridge(token, extra = []) {
-  const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
-  let buf = '';
-  const waiting = new Map();
-  const seen = [];
-  p.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const m = JSON.parse(buf.slice(0, i));
-      buf = buf.slice(i + 1);
-      if (m.method) seen.push({ method: m.method, after: [...waiting.keys()].length });
-      else waiting.get(m.id)?.(m);
-    }
-  });
-  const port = new Promise((res) => {
-    let err = '';
-    p.stderr.on('data', (d) => {
-      err += d;
-      const m = /listening on 127\.0\.0\.1:(\d+)/.exec(err);
-      if (m) res(+m[1]);
-    });
-  });
-  let id = 0;
-  const rpc = (method, params) =>
-    new Promise((res) => {
-      const k = ++id;
-      waiting.set(k, (m) => (waiting.delete(k), res(m)));
-      p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: k, method, params })}\n`);
-    });
-  return { p, port, rpc, seen };
-}
-/** A fake editor page: each request answered by answer(q). */
-function fakePage(port, token, answer) {
-  return new Promise((res) => {
-    const q = http.get({ host: '127.0.0.1', port, path: `/page/events?token=${token}`, headers: { Origin: 'http://localhost:5244' } }, (r) => {
-      let buf = '';
-      r.on('data', (d) => {
-        buf += d;
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, i);
-          buf = buf.slice(i + 2);
-          const ev = /event: (\w+)/.exec(block)?.[1];
-          const data = /data: (.*)/.exec(block)?.[1];
-          if (ev === 'hello') res(q);
-          if (ev === 'request') {
-            const rq = JSON.parse(data);
-            const body = JSON.stringify({ id: rq.id, result: answer(rq) });
-            const w = http.request({ host: '127.0.0.1', port, path: '/page/reply', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Engine-Token': token, Origin: 'http://localhost:5244' } }, (x) => x.resume());
-            w.end(body);
-          }
-        }
-      });
-    });
-  });
-}
 const names = async (B) => (await B.rpc('tools/list', {})).result.tools.map((t) => t.name);
 const until = async (f, ms = 3000) => {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 10))) if (f()) return true;
@@ -76,7 +15,11 @@ const INIT = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { na
 test('loadTools / unloadTools: a group added and dropped while connected, the client told (list_changed), its tools then callable', async (t) => {
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);
   const B = startBridge(token, ['--tools', 'look,addAnnotation']);
-  t.after(() => B.p.kill());
+  let page = null;
+  t.after(async () => {
+    await page?.close();
+    await B.close();
+  });
   const port = await B.port;
   const init = await B.rpc('initialize', INIT);
   assert.equal(init.result.capabilities.tools.listChanged, true, 'a subset: the list can change');
@@ -102,8 +45,7 @@ test('loadTools / unloadTools: a group added and dropped while connected, the cl
   for (const n of TOOL_GROUPS.objects.tools) assert.ok(N.includes(n), n);
   assert.ok(!(await B.rpc('tools/list', {})).result.tools.find((x) => x.name === 'loadTools').inputSchema.properties.groups.items.enum.includes('objects'));
   // its tools are called through the page
-  const page = await fakePage(port, token, (q) => (q.name === 'getObject' ? { name: 'Crate', faces: 12 } : { error: 'no' }));
-  t.after(() => page.destroy());
+  page = await fakePage(port, token, (q) => (q.name === 'getObject' ? { name: 'Crate', faces: 12 } : { error: 'no' }));
   const got = await B.rpc('tools/call', { name: 'getObject', arguments: {} });
   assert.match(got.result.content[0].text, /"faces": 12/);
   // loading it again changes nothing (no notification)
@@ -128,7 +70,7 @@ test('loadTools / unloadTools: a group added and dropped while connected, the cl
 test('the MCP server: all tools by default or --no-load: no loadTools, the list does not change', async (t) => {
   for (const extra of [[], ['--tools', 'look,objects', '--no-load']]) {
     const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), extra);
-    t.after(() => B.p.kill());
+    t.after(() => B.close());
     await B.port;
     const init = await B.rpc('initialize', INIT);
     assert.equal(init.result.capabilities.tools.listChanged, false, extra.join(' '));
