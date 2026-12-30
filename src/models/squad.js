@@ -240,7 +240,7 @@ export function squadMen(p = {}) {
     const looks = own.looks ? { ...own.looks } : sk ? sculptedLooks(sk) : null;
     // (WP-HANDSPLIT: a body of only his hands' anatomy: his sculpt's body with those hands, sim/body.js withHands)
     const ob = normalizeBody(own.body);
-    const body = ownBody(ob) ?? withHands(sk && !ownBody(ob) ? sculptBody(sk) : null, ob?.hands);
+    const body = ownBody(ob) ?? withHands(sk && !ownBody(ob) ? sculptBody(sk) : null, ob?.hands, ob?.headSkin);
     const W = kitMass(kit);
     return {
       role, code, skill, kit, fitness, archetype, skills,

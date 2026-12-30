@@ -11,7 +11,9 @@
  *                                           (rig/emotionEditor.js), 💍 jewellery and scars (rig/headJewelPanel.js): all the
  *                                           Face tab's (rig/facePanel.js, rig/faceTest.js); 🧵 hair strands
  *                                           (rig/strandEditTab.js, the Groom tab's); 🫨 the skin as cloth (stiffness, shake:
- *                                           operator/headClothFig.js, as ui/headClothLab.js has it in human.html)
+ *                                           operator/headClothFig.js, as ui/headClothLab.js has it in human.html; the
+ *                                           stiffness saved with his body, body.headSkin, WP-HEADCLOTH4; 🤏 Pull the skin:
+ *                                           the Rig's tool, rig/skinPull.js)
  *   💾 Save as preset                        the head's numbers now (its preset's identity with the face's shape sliders
  *                                           on it: operator/ictHead.js ictCoeffs) written as a head preset: over the one it
  *                                           wears or as a new id under anatomy/heads/, through the library's save path
@@ -28,6 +30,7 @@
 import { HEAD_FOLDER, headPresetId, headPreset, HEAD_PRESET_IDS, registerHeadPreset, loadHeadPreset } from '../objects/headPreset.js';
 import { identitySliders } from '../sim/faceIdentity.js';
 import { h as el } from '../ui/dom.js';
+import { HEAD_CLOTH } from '../sim/headCloth.js';
 
 export function headSculptQuery(qs) {
   if (!qs || qs.get?.('sculpt') !== 'head') return null;
@@ -79,7 +82,8 @@ export async function saveHeadPreset({ store, save = null, id, name = null, c, w
 /**
  * The 🙂 Head tab. env: { face: the Face tab (rig/facePanel.js faceTab: draw(box)), strands: the Groom tab's 🧵 Strands
  * (rig/strandEditTab.js) or null, cloth(): the skin as cloth on his head (operator/headClothFig.js HeadClothOnFigure,
- * made when first asked) or null, looks(), setLook(k, v), coeffs() → his head's 32 numbers now or null, woman(),
+ * made when first asked) or null, skin: { get() → his body's head skin's stiffness, set(s): saved with his body } (WP-HEADCLOTH4),
+ * pullTool: { on(), set(v) } the Rig's 🤏 Pull the skin tool or null, looks(), setLook(k, v), coeffs() → his head's 32 numbers now or null, woman(),
  * store() → this browser's 📦 library, save (tests: the project's save), frame() }.
  */
 export function headTab(env) {
@@ -144,14 +148,22 @@ export function headTab(env) {
     fold('face', 'Face: preset, shape, lips, teeth, 🎬 test and ✎ emotions, 💍 jewellery, scars', 'The Face tab’s tools (rig/facePanel.js, rig/faceTest.js)', (b) => env.face.draw(b));
     if (env.strands) fold('strands', '🧵 Hair strands', 'His hair’s guide strands as an overlay: moved, lengthened, their thickness (rig/strandEditTab.js)', (b) => env.strands.draw(b));
     if (env.cloth)
-      fold('cloth', '🫨 Skin as cloth', 'His head’s soft skin: how stiff it is, shaken (FEAT-377: the pull is human.html’s)', (b) => {
+      fold('cloth', '🫨 Skin as cloth', 'His head’s soft skin: how stiff it is (saved with his body), shaken, pulled with the mouse (FEAT-377)', (b) => {
         const C = env.cloth();
         if (!C) return void b.append(el('div', { className: 'sumbox', textContent: 'His head’s skin as cloth needs the realistic (ICT) head.' }));
         const r = el('div', { className: 'row' });
-        const st = el('input', { type: 'range', min: '-2.3', max: '2.3', step: '0.05', value: String(Math.log(state.stiff ?? 1)) });
+        // (WP-HEADCLOTH4: his body's: read from it, on his skin as it moves, saved with his body as it is let go)
+        const ST = HEAD_CLOTH.stiffness;
+        const st = el('input', { type: 'range', min: String(Math.log(ST.min)), max: String(Math.log(ST.max)), step: '0.05', value: String(Math.log(state.stiff ?? env.skin?.get?.() ?? ST.value)) });
         st.dataset.id = 'headStiff';
+        st.title = 'His skin’s stiffness: × every spring holding it to the skull and to itself (his body’s: saved with it)';
         st.addEventListener('input', () => ((state.stiff = Math.exp(+st.value)), C.stiffness(state.stiff)));
+        st.addEventListener('change', () => env.skin?.set?.(state.stiff));
         r.append(el('span', { textContent: 'Stiffness' }), st, btn('🫨 Shake', () => C.shake(), 'The head shaken: the loose skin thrown and settling', false, 'headShake'));
+        if (env.pullTool) {
+          const on = !!env.pullTool.on?.();
+          r.append(btn('🤏 Pull the skin', () => (env.pullTool.set?.(!env.pullTool.on?.()), draw()), 'Drag on his face to pull the skin (shift-drag always does); let go and it springs back', on, 'headSkinPull'));
+        }
         b.append(r);
       });
   }

@@ -21,6 +21,7 @@ import { faceTab } from './facePanel.js';
 import { faceTest } from './faceTest.js';
 import { headTab } from './headSculpt.js';
 import { headClothOf } from '../operator/headClothFig.js';
+import { normalizeHeadSkin, skinStiffOf } from '../sim/headCloth.js';
 import { ictHeadReady, ictCoeffs } from '../operator/ictHead.js';
 import { headPointAt, onHead, toothPickOf } from './headBrush.js';
 import { SC } from '../operator/sculpt.js';
@@ -92,6 +93,8 @@ export function openSculpt(env) {
   let S = startSculpt(fig, normalizeBody(man.body));
   let L = normalizeLayers(man.body?.layers) ?? null;
   let bones = null; // (a preset's skeleton over his: the woman's)
+  // (FEAT-377 WP-HEADCLOTH4: his head skin's stiffness as cloth, his body's (body.headSkin): the 🙂 Head tab's slider)
+  let headSkin = normalizeHeadSkin(man.body?.headSkin) ?? undefined;
   const state = { headDrag: null, faceBrush: null, tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, layerView: 'skin', bones: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
   // everything he carries hidden (whatever is on his bones but his body's own meshes: the kit, the
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
@@ -237,7 +240,7 @@ export function openSculpt(env) {
   const commit = (now = false) => {
     clearTimeout(commitT);
     const go = () => {
-      const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+      const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L, headSkin });
       man.body = B;
       env.setBody?.(B, { live: true });
       readOut();
@@ -527,7 +530,7 @@ export function openSculpt(env) {
   };
   const readOut = () => {
     if (!readEl) return;
-    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L, headSkin });
     const st = bodyStats(B);
     const sk = skinDetail(L);
     readEl.textContent = `${man.name}: ${st.stature.toFixed(2)} m · ${Math.round(st.mass)} kg · ${Math.round(st.fat * 100)} % fat · strength ×${st.strength.toFixed(2)} · veins ${Math.round(sk.veins * 100)} % · sculpt ${S.doc.bytes()} B saved`;
@@ -610,7 +613,7 @@ export function openSculpt(env) {
   };
   /* ---------- the design (rig/bodyDesignPanel.js): his whole body set from its block; the layers shown ---------- */
   const folds = (openSculpt.folds ??= new Set());
-  const bodyNow = () => normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+  const bodyNow = () => normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L, headSkin });
   /** His body set whole (a design, a slider of the design's block, a bone's slider or handle): his layers baked live, his bones, posture and asymmetries on him. */
   const setDesign = (B2, done = true) => {
     L = normalizeLayers(B2?.layers) ?? null;
@@ -877,6 +880,12 @@ export function openSculpt(env) {
     face: faceT,
     strands: groom.strands ?? null,
     cloth: () => (!fig.ictHead && !fig.ictOn ? null : headClothOf(fig, { manual: false })),
+    // (WP-HEADCLOTH4: the skin's stiffness saved with his body, not his looks; the Rig's 🤏 Pull the skin tool, rig/stage.js)
+    skin: {
+      get: () => skinStiffOf({ headSkin }),
+      set: (s) => ((headSkin = normalizeHeadSkin({ stiffness: s }) ?? undefined), commit()),
+    },
+    pullTool: env.skinPullTool ?? null,
     looks: looksOf,
     setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     coeffs: () => {
@@ -954,7 +963,7 @@ export function openSculpt(env) {
     if (closed) return;
     const bare = !state.clothes && !!anat;
     if (S.bare === bare) return;
-    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L, headSkin });
     paintCursor(null);
     S.close();
     S = startSculpt(fig, B, { anat: bare ? anat : null });
@@ -995,7 +1004,7 @@ export function openSculpt(env) {
     window.removeEventListener('pointermove', onMove, true);
     window.removeEventListener('pointerup', onUp, true);
     window.removeEventListener('keydown', onKey);
-    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L, headSkin });
     for (const m of maskMeshes) m.parent?.remove(m), m.geometry.dispose();
     scene.remove(ring);
     paintCursor(null);

@@ -361,7 +361,7 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
   // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none, his person's worn with those hands: sim/body.js withHands)
   if (who && typeof who === 'object' && !ownBody(who.body) && fig.setBody) {
-    const B = withHands(agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null), who.body?.hands);
+    const B = withHands(agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null), who.body?.hands, who.body?.headSkin);
     if (fig.bodyOf !== B) (fig.bodyOf = B), fig.setBody(B);
   }
   if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);

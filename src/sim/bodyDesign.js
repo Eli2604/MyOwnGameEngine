@@ -168,7 +168,7 @@ export function designBody(key, keep = null) {
   const D = DESIGNS[key];
   if (!D) return null;
   const base = BODY_PRESETS[D.bones?.preset] ?? {};
-  return normalizeBody({ ...base, ...(D.bones ?? {}), ...(D.layers ? { layers: D.layers } : {}), ...(D.posture ? { posture: D.posture } : {}), ...(D.asym ? { asym: D.asym } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.hands ? { hands: keep.hands } : {}) });
+  return normalizeBody({ ...base, ...(D.bones ?? {}), ...(D.layers ? { layers: D.layers } : {}), ...(D.posture ? { posture: D.posture } : {}), ...(D.asym ? { asym: D.asym } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.hands ? { hands: keep.hands } : {}), ...(keep?.headSkin ? { headSkin: keep.headSkin } : {}) });
 }
 
 /* ------------------------------------------------------------------ bodies sculpted: female and male, fat and muscle (FEAT-379) */
@@ -233,7 +233,7 @@ export function sexBody(sex, { fatness = null, muscle = null, keep = null, heigh
       if (F) bones[b] = clamp((bones[b] ?? 1) * (1 + (height - 1) * (W[b] ?? 0)) * (b === 'neck' ? neck : 1), F.min, F.max);
     }
   }
-  let B = normalizeBody({ ...bones, layers: { skin: S.skin ?? {} }, ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}), ...(keep?.hands ? { hands: keep.hands } : {}) });
+  let B = normalizeBody({ ...bones, layers: { skin: S.skin ?? {} }, ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}), ...(keep?.hands ? { hands: keep.hands } : {}), ...(keep?.headSkin ? { headSkin: keep.headSkin } : {}) });
   // (the bones alone normalize to a body with no layers: its sex by its preset all the same)
   B ??= { preset: S.bones.preset };
   B = setFatness(B, fatness ?? S.fatness);

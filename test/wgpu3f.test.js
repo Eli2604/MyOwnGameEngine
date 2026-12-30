@@ -115,8 +115,10 @@ test('the ICT head compiles to WGSL with the weather\'s masks and the tattoos by
 test('the head\'s joined rows: the face\'s three arrays first, then the weather\'s, tattoos\' boxes and the trace chart; following the uniforms', async () => {
   const { head: m } = await head();
   const U = m.userData.U;
-  const Wr = weatherRows([...faceRows(U), ['uWx', U.uWx, 18], ['uWxS', U.uWxS, 18], ['uWxE', U.uWxE, 2], ['uTatP', U.tatP, 16]]);
+  const Wr = weatherRows([...faceRows(U), ['uWx', U.uWx, 18], ['uWxS', U.uWxS, 18], ['uWxE', U.uWxE, 2], ['uTatP', U.tatP, 16], ['uRv', U.uRv, 5]]);
   assert.deepEqual([Wr.at.uFX, Wr.at.uTD, Wr.at.uMK, Wr.at.uWx], [0, FX_N, FX_N + TEAR_SLOTS, FX_N + TEAR_SLOTS + MK_N]);
+  // (WP-RIVULETS: the rivulets' rows after the tattoos' boxes, the trace chart last)
+  assert.deepEqual([Wr.at.uRv, Wr.at.chart], [Wr.at.uTatP + 16, Wr.at.uTatP + 16 + 5]);
   U.uFX.value[4 * 3 + 1] = 0.4;
   U.uWxE.value[4 + 2] = 0.7; // the rime on his beard and brows
   U.uWx.value[0 * 4 + 2] = 0.9; // the head region's snow
@@ -129,8 +131,8 @@ test('the head\'s joined rows: the face\'s three arrays first, then the weather\
   assert.equal(r(Wr.at.uWx)[2], 0.9, 'uWx[0].z: snow on the head');
   assert.equal(r(Wr.at.uTatP + 3)[1], -1.6, 'the first box\'s matrix, its fourth column');
   // the head's material builds the same list (tslMaterials.js figureSurface) and hands it to the face (faceSurface's b.W)
-  assert.match(MATS, /weatherRows\(\[\.\.\.\(headM \? faceRows\(FU0\) : \[\]\), \['uWx', FU0\.uWx, 18\], \['uWxS', FU0\.uWxS, 18\], \['uWxE', FU0\.uWxE, 2\], \['uTatP', FU0\.tatP, 16\]\]\)/);
-  assert.match(MATS, /faceSurface\(FU, \{[^}]*W: WX \}\)/);
+  assert.match(MATS, /weatherRows\(\[\.\.\.\(headM \? faceRows\(FU0\) : \[\]\), \['uWx', FU0\.uWx, 18\], \['uWxS', FU0\.uWxS, 18\], \['uWxE', FU0\.uWxE, 2\], \['uTatP', FU0\.tatP, 16\], \.\.\.\(FU0\.uRv \? \[\['uRv', FU0\.uRv, 5\]\] : \[\]\)\]\)/);
+  assert.match(MATS, /faceSurface\(FU, \{[^}]*W: WX[, ][^}]*\}\)/);
 });
 
 test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; wxSurf under uSkM.y > .5, TATTOO_ART on part 1', async () => {

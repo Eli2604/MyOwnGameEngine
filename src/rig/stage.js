@@ -152,7 +152,7 @@ function looksOn(man, f = man.fig) {
   if (L) f.setLooks?.(L);
   if (ownBody(man.body)) return void (f.personBodyOf = null);
   // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none: worn on his person's, sim/body.js withHands)
-  const P = personOfLooks(L), B = withHands(P?.sex === 'woman' ? classBody('woman', P.build) : null, man.body?.hands);
+  const P = personOfLooks(L), B = withHands(P?.sex === 'woman' ? classBody('woman', P.build) : null, man.body?.hands, man.body?.headSkin);
   if ((f.personBodyOf ?? null) !== B) (f.personBodyOf = B), f.setBody?.(B);
 }
 
@@ -404,6 +404,7 @@ const HTML = `
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
       <button data-id="tgFire" type="button" aria-pressed="false">Damage on click</button>
       <button data-id="tgPull" type="button" aria-pressed="false" title="His clothes simulated close up: drag a garment with the mouse to see how it gives and falls back (his clothes by patterns: Looks › 👕 Garments by pattern…)">✋ Pull the cloth</button>
+      <button data-id="tgSkinPull" type="button" aria-pressed="false" title="His head’s skin as cloth (FEAT-377): drag on his face to pull the skin, let go and it springs back by its stiffness (his body’s); shift-drag always does. Needs his realistic head close up">🤏 Pull the skin</button>
     </div>
     <details class="clipEdit" data-id="clipEdit" open><summary class="lab">✏️ Edit the clip (at the frame shown)</summary><div data-id="clipEditBody"></div></details>
     <p class="hint">Click a soldier to select him. Grenade and flash-bang throws land 9 m in front of him; Radio keys the chest radio. Moving clips (walk, run, aim-walk, crawl, swim) send him round a small loop. Once-only clips (reload, jump, signals, hit) return to the previous state. Object › Squad puts a fire team in formation (Apply to all on: they play together; pick a member to work on him alone). Cover and hostiles are in the world.</p>
@@ -1596,6 +1597,8 @@ export function mountRig(root, opts = {}) {
   // ring, no IK handles or bone gizmos, no motion paths or ghosts, no objects on the bench beside him; the user's Rig
   // keeps them all, its View › Overlays untouched)
   let selected = null, allMode = false, fireMode = false, pullOn = false, benchShot = false;
+  // (FEAT-377 WP-HEADCLOTH4: 🤏 Pull the skin, the Rig's tool beside ✋ Pull the cloth: a plain drag on his face pulls his head's skin)
+  let skinPullOn = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), new THREE.MeshBasicMaterial({ color: '#f1ead8', transparent: true, opacity: 0.8, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
@@ -1953,6 +1956,8 @@ export function mountRig(root, opts = {}) {
           for (const s of soldiers) s.fig.showAnatomy(m);
         },
         anatomyMode: () => anatomyMode,
+        // (WP-HEADCLOTH4: the Head tab's 🤏 Pull the skin, the same tool as the anim pane's)
+        skinPullTool: { on: () => skinPullOn, set: (v) => setSkinTool(v) },
         // (FEAT-383: the 🙂 Head tab's 💾 Save as preset: this browser's 📦 library, then the project's)
         store: async () => (await import('../editor/modelStore.js')).modelStore(),
       });
@@ -3803,6 +3808,15 @@ export function mountRig(root, opts = {}) {
     const dressed = soldiers.some((e) => e.fig.cloth?.items?.length);
     toast(dressed ? '✋ Drag his clothes with the mouse (the view turns again when you let go)' : 'He wears no garments cut by pattern yet: Agent › Looks › 👕 Garments by pattern… (try the Soldier’s set), then pull at them here', dressed ? 3000 : 6000);
   });
+  // (WP-HEADCLOTH4, the user's answer 489: the head's skin pulled as a tool, as the cloth is: rig/skinPull.js; the Head tab's too)
+  const skinTgl = tg('tgSkinPull', (v) => setSkinTool(v));
+  function setSkinTool(v) {
+    skinPullOn = !!v;
+    skinTgl.setAttribute('aria-pressed', String(skinPullOn));
+    if (!skinPullOn) return;
+    const own = soldiers.some((e) => e.fig?.ictOn || e.fig?.ictHead);
+    toast(own ? '🤏 Drag on his face to pull his skin; let go and it springs back (the view turns again when you let go)' : 'His head’s skin as cloth needs his realistic (ICT) head close up: come closer, or Agent › Looks', own ? 3000 : 6000);
+  }
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -4069,6 +4083,7 @@ export function mountRig(root, opts = {}) {
     el: renderer.domElement, camera, controls, qs, target: globalThis,
     figs: () => (people() ? soldiers.map((e) => e.fig) : []),
     tool: () => pullOn,
+    skinTool: () => skinPullOn,
     garmentNearer: (R, dist) => soldiers.some((e) => {
       const C = e.fig.cloth;
       if (!C?.items?.length || !e.fig.group.visible) return false;

@@ -30,10 +30,14 @@
     "sleep": { "speed": 0.002, "frames": 20, "move": 0.0005 }
   },
   "stiffness": {
-    "_": "The Stiffness slider (human.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
+    "_": "The Stiffness slider (human.html, the Rig's 🙂 Head tab): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale. WP-HEADCLOTH4 (the user's answer 488: the skin's stiffness is the body's, not the looks'): saved with the body as body.headSkin.stiffness (sim/body.js normalizeBody, sim/headCloth.js normalizeHeadSkin: rounded to 3 decimals, none when it is the default value); an old save's looks.headSkin (or looks.skinStiffness) moved there (ai/agents.js normalizeAgent).",
     "min": 0.25,
     "max": 4,
     "value": 1
+  },
+  "collide": {
+    "_": "WP-HEADCLOTH4 (the user's answers 392 and 486, the level of detail): the skin kept off itself (the upper lip off the lower: presets.<id>.lips) and off the teeth (presets.<id>.teeth) only on a figure at rung rung or closer (render/people.js RUNG: 0 the close rung, the closest; the only one whose figures step the head's skin today); further out no collision work at all (sim/headCloth.js C.collide off). The head editor (human.html) and its dog's head always collide (a close-up).",
+    "rung": 0
   },
   "presets": {
     "_": "Each head's skin: cell (m, the nodes' grid), radius and sigma (× cell: a vertex's nodes), base (the looseness everywhere: the scalp's), regions (ellipsoids in the head's own frame, head-local m: x left, y up, z forward; c the middle, r the half-axes, loose 0..1; mirror: the same on the other side; the looseness at a point the largest of base and each region's loose × (1 − q²) inside it, q its ellipsoid's squared radius there), pins (ellipsoids where the skin is held fast: the looseness × q² there) and shake (the Shake button: amp rad, freq Hz, time s, the head turned about axis, head-local, eased in and out over the time).",
@@ -62,6 +66,15 @@
         "reach": 0.6,
         "minLoose": 0.2,
         "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] }
+      },
+      "lips": {
+        "_": "WP-HEADCLOTH4: the lips as two sheets, the upper kept off the lower (sim/headCloth.js lipSides, setLips). Inside box (an ellipsoid, head-local m) a vertex is the upper lip's above the mouth's line, the lower's below: line y at the middle, corner y at ±x (between them a parabola, flat past the corners), read off the ICT head's own landmarks (operator/ictHead.js ICT_LANDMARKS lipTop, lipBottom, cornerL, cornerR) or these numbers without them. The nodes gathered per lip (no node of both), a vertex bound to its own lip's nodes, the stretch between the two lips cut (cut: true; they meet at the corners through the skin round them), a pull taking one lip only. Each upper node paired with the lower nodes within reach × cell of it across (x, z) at rest; each substep, while a pair is still within that across, the upper kept at least squash × its height over the lower at rest above it (the lips pressed together by at most 1 − squash), the two pushed apart half each and their speed toward each other taken off; iterations: the pairs gone over that many times a substep (a push on one pair moving another's). At the collide rung only (collide.rung).",
+        "box": { "c": [0, -0.054, 0.1], "r": [0.034, 0.02, 0.03] },
+        "line": { "y": -0.0528, "corner": -0.0544, "x": 0.0252 },
+        "cut": true,
+        "reach": 1.2,
+        "squash": 0.8,
+        "iterations": 3
       }
     },
     "dog": {

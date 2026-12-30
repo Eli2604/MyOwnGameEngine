@@ -412,6 +412,10 @@ tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pu
 operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
 phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
 until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
+**🤏 Pull the skin** (WP-HEADCLOTH4, beside ✋ Pull the cloth; the 🙂 Head tab's 🫨 block has the same toggle): on, a
+plain drag on his face pulls his skin even where a garment is nearer (`skinTool`); let go, it springs back. The upper lip
+stays off the lower and both off his teeth at the close rung (none further out). His skin's stiffness is his body's
+(`body.headSkin`), set in the Head tab and saved with his body.
 
 ### An agent's hit zones
 

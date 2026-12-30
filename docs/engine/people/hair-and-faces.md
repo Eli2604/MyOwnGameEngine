@@ -2237,16 +2237,49 @@ frame; the Head tab no longer runs a loop of its own.
   radius, never deeper in than it sits at rest (so nothing moves at rest), its speed into the teeth taken off: a lip pulled
   in stops in front of them, and does not pass them as it springs back. A few dozen nodes, in the step that runs anyway.
 
+**The stiffness with the body, a pull tool, lip off lip up close** (WP-HEADCLOTH4; the user's answers 392, 486, 488 and
+489, 2026-12-30):
+
+- **The stiffness is the body's** ("stiffness is skin related, hence body related and not look"): saved as
+  `body.headSkin = { stiffness }` (sim/headCloth.js `normalizeHeadSkin`: within `stiffness.min` .. `max`, 3 decimals, no
+  key at the default; sim/body.js `normalizeBody` keeps it, `presetBody`, `designBody`, the Body pane keep it through a
+  preset or design). His figure's skin takes it from his body (operator/headClothFig.js `HeadClothOnFigure.bodyStiff`,
+  read again whenever his body's changes). A body saying nothing but it (or his hands) counts as none of his own: he
+  wears his person's class body with it (`handsOnly`, `withHands(B, hands, headSkin)`). Set in the Rig's 🙂 Head tab
+  (🫨 Skin as cloth: on his skin as the slider moves, committed with his body as it is let go: rig/sculptPanel.js) and in
+  human.html (the Stiffness sliders: each figure's `setBody` as it is let go, read back when the page opens; the
+  dog's head keeps its own). Old saves: `normalizeAgent` moves an old `looks.headSkin` (or `looks.skinStiffness`) to
+  `body.headSkin`, a body's own winning; a save without it loads as it was. The shake's numbers (amplitude, frequency,
+  time) are the head's motion, not the skin's, and stay the preset's rules.
+- **🤏 Pull the skin** ("in rig too as tool, similar to forces, cloth pinch"): a toggle in the Rig beside ✋ Pull the
+  cloth (the animations pane) and in the 🙂 Head tab's 🫨 block (the same tool): on, a plain drag on a figure's face pulls
+  his skin even where a garment of his is nearer (rig/skinPull.js `skinTool`); shift-drag still does with any tool. A
+  figure without his own ICT head close up is told so.
+- **Lip off lip, at the closest rung** ("do it based on LOD"; headCloth.json `collide`, `presets.human.lips`): the lips
+  are two sheets: inside the lips' box a vertex is the upper lip's above the mouth's line, the lower's below (the line
+  read off his head's landmarks lipTop, lipBottom, cornerL, cornerR: `mouthLineOf`; `lips.line` without them;
+  `lipSides`), each cell's upper and lower vertices gathered into nodes of their own, a vertex bound to its own lip's
+  nodes, no stretch from lip to lip (`cut`), a pull taking one lip. Each upper node is paired with the lower nodes within
+  `reach` × cell across (`setLips`); each substep, while a pair is still across from each other, the upper is kept at
+  least `squash` × its rest height over the lower (pushed apart half each along the head's up, their closing speed taken
+  off; `iterations` passes), then the teeth's keep-out. Both run only where `collideAt(rung)` (rung ≤ `collide.rung`,
+  0: the close rung, the closest; held in a close-up or pulled counts as it): `figureSkinCloth(fig, dt, on, rung)` from
+  operator/rig.js `updateFace` with his ladder's rung; further out `C.collide` is off and no collision work is done
+  (`C.collided` counts the substeps that did it). The head editor's heads always collide.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
 close rung's cost); the sculpted head none; the dog's head a preset of its own, not
-the dogs' figure (render/dogs.js); no collision of the skin with itself (a lip pulled hard may pass the other); the
+the dogs' figure (render/dogs.js); the skin against itself only lip against lip (a cheek pulled over the nose passes it); the
 teeth's keep-out is the rest head's (the jaw opened by the face's shapes moves the lower teeth, not the cylinder); on WebGPU the dog's coat is drawn as the apes' are.
 
 **Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
 `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `human.html`,
-`src/operator/rig.js` (updateFace's call), `src/rig/sculptPanel.js`.
+`src/operator/rig.js` (updateFace's call), `src/rig/sculptPanel.js`, `src/rig/headSculpt.js`, `src/rig/skinPull.js`,
+`src/rig/stage.js`, `src/sim/body.js` (`body.headSkin`), `src/ai/agents.js` (old saves).
 **Tests:** test/headCloth.test.js, test/headClothGame.test.js (the budget's turns, a figure's skin swinging, asleep,
-off at the near rung; the sculpted head and a lab's own paying nothing).
+off at the near rung; the sculpted head and a lab's own paying nothing), test/headClothRig.test.js, test/headCloth4.test.js
+(the stiffness with the body, old saves, the Rig's 🤏 tool, a hard pull keeping lip off lip and off the teeth at the close
+rung, no collision work further out).
 
 ### The user's face findings (FEAT-352)
 

@@ -9,40 +9,49 @@
  *       keep(i) the skin's); P the preset (rules presets.<id>); frames (9 a bound vertex: the head-local axes in the
  *       mesh's space; none: the same frame); scale(i) a vertex's share (the ICT neck's seam: none at its foot); tri the
  *       triangles (index array) for the normals; rest the mesh's rest positions (the normals' base); keepOut the teeth's
- *       keep-out (sim/headCloth.js teethKeepOut, head-local; none: the preset's teeth.fallback, WP-HEADCLOTH3)
+ *       keep-out (sim/headCloth.js teethKeepOut, head-local; none: the preset's teeth.fallback, WP-HEADCLOTH3); line the
+ *       mouth's line (sim/headCloth.js mouthLineOf; none: the preset's lips.line): with a preset's lips (WP-HEADCLOTH4) the
+ *       upper lip and the lower gathered, bound and pulled apart, the upper kept off the lower
  *     .step(M, dt)   a frame: M the head-local → world matrix (THREE.Matrix4 or its 16 elements) → the largest offset (m)
  *     .grab(p) / .pull(p) / .letGo()   the mouse's pull at world point p
  *     .stiffness(s)  × the springs
+ *     .collide(on)   the lips' and the teeth's collisions on or off (WP-HEADCLOTH4: the closest rung's alone)
  *     .reapply()     its offsets again on a mesh put back to rest (IctHead.mix's)
  *     .dispose()     its offsets taken off
  *   new HeadClothOnFigure(fig, P)    the ICT head's own copy on an OperatorFigure (operator/ictHead.js; its face and the
  *       head and neck move, the eyes, teeth, gums and mouth's inside do not): .update(dt) after his update, before the
- *       frame is drawn; .shake(); .grab(p) etc. as SkinCloth's
+ *       frame is drawn; .shake(); .grab(p) etc. as SkinCloth's; his stiffness his body's (body.headSkin, WP-HEADCLOTH4:
+ *       read again whenever his body's changes; .stiffness(s) sets it until then)
  *   headMatrix(fig, out)             his head-local → world matrix now (operator/rig.js headPoint's frame)
  *   headClothOf(fig, { manual })     his own HeadClothOnFigure (fig.headCloth, made when first asked); manual: a lab steps it
  *       (human.html: its .update(dt) after his update), so his own update leaves it alone
- *   figureSkinCloth(fig, dt, on)     (operator/rig.js updateFace's, WP-HEADCLOTH2) the skin stepped on a game's or the Rig's
- *       figure: on while he wears his own moving ICT head at the close rung; the rules' game: a budget of figures a frame
- *       (those past it take turns), a still head's skin asleep; off the rung its moves taken off. → the largest offset (m)
+ *   figureSkinCloth(fig, dt, on, rung)   (operator/rig.js updateFace's, WP-HEADCLOTH2) the skin stepped on a game's or the
+ *       Rig's figure: on while he wears his own moving ICT head at the close rung; the rules' game: a budget of figures a frame
+ *       (those past it take turns), a still head's skin asleep; off the rung its moves taken off; the lips and the teeth
+ *       collide at rung ≤ the rules' collide.rung only (WP-HEADCLOTH4). → the largest offset (m)
  *   SKIN_CLOTH_FRAME                 this frame's and last frame's counts (asking, stepped, slept, waiting): the tools, the tests
  */
 import * as THREE from 'three';
-import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt, teethKeepOut, setKeepOut } from '../sim/headCloth.js';
-import { neckFrameOf, NECK_FOOT } from './ictHead.js';
+import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, bindSkin, skinOffsets, grabNode, pullTo, letGo, setStiffness, shakeAt, teethKeepOut, setKeepOut, lipSides, mouthLineOf, setLips, setCollide, collideAt, skinStiffOf } from '../sim/headCloth.js';
+import { neckFrameOf, NECK_FOOT, ICT_LANDMARKS } from './ictHead.js';
 import { SC } from './sculpt.js';
 import { lod } from '../render/lod.js';
 
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export class SkinCloth {
-  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value, keepOut = null }) {
+  constructor({ geometry, pos, n, keep = null, P, frames = null, scale = null, tri = null, rest = null, stiffness = HEAD_CLOTH.stiffness.value, keepOut = null, line = null }) {
     this.geometry = geometry;
     this.P = P;
-    this.nodes = clothNodes(pos, n, P, keep);
+    // (WP-HEADCLOTH4: the upper lip and the lower apart: gathered, bound and pulled each on its own)
+    const sides = P.lips ? lipSides(pos, n, P.lips, line, keep) : null;
+    this.nodes = clothNodes(pos, n, P, keep, sides);
     this.C = makeHeadCloth(this.nodes, { stiffness });
     // (WP-HEADCLOTH3: the lips and cheeks kept off the teeth)
     if (P.teeth) setKeepOut(this.C, keepOut ?? P.teeth.fallback ?? null, P.teeth);
-    this.B = bindSkin(this.nodes, pos, n, P, keep);
+    // (WP-HEADCLOTH4: the upper lip kept off the lower)
+    if (P.lips) setLips(this.C, P.lips);
+    this.B = bindSkin(this.nodes, pos, n, P, keep, sides);
     const idx = this.B.idx, m = this.B.count;
     this.F = frames ? frames(idx) : null;
     this.s = scale ? Float32Array.from(idx, (i) => scale(i)) : null;
@@ -91,6 +100,10 @@ export class SkinCloth {
   }
   stiffness(s) {
     setStiffness(this.C, s);
+  }
+  /** The lips' and the teeth's collisions on or off (WP-HEADCLOTH4: the closest rung's alone). */
+  collide(on) {
+    setCollide(this.C, on);
   }
   /** A frame of dt s with the head's matrix M (head-local → world). → the largest offset (m). */
   step(M, dt) {
@@ -213,6 +226,8 @@ export class HeadClothOnFigure {
     this.sc = null;
     this.I = null;
     this.k = HEAD_CLOTH.stiffness.value;
+    // (WP-HEADCLOTH4: his body's head skin's stiffness, read again when it changes: bodyStiff)
+    this.bodyK = null;
     this.shakeT = -1;
     this.q = new THREE.Quaternion();
     this.vmax = Infinity;
@@ -231,6 +246,8 @@ export class HeadClothOnFigure {
       geometry: I.geometry, pos: H, n: end, P: this.P, rest: P0, tri: I.D.idx, stiffness: this.k,
       // (WP-HEADCLOTH3: his own teeth's keep-out, read off his head's teeth as built)
       keepOut: tp ? teethKeepOut(H, tp.s, tp.c, T) : null,
+      // (WP-HEADCLOTH4: his own mouth's line, from his head's landmarks)
+      line: mouthLineOf(H, ICT_LANDMARKS),
       frames: (idx) => {
         const F = new Float32Array(idx.length * 9), f = {};
         idx.forEach((i, j) => (neckFrameOf(H[i * 3 + 1], H[i * 3 + 2], f), F.set(f.x, j * 9), F.set(f.y, j * 9 + 3), F.set(f.z, j * 9 + 6)));
@@ -245,6 +262,11 @@ export class HeadClothOnFigure {
   stiffness(s) {
     this.k = s;
     this.sc?.stiffness(s);
+  }
+  /** (update's, gameStep's) his body's head skin's stiffness (body.headSkin), when his body's has changed since it was last read. */
+  bodyStiff() {
+    const k = skinStiffOf(this.fig.body);
+    if (k !== this.bodyK) (this.bodyK = k), this.stiffness(k);
   }
   /** His head shaken (the preset's shake: about its axis, eased in and out). */
   shake() {
@@ -272,11 +294,14 @@ export class HeadClothOnFigure {
    * chain only (headPoint: the bone and its parents, not his whole tree as update's); asleep (the rules' game.sleep) while his
    * head is still and his skin settled. → the largest offset (m).
    */
-  gameStep(dt) {
+  gameStep(dt, rung = 0) {
     const f = this.fig, Z = HEAD_CLOTH.game.sleep;
     this.shakeStep(dt);
+    this.bodyStiff();
     const sc = this.bind();
     if (!sc) return 0;
+    // (WP-HEADCLOTH4: the lips and the teeth collide at the closest rung only)
+    sc.collide(collideAt(rung));
     const M = headMatrix(f, this.M).elements, C = sc.C;
     if (C.has && this.shakeT < 0 && !C.pull && this.vmax < Z.speed) {
       // (how far his head moved since the skin's last step: the place, and each axis at a head's radius)
@@ -308,8 +333,11 @@ export class HeadClothOnFigure {
     const f = this.fig;
     this.shakeStep(dt);
     if (!f.ictOn || f.ictMesh?.geometry !== f.ictHead?.geometry) return 0;
+    this.bodyStiff();
     const sc = this.bind();
     if (!sc) return 0;
+    // (a lab's close-up: the closest rung's collisions)
+    sc.collide(true);
     f.group.updateMatrixWorld(true);
     return sc.step(headMatrix(f, this.M), dt);
   }
@@ -356,9 +384,10 @@ function beginFrame(F) {
  * face; the far rungs' the sculpted head). The rules' game: off, none; a budget of figures stepped a frame, those past it
  * stepped by turns (every ceil(asking ÷ budget) frames, with the time since their last step); one held in a close-up
  * (faceCloseUp: the Rig's sculpt mode) or pulled (the Rig's pull) every frame, uncounted; a lab's (manual) left to the lab. Off the rung, his skin's
- * moves taken off. A figure that never had it pays a property read. → the largest offset (m).
+ * moves taken off. A figure that never had it pays a property read. rung (render/people.js RUNG): his lips and teeth collide at
+ * the rules' collide.rung or closer (WP-HEADCLOTH4; held in a close-up or pulled: the closest). → the largest offset (m).
  */
-export function figureSkinCloth(fig, dt, on) {
+export function figureSkinCloth(fig, dt, on, rung = 0) {
   let hc = fig.headCloth;
   const G = HEAD_CLOTH.game;
   if (!on || !G?.on) {
@@ -381,7 +410,7 @@ export function figureSkinCloth(fig, dt, on) {
   }
   const t = Math.min(hc.owed, 0.1);
   hc.owed = 0;
-  const max = hc.gameStep(t);
+  const max = hc.gameStep(t, fig.faceCloseUp || hc.sc?.C.pull ? 0 : rung);
   if (hc.slept) F.slept++;
   else F.stepped++;
   return max;

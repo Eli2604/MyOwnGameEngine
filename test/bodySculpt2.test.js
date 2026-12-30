@@ -201,7 +201,10 @@ test('drawn on the WebGPU path: the figure\'s fragment has the hair and the wet,
   assert.ok(!/\bnormalView\b/.test(T.replace(/surfaceNormalView\(\)|never normalView/g, '')), 'no normalView');
   const M = src('src/render/tslMaterials.js');
   assert.match(M, /bodyHairNode\(\{ color: \w+, rough: sr \}/);
-  assert.match(M, /vec4s\(FU\.uWx, 18\)/);
+  // (the region's wet from the weather's one array (WX), else uWx as its own vec4s; WP-RIVULETS: the rivulets' uRv rows in the
+  // same array (WX) or the same vec4s, never a buffer of their own)
+  assert.match(M, /vec4s\(FU\.uWx, 18[,)]/);
+  assert.ok(M.includes("['uRv', FU0.uRv, 5]") && M.includes('[FU.uRv, 5]'), 'uRv in the weather\'s array or with uWx');
   const W = await import('three/webgpu');
   const { nodeMaterialFor } = await import('../src/render/tslMaterials.js');
   const { pbrContext } = await import('../src/render/pbr.js');
