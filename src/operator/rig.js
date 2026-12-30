@@ -285,6 +285,8 @@ function toFigure(F, d) {
   }
 }
 const SKIN_PARTS = new Set(['anat', 'body', 'legs', 'face', 'hands']);
+/** (WP-SKIN8) What the ICT head's neck takes from the body at the chest's seam (operator/skinSeam.js): its normals, curvature and thinness (two a vertex), occlusion. */
+const seamOf = (g) => ({ N: g.getAttribute('normal')?.array ?? null, curv: g.getAttribute('aCurv')?.itemSize === 2 ? g.getAttribute('aCurv').array : null, ao: g.getAttribute('aAO')?.array ?? null });
 function geometryOf(d, off, skin, skinned = null) {
   if (off) for (let i = 0; i < d.pos.length; i += 3) for (let k = 0; k < 3; k++) d.pos[i + k] -= off.getComponent(k);
   const g = new THREE.BufferGeometry();
@@ -6946,7 +6948,7 @@ export class OperatorFigure {
   /** (attachIct's, the shared copy's) what the ICT head is built from for him: his skeleton's indices, his body's bind positions for the neck's fit (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms') and its skin (the neck's foot skinned as it), his face. */
   ictSpec() {
     const body = this.ictBody(), G = body?.getAttribute('aG')?.array, I = body?.getAttribute('skinIndex')?.array, W = body?.getAttribute('skinWeight')?.array;
-    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
+    return { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null, bodySkin: I && W ? { SI: I, SW: W, id: body.getAttribute('aId')?.array ?? null, ...seamOf(body) } : null, face: this.faceNow ?? this.looks?.face ?? null, ctx: this.faceCtxNow ?? {} };
   }
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
   attachIct(D) {

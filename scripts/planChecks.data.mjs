@@ -2680,4 +2680,13 @@ export const CHECKS = {
       steps: ['Walk up to a bird on the ground (a crow, a pigeon) until its feathers are cards (within a few metres).', 'In the console: `b = __fs.sim.world.animals.find((a) => [\'crow\', \'pigeon\', \'gull\'].includes(a.species) && !a.air); b.closeUp = true; b.splats = [{ fluid: \'mud\', amount: 2, p: [b.p[0] + 0.08, b.p[1] + 0.15, b.p[2]], radius: 0.07 }]` (and once more with `fluid: \'wine\'` on the other side, `- 0.08`): the mud on the feathers of the one wing only, the wine red on the other, darker as it dries.', 'In a snowy scene (`?scenario=winterMorning`) a bird close up: snow on the feathers of its back, not under it.'],
       answer: 'Does the mud show on that wing\'s feathers only (and the stain, the snow on the back), and does it look like mud on feathers (what would you change: darker, more caked, flaking)?', state: 'waiting' },
   ],
+  // ---- the rest of the skin on both paths (WP-SKIN8, round 252)
+  'AAA-2': [
+    { wp: 'WP-SKIN8', title: 'The skin\'s SSS on WebGPU: soft skin, a sharp highlight, as on WebGL', link: '/faces.html?quality=ultra&head=ict&dist=0.35&stagegpu=webgpu',
+      steps: ['The page as linked (WebGPU, ultra: the SSS on): the shadow\'s edge on the cheek and under the nose soft and a little red, the highlight on the forehead and nose crisp.', 'The same with &stagegpu=webgl: about the same softness.', 'Both with &quality=low (no SSS): the skin harder at the shadow\'s edge, nothing else changed; the view not black and no dark box by the eyes on either path.', 'Orbit to three-quarters with the rim light behind: the ear\'s rim and lobe glow red on both paths.'],
+      answer: 'Does WebGPU\'s skin look as soft as WebGL\'s at ultra and high (and harder at low), the highlight sharp, the ears glowing; anything black, blocky or flickering?', state: 'waiting' },
+    { wp: 'WP-SKIN8', title: 'No line across the upper chest where the head\'s neck meets the body', link: '/faces.html?quality=high&head=ict&n=1&dist=1',
+      steps: ['The page as linked (a bare-chested figure, head and shoulders): look at the base of the neck, the collarbones and the tops of the shoulders as the light moves (orbit round him).', 'The same with &stagegpu=webgpu.', 'In the Rig (/?mode=rig) with his chest bare: the same place close up.'],
+      answer: 'Is the skin one surface across the neck\'s base (no soft line, no change of shine or colour, no brighter red edge), on both paths? Where not: front, sides or behind?', state: 'waiting' },
+  ],
 };
