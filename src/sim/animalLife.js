@@ -3,6 +3,7 @@ import { seasonOf } from './insects.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom } from './rng.js';
 import { SPECIES } from '../models/animal.js';
+import { moultProgress } from './featherMoult.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 
 /**
@@ -88,6 +89,9 @@ export const RHYTHMS = {
   crow: { a: [0.85, 1, 0.75, 0], sleep: 0.3 },
   gull: { a: [0.85, 1, 0.75, 0.05], sleep: 0.3 },
   pigeon: { a: [0.85, 1, 0.7, 0], sleep: 0.3 },
+  // (WP-BIRDS3: a magpie's day a crow's; a mallard about at dawn and dusk and some of the night, on its water)
+  magpie: { a: [0.9, 1, 0.75, 0], sleep: 0.3 },
+  mallard: { a: [0.95, 0.85, 0.95, 0.3], sleep: 0.3 },
   buzzard: { a: [0.5, 1, 0.5, 0], sleep: 0.3 },
   eagle: { a: [0.5, 1, 0.5, 0], sleep: 0.3 },
   owl: { a: [0.6, 0, 0.9, 1], sleep: 0.3, hoot: true },
@@ -196,6 +200,9 @@ function lifeOf(sim, c, P, Y, now, born) {
   L.hunt = R.hunts ? clamp01(P.dusk + P.night * 0.9 + P.dawn * 0.5) : 0;
   L.rut = inWindow(Y.day, R.rut);
   L.coat = (R.coat ?? 0) * Y.coat;
+  // a bird's moult (WP-BIRDS3, sim/featherMoult.js): how far through it now, each bird a little apart by its share (its
+  // object's moult param: c.moultSet, -1 none); drawn as the gaps in its wings, its tail and its body (render/feathers.js)
+  if (SPECIES[c.species]?.kind === 'bird') c.moultK = c.moultSet ?? moultProgress(Y.day, c.species, ownShare(c));
   // winter quarters, migration (the animal gone: not drawn, not thinking, till its time comes round)
   const dorm = inWindow(Y.day, R.hibernate) ? 'hibernate' : inWindow(Y.day, R.away) ? 'away' : R.roost && act < 0.2 ? 'roost' : null;
   if (dorm !== (c.dormant ?? null)) {

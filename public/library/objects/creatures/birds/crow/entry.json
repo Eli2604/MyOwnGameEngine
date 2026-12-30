@@ -1296,6 +1296,129 @@
      }
     }
    }
+  },
+  "magpie": {
+   "species": "magpie",
+   "label": "Magpie — magpie",
+   "featherTracts": {
+    "back": {
+     "count": 68,
+     "len": 0.117,
+     "width": 0.11,
+     "colour": "#1d1e24",
+     "bars": 0
+    },
+    "breast": {
+     "count": 60,
+     "len": 0.117,
+     "width": 0.11,
+     "colour": "#1d1e24",
+     "bars": 0
+    },
+    "coverts": {
+     "count": 16,
+     "len": 0.149,
+     "width": 0.053,
+     "colour": "#1d1e24",
+     "bars": 0
+    },
+    "primaries": {
+     "count": 10,
+     "len": 0.354,
+     "width": 0.103,
+     "colour": "#22232a",
+     "bars": 0
+    },
+    "secondaries": {
+     "count": 11,
+     "len": 0.34,
+     "width": 0.078,
+     "colour": "#22232a",
+     "bars": 0
+    },
+    "tail": {
+     "count": 12,
+     "len": 0.554,
+     "width": 0.011,
+     "colour": "#202228",
+     "bars": 0
+    }
+   },
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#030305",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#030305",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#030305",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#030305",
+      "tip": "#0d1f33",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#c7c7c2",
+      "tip": "#020202",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0d1f33",
+      "tip": "#0d1f33",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c7c7c2",
+      "tip": "#020202",
+      "pattern": "none"
+     }
+    }
+   }
   }
  },
  "featherTracts": {

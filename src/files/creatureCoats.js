@@ -4,8 +4,9 @@
  *
  *   public/library/objects/creatures/<group>/<name>/entry.json
  *     species   the species key the coats are of (models/animal.js SPECIES: 'grassSnake' in grass-snake/)
- *     coats     { <coat>: { species?, label, groom } }, in the species' order (its first the one it wears by
- *               default); a coat of another species names it (the leopard, a coat of the tiger's entry)
+ *     coats     { <coat>: { species?, label, groom, featherTracts? } }, in the species' order (its first the one it
+ *               wears by default); a coat of another species names it (the leopard, a coat of the tiger's entry; the
+ *               magpie on the crow's, its featherTracts its own)
  *     groomFlow the way its coats lie by region in its rest frame (WP-FUR, sim/kindGroom.js; each coat's `flow`)
  *
  *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of
@@ -50,8 +51,10 @@ export function catalogOfEntries(entries) {
       presets[key] = { ...c, id: E.id };
     }
   }
-  // (a bird's feather tracts, FEAT-334: its entry's, by its species)
+  // (a bird's feather tracts, FEAT-334: its entry's, by its species; a coat of another species' its own, WP-BIRDS3: the
+  // magpie's on the crow's entry, the mallard's on the gull's)
   for (const E of entries ?? []) if (typeof E?.species === 'string' && E.featherTracts && typeof E.featherTracts === 'object') tracts[E.species] ??= E.featherTracts;
+  for (const E of entries ?? []) for (const v of Object.values(E?.coats ?? {})) if (typeof v?.species === 'string' && v.featherTracts && typeof v.featherTracts === 'object') tracts[v.species] ??= v.featherTracts;
   return { species, presets, tracts };
 }
 

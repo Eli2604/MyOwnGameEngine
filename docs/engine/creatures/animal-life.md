@@ -274,18 +274,69 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
   (render/flameLook.js `FLAME_GAIN`, `adaptFlame`), blown downwind and fluttering faster in a gust (`windAt`), guttering
   in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one on a stone pillar
   (ai/phoenix.js `f.tame`: no gate, it stays). See [dragon-and-phoenix.md](dragon-and-phoenix.md).
-
 - **The grass round the small birds** (WP-FEATHERS2; `feathers.grass`): a bird on the ground no longer hidden by
   grass taller than it is: the close grass (render/grassFur.js, `uBirds`) is parted and laid down round the nearest
   `count` birds of at most `maxLength` m within `near` m of the eye (`birdNests`: not flying, not perched), over
   `reach` × its length (fully within `inner` of that), by `press`, as a man pushing through parts it. The least
   invasive of the ways (their foraging and their landing spots as they were; nothing in the sim changed).
 
-**Use:** `?project=aviary` (*The aviary*; its phoenix stands on polished marble, sim/materials.js `marble`,
+### The magpie, the mallard, perches, the moult and shed feathers
+
+WP-BIRDS3 (AAA-11's Left; numbers in `src/files/rules/birds.json` and `src/files/rules/coats.json` `feathers.moult`,
+`feathers.shed`; tests `test/birds3.test.js`):
+
+- **Two more kinds** (models/animal.js SPECIES and COATS, read from birds.json `species`, `coats`): a **magpie** (a pair;
+  hops, perches in trees) and a **mallard** (drakes and ducks: `maleShare` makes every other one of a flock a drake in
+  the drake's coat). Each is drawn on another species' figure (`figure`: render/animals.js `buildBird`, `birdFigureId`):
+  the magpie on the crow's corvid body, the mallard on the gull's web-footed one, scaled to its own length; its beak,
+  legs and eyes recoloured from the figure's to its own coat's (`figureRecolour`; `recolour` names more: the gull's red
+  bill spot); its own `build` over the figure's (the magpie's long graduated tail: `tail`, `tailW`, a negative `fork`;
+  its tail's mesh drawn as long, `F.tailK`). Their coats are coats of the crow's and the gull's 📦 entries, named by
+  their species, each with its own `featherTracts` (files/creatureCoats.js reads a coat's tracts for its species).
+- **Their plumage** (render/feathers.js `plumageOf`, `cardColours`): the magpie black and white, its wings' film blue
+  (`wingIri`, `wingHue`), its tail's green-bronze (`tailIri`, `tailHue`), its scapulars white (`smallC`: the small
+  coverts over the folded wing), white beneath its flight feathers. The drake's whole head and neck green-sheened
+  (`headIri`, `headHue`), a chestnut breast, grey flanks; the speculum on the secondaries blue-purple, sheened and
+  white-tipped (`spec`, `specTip`, `specIri`, `specHue`); the duck mottled brown with buff fringes and the same
+  speculum. The other birds' colours as they were (the new keys only where a plumage sets them).
+- **Afloat** (`swims`; birds.json `swim`): a mallard on water (sim/stirrers.js `waterSurfaceAt` over no ground) floats,
+  its feet `draft` under the surface, bobbing (sim/birdLife.js `floatY`, sim/animals.js `floatOn`: `a.swimming`); drawn
+  low in the water, level, its legs tucked and paddling as it goes (render/animals.js `poseBird`); its flock settles
+  on water `waterShare` of the time (`birdSite` → `waterSite`, `memberSpot` on the same water), landing on it (the
+  flight's ground over water is its surface). On the rescue team's pond (`?project=rescueTeam`, four at 43, 41: the
+  `teaser-pond` bench).
+- **Chickens up onto a perch** (`perchHop`; sim/birdLife.js `perchSpot`, `downSpot`, `flutterLeap`, `flutterAt`;
+  sim/animals.js `flutterStep`): a grounded bird at rest, in its looking-round turns (`chance`; at dusk, as it gets
+  sleepy, most turns: `roostBelow`, `roostChance`, to roost), looks round on rings within `reach` for a raised top
+  `minUp`..`maxUp` over its feet (a fence's rail, a crate, a woodpile, a wall's top) and flutters up onto it along an
+  arc, wings beating (`takeoff`) then flaring to land; perched (`a.perch` 'roost') it preens and looks round, and after
+  `stay` s flutters down again now and then (`downChance`), or at once at a fright, away from it. The aviary's hens
+  have a crate and a woodpile by their fences.
+- **The moult** (sim/featherMoult.js `moultProgress`, `moultLength`; render/feathers.js `moultCards`): once a year in its
+  window (`window`: the species' own or the default; each bird `spread` days apart by its share; sim/animalLife.js sets
+  `c.moultK`, an animal object's `moult` param sets it: none, early, mid, late). The flight feathers drop in sequence
+  (the primaries from the wrist out, the secondaries from the wrist in, the tail from the centre out; both wings alike),
+  each gone for `gap` of it and then a pin feather growing in over `grow`; a duck's all at once (`simultaneous`); the
+  body's, the head's and the coverts' patchy (`share` out at any time, each for `patch`). A dropped card is not drawn
+  (`c.gone`), a growing one shorter and narrower; the down kept.
+- **Feathers shed by a hit** (`shed`; sim/featherMoult.js `shedBurst`, `shedCount`, `stepShed`; render/feathers.js
+  `looseFeathers`): a bird whose `hurtT` changes within `near` m of the eye throws off a burst (`count`, more by its
+  mass, `dead` when it dies) of its own body feathers and coverts, coloured as its cards; each damped by the air, falling
+  at `fall` m/s, rocking (`swing`, `hz`) and drifting downwind (`drift`), then lying flat where it came down for
+  `life` s and fading. Drawn as loose cards after the birds' in the cards' pool (`cap` more room in it).
+- **Preening through a feather** (`preen`; sim/birdLife.js `preenStroke`): the head turned round to the folded wing,
+  the beak drawn along one feather from its root to its tip in a stroke (the neck turning further round, the head lower,
+  nibbling), then the next feather along the row; the wing changing every `turn` strokes. The feather it is on (a
+  tertial or an inner secondary on that side: render/feathers.js `preenCard`) lifted from its root and drawn out.
+
+**Use:** `?project=aviary` (the magpies by the oak, the hens' crate and woodpile), `?project=pasture` (a pair of magpies
+by the oaks at 86, 34), `?project=rescueTeam` (the mallards on the pond).
+
+**Use (the feathers):** `?project=aviary` (*The aviary*; its phoenix stands on polished marble, sim/materials.js `marble`,
 render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.featherStats`
 (`{ birds, cards, shells, near, shaded, ms }`).
-**Files:** `render/feathers.js`, `sim/featherCoat.js`, `files/rules/coats.json` (`feathers`), `render/grassFur.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
+**Files:** `render/feathers.js`, `sim/featherCoat.js`, `sim/featherMoult.js`, `sim/birdLife.js`, `files/rules/coats.json` (`feathers`), `files/rules/birds.json`, `render/grassFur.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
 (`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `models/phoenixPerch.js`.
 History: [PLAN3 phase FK](../../plans/history/plan3-fa-fn.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
 [PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane),
-WP-FEATHERS2 ([AAA-11](../../plans/PLAN.md#aaa-11))
+WP-FEATHERS2, WP-BIRDS3 ([AAA-11](../../plans/PLAN.md#aaa-11))

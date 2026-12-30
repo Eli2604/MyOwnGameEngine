@@ -19,6 +19,7 @@ import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coats
 import { COAT_RULES } from '../sim/coatCards.js';
 import { CREATURE_WX } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
+import { preenStroke, BIRD_PREEN, BIRD_SWIM } from '../sim/birdLife.js';
 // (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
 const GLANCE = new Map();
 const birdGlance = (sp) => {
@@ -1207,7 +1208,30 @@ const BUILDS = {
 };
 
 /** The 📦 library object whose figure.glb a bird's body is (render/partFigures.js; FEAT-200, PLAN3 GY). */
-export const birdFigureId = (sp) => libraryId(sp);
+export const birdFigureId = (sp) => libraryId(SPECIES[sp]?.figure ?? sp);
+
+/** The species whose figure a bird's body is (its own; a magpie the crow's, a mallard the gull's: WP-BIRDS3, birds.json figure). */
+const figureSpecies = (sp) => (SPECIES[sp]?.figure && SPECIES[SPECIES[sp].figure] ? SPECIES[sp].figure : sp);
+const _hc = new THREE.Color();
+/** A linear colour as the figure keeps it (sRGB hex). */
+const hexOfLinear = (c) => '#' + _hc.setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace).getHexString();
+const nearHex = (a, b) => {
+  const x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16);
+  return [16, 8, 0].every((s) => Math.abs(((x >> s) & 255) - ((y >> s) & 255)) <= 2);
+};
+/**
+ * A bird drawn on another's figure: its plain parts (the beak, the legs, the eyes) in its own coat's colours, where the
+ * figure has its own species' first coat's (and what its species' recolour names: the gull's red bill spot the
+ * mallard's bill). → (desc) → desc.
+ */
+function figureRecolour(sp, figSp, coatName) {
+  const from = COATS[SPECIES[figSp].coats[0]], to = COATS[coatName];
+  const map = [];
+  for (const k of ['beak', 'legs', 'eye']) if (from?.[k] && to?.[k]) map.push([hexOfLinear(from[k]), hexOfLinear(to[k])]);
+  for (const [hex, k] of Object.entries(SPECIES[sp].recolour ?? {})) if (to?.[k]) map.push([hex, hexOfLinear(to[k])]);
+  const swap = (c) => map.find(([f]) => nearHex(f, c))?.[1] ?? c;
+  return (d) => (d.kind === 'plain' && d.color ? { ...d, color: swap(d.color), ...(d.emissive ? { emissive: swap(d.emissive) } : {}) } : d);
+}
 
 /**
  * A bird (in metres): its body an egg of feathers, the head with its beak and eyes, the tail a fan, the wings each an
@@ -1221,14 +1245,23 @@ function buildBird(sp, coatName, size, a = null) {
   if (!fig) return null;
   const S = SPECIES[sp];
   coatName = COATS[coatName] ? coatName : S.coats[0];
+  // (on another's figure, WP-BIRDS3: scaled to its own length, its plain parts in its own colours)
+  const figSp = figureSpecies(sp);
+  const recolour = figSp !== sp ? figureRecolour(sp, figSp, coatName) : null;
+  if (figSp !== sp) size *= S.length / SPECIES[figSp].length;
   // (its plumage by its sex and the season: render/feathers.js plumageOf)
   const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? CREATURE_WX.value.z });
   const m = plumage.male ? 1 : 0;
   const key = fig.data.variants[`${coatName}|${m}`] ? `${coatName}|${m}` : `*|${m}`;
   const { root, refs } = buildParts(fig, key, size, {
-    material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(d)),
+    material: (d) => (d.kind === 'feather' ? featherMaterial(plumage, d.part, { L: lin(d.L, size), span0: d.span0, spanK: d.spanK, fold: d.fold }) : plainOf(recolour ? recolour(d) : d)),
   });
   const F = { ...refs, kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, root, phase: 0 };
+  // (its own build where it differs from its figure's: a magpie's long tail, the tail's mesh drawn as long, tailK)
+  if (S.build) {
+    F.tailK = S.build.tail ? S.build.tail / F.B.tail : 1;
+    F.B = { ...F.B, ...S.build };
+  }
   birdBones(F);
   return F;
 }
@@ -1312,8 +1345,9 @@ function poseBird(F, a, t, dt) {
   head.rotation.set(0, 0, 0);
   head.position.set(0, 0.05 * L, 0.05 * L);
   tail.rotation.set(0, 0, 0);
-  tail.scale.set(1, 1, 1);
+  tail.scale.set(1, 1, F.tailK ?? 1);
   for (const l of legs) (l.hip.rotation.x = 0), (l.foot.rotation.x = 0);
+  F.preen = null;
   let fold = !air;
   if (air) {
     // in the air: the body level along its flight (root pitch and bank: sim), the legs tucked back
@@ -1381,10 +1415,13 @@ function poseBird(F, a, t, dt) {
         break;
       }
       case 'preen': {
-        // the head turned back into the feathers of a wing, one side then the other
-        const side = Math.sin(t * 0.5 + (a.seed ?? 0) * 7) > 0 ? 1 : -1;
-        neck.rotation.set(0.3, side * 1.9, 0);
-        head.rotation.set(0.6 + 0.15 * Math.sin(t * 9), 0, 0);
+        // the head turned back into a wing's feathers, the beak drawn through one feather from its root to its tip,
+        // nibbling, then the next; one side a while, then the other (WP-BIRDS3: sim/birdLife.js preenStroke; the feather
+        // it is on lifted and drawn out, render/feathers.js)
+        const st = preenStroke(t, a.seed ?? 0, BIRD_PREEN);
+        neck.rotation.set(0.3, st.side * st.yaw, 0);
+        head.rotation.set(st.pitch, 0, 0);
+        F.preen = st;
         break;
       }
       case 'alert': {
@@ -1398,6 +1435,17 @@ function poseBird(F, a, t, dt) {
         // animals.rig.json bird look.yaw × look.glance, its species' own; sim/neckTurn.js kindLookMax)
         head.rotation.y = birdGlance(a.species) * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
     }
+  }
+  // afloat (a mallard on water, WP-BIRDS3: sim/animals.js floatOn): low in the water, level, its legs tucked under it,
+  // paddling as it goes; dabbling when it pecks
+  if (a.swimming && !air) {
+    body.position.y = F.rest.bodyY * BIRD_SWIM.bodyK;
+    if (anim !== 'peck') body.rotation.x = B.stand * 0.25;
+    body.rotation.z = 0;
+    head.position.z = 0.05 * L;
+    const pad = (a.speed ?? 0) > 0.05 ? Math.sin(t * 7 + (a.seed ?? 0) * 5) : 0;
+    legs[0].hip.rotation.x = 1.1 + 0.45 * pad;
+    legs[1].hip.rotation.x = 1.1 - 0.45 * pad;
   }
   if (fold)
     for (const w of wings) {

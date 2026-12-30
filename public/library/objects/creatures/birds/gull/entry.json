@@ -1260,6 +1260,230 @@
      }
     }
    }
+  },
+  "mallardHen": {
+   "species": "mallard",
+   "label": "Mallard — mallardHen",
+   "featherTracts": {
+    "back": {
+     "count": 68,
+     "len": 0.117,
+     "width": 0.11,
+     "colour": "#7c6548",
+     "bars": 0
+    },
+    "breast": {
+     "count": 60,
+     "len": 0.117,
+     "width": 0.11,
+     "colour": "#a28b6c",
+     "bars": 0
+    },
+    "coverts": {
+     "count": 19,
+     "len": 0.119,
+     "width": 0.047,
+     "colour": "#7c6548",
+     "bars": 0
+    },
+    "primaries": {
+     "count": 10,
+     "len": 0.219,
+     "width": 0.12,
+     "colour": "#766044",
+     "bars": 0
+    },
+    "secondaries": {
+     "count": 14,
+     "len": 0.281,
+     "width": 0.072,
+     "colour": "#766044",
+     "bars": 0
+    },
+    "tail": {
+     "count": 16,
+     "len": 0.208,
+     "width": 0.012,
+     "colour": "#816a4c",
+     "bars": 0
+    },
+    "byCoat": {
+     "mallard": {
+      "back": {
+       "colour": "#868179"
+      },
+      "breast": {
+       "colour": "#865235"
+      },
+      "coverts": {
+       "colour": "#95938e"
+      },
+      "primaries": {
+       "colour": "#7c7973"
+      },
+      "secondaries": {
+       "colour": "#7c7973"
+      },
+      "tail": {
+       "colour": "#c4c4c0"
+      }
+     }
+    }
+   },
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#332111",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#332111",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#332111",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#332111",
+      "tip": "#422e1a",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#5c4226",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#422e1a",
+      "tip": "#422e1a",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c4226",
+      "tip": "#0f0a06",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "mallard": {
+   "species": "mallard",
+   "label": "Mallard — mallard",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3d3830",
+      "tip": "#040405",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3d3830",
+      "tip": "#040405",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3d3830",
+      "tip": "#040405",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#3d3830",
+      "tip": "#031708",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#80807a",
+      "tip": "#040405",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#031708",
+      "tip": "#031708",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#80807a",
+      "tip": "#040405",
+      "pattern": "none"
+     }
+    }
+   }
   }
  },
  "featherTracts": {
