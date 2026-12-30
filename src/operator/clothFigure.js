@@ -18,6 +18,7 @@ import { loadScans } from '../render/pbrScans.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
 import { clothKindsFrame, clothKindsClear } from './clothPile.js';
+import { fastenFrame, fastenClear } from './clothFasten.js';
 import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
@@ -915,7 +916,8 @@ export class ClothRig {
     const C = normalizeCloth(cloth);
     const L = B?.layers ?? this.fig.flesh?.B?.layers ?? null;
     const armour = !!this.fig.armour && !!this.fig.lod?.find(([m, k]) => k === 'carrier' && m.visible);
-    const key = C ? clothKey(C) + '|' + (L ? layersKey(L) : 'avg') + (armour ? '|kit' : '') + '|' + JSON.stringify(C.g.map((g) => [g.col, g.col2, g.print])) : '';
+    // (a fastening's kind is not in the drape's key, the pattern being the same for a zip and buttons: FEAT-409)
+    const key = C ? clothKey(C) + '|' + (L ? layersKey(L) : 'avg') + (armour ? '|kit' : '') + '|' + JSON.stringify(C.g.map((g) => [g.col, g.col2, g.print, ...(g.fasten ? [g.fasten] : [])])) : '';
     if (key === this.key) return this;
     this.clear();
     this.key = key;
@@ -1147,6 +1149,7 @@ export class ClothRig {
   clear() {
     this.grabbed = null;
     clothKindsClear(this);
+    fastenClear(this);
     for (const it of this.items) {
       it.mesh.parent?.remove(it.mesh);
       it.liveMesh?.parent?.remove(it.liveMesh);
@@ -1254,6 +1257,10 @@ export class ClothRig {
       if (fig.lateBones) (this.lateDt = dt), (this.lateL = L);
       else this.step(dt, L);
     }
+    // (its fastenings and pockets by the rung for his distance, on the cloth as it was just stepped: FEAT-409,
+    // operator/clothFasten.js; again after a late step)
+    this.fastenDist = dist;
+    fastenFrame(this, dist, LIVE.name);
   }
   /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
   step(dt, L) {
@@ -1273,6 +1280,7 @@ export class ClothRig {
     if (dt == null) return;
     this.lateDt = null;
     this.step(dt, this.lateL);
+    fastenFrame(this, this.fastenDist ?? 0, LIVE.name);
   }
   /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
   skinNow(it) {

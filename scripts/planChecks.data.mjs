@@ -3521,6 +3521,21 @@ export const CHECKS = {
         'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
       answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
   ],
+  // ---- garment fastenings and pockets (WP-FASTEN, round 371)
+  'FEAT-409': [
+    { wp: 'WP-FASTEN', title: 'A jacket\'s zip open and shut, a shirt\'s buttons undone', link: '/?mode=rig',
+      steps: ['Open the Rig\'s 👕 Cloth tab, add a **Jacket**; under **Fastening and pockets** choose **zip**. Close up (under 1.5 m): a zip down his front, its teeth, its tape and a slider at the top.',
+        'Drag **Open (from the top)** to 50 %: the slider moves halfway down, the two sides part above it and the cloth either side follows; at 100 % the fronts hang open to the hem, the slider at the bottom.',
+        'Add a **Shirt** with **buttons**; set **Undone** to 3 of 7: the top three buttons sit on his right side with their buttonholes on the left, the shirt parted at the neck; the others buttoned on the seam.',
+        'Step back to 3 m: the teeth go, the tape, slider and plain buttons stay; past 5 m nothing but the seam line.'],
+      answer: 'Do the zip and the buttons read as real fastenings close up? Do the fronts part believably when open, without the skin or the shirt under them showing through wrongly?', state: 'waiting' },
+    { wp: 'WP-FASTEN', title: 'Pockets that are pockets; the outfits wearing them', link: '/?mode=rig',
+      steps: ['On the Cloth tab add **Cargo trousers** and set **Pockets** to **flap**: the thigh and back pockets stand out over the trousers, open at the top, each with a flap and its button.',
+        'Try **patch** on the shirt (a chest pocket), **welt** on the trousers (two lips and a slit at the back).',
+        'Look at a rioter (his jacket half unzipped, the hood\'s cord ends, his trousers\' fly) and the police (a buttoned shirt with a chest pocket) close up.',
+        'Save and load the scene or the agent: the fastenings, how open, and the pockets come back as they were.'],
+      answer: 'Do the pockets look sewn on and deep enough for a hand? Are the outfits\' open shirts and zips right for them?', state: 'waiting' },
+  ],
   // ---- the cloths beyond the weaves by tier and distance (WP-CLOTHMAT, round 367)
   'FEAT-408': [
     { wp: 'WP-CLOTHMAT', title: 'Mohair and angora: a fuzzy knit with a soft halo', link: '/?mode=rig',
