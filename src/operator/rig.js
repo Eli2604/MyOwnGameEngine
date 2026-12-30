@@ -125,7 +125,9 @@ import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { cachedParts, keepPart } from './sculptCache.js';
-import { loadBakedParts } from '../files/figureSculpt.js';
+import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
+import { figureCacheOn, inputHash, builderVersion, warmFigureCache, takeCached, keepCached, loadStat } from './figureCache.js';
+import { vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES } from './skinA6.js';
 import { loadWornGear } from './wornGear.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
@@ -301,18 +303,78 @@ function geometryOf(d, off, skin, skinned = null) {
   g.setAttribute('aUV', new THREE.BufferAttribute(d.uv, 2));
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+  // (WP-SCULPTCACHE: the curvature and the weights read back from this browser's cache when kept on an earlier open)
+  const D = skin && d.idx.length ? skinDerived(d, skin, skinned) : null;
   // (WP-SKIN7, FEAT-341: his own meshes' skin its own curvature and thinness, not the fallback: operator/skinA6.js bakeSkin; once a sculpt)
-  if (SKIN_PARTS.has(skin) && d.idx.length) g.setAttribute('aCurv', new THREE.BufferAttribute((d.skinA6 ??= bakeSkin(d.pos, d.nrm, d.idx, d.id)), 2));
+  if (SKIN_PARTS.has(skin) && d.idx.length) g.setAttribute('aCurv', new THREE.BufferAttribute(D.curv, 2));
   if (skin) {
-    const { SI, SW, G } = skinned ?? skinWeights(skin, d.pos, d.lb);
+    const { SI, SW, G } = D?.W ?? skinned ?? skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
   }
   // (a garment's: how far each vertex is out from the bare body's skin: operator/sculptLayers.js reads his sculpt there)
   if (d.sk) g.userData.skinDepth = d.sk;
+  if (d.partKey) GEO_PART.set(g, d.partKey);
   g.computeBoundingSphere();
   return g;
+}
+/**
+ * A skinned part's curvature and thinness (bakeSkin) and its skin weights and regions (skinWeights): read back from this
+ * browser's cache (operator/figureCache.js; WP-SCULPTCACHE, FEAT-453) when an earlier open kept them for the same inputs
+ * (the part's arrays as they are now, the bare neck's numbers) and the same code, else built and kept. d.partKey: the part
+ * and spacing (sculptParts), none: built, not kept. → { curv (null: no skin of its own), W: { SI, SW, G } }.
+ */
+let SKIN_V = null;
+const skinVersion = () =>
+  (SKIN_V ??= builderVersion('skin', 1, [skinWeights, skinStart, skinRange, segParam, trunk, sm01, bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
+const skinSlot = (d) => `skin|${skinVersion()}|${d.partKey}`;
+/** A geometry made from a sculpted part → that part's key (name@spacing): bareFeet keeps its result under it. */
+const GEO_PART = new WeakMap();
+/**
+ * The sculpt's code (its hash; a built page: the bake's, from the baked parts' index): what bareFeet's shrink-wrap onto
+ * the bare body's skin (sculpt.js skinDepth) is of. Read once, while the first parts are read (sculptParts).
+ */
+let SCULPT_ID = null, SCULPT_ID_P = null;
+const sculptId = () =>
+  (SCULPT_ID_P ??= partCodeVersion('person')
+    .then((v) => v ?? bakedIndex().then((I) => I?.parts?.[sculptPartKey('person', LOD.game.person)]?.code ?? null))
+    .then((v) => (SCULPT_ID = v), () => null));
+let FEET_V = null;
+const feetSlot = (k) => (SCULPT_ID ? `feet|${(FEET_V ??= builderVersion('feet', 1, [bareFeet]))}.${SCULPT_ID}|${k}` : null);
+/** The cache's entries a part's build may take (its skin; the legs' bare feet too). */
+const derivedSlots = (d) => (d?.partKey ? [skinSlot(d), ...(d.n === 'legs' && feetSlot(d.partKey) ? [feetSlot(d.partKey)] : [])] : []);
+/** The cache's entry for d skinned as skin (null: none kept, or other inputs); its inputs' hash noted on d for keeping. */
+function skinTake(d, skin) {
+  if (!d.partKey || !figureCacheOn()) return null;
+  const t0 = nowMs();
+  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : ''));
+  const v = takeCached(skinSlot(d), d.skinIn);
+  loadStat('figureCache', nowMs() - t0);
+  return v;
+}
+function skinDerived(d, skin, skinned = null) {
+  const own = SKIN_PARTS.has(skin);
+  const hit = d.skinHit !== undefined ? d.skinHit : skinTake(d, skin);
+  d.skinHit = undefined;
+  if (hit && (!own || hit.curv)) {
+    if (own) d.skinA6 = hit.curv;
+    return { curv: own ? hit.curv : null, W: { SI: hit.SI, SW: hit.SW, G: hit.G } };
+  }
+  let curv = own ? d.skinA6 ?? null : null, W = skinned;
+  if (own && !curv) {
+    const t0 = nowMs();
+    curv = d.skinA6 = bakeSkin(d.pos, d.nrm, d.idx, d.id);
+    loadStat('skinA6', nowMs() - t0);
+  }
+  if (!W) {
+    const t0 = nowMs();
+    W = skinWeights(skin, d.pos, d.lb);
+    loadStat('skinWeights', nowMs() - t0);
+  }
+  if (d.skinIn) keepCached(skinSlot(d), d.skinIn, { curv, SI: W.SI, SW: W.SW, G: W.G });
+  d.skinIn = undefined;
+  return { curv, W };
 }
 
 /* ================= pose solver ================= */
@@ -4621,19 +4683,39 @@ export function weaponPose(kind, name, t = 0) {
   return (S && !NO_STYLE[name] ? styled(S, name, fn) : fn)(t, t / dur);
 }
 let CLIP_CACHE = null;
-/** The clips (baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k', the sword's (moving) as name + '_s'. */
+/**
+ * The clips (each baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k', the sword's
+ * (moving) as name + '_s'. Every name is there from the start; each clip is baked when it is first read (WP-SCULPTCACHE,
+ * FEAT-453: all of them, ~1300, were seconds of the page's thread before the first figure showed; a figure plays a few),
+ * then kept: the same clip every read after.
+ */
 export function operatorClips() {
   if (CLIP_CACHE) return CLIP_CACHE;
   const c = {};
+  const lazy = (k, make) =>
+    Object.defineProperty(c, k, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const t0 = nowMs();
+        const v = make();
+        loadStat('clips', nowMs() - t0);
+        BASE_CLIPS.add(v);
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+        return v;
+      },
+      set(v) {
+        Object.defineProperty(c, k, { value: v, enumerable: true, configurable: true, writable: true });
+      },
+    });
   for (const k in CLIPS) {
-    c[k] = makeClip(k, CLIPS[k][0], CLIPS[k][1]);
-    if (k === 'swim') c.swim_u = c.swim;
-    else if (!UNARMED_AS[k] && !NO_UNARMED[k]) c[k + '_u'] = makeClip(k + '_u', CLIPS[k][0], unarm(k, CLIPS[k][1]));
-    if (!KNIFE_AS[k] && !NO_UNARMED[k]) c[k + '_k'] = makeClip(k + '_k', CLIPS[k][0], knifeAs(k, CLIPS[k][1]));
-    if (SWORD_MOVES[k]) c[k + '_s'] = makeClip(k + '_s', CLIPS[k][0], swordAs(k, CLIPS[k][1]));
+    lazy(k, () => makeClip(k, CLIPS[k][0], CLIPS[k][1]));
+    if (k === 'swim') lazy('swim_u', () => c.swim);
+    else if (!UNARMED_AS[k] && !NO_UNARMED[k]) lazy(k + '_u', () => makeClip(k + '_u', CLIPS[k][0], unarm(k, CLIPS[k][1])));
+    if (!KNIFE_AS[k] && !NO_UNARMED[k]) lazy(k + '_k', () => makeClip(k + '_k', CLIPS[k][0], knifeAs(k, CLIPS[k][1])));
+    if (SWORD_MOVES[k]) lazy(k + '_s', () => makeClip(k + '_s', CLIPS[k][0], swordAs(k, CLIPS[k][1])));
   }
   CLIP_CACHE = c;
-  for (const k in c) BASE_CLIPS.add(c[k]);
   return c;
 }
 /**
@@ -4825,7 +4907,9 @@ function stagedAssets(lod, onProgress, sync) {
   if (staged[lod]) return staged[lod];
   const S = (staged[lod] = { lod, units: {}, A: null });
   S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
+    const t0 = nowMs();
     const A = Object.assign(assemble({ ...R, ...W }), { lod });
+    loadStat('assemble', nowMs() - t0);
     /** His kit units (KIT_UNITS names; none: all) loaded and filled in. → Promise of A. */
     A.loadKit = (units = Object.keys(KIT_UNITS)) =>
       Promise.all([].concat(units).map((u) => {
@@ -4894,12 +4978,17 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
       if (finished || !d || results[d.n]) return;
       // (sculpted: kept in this browser for the next visit, operator/sculptCache.js)
       if (!kept) keepPart(key(d.n), d);
+      // (its key: what the figure's cache keeps its skin under, operator/figureCache.js)
+      d.partKey = key(d.n);
       results[d.n] = d;
       P.delete(key(d.n));
       onProgress?.(d.n, 1);
       if (Object.keys(results).length === names.length) {
         finished = true;
-        resolve(results);
+        if (tSculpt != null) loadStat('sculpt', nowMs() - tSculpt);
+        // (what an earlier open kept of their build read first, in one go: WP-SCULPTCACHE)
+        const R = Object.values(results);
+        (figureCacheOn() ? sculptId().then(() => warmFigureCache(R.flatMap(derivedSlots))) : Promise.resolve()).then(() => resolve(results), () => resolve(results));
       }
     };
     const runSync = (n) => {
@@ -4975,16 +5064,20 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
       w.postMessage({ list: list.map((n) => ({ n, h: H[n] })) });
     };
     // the parts kept in this browser from an earlier visit first (none in Node, sync): only the rest sculpted
+    let tSculpt = null;
     const start = (todo) => {
       if (!todo.length) return;
+      tSculpt = nowMs();
       dealOut(todo);
     };
     // (the baked files first: read, not sculpted; then what this browser kept; the rest sculpted)
     const fromCache = (names) => {
       if (!names.length) return;
       if (sync) return void start(names);
+      const t0 = nowMs();
       cachedParts(names.map(key)).then(
         (got) => {
+          loadStat('partCache', nowMs() - t0);
           const todo = [];
           names.forEach((n, i) => (got[i] ? done({ ...got[i], n }, true) : todo.push(n)));
           start(todo);
@@ -4994,8 +5087,10 @@ export function sculptParts(names, H, { onProgress, sync = false, live = false }
     };
     if (live) return void fromCache(names);
     for (const n of names) P.get(key(n)).where = 'file';
+    const tFiles = nowMs();
     loadBakedParts(names, H).then(
       (F) => {
+        loadStat('files', nowMs() - tFiles);
         const rest = [];
         for (const n of names) {
           if (!F[n]) {
@@ -5125,7 +5220,11 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
     // (the body's weights a slice a frame, then its geometry on a frame of its own)
-    const bw = sync ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
+    // (kept from an earlier open: neither sliced nor worked out; WP-SCULPTCACHE)
+    R.anat.skinHit = skinTake(R.anat, 'anat');
+    const tW = nowMs();
+    const bw = sync || R.anat.skinHit ? null : await skinWeightsLater('anat', R.anat.pos, R.anat.lb);
+    if (bw) loadStat('skinWeights', nowMs() - tW);
     if (!sync) await nextFrame();
     const body = geometryOf(R.anat, null, 'anat', bw);
     if (!sync) await nextFrame();
@@ -5171,6 +5270,14 @@ export function loadViewModelAssets(A, { lod = 'full', sync = false } = {}) {
  * the glove's knuckle pad a dark plank across them).
  */
 function bareSet(A, R) {
+  const t0 = nowMs();
+  try {
+    return bareSetOf(A, R);
+  } finally {
+    loadStat('assemble', nowMs() - t0);
+  }
+}
+function bareSetOf(A, R) {
   toFigure(P.H, R.faceBare);
   return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), R.handsBare ? sculptedBareHands(R.handsBare) : bareHands(A.person[3])];
 }
@@ -5198,6 +5305,18 @@ export function bareFeet(legs) {
   if (BARE_FEET_CACHE.has(legs)) return BARE_FEET_CACHE.get(legs);
   const g = legs.clone();
   const p = g.attributes.position, e = BARE_FEET.eps;
+  // (kept in this browser from an earlier open: the same legs, the same numbers, the same code; WP-SCULPTCACHE)
+  const slot = figureCacheOn() && GEO_PART.has(legs) ? feetSlot(GEO_PART.get(legs)) : null;
+  const t0 = nowMs();
+  const inH = slot ? inputHash([legs.attributes.position.array, legs.index?.array], JSON.stringify(BARE_FEET)) : null;
+  const hit = slot ? takeCached(slot, inH) : null;
+  if (hit && g.attributes.normal && hit.pos.length === p.array.length) {
+    p.array.set(hit.pos);
+    g.attributes.normal.array.set(hit.nrm);
+    loadStat('figureCache', nowMs() - t0);
+    BARE_FEET_CACHE.set(legs, g);
+    return g;
+  }
   const sd = (x, y, z) => SC.skinDepth(x, y, z);
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -5215,6 +5334,8 @@ export function bareFeet(legs) {
     p.setXYZ(i, x, Math.max(0.001, y), z);
   }
   g.computeVertexNormals();
+  loadStat('bareFeet', nowMs() - t0);
+  if (slot) keepCached(slot, inH, { pos: p.array, nrm: g.attributes.normal.array });
   BARE_FEET_CACHE.set(legs, g);
   return g;
 }
@@ -6384,13 +6505,23 @@ export class OperatorFigure {
     this.zones = zones ? figureZoneMeshes(bones, this) : [];
     this.mixer = new THREE.AnimationMixer(g);
     this.actions = {};
+    // (each action made, and its clip baked, when first read: operatorClips; WP-SCULPTCACHE. swapClips puts its own in place)
+    const keepAction = (k, a) => Object.defineProperty(this.actions, k, { value: a, enumerable: true, configurable: true, writable: true });
     for (const k in A.clips) {
-      const a = this.mixer.clipAction(A.clips[k]);
-      if (ONCE[k.replace(/_[uk]$/, '')]) {
-        a.setLoop(THREE.LoopOnce);
-        a.clampWhenFinished = true;
-      }
-      this.actions[k] = a;
+      Object.defineProperty(this.actions, k, {
+        enumerable: true,
+        configurable: true,
+        get: () => {
+          const a = this.mixer.clipAction(A.clips[k]);
+          if (ONCE[k.replace(/_[uk]$/, '')]) {
+            a.setLoop(THREE.LoopOnce);
+            a.clampWhenFinished = true;
+          }
+          keepAction(k, a);
+          return a;
+        },
+        set: (a) => keepAction(k, a),
+      });
     }
     this.mixer.addEventListener('finished', (e) => {
       if (e.action !== this.current || !ONCE[this.shown] || this.shown === 'die') return;

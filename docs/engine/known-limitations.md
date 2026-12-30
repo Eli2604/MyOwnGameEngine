@@ -24,6 +24,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   SSS pass is off while the x-ray is above 0 (its mask is in the alpha). The parts are local-only (CC BY), so a fresh
   checkout shows "Not fetched" until `node scripts/fetchAnatomy.mjs` runs.
 
+- **A figure's first open in a browser builds as before** (WP-SCULPTCACHE): the curvature, skin weights and bare feet are
+  kept in IndexedDB (`fire-figure`, `operator/figureCache.js`) only after they are built once; a private window, a
+  browser that refuses storage or a full quota keeps them for that page only. Still built on every open: the hair's
+  cards and shells (`hairGroom.js`, kept per face mesh in memory), the clothes' drapes (a worker, kept in memory), the
+  close detail (`figureDetail.js` fineSkin) and the ICT head's own processing: they depend on each person's looks and
+  build, so a cache of them would be keyed per person. See [the build kept between opens](people/humans-and-archetypes.md#the-build-kept-between-opens).
+- **A clip is baked when it is first played** (WP-SCULPTCACHE): the operator's ~1300 clips are no longer all baked
+  before the first figure shows, so the first play of a clip costs its bake (a few ms; a burst of new moves, more) in
+  that frame, and a clip first played after the Rig's tuning changed is baked with the new tuning (before, all were
+  baked with the tuning at load).
+- **The figure cache trusts a builder's version.** Its key hashes the builders' own functions and numbers; a change to
+  a helper they call that is outside those (rig.js's `V3`, three.js) needs `v` bumped in `rig.js skinVersion` or
+  `feetSlot` by hand, else an older entry is read for the same inputs. `?figureCache=0` builds afresh for a visit.
 - **The teeth strip's ten slots a row (WebGPU and WebGL).** A molar past the strip's ten slots takes the end slot's
   shade and cannot be marked missing or gold on its own. More slots would need more than the 20 mask bits the
   strip has. See [the painted strip's missing teeth](people/hair-and-faces.md). (The user's question 599, 2026-12-30.)

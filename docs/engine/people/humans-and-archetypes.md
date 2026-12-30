@@ -169,6 +169,61 @@ leaves them alone (no 📦 entry lists them, their attributes are their own: [mo
   segment rigid past its knuckle, figureDetail.js fineSkin). They were not: once the body under the clothes came in,
   the nails were blended onto the joint before them and drawn black (found when the files made it come in time).
 
+### The build kept between opens
+
+WP-SCULPTCACHE ([FEAT-453](../../plans/PLAN.md#feat-453)); the user's check: "human lab: it takes quite some time to
+load (sculpting...) can't this be cached too? (applies also for editor?)". With the parts read from their files, the
+time under "sculpting…" went to what `operator/rig.js` still worked out from them on the page's thread on every open:
+
+| step (`loadStats`) | what | node, game level, first open |
+|---|---|---|
+| `files` | the baked parts read and decoded | 0.12–0.3 s |
+| `skinA6` | each skinned part's curvature and thinness (`skinA6.js bakeSkin`, its `bakeThin` most of it) | 1.8–2.5 s |
+| `skinWeights` | each part's skin weights and body regions (`skinWeights`) | 0.5–0.8 s |
+| `bareFeet` | the seaman's bare feet shrink-wrapped onto the bare body (`bareFeet`, `sculpt.js skinDepth`) | 0.7–2.1 s |
+| `clips` | every animation clip (~1300) baked before the first figure | 1–3 s |
+| `assemble` | putting the assets together (includes skinA6, skinWeights, bareFeet) | |
+
+Nothing of it is a part's own: the curvature and thinness are worked out in the figure's space (after `toFigure`: the
+grid `bakeThin` looks through is in it), the bare neck's weights read the Rig's live tuning (`ANAT_NECK`), and the bare
+feet need the bare body's skin, so the bake (`bakeFigureParts.mjs`) was left as it is. Instead:
+
+- **Kept in this browser** (`operator/figureCache.js`, IndexedDB `fire-figure`, rules `src/files/rules/figureCache.json`):
+  the curvature, the weights and regions per part and spacing, and the bare feet's positions and normals, as typed
+  arrays. `sculptParts` reads the entries for the parts it hands back in one go before it resolves (`warmFigureCache`);
+  `geometryOf` and `bareFeet` take one if it was kept for the same inputs, else build as before and keep the result (a
+  copy taken at once: the figure turns its arrays afterwards).
+- **The key**: builder | version | part@spacing. The version: a hash of the builder's own functions' source
+  (`Function.prototype.toString`: `skinWeights`, `skinRange`, `bakeSkin`, `bakeThin`… and `bareFeet`), the numbers it
+  reads (skin.json's, the bones, the arms) and a constant bumped by hand; the bare feet's also the sculpt's code
+  (`partCodeVersion`, a built page the bake's). The inputs: a hash of every byte of the part's arrays as they are when it
+  is built (and the bare neck's numbers), kept in the entry and compared when it is taken: another body, another
+  sculpt or a tuning changed builds afresh.
+- **Bounded**: at most `maxMB` (256) and `maxEntries` (400); past either the entries of a builder's older version go
+  first, then those used longest ago (each read notes its use). One figure's game, low and bare sets: ~25 entries,
+  ~60 MB.
+- **The clips** (`operatorClips`) are every name from the start but each baked when it is first read, and a figure's
+  actions made as they are first played (as `weaponClips` and `swapClips` already did).
+- **Everywhere**: human.html, the Rig (`rig/stage.js`), the Groups stage, a scene's people and the game's figures all
+  load through `loadOperatorAssets`, `loadOperatorBody`, `loadSailorAssets` and `loadAnatAssets`: the same cache.
+- **The same figure**: a cached figure's arrays are a fresh build's to the bit (test/sculptCache.test.js builds twice
+  and compares every attribute; `node scripts/figureLoadTimes.mjs` prints it too).
+- **Measuring**: human.html's `faceLab.times.steps` (and `faceLab.loadStats()` later: the far set, clips as played),
+  `&loadStats=1` a table in the console, `?figureCache=0` the cache off for a visit. In node:
+  `node scripts/figureLoadTimes.mjs [--lod low] [--figure] [--no-cache]` (two opens, the second reading the first's).
+
+Measured in node (game level, one thread, the machine shared with other runs: ranges of three runs):
+
+| | the seaman's assets (`loadSailorAssets`) | the bare body (`loadAnatAssets`) |
+|---|---|---|
+| before | 3.3–6.6 s | 0.45–1.4 s |
+| after, first open (built and kept; the clips not baked) | 2.6–3.3 s | 0.36–0.52 s |
+| after, the next opens (read back) | 0.3–0.54 s | 0.04–0.12 s |
+
+At low level the next opens take 0.09 s and 0.01 s. Still built on every open: the hair (its groom's cards and shells,
+0.6–1.5 s in node), the clothes' drapes (in a worker), the close detail (`figureDetail.js` fineSkin) and the ICT head's
+own processing ([known limitations](../known-limitations.md)).
+
 **Files:** `src/operator/sculpt.js`, `sculpt.worker.js`, `sculptCache.js`, `shader.js`, `rig.js`, `ragdoll.js`;
 `src/files/figureSculpt.js`, `scripts/bakeFigureParts.mjs`, `public/library/objects/creatures/humans/human/sculpt/`;
 `src/models/humanZones.js`, `src/sim/zoneTables.js`, `src/sim/itemZones.js`, `src/sim/wounds.js`.
