@@ -98,8 +98,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   made for that knife's grip.
 - **The knight's, king's and samurai's protection is still the loadout's vest numbers (WP-REBASE).** Their archetype kits
   keep `armour: 'soft'` (the knight agent's `plates`) for the hits it stops, as before; no vest is drawn under their
-  outfit (setOutfit takes the carrier off), their drawn armour is their outfit's and kit's objects (mail, plate,
-  lamellar). Their skills and fights are kept as they were, so the numbers are too.
+  outfit (setLoadout draws no carrier under an outfit of his own, WP-REBASE stage 2), their drawn armour is their
+  outfit's and kit's objects (mail, plate, lamellar). Their skills and fights are kept as they were, so the numbers are
+  too. The legionary's, the pikeman's and the horse archer's `soft`, the riot police's helmet and armour the same.
+- **An IFAK and water under an outfit of his own are carried unseen (WP-REBASE stage 2).** The archetypes, the civilians,
+  the seamen and the police keep the IFAK and the litre of water their AI load always had (their first aid and weight);
+  under their outfit the soldier's olive pouches are not drawn (operator/rig.js setLoadout, `ownOutfit`) and no pouch of
+  their own is drawn either. A belt pouch or a water skin as a library object would be his kit's own.
+  See [stage 2](people/clothes-and-kit.md#stage-2-the-other-archetypes-the-crews-the-civilians-the-squads-uniforms).
+- **The patrol officer's 9 mm rides in the flintlock's leather holster (WP-REBASE stage 2).** kit/tools/holster was made
+  for the pirate's flintlock; it holds the officer's pistol on his belt (`gear.holster: 'belt'`) in place of the
+  soldier's black thigh holster box. A modern duty holster would be another entry of kit.json `holsters`.
+- **A squad's soldier's side colour far off is still painted (WP-REBASE stage 2).** Close up he wears his side's uniform
+  as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
+  colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come
+  from the garments.
 
 - **Shaved hair falls as short clippings**, not as whole long locks: a shave or a cut on long hair drops hairs of at most 6 cm (barber.json clippings.len) from the hair drawn under the brush; the hair itself goes when the stroke ends. See [at the barber](people/hair-and-faces.md#at-the-barber-shaved-hair-falls-one-undo-history-wp-barber). (WP-BARBER, 668)
 - **Clippings collide with his hair's colliders** (the head, the torso padded by what he wears, a collar, the upper arms), not his exact skin or cloth mesh, and they land on his feet's floor (his frame's y = 0), not on props or the terrain round him. They are 1-pixel lines and are stepped only while drawn. (WP-BARBER, 668)

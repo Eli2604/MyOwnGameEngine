@@ -3,6 +3,7 @@ import { MATERIALS } from './materials.js';
 import { F_BURNING } from './world.js';
 import { simRandom } from './rng.js';
 import { tuned } from '../rig/rigTuning.js';
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
  * The king's evening feast in the castle's great hall, and the jester's fire show (PLAN3 BT;
@@ -56,7 +57,8 @@ export const FEAST_DRESS = {
   servant: { id: 'period', mix: 1, cloth: [0.86, 0.83, 0.76], waistcoat: [0.3, 0.2, 0.14], apron: [0.88, 0.86, 0.8], breeches: [0.32, 0.26, 0.2] },
   minstrel: (k) => ({ id: 'period', mix: 1, cloth: [0.8, 0.76, 0.68], waistcoat: [[0.22, 0.3, 0.5], [0.5, 0.12, 0.3]][k % 2], breeches: [0.42, 0.34, 0.24], hat: 'felt' }),
 };
-const KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+// (a guest's: the blank person's with his IFAK and water, FEAT-274 WP-REBASE stage 2: src/files/rules/blankPerson.json everyday)
+const KIT = { ...BLANK.everyday };
 const SEATED = ['eatSit', 'drinkSit', 'talkSit'];
 
 /** A feast spec of a model into the world's frame (models/voxelizer.js as it places the model). */
