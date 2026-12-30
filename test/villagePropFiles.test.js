@@ -5,7 +5,7 @@ import { buildScene } from '../src/models/voxelizer.js';
 import { buildingRig, buildingDrawing } from '../src/models/buildingFile.js';
 import { VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS, propCtx } from '../src/models/villageProp.js';
 import { VillageDrawing } from '../src/render/villageDrawing.js';
-import { toSceneFile, sceneFileText, readSceneFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
 
 // The village's props as files (FEAT-200, PLAN3 HN; the user's decisions of 2026-12-19): one file a prop, its
 // per-placement parameters declared in it and in the model's type, set by the editor and the assistant, kept in the

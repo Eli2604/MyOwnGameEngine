@@ -1,8 +1,8 @@
 /**
  * Scenes by their keys, from their files (PLAN3 HE, FEAT-205): the scene files are the source. A key
  * (?scenario=carrier, an old key that is now a place of a world: ?scenario=laundry) names an example
- * project of public/examples/scenes/ (its index.json; editor/project.js) or a scene file in one; the
- * file is read (editor/sceneFile.js), a variant's base with it, and the scene opened as a copy to edit
+ * project of public/examples/scenes/ (its index.json; files/project.js) or a scene file in one; the
+ * file is read (files/sceneFile.js), a variant's base with it, and the scene opened as a copy to edit
  * (its places lifted out of their objects: models/composite.js liftPlaces).
  *
  * The page, the editor, the film stages and the scripts open scenes here (async: the files are read);
@@ -16,7 +16,7 @@
 import { liftPlaces } from '../models/composite.js';
 import { readSceneFile, sceneOfFile, applyAt } from './sceneFile.js';
 import { SCENES_DIR, readExamplesIndex, findExample, exampleUrl } from './project.js';
-import WEATHER_FILE from '../files/rules/weathers.json' with { type: 'json' };
+import WEATHER_FILE from './rules/weathers.json' with { type: 'json' };
 
 /** Named weathers a place can start in (src/files/rules/weathers.json): LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN. */
 export const WEATHERS = WEATHER_FILE.weathers;

@@ -409,7 +409,7 @@ const scene = {
   zones,
 };
 zones[S.zone].view = { camera: S.camera, target: S.target, walk: false };
-// (the cities' insides once, in their buildings: the lifted copies left out, as editor/sceneFile.js toSceneFile does; FEAT-220)
+// (the cities' insides once, in their buildings: the lifted copies left out, as files/sceneFile.js toSceneFile does; FEAT-220)
 for (const [k, z] of Object.entries(zones)) if (z?.type === 'place') delete zones[k];
 const file = { format: 'fireSim.scene', version: 1, id: 'region', name: NAME, description: DESCRIPTION, start: { as: 'environment' }, scene };
 await mkdir(DIR, { recursive: true });

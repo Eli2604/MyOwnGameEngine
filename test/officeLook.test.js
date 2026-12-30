@@ -17,7 +17,7 @@ import { MATERIALS } from '../src/sim/materials.js';
 import { finishLayers } from '../src/render/worldSurface.js';
 import { PBR } from '../src/render/pbr.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { simSource } from '../src/sim/rng.js';
 
 /** A stand-in car for the crash watch: its place and speed set by hand each step. */

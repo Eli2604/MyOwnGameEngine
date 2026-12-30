@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
 import { floatMotion, carried, shipFloatAt, rigGangway } from '../src/sim/shipAfloat.js';

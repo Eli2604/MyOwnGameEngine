@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { liningRuns, liningFrames, PathLinings } from '../src/render/pathLinings.js';
 import { drawnWaterTops } from '../src/render/voxels.js';
 import { LINING_RULES } from '../src/models/waterPaths.js';

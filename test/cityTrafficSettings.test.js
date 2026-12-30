@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { kindScale, effectiveTraffic, TRAFFIC_RULES } from '../src/world/transport/routes/flowSpec.js';
 import { readRoadTraffic } from '../src/world/transport/routes/roadTrafficHook.js';
 import { flowNearOf } from '../src/world/transport/routes/traffic.js';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { puddleSheet } from '../src/render/rainPuddles.js';
 import SHEET from '../src/files/rules/waterSheet.json' with { type: 'json' };

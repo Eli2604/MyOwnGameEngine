@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { parkBenches, posNow } from '../src/world/life/life.js';
 import { namedPlace } from '../src/world/namedPlace.js';

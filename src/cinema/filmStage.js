@@ -10,7 +10,7 @@
  *   runFilm({ Director, script, seed, stage, from, until, only, dt, substep, build, eye, onStep, maxT })
  *     → { I, stage, ms: { beatId: { steps, ms, max } } }
  */
-import { zoneScene } from '../editor/sceneKeys.js';
+import { zoneScene } from '../files/sceneKeys.js';
 import { createSimulation } from '../sim/createSimulation.js';
 import { simSource, mulberry32 } from '../sim/rng.js';
 

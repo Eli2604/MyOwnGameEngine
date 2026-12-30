@@ -175,7 +175,7 @@ flowchart LR
 
 | Stage | What happens | Where | Code |
 |---|---|---|---|
-| Lay out the scene | Place objects, set zones and places, weather and time, water, fire at start | Edit world | `src/editor/editor.js`, `src/editor/sceneFile.js`, `src/files/` (the readers); the scene files in `public/examples/scenes/<id>/` |
+| Lay out the scene | Place objects, set zones and places, weather and time, water, fire at start | Edit world | `src/editor/editor.js`, `src/files/sceneFile.js`, `src/files/` (the readers); the scene files in `public/examples/scenes/<id>/` |
 | Populate and behave | Agents, squads, patrols, groups, formations, stories with branching talk | Groups, Story, Agent tabs | `src/ai/groups.js`, `src/editor/patrolPanel.js`, `src/story/story.js`, `src/story/conversationEditor.js` |
 | Make it live | Heat, fire, smoke, weather, water, cloth in wind, destruction | Play; simulation core | `src/sim/`, `src/models/clothWorks.js` |
 | Shoot it | Film cameras with lenses, focus, moves, paths, keys; Movie timeline clips and cuts; looks (grades, drawn styles, lens flare, blur) | Edit world › + Add › Film camera; 🎬 Movie; film pane | `src/models/camera.js`, `src/cinema/`, `src/editor/filmPane.js`, `src/render/cinePost.js` |

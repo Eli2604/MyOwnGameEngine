@@ -131,7 +131,7 @@ test('the night: lit as the agents see it, never black, the exposure within boun
 test('the power cut: the lamps out, the monitor wall dark, the cameras dead; on again, all back', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { switchCabinet, screenState, monitorPowered } = await import('../src/sim/surveil.js');
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const sc = diskScene('surveilPost');
   // (the office without its people: the power is the test's to cut)
   const sim = createSimulation({ ...sc, objects: sc.objects.filter((o) => !['enemy', 'squad', 'car'].includes(o.type)), noFire: true });

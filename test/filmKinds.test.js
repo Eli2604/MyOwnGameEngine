@@ -1,12 +1,12 @@
 // FEAT-205 (the two leftover flag checks): which scenes play a film is one check, cinema/filmKinds.js, read by the
-// scene files' reader (editor/sceneFile.js hasMovie, defaultStart), the assistant's film player
+// scene files' reader (files/sceneFile.js hasMovie, defaultStart), the assistant's film player
 // (editor/assistantScripts.js) and the films' kinds (cinema/films.js); no reader tests the films' flags itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { filmKindOf, playsFilm } from '../src/cinema/filmKinds.js';
-import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
-import { diskScene, diskSceneKeys } from '../src/editor/sceneKeys.js';
+import { hasMovie, defaultStart } from '../src/files/sceneFile.js';
+import { diskScene, diskSceneKeys } from '../src/files/sceneKeys.js';
 
 test('the film scenes by kind; the others none', () => {
   const kinds = {};
@@ -23,7 +23,7 @@ test('the film scenes by kind; the others none', () => {
 });
 
 test('no reader tests the films\' flags itself', () => {
-  for (const f of ['../src/editor/sceneFile.js', '../src/editor/assistantScripts.js', '../src/cinema/films.js']) {
+  for (const f of ['../src/files/sceneFile.js', '../src/editor/assistantScripts.js', '../src/cinema/films.js']) {
     const src = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /\.(officeMovie|spellHall)\s*(\|\||\)|&&)/, f);
   }

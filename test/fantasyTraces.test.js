@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { trackFeet, beastFoot, marksOf } from '../src/sim/groundMarks.js';
 import { SPECIES, footOfSpecies } from '../src/models/animal.js';
 import TRACKS from '../src/files/rules/beastTracks.json' with { type: 'json' };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { placeNear } from '../src/render/places.js';
 import { ProxyRenderer } from '../src/render/proxies.js';
 import { FAR_VIEW, farPlan, farRung, farCost, farGroup, placeSwitch, boxGap, vehicleFar, boardFar, placeBoxes, keptView } from '../src/render/farView.js';

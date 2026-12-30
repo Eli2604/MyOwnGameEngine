@@ -1,5 +1,5 @@
 /**
- * The scene files read in node (PLAN3 HE): src/editor/sceneKeys.js sceneFiles over
+ * The scene files read in node (PLAN3 HE): src/files/sceneKeys.js sceneFiles over
  * public/examples/scenes/ on disk, for the scripts (bench, headless, profile, trace, scenes) and the tests.
  *
  *   import { openScene } from './sceneFiles.mjs';
@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sceneFiles } from '../src/editor/sceneKeys.js';
+import { sceneFiles } from '../src/files/sceneKeys.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** public/examples/scenes/ on disk. */

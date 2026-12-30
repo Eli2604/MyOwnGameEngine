@@ -1,5 +1,5 @@
 /**
- * Scene files (PLAN3 DH): the format (src/editor/sceneFile.js) read and written back the same, the
+ * Scene files (PLAN3 DH): the format (src/files/sceneFile.js) read and written back the same, the
  * libraries a file takes with it, the bake (src/sim/bake.js: the world built from it the same as
  * built afresh; stale once the scene changes or the engine's bake version does), and the built-in
  * scenes as files (each in its example project, public/examples/scenes/<id>/, scripts/scenes.mjs): each the
@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, openScenario } from './scenes.js';
-import { SCENE_FORMAT, SCENE_VERSION, toSceneFile, readSceneFile, sceneFileText, sceneOfFile, startOf, hasMovie, pickLibrary, mergeLibrary, sceneFileName, applyAt } from '../src/editor/sceneFile.js';
+import { SCENE_FORMAT, SCENE_VERSION, toSceneFile, readSceneFile, sceneFileText, sceneOfFile, startOf, hasMovie, pickLibrary, mergeLibrary, sceneFileName, applyAt } from '../src/files/sceneFile.js';
 import { BAKE_VERSION, bakeKey, bakePlaces, bakeScene, bakeSceneFile, readBake, takeBaked, bakeFile, readBakeFile, unpackPlace, BakeStore, hashText } from '../src/sim/bake.js';
 import { gzip } from '../src/sim/snapshot.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';

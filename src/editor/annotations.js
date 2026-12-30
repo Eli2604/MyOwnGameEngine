@@ -5,7 +5,7 @@
  * assistant's tools (editor/assistantApi.js) and the tests share it.
  *
  * Kept with the scene: `scene.annotations`, an array of notes (left out while there are none, so an
- * old scene file loads and saves unchanged; editor/sceneFile.js carries it as any field of the scene).
+ * old scene file loads and saves unchanged; files/sceneFile.js carries it as any field of the scene).
  *
  *   {
  *     id: 'n1',

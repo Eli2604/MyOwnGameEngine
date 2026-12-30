@@ -1,12 +1,12 @@
 /**
  * Scenes from their files (PLAN3 HE, FEAT-205): a key (?scenario=…, an old key that is a place of a
- * world) opens its scene file (src/editor/sceneKeys.js; in node scripts/sceneFiles.mjs) as the code's
+ * world) opens its scene file (src/files/sceneKeys.js; in node scripts/sceneFiles.mjs) as the code's
  * table opened it; the files checked as files (scripts/scenes.mjs validateExamples), a wrong one said.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, openScenario, cloneScene } from './scenes.js';
-import { sceneFiles, SCENARIO_ALIASES, WEATHERS, resolveKey, openKey } from '../src/editor/sceneKeys.js';
+import { sceneFiles, SCENARIO_ALIASES, WEATHERS, resolveKey, openKey } from '../src/files/sceneKeys.js';
 import { diskScenes, openScene, readSceneText, sceneOf } from '../scripts/sceneFiles.mjs';
 import { validateExamples } from '../scripts/scenes.mjs';
 import { defaultWeather } from '../src/sim/weather.js';

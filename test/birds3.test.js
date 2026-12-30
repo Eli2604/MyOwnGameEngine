@@ -129,7 +129,7 @@ test('afloat: a mallard\'s feet under the surface by its draft, its pose low in 
 
 test('a mallard set on the rescue team\'s pond floats on it', { timeout: 180000 }, async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const { waterSurfaceAt } = await import('../src/sim/stirrers.js');
   const sim = createSimulation({ ...JSON.parse(JSON.stringify(diskScene('rescueTeam'))), noFire: true });
   const ducks = () => sim.world.animals.filter((a) => a.species === 'mallard');
@@ -229,7 +229,7 @@ test('chickens flutter up onto a perch within reach and down again', () => {
 
 test('a chicken in the aviary flutters up onto the crate and stays there, perched', { timeout: 180000 }, async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const { groundAt } = await import('../src/sim/animals.js');
   const sim = createSimulation({ ...JSON.parse(JSON.stringify(diskScene('aviary'))), noFire: true });
   for (let k = 0; k < 0.5 / sim.dt; k++) sim.step(sim.dt);

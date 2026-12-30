@@ -65,7 +65,7 @@ async function setsWanted() {
 
 /**
  * A scene's file written (one line, as the scenes' files are) and its size in the scenes' index (as git keeps it: LF). Its
- * insides once, in their buildings (a zone that is a place lifted out of its object left out, as editor/sceneFile.js
+ * insides once, in their buildings (a zone that is a place lifted out of its object left out, as files/sceneFile.js
  * toSceneFile leaves it: models/composite.js liftPlaces lifts it again; FEAT-220).
  */
 export async function writeSceneFile(key, F) {

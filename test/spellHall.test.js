@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { DISCIPLINES } from '../src/ai/skills.js';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
-import { hasMovie, defaultStart } from '../src/editor/sceneFile.js';
+import { hasMovie, defaultStart } from '../src/files/sceneFile.js';
 import { runSpellHall, makeSpellStage } from '../src/cinema/filmRuns.js';
 import { FilmDirector as SpellDirector } from '../src/cinema/filmDirector.js';
 import { furnitureBody as body } from '../src/cinema/worldActions.js';

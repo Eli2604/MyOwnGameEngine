@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { normalizeVoice, voiceFromBody, resolveVoice, voiceParams, renderVocal, VOCALS, vocalLod, VocalCache, speechFor, voiceSex, voiceOf, vocalState, setPlayerVoice, playerVoice, vocalFor, speechVolumeAt } from '../src/audio/voice.js';
 import { bodyPreset } from '../src/sim/body.js';
 import { normalizeAgent, agentToMan, squadFromAgents } from '../src/ai/agents.js';
-import { toSceneFile, sceneFileText, readSceneFile, pickLibrary } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile, pickLibrary } from '../src/files/sceneFile.js';
 import { load as loadSettings, save as saveSettings, defaults } from '../src/ui/settings.js';
 import { SoundScape } from '../src/audio/sound.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { installFakeDom } from './fakeDom.js';
 import { TOOLS, toolNamed, checkArgs, mcpTools } from '../src/editor/assistantTools.js';
 import { notesOf, normalizeNotes, normalizeNote, notePosition, offsetFrom, addNote, editNote, replyNote, resolveNote, deleteNote, changeNotes, filterNotes, notesContext, nextNoteId, normalizeSketch, pinSize, PIN, stripUids, noteLabel } from '../src/editor/annotations.js';
-import { toSceneFile, sceneFileText, readSceneFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
 import { systemPrompt } from '../src/editor/assistantOllama.js';
 import { PAGE_RESOURCES, BridgeClient } from '../src/editor/assistantBridge.js';
 

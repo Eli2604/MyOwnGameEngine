@@ -1,12 +1,12 @@
-import { diskSceneKeys, diskSceneTable, resolveKey, openKey } from '../src/editor/sceneKeys.js';
+import { diskSceneKeys, diskSceneTable, resolveKey, openKey } from '../src/files/sceneKeys.js';
 
 /**
  * The built-in scenes for the tests, read from their files (public/examples/scenes/: the files are the
  * source, FEAT-205; src/scenarios.js, the table that was in code, is gone): SCENARIOS by their keys (each
- * a scene of its own, its places lifted as zones), the scene helpers (src/editor/sceneKeys.js), and a key
+ * a scene of its own, its places lifted as zones), the scene helpers (src/files/sceneKeys.js), and a key
  * (old or new: ?scenario=laundry) resolved or opened over the table.
  */
-export { SCENARIO_ALIASES, zoneScene, placeOrigin, surroundingsOf, placeBoxes, cloneScene, WEATHERS } from '../src/editor/sceneKeys.js';
+export { SCENARIO_ALIASES, zoneScene, placeOrigin, surroundingsOf, placeBoxes, cloneScene, WEATHERS } from '../src/files/sceneKeys.js';
 /** The scenes of their own by their keys (the examples' index's order). */
 export const SCENE_KEYS = diskSceneKeys();
 /** Each built-in scene read from its file. */

@@ -9,7 +9,7 @@ import { AnimalRenderer } from '../src/render/animals.js';
 import { beastFigure, coatIsBare } from '../src/render/beasts.js';
 import { groomBare } from '../src/sim/groom.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import HORSE from '../public/examples/rigs/horse.rig.json' with { type: 'json' };
 
 // FEAT-321 (the user, ?scenario=fantasy, 2026-12-24: "rider on horse his legs and feet need to go either way around the

@@ -1,6 +1,6 @@
 /**
  * Which scenes play a film of places, and of which kind (FEAT-205: one check for all, in place of the flags each
- * reader tested itself: editor/sceneFile.js's movie and default start, editor/assistantScripts.js's film player,
+ * reader tested itself: files/sceneFile.js's movie and default start, editor/assistantScripts.js's film player,
  * cinema/films.js's kinds). A kind is named by the scene's film (`film.hooks`: 'intro', 'office', 'spellHall', 'kraken') or by
  * the scene's own data for it (scene.intro, scene.officeMovie, scene.spellHall, scene.krakenFilm).
  *

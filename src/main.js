@@ -19,10 +19,14 @@ import { worldSetting } from './render/gpuChoice.js';
 import { prepareEditorStage } from './render/stage.js';
 import { setWebGPUModule } from './render/gpuAdapter.js';
 // (the scenes are their files, public/examples/scenes/: opened by key here, read once each; PLAN3 HE)
-import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './editor/sceneKeys.js';
+import { placeOrigin, surroundingsOf, WEATHERS, pageScenes } from './files/sceneKeys.js';
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
+// the editor (Play / Edit world / Rig: editor/editor.js) loaded, never imported: main.js imports nothing from editor/ (the
+// user's rule; test/srcLayout.test.js). Awaited here, before anything of the page is made, as its import was: its top bar is
+// Play's too, its open() and files open every scene (WP-EDITORSPLIT)
+const { Editor } = await import('./editor/editor.js');
 loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 // (the voxels' relief atlas kept from the last load read back meanwhile: render/patterns.js)
 const patternsKept = preloadPatternAtlas();
@@ -58,7 +62,6 @@ import { comingDepartures, departureJump, tripVehicle } from './world/transport/
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
-import { Editor } from './editor/editor.js';
 import { walkStartFromHit, setWalkStart, walkStartMessage } from './sim/walkStart.js';
 import { fireStartFromHit, setFireStart, setNoFire, useScenarioFire, fireStateOf, fireStartMessage, deployFromHit, setDeploy, deployMessage, deployTarget, deploySpawn } from './sim/sceneStarts.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
@@ -891,7 +894,7 @@ function wantBuilt(name, priority) {
  * you see it through the windows and the open door; it costs what the place drawn beside one in the open costs.
  */
 const SURROUND = { play: true };
-/** The place in the open drawn round the indoor place you are in (editor/sceneKeys.js surroundingsOf): { name, world } or null. */
+/** The place in the open drawn round the indoor place you are in (files/sceneKeys.js surroundingsOf): { name, world } or null. */
 function surroundNow() {
   if (!scene?.zones) return null;
   if (editor.mode === 'play' && !SURROUND.play) return null;

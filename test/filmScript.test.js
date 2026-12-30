@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { normalizeScript, newBeat, newCue, newAction, hydrateFilm, holdsCond, runActions, missingHooks, beatTimes, cueList, moveCue, reorder, markEvent, ACTIONS, actionText, condText } from '../src/cinema/filmScript.js';
 import { ScriptPlayer } from '../src/cinema/scriptPlayer.js';
 import { lookOf, lookName, LOOK_NAMES } from '../src/cinema/filmLook.js';
-import { toSceneFile, sceneFileText, readSceneFile, sceneOfFile, hasMovie } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile, sceneOfFile, hasMovie } from '../src/files/sceneFile.js';
 import { migrateMovie, newSequence, addClip } from '../src/cinema/timeline.js';
 import { reorderClips } from '../src/editor/filmPane.js';
 

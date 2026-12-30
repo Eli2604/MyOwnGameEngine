@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { NODES } from '../src/ai/skills.js';
 import { spellNodes, missingSpellBeats, addSpellBeats } from '../src/cinema/spellBeats.js';
 

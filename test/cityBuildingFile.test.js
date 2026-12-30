@@ -80,7 +80,7 @@ test('a shell on the city’s metre grid: its walls, windows, door out and roof;
 });
 
 test('the Port city’s buildings name their files, and the library has every one', async () => {
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const { cityBuildingsOf } = await import('../src/models/cityBuilding.js');
   const all = cityBuildingsOf(diskScene('portCity'));
   assert.ok(all.length > 100);

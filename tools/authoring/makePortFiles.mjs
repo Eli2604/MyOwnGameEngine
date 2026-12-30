@@ -283,7 +283,7 @@ async function writeTerrains() {
   const { registerEntries, normalizeEntry } = await import('../../src/models/modelLibrary.js');
   const { bakeCoastZone, isBakedCoast, roadCoastZone } = await import('../../src/world/gen/port/coastBake.js');
   const { writeSceneFile } = await import('./makeCity.mjs');
-  const { diskScene } = await import('../../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../../src/files/sceneKeys.js');
   const F = JSON.parse(await readFile(`${ROOT}/public/examples/scenes/portCity/portCity.scene.json`, 'utf8'));
   const done = [];
   for (const key of COAST_PLACES) {
