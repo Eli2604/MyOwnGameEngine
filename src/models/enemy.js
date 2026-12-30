@@ -7,7 +7,7 @@
  * After investigating a noise or luring you, they go back to their area.
  * A path or an area drawn in the editor's view (ai/patrol.js) takes the place of all three.
  * key: the first of the group is the jailer and carries the key to the dungeon cell
- * (models/catacombs.js); killed, he drops it.
+ * (library/models/catacombs.json); killed, he drops it.
  */
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { fullKit, PACK, ARMOUR, RADIO, PRIMARY } from '../ai/loadout.js';

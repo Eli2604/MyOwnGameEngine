@@ -98,5 +98,17 @@ export function primModel(model, def) {
       }
       return def.pass ? def.pass(out, p, { h }) : out;
     },
+    /**
+     * Which file a placement's parameters read, for the editor (its builder is no longer code: a set of parameters
+     * without a file needs a bake, the authoring script makes it): the file's id, or what to run.
+     */
+    fileStatus(p, h = 0.1, y = 0) {
+      if (def.bare?.(p)) return 'no file needed (it lays nothing for these settings)';
+      const exact = primFileId(model, p, def, h, y);
+      const id = primFileNear(model, p, def, h, y);
+      if (id === exact) return id;
+      if (id) return `${id} (made for another voxel size: voxelized again at ${h} m)`;
+      return `needs a bake: these settings have no file yet. Save the scene, then run: node tools/authoring/primFiles.mjs ${model}`;
+    },
   };
 }

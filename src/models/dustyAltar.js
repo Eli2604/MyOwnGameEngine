@@ -1,6 +1,6 @@
 /**
  * An altar crypt in the catacombs, untouched for centuries (PLAN3 EW; the catacomb scene `catacombAltar`):
- * a gallery cut into the limestone (as models/catacombs.js cuts them, torches on its walls) opening into a
+ * a gallery cut into the limestone (as library/models/catacombs.json cuts them, torches on its walls) opening into a
  * square chamber, three steps up to a dais, a stone altar on it under a slab top, stone candle stands either
  * side. Everything that faces up lies under thick dust (a patch of the settled layer, sim/dustLayer.js: the
  * floor, the steps, the altar's top; a thinner one in the gallery), and on the altar's top, under the dust,

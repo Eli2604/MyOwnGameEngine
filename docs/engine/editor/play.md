@@ -102,7 +102,7 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
   - **the carrier deck**: non-skid deck with tyre marks, painted lines, catapult tracks, arresting wires, safety nets,
     hull number; the island to starboard with bridge, lattice mast and turning radars (drawn-only props,
     `render/props.js`);
-  - **the gothic church** (`models/church.js`, `render/church.js`): nave, north transept and apse in dressed ashlar
+  - **the gothic church** (`public/library/models/church.json`, `render/church.js`): nave, north transept and apse in dressed ashlar
     under slate, buttresses, pinnacles, a carved west portal, pews, altar and an inlaid marble rosette; bar tracery
     with stained glass that glows from inside and casts coloured sunlight onto the floor (the island's `view.sun` is
     set so the south windows' light falls on the rosette); the tower and the south arm still under construction,
