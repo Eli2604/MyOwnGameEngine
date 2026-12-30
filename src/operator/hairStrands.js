@@ -2,6 +2,7 @@ import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { groomAt } from '../sim/groom.js';
 import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild.js';
 import { lcg } from '../sim/rng.js';
+import { paintedZones, strongestAt, rootShade, HAIR_ZONE_RULES } from './hairZones.js';
 import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin } from './hairChains.js';
 
@@ -489,17 +490,22 @@ export function beardEdge(m, E = RULES.beard.edge) {
  * aHairDir, aRoot, aTip), and an index of the triangles where it grows. H head-local at rest, P N figure space at rest, I the
  * head's index, n its vertices, skinEnd its skin's end; G the groom (its beard region). Near the lips the hairs are shorter,
  * so none reaches over them. null where none grows.
+ * FEAT-418 (WP-HAIRZONE2A): with painted zones (operator/hairZones.js) each vertex takes the system growing most there: the
+ * beard (its formula with its own zone's delta) or a user's zone of base beard (its mask, its fields, its rootDark baked into
+ * the root's colour). Nothing painted: exactly as before.
  */
 export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {}) {
-  const R = G?.regions?.beard;
-  if (!R || R.len <= 0 || R.dens <= 0) return null;
+  const R0 = G?.regions?.beard, Z = paintedZones(G, 'beard');
+  const has0 = !!R0 && !(R0.len <= 0 || R0.dens <= 0);
+  if (!has0 && !Z?.own.length) return null;
+  const def = (h) => ictBeardMask(h, RULES.beard, jawLine, R0.zone);
   const w = new Float32Array(n), f = {};
   const A = new Float32Array(n * 4), D = new Float32Array(n * 4), C0 = new Uint8Array(n * 3), C1 = new Uint8Array(n * 3);
   let any = 0;
   for (let i = 0; i < skinEnd; i++) {
     const h = [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
-    const m = ictBeardMask(h, RULES.beard, jawLine, R.zone);
-    if (m < 0.02) continue;
+    const [m, R, look] = Z ? strongestAt(Z, h, def, has0 ? R0 : null) : [def(h), R0, null];
+    if (m < (Z ? HAIR_ZONE_RULES.grow : 0.02)) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     if (f.len < 0.0008 || f.dens < 0.02) continue;
@@ -525,7 +531,7 @@ export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {
     const dir = norm(nr.map((x, k) => x * (1 - lie) + t[k] * lie));
     A.set([len, f.dens * ed, f.clump, f.curl], i * 4);
     D.set([dir[0], dir[1], dir[2], f.pat], i * 4);
-    const root = f.root ?? [0.23, 0.16, 0.11], tip = f.tip ?? root;
+    const root0 = f.root ?? [0.23, 0.16, 0.11], tip = f.tip ?? root0, root = rootShade(root0, look?.rootDark);
     for (let c = 0; c < 3; c++) (C0[i * 3 + c] = Math.round(root[c] * 255)), (C1[i * 3 + c] = Math.round(tip[c] * 255));
   }
   if (!any) return null;

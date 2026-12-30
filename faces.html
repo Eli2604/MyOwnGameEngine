@@ -75,6 +75,11 @@
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
               moves its own side only (a smirk, one brow raised: &expr=smirk, &expr=skeptical), the sides' sliders shown
+  &hairZone=<preset>[:shave|:grow],…&beard=<clean|stubble|short|full|moustache>   (FEAT-418, WP-HAIRZONE2A) the face's hair
+              grown where its zone is painted (sim/hairMask.js presets: goatee, soulPatch, chinstrap, sideburns, muttonChops,
+              horseshoe, pencilMoustache, cheeks, neck, unibrow, browSlitL/R; :shave takes it away: &hairZone=cheeks:shave the
+              beard's cheeks shaved, a full beard given first when he has none, rules hairZones.json lab.beardFor); his beard's
+              style first (&beard); faceLab.hairZones { set(list, beard), paint(zone, strokes, opts), get() }
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
@@ -140,6 +145,8 @@ import { mountStrandPanel } from './src/rig/strandEditTab.js';
 import { emotionEditor } from './src/rig/emotionEditor.js';
 import { FACE_FIELDS } from './src/sim/faceSculpt.js';
 import { mountHeadCloth } from './src/ui/headClothLab.js';
+import { presetStrokes, paintZone } from './src/sim/hairMask.js';
+import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -268,6 +275,47 @@ lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', 
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
 if (qs.get('head')) await lab.head(qs.get('head'));
+// (FEAT-418, WP-HAIRZONE2A: the face's hair grown where its zones are painted: presets painted into his groom's zones,
+// sim/hairMask.js paintZone; his beard's style first, &beard; a shave of the beard's own zone on a clean face gives him
+// hairZones.json lab.beardFor to shave)
+lab.hairZones = {
+  /** list: 'goatee,sideburns' or ['cheeks:shave', …] (each a preset, :shave or :grow over its own op); beard: his beard's style. Every figure's zones made anew. */
+  set(list, beard = null) {
+    const items = (Array.isArray(list) ? list : String(list ?? '').split(',')).map((x) => String(x).trim()).filter(Boolean);
+    for (const f of lab.figs) {
+      const L = f.looks ?? {};
+      let g = { ...(L.groom ?? { v: 1 }) };
+      delete g.zones;
+      let b = beard ?? L.beard;
+      for (const it of items) {
+        const [name, op] = it.split(':');
+        const P = presetStrokes(name, { op: op === 'shave' || op === 'grow' ? op : null });
+        if (!P) continue;
+        const bare = !b || b === 'clean';
+        if (P.zone === 'beard' && bare && L.hair !== 'beard' && P.strokes.some((s) => s.op === 'shave')) b = HAIR_ZONE_RULES.lab.beardFor;
+        g = paintZone(g, P.zone, P.strokes, { mirror: P.mirror, base: P.base, props: P.props, preset: P.zone === name ? undefined : name }).groom;
+      }
+      if (g.zones && !Object.keys(g.zones).length) delete g.zones;
+      f.setLooks({ ...L, ...(b ? { beard: b } : {}), groom: g });
+    }
+    return lab.hairZones.get();
+  },
+  /** Strokes painted into a zone (sim/hairMask.js paintZone: { pts, n, r, strength, falloff, op, depth }), every figure. */
+  paint(zone, strokes, opts = {}) {
+    for (const f of lab.figs) {
+      const L = f.looks ?? {};
+      f.setLooks({ ...L, groom: paintZone(L.groom ?? { v: 1 }, zone, strokes, opts).groom });
+    }
+    return lab.hairZones.get();
+  },
+  /** The first figure's zones (their masks' sizes) and his beard's cards a level. */
+  get() {
+    const Z = lab.fig.looks?.groom?.zones ?? {};
+    const B = lab.fig.hair?.beardCards?.B;
+    return { zones: Object.fromEntries(Object.entries(Z).map(([k, z]) => [k, { base: z.base, mask: (z.mask ?? '').length }])), beardCards: B ? B.userData.counts : null };
+  },
+};
+if (qs.get('hairZone') || qs.get('beard')) lab.hairZones.set(qs.get('hairZone') ?? '', qs.get('beard'));
 // (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
 // sculpted head stood in for the ICT one that came in after them)
 if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
