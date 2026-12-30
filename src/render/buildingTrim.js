@@ -525,6 +525,10 @@ function interiorPatch(U) {
     gEnv = mix( gEnv, uRoomFacade.rgb * max( gEnv.r, max( gEnv.g, gEnv.b ) ), onF * uRoomFacade.w );
     float gFr = uRoomR.x + ( 1.0 - uRoomR.x ) * pow( 1.0 - abs( dot( gV, gn ) ), 5.0 );
     outgoingLight = mix( outgoingLight, gEnv, clamp( gFr * uRoomR.y, 0.0, 1.0 ) );
+    #ifdef VEL_MAT
+      // (WP-SSR2: the screen-space reflections trace this quad as the glass it is, not as the room's plaster: render/ssr.js)
+      velRough = uRoomL.w; velMetal = 0.0; velDet = vec2( 0.0 );
+    #endif
   }
 #include <opaque_fragment>`,
       );

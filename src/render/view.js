@@ -2711,6 +2711,8 @@ export class View {
     }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     // (on the WebGPU path the mirror only, as gpuPath.json sea.mirror has it: render/waterMirror.js; the probes are WebGL cube targets)
+    // (WP-SSR2: the window glass and the sea trace their own reflections on the copy it takes, where the tier has it: render/ssr.js)
+    this.waterMirror.ssrBlend = !this.webgpu && !!this.preset.post && !!this.post?.ssrBlendOn;
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
     // (and, while a close face's tier asks for it, the probe for the eyes' corneas: operator/eyeAim.js, FEAT-348)

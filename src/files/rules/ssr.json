@@ -32,13 +32,28 @@
     "_": "The half-resolution reflection brought to the frame (SSR_COMPOSITE): its four nearest texels weighted bilinearly × exp(−|Δz| / (depthK × z)) against the pixel's own depth (no reflection bled across an object's edge); without the scene's depth at hand (the ambient occlusion off: the frame and its depth one target) plain bilinear.",
     "depthK": 0.04
   },
+  "hiz": {
+    "_": "The hierarchical march (WP-SSR2; render/ssr.js ssrHiZBuild, ssrMarchHiZ, SSR_HIZ_BUILD, the trace's hizTrace), where a tier's `march` is \"hiz\": a min-depth mip chain of the scene's depth (the linear distance from the eye, the nearest of each 2×2, R16F, `levels` levels from the trace's resolution down; built each frame, ~1/3 more texels than its first level), and the ray walked through it in screen space: up a level while the ray stays in front of a cell's nearest surface, down where it goes behind it, a hit at the finest level within the march's thickness. At most the tier's `hizIters` cells visited. `eps`: the step past a cell's edge, in texels of the first level. `sky`: the distance stored where the depth buffer holds the sky (half floats: at most 65504).",
+    "levels": 7,
+    "eps": 0.02,
+    "sky": 60000
+  },
+  "detail": {
+    "_": "The normal maps' detail in the ray (WP-SSR2): every lit program writes, beside its roughness and metalness, how far its normal map (and every patch that bends the normal: the rain's ripples, the triplanar's maps) moved its normal from the mesh's own (render/velocity.js MAT_DECL: the view-space x and y of the difference, over `range`, in the material output's B and A, 8 bits each); the trace adds it to the normal it rebuilds from the depth (the depth's normal keeps its edges, the map its ripples) × `strength` (0: the depth's normal alone, as WP-SSR).",
+    "range": 0.6,
+    "strength": 1
+  },
+  "blended": {
+    "_": "The blended surfaces' own trace (WP-SSR2; render/ssr.js SSR_BLEND_GLSL ssrOverV / ssrOverW, in the window glass's program (render/windows.js) and the sea's (render/ocean.js)): drawn after the opaque scene, they cannot be traced by the pass; as the first of them is drawn the opaque scene so far, colour and depth, is copied (render/waterMirror.js capture: the water's refraction copy, taken also for the glass while this is on), and each pixel marches its own reflected ray (its own normal: the sea's waves, the rain on the glass) over that copy, linearly (the tier's `blendSteps`, `blendRefine`, `blendDist`). What it finds replaces the surface's own reflection (the sky's, the box-projected probe's, the water's planar mirror) by its confidence: the screen's edge, the far end, toward the eye and the depth error as the pass's fades (`fade`); the surface's own Fresnel is applied after, as it was. `bias` m off the surface. A blended surface with this trace clears the material output's mask under it (the pass does not trace the opaque surface seen through it a second time).",
+    "bias": 0.05
+  },
   "tiers": {
-    "_": "on: the pass (it needs the TAA on: the jitter is resolved by it, and the velocity hook draws the roughness output; off otherwise, whatever the tier says); res: its share of the frame's resolution a side (0.5: half, a quarter of the pixels); steps, refine as march; maxDist m; maxRough as rough. Off below high: medium and low keep the probes and the sky.",
-    "ultra": { "on": true, "res": 0.5, "steps": 48, "refine": 5, "maxDist": 60, "maxRough": 0.7 },
-    "high": { "on": true, "res": 0.5, "steps": 32, "refine": 4, "maxDist": 40, "maxRough": 0.6 },
-    "medium": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 },
-    "low": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 },
-    "lowest": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0 }
+    "_": "on: the pass (it needs the TAA on: the jitter is resolved by it, and the velocity hook draws the roughness output; off otherwise, whatever the tier says); res: its share of the frame's resolution a side (0.5: half, a quarter of the pixels); steps, refine as march; maxDist m; maxRough as rough. Off below high: medium and low keep the probes and the sky. march: \"hiz\" the hierarchical march (hiz: up to hizIters cells; its mip chain built each frame) or \"linear\" (steps, refine: kept as the fallback, and where a tier's estimate favours it); on both high and ultra hiz: its cell visits are a texel fetch each (the linear step a projection, an unprojection and a fetch), and it skips the empty screen between the surface and what it finds, so the same maxDist takes fewer fetches (estimates: ~20 cells against 36 samples on a floor-to-wall ray; the mip chain ~0.1 ms at 1080p). blendSteps, blendRefine, blendDist: the blended surfaces' own linear march (`blended`; 0: none, their probe or sky alone).",
+    "ultra": { "on": true, "res": 0.5, "steps": 48, "refine": 5, "maxDist": 60, "maxRough": 0.7, "march": "hiz", "hizIters": 40, "blendSteps": 20, "blendRefine": 3, "blendDist": 50 },
+    "high": { "on": true, "res": 0.5, "steps": 32, "refine": 4, "maxDist": 40, "maxRough": 0.6, "march": "hiz", "hizIters": 28, "blendSteps": 14, "blendRefine": 3, "blendDist": 35 },
+    "medium": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0, "march": "linear", "hizIters": 0, "blendSteps": 0, "blendRefine": 0, "blendDist": 0 },
+    "low": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0, "march": "linear", "hizIters": 0, "blendSteps": 0, "blendRefine": 0, "blendDist": 0 },
+    "lowest": { "on": false, "res": 0.5, "steps": 0, "refine": 0, "maxDist": 0, "maxRough": 0, "march": "linear", "hizIters": 0, "blendSteps": 0, "blendRefine": 0, "blendDist": 0 }
   },
   "webgpu": {
     "_": "The WebGPU path (render/nodePost.js): three's SSRNode (three/addons/tsl/display/SSRNode.js) over the scene pass's output, depth, view normal and metalness/roughness (MRT), where the tier's `on` and the TAA are; stochastic under TRAA. Its own numbers: resolutionScale, quality (0..1 of its 64 steps), maxDistance m, thickness m.",
