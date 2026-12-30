@@ -110,9 +110,38 @@ render/tslLook.js `hairCardNode` now gives the shadow pass what `hairCardDepth` 
   flyaway whole, a card at `cards.hairOpacity`, thinner across its lock, fading over `tipFade`, dithered by the same still
   noise. The colour pass's atlas, light and deep opacity map are not built there.
 
-The beard's cards share the material, so they cast on WebGPU too. The coats' cards (`coatCardDepth`) and the feathers'
-and fur's shadow shapes are still drawn by their colour node (gpuPath.json `notPorted`). test/gpuScarLook.test.js builds
-the shadow pass as three builds it, in node.
+The beard's cards share the material, so they cast on WebGPU too. test/gpuScarLook.test.js builds the shadow pass as
+three builds it, in node.
+
+### The coats', fur's and feathers' shadow on WebGPU (WP-COATSHADOW)
+
+The other card casters had the same gap: their WebGL depth materials (`coatCardDepth`, render/furShadow.js
+`furShellDepth`, render/feathers.js `'feathers:depth'`) are `customDepthMaterial`s, which the WebGPU shadow pass
+ignores. It drew their colour node's cut-outs at the place three's own setup gives: the coat cards solid (no dither), every
+fur shell at the skin (the hide's shape), each feather flat and unbent. Each port now gives that pass what its depth
+material draws, with the same helpers in render/tslLook.js:
+
+- `shadowOr(colour, shadow)`: the colour node split by the pass (`isShadowPassMaterial`), so the shadow pass builds
+  only the depth material's cut-out and dither, never the colour pass's uniforms or textures.
+- **The coat cards** (`coatCardNode`): the same strands cut, the rest dithered at `cards.coatOpacity` by the same still
+  noise (`cardIgn`). The card is not moved before skinning, so three's own place is right.
+- **The fur shells** (render/tslFur.js `furShellNode`: the dogs' and animals'; render/tslBeastShell.js: the hoofed
+  beasts' and the fox's; render/tslApeShell.js: the apes' and monkeys'): `castShadowPositionNode` is
+  `shellCastPosition(disp)`, the port's own shell offset turned by the skinning as an offset (`skinnedDirection`), the
+  merged coat's wind bend after it; the hoofed beasts' without the sway, as `beastShellDepth`. In the pass the opacity
+  alone (`shellShadow`): the skin whole, a shell past it dithered at fur.json `shadow.opacity` × (1 − how far
+  out)^`shadow.fade`. Both only where the mesh casts its shells' depth now: `shellCastOn`, a uniform read per object from
+  its `customDepthMaterial`, which render/furShadow.js `setFurShadow` sets on the tiers whose cards cast (high and
+  ultra), so below them the hide's own shape, as on WebGL.
+- **The feathers** (`featherCardNode`): `castShadowPositionNode` is the vane bent as VERT_BEGIN (`vaneAt`: the arch,
+  the bend, the lift and flutter, wet) and then the card's own matrix; in the pass a shell's card none and the
+  feather's cut-out (`featherCut`), no dither, as `'feathers:depth'`.
+
+The uniforms those nodes read in the vertex stage (the fur's groom, weather and wind, the coat map's switch, the winter
+coat's length, the feathers' time) are bound to the node material itself (`reference(path, type, n)`): a
+`materialReference` would resolve on the shadow pass's own material and throw. The WebGL path is unchanged (its depth
+materials and GLSL as they were; test/fixtures/webglMaterials.json the same). test/gpuCoatShadow.test.js builds each
+shadow pass as three builds it, in node.
 
 ## The hair's deep opacity map (WP-HAIRSHADOW)
 

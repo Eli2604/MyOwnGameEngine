@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {
-  Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, texture, uv, buffer, mat4, instanceIndex,
+  Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, reference, texture, uv, buffer, mat4, instanceIndex,
   referenceAttribute, instancedBufferAttribute, instancedDynamicBufferAttribute, transformNormal, positionLocal, positionGeometry, normalGeometry, normalLocal,
   normalViewGeometry, positionView, positionViewDirection, cameraWorldMatrix, frontFacing, diffuseColor, materialMetalness, mix, smoothstep, clamp, floor,
   fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, atan, step, select, dFdx, dFdy, fwidth, length, cross, mod,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
-import { litWith, surfaceNormalView } from './tslLook.js';
+import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
 
 /**
@@ -34,13 +34,20 @@ import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
  *                              (tslMaterials.js matSurface: the card is matUnique('organic')). The uniforms:
  *                              material.userData.featherU (featherUniforms, with uCoatWx).
  *
- * The edge: discards (opaque cut-outs; no alpha to coverage on either). Their shadows on this path: three's shadow pass
- * draws the material's colour node (its cut-outs) at the undisplaced place (the GLSL's own depth materials, feathers:depth
- * and render/furShadow.js, are not ported).
+ * The edge: discards (opaque cut-outs; no alpha to coverage on either). Their shadows on this path (WP-COATSHADOW): three's
+ * shadow pass takes no customDepthMaterial; it draws each caster with a material of its own that runs only the caster's
+ * castShadowPositionNode (else its positionNode) and its colour node's alpha, not its setupPosition. So each port gives that
+ * pass what the GLSL's depth material draws: the shells out (render/furShadow.js furShellDepth: skinned as an offset,
+ * tslLook.js shellCastPosition) dithered by how far out (shellShadow), only where the mesh casts its shells' depth now
+ * (shellCastOn: the tiers whose cards cast); the feather bent before its matrix as 'feathers:depth' (VERT_BEGIN whole:
+ * the arch, the bend, the lift and flutter, wet) with its cut-out, a shell's card none. Their vertex uniforms bound to the
+ * node material (reference(path, type, n)): a materialReference would look for them on the shadow pass's own material.
  */
 
 const FR = (k, t) => materialReference(`userData.furU.${k}.value`, t);
 const FU = (k, t) => materialReference(`userData.featherU.${k}.value`, t);
+// (WP-COATSHADOW: a uniform bound to the node material n itself, for what three's shadow pass draws too)
+const FUn = (n, k, t) => reference(`userData.featherU.${k}.value`, t, n);
 // furGroom.js gH / dogs.js and animals.js fh: the 3-D hash (fh, vn, worley, lum, upOf shared with render/tslBeastShell.js)
 export const fh = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 // furGroom.js gN / animals.js vn: value noise
@@ -80,11 +87,12 @@ export const FUR_KINDS = { dog: { droop: 0.35, density: 220 }, animal: { droop: 
 /**
  * The coat's trace map at the vertex (furGroom.js COAT_VERTEX): its texel aCtUv in the map (uCt, swapped by
  * render/coatTraceFx.js; nearest as the map is, so each tap is the cell's own value). key: the material's userData holding
- * uCt and uCtOn ('furU' the merged fur's; 'coatU' a near hoofed beast's own copy of its hide, render/tslBeastShell.js).
+ * uCt and uCtOn ('furU' the merged fur's; 'coatU' a near hoofed beast's own copy of its hide, render/tslBeastShell.js); ref:
+ * how uCtOn is read (materialReference; the fur shells' bound to their node material, for the shadow pass: WP-COATSHADOW).
  * → { A: vCtA, B: vCtB } (zero off).
  */
-export function coatTrace(key = 'furU') {
-  const U = materialReference(`userData.${key}.uCtOn.value`, 'vec4');
+export function coatTrace(key = 'furU', ref = materialReference) {
+  const U = ref(`userData.${key}.uCtOn.value`, 'vec4');
   const holder = (m) => m.userData[key]?.uCt;
   const on = step(0.5, U.x);
   const q = attribute('aCtUv', 'vec2').add(0.5).div(U.y);
@@ -122,6 +130,9 @@ const selfShade = (shell, L) => {
 export function furShellNode(m, n, kind = 'dog') {
   const U = m.userData.furU;
   const merged = !!U?.uFlow;
+  // (WP-COATSHADOW: the vertex stage's uniforms bound to n, the shells' own material: three's WebGPU shadow pass draws the
+  // castShadowPositionNode below with a material of its own, where a materialReference finds no userData.furU)
+  const FN = (k, t) => reference(`userData.furU.${k}.value`, t, n);
   const K = FUR_KINDS[kind] ?? FUR_KINDS.dog;
   const aShell = attribute('aShell', 'float');
   const pos = positionGeometry, nrm = normalGeometry;
@@ -129,16 +140,16 @@ export function furShellNode(m, n, kind = 'dog') {
   const vA = varying(vec4(pos, aShell)); // (vFP, vShell)
   let vB, vGroom = null, vGCol = null, vCtA = null, vCtB = null, vE = null, vFurA = null, vPb = null, vHT = null;
   if (!merged) {
-    const uFur = FR('uFur', 'float');
+    const uFur = FN('uFur', 'float');
     disp = nrm.mul(aShell).mul(uFur).sub(vec3(0, aShell.mul(aShell).mul(uFur).mul(K.droop), 0));
     vB = varying(vec4(nrm, 0));
   } else {
     // (furGroom.js groomOffset: the groom, the mood's fur up, the winter coat, the map's wet)
     aFurA = attribute('aFurA', 'vec4');
     const aGroom = attribute('aGroom', 'vec4'), aComb = attribute('aComb', 'vec4'), aGCol = attribute('aGCol', 'vec4');
-    const wx = FR('uFurWx', 'vec2'), mood = FR('uFurMood', 'vec2'), cw = FR('uCoatWx', 'vec3');
-    flow = FR('uFlow', 'vec3');
-    ct = coatTrace();
+    const wx = FN('uFurWx', 'vec2'), mood = FN('uFurMood', 'vec2'), cw = FN('uCoatWx', 'vec3');
+    flow = FN('uFlow', 'vec3');
+    ct = coatTrace('furU', (p, t) => reference(p, t, n));
     const gWet = clamp(max(wx.x, ct.A.x), 0.0, 1.0);
     const gPart = floor(aFurA.y.add(0.5));
     const gRaise = clamp(mood.x, 0.0, 3.0).mul(select(gPart.lessThan(0.5), smoothstep(0.1, 0.7, nrm.y), select(abs(gPart.sub(3)).lessThan(0.5), mood.y.add(1), float(0))));
@@ -168,9 +179,15 @@ export function furShellNode(m, n, kind = 'dog') {
   };
   // (furGroom.js GROOM_PROJECT: the wind and its motion bend the shells by the square of how far out, after skinning)
   if (merged) n.positionNode = positionLocal.add(flow.mul(aShell.mul(aShell).mul(gFur).mul(1.5)));
+  // (WP-COATSHADOW) its shadow as the WebGL path's render/furShadow.js furShellDepth (merged: furGroom.js groomShellDepth).
+  // three's WebGPU shadow pass takes no customDepthMaterial and runs only the castShadowPositionNode (else the positionNode),
+  // not setupPosition, so every shell was cast at the skin. Here the shells out as above, skinned as an offset, the wind's
+  // bend after; in that pass the opacity alone (furShellDepth's dither by how far out). Both where the mesh casts its shells'
+  // depth now (render/furShadow.js setFurShadow: the tiers whose cards cast), else the hide's own shape, as on WebGL
+  n.castShadowPositionNode = shellCastPosition(disp, merged ? flow.mul(aShell.mul(aShell).mul(gFur).mul(1.5)) : null);
   const P = furProps(kind === 'dog' ? 'fd' : 'fa');
   const vShell = vA.w, vFP = vA.xyz, vFN = vB.xyz, vMark = vB.w;
-  n.colorNode = Fn(() => {
+  const colour = Fn(() => {
     // the part's own values (merged: by vertex where they were uniforms)
     let part, D, uS = null, uAxis = null, uOff = null;
     if (kind === 'dog') {
@@ -298,6 +315,7 @@ export function furShellNode(m, n, kind = 'dog') {
     P.wet.assign(wet);
     return vec4(fw.c, 1);
   })();
+  n.colorNode = shadowOr(colour, shellShadow(vShell));
   // the light: three's own; merged, FUR_FRAG_LIGHT's lobes and backlight along the strand, then the coat's own shade
   if (!merged) return litWith(n, { probe: true, caustic: true });
   return furLit(n, strandTangent(vPb, vHT, vE.z), vShell, P, { KK: FR('uFurKK', 'vec4'), shade: (L) => selfShade(vShell, L) });
@@ -398,7 +416,7 @@ function featherCut(F) {
 
 /** render/feathers.js cardMaterial's patch ('feathers:card') on n; surface(s): the library's MAT_FRAG over the card's colour. */
 export function featherCardNode(m, n, surface = (s) => s) {
-  const time = FU('uTime', 'float'), tilt = FU('uFeatherTilt', 'float'), AO = FU('uFeatherAO', 'vec4'), IRI = FU('uFeatherIri', 'vec4');
+  const time = FUn(n, 'uTime', 'float'), tilt = FU('uFeatherTilt', 'float'), AO = FU('uFeatherAO', 'vec4'), IRI = FU('uFeatherIri', 'vec4');
   const aTop = attribute('aTop', 'vec4'), aUnder = attribute('aUnder', 'vec4'), aTip = attribute('aTip', 'vec4'), aMisc = attribute('aMisc', 'vec4');
   const aState = attribute('aState', 'vec4'), aMore = attribute('aMore', 'vec4'), aTrace = attribute('aTrace', 'vec4');
   const uvA = uv();
@@ -417,10 +435,8 @@ export function featherCardNode(m, n, surface = (s) => s) {
   const vStain = sQ.mul(sQ);
   // VERT_BEGIN and VERT_NORMAL before the card's matrix: the arch and the bend, the lift and flutter, wet narrower and
   // drooping; the arched vane's normal, tilted its own way by its seed. Then the matrix (as three's instancing).
-  const baseSetup = n.setupPosition.bind(n);
-  n.setupPosition = (builder) => {
-    const M = instanceMatrixOf(builder);
-    const wr = wrOf(M);
+  // (the vane's place before its matrix: VERT_BEGIN, the colour pass's and the shadow's alike)
+  const vaneAt = (wr) => {
     const p = positionGeometry;
     const fk = floor(aTop.w.add(0.5));
     const cb = camber(fk);
@@ -431,7 +447,15 @@ export function featherCardNode(m, n, surface = (s) => s) {
       .sub(cb.y.mul(s).mul(s))
       .add(s.mul(s).mul(ruf.mul(fl.mul(0.18).add(0.12)).sub(wet.mul(0.05))));
     const x = p.x.mul(float(1).sub(wet.mul(0.3).mul(s))).add(s.mul(s).mul(ruf).mul(0.08).mul(fl));
-    positionLocal.assign(vec3(x, y, p.z));
+    return { at: vec3(x, y, p.z), cb, sd };
+  };
+  const baseSetup = n.setupPosition.bind(n);
+  n.setupPosition = (builder) => {
+    const M = instanceMatrixOf(builder);
+    const wr = wrOf(M);
+    const p = positionGeometry;
+    const { at, cb, sd } = vaneAt(wr);
+    positionLocal.assign(at);
     const n0 = normalize(vec3(cb.x.mul(8).mul(wr).mul(p.x), 1.0, cb.y.mul(2).mul(p.z)));
     normalLocal.assign(normalize(n0.add(vec3(fract(sd.mul(53.17)).mul(2).sub(1), 0, fract(sd.mul(97.31)).mul(2).sub(1)).mul(tilt))));
     if (!M) return baseSetup(builder);
@@ -439,12 +463,28 @@ export function featherCardNode(m, n, surface = (s) => s) {
     normalLocal.assign(transformNormal(normalLocal, M));
     return positionLocal;
   };
+  // (WP-COATSHADOW) its shadow as the WebGL path's 'feathers:depth' (render/feathers.js cardDepthMaterial: VERT_BEGIN, then the
+  // card's matrix): three's WebGPU shadow pass runs only this, not setupPosition above, so each feather was cast flat, unbent
+  // (three's instancing there; here its place whole, as the colour pass's, over it)
+  n.castShadowPositionNode = Fn((builder) => {
+    const M = instanceMatrixOf(builder);
+    const { at } = vaneAt(wrOf(M));
+    return M ? M.mul(vec4(at, 1)).xyz : at;
+  })();
   // what the colour's function hands the light
   const P = furProps('fc');
   const pTrans = property('float', 'tsl_fcTrans'), pIri = property('float', 'tsl_fcIri'), pRim = property('float', 'tsl_fcRim');
   const pFilm = property('vec3', 'tsl_fcFilm'), pKK = property('vec4', 'tsl_fcKK'), pTan = property('vec3', 'tsl_fcTan'), pOut = property('float', 'tsl_fcOut');
   const pRough = property('float', 'tsl_fcRough'), pMetal = property('float', 'tsl_fcMetal');
-  n.colorNode = Fn(() => {
+  // (WP-COATSHADOW) in the shadow pass 'feathers:depth''s fragment: a shell's card none, the feather's cut-out (featherCut, no
+  // uniforms read), not the colour pass's colours and light
+  const shadowCut = Fn(() => {
+    const kind = floor(vTop.w.add(0.5));
+    const fc = featherCut({ kind, s: vCu.y, a: vCu.x.mul(2).sub(1), sd: vMisc.w, wet: vState.x, vWr, state: vState, more: vMore, misc: vMisc });
+    If(vMore.w.greaterThan(0.0).or(fc.cut), () => Discard());
+    return vec4(0, 0, 0, 1);
+  })();
+  const colour = Fn(() => {
     // (the card's own axes in the view, from the derivatives before any discard: VERT_AXES's vFAx, vFAl, as the
     // gradients of its uv across the surface, the geometry's normal unflipped)
     const Ng = normalize(normalViewGeometry);
@@ -521,6 +561,7 @@ export function featherCardNode(m, n, surface = (s) => s) {
     pMetal.assign(sf.metal);
     return vec4(sf.color, 1);
   })();
+  n.colorNode = shadowOr(colour, shadowCut);
   n.roughnessNode = pRough;
   n.metalnessNode = pMetal;
   // FUR_FRAG_LIGHT then FRAG_LIGHT: the lobes along the barbs, light through the vane and the film's shine for each
