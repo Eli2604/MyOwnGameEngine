@@ -55,6 +55,16 @@ export const gf = (x) => {
 };
 const v3 = (a) => `vec3(${a.map(gf).join(',')})`;
 const L = HAIR_LOOK, B = WET_LOOK.bead, RN = WET_LOOK.run, GP = RN.gap;
+/**
+ * (WP-HAIRCOLD, FEAT-421) The chill's raise of the body hair on the paint (bodyHair.json look.cold; both paths): the strands' stretch
+ * along the lie at stretch's (1 − stretch) × (1 + up × raise − wet × wetStretch's) over their length, the relief × (1 + height × raise),
+ * the fuzz × (1 + sheen × raise); raise = max(0, chill − the region's wet): wet plasters them flat and cancels it.
+ */
+export const HAIR_COLD = (() => {
+  const C = L.cold ?? {}, k = 1 - L.stretch;
+  return { up: (1 - (C.stretch ?? L.stretch)) / k - 1, wet: 1 - (1 - (C.wetStretch ?? L.stretch)) / k, height: (C.height ?? 1) - 1, sheen: (C.sheen ?? 1) - 1 };
+})();
+const HC = HAIR_COLD;
 
 /**
  * (WP-HANDSKIN) Where the arms' vein frames start in the figure's uniform uHH (vec4s; per arm 8 rows: S, E, u, b, out, f, fb, fo, the
@@ -79,7 +89,7 @@ export const BODY_HAIR_GLSL = LIE_GLSL + HAND_HAIR_GLSL + `// (FEAT-379 stage 2;
 vec2 bhUV(vec3 p,int r){vec3 q=p-TRA[r];vec2 n=.5/(TRT[r].zw*vec2(${BHM.size[0]},${BHM.size[1]}));return TRT[r].xy+clamp(vec2(.5+atan(dot(q,TRS[r]),dot(q,TRF[r]))/(6.2832*TRL[r].y),dot(q,TRD[r])/TRL[r].x),n,1.-n)*TRT[r].zw;}
 // the body hair: its chart's texel M (uBhM) at the region j (the trunk's by height and side, else wxRegion's): R × the region's
 // amount (the hands' bhHand), the armpits' G × theirs (curled), the lie U turned by A; strands near (a noise drawn out along
-// the lie, as long as B says), their tint far; clumped, darker and glossier wet
+// the lie, as long as B says), their tint far; clumped, darker and glossier wet; (WP-HAIRCOLD) raised by the chill (uSkM.w) less the wet: u
 void bodyHair(vec3 p){
  float rg=vG.x;int g=wxRegion(p),b=p.z<-.02?1:0,j=rg<.5?(p.y>1.42?1:p.y<.97?3+2*b:p.y>1.17?2+2*b:3+b):g;
  vec3 U=bsLie(p),o=p-TRA[j];vec4 M=textureLod(uBhM,bhUV(p,j),0.);
@@ -88,16 +98,16 @@ void bodyHair(vec3 p){
  float w=(M.a-.502)*${gf(+((BHM.turn * 255) / 127).toFixed(3))};U=U*cos(w)+cross(normalize(o-TRD[j]*dot(o,TRD[j])),U)*sin(w);
  d=max(M.r*d,cu);if(rg<2.5&&vUV.y>.001)d*=1.-smoothstep(.35,.65,vUV.y);
  if(d<.004)return;
- vec4 Wr=uWx[g];float wt=clamp(max(Wr.x,Wr.w*.8),0.,1.);
+ vec4 Wr=uWx[g];float wt=clamp(max(Wr.x,Wr.w*.8),0.,1.),u=max(0.,uSkM.w-wt);
  float F=${gf(L.freq)}*mix(1.,${gf(L.clumpFreq)},wt);
- vec3 q=p*F;q-=U*dot(q,U)*max(0.,1.-${gf(+(((1 - L.stretch) * 128) / 255).toFixed(4))}/max(M.b,.01))*(1.-cu)*(.6+.4*uBH2.y);
+ vec3 q=p*F;q-=U*dot(q,U)*max(0.,1.-${gf(+(((1 - L.stretch) * 128) / 255).toFixed(4))}*(1.+${gf(+HC.up.toFixed(3))}*u-${gf(+HC.wet.toFixed(3))}*wt)/max(M.b,.01))*(1.-cu)*(.6+.4*uBH2.y);
  // (WP-BODYFIX: the strands' noise only where they are drawn (a > 0: not finer than the pixel); far their tint in patches)
  float a=aF(F),s=0.;if(a>0.){float n=vn(q)*.65+vn(q*2.1+7.3)*.35;s=smoothstep(.55-.3*d,.8-.2*d,n);}
  float fp=a<1.?${gf(1 - L.patch.amount)}+${gf(2 * L.patch.amount)}*vQ(p*${gf(L.patch.freq)},${gf(L.patch.freq)}):1.;
  float k=clamp(d*${gf(L.cover)}*mix(${gf(L.far)}*fp,s,a)*(1.+.35*wt),0.,1.);
  vec3 hc=(uHair.a>0.?uHair.rgb:lin(${v3(L.fallback)}))*${gf(L.dark)}*(1.-.35*wt);
  sc=mix(sc,hc,k);sr=mix(sr,mix(${gf(L.rough)},${gf(L.wetRough)},wt),k*.7);
- sh+=${gf(L.height)}*s*a*d*(1.-.6*wt);sSheen+=hc*${gf(L.sheen)}*d*(1.-wt);
+ sh+=${gf(L.height)}*s*a*d*(1.-.6*wt+${gf(+HC.height.toFixed(3))}*u);sSheen+=hc*${gf(L.sheen)}*d*(1.-wt+${gf(+HC.sheen.toFixed(3))}*u);
 }
 `;
 

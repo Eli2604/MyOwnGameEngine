@@ -709,7 +709,8 @@ export function figureSurface(m = null) {
       const bhm = { get value() { return FU.uBhM?.value ?? defaultChartTexture(); } };
       const CA = WX ? WX.node : W0, c0 = WX ? WX.at.chart : W0.at[W0.at.length - 1];
       const chart = { tap: (uvN) => liveTexture(bhm, uvN, (v, uu) => texture(v, uu, float(0))), row: (j, k) => CA.element(j.mul(5).add(c0 + k)) };
-      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart });
+      // (WP-HAIRCOLD: raised by the chill's goose bumps, uSkM.w, as the WebGL path)
+      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart, SkM: FU.uSkM ? U('uSkM') : null });
       col = mix(col, T.color, hairOn);
       sr = mix(sr, T.rough, hairOn);
       const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv: Rv ?? (W0 && FU.uRv ? (i) => W0.element(i.add(18)) : null) });

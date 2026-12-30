@@ -470,6 +470,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A preset's reference with the 🌱 eraser goes back to the default**, not to the preset: the eraser works on the whole
   mask and the reference keeps what is left as his changes. There are no coat presets yet, so an animal's zones are never
   references. (WP-CROWDHAIR)
+- **Body hair's cards are wet by four groups, not left and right** (trunk, arms, legs, hands: the material's one vec4
+  `uBhWet`): a wet left forearm wets the right forearm's cards too, while the paint under them stays dry. The cold's lift
+  turns each hair about its root by the mean tilt's gap to `cards.coldTilt` (its own jitter kept on top), and the cold's
+  fuzz in the sheen is WebGL only (the WebGPU skin has no sheen). The figure's fragment has ~50 characters left under its
+  budget after it (test/bodyFix.test.js, 87 948 of 88 000). (WP-HAIRCOLD)
 
 ## Age and skin (FEAT-455)
 
