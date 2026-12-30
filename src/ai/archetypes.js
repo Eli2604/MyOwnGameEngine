@@ -17,6 +17,10 @@
  * the outfit; its belt is its outfit's own (the knight's, the king's) or none (the samurai's), its knife its own in a
  * scabbard at the belt (operator/kitGear.js wearKitGear, kit.json ownKnife), not the soldier's on his thigh. The soldier's
  * kit starts from the soldier's (his own load). The skills, the style and the clips are as they were.
+ * Stage 2: the magician, the kung-fu fighter, the ninja, the legionary, the pikeman and the horse archer the same, their
+ * AI loads kept: the IFAK and the litre of water a rifleman's base had left in their load named in their kit (their
+ * first aid, sim/physiology.js medsOf, and what they weigh as they were), carried in their outfit, not in a soldier's
+ * pouch on it (operator/rig.js setLoadout, ownOutfit).
  *
  * And how each is sculpted (SCULPTS, below): its own build, groom and outfit cut from patterns.
  */
@@ -24,6 +28,7 @@ import { normalizeBody, BODY_PRESETS } from '../sim/body.js';
 import { layersPreset } from '../sim/bodyLayers.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { encodeCloth, normalizeCloth } from '../sim/clothPattern.js';
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 export const ARCHETYPES = {
   soldier: {
@@ -54,14 +59,14 @@ export const ARCHETYPES = {
   },
   magician: {
     label: 'Magician',
-    kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'magician', cloth: [0.22, 0.1, 0.32], mix: 1, trim: [0.78, 0.62, 0.22] },
     skills: ['magic', 'cloak'],
     style: { range: 'spell' },
   },
   kungfu: {
     label: 'Kung-fu fighter',
-    kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'kungfu', cloth: [0.12, 0.11, 0.1], mix: 1, trim: [0.72, 0.12, 0.08] },
     skills: ['kungfu', 'grappling', 'parkour', 'jump'],
     style: { range: 'melee' },
@@ -76,7 +81,7 @@ export const ARCHETYPES = {
   },
   ninja: {
     label: 'Ninja',
-    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'], pipe: true } },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'], pipe: true } },
     outfit: { id: 'ninja', cloth: [0.07, 0.07, 0.09], mix: 1, trim: [0.16, 0.14, 0.12] },
     skills: ['ninja', 'cloak', 'parkour', 'jump'],
     extra: ['knife', 'trailTrace', 'trackTrace', 'brushTrace'],
@@ -87,21 +92,21 @@ export const ARCHETYPES = {
   // composite bow; on foot too, an archer of the line)
   legionary: {
     label: 'Legionary',
-    kit: { primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'legionary', cloth: [0.55, 0.08, 0.07], mix: 1, metal: [0.6, 0.6, 0.6], trim: [0.72, 0.56, 0.24] },
     skills: ['drill', 'kendo', 'jump'],
     style: { range: 'melee' },
   },
   phalangite: {
     label: 'Pikeman (phalanx)',
-    kit: { primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'phalangite', cloth: [0.82, 0.78, 0.66], mix: 1, metal: [0.72, 0.55, 0.3] },
     skills: ['drill', 'jump'],
     style: { range: 'melee' },
   },
   horseArcher: {
     label: 'Horse archer (the steppe)',
-    kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    kit: { base: 'person', medkit: 'ifak', water: 1, primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'horseArcher', cloth: [0.42, 0.24, 0.12], mix: 1, trim: [0.7, 0.62, 0.4] },
     skills: ['archery', 'kendo', 'jump'],
     // (a hunter of the steppe: the Tracking discipline high, FEAT-338)
@@ -295,8 +300,12 @@ export function sculptedLooks(key, own = null) {
 
 /* ---------- people who are no soldiers, dressed for where they are ---------- */
 
-/** What someone carries who is no soldier: nothing in his hands, no armour, helmet, pack, radio or belt. */
-export const CIVIL_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+/**
+ * What someone carries who is no soldier: nothing in his hands, no armour, helmet, pack, radio or belt. The blank person's
+ * kit with the IFAK and the litre of water he has always carried (FEAT-274 WP-REBASE stage 2: src/files/rules/blankPerson.json
+ * everyday; it was a soldier's kit with those left in).
+ */
+export const CIVIL_KIT = { ...BLANK.everyday };
 /** The kinds of dress: at home, out on a winter morning, on the rock. */
 export const DRESS_KINDS = ['home', 'winter', 'climber'];
 const pick = (a, k) => a[((Math.floor(k) % a.length) + a.length) % a.length];

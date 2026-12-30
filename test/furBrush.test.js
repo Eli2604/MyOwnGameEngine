@@ -24,7 +24,7 @@ globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 globalThis.cancelAnimationFrame ??= (i) => clearTimeout(i);
 
 /** A stroke in a creature's rest frame (frames.coat): a line of points, its radius the coat brush's. */
-const coatStroke = (pts, op = 'shave', strength = 1) => ({ pts, n: pts.length, r: HAIR_MASK.brush.radius.coat, strength, falloff: 'smooth', op, depth: HAIR_MASK.brush.presetDepth.coat });
+const coatStroke = (pts, op = 'shave', strength = 1) => ({ pts, r: HAIR_MASK.brush.radius.coat, strength, falloff: 'smooth', op, depth: HAIR_MASK.brush.presetDepth.coat });
 const SIDE = [[0.08, 0.3, 0.1], [0.08, 0.3, 0.14], [0.08, 0.3, 0.18]];
 
 test('the rules: a coat frame, a coat base for creatures only, the built-ins’ look keys', () => {

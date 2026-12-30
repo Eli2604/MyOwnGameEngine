@@ -4,6 +4,7 @@ import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
 import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
+import { RIV_WRIST } from '../sim/bodyWet.js';
 import { slice4 } from './tslHand.js';
 import HAIR_RULES from '../files/rules/bodyHair.json' with { type: 'json' };
 
@@ -31,8 +32,9 @@ const BHM = HAIR_RULES.mask;
  *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
  *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
  *                                                the forearm's median and its back) and the external jugular down the neck's side,
- *                                                as strong as uSkL.x or the strain's uVn (FEAT-202), raised and bluish
- *   VEIN_GLSL                                    the GLSL's own literals this port repeats, each as written in SKIN_FRAG_FN
+ *                                                as strong as uSkL.x or the strain's uVn (FEAT-202), raised and bluish;
+ *                                                (WP-GPUVEINS) head: true on the ICT head's material, the jugular alone
+ *   VEIN_GLSL                                   the GLSL's own literals this port repeats, each as written in SKIN_FRAG_FN
  *                                                (test/webgpuMarks.test.js holds them to it)
  *                                                a hand not sculpted's veins (handVeins, uHd.w < .5: WP-GPUMARKS2) in it too
  *   skinMarksNode(s, { p, vG, SkL, SkM, SkR, Hd }) → { color, rough, h, hr, run }  (WP-GPUMARKS2) skinDetail after the veins: the
@@ -190,8 +192,8 @@ const step01 = (x) => select(x.greaterThan(0), float(1), float(0));
 
 /**
  * skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W, Rv } → { color, rough, h }.
- * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z);
- * none: the still rivulets.
+ * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z;
+ * WP-GPUVEINS: the wrist bands' row 5's x, y); none: the still rivulets.
  */
 export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   const B = WET_LOOK.bead, RN = WET_LOOK.run;
@@ -205,7 +207,10 @@ export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   // gaps between the drops run the whole of it, changing as they go, fewer the wetter)
   let f = float(0), g = float(0);
   if (Rv) {
-    const k = floor(wxRegionNode(p, vG).add(0.5)), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
+    // (WP-GPUVEINS: the arm mesh's band past the wrist (its region the hand's, 10 + side) its own phase, RIV_WRIST + side: run
+    // along the forearm's lie it is drawn by, not the hand's)
+    const k0 = floor(wxRegionNode(p, vG).add(0.5));
+    const k = select(k0.greaterThan(9.5).and(vG.x.lessThan(1.5)), k0.add(RIV_WRIST - 10), k0), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
     const R = Rv(int(row));
     g = Rv(int(4)).z;
     f = select(c.lessThan(0.5), R.x, select(c.lessThan(1.5), R.y, select(c.lessThan(2.5), R.z, R.w))).mul(g);
@@ -384,14 +389,18 @@ const step = (e, x) => select(x.greaterThanEqual(e), float(1), float(0));
  * (the figure's uniforms uSkL, uVn, uSkM, uSkR as vec4 nodes) } → { color, rough, h }: as strong as uSkL.x or the strain on that
  * part (uVn: the right arm, the left, the neck, the hands), only where the GLSL runs skinDetail (SKIN_AFTER's gate); the
  * height into the figure's relief (tslSkin.js bumpNormal) (the normal from surfaceNormalView()). The hands' network: a hand not
- * sculpted's here (Hd: uHd, its w < .5; WP-GPUMARKS2), a sculpted hand's render/tslHand.js's.
+ * sculpted's here (Hd: uHd, its w < .5; WP-GPUMARKS2), a sculpted hand's render/tslHand.js's. head (WP-GPUVEINS): the ICT
+ * head's material, the jugular alone (its only branch there), so the WebGPU head's neck shows it as WebGL's does.
  */
-export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR, Hd = null }) {
+export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR, Hd = null, head = false }) {
   const rg = vG.x;
-  const vS = select(rg.greaterThan(0.5).and(rg.lessThan(1.5)), select(p.x.lessThan(0), Vn.x, Vn.y), select(rg.greaterThan(3.5).and(rg.lessThan(4.5)), Vn.w, Vn.z));
   const gate = step01(SkL.x.add(SkL.y).add(SkL.z).add(SkM.x).add(SkR.x).add(SkR.y).add(SkR.z).add(SkR.w));
+  // (WP-GPUVEINS, head: the ICT head's material (aG.x 3.25 on all of it) reaches only skinDetail's third branch, the jugular,
+  // by the neck's strain (uVn.z): that Fn alone in its program, not the arms' and hands' networks it never draws)
+  const vS = head ? Vn.z : select(rg.greaterThan(0.5).and(rg.lessThan(1.5)), select(p.x.lessThan(0), Vn.x, Vn.y), select(rg.greaterThan(3.5).and(rg.lessThan(4.5)), Vn.w, Vn.z));
   const vK = max(SkL.x, vS).mul(gate);
-  const v = skinVeins(p, rg, vG.y, Hd ? Hd.w : float(0)).mul(vK);
+  const onNeck = rg.lessThan(0.5).or(rg.greaterThan(2.5).and(rg.lessThan(3.5)));
+  const v = (head ? select(onNeck, jugular(p), float(0)) : skinVeins(p, rg, vG.y, Hd ? Hd.w : float(0))).mul(vK);
   return { color: mix(s.color, s.color.mul(c3(VEIN_TINT)), v.mul(0.5)), rough: s.rough, h: v.mul(VEIN_H), v };
 }
 

@@ -67,6 +67,7 @@ import { SPEECH, speechSoundName, soundMime, speechEmotions, speechCaption, spee
 import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
+import { subjectOptions } from './pictureSubject.js';
 import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -387,8 +388,11 @@ export function mountObjectsPanel(root, o = {}) {
     return prep;
   }
   const rigName = () => String(D.entry?.name ?? 'object').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'object';
-  /** The prepared rig saved as a rig file (FEAT-211: the assistant's saveObjectRig too; download: false keeps it in this browser only). */
-  function saveRigFile({ download = true } = {}) {
+  /**
+   * The prepared rig saved as a rig file, kept in this browser (FEAT-211: the assistant's saveObjectRig too); download:
+   * true (⇩ Export) hands it over too. WP-SAVEUNIFORM: never downloaded by itself.
+   */
+  function saveRigFile({ download = false } = {}) {
     const prep = D.rigPrep?.object === D.entry?.id ? D.rigPrep : prepRig();
     if (!prep) return null;
     const file = rigFileOfObject(prep);
@@ -403,7 +407,7 @@ export function mountObjectsPanel(root, o = {}) {
     return { name, file };
   }
   /** A group of three of it with its rig (FEAT-211: the assistant's makeObjectRigGroup too); its rig file saved first when it has none. */
-  function makeRigGroup({ download = true } = {}) {
+  function makeRigGroup({ download = false } = {}) {
     // (its rig file as saved, when it is this object's and its prepared rig is still there)
     const F = D.rigFile === rigName() && D.rigPrep?.object === D.entry?.id ? { name: D.rigFile } : saveRigFile({ download });
     if (!F) return null;
@@ -827,7 +831,8 @@ export function mountObjectsPanel(root, o = {}) {
       const rigTools = mk('div', 'tools');
       rigTools.append(
         btn('Prepare rig', () => prepRig(), 'Bones for its pivots, chains for what bends, cloth pinned, lines tied (a ship’s shrouds and stays too)', '', 'objRigPrep'),
-        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser and downloaded', '', 'objRigSave'),
+        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser (⇩ Export hands it over)', '', 'objRigSave'),
+        btn('⇩ Export', () => saveRigFile({ download: true }), 'Its rig file handed over as a file (to put in public/examples/rigs/ with its line in index.json)', '', 'objRigExport'),
         btn('Make group', () => makeRigGroup(), 'A group of three of it with its rig (👥 Groups: a grove, a platoon, a squadron)', '', 'objRigGroup'),
       );
       list.append(rigTools);
@@ -2933,9 +2938,97 @@ export function mountObjectsPanel(root, o = {}) {
     return { ...R, from: pose ? 'photo' : 'mesh', summary: `${R.summary} Its joints from ${pose ? 'the photo’s pose' : `its 3D model${why}`}.` };
   }
   const rigPersonLabel = (id) => (cutouts.has(id) ? '🧍 Rig as a person (from the photo)' : '🧍 Rig as a person (from the 3D model)');
+  // (what each model made from a picture in this session shows, by its id: WP-PICPERSON; never saved, as its cut-out)
+  const subjects = new Map();
+  /**
+   * What the picture of model id shows (WP-PICPERSON, objects/pictureSubject.js): MediaPipe's Pose Landmarker on its
+   * cut-out (objects/photoPose.js; o.subjectPose(bytes) instead when given: the tests) finding a whole person → a
+   * person; else its mesh's shape nearest a library species → an animal; else an object. choice: the user's ('auto':
+   * the found one; 'person', 'animal:<species>', 'object'). Kept for the session. → classifySubject's.
+   */
+  async function findSubject(id = D.entry?.id, { choice = 'auto' } = {}) {
+    if (!id) throw new Error('No object open.');
+    const PS = await import('./pictureSubject.js');
+    let rec = subjects.get(id);
+    if (!rec) {
+      const bytes = cutouts.get(id) ?? null;
+      let pose = null, px = null, poseWhy = '';
+      if (bytes) {
+        const { imagePixels } = await import('./photo.js');
+        px = await imagePixels(new Blob([bytes], { type: 'image/png' }), 1024).catch(() => null);
+        pose = await (o.subjectPose ? o.subjectPose(bytes) : import('./photoPose.js').then((PP) => PP.poseOfPicture(bytes))).catch((e) => ((poseWhy = e.message), null));
+      } else poseWhy = 'not made from a picture in this session';
+      const Dd = await loadDesign(store, id).catch(() => null);
+      const shape = Dd?.mesh?.pos && Dd.mesh.idx ? PS.meshShape(Dd.mesh.pos, Dd.mesh.idx) : null;
+      const E = await store.get(id);
+      rec = { pose, px, poseWhy, shape, size: E?.shape?.size ?? null, c: null };
+      subjects.set(id, rec);
+    }
+    rec.c = PS.classifySubject({ pose: rec.pose, shape: rec.shape, choice }, PS.SUBJECT_RULES);
+    return rec.c;
+  }
+  /**
+   * Make what the picture of model id shows (WP-PICPERSON): a person, the blank person shaped by the picture and dressed
+   * in the library's garments matched to it, into the agents' library (ai/agents.js; the model only a guide); an animal,
+   * the species' agent with its coat nearest the picture's colour, into the agents' library; an object: the model as
+   * it is. choice: as findSubject's (none: the one found, or chosen before). → { kind, species, agent, garments, summary }.
+   */
+  async function makeFromPicture(id = D.entry?.id, { choice = null, name = null, height = null } = {}) {
+    const c = choice || !subjects.get(id)?.c ? await findSubject(id, { choice: choice ?? 'auto' }) : subjects.get(id).c;
+    const rec = subjects.get(id);
+    const PS = await import('./pictureSubject.js');
+    const A = await import('../ai/agents.js');
+    const E = await store.get(id);
+    const base = name ?? E?.name ?? 'From a picture';
+    const lib = A.loadLibrary();
+    if (c.kind === 'person') {
+      if (!rec.pose) throw new Error(`A person is shaped by the picture's pose, and there is none (${rec.poseWhy || 'no whole person found'}).`);
+      const sz = rec.size;
+      const shaped = PS.shapePerson(rec.pose, rec.px, { height: height ?? undefined, guide: sz ? { depth: Math.min(sz[0], sz[2]), height: sz[1] } : null });
+      const dressed = rec.px ? PS.dressPerson(rec.pose, rec.px, shaped) : null;
+      const agent = A.blankPerson(PS.personOver(shaped, dressed, { name: A.uniqueName(lib, base), blankLooks: A.BLANK_PERSON?.looks ?? {}, from: E?.name ?? null }));
+      A.putAgent(lib, agent);
+      A.saveLibrary(lib);
+      const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} ${g.col}`).join(', ');
+      return { kind: 'person', agent, garments: dressed?.garments ?? [], summary: `${agent.name}: the blank person, ${shaped.numbers.stature} m, ${shaped.looks.skin} skin, ${shaped.looks.hair ?? 'short'} hair${worn ? `, dressed in ${worn}` : ''}; in the agents' library (🦴 Rig).` };
+    }
+    if (c.kind === 'animal') {
+      const a = PS.animalOf(c.species, rec?.px ?? null, { name: A.uniqueName(lib, `${base}`), height }, PS.SUBJECT_RULES);
+      const agent = A.normalizeAgent(a.agent);
+      A.putAgent(lib, agent);
+      A.saveLibrary(lib);
+      return { kind: 'animal', species: c.species, agent, summary: `${agent.name}: the library's ${PS.SUBJECT_RULES.species[c.species].label.toLowerCase()}${a.coat ? `, its ${a.coat} coat` : ''}; in the agents' library (🦴 Rig).` };
+    }
+    return { kind: 'object', summary: `${E?.name ?? 'It'}: kept as an object (the model as made).` };
+  }
+  /** The import's choice of what the picture shows (person, animal: its species, object), the found one picked. */
+  function drawSubject(to, E) {
+    const rec = subjects.get(E.id);
+    if (!rec?.c) return;
+    to.append(mk('div', 'lab', 'What the picture shows'));
+    const c = rec.c;
+    const row = mk('div', 'row');
+    row.dataset.id = 'objPictureSubject';
+    const value = c.kind === 'animal' ? `animal:${c.species}` : c.kind;
+    const opts = subjectOptions(c).map((q) => [q.value, `${q.label}${q.found ? ' (found)' : ''}`]);
+    row.append(
+      select(opts, value, (v) => findSubject(E.id, { choice: v }).then(draw), 'objPictureSubjectKind'),
+      btn('Make it', async () => {
+        say('Making it from the picture…');
+        try {
+          say((await makeFromPicture(E.id)).summary);
+        } catch (e) {
+          say(`Could not make it: ${e.message}`);
+        }
+      }, 'A person: the blank person shaped by the picture, dressed in the library’s garments matched to it, into the agents’ library; an animal: the species’ agent with the picture’s colours; an object: kept as it is', '', 'objPictureMake'),
+    );
+    to.append(row);
+    to.append(mk('p', 'hint', c.found.why));
+  }
   /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
   function drawMotion(to, E) {
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
+    drawSubject(to, E);
     to.append(mk('div', 'lab', 'Rig and motion'));
     to.append(btn('🦴 Prepare for the Rig…', () => openRigDialog(E, kind), 'Choose what kind of motion this object needs, apply a skeleton or pivot rig, and open it in the Rig navigation', 'big', 'objOpenRig'));
     const run = async (what, f) => {
@@ -3204,9 +3297,10 @@ export function mountObjectsPanel(root, o = {}) {
   /**
    * file (an image) → a new object: cut out here, made by the TRELLIS.2 server (local, or a rented GPU
    * server when photo.allowRemote is ticked), imported as its GLB.
-   * o: { matte, bg, tol, res, server, allowRemote, name }. → { entry, how, seconds } (throws; the panel says it too).
+   * o: { matte, bg, tol, res, server, allowRemote, name, subject (what it shows: 'auto' | 'person' | 'animal:<species>' |
+   * 'object'; WP-PICPERSON) }. → { entry, how, seconds, subject (findSubject's) } (throws; the panel says it too).
    */
-  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null } = {}) {
+  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null, subject: subjectChoice = null } = {}) {
     if (photo.busy) throw new Error('A model is being made already (📦 Objects › Import/Export: Stop).');
     const G = await import('./generate.js');
     const P = await import('./photo.js');
@@ -3230,8 +3324,12 @@ export function mountObjectsPanel(root, o = {}) {
       // (the cut-out kept for this session only: a person in it is rigged from its pose on a click, 🧍 Rig as a person;
       // MediaPipe is fetched from its CDN then, never by itself on import: FEAT-166)
       if (entry?.id) cutouts.set(entry.id, new Uint8Array(await png.arrayBuffer()));
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2. A person? Physics › 🧍 Rig as a person fits its skeleton to the picture’s pose.`);
-      return { entry, how, seconds, cutout: png };
+      // (what it shows, found on import: WP-PICPERSON, the user's answer 717; shown as a choice in Physics › What the picture shows)
+      const subject = entry?.id ? await findSubject(entry.id, { choice: subjectChoice ?? 'auto' }).catch((e) => (console.warn('the picture’s subject', e), null)) : null;
+      const shows = subject ? (subject.kind === 'animal' ? `an animal (${subject.species})` : `a${subject.kind === 'object' ? 'n' : ''} ${subject.kind}`) : null;
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${shows ? ` It shows ${shows}: Physics › What the picture shows to change it and make it.` : ''}`);
+      if (entry?.id && D.entry?.id === entry.id) draw();
+      return { entry, how, seconds, cutout: png, subject };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
@@ -3652,6 +3750,10 @@ export function mountObjectsPanel(root, o = {}) {
     openImport,
     modelFromPhoto,
     rigPerson,
+    // (WP-PICPERSON: what a picture shows, and what is made of it)
+    findSubject,
+    makeFromPicture,
+    subjects,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
     cutouts,
     saveProject,

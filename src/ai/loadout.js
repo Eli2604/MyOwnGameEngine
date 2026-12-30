@@ -312,6 +312,20 @@ export function fullKit(role = 'rifleman', over = {}) {
 }
 
 /**
+ * A kit as the blank person wears it (FEAT-274 WP-REBASE stage 2): what he holds and his own gear kept (his primary and
+ * what is fitted to it, a pistol at his hip, his Agent-tab gear), the soldier's load left out (no helmet, plate carrier,
+ * pack, radio, grenades, IFAK, canteen, torch, knife, carbine across his back). The figure wears a kit that still starts
+ * from the soldier's this way under an outfit of its own (operator/rig.js setLoadout: an old save's man, stage 3; your
+ * own figure in the riot police's gear), not hidden piece by piece under it. A kit from the blank person: as it is.
+ * Only how he is drawn: the AI's kit is his own.
+ */
+export function asPerson(kit = {}) {
+  if (kit?.base === 'person') return kit;
+  const k = fullKit(undefined, kit);
+  return { base: 'person', primary: k.primary, sidearm: k.sidearm === 'pistol' ? 'pistol' : 'none', ...(k.attach ? { attach: k.attach } : {}), ...(k.gear ? { gear: k.gear } : {}) };
+}
+
+/**
  * The diving kit in a kit: what it is, its bulk (l), the pack's room for it (l), whether it fits in
  * the pack, and whether it is packed now (not worn).
  */

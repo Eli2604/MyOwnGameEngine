@@ -151,14 +151,16 @@ export function outfitDress(o = null) {
 
 /**
  * A kit with an outfit's gear under it (operator/rig.js setLoadout, setOutfit): what the kit's own gear names wins (his
- * headgear over the outfit's helm, his armour over the outfit's), lists (accessories) together.
+ * headgear over the outfit's helm, his armour over the outfit's), lists (accessories) together. A 'none' of his is no
+ * piece: the outfit's stays (FEAT-274 WP-REBASE stage 2: the blank person's kit names face 'none', the soldier's sunglasses
+ * off, which had taken the riot police's gas mask off a kit from the blank person).
  */
 export function withOutfitGear(kit = {}, gear = null) {
   if (!gear) return kit;
   const own = kit?.gear ?? {};
   const G = { ...gear };
   for (const [k, v] of Object.entries(own)) {
-    if (v === undefined) continue;
+    if (v === undefined || (v === 'none' && gear[k] != null)) continue;
     G[k] = k === 'acc' && Array.isArray(v) ? [...new Set([...(gear.acc ?? []), ...v])] : v;
   }
   return { ...(kit ?? {}), gear: G };
