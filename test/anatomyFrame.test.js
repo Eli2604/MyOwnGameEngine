@@ -226,5 +226,5 @@ test('anatomy view stage 2: the Rig and the Objects editor show the group; human
   assert.match(read('../src/objects/stage.js'), /E\?\.design\?\.creature \? objAnat\(\)\.el : null/);
   const H = read('../human.html');
   assert.match(H, /anatomy\.framing\(\)\?\.dist/);
-  assert.match(H, /const AF = anatFrame \? anatomy\.framing\(fig, camera\) : null;/);
+  assert.match(H, /const AF = anatFrame(?: && !CF)? \? anatomy\.framing\(fig, camera\) : null;/);
 });

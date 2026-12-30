@@ -156,6 +156,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+- **The door walk-through's clips are made for a 1 m leaf** (WP-SKILLDOOR, `clipObjects.json` door.W): on a wider leaf
+  the hand reaches the handle by IK (clamped to his reach), but he stands where a 1 m door's handle would be. A double
+  door is opened by one leaf. Squads on the march, the city's residents and the family do not use the walk-through yet
+  (the enemies' AI and the gym's climbers do); far away (past `handReach.json` lod.maxRung) the door just swings,
+  without hand IK.
+- **The Rig's clip objects are stand-ins** (WP-SKILLDOOR): the curtain is a rail and panels, not the library's cloth
+  curtain; the car is the car rig only (not the suv or van the scene may hold).
 
 ## Weapons
 
@@ -289,14 +296,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
   after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
   out. A box he stands on raises his root to its top at once, not by a step.
-- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2): the missing upper arms and the seam at the legs
-  were taken to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit
-  is hidden: `fig.kitHidden`); WP-RIGLAYOUT2 brought in the stage's 5 cm near plane (it cut what came within 5 cm of
-  the lens when zoomed close; at the face test's own distances it does not reach the shoulders) with the face test's framing and the close-ups (rig/faceTest.js `frame`, rig/stage.js `frameCloseUp`). Read
-  from the code (no browser here): the other places that hide or cut his body there (his kit hidden by render layers in
-  the sculpt mode, rig/sculptPanel.js; the cover cuts, operator/shader.js `coverCut`; the bare body's one closed mesh,
-  operator/rig.js `loadAnatAssets`) were checked and leave his upper arms and legs drawn; that nothing else does is the
-  lead's browser shot's to show (WebGL and WebGPU, `?mode=rig&faceTest=1` and `?mode=rig&closeUp=face`).
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5, WP-RIGLAYOUT2, WP-RIGCLOSE): the worn garments' cut while
+  hidden (WP-RIGFIX5) and the 5 cm near plane (WP-RIGLAYOUT2) were fixed before; WP-RIGCLOSE hid the outlines that covered
+  the close-ups and found the skin weights' seams (the legs stitched on at the hips, the arms torn at the shoulder:
+  [rig.md](editor/rig.md#close-ups-by-region-wp-riglayout2)). Measured in node by how far a pose stretches the meshes'
+  edges, not seen: the lead's browser shots (WebGL and WebGPU, `?mode=rig&closeUp=face`, `&closeUp=body` and the
+  sculpt mode's 😀 Face) are still to show that nothing else hides his upper arms there. Edges still stretch where the
+  body folds (the seat and the backs of the knees in a crouch, the shoulder with the arm raised in a run): spread over a
+  few centimetres now, not one edge. The clothed body's elbow crease keeps a jump of about half (its sleeve folds onto
+  itself, each side read from its own bone); the soldier's jacket hem stays with his hips while his trousers follow his
+  thighs (as a jacket does).
+- **Smoothing the bare body's seams costs ~85 ms** (operator/rig.js `smoothSkinSeams`, the game level's 64,000 vertices)
+  on the main thread the first time the bare body is made in a browser; kept in the figure cache after.
 - **The close-ups by region filter by rules, not by what a control does** (WP-RIGLAYOUT2, rig/closeUp.js): a Gear & loadout
   group shows in each region its rules name (the jewellery group whole in the face, head, hands and body, not ring by ring);
   a control no rule names shows in every region; Skeleton & IK's and Tuning's rows go by their name's start. Close-ups are a
@@ -425,7 +436,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
   (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
-  further look in skinSurf needs something else taken out first. (WP-AGESKIN)
+  further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
+  short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
+  wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
+- **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
+  at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
+- **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the
+  hands go paler and bluish (skinLook.json old.thin); the subsurface's own amount (sSSS) is a 0..1 mix and is not raised
+  there. (WP-AGESKIN2)
+- **The old face's shape is built at rest**: the jowls, the folds, the eye bags and the softer jaw are the ICT head's
+  region moves (headShape.json sag) and the face sliders, not expression-driven; they do not deepen as he smiles (the
+  folds' relief does). (WP-AGESKIN2)
 - **The body's shape follows the age only where a caller sets it** (sim/ageLook.js `ageBody`: human.html's `lab.age`):
   `setLooks` with an older age ages the skin and the face, not the fat, muscle and stoop, since those change the meshes
   (a sculpt). A saved person keeps the body he was saved with. (WP-AGESKIN)

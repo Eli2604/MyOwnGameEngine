@@ -11,6 +11,7 @@ import { simRandom, mulberryOn } from './rng.js';
 import { touchBar, leanOn } from './handContacts.js';
 import { search } from './navSearch.js';
 import { toggleDoor } from './doors.js';
+import { DOOR_WALK, doorOnWay, startDoorWalk, stepDoorWalk, pastDoor } from './doorWalk.js';
 import { tuned } from '../rig/rigTuning.js';
 import { exampleAgent } from '../ai/kitAgents.js';
 import PEOPLE from '../files/rules/climbGym.json' with { type: 'json' };
@@ -310,7 +311,7 @@ export function aroundProps(G, from, way) {
 const person = (name, p, look, o = {}) => ({
   p: p.slice(0, 3), yaw: 0, side: 'neutral', civilian: true, actTask: 'gym', guardCtl: true, anim: 'idle', moving: false, speed: 0,
   health: 100, name, looks: look.looks, outfit: look.outfit, kitGiven: true, kit: { ...KIT, gear: { headset: false, scarf: false, face: 'none' } }, loadout: 'unarmed', armour: false, helmet: false,
-  mass: 70, kitKg: 0, careful: true, gym: true, sculpt: 'civilian', ...o,
+  mass: 70, kitKg: 0, careful: true, gym: true, sculpt: 'civilian', archetype: 'civilian', ...o,
 });
 
 function rngOf(G) {
@@ -384,7 +385,8 @@ function enter(w, G, P, p, look) {
     x = Math.max(mnX + 0.6, Math.min(mxX - 0.6, x));
   }
   p = [x, p[1], z];
-  const e = person(P.name, p, look, { skills: SKILLS[P.level], gymId: P.id, gear: null });
+  // (a climber, not a soldier: ai/archetypes.js climber, FEAT-456; his tree the level's climbing)
+  const e = person(P.name, p, look, { skills: SKILLS[P.level], gymId: P.id, gear: null, archetype: 'climber' });
   e.p[1] = floorAt(G, e.p[0], e.p[2]);
   w.enemies.push(e);
   P.e = e;
@@ -1817,6 +1819,29 @@ function climbLod(sim, G) {
 }
 
 /** Each step (sim/simulation.js): the gyms' people, their arrivals and leaving by the hour, the bar. */
+/**
+ * Through the front door on his way in or out (FEAT-456 WP-SKILLDOOR, sim/doorWalk.js): up to it, his hand on its handle,
+ * pushed or pulled by the side he comes from, walked through, closed behind him or left to its closer (doorWalk.json
+ * closer s). The way's points still behind him dropped once he is through. → whether it had him this step.
+ */
+function gymDoor(sim, G, P, dt, R) {
+  const w = sim.world, e = P.e;
+  if (e.doorWalk) {
+    const r = stepDoorWalk(sim, e, dt);
+    e.p[1] = floorAt(G, e.p[0], e.p[2]);
+    if (!r.done) return true;
+    if (P.way?.length && P.doorPlan) P.way.splice(0, pastDoor(w, P.doorPlan, P.way));
+    if (r.left && P.doorPlan) G.doorsOpened = [{ k: P.doorPlan.k, until: (w.time ?? 0) + DOOR_WALK.closer }];
+    P.doorPlan = null;
+    return false;
+  }
+  if (!P.way?.length || e.onRock || e.dead) return false;
+  const k = (w.doors ?? []).findIndex((d) => d.name === 'gym door');
+  if (k < 0 || doorOnWay(w, e.p, P.way, { only: k }) !== k) return false;
+  P.doorPlan = startDoorWalk(sim, e, k, { rand: R });
+  return !!P.doorPlan;
+}
+
 export function stepClimbGyms(sim, dt) {
   const w = sim.world;
   for (const G of w.climbGyms ?? []) {
@@ -1854,7 +1879,7 @@ export function stepClimbGyms(sim, dt) {
     // (closing: everyone's stay is up)
     if (G.closed) for (const P of G.people) P.stay = 0;
     climbLod(sim, G);
-    for (const P of G.people.slice()) stepPerson(sim, G, P, dt, R);
+    for (const P of G.people.slice()) if (!gymDoor(sim, G, P, dt, R)) stepPerson(sim, G, P, dt, R);
     spreadOut(G, dt);
     // (no one off the walls stands in one: off the foot of a slab he dropped from, under an overhang, after a fall or a
     // lowering: out along its face's normal, onto the floor there; FEAT-267)
@@ -1873,8 +1898,9 @@ export function stepClimbGyms(sim, dt) {
     const di = (w.doors ?? []).findIndex((d) => d.name === 'gym door');
     if (di >= 0) {
       const d = w.doors[di];
-      // open only when someone is at the door (at the handle), not just nearby
-      let near = G.people.some((P) => hyp(P.e.p[0] - d.center[0], P.e.p[2] - d.center[2]) < 0.9);
+      // open only when someone is at the door (at the handle), not just nearby; the members open it by its handle
+      // themselves (gymDoor, FEAT-456): this for the player and anyone come to it some other way
+      let near = G.people.some((P) => !P.e.doorWalk && hyp(P.e.p[0] - d.center[0], P.e.p[2] - d.center[2]) < 0.9);
       const pp = sim.ai?.player?.p;
       if (pp) near = near || hyp(pp[0] - d.center[0], pp[2] - d.center[2]) < 0.9;
       if (near && !d.open && !d.locked) {

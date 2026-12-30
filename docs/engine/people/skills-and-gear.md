@@ -10,7 +10,7 @@ their skills, training, and how a squad secures a vehicle before boarding. Sibli
 ## Skill tree
 
 ai/skills.js `DISCIPLINES` (`DISCIPLINE_KEYS`), each of nodes (`NODES`; `ACT_NODE` maps an act to its node).
-Nineteen disciplines:
+Twenty disciplines:
 
 | key | discipline | nodes |
 |---|---|---|
@@ -27,12 +27,18 @@ Nineteen disciplines:
 | cloak | 🥷 Cloak (stealth) | 3 |
 | marksman | 🎯 Marksman (sniper) | 5 |
 | equipment | 🎒 Equipment | 5 |
-| vehicles | 🏍 Vehicles | 7 |
+| vehicles | 🏍 Vehicles | 8 |
+| climbing | 🪢 Climbing (the gym and the rock) | 8 |
 | crew | ⚓ Crew posts | 8 |
 | rescue | ⛑ Search and rescue | 4 |
 | tracking | 🐾 Tracking | 6 |
 | archery | 🏹 Archery | 3 |
 | drill | 🛡 Drill (close order, the formations) | 8 |
+
+The climbing tree (WP-SKILLDOOR, the climber archetype's own): chalk up, bouldering and tie in (tier 1), belaying
+(needs tie in) and abseil (tier 2), lead climbing (needs belaying and parkour's rock climb) and training (tier 3),
+multi-pitch (tier 4). Vehicles gained **advanced driving** (tier 4: handbrake turn and J-turn, needs car), so the
+civilian's tree reaches the veteran rung. Which archetype has which tree: [Humans and archetypes](humans-and-archetypes.md).
 
 The ninja's tree: shuriken, silent step, wall climb, rapid throw and the **blowpipe** (tier 2: a silent dart, its tip a
 sedative; [Combat and weapons › Blowpipe](combat-and-weapons.md#blowpipe)). The AI blows a dart at a man who does not

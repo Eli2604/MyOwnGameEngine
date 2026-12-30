@@ -171,3 +171,54 @@ test('the WebGPU port: the same regions and oil from the same rules; the base no
   const look = skin.slice(skin.indexOf('export function skinLookBase'));
   assert.ok(!/\bnormalView\b/.test(look.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no normalView in the look\'s port');
 });
+
+// ---- FEAT-455 stage 2, WP-AGESKIN2: old age that reads as old (the lead's shots at 75), 20 and 45 as they were ----
+
+test('WP-AGESKIN2: the old curve and the old ramp are 0 at 45 and under, near 1 by 75', async () => {
+  const { oldOf } = await import('../src/render/skinLook.js');
+  for (const y of [20, 45]) {
+    assert.equal(ageAmounts(ageOf(y)).old, 0, `old curve at ${y}`);
+    assert.equal(oldOf(ageAmounts(ageOf(y)).skin), 0, `old ramp at ${y}`);
+  }
+  assert.ok(ageAmounts(ageOf(75)).old > 0.7 && oldOf(ageAmounts(ageOf(75)).skin) > 0.95);
+});
+
+test('WP-AGESKIN2: the old face: more sag, a softer jaw, hooded lids, thinner lips with deeper lines; 45 exactly as before', () => {
+  const f45 = ageFace(null, ageOf(45));
+  for (const k of Object.keys(AGE_LOOK.old)) if (k !== '_') assert.ok(!(k in f45) || k in AGE_LOOK.face, `${k} not added at 45`);
+  const o = ageFace(null, ageOf(75));
+  assert.ok(o.sag > 0.3 && o.doubleChin > 0.2 && o.lipLines > 0.5 && o.lipChapped > 0, JSON.stringify(o));
+  assert.ok(o.hood > ageFace(null, ageOf(60)).hood && o.eyeOpening < 0 && o.browHeight < 0);
+});
+
+test('WP-AGESKIN2: the old lines deeper and wider; the crow\'s feet reach under the eyes; none of it at kO 0', async () => {
+  const { wrinkleLines, wrinkleWeights, wrinkleMasks } = await import('../src/operator/faceWrinkles.js');
+  const zero = [0, 0, 0, 0];
+  assert.deepEqual(wrinkleWeights(zero, zero, 0.5), wrinkleWeights(zero, zero, 0.5, {}, undefined, 0), 'kO 0: as before');
+  const w0 = wrinkleWeights(zero, zero, 0.87), w1 = wrinkleWeights(zero, zero, 0.87, {}, undefined, 1);
+  assert.ok(w1.fore > w0.fore && w1.crow > w0.crow && w1.naso > w0.naso);
+  // (under the eye, over the eye bag: the crow's feet's mask by the old ramp)
+  let m0 = 0, m1 = 0;
+  for (let y = -0.008; y <= 0.002; y += 0.0005) {
+    m0 = Math.max(m0, wrinkleMasks([0.035, y, 0.085], {}).crow);
+    m1 = Math.max(m1, wrinkleMasks([0.035, y, 0.085], {}, undefined, 0, 1).crow);
+  }
+  assert.ok(m0 < 0.01 && m1 > 0.3, `${m0} ${m1}`);
+  assert.ok(wrinkleLines([0, 0.07, 0.1], zero, zero, 0.87, 1) >= wrinkleLines([0, 0.07, 0.1], zero, zero, 0.87, 0));
+});
+
+test('WP-AGESKIN2: the skin\'s old look in the GLSL from the rules (kO, spots, thin), the WebGPU port reading the same', async () => {
+  const { thinAt, SMS } = await import('../src/render/skinLook.js');
+  const OL = SKIN_LOOK.old;
+  assert.ok(SKIN_LOOK_COMMON.includes(`kO=${SMS}(`) && SKIN_LOOK_COMMON.includes(`vn(p*${OL.spots.f}.+7.)`));
+  assert.ok(SKIN_LOOK_FACE.includes('skt+=Z.y*e') && SKIN_LOOK_BODY.includes('step(abs(vG.x-4.),.5)'));
+  assert.ok(thinAt([0.058, 0.045, 0.05]) > 0.9 && thinAt([0, 0.062, 0.09]) < 0.05, 'the temples thin, the forehead not');
+  assert.ok(Math.abs(SKIN_LOOK_ROWS[4 * 12 + 5] - 0.6) < 1e-6, 'the under-eye\'s thin in its second row');
+  const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
+  assert.ok(GARMENT_FRAG_FN.includes(`#define ${SMS} smoothstep`) && GARMENT_FRAG_FN.indexOf(`#define ${SMS}`) < GARMENT_FRAG_FN.indexOf('void skinSurf'));
+  const skin = read('src/render/tslSkin.js'), face = read('src/render/tslFace.js');
+  assert.match(skin, /OL\.spots/);
+  assert.match(skin, /OL\.thin\.hand/);
+  assert.match(skin, /BU\.oil\.f/);
+  assert.match(face, /WO\.crowX/);
+});

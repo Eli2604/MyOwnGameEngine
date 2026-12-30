@@ -245,33 +245,41 @@ const offOf = (a) => vec3(...a.map((x) => 1 - x));
  * render/skinLook.js SKIN_LOOK_COMMON and SKIN_LOOK_BODY (garment.js skinSurf's, after the pores): s { sc, sr } vars (changed; in an
  * Fn), o { p (bind pose), vG, vA (the band-limited noise), kA (his skin's age, at most 1: uSkL.z), A6x (the tier's skinShade) }: the
  * sheen broken at the 4 mm scale (tiers.breakup and up), the skin's own uneven colour, the elbows and knees rougher and darker with
- * age (none off the arms and legs: the face's vG.x 3.25). → the oil's base (the specular's factor, a number node).
+ * age (none off the arms and legs: the face's vG.x 3.25). (FEAT-455 stage 2, WP-AGESKIN2) The old ramp kO (skinLook.js oldOf): the
+ * uneven colour more so, the age spots, the backs of the hands thin (paler, bluish); the oil's base broken at ~3 cm (breakup.oil,
+ * the sheen's brightness that still resolves at 4 m). → the oil's base (the specular's factor, a number node).
  */
 export function skinLookBase(s, { p, vG, vA, kA, A6x }) {
-  const BU = LK.breakup, MO = LK.mottle, J = LK.joints;
+  const BU = LK.breakup, MO = LK.mottle, J = LK.joints, OL = LK.old;
+  const kO = smoothstep(OL.ramp[0], OL.ramp[1], kA);
   s.sr.addAssign(vA(p, BU.f).sub(0.5).mul(BU.k).mul(step(LK.tiers.breakup - 0.5, A6x)));
-  s.sc.mulAssign(vec3(...MO.tint.map((x) => MO.k * (x - 1))).mul(smoothstep(MO.e[0], MO.e[1], vn(p.mul(MO.f)))).add(1));
+  s.sc.mulAssign(vec3(...MO.tint.map((x) => MO.k * (x - 1))).mul(smoothstep(MO.e[0], MO.e[1], vn(p.mul(MO.f))).mul(kO.mul(MO.old).add(1))).add(1)
+    .sub(offOf(OL.spots.tint).mul(kO.mul(smoothstep(OL.spots.e[0], OL.spots.e[1], vn(p.mul(OL.spots.f).add(7)))))));
   const q = vG.y.sub(J.t).div(J.wd);
   const ek = select(abs(vG.x.sub(1.5)).lessThan(1), exp(q.mul(q).negate()), float(0));
   s.sr.addAssign(ek.mul(kA.mul(J.age).add(J.rough)));
-  s.sc.mulAssign(one.sub(offOf(J.tint).mul(ek.mul(kA.mul(J.ageDark).add(J.dark)))));
-  return float(LK.oil.base);
+  s.sc.mulAssign(one.sub(offOf(J.tint).mul(ek.mul(kA.mul(J.ageDark).add(J.dark)))).sub(offOf(OL.thin.hand).mul(kO.mul(step(abs(vG.x.sub(4)), 0.5)))));
+  return vn(p.mul(BU.oil.f)).sub(0.5).mul(BU.oil.k).add(1).mul(LK.oil.base);
 }
 /**
  * render/skinLook.js SKIN_LOOK_FACE (garment.js skinSurf's face, in the flush's own map's place): s { sc, sr } vars (changed; in an
  * Fn), o { h (head-local), kA (his skin's age, at most 1) }: the eight regions' weights (oil, dry, red, dark; each at most 1, as
- * skinLook.js faceRegionsAt), the roughness by dry and oil, the skin under the eyes darker with age. → { flush (the red: the flush's
- * map), oil (the oil's factor over the base: the T-zone shinier, an old face less) }.
+ * skinLook.js faceRegionsAt), the roughness by dry and oil, the skin under the eyes darker with age (and old: kO); the thin skin
+ * (skinLook.js thinAt: the temples, under the eyes) paler and bluish old. → { flush (the red: the flush's map), oil (the oil's factor
+ * over the base: the T-zone shinier, an old face less) }.
  */
 export function skinLookFace(s, { h, kA }) {
-  const F = LK.face, O = LK.oil;
-  let w = vec4(0);
+  const F = LK.face, O = LK.oil, OL = LK.old;
+  const kO = smoothstep(OL.ramp[0], OL.ramp[1], kA);
+  let w = vec4(0), th = float(0);
   for (const R of F.regions) {
     const q = vec2(abs(h.x).sub(R.c[0]).div(R.r[0]), h.y.sub(R.c[1]).div(R.r[1]));
-    w = w.add(vec4(R.oil, R.dry, R.red, R.dark).mul(exp(dot(q, q).negate()).mul(step(R.z, h.z))));
+    const e = exp(dot(q, q).negate()).mul(step(R.z, h.z));
+    w = w.add(vec4(R.oil, R.dry, R.red, R.dark).mul(e));
+    if (R.thin) th = th.add(e.mul(R.thin));
   }
   const skw = min(w, vec4(1)).toVar('tsl_skw');
   s.sr.addAssign(skw.y.mul(F.rough.dry).sub(skw.x.mul(F.rough.oil)));
-  s.sc.mulAssign(one.sub(offOf(F.dark.tint).mul(skw.w.mul(kA.mul(F.dark.age).add(F.dark.k)))));
+  s.sc.mulAssign(one.sub(offOf(F.dark.tint).mul(skw.w.mul(kA.mul(F.dark.age).add(kO.mul(F.dark.old)).add(F.dark.k)))).sub(offOf(OL.thin.tint).mul(kO.mul(min(th, 1)))));
   return { flush: skw.z, oil: skw.x.mul(O.gain).mul(one.sub(kA.mul(O.ageLoss))).add(1) };
 }

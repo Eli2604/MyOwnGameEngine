@@ -510,12 +510,16 @@ export function skinnedDirection(d) {
  * three's node path gives it. WP-GPUNECKHAIR: the deep opacity map (render/hairOpacity.js, high and ultra; its passes here
  * render/tslHairDom.js): the sun's light through exp(-k × the hair's opacity in front), as hairCardMaterial.js's hcDomOpacity;
  * where it is in the map worked out in the vertex stage and carried with the card's id (one vertex output, as before).
+ * WP-AGESKIN2 (the fringe's sparkly edge, hairCards.json alpha.edge, as hairCardMaterial.js): the lobes widened by how much the
+ * strand's tangent (here from the screen's derivatives, noisy at a card's edge) turns across a pixel, the highlights by the
+ * fragment's own coverage, each strand's shift faded where the strands are finer than a pixel, the coverage sharpened before the
+ * still dither (no TAA on this path).
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
   const U = (k, t) => materialReference(`userData.hair.${k}.value`, t);
   const atlasI = U('uHcAtlas', 'vec4'), alphaI = U('uHcAlpha', 'vec4'), shade = U('uHcShade', 'vec4'), spec = U('uHcSpec', 'vec4'), self = U('uHcSelf', 'vec4');
-  const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4');
+  const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4'), edge = U('uHcEdge', 'vec4'), fade = U('uHcFade', 'vec4');
   // (WP-GPUNECKHAIR: where the card is in the deep opacity map (its matrix × the world place, as drawn: the bend after skinning),
   // with the card's id in w: one varying)
   const vDom = varying(vec4(R(DOM_U.uHcDomMat, 'mat4').mul(vec4(positionWorld, 1)).xyz, attribute('aCard', 'vec4').z));
@@ -593,13 +597,15 @@ export function hairCardNode(m, n) {
     let a = select(cap, capA, select(fly, flyA, cardA));
     let c = select(cap, capC, select(fly, flyC, cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
     depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
-    sid.assign(select(fly, vId, T.w));
-    // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2)
-    specK.assign(select(fly, clamp(vLay.w, 0.0, 1.0), float(1)));
-    // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha
+    // (WP-AGESKIN2: the strand's own shift faded to the lock's mean where the strands are finer than a pixel)
+    sid.assign(select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y)))));
+    // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2; WP-AGESKIN2:
+    // by the fragment's own coverage, a strand's faint edge not lit as a whole strand)
+    specK.assign(select(fly, clamp(vLay.w, 0.0, 1.0), float(1)).mul(smoothstep(edge.y, edge.z, a)));
+    // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha (WP-AGESKIN2: sharpened first)
     const sa = smoothstep(solid.y, solid.z, a);
     a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
-    If(a.lessThan(alphaI.x).or(a.lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
+    If(a.lessThan(alphaI.x).or(smoothstep(fade.z, fade.w, a).lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
     // wet darker and glossier, snow on the strands facing up, rime on the tips
     const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);
     c = c.mul(float(1).sub(wet.mul(0.45)));
@@ -644,7 +650,10 @@ export function hairCardNode(m, n) {
       const Lp = L.sub(Tn.mul(sinL)), Vp = V.sub(Tn.mul(sinV));
       const cosPhi = dot(Lp, Vp).mul(inverseSqrt(max(dot(Lp, Lp).mul(dot(Vp, Vp)), 1e-6)));
       const wet = wetV;
-      const bR = shade.z.div(wet.add(1)), bT = shade.w.div(wet.mul(0.5).add(1));
+      // (WP-AGESKIN2: specular anti-aliasing, the lobes wider by how much the strand turns across a pixel)
+      const aa = length(fwidth(Tn)).mul(edge.x);
+      const bR0 = shade.z.div(wet.add(1)), bT0 = shade.w.div(wet.mul(0.5).add(1)), aa2 = aa.mul(aa);
+      const bR = sqrt(bR0.mul(bR0).add(aa2)), bT = sqrt(bT0.mul(bT0).add(aa2));
       const jit = sid.sub(0.5).mul(2).add(vId.sub(0.5)).mul(vary.z);
       const dR = thH.sub(shade.x).sub(jit).div(bR), dT = thH.sub(shade.y).sub(jit.mul(1.5)).div(bT);
       // (FEAT-357: wet, each lobe's peak at most shade.wetMax × the dry one, as the WebGL path's: hairCardMaterial.js cardWetPeak)

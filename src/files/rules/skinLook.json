@@ -13,7 +13,12 @@
   "breakup": {
     "_": "The sheen's roughness broken at a scale that still resolves at 0.5-4 m (f cells a metre, ± k/2), where the pores and fine lines have faded (skin.json spotFade).",
     "f": 240,
-    "k": 0.1
+    "k": 0.1,
+    "oil": {
+      "_": "FEAT-455 stage 2 (WP-AGESKIN2, the plastic look at 1.5-4 m): the specular's strength (the oil) × 1 + k × (a value noise at f cells a metre - 0.5): a ~3 cm breakup of the sheen's brightness that still resolves at 4 m, where the 4 mm roughness breakup is finer than a pixel and the highlight read as one even plastic sheet. Every tier (one noise).",
+      "f": 30,
+      "k": 0.45
+    }
   },
   "mottle": {
     "_": "The skin's own uneven colour at the hand's scale (f cells a metre): × tint by k where the value noise is between e (all skin, every tier).",
@@ -27,7 +32,39 @@
       1.03,
       0.95,
       0.95
-    ]
+    ],
+    "old": 0.8
+  },
+  "old": {
+    "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'no age spots, the face still reads young'): the old skin's own look by the old ramp kO = smoothstep(ramp[0], ramp[1], his skin's age (uSkL.z, ageLook.json's skin curve)): 0 to 45 years (the skin curve's 0.25 there) and under, 1 by ~75, so 20 and 45 stay as they were. The face's wrinkles read it too (face.json wrinkles.old). spots: the age spots (solar lentigines), sparse brown patches where a value noise (f cells a metre) is between e, the colour × tint × kO (every skin part, every tier); mottle.old: the uneven colour's k × (1 + old × kO); face.dark.old: the under-eye's and the temples' darkness + old × kO; thin: the thin skin of old age (the temples, under the eyes: the regions' thin weight; the backs of the hands), paler and bluish, the colour × tint by kO × the weight (hand: the hands').",
+    "ramp": [
+      0.3,
+      0.85
+    ],
+    "spots": {
+      "f": 30,
+      "e": [
+        0.68,
+        0.8
+      ],
+      "tint": [
+        0.78,
+        0.64,
+        0.5
+      ]
+    },
+    "thin": {
+      "tint": [
+        0.88,
+        0.91,
+        0.98
+      ],
+      "hand": [
+        0.9,
+        0.92,
+        0.98
+      ]
+    }
   },
   "face": {
     "_": "The face's regions (head-local m: x to his left, y up, z forward; each mirrored: |x|, so one in the middle has c.x 0), each a gaussian ellipse c, r from z forward on (its depth), with its weights (each summed over the regions, at most 1): oil (shinier, smoother: the T-zone; it took the old T-zone line's place), dry (rougher: the cheeks, the temples, the ears), red (the flush's map: the cheeks, the nose, its wings, the ears; the seed's flush and blushing by it, and his age's redness: × (1 + age × his skin's age) in the flush's amount), dark (the skin under the eyes). Eight (the GLSL's loop of uOpN × 2). rough: the roughness by dry (+) and oil (-); dark: the under-eye's colour × tint by (k + age × his skin's age).",
@@ -98,6 +135,7 @@
       },
       {
         "name": "underEye",
+        "thin": 0.6,
         "c": [
           0.031,
           0.003
@@ -146,6 +184,7 @@
       },
       {
         "name": "temples",
+        "thin": 1,
         "c": [
           0.058,
           0.045
@@ -168,6 +207,7 @@
     "dark": {
       "k": 0.12,
       "age": 0.15,
+      "old": 0.3,
       "tint": [
         0.55,
         0.7,

@@ -245,6 +245,26 @@ export const DISCIPLINES = {
       offroad: { label: 'Off road: standing on the pegs', tier: 2, acts: ['offroad', 'bikeStand'], requires: ['motorcycle'] },
       stunt: { label: 'Stunts: the vault onto a moving bike, wheelies, jumps', tier: 3, acts: ['bikeVault', 'wheelie', 'bikeWheelie', 'bikeJump'], requires: ['motorcycle'] },
       shootWhileRiding: { label: 'Shooting from the saddle', tier: 3, acts: ['shootRiding', 'bikeAim', 'bikeShoot'], requires: ['motorcycle', 'firearms'] },
+      // (FEAT-456: the top of a driver's tree who is no soldier, the civilian's elite)
+      advancedDriving: { label: 'Advanced driving (the handbrake turn, the J-turn, a skid caught)', tier: 4, acts: ['handbrakeTurn', 'jTurn'], requires: ['car'] },
+    },
+  },
+  // climbing (FEAT-456 WP-SKILLDOOR: the climber's own discipline, ai/archetypes.js climber; on the rock and in the gym:
+  // sim/climbGym.js, ai/climbAI.js, ai/topRope.js). The moves on the holds are the parkour discipline's (rockClimb,
+  // crimping, overhangs, dyno), which the climber has too; these are the rest of the sport. Its acts are the gym's clips
+  // (chalkUp, tieIn, belay) and names of its own.
+  climbing: {
+    label: 'Climbing',
+    icon: '🪢',
+    nodes: {
+      chalkUp: { label: 'Chalking up, a route read from its foot', tier: 1, acts: ['chalkUp', 'readRoute'] },
+      bouldering: { label: 'Bouldering: a problem climbed, dropped off onto the mats', tier: 1, acts: ['boulder', 'dropToMat'] },
+      tieIn: { label: 'Tying in (a figure eight), the partner checked', tier: 1, acts: ['tieIn', 'partnerCheck'] },
+      belaying: { label: 'Belaying: the rope taken in, a fall held, lowered off', tier: 2, acts: ['belay', 'lowerOff'], requires: ['tieIn'] },
+      abseil: { label: 'Abseiling down a face', tier: 2, acts: ['abseil'], requires: ['tieIn'] },
+      leadClimbing: { label: 'Leading: the rope clipped into the quickdraws as he goes, a lead fall', tier: 3, acts: ['leadClimb', 'clipRope'], requires: ['belaying', 'rockClimb'] },
+      training: { label: 'Training: the hangboard, the campus board, the system board', tier: 3, acts: ['hangboard', 'campus'] },
+      multiPitch: { label: 'Multi-pitch: an anchor built, the second brought up, the rope pulled through', tier: 4, acts: ['buildAnchor', 'bringUp', 'pullRope'], requires: ['leadClimbing'] },
     },
   },
   // a vehicle's or a ship's crew at their posts (ai/crewSkills.js: who takes which post, how well

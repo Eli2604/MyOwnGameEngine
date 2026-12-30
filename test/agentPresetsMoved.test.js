@@ -27,6 +27,10 @@ const KITS_NEW = ['Halberdier', 'Flemish militiaman', 'Crossbowman', 'Wizard', '
 // rifleman's IFAK, canteen and magazines), the rest of him as before.
 const BLANK = ['Blank person'];
 const REBASED = ['Knight', 'Samurai', 'Civilian', 'Legionary', 'Pikeman', 'Horse archer'];
+// WP-SKILLDOOR (FEAT-456): the everyday people are civilians now, not soldiers (their archetype only; old saves updated
+// by presetUpdates.json): compared as they were before.
+const CIVILIANS = ['Civilian'];
+const asBefore = (a) => (CIVILIANS.includes(a?.name) && a.archetype === 'civilian' ? { ...a, archetype: 'soldier' } : a);
 const notNew = (name) => !KITS_NEW.includes(name) && !BLANK.includes(name);
 // (WP-REBASE stage 3: the soldiers' kits name their base too, 'soldier', with the old saves' migration's version, ai/oldKits.js)
 const unbased = (a) => {
@@ -40,7 +44,7 @@ test('the agents’ presets read from their files are the code’s, in its order
   assert.deepEqual(names.filter(notNew), FIX.names);
   assert.deepEqual(names.filter((n) => KITS_NEW.includes(n)), KITS_NEW, 'WP-KITS’s agents, in their order');
   assert.deepEqual(names.filter((n) => BLANK.includes(n)), BLANK, 'the blank person (WP-BLANKBODY)');
-  const now = new Map(AGENT_PRESETS.map((a) => [a.name, normalizeAgent(a)]));
+  const now = new Map(AGENT_PRESETS.map((a) => [a.name, asBefore(normalizeAgent(a))]));
   for (const want of FIX.normalized) {
     if (KITS_REBUILT.includes(want.name)) assert.equal(now.get(want.name).kind, want.kind, want.name);
     else if (REBASED.includes(want.name)) {

@@ -998,6 +998,30 @@ rules src/files/rules/rigLayout.json `closeUp`):
   view's switch (WP-ANATOMY2).
 - Close-ups are a person's (`only`); a dog, an animal, a vehicle or an object keeps its tabs as before.
 
+**The outlines in a close-up** (WP-RIGCLOSE, FEAT-446 stage 3; rigLayout.json `closeUp.outlines`, rig/closeUp.js
+`closeUpOutlines`): the lead's shots of `?mode=rig&closeUp=face` and `&closeUp=body` showed the Rig's outlines (the green
+collision boxes, the ragdoll's orange bodies and red joints, the cyan bones, the IK handles, the hit areas) over the
+region: the face could hardly be seen. In a close-up of a region in `hideIn` (face, head, body, hands, feet) the stage
+draws none of them (rig/stage.js `setCloseQuiet`, `overlaysNow`: View › Overlays masked while it lasts, kept as the user
+set them; rig/rigBench.js leaves out the extra zones' meshes too). **✏ Outlines** in the close-up row brings them back; so
+does opening a section of `backFor` (the left pane's 🎯 Hit zones, ⚛ Test physics, Skeleton & IK, View) or editing a
+Skeleton & IK row in the close-up, until another region is picked. **Whole** is as it was: as View › Overlays says. The
+panel's `outlinesShown()`, `setOutlines(on)`; the stage's `onOutlines(shown)`.
+
+**The legs' seam and the arms at the shoulder** (WP-RIGCLOSE): with the outlines gone, the cause was the skin weights
+(operator/rig.js `skinRange`): each vertex was weighed by its sculpted group and the nearer of a limb's two bone segments,
+so where the group or the segment changed the weights jumped in one edge: the bare body's trunk (all hips) against its
+legs (all thigh) round the seat and the groin, the left leg against the right at the crotch, the upper arm against the
+forearm in a bent elbow's crease, the chest against three quarters arm round the shoulder (the clothed body's too). A
+step, a run or a crouch stretched that one edge up to 60 times (the legs looked stitched on at the hips, the arm torn
+from the shoulder). Now a limb's place along it blends its two segments' readings (`limbAlong`), the trunk's skin round a
+shoulder takes the arm's weights as the arm's own skin there does (`armWeights`), the legs' weights blend across the
+crotch's middle, and the bare body's weights (one closed mesh) are smoothed across what seams are left
+(`smoothSkinSeams`; not the clothed meshes: their pockets and straps are pieces of their own and came off the cloth under
+them). The numbers: human.rig.json tuning, group `skinSeam`. Posed in a crouch, the bare body's worst edge went from 62
+to 7 times its length, the legs' from 10 to 3, the clothed body's from 2.8 to 1.3. The cached weights' builder is
+version 2 (operator/figureCache.js: built again once). test/rigClose.test.js.
+
 **The Face view's near plane** (rig/faceTest.js `frame`): the face test's 🎥 Up front brings the camera's near plane in to a
 fifth of its distance while framed (as Edit world's 🙂 Face does) and puts it back on ↩ Back; the Rig's 5 cm plane cut what
 came closer to the lens at the shorter distances and in profile. What else the Face view hid (his head as kit, his

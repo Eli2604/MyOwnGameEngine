@@ -51,7 +51,14 @@
     "tipFade": 0.82,
     "reactive": 0.12,
     "solid": [0.3, 0.48],
-    "hairline": 0.3
+    "hairline": 0.3,
+    "edge": {
+      "_": "WP-AGESKIN2 (the lead's shots: a noisy, sparkly, aliased edge where the fringe's cards meet the forehead and the temples, and along the hairline, grey and brown hair alike, WebGL and WebGPU). What sparkled: each strand's own highlight shift (the atlas's strand id, shade.shiftJitter) flipping from pixel to pixel where the strands are finer than a pixel; the highlights at full strength on a strand's faint edge (its coverage low, every surviving fragment lit as a whole strand); the lobes as sharp where the strand's direction turns within a pixel (the WebGPU path's tangent from the screen's derivatives, noisy at a card's edge); and without the TAA (WebGPU, or the TAA off) the still dither's single pixels at partial coverage. aa: the lobes widened by aa × how much the strand's tangent turns across a pixel (|fwidth(T)|: specular anti-aliasing, sqrt(beta² + that²)); spec: the highlights × smoothstep(spec[0], spec[1], the fragment's own coverage) (the edge's faint fringe without its sparkle); fade: the strand's own shift (and its id) faded to the lock's mean as the atlas's texels a pixel go from fade[0] to fade[1] (strands finer than a pixel: no per-strand highlight); sharp: without the TAA the coverage put through smoothstep(sharp[0], sharp[1]) before the dither (fewer lone pixels at the edge; the TAA's moving dither averages them instead).",
+      "aa": 1.2,
+      "spec": [0.12, 0.6],
+      "fade": [0.6, 2.5],
+      "sharp": [0.12, 0.6]
+    }
   },
   "fly": {
     "share": 0.05,

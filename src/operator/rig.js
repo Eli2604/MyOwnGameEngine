@@ -138,6 +138,7 @@ import { mat } from '../render/materials.js';
 import { detailStep } from './figureDetail.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
+import { clipObjectOf, clipLength, travelAt, handTarget } from '../sim/clipObjects.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -181,6 +182,24 @@ function segParam(p, a, b) {
   const t = p.clone().sub(a).dot(ab) / ab.lengthSq();
   const tc = Math.max(0, Math.min(1, t));
   return { t, d: p.distanceTo(a.clone().addScaledVector(ab, tc)) };
+}
+/**
+ * Where p is along a limb of two segments (a to b, b to c: 0 at a, 1 at the joint b, 2 at c): the reading of the segment
+ * nearer it, blended into the other's over SKIN_SEAM.crease (m) of the difference of their distances (WP-RIGCLOSE: picked
+ * outright, a bent elbow's or knee's crease jumped from all upper arm to all forearm in one edge).
+ */
+function limbAlong(p, a, b, c) {
+  const u = segParam(p, a, b), v = segParam(p, b, c);
+  const R = SKIN_SEAM.crease;
+  const s = R > 0 ? sm01((u.d - v.d) / (2 * R) + 0.5) : v.d < u.d ? 1 : 0;
+  return u.t * (1 - s) + (1 + v.t) * s;
+}
+/** An arm's skin weights at p (its side R or L, t along it: limbAlong): the trunk's at its top fading into the upper arm's, then the forearm's past the elbow. */
+function armWeights(p, side, t) {
+  const wC = 1 - sm01((t + 0.05) / 0.3);
+  const wF = sm01((t - 0.88) / 0.24);
+  const wU = Math.max(0, 1 - wC - wF);
+  return [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
 }
 function trunk(y) {
   if (y < 0.98) return [['hips', 1]];
@@ -235,30 +254,34 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       G[i * 2] = 3;
     } else if (name === 'legs' || (lb && (lb[i] === 6 || lb[i] === 7))) {
       // (the legs' mesh; the bare body's legs: sculpt.js anat, labels 6 and 7)
-      const L = legs[p.x < 0 ? 0 : 1];
-      const side = p.x < 0 ? 'R' : 'L';
-      const u = segParam(p, L.hip, L.knee);
-      const v = segParam(p, L.knee, L.ank);
-      const a = v.d < u.d ? 1 + v.t : u.t;
-      const wH = 1 - sm01((a + 0.04) / 0.26);
-      const wS = sm01((a - 0.9) / 0.2);
-      const wT = Math.max(0, 1 - wH - wS);
-      const wF = sm01((0.16 - p.y) / 0.07);
-      w = [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]];
+      const leg = (k) => {
+        const L = legs[k], side = k ? 'L' : 'R';
+        const a = limbAlong(p, L.hip, L.knee, L.ank);
+        const wH = 1 - sm01((a + 0.04) / 0.26);
+        const wS = sm01((a - 0.9) / 0.2);
+        const wT = Math.max(0, 1 - wH - wS);
+        const wF = sm01((0.16 - p.y) / 0.07);
+        return { a, w: [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]] };
+      };
+      // (WP-RIGCLOSE: across the crotch's middle the two legs' weights blended over SKIN_SEAM.mid either side, not split
+      // at x = 0: the inseam tore between the thighs in a stride or a crouch)
+      const X = SKIN_SEAM.mid, t = X > 0 ? sm01((p.x + X) / (2 * X)) : p.x < 0 ? 0 : 1;
+      const own = leg(t < 0.5 ? 0 : 1);
+      w = t <= 0 || t >= 1 ? own.w : [...leg(0).w.map(([b, x]) => [b, x * (1 - t)]), ...leg(1).w.map(([b, x]) => [b, x * t])];
+      if (w !== own.w) {
+        const m = new Map();
+        for (const [b, x] of w) m.set(b, (m.get(b) ?? 0) + x);
+        w = [...m];
+      }
       G[i * 2] = 2;
-      G[i * 2 + 1] = a;
+      G[i * 2 + 1] = own.a;
     } else {
       const l = lb[i];
       if (l === 3 || l === 4) {
         const a = A[l - 3];
         const side = l === 3 ? 'R' : 'L';
-        const u = segParam(p, a.S, a.E);
-        const v = segParam(p, a.E, a.C);
-        const t = v.d < u.d ? 1 + v.t : u.t;
-        const wC = 1 - sm01((t + 0.05) / 0.3);
-        const wF = sm01((t - 0.88) / 0.24);
-        const wU = Math.max(0, 1 - wC - wF);
-        w = [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+        const t = limbAlong(p, a.S, a.E, a.C);
+        w = armWeights(p, side, t);
         G[i * 2] = 1;
         G[i * 2 + 1] = t;
       } else if (l === 5) {
@@ -271,7 +294,25 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
         const N = ANAT_NECK, k = 1 - sm01((Math.hypot(p.x, p.z - N.z) - N.r) / N.fade);
         const tN = sm01((p.y - N.y0) / N.rise) * k, tH = sm01((p.y - N.head) / N.headFade) * k;
         w = [['chest', 1 - tN], ['neck', tN - tH], ['head', tH]];
-      } else w = trunk(p.y);
+      } else {
+        w = trunk(p.y);
+        // (WP-RIGCLOSE: the trunk's skin round a shoulder within SKIN_SEAM.shoulder of the upper arm's line takes the arm's
+        // weights as the arm's own skin there does, fading out over shoulderFade: the sculpted groups' border runs round the
+        // shoulder anywhere from a quarter of the way down the upper arm to above it, and on it all chest met three quarters arm)
+        const SS = SKIN_SEAM;
+        if (lb && SS.shoulder > 0)
+          for (let k = 0; k < 2; k++) {
+            const u = segParam(p, A[k].S, A[k].E);
+            const f = 1 - sm01((u.d - SS.shoulder) / Math.max(1e-4, SS.shoulderFade));
+            if (!(f > 0) || u.t < -0.05) continue;
+            const aw = armWeights(p, k ? 'L' : 'R', limbAlong(p, A[k].S, A[k].E, A[k].C));
+            const m = new Map();
+            for (const [b, x] of w) m.set(b, x * (1 - f));
+            for (const [b, x] of aw) m.set(b, (m.get(b) ?? 0) + x * f);
+            w = [...m];
+            break;
+          }
+      }
     }
     w = w.filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const s = w.reduce((a, x) => a + x[1], 0) || 1;
@@ -280,6 +321,139 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
+}
+/**
+ * The seams of a part's skin weights (WP-RIGCLOSE, FEAT-446 stage 3; human.rig.json tuning, group skinSeam): skinRange
+ * weighs each vertex by its sculpted group and the bone segment nearest it, so where the group or the segment changes the
+ * weights jump in one edge: the bare body's trunk (all hips) against its legs (all thigh) round the seat and the groin,
+ * the left leg against the right at the crotch, the upper arm against the forearm in the elbow's crease, the arm against
+ * the chest at the shoulder. Posed (a step, a run, a crouch) that one edge stretched up to 60 times: the legs looked
+ * stitched on at the hips, the arm torn at the shoulder. jump: an edge whose two vertices' weights differ by more than
+ * this (half their summed difference, 0..1) is a seam; band: the vertices within this of a seam (m, along the mesh's
+ * edges) are smoothed; passes: each pass takes a band vertex halfway to its neighbours' mean (the rest stay as weighed);
+ * mid: the legs' weights (the legs' mesh, the bare body's legs) blended from the right leg's to the left's over this either
+ * side of the crotch's middle (m), not split at x = 0; crease: a limb's place along it blended between its two segments'
+ * readings over this difference of their distances (m), not the nearer's alone (operator/rig.js limbAlong); shoulder,
+ * shoulderFade: the trunk's skin within shoulder of an upper arm's line (m, past its start) weighted as the arm's own skin
+ * there, fading out over shoulderFade further.
+ */
+export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05 }, { group: 'skinSeam' });
+/**
+ * The parts whose seams are smoothed: the bare body (one closed mesh, no seams, pockets, pads or straps). Not the clothed
+ * body and legs: their pockets, straps and boots' parts are pieces of their own in the mesh, and smoothed apart from the
+ * cloth under them they came off it posed (a run's sleeve 30 → 73 times an edge, a crouch's legs 10 → 75); the hands keep
+ * their digits' own (figureDetail.js), the face its neck's.
+ */
+const SEAM_PARTS = new Set(['anat']);
+/** W's weights (SI, SW: four a vertex) smoothed across their seams over the mesh (pos, idx) in place (SKIN_SEAM). → how many vertices changed. */
+export function smoothSkinSeams(W, pos, idx, o = SKIN_SEAM) {
+  const { SI, SW } = W ?? {};
+  const n = (pos?.length ?? 0) / 3;
+  if (!SI || !SW || !idx?.length || !n || !(o.passes > 0) || !(o.band > 0)) return 0;
+  // (the mesh's edges: each vertex's neighbours, packed)
+  const deg = new Uint32Array(n + 1);
+  for (let t = 0; t + 2 < idx.length; t += 3) for (let k = 0; k < 3; k++) (deg[idx[t + k]] += 2);
+  const start = new Uint32Array(n + 1);
+  for (let i = 0; i < n; i++) start[i + 1] = start[i] + deg[i];
+  const nb = new Uint32Array(start[n]), fill = start.slice(0, n);
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    (nb[fill[a]++] = b), (nb[fill[a]++] = c), (nb[fill[b]++] = a), (nb[fill[b]++] = c), (nb[fill[c]++] = a), (nb[fill[c]++] = b);
+  }
+  const diff = (a, b) => {
+    let s = 0;
+    for (let k = 0; k < 4; k++) {
+      const wa = SW[a * 4 + k];
+      if (!(wa > 0)) continue;
+      let wb = 0;
+      for (let j = 0; j < 4; j++) if (SI[b * 4 + j] === SI[a * 4 + k]) wb += SW[b * 4 + j];
+      s += Math.abs(wa - wb);
+    }
+    for (let k = 0; k < 4; k++) {
+      const wb = SW[b * 4 + k];
+      if (!(wb > 0)) continue;
+      let wa = 0;
+      for (let j = 0; j < 4; j++) if (SI[a * 4 + j] === SI[b * 4 + k]) wa += SW[a * 4 + j];
+      if (!(wa > 0)) s += wb;
+    }
+    return s / 2;
+  };
+  // (the seams' vertices, then the band round them: the distance along the edges, a queue relaxing it)
+  const dist = new Float32Array(n).fill(Infinity), queue = [];
+  for (let i = 0; i < n; i++)
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j > i && diff(i, j) > o.jump) {
+        if (dist[i]) (dist[i] = 0), queue.push(i);
+        if (dist[j]) (dist[j] = 0), queue.push(j);
+      }
+    }
+  if (!queue.length) return 0;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      const d = dist[i] + Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+      if (d < dist[j] && d <= o.band) (dist[j] = d), queue.push(j);
+    }
+  }
+  const band = [];
+  for (let i = 0; i < n; i++) if (dist[i] <= o.band) band.push(i);
+  // (each band vertex's weights over the bones the band has, dense; its neighbours outside the band are constant: summed
+  // once; each neighbour once, however many triangles share the edge)
+  const slot = new Int32Array(n).fill(-1);
+  band.forEach((i, s) => (slot[i] = s));
+  const boneK = new Int32Array(BONES.length).fill(-1), boneOf = [];
+  const kOf = (bn) => (boneK[bn] < 0 ? ((boneK[bn] = boneOf.length), boneOf.push(bn), boneK[bn]) : boneK[bn]);
+  for (const i of band)
+    for (let e = start[i] - 1; e < start[i + 1]; e++) {
+      const v = e < start[i] ? i : nb[e];
+      for (let k = 0; k < 4; k++) if (SW[v * 4 + k] > 0) kOf(SI[v * 4 + k]);
+    }
+  const K = boneOf.length, B = band.length;
+  let W0 = new Float32Array(B * K), W1 = new Float32Array(B * K);
+  const ext = new Float32Array(B * K), cnt = new Float32Array(B), inner = [], innerAt = new Uint32Array(B + 1), seen = new Int32Array(n).fill(-1);
+  for (let s = 0; s < B; s++) {
+    const i = band[s];
+    for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > 0) W0[s * K + boneK[SI[i * 4 + k]]] += SW[i * 4 + k];
+    innerAt[s] = inner.length;
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j === i || seen[j] === s) continue;
+      seen[j] = s;
+      cnt[s]++;
+      if (slot[j] >= 0) inner.push(slot[j]);
+      else for (let k = 0; k < 4; k++) if (SW[j * 4 + k] > 0) ext[s * K + boneK[SI[j * 4 + k]]] += SW[j * 4 + k];
+    }
+  }
+  innerAt[B] = inner.length;
+  const IN = Uint32Array.from(inner);
+  for (let p = 0; p < o.passes; p++) {
+    for (let s = 0; s < B; s++) {
+      const m = cnt[s], o0 = s * K;
+      if (!m) {
+        for (let k = 0; k < K; k++) W1[o0 + k] = W0[o0 + k];
+        continue;
+      }
+      const h = 0.5 / m;
+      for (let k = 0; k < K; k++) W1[o0 + k] = 0.5 * W0[o0 + k] + h * ext[o0 + k];
+      for (let q = innerAt[s]; q < innerAt[s + 1]; q++) {
+        const o1 = IN[q] * K;
+        for (let k = 0; k < K; k++) W1[o0 + k] += h * W0[o1 + k];
+      }
+    }
+    [W0, W1] = [W1, W0];
+  }
+  // (back to four a vertex: the largest, summing to 1)
+  const top = [];
+  band.forEach((i, s) => {
+    top.length = 0;
+    for (let k = 0; k < K; k++) if (W0[s * K + k] > 1e-4) top.push([boneOf[k], W0[s * K + k]]);
+    top.sort((x, y) => y[1] - x[1]);
+    const k4 = top.slice(0, 4), sum = k4.reduce((a, x) => a + x[1], 0) || 1;
+    for (let k = 0; k < 4; k++) (SI[i * 4 + k] = k4[k]?.[0] ?? 0), (SW[i * 4 + k] = k4[k] ? k4[k][1] / sum : 0);
+  });
+  return band.length;
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -329,7 +503,7 @@ function geometryOf(d, off, skin, skinned = null) {
  */
 let SKIN_V = null;
 const skinVersion = () =>
-  (SKIN_V ??= builderVersion('skin', 1, [skinWeights, skinStart, skinRange, segParam, trunk, sm01, bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
+  (SKIN_V ??= builderVersion('skin', 2, [skinWeights, skinStart, skinRange, segParam, limbAlong, armWeights, trunk, sm01, smoothSkinSeams, [...SEAM_PARTS], bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
 const skinSlot = (d) => `skin|${skinVersion()}|${d.partKey}`;
 /** A geometry made from a sculpted part → that part's key (name@spacing): bareFeet keeps its result under it. */
 const GEO_PART = new WeakMap();
@@ -350,7 +524,7 @@ const derivedSlots = (d) => (d?.partKey ? [skinSlot(d), ...(d.n === 'legs' && fe
 function skinTake(d, skin) {
   if (!d.partKey || !figureCacheOn()) return null;
   const t0 = nowMs();
-  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : ''));
+  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : '') + (SEAM_PARTS.has(skin) || skin === 'legs' || skin === 'body' ? JSON.stringify(SKIN_SEAM) : ''));
   const v = takeCached(skinSlot(d), d.skinIn);
   loadStat('figureCache', nowMs() - t0);
   return v;
@@ -373,6 +547,12 @@ function skinDerived(d, skin, skinned = null) {
     const t0 = nowMs();
     W = skinWeights(skin, d.pos, d.lb);
     loadStat('skinWeights', nowMs() - t0);
+  }
+  // (WP-RIGCLOSE: the weights' seams smoothed over the mesh: the bare body's legs no longer stitched on at the hips)
+  if (SEAM_PARTS.has(skin)) {
+    const t0 = nowMs();
+    smoothSkinSeams(W, d.pos, d.idx);
+    loadStat('skinSeams', nowMs() - t0);
   }
   if (d.skinIn) keepCached(skinSlot(d), d.skinIn, { curv, SI: W.SI, SW: W.SW, G: W.G });
   d.skinIn = undefined;
@@ -3724,7 +3904,10 @@ export const CLOTH_CLIPS = { curtainAside: 1.25, clothSlash: 1.25 };
 function curtainAsidePose(t) {
   const D = CLOTH_CLIPS.curtainAside;
   const f = (TAU * t) / 1.1;
-  const p = walkLegs(pose0(), f, 0.34);
+  // (FEAT-456 WP-SKILLDOOR: standing while the hand draws it aside, then the step through, as far as the clip's travel
+  // carries him (src/files/rules/clipObjects.json); it walked on the spot the whole clip, so in the Rig he walked
+  // while he drew it, and in the world he walked into it at the walk's pace)
+  const p = travelLegs(pose0(), 'curtainAside', t);
   const out = env(t, 0, 0.18, D - 0.3, D), sw = sm01((t - 0.18) / 0.62);
   p.spine = [0.06, -0.06 * sin(f) + 0.1 * sw * out, 0];
   p.chest = [0.03, 0.16 * sw * out, 0];
@@ -3768,7 +3951,67 @@ const CLOTH_ACT_CLIPS = {
   curtainAside: [CLOTH_CLIPS.curtainAside, (t) => curtainAsidePose(t)],
   clothSlash: [CLOTH_CLIPS.clothSlash, (t) => clothSlashPose(t)],
 };
-const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside (walking)', clothSlash: 'Cut a way through canvas' };
+const CLOTH_LABELS = { curtainAside: 'Curtain: draw it aside, step through', clothSlash: 'Cut a way through canvas' };
+
+/* ---------- doors opened and walked through (FEAT-456 WP-SKILLDOOR; sim/doorWalk.js, src/files/rules/clipObjects.json) ---------- */
+/** A clip's length (s): its tracks' last key. */
+const objectClipLength = (name) => clipLength(name) || 1;
+/** The path walked by t along the clip's travel (m): his strides keep pace with it, so the feet do not slide. */
+function travelled(K, t) {
+  let s = 0, a = travelAt(K, 0);
+  const n = Math.max(2, Math.ceil(t / 0.05));
+  for (let i = 1; i <= n; i++) {
+    const b = travelAt(K, (t * i) / n);
+    s += Math.hypot(b[0] - a[0], b[1] - a[1]) * (b[1] < a[1] - 1e-6 ? -1 : 1);
+    a = b;
+  }
+  return s;
+}
+/**
+ * His legs as the clip carries him (its travel, clipObjects.json): standing where it holds him, walking where it moves
+ * him, as fast as it does (the stride by the path walked, backwards for a step back); stance and walk blended by speed.
+ */
+function travelLegs(p, name, t) {
+  const C = clipObjectOf(name);
+  const L = objectClipLength(name);
+  const a = travelAt(C?.travel, Math.max(0, t - 0.04)), b = travelAt(C?.travel, Math.min(L, t + 0.04));
+  const v = Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(1e-3, Math.min(L, t + 0.04) - Math.max(0, t - 0.04));
+  const k = sm01(v / 0.55);
+  const S = stance(pose0()), W = walkLegs(pose0(), (TAU * travelled(C?.travel, t)) / 1.4, 0.34);
+  for (const q of ['hipsPos', 'hips', 'thighR', 'shinR', 'footR', 'thighL', 'shinL', 'footL']) p[q] = lerpA(S[q], W[q], k);
+  return p;
+}
+/**
+ * A door's clip (doorPush, doorPull, doorSlideL/R, doorCloseR, doorSlideCloseR/L): his legs as the clip carries him,
+ * the hand on its side on the door's handle where the handle is (sim/clipObjects.js handTarget: the leaf's swing or
+ * slide keyed in the clip, the arm's reach kept), the other arm at his side swinging with the walk; his chest and eyes
+ * after the hand, turned back over his shoulder for a door closed behind him.
+ */
+function doorPose(name, t) {
+  const p = travelLegs(pose0(), name, t);
+  const H = handTarget(name, t);
+  const s = H?.s ?? 'R', o = s === 'L' ? 'R' : 'L', sg = s === 'L' ? 1 : -1;
+  const w = H?.w ?? 0;
+  const f = (TAU * travelled(clipObjectOf(name)?.travel, t)) / 1.4;
+  p.sling = 1; p.lG = 0; p.rG = 0; p.lH = 0; p.rH = 0; p.lW = 1; p.rW = 1;
+  const rest = (q) => [q === 'L' ? 0.23 : -0.23, 0.93, 0.03 + (q === 'L' ? -1 : 1) * 0.1 * sin(f)];
+  p[o + 'TW'] = rest(o);
+  p[s + 'TW'] = H ? lerpA(rest(s), H.p, w) : rest(s);
+  p.lPole = [1, -0.6, -0.5];
+  p.rPole = [-1, -0.6, -0.5];
+  // (behind him: the chest turned back over the hand's shoulder, the head further; else a little towards it, leant in)
+  const back = H ? H.p[2] < -0.05 : false;
+  const turn = back ? 0.75 * w : 0.18 * w * Math.sign(H?.p[0] ?? 0);
+  p.spine = [0.05 + (back ? 0 : 0.08 * w), 0.4 * turn * (back ? sg : 1), 0];
+  p.chest = [0.02, 0.6 * turn * (back ? sg : 1), 0];
+  p.head = [-0.06, 0.5 * turn * (back ? sg : 1), 0];
+  return p;
+}
+const DOOR_CLIP_NAMES = ['doorPush', 'doorPull', 'doorSlideL', 'doorSlideR', 'doorCloseR', 'doorSlideCloseR', 'doorSlideCloseL'].filter((n) => clipObjectOf(n));
+/** The door clips' lengths (s): sim/doorWalk.js keeps time with them. */
+export const DOOR_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, objectClipLength(n)]));
+const DOOR_ACT_CLIPS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, [DOOR_CLIPS[n], (t) => doorPose(n, t)]]));
+const DOOR_LABELS = Object.fromEntries(DOOR_CLIP_NAMES.map((n) => [n, clipObjectOf(n).label]));
 
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
@@ -4248,13 +4491,15 @@ const CLIPS = {
   // peeking over a wall and round corners, slicing the pie; the hand torch drawn and put away
   ...PEEK_TORCH_CLIPS,
   ...CLOTH_ACT_CLIPS,
+  // a door by its handle or slid, walked through, closed behind him (FEAT-456: sim/doorWalk.js)
+  ...DOOR_ACT_CLIPS,
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])) };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4263,7 +4508,7 @@ export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stair
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
-  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...PEEK_TORCH_LABELS };
+  woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...DOOR_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
 // the retreat's clips (ai/retreat.js): the one-shots, their walking speeds, the aimed one, their names
 Object.assign(ONCE, RETREAT_ONCE);

@@ -87,7 +87,7 @@
    "thumbnail": "agents/civilian.svg",
    "file": "agents/civilian.agent.json",
    "summary": "No weapon, no kit, everyday clothes: he swims, jumps, drives.",
-   "bytes": 2986
+   "bytes": 2987
   },
   {
    "id": "legionary",
@@ -276,8 +276,8 @@
    "preset": true,
    "thumbnail": "agents/climber.svg",
    "file": "agents/climber.agent.json",
-   "summary": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS).",
-   "bytes": 3283
+   "summary": "Climber: his own (FEAT-456): deployed as a climber, not a soldier: a lean climber's build, his climbing kit (rope at the belt, climbing shoes, a chalk bag, a harness), the climbing tree (chalk,…",
+   "bytes": 4780
   },
   {
    "id": "ninja",

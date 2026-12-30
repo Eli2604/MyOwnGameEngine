@@ -7,8 +7,8 @@ import { fullKit, KIT_FIELDS, PRIMARY } from '../src/ai/loadout.js';
 import { OperatorFigure, BONES } from '../src/operator/rig.js';
 import { buildScene } from '../src/models/voxelizer.js';
 
-test('archetypes: soldier, knight, king, magician, kung-fu fighter, samurai, legionary, pikeman, horse archer; each a valid kit, an outfit and skills', () => {
-  assert.deepEqual(ARCHETYPE_KEYS, ['soldier', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'ninja', 'legionary', 'phalangite', 'horseArcher']);
+test('archetypes: soldier, knight, king, magician, kung-fu fighter, samurai, legionary, pikeman, horse archer, climber, civilian; each a valid kit, an outfit and skills', () => {
+  assert.deepEqual(ARCHETYPE_KEYS, ['soldier', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'ninja', 'legionary', 'phalangite', 'horseArcher', 'climber', 'civilian']);
   for (const k of ARCHETYPE_KEYS) {
     const A = ARCHETYPES[k];
     assert.ok(A.label && A.outfit?.id === k && A.skills.length, k);

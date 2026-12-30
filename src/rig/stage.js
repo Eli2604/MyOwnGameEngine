@@ -70,6 +70,7 @@ import { ROLLS, rollPoint } from '../ai/evade.js';
 import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
 import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
+import { clipObjectPreview } from './clipObjectPreview.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { openSkillsOverlay, openAnimsOverlay, openAnimEditor, drawTreeSummary } from './overlays.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -730,6 +731,8 @@ export function mountRig(root, opts = {}) {
           // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
           // (WP-RIGLAYOUT2: 🔍 Close-up: the camera framed on a region of the selected man; Whole: back where it was)
           onCloseUp: (region) => frameCloseUp(region),
+          // (WP-RIGCLOSE: the outlines over him hidden in a close-up, back when the workbench says)
+          onOutlines: (shown) => setCloseQuiet(!shown),
           physicsTools: () => {
             const man = (kind === 'human' || kind === 'squad') && !standInFor;
             if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
@@ -2033,7 +2036,7 @@ export function mountRig(root, opts = {}) {
   var rigOverlays = loadOverlays();
   function setOverlay(key, on) {
     rigOverlays = saveOverlays({ ...rigOverlays, [key]: on });
-    bench?.setOverlays(rigOverlays);
+    bench?.setOverlays(overlaysNow());
     showHitZones();
     viewOptionsChanged('rig');
   }
@@ -2054,10 +2057,27 @@ export function mountRig(root, opts = {}) {
       bench?.setOverlays(Object.fromEntries(Object.keys(rigOverlays).map((k) => [k, false])));
       showZones(false);
     } else {
-      bench?.setOverlays(rigOverlays);
+      bench?.setOverlays(overlaysNow());
       showHitZones();
     }
   }
+  /**
+   * WP-RIGCLOSE (FEAT-446 stage 3): in a close-up of a region the Rig's outlines (the collision boxes and the ragdoll's
+   * bodies and joints, the bones' lines, the IK handles, the hit areas) are not drawn over him, so the region is clear; the
+   * workbench says when (o.onOutlines: rig/closeUp.js closeUpOutlines; its ✏ Outlines, a hit or skeleton section opened).
+   * The user's View › Overlays are kept as they are, only masked while it lasts.
+   */
+  var closeQuiet = false;
+  function overlaysNow() {
+    return closeQuiet ? { ...rigOverlays, boxes: false, ik: false, bones: false, zones: false } : rigOverlays;
+  }
+  function setCloseQuiet(q) {
+    if (closeQuiet === !!q) return;
+    closeQuiet = !!q;
+    if (!benchShot) bench?.setOverlays(overlaysNow());
+    showHitZones();
+  }
+  globalThis.__rigCloseQuiet = () => closeQuiet;
   /**
    * WP-RIGLAYOUT2 (FEAT-446 stage 2): the workbench's 🔍 Close-up on a region of the selected man (rigLayout.json closeUp,
    * rig/closeUp.js closeUpFrame): the camera before it, the near plane brought in as close as the region needs (at most its
@@ -2671,7 +2691,8 @@ export function mountRig(root, opts = {}) {
   }
   /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Hit areas is on. */
   function showHitZones() {
-    const on = zonesBySection || zonesByHand;
+    // (WP-RIGCLOSE: not over him in a close-up that hides the outlines)
+    const on = (zonesBySection || zonesByHand) && !closeQuiet;
     // (over the body, the one picked lit: operator/rig.js showZones)
     showZones(on, +($('zoneSel')?.value ?? -1));
     // (a stand-in's own hit areas: the View option's, or the Hit zones section's)
@@ -4604,6 +4625,11 @@ export function mountRig(root, opts = {}) {
   var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
   stageObj = stageObjects({ scene, camera, renderer, controls, bench: () => bench, props: () => propsStage, propsWire: () => propsWire, panel: () => globalThis.__rigWorkbenchPanel });
   globalThis.__rigStageObjects = stageObj;
+  // (FEAT-456 WP-SKILLDOOR: the object a clip keeps, the curtain, the door in its wall, the car, drawn with it and moving
+  // with it while the picked person plays it: rig/clipObjectPreview.js)
+  // eslint-disable-next-line no-var
+  var clipObj = clipObjectPreview(scene);
+  globalThis.__rigClipObject = clipObj;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -5242,7 +5268,7 @@ export function mountRig(root, opts = {}) {
   /** The workbench on what is on the stage now (its item, its zones in force, its view, its environment). */
   function syncBench() {
     bench ??= new RigBench({ scene, camera, renderer });
-    bench.setOverlays(rigOverlays);
+    bench.setOverlays(overlaysNow());
     const T = benchTarget();
     bench.setTarget(T);
     const P = globalThis.__rigWorkbenchPanel;
@@ -5881,6 +5907,7 @@ export function mountRig(root, opts = {}) {
     stageObj?.update();
     // (WP-ANATOMY2: the anatomy view's layers on the selected agent, by the camera's distance)
     rigAnatomy?.update();
+    clipObj?.update(people() && selected && !standInFor ? selected : null);
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);

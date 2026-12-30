@@ -108,7 +108,25 @@
       { "id": "feet", "match": ["foot", "feet", "toe", "ankle", "heel", "sole", "gait"] },
       { "id": "head", "match": ["head", "skull", "neck", "ear", "scalp", "hair", "anatNeck"] }
     ],
-    "anatomySpot": "wbAnatomySpot"
+    "anatomySpot": "wbAnatomySpot",
+    "outlines": {
+      "_": "WP-RIGCLOSE (FEAT-446 stage 3, the lead's shots of the close-ups: the debug outlines covered the region, the face could hardly be seen): in a close-up of a region listed in hideIn the stage draws none of the Rig's outlines over him (the collision boxes and the ragdoll's bodies and joints, the bones' lines, the IK handles, the hit areas: rig/stage.js closeUpOutlines over View › Overlays, which are kept as the user set them); the row's ✏ Outlines button brings them back for the close-up, and opening a section listed in backFor (the hit zones, Test physics, Skeleton & IK, View) or editing a row of Skeleton & IK in the close-up brings them back by itself until another region is picked. Whole: as View › Overlays says, unchanged.",
+      "label": "✏ Outlines",
+      "note": "The collision boxes, bones, IK handles and hit areas drawn over him in this close-up (hidden in a close-up so the region is clear; Hit zones, Test physics, Skeleton & IK and View bring them back)",
+      "hideIn": [
+        "face",
+        "head",
+        "body",
+        "hands",
+        "feet"
+      ],
+      "backFor": [
+        "hitZones",
+        "hit",
+        "skeleton",
+        "view"
+      ]
+    }
   },
   "subnav": {
     "_": "FEAT-381: the Rig's own sections in the bar under the top bar (the sub navigation), as the other editors keep their Import/Export and Physics there (📦 Objects: Physics, Import/Export); each opens in the right pane.",

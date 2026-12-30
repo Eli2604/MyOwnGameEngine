@@ -38,7 +38,8 @@ test('the GLSL: the close cut wraps the old one, which stays as it was far off',
   assert.match(s, /smoothstep\(1\.6, 2\.6, length\(vViewPosition\)\) > fcH\(fcQ0 \+ 7\.7\)/);
   assert.match(s, /fcStrand\(gP, fcS, fcFine \? fcPf : fcPf \/ 2\.0, vShell, q, len\)/);
   assert.match(FUR_CLOSE_GLSL, /float fcStrand\(vec3 gP, float S, float w, float s, out vec3 q, out float len\)/);
-  assert.ok(FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.near)) && FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.taper)));
+  // (fur.json's numbers in the text: the rung's near in the cut (WP-FURCLOSE2), the taper in the strand)
+  assert.ok(s.includes(String(FUR_CLOSE.near)) && FUR_CLOSE_GLSL.includes(String(FUR_CLOSE.taper)));
   // (each shell coat uses it and keeps its old cut text: the far goldens unchanged)
   const dogs = read('src/render/dogs.js'), animals = read('src/render/animals.js'), beasts = read('src/render/beasts.js');
   for (const [name, src] of [['dogs', dogs], ['animals', animals], ['beasts', beasts]]) {
