@@ -287,7 +287,7 @@ test('the dog shown: the pane follows it (its facial and body expressions, its e
   assert.match(html, /const creature = \(lab\.creature = labCreature\(\{ scene \}\)\)/);
   assert.match(html, /lab\.headCloth\?\.hideHead\?\.\(dog && !close\)/);
   assert.match(html, /return creature\.show\(dog && !close\)/);
-  assert.match(html, /creature\.update\(performance\.now\(\) \/ 1000, dt\)/);
+  assert.match(html, /creature\.update\(performance\.now\(\) \/ 1000, dt, camera\.position\)/);
   // (WP-HUMANLABFIX: framed by its own bounds, not at the man's head distance)
   assert.match(html, /const CF = lab\.creature\?\.shown \? lab\.creature\.framing\(focusPart, camera\) : null;/);
   assert.equal(cr.framing('head', null), null, 'not shown: no framing');

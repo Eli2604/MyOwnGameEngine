@@ -3,15 +3,27 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 
 /**
  * The fur close up (WP-HUMANLABFIX, round 357, FEAT-454; the lead's shot of the lab's dog: its coat blocky and square at that
- * range and over its eyes). Shared by every shell coat (render/dogs.js, render/animals.js, render/beasts.js and their WebGPU
+ * range and over its eyes. WP-FURCLOSE2, round 360: the next shot, still a mosaic of dithered square cells with a
+ * stair-stepped outline). Shared by every shell coat (render/dogs.js, render/animals.js, render/beasts.js and their WebGPU
  * ports render/tslFur.js, render/tslBeastShell.js); the numbers in src/files/rules/fur.json close and face.
  *
- *  - **Round, tapered strands at the close rungs.** Past the rules' far distance (and wherever a strand's cell would be under
- *    close.px[0] pixels) a shell's strands are what they were: a cell of the surface a strand, cut square where it ends (cheap,
- *    nothing changed far off). Within close.near they are finer (close.fine × the coat's density) and round: each a ball about
- *    a point jittered in its cell, sliced by the shell, its radius tapering to its tip (close.taper) so it ends in a point, not a
- *    square, and its rim dithered away (close.soft: a soft edge the TAA and the MSAA smooth, as an alpha would be, with no
- *    sorting). Between near and far, and between px[0] and px[1], each pixel takes one or the other by a dither.
+ *  - **Round, tapered strands at the close rungs.** Past the rules' far distance a shell's strands are what they were: a cell
+ *    of the surface a strand, cut square where it ends (cheap, nothing changed far off). Within close.near they are round:
+ *    each a ball about a point jittered in its cell, sliced by the shell, its radius tapering to its tip (close.taper), its
+ *    last share (close.tip) fading out. Its cells finer (close.fine × the coat's density, a whole number: they nest in the
+ *    old cells) where a fine cell is over close.px[1] pixels, the old cell's one round strand under px[0].
+ *  - **No pixel mosaic** (WP-FURCLOSE2). What read as dithered squares: (1) the rung chosen pixel by pixel by a still dither,
+ *    the two cuts interleaved in a speckle: now each old cell (a whole strand's place) takes one or the other by its own hash,
+ *    and the fine or coarse strands likewise; (2) the undercoat (the first shell, never cut) shaded a flat colour a cell:
+ *    a 4.5 mm square mosaic on a dog. Now a smooth mottle there (close.mottle), darker as the strands' shade (close.ao[0]).
+ *  - **Soft edges.** Each strand's coverage worked out from its distance and the pixel's size (at least close.soft of its
+ *    radius): alpha to coverage where the target being drawn into has samples (uFcAa.x, set before each draw: the editor
+ *    stage's MSAA target, an antialiased canvas; as the hair cards' cardMsaa), else a dither against it that moves each frame
+ *    under the TAA (VEL_OUT; uFcAa.y the frame), so its history resolves it into a soft edge; still without either.
+ *  - **Root occlusion and round strands**: a strand from close.ao[0] at its root to 1 at ao[1] of the shells, darker to its
+ *    rim (close.round): a lit cylinder, not a flat disc.
+ *  - **More shells close up** (close.shells): the coats' shells built with `between` more between each two (their places
+ *    after the far rungs' own, so the first n are as they were); within shells.near m all drawn (shellsAt).
  *  - **Short fur round the eyes, the muzzle and the nose** (`shortFaceFur`): each furred part's vertices a share of the fur's
  *    length (aFurK, 1 elsewhere) by their distance from the eyes (× the eye's own radius) and from the nose (the front-most fur
  *    within face.noseReach × the eyes' spacing; × the eyes' distance to it), never under face.min. The shells over the eyes
@@ -19,10 +31,15 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
  *    and keeps it (groomRest.face) for the coat cards: none where the fur is shorter than face.card (render/coatCards.js).
  *
  *   FUR_CLOSE                       the rules (fur.json close)
- *   FUR_CLOSE_GLSL                  the GLSL functions, after #include <common>: fcIgn(p), fcNear(dist, p, cellPx),
- *                                   fcStrand(gP, D, s, q, len) (out q its cell, len its length; → 1 on a strand)
+ *   FUR_CLOSE_GLSL                  the GLSL, after #include <common>: uFcAa, fcVary, fcAo, fcH(p), fcIgn(p), fcN(p),
+ *                                   fcDither(), fcV(x) (the strand's shade: fcVary where set, else x), fcStrand(gP, S, w, s,
+ *                                   q, len) (→ its coverage; out q its cell, len its length)
  *   furCloseGlsl(gP, D, s, q, len, far)  the GLSL statement in a shell's colour (before the old cut): at the close rungs the
- *                                   round strands' cut (q and len set to its cell's), else `far` (the old cut as it was)
+ *                                   round strands' cut (q and len set to its cell's; fcVary, fcAo, diffuseColor.a), else `far`
+ *                                   (the old cut as it was). The shader shades by fcV(its hash) × fcAo.
+ *   FC_U, furCloseAa(renderer)      the shared uniforms (uFcAa) and their setting before a draw; furCloseMaterial(m) a shell's
+ *                                   or a card's material set for it (alpha to coverage, the setting before its draws)
+ *   shellPlaces(n), closeShellCount(n), shellsAt(n, d), setShellCount(mesh, n)   the shells close up
  *   (the WebGPU path's: render/tslFur.js furCloseTsl, kept there: this file is the WebGL path's too, which loads no TSL)
  *   shortFaceFur(F)                 the creature F's fur shortened round its eyes and nose (its furred parts' aFurK) → bool
  *   FUR_FACE                        the rules (fur.json face)
@@ -32,40 +49,109 @@ export const FUR_FACE = FUR_RULES.face;
 const C = FUR_CLOSE;
 const gl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
+/** The shared uniforms: uFcAa x 1 where the target has samples (alpha to coverage), y the frame (0..63, the TAA's dither). */
+export const FC_U = { uFcAa: { value: new THREE.Vector2(0, 0) } };
+/** Set before a draw (a fur material's onBeforeRender): alpha to coverage where the target being drawn into has samples. */
+export function furCloseAa(r) {
+  const t = r?.getRenderTarget?.();
+  const on = t ? (t.samples ?? 0) > 0 : !!r?.getContext?.()?.getContextAttributes?.()?.antialias;
+  FC_U.uFcAa.value.set(on ? 1 : 0, (r?.info?.render?.frame ?? 0) % 64);
+}
+/** A shell's or a card's material set for the close strands' edges: alpha to coverage (used only where there are samples). */
+export function furCloseMaterial(m) {
+  m.alphaToCoverage = true;
+  m.onBeforeRender = furCloseAa;
+  return m;
+}
+
 export const FUR_CLOSE_GLSL = `
+uniform vec2 uFcAa;
+float fcVary = -1.0;
+float fcAo = 1.0;
 float fcH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 // (interleaved gradient noise: a dither by the pixel)
 float fcIgn(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-// (1: this pixel draws the close rung's strands: by its distance (near .. far) and its fine cell's size in pixels, dithered)
-float fcNear(float dist, vec2 p, float cellPx) {
-  float k = (1.0 - smoothstep(${gl(C.near)}, ${gl(C.far)}, dist)) * smoothstep(${gl(C.px[0])}, ${gl(C.px[1])}, cellPx);
-  return k > fcIgn(p + 17.0) ? 1.0 : 0.0;
+float fcN(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(fcH(i), fcH(i + vec3(1, 0, 0)), f.x), mix(fcH(i + vec3(0, 1, 0)), fcH(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(fcH(i + vec3(0, 0, 1)), fcH(i + vec3(1, 0, 1)), f.x), mix(fcH(i + vec3(0, 1, 1)), fcH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-// (a round strand about a point jittered in its fine cell, tapering to its tip, its rim dithered: 1 on it)
-float fcStrand(vec3 gP, float D, float s, out vec3 q, out float len) {
-  vec3 p = gP * D * ${gl(C.fine)};
+// (the edge's dither: moving each frame under the TAA, whose history averages it into a soft edge; else still)
+float fcDither() {
+#ifdef VEL_OUT
+  return fcIgn(gl_FragCoord.xy + 5.588238 * uFcAa.y);
+#else
+  return fcIgn(gl_FragCoord.xy);
+#endif
+}
+// (a strand's shade: the close rung's where it set one, else the shader's own hash)
+float fcV(float x) { return fcVary < 0.0 ? x : fcVary; }
+// (a round strand about a point jittered in its cell (cells S a metre, w the pixel in cells), tapering to its tip, its last
+// share fading: its coverage; its root's occlusion and its round shade into fcAo)
+float fcStrand(vec3 gP, float S, float w, float s, out vec3 q, out float len) {
+  vec3 p = gP * S;
   q = floor(p);
   len = ${gl(C.len[0])} + ${gl(C.len[1])} * fcH(q);
   vec3 f = fract(p) - 0.5 - (vec3(fcH(q + 1.3), fcH(q + 2.7), fcH(q + 4.1)) - 0.5) * ${gl(C.jitter)};
-  float r = ${gl(C.r)} * (1.0 - ${gl(C.taper)} * clamp(s / max(len, 0.05), 0.0, 1.0));
-  float e = dot(f, f) / max(r * r, 1e-5);
-  return (s < len && e < 1.0 - ${gl(C.soft)} * fcIgn(gl_FragCoord.xy)) ? 1.0 : 0.0;
+  float t = s / max(len, 0.05);
+  float r = ${gl(C.r)} * (1.0 - ${gl(C.taper)} * clamp(t, 0.0, 1.0));
+  float d = length(f);
+  float a = clamp((r - d) / max(w, ${gl(C.soft)} * r) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${gl(1 - C.tip)}, 1.0, t));
+  float e = clamp(d / max(r, 1e-4), 0.0, 1.0);
+  fcAo = mix(${gl(C.ao[0])}, 1.0, smoothstep(0.0, ${gl(C.ao[1])}, s)) * (1.0 - ${gl(C.round)} * e * e);
+  return a;
 }
 `;
 
 /**
  * The close rung's cut in a shell's colour chunk: gP the strand's point, D the density (expressions), s the shell, q and len
- * the shader's own variables (its cell and length, reassigned to the fine cell's at the close rung), far the old cut's
- * statement (kept as it was past the close rung). The pixel's distance from vViewPosition (every lit material's).
+ * the shader's own variables (its cell and length, reassigned to the round strand's at the close rung), far the old cut's
+ * statement (kept as it was past the close rung). The pixel's distance from vViewPosition (every lit material's). The
+ * derivatives first, before any branch.
  */
 export const furCloseGlsl = (gP, D, s, q, len, far) => `{
-    float fcPx = 1.0 / max(length(fwidth(${gP} * (${D}) * ${gl(C.fine)})), 1e-4);
-    if (fcNear(length(vViewPosition), gl_FragCoord.xy, fcPx) > 0.5) {
-      if (${s} > 0.01 && fcStrand(${gP}, ${D}, ${s}, ${q}, ${len}) < 0.5) discard;
+    float fcPf = max(length(fwidth(${gP} * (${D}))) * ${gl(C.fine)}, 1e-5);
+    vec3 fcQ0 = floor(${gP} * (${D}));
+    if (1.0 - smoothstep(${gl(C.near)}, ${gl(C.far)}, length(vViewPosition)) > fcH(fcQ0 + 7.7)) {
+      bool fcFine = smoothstep(${gl(C.px[0])}, ${gl(C.px[1])}, 1.0 / fcPf) > fcH(fcQ0 + 5.1);
+      float fcS = (${D}) * (fcFine ? ${gl(C.fine)} : 1.0);
+      if (${s} > 0.01) {
+        float fcCov = fcStrand(${gP}, fcS, fcFine ? fcPf : fcPf / ${gl(C.fine)}, ${s}, ${q}, ${len});
+        if (uFcAa.x > 0.5) {
+          if (fcCov < ${gl(C.msaaCut)}) discard;
+          diffuseColor.a = fcCov;
+        } else if (fcCov <= fcDither()) discard;
+      } else {
+        // (the undercoat: a soft mottle, not a flat colour a cell; in the strands' shade)
+        fcVary = fcN(${gP} * fcS * ${gl(C.mottle)});
+        fcAo = ${gl(C.ao[0])};
+      }
     } else {
       ${far}
     }
   }`;
+
+/* ───────────────────────── more shells close up ───────────────────────── */
+
+const SH = C.shells;
+/** The shells' places (aShell): n evenly from the skin to the tips, then `between` more between each two (the close rung's). */
+export function shellPlaces(n, between = SH.between) {
+  const out = [];
+  for (let k = 0; k < n; k++) out.push(k / Math.max(1, n - 1));
+  if (n > 1) for (let j = 1; j <= between; j++) for (let k = 0; k < n - 1; k++) out.push((k + j / (between + 1)) / (n - 1));
+  return Float32Array.from(out);
+}
+/** How many shells there are of n at the close rung (n and those between). */
+export const closeShellCount = (n, between = SH.between) => (n > 1 ? n + (n - 1) * between : n);
+/** The shells drawn of n at d m from the eye (null: unknown, n): all of them within the rules' shells.near. */
+export const shellsAt = (n, d) => (d != null && d < SH.near ? closeShellCount(n) : n);
+/** A shells' mesh's count drawn (an InstancedMesh's count, else its geometry's instance count). */
+export function setShellCount(m, n) {
+  if (m.isInstancedMesh) {
+    if (m.count !== n) m.count = Math.min(n, m.instanceMatrix.count);
+  } else if (m.geometry && m.geometry.instanceCount !== n) m.geometry.instanceCount = Math.min(n, m.geometry.attributes.aShell?.count ?? n);
+}
 
 /* ───────────────────────── the face's short fur ───────────────────────── */
 
