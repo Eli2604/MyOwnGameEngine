@@ -125,8 +125,8 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
       .replace(
         '#include <common>',
         merged
-          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + GROOM_VERT_DECL
-          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + FUR_VERT_DECL,
+          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\nvarying float vFcL;\n' + GROOM_VERT_DECL
+          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\nvarying float vFcL;\n' + FUR_VERT_DECL,
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvFurA = aFurA;\nvFurB = aFurB;' : ''}
@@ -134,7 +134,9 @@ vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little towards their tips)
-${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.6 * aShell, 0.0)')}`)
+${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.6 * aShell, 0.0)')}
+// (WP-FURCLOSE3: the fur's length here, for the close rung's short coat: render/furClose.js)
+vFcL = ${merged ? 'gFur' : 'uFur * aFurK'};`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -144,6 +146,7 @@ ${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
+varying float vFcL;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -172,7 +175,7 @@ ${FUR_CLOSE_GLSL}`)
   // (strands finer than a pixel: no outer shells, no speckle)
   float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));
   // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were)
-  ${furCloseGlsl('gP', 'uDensity', 'vShell', 'q', 'len', 'if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;')}
+  ${furCloseGlsl('gP', 'uDensity', 'vShell', 'q', 'len', 'if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;', 'vFcL')}
   ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
@@ -211,7 +214,7 @@ ${FUR_CLOSE_GLSL}`)
 }${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v5' : 'animal-fur-v3');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v6' : 'animal-fur-v4');
   return m;
 }
 

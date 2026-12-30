@@ -412,8 +412,9 @@ float worley(vec3 p) {
   // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
   // outer shells go and the strands' shades even out into a smooth, sleek coat)
   float fine = smoothstep(${gl(HS.fine[0])}, ${gl(HS.fine[1])}, length(fwidth(cp)));
-  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were)
-  ${furCloseGlsl('cp', '1.0', 'vShell', 'q', 'len', `if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;`)}
+  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were. WP-FURCLOSE3:
+  // where its hair, vHair.x, is short a fine grain instead: the short coat)
+  ${furCloseGlsl('cp', '1.0', 'vShell', 'q', 'len', `if (vShell > 0.01 && (len < vShell * ${gl(HS.cut[0])} + ${gl(HS.cut[1])} || vShell > 1.05 - fine)) discard;`, 'vHair.x')}
   // (its kind's groom, WP-FUR: fewer strands where it is thin; the strands resolved: the root's shade below, rules fur.json shadow)
   if (vShell > 0.01 && fh(q + 9.1) > vKindG.y) discard;
   beastCover = 1.0 - fine;
@@ -447,7 +448,7 @@ float worley(vec3 p) {
       // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v7';
+  m.customProgramCacheKey = () => 'beast-hide-v8';
   m.userData.U = U;
   return m;
 }

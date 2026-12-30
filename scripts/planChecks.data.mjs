@@ -3282,6 +3282,16 @@ export const CHECKS = {
         'Add &stagegpu=webgpu: the same strands and fringe (their edges may be a little grainier there).',
         'In the game (or Edit world), walk close to a cat and a horse (within 2 m): the same soft strands and fringe on them.'],
       answer: 'Does the dog\'s coat read as fur up close, with a soft outline, at 0.6 m and 1.1 m, and as before at 3 m? A cat and a horse close up too? On WebGL and WebGPU?', state: 'waiting' },
+    // ---- the fringe combed with the coat, a muzzle of short fur, the nose leather (WP-FURCLOSE3, round 362)
+    { wp: 'WP-FURCLOSE3', title: 'Animal fur up close: the outline\'s fringe lying with the coat, a muzzle of short dense fur, a pebbled nose', link: '/human.html?head=dog',
+      steps: ['Open the link (npm run dev). Focus on: head (about 1.1 m). Look at its outline (the ears, the cheeks, the neck, the chest): the hairs there lie down and back along it, short and thin, in the coat\'s own colour (dark at the root, a little lighter at the tips), not a pale halo of stiff bristles standing straight out.',
+        'Look at the muzzle: short, dense fur following its shape, a fine soft grain, no grid of dots or squares, darker than before rather than grey.',
+        'Look at the nose: dark leather, finely pebbled, a slight sheen (on the higher Graphics tiers).',
+        'Zoom in with the wheel to about 0.6 m: the same, the fringe still lying with the coat. Zoom out (Focus on: body, about 3 m): the coat as before.',
+        'controls › Hair: change its coat\'s colour: the fringe follows it.',
+        'Add &stagegpu=webgpu: the same fringe, muzzle and nose (their edges may be a little grainier there).',
+        'In the game (or Edit world), walk close to a cat and a horse (within 2 m): their outline\'s fringe lies with their coat; the horse\'s short coat a fine grain, no grid.'],
+      answer: 'Does the dog\'s fringe lie with its coat (not like static), its muzzle read as short dense fur, its nose as leather? A cat and a horse close up too? On WebGL and WebGPU?', state: 'waiting' },
   ],
   'FEAT-447': [
     { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',

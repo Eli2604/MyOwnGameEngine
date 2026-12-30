@@ -199,7 +199,8 @@ export function beastShellNode(m, n) {
     const q = floor(cp).toVar('tsl_bsQ');
     const len = select(curl.greaterThan(0), fh(q).mul(vn(vFP.mul(curl)).mul(0.95).add(0.3)), fh(q)).toVar('tsl_bsLen');
     // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, q and len the fine cell's: render/furClose.js)
-    const FC = furCloseTsl(cp, float(1), vShell, q, len);
+    // (WP-FURCLOSE3: its hair's length for the short coat, as beasts.js's: vHair.x)
+    const FC = furCloseTsl(cp, float(1), vShell, q, len, vHair.x);
     // past the first shell only where it is long enough; finer than a pixel the outer shells go; the groom's density
     const on = vShell.greaterThan(0.01);
     const far = FC.close.not().and(on.and(len.lessThan(vShell.mul(HS.cut[0]).add(HS.cut[1])).or(vShell.greaterThan(float(1.05).sub(fine)))));

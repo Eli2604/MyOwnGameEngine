@@ -119,6 +119,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   groom's paint, not a tabby's, tiger's or leopard's stripes and spots (the shells' shader draws those); a hide's (the
   hoofed beasts', the fox's) its vertex colours, the Holstein's and the dapple grey's in the card shader as its cards.
   The fins come with the coat cards (the tier's near ones within the budget); the apes' and monkeys' coat has none.
+- **The short coat has no direction of its own** (WP-FURCLOSE3, render/furClose.js): where the fur is short the close rung's
+  grain is a smooth noise, the same every way (no streaks along the coat's lie), and it follows the surface only through
+  the shells; between `fur.json` `short.len[0]` and `len[1]` its patches and the round strands' meet along a smooth
+  noise's edge. The nose leather is the dogs' (render/dogs.js `noseLeather`): the cats', the big cats' and the small
+  animals' noses keep their plain material, and its pebbled maps are the tiers' with the PBR maps on leather.
+- **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
+  coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
+  the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
 - **The hoofed beasts' and the fox's shells have no highlight along the strand** (WP-FURCLOSE2): their hide keeps its
   sheen; the highlight along the strand is their coat cards' and fins' (fur.json `fringe.kk`) close up. The parted and
   merged dogs' and animals' shells have it (furShade.js FUR_FRAG_LIGHT).

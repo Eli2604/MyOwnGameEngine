@@ -42,6 +42,12 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
  * else the shells' dither, render/furClose.js), darker at the root (fringe.ao), lit along the strand (fringe.kk: two lobes
  * along its tangent, the cards' v's direction on the screen).
  *
+ * **Combed** (WP-FURCLOSE3, round 362; the lead's shot after it: the fringe stood straight out like static, pale, stiff and
+ * long, a halo of bristles): a fin's strands lie along the surface the coat's way (its flow laid on the surface, rising off
+ * it by fringe.lift only), fringe.len shorter, fringe.width thinner, their last fringe.tip fading (soft tips), in the coat's
+ * colour there (the shells' under them), darker at the root; shaded with their normal turned towards the eye (fringe.face:
+ * a fin is seen edge on at the outline, where the grazing sheen made it white) and their highlight × fringe.shine.
+ *
  *   coatFinGeometry(src, o)                             the fins over a geometry's edges (see below)
  *   attachCoatFins(F, geo, o) / setCoatFins(F, on)     a creature's fin mesh (hidden till it is close) / shown or hidden
  *   buildPartFins(F) / recolourPartFins(F)              a parted creature's (human.html's dog: render/dogs.js buildDog, not
@@ -206,6 +212,7 @@ varying vec3 vCP;
 ${FUR_CLOSE_GLSL}
 vec3 ccT = vec3(0.0, 1.0, 0.0);
 float ccAlong = 1.0;
+float ccFin = 0.0;
 float cH(float x) { return fract(sin(x * 127.1 + 311.7) * 43758.5453); }
 float cH3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float cN(vec3 p) {
@@ -241,12 +248,16 @@ velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's 
   float sl = 0.55 + 0.45 * cH(sid + vCu.z * 97.0);
   float along = vCu.y / sl;
   float shw = 0.42 * (1.0 - along) + 0.05;
+  // (WP-FURCLOSE3: a fin's strands thinner)
+  ccFin = vCu.z > 1.5 ? 1.0 : 0.0;
+  shw *= mix(1.0, ${gl(FR.width)}, ccFin);
   // (its coverage: across by its width over the pixel, along to its tip; soft, not a hard cut)
   float ccA = clamp((shw - abs(fract(sx) - 0.5)) / ccWx + 0.5, 0.0, 1.0) * clamp((sl - vCu.y) / ccWy + 0.5, 0.0, 1.0);
   if (vCu.z > 1.5) {
-    // (a fin, WP-FURCLOSE2: seen where the surface turns away from the eye, close up only)
+    // (a fin, WP-FURCLOSE2: seen where the surface turns away from the eye, close up only; WP-FURCLOSE3: its tips fading)
     float sil = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
     ccA *= smoothstep(${gl(FR.sil[0])}, ${gl(FR.sil[1])}, sil) * (1.0 - smoothstep(${gl(FR.near)}, ${gl(FR.far)}, length(vViewPosition)));
+    ccA *= 1.0 - smoothstep(${gl(1 - FR.tip)}, 1.0, along);
   }
   if (uFcAa.x > 0.5) {
     if (ccA < ${gl(FUR_RULES.close.msaaCut)}) discard;
@@ -264,6 +275,10 @@ velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's 
   diffuseColor.rgb = c;
 }`,
       )
+      // (WP-FURCLOSE3: a fin's shading normal turned towards the eye, rules fringe.face: seen edge on at the outline, its
+      // grazing sheen and reflection had made it white)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (ccFin > 0.5) normal = normalize(normal + normalize(vViewPosition) * ${gl(FR.face)});`)
       // (WP-FURCLOSE2: two lobes along the strand, each directional light's, rules fur.json fringe.kk)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
@@ -274,12 +289,12 @@ velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's 
     float t1 = dot(ccT, normalize(ccL + ccV));
     float sn = sqrt(max(0.0, 1.0 - t1 * t1));
     float nl = clamp(dot(normal, ccL) * 0.5 + 0.5, 0.0, 1.0);
-    reflectedLight.directSpecular += directionalLights[ci].color * nl * (pow(sn, ${gl(FR.kk[0])}) * ${gl(FR.kk[1])} + pow(sn, ${gl(FR.kk[0] * 0.35)}) * ${gl(FR.kk[2])} * diffuseColor.rgb) * (0.35 + 0.65 * ccAlong);
+    reflectedLight.directSpecular += directionalLights[ci].color * nl * (pow(sn, ${gl(FR.kk[0])}) * ${gl(FR.kk[1])} + pow(sn, ${gl(FR.kk[0] * 0.35)}) * ${gl(FR.kk[2])} * diffuseColor.rgb) * (0.35 + 0.65 * ccAlong) * mix(1.0, ${gl(FR.shine)}, ccFin);
   }
 }
 #endif`);
   });
-  m.customProgramCacheKey = () => 'coat-card-v2';
+  m.customProgramCacheKey = () => 'coat-card-v3';
   MATS.set(key, m);
   return m;
 }
@@ -318,16 +333,29 @@ export function setCoatCards(F, n) {
 /* ───────────────────────── the fringe's fins (WP-FURCLOSE2) ───────────────────────── */
 
 const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fna = new THREE.Vector3(), _fnb = new THREE.Vector3(), _fda = new THREE.Vector3(), _fdb = new THREE.Vector3();
-/** A fin's strand way at a vertex: its normal n leaning towards the coat's way w (rules fringe.lean), into out. */
-const finWay = (n, w, out) => out.copy(n).multiplyScalar(1 - FR.lean).addScaledVector(w, FR.lean).normalize();
+const _ft = new THREE.Vector3();
+/**
+ * A fin's strand way at a vertex (WP-FURCLOSE3): the coat's way w laid on the surface (its part along the normal n taken
+ * out; where it is along n, down the surface, else any way along it), rising off it by fringe.lift: combed with the groom,
+ * not standing out along the normal. Into out (w and out may be the same vector).
+ */
+export function finWay(n, w, out) {
+  _ft.copy(w).addScaledVector(n, -w.dot(n));
+  if (_ft.lengthSq() < 1e-6) {
+    _ft.set(0, -1, 0).addScaledVector(n, n.y);
+    if (_ft.lengthSq() < 1e-6) _ft.set(1, 0, 0).addScaledVector(n, -n.x);
+  }
+  _ft.normalize();
+  return out.copy(_ft).multiplyScalar(1 - FR.lift).addScaledVector(n, FR.lift).normalize();
+}
 
 /**
  * The fins over a geometry's edges (rules fur.json fringe): src { position, normal, index?, skinIndex?, skinWeight? } (its
  * attributes, the shells' own); o: lenOf(i) the fur's length at a vertex (m; under fringe.minLen: no fin there), colourOf(i)
  * → [root rgb, tip rgb] (linear), wayOf(i, v) the coat's way there into v (the vertex's own frame; default its normal),
  * seed, max (fringe.maxEdges: past it a random subset). Each edge of the triangles once, both its ends furred: a quad from
- * its two roots (sunk fringe.rise × the length) out to its tips (fringe.len × the length, along the way leaning by
- * fringe.lean), its strands fringe.spacing apart (aCu.x across in the cards' strands), aCu.z over 1.5 (a fin, not a card:
+ * its two roots (sunk fringe.rise × the length) out to its tips (fringe.len × the length, along the coat's way laid on the
+ * surface, rising by fringe.lift: finWay), its strands fringe.spacing apart (aCu.x across in the cards' strands), aCu.z over 1.5 (a fin, not a card:
  * render/coatCards.js's shader shows it only at the outline), its normal the surface's at each end; skinned as its ends.
  * → a BufferGeometry (as coatCardGeometry's) with userData.fins its count.
  */
@@ -455,18 +483,29 @@ function buildMergedFins(F, fur, regions, seed) {
   return attachCoatFins(F, geo, { skeleton: fur.skeleton, bind: fur.bindMatrix, parent: fur.parent ?? F.root });
 }
 
+/** A parted creature's part numbers (render/dogs.js, render/animals.js furMaterial's part) as the coat's regions. */
+const PART_REGION = ['trunk', 'leg', 'head', 'tail', 'muzzle', 'mane', 'pale'];
+const _pq = new THREE.Quaternion(), _pi = new THREE.Matrix4(), _x4 = new THREE.Matrix4();
 /**
  * A parted creature's fins (human.html's dog: render/dogs.js buildDog, its parts not merged): each furred part (an
- * InstancedMesh of its shells, aFurK) its own rigid fins under it, its length the part's fur × aFurK, its way its normal
- * drooping (the shells' own), its colour its fur material's (userData.finColour, by the part's own normal as its shader
- * has it). F.coatFins, shown. → how many fins.
+ * InstancedMesh of its shells, aFurK) its own rigid fins under it, its length the part's fur × aFurK, its way the coat's
+ * by its part (fur.json flow, the rest frame's: down and back; WP-FURCLOSE3) turned into the part's own frame as it stands
+ * now (call it in its rest pose, as it is built), its colour its fur material's (userData.finColour, by the part's own
+ * normal as its shader has it). F.coatFins, shown. → how many fins.
  */
 export function buildPartFins(F, seed = 1) {
   const parts = [];
   F.root.traverse((o) => o.isInstancedMesh && o.geometry?.attributes?.aFurK && o.material?.userData?.fur && parts.push(o));
   let n = 0;
+  const flows = kindFlows(null);
+  F.root.updateMatrixWorld(true);
+  _pi.copy(F.root.matrixWorld).invert();
   parts.forEach((o, k) => {
     const g = o.geometry, A = g.attributes, fu = o.material.userData.fur;
+    // (the coat's way by its part, from the creature's rest frame into the part's)
+    _x4.multiplyMatrices(_pi, o.matrixWorld).decompose(_fa, _pq, _fb);
+    _pq.invert();
+    const flow = new THREE.Vector3(...(flows[PART_REGION[Math.round(fu.part)] ?? 'trunk'] ?? BACK)).applyQuaternion(_pq);
     const col = o.material.userData.finColour;
     const colourOf = (i) => {
       const c = col ? col(fu.part, A.normal.getY(i)) : [0.3, 0.25, 0.2];
@@ -476,7 +515,7 @@ export function buildPartFins(F, seed = 1) {
       seed: seed + k * 101,
       lenOf: (i) => fu.furLen * A.aFurK.getX(i),
       colourOf,
-      wayOf: (i, v) => v.fromBufferAttribute(A.normal, i).add(_x.set(0, -0.35, 0)).normalize(),
+      wayOf: (i, v) => v.copy(flow),
     });
     if (!geo.userData.fins) return;
     const mesh = attachCoatFins(F, geo, { parent: o });
