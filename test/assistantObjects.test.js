@@ -98,7 +98,7 @@ test('FEAT-181: regions split into linked subobjects with independent physics', 
 });
 
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'saveObjectRig', 'makeObjectRigGroup', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
+  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'saveObjectRig', 'makeObjectRigGroup', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh', 'paintObjectHair'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   // (HJ: the pieces, textures and physics a group of their own, objectParts: look + objects a small window)
   assert.deepEqual([...TOOL_GROUPS.objects.tools, ...TOOL_GROUPS.objectParts.tools].sort(), [...names].sort());
@@ -282,4 +282,29 @@ test('FEAT-211 (WP-HEADHINT): proposePieceSplit says what work each piece starts
   const saved = await P.store.get(P.doc().entry.id);
   assert.ok(saved.pieces[0].tags.includes('head'), JSON.stringify(saved.pieces[0]));
   assert.ok(!(saved.tags ?? []).includes('head'), 'the object is not tagged head');
+});
+
+test('FEAT-422 (WP-HAIRZONE6): paintObjectHair grows a beard painted on a bare sphere (a bust with no hair piece), saved with it; undone', async () => {
+  const { P, api, ed } = await setup();
+  assert.ok(pickToolGroups('grow a beard on the statue').includes('objectParts'), 'its group picked by its words');
+  const r = await api.call('paintObjectHair', { object: 'Ball', zone: 'beardZone', base: 'beard', props: { len: 0.02, thick: 1.5, root: '#1a1008' }, strokes: [{ at: 'chin' }, { at: 'jawL' }], apply: true });
+  assert.ok(r.applied, JSON.stringify(r).slice(0, 300));
+  assert.match(r.summary, /beardZone/);
+  const saved = await P.store.get(P.doc().entry.id);
+  const z = saved.groom?.zones?.beardZone;
+  assert.ok(z?.mask, 'the zone’s mask saved with the object');
+  assert.equal(z.base, 'beard');
+  assert.equal(z.len, 0.02);
+  assert.equal(z.thick, 1.5);
+  assert.equal(saved.groom.object, true);
+  assert.ok(r.triangles > 0 && r.cells > 0, 'triangles grow it');
+  // (a spot not known, or a built-in region's own properties: refused, nothing changed)
+  const bad = await api.call('paintObjectHair', { object: 'Ball', strokes: [{ at: 'nowhere' }], apply: true });
+  assert.ok(bad.error, 'an unknown spot refused');
+  const bad2 = await api.call('paintObjectHair', { object: 'Ball', zone: 'beard', props: { len: 0.03 }, strokes: [{ at: 'chin' }], apply: true });
+  assert.match(bad2.error ?? '', /groom region/);
+  // (undone: the object as it was, no zone)
+  ed.doUndo();
+  await new Promise((res) => setTimeout(res, 20));
+  assert.ok(!P.doc().entry.groom?.zones?.beardZone, 'undone');
 });

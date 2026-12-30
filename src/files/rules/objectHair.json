@@ -1,0 +1,29 @@
+{
+  "_": "Hair grown on any library object where it is painted (FEAT-422, WP-HAIRZONE6; objects/hairGroom.js, the 📦 Objects › Hair's 🌱 block, the assistant's paintObjectHair; the plan: docs/plans/hair-growth-brushes.md stage 6). An object's zones are masks in its own frame (sim/hairMask.js, frame object). cell: a new zone's mask cell (m) is the painted piece's (or the whole object's) largest side / perSpan, no coarser than the brush's radius × perRadius, within [min, max]. radius: the brush's default radius × that side, within [min, max] (m). minGrow: a triangle grows a zone's hair where its grow (the default + the paint) is over this. rootDark: how much darker a zone's root is at rootDark 1 (× the root colour: 1 − rootDark × this). spots: the named places a stroke can be put at (the assistant's `at`): a point of the piece's (or the object's) bounding box, each axis −1..1 from its middle (x the object's +x, y up, z its front: +z), the stroke put on the surface point nearest it. lenMm: the panel's length slider (mm) [min, max, step]; thick: its thickness slider [min, max, step]; redrawMs: the stage's hair drawn again at most this often while a stroke is painted (the stroke's end always).",
+  "v": 1,
+  "cell": { "perSpan": 64, "perRadius": 0.4, "min": 0.002, "max": 0.02 },
+  "radius": { "perSpan": 0.12, "min": 0.004, "max": 0.2 },
+  "minGrow": 0.02,
+  "rootDark": 0.6,
+  "spots": {
+    "top": [0, 1, 0],
+    "crown": [0, 0.8, -0.6],
+    "front": [0, 0, 1],
+    "back": [0, 0, -1],
+    "left": [1, 0, 0],
+    "right": [-1, 0, 0],
+    "bottom": [0, -1, 0],
+    "chin": [0, -0.75, 0.9],
+    "upperLip": [0, -0.35, 1],
+    "jawL": [0.6, -0.6, 0.6],
+    "jawR": [-0.6, -0.6, 0.6],
+    "cheekL": [0.75, -0.25, 0.65],
+    "cheekR": [-0.75, -0.25, 0.65],
+    "browL": [0.35, 0.25, 1],
+    "browR": [-0.35, 0.25, 1],
+    "nape": [0, -0.4, -1]
+  },
+  "lenMm": [1, 300, 1],
+  "redrawMs": 120,
+  "thick": [0.2, 3, 0.05]
+}

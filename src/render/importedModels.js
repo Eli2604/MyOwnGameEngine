@@ -136,10 +136,10 @@ export function loadImportedModel(id, level = 0) {
               const [{ loadDesign }, { piecesOf }, HG, OG] = await Promise.all([import('../objects/library.js'), import('../objects/pieces.js'), import('../objects/hairGroom.js'), import('../operator/objectGroom.js')]);
               const D = await loadDesign(S, e.id);
               const pieces = piecesOf(e, D.mesh);
-              const hf = HG.hairPiecesOf(e, pieces).size ? HG.objectHairFaces(e, pieces, D.mesh) : null;
-              if (hf?.count) {
-                const G = HG.resolveObjectGroom(e, pieces, D.mesh, e.groom);
-                const grp = OG.buildObjectGroom(D.mesh, G, hf);
+              // (and the hair painted on any piece, FEAT-422: objectHairOf)
+              const H = HG.objectHairOf(e, pieces, D.mesh, e.groom);
+              if (H) {
+                const grp = OG.buildObjectGroom(D.mesh, H.G, H.hf);
                 if (grp) root.add(grp);
               }
             } catch (err) {

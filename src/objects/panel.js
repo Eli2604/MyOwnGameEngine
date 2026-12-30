@@ -56,7 +56,10 @@ import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
 import { pieceWork, proposalWork, describeWork } from './pieceWork.js';
-import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored } from './hairGroom.js';
+import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored, OBJECT_REGIONS, OBJECT_HAIR, objectZoneList, newObjectZoneName, objectZoneCell, objectZoneRadius, paintObjectDabs, setObjectZone, resolveObjectGroom } from './hairGroom.js';
+import { HAIR_MASK as OBJECT_HAIR_MASK, ZONE_BASES, zoneFields } from '../sim/hairMask.js';
+/** The 🌱 block's kinds of a new zone (sim/hairMask.js ZONE_BASES: the generator that draws it). */
+const ZONE_BASE_LABELS = ZONE_BASES.map((b) => [b, { scalp: 'head hair', beard: 'beard (face hair)', brows: 'brows', body: 'short body hair' }[b] ?? b]);
 import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf, jawVertices, normalizeSpeechTrack } from './headFace.js';
 import { generateTreeMesh, TREE_DEFAULTS } from './treeGen.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
@@ -1662,7 +1665,8 @@ export function mountObjectsPanel(root, o = {}) {
       stored: () => (D.entry?.id === id ? D.entry.groom ?? null : null),
       save: (g) => {
         if (!D.entry) return;
-        D.entry = normalizeEntry({ ...D.entry, groom: objectGroomStored(g, h) });
+        // (its painted zones kept: the 🌱 block's, FEAT-422; the brushes' groom has none)
+        D.entry = normalizeEntry({ ...D.entry, groom: objectGroomStored({ ...g, ...(D.entry.groom?.zones ? { zones: D.entry.groom.zones } : {}) }, h) });
         touch(true);
       },
       live: (regions, doc) => {
@@ -1675,6 +1679,161 @@ export function mountObjectsPanel(root, o = {}) {
       camera: stage?.camera ?? null,
     });
     return groomApi;
+  }
+  /* ---------------- hair painted on any piece (FEAT-422, WP-HAIRZONE6: objects/hairGroom.js; the Hair section's 🌱 block) ---------------- */
+  // (the 🌱 brush: on, grow or shave, the zone painted, a new zone's base, its radius (null: by the object's size), strength, mirror axis)
+  const zoneBrush = { on: false, op: 'grow', zone: null, base: 'beard', radius: null, strength: OBJECT_HAIR_MASK.brush.strength[2], mirror: 'x', falloff: 'smooth' };
+  let zoneStroke = null, zoneOf = null, zoneDrawn = 0;
+  const zoneUndos = [], zoneRedos = [];
+  /** The 🌱 block's state for the open object (reset when another opens). */
+  function zoneState() {
+    const id = D.entry?.id ?? null;
+    if (zoneOf !== id) {
+      zoneOf = id;
+      zoneUndos.length = zoneRedos.length = 0;
+      zoneStroke = null;
+      zoneBrush.on = false;
+      zoneBrush.zone = null;
+      zoneBrush.radius = null;
+    }
+    // (the zone painted: the one picked, else the first of the user's own, else a new beard zone)
+    if (!zoneBrush.zone) {
+      const own = objectZoneList(D.entry, piecesOf(D.entry, D.mesh)).find((z) => !z.builtIn);
+      zoneBrush.zone = own?.name ?? newObjectZoneName(D.entry?.groom, zoneBrush.base);
+    }
+    return zoneBrush;
+  }
+  const zoneRadius = () => zoneBrush.radius ?? objectZoneRadius(D.mesh);
+  /** The object's groom replaced (one step of the 🌱 block's undo when `undoable`): saved, drawn. */
+  function putZones(g, undoable = true, now = true) {
+    if (!D.entry) return;
+    if (undoable) {
+      zoneUndos.push(D.entry.groom ?? null);
+      if (zoneUndos.length > 64) zoneUndos.shift();
+      zoneRedos.length = 0;
+    }
+    D.entry = normalizeEntry({ ...D.entry, groom: g ?? undefined });
+    touch(now);
+    o.onGroomLive?.(D);
+  }
+  function zonePaint(final) {
+    const S = zoneStroke;
+    if (!S || !D.entry) return;
+    const r = zoneRadius();
+    const res = paintObjectDabs(S.g0, zoneBrush.zone, S.hits, { op: zoneBrush.op, strength: zoneBrush.strength, r, falloff: zoneBrush.falloff, mirror: zoneBrush.mirror === 'off' ? false : zoneBrush.mirror, base: zoneBrush.base, h: objectZoneCell(D.mesh, null, r) });
+    S.cells = res.cells;
+    // (drawn while painting, at most every objectHair.json redrawMs; saved at the stroke's end)
+    D.entry = normalizeEntry({ ...D.entry, groom: res.groom ?? undefined });
+    if (final || Date.now() - zoneDrawn >= OBJECT_HAIR.redrawMs) {
+      zoneDrawn = Date.now();
+      o.onGroomLive?.(D);
+    }
+  }
+  function zoneDown(R) {
+    if (!zoneState().on || !D.entry || !D.mesh) return false;
+    const hit = o.groomPick?.(R) ?? null;
+    if (!hit) return false;
+    zoneStroke = { g0: D.entry.groom ?? null, hits: [{ p: hit.p, n: hit.n }], cells: 0 };
+    zonePaint(false);
+    return true;
+  }
+  function zoneMove(R) {
+    if (!zoneStroke) return;
+    const hit = o.groomPick?.(R) ?? null;
+    if (!hit) return;
+    const last = zoneStroke.hits[zoneStroke.hits.length - 1];
+    if (Math.hypot(hit.p[0] - last.p[0], hit.p[1] - last.p[1], hit.p[2] - last.p[2]) < zoneRadius() * OBJECT_HAIR_MASK.brush.spacing) return;
+    zoneStroke.hits.push({ p: hit.p, n: hit.n });
+    zonePaint(false);
+  }
+  function zoneUp() {
+    const S = zoneStroke;
+    if (!S) return;
+    zoneStroke = null;
+    zonePaint(true);
+    if (!S.cells) {
+      D.entry = normalizeEntry({ ...D.entry, groom: S.g0 ?? undefined });
+      return;
+    }
+    zoneUndos.push(S.g0);
+    if (zoneUndos.length > 64) zoneUndos.shift();
+    zoneRedos.length = 0;
+    touch(true);
+    say(`${zoneBrush.zone}: ${zoneBrush.op === 'shave' ? 'shaved' : 'grown'} (${S.cells} cells).`);
+    draw();
+  }
+  /** A stroke of the 🌱 brush as data (a test, the bench): hits [{ p, n }] in the object's frame; the cells changed. */
+  function paintZoneHits(hits, opts = {}) {
+    const B = zoneState(), was = B.on;
+    Object.assign(B, opts);
+    zoneStroke = { g0: D.entry?.groom ?? null, hits: hits.slice(), cells: 0 };
+    const S = zoneStroke;
+    zoneUp();
+    B.on = was;
+    return S.cells;
+  }
+  function zoneUndo(back = true) {
+    const from = back ? zoneUndos : zoneRedos, to = back ? zoneRedos : zoneUndos;
+    if (!from.length || !D.entry) return false;
+    to.push(D.entry.groom ?? null);
+    putZones(from.pop(), false);
+    draw();
+    return true;
+  }
+  /** The 🌱 block: the zone painted, 🌱 Grow here and 🪒 Shave, size, strength, mirror, undo, and the zone's length, thickness and colours. */
+  function drawHairZones(to) {
+    const B = zoneState();
+    const pieces = piecesOf(D.entry, D.mesh);
+    const g = D.entry.groom ?? null;
+    const list = objectZoneList(D.entry, pieces, g);
+    if (!list.some((z) => z.name === B.zone)) list.push({ name: B.zone, base: B.base, label: `${B.zone} (new)`, builtIn: false, piece: null, cells: 0 });
+    const box = mk('div', 'obj-hairzones');
+    box.dataset.id = 'objHairZones';
+    box.append(mk('div', 'lab', '🌱 Where hair grows (painted on any piece)'));
+    const zone = list.find((z) => z.name === B.zone);
+    const zs = select(list.map((z) => [z.name, `${z.label}${z.builtIn ? (z.piece ? ` (its piece ${z.piece})` : ' (built-in)') : ''}${z.cells ? ` · ${z.cells} cells` : ''}`]), B.zone, (v) => ((B.zone = v), draw()), 'objZone');
+    const bs = select(ZONE_BASE_LABELS, B.base, (v) => (B.base = v), 'objZoneBase');
+    const nr = mk('div', 'row');
+    box.append(field('Zone', zs), nr);
+    nr.append(bs, btn('＋ New zone', () => ((B.zone = newObjectZoneName(D.entry.groom, B.base)), draw()), 'A zone of its own (its own length, thickness and colours), grown where you paint it', '', 'objZoneNew'));
+    const row = mk('div', 'row');
+    row.append(
+      btn('🌱 Grow here', () => ((B.on = !(B.on && B.op === 'grow')), (B.op = 'grow'), draw()), 'Paint where the zone’s hair grows: drag on the object (any piece)', B.on && B.op === 'grow' ? 'on' : '', 'objZoneGrow'),
+      btn('🪒 Shave', () => ((B.on = !(B.on && B.op === 'shave')), (B.op = 'shave'), draw()), 'Take the zone’s hair away where you drag', B.on && B.op === 'shave' ? 'on' : '', 'objZoneShave'),
+    );
+    box.append(row);
+    box.append(slider('Size (cm)', Math.round(zoneRadius() * 1000) / 10, OBJECT_HAIR.radius.min * 100, OBJECT_HAIR.radius.max * 100, 0.1, (v) => (B.radius = v / 100), 'objZoneSize'));
+    box.append(slider('Strength', B.strength, OBJECT_HAIR_MASK.brush.strength[0], OBJECT_HAIR_MASK.brush.strength[1], 0.05, (v) => (B.strength = v), 'objZoneStrength'));
+    box.append(field('Mirror', select([['x', 'across x (left ↔ right)'], ['y', 'across y'], ['z', 'across z'], ['off', 'off']], B.mirror, (v) => (B.mirror = v), 'objZoneMirror')));
+    const ur = mk('div', 'row');
+    ur.append(
+      btn('↶ Undo', () => zoneUndo(true) || say('Nothing to undo.'), 'The last stroke or change of the zones taken back', '', 'objZoneUndo'),
+      btn('↷ Redo', () => zoneUndo(false) || say('Nothing to redo.'), 'Done again', '', 'objZoneRedo'),
+      btn('↺ Clear', () => g?.zones?.[B.zone] && (putZones(setObjectZone(g, B.zone, { clear: true })), draw()), 'The zone’s painting cleared (a hair piece’s zone back to its whole piece)', '', 'objZoneClear'),
+    );
+    box.append(ur);
+    // (its properties: a zone of its own has them; scalp, beard and brows take their groom region's)
+    if (zone && !OBJECT_REGIONS.includes(zone.name)) {
+      const z = g?.zones?.[zone.name] ?? {};
+      const F = zoneFields(zone.name, { base: B.base, ...z }, resolveObjectGroom(D.entry, pieces, D.mesh).regions);
+      const setP = (k, v) => putZones(setObjectZone(D.entry.groom, zone.name, { base: z.base ?? B.base, props: { [k]: v } }), true, false);
+      const L = OBJECT_HAIR.lenMm, T = OBJECT_HAIR.thick;
+      box.append(slider('Length (mm)', Math.round((F.len ?? 0.01) * 1000), L[0], L[1], L[2], (v) => setP('len', v / 1000), 'objZoneLen'));
+      box.append(slider('Thickness', F.thick ?? 1, T[0], T[1], T[2], (v) => setP('thick', v), 'objZoneThick'));
+      box.append(slider('Root darker', F.rootDark ?? 0, 0, 1, 0.05, (v) => setP('rootDark', v), 'objZoneRootDark'));
+      const cr = mk('div', 'row');
+      for (const [k, lab] of [['root', 'Root'], ['tip', 'Tip']]) {
+        const c = mk('input');
+        c.type = 'color';
+        c.value = /^#[0-9a-f]{6}$/i.test(String(F[k] ?? '')) ? F[k] : '#3a2a1c';
+        c.dataset.id = `objZone-${k}`;
+        c.addEventListener('change', () => setP(k, c.value));
+        cr.append(field(lab, c));
+      }
+      box.append(cr);
+    } else if (zone) box.append(mk('p', 'hint', `${zone.name}: its length and colours are the groom’s ${zone.name} region’s${zone.piece ? ' (the brushes above)' : ''}; ＋ New zone for hair with its own.`));
+    box.append(mk('p', 'hint', B.on ? `${B.op === 'shave' ? '🪒 Shaving' : '🌱 Growing'} ${B.zone}: drag on the object (left button), turn the view with the right button.` : 'Pick 🌱 Grow here and drag on any piece: a statue’s chin grows a beard. Saved with the object; drawn where it is placed.'));
+    to.append(box);
   }
   function makeHeadFace() {
     if (!D.entry || !D.mesh) return null;
@@ -1876,13 +2035,15 @@ export function mountObjectsPanel(root, o = {}) {
     const pieces = piecesOf(D.entry, D.mesh);
     const H = hairPiecesOf(D.entry, pieces);
     if (!H.size) {
-      to.append(mk('p', 'hint', 'No hair piece. In the outliner’s Pieces, name a piece hair, beard or brow (or give it the hair physics role): then it can become a groom.'));
+      to.append(mk('p', 'hint', 'No hair piece: paint where hair grows below (🌱, on any piece). Or in the outliner’s Pieces name a piece hair, beard or brow (or give it the hair physics role): then it can become a groom.'));
+      drawHairZones(to);
       return;
     }
     to.append(mk('div', 'lab', 'Hair piece'));
     to.append(mk('p', 'hint', [...H.values()].map((v) => `${v.piece.name} → ${v.region} (${pieceFaces(D.mesh, v.piece).size} triangles)`).join(', ')));
     if (!D.entry.groom) {
       to.append(btn('Make a groom from the hair piece', () => makeGroom(), 'A groom on these faces: comb, grow, cut, paint; saved with the object', 'big', 'objGroomMake'));
+      drawHairZones(to);
       return;
     }
     const G = ensureGroomTab();
@@ -1891,6 +2052,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(box);
     G.draw(box);
     to.append(mk('p', 'hint', 'Brush on the hair with the left button (drag), turn the view with the right button. The groom is saved with the object; in a scene its hair is drawn on the placed object.'));
+    drawHairZones(to);
   }
   function drawSculpt(to) {
     if (!need(to)) return;
@@ -3343,9 +3505,14 @@ export function mountObjectsPanel(root, o = {}) {
     head: () => D.entry?.headFace ?? null,
     headPlayback: () => D.headPlayback ?? null,
     closeGroom,
-    groomDown: (R) => groomApi?.down(R) ?? false,
-    groomMove: (R) => groomApi?.move(R),
-    groomUp: () => groomApi?.up(),
+    // (the 🌱 brush first when it is on: FEAT-422)
+    groomDown: (R) => zoneDown(R) || (!zoneBrush.on && (groomApi?.down(R) ?? false)),
+    groomMove: (R) => (zoneStroke ? zoneMove(R) : groomApi?.move(R)),
+    groomUp: () => (zoneStroke ? zoneUp() : groomApi?.up()),
+    hairZones: () => zoneState(),
+    paintZoneHits,
+    zoneUndo,
+    hairZonesChanged: () => (o.onGroomLive?.(D), draw()),
     prepRig,
     saveRigFile,
     makeRigGroup,

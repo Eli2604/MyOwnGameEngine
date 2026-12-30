@@ -261,6 +261,32 @@ Each stage is one agent package, in this order. Bench shots are the lead's; the 
   goatee, sideburns, armpits, shave.
 - [Hair zones in the engine docs](../engine/people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417).
 
+### What stage 6 delivered (WP-HAIRZONE6, round 294, 2026-12-30)
+
+- **Zones in the object's frame**: an object's groom keeps its zones (`objects/hairGroom.js normalizeObjectGroom` cleans
+  them as an object's), each with its own mask cell `h` (a new zone's: the object's size / `objectHair.json
+  cell.perSpan`, no coarser than the brush's radius × `cell.perRadius`, 2–20 mm).
+- **Grown on any piece**: `objectHairFaces(entry, pieces, mesh, G)` with painted zones gives each triangle the hair
+  system growing most there over `minGrow` (each hair piece's region, its whole piece the default and its zone's paint
+  over it; a built-in region painted with no piece, its fields the groom region's and a painted beard the full beard's;
+  each zone of the user's own, its own fields over its base's). The shells' density × the grow at each corner (a soft
+  edge), the cards' at their root; a zone of its own's `thick` widens its locks and `rootDark` darkens its root.
+  **With nothing painted the old path is taken whole**: a hair piece's arrays are the same, byte for byte (also with a
+  zone made but not painted). `objectHairOf` is what the 📦 stage and a placed model (`render/importedModels.js`) draw.
+- **📦 Objects › Hair's 🌱 block** (`objects/panel.js drawHairZones`, shown with or without a hair piece): the zone
+  (built-in or ＋ New zone by kind), 🌱 Grow here and 🪒 Shave on the stage's existing pick (`groomPick`, each dab a disc
+  on the surface, one stroke a cell's most), size, strength, mirror (x, y, z, off), undo and redo, clear, and a zone
+  of its own's length, thickness, root darkening and colours. Saved with the object; the brushes' groom tab keeps the
+  zones when it saves.
+- **The assistant's `paintObjectHair`** (the `objectParts` group, +536 tokens): a zone painted, shaved or erased at
+  named spots of a piece or the whole object (`objectHair.json spots`: top, crown, front, back, chin, upperLip, jawL/R,
+  cheekL/R, browL/R, nape…) or at points in its frame; a zone of its own's properties; one undo step.
+- Numbers: `src/files/rules/objectHair.json`. Docs: [Objects › Hair and Head](../engine/editor/objects-editor.md#hair-and-head).
+  Tests: test/objectHairZones.test.js, test/assistantObjects.test.js.
+- **Left**: no brush ring is drawn for the 🌱 brush on the stage (its size is the slider's); the mask is not shown tinted
+  on the object while painting; built-in scalp, beard and brows zones take their length and colours from the groom's
+  regions (a zone of its own has its own).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;
