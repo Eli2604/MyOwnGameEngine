@@ -276,3 +276,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (WP-SHADERCACHE)
 - **`?shaderStats=1` measures WebGL only**: on the WebGPU path the texts (WGSL) are not hashed or compared. Its kept table
   replaces the last load's, so two loads of different scenes compare as mostly `new`. (WP-SHADERCACHE)
+- **human.html's bare feet keep his looks' own shoes**: the Feet pane takes off his outfit's shoes (its cloth garments of slot
+  feet, the painted ones far off); clothes his looks carry of their own (`&dress=gym`, a person's own cloth) win over the outfit
+  and keep theirs. The kit's footwear objects (sandals, climbing shoes, riding boots) are fitted on his legs as the Rig's.
+  (WP-HUMANLABUX)
+- **human.html's face answer is a made-up meeting**: "His face answers" shows the expression the game's rules give
+  (faceAnswer.json), at least humanLabUx.json `answer.minShown` so it is seen on the bench; nobody is placed in the view and
+  his gaze does not turn to them. (WP-HUMANLABUX)
+- **human.html's dog: two models**: the moods, eye and coat colours are shown on the game's whole dog (render/dogs.js); the
+  skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
+  its groom is open. A colour set on one is not carried to the other. The hands, body and feet panes still act on the hidden
+  man. (WP-HUMANLABUX)

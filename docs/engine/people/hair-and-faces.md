@@ -2598,7 +2598,9 @@ arms in a pose within the joints' ranges, for the wet skin's rivulets ([body: th
 Both are in the controls tab (the Wind slider, the arm buttons) and on `faceLab` (`wind`, `arm`); human.html's usage
 text says them as it says `&neck=yaw,pitch,roll`.
 
-The lab's right pane has tabs: **emotions**, **jewelry**, **scars**, **🦷 teeth** (below), **controls** and **actions**.
+The lab's right pane has tabs by **Focus on** ([below](#the-human-labs-labels-feet-and-body-panes-wp-humanlabux)): on the
+head **emotions**, **👁 eyes**, **🧔 beard & moustache**, **jewelry**, **scars**, **🦷 teeth** (below), **🩹 bandages**,
+**controls** and **actions**; on the hands, body or feet that focus's own tab and **controls**.
 
 ### The human lab's teeth tab (WP-HUMANTEETH)
 
@@ -2612,6 +2614,74 @@ in the person of the Rig's library the page is bound to (`&agent=<name>`, or �
 `lab.strands.touch()`). A click on a tooth in his open mouth (the Rig's pick on the ICT head's teeth, WP-TEETH3:
 rig/headBrush.js `toothPickOf`) opens the tab on that tooth (`faceLab.teethTab.pick(slot)`, `faceLab.teethTab.tooth`).
 **Tests:** test/humanTeeth.test.js (the shared builder in both places, a molar folded on the ICT head, the page's wiring).
+
+### The human lab's labels, feet and body panes (WP-HUMANLABUX)
+
+The user's check, 2026-12-30: "give the selection box for focus area a label: 'focus on'; the selectionbox with wounded,...
+in it doesn't do a thing and is unclear what it is for. The vocal is also unclear. Feet pane should allow us to switch
+between different footwear, or barefooted. Body pane similar", and "teeth: fix the UI, align properly". Numbers and lists
+in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
+
+- **Labels.** Every select of the top bar and the focus select has a visible label with its hint as its tooltip
+  (`labelled(key, controls, { hint })`): **Focus on:** (head, hands, body, feet: what the camera frames and the right
+  pane edits), **Head:** (WP-HUMANPAGE's head choice, "one size fits all" its first), **Vocal sound:** and **His face
+  answers:** (each with a one-line hint shown under it).
+- **Vocal sound** (WP-FACELIFE's `faceLab.vocal`): a sound in his voice synthesised (audio/voice.js `renderVocal`:
+  shout, scream, pain, grunt, cough, pant, laugh, cry, whistle), played through WebAudio and tapped, his mouth moving by
+  its loudness and bands. It always played; it was unclear because the menu read "🔊 Vocal…" and emptied itself after a
+  pick. Now the sound picked stays shown and **▶** plays it again.
+- **His face answers** (the box with "wounded"; WP-FACELIFE's `faceLab.answer`): the look his face takes toward whom he
+  faces, as in the game (operator/faceAnswer.js `answerOf` on a made-up meeting: an enemy with his courage high or low,
+  a friend, a friend down, his own wound, a beast). Nothing was unhooked: the menu read "🧑‍🤝‍🧑 Faces… (none)" with no
+  word of what it did, nothing told what it gave, and the game's amounts are small on the bench (a friend's smile 0.3).
+  Now each case is in words, the expression it gives is shown by it (`→ pain`, `→ calm`), an answer is shown at least
+  at `answer.minShown` (0.8; `answerAmount`), and the choice is kept in the address (`&answer=`).
+- **Feet pane** (Focus on: feet): his footwear, the kit's (public/library/tables/kit.json `footwear`, ai/agentKit.js
+  `FOOTWEAR`, worn by operator/kitGear.js `wearKitGear` as the Rig's Gear & loadout 🥾 Footwear wears it): his
+  outfit's own shoes, bare feet, sandals, climbing shoes, riding boots (`feet.menu`; combat boots are the soldier's own,
+  nothing to put on). All but his outfit's own take the outfit's shoes off (`feet.shoesOff`: its cloth garments of slot
+  `feet` left out by people/kit/outfits.js `outfitDress` when the outfit is `barefoot`, and the shoes and stockings
+  painted far off, operator/garment.js `garmentOf`). `&feet=<id>`, `faceLab.feet(id)`.
+- **Body pane** (Focus on: body): his clothes, the page's default (the villager of the 1780s, `body.default`), any of
+  the library's outfits (kit/outfits, `dressFor` by his seed; the soldier's left out: setOutfit's "as he was"), or
+  **Bare** (the blank person's bare body: `setOutfit({ id: 'bare' })`, no garments, his looks' own clothes kept aside to
+  put back). The anatomy group under it. `&outfit=<id>`, `&bare=1`, `faceLab.outfit(id | 'bare')`.
+- **The 🦷 teeth tab lined up**: the shared rows (ui/dom.js `slider`: `label.sl`, its label, range and read-out; a
+  select's `label.sl.ag`) in one grid in human.html's right pane (92 px labels, the range, a 40 px read-out), as the
+  Rig's (rig/stage.js `.rigst label.sl`); a tooth's own rows with short labels (Turned, Along arch, Out / in, Tipped,
+  Length), their meaning in the tooltip; the scars tab built from the same row.
+- **The pane's groups** (the user's second check: "controls stays for all focus selections in the pane"): the tabs by
+  Focus on (rules `pane`, `paneTabs(focus)`): the head's nine; any other focus its own tab (✋ hands: the rings and the
+  nails; 🧍 body: the clothes and the anatomy; 🦶 feet: the footwear) and **controls**, which stays on every focus.
+  **🧔 beard & moustache** a tab of its own, the head's only (from controls). **👁 eyes**: the retina's colour and the
+  eyebrows (from controls), the glasses (from jewelry: the kit's face gear) and the brow piercing (from jewelry).
+  **emotions** in two parts: **Facial expressions** (the expressions, the speech) and **Body expressions** (Raise both,
+  Raise left, Raise right, Arms down, the slings and ↺ Clip's arms, from controls; `faceLab.arm`, `&arm=`).
+  **jewelry** keeps the ear, nose, lip, neck, wrist and arm pieces: the rings are set on the hands (one place,
+  `looks.jewellery` finger), the braces on the 🦷 teeth tab (`face.braces`, as `&braces=` and `faceLab.teethLook`
+  have them). Nothing a setting writes changed: old addresses and saved people load as before, into the new places.
+- **The dog** (the user: "the dog only shows when dog and beast are both selected; pressing strands at the dog we still get
+  those of the human"): the **Head:** select is the one creature control (the skin-as-cloth lab's own human/dog select is
+  not shown). The dog's library object is read the first time it is chosen; till then the man stayed on the stage with
+  nothing said, so it looked as if a second choice (the answer's "beast") brought it. Now the select says **⏳ loading…**
+  till the dog is shown (**⚠ not read** if it fails) and `&head=` is kept in the address. While the dog is shown the
+  actions tab's **✂ strands (the dog's coat)** and `&strands=1` open the dog's groom tab (rig/groomPanel.js `groomTab`,
+  kind dog: the people's brushes on its coat's zones, ui/headClothLab.js; `faceLab.openStrands()`) and his hair's strand
+  panel is hidden.
+- **The pane follows the creature** (the user: "we also had emotions for animals, and the pane isn't updated so we can't
+  see them, nor can we change the hair colour, retina"): with 🐕 Dog the game's whole dog stands in the man's place
+  (src/ui/humanLabCreature.js `labCreature`: render/dogs.js `buildDog` of the rules' breed, framed by its head), its
+  moods drawn as the game draws them (`poseDogMood`: the ears pricked, flat or drooping, the eyes, the lips off the teeth,
+  the tail, the hackles; sim/animalLife.js's mood fields). **emotions** lists the dog's **Facial expressions** (calm,
+  alert, joy, fear, anger, sleepy) and **Body expressions** (still, wag, tail high, tail tucked, hackles up, cower)
+  (rules `creature.face`, `creature.body`); **👁 eyes** sets its eye colour; **controls**' Hair colour sets its coat
+  (`coatOf`: its back, belly and mask from one colour). The head as cloth (its skin pulled and shaken, its coat
+  groomed) shows instead of the whole dog while the **actions** tab or its groom is open (`faceLab.headCloth.hideHead`).
+  The man's own tabs (beard & moustache, jewelry, scars, teeth, bandages) are hidden while the dog is shown
+  (`pane.dogHide`); back to a human head, every tab and the man come back. `faceLab.creature` { show, face, body, coat,
+  eyes, state }.
+
+**Tests:** test/humanLabUx.test.js.
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 
