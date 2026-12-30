@@ -133,7 +133,11 @@ function writer(nv, ni) {
  * (src.mask(i), else the triangle's) through cap.edge, its comb (the style's, else back and down) as aSide's normal.
  * FEAT-418 stage 2b: src's zones (hairZones.js scalpZoneSrc): its triangles and opacity the scalp's painted grow (a painted-out
  * patch has none: no bald cap under strands, none where they do not grow), each vertex the fields of the system growing most there.
+ * WP-HAIRSOFT (cap.open): under short hair the cap is shaded a layer further out (aLay.x) and drawn towards the tip's colour,
+ * so the gaps between short cards read as the hair's roots, not dark holes; under long hair as before (layer 0, the root's).
  */
+/** (WP-HAIRSOFT) How open the cap is by the hair's length there (cap.open.len): 1 under short hair, 0 under long. */
+export const capOpen = (len) => clamp((RULES.cap.open.len[1] - (len ?? 0)) / (RULES.cap.open.len[1] - RULES.cap.open.len[0]));
 function capInto(src, G, style, W) {
   const ZS = src.zones ?? null, CR = RULES.cap, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
   if (ZS ? !ZS.sys.some((Y) => Y.R.len >= CR.minLen) : !R || R.dens <= 0 || !(R.len >= CR.minLen)) return { verts: 0, tris: 0 };
@@ -154,8 +158,10 @@ function capInto(src, G, style, W) {
     const sd = norm(cross(c, n)).map((x) => x * 1e-3);
     const vm = src.mask ? src.mask(i) : m;
     const a = sstep(CR.edge[0], CR.edge[1], vm) * clamp(f.dens * 1.6);
-    const root = Y?.look ? rootShade(f.root ?? [0.23, 0.16, 0.11], Y.look.rootDark) : f.root ?? [0.23, 0.16, 0.11];
-    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [0, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, root);
+    const root0 = Y?.look ? rootShade(f.root ?? [0.23, 0.16, 0.11], Y.look.rootDark) : f.root ?? [0.23, 0.16, 0.11];
+    // (WP-HAIRSOFT, cap.open: under short hair a layer further out, its colour towards the tip's: the gaps the hair's roots)
+    const op = capOpen(f.len), tip = f.tip ?? root0, root = root0.map((x, k) => x + (tip[k] - x) * op * CR.open.tint);
+    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [op * CR.open.layer, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, root);
     map.set(i, v);
     return v;
   };
