@@ -4,8 +4,9 @@ import { washAirAt } from '../sim/shake.js';
 import { liftShare, flightAir } from '../sim/flightEnv.js';
 
 /**
- * The wing wash on the Rig's stage (FEAT-364, WP-WASH3): a flyer on the stage (the dragon, the phoenix: their
- * rig/flyerEnv.js adapters) flying in the workbench's environment pushes the stage's ground as a flyer in the world
+ * The wing wash on the Rig's stage (FEAT-364, WP-WASH3): a flyer on the stage (the dragon, the phoenix, and a bird of
+ * the library standing in, WP-WASH4: their rig/flyerEnv.js adapters, rig/birdFlyer.js a bird's, its lift by its act: Y.share, its speed
+ * gliding: Y.vel) flying in the workbench's environment pushes the stage's ground as a flyer in the world
  * does, by the same source (sim/wingWash.js washSource: by momentum over its wing disc, its downstroke by its rig
  * file's lift clip, sim/flightEnv.js liftShare) and the same wall jet (sim/shake.js washAirAt): what lies there
  * (View › Ground's soil: dust and sand a cloud, powder snow, grass its leaves; mud and wet ground nothing; rain wets
@@ -57,10 +58,13 @@ export function stepRigWash(S, { flyer: Y, env, soil = null, dt = 0, rand = Math
   const p = Y.pos?.();
   const wingSpan = Y.span?.() ?? WASH.kinds[Y.name]?.span;
   if (!F || !p || !(wingSpan > 0)) return NONE;
-  const v = S.last ? [0, 1, 2].map((k) => (p[k] - S.last[k]) / span) : [0, 0, 0];
+  // (its speed from its place; a bird gliding on the spot its own: rig/birdFlyer.js)
+  const v = Y.vel?.() ?? (S.last ? [0, 1, 2].map((k) => (p[k] - S.last[k]) / span) : [0, 0, 0]);
   S.last = [p[0], p[1], p[2]];
-  // (its weight by the environment's gravity, the wash by its air's density: vi ~ √(W / ρ))
-  const share = (Math.max(0, liftShare(F, Y.phase?.() ?? 0, Y.beat?.() ?? 1)) * (env.gravity ?? WASH.g)) / WASH.g / Math.max(0.05, flightAir(env).rho);
+  // (its lift by its rig file's clip, a bird's by what its wings do (Y.share); its weight by the environment's
+  // gravity, the wash by its air's density: vi ~ √(W / ρ))
+  const lift = Y.share ? Y.share() : liftShare(F, Y.phase?.() ?? 0, Y.beat?.() ?? 1);
+  const share = (Math.max(0, lift) * (env.gravity ?? WASH.g)) / WASH.g / Math.max(0.05, flightAir(env).rho);
   const src = washSource({ ground: (x, z) => Y.ground(x, z), ref: Y, kind: Y.name ?? 'flyer', p, mass: F.mass, R: wingSpan / 2, share, v });
   S.src = src;
   S.U = src ? washAtGround(src) : 0;

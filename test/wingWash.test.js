@@ -158,3 +158,83 @@ test("the water's disturbance grows with the air's speed and is none in still ai
   const Q = high.airWater.patches[0];
   assert.ok(!Q || Q.amp < P.amp, 'higher up: less');
 });
+
+// FEAT-364 (WP-WASH4): a bird of the library standing in on the Rig's stage blows its ground by its species, as the
+// world's birds do (rig/birdFlyer.js through rig/rigWash.js), only while it flies, only with air and weight.
+import { birdLift } from '../src/sim/wingWash.js';
+import { birdFlyer } from '../src/rig/birdFlyer.js';
+import { birdAirAct } from '../src/rig/standIn.js';
+import { newRigWash, stepRigWash } from '../src/rig/rigWash.js';
+import { SPECIES } from '../src/models/animal.js';
+
+/** A bird standing in on the stage (as rig/stage.js hands it in), its clip's clock run by the test. */
+function standInBird({ species = 'eagle', act = 'takeoff', size = 1, alt = null } = {}) {
+  const C = { t: 0 };
+  const y = alt ?? (SPECIES[species]?.shoulder ?? 0.2) * size;
+  const Y = birdFlyer({ species: () => species, size: () => size, act: () => act, time: () => C.t, pos: () => [0, y, 0], heading: () => [1, 0, 0] });
+  return { Y, C };
+}
+const seededRand = (s = 11) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+/** T s of the stage's wash on it: the most U seen at the ground, the puffs, the last state. */
+function rigBird(B, env = { environment: 'land', gravity: 9.81, weather: 'clear' }, soil = 'dust', T = 3) {
+  const S = newRigWash();
+  const rand = seededRand();
+  let U = 0, src = 0;
+  const puffs = [];
+  for (let t = 0; t < T; t += 1 / 60) {
+    B.C.t = t;
+    const o = stepRigWash(S, { flyer: B.Y, env, soil, dt: 1 / 60, rand });
+    U = Math.max(U, o.U);
+    if (o.src) src++;
+    puffs.push(...o.puffs);
+  }
+  return { U, src, puffs, S };
+}
+
+test("a bird's lift share: by its act, its slow beat pulsing (the downstroke the most), a fast one steady", () => {
+  assert.equal(birdLift('flap', 0), WING.birdShare.flap);
+  assert.equal(birdLift('takeoff', 0), WING.birdShare.takeoff);
+  // a slow beat (an eagle's 2 Hz): 1 ± birdPulse over it, its mean the act's
+  const n = 200;
+  const xs = Array.from({ length: n }, (_, i) => birdLift('flap', 2, i / (n * 2)));
+  assert.ok(Math.abs(Math.max(...xs) - (1 + WING.birdPulse)) < 0.01 && Math.min(...xs) < 1 - WING.birdPulse + 0.01);
+  assert.ok(Math.abs(xs.reduce((a, b) => a + b, 0) / n - 1) < 0.02, 'its mean its weight');
+  // a sparrow's 14 Hz: one steady push
+  assert.equal(birdLift('flap', 14, 0.37), 1);
+});
+
+test('a bird standing in on the Rig blows the stage by its species: an eagle taking off lifts dust, a small bird hardly, gliding none', () => {
+  // its act by the clip it plays (rig/standIn.js): a bird's air clips only, only while it plays
+  const gull = { kind: 'animal', animal: { species: 'gull' } };
+  assert.equal(birdAirAct(gull, 'fly'), 'flap');
+  assert.equal(birdAirAct(gull, 'takeOff'), 'takeoff');
+  assert.equal(birdAirAct(gull, 'glide'), 'glide');
+  assert.equal(birdAirAct(gull, 'walk'), null);
+  assert.equal(birdAirAct(gull, 'fly', false), null, 'held: not flying');
+  assert.equal(birdAirAct({ kind: 'animal', animal: { species: 'deer' } }, 'fly'), null);
+  assert.equal(birdAirAct({ kind: 'dog', dog: {} }, 'fly'), null);
+  // the eagle beating hard on the spot over dust: a wash over the dust's threshold, puffs blown out along the ground
+  const eagle = rigBird(standInBird({ species: 'eagle', act: 'takeoff' }));
+  assert.ok(eagle.U > WING.dust.U, `the eagle's wash at the ground ${eagle.U.toFixed(2)} m/s`);
+  assert.ok(eagle.puffs.length > 0 && eagle.puffs.every((f) => f.kind === 'dust'), `dust puffed (${eagle.puffs.length})`);
+  assert.ok(eagle.puffs.every((f) => f.p[0] * f.v[0] + f.p[2] * f.v[2] > 0), 'blown outward');
+  // by its species: a pigeon less, a songbird less still (its tiny disc), none puffing dust
+  const pigeon = rigBird(standInBird({ species: 'pigeon', act: 'flap' }));
+  const song = rigBird(standInBird({ species: 'songbird', act: 'flap' }));
+  assert.ok(pigeon.U > 0 && pigeon.U < eagle.U, `pigeon ${pigeon.U.toFixed(2)} < eagle ${eagle.U.toFixed(2)}`);
+  assert.ok(song.U < pigeon.U, `songbird ${song.U.toFixed(2)} < pigeon ${pigeon.U.toFixed(2)}`);
+  assert.equal(song.puffs.length, 0);
+  // its size: an eagle at 1.5 × pushes harder
+  assert.ok(rigBird(standInBird({ species: 'eagle', act: 'takeoff', size: 1.5 })).U > eagle.U);
+  // gliding on the spot: flying on at its speed, all but nothing at the ground (no puffs)
+  assert.equal(rigBird(standInBird({ species: 'eagle', act: 'glide' })).puffs.length, 0);
+  // not flying (on the ground, held), not a bird: nothing at all
+  assert.equal(rigBird(standInBird({ species: 'eagle', act: null })).src, 0);
+  assert.equal(rigBird(standInBird({ species: 'deer', act: 'flap' })).src, 0);
+  // only with air and weight: none in space, none in the air (no ground), none weightless
+  assert.equal(rigBird(standInBird(), { environment: 'space', gravity: 0 }).src, 0);
+  assert.equal(rigBird(standInBird(), { environment: 'air', gravity: 9.81 }).src, 0);
+  assert.equal(rigBird(standInBird(), { environment: 'land', gravity: 0 }).src, 0);
+  // the sea: spray off it under the eagle low over it
+  assert.ok(rigBird(standInBird({ species: 'eagle', act: 'takeoff', alt: 0.3 }), { environment: 'sea', gravity: 9.81, weather: 'clear' }).U > 0);
+});

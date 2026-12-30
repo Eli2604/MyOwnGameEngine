@@ -10,6 +10,7 @@ import { libraryId } from '../objects/libraryIds.js';
 import { tuned } from '../rig/rigTuning.js';
 import { groomBare, resolveGroom } from '../sim/groom.js';
 import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
+import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
@@ -226,11 +227,14 @@ function beastKindGroom(sp, coatName, fig, H, own = null) {
   const C = fig.entry?.coats ?? {};
   const c = C[coatName] ?? Object.values(C)[0];
   const M = beastGroom(c?.groom ?? null, fig.entry?.groomFlow ?? null, own);
-  const regions = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }).regions;
+  const RG = resolveGroom('animal', { species: sp, coat: coatName }, M.groom, { SPECIES }), regions = RG.regions;
   const flows = kindFlows(M.flow);
   const A = H.attributes, n = A.position.array.length / 3;
   const hair = A.aHair?.array, hs = A.aHair?.itemSize ?? 3;
   const src = { count: n, normal: A.normal.array, skinIndex: A.skinIndex.array, skinWeight: A.skinWeight.array, own: (i) => (hair ? hair[i * hs] : 0), long: (i) => !!hair && hair[i * hs + 2] > FUR_RULES.hide.long };
+  // (WP-FURBRUSH, the user's 657: its painted zones at each vertex's bind point, the hide's own frame)
+  const Z = coatZones(RG.zones), P = A.position.array;
+  if (Z) (src.zones = Z), (src.rest = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
   const names = hideRegions(src, fig.bones.map((b) => b.name), regions);
   const G = M.groom ? hideGroom(src, names, regions, flows) : { groom: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0 : 1)), flow: new Float32Array(n * 3), regions: {} };
   return { groom: new THREE.BufferAttribute(G.groom, 4), flow: new THREE.BufferAttribute(G.flow, 3), flows, regions: G.regions };
