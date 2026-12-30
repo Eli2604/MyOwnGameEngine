@@ -70,8 +70,12 @@ const SPEED = 1.3;
 const RUN = 2.6;
 /** The deepest water a guard's route wades (m): deeper (a river's channel) it goes round, or not at all. */
 const WADE_MAX = 0.6;
-/** Watching bubbles (PLAN3 EO): forgotten after `forget` s without a patch; a new bank to stand on once the trail moved `regoal` m; fired at within `shoot` m. */
-const PATCH_WATCH = { forget: 15, regoal: 4, shoot: 28 };
+/**
+ * Watching bubbles (PLAN3 EO): forgotten after `forget` s without a patch; a new bank to stand on once the trail moved `regoal` m;
+ * fired at within `shoot` m; seen again (the burst's go-ahead) after a gap in his sight of it, or after `confirm` s watching
+ * it without one (a guard standing still on the bank sees it all along: it never left his sight to be seen again).
+ */
+const PATCH_WATCH = { forget: 15, regoal: 4, shoot: 28, confirm: 1 };
 const FUELS = new Set(['paper', 'fabric', 'foam', 'wood', 'cable', 'grass', 'leaves', 'twigs', 'deadWood', 'plastic', 'shingles']);
 
 /** A man's floor (ai/enemies.js floorAt): sim/ground.js's rules, the vehicles stood on. */
@@ -990,7 +994,8 @@ export class EnemyAI {
         if (cur && cur.src !== P.src && w.time - cur.t < 3) continue;
         const was = cur?.src === P.src ? cur : null;
         e.bubbleWatch = was ?? { src: P.src, since: w.time, seenN: 0 };
-        if (was && w.time - was.t > 0.5) was.seenN++;
+        // (seen again: after a gap, or watched steadily for confirm s since he first saw it or last counted it)
+        if (was && (w.time - was.t > 0.5 || w.time - (was.n0 ?? was.since) >= PATCH_WATCH.confirm)) (was.seenN++, (was.n0 = w.time));
         e.bubbleWatch.at = r.at;
         e.bubbleWatch.t = w.time;
         const seenBefore = (e.bubbleSeen ??= new Set()).has(P.src ?? P.id);
