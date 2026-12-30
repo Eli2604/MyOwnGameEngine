@@ -40,6 +40,7 @@ import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 // (WP-GPUNECKHAIR: the creases' smooth share at the vertex, vNk: NECK_VARYING, NECK_CREASE_VERT)
 import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_VERT, NECK_CREASE_GLSL, NECK_VARYING } from './neckShade.js';
 import { glslVec } from '../render/shaderPatch.js';
+import { EYE_SIGHT_GLSL } from './eyeShade.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
 const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
@@ -392,23 +393,13 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
 // only where it resolves (aF: near the camera), painted plain further off
 void eyeSurf(){
  float er=length(vUV),an=atan(vUV.y,vUV.x);
- const float IR=.425;float pr=clamp(.145*(1.+.45*uFX[1].x),.07,.3);
- float t=clamp((er-pr)/(IR-pr),0.,1.);
- float dd=aF(2200.),d2=aF(5000.);
- vec3 ic=irisC();
- float fib=mix(.5,vn(vec3(an*15.,er*4.,1.)),dd)*.6+mix(.5,vn(vec3(an*44.,er*9.,4.)),d2)*.4;
- float crypt=dd*smoothstep(.62,.8,vn(vec3(an*9.,t*7.,8.)))*(1.-smoothstep(.55,.8,t))*smS(.25,.4,t);
- vec3 c=ic*(.55+.75*fib);
- c=mix(c,ic*1.45+vec3(.03,.02,0.),exp(-sq((t-.33)/.07))*.45*dd+.15*exp(-sq((t-.33)/.12))); // the collarette
+ const float IR=.425;float pr=clamp(.145*(1.+.45*uFX[1].x),.07,.3);float t=clamp((er-pr)/(IR-pr),0.,1.);float dd=aF(2200.),d2=aF(5000.);vec3 ic=irisC();
+ float fib=mix(.5,vn(vec3(an*15.,er*4.,1.)),dd)*.6+mix(.5,vn(vec3(an*44.,er*9.,4.)),d2)*.4;float crypt=dd*smoothstep(.62,.8,vn(vec3(an*9.,t*7.,8.)))*(1.-smoothstep(.55,.8,t))*smS(.25,.4,t);
+ vec3 c=ic*(.55+.75*fib);c=mix(c,ic*1.45+vec3(.03,.02,0.),exp(-sq((t-.33)/.07))*.45*dd+.15*exp(-sq((t-.33)/.12))); // the collarette
  c=mix(c,ic*vec3(1.25,1.,.55)+lin(vec3(.25,.16,.04))*.3,(1.-smoothstep(0.,.3,t))*.4);  // the pupil's warm ring
- c*=1.-.5*crypt;
- c*=1.-(.3+.45*max(uFX[1].w+.4,0.))*smoothstep(.72,1.,t); // the limbal ring
- vec3 scl=mix(mix(lin(vec3(.86,.83,.79)),lin(vec3(.82,.74,.5)),uFX[1].y),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);
- float vein=smS(.45,.95,er)*(1.-smoothstep(.0,.06+.05*uFX[1].z,abs(vn(vec3(an*11.,er*5.,9.))-.5)))*mix(.5,1.,smoothstep(.4,.6,vn(vec3(an*5.,er*3.,5.))));
- scl=mix(scl,lin(vec3(.72,.2,.18)),vein*(.12+.88*uFX[1].z)*.85*mix(.4,1.,dd));
- sc=mix(scl,c,1.-smS(IR-.02,IR+.015,er));
- sc*=1.-.35*(1.-smS(.0,.035,abs(er-IR)));
- sc=mix(sc,vec3(.004),1.-smS(pr-.025,pr+.02,er));
+ c*=1.-.5*crypt;c*=1.-(.3+.45*max(uFX[1].w+.4,0.))*smoothstep(.72,1.,t); // the limbal ring
+ vec3 scl=mix(mix(lin(vec3(.86,.83,.79)),lin(vec3(.82,.74,.5)),uFX[1].y),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);float vein=smS(.45,.95,er)*(1.-smoothstep(.0,.06+.05*uFX[1].z,abs(vn(vec3(an*11.,er*5.,9.))-.5)))*mix(.5,1.,smoothstep(.4,.6,vn(vec3(an*5.,er*3.,5.))));scl=mix(scl,lin(vec3(.72,.2,.18)),vein*(.12+.88*uFX[1].z)*.85*mix(.4,1.,dd));
+ sc=mix(scl,c,1.-smS(IR-.02,IR+.015,er));sc*=1.-.35*(1.-smS(.0,.035,abs(er-IR)));sc=mix(sc,vec3(.004),1.-smS(pr-.025,pr+.02,er));
  sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
 }
 void cloth(vec3 c,int k,vec3 p){
@@ -523,11 +514,10 @@ export const GARMENT_FRAG = `
   sc=mix(sc,lin(vec3(.06,.04,.035)),la*(.3+.4*up));sc*=mix(.9,1.,smS(0.,.6,lv));sr=mix(sr,.4,la);}
  else if(id==1&&vUV.x>1.001){float rd=smS(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
  else if(id==23){eyeSurf();vec3 hl=headL(p);
-  // (PLAN3 ET) red eyes: the white reddened, more towards its edge; tears: a wetter, brighter film; a blind eye: clouded
-  // milky over the iris and pupil (1), or scarred, dull and grey all over (2)
-  float er=length(vUV);if(uFL.w>0.)sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er));
-  float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.62,.58,.57))*(.9+.15*vn(vec3(vUV*24.,2.))),.95):mix(sc,lin(vec3(.78,.8,.83))*(.9+.12*vn(vec3(vUV*30.,1.))),(1.-smS(.4,.52,er))*.95);
-  sr=mix(sr,.02,uFL.z);
+  // (PLAN3 ET) red eyes: the white reddened, more towards its edge (by 0: as it was); tears: a wetter, brighter film; a blind
+  // eye: clouded milky over the iris and pupil (1), or scarred, dull and grey all over (2); (FEAT-460, WP-SIGHT) below 1 the
+  // lens's haze by his sight, and the arcus's ring (operator/eyeShade.js EYE_SIGHT_GLSL)
+  float er=length(vUV);sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er));${EYE_SIGHT_GLSL}sr=mix(sr,.02,uFL.z);
   // (AAA-1) the lids' shade on the ball, as a close-up shows it: a soft band under the upper lid's edge (its lashes and
   // its own shadow), less over the lower, the corners darker; the edges where this pose has them (faceRig.js lidPoint:
   // the lid, the squint, the sculpt's arcs) and the ball's point turned by the gaze as the vertex shader turns it (it

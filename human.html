@@ -157,6 +157,11 @@
   &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
               brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
               his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
+  &sight=0..1   (FEAT-460, WP-SIGHT) every figure's sight, 1 sharp .. 0 blind (his looks' sight; left out his age's: presbyopia
+              and the lens clouding after 60, src/files/rules/eyeSight.json): the lens's haze over the pupil spreading over the
+              iris, the arcus's grey-white ring inside the iris's edge (close up), a blind eye's milky white-grey, the pupil
+              slower and less; in the game his sight range, detail and notice (ai/perception.js); the 👁 eyes tab's Sight
+              slider; faceLab.sight(v) (null: his age's again)
   &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
@@ -246,6 +251,7 @@ import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
 import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
 import { ageBody } from './src/sim/ageLook.js';
+import { sightOf, sightValue } from './src/sim/eyeSight.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -425,6 +431,18 @@ lab.age = (years, o = {}) => {
   return a;
 };
 if (qs.has('age')) lab.age(num('age', 30));
+/**
+ * (FEAT-460, WP-SIGHT) Every figure's sight, 1 sharp .. 0 blind (his looks' sight: the lens's haze, the arcus, a blind eye's
+ * milky white-grey, the pupil slower and less; sim/eyeSight.js); null: his age's again. Kept in the agent bound (🧵 Strands'
+ * 💾 Save to agent, &agent=) as his face is. → the sight as kept (undefined: by his age).
+ */
+lab.sight = (v) => {
+  const s = sightValue(v);
+  lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), sight: s }));
+  lab.strands?.touch?.();
+  return s;
+};
+if (qs.has('sight')) lab.sight(num('sight', 1));
 // (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
 // &xray=0..1 for shots: its parts read before the first frame)
 // (WP-ANATOMY2: its Frame list frames a region of him, his whole body head included for any height: anatFrame, below)
@@ -1017,8 +1035,13 @@ if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('un
 // face on him at start and bound; ai/agentLooksSave.js)
 lab.strands = mountStrandPanel({
   fig, scene, camera, canvas: renderer.domElement, bar, agent: qs.get('agent') || null,
-  looks: () => ({ face: fig.looks?.face ?? undefined }),
-  applyLooks: (L) => { if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); }); },
+  // (FEAT-460: his sight kept with him too; none: his age's)
+  looks: () => ({ face: fig.looks?.face ?? undefined, sight: sightValue(fig.looks?.sight) }),
+  applyLooks: (L) => {
+    if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); });
+    const s = sightValue(L.sight);
+    lab.figs.forEach((f) => { if (sightValue(f.looks?.sight) !== s) f.setLooks({ ...(f.looks ?? {}), sight: s }); });
+  },
 });
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
@@ -1592,7 +1615,20 @@ function drawRightPane() {
       wearKitGear(f, { ...base, gear });
     });
     glL.append(Object.assign(document.createElement('span'), { textContent: 'Glasses' }), glSel);
-    rpBody.append(retinaColourL, browsL, glL);
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: the lens's haze over the pupil, the arcus's ring, a blind eye's
+    // milky white, the pupil slower; left alone his age's (sim/eyeSight.js); in the game his sight; lab.sight, &sight=)
+    const ownSight = () => sightValue(fig.looks?.sight) !== undefined;
+    const sightL = rangeRow('Sight', { value: sightOf(fig.looks, fig.body), min: 0, max: 1, step: 0.01, show: (v) => (+v).toFixed(2) + (ownSight() ? '' : ' (by age)'), rowId: 'eyesSight', title: 'How well he sees: 1 sharp, 0 blind. Older eyes cloud (a milky haze over the pupil, a grey ring at the iris\'s edge), a blind eye is milky white; in the game he sees less far and less detail. Left alone: his age\'s' }, (v) => {
+      lab.sight(v);
+      sightL.set(v);
+    });
+    const sightAge = Object.assign(document.createElement('button'), { textContent: '↺ Sight by age', title: 'His sight from his age again (presbyopia and the lens clouding after 60; a child\'s sharp)' });
+    sightAge.dataset.id = 'eyesSightAge';
+    sightAge.onclick = () => {
+      lab.sight(null);
+      sightL.set(sightOf(fig.looks, fig.body));
+    };
+    rpBody.append(retinaColourL, browsL, sightL, sightAge, glL);
     if (JEWEL_KINDS.brow) rpBody.append(...jewelKindRows('brow', JEWEL_KINDS.brow));
   } else if (rpActive === 'beard') {
     // (WP-HUMANLABUX: beard & moustache, a group of its own (from controls), the head's only)

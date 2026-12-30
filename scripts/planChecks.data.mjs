@@ -3577,6 +3577,16 @@ export const CHECKS = {
         'Focus on the face and open the mouth: the close-up teeth fade in as you come close, as on WebGL.'],
       answer: 'Do the hands, the veins and the teeth look the same on WebGPU as on WebGL?', state: 'waiting' },
   ],
+  // ---- a sight slider: blindness and the eyes ageing (WP-SIGHT, round 384)
+  'FEAT-460': [
+    { wp: 'WP-SIGHT', title: 'Sight: the eye clouds as it fails, blind is milky white; by age by default', link: '/human.html?quality=high&dist=0.35&cy=0.03&age=80',
+      steps: ['The page as linked: an 80-year-old close up. His eyes show a faint milky haze over the pupil and a thin grey-white ring just inside the iris\'s edge (the arcus).',
+        'Open the 👁 eyes tab: **Sight** reads about 0.7 *(by age)*. Drag it to 1: the haze goes (the ring stays faintly: his age\'s); drag it down to 0.3, then 0: the haze thickens over the pupil and spreads over the iris until the eye is milky white-grey.',
+        'Press **↺ Sight by age**: back to his age\'s. Try `&age=30`: clear eyes, no ring; `&sight=0.2` on the link: clouded at once.',
+        'Dim the lights (or compare a bright and a dark scene): with a low sight his pupils change size slowly and only a little.',
+        'Step back (`&dist=2.5`): the light haze and the ring are gone at that distance; a blind eye (sight 0) still reads milky.'],
+      answer: 'Do the haze, the ring and the blind eye look right, and does the slider by age feel right? Anything too strong or too faint?', state: 'waiting' },
+  ],
   // ---- the police's duty holster and belt; a person's sex and age from a picture (WP-KITPIC, round 366)
   'FEAT-436': [
     { wp: 'WP-KITPIC', title: 'The patrol officer\'s black polymer duty holster and duty belt', link: '/?bench=rig-police&tier=ultra&mode=rig&nopanel=1&t=0',

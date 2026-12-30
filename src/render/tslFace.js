@@ -7,6 +7,7 @@ import {
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import SIGHT from '../files/rules/eyeSight.json' with { type: 'json' };
 import { SC } from '../operator/sculpt.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HEAD_SHAPE } from '../sim/headShape.js';
@@ -44,9 +45,10 @@ import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
  * pimples and warts) and the inner corner (caruncle, plica, the wet margin). The eyeball (id 23): the iris as it grows, its
  * colour by seed or the sculpt, the pupil by the light, the white's veins by tiredness, crying's red, the refraction, the
  * limbal ring and the tear film's gloss. The teeth's strip (id 22): their shade, gaps, the missing and a gold one. The mouth's
- * inside (id 21) and (WP-MOUTHGPU2) its tongue, mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
+ * inside (id 21) and (WP-MOUTHGPU2) its tongue, mascara on the lash cards (id 19); (FEAT-460, WP-SIGHT) a blind eye, the lens's
+ * haze by his sight and the arcus (eyeSight.json). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
  * reflection probes are off on this path: three's environment reflects in it), the lids' shade on the ball, the painted
- * brows, beard and stubble, the lips' fine detail, a blind eye. The face's scars and moles (faceMakeup.js mkScars:
+ * brows, beard and stubble, the lips' fine detail. The face's scars and moles (faceMakeup.js mkScars:
  * the uMK slots from MK_SCAR, sim/faceScars.js's rules) are drawn as on WebGL (WP-GPUMARKS).
  */
 
@@ -267,6 +269,8 @@ const hexRgb = (hx) => {
   return [16, 8, 0].map((k) => ((v >> k) & 255) / 255);
 };
 const IC = EYES.innerCorner, T = EYES.tired, RF = EYES.reflect, EY = SKIN.eye;
+// (FEAT-460, WP-SIGHT: the haze and the arcus on the eyeball, operator/eyeShade.js EYE_SIGHT_GLSL's numbers)
+const SG = SIGHT.look;
 const N = FACE_GLSL_NUMBERS;
 const SN = { width: N.scarWidth.w, core: N.scarCore.core, cover: N.scarCover.cover };
 /**
@@ -729,6 +733,17 @@ export function faceSurface(U, b) {
       sr.assign(mix(sr, mix(RF.tearFilm.sclera, RF.tearFilm.cornea, onC), a6));
       // red eyes (PLAN3 ET), tears' wetter film
       sc.assign(mix(sc, sc.mul(vec3(1.3, 0.5, 0.46)), FL.w.mul(0.7).mul(smoothstep(0.42, 0.9, er))));
+      // (FEAT-460, WP-SIGHT: operator/eyeShade.js EYE_SIGHT_GLSL) the arcus's grey-white ring inside the iris's edge (uEyP.w's
+      // fraction, the close level only); each eye's state (uFM.x his left, uFM.y his right): up to 1 the lens's haze over the
+      // pupil spreading over the iris (1 the clouded blind eye's milky white-grey), 2 a scarred blind eye, dull and grey
+      const AR = SG.arcus, HR = SG.hazeR;
+      const arc = exp(sq(er.sub(AR.r).div(AR.width)).negate()).mul(fract(EYP.w));
+      sc.assign(mix(sc, vec3(...linHex(AR.color).map((c) => +c.toFixed(3))), arc));
+      const bs = select(h.x.greaterThan(0), FM.x, FM.y);
+      const haze = one.sub(smoothstep(HR[0], HR[0] + HR[2], er.sub(bs.mul(HR[1])))).mul(bs).mul(0.95);
+      const milky = mix(sc, lin3([0.78, 0.8, 0.83]).mul(vn(vec3(vUV.mul(30), 1)).mul(0.12).add(0.9)), haze);
+      const scar = mix(sc, lin3([0.62, 0.58, 0.57]).mul(vn(vec3(vUV.mul(24), 2)).mul(0.15).add(0.9)), 0.95);
+      sc.assign(select(bs.greaterThan(1.5), scar, milky));
       sr.assign(mix(sr, 0.02, FL.z));
     });
 
