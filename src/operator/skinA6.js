@@ -237,9 +237,10 @@ export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uWrk', ...EYE_UNIFORM_NAMES]
 
 /* ---------- GLSL ---------- */
 
+// (short literals, WP-AGESKIN2: no leading 0, no trailing zeros, '1.' not '1.0': the figure's program at its size budget, test/bodyFix.test.js)
 const f = (v) => {
-  const s = (+v).toFixed(6).replace(/0+$/, '');
-  return s.endsWith('.') ? s + '0' : s;
+  const s = (+v).toFixed(6).replace(/0+$/, '').replace(/^(-?)0\./, '$1.');
+  return s === '.' || s === '-.' ? '0.' : s;
 };
 const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
 const RG = PO.regions;

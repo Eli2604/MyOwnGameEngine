@@ -674,3 +674,20 @@ test('the wet highlight capped (hair cards: the beard\'s and the head hair\'s): 
   const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   assert.match(tsl, /wMax\.div\(max\(wet\.add\(1\)\.mul\(gloss\)/, 'the WebGPU port capped too');
 });
+
+test('WP-AGESKIN2: the fringe\'s edge without sparkle (alpha.edge) on both paths: specular AA, highlights by coverage, the strand shift faded, the coverage sharpened before the still dither', () => {
+  const E = CARD_RULES.alpha.edge;
+  assert.ok(E.aa > 0 && E.spec[0] < E.spec[1] && E.fade[0] < E.fade[1] && E.sharp[0] < E.sharp[1]);
+  const m = hairCardMaterial(), U = m.userData.hair;
+  assert.deepEqual([U.uHcEdge.value.x, U.uHcEdge.value.y, U.uHcEdge.value.z], [E.aa, E.spec[0], E.spec[1]]);
+  assert.deepEqual([U.uHcFade.value.x, U.uHcFade.value.y, U.uHcFade.value.z, U.uHcFade.value.w], [...E.fade, ...E.sharp]);
+  assert.ok(HAIR_CARD_FRAG.includes('uniform vec4 uHcEdge;') && HAIR_CARD_FRAG.includes('uniform vec4 uHcFade;'));
+  assert.ok(HAIR_CARD_COLOUR.includes('hcSpecK *= smoothstep(uHcEdge.y, uHcEdge.z, hcA);'));
+  assert.ok(HAIR_CARD_COLOUR.includes('hcSid = mix(hcT.a, 0.5, smoothstep(uHcFade.x, uHcFade.y, max(hcD.x, hcD.y)));'));
+  assert.ok(HAIR_CARD_COLOUR.includes('if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);'));
+  assert.ok(HAIR_CARD_LIGHT.includes('bR = sqrt(bR * bR + hcAa * hcAa);') && HAIR_CARD_LIGHT.includes('fwidth(hcTn)'));
+  const gpu = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.match(gpu, /U\('uHcEdge', 'vec4'\)/);
+  assert.match(gpu, /length\(fwidth\(Tn\)\)\.mul\(edge\.x\)/);
+  assert.match(gpu, /smoothstep\(fade\.z, fade\.w, a\)\.lessThan\(hcIgn/);
+});

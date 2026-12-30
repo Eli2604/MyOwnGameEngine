@@ -24,7 +24,7 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
-import { SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE } from '../render/skinLook.js';
+import { SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE, SMS } from '../render/skinLook.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
@@ -266,6 +266,8 @@ ${IRIS_GLSL}
 // thickness, where they start by the nose
 float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)
  +.004*uFX[7].y*(1.-sq((ax-.035)/.02))+.0045*uFX[7].z*(max(0.,1.-abs(ax-.044)/.026)-.4);}
+// (WP-AGESKIN2: smoothstep's short name in the wrinkles and the skin's look, render/skinLook.js SMS: the program at its size budget)
+#define ${SMS} smoothstep
 ${MK_FN}void skinSurf(vec3 p,bool face){
  vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
  sc=t*(.94+.1*vn(p*45.));

@@ -39,6 +39,10 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    where finer than a pixel; the solid level (low: uHcSolid.x) cut hard into opaque clumps, no dither; with the TAA on
  *    (VEL_OUT) the dither moves each frame (uHcFrame) so the history averages it into soft strands (and the cards write
  *    a low reactive value, alpha.reactive, so the history is kept).
+ *  - **The edge without sparkle** (WP-AGESKIN2; hairCards.json alpha.edge): the lobes widened by how much the strand's tangent
+ *    turns across a pixel (specular anti-aliasing), the highlights scaled by the fragment's own coverage (a strand's faint edge
+ *    not lit as a whole strand), each strand's highlight shift faded out where the strands are finer than a pixel, and without
+ *    the TAA the coverage sharpened before the still dither (fewer lone pixels along the fringe and the hairline).
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
  *
@@ -109,6 +113,8 @@ uniform vec4 uHcVary;
 uniform vec4 uHcSolid;
 uniform float uHcFrame;
 uniform float uHcReact;
+uniform vec4 uHcEdge;
+uniform vec4 uHcFade;
 uniform sampler2D uHcDomMap;
 uniform vec4 uHcDom;
 uniform vec4 uHcDomB;
@@ -184,12 +190,15 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcA *= 1.0 - smoothstep(uHcAlpha.y, 1.0, vCard.y);
     hcDepth = hcT.g;
     hcC = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y * 0.75 + hcT.b * 0.25));
-    hcSid = hcT.a;
+    // (WP-AGESKIN2: the strand's own highlight shift faded to the lock's mean where the strands are finer than a pixel)
+    hcSid = mix(hcT.a, 0.5, smoothstep(uHcFade.x, uHcFade.y, max(hcD.x, hcD.y)));
     // (each strand its own value, its lock's shade in it; each card its own; the roots darker, deeper in)
     hcC *= 1.0 + (hcT.a - 0.5) * uHcVary.y;
     hcC *= 1.0 - uHcVary.w * (1.0 - smoothstep(0.0, 0.3, vCard.y));
   }
   hcC *= 1.0 + (vHcId - 0.5) * 2.0 * uHcVary.x;
+  // (WP-AGESKIN2: the highlights by the fragment's own coverage: a strand's faint edge not lit as a whole strand)
+  hcSpecK *= smoothstep(uHcEdge.y, uHcEdge.z, hcA);
   // (the trace map: stained or matted, sand caught in it, this strand's wet)
   hcC = mix(hcC, vTrS.rgb * 0.7 + hcC * 0.45, clamp(vTrS.w * 1.2, 0.0, 1.0));
   if (hcHash(vec2(vLay.y + vCard.x * 40.0, floor(vCard.y * 40.0))) < vTrW.y * 0.5) hcC = vec3(0.5, 0.42, 0.28);
@@ -208,6 +217,8 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   velReactive = uHcReact; // (the TAA's reactive mask, low: the history kept, the moving dither averaged; render/velocity.js)
 #endif
   if (uHcMsaa < 0.5) {
+    // (WP-AGESKIN2: without the TAA the coverage sharpened before the still dither: fewer lone pixels along the edge)
+    if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);
     if (hcA < hcIgn(gl_FragCoord.xy + uHcFrame * 5.588238 * hcTaa)) discard;
     hcA = 1.0;
   }
@@ -256,6 +267,9 @@ export const HAIR_CARD_LIGHT = `{
   float hcShSum = 0.0;
   // (the sun's way in view space: the deep opacity map shades the light coming from it)
   vec3 hcDomL = normalize((viewMatrix * vec4(uHcDomDir, 0.0)).xyz);
+  // (WP-AGESKIN2: specular anti-aliasing: the lobes wider by how much the strand turns across a pixel)
+  vec3 hcTw = fwidth(hcTn);
+  float hcAa = uHcEdge.x * length(hcTw);
   for (int hi = 0; hi < NUM_DIR_LIGHTS; hi++) {
     vec3 hcL = directionalLights[hi].direction;
     vec3 hcLc = directionalLights[hi].color;
@@ -269,6 +283,8 @@ export const HAIR_CARD_LIGHT = `{
     // R (shiftR, towards the root) and TRT (shiftTRT, towards the tip): Gaussian lobes, sharper when wet
     float bR = uHcShade.z / (1.0 + hcWet);
     float bT = uHcShade.w / (1.0 + 0.5 * hcWet);
+    bR = sqrt(bR * bR + hcAa * hcAa);
+    bT = sqrt(bT * bT + hcAa * hcAa);
     float hcJ = ((hcSid - 0.5) * 2.0 + (vHcId - 0.5)) * uHcVary.z;
     float dR = (thH - uHcShade.x - hcJ) / bR;
     float dT = (thH - uHcShade.y - hcJ * 1.5) / bT;
@@ -318,6 +334,9 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcSolid: { value: new THREE.Vector4(0, R.alpha.solid[0], R.alpha.solid[1], R.alpha.hairline) },
     uHcFrame: { value: 0 },
     uHcReact: { value: R.alpha.reactive },
+    // (WP-AGESKIN2: the edge without sparkle, alpha.edge)
+    uHcEdge: { value: new THREE.Vector4(R.alpha.edge.aa, R.alpha.edge.spec[0], R.alpha.edge.spec[1], 0) },
+    uHcFade: { value: new THREE.Vector4(R.alpha.edge.fade[0], R.alpha.edge.fade[1], R.alpha.edge.sharp[0], R.alpha.edge.sharp[1]) },
     // (the deep opacity map's, shared: render/hairOpacity.js)
     ...DOM_U,
   };

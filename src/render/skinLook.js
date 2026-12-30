@@ -12,16 +12,22 @@
  *  - the sheen broken at the 4 mm scale (tiers.breakup and up): the roughness's noise that still resolves at 0.5-4 m, where the
  *    pores and fine lines have faded (skin.json spotFade);
  *  - the skin's own uneven colour at the hand's scale (every tier);
- *  - the elbows and knees rougher and darker, more with age.
+ *  - the elbows and knees rougher and darker, more with age;
+ *  - (FEAT-455 stage 2, WP-AGESKIN2) the old skin by the old ramp kO (old.ramp over his skin's age: 0 at 45 years and under, 1 by
+ *    ~75): age spots, the colour more uneven, the under-eye and the temples darker, the thin skin (the temples, under the eyes,
+ *    the backs of the hands) paler and bluish; the face's wrinkles read kO too (operator/faceWrinkles.js); and the sheen's
+ *    brightness broken at a ~3 cm scale (breakup.oil) that still resolves at 4 m, where the 4 mm breakup does not.
  *
  * The regions' numbers go to the WebGL program as a uniform (uSkG: SKIN_LOOK_ROWS, three vec4 a region; WP-SHADERCOST: constants
  * in a uniform, not in the text, the figure's fragment at its size budget), so the text is the same from load to load (WP-SHADERCACHE).
  *
  *   SKIN_LOOK                    the rules
- *   SKIN_LOOK_ROWS               Float32Array (regions × 3 vec4: [cx, cy, rx, ry], [z, 0, 0, 0], [oil, dry, red, dark])
+ *   SKIN_LOOK_ROWS               Float32Array (regions × 3 vec4: [cx, cy, rx, ry], [z, thin, 0, 0], [oil, dry, red, dark])
  *   faceRegionsAt(h)             → { oil, dry, red, dark } at a head-local point (the GLSL's skw, the tests')
  *   jointAt(rg, t)               → the elbow's or knee's weight (0..1) at a body region rg (vG.x) and t (vG.y)
  *   oilAt(w, age)                → the specular's factor for the regions' weights w and his skin's age
+ *   oldOf(kA)                    → the old ramp kO (0..1) for his skin's age (uSkL.z)
+ *   thinAt(h)                    → the thin skin's weight (0..1) at a head-local point (the regions' thin)
  *   SKIN_LOOK_DECL               GLSL: the regions' uniform
  *   SKIN_LOOK_COMMON             GLSL: skinSurf's base (the oil's base, the breakup, the mottling)
  *   SKIN_LOOK_BODY               GLSL: skinSurf's body (the joints), in place of its `if(!face)return;`
@@ -31,13 +37,13 @@
 import RULES from '../files/rules/skinLook.json' with { type: 'json' };
 
 export const SKIN_LOOK = RULES;
-const F = RULES.face, J = RULES.joints, O = RULES.oil, BU = RULES.breakup, MO = RULES.mottle, T = RULES.tiers;
+const F = RULES.face, J = RULES.joints, O = RULES.oil, BU = RULES.breakup, MO = RULES.mottle, T = RULES.tiers, OL = RULES.old;
 /** The regions' count: the GLSL's loop is uOpN × 2 (8). */
 export const SKIN_LOOK_N = F.regions.length;
 if (SKIN_LOOK_N !== 8) throw new Error('skinLook.json face.regions: eight (the GLSL loop of uOpN × 2)');
 
 /** The regions as the uniform's rows (three vec4 each). */
-export const SKIN_LOOK_ROWS = Float32Array.from(F.regions.flatMap((R) => [R.c[0], R.c[1], R.r[0], R.r[1], R.z, 0, 0, 0, R.oil, R.dry, R.red, R.dark]));
+export const SKIN_LOOK_ROWS = Float32Array.from(F.regions.flatMap((R) => [R.c[0], R.c[1], R.r[0], R.r[1], R.z, R.thin ?? 0, 0, 0, R.oil, R.dry, R.red, R.dark]));
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** The regions' weights at a head-local point h ([x, y, z]): each region's gaussian (at |x|) × its weights, summed, at most 1 (the GLSL's skw). */
@@ -51,6 +57,21 @@ export function faceRegionsAt(h) {
   }
   for (const k of Object.keys(w)) w[k] = Math.min(1, w[k]);
   return w;
+}
+/** The thin skin's weight at a head-local point h (each region's gaussian × its thin, summed, at most 1: the GLSL's skt). */
+export function thinAt(h) {
+  let t = 0;
+  for (const R of F.regions) {
+    if (h[2] < R.z || !R.thin) continue;
+    const qx = (Math.abs(h[0]) - R.c[0]) / R.r[0], qy = (h[1] - R.c[1]) / R.r[1];
+    t += Math.exp(-(qx * qx + qy * qy)) * R.thin;
+  }
+  return Math.min(1, t);
+}
+/** The old ramp kO for his skin's age (the GLSL's smoothstep(old.ramp, kA)): 0 at 45 years and under, 1 by ~75. */
+export function oldOf(kA) {
+  const t = clamp((Math.min(kA, 1) - OL.ramp[0]) / (OL.ramp[1] - OL.ramp[0]), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 /** The elbow's or the knee's weight (the arms' rg 1, the legs' 2; t along the limb: 1 the joint). */
 export const jointAt = (rg, t) => (Math.abs(rg - 1.5) < 1 ? Math.exp(-(((t - J.t) / J.wd) ** 2)) : 0);
@@ -68,17 +89,23 @@ const v3 = (a) => `vec3(${a.map(g).join(',')})`;
 /** (a tint as what it takes off: 1 - tint, so the GLSL's sc*=1.-x*that) */
 const off = (a) => v3(a.map((x) => 1 - x));
 
+/** smoothstep's short name in this GLSL and the wrinkles' (operator/faceWrinkles.js): operator/garment.js #defines it before skinSurf (WP-AGESKIN2: the figure's program at its size budget, test/bodyFix.test.js). */
+export const SMS = 'smS';
 /** The regions' uniform (SKIN_LOOK_ROWS). */
 export const SKIN_LOOK_DECL = `uniform vec4 uSkG[${SKIN_LOOK_N * 3}];`;
-/** skinSurf's base (after the pores; p, sc, sr in scope): his skin's age (kA), the oil's base, the breakup (tiers.breakup), the mottling. */
-export const SKIN_LOOK_COMMON = `float kA=min(uSkL.z,1.);sOil=${g(O.base)};if(uA6.x>${g(T.breakup - 0.5)})sr+=${g(BU.k)}*(vA(p,${g(BU.f)})-.5);sc*=1.+smoothstep(${g(MO.e[0])},${g(MO.e[1])},vn(p*${g(MO.f)}))*${v3(MO.tint.map((x) => MO.k * (x - 1)))};`;
-/** skinSurf's body (in place of `if(!face)return;`): the elbows and knees rougher and darker, more with age. */
-export const SKIN_LOOK_BODY = `if(!face){float ek=abs(vG.x-1.5)<1.?exp(-sq((vG.y-${g(J.t)})/${g(J.wd)})):0.;sr+=ek*(${g(J.rough)}+${g(J.age)}*kA);sc*=1.-ek*(${g(J.dark)}+${g(J.ageDark)}*kA)*${off(J.tint)};return;}`;
+/**
+ * skinSurf's base (after the pores; p, sc, sr in scope): his skin's age (kA) and its old ramp (kO), the oil's base broken at ~3 cm, the
+ * breakup (tiers.breakup), the mottling (more uneven old), the age spots.
+ */
+export const SKIN_LOOK_COMMON = `float kA=min(uSkL.z,1.),kO=${SMS}(${g(OL.ramp[0])},${g(OL.ramp[1])},kA);sOil=${g(O.base)}*(1.+${g(BU.oil.k)}*(vn(p*${g(BU.oil.f)})-.5));if(uA6.x>${g(T.breakup - 0.5)})sr+=${g(BU.k)}*(vA(p,${g(BU.f)})-.5);sc*=1.+${SMS}(${g(MO.e[0])},${g(MO.e[1])},vn(p*${g(MO.f)}))*(1.+${g(MO.old)}*kO)*${v3(MO.tint.map((x) => MO.k * (x - 1)))}-kO*${SMS}(${g(OL.spots.e[0])},${g(OL.spots.e[1])},vn(p*${g(OL.spots.f)}+7.))*${off(OL.spots.tint)};`;
+/** skinSurf's body (in place of `if(!face)return;`): the elbows and knees rougher and darker, more with age; the backs of the hands thin old (kO). */
+export const SKIN_LOOK_BODY = `if(!face){float ek=abs(vG.x-1.5)<1.?exp(-sq((vG.y-${g(J.t)})/${g(J.wd)})):0.;sr+=ek*(${g(J.rough)}+${g(J.age)}*kA);sc*=1.-ek*(${g(J.dark)}+${g(J.ageDark)}*kA)*${off(J.tint)}-kO*step(abs(vG.x-4.),.5)*${off(OL.thin.hand)};return;}`;
 /**
  * skinSurf's face (in place of the flush's own map; h head-local in scope): the regions' weights skw (oil, dry, red, dark; each at most
  * 1: faceRegionsAt; a loop of uOpN (4) × 6, eight regions of three rows, a bound the compiler cannot see), the flush's map their red,
- * the roughness and oil by them, the under-eye darker with his skin's age.
+ * the roughness and oil by them, the under-eye darker with his skin's age (and old, kO); the thin skin's weight skt (thinAt: the
+ * temples, under the eyes) paler and bluish old.
  */
-export const SKIN_LOOK_FACE = `vec4 skw=vec4(0.);for(int i=0;i<uOpN*6;i+=3){vec4 A=uSkG[i];vec2 q=(vec2(abs(h.x),h.y)-A.xy)/A.zw;skw+=uSkG[i+2]*exp(-dot(q,q))*step(uSkG[i+1].x,h.z);}skw=min(skw,1.);float flush=skw.z;sr+=${g(F.rough.dry)}*skw.y-${g(F.rough.oil)}*skw.x;sOil*=1.+${g(O.gain)}*skw.x*(1.-${g(O.ageLoss)}*kA);sc*=1.-skw.w*(${g(F.dark.k)}+${g(F.dark.age)}*kA)*${off(F.dark.tint)};`;
+export const SKIN_LOOK_FACE = `vec4 skw=vec4(0.);float skt=0.;for(int i=0;i<uOpN*6;i+=3){vec4 A=uSkG[i],Z=uSkG[i+1];vec2 q=(vec2(ax,h.y)-A.xy)/A.zw;float e=exp(-dot(q,q))*step(Z.x,h.z);skw+=uSkG[i+2]*e;skt+=Z.y*e;}skw=min(skw,1.);float flush=skw.z;sr+=${g(F.rough.dry)}*skw.y-${g(F.rough.oil)}*skw.x;sOil*=1.+${g(O.gain)}*skw.x*(1.-${g(O.ageLoss)}*kA);sc*=1.-skw.w*(${g(F.dark.k)}+${g(F.dark.age)}*kA+${g(F.dark.old)}*kO)*${off(F.dark.tint)}-kO*min(skt,1.)*${off(OL.thin.tint)};`;
 /** In the flush's amount (garment.js skinSurf: after the seed's flush and effort's), his age's redness. */
 export const SKIN_LOOK_FLUSH_AGE = `+${g(F.red.age)}*kA`;

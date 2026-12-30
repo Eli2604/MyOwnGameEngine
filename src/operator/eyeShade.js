@@ -19,9 +19,10 @@
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 
+// (short literals, WP-AGESKIN2: no leading 0, no trailing zeros, '1.' not '1.0': the figure's program at its size budget, test/bodyFix.test.js)
 const f = (v) => {
-  const s = (+v).toFixed(6).replace(/0+$/, '');
-  return s.endsWith('.') ? s + '0' : s;
+  const s = (+v).toFixed(6).replace(/0+$/, '').replace(/^(-?)0\./, '$1.');
+  return s === '.' || s === '-.' ? '0.' : s;
 };
 const v3 = (a) => `vec3(${a.map(f).join(',')})`;
 const lin1 = (c) => Math.pow(c, 2.2);
