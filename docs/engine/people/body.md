@@ -305,6 +305,8 @@ src/files/rules/bodySculpt.json (the bodies, fatness, muscle) and src/files/rule
   of one bake on two skeletons keep theirs. Men 1.73 to 1.87 m, women 1.63 to 1.75 m (the neck's length in it); the ranges are within
   what the clothes and the kit are fitted to (test/figureOnePiece.test.js: every example group's man on his own build,
   the ceilings as they were). Tests: test/personLooks.test.js.
+- **Body hair** ([body hair and wet skin](#body-hair-and-wet-skin-feat-379-stage-2)): painted on the skin at every rung, and
+  close up short hairs of their own over it ([body hair as cards](#body-hair-as-cards), WP-BODYHAIR, round 246).
 
 ### The bones and veins through the skin
 
@@ -387,6 +389,35 @@ drips off". Both are detail on the skin's shader: no geometry, no material of th
   a little darker. Far, the tint they leave (faded where finer than the pixel). Rougher, with a fuzzy sheen. Wet
   (its region's wet or sweat) the strands clump into fewer, darker, glossier locks. None under the briefs or on the face
   (the beard is the groom's). The groom's body shells (the sculpt mode, operator/hairGroom.js) stay for close up.
+
+### Body hair as cards
+
+WP-BODYHAIR (round 246, 2026-12-30): at the close rung the painted hair gets short hairs of its own over it, a few
+millimetres to ~2 cm, one card a hair. operator/bodyHairCards.js makes the arrays (pure), operator/bodyHairFig.js the mesh;
+numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test.js.
+- **The same maps as the paint**: the roots on the bare skin (aId 1, below the head) by the painted hair's own density
+  (`bhDensityAt`: render/bodySkin.js `bhDensity` in JS, the same regions, the figure's `uBH`/`uBH2` amounts and the
+  briefs' mark), a triangle by its density-weighted area. As many as that area × `perM2`, at most the largest budget, in
+  one random order. The colour is the head hair's × the paint's `dark`, the tip a little lighter.
+- **Lying along the skin** (`bhLie`): down the upper arm to the elbow and down the forearm to the hand (the bones' axes,
+  operator/skinShader.js `VEIN_FRAMES`), down the trunk, the back and the legs, the chest's a little outward (`chestOut`).
+  Each is turned in the skin's plane by up to `spread`; the armpits' are curled along their length (`curl`). It rises off the
+  skin by `tilt` at the root and curves back to lie on it at the tip, following the skin's curvature along the hair (from
+  its triangle's normals), so a hair across a limb stays on it. Shorter when the growth is low (`growthLen`).
+- **Skinned with the body**: each hair as its root's triangle (its corners' weights by the root's place, the four
+  largest), bound to his skeleton as his body is, so it follows every pose.
+- **Both paths, no material of its own**: each card is the hair cards' single strand down a thin card
+  (operator/hairCardMaterial.js, `aLay.z` 2, as the brows' and the flyaways'), the material library's organic patched as
+  `hairCards:card`; on WebGPU its port draws it (render/tslLook.js `hairCardNode`). Wet as his wettest region (`uFurWx`).
+- **The cost**: shown only at the close rung (operator/rig.js `ladderStep`), on his detailed body, within `near` (3 m) of
+  the camera and with no outfit painted on his body (operator/garment.js `uGOn`); hidden, not drawn, otherwise. The count
+  is the tier's `budget` by render/quality.js `figureLadder.hairCards` (none on lowest and low, 1500 on medium, 3000 on
+  high, 5000 on ultra): a prefix of the cards, built once for the largest. Roots his garments by patterns cover are left out
+  (operator/clothFigure.js `skinCover`, `skinCovered`). The index is rebuilt only when the budget or the cover changes;
+  the cards themselves when his body's geometry, his hair's amounts or his hair colour change. 5000 cards of 2 segments
+  are 30 000 vertices and 20 000 triangles in one draw.
+- **Not yet**: the backs of the hands (the paint has none there either); no shadow of their own (a fraction of a
+  millimetre wide); the kit's rigid gear is not checked (the hairs lie within ~2 mm of the skin, under it).
 
 ### Wet skin
 

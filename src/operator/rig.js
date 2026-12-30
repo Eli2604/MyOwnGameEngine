@@ -102,6 +102,7 @@ import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } fr
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
+import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
@@ -8219,6 +8220,8 @@ export class OperatorFigure {
       this.rungAllows = rungAllows(rung, peopleTier());
     }
     this.applyLadder();
+    // (WP-BODYHAIR, FEAT-379: his short body hair as cards over the painted hair, the close rung only: operator/bodyHairFig.js)
+    stepBodyHair(this, rung === RUNG.CLOSE, d);
     return { rung, d, allows: this.rungAllows };
   }
   /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
@@ -9911,6 +9914,7 @@ export class OperatorFigure {
       }
     }
     this.group.parent?.remove(this.group);
+    disposeBodyHair(this);
     this.mat.dispose();
   }
 }
