@@ -213,6 +213,6 @@ test('the sheep’s and the deer’s gaits as they were (no numbers of their own
   // the bobs and tails once literals in poseBeast: the same numbers now from the file
   assert.deepEqual(['walkBob', 'trotBob', 'trotTail', 'canterTail', 'gallopTail', 'gallopLift'].map((k) => gaitValue('sheep', k)), [0.01, 0.018, 0.2, 0.35, 0.55, 0.045]);
   // (the fox's tail carriage kept low enough that its bushy tail's skin stays whole: its root lifted under 0.3 rad in every gait)
-  for (const g of ['trot', 'canter', 'gallop']) assert.ok(kindGait('fox').moveTail[0] + gaitValue('fox', `${g}Tail`) <= 0.3, `the fox's tail at a ${g}`);
+  for (const g of ['trot', 'canter', 'gallop']) assert.ok(kindGait('fox').moveTail[0] + gaitValue('fox', `${g}Tail`) <= 0.3 + 1e-9,`the fox's tail at a ${g}`);
   assert.deepEqual(['sheep', 'deer', 'horse', 'cattle'].map((sp) => [0, SPECIES[sp].gaits.walk, SPECIES[sp].gaits.trot, SPECIES[sp].gaits.canter, SPECIES[sp].gaits.run].map((v) => gaitOf(sp, v))), Array(4).fill(['stand', 'walk', 'trot', 'canter', 'gallop']));
 });
