@@ -47,7 +47,7 @@ const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
 const BONES = { head: 5, neck: 4, chest: 3, nFig: 22 };
 const src = { P, N, I, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skull, caps, bones: BONES };
 const groom = (style, jewellery = null) => pressGroom(resolveGroom('human', { hair: style, jewellery }, null), jewellery);
-const HAIR_KINDS = ['hairCrown', 'hairband', 'hairClip', 'hairTie'];
+const HAIR_KINDS = ['haircrown', 'hairband', 'hairclip', 'hairtie'];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** (a head-local point round a band: across its plane, its angle, its distance from its middle in the plane) */
 const inBand = (F, h) => {
@@ -65,9 +65,9 @@ test('FEAT-459: the hair accessories are models of the jewellery library: four k
     const M = HJ.JEWEL_MODELS[id], Hr = A.hairOf(id);
     assert.ok(M && Hr && A.isHairAcc(id), id);
     assert.equal(Object.keys(Hr).length, 1, `${id}: one way of sitting`);
-    if (Hr.band) assert.ok(HAIR_ACC.bands[Hr.band] && M.at.includes('crown') && ['hairCrown', 'hairband'].includes(M.kind), `${id}: a band`);
-    if (Hr.patch) assert.ok(Hr.patch.len > 0 && Hr.patch.w > 0 && M.at.every((p) => HAIR_POINTS[p]) && M.kind === 'hairClip', `${id}: a clip`);
-    if (Hr.tie) assert.ok(Hr.tie.R0 > 0.005 && M.at.includes('tie') && M.kind === 'hairTie', `${id}: a tie`);
+    if (Hr.band) assert.ok(HAIR_ACC.bands[Hr.band] && M.at.includes('crown') && ['haircrown', 'hairband'].includes(M.kind), `${id}: a band`);
+    if (Hr.patch) assert.ok(Hr.patch.len > 0 && Hr.patch.w > 0 && M.at.every((p) => HAIR_POINTS[p]) && M.kind === 'hairclip', `${id}: a clip`);
+    if (Hr.tie) assert.ok(Hr.tie.R0 > 0.005 && M.at.includes('tie') && M.kind === 'hairtie', `${id}: a tie`);
     for (const p of M.at) assert.notEqual(HJ.pointLabel(p), p, `${id}: ${p} labelled`);
     const oid = HJ.jewelObjectId(id), dir = new URL(oid + '/', LIB);
     assert.ok(existsSync(new URL('entry.json', dir)) && existsSync(new URL('object.glb', dir)) && listed.has(oid), `${oid} baked and listed`);
@@ -79,20 +79,20 @@ test('FEAT-459: the hair accessories are models of the jewellery library: four k
   assert.equal(HJ.jewelPieces('hairband-plain')[0].part, 'stone', 'a piece\'s own part over its type\'s');
   assert.equal(HJ.jewelPieces('hairband-plain')[0].stone, 'plasticBlack');
   // (the clip points: mirrored, labelled by side)
-  assert.deepEqual(HJ.JEWEL_KINDS.hairClip.points, ['clipSideL', 'clipSideR', 'clipBack', 'pinTempleL', 'pinTempleR']);
+  assert.deepEqual(HJ.JEWEL_KINDS.hairclip.points, ['clipSideL', 'clipSideR', 'clipBack', 'pinTempleL', 'pinTempleR']);
   assert.equal(HAIR_POINTS.clipSideR.at[0], -HAIR_POINTS.clipSideL.at[0]);
   assert.match(HJ.pointLabel('clipSideR'), /right/);
 });
 
 test('FEAT-459: worn and saved as the rest of his jewellery: one an entry a place, several clips at once, a tie and a band beside earrings', () => {
-  let L = HJ.withJewel(['ear-hoop-small'], 'hairCrown', 'hair-tiara');
-  L = HJ.withJewel(L, 'hairClip', 'hair-clip-barrette', 'clipSideL');
-  L = HJ.withJewel(L, 'hairClip', 'hair-pins', 'pinTempleR');
-  L = HJ.withJewel(L, 'hairTie', 'hair-scrunchie');
+  let L = HJ.withJewel(['ear-hoop-small'], 'haircrown', 'hair-tiara');
+  L = HJ.withJewel(L, 'hairclip', 'hair-clip-barrette', 'clipSideL');
+  L = HJ.withJewel(L, 'hairclip', 'hair-pins', 'pinTempleR');
+  L = HJ.withJewel(L, 'hairtie', 'hair-scrunchie');
   assert.deepEqual(L, ['ear-hoop-small', 'hair-tiara', 'hair-clip-barrette', 'hair-pins@pinTempleR', 'hair-scrunchie']);
   assert.deepEqual(HJ.normalizeJewellery(L), L, 'kept as it is: saved and read back the same');
   // (another clip at the same place takes its place; the other place's kept)
-  assert.deepEqual(HJ.withJewel(L, 'hairClip', 'hair-clip-pearl', 'clipSideL').filter((e) => /clip|pins/.test(e)), ['hair-pins@pinTempleR', 'hair-clip-pearl@clipSideL']);
+  assert.deepEqual(HJ.withJewel(L, 'hairclip', 'hair-clip-pearl', 'clipSideL').filter((e) => /clip|pins/.test(e)), ['hair-pins@pinTempleR', 'hair-clip-pearl@clipSideL']);
   // (their press: the band's, a clip's at each of its points, the tie's; its key their ids and places)
   const Pr = pressOf(L);
   assert.deepEqual(Pr.map((p) => p.type), ['band', 'band', 'band', 'tie']);
@@ -255,7 +255,7 @@ test('FEAT-459: drawn by their own rung (close and near), under a helmet hidden,
 
 test('FEAT-459: the pages and the rig wired: human.html\'s clip places, the hair made again for them, the ties placed, the rung in the rules', () => {
   const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
-  assert.match(html, /kind === 'hairClip'\) points = K\.points/);
+  assert.match(html, /kind === 'hairclip'\) points = K\.points/);
   assert.match(html, /pointLabel\(p\)/);
   const rig = readFileSync(new URL('../src/operator/rig.js', import.meta.url), 'utf8');
   assert.match(rig, /pressKey\(pressOf\(list\)\)/);

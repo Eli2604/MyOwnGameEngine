@@ -495,7 +495,7 @@
  "design": {
   "from": "headJewellery"
  },
- "rev": 1,
+ "rev": 2,
  "motion": {
   "parts": [
    {
@@ -550,5 +550,5 @@
   ],
   "metal": "silver"
  },
- "savedAt": "2026-12-30T19:12:54.152Z"
+ "savedAt": "2026-12-30T19:30:28.004Z"
 }

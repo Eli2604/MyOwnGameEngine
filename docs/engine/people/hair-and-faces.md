@@ -1354,7 +1354,7 @@ scrunchie or an elastic round a ponytail, a bun or each braid. They are models o
 jewellery (looks.jewellery: human.html's 💍 jewelry tab, the Rig's face lab and Agent tab, `&jewels=`, the assistant's
 setAgentLooks and listLooks), and held by his hair's own groom.
 
-**The models** (src/files/rules/headJewellery.json, kinds `hairCrown`, `hairband`, `hairClip`, `hairTie`; baked by
+**The models** (src/files/rules/headJewellery.json, kinds `haircrown`, `hairband`, `hairclip`, `hairtie`; baked by
 scripts/bakeHeadJewellery.mjs, CC0, our own): `hair-tiara`, `hair-diadem` (a circlet), `hairband-plain`,
 `hairband-tortoise`, `hairband-velvet` (30 mm wide), `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins` (a pair),
 `hair-scrunchie`, `hair-tie-elastic`. Their non-metal parts are stones of the material library's plastic, fabric and rubber

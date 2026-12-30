@@ -908,7 +908,7 @@
  "design": {
   "from": "headJewellery"
  },
- "rev": 1,
+ "rev": 2,
  "motion": {
   "parts": [
    {
@@ -986,14 +986,14 @@
    "tags": []
   }
  ],
- "notes": "Pearl slide (the jewellery library, FEAT-459: worn in the hair, kind hairClip), worn at at the back (across); in silver (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its place on the hair (+z out of the head, +y along the hair): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
+ "notes": "Pearl slide (the jewellery library, FEAT-459: worn in the hair, kind hairclip), worn at at the back (across); in silver (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its place on the hair (+z out of the head, +y along the hair): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
  "jewel": {
   "model": "hair-clip-pearl",
-  "kind": "hairClip",
+  "kind": "hairclip",
   "at": [
    "clipBack"
   ],
   "metal": "silver"
  },
- "savedAt": "2026-12-30T19:12:54.177Z"
+ "savedAt": "2026-12-30T19:30:28.306Z"
 }

@@ -241,9 +241,15 @@ export function strandArrays(src, G, style, o = {}) {
     const lim = press ? press.radial(h, sk) : Infinity, want = Math.min(sk + pad, lim);
     if (r < want - 1e-5) moved = true;
     if (r < want && r > 1e-6) for (let k = 0; k < 3; k++) h[k] *= want / r;
-    else if (r > lim + 1e-5) {
-      for (let k = 0; k < 3; k++) h[k] *= lim / r;
-      moved = true;
+    else if (r > lim) {
+      // (the limit eases off with the distance from its line, which shrinks as the point comes in: brought in till it holds)
+      if (r > lim + 1e-5) moved = true;
+      let rr = r, L = lim;
+      for (let it = 0; it < 6 && rr > L; it++) {
+        for (let k = 0; k < 3; k++) h[k] *= L / rr;
+        rr = L;
+        L = press.radial(h, src.skull.at(h));
+      }
     }
     // (the face's guard: in front of the cheeks, below the brows, kept to the face's sides)
     if (h[2] > F.z && h[1] < F.y && Math.abs(h[0]) < F.x) {

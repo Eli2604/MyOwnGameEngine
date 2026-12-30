@@ -1482,7 +1482,7 @@ function jewelKindRows(kind, K) {
   else if (kind === 'brow') points = ['browL', 'browR'];
   else if (kind === 'ear') points = ['helixL', 'helixR', 'industrialL', 'industrialR'];
   // (FEAT-459: a clip or pins at one of the hair's points: several at once, one a place)
-  else if (kind === 'hairClip') points = K.points ?? [];
+  else if (kind === 'hairclip') points = K.points ?? [];
   if (points && points.length > 1) {
     pointSel = document.createElement('select');
     for (const p of points) {

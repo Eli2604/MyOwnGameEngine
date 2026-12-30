@@ -1,7 +1,7 @@
 /**
  * Hair accessories worn in the hair (FEAT-459, WP-HAIRACC): a diadem or tiara on the crown, a hairband, clips and pins, a
  * scrunchie or tie round a ponytail, a bun or a braid. Models of the jewellery library (src/files/rules/headJewellery.json:
- * kinds hairCrown, hairband, hairClip, hairTie; each model's `hair` says which of the three ways it sits), chosen and saved
+ * kinds haircrown, hairband, hairclip, hairtie; each model's `hair` says which of the three ways it sits), chosen and saved
  * as the rest of his jewellery (looks.jewellery), held by the hair's own groom:
  *  - a **band** (a tiara, a diadem, a hairband) round the head on a plane of the head's frame (rules bands): drawn bent to his
  *    own skull (operator/headJewels.js: each vertex's distance from the band's middle in its plane set to where the skull is

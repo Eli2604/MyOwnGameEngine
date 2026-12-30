@@ -1575,7 +1575,7 @@
  "design": {
   "from": "headJewellery"
  },
- "rev": 1,
+ "rev": 2,
  "motion": {
   "parts": [
    {
@@ -1621,14 +1621,14 @@
    "tags": []
   }
  ],
- "notes": "Scrunchie (the jewellery library, FEAT-459: worn in the hair, kind hairTie), worn at round the tied hair (where the style ties it); in silver (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its ring round +z (inner radius 0.011 m: scaled across to the hair it ties): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
+ "notes": "Scrunchie (the jewellery library, FEAT-459: worn in the hair, kind hairtie), worn at round the tied hair (where the style ties it); in silver (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its ring round +z (inner radius 0.011 m: scaled across to the hair it ties): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
  "jewel": {
   "model": "hair-scrunchie",
-  "kind": "hairTie",
+  "kind": "hairtie",
   "at": [
    "tie"
   ],
   "metal": "silver"
  },
- "savedAt": "2026-12-30T19:12:54.199Z"
+ "savedAt": "2026-12-30T19:30:28.572Z"
 }

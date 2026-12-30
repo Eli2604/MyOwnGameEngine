@@ -1293,7 +1293,7 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 | neck | `neck-chain`, `neck-pendant`, `neck-choker`, `neck-beads`, `neck-torc` (and `necklace`, `chain`) | round the neck's base (the choker: the throat) |
 | wrist | `wrist-chain`, `wrist-bangle`, `wrist-bangles`, `wrist-cuff`, `wrist-beads` (and `bracelet`) | either wrist (`wristL`, `wristR`) |
 | arm | `arm-band`, `arm-coil` | either upper arm (`upperArmL`, `upperArmR`) |
-| hairCrown, hairband, hairClip, hairTie | `hair-tiara`, `hair-diadem`; `hairband-plain`, `hairband-tortoise`, `hairband-velvet`; `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins`; `hair-scrunchie`, `hair-tie-elastic` | in the hair (FEAT-459): on the crown, at the hair's points (`clipSideL/R`, `clipBack`, `pinTempleL/R`), round the tied hair: [hair accessories](hair-and-faces.md#hair-accessories-a-tiara-a-hairband-clips-a-hair-tie-feat-459) |
+| haircrown, hairband, hairclip, hairtie | `hair-tiara`, `hair-diadem`; `hairband-plain`, `hairband-tortoise`, `hairband-velvet`; `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins`; `hair-scrunchie`, `hair-tie-elastic` | in the hair (FEAT-459): on the crown, at the hair's points (`clipSideL/R`, `clipBack`, `pinTempleL/R`), round the tied hair: [hair accessories](hair-and-faces.md#hair-accessories-a-tiara-a-hairband-clips-a-hair-tie-feat-459) |
 
 - **The numbers** (src/files/rules/headJewellery.json): the **points** on the head (head-local: the head's frame, the
   figure's `headFrame`), each a place on the ICT head's skin and one on the sculpted head, the way it stands out and its

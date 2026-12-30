@@ -11900,8 +11900,8 @@
   {
    "id": "kit/jewellery/hair-tiara",
    "name": "Tiara",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.107Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.796Z",
    "files": [
     "object.glb"
    ]
@@ -11909,8 +11909,8 @@
   {
    "id": "kit/jewellery/hair-diadem",
    "name": "Diadem (a circlet)",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.133Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.922Z",
    "files": [
     "object.glb"
    ]
@@ -11918,8 +11918,8 @@
   {
    "id": "kit/jewellery/hairband-plain",
    "name": "Plain hairband",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.140Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:27.961Z",
    "files": [
     "object.glb"
    ]
@@ -11927,8 +11927,8 @@
   {
    "id": "kit/jewellery/hairband-tortoise",
    "name": "Tortoiseshell hairband",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.152Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.004Z",
    "files": [
     "object.glb"
    ]
@@ -11936,8 +11936,8 @@
   {
    "id": "kit/jewellery/hairband-velvet",
    "name": "Wide velvet hairband",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.158Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.135Z",
    "files": [
     "object.glb"
    ]
@@ -11945,8 +11945,8 @@
   {
    "id": "kit/jewellery/hair-clip-barrette",
    "name": "Barrette",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.166Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.196Z",
    "files": [
     "object.glb"
    ]
@@ -11954,8 +11954,8 @@
   {
    "id": "kit/jewellery/hair-clip-pearl",
    "name": "Pearl slide",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.177Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.306Z",
    "files": [
     "object.glb"
    ]
@@ -11963,8 +11963,8 @@
   {
    "id": "kit/jewellery/hair-pins",
    "name": "Hair pins (a pair)",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.182Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.399Z",
    "files": [
     "object.glb"
    ]
@@ -11972,8 +11972,8 @@
   {
    "id": "kit/jewellery/hair-scrunchie",
    "name": "Scrunchie",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.199Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.572Z",
    "files": [
     "object.glb"
    ]
@@ -11981,8 +11981,8 @@
   {
    "id": "kit/jewellery/hair-tie-elastic",
    "name": "Elastic hair tie",
-   "rev": 1,
-   "savedAt": "2026-12-30T19:12:54.234Z",
+   "rev": 2,
+   "savedAt": "2026-12-30T19:30:28.640Z",
    "files": [
     "object.glb"
    ]

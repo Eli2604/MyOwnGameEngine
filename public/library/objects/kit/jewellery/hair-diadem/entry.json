@@ -1624,7 +1624,7 @@
  "design": {
   "from": "headJewellery"
  },
- "rev": 1,
+ "rev": 2,
  "motion": {
   "parts": [
    {
@@ -1734,14 +1734,14 @@
    "tags": []
   }
  ],
- "notes": "Diadem (a circlet) (the jewellery library, FEAT-459: worn in the hair, kind hairCrown), worn at on the crown; in gold (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its band's frame (src/files/rules/hairAccessories.json bands.diadem: the band's middle, +x to its arc's middle, +z its plane's normal, its inner side 0.1 m out: bent to his skull when worn): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
+ "notes": "Diadem (a circlet) (the jewellery library, FEAT-459: worn in the hair, kind haircrown), worn at on the crown; in gold (his looks' metal over it where he has one), its other parts in their own stuff. Authored in its band's frame (src/files/rules/hairAccessories.json bands.diadem: the band's middle, +x to its arc's middle, +z its plane's normal, its inner side 0.1 m out: bent to his skull when worn): operator/headJewels.js hangs it on him; baked from src/files/rules/headJewellery.json by scripts/bakeHeadJewellery.mjs.",
  "jewel": {
   "model": "hair-diadem",
-  "kind": "hairCrown",
+  "kind": "haircrown",
   "at": [
    "crown"
   ],
   "metal": "gold"
  },
- "savedAt": "2026-12-30T19:12:54.133Z"
+ "savedAt": "2026-12-30T19:30:27.922Z"
 }
