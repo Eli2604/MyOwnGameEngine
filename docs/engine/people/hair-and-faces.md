@@ -794,6 +794,15 @@ coil, the plait's crossing). (The strands' editor's overlay now rides the chains
 `chainColliders`), `src/operator/hairBuild.js` (`combOf`), `src/files/rules/hairStyles.json` (`sim`, `collide.fit`,
 `collide.worn`, the styles), `src/files/rules/personLooks.json`, `src/ai/agents.js`. **Tests:** test/hairFollow.test.js.
 
+**On an aged or built body (WP-AGEBIND, FEAT-468).** A body with muscle, fat or age is drawn from a flesh bake
+(`operator/sculptLayers.js` makeBaked) whose normals are bytes (-127..127, normalized). The shells' lie
+(`hairBuild.js` shellArrays: the normal blended with the comb) makes each normal unit first; read raw, the normal
+outweighed the comb and the short hair stood straight out of every aged head (since WP-PEOPLEREAL ages the body of
+every seeded person past middle age). The hair worker is told the normals are normalized (`normalN`). The hair and the
+garments are bound to his own skeleton and inverses, so the age's reshape (rig.js bodyAt, which writes the inverses in
+place) carries them with the body. The cloth's frame (`clothFigure.js` update) takes a mesh's flesh bake as
+the mesh (`userData.fleshOf`): compared raw, an aged figure bare under his clothes took his meshes again every frame. **Tests:** test/groomFigure.test.js, test/clothFigure.test.js.
+
 ### Hair that swings and blows in the wind (WP-HAIRSWING)
 
 FEAT-289, the user's answer 483 ("hair swing when walking, running, jumping (rigging) and wind (physics)"). The chains of

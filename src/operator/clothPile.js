@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
 import { shellMaterial } from './hairGroom.js';
 import { rootShade } from './hairZones.js';
+import { furShadow, furShellDepth, furDepthAlpha } from '../render/furShadow.js';
 
 /**
  * The cloths beyond the weaves by quality tier and distance (FEAT-408, WP-CLOTHMAT; src/files/rules/clothKinds.json; docs:
@@ -16,10 +17,19 @@ import { rootShade } from './hairZones.js';
  *   clothKindsFrame(rig, dist)    each frame (operator/clothFigure.js ClothRig.update): the glitter's uGlt2 and the piles'
  *                                   shells on, off and counted by the tier and the distance
  *   clothKindsClear(rig)          the piles' meshes taken off
+ *   pileDepth(H)                  the pile's shadow depth material (WP-PILELOOK; H its shell material's uniforms)
+ *   pileCastShells(drawn)         how many of the drawn shells cast (the tests; the shader's)
+ *   pileCastAlpha(shell, P)       a pile shell's opacity in the shadow (the tests; the shader's)
  *
  * The pile is the people's and animals' fur shells (operator/hairGroom.js shellMaterial: the same program as his scalp and
  * body hair, and its WebGPU port tsl:shells): the garment's own triangles drawn again further out, a few times, at the close
  * rung only; the comb runs down the garment and the root is darkened as the fur brush's zones do (hairZones.js rootShade).
+ *
+ * Its shadow (WP-PILELOOK, the user's answer 900; clothKinds.json pileShadow): the fur shells' own depth material
+ * (render/furShadow.js furShellDepth, its switch: the tiers whose cards cast, high and ultra) with the pile's offset (the
+ * colour pass's, without the trace map's frizz) and its strands' share (dens) on the opacity, a few of the drawn shells
+ * only (pileShadow.shells); on WebGPU the same in its port (render/tslGroom.js pileCast). Only where the shells are drawn: a
+ * pile hidden casts nothing.
  */
 export const CLOTH_KINDS = KINDS;
 const RAMP = (x) => Math.max(0, Math.min(1, x));
@@ -42,6 +52,39 @@ export function kindDetail(tier, dist = 0, close = true) {
   const f = close && T.near > 0 ? RAMP((T.near - d) / Math.max(1e-6, T.near * R.fade)) : 0;
   const shells = T.shells > 0 && f > 0 ? Math.max(2, Math.round(T.shells * f)) : 0;
   return { glitter, dust: T.dust * f, shells, near: T.near };
+}
+
+/** (WP-PILELOOK) How many of a pile's drawn shells (instances) cast: every ceil(drawn / pileShadow.shells)-th from the innermost. */
+export const pileCastShells = (drawn) => {
+  if (!(drawn > 0)) return 0;
+  const k = Math.ceil(drawn / KINDS.pileShadow.shells);
+  return Math.ceil(drawn / k);
+};
+/** (WP-PILELOOK) A pile shell's opacity in the shadow map: the fur's (furShadow.js furDepthAlpha) × the cloth's dens. */
+export const pileCastAlpha = (shell, P) => furDepthAlpha(shell, P?.dens ?? 1);
+
+/**
+ * (WP-PILELOOK) The pile's shadow depth material: render/furShadow.js furShellDepth with the shells' offset as
+ * operator/hairGroom.js shellMaterial draws it (hs by the instance, the length shortened and the strand dropped when wet, the
+ * droop, the sway; no trace map), its dens the cover, the shells past pileShadow.shells left out. H: the shell material's
+ * uniforms (the same objects: clothKindsFrame's uShells, wet and sway follow).
+ */
+export function pileDepth(H) {
+  return furShellDepth({
+    key: 'pile',
+    decl: 'uniform float uShells;\nuniform vec3 uFlow;\nuniform vec2 uFurWx;\nattribute vec4 aHairA;\nattribute vec4 aHairDir;',
+    vertex: `float pileHs = (float(gl_InstanceID) + 1.0) / max(1.0, uShells);
+float pileWet = clamp(uFurWx.x, 0.0, 1.0);
+float pileL = aHairA.x * (1.0 - 0.25 * pileWet);
+vec3 pileDir = normalize(aHairDir.xyz + normal * (0.05 * (1.0 - pileWet)) - vec3(0.0, 0.6 * pileWet, 0.0) * step(0.02, pileL));
+transformed += pileDir * pileHs * pileL + normal * 0.0003;
+transformed.y -= pileHs * pileHs * pileL * (0.15 + 0.4 * pileWet);
+transformed += uFlow * pileHs * pileHs * pileL * 1.5;`,
+    uniforms: { uShells: H.uShells, uFlow: H.uFlow, uFurWx: H.uFurWx },
+    shell: 'pileHs',
+    cover: 'aHairA.y',
+    keep: `mod(float(gl_InstanceID), ceil(uShells / ${KINDS.pileShadow.shells.toFixed(1)})) < 0.5`,
+  });
 }
 
 /** How many shells a cloth's pile draws of the tier's count (its own share, at least two where any). */
@@ -115,11 +158,13 @@ function pileMesh(rig, it, P) {
   if (!g) return null;
   const mat = shellMaterial();
   mat.userData.hair.uFurKK.value.set(...P.kk);
+  // (WP-PILELOOK: its WebGPU port casts the pile's shadow too, render/tslGroom.js pileCast; the hair's shells none)
+  mat.userData.pileShadow = true;
   const m = new THREE.SkinnedMesh(g, mat);
   m.frustumCulled = false;
-  // (no shadow, as the hair's shells: the shadow pass draws without their displacement)
-  m.castShadow = false;
   m.receiveShadow = true;
+  // (WP-PILELOOK: its shadow as drawn on the tiers whose cards cast, its castShadow by that switch: render/furShadow.js)
+  furShadow(m, pileDepth(mat.userData.hair), { own: true });
   m.userData.cloth = it.g.t;
   m.userData.pile = it.g.mat;
   m.name = 'clothPile:' + it.g.t;
@@ -139,6 +184,7 @@ function pileDrop(it) {
   g.setIndex(null);
   g.dispose();
   m.material.dispose();
+  m.userData.furDepth?.dispose();
   it.pile = null;
 }
 

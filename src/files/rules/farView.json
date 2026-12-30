@@ -3,7 +3,8 @@
  "version": 1,
  "note": "A world of many places seen from afar (FEAT-318, the region): which places are built and drawn as they are, which as their far rung, and what far vehicles and boards cost. Read by render/farView.js (main.js updateProxies and updatePlaces, render/proxies.js, render/transit.js). Distances in metres: from the camera to a place's box (0 over it), in the frame of the place you are in.",
  "groups": [
-  "region"
+  "region",
+  "geoIslands"
  ],
  "groupsNote": "the place groups (a zone's group) drawn so: their far places as their far rung (one instanced mesh: the ground, the sea, the buildings as boxes), never as the voxel columns of a built place's stand-in",
  "buildNear": 300,

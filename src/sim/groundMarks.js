@@ -3,6 +3,7 @@ import { raiseDust } from './groundDust.js';
 import { stepOnDust } from './dustLayer.js';
 import { lcgOn } from './rng.js';
 import { GC, newContactImage, drawContacts, contactMid, contactWidth, texelXZ, effPressure, snowPress, bekkerSink } from './contactImage.js';
+import { cropContacts } from './crops.js';
 
 /**
  * The ground's marks and deformation, one field for every scene (PLAN3 DT): what wheels, tracks,
@@ -546,6 +547,8 @@ export function pressFoot(w, x, z, yRef, yaw, side, turn = 0, sp = 0, o = {}) {
     // walking the heel strikes first, running the forefoot; pushing or pulling, the toe
     bias: legs > 2 ? 0 : (o.traction ?? 0) > 0 ? LD.toeShift : run > 0 ? run * LD.toeShift : -0.3,
     slip: turn > 0.25 ? turn * 0.6 : 0, vx: Math.sin(a) * turn, vz: Math.cos(a) * turn, kick: run, S, y: S.y, by: o.by,
+    // (who and how fast and heavy: what a crop field takes of his way, sim/crops.js)
+    who: o.src ?? null, speed: sp, kg: o.weight ?? null,
     print: { shape: sole.shape, L, W: Wd, tread: treadId(sole.tread), groove: clamp((sole.groove ?? 0) * 100, 0, 1.5), side, heel, toe, scuff: turn, sdir, new: true },
   };
   stampContacts(w, [c]);
@@ -575,7 +578,7 @@ export function slideMark(w, p, dir, dist, dt, o = {}) {
   const ax = o.from ? o.from[0] : x - fx * dist, az = o.from ? o.from[1] : z - fz * dist;
   if (Math.hypot(x - ax, z - az) < 1e-4) return null;
   const sp = o.speed ?? (dt > 0 ? dist / dt : 2);
-  const c = { shape: 'capsule', ax, az, bx: x, bz: z, r: width / 2, load: (o.weight ?? 85) * 9.81 * 0.85, slip: sp, vx: fx * sp, vz: fz * sp, S, y: S.y, by: o.by };
+  const c = { shape: 'capsule', ax, az, bx: x, bz: z, r: width / 2, load: (o.weight ?? 85) * 9.81 * 0.85, slip: sp, vx: fx * sp, vz: fz * sp, S, y: S.y, by: o.by, kg: o.weight ?? null, speed: sp };
   const r = stampContacts(w, [c]);
   if (S.kind === 'mud' || S.kind === 'slush' || S.kind === 'soilWet' || S.kind === 'sandWet') {
     const M = marksOf(w);
@@ -611,9 +614,11 @@ export function contactImageOf() {
  * Parts on the ground drawn into the contact image and applied (FEAT-246): each part's surface found
  * (part.S, else under its middle), its load and traction as set (sim/contactImage.js shareLoads for
  * bodies with links), framed round them. o: { image (else the scratch one), at ([x, z] its frame's
- * middle) }. → applyContactImage's result.
+ * middle) }. → applyContactImage's result. The same parts go through a crop field where there is one
+ * (sim/crops.js cropContacts, FEAT-473: the corn parted, bent and broken by the body each stands for).
  */
 export function stampContacts(w, contacts, o = {}) {
+  if (w?.crops) cropContacts(w, contacts);
   const I = o.image ?? contactImageOf();
   for (const c of contacts) {
     if (!c || c.S) continue;

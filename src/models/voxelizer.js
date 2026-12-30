@@ -678,7 +678,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const G = built.groundCover;
     const pt = (x, z) => toWorld(x, 0, z);
     const r0 = pt(G.region[0], G.region[1]), r1 = pt(G.region[2], G.region[3]);
-    (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s]) => { const q = pt(x, z); return [q[0], q[2], t, s]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
+    (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s, a]) => { const q = pt(x, z); return a == null ? [q[0], q[2], t, s] : [q[0], q[2], t, s, a]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)

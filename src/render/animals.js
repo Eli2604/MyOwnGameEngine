@@ -38,7 +38,7 @@ import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { noseLeather, noseLeatherLod } from './noseLeather.js';
-import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
+import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight, pupilScale } from './creatureFace.js';
 import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -398,8 +398,9 @@ export function poseCatMood(F, a, t, L) {
   if (!M || !L.mood) {
     for (const e of catEars) e.m.rotation.set(0, 0, e.rz);
     for (const e of eyes) e.scale.set(1, a.asleep ? 0.1 : 1, 1);
-    // (WP-ANIMALHEADS: × the light at its eyes close up, render/creatureFace.js creatureFaceLight)
-    for (const p of pupils) p.scale.set(F.pupilWide ?? 1, a.asleep ? 0.01 : 1, 1);
+    // (WP-ANIMALHEADS: × the light at its eyes close up, render/creatureFace.js creatureFaceLight; WP-ANIMALHEADS2: by its
+    // kind, a big cat's round pupil larger all round, never past the iris: pupilScale)
+    for (const p of pupils) pupilScale(F, p, F.pupilWide ?? 1, a.asleep);
     if (F.furUp || F.bushUp) (F.furUp = F.bushUp = 0), setFurMood(F, 0, 0);
     for (const sg of tail) sg.children[0]?.isMesh && sg.children[0].scale.set(1, 1, 1);
     return;
@@ -454,7 +455,7 @@ export function poseCatMood(F, a, t, L) {
   const open = L.face ? 0.1 + 0.9 * M.eyes : a.asleep ? 0.1 : 1;
   for (const e of eyes) e.scale.set(1, open, 1);
   const wide = L.face ? 1 + 3.5 * Math.max(M.fear, M.alert * 0.4) : 1;
-  for (const p of pupils) p.scale.set(wide * (F.pupilWide ?? 1), a.asleep ? 0.01 : 1, 1);
+  for (const p of pupils) pupilScale(F, p, wide * (F.pupilWide ?? 1), a.asleep);
 }
 
 function poseFeline(F, a, anim, gait, t) {

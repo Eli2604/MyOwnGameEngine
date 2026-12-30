@@ -361,7 +361,7 @@ export const hairPending = () => pendingN;
 /** A face mesh's arrays for the worker (copied: the mesh keeps its own). */
 function faceArrays(geo) {
   const a = geo.attributes;
-  return { position: a.position.array, normal: a.normal.array, index: geo.index.array, aId: a.aId.array, skinIndex: a.skinIndex?.array, skinWeight: a.skinWeight?.array, skinWeightN: !!a.skinWeight?.normalized };
+  return { position: a.position.array, normal: a.normal.array, index: geo.index.array, aId: a.aId.array, skinIndex: a.skinIndex?.array, skinWeight: a.skinWeight?.array, skinWeightN: !!a.skinWeight?.normalized, normalN: !!a.normal.normalized };
 }
 /**
  * From the cache, or made: with job (the worker's: hairBuild.js hairArrays) and ready, where there are
@@ -413,7 +413,7 @@ function cachedLater(geo, key, make, job, ready, instanced) {
     pendingN++;
     const t0 = nowMs();
     const { geo: A, ...rest } = msg;
-    workerCached('hairW', { ...rest, skinWeightN: A.skinWeightN }, [A.position, A.normal, A.index, A.aId, A.skinIndex, A.skinWeight])
+    workerCached('hairW', { ...rest, skinWeightN: A.skinWeightN, normalN: A.normalN }, [A.position, A.normal, A.index, A.aId, A.skinIndex, A.skinWeight])
       .catch(() => null)
       .then((S) => {
         if (S?.value) {

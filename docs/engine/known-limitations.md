@@ -112,7 +112,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   [one fat, age and stiffness](people/body.md#one-fat-age-and-stiffness).
 - **The WebGPU glitter's sun direction** comes from the GLSL material's last onBeforeRender, not a node update of its own. (673)
 - **A pile cloth's shells sit on its skinned drape.** They do not follow the soft-body jiggle or a wet cling, and they are hidden while the garment is simulated close up (its live mesh). See [cloths beyond the weaves](people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance). (WP-CLOTHMAT)
-- **A pile cloth's shells cast no shadow**, on a pattern garment and a worn library garment alike (like the hair's shells): the shadow is the garment's own. A worn library garment's far level has no shells and no glitter dust (only its near level goes through the tier's path). (WP-CLOTHMAT, WP-ONELOOK)
+- **A pile cloth's shells cast their shadow only on high and ultra**, where the hair and coat cards cast theirs; on medium the shells are drawn but the shadow is the garment's own. Only up to 3 of the drawn shells go into the shadow pass (clothKinds.json `pileShadow.shells`), dithered by the fur's opacity × the cloth's strand share, so the shadow's fringe is an average and not each strand. The shadow pass's offset leaves out the trace map's frizz, and on WebGL the sway is added before skinning. See [the pile's shadow](people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance). A worn library garment's far level has no shells and no glitter dust (only its near level goes through the tier's path). (WP-CLOTHMAT, WP-ONELOOK, WP-PILELOOK)
 - **A closure is a butt seam, not an overlap.** A zip's or a button front's two halves meet at the middle; there is no placket strip lying over the other side, and a shut button sits on the seam. Open, the halves part by the pattern's cut-back (fastenings.json `split.part`) and the drape, not by a lapel folding back. The front parts the same at every open of a given amount; the wind and his motion part it more only where the garment is live. See [fastenings and pockets](people/clothes-and-kit.md#fastenings-and-pockets). (WP-FASTEN)
 - **The fastenings' pieces are rigid on the cloth.** Each tooth, button and lip is a small rigid piece turned with the cloth at its anchor; a long tape is a ribbon through its anchors. They do not follow the soft-body jiggle or the wrinkles' normal, cast no shadow, and are hidden on his far meshes. A pattern edited by hand keeps its own panels when its fastening is changed; only its closure edges (`fz`, `fo`) say what is drawn. (WP-FASTEN)
 - **No hand goes into a pocket yet.** A pocket's opening is given on the drape (operator/clothFasten.js `pocketPlaces`), but no pose or clip reaches into it, and the pocket's bag inside is not drawn (a welt is its lips and a dark slit). A patch pocket on a live garment may settle onto the cloth under it (its lift is the drape's). A tucked shirt cut in two for its buttons changes the drape of the trousers over it a little at the waist: the pirate (under his sash, test/kitFix.test.js) keeps his shirt without, so no outfit shows an open shirt yet (the Rig does). No buckle: that is the belt's (FEAT-411). The worn library garments (kit/garments/*) have no fastenings. (WP-FASTEN)
@@ -177,13 +177,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   its own part shows its plain material. The leather is drawn at the close rungs only (WP-ANIMALFIX, `fur.json`
   `nose.lodMax`): it switches to the plain nose at the near rung's edge (30 m × the tier's creature distance), where it is
   a few pixels; a merged creature whose nose shares the leather's draw with another part keeps it at every rung.
-- **A creature's close face is the house cat's only so far** (WP-ANIMALHEADS, render/creatureFace.js,
-  creatureFace.json): the big cats, the small animals, the dogs, the hoofed beasts, the fox, the apes and the birds keep
-  their faces till their data comes (round 404); the hoofed beasts' and the fox's heads are part of one skinned hide, not
-  parts, and need the code to find their eyes and nose on it first. The shapes are made on the figure's ellipsoid parts
-  as it is built (a part that is not an ellipsoid is left as it is) and stay at every rung: the head and muzzle finer
-  (about 700 vertices each) in the merged fur at the far rungs too.
-- **The cat's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
+- **A creature's close face: not yet the apes', the birds', the boar's and the elephant's** (WP-ANIMALHEADS, WP-ANIMALHEADS2,
+  render/creatureFace.js, creatureFace.json): the cat, the big cats, the dogs, the squirrel, the rabbit, the mouse, the
+  horse, deer, cattle, goat, sheep and the fox have theirs; the apes, the birds (beaks, an eye ring), the wild boar, the
+  elephant and a beast drawn from its own rigged library body (render/fittedBeast.js: a placed library Red fox, a camel)
+  keep their faces till stage 3. The shapes are made on the figure's ellipsoid parts as it is built (a part that is not
+  an ellipsoid is left as it is, its whiskers and lips on its surface as it is: a dog's tapered muzzle gets no whisker
+  pads or philtrum) and stay at every rung: the head and muzzle finer (about 700 vertices each) in the merged fur at the
+  far rungs too.
+- **A skinned beast's face is found by its shapes** (WP-ANIMALHEADS2, `beastFaceTemplate`): its eyes are the highest pair
+  of balls mirrored across its head bone in its plain parts, its nostrils the front-most pair below them, else its nose
+  the front-most piece in its middle; a figure made otherwise (an eye not a ball, a nose of two parts) gets none or the
+  wrong one. Its close eyes, pupils, nostrils and muzzle hair are rigid on its head bone: the eyelids do not close over
+  them (a beast does not blink) and the jaw does not move the lower lip's hairs. A goat's bar pupil does not turn to stay
+  level as it lowers its head to graze; a horse's iris has no corpora nigra (the dark lumps over its pupil). Its muzzle's
+  hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
+  their own (not merged into its two draws) at the close rungs.
+- **The made pupils follow the light, not the mood** (WP-ANIMALHEADS2): a dog's, a small animal's or a beast's pupil (the
+  figure has none of its own) widens in the dark (the brighter eye's light, both together) but not in fear; the cat
+  figure's (the cat's and the big cats') follow both (render/animals.js `poseCatMood`).
+- **A creature's cornea is a reflection, not a lens** (WP-ANIMALHEADS): the iris is really set back under it (its depth
   shows as the head turns) but is not bent by it; the cornea adds its highlight and the sky, so it brightens what is
   under it where the sky is bright, and draws no darker. Its pupil is a flat lens on the iris, its width the light at its
   eyes only in the world (the animals' renderer): the Rig's stand-in keeps its base width.
@@ -303,11 +316,27 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     the crowd is not given any by chance yet.
 - **A person whose body is a picture's shell wears his cloth with these limits (WP-SHELLCLOTH, FEAT-472).** See
   [the shell itself, dressed in cloth](local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth):
-  - he is drawn on his shell only in the Rig (rig/standIn.js) and on the script's bench; in the world (the game, the
-    editor's scenes, crowds) an agent with `looks.shell` is drawn as the human figure in the same clothes and kit;
-  - the agent the script writes with `--shell` (`person.agent.json`) is the blank person in the clothes and kit read:
-    the shell is `step03-clean.glb` in the run's folder, not a 📦 entry, so his `looks.shell` is not set until the
-    shell is saved to the library and named there;
+  - in the world (WP-SHELLWORLD, [the shell in the world](local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld))
+    he is drawn by the people's renderer of the scenes and Play (render/enemies.js); the other renderers that draw
+    people on figures of their own (a car's or a bike's occupants, the boats' and the frigate's crews, a city's far
+    residents) draw an agent with `looks.shell` as the human figure in his clothes and kit;
+  - in the world his shell follows the figure under it bone by bone: its IK (feet on a slope, hands on a bar or a door)
+    is the average man's (the figure under the shell keeps the average body, not the shell's proportions), so on uneven
+    ground or at a touch his feet and hands can be off by the difference of their lengths; what he holds is carried onto
+    the shell's hands from the figure's (a long gun's place on his chest scaled by his height), not gripped anew; the
+    figure's other kit (a helmet, a pack, holsters, a sheath) is not drawn on the shell, only his clothes and the kit's
+    hat and belt;
+  - his shell is built when he first comes near (its file read, his clothes draped and fitted: a fraction of a second to
+    a second or two on the page's thread), drawn as his stand-in meanwhile (at most `shellCloth.json world.wait` s),
+    and its materials compile when first drawn (not in the people's warm-up);
+  - his far rung's shell is the entry's LOD level (the library's pirate's lod1; a picture's shell kept by the script:
+    its far version); an entry with no level draws the full shell there; the far version made by the script only
+    takes triangles away over the same points (its file as big as the full one's, and a uv seam can smear across a
+    merged corner far off);
+  - the script keeps the shell local-only, in `local-assets/library/`, read by the editor only through the dev server
+    (`npm run dev`, or `npm run serve -- --dev-save`): a build, another machine or the page opened without it does not
+    have it, and his agent then stands as the human figure (his entry not found); his agent file is not put in the
+    Rig's library by the script (open `person.agent.json` there);
   - only his `looks.cloth` garments and the kit's hat and belt (accessories worn at `body`) are fitted to the shell; his
     archetype's outfit, other worn objects (jewellery, bandages, weapons in holsters), gloves and boots as library
     objects, and the garments of other figures that are not a belt or headwear are not drawn on him;
@@ -954,3 +983,60 @@ creatures' zones have their own lines under [People](#people).
   WP-MODELFILES. (WP-MODELFILES)
 - **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
   none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
+
+## Corn field (FEAT-473)
+
+The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.
+
+- **The corn does not burn, wilt or take snow**: it is drawn, not voxels (the ground cover's tufts wilt and burn by the
+  heat steps; the corn's typed arrays are not in that list), and the snow lying does not bury it. (WP-CORNFIELD; sim/crops.js)
+- **A stalk's sway is a straight shear about its foot** (no curve along the stem, no flutter of a leaf of its own); the
+  card stalks sway without parting round a walker; the canopy cards far off are still. (WP-CORNFIELD; render/cornField.js swayOf)
+- **The far rung is shapes in vertex colours, not a baked picture**: crossed cards with a ragged top and a lid, as tall
+  as the cell's standing stalks; no impostor is baked of the corn (no picture baked). (WP-CORNFIELD; render/cornField.js cornCanopyGeometry)
+- **A broken stalk's fallen top is the whole stalk's shape squeezed to its length** (its lower leaves with it), and the
+  tops are drawn, not bodies: they do not rest on one another (each falls as far as till its tip lies on the ground)
+  and nothing lands on them or is stopped by them. (WP-CORNFIELD; render/cornField.js stalkPieces)
+- **Only people are slowed by it**: the player and the agents (sim/undergrowth.js brushThrough); the animals and the
+  vehicles break it without slowing, and the path finding pays nothing for it (plantCost reads the voxels). (WP-CORNFIELD)
+- **The sight through it counts the standing stalks by 0.5 m cells and their mean top**: a bent stalk hides as a standing
+  one; the field hides nothing from the player's own eyes but by what is drawn. (WP-CORNFIELD; sim/crops.js cropSight)
+- **A bent (not broken) stalk keeps its share of the lean for good** (no slow rising, as the trodden grass has), and a
+  vehicle's wheels share one maker's key by its kind: two cars through the same stalks within `passGap` s count as one
+  pass. (WP-CORNFIELD; sim/crops.js pushCrop)
+- **The stalks stand where the ground was when the scene was built**: ground dug or blown away under them later leaves
+  them where they were. (WP-CORNFIELD; sim/crops.js plantCrops)
+- **Checked in node only**: not yet seen in a browser (the bench's shots: the lead's). (WP-CORNFIELD)
+
+## An island group from its place (FEAT-474)
+
+[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1):
+
+- **The sea bed is held to 9.5 m** under the sea (`sea.maxDepth`). The terrain's base is at most 10 m thick, so
+  deeper water is flattened at that depth. Cliffs are cut down to the same depth.
+- **The coast comes from the heights**, not from OSM's coastline. Ground over 0 m is land. Within a focus area, land
+  that OSM covers is raised to 0.6 m, but a coastline drawn finer than the heights' step (zoom 13: about 12 m at 52°)
+  is not followed. Away from the focus areas the coast is the far grid's (100 m).
+- **A far place's far rung is a flat plate** at its land (render/farView.js `farRung`). The far land's hills appear
+  only once the place is built. A far place is 16.2 km across at voxels of 10 m, and is built only when the camera is
+  within `farView.json buildNear` of it.
+- **A focus tile can be tall**: 600 × 600 m at 1 m voxels, as high as its relief plus the 10 m base. A steep focus
+  area (Stanley's hills, Viti Levu's slopes) gives tall worlds. Their load time has not been measured.
+- **Big scene files**: each focus tile's layer stores a height for every 2 m cell (about 0.4 MB of text per tile). The
+  mock's 27 tiles come to about 11 MB, and a real run with 6 focus areas comes to about 40 to 60 MB.
+- **Polygons with holes**: a multipolygon's inner rings (a clearing in a wood, a courtyard) are not cut out. Smaller
+  cover drawn later paints over larger cover, so a clearing that OSM maps separately still shows.
+- **Houses are the library's**: the house nearest the footprint's size within ×0.6 to ×1.6. Others are library
+  objects scaled uniformly (at most ×4), so a long terrace is a scaled village house. No new house files are generated
+  per footprint. Roofs and walls are not matched to the place's style or OSM's `building:levels`.
+- **Mangroves, cane and diddle-dee are approximations**: figs on mud, bamboo shrubs on soil, and low shrubs with red
+  flowers, because the engine has no mangrove, sugar cane or dwarf-shrub kinds of its own.
+- **Ferries keep to a timetable from the rules** (every 120 min, 07:30 to 18:30) because OSM has no timetables. They
+  are the service's ferries, which run across places, not the voyages' launches.
+- **Settlements outside the focus areas** keep only their land cover (OSM's residential land, painted as `town`) and
+  their roads. Their houses are not placed (later: houses at the far LOD).
+- **The local frame is a flat plane** (equirectangular round the region's middle). Over the Falklands' 1.45° of latitude, east-west lengths
+  are off by up to about 2 % at the north and south edges. Every OSM feature and height goes through the same frame, so they
+  stay aligned with each other.
+- **The editor's views and the flight have not been shot** by the package itself: no browser was run. The browser
+  part is untested until the lead's run.

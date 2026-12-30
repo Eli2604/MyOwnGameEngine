@@ -534,6 +534,48 @@ blank person does.
 
 Limits: [known limitations](known-limitations.md#people).
 
+### The shell in the world, and kept in the library (WP-SHELLWORLD)
+
+FEAT-472's second part (WP-SHELLCLOTH's questions 911 and 912; needed by the movie's last script): the person made from
+a picture is drawn as himself wherever people are drawn (scenes, Play, crowds, groups), and the script's agent points at
+his shell.
+
+- **One path for every person.** The people's renderer (`render/enemies.js`, its figure pool) builds him the figure every
+  man has (`operator/rig.js OperatorFigure`): the world's moves, his clips (walk, idle, acts), his IK and ragdoll drive
+  its bones as anyone's. A man with `looks.shell` (`ai/agents.js manShellOf`) gets a figure of his own (its pool key
+  `shell:<id>|<loadout>`, kept for the next man of that shell) with his shell put on it (`render/shellFigure.js`): built
+  once in the background (`render/shellCloth.js buildShellPerson`, `dressShell`: as the Rig dresses him), meanwhile
+  drawn as his stand-in (as a figure not dressed yet; at most `shellCloth.json world.wait` s). Each frame the shell's
+  bones are turned as the operator's (`render/fittedPerson.js retargetPose`, the clips' retarget for a live figure: each
+  bone's world turn the operator's times its turn from its own rest, its hips' move scaled to its height), the
+  operator's own body, clothes and kit hidden (his looks given to the figure without garments, his body the average
+  man's), what he holds (`world.held`: the objects on his hands, his weapon's and magazine's bones) carried onto the
+  shell's bones. Another shell, other clothes or kit (`objects/shellCloth.js shellKey`): built again.
+- **By rung.** Close and near the full shell, his live cloth close up (`clothLod` by his distance, as every person); on
+  the figure rung (the people's FIGURE level: the operator on his low meshes) the shell's far version, its entry's LOD
+  level `world.farLevel` skinned to the same bones, its painted clothes sunk as the full shell's
+  (`objects/shellCloth.js transferSink`: each point by its nearest full point's move), his garments baked; past it the
+  instanced crowd figure in his clothes' colours, as everyone. His shadow by the figure's. WebGL and WebGPU alike (the
+  shell's materials the library's, the garments the people's cloth material).
+- **The script keeps the shell.** `--shell` now has step 8 (shot `library`; `--no-library` leaves it out): the cleaned
+  shell kept as a 📦 entry (`pictureSteps.js shellEntry`: its file as it is, pivot at its origin, its person's rig, its
+  notes) with a far version (`farKeep`: the same points, each corner moved to the first point of its cell, the cells
+  grown till its triangles are at most `personFromPicture.json library.farTarget` of the full mesh's; its uv and
+  textures as they were) as its LOD level, written into the **local library** (`scripts/devObjects.mjs
+  writeLocalObject`: `local-assets/library/<id>/` with entry.json, object.glb, lod1.glb, NOTES.txt, and
+  `local-assets/library/index.json`), its id `local/pictures/<name>-<hash of the file>`, marked local-only (a picture
+  of yours: as the assets whose licences forbid sharing, FEAT-369, never in git, the library's export or a build);
+  `person.agent.json`'s `looks.shell` is that id. A `--mock` run keeps it in its own out folder (`<out>/library/`), not
+  in yours; `--library <folder>` another.
+- **The editor reads it.** With `npm run dev` (or `npm run serve -- --dev-save`'s server) `/__dev/local-library/` serves
+  that folder to this machine only, and the editor's library loads its index beside the project's
+  (`objects/projectLibrary.js loadProjectLibrary`, `LOCAL_LIBRARY`), so the agent (added to the Rig's library from his
+  file) walks in a scene as himself.
+- **To see it.** The **cloth market** (`clothMarket`): its new walker (`models/clothWorks.js clothWalker`'s `agent`) is
+  the Pirate (from a picture), bare-handed along the stalls and back.
+
+Limits: [known limitations](known-limitations.md#people).
+
 ### What the picture shows: a person, an animal or an object
 
 The user (2026-12-30, answer 717): "how will you know from the picture it's a human or animal to rig and apply cloth

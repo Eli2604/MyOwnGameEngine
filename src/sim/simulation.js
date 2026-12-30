@@ -857,7 +857,8 @@ export class Simulation {
         // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
         footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', src: e, weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0, traction: groundLoadOf(e, w.time ?? 0).traction });
       }
-      if (!trees) return;
+      // (the leaves and twigs of the trees, a crop field's corn: sim/crops.js)
+      if (!trees && !w.crops) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
       e.brush = r.state;
       if (r.slow < 1 && d > 0) {

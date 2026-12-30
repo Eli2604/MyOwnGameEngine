@@ -5,6 +5,7 @@ import { litterOf, MAX_FLYING } from './foliage.js';
 import { leafRustle, twigSnap, branchSwish, macheteChop } from '../audio/physics.js';
 import { tearWebs } from './webs.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
+import { cropAround, cropSlow, CORN } from './crops.js';
 
 /**
  * People among the plants (PLAN3 O). A tree's or a shrub's foliage and its thin twigs do not
@@ -23,6 +24,9 @@ import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
  *    and speed), the swish of a branch springing back, the machete's chop. Each goes into the
  *    world's noises (ai/perception.js emitSound), so the guards hear a man pushing through and
  *    not one creeping; `out.sounds` for the listener's own ears (audio/sound.js).
+ *  - A crop field (sim/crops.js, FEAT-473): the standing corn round him slows him too (cropSlow: a broken trail
+ *    little), counts for the rustle (CORN.sound.leaves each) and pushes his bend aside (the stalks round him part:
+ *    render/cornField.js); what breaks it is his way through the contact image (sim/crops.js cropContacts).
  */
 
 const WOOD = new Set(['wood', 'bark', 'oak', 'willow', 'pine', 'deadWood', 'twigs'].map((n) => MAT[n]).filter(Boolean));
@@ -97,8 +101,11 @@ export function brushThrough(w, b, dt) {
   const ht = b.crawl ? 0.6 : 1.75;
   const a = plantsAround(w, b.p, b.r ?? 0.32, ht);
   const st = (b.brush ??= { bend: null, acc: 0, rustleT: 0 });
-  const out = { slow: slowOf(a), leaves: a.leaves, twigs: a.twigs, sounds: [], state: st };
-  const n = a.leaves + a.twigs;
+  // (the standing corn round him, sim/crops.js: slower, the rustle, his bend)
+  const crop = w.crops ? cropAround(w, b.p, CORN.slow.r) : null;
+  const nc = crop ? crop.standing : 0;
+  const out = { slow: slowOf(a) * (nc ? cropSlow(crop) : 1), leaves: a.leaves, twigs: a.twigs, sounds: [], state: st, crop: nc };
+  const n = a.leaves + a.twigs + nc * CORN.sound.leaves;
   const speed = Math.max(0, b.speed ?? 0);
   // the spider webs he walks into tear (sim/webs.js; out.websTorn: how many)
   if (speed > 0.05 && w.webs?.length) out.websTorn = tearWebs(w, [b.p[0], b.p[1] + ht / 2, b.p[2]], b.r ?? 0.32, ht / 2);
@@ -108,7 +115,7 @@ export function brushThrough(w, b, dt) {
       if (st.bend) st.bend.held = false;
       st.bend = bend(w, [b.p[0], b.p[1] + ht * 0.55, b.p[2]], 0.55 + ht * 0.25, a.twigs > a.leaves * 0.2 ? PLANT.twig.hz : PLANT.leaf.hz, b.source ?? b);
     }
-    st.bend.target = Math.min(1, (n / Math.max(1, a.cells)) * 4) * st.bend.r * 0.45;
+    st.bend.target = Math.min(1, ((a.leaves + a.twigs) / Math.max(1, a.cells)) * 4 + nc / CORN.sound.bendFull) * st.bend.r * 0.45;
     st.bend.leaves = Math.max(st.bend.leaves, n);
   } else if (st.bend) {
     st.bend.held = false;

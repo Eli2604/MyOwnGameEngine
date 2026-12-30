@@ -19,7 +19,9 @@
  *                                  then dressed: the operator's figure, ai/agents.js agent), 'animal' { entry, height }
  *                                  (the species' library model at its height); 'bench' after them shows what was made;
  *                                  WP-SHELLCLOTH (--shell): 'shellDressed' { agent } after 'rigged': the rigged shell in
- *                                  the agent's clothes and kit (render/shellCloth.js dressShell), its covered paint sunk
+ *                                  the agent's clothes and kit (render/shellCloth.js dressShell), its covered paint sunk;
+ *                                  WP-SHELLWORLD: 'library' { glb (base64) } the shell as kept in the library, its far
+ *                                  version (the world's figure rung: fewer triangles over the same points) at his size
  *   frame({ turn, clip, t })       one frame of the turntable or a clip → { url, move (m: its hands and feet from where
  *                                  they stand) }
  */
@@ -345,6 +347,15 @@ async function shot(kind, st = {}) {
     posePerson(S.F, 'stand', 0);
     S.SC.update(0);
     return render(person());
+  }
+  if (kind === 'library') {
+    // (WP-SHELLWORLD: the shell kept as a library entry: its far version, the world's figure rung, sized as the person)
+    const far = await loadGlb(st.glb);
+    const h = new THREE.Group();
+    h.matrixAutoUpdate = false;
+    h.matrix.copy(boneFrameMatrix(S.size));
+    h.add(far);
+    return render(h);
   }
   if (kind === 'groomed') {
     const H = st.hair;

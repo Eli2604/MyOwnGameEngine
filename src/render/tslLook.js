@@ -444,11 +444,13 @@ const FRINGE = FUR_RULES.fringe;
 /**
  * (WP-COATSHADOW) render/furShadow.js furShellDepth's opacity, for the shadow pass's colour node: the skin whole; a shell past
  * it (shell 0 .. 1 how far out) dithered at fur.json shadow.opacity × (1 − shell)^shadow.fade; where the object does not
- * cast its shells' depth now (shellCastOn 0) all of it whole, as three's own depth on WebGL.
+ * cast its shells' depth now (shellCastOn 0) all of it whole, as three's own depth on WebGL. cover (WP-PILELOOK, optional:
+ * furShellDepth's cover): 0..1 times the opacity (a garment's pile: its strands' share).
  */
-export const shellShadow = (shell) =>
+export const shellShadow = (shell, cover = null) =>
   Fn(() => {
-    const a = float(FUR_SHADOW.opacity).mul(pow(max(float(1).sub(shell), 1e-6), FUR_SHADOW.fade));
+    const a0 = float(FUR_SHADOW.opacity).mul(pow(max(float(1).sub(shell), 1e-6), FUR_SHADOW.fade));
+    const a = cover ? a0.mul(cover) : a0;
     If(shellCastOn.greaterThan(0.5).and(shell.greaterThan(0.001)).and(a.lessThanEqual(cardIgn(screenCoordinate.xy))), () => Discard());
     return vec4(0, 0, 0, 1);
   })();
