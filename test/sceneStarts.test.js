@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { prepareScene, createSimulation, buildWorld } from '../src/sim/createSimulation.js';
-import { toSceneFile, readSceneFile, sceneOfFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, readSceneFile, sceneOfFile } from '../src/files/sceneFile.js';
 import { walkStartOf } from '../src/sim/walkStart.js';
 import { STARTS as RULES, fireStateOf, setFireStart, setNoFire, useScenarioFire, fireStartFromHit, setDeploy, deployOf, deployTarget, deploySpawn, deployFromHit, fireStartMessage, deployMessage } from '../src/sim/sceneStarts.js';
 

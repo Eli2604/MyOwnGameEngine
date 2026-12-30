@@ -21,7 +21,7 @@
  *   const LF = new LibraryFileMenu(ed);  LF.menu('agent', m, item);  LF.openDialog('group');
  */
 import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, referenceFiles, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
-import { EXAMPLES_DIR } from './project.js';
+import { EXAMPLES_DIR } from '../files/project.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
 import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';

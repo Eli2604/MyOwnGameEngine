@@ -1,6 +1,6 @@
 /**
  * Library files (PLAN3 FW): an agent, a group, an object or a story as a file of its own, as a scene
- * is one (editor/sceneFile.js): exported, imported, opened from the examples, dropped on the page.
+ * is one (files/sceneFile.js): exported, imported, opened from the examples, dropped on the page.
  * One format and one code path for the four modules (the Rig's agents, 👥 Groups, 📦 Objects, the
  * Story); the browser's side (the File menu, the Open dialog, the clash dialog) is
  * editor/libraryFileMenu.js, the examples are made from the code by scripts/scenes.mjs.

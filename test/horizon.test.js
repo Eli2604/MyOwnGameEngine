@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { MAT } from '../src/sim/materials.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { farLand, farLandCost, edgeLoop, smoothLoop, FAR_LAND } from '../src/render/farLand.js';
 import { heightBlendWeights, heightBlendTop, pomSteps, pomTaps, POM } from '../src/render/groundBlend.js';
 import { PBR_UNIFORMS, PBR_GLSL, PBR_LAYERS, setPBRQuality } from '../src/render/pbr.js';

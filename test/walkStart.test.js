@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { openScenario, cloneScene } from './scenes.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { prepareScene, createSimulation, buildWorld, spawnFloor } from '../src/sim/createSimulation.js';
-import { toSceneFile, readSceneFile, sceneOfFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, readSceneFile, sceneOfFile } from '../src/files/sceneFile.js';
 import { walkStartFromHit, setWalkStart, walkStartOf, floorBelow, coveredAt, WALK } from '../src/sim/walkStart.js';
 
 // FEAT-263 (WP-BRUSH): the walk-in start settable in every scene, on any floor, kept in its place and saved.

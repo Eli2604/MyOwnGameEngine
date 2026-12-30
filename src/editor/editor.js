@@ -15,7 +15,7 @@
  *               handles in the view, brushes (raise, lower, smooth, flatten, noise, paint a
  *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
- * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; editor/project.js: a
+ * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; files/project.js: a
  * project is a folder; the built-in scenes are example projects, public/examples/scenes/, opened through
  * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
  * version history. The
@@ -33,7 +33,7 @@ import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js
 import { followCity } from '../world/gen/city/cityFollow.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
-import { cloneScene, pageScenes } from './sceneKeys.js';
+import { cloneScene, pageScenes } from '../files/sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';

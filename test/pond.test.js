@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { WorldSurface, SHARP_OF_MAT } from '../src/render/worldSurface.js';
 import { meshChunk } from '../src/render/mesher.js';
 import { RAMPED_M } from '../src/sim/groundRamp.js';

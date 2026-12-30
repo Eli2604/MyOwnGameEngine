@@ -18,7 +18,7 @@ File kinds used: *scene* (public/examples/scenes), *rig* (public/examples/rigs/*
 src/
   app/        main.js (split: boot, scene load, play menu), skyGui.js, stageFonts.js, style.css
   files/      readers of every data kind (runtime never imports editor/): scenes, rigs, library objects,
-              agents/groups/stories, project, rules/ (new); what editor/sceneFile, sceneKeys, libraryFiles,
+              agents/groups/stories, project, rules/ (new); sceneFile, sceneKeys, project (✓ WP-EDITORSPLIT); what editor/libraryFiles,
               project, objects/library*, fileObjects, figureFile/Cache, rig/rigFiles, rigItems, render/objectFiles do
   sim/        the voxel simulation core (simulation, createSimulation, world, materials, rng, ids, clock, events,
               snapshot, bake, prebuild, worldSteps, gpu/, raycast, areas, contact, impact, blast*, explosions,
@@ -87,7 +87,7 @@ schedules, keepToTime), service.js (the runtime), cityBus.js (the city's bus on 
 and sea/voyages.js read their departures and keep to time through it ([routes, stations and services](world/transport.md));
 air/, rail/, sea/ and port/ are the systems that use the routes. The move: scripts/moves/traffic2-routes.json.
 
-Rules the layout enforces (a test can check them): `sim/`, `physics/` import nothing from render/, models/, editor/, ui/ or a content path; `files/` is the only module that knows public/ paths; no engine module names one scene, ship, place or person; content reaches the engine only through files and registries (worldSteps, film actions, rig events).
+Rules the layout enforces (a test can check them): `sim/`, `physics/` import nothing from render/, models/, editor/, ui/ or a content path; `files/` is the only module that knows public/ paths; `src/main.js` imports nothing from editor/, with no exception (the user's rule, 2026-12-30): the scenes by key and their file formats are `files/sceneKeys.js`, `files/sceneFile.js`, `files/project.js`, and the Editor (Play / Edit world / Rig) is loaded by `import('./editor/editor.js')` (WP-EDITORSPLIT); no engine module names one scene, ship, place or person; content reaches the engine only through files and registries (worldSteps, film actions, rig events).
 
 Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` stay (sim has 396 test importers, render 211, models 202, ai 194, rig 103); things move *out* of them rather than renaming them.
 
@@ -244,7 +244,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 - **C (lists of objects in code)**: kit/index.js (KIT_EXAMPLES: ids + notes), examples.js, exampleLevels.js, bakedObjects.js, codeObjects.js, scanObjects.js, creatures.js, shipObject.js. The library is already a folder tree with entry.json and public/library/layout.json: the picker should scan the folder and read name/notes/category/levels from each entry.json. The answer to "why kit/index.js?": it is only a picker order + notes list left from the bake; nothing needs it once notes and category live in the entries. shipObject.js (bakes the frigate from code) goes once frigate.rig.json `layout` + the object file are the source.
 
 ### editor/ (54), ui/ (32), logic/ (7), audio/ (27), physics/ (25)
-- editor: all **E**. Move sceneFile, sceneKeys, libraryFiles, project → files/ (runtime uses them: the scene boot must not import editor/). libraryExamples.js **C** (makes example files from code: delete when examples are files only). vehiclePage.js reads rideHud → follows rig `controls`.
+- editor: all **E**. Move sceneFile, sceneKeys, libraryFiles, project → files/ (runtime uses them: the scene boot must not import editor/). ✓ files/sceneFile.js, files/sceneKeys.js, files/project.js (WP-EDITORSPLIT, 2026-12-30); libraryFiles left. main.js imports nothing from editor/: the Editor is loaded with `import('./editor/editor.js')` (test/srcLayout.test.js checks main.js has no static import of editor/ and allows only that dynamic one). libraryExamples.js **C** (makes example files from code: delete when examples are files only). vehiclePage.js reads rideHud → follows rig `controls`.
 - ui: **E**. frigateOrders.js **C** → generic ui/vehicleOrders.js reading the rig's `orders` (keys, labels, order ids). menuRelevance.js **M** (knows "Dragon folder", "jet flights": should read from the scene's registered modules). showcaseHost/showcaseWarm **E** (app/).
 - logic: **E**, stays.
 - audio: **E**; introSound.js **C** (the intro's and office's sounds: OFFICE_AMBIENCE → the scene film's sound data), seaVoices/smithSound/forestSounds/insectSounds **E** per sound source (fine).
@@ -312,7 +312,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 
     The tyres' sim (sim/tyres.js) and the car's lamps are WP-MARKS's and the car's; move them only when no branch edits
     them, with a plan scripts/moves/sl1c-<vehicle>.json each.
-  - *Left of SL-1*: operator/ → people/figure/; sim/ → sim/env/, people/body/, creatures/, vehicles/, weapons/, world/ (fixtures, venues); ai/ → its subfolders, people/skills/, people/kit/, creatures/; the physics adapters (vehicleCore, vehicles, carCore, boatCore, heliCore, peopleCore, rigCore) → vehicles/; the editor UI out of rig/ and objects/ (editor/rig/, editor/objects/, editor/story/, cinema/cameraGizmo); files/ (editor/sceneFile, sceneKeys, libraryFiles, project; objects/library*, fileObjects, figureFile/Cache; rig/rigFiles, rigItems; render/objectFiles); app/ (main.js, skyGui, stageFonts, style.css, ui/showcaseHost/Warm); render/ subfolders. Then the docs pass over docs/ (`--docs --rewrite-only` with every plan).
+  - *Left of SL-1*: operator/ → people/figure/; sim/ → sim/env/, people/body/, creatures/, vehicles/, weapons/, world/ (fixtures, venues); ai/ → its subfolders, people/skills/, people/kit/, creatures/; the physics adapters (vehicleCore, vehicles, carCore, boatCore, heliCore, peopleCore, rigCore) → vehicles/; the editor UI out of rig/ and objects/ (editor/rig/, editor/objects/, editor/story/, cinema/cameraGizmo); files/ (editor/libraryFiles (sceneFile, sceneKeys, project ✓ WP-EDITORSPLIT); objects/library*, fileObjects, figureFile/Cache; rig/rigFiles, rigItems; render/objectFiles); app/ (main.js, skyGui, stageFonts, style.css, ui/showcaseHost/Warm); render/ subfolders. Then the docs pass over docs/ (`--docs --rewrite-only` with every plan).
 
 **Wave 1 — parallel worktrees (disjoint folders):**
 - **SL-A floating hulls (M/L)**: physics/floating/hull.js from ship/hullDynamics + sub/subDynamics + buoyancy cells + shipCore; hullLines.js one reader. Tests: hull/sub/boat floating tests compared before/after.

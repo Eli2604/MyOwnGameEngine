@@ -183,7 +183,7 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
 
 **Films of places** (several places, a ship carried between them) all go one path:
 `cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`, `kraken`,
-by `film.hooks` or the kind's own data on the scene; the one check, which the scene files' reader, editor/sceneFile.js
+by `film.hooks` or the kind's own data on the scene; the one check, which the scene files' reader, files/sceneFile.js
 `hasMovie` and `defaultStart`, and the assistant's film player read too: FEAT-205), its script (`hydrateFilm` of the scene's `film`) and its end title
 and skip button's label (the film's `endTitle` and `skipLabel`, data, any film; else the kind's: FEAT-241 moved the intro's into its
 file). `film.hooks` is only the kind's name now: the intro, the office raid and the spell hall name no hook, every

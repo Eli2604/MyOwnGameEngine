@@ -86,7 +86,7 @@ by its plain name: `libraryId('hat')`), `renameObjectIds` (a scene file's), `obj
 (Vehicles › Road), `objectPath`. An old id still works everywhere: the registry (`models/modelLibrary.js`
 `getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`editor/modelStore.js` `get`,
 `files`; `objects/projectLibrary.js` `migrateOldIds` moves objects kept under an old id before the project's are
-loaded), a scene file (`editor/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
+loaded), a scene file (`files/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
 `rigsOfObject`).
 
 File › **Open…** shows the objects as a tree: a heading per top folder, folding its sub-folders' headings, a chip

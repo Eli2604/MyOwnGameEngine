@@ -2,7 +2,7 @@
  * A city placed in the editor saved as the Port city's is (FEAT-220, FEAT-205 (e)(8)): what the generator made for it
  * as it opened written into the scene's file, so the file is read the next time and nothing is generated.
  *
- *   citiesSaved(scene)   in place (a copy being written: editor/sceneFile.js toSceneFile), each object of every place:
+ *   citiesSaved(scene)   in place (a copy being written: files/sceneFile.js toSceneFile), each object of every place:
  *     - a City streets object (models/cityStreets.js) with no layout of its own (or one of other params): its layout
  *       (streetsData of its seed's, `of` the params it is of);
  *     - a City building (models/cityBuilding.js) in full detail with no furniture of its own (or of other params) whose

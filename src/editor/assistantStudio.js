@@ -163,7 +163,7 @@ export const studioMethods = {
     };
   },
   async exportScene({ id } = {}) {
-    const { toSceneFile } = await import('./sceneFile.js');
+    const { toSceneFile } = await import('../files/sceneFile.js');
     const C = this.ed.ctx;
     return toSceneFile(C.scene, { weather: C.weather?.(), ...(id ? { id } : {}) });
   },
@@ -564,7 +564,7 @@ export const studioPlans = {
     return { summary: `A new scene "${a.name}": ${fresh.world.size.join(' × ')} m, voxel ${fresh.world.h} m, ${fresh.world.ground} ground`, select: null };
   },
   async loadScene(a, T) {
-    const { readSceneFile, sceneOfFile } = await import('./sceneFile.js');
+    const { readSceneFile, sceneOfFile } = await import('../files/sceneFile.js');
     const read = readSceneFile(a.file);
     const d = await sceneOfFile(read);
     const S = T.scene;

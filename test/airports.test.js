@@ -261,7 +261,7 @@ test('an airport and an air line saved and loaded: its layout with its stop, the
 });
 
 test('the example scene (airfield): two airports on its air route, three flight lines, run by its world’s service', { timeout: 300000 }, async () => {
-  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { diskScene } = await import('../src/files/sceneKeys.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const scene = diskScene('airfield');
   assert.equal(scene.transport.lines.length, 3);

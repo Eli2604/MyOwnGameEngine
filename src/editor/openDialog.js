@@ -3,7 +3,7 @@
  * real engine's editor has it; and (PLAN3 FW) an agent, a group, an object or a story, the same
  * dialog filtered to that kind (editor/libraryFileMenu.js gives it its source).
  *
- *  - Examples: the example projects (public/examples/scenes/, editor/project.js), a card each with its
+ *  - Examples: the example projects (public/examples/scenes/, files/project.js), a card each with its
  *    thumbnail, title and description, under the showcase's categories (a chip each, with how many),
  *    searched (every word, anywhere in its title, description, category); a card opens its project as
  *    it starts, or played as a place, walking in it, its movie, opened to edit. (A page cannot point
@@ -20,7 +20,7 @@
  */
 import { el } from '../ui/dom.js';
 import { foldHeadings } from '../ui/tree.js';
-import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from './project.js';
+import { filterExamples, categoriesOf, EXAMPLES_DIR, SCENES_DIR } from '../files/project.js';
 import { fail } from '../ui/dialogs.js';
 import THUMBS from '../files/rules/objectThumbs.json' with { type: 'json' };
 

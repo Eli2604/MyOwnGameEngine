@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { placeFramesOf, derivedText, placeFrameFiles } from '../scripts/scenes.mjs';
 import { CITY, CITY2, HARBOUR, HIGHWAY, RAILWAY } from '../src/models/portCoast.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 
 test("the coast file's places are the scene's zones' frames", async () => {
   const files = await placeFrameFiles();

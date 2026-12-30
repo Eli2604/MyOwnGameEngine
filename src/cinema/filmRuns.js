@@ -7,7 +7,7 @@
  *   runIntro(o), runOffice(o), runSpellHall(o), runKraken(o)   the films of places (runSpellHall, runKraken: and the sim)
  *   makeIntroStage(scene?), makeOfficeStage(scene?), makeSpellStage(scene?), makeKrakenStage(scene?)   their stages, the scene a copy of its file's
  */
-import { cloneScene } from '../editor/sceneKeys.js';
+import { cloneScene } from '../files/sceneKeys.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };

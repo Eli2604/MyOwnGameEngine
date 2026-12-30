@@ -36,7 +36,7 @@ const slug = (s) =>
 
 /** The rescue team as the scene has it (its group placed: its definition, its people's own). */
 async function rescueTeam() {
-  const { diskScene } = await import('./sceneKeys.js');
+  const { diskScene } = await import('../files/sceneKeys.js');
   const RESCUE_TEAM = diskScene('rescueTeam');
   const defs = [];
   const find = (list) => {

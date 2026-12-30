@@ -4,7 +4,7 @@
  *   my-project/
  *     project.json              the project file: its title, description, category, thumbnail and
  *                               start scene (and how it starts), its scene files, what else it holds
- *     <name>.scene.json …       its scene file(s) (editor/sceneFile.js); a variant (`base`) of a scene
+ *     <name>.scene.json …       its scene file(s) (files/sceneFile.js); a variant (`base`) of a scene
  *                               of the same folder, or of an example (referenced, not copied)
  *     library.json              its own agents, groups, stories, clips and their sounds (what a scene
  *                               file's `library` holds: sceneFile.js pickLibrary), when it has any

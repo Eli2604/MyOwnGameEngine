@@ -1,6 +1,6 @@
 /**
  * The shared cable data model (FEAT-394): the pure part, with no three.js and no solver imports,
- * so the scene files (editor/sceneFile.js) can normalize cables on save and load as models/cable.js
+ * so the scene files (files/sceneFile.js) can normalize cables on save and load as models/cable.js
  * and the line simulation use them.
  *
  * A cable scene object:

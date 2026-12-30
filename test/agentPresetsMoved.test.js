@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { AGENT_PRESETS, normalizeAgent, templatesFor, ensureLibrary } from '../src/ai/agents.js';
 import { terminalDefGaps, terminalLayout } from '../src/world/transport/port/terminal.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { derivedData, placeFrameFiles } from '../scripts/scenes.mjs';
 import { SEA_Y, LAND, HW, K, BLOCKS, CITY_RAMP } from '../src/models/portCoast.js';
 import { terminalRun } from './fixtures/makeAgentPresetsMoved.mjs';

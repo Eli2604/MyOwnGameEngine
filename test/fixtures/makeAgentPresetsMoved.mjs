@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { AGENT_PRESETS, normalizeAgent, templatesFor } from '../../src/ai/agents.js';
 import { attachTerminal, stepTerminal } from '../../src/world/transport/port/terminal.js';
-import { diskScene } from '../../src/editor/sceneKeys.js';
+import { diskScene } from '../../src/files/sceneKeys.js';
 
 /** The terminal of the Port city's harbour run for `seconds`: its layout and its boxes, hashed; its stats. */
 export function terminalRun(seconds = 300) {

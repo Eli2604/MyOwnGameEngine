@@ -85,7 +85,7 @@ editable. They are numbered depth first (a parent, then what is in it): the voxe
 `world.objectTree` (each one's record in the world and its pose).
 
 A child of type `place` is a place: a world of its own (its `world`, `view`, `indoor`…) with its own `objects`, which
-may hold places again. `liftPlaces` (src/editor/sceneKeys.js; run when a scene loads and on `cloneScene`) makes each
+may hold places again. `liftPlaces` (src/files/sceneKeys.js; run when a scene loads and on `cloneScene`) makes each
 place a zone of the scene: `scene.zones[key]` is the place object itself (editing the zone edits the object), with its
 schematic `box` where it lies in the world and `within`: the place it is in (a portal `to: '..'` leads there). A scene
 of one world with a place put in it becomes a world of places (its world the zone `main`). `boxTurned` marks a place

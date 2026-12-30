@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceSmithy, pumpBellows, useSmithy, describeSmithy, martensite, newBlade, swordVoxels, stepSmithies, HEATS } from '../src/sim/smithy.js';
 import { SCENARIOS, cloneScene, resolveScenario } from './scenes.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 
 // the smithy scene on its own (in the app it is the Fantasy world's smithy place: ?scenario=metalBars)
 const SMITHY_SCENE = { name: 'Smithy: forging a sword', ...diskScene('smithyplace') };

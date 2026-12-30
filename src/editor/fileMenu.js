@@ -1,6 +1,6 @@
 /**
- * The editor's files (PLAN3 DH, EP): a scene as a file (editor/sceneFile.js) in a project, a folder
- * (editor/project.js), as a real engine's editor has it. In the Scene's picker (the top bar's
+ * The editor's files (PLAN3 DH, EP): a scene as a file (files/sceneFile.js) in a project, a folder
+ * (files/project.js), as a real engine's editor has it. In the Scene's picker (the top bar's
  * 🌍 Scene ▾), under File:
  *
  *   New scene              an empty piece of ground
@@ -26,7 +26,7 @@
  * into its file and come back into the editor's libraries when it is opened (sceneFile.js
  * pickLibrary / mergeLibrary).
  */
-import { toSceneFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from './sceneFile.js';
+import { toSceneFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from '../files/sceneFile.js';
 import { bakeSceneFile, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
 import { liftPlaces } from '../models/composite.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
@@ -34,8 +34,8 @@ import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
-import { readProjectFile, findExample, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, SCENES_DIR, exampleUrls, movedExampleUrl, PROJECT_FILE } from './project.js';
-import { freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, sceneThumbnail, PROJECT_SCENE } from './project.js';
+import { readProjectFile, findExample, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, SCENES_DIR, exampleUrls, movedExampleUrl, PROJECT_FILE } from '../files/project.js';
+import { freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, sceneThumbnail, PROJECT_SCENE } from '../files/project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
 import { fail, askConfirm, askText, notify } from '../ui/dialogs.js';
@@ -553,7 +553,7 @@ export class SceneFiles {
 
   /**
    * The project written into a folder (its handle): project.json, its scene file, library.json,
-   * models.json, its bake (editor/project.js projectFolderFiles). fresh: a new project (Save as: an
+   * models.json, its bake (files/project.js projectFolderFiles). fresh: a new project (Save as: an
    * example's or a file's becomes one's own, named by the folder). → whether it was saved.
    */
   async saveProject(dir, { fresh = false } = {}) {

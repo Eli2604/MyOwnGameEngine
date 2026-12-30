@@ -8,7 +8,7 @@ import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { scenePlans } from '../src/editor/assistantSceneTools.js';
 import { TOOLS, TOOL_NAMES, TOOL_GROUPS, checkArgs } from '../src/editor/assistantTools.js';
-import { toSceneFile, sceneFileText, readSceneFile } from '../src/editor/sceneFile.js';
+import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
 import { LINE_KINDS } from '../src/sim/lines.js';
 import { RopeRenderer } from '../src/render/ropes.js';
 import { cableWorldPoints, cableLocalToWorld, parseBlenderCables } from '../src/models/cableCommands.js';

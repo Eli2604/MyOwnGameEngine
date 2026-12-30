@@ -7,7 +7,7 @@ import { MAT } from '../src/sim/materials.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
 import { dragonIsleHeight, SEA_Y, FOREST, CASTLE, VILLAGE, CORE } from '../src/models/fantasyIsland.js';
 import { landMap } from '../src/files/landMaps.js';
-import { diskScene } from '../src/editor/sceneKeys.js';
+import { diskScene } from '../src/files/sceneKeys.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 
