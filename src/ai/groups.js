@@ -16,6 +16,8 @@ import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
 import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
 import { duplicateRecord } from '../files/duplicate.js';
+import { normalizeFlow } from './groupFlow.js';
+import { normalizeArena } from './groupArena.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -45,6 +47,8 @@ import { duplicateRecord } from '../files/duplicate.js';
  *                  (ai/squadSkills.js ids), the route (posts and waits), the vehicle, the flocking
  *                  weights (separation, alignment, cohesion, a wander target), grazing (how long before
  *                  it moves on), following the leader, fleeing from threats (at, to)
+ *   arena          (WP-GROUPFLOW) its test arena: obstacles its preview goes round (ai/groupArena.js); behaviour.graph
+ *                  its behaviour as a graph (ai/groupFlow.js: stages, triggers, conditions, acts)
  *   home           the area it keeps to: a radius (m) or a polygon ([[x, z]…], in its own frame); or
  *                  `area`: a place in the world (a terrain ◩ area's id or name, ai/placeAreas.js), the
  *                  placed group's homeArea: resolved in world coordinates when the world is built
@@ -344,6 +348,8 @@ function normalizeGroupAt(g, depth) {
       ...(VESSELS[b.vessel] ? { vessel: b.vessel } : {}),
       // (its orders as data, ai/orders.js: whom each takes, what it drives, its priority, when it is given; only kept where given)
       ...(Array.isArray(b.orders) && normalizeOrders(b.orders).length ? { orders: normalizeOrders(b.orders) } : {}),
+      // (WP-GROUPFLOW: its behaviour as a graph, ai/groupFlow.js; only kept where one was made: an old group's is made from its behaviour when shown, flowOf)
+      ...(normalizeFlow(b.graph) ? { graph: normalizeFlow(b.graph) } : {}),
   };
   // (a saved stack, where one was written, is the authority: its parameters land on the legacy
   // fields, its switches on follow/flee/morale.on, its first locomotion layer on mode)
@@ -385,6 +391,8 @@ function normalizeGroupAt(g, depth) {
     members: (Array.isArray(g?.members) ? g.members : []).map((m) => normalizeMember(m, depth)).filter(Boolean),
     formation: { shape, spacing: clamp(F.spacing, 0.3, kind === 'objects' ? 200 : 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
     behaviour: beh,
+    // (WP-GROUPFLOW: its test arena, ai/groupArena.js: the walls, low walls, doors, cover, fires and cars its preview goes round; not a scene)
+    ...(normalizeArena(g?.arena) ? { arena: normalizeArena(g.arena) } : {}),
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}), ...(typeof H.area === 'string' && H.area.trim() ? { area: H.area.trim().slice(0, 120) } : {}) },
   };
 }

@@ -9,6 +9,7 @@ import { throwCanister } from '../../sim/gas.js';
 import { impact } from '../../sim/impact.js';
 import { MAT } from '../../sim/materials.js';
 import { cursor } from '../../sim/events.js';
+import RIOT_RULES from '../../files/rules/riot.json' with { type: 'json' };
 
 /**
  * Riots (no three.js): a crowd that gathers on an avenue, marches and chants, smashes, burns and
@@ -50,11 +51,10 @@ import { cursor } from '../../sim/events.js';
  * `helpedPolice` a rioter he knocks down is arrested; `guardShop` the shopkeeper's shop is not
  * looted while he stands by its door.
  */
-export const RIOT = {
-  size: 60, gather: 60, call: 45, march: 0.7, chant: 4, vandal: 15, vans: [2, 4], perVan: 4, gap: 1.3,
-  advance: 0.45, hold: 9, gasEvery: 25, gasR: 9, gasT: 45, snatch: 15, throwEvery: [3, 9], dispersed: 0.2, gone: 85,
-  tire: 2400,
-};
+// (its numbers in src/files/rules/riot.json, WP-GROUPFLOW: the Groups editor's riot graph reads them there too, ai/groupFlowPresets.js)
+export const RIOT = { ...RIOT_RULES.riot, vans: [...RIOT_RULES.riot.vans], throwEvery: [...RIOT_RULES.riot.throwEvery] };
+/** Its phases in order (riot.phase): the rules file's, the graph's stages. */
+export const RIOT_PHASES = RIOT_RULES.phases.map((p) => p.id);
 const NAMES = ['Kai', 'Rex', 'Dani', 'Jojo', 'Ash', 'Sven', 'Milo', 'Tess', 'Bo', 'Ravi', 'Nico', 'Lou', 'Max', 'Yara', 'Finn', 'Ines', 'Remy', 'Zara'];
 const HOODS = [[0.12, 0.12, 0.13], [0.2, 0.22, 0.25], [0.25, 0.12, 0.1], [0.1, 0.16, 0.22], [0.3, 0.3, 0.28], [0.18, 0.2, 0.12]];
 const hyp = Math.hypot;
@@ -172,7 +172,7 @@ export function startRiot(sim, o = {}) {
  * the clock); forced up by the rioters who smash it (bent, half open); up again SHUTTER.reopen s
  * after the riot is over. city.shutters (drawn by render/cityLife.js): { shop, door, n, t, up, forced }.
  */
-export const SHUTTER = { width: 7, height: 3.2, down: 8, reopen: 1800 };
+export const SHUTTER = { ...RIOT_RULES.shutter };
 export function shutShop(city, sh, t, riot = sh.riot ?? null) {
   if (sh.unit) sh.unit.shut = t;
   const list = (city.shutters ??= []);
@@ -277,7 +277,7 @@ function stepRiot(city, sim, riot, dt) {
   if (riot.chantT > RIOT.chant && riot.phase !== 'dispersed' && act0.length) {
     riot.chantT = 0;
     const w = sim?.world;
-    if (w) (w.noises ??= []).push({ p: agentPos(city, riot.centre), loud: 120, dB: 90, time: w.time ?? 0, kind: 'chant', source: null });
+    if (w) (w.noises ??= []).push({ p: agentPos(city, riot.centre), loud: RIOT.chantLoud, dB: RIOT.chantDb, time: w.time ?? 0, kind: 'chant', source: null });
     for (const a of act0) if (R() < 0.3 && !a.act) act(a, R() < 0.5 ? 'fistsUp' : 'signalHalt', t, 1.2);
   }
   // vandalism as it goes
@@ -295,7 +295,7 @@ function stepRiot(city, sim, riot, dt) {
   // the police
   stepPolice(city, sim, riot, dt);
   // over: few left
-  if (riot.phase !== 'dispersed' && t - riot.t0 > 20 && active(riot).length <= Math.max(3, riot.size * RIOT.dispersed)) {
+  if (riot.phase !== 'dispersed' && t - riot.t0 > RIOT.endAfter && active(riot).length <= Math.max(3, riot.size * RIOT.dispersed)) {
     riot.phase = 'dispersed';
     riot.endT = t;
     for (const a of riot.crowd) if (a.state !== 'arrested' && a.state !== 'gone' && a.state !== 'fleeing') goAway(riot, a, 'walk');
