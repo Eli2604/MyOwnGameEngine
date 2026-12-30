@@ -154,7 +154,7 @@ export function loadImportedModel(id, level = 0) {
               const pieces = piecesOf(e, D.mesh);
               if (HF.headPiecesOf(e, pieces).size) {
                 const H = HF.resolveObjectHead(e, pieces, D.mesh, e.headFace);
-                OH.attachHeadPlayback(root, H, { loop: true });
+                OH.attachHeadPlayback(root, H, { loop: true, jaw: HF.jawVertices(e, pieces, D.mesh) });
               }
             } catch (err) {
               console.warn('object head', id, err);

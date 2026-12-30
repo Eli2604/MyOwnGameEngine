@@ -2326,6 +2326,10 @@ WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what
   other channels 35 % (`blendMouth`, `blend`). The sound alone moves the mouth when there is no spelling, and the
   spelling alone when there is no sound. The browser's speech synthesis (the spoken lines) has no audio graph, so those
   lines are still lip-synced from their spelling.
+- **A recorded line's track** (WP-LIPAUDIO). The same features read offline from a WAV (`audio/lipAudio.js`
+  `lipTrackFromAudio`) give a track of viseme keys that needs no sound to play: `figure.say(track)` (`FaceAnim.speak`
+  plays a `{ dur, keys }` as it is, once; each key's `amp` sets its jaw). See
+  [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
 - **Expressions toward whom he faces.** `answerOf(e)` reads the one he faces: whom he is told to look at
   (`lookAtWho`), talks to (`talkingTo`), aims at (`aimAt`) or targets (`target`), within `near` m. The file's rules are
   read in order and the first that holds wins:

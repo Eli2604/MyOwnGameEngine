@@ -164,7 +164,8 @@ export function mouthAt(track, t, out = {}) {
   const A = a ? VISEMES[a.v] : VISEMES.rest, B = b ? VISEMES[b.v] : VISEMES.rest;
   const ta = a ? a.t : Math.max(0, K[0].t - 0.09), tb = b ? b.t : Math.min(track.dur, K.at(-1).t + 0.12);
   const u = tb > ta ? smooth(Math.max(0, Math.min(1, (t - ta) / (tb - ta)))) : 1;
-  const la = a?.loud ? 1.3 : 1, lb = b?.loud ? 1.3 : 1;
+  // (a key's amp: how far its jaw opens against its viseme's own, a recording's loudness: audio/lipAudio.js; else a shout's)
+  const la = a?.amp ?? (a?.loud ? 1.3 : 1), lb = b?.amp ?? (b?.loud ? 1.3 : 1);
   // (which two and how far between, for the shapes the channels do not reach: faceShapes.js)
   out.va = a ? a.v : 'rest';
   out.vb = b ? b.v : 'rest';
@@ -551,8 +552,21 @@ export class FaceAnim {
     return this;
   }
 
-  /** A line said from now: its text over dur seconds (none: by its length). An object { text, dur } is said once. */
+  /**
+   * A line said from now: its text over dur seconds (none: by its length). An object { text, dur } is said once. A track
+   * { dur, keys } (a recorded line's: audio/lipAudio.js lipTrackFromAudio, FEAT-213) is played as it is, once.
+   */
   speak(text, dur = null, voice = null) {
+    if (text && typeof text === 'object' && Array.isArray(text.keys)) {
+      if (text === this.spoken) return this;
+      this.spoken = text;
+      voice = text.voice ?? voice;
+      this.loud = voice?.loud ? Math.max(0.75, Math.min(1.3, voice.loud)) : 1;
+      if (voice && typeof voice === 'object') this.voice = voice;
+      this.track = { dur: Math.max(0.01, +text.dur || (text.keys.at(-1)?.t ?? 0) + 0.2), keys: text.keys, text: String(text.text ?? '') };
+      this.speechT = 0;
+      return this;
+    }
     if (text && typeof text === 'object') {
       if (text === this.spoken) return this;
       this.spoken = text;

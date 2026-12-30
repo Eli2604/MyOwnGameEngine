@@ -40,8 +40,8 @@ were checked on 2026-12-19. Check their licences and terms before you ship a pro
 ### Audio-driven lip sync (already in the engine)
 
 - [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (MIT, CLI) turns an audio
-  file into viseme timings. It is the engine's audio-driven option and needs no install
-  beyond the binary.
+  file into viseme timings (its 9 mouth shapes A–H, X). The engine does not run it: its shape set is the reference
+  for the engine's own browser analysis, `audio/lipAudio.js` (section 7), which needs no binary.
 
 ## 2. What each tool is good for
 
@@ -155,6 +155,44 @@ mouth is between; a captured face's ARKit weights go to the ICT shapes by name (
 class's profile (incisor, canine, premolar, molar; fang, tusk, peg), its root in the gum: the idea creatures' teeth already
 use (render/creatureSculpt.js). The AAA look: an enamel shader with a translucent biting edge, a little subsurface and a
 wet highlight, darker towards the back.
+
+## 7. Lip sync from a recording (WP-LIPAUDIO)
+
+A recorded line drives a mouth with no program installed and no server: `src/audio/lipAudio.js`, pure JS, its numbers in
+`src/files/rules/lipAudio.json` (and `faceAnswer.json` `voice`: the same bands, levels and viseme centres the live face
+uses while a sound plays, so a saved track and a heard sound move the mouth alike).
+
+1. **Read.** `parseWav` reads a WAV (PCM 8/16/24/32 bit, float 32, any channels mixed to mono). Another format is
+   decoded by the browser (`decodeRecording`: `OfflineAudioContext.decodeAudioData`). The engine has no Voicebox
+   output yet (its plan: [open-source tools](open-source-tools.md#voicebox)); a Voicebox line saved as a WAV is read
+   like any other.
+2. **Features.** Every 10 ms a 25 ms Hann window (zero-padded to a power of two, an FFT in JS) → its spectrum in dB as
+   an `AnalyserNode` gives it → `operator/faceAnswer.js` `soundFeatures`: the loudness 0..1 and four bands' shares
+   (200–600 Hz the low first formant of oo and ee, 600–1200 the open vowels', 1200–3000 the second formant of ee and eh,
+   3500–8000 the hiss of s, sh, f).
+3. **Shapes.** Each frame → one of Rhubarb's shapes: under the gate X (rest); else the nearest viseme centre's shape
+   (oo → F puckered, oh → E rounded, aa → D wide open when loud enough else C, eh → C, ee and s → B teeth together,
+   f/v → G); a soft frame B. Voiced frames smoothed (the commonest voiced shape around), a silence inside the speech of
+   at most 0.14 s the lips closed (A), a voiced run under 50 ms joined to its neighbour. H (the tongue up, l) only comes
+   from a transcript.
+4. **Keys.** One key per run at its middle: its viseme (`faceLife.json` `visemes`: A → MBP, B → S, C → EH, D → AA,
+   E → OH, F → OO, G → FV, H → L, X → rest) and its `amp` (the jaw against the viseme's own, from the run's loudness).
+   `operator/faceAnim.js` `mouthAt` reads `amp` (a spelt line's shout: 1.3, as before).
+5. **With its words** (optional): the text's spelling (`visemesOf`) timed over the voiced time: phrase by phrase onto the
+   voiced spans when the text's pauses and the recording's are as many, else over all of it; each key's amp from the
+   sound there; rests in the silences.
+6. **Saved and played.** `lipTrackFromAudio` → `{ dur, keys, text, src, shapes }`; the keys are kept with the object
+   (`headFace.audioTrack`, `objects/headFace.js` `normalizeSpeechTrack`), so playback needs neither the sound nor the
+   analysis. `operator/objectHead.js` `attachHeadPlayback` plays it (before the stored speech line) on morph targets
+   (`jawOpen`, smile, pucker, upper lip, funnel, press, roll) or, with none, turns the jaw's vertices
+   (`objects/headFace.js` `jawVertices`: a `jaw` piece whole about its top's back edge, else the head piece's vertices
+   under the mouth, faded; at most `jaw.maxDeg`). A person's face takes the same track: `figure.say(track)`
+   (`FaceAnim.speak` plays a `{ dur, keys }` as it is, once; on faces.html `lab.say(track)`), blended with the live
+   sound's mouth when the file plays through WebAudio (`lab.hearFile`).
+
+In the editor: 📦 Objects › Head › **Speech from a recording** ([objects editor](editor/objects-editor.md#hair-and-head)).
+Not done: an assistant tool (the panel only), keeping the sound with the object, a figure's own picker (a console call
+on faces.html).
 
 ## See also
 
