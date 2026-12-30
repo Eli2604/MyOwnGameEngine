@@ -139,8 +139,29 @@ low): three fetches of three's trilinear filter (no weights a probe: no leak tes
 E_openSky(n), 0.12, 2.5 + the local share) (the share: the weighted mean of the eight probes', one more filtered fetch
 on the hardware path), mixed in by `strength` (1): in the open ≈ 1 facing up, more on walls (the sunlit ground's bounce is brighter than the
 hemisphere's dark ground colour) and green over grass; under a roof a tenth. Specular occlusion: the visibility towards
-the reflection (weighted), or the factor's luminance (hardware), mixed in by the tier's `specOcc`. If anything fails (the
-worker, a lost anchor in another three) the header says off: the old ambient, never a black frame.
+the reflection but never under the irradiance ratio towards it (weighted), or the factor's luminance (hardware), mixed in
+by the tier's `specOcc`. If anything fails (the worker, a lost anchor in another three) the header says off: the old
+ambient, never a black frame.
+
+**Dark outer walls at high** (WP-DARKWALLS, 2026-12-30). The harbour's terminal and its yard of bare steel drew near black
+on high and blue-grey on medium. Two faults of the weighted lookup, both measured on the CPU (test/darkWalls.test.js: a
+closed building on the harbour's 1 m grid, the probes at about 4 m):
+
+- *The specular occlusion took every voxel a ray met for darkness.* The visibility's cosine lobe round the reflection
+  of a wall seen from above takes in the lit ground below it, the wall across the street and the wall itself, so an open
+  outer wall kept 0.35–0.5 of the sky's reflection, a wall by a narrow gap next to none; a bare metal (steel, no
+  diffuse: the yard's containers, the reefers, the shed) is all reflection. Now the occlusion is the visibility but never
+  under the probe's irradiance towards the reflection over the open sky's (`probeSpecOcc`): 1 on the open wall, about a
+  fifth on a closed building's floor inside, as dark as an eave under an eave.
+- *Every probe skipped, the skipped ones used.* The penalties (10⁻⁴ inside a solid, the leak test) are relative: where
+  all eight are skipped (a wall facing a gap narrower than the offset, a block of containers) the renormalised weights
+  used them as they were, a solid's harmonics none and its visibility none. Now the share of the eight's weight left
+  after the skips (over trilinear × facing before them) sets how much of the weighted lookup is used: under
+  `look.good[0]` (0.02) the hardware trilinear (medium's, those in a solid filled from their neighbours) alone, over
+  `look.good[1]` (0.1) the weighted alone, between them mixed (`lookupWeights` returns the share and the mix).
+
+The offset was right: along the shading normal, out of the wall. A closed building's inside stays dark (its floor's
+factor about 0.18 in the test).
 
 ## Costs
 

@@ -204,10 +204,11 @@ test('the sea\'s material and uniforms are as they were; a river\'s water gets n
   // (pinned from integrate-dec24, before WP-POND2; again after WP-WINGWASH (FEAT-364) gave every water the air's ripples: uWAir, uWAirD;
   // again after WP-COAST: the coast's foam line from its distance field (uCoastOn, the shore texture's fourth channel) and the swash far off (uSeaGrid);
   // again after WP-TAA3: the waves at the last frame's clock for the TAA's motion, uTimePrev and oWavesAt;
-  // again after WP-SSR2: its own screen-space reflection along its waves, SSR_BLEND_GLSL and its uniforms)
+  // again after WP-SSR2: its own screen-space reflection along its waves, SSR_BLEND_GLSL and its uniforms;
+  // again after WP-DARKWALLS: that trace reads its refraction's copy, uWBehind and uWBehindDepth, not tSsrBColor and tSsrBDepth (SSR_BLEND_SEA_GLSL))
   assert.deepEqual(
     { vs: hx(sh.vertexShader), fs: hx(sh.fragmentShader), uniforms: hx(Object.keys(sh.uniforms).sort().join(',')), water: hx(Object.keys(WATER_UNIFORMS).sort().join(',')), key: o.material.customProgramCacheKey() },
-    { vs: 'b221c30f62d3ca9c', fs: 'e56faa27f114facf', uniforms: 'b8bc56bd6962579d', water: 'cf7b4081fe192e3f', key: 'ocean-v8|ocean:805:1kzgp2ok53' },
+    { vs: 'b221c30f62d3ca9c', fs: '0a40d659c8cdc694', uniforms: '296f52154d2713ac', water: 'cf7b4081fe192e3f', key: 'ocean-v8|ocean:805:u9c6nuk5d' },
   );
   for (const id of ['riverBank', 'terrainWater']) {
     const w = createSimulation({ ...JSON.parse(JSON.stringify(diskScene(id))), noFire: true }).world;

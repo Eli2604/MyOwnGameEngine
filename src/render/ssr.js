@@ -669,17 +669,31 @@ void main() {
  *                              reflected ray met in the copy, and the confidence (0: missed, off the screen, off)
  *   vec3 ssrOverV(refl, P, N)  the surface's own reflection (sky, probe, planar mirror) with what the ray found over it
  *   vec3 ssrOverW(refl, Pw, Nw) the same from world space (viewMatrix)
+ *
+ * (WP-DARKWALLS) The sea reads the same copy as its refraction's uWBehind and uWBehindDepth (render/waterSurface.js
+ * WATER_UNIFORMS: render/waterMirror.js gives both the same textures), not two samplers more: ssrBlendGLSL('uWBehind',
+ * 'uWBehindDepth', false) (SSR_BLEND_SEA_GLSL) and the trace's uniforms without the copy's (SSR_BLEND_TRACE_UNIFORMS):
+ * 11 texture units, not 13 (test/textureUnits.test.js). The window glass has no such copy of its own: tSsrBColor, tSsrBDepth.
  */
-export const SSR_BLEND_UNIFORMS = {
-  tSsrBColor: { value: null },
-  tSsrBDepth: { value: null },
+/** The trace's uniforms but the copy's two textures (shared objects: SSR_BLEND_UNIFORMS has the same). */
+export const SSR_BLEND_TRACE_UNIFORMS = {
   uSsrBProj: { value: new THREE.Matrix4() },
   uSsrBProjInv: { value: new THREE.Matrix4() },
   uSsrB: { value: new THREE.Vector4(0, 0, 0, 1) },
   uSsrBF: { value: new THREE.Vector2(0, 0) },
 };
+export const SSR_BLEND_UNIFORMS = {
+  tSsrBColor: { value: null },
+  tSsrBDepth: { value: null },
+  ...SSR_BLEND_TRACE_UNIFORMS,
+};
 
-export const SSR_BLEND_GLSL = /* glsl */ `
+/**
+ * The blended surfaces' trace (GLSL) reading the copy's colour from the sampler named color and its depth from depth;
+ * declare: the two declared here (false: the program declares them itself, as the sea's WATER_SURFACE_GLSL does).
+ */
+export function ssrBlendGLSL(color = 'tSsrBColor', depth = 'tSsrBDepth', declare = true) {
+  return /* glsl */ `
 #define SSRB_MAX ${SSR_BLEND_MAX_STEPS}
 #define SSRB_REFINE ${SSR_MAX_REFINE}
 #define SSRB_GROW ${f(RULES.march.grow)}
@@ -690,8 +704,7 @@ export const SSR_BLEND_GLSL = /* glsl */ `
 #define SSRB_FAR ${f(RULES.fade.far)}
 #define SSRB_TOWARD ${f(RULES.fade.toward)}
 #define SSRB_EDGE ${f(RULES.fade.edge)}
-uniform sampler2D tSsrBColor;
-uniform highp sampler2D tSsrBDepth;
+${declare ? `uniform sampler2D ${color};\nuniform highp sampler2D ${depth};` : `// (the copy: ${color}, ${depth}, declared by the program)`}
 uniform mat4 uSsrBProj, uSsrBProjInv;
 uniform vec4 uSsrB;
 uniform vec2 uSsrBF;
@@ -705,7 +718,7 @@ vec4 ssrbAt(vec3 Q) {
   if (c.w <= 0.0) return vec4(0.0, 0.0, -1.0, 0.0);
   vec2 q = c.xy / c.w * 0.5 + 0.5;
   if (any(lessThan(q, vec2(0.0))) || any(greaterThan(q, vec2(1.0)))) return vec4(q, -1.0, 0.0);
-  float d = textureLod(tSsrBDepth, q, 0.0).r;
+  float d = textureLod(${depth}, q, 0.0).r;
   if (d >= 1.0) return vec4(q, 0.0, -1.0);
   return vec4(q, 1.0, ssrbView(q, d).z - Q.z);
 }
@@ -749,7 +762,7 @@ vec4 ssrBlendV(vec3 P, vec3 N) {
   float thh = SSRB_THICK + SSRB_THICK_GROW * -(O + R * hitT).z;
   float conf = smoothstep(0.0, SSRB_SCREEN, e) * (1.0 - smoothstep(1.0 - SSRB_FAR, 1.0, hitT / uSsrB.w))
     * (1.0 - smoothstep(SSRB_TOWARD, SSRB_TOWARD + 0.3, R.z)) * (1.0 - SSRB_EDGE * clamp(hs.w / thh, 0.0, 1.0));
-  return vec4(clamp(textureLod(tSsrBColor, h, 0.0).rgb, vec3(0.0), vec3(6.0e4)), conf);
+  return vec4(clamp(textureLod(${color}, h, 0.0).rgb, vec3(0.0), vec3(6.0e4)), conf);
 }
 vec3 ssrOverV(vec3 refl, vec3 P, vec3 N) {
   vec4 hb = ssrBlendV(P, N);
@@ -759,6 +772,12 @@ vec3 ssrOverW(vec3 refl, vec3 Pw, vec3 Nw) {
   return ssrOverV(refl, (viewMatrix * vec4(Pw, 1.0)).xyz, (viewMatrix * vec4(Nw, 0.0)).xyz);
 }
 `;
+}
+
+/** The window glass's trace: its own copy's samplers (tSsrBColor, tSsrBDepth). */
+export const SSR_BLEND_GLSL = ssrBlendGLSL();
+/** The sea's trace: its refraction's copy (uWBehind, uWBehindDepth, declared by WATER_SURFACE_GLSL before it). */
+export const SSR_BLEND_SEA_GLSL = ssrBlendGLSL('uWBehind', 'uWBehindDepth', false);
 
 /** A blended surface's patch (its shader in onBeforeCompile): the uniforms, the trace before its main. → shader */
 export function ssrBlendPatch(sh) {
