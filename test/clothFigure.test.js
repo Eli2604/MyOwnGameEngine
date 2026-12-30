@@ -44,10 +44,13 @@ const settle = async (f) => {
 test('his garments over his bare body: skinned with his body’s inverses, far off over his bare low body (FEAT-262; a robe among them: PLAN3 ED), put back without them', async () => {
   // (his far meshes: the low assets' own, as a figure from the game's assets has them)
   const f = new OperatorFigure({ ...A, lo: A });
-  const inv = f.skel.boneInverses.map((m) => m.clone());
   const legs = f.lod.find(([, k, i]) => k === 'person' && i === 1)[0];
   const body = f.lod.find(([, k, i]) => k === 'person' && i === 0)[0];
   const was = body.geometry;
+  // (FEAT-468, WP-AGEBIND: his seeded person is aged, so each mesh is drawn as its flesh bake for his aged body (operator/
+  // sculptLayers.js makeBaked: userData.fleshOf its base); compared by identity with assert.ok: a failed assert.equal on
+  // two geometries prints them whole, gigabytes)
+  const baseOf = (g) => g?.userData?.fleshOf ?? g;
   f.setLooks({ cloth: CLOTHES });
   await settle(f);
   assert.ok(f.cloth, 'his clothes by patterns');
@@ -61,6 +64,9 @@ test('his garments over his bare body: skinned with his body’s inverses, far o
     assert.ok(it.mesh.geometry.attributes.skinIndex && it.mesh.geometry.attributes.aCl);
     assert.ok(Array.from(it.mesh.geometry.attributes.position.array).every(Number.isFinite));
   }
+  // (FEAT-468, WP-AGEBIND: his seeded person's age reshapes his body in setLooks (operator/rig.js bodyAt), so his inverses are
+  // his aged body's: the same as a bare figure given that body has, the garments having changed none of them)
+  const inv = new OperatorFigure({ ...A, lo: A }).setBody(f.body).skel.boneInverses;
   assert.ok(f.skel.boneInverses.every((m, i) => m.equals(inv[i])), 'his body’s inverses kept');
   // the medium tier at 6 m: baked (the drape skinned), drawn
   f.cloth.force = 6;
@@ -73,7 +79,7 @@ test('his garments over his bare body: skinned with his body’s inverses, far o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'far');
   assert.ok(f.cloth.items.every((it) => it.mesh.visible), 'every garment drawn far off');
-  assert.equal(body.geometry, ANAT[0], 'his bare low body far off');
+  assert.ok(baseOf(body.geometry) === ANAT[0], 'his bare low body far off');
   // a robe (a loose garment: render/people.js level 1) stays on far off, the rest with it over his bare low body
   f.setDetail(true);
   f.setLooks({ cloth: { g: [templateGarment('tshirt'), templateGarment('dress'), templateGarment('boots')] } });
@@ -82,15 +88,15 @@ test('his garments over his bare body: skinned with his body’s inverses, far o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'far');
   assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['tshirt', 'dress', 'boots']);
-  assert.equal(body.geometry, ANAT[0], 'over his bare low body');
+  assert.ok(baseOf(body.geometry) === ANAT[0], 'over his bare low body');
   f.setDetail(true);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
   // his looks without clothes: his old body back
   f.setLooks({ hair: 'short' });
   assert.equal(f.cloth, null);
-  assert.equal(body.geometry, A.person[0], 'his soldier’s body back');
-  assert.equal(legs.geometry, A.person[1]);
+  assert.ok(baseOf(body.geometry) === A.person[0], 'his soldier’s body back');
+  assert.ok(baseOf(legs.geometry) === A.person[1], 'his soldier’s legs back');
 });
 
 test('a shirt and trousers on two builds: the heavy man’s drape stands further out than the lean man’s', async () => {
