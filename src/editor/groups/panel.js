@@ -29,10 +29,12 @@
  * tree (ui/tree.js): each kind of member a branch, folding; the docks fold to tabs (ui/panes.js).
  *
  *   const P = mountGroupsPanel(root, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G),
- *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
+ *                                      onChange(G), place(G), preview: { play, pause, reset, threat }, link });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
+ *   (link: what the page's address names, ?mode=groups&group=<link>: that group shown from the start, the group before
+ *   never built; one not in the library: none shown, said in the status (a scene's id: a link to open it). WP-FIGHTYARD)
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, sideOfFaction, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, findGroup, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, sideOfFaction, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, findGroup, sceneNamed, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../../ai/archetypes.js';
 import { FACTIONS, FACTION_IDS, loadFactions } from '../../ai/factions.js';
 import { CUE_SOUNDS } from '../../audio/cues.js';
@@ -103,10 +105,16 @@ export function mountGroupsPanel(root, o = {}) {
   const groups = () => o.groups?.() ?? [];
   const agents = () => o.agents?.() ?? [];
   let lib = groups();
-  let G = lib.find((g) => g.id === o.groupId) ?? lib[0] ?? null;
+  // (a link's group from the start: the one shown before was built first, its figures made and their programs compiled,
+  // then let go for the link's; a link to no group (a scene's id, fightYard) showed the first group, four persons on a
+  // cold profile, as if it were the one asked for. WP-FIGHTYARD)
+  const linked = o.link != null && o.link !== '';
+  let G = linked ? findGroup(lib, o.link) : lib.find((g) => g.id === o.groupId) ?? lib[0] ?? null;
+  if (G && linked) G = normalizeGroup(JSON.parse(JSON.stringify(G)));
   let active = 'members';
   let saveT = null;
-  const status = { text: '' };
+  // (scene: a link's scene, { id, title }, when the name was a scene's: opened from the status)
+  const status = { text: '', scene: null };
   let picked = null; // the member picked in the list (Delete takes it out)
   let dragged = null; // a palette tile being dragged ({ agent } or { species })
   let out = null; // a member being dragged out of the list
@@ -341,7 +349,19 @@ export function mountGroupsPanel(root, o = {}) {
     const h = mk('h3', null, G ? `${GROUP_KINDS[G.kind].icon} ${G.name}` : 'No group');
     list.append(h);
     if (!G) {
-      list.append(mk('p', 'hint', 'Make one in the top bar: 👥 Groups ▾ › + New group…'));
+      if (status.text) {
+        const st = mk('p', 'grp-status', status.text);
+        st.dataset.id = 'grpStatus';
+        list.append(st);
+      }
+      // (a link's name that is a scene's: opened from here, ?project=<id>; WP-FIGHTYARD)
+      if (status.scene) {
+        const a = mk('a', 'grp-scene', `▸ Open the scene: ${status.scene.title}`);
+        a.href = `?project=${encodeURIComponent(status.scene.id)}`;
+        a.dataset.id = 'grpOpenScene';
+        list.append(a);
+      }
+      list.append(mk('p', 'hint', 'Pick one in the top bar (👥 Groups ▾), or make one: + New group…'));
       return;
     }
     const head = mk('h4', null, 'Members');
@@ -767,19 +787,38 @@ export function mountGroupsPanel(root, o = {}) {
     const g = findGroup(lib, id);
     if (!g) {
       // (said, not passed over in silence: the group shown is still the one before; WP-FIX13)
-      status.text = `⚠ No group “${id}” in the library${G ? `: “${G.name}” shown` : ''}`;
-      draw();
+      notFound(id);
       return null;
     }
     G = normalizeGroup(JSON.parse(JSON.stringify(g)));
     status.text = '';
+    status.scene = null;
     draw();
     o.onGroup?.(G);
     o.onChange?.(G);
     return G;
   }
+  /** A name that is no group of the library: said in the status, and, a scene's (fightYard), a link to it. → when looked up. */
+  let looked = Promise.resolve(null);
+  function notFound(id) {
+    status.text = `⚠ No group “${id}” in the library${G ? `: “${G.name}” shown` : ''}`;
+    status.scene = null;
+    draw();
+    looked = sceneNamed(id).then((S) => {
+      if (!S || !status.text.includes(`“${id}”`)) return null;
+      status.scene = G ? null : S;
+      status.text = `⚠ “${id}” is a scene, not a group${G ? `: “${G.name}” shown; ?project=${S.id} opens it` : ''}`;
+      listKey = '';
+      drawList();
+      return S;
+    });
+    return looked;
+  }
+  if (linked && !G) notFound(o.link);
   draw();
   return {
+    /** (the tests) the last name not found looked up among the scenes: → its scene or null. */
+    looked: () => looked,
     el: { list, props, strip, tabs },
     sections: GROUP_SECTIONS.map((s) => s[0]),
     section,
