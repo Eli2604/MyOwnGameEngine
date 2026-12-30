@@ -1,0 +1,71 @@
+{
+ "format": "fireSim.cableTool",
+ "version": 1,
+ "note": "The 🔌 Cable tool in Edit world (WP-CABLEUX, FEAT-394; editor/cableTool.js): the new cable's settings at the start (nodeKind auto: attach on an object, point on the ground, terrain or nothing; the other kinds as in models/cableData.js CABLE_NODE_KINDS), the Properties sliders' ranges [min, max, step], the hover colours (the object under the cursor boxed, the preview segment from the last node to the cursor), the node markers' colours and size, the hook markers beside them (lifted lift m, their size and colour by hook type), and the double click that finishes the cable (a second click within ms milliseconds and px pixels of the first).",
+ "defaults": {
+  "nodeKind": "auto",
+  "hookType": "auto",
+  "hookLoad": 10,
+  "kind": "cable",
+  "profile": "round",
+  "material": "auto",
+  "diameter": 0,
+  "slack": 0
+ },
+ "ranges": {
+  "hookLoad": [
+   0,
+   100000,
+   1
+  ],
+  "diameter": [
+   0,
+   0.1,
+   0.001
+  ],
+  "slack": [
+   0,
+   20,
+   0.05
+  ]
+ },
+ "hover": {
+  "objectColour": "#63e06b",
+  "previewColour": "#39d5ff",
+  "previewOpacity": 0.6,
+  "markerSize": 0.045
+ },
+ "nodes": {
+  "size": 0.055,
+  "pathColour": "#39d5ff",
+  "colours": {
+   "point": "#ffb347",
+   "attach": "#63e06b",
+   "curve": "#39d5ff",
+   "edges": "#ff6ad5",
+   "surface": "#b78cff"
+  }
+ },
+ "doubleClick": {
+  "ms": 400,
+  "px": 6
+ },
+ "groundTypes": [
+  "terrain"
+ ],
+ "hooks": {
+  "lift": 0.08,
+  "ring": 0.014,
+  "sizes": {
+   "load": 0.085,
+   "free": 0.035,
+   "other": 0.065
+  },
+  "colours": {
+   "load": "#ffe14d",
+   "free": "#9aa0a6",
+   "object": "#63e06b",
+   "other": "#ffffff"
+  }
+ }
+}

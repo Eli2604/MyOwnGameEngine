@@ -8,7 +8,7 @@
  * figure of its own ('rigItem', WP-F: the volcano, the feast, the smithy …: rig/rigItems.js) stands as its 📦 object drawn
  * from its file, or as a marker when it has none, so its workbench (tuning, layout, events) has it on the stage.
  *
- *   STAND_IN_KINDS · standsIn(A) · standInKey(A) · clipMotion(A, id) → { anim, speed }
+ *   STAND_IN_KINDS · standsIn(A) · standInKey(A) · clipMotion(A, id) → { anim, speed } · birdAirAct(A, clip, playing)
  *   skillRows(A) → [{ label, value, hint? }] (what the Skills section shows beside the editable ones)
  *   buildStandIn(A) → { root, kind, tall, clip, playing, play(id), pause(), resume(), update(dt), dispose() }
  *
@@ -200,6 +200,14 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
 
 /** A bird's clips in the air (editor/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
 const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'glide', soar: 'soar', land: 'land' };
+/**
+ * What a bird standing in does with its wings in the clip it plays (the simulation's act: 'flap', 'takeoff', 'glide',
+ * 'soar', 'land'), or null (not a bird, on the ground, held still): its wash on the stage (rig/birdFlyer.js, WP-WASH4).
+ */
+export function birdAirAct(A, clip, playing = true) {
+  if (!playing || A?.kind !== 'animal' || SPECIES[A.animal?.species]?.kind !== 'bird') return null;
+  return BIRD_AIR[clip] ?? null;
+}
 
 /** A rig with no object of its own stood for (WP-F): a stone plinth, a post and a ring, 1.6 m high. */
 function rigItemMarker(THREE) {

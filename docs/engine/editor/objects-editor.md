@@ -45,7 +45,9 @@ its triangles those of its `regions` and/or `faces`, with its own sim material, 
 its own (*Make an object of it*: `promotePiece`), saved as a garment (*Save it as a garment*, below), separated into
 its connected parts, and a library object pulled in as a piece (`absorbObject`); an imported or generated model is
 proposed a split from its regions' names, materials and shape (`proposePieces`: cloth, beard, eyes, knife …).
-A head, face, skull or jaw is tagged `head` beside `creature part`, eyes `eyes` and teeth `teeth`
+A head, face, skull or jaw is tagged skin by region, `skin` and `skin:head`, beside `creature part`; a mouth `skin:mouth`,
+lips `skin:lips`, a nostril or snout `skin:nose`, an eyelid `skin:lids` (WP-FURBRUSH, the user's 649; an old file's
+`head` tag reads as `skin`, `skin:head`); eyes `eyes` and teeth `teeth`
 (`PIECE_TAGS`: on the piece from its own name, never on the object, nor on a piece that only took the object's name
 hint), so the Head section finds them (`objects/headFace.js` `headKindOfPiece` reads the tag first). The proposal
 says what work each piece starts (`objects/pieceWork.js`: styling and animation, and where: a head's face and
@@ -418,14 +420,16 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   nothing painted draws exactly as before. A new zone's cell: the object's size / `cell.perSpan`, no coarser than the
   brush's radius × `cell.perRadius`. The assistant's `paintObjectHair` paints the same, at named spots of a piece
   or the object (`objectHair.json spots`: top, crown, front, chin, upperLip, jawL/R, cheekL/R, browL/R, nape…) or at
-  points. Numbers: `src/files/rules/objectHair.json`.
+  points. A zone grows only on the pieces its brush was on (WP-FURBRUSH, the user's 700: each dab's piece kept in
+  the zone's `pieces`), and never on the mouth, the lips or the lids (`objectHair.json bareSkin`). The built-in
+  zones keep their own thickness and root darkness. Numbers: `src/files/rules/objectHair.json`.
 - **Head** (`objects/headFace.js`, FEAT-213): a head piece (role `body` with a head/face/skull/eye/teeth name, tag
-  `head` or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
+  `skin` (its `skin:head` piece first; an old `head` tag the same) or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
   computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes
   from `operator/faceAnim.js`). Kept on the entry as `headFace`. The Head section (`objects/panel.js`) lists the
   piece and its morph targets (or says the simple rig is used), has an **Expression** choice (calm, joy, surprise,
-  anger, fear, pain, shout, disgust, asleep, dead: `operator/faceAnim.js` `EXPRESSIONS`, kept as `headFace.expression`,
-  calm by default) and a **Speech line** with *Say it*.
+  anger, fear, pain, shout, disgust, asleep, dead and every other emotion of the table, `sim/faceEmotions.js`
+  `emotionNames`: WP-LIPSYNC2; kept as `headFace.expression`, calm by default, shown on the ARKit morph targets with the mouth) and a **Speech line** with *Say it*.
 - **Speech from a recording** (the Head section, WP-LIPAUDIO): pick a WAV (any file the browser decodes; a Voicebox
   line saved as a WAV the same), optionally type its words, **▶ Preview** (its sound and the mouth once on the stage),
   **Save with the object**. The sound is read in the browser, no program installed (`audio/lipAudio.js`): frames of
@@ -435,6 +439,11 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   `jawOpen` and the mouth shapes (funnel, press, roll); one with none turns its jaw's vertices (a `jaw` piece whole,
   else the head piece's under the mouth: `objects/headFace.js` `jawVertices`). Numbers:
   `src/files/rules/lipAudio.json`. More: [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+  Since WP-LIPSYNC2 the take keeps **its sound** too (a file of the object, `speech-<name>.wav`, in the project with it),
+  its words (the captions, the lip reading) and an **Emotion** over the line (the emotion keys) beside the Expression,
+  which lists every emotion of the table. Where both a recording and a speech line are stored, the recording drives the
+  mouth. ▶ Preview of a saved take plays its sound. The assistant's `lipSyncFromAudio` does the same. More:
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 
 ### Textures & UV
 

@@ -24,6 +24,7 @@ test('the generation tools: in the table, their own group, picked by their words
   assert.deepEqual(checkArgs(P, { file: 'C:/x.jpg', matte: 'auto', resolution: 512 }), []);
   assert.deepEqual(checkArgs(P, { image: 'x', server: 'https://gpu.example:8080' }), [], 'a rented GPU server URL is a field');
   assert.ok(checkArgs(P, { image: 'x', resolution: 700 }).length, '512 or 1024');
+  assert.deepEqual(checkArgs(P, { image: 'x', subject: 'animal:horse', make: true }), [], 'WP-PICPERSON: what it shows, and made');
   assert.ok(pickToolGroups('make a 3D model from this photo').includes('generate'));
   assert.ok(pickToolGroups('motion capture from a video of me').includes('generate'));
   assert.ok(pickToolGroups('Generate a Porsche Carrera').includes('generate'), 'named text requests enter generation instead of only the generic catalog');

@@ -571,6 +571,12 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.equal(B.layers.fat.total, 0.2);
   assert.equal(B.layers.skin.scars.length, 1);
   assert.ok(b.stature > 1.5 && b.stature < 2);
+  // (WP-SAVEUNIFORM, 762: his head skin's stiffness, his body's: the 🙂 Head tab's slider)
+  const hs = await api.call('designBody', { name: 'Mara', skin: { stiffness: 1.8 }, apply: true });
+  assert.ok(hs.applied, hs.error);
+  assert.equal(agent('Mara').body.headSkin.stiffness, 1.8);
+  assert.match(hs.summary, /head skin stiffness ×1\.8/);
+  assert.equal(agent('Mara').body.layers.skin.scars.length, 1, 'the rest of his skin as it was');
   // the sculpt's brushes: a preview here (they need the Rig's figure)
   const sc = await api.call('sculptBody', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'upperArmL', dabs: 3 }] });
   assert.ok(sc.preview && /inflate at upperArmL ×3/.test(sc.summary), sc.error);
@@ -818,7 +824,7 @@ test('playBenchClip (FEAT-316, WP-PROPPLAY): what a person can play listed; no o
   const r = await api.call('playBenchClip', { who: 'ann' });
   assert.ok(!r.error, r.error);
   assert.deepEqual(r.choices, []);
-  assert.match(r.note, /Objects with it/);
+  assert.match(r.note, /📦 Objects/);
   assert.match((await api.call('playBenchClip', { who: 'Nobody' })).error, /No one called/);
   assert.match((await api.call('playBenchClip', { who: 'Ann', object: 'props/none' })).error, /No placed/);
   assert.equal(ann.actTask, undefined, 'nothing started');

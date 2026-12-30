@@ -12,8 +12,8 @@ const GR = RULES.grid;
 export const reachOf = (s) => Math.max(s.rc * 2, Math.min(GR.maxReach, GR.reachB * s.b0, s.G / (TWO_PI * GR.minU)));
 
 const _rel = [0, 0, 0];
-/** One vortex line (its point q, its axis ±d) at p: Lamb-Oseen, × hat, added into out (core rc). */
-function lineAt(s, q, sign, p, axial, rc, hat, out) {
+/** One vortex line (its point q, its axis ±d, its circulation G) at p: Lamb-Oseen, × hat, added into out (core rc). */
+function lineAt(s, q, sign, G, p, axial, rc, hat, out) {
   const d = s.d;
   _rel[0] = p[0] - q[0] - axial * d[0];
   _rel[1] = p[1] - q[1];
@@ -21,7 +21,7 @@ function lineAt(s, q, sign, p, axial, rc, hat, out) {
   const r2 = _rel[0] * _rel[0] + _rel[1] * _rel[1] + _rel[2] * _rel[2];
   if (r2 > s.R * s.R || r2 < 1e-10) return;
   const r = Math.sqrt(r2);
-  let u = (s.G / (TWO_PI * r)) * (1 - Math.exp(-r2 / (rc * rc)));
+  let u = (G / (TWO_PI * r)) * (1 - Math.exp(-r2 / (rc * rc)));
   if (u > GR.maxU) u = GR.maxU;
   const k = (sign * hat * u) / r;
   // (axis × rel, the axis ±d level)
@@ -31,7 +31,29 @@ function lineAt(s, q, sign, p, axial, rc, hat, out) {
 }
 
 const _q = [0, 0, 0];
-/** One segment pair's swirl at p (core at least rcMin) into out: the left tip turning +d, the right −d (down between), their images under the ground. */
+/** A pair of lines half m either side of the segment's middle, y m high, circulation G, turning rot (1 the tips' way, −1 against), with their images under the ground. */
+function pairAt(s, half, y, G, rot, p, axial, rc, hat, out) {
+  // (right of its way: (−dz, 0, dx))
+  const rx = -s.d[2] * half, rz = s.d[0] * half;
+  const img = y - s.gy < s.R;
+  for (const side of [-1, 1]) {
+    _q[0] = s.c[0] + side * rx;
+    _q[1] = y;
+    _q[2] = s.c[2] + side * rz;
+    const sign = -side * rot; // (the left tip about +d, the right about −d)
+    lineAt(s, _q, sign, G, p, axial, rc, hat, out);
+    if (img) {
+      _q[1] = 2 * s.gy - y;
+      lineAt(s, _q, -sign, G, p, axial, rc, hat, out);
+    }
+  }
+}
+
+/**
+ * One segment pair's swirl at p (core at least rcMin) into out: the left tip turning +d, the right −d (down between),
+ * their images under the ground; its spacing and height where it is along the trail (the Crow instability: s.bA,
+ * s.yA); near the ground the secondary vortices the ground rolled up under them, turning the other way (s.sec).
+ */
 function segAt(s, p, out, rcMin = 0) {
   const dx = p[0] - s.c[0], dy = p[1] - s.c[1], dz = p[2] - s.c[2];
   if (dx * dx + dy * dy + dz * dz > s.rad * s.rad) return;
@@ -39,21 +61,8 @@ function segAt(s, p, out, rcMin = 0) {
   const hat = 1 - Math.abs(axial) / s.L;
   if (hat <= 0) return;
   const rc = Math.max(s.rc, rcMin);
-  const half = s.b / 2;
-  // (right of its way: (−dz, 0, dx))
-  const rx = -s.d[2] * half, rz = s.d[0] * half;
-  const img = s.c[1] - s.gy < s.R;
-  for (const side of [-1, 1]) {
-    _q[0] = s.c[0] + side * rx;
-    _q[1] = s.c[1];
-    _q[2] = s.c[2] + side * rz;
-    const sign = -side; // (the left tip about +d, the right about −d)
-    lineAt(s, _q, sign, p, axial, rc, hat, out);
-    if (img) {
-      _q[1] = 2 * s.gy - s.c[1];
-      lineAt(s, _q, -sign, p, axial, rc, hat, out);
-    }
-  }
+  pairAt(s, (s.bA ?? s.b) / 2, s.yA ?? s.c[1], s.G, 1, p, axial, rc, hat, out);
+  if (s.sec && s.sec.G > 0) pairAt(s, s.sec.y, s.gy + s.sec.z, s.sec.G, -1, p, axial, rc, hat, out);
 }
 
 /** The trail's air at p (m/s) added into out [x, y, z]; skip: leave out the segments written into the grid. */
@@ -65,8 +74,12 @@ export function vortexAt(w, p, out, skip = false, rcMin = 0) {
   return out;
 }
 
-/** Each air step (sim/air.js, after the wings' wash): the trail into the awake cells, the newest segments first, at most RULES.grid.maxVisits cells looked at. */
-export function stirVortexAir(w) {
+/**
+ * Each air step (sim/air.js, after the wings' wash): the trail into the awake cells, the newest segments first, at
+ * most RULES.grid.maxVisits cells looked at. into: with the air on the GPU, its pushed velocity (3 a cell, sim/gpu/
+ * airPush.js) in place of the grid's vx, vy, vz.
+ */
+export function stirVortexAir(w, into = null) {
   const S = w.vortex;
   if (!S || (!S.segs.length && !S.cells.length)) return;
   if (!w.NA || !w.vx) return;
@@ -82,10 +95,11 @@ export function stirVortexAir(w) {
   for (let i = S.segs.length - 1; i >= 0; i--) {
     const s = S.segs[i];
     s.written = false;
-    const lat = s.b / 2 + s.R;
+    const lat = Math.max((s.bA ?? s.b) / 2, s.sec?.y ?? 0) + s.R;
     const hx = Math.abs(s.d[0]) * s.L + Math.abs(s.d[2]) * lat, hz = Math.abs(s.d[2]) * s.L + Math.abs(s.d[0]) * lat;
     const x0 = Math.max(0, Math.floor((s.c[0] - hx) / ah)), x1 = Math.min(anx - 1, Math.floor((s.c[0] + hx) / ah));
-    const y0 = Math.max(0, Math.floor((s.c[1] - s.R) / ah)), y1 = Math.min(any - 1, Math.floor((s.c[1] + s.R) / ah));
+    const cy = s.yA ?? s.c[1], dyA = Math.abs(cy - s.c[1]);
+    const y0 = Math.max(0, Math.floor((s.c[1] - dyA - s.R) / ah)), y1 = Math.min(any - 1, Math.floor((s.c[1] + dyA + s.R) / ah));
     const z0 = Math.max(0, Math.floor((s.c[2] - hz) / ah)), z1 = Math.min(anz - 1, Math.floor((s.c[2] + hz) / ah));
     if (x1 < x0 || y1 < y0 || z1 < z0) continue;
     const n = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
@@ -105,9 +119,16 @@ export function stirVortexAir(w) {
           v[0] = v[1] = v[2] = 0;
           segAt(s, P, v, ah / 2);
           if (Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) < GR.minU) continue;
-          vx[a] += v[0] * open;
-          vy[a] += (ay === 0 && v[1] < 0 ? 0 : v[1]) * open;
-          vz[a] += v[2] * open;
+          const uy = (ay === 0 && v[1] < 0 ? 0 : v[1]) * open;
+          if (into) {
+            into[a * 3] += v[0] * open;
+            into[a * 3 + 1] += uy;
+            into[a * 3 + 2] += v[2] * open;
+          } else {
+            vx[a] += v[0] * open;
+            vy[a] += uy;
+            vz[a] += v[2] * open;
+          }
           if (!M[a]) {
             M[a] = 1;
             cells.push(a);

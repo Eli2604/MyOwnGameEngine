@@ -118,10 +118,17 @@ test('Place: the panel flushed (the stage hidden on the way to Edit world) draws
     assert.equal(P.select(id).id, id);
     assert.equal(W.group.id, id, `${id}: the view follows the group picked`);
   }
-  for (const k of ['members', 'formation', 'behaviour', 'home', 'place']) {
+  for (const k of ['members', 'behaviour', 'place']) {
     P.section(k);
     assert.equal(P.active(), k);
   }
+  // (the old sections, WP-GROUPSUX: their foldable group unfolded in a section that shows it)
+  for (const k of ['formation', 'home']) {
+    P.section(k);
+    assert.equal(P.active(), 'members');
+    assert.ok(P.el.props.querySelector(`[data-id="grpFold-${k}"]`));
+  }
+  P.section('place');
   P.el.props.querySelector('[data-id="grpPlace"]').click();
   assert.equal(placed?.type, 'agentGroup');
   assert.equal(placed.params.name, 'Guard patrol');

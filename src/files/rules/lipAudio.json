@@ -13,5 +13,25 @@
   "maxKeys": 1200,
   "centres": { "S": "B", "EE": "B", "EH": "C", "AA": "D", "OH": "E", "OO": "F", "FV": "G" },
   "shapes": { "A": "MBP", "B": "S", "C": "EH", "D": "AA", "E": "OH", "F": "OO", "G": "FV", "H": "L", "X": "rest" },
-  "jaw": { "mouth": 0.32, "fade": 0.12, "back": 0.3, "hinge": 0.15, "maxDeg": 16 }
+  "jaw": { "mouth": 0.32, "fade": 0.12, "back": 0.3, "hinge": 0.15, "maxDeg": 16 },
+  "speech": {
+    "_": "WP-LIPSYNC2 (FEAT-213, the user's answer to 676-679): a speech kept with the rigged object (audio/speechTake.js): its sound (a file of the object's entry, soundPrefix + its name: models.json carries it into the project; a person's, agent.speech.audio, a sounds/ file of the project), its text (captions, lip reading) and its mouth keys, with an emotion track beside them (the emotion keys, sim/emotionKeys.js: u the phase of the line). maxSoundBytes: the largest sound kept with an object; agentMaxBytes: with a person (his library is this browser's localStorage, its data URL a third larger). An object's head plays the emotion on its ARKit morph targets: morphs, each pose channel (sim/faceEmotions.js EMOTION_KEYS; a sided one, <k>L or <k>R, its Left or Right names only) → [the names its positive value sets, the names its negative value sets] (× the emotion's amount and weight, 0..1). While the line is spoken the mouth channels (mouthChannels) take mouthShare of the emotion's, added to the speech's mouth.",
+    "soundPrefix": "speech-",
+    "maxSoundBytes": 16000000,
+    "agentMaxBytes": 1500000,
+    "mouthShare": 0.35,
+    "mouthChannels": ["jaw", "wide", "lipUp", "press", "funnel"],
+    "morphs": {
+      "jaw": [["jawOpen"], []],
+      "wide": [["mouthStretchLeft", "mouthStretchRight"], ["mouthPucker"]],
+      "lipUp": [["mouthUpperUpLeft", "mouthUpperUpRight"], []],
+      "corner": [["mouthSmileLeft", "mouthSmileRight"], ["mouthFrownLeft", "mouthFrownRight"]],
+      "browIn": [["browInnerUp"], ["browDownLeft", "browDownRight"]],
+      "browOut": [["browOuterUpLeft", "browOuterUpRight"], []],
+      "lid": [["eyeBlinkLeft", "eyeBlinkRight"], ["eyeWideLeft", "eyeWideRight"]],
+      "squint": [["eyeSquintLeft", "eyeSquintRight", "cheekSquintLeft", "cheekSquintRight"], []],
+      "press": [["mouthPressLeft", "mouthPressRight"], []],
+      "funnel": [["mouthFunnel"], []]
+    }
+  }
 }

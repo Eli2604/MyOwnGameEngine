@@ -29,6 +29,7 @@ content is now, so old links and code comments still land.
 
 | Page | What it covers |
 |---|---|
+| [Known limitations](known-limitations.md) | Limits by design or by a technical ceiling (the teeth strip's slots, the WebGPU skin mask, …): what happens and why, so they are not asked again |
 | [The AI assistant, motion capture and model generation: architecture](assistant-architecture.md) | How the editor's assistant (Ollama, the MCP bridge), spatial annotations, motion capture from video and 3D models from a photo or text fit together, with diagrams; its tools by group and size, what it authors, and its planned tools; and which open-source parts they use (MediaPipe, TRELLIS.2, UniRig) and why |
 | [The walkthrough: one scene from map to trailer](walkthrough-architecture.md) | The editor's tools as one workflow, with diagrams: terrain from a map, buildings from floor plans, a 3D model split into parts, voice, lip sync, motion, hair and cloth, then the final scene, film cameras and a trailer outline; today's tools (water paths, layouts with parameters, rig files, groups, game logic) and where the routing editor, sea routes and the strategy map slot in; each stage names its mode, code, assistant tool and outside helper |
 | [GPU offload: rented GPU servers](gpu-offload.md) | Offloading heavy work (Qwen coding model, TRELLIS.2) to a rented GPU server such as Thunder Compute: opt-in settings in Continue and the editor, the Thunder MCP server, SSH tunnel vs https, safety and cost checks |

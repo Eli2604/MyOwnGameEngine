@@ -244,6 +244,64 @@ three makes at a draw (a material already drawn whose lights, fog or environment
 program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
 (render/lightRig.js) so this should be rare.
 
+## Shaders compiled once (WP-SHADERCACHE)
+
+The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:
+WebGL has no program binary (no `getProgramBinary`) and WebGPU no pipeline cache a page can fill. The browser keeps them
+itself: Chrome's and Edge's GPU shader disk cache (ANGLE's on WebGL, Dawn's on WebGPU), **keyed by the exact text** handed
+to the driver. A program whose text is byte for byte last load's comes from that cache in milliseconds; one character
+different and it is compiled from the start (the figure's body, ~105 s cold on a Radeon 780M through ANGLE/D3D11). So the
+engine's part is to hand the driver the same text every load: it then recompiles only when its code changes (a new
+build, an edited shader) or the quality tier changes (other lights, shadows, cascades: other text), never because the
+page was opened again.
+
+**What made the text differ from load to load** (found by reading the code; render/shaderText.js):
+
+- **three's `#define SHADER_NAME <material name>`**, written into every program's vertex and fragment text, while three's
+  program key leaves the name out: the materials that share a program get the text of whichever was compiled first.
+  Every library material of one space (`pbr:bark`, `pbr:stone`, … one program), the city's `mat:<kind>`s, the cars'
+  `car:wiper:<id>`, the crews' `pirate <n>`, `airport <k>`: which comes first depends on the workers, the files and the
+  background compile's queue, which change from one load to the next. Fixed: the line is written the same in every
+  program (`#define SHADER_NAME program`; it is only a label for debugging tools, nothing reads it), by a hook on the
+  context's `shaderSource` installed first, under the velocity's and `?shaderStats`'s (render/view.js, render/stage.js
+  `installStableShaderText`). The look is unchanged.
+- **Looked for and not found**: `Math.random`, `Date` or `performance.now` in a shader's text (test/shaderCache.test.js scans
+  every GLSL template in src/render, src/operator and src/models); seeds, counts or ids in `#define`s (all from rules
+  files or fixed tables: the PBR layers' count, the cascades', the SSR's and the fog's numbers); `customProgramCacheKey`s
+  that vary (they key on fixed names and versions; a patch's key is its source's hash, render/shaderPatch.js; a
+  texture's uuid in render/materials.js's material cache key is not in any text); three's WebGPU node names (WGSL names
+  come from each build's own counters, `nodeVar0`, `nodeUniform1`, not from a node's global id); lights added while
+  loading (the light rig makes them all up front, above; the climbing gym adds its own hemisphere light when it is
+  built, the same each load).
+
+**What the loading screen waits for** (render/asyncCompile.js `loadNeeds`, `idle(ms, true)`; main.js `settleScene`;
+src/files/rules/shaderCompile.json `load`): the programs of what is drawn on the screen and whose bounds come within
+`load.nearM` (80 m) of the camera, not marked late (`load.late`: a flag on the object's, material's or geometry's
+`userData`, `ictFar` the far rung's head, `compileLate` for any far rung's own meshes). What is off the screen (found by
+the background compile's walk), far, of a far rung, or of another quality tier (made when the tier changes) compiles on
+in the background behind its stand-in after the screen has gone; the screen's count (`load.shaders`) is the near
+programs' (`stats.pendingNear`). `fire.sceneReady()` (the captures, the look bench, the films' hold) still waits for
+every program.
+
+**Measuring** (`?shaderStats=1`, render/shaderStats.js): each program's row now has its key as it is across loads
+(three's cache key, a ShaderMaterial's text counters taken out: `stableKey`), its vertex and fragment texts' hashes and
+`since`: `same` (the disk cache should have it), `changed`, `new` (no program of its key last load) or `first` (no
+earlier load kept). The load's table is kept in localStorage (`fireSim.shaderStats.last`), the texts in IndexedDB
+(`fireSim.shaderStats`); a changed program is logged with its first differing line and three lines round it, and
+`fire.shaderStats()` prints the table and then the comparison. Without a browser: `node scripts/shaderTextStability.mjs`
+builds the main page's programs (the library, the city's materials, trees, grass, animals, the figure's body, kit, head
+and stand-in, the crowds, the sea, three's own) as the tests do, in three node processes: twice in the same order (a
+load and the next) and once in reverse (another order of arrival), and lists every text that differs with its first
+differing line (`--raw` without the fix, to see SHADER_NAME's effect).
+
+**Before**: a second open recompiled every program that shared its key with a material of another name (most of the
+world's: the library's, the city's) whenever the order of arrival changed, and the loading screen waited for every
+program the scene had drawn or walked, far and off-screen ones included.
+**Expected after** (the lead's check: `/` opened twice in a fresh `cc-edge-moge` profile with `?shaderStats=1`): the
+first open as before (everything compiled cold); the second with every row `same`, no `changed`, and its programs in
+seconds (the figure's included: from the cache, not ~105 s); the loading screen gone once what is near and on the
+screen is in. Its limits: [known limitations](../known-limitations.md#shaders-compiled-once).
+
 ## The WebGPU path
 
 AAA roadmap [A15](../../plans/history/AAA-plan.md) stages 1 and 2 (FEAT-332): a second renderer, three r187's
@@ -513,8 +571,15 @@ and the loops as functions); only the ICT head's material (the close rungs) carr
 (WP-SCARGPU) The ICT head's program on WebGL is the body's (shader.js `makeOperatorHeadMaterial`: the same uniforms), so
 `skinDetail` runs on his head there too: the age's blotches and drier skin (over the face's scars as well: an old scar's smooth
 0.33 roughened with the skin round it), the neck's cords, a wound or bruise at the head (`&wound=head`). On WebGPU the head now
-carries the same (tslBody.js `skinMarksNode` after `faceSurface`, before the wet face; its tendons into the red's normal);
-not the arms' veins. The old scar's colour itself is the GLSL's to the constant: test/scarGpu.test.js holds a JS twin of
+carries the same (tslBody.js `skinMarksNode` after `faceSurface`, before the wet face; its tendons into the red's normal).
+(WP-GPUVEINS) And the external jugular down the neck's side and the relief of the bones and veins through the skin, before
+the marks as the GLSL orders them: `skinVeinsNode` with `head: true` (the ICT head, aG.x 3.25 on all of it, reaches only
+`skinDetail`'s third branch: the jugular, as strong as `uSkL.x` or the neck's strain `uVn.z`, the same `tsl_jugular` and
+numbers as the body's; the arms' and hands' networks are not compiled into the head's program), and `skinReliefNode` over
+the relief's lines of the head's region (those within .5 of 3.25, as `bodyRelief`'s range picks them: none in
+skinRelief.json today, the clavicles and the neck's foot being the trunk's, the body's mesh); their heights into both
+normals (from `surfaceNormalView()`). The same uniforms as the body's (`uSkL`, `uVn`, `uSkR`), so the same rungs. No vertex
+output, no uniform buffer added (`uVn` a vec4 of the object's group); the WebGL program unchanged by it. The old scar's colour itself is the GLSL's to the constant: test/scarGpu.test.js holds a JS twin of
 faceScars.json's old colour (the linear silver mixed in by `oldMix`, the age clamped) to MK_FN's line and to the head's
 WGSL, and keeps the hair's ports (tslLook.js `hairCardNode`, tslGroom.js) free of the face's marks.
 

@@ -4,7 +4,8 @@ Every person carries an anatomy (bones, muscles, vessels, organs) that a round, 
 through; the wounds it records drive bleeding, shock, pain and the limbs (physiology), and x-ray and echo vision
 draw it. The anatomy follows each man's own body ([body.md](body.md): skeleton, muscle and fat). Archetypes and
 the Rig: [humans-and-archetypes.md](humans-and-archetypes.md); what else can happen to a body:
-[weather-and-harm.md](weather-and-harm.md).
+[weather-and-harm.md](weather-and-harm.md). The body drawn as real bones and muscles (BodyParts3D, human.html's
+Anatomy group): [anatomy-view.md](anatomy-view.md).
 
 ## Segments and structures
 

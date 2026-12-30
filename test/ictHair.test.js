@@ -46,6 +46,12 @@ test('the lashes: cards on each lid\'s strip, the upper longer and curling up, t
   assert.ok(dy < 0, 'down');
 });
 
+/** (WP-NOSCULPTHEAD) off the ICT head's own and near copies: his far rung (his low meshes' rung; the old sculpted head is gone). */
+async function farRung(f) {
+  const { loadIctFar } = await import('../src/operator/ictFar.js');
+  await loadIctFar();
+  f.detail = false;
+}
 async function sailor() {
   const { loadSailorAssets } = await import('../src/operator/rig.js');
   const doc = globalThis.document;
@@ -58,7 +64,7 @@ async function sailor() {
   }
 }
 
-test('his hair, brows and beard on the ICT skull: grown on the sculpted head, moved onto the one he wears; back with the sculpted head', async () => {
+test('his hair, brows and beard on the ICT skull: grown on the sculpted scaffold, moved onto the one he wears; as grown past the near rung', async () => {
   const { OperatorFigure } = await import('../src/operator/rig.js');
   const S = await sailor();
   faceView.on = false;
@@ -101,14 +107,16 @@ test('his hair, brows and beard on the ICT skull: grown on the sculpted head, mo
   const before = errs(P0), after = errs(P1);
   assert.ok(after < before || after < 0.003, `the scalp's roots ${(before * 1000).toFixed(1)} → ${(after * 1000).toFixed(1)} mm from the ICT skull`);
   assert.ok(after < 0.004, `${(after * 1000).toFixed(1)} mm`);
-  // the sculpted head again: the hair as grown
-  await f.setHeadModel('sculpted');
+  // past the near rung (WP-NOSCULPTHEAD: the ICT head's far rung): the hair as grown, painted there
+  await farRung(f);
   f.update(1 / 60);
+  assert.ok(f.ictOn && f.ictMesh.geometry.userData.ictFar, 'the far rung');
   assert.equal(f.hair.shells[0].geometry, f.hair.shells[0].userData.src);
+  assert.ok(!f.hair.shells[0].visible, 'painted past the near rung');
   f.dispose();
 });
 
-test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (not the sculpted head\'s moved), the strands drawn a few to a card; back on the sculpted head\'s with it', async () => {
+test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (not the sculpted head\'s moved), the strands drawn a few to a card; as grown past the near rung', async () => {
   const { OperatorFigure } = await import('../src/operator/rig.js');
   const { LIVE, QUALITY_PRESETS } = await import('../src/render/quality.js');
   const was = { hair: LIVE.hair, hairNear: LIVE.hairNear, figureLadder: LIVE.figureLadder };
@@ -137,10 +145,10 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     assert.ok(St.cap && St.clump === k.geometry.userData.cards + k.geometry.userData.fly.reduce((x, y) => x + y, 0), 'the scalp\'s cap under them, the flyaways over');
     assert.ok(c.geometry.drawRange.count < c.geometry.index.count * 0.5, 'a share of the fine strands');
     assert.ok(f.hair.browCards?.mesh.visible && St.brows === BROWS_ULTRA * 2, `the brow cards (${St.brows})`);
-    await f.setHeadModel('sculpted');
+    await farRung(f);
     f.update(1 / 60);
     assert.equal(f.hair.cards.geometry, f.hair.cards.userData.src);
-    assert.ok(f.hair.clump.geometry !== onIct && f.hair.clump.geometry.userData.guides > 0, 'the cards back on the sculpted head');
+    assert.ok(f.hair.clump.geometry !== onIct && f.hair.clump.geometry.userData.guides > 0, 'the cards as grown past the near rung');
     assert.ok(!f.hair.browCards?.mesh.visible, 'no brow cards off the ICT head');
     f.dispose();
   } finally {
@@ -188,7 +196,7 @@ test('a beard on the ICT head (FEAT-357): cards and strands at the tier\'s level
     f.update(1 / 60);
     assert.equal(f.hair.stats().beard, BL[2].cards, 'medium: fewer cards, no strands');
     tier('ultra');
-    await f.setHeadModel('sculpted');
+    await farRung(f);
     f.update(1 / 60);
     assert.ok(!f.hair.beardCards?.mesh?.visible, 'no beard cards off the ICT head');
     f.dispose();

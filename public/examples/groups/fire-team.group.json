@@ -183,13 +183,15 @@
     "skill": "veteran",
     "rank": "CPT",
     "kit": {
+     "base": "soldier",
      "primary": "pistol",
      "sidearm": "none",
      "pack": "none",
      "helmet": false,
      "armour": "soft",
      "radio": "handheld",
-     "frag": 0
+     "frag": 0,
+     "v": 1
     },
     "skills": [
      "firearms",
@@ -620,11 +622,13 @@
     "skill": "regular",
     "rank": "PVT",
     "kit": {
+     "base": "soldier",
      "primary": "rifle",
      "helmet": true,
      "armour": "plates",
      "pack": "assault",
-     "sidearm": "none"
+     "sidearm": "none",
+     "v": 1
     },
     "skills": [
      "firearms",
@@ -949,11 +953,13 @@
     "skill": "regular",
     "rank": "PVT",
     "kit": {
+     "base": "soldier",
      "primary": "carbine",
      "medkit": "bag",
      "helmet": true,
      "armour": "plates",
-     "smoke": 3
+     "smoke": 3,
+     "v": 1
     },
     "skills": [
      "firearms",

@@ -35,7 +35,8 @@ from the trunk's top); cloth pinned to the bone nearest its head; a line's two e
 **Save rig file** writes it in the Rig's format (`fireSim.rigEvents` v1, `rigFileOfObject`: its skeleton, its joints
 as the drivers read them, its parts' rig, animations by what it has — sway, wheels, traverse, elevate, steer, brace,
 cloth, drop: `prepAnimations`), keeps it in this browser (🎬 Rig events opens it, its Skeleton & IK edits it;
-`rigsOfObject` finds kept files too) and downloads `<name>.rig.json`. It also reads the rig into the motion map
+`rigsOfObject` finds kept files too); **⇩ Export** beside it hands `<name>.rig.json` over (WP-SAVEUNIFORM: nothing
+downloaded by itself; a new rig file joins the project by hand, with its line in public/examples/rigs/index.json). It also reads the rig into the motion map
 (below). **Make group** puts a group of three of it in 👥 Groups (`groupOfRig`: the kind **Rigged objects**, members
 `{ object, rig: 'file#rig', count }`, each placed in its formation's slot as an `imported` object:
 `ai/groups.js` `groupVehicles`). The example: `public/examples/rigs/palm-tree.rig.json` (the palm's 11 bones) and the
@@ -96,14 +97,17 @@ moves by code, played by `render/riggedObject.js` `poseRigged`):
   `rigPerson`; its label says which source it will use), the assistant's `objectMotion { rig: "person" }`, or its
   `rigModel` ("rig this", [FEAT-7](../assistant-architecture.md#rigging-clip-keys-camera-moves-and-streamed-replies-feat-7): a person or a four-legged animal by its bounds, the fit checked, opened in the Rig). When the
   object was made by TRELLIS from a photo in this session and a whole person is found in it, the joints come from the
-  photo's pose: MediaPipe's Pose Landmarker on the cut-out (`objects/photoPose.js`, fetched from its CDN then; never by
-  itself on import), lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the
+  photo's pose: MediaPipe's Pose Landmarker on the cut-out (`objects/photoPose.js`, fetched from its CDN then; on import
+  too since WP-PICPERSON, to find what the picture shows), lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the
   body's proportions as the fallback). Otherwise (after a reload, or a model not made from a photo) they come from the
   3D model's own fit. The cut-out picture is kept in memory for that session only and **never saved** with the object
   (the user's call: reimport it, or rig from the 3D model); the lifted pose is kept on the rig as `rig.photo`. The mesh
   is skinned by bone segments (`humanWeights`), and the Rig's clips (14 of the operator's, unarmed) then play on it,
-  retargeted bone by bone. *Prepare for the Rig › Human* fits any object the same way. End to end from a picture (TRELLIS, cleaned, sized, rigged, clothed,
-  groomed, animated; each step checked and pictured for a movie): `scripts/personFromPicture.mjs`
+  retargeted bone by bone. *Prepare for the Rig › Human* fits any object the same way. A model made from a picture is found to show a person, an animal or an object on import (WP-PICPERSON:
+  Physics › **What the picture shows**, the found one picked, the user's to change; **Make it**: a person the blank person
+  shaped and dressed from the picture, an animal its species' agent; [what the picture shows](../local-3d-generation.md#what-the-picture-shows-a-person-an-animal-or-an-object)).
+  End to end from a picture (TRELLIS, cleaned, what it shows, sized, the blank person shaped and dressed or the
+  species' animal, animated; each step checked and pictured for a movie): `scripts/personFromPicture.mjs`
   ([a person from a picture, step by step](../local-3d-generation.md#a-person-from-a-picture-step-by-step)).
 - **`octopus`** — *🐙 Rig as an octopus* (`fitOctopus`, found from the vertices of a mesh lying with its arms spread
   round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each of its 8 arms a

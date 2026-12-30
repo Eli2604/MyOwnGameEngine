@@ -54,13 +54,14 @@ export const SKILLS = Object.keys(SKILL);
 export const ARMS = {
   rifle: { kind: 'rifle' },
   mg: { kind: 'mg' }, // the gunner's belt
-  // the loadout's compact 9 mm carbine across his back (its rig firearms#secondary)
-  secondary: { kind: 'carbine' },
+  // the loadout's compact 9 mm carbine across his back (its rig firearms#secondary; its round and wound 'secondary', WP-SIDEARM)
+  secondary: { kind: 'secondary' },
   // a pump shotgun: 7 shells in the tube, loaded one at a time (reload: x the magazine change)
   shotgun: { kind: 'shotgun' },
   pistol: { kind: 'pistol' },
-  // (from a loadout, ai/loadout.js: a short 5.56 carbine as the primary; a scoped 7.62 marksman rifle, single shots)
-  carbine: { kind: 'rifle' },
+  // (from a loadout, ai/loadout.js: a short 5.56 carbine as the primary, its own round from its short barrel, firearms#carbine,
+  // a rifle round's wound and recoil; a scoped 7.62 marksman rifle, single shots)
+  carbine: { kind: 'carbine' },
   marksman: { kind: 'marksman' },
 };
 const fillArms = (k) => {
@@ -118,11 +119,11 @@ export const skillOf = (m) => SKILL[m.skill] ?? SKILL.regular;
 
 /**
  * The recoil of the weapon in his hands (ai/recoil.js): its kind (rifle, the gunner's MG, the
- * carbine), m.recoil (the override factor, 1 = physical), m.fireMode (single, burst, auto).
+ * compact 9 mm secondary: ai/recoil.js GUNS carbine), m.recoil (the override factor, 1 = physical), m.fireMode (single, burst, auto).
  */
 export function recoilOf(m) {
   const wk = weaponKind(m);
-  const kind = ['mg', 'carbine', 'shotgun', 'pistol', 'marksman'].includes(wk) ? wk : 'rifle';
+  const kind = wk === 'secondary' ? 'carbine' : ['mg', 'shotgun', 'pistol', 'marksman'].includes(wk) ? wk : 'rifle';
   const key = `${kind}|${m.recoil ?? 1}|${m.fireMode ?? ''}`;
   if (m.recoilSpec?.key !== key) m.recoilSpec = { ...recoilSpec(kind, { recoil: m.recoil, mode: m.fireMode }), key };
   return m.recoilSpec;
@@ -302,7 +303,7 @@ export function manage(sq, m, dt, enemies) {
       m[c.mags]--;
       // (the plan of the reload: ai/weaponState.js reloadPlan, the gun's time × his experience; the
       // same base times as always: TIMES.reload × the shotgun's, the pistol's, the gunner's belt)
-      const gun = c.A === ARMS.mg ? 'mg' : m.weapon === 'secondary' && c.A.kind === 'carbine' ? 'secondary' : c.A.kind;
+      const gun = c.A === ARMS.mg ? 'mg' : c.A.kind;
       const plan = reloadPlan(gun, { empty: true, skillK: K.reload });
       const dur = plan.total;
       m.reloadPlan = { plan, start: t, at: -1e-9, gun };
