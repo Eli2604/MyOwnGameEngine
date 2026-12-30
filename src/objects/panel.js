@@ -63,6 +63,8 @@ const ZONE_BASE_LABELS = ZONE_BASES.map((b) => [b, { scalp: 'head hair', beard: 
 import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf, jawVertices, normalizeSpeechTrack } from './headFace.js';
 import { generateTreeMesh, TREE_DEFAULTS } from './treeGen.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
+import { SPEECH, speechSoundName, soundMime, speechEmotions, speechCaption, speechMouth } from '../audio/speechTake.js';
+import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { objectLooks, objectCoats } from './objectLooks.js';
@@ -1890,7 +1892,8 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('p', 'hint', HF.morphs.length ? HF.morphs.join(', ') : 'none (the simple jaw, lids and eyes rig is used)'));
     to.append(mk('div', 'lab', 'Expression'));
     const expr = mk('select');
-    for (const e of ['calm','joy','surprise','anger','fear','pain','shout','disgust','asleep','dead']) {
+    // (the emotions' table, sim/faceEmotions.js: the built-in ones and those made in ✎ Emotions, WP-LIPSYNC2)
+    for (const e of emotionNames()) {
       const o = mk('option'); o.value = e; o.textContent = e; if (e === HF.expression) o.selected = true; expr.append(o);
     }
     expr.addEventListener('change', () => {
@@ -1936,9 +1939,110 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('p', 'hint', 'Head section (FEAT-213): morph targets listed; a stored track or a recorded speech line played on the Objects stage.'));
   }
   /**
-   * Speech from a recording (FEAT-213, WP-LIPAUDIO): a WAV (a Voicebox line saved as one too) read in the browser →
-   * Rhubarb's mouth shapes → viseme keys (audio/lipAudio.js), optionally on its words; previewed with its sound on the
-   * stage; saved with the object as headFace.audioTrack (keys only: playback needs no sound and no analysis).
+   * A recording made the head's speech, kept with the object (WP-LIPSYNC2, FEAT-213; the assistant's lipSyncFromAudio too): its
+   * sound a file of the entry (speech-<its name>: models.json carries it into the project), its text (the captions and the
+   * lip reading), its mouth keys (audio/lipAudio.js) and its emotion track (the emotion keys: o.emotions, or o.emotion over
+   * the whole line). The recording drives the mouth where a speech line is stored too. o: { bytes (Uint8Array | ArrayBuffer),
+   * name, mime, text, emotion, amount, emotions }. A head face is made first when it has none. → { take, track } (the saved
+   * take, the analysis with its Rhubarb runs).
+   */
+  async function speechFromRecording(o2 = {}) {
+    if (!D.entry || !D.mesh) throw new Error('Open an object with a head piece in 📦 Objects first.');
+    if (!D.entry.headFace && !makeHeadFace()) throw new Error(`${D.entry.name}: no head piece (name a piece head, face or skull, or tag it head).`);
+    const bytes = o2.bytes instanceof Uint8Array ? o2.bytes : new Uint8Array(o2.bytes ?? 0);
+    if (!bytes.length) throw new Error('No sound given.');
+    if (bytes.length > SPEECH.maxSoundBytes) throw new Error(`${o2.name ?? 'The sound'}: ${Math.round(bytes.length / 1e6)} MB, more than the ${Math.round(SPEECH.maxSoundBytes / 1e6)} MB kept with an object.`);
+    const name = String(o2.name ?? 'line.wav');
+    const { decodeRecording, lipTrackFromAudio } = await import('../audio/lipAudio.js');
+    const rec = await decodeRecording(bytes);
+    const text = String(o2.text ?? '').trim();
+    const track = lipTrackFromAudio(rec.data, rec.sr, { text, src: name });
+    const sound = speechSoundName(name, o2.mime);
+    const mime = soundMime(name, o2.mime);
+    const take = normalizeSpeechTrack({ ...track, sound, mime, emotion: o2.emotion ?? null, emotions: speechEmotions(o2, track.dur) });
+    if (!take) throw new Error(`${name}: nothing heard in it.`);
+    const old = D.entry.headFace?.audioTrack?.sound ?? null;
+    await store.putFiles(D.entry.id, [{ name: sound, data: bytes }]);
+    const files = [...(D.entry.files ?? []).filter((f) => f.name !== sound && f.name !== old), { name: sound, type: mime, size: bytes.length }];
+    D.entry = normalizeEntry({ ...D.entry, files, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: take }) });
+    D.lipRec = { name, sr: rec.sr, data: rec.data, text, track, bytes, mime, emotion: take.emotion ?? D.lipRec?.emotion ?? '' };
+    await touch(true);
+    o.onMesh?.(D, 'regions');
+    o.onHeadLive?.(D);
+    draw();
+    return { take, track };
+  }
+  /** The saved take's emotion (WP-LIPSYNC2): one emotion over the whole line ('' or calm: none), kept with the object. */
+  function setSpeechEmotion(emotion, amount = null) {
+    const A = D.entry?.headFace?.audioTrack;
+    if (!A) return null;
+    const emotions = speechEmotions({ emotion, amount }, A.dur);
+    const { emotion: _e, emotions: _k, ...rest } = A;
+    const take = normalizeSpeechTrack({ ...rest, ...(emotions.length ? { emotion, emotions } : {}) });
+    D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: take }) });
+    touch(true);
+    o.onMesh?.(D, 'regions');
+    o.onHeadLive?.(D);
+    return take;
+  }
+  /** The saved take's sound (WP-LIPSYNC2): { data (mono), sr } from the entry's file, or null (none kept, or not read). */
+  async function speechSound() {
+    const A = D.entry?.headFace?.audioTrack;
+    if (!A?.sound || !D.entry) return null;
+    const f = (await store.files(D.entry.id)).find((q) => q.name === A.sound);
+    if (!f) return null;
+    const { decodeRecording } = await import('../audio/lipAudio.js');
+    return decodeRecording(f.data).catch(() => null);
+  }
+  /**
+   * The head's speech played once on the stage with its sound (WP-LIPSYNC2: the saved take's sound read from the entry's
+   * file; a recording picked and not saved yet, its own). → whether it played (an object on the stage).
+   */
+  async function previewSpeech({ track = null, data = null, sr = 0 } = {}) {
+    const view = typeof o.view === 'function' ? o.view() : null;
+    if (!view || !D.entry || !D.mesh) return say('Open the object on the stage first.'), false;
+    const saved = D.entry.headFace?.audioTrack ?? null;
+    let T = track ?? saved;
+    if (!T) return say('Pick a recording first.'), false;
+    if (!data && T === saved) {
+      const S = await speechSound();
+      if (S) (data = S.data), (sr = S.sr);
+    }
+    let t0 = performance.now();
+    try {
+      const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (data && AC) {
+        D.lipCtx ??= new AC();
+        const ctx = D.lipCtx;
+        ctx.resume?.();
+        const buf = ctx.createBuffer(1, data.length, sr);
+        buf.copyToChannel(data, 0);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        D.lipSrc?.stop?.();
+        D.lipSrc = src;
+        src.start();
+        t0 += (ctx.baseLatency ?? 0) * 1000;
+      }
+    } catch (e) {
+      console.warn('recording preview sound', e);
+    }
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = resolveObjectHead(D.entry, pieces, D.mesh);
+    // (a picked recording's analysis with the saved take's emotion track, when it has none of its own)
+    if (T !== saved && !T.emotions && saved?.emotions) T = { ...T, emotions: saved.emotions };
+    D.lipPreview?.stop?.();
+    D.lipPreview = attachHeadPlayback(view, H, { loop: false, track: T, t0, jaw: jawVertices(D.entry, pieces, D.mesh) });
+    const cap = T.text || speechCaption(D.entry.headFace);
+    say(`▶ ${T.src ?? 'the line'}${data ? ' with its sound' : ' (no sound kept: the mouth only)'}${cap ? `: “${cap.slice(0, 80)}”` : ''}.`);
+    return true;
+  }
+  /**
+   * Speech from a recording (FEAT-213, WP-LIPAUDIO; WP-LIPSYNC2 kept with the object): a recording (a WAV, a Voicebox line
+   * saved as one; another format the browser decodes) read in the browser → Rhubarb's mouth shapes → viseme keys
+   * (audio/lipAudio.js), optionally on its words, with an emotion over the line; previewed with its sound on the stage;
+   * saved with the object: its sound a file of the entry, its words, its mouth keys and its emotion track (speechFromRecording).
    */
   function drawSpeechFromRecording(to, pieces) {
     to.append(mk('div', 'lab', 'Speech from a recording'));
@@ -1955,16 +2059,17 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(filePick('Pick a recording (WAV)…', '.wav,audio/wav,audio/x-wav,audio/*', false, async ([f]) => {
       try {
         const { decodeRecording } = await import('../audio/lipAudio.js');
-        const rec = await decodeRecording(await f.arrayBuffer());
-        D.lipRec = { name: f.name, sr: rec.sr, data: rec.data, text: D.lipRec?.text ?? '', track: null };
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const rec = await decodeRecording(bytes);
+        D.lipRec = { name: f.name, mime: f.type || null, bytes, sr: rec.sr, data: rec.data, text: D.lipRec?.text ?? '', emotion: D.lipRec?.emotion ?? saved?.emotion ?? '', track: null };
         await analyse();
       } catch (e) {
         say(`Could not read ${f.name}: ${e?.message ?? e}`);
       }
-    }, 'objHeadRecPick', 'A recorded line (WAV; another format the browser decodes): its sound read here, no program installed'));
+    }, 'objHeadRecPick', 'A recorded line (WAV; another format the browser decodes): its sound read here, no program installed; saved, kept with the object'));
     const words = mk('input');
     words.type = 'text';
-    words.placeholder = 'Its words (optional: the mouth follows their spelling, timed by the sound)';
+    words.placeholder = 'Its words (optional: the captions, the lip reading; the mouth follows their spelling, timed by the sound)';
     words.value = L?.text ?? saved?.text ?? '';
     words.dataset.id = 'objHeadRecText';
     words.addEventListener('change', () => {
@@ -1972,61 +2077,57 @@ export function mountObjectsPanel(root, o = {}) {
       analyse();
     });
     to.append(words);
+    // (WP-LIPSYNC2: the line's emotion, the emotion keys over it; changed on a saved take at once)
+    const emo = mk('select');
+    emo.dataset.id = 'objHeadRecEmotion';
+    emo.title = 'The emotion over the line (the emotion keys, sim/emotionKeys.js): the brows, lids, cheeks and mouth corners on the head\'s morph targets, beside its expression';
+    const cur = L?.emotion ?? saved?.emotion ?? '';
+    for (const e of ['', ...emotionNames().filter((n) => n !== 'calm')]) {
+      const op = mk('option');
+      op.value = e;
+      op.textContent = e || 'no emotion (its expression)';
+      if (e === cur) op.selected = true;
+      emo.append(op);
+    }
+    emo.addEventListener('change', () => {
+      D.lipRec = { ...(D.lipRec ?? {}), emotion: emo.value };
+      if (saved && !L?.track) setSpeechEmotion(emo.value);
+    });
+    to.append(field('Emotion', emo));
     const T = L?.track ?? null;
     if (T) to.append(mk('p', 'hint', `${L.name}: ${T.keys.length} keys over ${T.dur.toFixed(2)} s; Rhubarb shapes ${T.shapes.map((r) => r.s).slice(0, 30).join(' ')}${T.shapes.length > 30 ? ' …' : ''}`));
-    const preview = (track, data, sr) => {
-      const view = typeof o.view === 'function' ? o.view() : null;
-      if (!view) return say('Open the object on the stage first.');
-      let t0 = performance.now();
-      try {
-        const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-        if (data && AC) {
-          D.lipCtx ??= new AC();
-          const ctx = D.lipCtx;
-          ctx.resume?.();
-          const buf = ctx.createBuffer(1, data.length, sr);
-          buf.copyToChannel(data, 0);
-          const src = ctx.createBufferSource();
-          src.buffer = buf;
-          src.connect(ctx.destination);
-          src.start();
-          t0 += (ctx.baseLatency ?? 0) * 1000;
-        }
-      } catch (e) {
-        console.warn('recording preview sound', e);
-      }
-      const H = resolveObjectHead(D.entry, pieces, D.mesh);
-      D.lipPreview?.stop?.();
-      D.lipPreview = attachHeadPlayback(view, H, { loop: false, track, t0, jaw: jawVertices(D.entry, pieces, D.mesh) });
-    };
     const row = mk('div', 'row');
     row.append(btn('▶ Preview', () => {
-      if (T) preview(T, L.data, L.sr);
-      else if (saved) preview(saved, null, 0);
+      const emotions = speechEmotions({ emotion: D.lipRec?.emotion ?? '' }, T?.dur ?? 0);
+      if (T) previewSpeech({ track: emotions.length ? { ...T, emotions } : T, data: L.data, sr: L.sr });
+      else if (saved) previewSpeech();
       else say('Pick a recording first.');
-    }, 'Its sound and the mouth once on the stage (a saved track: the mouth only, its sound is not kept)', '', 'objHeadRecPreview'));
-    row.append(btn('Save with the object', () => {
-      const S = normalizeSpeechTrack(T);
-      if (!S) return say('Pick a recording first (nothing heard in it?).');
-      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: S }) });
-      touch(true);
-      o.onMesh?.(D, 'regions');
-      o.onHeadLive?.(D);
-      say(`Saved: ${S.keys.length} mouth keys over ${S.dur.toFixed(1)} s from ${S.src ?? 'the recording'}; it plays on the head in place of the speech line.`);
-      draw();
-    }, 'The track (its keys, not the sound) kept on the object: the head plays it wherever the object stands', '', 'objHeadRecSave'));
+    }, 'Its sound and the mouth (and its emotion) once on the stage; a saved line\'s sound is read from the object', '', 'objHeadRecPreview'));
+    row.append(btn('Save with the object', async () => {
+      if (!L?.bytes) return say('Pick a recording first.');
+      try {
+        const { take } = await speechFromRecording({ bytes: L.bytes, name: L.name, mime: L.mime, text: L.text ?? '', emotion: L.emotion || null });
+        say(`Saved with the object: its sound (${take.sound}), ${take.keys.length} mouth keys over ${take.dur.toFixed(1)} s${take.text ? ', its words' : ''}${take.emotion ? `, ${take.emotion}` : ''}; the recording drives the mouth.`);
+      } catch (e) {
+        say(`Not saved: ${e?.message ?? e}`);
+      }
+    }, 'Its sound (a file of the object, in the project with it), its words, its mouth keys and its emotion kept with the object: the head plays them wherever it stands', '', 'objHeadRecSave'));
     if (saved) {
       row.append(btn('Remove', () => {
         const { audioTrack, ...rest } = D.entry.headFace ?? {};
-        D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead(rest) });
+        // (its sound goes with it: saveDesign keeps only the file the take names)
+        D.entry = normalizeEntry({ ...D.entry, files: (D.entry.files ?? []).filter((f) => f.name !== audioTrack?.sound), headFace: normalizeObjectHead(rest) });
         touch(true);
         o.onMesh?.(D, 'regions');
         o.onHeadLive?.(D);
         draw();
-      }, 'The saved recording track taken off (the speech line plays again)', '', 'objHeadRecRemove'));
+      }, 'The saved recording taken off with its sound (the speech line plays again)', '', 'objHeadRecRemove'));
     }
     to.append(row);
-    to.append(mk('p', 'hint', saved ? `Saved track: ${saved.keys.length} keys over ${saved.dur.toFixed(1)} s${saved.src ? ` (${saved.src})` : ''}${saved.text ? `, on “${saved.text.slice(0, 60)}”` : ''}.` : 'No recording saved: the speech line plays.'));
+    const mouth = speechMouth(D.entry.headFace);
+    const cap = speechCaption(D.entry.headFace);
+    to.append(mk('p', 'hint', saved ? `Saved: ${saved.keys.length} keys over ${saved.dur.toFixed(1)} s${saved.src ? ` (${saved.src})` : ''}${saved.sound ? `, its sound kept (${saved.sound})` : ', no sound kept (saved before WP-LIPSYNC2: pick it again)'}${saved.emotion ? `, ${saved.emotion}` : ''}.` : 'No recording saved: the speech line plays.'));
+    if (mouth) to.append(mk('p', 'hint', `The mouth: ${mouth === 'recording' ? 'the recording' : 'the speech line'}${cap ? `; captions and lip reading: “${cap.slice(0, 80)}”` : ''}.`));
   }
   function drawGroom(to) {
     if (!D.entry || !D.mesh) {
@@ -3504,6 +3605,11 @@ export function mountObjectsPanel(root, o = {}) {
     makeGroom,
     makeHeadFace,
     head: () => D.entry?.headFace ?? null,
+    // (WP-LIPSYNC2: a recording kept with the object, its emotion, its sound, played with it: the assistant's lipSyncFromAudio)
+    speechFromRecording,
+    setSpeechEmotion,
+    speechSound,
+    previewSpeech,
     headPlayback: () => D.headPlayback ?? null,
     closeGroom,
     // (the 🌱 brush first when it is on: FEAT-422)
