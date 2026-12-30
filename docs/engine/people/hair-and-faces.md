@@ -1345,6 +1345,69 @@ cards' `locks`), `src/operator/hairGroom.js` (`chainRig`, `chainStep`, `headCols
 (`styles` fringe, knot, beard; `lod.steps`). **Tests:** test/hairLocks.test.js, test/hairSwing.test.js, test/hairFollow.test.js.
 **Limits:** [known limitations](../known-limitations.md).
 
+### Hair accessories: a tiara, a hairband, clips, a hair tie (FEAT-459)
+
+WP-HAIRACC, round 391; the user's additional features (2026-12-30). Jewellery and accessories worn in the hair: a diadem or
+a tiara on the crown sitting on long hair with the hair under it pressed, not through it; a hairband; clips and pins; a
+scrunchie or an elastic round a ponytail, a bun or each braid. They are models of the jewellery library
+([jewellery as a library](clothes-and-kit.md#jewellery-as-a-library-feat-368)), chosen and saved as the rest of his
+jewellery (looks.jewellery: human.html's 💍 jewelry tab, the Rig's face lab and Agent tab, `&jewels=`, the assistant's
+setAgentLooks and listLooks), and held by his hair's own groom.
+
+**The models** (src/files/rules/headJewellery.json, kinds `haircrown`, `hairband`, `hairclip`, `hairtie`; baked by
+scripts/bakeHeadJewellery.mjs, CC0, our own): `hair-tiara`, `hair-diadem` (a circlet), `hairband-plain`,
+`hairband-tortoise`, `hairband-velvet` (30 mm wide), `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins` (a pair),
+`hair-scrunchie`, `hair-tie-elastic`. Their non-metal parts are stones of the material library's plastic, fabric and rubber
+(black plastic, tortoiseshell, red velvet, black satin, black elastic); a piece's `part` may say stone over its type's
+(a hairband's ring). A model's `hair` says how it sits:
+- **band** (a tiara, a diadem, a hairband): a plane of the head's frame (src/files/rules/hairAccessories.json `bands`: its
+  middle `c`, normal `n`, the way to its arc's middle `u`, its `arc` and width `w`; fitted against the ICT head so its ends
+  are above or behind the ears). Made round its middle with its inner side at `R0`; worn, it is bent to his own skull
+  (operator/headJewels.js: `bandFit`, in `fit.rows` rows across its width at `fit.bins` angles, the skull's distance from
+  the band's middle in its plane; each vertex's distance set to that plus the press's gap and clear), once a rest head.
+- **patch** (clips, pins) `{ len, w }`: at a hair point (`points`: above the ear either side, at the back across, above the
+  temple either side; a clip a place, several at once), out from the head's middle to his skull plus `press.clipGap` and
+  `press.clear`, laid along the hair there.
+- **tie** `{ R0 }`: a ring round where the style ties the hair (`ties`: a ponytail's tie moved down its tail, a bun's or an
+  updo's tie out along its knot's axis, each braid's end), scaled across to the hair's radius there.
+
+**The hair pressed** (operator/hairStrands.js `strandArrays`, sim/hairAccessories.js `hairPress`). His groom takes the
+press of what he wears in his hair (`pressGroom`: G.press, its key after the groom's shape key, so the cards, strands,
+shells and kept builds are made again when it changes; the strands' seed is not, so the same guides grow). The hair's own
+collide, which every guide point, clump card and strand passes through, holds a point under a band's or a clip's line
+(within its half width of the plane and inside its arc) to the skull plus `press.gap` (a clip's `clipGap`), rising by
+`rise` over `soft` past its edges; a point more than `reach` out from the skull is not held. Round a tie, a point within
+its ring's width is drawn in to its radius. The band is drawn at the skull's distance in its plane plus the gap and
+`clear`, so the pressed hair lies inside it. The scalp's shells (hairBuild.js `shellArrays`, the near rung's cover) grow
+no longer than the gap under a band or a clip. No shader changes: the figure's vertex outputs and the skin's fragment are
+as they were.
+
+**Held by the hair** (operator/hairGroom.js `placeTies`, `tieDraw`). The tie places come with the hair's arrays
+(`userData.ties`: the place at the bind, its frame, its radius and the hair's skin there: `hairSkin` by the chains and
+locks). Each frame the tie's mesh is hung under the hair's mesh and drawn at its place's skin: the bones there blended by
+their weights as the cards' vertices are, so a ponytail's tie rides the head, a bun's its knot's lock, a braid's its
+chain as the braid swings. Loose hair has no tie place: the tie is not drawn.
+
+**By rung** (`hairAccessories.json` `lod.rung`, render/people.js RUNG): drawn at the close and near rungs, none past them
+(the painted cap; operator/kitGear.js `setHair`); the earrings and the rest of his jewellery stay the close rung's.
+Under a helmet, a hood or a coif they are hidden (`jewelsUnder`). The press is in the hair's geometry, at every rung its
+cards and strands are drawn.
+
+**Bench shots** (the lead's): `human.html?hair=longWoman&jewels=hair-tiara&dist=0.6&yaw=20` (and `&yaw=160` behind),
+`&jewels=hair-diadem`, `&jewels=hairband-plain`, `&jewels=hairband-velvet&yaw=90`,
+`&jewels=hair-clip-barrette,hair-pins@pinTempleR&yaw=-70`, `human.html?hair=ponytail&jewels=hair-scrunchie&yaw=160&dist=0.8`,
+`&hair=bun&jewels=hair-tie-elastic&yaw=160`, `&hair=braids&jewels=hair-scrunchie&yaw=150&dist=1.2`; turned
+(`&neck=1.2,0,0`) to see a braid's tie ride its chain. None of the existing shots changes (nothing worn in the hair: the
+same hair).
+
+**Files:** `src/sim/hairAccessories.js`, `src/files/rules/hairAccessories.json`, `src/files/rules/headJewellery.json`,
+`src/sim/headJewellery.js` (the hair points' labels, a piece's part), `src/operator/headJewels.js` (`hairAccParts`,
+`bentGeometry`), `src/operator/hairStrands.js` (the press in collide, `tiePlaces`), `src/operator/hairCards.js`,
+`src/operator/hairBuild.js` (the shells), `src/operator/hairGroom.js` (`pressGroom` on set and live, `placeTies`),
+`src/operator/kitGear.js` (`setHair`, `shownOf`), `src/operator/rig.js` (`setJewellery`, `applyLadder`),
+`scripts/bakeHeadJewellery.mjs`, `human.html` (the clip's place). **Tests:** test/hairAccessories.test.js,
+test/headJewellery.test.js. **Limits:** [known limitations](../known-limitations.md#people).
+
 ### One brush set for people and animals; the head tag as skin (WP-FURBRUSH)
 
 FEAT-377 and FEAT-419, round 325; the user's answers 657 ("make uniform"), 649, 693, 698 and 700 (2026-12-30).

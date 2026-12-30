@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictCoeffs, ictShape } from '../src/operator/ictHead.js';
-import { HEAD_JEWELLERY, JEWEL_MODELS, JEWEL_KINDS, JEWEL_POINTS, JEWEL_METALS, JEWEL_STONES, JEWEL_LEGACY, BODY_POINTS, jewelObjectId, jewelPieces, jewelReach, normalizeJewellery, withJewel, jewelOfKind, jewelEntry, jewelName, pickJewel, pointFrame, snapPoint } from '../src/sim/headJewellery.js';
+import { HEAD_JEWELLERY, JEWEL_MODELS, JEWEL_KINDS, JEWEL_POINTS, JEWEL_METALS, JEWEL_STONES, JEWEL_LEGACY, BODY_POINTS, jewelObjectId, jewelPieces, jewelReach, normalizeJewellery, withJewel, jewelOfKind, jewelEntry, jewelName, pickJewel, pointFrame, snapPoint, pointLabel } from '../src/sim/headJewellery.js';
 import { bodyPointFrame, followFingerJewels } from '../src/operator/headJewels.js';
 import { KIT_OBJECTS } from '../src/ai/agentKit.js';
 import { REST } from '../src/operator/rig.js';
@@ -50,14 +50,16 @@ test('the library: many models a kind, each a library object with its entry, mad
   for (const [id, M] of Object.entries(JEWEL_MODELS)) {
     assert.ok(JEWEL_KINDS[M.kind].models.includes(id), `${id} in its kind's list`);
     assert.ok(JEWEL_METALS[M.metal], `${id}: a metal of the library (${M.metal})`);
-    for (const p of M.at) assert.ok(JEWEL_POINTS[p] || BODY_POINTS[p], `${id}: its point ${p}`);
+    // (FEAT-459: a hair accessory at the hair's points: sim/hairAccessories.js, test/hairAccessories.test.js)
+    const hair = !!M.hair;
+    for (const p of M.at) assert.ok(JEWEL_POINTS[p] || BODY_POINTS[p] || (hair && pointLabel(p) !== p), `${id}: its point ${p}`);
     const body = M.at.every((p) => BODY_POINTS[p]);
     const oid = jewelObjectId(id);
     const dir = new URL(oid + '/', LIB);
     assert.ok(existsSync(new URL('entry.json', dir)) && existsSync(new URL('object.glb', dir)), `${oid}: entry.json and object.glb`);
     const entry = JSON.parse(readFileSync(new URL('entry.json', dir), 'utf8'));
     assert.equal(entry.id, oid);
-    assert.ok(entry.tags.includes(body ? 'worn:body' : 'worn:head') && entry.tags.includes('jewellery') && entry.tags.includes('jewel:' + M.kind), `${oid}: tagged`);
+    assert.ok(entry.tags.includes(hair ? 'worn:hair' : body ? 'worn:body' : 'worn:head') && entry.tags.includes('jewellery') && entry.tags.includes('jewel:' + M.kind), `${oid}: tagged`);
     assert.equal(entry.jewel.model, id);
     assert.ok(listed.has(oid), `${oid} in the library's index`);
     // (its parts: the metal in the model's metal, a stone in its stone's material; small, within its reach from the point)
@@ -66,17 +68,19 @@ test('the library: many models a kind, each a library object with its entry, mad
     const stones = jewelPieces(id).filter((p) => p.part === 'stone');
     for (const part of W.parts) {
       if (/^Metal/.test(part.name)) assert.equal(part.kind, M.metal, `${oid}: its metal`);
-      else assert.ok(stones.length && ['ceramic', 'glass'].includes(part.kind), `${oid}: ${part.name} a stone (${part.kind})`);
+      else assert.ok(stones.length && ['ceramic', 'glass', ...(hair ? ['plastic', 'fabric', 'rubber'] : [])].includes(part.kind), `${oid}: ${part.name} a stone (${part.kind})`);
       // (its farthest vertex from the point: a sphere round an open torc's box would overshoot)
       const pos = part.geometry.getAttribute('position');
       let far = 0;
       for (let v = 0; v < pos.count; v++) far = Math.max(far, Math.hypot(pos.getX(v), pos.getY(v), pos.getZ(v)));
       assert.ok(far < jewelReach(id) + 0.004, `${oid}: ${part.name} within its reach (${far.toFixed(3)} m)`);
     }
-    assert.ok(jewelReach(id) < (body ? 0.09 : 0.05), `${oid}: small (${jewelReach(id).toFixed(3)} m)`);
+    // (a band round the head: its middle in the head, its reach the band's radius)
+    assert.ok(jewelReach(id) < (M.hair?.band ? 0.13 : body ? 0.09 : 0.05), `${oid}: small (${jewelReach(id).toFixed(3)} m)`);
   }
   for (const [k, W] of Object.entries(HEAD_JEWELLERY.crowd)) for (const id of Object.keys(W)) assert.ok(JEWEL_MODELS[id], `crowd ${k}: ${id}`);
-  for (const S of Object.values(JEWEL_STONES)) assert.ok(['ceramic', 'glass'].includes(S.kind));
+  // (FEAT-459: the hair accessories' non-metals as stones too: plastic, fabric, rubber)
+  for (const S of Object.values(JEWEL_STONES)) assert.ok(['ceramic', 'glass', 'plastic', 'fabric', 'rubber'].includes(S.kind));
   // (a chain: its links)
   assert.ok(jewelPieces('ear-dangle').filter((p) => p.type === 'ring').length > 5);
 });

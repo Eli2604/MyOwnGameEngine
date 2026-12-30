@@ -246,6 +246,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   clip. Off his place mid-call the phone is gone at once (no stow played). The phone's place in his hand and his hand's
   turn are the rules' numbers (phoneCalls.json inHand, places), set without a look in a browser: the lead's shot tunes them.
   A child and an old man use the same clips. (WP-PHONECALL)
+- **Hair accessories** (FEAT-459, WP-HAIRACC; [hair accessories](people/hair-and-faces.md#hair-accessories-a-tiara-a-hairband-clips-a-hair-tie-feat-459)):
+  - the hair is pressed where it is built (its guides, cards and strands kept inside the band, the clip or the tie's ring),
+    not simulated against it: the hair's chains swing below the nape as before, so a braid's tie rides its chain but the
+    hair above a band does not slide under it as the head turns; a band is rigid on the head frame;
+  - a band's shape is bent to the ICT head's skull at rest (his identity); on the sculpted head (no ICT head drawn) it keeps
+    its made round shape and may sit off or into the hair by a few millimetres; a band crossing bare skin (a diadem across
+    the forehead) stands the hair's gap (5.5 mm) off the skin there, as if a fringe lay under it;
+  - short hair (a style that does not hang as strands) is pressed only in its shells' length: its short cards and the close
+    rung's scalp strands (WP-HAIRSTRANDS) are not pushed under a band;
+  - a hair tie needs a tied style (a ponytail, a bun or an updo, braids): on loose hair it is not drawn; its ring is scaled
+    across to the rules' hair radius at the tie (`hairAccessories.json` ties), not to the hair as grown;
+  - the hair is made again (its cards and strands, the shells' length) when what he wears in it changes, a fraction of a
+    second on the page's thread for long hair; a groom being brushed in the Rig's Groom tab takes the change when it is
+    set again;
+  - drawn at the close and near rungs (`hairAccessories.json` lod.rung); past them nothing (the hair is a painted cap), and
+    the crowd is not given any by chance yet.
 
 ## Weapons
 

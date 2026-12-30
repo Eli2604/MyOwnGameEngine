@@ -111,6 +111,7 @@ import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
+import { HAIR_ACC, pressOf, pressKey } from '../sim/hairAccessories.js';
 import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
@@ -8812,6 +8813,8 @@ export class OperatorFigure {
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
+    // (FEAT-459: what he wears in his hair to its own rung: hairAccessories.json lod.rung, the close and near ones)
+    this.jewels?.setHair?.(this.rung != null && this.rung <= HAIR_ACC.lod.rung);
     // (FEAT-291: a piece under his clothes or kit not drawn: operator/kitGear.js jewelsUnder)
     if (this.jewels) jewelsUnder(this);
     // (FEAT-435: his bandages (his looks' and the simulation's) by his rung: operator/bandages.js)
@@ -8862,6 +8865,10 @@ export class OperatorFigure {
   setJewellery(list = null) {
     this.jewelKey = list;
     wearJewellery(this, list, this.looks?.metal ?? null, this.jewelHead());
+    // (FEAT-459: his hair made again when what he wears in it changes, pressed under it: operator/hairGroom.js withPress; a groom
+    // being brushed (the Rig's Groom tab) takes it when it is set again)
+    const H = this.hair;
+    if (H && H.mode === 'set' && (H.G?.pressKey ?? '') !== pressKey(pressOf(list))) H.set({ ...(H.looks ?? this.looks ?? {}), jewellery: list ?? undefined });
     return this;
   }
   /** (setJewellery's) his head for the head jewellery (FEAT-368, operator/headJewels.js): its model, and the ICT head's shape at rest and its skin's vertices. */

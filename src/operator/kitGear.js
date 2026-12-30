@@ -1046,8 +1046,16 @@ export function wearJewellery(fig, list = null, metal = null, head = null) {
     J.userData.parts.push(mesh);
   }
   // (shown and hidden together; a piece under his clothes or kit never: jewelsUnder)
-  let shown = J.userData.parts[0]?.visible ?? false;
-  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = shown && !m.userData.under))) });
+  // (FEAT-459: what he wears in his hair by its own rungs, hairAccessories.json lod (setHair: the close and near ones); a tie
+  // not drawn till his hair hangs it where it is tied, operator/hairGroom.js placeTies)
+  let shown = J.userData.parts[0]?.visible ?? false, hairShown = shown;
+  J.shownOf = (m) => (m.userData.hairAcc ? hairShown : shown) && !m.userData.under && !m.userData.unplaced;
+  Object.defineProperty(J, 'visible', { get: () => shown, set: (v) => ((shown = !!v), J.userData.parts.forEach((m) => (m.visible = J.shownOf(m)))) });
+  J.setHair = (v) => {
+    if (hairShown === !!v) return;
+    hairShown = !!v;
+    for (const m of J.userData.parts) if (m.userData.hairAcc) m.visible = J.shownOf(m);
+  };
   fig.jewels = J;
   jewelsUnder(fig);
   return J;
@@ -1089,7 +1097,9 @@ export function jewelsUnder(fig) {
   for (const m of J.userData.parts) {
     let under = false;
     const bone = m.parent === fig.headFrame ? 'headFrame' : m.parent?.name ?? '';
-    if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
+    // (FEAT-459: in his hair: under a helmet, a hood or a coif)
+    if (m.userData.hairAcc) under = helm;
+    else if (bone === 'headFrame') under = UNDER.ears.includes(m.userData.point) ? helm : face;
     else if (m.userData.digit || /^hand[LR]$/.test(bone)) under = !bare;
     else if (REST[bone]) {
       _jp.copy(REST[bone]).add(m.position);
@@ -1108,7 +1118,7 @@ export function jewelsUnder(fig) {
       }
     }
     m.userData.under = under;
-    m.visible = J.visible && !under;
+    m.visible = J.shownOf ? J.shownOf(m) : J.visible && !under;
   }
   if (!over.size) return;
   const cloth = C ? clothUnder(fig) : [];
