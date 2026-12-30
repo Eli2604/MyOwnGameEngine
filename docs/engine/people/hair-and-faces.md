@@ -2724,6 +2724,26 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
 
 **Tests:** test/humanLabUx.test.js.
 
+### The human lab's top bar, the dog framed and its coat close up (WP-HUMANLABFIX)
+
+The lead's shots after WP-HUMANLABUX (round 357, FEAT-454):
+
+- **The top bar in one column.** `Focus on:` was a box of its own at a fixed place (left 8 px, top 76 px), drawn over
+  the face-answer row and its hint. Now every control of the top left flows in human.html's `#bar`, one column: **Head**,
+  **Focus on**, **Vocal sound** and **His face answers**, each hint under its control; never wider than the room left of
+  the right pane (`calc(100vw - 330px)`, at most 520 px), never taller than the window (it scrolls), so nothing overlaps
+  at any width. Its height is kept in `--barH` for the panel opened under it (the dog's groom panel).
+- **The dog framed by its own size.** Under the head focus the dog was framed at the man's head distance (0.62 m), its
+  head filling the view. Now src/ui/humanLabCreature.js `framing(focus, camera)` frames it by its own bounds
+  (`frameBounds`: the distance at which the box takes `fill` of the view's height or width, plus half its depth): Focus
+  on head its head with its ears and muzzle (`creature.frame.head`, fill 0.55, about 1.1 m), any other focus its whole
+  body (`creature.frame.body`, fill 0.8, turned 55° to see it from the side, about 2.9 m). Set when the dog comes or the
+  focus changes (the wheel and the drag free after it, a double click back to it); the man's own view back when it goes;
+  `&dist=` and `&yaw=` given are kept.
+- **Its coat close up** (every coated creature's: [the fur close up](../creatures/fur.md#the-fur-close-up-wp-humanlabfix)):
+  round strands tapering to a point with a soft rim at the close rungs, the old cells far off; the fur short round its
+  eyes, muzzle and nose.
+
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 
 The head's soft skin (the cheeks, the jowls under them, the lips, the soft under the chin, the neck's folds) is a layer of

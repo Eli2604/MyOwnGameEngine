@@ -18,6 +18,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { groundParted } from '../rig/beastGround.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { BeastLimp } from './beastLimp.js';
+import { FUR_CLOSE_GLSL, furCloseGlsl, furKAttribute, shortFaceFur } from './furClose.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
 const LEG = FUR_RULES.dogLeg;
@@ -70,14 +71,14 @@ function furMaterial(coat, furLen, part, merged = false) {
   patchShader(m, 'dogs:39', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;'))
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;\nattribute float aFurK;'))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvPart = aFurA.y;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little with gravity towards their tips)
-${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur;\ntransformed.y -= aShell * aShell * uFur * 0.35;'}`)
+${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.35 * aFurK;'}`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -87,15 +88,17 @@ varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
 ${merged ? GROOM_FRAG_DECL : ''}
-float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+${FUR_CLOSE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   ${merged ? 'float uPart = floor(vPart + 0.5);' : ''}
-  // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
+  // the strands: a cell of the surface a strand; past the first shell, only where it is long enough (WP-HUMANLABFIX: at the
+  // close rungs finer, round and tapered, render/furClose.js)
   ${merged ? groomStrandPoint('220.0') : 'vec3 gP = vFP;'}
   vec3 q = floor(gP * 220.0);
   float len = fh(q);
-  if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;
+  ${furCloseGlsl('gP', '220.0', 'vShell', 'q', 'len', 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;')}
   ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 c = uBody;
@@ -111,13 +114,14 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   });
-  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v3' : 'dog-fur-v2');
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v4' : 'dog-fur-v3');
   return m;
 }
 
 /** A part drawn furred: its skin and its shells (one instanced draw). */
 function furred(geo, mat) {
-  const g = geo.clone();
+  // (its own length share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
+  const g = furKAttribute(geo.clone());
   g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
   const m = new THREE.InstancedMesh(g, mat, SHELLS);
   const I = new THREE.Matrix4();
@@ -154,6 +158,8 @@ export function buildDog(breed = 'shepherd', size = 1) {
     part: (geo, m, N) => (N.fur ? furred(geo, m) : null),
   });
   const F = { ...refs, root, s, phase: 0, mats: Object.values(M) };
+  // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
+  shortFaceFur(F);
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
   F.clipKey = 'dog:' + k;
   bonesOf(F);

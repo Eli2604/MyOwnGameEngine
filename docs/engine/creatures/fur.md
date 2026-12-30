@@ -195,3 +195,34 @@ sheen (render/apes.js `COAT_SHEEN`) read from there. Its own shadow shape on Web
 `render/tslMaterials.js`, `render/apes.js` (`COAT_SHEEN` from the rules), `src/files/rules/gpuPath.json`,
 `src/files/rules/fur.json` (`apeShell`); test/apeShellGpu.test.js. The WebGPU page: [the apes' and monkeys' coat
 on WebGPU](../rendering/renderer-core.md#the-apes-and-monkeys-coat-on-webgpu).
+
+## The fur close up (WP-HUMANLABFIX)
+
+The lead's shot of human.html's dog under the head focus (round 357, FEAT-454): its coat blocky and square at that range,
+and the head's shells (27 mm on a shepherd) over its eyes. Both fixed in the shells every coated creature shares
+(render/furClose.js; the numbers `fur.json` `close` and `face`):
+
+- **Round, tapered strands at the close rungs.** A shell's strand was a cell of the surface (4.5 mm on a dog), cut square
+  where it ends: a column of squares close to. Now a pixel nearer than `close.near` (1.6 m), whose finer cell
+  (`close.fine` × the coat's density) is over `close.px[1]` pixels, draws round strands: each a ball about a point
+  jittered in its cell, sliced by the shell, its radius tapering to its tip (`taper`: a point, no square end), its rim
+  dithered away (`soft`: a soft edge, smoothed by the TAA and the MSAA as an alpha would be, no sorting). Past
+  `close.far` (2.6 m), or with the fine cell under `close.px[0]` pixels, the strands are the old cells, unchanged
+  (cheap; the far goldens as they were); between, each pixel takes one or the other by a dither. By the pixel's own distance
+  and size, so no Graphics switch: the detail rises as the camera closes in. In the dogs' shells (render/dogs.js, part by
+  part and merged), the animals' (render/animals.js: cats, tigers, leopards, lions, squirrels, rabbits, mice) and the hoofed
+  beasts' and the fox's hide shells (render/beasts.js), and their WebGPU ports (render/tslFur.js `furShellNode`,
+  render/tslBeastShell.js); the apes' coat had its cone strands already.
+- **The fur short round the eyes, the muzzle and the nose** (`shortFaceFur`, as a creature is built: render/dogs.js
+  `buildDog`, render/animals.js's parted animals): each furred part's vertices carry their own share of the fur's length
+  (`aFurK`), at its shortest (`face.min`) within `face.eye[0]` × an eye's radius of it and within `face.nose[0]` × the
+  eyes' distance to the nose (the front-most fur near the eyes), full past `eye[1]` and `nose[1]`. The shells over the
+  eyes lie flat: the eyes and the nose show. The merged fur (render/animals.js `mergeCreature`) takes it into its length
+  (`aFurA.x`) and keeps it (`groomRest.face`): no coat card where the fur is shorter than `face.card`
+  (render/coatCards.js `buildMergedCards`), so the cards do not stand over the eyes either.
+
+WebGPU: the non-merged shells read `aFurK` (one vertex buffer more); the close cut uses the view position and the
+screen's pixel, no varying of its own; its port is render/tslFur.js `furCloseTsl` (furClose.js is the WebGL path's too, which loads
+no TSL). **Files:** `render/furClose.js`, `render/dogs.js`, `render/animals.js`,
+`render/beasts.js`, `render/tslFur.js`, `render/tslBeastShell.js`, `render/coatCards.js`, `src/files/rules/fur.json`
+(`close`, `face`); test/furClose.test.js.

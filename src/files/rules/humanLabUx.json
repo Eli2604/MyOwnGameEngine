@@ -33,7 +33,12 @@
     },
     "labels": { "calm": "calm", "alert": "alert (ears up)", "joy": "joy", "fear": "fear (ears flat)", "anger": "anger (snarl)", "sleepy": "sleepy", "still": "↺ still", "wag": "wag the tail", "tailHigh": "tail high", "tuck": "tail tucked", "hackles": "hackles up", "cower": "cower" },
     "coat": { "back": 0.7, "belly": 1.25, "mask": 0.45 },
-    "eyes": "#6b4a22"
+    "eyes": "#6b4a22",
+    "frame": {
+      "_": "(WP-HUMANLABFIX, the lead's shot: the dog under the head focus framed so close its head filled the view) how the camera frames the dog, by its own bounds (ui/humanLabCreature.js framing): head (Focus on: head) its head with its ears and muzzle, body (any other focus) its whole body, its tail and ears too; fill the share of the view's height (or width, whichever is tighter) the bounds take, yaw the view's yaw on that framing (degrees; null: the page's own). The camera's distance then from the bounds' centre, as the human's head and body foci are framed by his.",
+      "head": { "fill": 0.55, "yaw": null },
+      "body": { "fill": 0.8, "yaw": 55 }
+    }
   },
   "labels": { "focus": "Focus on", "head": "Head", "vocal": "Vocal sound", "answer": "His face answers" },
   "hints": {

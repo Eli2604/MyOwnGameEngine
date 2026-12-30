@@ -36,6 +36,7 @@ import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
+import { FUR_CLOSE_GLSL, furCloseGlsl, furKAttribute, shortFaceFur } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
@@ -102,7 +103,7 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
         '#include <common>',
         merged
           ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + GROOM_VERT_DECL
-          : '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
+          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvFurA = aFurA;\nvFurB = aFurB;' : ''}
@@ -110,7 +111,7 @@ vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little towards their tips)
-${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur;\ntransformed.y -= aShell * aShell * uFur * 0.3;'}`)
+${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;'}`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -136,7 +137,8 @@ float worley(vec3 p) {
     d = min(d, dot(r, r));
   }
   return sqrt(d);
-}`)
+}
+${FUR_CLOSE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   ${merged ? 'float uPart = floor(vFurA.y + 0.5), uS = vFurA.z, uDensity = vFurA.w, uAxis = vFurB.x, uOff = vFurB.y;' : ''}
@@ -146,7 +148,8 @@ float worley(vec3 p) {
   float len = fh(q);
   // (strands finer than a pixel: no outer shells, no speckle)
   float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));
-  if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;
+  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were)
+  ${furCloseGlsl('gP', 'uDensity', 'vShell', 'q', 'len', 'if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;')}
   ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
@@ -184,13 +187,14 @@ float worley(vec3 p) {
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v3' : 'animal-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v4' : 'animal-fur-v2');
   return m;
 }
 
 /** A part drawn furred: its skin and its shells (one instanced draw). */
 function furred(geo, mat, shadow = true) {
-  const g = geo.clone();
+  // (its own length share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
+  const g = furKAttribute(geo.clone());
   g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
   const m = new THREE.InstancedMesh(g, mat, SHELLS);
   const I = new THREE.Matrix4();
@@ -242,7 +246,10 @@ function buildParted(sp, coatName, size) {
         : plainOf(d),
     part: (geo, m, N) => (N.fur ? furred(geo, m, !!N.cs) : null),
   });
-  return { ...refs, root, phase: 0 };
+  const F = { ...refs, root, phase: 0 };
+  // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
+  shortFaceFur(F);
+  return F;
 }
 
 export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
@@ -1775,7 +1782,8 @@ export function mergeCreature(F) {
     const B = kind === 'fur' ? new Float32Array(nv * 2) : kind === 'plain' ? new Float32Array(nv * 2) : null; // fur aFurB, plain aPlain
     const E = kind === 'plain' ? new Float32Array(nv * 3) : null;
     // (the fur: each vertex's place and normal in the creature's rest frame, its part and its part's frame, for its groom: render/furGroom.js)
-    const GR = kind === 'fur' ? { rest: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), part: new Uint8Array(nv), bone: new Uint16Array(nv), rot: new Float32Array(bones.length * 9) } : null;
+    // (face: the fur's own length share there, render/furClose.js shortFaceFur's aFurK: the coat cards none where it is short)
+    const GR = kind === 'fur' ? { rest: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), part: new Uint8Array(nv), bone: new Uint16Array(nv), rot: new Float32Array(bones.length * 9), face: new Float32Array(nv).fill(1) } : null;
     const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let v0 = 0;
     let i0 = 0;
@@ -1792,6 +1800,7 @@ export function mergeCreature(F) {
       const fe = mat.userData.feather;
       // (its vertices each on its own bone, in that bone's frame: userData.vertexBones)
       const VB = o.userData.vertexBones;
+      const FK = kind === 'fur' ? g.attributes.aFurK : null;
       const vbM = VB ? VB.bones.map((r) => new THREE.Matrix4().copy(r.matrixWorld).invert().multiply(o.matrixWorld)) : null;
       const vbN = vbM ? vbM.map((m) => new THREE.Matrix3().getNormalMatrix(m)) : null;
       const vbI = VB ? VB.bones.map((r) => boneOf.get(r)) : null;
@@ -1827,7 +1836,10 @@ export function mergeCreature(F) {
         si[v * 4] = VB ? vbI[VB.of[k]] : bone;
         sw[v * 4] = 1;
         if (kind === 'fur') {
-          A.set([fu.furLen, fu.part, fu.s, fu.density], v * 4);
+          // (its length × its own share there: the face's short fur, render/furClose.js)
+          const fk = FK ? FK.getX(k) : 1;
+          A.set([fu.furLen * fk, fu.part, fu.s, fu.density], v * 4);
+          GR.face[v] = fk;
           B.set([fu.axis, fu.off], v * 2);
         } else if (kind === 'feather') {
           A.set([fe.part, fe.span0, fe.spanK, fe.part === 1 || fe.part === 2 ? 1 : 0], v * 4);

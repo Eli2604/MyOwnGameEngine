@@ -7,6 +7,7 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { surfaceNormalView, litWith, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { causticDirect } from './tslCaustics.js';
 import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
+import { furCloseTsl } from './tslFur.js';
 
 /**
  * The hoofed beasts' and the fox's hide shells on the WebGPU path (WP-BEASTSHELL, AAA-10; docs/engine/creatures/fur.md
@@ -194,11 +195,14 @@ export function beastShellNode(m, n) {
     const cp = select(vHair.z.greaterThan(HS.stretch.mane[0]), cp0.mul(vec3(1, HS.stretch.mane[1], 1)), select(vHair.z.greaterThan(HS.stretch.long[0]), cp0.mul(vec3(1, HS.stretch.long[1], 1)), cp0));
     const fine = float(0).toVar('tsl_bsFine');
     fine.assign(smoothstep(HS.fine[0], HS.fine[1], length(fwidth(cp))));
-    const q = floor(cp);
-    const len = select(curl.greaterThan(0), fh(q).mul(vn(vFP.mul(curl)).mul(0.95).add(0.3)), fh(q));
+    const q = floor(cp).toVar('tsl_bsQ');
+    const len = select(curl.greaterThan(0), fh(q).mul(vn(vFP.mul(curl)).mul(0.95).add(0.3)), fh(q)).toVar('tsl_bsLen');
+    // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, q and len the fine cell's: render/furClose.js)
+    const FC = furCloseTsl(cp, float(1), vShell, q, len);
     // past the first shell only where it is long enough; finer than a pixel the outer shells go; the groom's density
     const on = vShell.greaterThan(0.01);
-    If(on.and(len.lessThan(vShell.mul(HS.cut[0]).add(HS.cut[1])).or(vShell.greaterThan(float(1.05).sub(fine))).or(fh(q.add(9.1)).greaterThan(dens))), () => Discard());
+    const far = FC.close.not().and(on.and(len.lessThan(vShell.mul(HS.cut[0]).add(HS.cut[1])).or(vShell.greaterThan(float(1.05).sub(fine)))));
+    If(far.or(FC.cut).or(on.and(fh(q.add(9.1)).greaterThan(dens))), () => Discard());
     pCover.assign(float(1).sub(fine));
     const c = materialColor.rgb.mul(vc.rgb).toVar('tsl_bsC');
     If(pattern.greaterThan(2.5), () => {
