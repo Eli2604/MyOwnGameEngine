@@ -16,6 +16,9 @@ import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
 
 const doc = installFakeDom();
+// (the strands panel drags itself by the document's mouse events: the fake document has none of its own)
+doc.addEventListener ??= () => {};
+doc.removeEventListener ??= () => {};
 const FE = await import('../src/sim/faceEmotions.js');
 const { LIFE, EXPRESSIONS, expressionOf } = await import('../src/operator/faceAnim.js');
 const { emotionEditor } = await import('../src/rig/emotionEditor.js');
@@ -154,9 +157,10 @@ test('the editor: a drag moves both sides by default, whatever the emotion; One 
   const box = E.panel();
   assert.ok(box.querySelector('[data-id="emoOneSide"]'), 'the switch');
   assert.equal(E.state.mirror, true, 'both sides');
+  // (joy's corner is at its range's top, 1: dragged down)
   const c0 = LIFE.emotions.joy.pose.corner;
-  E.dragHandle('corner_L', [0, 0.003]);
-  assert.ok(LIFE.emotions.joy.pose.corner > c0, 'the shared corner');
+  E.dragHandle('corner_L', [0, -0.003]);
+  assert.ok(LIFE.emotions.joy.pose.corner < c0, 'the shared corner');
   assert.equal(LIFE.emotions.joy.pose.cornerL, undefined, 'no side of its own');
   // (a sided emotion picked: still both sides)
   E.select('smirk');
@@ -165,9 +169,9 @@ test('the editor: a drag moves both sides by default, whatever the emotion; One 
   // (the switch on: his left only; it stays on through another pick)
   assert.equal(E.oneSide(true), true);
   const c1 = LIFE.emotions.joy.pose.corner;
-  E.dragHandle('corner_L', [0, 0.003]);
+  E.dragHandle('corner_L', [0, -0.003]);
   assert.equal(LIFE.emotions.joy.pose.corner, c1, 'the shared corner kept');
-  assert.ok(LIFE.emotions.joy.pose.cornerL > 0, 'his left corner');
+  assert.ok(LIFE.emotions.joy.pose.cornerL < 0, 'his left corner');
   assert.equal(LIFE.emotions.joy.pose.cornerR, undefined);
   E.select('calm');
   assert.equal(E.state.mirror, false, 'as the user left it');
