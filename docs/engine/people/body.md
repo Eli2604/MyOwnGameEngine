@@ -538,8 +538,11 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
   and travel rather than the streaks scrolling as one. **Level of detail:** they run only on the people's ladder's
   rungs up to `rivulets.maxRung` (0: the close rung). Beyond it the phases are held and the gate is 0, so the shader
   draws the still rivulets of before. The phase wraps at `rivulets.wrap` m to keep the noise precise. Fragment stage
-  only: no vertex output added. Known limit: the arm mesh's wrist band (part 1, t ≥ 2) lies along the forearm but reads
-  the hand region's phase (the hand's lie is the body's up), so there the flow can run the wrong way.
+  only: no vertex output added. (WP-GPUVEINS) The arm mesh's band past the wrist (part 1, t ≥ 2) is wet as the hand's
+  region but drawn along the forearm's lie, so it has its own phase (sim/bodyWet.js `RIV_WRIST` + side: `uRv[5].x` his
+  left, `.y` his right; `uRv` 6 vec4 now): run by the hand's wet along the forearm's bone's slope (bodyWet.json
+  `rivulets.wrist`), so its rivulets run the way the forearm's do, not the hand's; both paths (bodySkin.js `wetSkin`:
+  the region 10 + side on the arm's part read at 20 + side; tslBody.js `wetSkinNode` the same).
 - **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
   `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into the figure's relief (render/tslSkin.js `bumpNormal`), the normal bent from
   `surfaceNormalView()`.
@@ -577,6 +580,8 @@ bodybuilder's, no shelf; the woman and the fat man.
 **The arms' own veins on WebGPU** (WP-GPUMARKS): skinShader.js `skinDetail`'s arm veins and the external jugular in TSL
 (render/tslBody.js `skinVeinsNode`: the same frames, widths and gates, the same `uSkL`, `uVn` and gate), their height in the
 pores' relief ([the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); test/webgpuMarks.test.js.
+(WP-GPUVEINS) The ICT head's material on WebGPU draws the jugular too (`skinVeinsNode` `head: true`), as WebGL's head,
+whose program is the body's, always did: the WebGPU head turned shows the vein down the neck's side on a lean man.
 
 **Left:** a hand not sculpted's veins, the tendons and the age's blotches on WebGPU; short hair cards for the body hair
 close up (the groom's shells are the sculpt mode's only); the browser checks.

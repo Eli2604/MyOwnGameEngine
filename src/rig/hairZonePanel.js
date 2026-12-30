@@ -25,10 +25,14 @@ import PANEL from '../files/rules/hairZonePanel.json' with { type: 'json' };
  * hairZoneBlock(env) → { state, zones() (as saved, or null), select(name), setOn(on), down(ray, { shift }) → bool, move(ray),
  *   up() → cells changed, stroke(name, strokes, { mirror }) (data strokes: a test, a capture), applyPreset(key), newZone(label,
  *   base), renameZone(from, to), removeZone(name), clearZone(name), setProp(key, value, done), setRadius(r), scaleRadius(dir),
- *   undo(), redo(), maskOf(name), draw(box), close(), overlay }.
+ *   undo(), redo(), load(zones) (the zones as saved put back: the Groom tab's one history, WP-BARBER), maskOf(name), draw(box),
+ *   close(), overlay }.
  * env: { stored() (the zones as saved), changed(zones, done) (his groom's zones: saved when done), headPick(ray) → { p (head-local),
  *   world } | null, bodyPick(ray) → { p (bind), n, world } | null, ring(hit | null, colour, radius) (the brush's ring), regions()
- *   (the groom's regions resolved: the built-in zones' fields), pickRegion(name) (the Region block on that region), scene, fig }.
+ *   (the groom's regions resolved: the built-in zones' fields), pickRegion(name) (the Region block on that region), scene, fig,
+ *   undo() / redo() (WP-BARBER: the Groom tab's one history for every groom step; given, ↶ ↷ and undo()/redo() are its, and this
+ *   block keeps no history of its own), cut({ zone, frame, p, n, world, radius, strength, mirror }) (WP-BARBER: a 🪒 Shave dab: the
+ *   hair under it falls off him: rig/groomPanel.js, operator/hairClippings.js), cutEnd() (the stroke's end) }.
  * Its numbers: src/files/rules/hairZonePanel.json (the brush's ranges, the overlay's look) and hairMask.json (the brush's
  * defaults, the zones' ranges).
  */
@@ -233,11 +237,15 @@ export function hairZoneBlock(env = {}) {
     overlay.show(st.on && st.show);
   };
   const radiusRange = (fr = frameOf(st.zone)) => B.radius[fr] ?? B.radius.head;
+  // (WP-BARBER, the user's 699: the ring shown on him where the brush was last as its radius changes: [ and ], the slider)
+  let lastHit = null;
+  const ringAgain = () => st.on && lastHit && env.ring?.(lastHit, ringColour(st.op), st.radius);
   const setRadius = (r) => {
     const [a, b] = radiusRange();
     st.radius = clamp(r, a, b);
     const i = box?.querySelector?.('[data-id="zoneRadius"]');
     if (i) i.parentNode?.set?.(st.radius * 100);
+    ringAgain();
     return st.radius;
   };
   /** The zone brushed now k: the radius its frame's default when the frame changes (head 1 cm, body 4 cm), else kept within its range. */
@@ -252,8 +260,12 @@ export function hairZoneBlock(env = {}) {
     if (!h?.p) return null;
     return { ...h, world: h.world?.isVector3 ? h.world.toArray() : h.world };
   };
-  const ringColour = (op) => PANEL.ring[op] ?? PANEL.ring.grow;
+  function ringColour(op) {
+    return PANEL.ring[op] ?? PANEL.ring.grow;
+  }
   let cur = null;
+  // (WP-BARBER: a 🪒 Shave dab cuts the hair under it: it falls off him)
+  const cutAt = (hit) => cur?.op === 'shave' && env.cut?.({ zone: cur.zone, frame: cur.frame, p: hit.p, n: hit.n, world: hit.world, radius: st.radius, strength: st.strength, mirror: st.mirror });
   /** The open stroke's segment a..b dabbed (mirrored across his x when on). */
   const dabSeg = (a, b, n) => {
     const fr = cur.frame;
@@ -295,21 +307,25 @@ export function hairZoneBlock(env = {}) {
       const op = o.shift ? 'erase' : st.op;
       env.ring?.(hit, ringColour(op), st.radius);
       if (!hit) return false;
+      lastHit = hit;
       ensure(st.zone);
       const M = maskOf(st.zone);
       M.begin(op, st.strength);
       cur = { zone: st.zone, M, frame: frameOf(st.zone), last: hit.p, op };
       dabSeg(hit.p, hit.p, hit.n);
+      cutAt(hit);
       showMask();
       return true;
     },
     move(R) {
       const hit = pickAt(R);
       env.ring?.(hit, ringColour(cur?.op ?? st.op), st.radius);
+      if (hit) lastHit = hit;
       if (!cur || !hit) return;
       const L = cur.last;
       if (Math.hypot(hit.p[0] - L[0], hit.p[1] - L[1], hit.p[2] - L[2]) < st.radius * B.step) return;
       dabSeg(L, hit.p, hit.n);
+      cutAt(hit);
       cur.last = hit.p;
       showMask();
     },
@@ -318,6 +334,7 @@ export function hairZoneBlock(env = {}) {
       const { zone, M } = cur;
       cur = null;
       const ch = M.end();
+      env.cutEnd?.();
       if (ch) (hist.push(zone), (fut.length = 0), commit(true));
       after();
       return ch;
@@ -403,6 +420,7 @@ export function hairZoneBlock(env = {}) {
     /** [ and ]: the radius × or ÷ hairZonePanel.json brush.key. */
     scaleRadius: (dir) => setRadius(st.radius * (dir > 0 ? B.key : 1 / B.key)),
     undo() {
+      if (env.undo) return !!env.undo();
       const k = hist.pop();
       if (!k) return false;
       if (maskOf(k).undo()) fut.push(k);
@@ -411,12 +429,34 @@ export function hairZoneBlock(env = {}) {
       return true;
     },
     redo() {
+      if (env.redo) return !!env.redo();
       const k = fut.pop();
       if (!k) return false;
       if (maskOf(k).redo()) hist.push(k);
       commit(true);
       after();
       return true;
+    },
+    /**
+     * (WP-BARBER) The zones as saved put back (the Groom tab's one history: a step undone or redone): each zone's fields, its
+     * mask decoded into the HairMask it had (the same object: what holds it sees the change); the zone brushed kept when it is there.
+     */
+    load(zs) {
+      if (cur) (cur.M.end(), (cur = null));
+      Z = JSON.parse(JSON.stringify(zs ?? {}));
+      for (const [k, M] of masks) {
+        const D = Z[k]?.mask ? HairMask.decode(Z[k].mask, M.h, M.frame) : null;
+        M.cells = D ? D.cells : new Map();
+        M.undos.length = 0;
+        M.redos.length = 0;
+        M.ver++;
+      }
+      hist.length = 0;
+      fut.length = 0;
+      if (!isBuiltIn(st.zone) && !Z[st.zone]) st.zone = PANEL.faceZone;
+      after();
+      draw();
+      return zones();
     },
     draw: (c) => ((box = c), draw()),
     close() {
@@ -459,7 +499,7 @@ export function hairZoneBlock(env = {}) {
     );
     box.append(ops);
     const [rMin, rMax] = radiusRange();
-    box.append(rangeRow('Radius (cm)', { value: st.radius * 100, min: rMin * 100, max: rMax * 100, step: 0.05, show: (v) => v.toFixed(2), id: 'zoneRadius', title: '[ and ] change it too' }, (v) => (st.radius = v / 100)));
+    box.append(rangeRow('Radius (cm)', { value: st.radius * 100, min: rMin * 100, max: rMax * 100, step: 0.05, show: (v) => v.toFixed(2), id: 'zoneRadius', title: '[ and ] change it too' }, (v) => ((st.radius = v / 100), ringAgain())));
     box.append(rangeRow('Strength', { value: st.strength, min: RULES.brush.strength[0], max: RULES.brush.strength[1], step: 0.01, show: (v) => v.toFixed(2), id: 'zoneStrength' }, (v) => (st.strength = v)));
     const fall = el('select');
     fall.dataset.id = 'zoneFalloff';

@@ -8139,7 +8139,9 @@ export class OperatorFigure {
     if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
-    this.updateFace(dt);
+    // (WP-EMOLANE: a clip held by the Rig's transport gets no time, but its emotion keys scrubbed in the lane move his face
+    // live: the stage gives the face its own time then, faceHeldDt; 0 or unset everywhere else)
+    this.updateFace(dt > 0 ? dt : this.faceHeldDt || 0);
     // (WP-RIVULETS: his wet skin's rivulets running down close up, by his rung (just set by updateFace's ladderStep): operator/bodyWeatherFig.js)
     rivuletsOnFigure(this, dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
@@ -8987,7 +8989,14 @@ export class OperatorFigure {
     // as the blank person's: asPerson). So when he goes into an outfit of his own or back into the soldier's, his kit is
     // put on again; a figure given no kit yet (dressed by an outfit alone: the faces page, a fresh one) wears the blank
     // person's with what he holds)
-    if (wasOwn !== this.ownOutfit) {
+    if (!this.guns) {
+      // (a figure without its weapon rig, a bare skeleton (the tests' stand-ins, made without the constructor): no kit was
+      // drawn on it to put on again; under any outfit of his own the soldier's pieces it has go)
+      if (this.ownOutfit) {
+        for (const k of ['helmet', 'pack']) if (this.parts?.[k]) this.parts[k].visible = false;
+        this.setArmour?.(false);
+      }
+    } else if (wasOwn !== this.ownOutfit) {
       if (this.kitGivenNow !== undefined) this.setLoadout(this.kitGivenNow);
       else if (this.ownOutfit) this.setLoadout({ base: 'person', primary: this.loadout === 'unarmed' ? 'none' : this.loadout === 'torch' ? 'flamer' : KIT_PRIMARY[this.loadout] ? this.loadout : 'rifle' }, { fresh: true });
     }

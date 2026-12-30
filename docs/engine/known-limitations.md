@@ -34,13 +34,43 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The hair shadow map's 'sum' material** compiles on its first draw (a small hitch). (745)
 - **The blood colour setting** does not recolour a wound's own wet red in the skin shader (it keeps the shader keys). (753)
 - **The rivulets' phase wraps every 40 m** of running (about 10 minutes): one small jump then. (766)
+- **The wrist band's rivulets run by the forearm's slope** (WP-GPUVEINS): the arm mesh's band past the wrist has its own
+  phase (sim/bodyWet.js `RIV_WRIST`), wet as the hand's region and run along the forearm's bone, so with the wrist bent
+  hard it runs as the forearm does, not as the hand's back past the joint; the hand's own mesh runs by the hand's bone. (767)
+- **The WebGPU head's jugular is worked out on every head fragment** (WP-GPUVEINS): one small function (`tsl_jugular`, its
+  window by head-local height a select) where WebGL's branch skips it off the neck; no bone or vein lines of the head's
+  own region exist in skinRelief.json, so the head's relief draws nothing on either path (the clavicles and the neck's
+  foot are the trunk's, on the body's mesh). (671)
 - **Bare and gloved hand meshes of one design** take two slots of the 24-mesh hand cache, so a gloved crowd fills it sooner. (580)
 - **An evicted hand mesh** is freed 2 s after it is last worn; a figure drawn but not stepped holds it. (583)
+- **The head skin collides node against node** (WP-SKINCOLLIDE): its self-collision keeps the cloth's nodes (a 14 mm grid)
+  10.5 mm apart, not its triangles, so where two folds meet between nodes the skin's vertices may touch or cross by a
+  millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
+  way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
+  rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
 
+## Weapons
+
+- **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js
+  `GUNS.carbine`, the clips baked from them). A man with the 5.56 mm carbine as his primary is held as it and weighs 2.7 kg
+  in `HANDLING` (his own gun is 3.49 kg loaded); his rounds, wound and recoil are the 5.56 carbine's and the rifle's. Renaming
+  the handling kind would touch every baked clip and the Rig's lists. See [how each weapon is held](people/combat-and-weapons.md#how-each-weapon-is-held). (WP-SIDEARM)
+- **The kit's word for the secondary is still `carbine`** (`sidearm: 'carbine'` in the kit, agent and scene files,
+  ai/loadout.js `SIDEARM.carbine`); the gun, its round and its wound are `secondary`. (WP-SIDEARM)
+- **The machine gun weighs 11 kg loaded** (7.9 kg empty, firearms.rig.json `mg`): light for a 7.62 mm GPMG (12 to 14 kg
+  with a belt). Kept so its recoil and firing clips stay as tuned. (WP-SIDEARM)
+- **The hand torch's, the sword's and the knife's handling masses are still ai/weapons.js numbers**: they have no rig of
+  their own (the sword's handling stands for several blades). The firearms' and the flame gun's are their rigs'. (WP-SIDEARM)
+- **The recoil's bullet mass, muzzle speed and powder charge** (ai/recoil.js `GUNS`) are its own numbers, not the
+  munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
+- **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
+  carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
 - **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
   in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
   and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
-  own would be a sidearm of the loadout (ai/loadout.js SIDEARM, a firearms rig) with its own reload clip. See
+  own would be a sidearm of the loadout (ai/loadout.js SIDEARM) with its own reload clip. Its numbers are in its rig
+  (firearms.rig.json `flintlock`, WP-SIDEARM: a .54 ball of 14 g at 250 m/s, one shot, reload × 6, 1.2 kg loaded; a primary
+  of the Agent tab that fights as the pistol too) but nothing fires them yet as the pirate's sidearm. See
   [built from the blank person](people/clothes-and-kit.md#built-from-the-blank-person-with-his-own-kit-wp-rebase).
 - **An own knife in his hand is the figure's fighting knife (WP-REBASE).** A knight's, king's or samurai's knife rides as
   the library's dagger in its scabbard at his belt; when he draws it, the dagger's blade leaves the scabbard and the knife
@@ -63,3 +93,36 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   as garments (ai/friendlyFire.js `sideUniform`); his figure's own far meshes, which have no garments, keep the side's
   colour painted over the camouflage (`teamLooks`), so the side reads at every distance. The far crowd's colours come
   from the garments.
+
+- **Shaved hair falls as short clippings**, not as whole long locks: a shave or a cut on long hair drops hairs of at most 6 cm (barber.json clippings.len) from the hair drawn under the brush; the hair itself goes when the stroke ends. See [at the barber](people/hair-and-faces.md#at-the-barber-shaved-hair-falls-one-undo-history-wp-barber). (WP-BARBER, 668)
+- **Clippings collide with his hair's colliders** (the head, the torso padded by what he wears, a collar, the upper arms), not his exact skin or cloth mesh, and they land on his feet's floor (his frame's y = 0), not on props or the terrain round him. They are 1-pixel lines and are stepped only while drawn. (WP-BARBER, 668)
+- **The groom's undo history lives while the Rig's sculpt mode is open** (100 steps, barber.json history.max): closing it keeps the groom but not its steps. The brush mask (🖌 Mask, 🧽 Unmask) is a tool aid, not a step. (WP-BARBER, 685)
+- **His hair is not made again when nothing it is made from changed** (HairRig.drawKey): a stroke that changes data that does not show (a shave over skin already bare) still makes it again. (WP-BARBER, 669)
+- **The emotion keys hand over; they do not cross-fade.** When a later key starts while an earlier one still shows, the earlier one stops at once and the later one eases in from his state's face. The face's pose follows at emotionKeys.json `follow` (14 a second), so the switch is quick but not a blend of the two emotions. The emotion lane draws this as it plays (`emotionTrackAt`). See [the emotion lane](editor/animation-editor.md#the-emotion-lane-wp-emolane). (WP-EMOLANE)
+- **The emotion lane shows on his face close up only** (the face's level 2, as in play): zoom in on him in the Rig to see a scrub. The docked editors (the card's ✏️ editor, the new-animation editor) have the lane, but only the Clips folder holds his face live while paused. (WP-EMOLANE)
+- **A key past the clip's end is cut at the end**: a key's hold and ease out that run past the clip's length are not drawn on the lane and are not played past the end (a looping clip starts its keys again). (WP-EMOLANE)
+
+## The editor's saving
+
+- **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
+  already has (public/examples/rigs/index.json lists it: scripts/devRules.mjs `writeRigFile`); a new one (📦 Objects'
+  *Save rig file*, a rig file imported under a new name) is kept in this browser and handed over by ⇩ Export, to put in
+  the folder with its line in index.json. Writing the index too would let a browser add files the game then loads at
+  start. See [one way to save everywhere](editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform).
+- **A rig file is written whole, in the browser's layout (WP-SAVEUNIFORM).** The rig file sent is the editor's
+  `rigFileText` (two spaces, short lists on a line), as the examples are written; a file laid out by hand differently is
+  rewritten in that layout on its first save from the editor. At most 2 MB a save (the endpoint's limit; the largest rig
+  file today, frigate.rig.json, is about 0.13 MB); a larger one is refused and said so.
+- **The animations' ⇪ To the project needs `npm run serve -- --dev-save` (WP-SAVEUNIFORM).** `POST /__dev/clips` is
+  scripts/serve.mjs's only; `npm run dev` (Vite) does not write src/files/clips.js, so there it says no dev server and
+  keeps the animations in this browser (the library's ⤓ Export hands them over).
+- **What 💾 wrote is not read back until the page loads again (WP-SAVEUNIFORM).** The page keeps playing the edits (kept
+  in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
+  file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
+  file written), till ↺ Built-in.
+
+- **The hair's locks are a few chains, not every strand** (WP-HAIRCHAINS): a fringe, a bob's sides and a long beard swing as at most 12 locks round the head and 5 across the chin (hairStyles.json locks.bins, beard.bins), each the mean of its guides; a card between two locks is blended between them, and two locks never collide with each other (no hair-to-hair collision, as the ring's chains). See [hair that swings above the nape](people/hair-and-faces.md#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).
+- **The face is kept off the hanging hair by an ellipsoid** round the skull (hairStyles.json locks.colliders.skull) and a cylinder under the chin, not by the face's own mesh: the nose and the brow ridge stand a little out of it, so a fringe swung hard can touch them by a few mm. (WP-HAIRCHAINS)
+- **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
+- **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
+- **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)

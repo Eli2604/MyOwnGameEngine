@@ -11,10 +11,11 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SIM } from './hairChains.js';
-import { swingLevel, SWING } from '../sim/hairSwing.js';
+import { HairChainSim, wornColliders, movedCollider, heightSkin, SIM as CHAIN_SIM, LOCKS, lockSims, lockSkin, lockRest, beardLockGroups, headColliders } from './hairChains.js';
+import { swingLevel, swingReach, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, faceGuideArrays, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
 import { ownZoneNames } from './hairZones.js';
+import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -510,17 +511,20 @@ function ictBeard(R, D, G) {
 /**
  * (WP-BEARDGROOM) A long beard's hanging vertices (B.hang, 0..1) skinned by that share by their height (hairChains.js
  * heightSkin: head, neck, chest of skel), the rest by their triangle's corner (si, sw: written); the four largest kept.
+ * WP-HAIRCHAINS: with the beard's locks (hairChains.js lockRest, beardLockGroups) that share on its locks' links where it is
+ * near them (lockSkin: their bones after his nFig ones), by height elsewhere.
  */
-function hangSkin(B, si, sw, skel) {
+function hangSkin(B, si, sw, skel, locks = null, nFig = 0) {
   const names = skel?.bones?.map((b) => b.name) ?? [];
-  const BI = { head: Math.max(0, names.indexOf('head')), neck: Math.max(0, names.indexOf('neck')), chest: Math.max(0, names.indexOf('chest')) };
+  const BI = { head: Math.max(0, names.indexOf('head')), neck: Math.max(0, names.indexOf('neck')), chest: Math.max(0, names.indexOf('chest')), nFig, lockBase: nFig };
   const P = B.attrs.position[0], H = B.hang;
   for (let v = 0; v < H.length; v++) {
     const hv = H[v];
     if (!(hv > 0)) continue;
     const W = new Map();
     for (let k = 0; k < 4; k++) if (sw[v * 4 + k] > 0) W.set(si[v * 4 + k], (W.get(si[v * 4 + k]) ?? 0) + sw[v * 4 + k] * (1 - hv));
-    for (const [b, w] of heightSkin([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], BI)) W.set(b, (W.get(b) ?? 0) + w * hv);
+    const q = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+    for (const [b, w] of locks ? lockSkin(q, locks, BI) : heightSkin(q, BI)) W.set(b, (W.get(b) ?? 0) + w * hv);
     const top = [...W].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = top.reduce((x, e) => x + e[1], 0) || 1;
     for (let k = 0; k < 4; k++) (si[v * 4 + k] = top[k]?.[0] ?? 0), (sw[v * 4 + k] = (top[k]?.[1] ?? 0) / tot);
   }
@@ -530,6 +534,8 @@ const MAX_BEARD_LEVEL = Math.max(...Object.keys(CARD_RULES.beard.levels).map(Num
 
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
+/** (WP-BARBER) A groom whose live grid has a stroke open (the Rig's Groom tab mid-stroke): always drawn again. */
+const G_OPEN = (G) => !!G?.doc?.cur;
 const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _fm = new THREE.Matrix4();
 export class HairRig {
   constructor(fig) {
@@ -559,8 +565,33 @@ export class HairRig {
     this.style = L.hair ?? 'short';
     this.G = resolveGroom('human', L, L.groom ?? null);
     this.looks = L;
+    this.mode = 'set';
+    // (WP-BARBER, the user's 669: what his hair is made from as it was last made, and drawn: nothing made again)
+    if (this.unchanged()) return this;
     this.rebuild();
     return this;
+  }
+  /**
+   * (WP-BARBER, the user's 669) What his hair's meshes are made from: the groom's keys (its body zones left out: his body hair is
+   * operator/bodyHairFig.js's, keyed there), the style, his face as sculpted, the body hair's switch, the meshes it hangs on, the
+   * brows' tint, set or live. The same as when last made: the meshes stay.
+   */
+  drawKey() {
+    const G = this.G;
+    if (!G) return '';
+    const Z = G.zones, body = ([n, z]) => (HAIR_MASK.builtIn[n] ?? z?.base) === 'body';
+    let key = G.key;
+    if (Z && Object.entries(Z).some(body)) {
+      const head = Object.fromEntries(Object.entries(Z).filter((e) => !body(e)));
+      key = key.replace(JSON.stringify(zonesKey(Z)), JSON.stringify(Object.keys(head).length ? zonesKey(head) : ''));
+    }
+    const face = this.faceGeo(), bodyM = this.bodyMesh();
+    return [this.mode, key, G.seedKey, G.faceEditKey, this.style, this.fig.faceKeyNow ?? '', this.body ? 1 : 0, face?.uuid, bodyM?.uuid, bodyM?.parent?.uuid, JSON.stringify((this.looks ?? this.fig.looks)?.face?.brows ?? null)].join('|');
+  }
+  /** (WP-BARBER) Whether the meshes made last are of this groom still (and there are some: none made yet, made). */
+  unchanged() {
+    if (this.disposed || G_OPEN(this.G)) return false;
+    return !!this.builtKey && this.builtKey === this.drawKey() && (this.meshes.length > 0 || this.waiting > 0);
   }
   /**
    * The groom being brushed (the Rig's Groom tab): its regions and live grid (sim/groom.js GroomDoc),
@@ -573,6 +604,9 @@ export class HairRig {
     const zones = looks?.groom?.zones ?? null;
     this.G = resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc);
     this.looks = null;
+    this.mode = 'live';
+    // (WP-BARBER: a brush's stroke still open is drawn as it goes; else only when it changed what is made)
+    if (this.unchanged()) return this;
     this.rebuild();
     return this;
   }
@@ -585,6 +619,7 @@ export class HairRig {
   }
   rebuild() {
     this.clear();
+    this.builtKey = this.drawKey();
     const face = this.faceGeo(), bodyM = this.bodyMesh();
     if (!face?.attributes?.aId || !bodyM?.parent) return;
     // (his face as sculpted, operator/rig.js applyFace: the shells follow it; cached by it)
@@ -646,35 +681,54 @@ export class HairRig {
    * links stay still and weigh nothing, so its skinning's size never changes.
    */
   chainBind(m) {
-    const ch = m?.geometry?.userData?.chains ?? null;
-    const skel = ch || m.skeleton !== this.fig.skel ? (this.chainRig(ch)?.skel ?? this.fig.skel) : this.fig.skel;
+    const U = m?.geometry?.userData, ch = U?.chains ?? null, lk = U?.locks ?? null;
+    const skel = ch || lk || m.skeleton !== this.fig.skel ? (this.chainRig(ch, lk)?.skel ?? this.fig.skel) : this.fig.skel;
     if (m.skeleton !== skel) m.bind(skel, IDENT);
   }
-  chainRig(ch) {
+  /**
+   * (WP-HAIR3) The rig of a chain set: his bones, then the ring's (sim.chains × sim.links), then (WP-HAIRCHAINS) the locks'
+   * (always locks.max chains of locks.links: a rig's bone count never changes; the bones of no lock stay still and weigh
+   * nothing). o.beard: a long beard's rig (his bones, then locks.beardMax chains of the beard's locks; no ring).
+   */
+  chainRig(ch, lk = null, o = {}) {
     this.chainRigs ??= new Map();
-    const key = ch?.key ?? 'none';
+    const beard = !!o.beard, key = (beard ? 'beard|' : '') + (ch?.key ?? 'none') + (lk ? '|' + lk.key : '');
     let R = this.chainRigs.get(key);
     if (R) return R;
     const parent = this.bodyMesh()?.parent;
     if (!parent) return null;
-    const sim = ch ? new HairChainSim(ch) : null, group = new THREE.Group(), bones = [], inv = [];
+    const sim = ch && !beard ? new HairChainSim(ch) : null, locks = lockSims(lk), group = new THREE.Group(), bones = [], inv = [];
+    const add = (name, mats, o16, restInv) => {
+      const b = new THREE.Bone();
+      b.name = name;
+      b.matrixAutoUpdate = false;
+      if (mats) b.matrix.fromArray(mats, o16);
+      group.add(b);
+      bones.push(b);
+      inv.push(restInv ? new THREE.Matrix4().fromArray(restInv) : new THREE.Matrix4());
+    };
     const K = CHAIN_SIM.chains, N = CHAIN_SIM.links;
-    group.name = 'hairChains';
-    for (let i = 0; i < K; i++)
-      for (let j = 0; j < N; j++) {
-        const b = new THREE.Bone();
-        b.name = 'hairChain' + i + '_' + j;
-        b.matrixAutoUpdate = false;
-        if (sim) b.matrix.fromArray(sim.mats, (i * N + j) * 16);
-        group.add(b);
-        bones.push(b);
-        inv.push(sim ? new THREE.Matrix4().fromArray(sim.restInverse(i, j)) : new THREE.Matrix4());
-      }
+    group.name = beard ? 'beardChains' : 'hairChains';
+    if (!beard) for (let i = 0; i < K; i++) for (let j = 0; j < N; j++) add('hairChain' + i + '_' + j, sim?.mats, (i * N + j) * 16, sim?.restInverse(i, j));
+    const NL = LOCKS.links, cap = beard ? LOCKS.beardMax : LOCKS.max;
+    for (let c = 0; c < cap; c++) {
+      const L = locks.find((x) => c >= x.off && c < x.off + x.sim.ch.K), i = L ? c - L.off : 0;
+      for (let j = 0; j < NL; j++) add('hairLock' + c + '_' + j, L?.sim.mats, (i * NL + j) * 16, L?.sim.restInverse(i, j));
+    }
     parent.add(group);
     const skel = new THREE.Skeleton([...this.fig.skel.bones, ...bones], [...this.fig.skel.boneInverses, ...inv]);
-    R = { ch, sim, bones, skel, group, mode: null };
+    R = { ch, lk, sim, locks, bones, lockAt: beard ? 0 : K * N, skel, group, mode: null, beard };
     this.chainRigs.set(key, R);
     return R;
+  }
+  /** (WP-HAIRCHAINS) The skull's and the chin's colliders (hairStyles.json locks.colliders, figure space at the bind), made once. */
+  headCols() {
+    return (this.headC ??= headColliders(fromHead, fromHeadDir));
+  }
+  /** (WP-HAIRCHAINS) The colliders at the bind his locks rest against: the body's, what he wears, the skull's and the chin's. */
+  bindColliders() {
+    const c = this.fig.cloth, T = c && c.on !== false && c.cloth?.g ? c.cloth.g.map((g) => g.t) : [];
+    return [...wornColliders(T, hairCapsules()), ...this.headCols()];
   }
   /** (WP-HAIR3) a bone's matrix in his figure's frame (its locals up to his group), and its skinning matrix (× its bind's inverse). */
   figSkin(name) {
@@ -704,9 +758,10 @@ export class HairRig {
   chainStep(dt, mode) {
     if (!this.chainRigs?.size) return (this.swingNow = null);
     let drawn = null;
-    for (const m of [this.clump, this.cards])
+    // (WP-HAIRCHAINS: and a long beard's cards on their locks)
+    for (const m of [this.clump, this.cards, this.beardCards?.mesh])
       if (m && m.visible && m.skeleton !== this.fig.skel)
-        for (const R of this.chainRigs.values()) if (R.sim && R.skel === m.skeleton) (drawn ??= new Set()).add(R.skel);
+        for (const R of this.chainRigs.values()) if ((R.sim || R.locks.length) && R.skel === m.skeleton) (drawn ??= new Set()).add(R.skel);
     if (!drawn) return (this.swingNow = null);
     const md = CHAIN_SIM.modes[mode] ?? 'settle';
     // (far off, every so many frames: sim.every)
@@ -718,22 +773,43 @@ export class HairRig {
     this.chainDt = 0;
     const head = this.figSkin('head'), chest = this.figSkin('chest');
     if (!head) return;
-    const cols = md === 'rigid' ? [] : this.chainColliders({ chest });
+    // (the bones' skinning matrices read once this step: figSkin reuses one matrix, so each is kept as an array)
+    this.boneSk = { chest, head };
+    const cols = md === 'rigid' ? [] : this.chainColliders(this.boneSk);
     // (WP-HAIRSWING: his motion through the world and the wind, by the level of detail: every link close up, one spring for
     // all on the middle rungs, none far off; sim/hairSwing.js)
     const env = this.swingEnv(md);
-    this.swingNow = env.level;
+    // (WP-HAIRCHAINS: the shader's bend shared out on the scalp's cards only when the scalp's own hair swings; a beard keeps it)
+    this.swingNow = 'none';
+    let lockCols = null;
     for (const R of this.chainRigs.values()) {
-      if (!R.sim || !drawn.has(R.skel)) continue;
+      if (!(R.sim || R.locks.length) || !drawn.has(R.skel)) continue;
       // (from a far pose back near: no inertia carried over)
-      if (R.mode !== md && md === 'dyn') R.sim.fresh = true;
+      if (R.mode !== md && md === 'dyn') for (const s of [R.sim, ...R.locks.map((L) => L.sim)]) if (s) s.fresh = true;
       R.mode = md;
-      const M = R.sim.step(step, head, chest, cols, md, env);
-      HAIR_STATS.chainSteps++;
-      R.bones.forEach((b, l) => {
-        b.matrix.fromArray(M, l * 16);
-        b.matrixWorldNeedsUpdate = true;
-      });
+      if (!R.beard) this.swingNow = env.level;
+      if (R.sim) {
+        const M = R.sim.step(step, head, chest, cols, md, env);
+        HAIR_STATS.chainSteps++;
+        for (let l = 0; l < R.lockAt; l++) {
+          R.bones[l].matrix.fromArray(M, l * 16);
+          R.bones[l].matrixWorldNeedsUpdate = true;
+        }
+      }
+      // (WP-HAIRCHAINS: the locks (a fringe, a bob's sides, a knot, a long beard) on the head, kept off the skull and the chin too)
+      if (R.locks.length) {
+        lockCols ??= md === 'rigid' ? [] : cols.concat(this.headCols().map((k) => movedCollider(k, (this.boneSk[k.bone] ??= this.figSkin(k.bone) ?? IDENT.elements))));
+        const NL = LOCKS.links;
+        for (const L of R.locks) {
+          const M = L.sim.step(step, head, chest, lockCols, md, env);
+          HAIR_STATS.chainSteps++;
+          const b0 = R.lockAt + L.off * NL;
+          for (let l = 0; l < L.sim.ch.K * NL; l++) {
+            R.bones[b0 + l].matrix.fromArray(M, l * 16);
+            R.bones[b0 + l].matrixWorldNeedsUpdate = true;
+          }
+        }
+      }
     }
   }
   /**
@@ -744,7 +820,8 @@ export class HairRig {
    */
   swingEnv(md) {
     const E = (this.swingE ??= { world: new Float64Array(16), wind: [0, 0, 0, 0], style: null, wet: 0, shelter: 1, level: 'none' });
-    E.level = swingLevel(md, this.distance());
+    // (WP-HAIRCHAINS: how far it swings fully and sways cheaply by the tier: render/quality.js figureLadder.hairSwing, hairSwing.json lod.steps)
+    E.level = swingLevel(md, this.distance(), SWING, swingReach(LIVE.figureLadder?.hairSwing));
     if (E.level === 'none') return E;
     const g = this.fig.group;
     g.updateWorldMatrix(true, false);
@@ -927,6 +1004,11 @@ export class HairRig {
     const C = this.beardCards, gk = this.G ? this.G.key + (this.G.faceEditKey ?? '') : null;
     if (C?.mesh && (C.R !== R || C.drawn !== drawn || C.Gkey !== gk)) {
       C.mesh.parent?.remove(C.mesh);
+      // (WP-HAIRCHAINS: its locks' rig with it)
+      if (C.rig) {
+        C.rig.group.parent?.remove(C.rig.group);
+        for (const [k, v] of this.chainRigs ?? []) if (v === C.rig) this.chainRigs.delete(k);
+      }
       this.meshes = this.meshes.filter((x) => x !== C.mesh);
       C.mesh.geometry.dispose();
     }
@@ -953,7 +1035,13 @@ export class HairRig {
       }
       // (WP-BEARDGROOM: a long beard's hanging vertices skinned further to the neck and the chest by their height, as the long
       // hair's cards are: hairChains.js heightSkin; so it follows the neck when he bows his head)
-      if (B.userData.hangs) hangSkin(B, si, sw, this.fig.ictMesh?.skeleton ?? this.fig.skel);
+      // (WP-HAIRCHAINS: and, where it hangs in locks, on the beard's own chains: swinging with his head, the wind and gravity
+      // at the close rungs, kept off the chin's neck, the chest and the shoulders; hairChains.js beardLockGroups, lockRest)
+      if (B.userData.hangs) {
+        const lk = lockRest(beardLockGroups(B, (q) => toHead(q[0], q[1], q[2])[0]), this.bindColliders(), { max: LOCKS.beardMax });
+        C.rig = lk ? this.chainRig(null, lk, { beard: true }) : null;
+        hangSkin(B, si, sw, C.rig?.skel ?? this.fig.ictMesh?.skeleton ?? this.fig.skel, lk, this.fig.skel.bones.length);
+      }
     }
     const head = this.fig.ictMesh;
     const mat = (this.clumpMat ??= hairCardMaterial({ trace: TRACE_HAIR, traceAfter: TRACE_HAIR_AFTER }));
@@ -969,7 +1057,7 @@ export class HairRig {
     const U = mat.userData.hair;
     m.onBeforeRender = (r) => cardMsaa(U, r);
     head.parent?.add(m);
-    m.bind(head.skeleton ?? this.fig.skel, head.bindMatrix ?? IDENT);
+    m.bind(C.rig?.skel ?? head.skeleton ?? this.fig.skel, head.bindMatrix ?? IDENT);
     this.meshes.push(m);
     Object.assign(C, { mesh: m, B, ver: -1, n: 0 });
     return m;
@@ -1232,7 +1320,11 @@ export class HairRig {
     const bm = this.beardCards?.mesh, beard = bm?.visible ? Math.round(bm.geometry.drawRange.count / this.beardCards.B.userData.perCard) : 0;
     // (WP-HAIR3: the chains' rigs and how they were stepped last)
     // (WP-HAIRSWING: and the swing's level, how many steps it took)
-    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode, swing: R.sim.swingLevel ?? 'none', swingSteps: R.sim.swing?.steps ?? 0 }));
+    // (WP-HAIRCHAINS: and the locks' chains, by class)
+    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim || R.locks.length).map((R) => {
+      const s = R.sim ?? R.locks[0].sim;
+      return { links: (R.sim ? R.ch.K * R.ch.N : 0) + R.locks.reduce((x, L) => x + L.sim.ch.K * L.sim.ch.N, 0), locks: R.locks.map((L) => L.cls + ':' + L.sim.ch.K), beard: !!R.beard, mode: R.mode, swing: s.swingLevel ?? 'none', swingSteps: s.swing?.steps ?? 0 };
+    });
     return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains };
   }
 }

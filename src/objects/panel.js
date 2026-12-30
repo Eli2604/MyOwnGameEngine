@@ -387,8 +387,11 @@ export function mountObjectsPanel(root, o = {}) {
     return prep;
   }
   const rigName = () => String(D.entry?.name ?? 'object').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'object';
-  /** The prepared rig saved as a rig file (FEAT-211: the assistant's saveObjectRig too; download: false keeps it in this browser only). */
-  function saveRigFile({ download = true } = {}) {
+  /**
+   * The prepared rig saved as a rig file, kept in this browser (FEAT-211: the assistant's saveObjectRig too); download:
+   * true (⇩ Export) hands it over too. WP-SAVEUNIFORM: never downloaded by itself.
+   */
+  function saveRigFile({ download = false } = {}) {
     const prep = D.rigPrep?.object === D.entry?.id ? D.rigPrep : prepRig();
     if (!prep) return null;
     const file = rigFileOfObject(prep);
@@ -403,7 +406,7 @@ export function mountObjectsPanel(root, o = {}) {
     return { name, file };
   }
   /** A group of three of it with its rig (FEAT-211: the assistant's makeObjectRigGroup too); its rig file saved first when it has none. */
-  function makeRigGroup({ download = true } = {}) {
+  function makeRigGroup({ download = false } = {}) {
     // (its rig file as saved, when it is this object's and its prepared rig is still there)
     const F = D.rigFile === rigName() && D.rigPrep?.object === D.entry?.id ? { name: D.rigFile } : saveRigFile({ download });
     if (!F) return null;
@@ -827,7 +830,8 @@ export function mountObjectsPanel(root, o = {}) {
       const rigTools = mk('div', 'tools');
       rigTools.append(
         btn('Prepare rig', () => prepRig(), 'Bones for its pivots, chains for what bends, cloth pinned, lines tied (a ship’s shrouds and stays too)', '', 'objRigPrep'),
-        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser and downloaded', '', 'objRigSave'),
+        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser (⇩ Export hands it over)', '', 'objRigSave'),
+        btn('⇩ Export', () => saveRigFile({ download: true }), 'Its rig file handed over as a file (to put in public/examples/rigs/ with its line in index.json)', '', 'objRigExport'),
         btn('Make group', () => makeRigGroup(), 'A group of three of it with its rig (👥 Groups: a grove, a platoon, a squadron)', '', 'objRigGroup'),
       );
       list.append(rigTools);

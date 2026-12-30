@@ -327,6 +327,14 @@ export class GroomDoc {
   redo() {
     return this._swap(this.redos, this.undos);
   }
+  /** (WP-BARBER) The grid as saved put back (the Groom tab's one history: a step undone or redone): its cells; its own undo dropped. */
+  load(cells = '') {
+    this.cells = cells ? GroomDoc.decode(cells, this.h).cells : new Map();
+    this.undos.length = 0;
+    this.redos.length = 0;
+    this.cur = null;
+    this.ver++;
+  }
   maskAt(p) {
     if (!this.mask.size) return 0;
     const h = this.h;
