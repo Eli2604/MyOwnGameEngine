@@ -3,7 +3,9 @@
  * the sculpting tool's phase 2): uniforms of each figure's material, so no figure has a program of
  * its own. Set by operator/sculptLayers.js (fleshFigure's applySkin, skinMasks).
  *
- *  - uSkL: veins, tendons, age (0..1 each), the sculpt view (1: his clothes drawn as his skin).
+ *  - uSkL: veins, tendons, age (0..1 each; the age the skin's ageing, FEAT-455: sim/ageLook.js skinAgeOf, his looks' age when his
+ *    body has none of its own), the sculpt view (1: his clothes drawn as his skin).
+ *  - uSkG: the face's skin regions (FEAT-455, render/skinLook.js: the oil, dry, red and dark maps; shared, constant).
  *  - uVn: the veins raised under strain (FEAT-202: the right arm, the left, the neck, the hands; 0..1, the most of it and uSkL.x).
  *  - uSkM: x the scars' count, y the weather masks on.
  *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose; b.w > 0 a wound's freshness (FEAT-273:
@@ -47,11 +49,13 @@ import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../re
 import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf, HAIR_LOOK, ARM_ROW } from '../render/bodySkin.js';
 import { glslVec } from '../render/shaderPatch.js';
 import { RIV_N, RIV_ROWS } from '../sim/bodyWet.js';
+import { SKIN_LOOK_ROWS, SKIN_LOOK_DECL } from '../render/skinLook.js';
 
 const GF = SKIN_RULES.spotFade.goose;
 
 // (FEAT-378: the hands sculpted, operator/handShader.js: their relief and the nails' polish)
-export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uRv', 'uTr', 'uTrOn', 'uHH', 'uBhM', ...HAND_UNIFORMS];
+// (FEAT-455, WP-AGESKIN: uSkG the face's skin regions, render/skinLook.js SKIN_LOOK_ROWS: one array shared by every figure's material)
+export const SKIN_UNIFORMS = ['uVn', 'uSkL', 'uSkR', 'uBH', 'uBH2', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE', 'uWxS', 'uRv', 'uTr', 'uTrOn', 'uHH', 'uBhM', 'uSkG', ...HAND_UNIFORMS];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -126,9 +130,9 @@ export const ARM_ROWS_AT = HAND_FINE_AT.end;
 export const HAND_BONE_UNIFORM = Float32Array.from([...HAND_HAIR_UNIFORM, ...HAND_FINE_ROWS, ...VEIN_FRAMES.flatMap((F) => ['S', 'E', 'u', 'b', 'out', 'f', 'fb', 'fo'].flatMap((k) => [...F[k], 0]))]);
 if (HAND_HAIR_UNIFORM.length !== HAND_FINE_AT.mid * 4 || HAND_HAIR_UNIFORM.length + HAND_FINE_ROWS.length !== ARM_ROWS_AT * 4 || ARM_ROWS_AT !== ARM_ROW) throw new Error('uHH: its rows out of order');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uRv: { value: new Float32Array(RIV_N) }, uHH: { value: HAND_BONE_UNIFORM }, uBhM: { value: null }, ...traceUniformValues(), ...handUniformValues() });
+export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uRv: { value: new Float32Array(RIV_N) }, uHH: { value: HAND_BONE_UNIFORM }, uBhM: { value: null }, uSkG: { value: SKIN_LOOK_ROWS }, ...traceUniformValues(), ...handUniformValues() });
 
-export const SKIN_FRAG_DECL = `uniform sampler2D uBhM;uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[${RIV_ROWS}];` + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL;
+export const SKIN_FRAG_DECL = `uniform sampler2D uBhM;uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[${RIV_ROWS}];` + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL + SKIN_LOOK_DECL;
 
 const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
 // (WP-BODYFIX: the relief's, veins' and tendons' heights in the bump × src/files/rules/skinRelief.json bump)

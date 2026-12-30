@@ -28,6 +28,7 @@ import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptD
 import { workers } from '../ui/workers.js';
 import { reliefAmounts, RELIEF_GROUPS } from '../render/skinRelief.js';
 import { bodyHairOfBody, setBodyHair } from '../sim/bodyHair.js';
+import { skinAgeOf } from '../sim/ageLook.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
@@ -231,23 +232,41 @@ export function fleshDetail(fig, hi) {
   const src = hi || !fig.A.lo ? fig.A : fig.A.lo;
   for (const [m, k, i] of fig.lod) m.geometry = fleshGeometry(fig, i < 0 ? src[k] : src[k][i], k);
 }
-function applySkin(fig, B) {
-  const U = fig.mat?.userData;
-  if (!U?.uSkL) return fig;
-  const S = skinDetail(B?.layers ?? null);
-  const v = U.uSkL.value;
+/**
+ * (FEAT-455, WP-AGESKIN) His age on his skin's uniforms: the skin's ageing (uSkL.z, sim/ageLook.js skinAgeOf: his body's own skin
+ * age, else his looks' age, through src/files/rules/ageLook.json's skin curve; the body, the neck, the face (his head's material
+ * shares the uniform) and the hands read it), the bones and veins showing by it (uSkR), his body hair by his age (uBH). Before it
+ * the body's skin read only the Body tab's own skin age: his looks' age (human.html's, the Face tab's) never reached it. → the
+ * relief's amounts (null: no layers).
+ */
+function applyAge(fig, B, U = fig.mat?.userData) {
+  if (!U?.uSkL) return null;
+  const age = skinAgeOf(fig.looks, B);
+  U.uSkL.value[2] = age;
   // (FEAT-379: the bones and veins through his skin, render/skinRelief.js: by his fat, muscle, age, and the effort and heat
   // set on him (reliefOn); his arms' and neck's veins too, unless his layers give them)
-  const R = B?.layers ? reliefAmounts(B.layers, fig.reliefLive ?? {}) : null;
+  const R = B?.layers ? reliefAmounts(B.layers, { ...(fig.reliefLive ?? {}), age }) : null;
   if (U.uSkR) RELIEF_GROUPS.forEach((g, i) => (U.uSkR.value[i] = R ? R[g] : 0));
   // (FEAT-379 stage 2: his body hair by his sex, age and its growth, sim/bodyHair.js; drawn by render/bodySkin.js)
   if (U.uBH) {
     const H = bodyHairOfBody(B, fig.looks?.age);
     for (let i = 0; i < 4; i++) (U.uBH.value[i] = H[i]), (U.uBH2.value[i] = H[4 + i]);
   }
+  return R;
+}
+/** (FEAT-455) His age put on his skin again (OperatorFigure.setLooks: his looks' age changed): the uniforms only, his scars' slots kept. */
+export function skinAgeOn(fig) {
+  applyAge(fig, fig.flesh?.B ?? fig.body ?? null);
+  return fig;
+}
+function applySkin(fig, B) {
+  const U = fig.mat?.userData;
+  if (!U?.uSkL) return fig;
+  const S = skinDetail(B?.layers ?? null);
+  const v = U.uSkL.value;
+  const R = applyAge(fig, B, U);
   v[0] = B?.layers ? (B.layers.skin?.veins == null ? Math.max(S.veins, R.veins) : S.veins) : 0;
   v[1] = B?.layers ? S.tendons : 0;
-  v[2] = S.age;
   const a = U.uScA.value, b = U.uScB.value;
   a.fill(0);
   b.fill(0);

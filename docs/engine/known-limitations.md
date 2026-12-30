@@ -282,3 +282,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (WP-SHADERCACHE)
 - **`?shaderStats=1` measures WebGL only**: on the WebGPU path the texts (WGSL) are not hashed or compared. Its kept table
   replaces the last load's, so two loads of different scenes compare as mostly `new`. (WP-SHADERCACHE)
+
+## Age and skin (FEAT-455)
+
+- **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
+  (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
+  further look in skinSurf needs something else taken out first. (WP-AGESKIN)
+- **The body's shape follows the age only where a caller sets it** (sim/ageLook.js `ageBody`: human.html's `lab.age`):
+  `setLooks` with an older age ages the skin and the face, not the fat, muscle and stoop, since those change the meshes
+  (a sculpt). A saved person keeps the body he was saved with. (WP-AGESKIN)
+- **The aged face is a different face to the ICT head's build**: an old person's head is built from his aged sliders,
+  so a cache of built heads keyed by the face holds one per age step the sliders take. (WP-AGESKIN)
+- **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
+- **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
+  impostors keep one specular and roughness. (WP-AGESKIN)

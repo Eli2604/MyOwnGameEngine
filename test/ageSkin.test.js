@@ -1,0 +1,169 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import { ageOf } from '../src/sim/ageYears.js';
+import { AGE_LOOK, ageAmounts, skinAgeOf, ageFace, ageBody, browThinOf, storedAgeOf } from '../src/sim/ageLook.js';
+import {
+  SKIN_LOOK, SKIN_LOOK_N, SKIN_LOOK_ROWS, faceRegionsAt, jointAt, oilAt,
+  SKIN_LOOK_DECL, SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE,
+} from '../src/render/skinLook.js';
+import { groomBase } from '../src/sim/groom.js';
+import { glStandIn, canvasStandIn, preprocess } from './helpers/glStandIn.mjs';
+
+// FEAT-455, WP-AGESKIN: the user's check of human.html (2026-12-30): 'age does change the haircolour and hands a bit but not the
+// other parts. The skin still remains having a very plastic look.' His age now reaches every part (sim/ageLook.js,
+// src/files/rules/ageLook.json) and the skin is set by region and age (render/skinLook.js, src/files/rules/skinLook.json).
+
+// (the figure in node, sync, at its coarsest: the 'low' meshes; a canvas that does nothing)
+const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+const { handState } = await import('../src/operator/handSculpt.js');
+const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
+
+const YEARS = [20, 45, 75];
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+/** Every material of his that carries the figure's uniforms (the body's program: body, neck, hands and feet; its far stand-in). */
+const uMats = (f) => {
+  const s = new Set();
+  f.group.traverse((o) => [o.material].flat().forEach((m) => m?.userData?.U?.uSkL && s.add(m)));
+  return [...s];
+};
+function aged(years) {
+  const f = new OperatorFigure(A);
+  f.setLooks({ ...f.looks, age: ageOf(years) });
+  return f;
+}
+
+test('the rules: the age curves rise with his years and are 0 for a young adult', () => {
+  for (const k of ['skin', 'face', 'shape', 'posture']) assert.ok(Array.isArray(AGE_LOOK.curves?.[k] ?? AGE_LOOK[k]), k);
+  const [a, b, c] = YEARS.map((y) => ageAmounts(ageOf(y)));
+  for (const k of ['skin', 'face', 'shape']) {
+    assert.equal(a[k], 0, `${k} at 20`);
+    assert.ok(c[k] > b[k] && c[k] > 0.5, `${k}: 75 > 45, ${c[k]} ${b[k]}`);
+  }
+  assert.ok(c.posture > 0 && b.posture === 0, 'the stoop from his late fifties');
+  // (his body's skin age first, his looks' else: one age for every part)
+  assert.equal(storedAgeOf({ age: 0.2 }, { layers: { skin: { age: 0.8 } } }), 0.8);
+  assert.equal(storedAgeOf({ age: 0.2 }, null), 0.2);
+});
+
+test('the skin age reaches every part of his body: the one material the body, neck, hands and feet are drawn with, at every rung', () => {
+  const zs = YEARS.map((y) => {
+    const f = aged(y);
+    const M = uMats(f);
+    assert.ok(M.length >= 1, 'his materials');
+    const z = M[0].userData.U.uSkL.value[2];
+    for (const m of M) assert.equal(m.userData.U.uSkL.value[2], z, 'every material his');
+    assert.ok(Math.abs(z - skinAgeOf(f.looks, f.body)) < 1e-6, 'his looks\' age through ageLook.json\'s skin curve');
+    // (the rung changes the hands' relief, never the skin's age: uSkL is the whole figure's at every rung)
+    for (const rung of [0, 1, 2, 3]) {
+      handState(f, rung);
+      assert.equal(M[0].userData.U.uSkL.value[2], z, `rung ${rung}`);
+    }
+    return z;
+  });
+  assert.equal(zs[0], 0);
+  assert.ok(zs[2] > zs[1] && zs[1] > 0, `75 > 45 > 20: ${zs}`);
+});
+
+test('the hands: the relief through the skin older at 75 than at 20 (close and near rungs), none far', () => {
+  const at = (y, rung) => {
+    const f = aged(y);
+    f.handSt = null;
+    handState(f, rung);
+    return [...f.mat.userData.U.uHd.value];
+  };
+  for (const rung of [0, 1]) assert.notDeepEqual(at(20, rung), at(75, rung), `rung ${rung}`);
+  assert.deepEqual(at(75, 3), [0, 0, 0, 0], 'the crowd rung: none');
+});
+
+test('the face: an old face\'s lips thinner, brows and lashes thinner and shorter, the neck\'s cords out; a young one\'s as given', () => {
+  const base = { upperLip: 0, lowerLip: 0, browThick: 0, lashLen: 0, lashDens: 0, neckMuscles: 0, hood: 0 };
+  assert.equal(ageFace(base, ageOf(25)), base, 'unchanged before the curve starts');
+  const o = ageFace(base, ageOf(75));
+  assert.ok(o.upperLip < 0 && o.lowerLip < 0, 'thinner lips');
+  assert.ok(o.browThick < 0 && o.lashLen < 0 && o.lashDens < 0, 'thinner brows and lashes');
+  assert.ok(o.neckMuscles > 0 && o.hood > 0, 'the neck\'s cords, the hooded lids');
+  for (const v of Object.values(o)) if (typeof v === 'number') assert.ok(v >= -1 && v <= 1, 'in the sliders\' range');
+  // (the rig's face is the aged one: OperatorFigure.applyFace)
+  const f20 = aged(20), f75 = aged(75);
+  assert.notDeepEqual(f20.ageFaceMemo?.f, f75.ageFaceMemo?.f, 'the face built from his age');
+  // (the brows' hair thinner: sim/groom.js)
+  assert.ok(browThinOf(ageOf(75)) < browThinOf(ageOf(20)));
+  assert.ok(groomBase('human', { age: ageOf(75) }).brows.dens < groomBase('human', { age: ageOf(20) }).brows.dens);
+});
+
+test('the body: an old man\'s belly fuller, muscle less, a stoop (human.html lab.age: ageBody); his skin\'s age in the body', () => {
+  const y = ageBody(null, ageOf(20)), o = ageBody(null, ageOf(75));
+  assert.ok(o.layers.fat.belly > y.layers.fat.belly, 'the belly');
+  assert.ok(o.layers.fat.buttocks < y.layers.fat.buttocks, 'the buttocks flatter');
+  const mv = (B) => Object.values(B.layers.muscle).reduce((s, m) => s + m.v, 0);
+  assert.ok(mv(o) < mv(y), 'less muscle');
+  assert.ok((o.posture?.stoop ?? 0) > (y.posture?.stoop ?? 0), 'a stoop');
+  assert.ok(Math.abs(o.layers.skin.age - ageOf(75)) < 1e-3, 'the skin\'s age the body\'s');
+});
+
+test('the region maps: the T-zone oily, the cheeks dry and red, under the eyes darker; the joints; the oil less with age', () => {
+  assert.equal(SKIN_LOOK_N, 8);
+  assert.equal(SKIN_LOOK_ROWS.length, SKIN_LOOK_N * 12);
+  const forehead = faceRegionsAt([0, 0.062, 0.09]), cheek = faceRegionsAt([0.047, -0.028, 0.06]), under = faceRegionsAt([0.031, 0.003, 0.07]);
+  assert.ok(forehead.oil > 0.9 && forehead.dry < 0.1, 'the forehead oily');
+  assert.ok(cheek.dry > 0.9 && cheek.red > 0.9 && cheek.oil < 0.2, 'the cheeks dry and red');
+  assert.ok(under.dark > 0.9, 'under the eyes darker');
+  assert.deepEqual(faceRegionsAt([0.047, -0.028, -0.2]), { oil: 0, dry: 0, red: 0, dark: 0 }, 'none behind the regions\' depth');
+  // (they vary: no one value over the face)
+  const vals = new Set([forehead, cheek, under].map((w) => JSON.stringify(w)));
+  assert.equal(vals.size, 3);
+  assert.ok(jointAt(1, SKIN_LOOK.joints.t) > 0.99 && jointAt(1, SKIN_LOOK.joints.t + 0.3) < 0.01 && jointAt(3.25, SKIN_LOOK.joints.t) === 0);
+  assert.ok(oilAt(forehead, 0) > oilAt(forehead, 1) && oilAt(forehead, 1) > oilAt(cheek, 0), 'the T-zone shines, an old face less');
+  assert.ok(oilAt(cheek, 0) < 0.8, 'the skin\'s own specular under three\'s dielectric');
+});
+
+test('the GLSL: the look written from the rules into the operator\'s program; the same text from load to load (WP-SHADERCACHE)', async () => {
+  const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
+  const { SKIN_FRAG_DECL, SKIN_UNIFORMS } = await import('../src/operator/skinShader.js');
+  for (const s of [SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE]) assert.ok(GARMENT_FRAG_FN.includes(s), s.slice(0, 40));
+  assert.ok(SKIN_FRAG_DECL.includes(SKIN_LOOK_DECL));
+  assert.ok(SKIN_UNIFORMS.includes('uSkG'));
+  for (const s of [SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE]) assert.ok(!/NaN|undefined|e-\d/.test(s), s.slice(0, 40));
+  // (a second load of the module: the same text)
+  const again = await import('../src/render/skinLook.js?again');
+  assert.equal(again.SKIN_LOOK_FACE, SKIN_LOOK_FACE);
+  assert.equal(again.SKIN_LOOK_COMMON, SKIN_LOOK_COMMON);
+  // (the oil on the direct and the environment's specular)
+  assert.match(read('src/operator/skinA6.js'), /specularBRDF\*=sOil;/);
+  assert.equal(read('src/operator/shader.js').split('*sSpO*sOil;').length - 1, 2);
+});
+
+test('the figure\'s fragment stays under its limit with the skin\'s look in it (bodyFix\'s 88000)', async () => {
+  const { makeOperatorMaterial } = await import('../src/operator/shader.js');
+  const { gl, sources } = glStandIn();
+  const R = new THREE.WebGLRenderer({ canvas: canvasStandIn(), context: gl });
+  R.shadowMap.enabled = true;
+  const geo = new THREE.BoxGeometry(), n = geo.attributes.position.count;
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).fill(0.25), 4));
+  const bone = new THREE.Bone(), mesh = new THREE.SkinnedMesh(geo, makeOperatorMaterial());
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  const S = new THREE.Scene(), L = new THREE.DirectionalLight();
+  L.castShadow = true;
+  S.add(mesh, L, new THREE.HemisphereLight());
+  R.compile(S, new THREE.PerspectiveCamera());
+  const f = preprocess(sources[1].src).replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n');
+  assert.ok(f.includes('uSkG'), 'the regions\' uniform in the program');
+  assert.ok(f.length < 88000, `the fragment ${f.length}`);
+});
+
+test('the WebGPU port: the same regions and oil from the same rules; the base normals the surface\'s own', () => {
+  const skin = read('src/render/tslSkin.js'), fig = read('src/render/tslFigure.js'), face = read('src/render/tslFace.js'), mats = read('src/render/tslMaterials.js');
+  assert.match(skin, /export function skinLookBase/);
+  assert.match(skin, /export function skinLookFace/);
+  assert.match(fig, /skinLookBase\(/);
+  assert.match(face, /skinLookFace\(/);
+  assert.match(face, /SKIN_LOOK\.face\.red\.age/);
+  assert.match(mats, /oil: oilP/);
+  assert.ok(!/\bnormalView\b/.test(skin.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), 'no normalView in the skin\'s port');
+});

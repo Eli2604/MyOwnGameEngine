@@ -3251,4 +3251,18 @@ export const CHECKS = {
         'Looks › 😀 Face…: his face is there, his upper arms whole, no seam where his legs meet his body. Again with `&gpu=webgpu`.'],
       answer: 'Is there no box on open, and can the force test\'s box be clicked, moved and deleted and does it stop him? Does the Weapon field show what he holds? Do both pulls work on him? Is his Face view whole on WebGL and WebGPU?', state: 'waiting' },
   ],
+  // ---- age on every part, and skin that does not look plastic (WP-AGESKIN, round 353)
+  'FEAT-455': [
+    { wp: 'WP-AGESKIN', title: 'His age on the whole person: the face, neck, body, hands and feet at 20, 45 and 75', link: '/human.html?age=20&dist=1.5',
+      steps: ['Open [age 20](/human.html?age=20&dist=1.5), [age 45](/human.html?age=45&dist=1.5) and [age 75](/human.html?age=75&dist=1.5) side by side.',
+        'At 75: the lips thinner, the lids heavier, the brows and lashes thinner, the neck\'s cords; the skin of the face, neck, arms and legs blotchier, drier and a little redder on the cheeks; darker under the eyes; the belly fuller, the arms and buttocks thinner, a slight stoop; the hands\' veins and the hair grey. At 45 a little of it; at 20 none.',
+        'The right pane\'s Age slider (in years): drag it from 20 to 80: the skin and face follow while dragging, the body\'s shape when let go.',
+        'The same three on WebGPU: [20](/human.html?age=20&dist=1.5&stagegpu=webgpu), [45](/human.html?age=45&dist=1.5&stagegpu=webgpu), [75](/human.html?age=75&dist=1.5&stagegpu=webgpu).'],
+      answer: 'Does every part look its age at 20, 45 and 75, the same on WebGL and WebGPU? Which part still looks young (or too old)?', state: 'waiting' },
+    { wp: 'WP-AGESKIN', title: 'Skin that does not look plastic: shinier on the forehead and nose, drier on the cheeks, at 0.5, 1.5 and 4 m', link: '/human.html?age=45&dist=0.5',
+      steps: ['[0.5 m](/human.html?age=45&dist=0.5), [1.5 m](/human.html?age=45&dist=1.5), [4 m](/human.html?age=45&dist=4): the highlights softer and lower than before, broken up a little, not one plastic sheen.',
+        'Close up the forehead, nose and chin shine more than the cheeks; the cheeks a little redder and drier; under the eyes a little darker; the elbows and knees a little darker and rougher.',
+        'Again at [75 at 0.5 m](/human.html?age=75&dist=0.5) (less oily, drier, redder) and on WebGPU: [0.5 m](/human.html?age=45&dist=0.5&stagegpu=webgpu), [4 m](/human.html?age=45&dist=4&stagegpu=webgpu).'],
+      answer: 'Does the skin still look plastic anywhere, at which distance and tier? Too shiny, too matte, or the redness or the under-eye too strong?', state: 'waiting' },
+  ],
 };

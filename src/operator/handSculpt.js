@@ -48,6 +48,7 @@ import { rigFile } from '../rig/rigFiles.js';
 import { HAND_RULES, DIGIT_IDS, fingerOf, shapeKey, handFat, withBodyFat, nailUniform, mergeHands, handLod } from '../sim/handShape.js';
 import { skinStiffOf } from '../sim/headCloth.js';
 import { reliefOf } from '../render/skinRelief.js';
+import { skinAgeOf } from '../sim/ageLook.js';
 import { personOfLooks } from '../sim/personLooks.js';
 import { workers } from '../ui/workers.js';
 import { shapeHandArrays } from './handShapeBuild.js';
@@ -120,7 +121,7 @@ export function markNails(geo) {
  * his looks' (sim/handShape.js mergeHands). By his rung (hands.json lod, handLod): close up his own design and the
  * relief through the skin (the knuckles' bones, tendons, veins); far, the shared sculpt's hands and no relief (the polish kept).
  * WP-HANDLOD: the fat his body's (the design's mesh by it, withBodyFat; the relief by it), the relief's age his body's skin's
- * (body.layers.skin.age, else his looks' age) and its stiffness his skin's (skinStiffOf): no hand sliders of their own.
+ * (body.layers.skin.age, else his looks' age, through ageLook.json's skin curve: FEAT-455) and its stiffness his skin's (skinStiffOf): no hand sliders of their own.
  */
 export function handState(fig, rung = null) {
   const L = fig.looks, B = fig.body, raw = L?.hands ?? null, bh = B?.hands ?? null;
@@ -134,7 +135,8 @@ export function handState(fig, rung = null) {
   const U = fig.mat?.userData;
   if (U?.uHd) {
     const on = lod.relief && (!!all || bodyFat != null);
-    const sa = B?.layers?.skin?.age, age = Number.isFinite(sa) ? sa : Number.isFinite(L?.age) ? L.age : 0;
+    // (FEAT-455: the skin's ageing every part reads, sim/ageLook.js skinAgeOf: his body's skin age, else his looks', by ageLook.json's curve)
+    const age = skinAgeOf(L, B);
     const r = reliefOf({ fat: F.fat, age, stiffness: skinStiffOf(B) });
     // (w: 1 the relief, 2 and the skin's fine relief too: the knuckles' wrinkles, the palm's lines, WP-HANDSKIN, hands.json lod.skin)
     U.uHd.value = on ? [r.veins, r.tendons, r.bones, lod.skin ? 2 : 1] : [0, 0, 0, 0];

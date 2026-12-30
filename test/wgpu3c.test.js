@@ -13,7 +13,6 @@ import { pbrContext } from '../src/render/pbr.js';
 import { GPU_RULES, uniformBuffersPerStage } from '../src/render/gpuPath.js';
 import { parseIctHead, setIctHead } from '../src/operator/ictHead.js';
 import { SKIN_GLSL_NUMBERS, preInt } from '../src/render/tslSkin.js';
-import { FACE_GLSL_NUMBERS } from '../src/render/tslFace.js';
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const SHADER = src('operator/shader.js'), GARMENT = src('operator/garment.js'), A6 = src('operator/skinA6.js');
@@ -191,7 +190,7 @@ test('the procedural surface\'s literals: every number of each GLSL block in the
 
 test('the skin\'s literals: each held to the GLSL text it is in (garment.js skinSurf, skinA6.js, shader.js)', () => {
   const all = SHADER + GARMENT + A6;
-  for (const [k, e] of Object.entries({ ...SKIN_GLSL_NUMBERS, tZone: FACE_GLSL_NUMBERS.tZone })) {
+  for (const [k, e] of Object.entries(SKIN_GLSL_NUMBERS)) {
     assert.ok(all.includes(e.glsl), `${k}: ${e.glsl}`);
     const L = literals(e.glsl);
     const nums = Object.entries(e).filter(([n]) => n !== 'glsl').flatMap(([, v]) => [v].flat(2));

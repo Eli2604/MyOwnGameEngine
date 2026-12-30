@@ -1,0 +1,196 @@
+{
+  "_": "The skin's look by region and by age (FEAT-455, WP-AGESKIN; src/render/skinLook.js, written into operator/garment.js skinSurf for WebGL and render/tslFigure.js, render/tslFace.js, render/tslSkin.js for WebGPU from these same numbers). The user's check (2026-12-30): 'The skin still remains having a very plastic look.' What made it plastic: one specular level everywhere (three's dielectric F0 0.04, a touch above skin's ~0.028) at one roughness (0.5 ± 0.06 by a 1 cm noise, only the forehead and the nose smoother), nothing drier on the cheeks or shinier on the chin, the pores and fine lines faded out past ~0.15 m (skin.json spotFade: right for the speckle, but nothing left between them and the 2 cm mottling), no darker skin under the eyes or at the elbows and knees, no redness of its own at the nose's wings, the cheeks and the ears. Everything here is a few instructions a pixel; by tier where it costs more (render/quality.js figureLadder skinShade: lowest 1, low 2, medium and up 3: the pores by region, skin.json): the region maps, the oil, the mottling and the joints at every tier, the sheen broken at the 4 mm scale from tiers.breakup on.",
+  "tiers": {
+    "_": "The skinShade (uA6.x) a part is drawn from.",
+    "breakup": 2
+  },
+  "oil": {
+    "_": "The skin's specular × base everywhere (0.72: F0 ~0.029, skin's own, where three's dielectric is 0.04); an oily region's (the face's regions' oil weight) × (1 + gain × its weight × (1 - ageLoss × his skin's age)): the T-zone shines, an old face less.",
+    "base": 0.72,
+    "gain": 0.55,
+    "ageLoss": 0.5
+  },
+  "breakup": {
+    "_": "The sheen's roughness broken at a scale that still resolves at 0.5-4 m (f cells a metre, ± k/2), where the pores and fine lines have faded (skin.json spotFade).",
+    "f": 240,
+    "k": 0.1
+  },
+  "mottle": {
+    "_": "The skin's own uneven colour at the hand's scale (f cells a metre): × tint by k where the value noise is between e (all skin, every tier).",
+    "f": 9,
+    "e": [
+      0.35,
+      0.85
+    ],
+    "k": 0.5,
+    "tint": [
+      1.03,
+      0.95,
+      0.95
+    ]
+  },
+  "face": {
+    "_": "The face's regions (head-local m: x to his left, y up, z forward; each mirrored: |x|, so one in the middle has c.x 0), each a gaussian ellipse c, r from z forward on (its depth), with its weights (each summed over the regions, at most 1): oil (shinier, smoother: the T-zone; it took the old T-zone line's place), dry (rougher: the cheeks, the temples, the ears), red (the flush's map: the cheeks, the nose, its wings, the ears; the seed's flush and blushing by it, and his age's redness: × (1 + age × his skin's age) in the flush's amount), dark (the skin under the eyes). Eight (the GLSL's loop of uOpN × 2). rough: the roughness by dry (+) and oil (-); dark: the under-eye's colour × tint by (k + age × his skin's age).",
+    "regions": [
+      {
+        "name": "forehead",
+        "c": [
+          0,
+          0.062
+        ],
+        "r": [
+          0.045,
+          0.022
+        ],
+        "z": 0.045,
+        "oil": 1,
+        "dry": 0,
+        "red": 0,
+        "dark": 0
+      },
+      {
+        "name": "nose",
+        "c": [
+          0,
+          -0.015
+        ],
+        "r": [
+          0.011,
+          0.03
+        ],
+        "z": 0.075,
+        "oil": 1,
+        "dry": 0,
+        "red": 0.7,
+        "dark": 0
+      },
+      {
+        "name": "chin",
+        "c": [
+          0,
+          -0.092
+        ],
+        "r": [
+          0.017,
+          0.013
+        ],
+        "z": 0.05,
+        "oil": 0.7,
+        "dry": 0,
+        "red": 0,
+        "dark": 0
+      },
+      {
+        "name": "cheeks",
+        "c": [
+          0.047,
+          -0.028
+        ],
+        "r": [
+          0.022,
+          0.024
+        ],
+        "z": 0.03,
+        "oil": 0,
+        "dry": 1,
+        "red": 1,
+        "dark": 0
+      },
+      {
+        "name": "underEye",
+        "c": [
+          0.031,
+          0.003
+        ],
+        "r": [
+          0.013,
+          0.0065
+        ],
+        "z": 0.05,
+        "oil": 0,
+        "dry": 0.3,
+        "red": 0,
+        "dark": 1
+      },
+      {
+        "name": "noseWings",
+        "c": [
+          0.016,
+          -0.024
+        ],
+        "r": [
+          0.007,
+          0.008
+        ],
+        "z": 0.065,
+        "oil": 0.5,
+        "dry": 0,
+        "red": 0.8,
+        "dark": 0
+      },
+      {
+        "name": "ears",
+        "c": [
+          0.074,
+          0
+        ],
+        "r": [
+          0.012,
+          0.03
+        ],
+        "z": -0.04,
+        "oil": 0,
+        "dry": 0.4,
+        "red": 0.5,
+        "dark": 0
+      },
+      {
+        "name": "temples",
+        "c": [
+          0.058,
+          0.045
+        ],
+        "r": [
+          0.012,
+          0.02
+        ],
+        "z": 0,
+        "oil": 0,
+        "dry": 0.6,
+        "red": 0,
+        "dark": 0.15
+      }
+    ],
+    "rough": {
+      "dry": 0.1,
+      "oil": 0.13
+    },
+    "dark": {
+      "k": 0.12,
+      "age": 0.15,
+      "tint": [
+        0.55,
+        0.7,
+        0.62
+      ]
+    },
+    "red": {
+      "_": "his skin's age's redness in the flush's amount (garment.js skinSurf's flush: .3 × the map × (.5 + .5 × the seed's flush + 1.3 × effort's + age × his skin's age))",
+      "age": 0.8
+    }
+  },
+  "joints": {
+    "_": "The elbows and knees (the arms' and legs' t at 1: their joint, wd its half-width in t): rougher (rough + age × his skin's age), the colour × tint by (dark + ageDark × his skin's age).",
+    "t": 1,
+    "wd": 0.07,
+    "rough": 0.1,
+    "age": 0.1,
+    "dark": 0.06,
+    "ageDark": 0.06,
+    "tint": [
+      0.82,
+      0.8,
+      0.82
+    ]
+  }
+}

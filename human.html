@@ -119,6 +119,9 @@
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
+              brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
+              his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
   &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
@@ -190,6 +193,8 @@ import { normalizeBandages } from './src/sim/bandages.js';
 import { pickBind, placeBandage } from './src/operator/bandages.js';
 import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
+import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
+import { ageBody } from './src/sim/ageLook.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -340,6 +345,22 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/**
+ * (FEAT-455, WP-AGESKIN) Every figure at an age in years: his looks' age (the face, the grey hair, the skin of every part:
+ * operator/rig.js setLooks) and, unless o.body is false, his body's shape by it (sim/ageLook.js ageBody over the body he had
+ * before his first age, f.ageBase: the slider goes back). → the stored age.
+ */
+lab.age = (years, o = {}) => {
+  const a = +ageOf(+years).toFixed(3);
+  lab.figs.forEach((f) => {
+    f.setLooks({ ...(f.looks ?? {}), age: a });
+    if (o.body === false) return;
+    if (f.ageBase === undefined) f.ageBase = f.body ?? null;
+    f.setBody(ageBody(f.ageBase, a));
+  });
+  return a;
+};
+if (qs.has('age')) lab.age(num('age', 30));
 // (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
 // &xray=0..1 for shots: its parts read before the first frame)
 const anatomy = (lab.anatomy = anatomyPanel(lab, { qs }));
@@ -1366,10 +1387,16 @@ function drawRightPane() {
     };
     browsL.append(browsI, browsV);
     rpBody.append(beardL, moustacheL, browsL);
+    // (FEAT-455, WP-AGESKIN: in years, sim/ageYears.js; his looks' age live as it moves (the face, hair, every part's skin), his
+    // body's shape by it when let go (lab.age: a new body is a new bake))
     const ageL = document.createElement('label'); ageL.textContent = 'Age ';
-    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.01, value: 0.3 });
-    ageI.oninput = () => { lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageI.value }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
-    ageL.append(ageI);
+    const AY = yearsSlider();
+    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: AY.min, max: AY.max, step: AY.step, value: yearsOf(fig.looks?.age ?? 0.3) });
+    ageI.dataset.id = 'humanAge';
+    const ageV = document.createElement('span'); ageV.textContent = ' ' + ageI.value + ' y';
+    ageI.oninput = () => { ageV.textContent = ' ' + ageI.value + ' y'; lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageOf(+ageI.value).toFixed(3) }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
+    ageI.onchange = () => lab.age(+ageI.value);
+    ageL.append(ageI, ageV);
     rpBody.append(ageL);
   } else if (rpActive === 'actions') {
     rpBody.append(ed);
