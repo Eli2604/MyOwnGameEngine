@@ -104,8 +104,15 @@ Each file's `note` says what it is and who plays it.
 ## Opening, editing and saving
 
 - The 🎬 **Rig events** pane (rig/rigEventsPanel.js), **Rig file**: 📂 Open (each of its rigs an item to edit), 💾 Save
-  (the items laid over the file, `withRigEdits`: kept in this browser, `fireSim.rigFiles`, and downloaded as
-  `<name>.rig.json`), 📄 Import… (a file from this computer), ↺ Built-in.
+  to the project (the items laid over the file, `withRigEdits`: kept in this browser, `fireSim.rigFiles`, and written
+  into public/examples/rigs/`<name>.rig.json` through the dev server), ⇩ Export (handed over as `<name>.rig.json`),
+  📄 Import… (a file from this computer), ↺ Built-in.
+- **Saving a rig file** (WP-SAVEUNIFORM, [one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)):
+  the workbench's 💾 Save to the project (its Layout row, 📁 Import/Export's Save, 💾 Save weights) and the Rig events
+  pane's keep the file in this browser and write it whole into the project through the dev server's `POST /__dev/rules
+  { rig, text }` (files/rulesToProject.js `saveRigFileToProject`, scripts/devRules.mjs `writeRigFile`: only a file
+  the folder's index lists, checked as a rig file, written CRLF). Without the dev server they say so; ⇩ Export hands the
+  file over; nothing is downloaded by itself. The assistant's `setRigTuning` takes `save: true` for the same.
 - The **workbench**'s Animations section has the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts,
   a transport for an animation (▶, ■, scrub, ×speed, loop), 🎥 Record from motion capture and 🦴 Keys & IK
   ([the Rig](rig.md#animations)).
@@ -154,6 +161,13 @@ the object pushed, held or lifted by its mass and friction, a wall that holds or
 load, read out with the peak force and pressure. Contacts (bone, shape, size, area, mass) and the clip's tracks
 (contact or joint, kind, direction, keys `t:value, …`) are edited there (`addContact`, `updateContact`,
 `addForceClip`, `addForceTrack`, `updateForceTrack`, …) and saved with 💾 Save the rig file.
+
+A rig's `forcesOnOpen: true` plays its first force clip when it is opened and has no animations (the kraken's grip);
+any other rig opens with no test object (WP-RIGFIX5: the human's 19 force clips put the 0.6 m crate at the foot
+soldier's feet on every open). On the stage the test object is picked by a click on it, moved by the gizmo along the
+ground (rig/rigBench.js `placeForceObject`: kept where it was put when the clip starts again), taken off by its ✕ chip or
+the Delete key (the force test stopped) and solid to the man: see
+[the Rig › Objects on the stage](rig.md#objects-on-the-stage-picked-moved-taken-off-in-his-way).
 
 ### Digits, muscles and the LOD per joint
 

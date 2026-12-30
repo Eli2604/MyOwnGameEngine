@@ -23,8 +23,9 @@
  *   RELIEF_FEATURES           the body's lines (the rules' `features`)
  *   reliefGLSL(F, name)       → GLSL source of `vec2 name(vec3 p, float rg, vec4 k)` and its helper (once: RELIEF_GLSL_SEG)
  *   reliefAt(F, p, rg, k)     → [height, veins] in JS
- *   reliefOf({ fat, muscle, age, warm, effort }) → { veins, tendons, bones } the back of the hand (FEAT-378: its own fat;
- *                             the rules' `hands`; drawn by operator/handShader.js and render/tslHand.js; bones < 0 dimples)
+ *   reliefOf({ fat, muscle, age, warm, effort, stiffness }) → { veins, tendons, bones } the back of the hand (FEAT-378;
+ *                             WP-HANDLOD: the body's fat read as a hand's, his body's age, his skin's stiffness; the rules'
+ *                             `hands`; drawn by operator/handShader.js and render/tslHand.js; bones < 0 dimples)
  */
 import RULES from '../files/rules/skinRelief.json' with { type: 'json' };
 
@@ -52,10 +53,11 @@ function muscleOf(L) {
  * How much of each group of the relief shows on a body (0..1): L his layers (sim/bodyLayers.js; null the average man),
  * effort and heat 0..1 (the veins filled: working, hot). Falls as his fat rises (never rises with it).
  */
-export function reliefAmounts(L, { effort = 0, heat = 0 } = {}, rules = RULES) {
+export function reliefAmounts(L, { effort = 0, heat = 0, age: ageIn = null } = {}, rules = RULES) {
   const fat = L?.fat?.total ?? 0.18;
   const { v, d } = muscleOf(L);
-  const age = clamp(L?.skin?.age ?? 0, 0, 1);
+  // (FEAT-455: the skin's ageing given (sim/ageLook.js skinAgeOf: his looks' age when his body has none), else his layers' own)
+  const age = clamp(Number.isFinite(ageIn) ? ageIn : L?.skin?.age ?? 0, 0, 1);
   const out = {};
   for (const g of RELIEF_GROUPS) {
     const G = rules.groups[g];
@@ -173,18 +175,22 @@ export const RELIEF_BUMP = RULES.bump ?? 1;
 export const HAND_RELIEF_KEYS = ['veins', 'tendons', 'bones'];
 const num = (x, d) => (Number.isFinite(x) ? x : d);
 /**
- * How much shows through the back of the hand (each in its rules' range): fat the hand's own (0 lean .. 1 plump; its
- * leanness weighed), muscle, age, warmth and effort 0..1. bones below 0: dimples over the knuckles.
+ * How much shows through the back of the hand (each in its rules' range): fat the hand's (the body's read as a hand's,
+ * 0 lean .. 1 plump; its leanness weighed), muscle, age, warmth and effort 0..1, stiffness the skin's (× its springs, 1 the
+ * default: its looseness log2(1 / stiffness) / looseSpan, −1 .. 1, weighed: loose skin shows more; WP-HANDLOD). bones
+ * below 0: dimples over the knuckles.
  */
 export function reliefOf(o = {}, rules = RULES) {
   const H = rules.hands;
   const fat = clamp(num(o.fat, 0.4), 0, 1);
-  const x = { lean: 1 - fat, muscle: clamp(num(o.muscle, 0), 0, 1), age: clamp(num(o.age, 0), 0, 1), warm: clamp(num(o.warm, 0), 0, 1), effort: clamp(num(o.effort, 0), 0, 1) };
+  const st = num(o.stiffness, 1) > 0 ? num(o.stiffness, 1) : 1;
+  const loose = clamp(Math.log2(1 / st) / (H.looseSpan ?? 2), -1, 1);
+  const x = { lean: 1 - fat, muscle: clamp(num(o.muscle, 0), 0, 1), age: clamp(num(o.age, 0), 0, 1), warm: clamp(num(o.warm, 0), 0, 1), effort: clamp(num(o.effort, 0), 0, 1), loose };
   const out = {};
   for (const k of HAND_RELIEF_KEYS) {
     const R = H[k];
     let v = R.base;
-    for (const w of ['lean', 'muscle', 'age', 'warm', 'effort']) v += (R[w] ?? 0) * x[w];
+    for (const w of ['lean', 'muscle', 'age', 'warm', 'effort', 'loose']) v += (R[w] ?? 0) * x[w];
     out[k] = +clamp(v, R.range[0], R.range[1]).toFixed(3);
   }
   return out;

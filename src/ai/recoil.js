@@ -17,20 +17,26 @@
  *  - A pump action (the shotgun): after each round the pump is worked (pump, s) before the next;
  *    the firing clip includes the stroke.
  */
+import { WEAPON_MASS } from './weapons.js';
 
 const V_GAS = 1500;
-/** Bullet (kg), muzzle velocity (m/s), powder charge (kg), weapon mass (kg), rate of fire (rounds/min), fire modes. */
+/**
+ * Bullet (kg), muzzle velocity (m/s), powder charge (kg), weapon mass (kg), rate of fire (rounds/min), fire modes. The
+ * mass is the weapon's rig file's, loaded (WP-SIDEARM: ai/weapons.js WEAPON_MASS, the one number; 'carbine' the compact
+ * 9 mm secondary's, firearms#secondary), read when asked (the Rig's edit plays).
+ */
 export const GUNS = {
-  rifle: { label: '5.56 mm rifle', bullet: 0.004, v: 940, charge: 0.0017, mass: 3.4, rpm: 750, modes: ['single', 'burst', 'auto'], mode: 'burst' },
-  mg: { label: '7.62 mm machine gun', bullet: 0.0095, v: 840, charge: 0.0029, mass: 11, rpm: 650, modes: ['burst', 'auto'], mode: 'auto' },
-  carbine: { label: '9 mm carbine', bullet: 0.008, v: 400, charge: 0.0004, mass: 2.7, rpm: 900, modes: ['single', 'burst', 'auto'], mode: 'burst' },
-  pistol: { label: '9 mm pistol', bullet: 0.008, v: 360, charge: 0.0004, mass: 0.9, rpm: 0, modes: ['single'], mode: 'single', hands: true },
+  rifle: { label: '5.56 mm rifle', bullet: 0.004, v: 940, charge: 0.0017, rpm: 750, modes: ['single', 'burst', 'auto'], mode: 'burst' },
+  mg: { label: '7.62 mm machine gun', bullet: 0.0095, v: 840, charge: 0.0029, rpm: 650, modes: ['burst', 'auto'], mode: 'auto' },
+  carbine: { label: '9 mm carbine', bullet: 0.008, v: 400, charge: 0.0004, rpm: 900, modes: ['single', 'burst', 'auto'], mode: 'burst' },
+  pistol: { label: '9 mm pistol', bullet: 0.008, v: 360, charge: 0.0004, rpm: 0, modes: ['single'], mode: 'single', hands: true },
   // a pump-action 12 gauge: 32 g of buckshot (the 'bullet'), one round a pull, then the pump
   // worked back and forward (pump, s) before the next
   // a 7.62 mm marksman rifle: single aimed rounds, a heavier kick than the 5.56
-  marksman: { label: '7.62 mm marksman rifle', bullet: 0.0095, v: 820, charge: 0.0029, mass: 4.9, rpm: 0, modes: ['single'], mode: 'single' },
-  shotgun: { label: '12 gauge pump shotgun', bullet: 0.032, v: 400, charge: 0.0025, mass: 3.6, rpm: 0, modes: ['single'], mode: 'single', pump: 0.45 },
+  marksman: { label: '7.62 mm marksman rifle', bullet: 0.0095, v: 820, charge: 0.0029, rpm: 0, modes: ['single'], mode: 'single' },
+  shotgun: { label: '12 gauge pump shotgun', bullet: 0.032, v: 400, charge: 0.0025, rpm: 0, modes: ['single'], mode: 'single', pump: 0.45 },
 };
+for (const k of Object.keys(GUNS)) Object.defineProperty(GUNS[k], 'mass', { get: () => WEAPON_MASS[k], enumerable: true });
 export const FIRE_MODES = { single: 'Single', burst: 'Burst (3)', auto: 'Auto' };
 /** Rounds a trigger pull fires in each mode (auto: a string as long as the weapon's own burst). */
 const ROUNDS = { single: 1, burst: 3 };
@@ -41,7 +47,7 @@ export function freeRecoil(kind) {
   const impulse = g.bullet * g.v + g.charge * V_GAS;
   return { impulse, energy: (impulse * impulse) / (2 * g.mass) };
 }
-const E_RIFLE = freeRecoil('rifle').energy;
+const eRifle = () => freeRecoil('rifle').energy;
 
 /**
  * The recoil of a weapon: { kind, energy, impulse, kick (m back), rise (rad of muzzle per shot),
@@ -53,7 +59,7 @@ export function recoilSpec(kind = 'rifle', o = {}) {
   const g = GUNS[kind] ?? GUNS.rifle;
   const { impulse, energy } = freeRecoil(kind);
   const scale = Math.max(0, Number.isFinite(+o.recoil) && o.recoil !== null && o.recoil !== '' ? +o.recoil : 1);
-  const k = Math.sqrt(energy / E_RIFLE) * scale;
+  const k = Math.sqrt(energy / eRifle()) * scale;
   const mode = g.modes.includes(o.mode) ? o.mode : g.mode;
   const rounds = mode === 'auto' ? Math.max(4, o.rounds ?? (kind === 'mg' ? 9 : 6)) : ROUNDS[mode];
   return {

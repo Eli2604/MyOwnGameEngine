@@ -18,6 +18,14 @@ what was tried. How the engine works **now** is in [the engine docs](../../engin
   dropped: [dropped-plans.md](dropped-plans.md).
 - Plan 3, phases M–HO: split into the files below.
 
+## Finished topic plans
+
+A plan written for one topic, moved here once all its stages were built; how the topic works now is on its engine page.
+
+- [Hair growth brushes](hair-growth-brushes.md) (FEAT-417 to FEAT-422, WP-HAIRBRUSHPLAN; finished 2026-12-30): what
+  existed before, the gaps, the six stages and what each delivered, the risks and the open questions. Now:
+  [hair zones](../../engine/people/hair-zones.md).
+
 ## What the rewrite dropped
 
 The documentation rewrite of 2026-12-23 (WP-K) split the large engine pages into a folder per subsystem and left out

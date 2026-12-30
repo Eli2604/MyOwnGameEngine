@@ -1,0 +1,35 @@
+{
+ "format": "fireSim.lightUx",
+ "version": 1,
+ "note": "Lights you can see and handle (WP-LIGHTUX, FEAT-452): the 💡 Light button's placing (surface: the light's foot on the surface clicked, the bulb `height` m above it; point: the bulb at the point clicked, `pointHeight` m above it), the icons drawn at every light in Edit world and on human.html (editor/lightIcons.js: a bulb for omni, a spotlight with its cone, aim line and handles for directional; their size in metres at scale 1, scaled by the camera's distance × perMetre within [min, max] so they stay clickable), their colours, the aim line's length (× the icon's scale), and human.html's studio lights (where their icons stand from his head, m).",
+ "placing": {
+  "mode": "surface",
+  "modes": ["surface", "point"],
+  "height": 2.5,
+  "pointHeight": 0.1,
+  "kind": "omni"
+ },
+ "icons": {
+  "size": 0.18,
+  "perMetre": 0.06,
+  "min": 0.25,
+  "max": 6,
+  "aimLength": 1.6,
+  "handle": 0.32,
+  "opacity": 0.95,
+  "coneOpacity": 0.45,
+  "colours": {
+   "omni": "#ffe27a",
+   "directional": "#ffd04a",
+   "selected": "#4ade80",
+   "aim": "#ff8a3d",
+   "cone": "#ffe9a8",
+   "stem": "#ffffff"
+  }
+ },
+ "studio": {
+  "keyDistance": 0.9,
+  "rimDistance": 0.9,
+  "scale": 0.12
+ }
+}

@@ -1,4 +1,5 @@
-import { CLOTH_TEMPLATES, CLOTH_TEMPLATE_KEYS, CLOTH_MATERIALS, CLOTH_MATERIAL_KEYS, PRINTS, templateGarment, normalizeCloth, normalizeGarment, encodeCloth, clothBytes, edgeAt, edgeControl, outlineOf, seamsOf, sewn, layered } from '../sim/clothPattern.js';
+import { CLOTH_TEMPLATES, CLOTH_TEMPLATE_KEYS, CLOTH_MATERIALS, CLOTH_MATERIAL_KEYS, PRINTS, templateGarment, normalizeCloth, normalizeGarment, encodeCloth, clothBytes, edgeAt, edgeControl, outlineOf, seamsOf, sewn, layered, refasten } from '../sim/clothPattern.js';
+import { POCKET_KINDS } from '../sim/clothFasten.js';
 
 /**
  * The Cloth tab (the sculpting tool's phase 4; beside 🗿 Body and ✂ Groom in the Rig's sculpt mode,
@@ -10,7 +11,9 @@ import { CLOTH_TEMPLATES, CLOTH_TEMPLATE_KEYS, CLOTH_MATERIALS, CLOTH_MATERIAL_K
  *    hood, tabard, apron, scarf; boots and gloves as shells), the soldier's set, move up or down,
  *    take off.
  *  - **Per garment**: its material (cotton, wool, leather, canvas, denim, silk, nylon: stretch, bend,
- *    weight, friction), colour, print and its colour, fit (ease), thickness, layer.
+ *    weight, friction), colour, print and its colour, fit (ease), thickness, layer; its fastening (a zip,
+ *    buttons, snaps, a hood's drawstring: what its template has), how open it is (from the top down) and its
+ *    pockets (patch, welt, flap, none), its pattern cut again for them (FEAT-409: sim/clothFasten.js).
  *  - **The pattern**: its panels laid flat, each outline's points as square handles (drag), each
  *    edge's curve by its round handle (drag), a point added on an edge (double-click) or taken off
  *    (Alt+click); seams drawn in a colour of their own on both edges, sewn by clicking two edges
@@ -175,10 +178,18 @@ export function clothTab(env) {
       changed();
     },
     /** Back to its template's pattern (its material, colour and fit kept). */
+    /** Its fastening, how open it is, its pockets (FEAT-409; patch: { fasten, open, pockets }): its pattern cut again for them where it is its template's (sim/clothPattern.js refasten). */
+    fasten(patch, i = state.sel) {
+      const g = C.g[i];
+      if (!g || g.shell) return;
+      C.g[i] = refasten(g, patch) ?? g;
+      state.panel = -1;
+      changed(true);
+    },
     resetPattern() {
       const g = G();
       if (!g) return;
-      const t = templateGarment(g.t);
+      const t = templateGarment(g.t, { fasten: g.fasten, open: g.open, pockets: g.pockets });
       g.panels = t.panels;
       g.seams = t.seams;
       changed();
@@ -471,6 +482,33 @@ export function clothTab(env) {
         slider('Layer', g.layer, 0, 9, 1, (v) => api.set({ layer: v }), (x) => String(x)),
       );
       if (g.shell) box.append(slider(g.shell === 'feet' ? 'Shaft (cm)' : 'Cuff (cm)', g.h * 100, 1, 50, 1, (v) => api.set({ h: v / 100 }), (x) => x.toFixed(0)));
+      // its fastening, how open, its pockets (FEAT-409), where its template has them
+      const T = CLOTH_TEMPLATES[g.t];
+      if (!g.shell && (T?.fastens || T?.pockets?.length)) {
+        box.append(head('Fastening and pockets'));
+        if (T.fastens) {
+          const fz = el('select');
+          fz.dataset.id = 'clothFasten';
+          fz.add(new Option('none', '', false, !g.fasten));
+          for (const k of T.fastens.kinds) fz.add(new Option(k, k, false, k === g.fasten));
+          fz.addEventListener('change', () => api.fasten({ fasten: fz.value || null }));
+          box.append(el('label', { className: 'sl' }, el('span', { textContent: 'Fastening' }), fz));
+          if (g.fasten && g.fasten !== 'drawstring') {
+            const step = g.fasten === 'zip' ? 0.05 : 1 / (T.fastens.count ?? 5);
+            const sl = slider(g.fasten === 'zip' ? 'Open (from the top)' : 'Undone (from the top)', g.open ?? 0, 0, 1, step, (v) => api.fasten({ open: v }), (x) => (g.fasten === 'zip' ? Math.round(x * 100) + ' %' : Math.round(x * (T.fastens.count ?? 5)) + ' of ' + (T.fastens.count ?? 5)));
+            sl.dataset.id = 'clothOpen';
+            box.append(sl);
+          }
+        }
+        if (T.pockets?.length) {
+          const pk = el('select');
+          pk.dataset.id = 'clothPockets';
+          pk.add(new Option(g.t === 'cargo' ? 'as cut (pinned side panels)' : 'none (as cut)', '', false, !g.pockets));
+          for (const k of POCKET_KINDS) pk.add(new Option(k, k, false, k === g.pockets));
+          pk.addEventListener('change', () => api.fasten({ pockets: pk.value || null }));
+          box.append(el('label', { className: 'sl' }, el('span', { textContent: 'Pockets' }), pk));
+        }
+      }
       if (g.panels) {
         box.append(head('Pattern (drag the squares and the round handles; double-click an edge to add a point, Alt+click a point to take it off)'));
         const tools = el('div', { className: 'row' });

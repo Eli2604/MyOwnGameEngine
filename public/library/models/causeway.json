@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "causeway",
+ "label": "Causeway (stone blocks out through the sea, awash)",
+ "about": "Blocks of stone along +x from its start (at the colossus's landing) for `length` metres, their tops a quarter metre under the still sea (`top`), every few a higher one that stays dry (the waves wash over it); a stone post now and then along its side to keep to at high water. Solid down to its frame's floor (the sea floor under it). The sea colossus of the Fantasy world (its place `colossus`) and the way out to it: a robed giant of carved stone on a rock in the sea, a causeway of stone blocks out to it, awash, and the waystone on the beach where it starts (three model files: seaColossus, causeway, waystone).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 9c705e08 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs seaColossus`; read by models/primFile.js."
+ },
+ "params": {
+  "length": {"value":80,"min":4,"max":200,"step":0.5,"label":"Length (m, along +x)"},
+  "width": {"value":3,"min":1,"max":6,"step":0.1,"label":"Width (m)"},
+  "sea": {"value":9.25,"min":0,"max":30,"step":0.05,"label":"The sea's level (its frame, m)"},
+  "top": {"value":-0.25,"min":-1,"max":1,"step":0.05,"label":"Its top: over the still sea (m)"},
+  "dry": {"value":4,"min":0,"max":20,"step":1,"label":"Every so many blocks a dry one (0: none)"},
+  "posts": {"value":12,"min":0,"max":50,"step":1,"label":"A post along its side every (m; 0: none)"},
+  "seed": {"value":3,"min":1,"max":999,"step":1,"label":"Seed"}
+ }
+}

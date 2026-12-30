@@ -1,0 +1,640 @@
+{
+  "about": "A creature's face close up (WP-ANIMALHEADS, round 403, FEAT-470 stage 1; the lead's shot of the cat's head: the nose a shiny brown ball, the eyes flat green discs with black dots; docs/engine/creatures/land-animals.md 'A face close up'). Read by render/creatureFace.js for every creature of parts (render/animals.js buildParted; the dogs' renderer calls its rung switch too): one code, each species only its data here (a species not named keeps its face as it was). lodMax: the creatures' rungs (render/animals.js animalLod: 0 close, 1 near, 2 far) up to which the close face is drawn (the close eyes, their corneas, the nostrils, the lips, the whiskers: their own draws a merged creature, hidden past it, the plain eyes and pupils as before); the shapes (the head and muzzle refined, the pads, the nose's shape) are the creature's at every rung. A species' entry: as (another species' entry over which its own keys lie), head and muzzle (their ellipsoid remade with segments [around, up] when the figure's part is one; the muzzle's pads: two bulges at at (its half sizes' units, x mirrored) of radius r pushed out by out; its philtrum: a groove w wide pushed in by in over y; flat: its front flattened), nose (its leather's shape in its sphere's units: the top's width and the tip's, its height, depth, the top tilted back by tilt; the nostrils at at (x mirrored) of radii r turned by turn, pushed in by in, a dark nostril inside each, of depth deep, its colour dark and roughness darkRough (the lips' own: one draw); the notch under it w wide, in deep), eye (its ball remade with segments: the iris a flat disc iris of its radius, set back by recess under the limbus; the cornea a dome over it rising dome over the limbus, its roughness; the iris's colours by the figure's eye colour: limbal ring darker by limbus, the inner ring lighter by collar, fibres by fibres; texture its size in texels; pupil 'slit' or 'round': its half width w and half height h of the eye's radius; light: the pupil's width × wide[0] in bright light, wide[1] in the dark, by the people's pupil diameter for the lux at its eyes (operator/eyeLife.js pupilMm: its min..max) within its tau s), whiskers (rows on the pads, each [x, y] in the muzzle's units and its count; len its length × the muzzle's half width, r its root radius × the same, tip the tip's share of it, spread its fan (rad) between the row's whiskers, lift the rows' rise (rad), droop and sweep how far its tip falls and goes back × its length; colour linear rgb, rough; segments along it), lips (the upper lip's line under the pads and down the philtrum, r its radius and lift off the skin × the muzzle's half width; width how far out to the mouth's corners, drop how far down at them; colour, rough), ears (inner: the ear's front where its normal's forward part is over inner, drawn in the pale part with its fur × len). WP-ANIMALHEADS2 (round 404, FEAT-470 stage 2): every other species its entry. A key 'species:variant' (a dog's breed: 'dog:husky') its own entry over its species' where there is one; an `as` lies over the other entry object by object (only what it changes). eye: colour (linear rgb: the iris's colour where the figure's eye is a dark ball, a dog's, a squirrel's; null or none: the figure's), aim [out, up] (rad: the iris turned out to its side and up, a rabbit's eyes on the sides of its head; a beast's figure's pupil, a goat's, a fox's, gives its own way), pupil 'slit' (upright: w × the eye's radius wide, h × the limbus's high), 'round' (w × the eye's radius) or 'bar' (lying: w × the limbus's long, h high, square its outline's power: 2 an ellipse, more its sides straighter; along: how much longer it grows as it opens), max (the most its half size may reach × the limbus: never past the iris), dark and darkRough (a pupil made where the figure has none: drawn at the close rungs only, its width by the light). A muzzle that is not an ellipsoid is kept, its whiskers and lips on its surface as it is (a dog's); whiskers.on 'head': a creature without a muzzle of its own (a mouse's). The skinned beasts (the hoofed and the fox: render/beasts.js, their eyes and nostrils found on their plain parts and put at nothing close up): nostrils (soft flared slits where their plain ones were, else on the nose at at (its units, x mirrored) size × its radius: slit [length, width] × the nostril's radius, turn (rad, its top in), depth, lift, square; rim { r × the radius, flare at its outer side, shade × the skin's colour (the hide's there, or skin), rough }; dark, darkRough), whiskers.beast { centre (from the nostrils' middle or the nose, × the eyes' half span), reach (× the same): its muzzle's hair on the hide seen from there }, whiskers.normal (how far each hair leans out from the muzzle rather than to its side). Whiskers off-white for every coat (the user's answer 906). WP-ANIMALHEADS3 (round 424, FEAT-470 stage 3): the boar (a bar pupil, its nostrils in its disc: nostrils.facing, the way the plain part faces, its skin its disc's), the elephant (its nostrils at the end of its trunk: nostrils.bone, the last bone of a chain, at [across, fore-aft] × the tip's radius), a beast drawn from its own rigged library body (render/fittedBeast.js: its eyes and nostrils found on its mesh as on a drawn beast's plain parts, its species' entry), the birds (bird, raptor: entries others lie over by `as`; eye.findPupils: its figure's dark balls on its eyes its pupils, not posed by it, their width the light's; eye.ring { r × the eye's radius, lift, colour, rough }: the lids' bare ring round the cornea; eye.membrane { share of the iris from its front corner, bow, lift, colour, opacity, rough }: the nictitating membrane, a pale veil over its front corner; beak.nares (at [x, y, z] in the beak's box from its middle, x mirrored, z back to its base; slit [high, long] × its half width, turn, depth, lift, dark): its nostrils; beak.cere { len its share from the base, thick × its half width, colour, rough }: the soft band over its base; brow { at [up, out, forward] × the eye's radius, size [long, wide, thick] × the same, tilt, yaw, colour (none: its plumage's base), rough }: a bird of prey's brow ridge) and the sculpted primates (ape: gorilla, chimpanzee, macaque, capuchin, langur, render/creatureFace.js sculptCreatureFace: eye.size × the figure's eye radius, the iris smaller, eye.sclera the white past it; nostrils.at [x, y] × the mouth's half width from its middle, looked for along dir on the sculpted nose; lips { r, span × the half width, up and down off the mouth's line, lift, colour, rough }: a soft rim on each lip's bone). An entry with null for an object (eye.ring null, beak null) has none of it.",
+  "lodMax": 1,
+  "fit": {
+    "_": "WP-ANIMALEYES (round 428, FEAT-470; the lead's close-up shots: a tiger's eyes under a dark band, a horse's only a dark crescent, an eagle's cere sticking out of its head's side): the close parts fitted to the figure's own surface. A figure's eye ball is mostly sunk in its head (only a cap shows, about as wide as the limbus), so the iris set back under the limbus lay behind the head's (or the hide's) skin, the fur drawn over it. eyeClear: the iris's least distance before the head's surface × the eye's radius, the surface found along the eye's axis at its middle and at eyeRing × the limbus's radius round it (eyeRays rays; a surface past the ball's front not counted); the close eye (its ball, cornea, pupil, ring, membrane) moved out along its axis by what it lacks, at most eyeMost × its radius. beakTuck: a bird's cere and nares on the part of its beak out of its head (a beak's base sits in the head's feathers), the cere reaching that share of the beak's half length back under them.",
+    "eyeClear": 0.05,
+    "eyeRing": 0.9,
+    "eyeRays": 8,
+    "eyeMost": 0.6,
+    "beakTuck": 0.06
+  },
+  "species": {
+    "cat": {
+      "head": { "segments": [32, 20] },
+      "muzzle": {
+        "segments": [32, 22],
+        "pads": { "at": [0.44, -0.18, 0.82], "r": 0.4, "out": 0.15 },
+        "philtrum": { "w": 0.07, "in": 0.07, "y": [-0.7, 0.3] },
+        "flat": 0.1
+      },
+      "nose": {
+        "segments": [24, 18],
+        "top": 1.2, "tip": 0.3, "height": 0.85, "depth": 0.6, "tilt": 0.45,
+        "nostril": { "at": [0.42, -0.28], "r": [0.24, 0.1], "turn": 0.7, "in": 0.32, "deep": 0.12 },
+        "notch": { "w": 0.1, "in": 0.22 },
+        "dark": [0.03, 0.02, 0.018],
+        "darkRough": 0.5
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.93,
+        "recess": 0.2,
+        "dome": 0.62,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.25,
+        "fibres": 0.22,
+        "texture": 128,
+        "pupil": "slit",
+        "w": 0.12,
+        "h": 0.82,
+        "max": 0.9,
+        "light": { "wide": [0.35, 4.2], "tau": 0.6, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.5, -0.02, 3], [0.56, -0.2, 4], [0.58, -0.38, 4]],
+        "len": 2.7,
+        "r": 0.007,
+        "tip": 0.12,
+        "spread": 0.12,
+        "lift": 0.16,
+        "droop": 0.18,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.018, "lift": 0.01, "width": 0.72, "drop": 0.25, "colour": [0.03, 0.02, 0.018], "rough": 0.5 },
+      "ears": { "inner": 0.3, "len": 1.6 }
+    },
+    "dog": {
+      "head": { "segments": [32, 22] },
+      "muzzle": { "segments": [32, 22] },
+      "nose": {
+        "segments": [28, 20],
+        "top": 1.15, "tip": 0.8, "height": 0.78, "depth": 0.8, "tilt": 0.18,
+        "nostril": { "at": [0.5, -0.12], "r": [0.26, 0.13], "turn": 1.0, "in": 0.42, "deep": 0.14 },
+        "notch": { "w": 0.08, "in": 0.3 },
+        "dark": [0.025, 0.018, 0.016],
+        "darkRough": 0.55
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.86,
+        "recess": 0.16,
+        "dome": 0.55,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.5,
+        "collar": 1.2,
+        "fibres": 0.2,
+        "texture": 128,
+        "colour": [0.17, 0.075, 0.026],
+        "dark": [0.025, 0.018, 0.016],
+        "darkRough": 0.55,
+        "aim": [0.22, 0.02],
+        "pupil": "round",
+        "w": 0.3,
+        "max": 0.8,
+        "light": { "wide": [0.75, 2.2], "tau": 0.8, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.62, 0.1, 2], [0.68, -0.12, 3], [0.66, -0.32, 3]],
+        "len": 1.6,
+        "r": 0.012,
+        "tip": 0.15,
+        "spread": 0.14,
+        "lift": 0.1,
+        "droop": 0.1,
+        "sweep": 0.2,
+        "segments": 6,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.03, "lift": 0.012, "width": 0.85, "drop": 0.35, "colour": [0.025, 0.018, 0.016], "rough": 0.55 }
+    },
+    "dog:shepherd": { "as": "dog", "eye": { "colour": [0.2, 0.09, 0.028] } },
+    "dog:malinois": { "as": "dog", "eye": { "colour": [0.26, 0.13, 0.035] } },
+    "dog:labrador": { "as": "dog", "eye": { "colour": [0.12, 0.055, 0.02] } },
+    "dog:husky": { "as": "dog", "eye": { "colour": [0.16, 0.3, 0.55] } },
+    "dog:wolf": { "as": "dog", "eye": { "colour": [0.5, 0.3, 0.05], "w": 0.26 } },
+    "lion": {
+      "head": { "segments": [36, 24] },
+      "muzzle": {
+        "segments": [36, 24],
+        "pads": { "at": [0.46, -0.16, 0.8], "r": 0.42, "out": 0.17 },
+        "philtrum": { "w": 0.06, "in": 0.06, "y": [-0.7, 0.25] },
+        "flat": 0.14
+      },
+      "nose": {
+        "segments": [28, 20],
+        "top": 1.3, "tip": 0.45, "height": 0.9, "depth": 0.6, "tilt": 0.3,
+        "nostril": { "at": [0.46, -0.3], "r": [0.22, 0.1], "turn": 0.6, "in": 0.3, "deep": 0.12 },
+        "notch": { "w": 0.09, "in": 0.2 },
+        "dark": [0.03, 0.02, 0.018],
+        "darkRough": 0.5
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.92,
+        "recess": 0.18,
+        "dome": 0.6,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.22,
+        "fibres": 0.22,
+        "texture": 128,
+        "pupil": "round",
+        "w": 0.26,
+        "max": 0.82,
+        "light": { "wide": [0.7, 2.6], "tau": 0.7, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.48, 0.0, 4], [0.54, -0.16, 5], [0.57, -0.32, 5], [0.56, -0.46, 4]],
+        "len": 2.3,
+        "r": 0.006,
+        "tip": 0.12,
+        "spread": 0.1,
+        "lift": 0.14,
+        "droop": 0.16,
+        "sweep": 0.28,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.016, "lift": 0.01, "width": 0.74, "drop": 0.27, "colour": [0.03, 0.02, 0.018], "rough": 0.5 },
+      "ears": { "inner": 0.3, "len": 1.5 }
+    },
+    "tiger": {
+      "head": { "segments": [36, 24] },
+      "muzzle": {
+        "segments": [36, 24],
+        "pads": { "at": [0.46, -0.17, 0.8], "r": 0.43, "out": 0.18 },
+        "philtrum": { "w": 0.06, "in": 0.06, "y": [-0.7, 0.25] },
+        "flat": 0.13
+      },
+      "nose": {
+        "segments": [28, 20],
+        "top": 1.28, "tip": 0.42, "height": 0.9, "depth": 0.6, "tilt": 0.32,
+        "nostril": { "at": [0.45, -0.3], "r": [0.22, 0.1], "turn": 0.6, "in": 0.3, "deep": 0.12 },
+        "notch": { "w": 0.09, "in": 0.2 },
+        "dark": [0.03, 0.02, 0.018],
+        "darkRough": 0.5
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.92,
+        "recess": 0.18,
+        "dome": 0.6,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.42,
+        "collar": 1.25,
+        "fibres": 0.24,
+        "texture": 128,
+        "pupil": "round",
+        "w": 0.25,
+        "max": 0.82,
+        "light": { "wide": [0.7, 2.7], "tau": 0.7, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.48, 0.0, 4], [0.54, -0.16, 5], [0.57, -0.32, 5], [0.56, -0.46, 4]],
+        "len": 2.5,
+        "r": 0.006,
+        "tip": 0.12,
+        "spread": 0.1,
+        "lift": 0.14,
+        "droop": 0.15,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.016, "lift": 0.01, "width": 0.74, "drop": 0.27, "colour": [0.03, 0.02, 0.018], "rough": 0.5 },
+      "ears": { "inner": 0.3, "len": 1.5 }
+    },
+    "leopard": {
+      "head": { "segments": [34, 22] },
+      "muzzle": {
+        "segments": [34, 22],
+        "pads": { "at": [0.45, -0.17, 0.81], "r": 0.41, "out": 0.16 },
+        "philtrum": { "w": 0.065, "in": 0.065, "y": [-0.7, 0.28] },
+        "flat": 0.12
+      },
+      "nose": {
+        "segments": [26, 18],
+        "top": 1.25, "tip": 0.38, "height": 0.88, "depth": 0.6, "tilt": 0.36,
+        "nostril": { "at": [0.44, -0.29], "r": [0.23, 0.1], "turn": 0.65, "in": 0.31, "deep": 0.12 },
+        "notch": { "w": 0.095, "in": 0.21 },
+        "dark": [0.03, 0.02, 0.018],
+        "darkRough": 0.5
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.92,
+        "recess": 0.19,
+        "dome": 0.61,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.25,
+        "fibres": 0.22,
+        "texture": 128,
+        "pupil": "round",
+        "w": 0.24,
+        "max": 0.84,
+        "light": { "wide": [0.7, 2.9], "tau": 0.65, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.49, -0.01, 3], [0.55, -0.18, 5], [0.58, -0.34, 5], [0.56, -0.48, 3]],
+        "len": 2.5,
+        "r": 0.0065,
+        "tip": 0.12,
+        "spread": 0.11,
+        "lift": 0.15,
+        "droop": 0.17,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.017, "lift": 0.01, "width": 0.73, "drop": 0.26, "colour": [0.03, 0.02, 0.018], "rough": 0.5 },
+      "ears": { "inner": 0.3, "len": 1.5 }
+    },
+    "squirrel": {
+      "head": { "segments": [28, 18] },
+      "muzzle": {
+        "segments": [28, 18],
+        "pads": { "at": [0.42, -0.22, 0.8], "r": 0.38, "out": 0.12 },
+        "philtrum": { "w": 0.08, "in": 0.12, "y": [-0.8, 0.2] },
+        "flat": 0.06
+      },
+      "nose": {
+        "segments": [20, 14],
+        "top": 1.05, "tip": 0.6, "height": 0.8, "depth": 0.7, "tilt": 0.2,
+        "nostril": { "at": [0.45, -0.05], "r": [0.22, 0.12], "turn": 1.1, "in": 0.35, "deep": 0.12 },
+        "notch": { "w": 0.1, "in": 0.35 },
+        "dark": [0.02, 0.012, 0.01],
+        "darkRough": 0.55
+      },
+      "eye": {
+        "segments": [28, 18],
+        "iris": 0.95,
+        "recess": 0.12,
+        "dome": 0.55,
+        "cornea": { "rough": 0.025, "rings": 8 },
+        "limbus": 0.55,
+        "collar": 1.15,
+        "fibres": 0.15,
+        "texture": 64,
+        "colour": [0.06, 0.035, 0.02],
+        "dark": [0.02, 0.012, 0.01],
+        "darkRough": 0.55,
+        "aim": [0.75, 0.05],
+        "pupil": "round",
+        "w": 0.42,
+        "max": 0.85,
+        "light": { "wide": [0.75, 1.6], "tau": 0.5, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.5, -0.05, 3], [0.56, -0.22, 4], [0.56, -0.4, 3]],
+        "len": 3.2,
+        "r": 0.01,
+        "tip": 0.12,
+        "spread": 0.14,
+        "lift": 0.18,
+        "droop": 0.12,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.02, "lift": 0.01, "width": 0.6, "drop": 0.3, "colour": [0.02, 0.012, 0.01], "rough": 0.55 }
+    },
+    "rabbit": {
+      "head": { "segments": [28, 18] },
+      "muzzle": {
+        "segments": [28, 18],
+        "pads": { "at": [0.4, -0.2, 0.82], "r": 0.4, "out": 0.14 },
+        "philtrum": { "w": 0.07, "in": 0.14, "y": [-0.85, 0.25] },
+        "flat": 0.08
+      },
+      "nose": {
+        "segments": [20, 14],
+        "top": 1.0, "tip": 0.5, "height": 0.85, "depth": 0.7, "tilt": 0.15,
+        "nostril": { "at": [0.35, -0.15], "r": [0.3, 0.06], "turn": 0.9, "in": 0.4, "deep": 0.1 },
+        "notch": { "w": 0.07, "in": 0.4 },
+        "dark": [0.12, 0.045, 0.05],
+        "darkRough": 0.55
+      },
+      "eye": {
+        "segments": [28, 18],
+        "iris": 0.95,
+        "recess": 0.12,
+        "dome": 0.55,
+        "cornea": { "rough": 0.025, "rings": 8 },
+        "limbus": 0.5,
+        "collar": 1.18,
+        "fibres": 0.18,
+        "texture": 64,
+        "colour": [0.09, 0.045, 0.02],
+        "aim": [1.15, 0.1],
+        "pupil": "round",
+        "w": 0.38,
+        "max": 0.85,
+        "light": { "wide": [0.75, 1.8], "tau": 0.5, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.48, -0.08, 3], [0.54, -0.24, 4], [0.54, -0.4, 3]],
+        "len": 2.6,
+        "r": 0.009,
+        "tip": 0.12,
+        "spread": 0.13,
+        "lift": 0.16,
+        "droop": 0.14,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.02, "lift": 0.01, "width": 0.55, "drop": 0.3, "colour": [0.06, 0.03, 0.03], "rough": 0.5 }
+    },
+    "mouse": {
+      "nose": {
+        "segments": [16, 12],
+        "top": 1.0, "tip": 0.6, "height": 0.8, "depth": 0.75, "tilt": 0.15,
+        "nostril": { "at": [0.4, -0.1], "r": [0.24, 0.1], "turn": 1.0, "in": 0.35, "deep": 0.12 },
+        "notch": { "w": 0.1, "in": 0.35 },
+        "dark": [0.1, 0.035, 0.04],
+        "darkRough": 0.55
+      },
+      "eye": {
+        "segments": [24, 16],
+        "iris": 0.97,
+        "recess": 0.1,
+        "dome": 0.5,
+        "cornea": { "rough": 0.02, "rings": 6 },
+        "limbus": 0.6,
+        "collar": 1.1,
+        "fibres": 0.12,
+        "texture": 64,
+        "colour": [0.025, 0.014, 0.01],
+        "aim": [0.9, 0.15],
+        "pupil": "round",
+        "w": 0.5,
+        "max": 0.88,
+        "light": { "wide": [0.8, 1.5], "tau": 0.4, "every": 0.25 }
+      },
+      "whiskers": {
+        "on": "head",
+        "rows": [[0.3, -0.1, 4], [0.36, -0.25, 4], [0.36, -0.4, 3]],
+        "len": 3.0,
+        "r": 0.012,
+        "tip": 0.12,
+        "spread": 0.14,
+        "lift": 0.16,
+        "droop": 0.1,
+        "sweep": 0.25,
+        "segments": 6,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      }
+    },
+    "horse": {
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.96,
+        "recess": 0.12,
+        "dome": 0.5,
+        "cornea": { "rough": 0.025, "rings": 8 },
+        "limbus": 0.35,
+        "collar": 1.12,
+        "fibres": 0.18,
+        "texture": 128,
+        "colour": [0.11, 0.055, 0.022],
+        "aim": [1.15, 0.05],
+        "pupil": "bar",
+        "w": 0.62,
+        "h": 0.2,
+        "square": 3.2,
+        "along": 0.12,
+        "max": 0.7,
+        "light": { "wide": [0.7, 2.4], "tau": 1.0, "every": 0.25 }
+      },
+      "nostrils": { "slit": [1.0, 0.22], "turn": 0.5, "depth": 0.3, "lift": 0.05, "size": 1.1, "rim": { "r": 0.22, "flare": 0.45, "shade": 0.7, "rough": 0.55 }, "dark": [0.02, 0.012, 0.01], "darkRough": 0.5 },
+      "whiskers": {
+        "beast": { "centre": [0, -0.15, -0.25], "reach": 1.0 },
+        "rows": [[0.5, -0.35, 4], [0.55, -0.6, 4], [0.3, -0.8, 3]],
+        "len": 0.5,
+        "r": 0.006,
+        "tip": 0.2,
+        "spread": 0.3,
+        "lift": 0,
+        "droop": 0.2,
+        "sweep": 0.05,
+        "normal": 0.7,
+        "segments": 5,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.4
+      }
+    },
+    "cattle": {
+      "as": "horse",
+      "eye": { "colour": [0.1, 0.05, 0.02], "aim": [1.0, 0.05], "iris": 0.94, "w": 0.6, "h": 0.22, "square": 3.0, "light": { "wide": [0.7, 2.2], "tau": 1.0, "every": 0.25 } },
+      "nostrils": { "slit": [1.0, 0.28], "turn": 0.8, "size": 1.0, "rim": { "r": 0.2, "flare": 0.35, "shade": 0.75 } },
+      "whiskers": { "beast": { "centre": [0, -0.2, -0.3], "reach": 1.0 }, "rows": [[0.55, -0.3, 4], [0.6, -0.55, 4], [0.35, -0.8, 3]], "len": 0.45 }
+    },
+    "deer": {
+      "as": "horse",
+      "eye": { "colour": [0.09, 0.045, 0.02], "aim": [1.1, 0.08], "iris": 0.95, "w": 0.58, "h": 0.2, "square": 3.0, "light": { "wide": [0.7, 2.6], "tau": 0.9, "every": 0.25 } },
+      "nostrils": { "at": [0.42, -0.1], "size": 0.35, "slit": [1.0, 0.3], "turn": 0.9, "rim": { "r": 0.18, "flare": 0.3, "shade": 0.8 }, "skin": [0.04, 0.035, 0.035] },
+      "whiskers": { "beast": { "centre": [0, -0.35, -0.6], "reach": 1.0 }, "rows": [[0.55, -0.3, 3], [0.6, -0.55, 3]], "len": 0.6 }
+    },
+    "goat": {
+      "as": "horse",
+      "eye": { "colour": null, "iris": 0.95, "w": 0.66, "h": 0.17, "square": 4.5, "along": 0.08, "light": { "wide": [0.75, 2.6], "tau": 0.9, "every": 0.25 } },
+      "nostrils": { "at": [0.5, 0.0], "size": 0.4, "slit": [1.0, 0.24], "turn": 0.7, "rim": { "r": 0.16, "flare": 0.3, "shade": 0.8 }, "skin": [0.3, 0.24, 0.23] },
+      "whiskers": { "beast": { "centre": [0, -0.4, -0.7], "reach": 1.0 }, "rows": [[0.55, -0.35, 3], [0.6, -0.6, 3]], "len": 0.6 }
+    },
+    "sheep": {
+      "as": "horse",
+      "eye": { "colour": [0.42, 0.3, 0.1], "aim": [1.05, 0.05], "iris": 0.95, "w": 0.64, "h": 0.18, "square": 4.0, "along": 0.08, "light": { "wide": [0.75, 2.4], "tau": 0.9, "every": 0.25 } },
+      "nostrils": { "at": [0.48, 0.0], "size": 0.4, "slit": [1.0, 0.24], "turn": 0.8, "rim": { "r": 0.16, "flare": 0.3, "shade": 0.8 }, "skin": [0.3, 0.24, 0.23] },
+      "whiskers": { "beast": { "centre": [0, -0.4, -0.7], "reach": 1.0 }, "rows": [[0.55, -0.35, 3], [0.6, -0.6, 3]], "len": 0.5 }
+    },
+    "fox": {
+      "eye": {
+        "segments": [28, 18],
+        "iris": 0.9,
+        "recess": 0.18,
+        "dome": 0.6,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.25,
+        "fibres": 0.22,
+        "texture": 64,
+        "aim": [0.6, 0.1],
+        "pupil": "slit",
+        "w": 0.11,
+        "h": 0.84,
+        "max": 0.9,
+        "light": { "wide": [0.4, 3.8], "tau": 0.6, "every": 0.25 }
+      },
+      "nostrils": { "at": [0.45, -0.15], "size": 0.35, "slit": [1.0, 0.35], "turn": 0.9, "depth": 0.3, "lift": 0.05, "rim": { "r": 0.15, "flare": 0.3, "shade": 0.8, "rough": 0.55 }, "skin": [0.03, 0.028, 0.028], "dark": [0.012, 0.01, 0.01], "darkRough": 0.5 },
+      "whiskers": {
+        "beast": { "centre": [0, -0.5, -1.0], "reach": 1.2 },
+        "rows": [[0.6, 0.0, 3], [0.65, -0.25, 4], [0.6, -0.5, 3]],
+        "len": 3.5,
+        "r": 0.008,
+        "tip": 0.12,
+        "spread": 0.12,
+        "lift": 0.14,
+        "droop": 0.16,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      }
+    },
+    "boar": {
+      "eye": {
+        "segments": [28, 18],
+        "iris": 0.88,
+        "recess": 0.12,
+        "dome": 0.5,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.15,
+        "fibres": 0.2,
+        "texture": 64,
+        "colour": [0.09, 0.045, 0.02],
+        "aim": [1.05, 0.1],
+        "pupil": "bar",
+        "w": 0.45,
+        "h": 0.3,
+        "square": 2.2,
+        "along": 0.1,
+        "max": 0.7,
+        "light": { "wide": [0.75, 2.2], "tau": 0.9, "every": 0.25 }
+      },
+      "nostrils": { "facing": [0, -0.1, 1], "slit": [1.0, 0.62], "turn": 0.25, "depth": 0.6, "lift": 0.0, "size": 0.9, "rim": { "r": 0.18, "flare": 0.15, "shade": 0.85, "rough": 0.6 }, "skin": [0.42, 0.33, 0.31], "dark": [0.03, 0.02, 0.02], "darkRough": 0.55 },
+      "whiskers": {
+        "beast": { "centre": [0, -0.2, -0.3], "reach": 1.0 },
+        "rows": [[0.6, -0.2, 3], [0.65, -0.45, 3]],
+        "len": 0.5,
+        "r": 0.008,
+        "tip": 0.2,
+        "spread": 0.3,
+        "lift": 0,
+        "droop": 0.15,
+        "sweep": 0.05,
+        "normal": 0.7,
+        "segments": 5,
+        "colour": [0.8, 0.77, 0.72],
+        "rough": 0.45
+      }
+    },
+    "elephant": {
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.9,
+        "recess": 0.14,
+        "dome": 0.5,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.15,
+        "fibres": 0.22,
+        "texture": 128,
+        "colour": [0.22, 0.11, 0.035],
+        "aim": [1.25, 0.05],
+        "pupil": "round",
+        "w": 0.32,
+        "max": 0.8,
+        "light": { "wide": [0.75, 2.0], "tau": 0.9, "every": 0.25 }
+      },
+      "nostrils": { "bone": "trunk3", "at": [0.38, 0.1], "size": 0.28, "slit": [1.0, 0.7], "turn": 0, "depth": 0.5, "lift": 0.02, "rim": { "r": 0.2, "flare": 0.2, "shade": 0.75, "rough": 0.7 }, "dark": [0.02, 0.015, 0.014], "darkRough": 0.55 }
+    },
+    "bird": {
+      "eye": {
+        "segments": [24, 16],
+        "iris": 0.92,
+        "recess": 0.1,
+        "dome": 0.42,
+        "cornea": { "rough": 0.02, "rings": 6 },
+        "limbus": 0.35,
+        "collar": 1.08,
+        "fibres": 0.14,
+        "texture": 64,
+        "findPupils": true,
+        "aim": [1.25, 0.05],
+        "pupil": "round",
+        "w": 0.3,
+        "max": 0.8,
+        "light": { "wide": [0.8, 1.5], "tau": 0.5, "every": 0.25 },
+        "ring": { "r": 0.12, "lift": 0.0, "colour": [0.03, 0.03, 0.03], "rough": 0.6 },
+        "membrane": { "share": 0.22, "bow": 0.35, "lift": 0.02, "colour": [0.62, 0.64, 0.68], "opacity": 0.35, "rough": 0.25 }
+      },
+      "beak": {
+        "nares": { "at": [0.55, 0.35, -0.55], "slit": [0.13, 0.32], "turn": 0.15, "depth": 0.25, "lift": 0.02, "dark": [0.012, 0.01, 0.01], "darkRough": 0.5 }
+      }
+    },
+    "crow": { "as": "bird", "eye": { "colour": [0.05, 0.03, 0.018], "aim": [1.15, 0.05] } },
+    "magpie": { "as": "crow" },
+    "gull": {
+      "as": "bird",
+      "eye": { "colour": null, "aim": [1.2, 0.05], "w": 0.26, "ring": { "r": 0.2, "colour": [0.7, 0.12, 0.04], "rough": 0.45 } },
+      "beak": { "nares": { "at": [0.55, 0.3, -0.35], "slit": [0.1, 0.42] } }
+    },
+    "mallard": { "as": "bird", "eye": { "colour": null, "aim": [1.25, 0.08] }, "beak": { "nares": { "at": [0.5, 0.45, -0.55], "slit": [0.12, 0.3] } } },
+    "pigeon": {
+      "as": "bird",
+      "eye": { "colour": null, "aim": [1.35, 0.05], "w": 0.28, "ring": { "r": 0.3, "colour": [0.42, 0.34, 0.34], "rough": 0.7 } },
+      "beak": {
+        "cere": { "len": 0.32, "thick": 0.25, "colour": [0.72, 0.7, 0.66], "rough": 0.85 },
+        "nares": { "at": [0.5, 0.2, -0.5], "slit": [0.1, 0.3] }
+      }
+    },
+    "chicken": {
+      "as": "bird",
+      "eye": { "colour": null, "aim": [1.3, 0.05], "ring": { "r": 0.25, "colour": [0.45, 0.04, 0.03], "rough": 0.55 } },
+      "beak": { "nares": { "at": [0.5, 0.4, -0.55], "slit": [0.12, 0.3] } }
+    },
+    "songbird": { "as": "bird", "eye": { "colour": [0.03, 0.018, 0.01], "aim": [1.2, 0.05], "w": 0.34 } },
+    "starling": { "as": "bird", "eye": { "colour": [0.035, 0.02, 0.012], "aim": [1.2, 0.05] } },
+    "swallow": { "as": "bird", "eye": { "colour": [0.03, 0.018, 0.01], "aim": [1.15, 0.05], "w": 0.34 } },
+    "raptor": {
+      "as": "bird",
+      "eye": { "aim": [1.0, 0.05], "iris": 0.9, "w": 0.3, "light": { "wide": [0.75, 1.7], "tau": 0.5, "every": 0.25 } },
+      "beak": {
+        "cere": { "len": 0.3, "thick": 0.14, "colour": [0.75, 0.55, 0.08], "rough": 0.45 },
+        "nares": { "at": [0.5, 0.4, -0.75], "slit": [0.18, 0.3], "turn": 0 }
+      },
+      "brow": { "at": [0.95, 0.35, 0.25], "size": [1.7, 0.7, 0.4], "tilt": 0.3, "yaw": 0.15, "rough": 0.85 }
+    },
+    "eagle": { "as": "raptor", "eye": { "colour": null } },
+    "buzzard": { "as": "raptor", "eye": { "colour": null } },
+    "owl": {
+      "as": "bird",
+      "eye": { "colour": [0.02, 0.015, 0.012], "aim": [0.7, 0.1], "w": 0.42, "light": { "wide": [0.7, 2.2], "tau": 0.6, "every": 0.25 } },
+      "beak": {
+        "cere": { "len": 0.3, "thick": 0.1, "colour": [0.45, 0.42, 0.38], "rough": 0.7 },
+        "nares": { "at": [0.5, 0.4, -0.75], "slit": [0.15, 0.25], "turn": 0 }
+      }
+    },
+    "bat": { "as": "bird", "eye": { "colour": [0.02, 0.015, 0.012], "aim": [0.6, 0.1], "w": 0.4, "ring": null, "membrane": null }, "beak": null },
+    "ape": {
+      "eye": {
+        "segments": [32, 20],
+        "size": 1.01,
+        "iris": 0.55,
+        "recess": 0.08,
+        "dome": 0.18,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.55,
+        "collar": 1.15,
+        "fibres": 0.25,
+        "texture": 128,
+        "sclera": [0.3, 0.22, 0.15],
+        "pupil": "round",
+        "w": 0.2,
+        "max": 0.6,
+        "light": { "wide": [0.65, 1.9], "tau": 0.7, "every": 0.25 }
+      },
+      "nostrils": { "at": [0.32, 1.05], "dir": [0, 0.55, -1], "size": 0.18, "slit": [0.75, 1.0], "turn": 0.5, "depth": 0.5, "lift": 0.02, "dark": [0.012, 0.01, 0.01], "darkRough": 0.5 },
+      "lips": { "r": 0.07, "span": 0.78, "up": 0.1, "down": 0.12, "lift": -0.02, "colour": [0.022, 0.02, 0.02], "rough": 0.35 }
+    },
+    "gorilla": { "as": "ape", "nostrils": { "at": [0.34, 1.05], "size": 0.22 } },
+    "chimpanzee": { "as": "ape", "eye": { "sclera": [0.42, 0.33, 0.24] }, "nostrils": { "at": [0.3, 1.05], "size": 0.15 }, "lips": { "colour": [0.11, 0.065, 0.05], "r": 0.08 } },
+    "macaque": { "as": "ape", "eye": { "sclera": [0.35, 0.26, 0.18] }, "nostrils": { "at": [0.22, 1.2], "dir": [0, 0.6, -1], "size": 0.18 }, "lips": { "colour": [0.2, 0.085, 0.065] } },
+    "capuchin": { "as": "ape", "eye": { "sclera": [0.32, 0.24, 0.16] }, "nostrils": { "at": [0.22, 1.2], "dir": [0, 0.6, -1], "size": 0.18 }, "lips": { "colour": [0.2, 0.12, 0.09] } },
+    "langur": { "as": "ape", "eye": { "sclera": [0.26, 0.19, 0.13] }, "nostrils": { "at": [0.22, 1.2], "dir": [0, 0.6, -1], "size": 0.18 }, "lips": { "colour": [0.018, 0.016, 0.016] } }
+  }
+}

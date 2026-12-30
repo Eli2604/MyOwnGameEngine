@@ -1,0 +1,31 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "villageHouse",
+ "label": "Village house (stone and timber frame)",
+ "about": "A house of the harbour village, its file (models/villageHouseDesign.js): drawn part by part over its voxels (render/villageDrawing.js). A stone or plastered ground floor with thick walls, a timber-framed upper storey jettied out over the street, a steep gabled roof of clay tiles, wood shingles or thatch, a chimney on one gable, glazed windows with shutters, a plank door on a stone step; each drawn part's palette key a sim material its voxels are made of, the floors, the roof's boards and covering and the door (sim/doors.js) voxels only; the voxels hidden, the drawing following them as they char, burn away or fall. The scenes name the file (`file`: tools/authoring/makeBuildingFiles.mjs writes them from models/villageHousePlan.js VILLAGE_HOUSES). Frame: origin at the middle of the footprint on the ground, the ridge along x, the door at +z.",
+ "shape": { "kind": "entry", "id": "buildings/village/square-tiles", "idParam": "file", "h": 0.25 },
+ "params": {
+  "file": {
+   "value": "buildings/village/square-tiles",
+   "options": [
+    "buildings/village/square-tiles",
+    "buildings/village/square-thatch",
+    "buildings/village/square-shingles",
+    "buildings/village/square-timber",
+    "buildings/village/harbour-office",
+    "buildings/village/range-farmhouse",
+    "buildings/village/spell-hall-house",
+    "buildings/stone-house",
+    "buildings/cottage"
+   ],
+   "label": "Its file"
+  }
+ },
+ "hooks": {
+  "emit": [
+   { "into": "ignite", "value": {"@ignite": true, "else": {"p": [0,0.8,0], "radius": 0.4, "power": 8000}} },
+   { "into": "props", "value": [{"type": "village", "kind": "house", "params": {"file": "$fileId"}, "p": [0,0,0]}] }
+  ]
+ }
+}

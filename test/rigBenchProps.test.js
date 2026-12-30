@@ -98,8 +98,9 @@ test('FEAT-316: the workbench: ＋ Add object, ◆ Key, ✊ Grab, ✋ Release at
   });
   P.setItem('human', 'human');
   P.addAnimation({ name: 'Lift', length: 3 });
-  P.openSection('animations');
-  const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
+  // (WP-RIGLAYOUT: Objects with it, the sub navigation's 📦 Objects pane)
+  P.openPane('objects');
+  const byAttr = (k, v) => P.paneEl('objects').querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
   assert.ok(byAttr('data-id', 'wbPropAdd'), '＋ Add object');
   const p = P.addProp(CRATE.id);
   assert.equal(p.label, 'Wooden crate');

@@ -1,0 +1,7 @@
+{
+  "_": "The ICT head's far rung (WP-NOSCULPTHEAD, FEAT-373; the user, 2026-12-30: \"remove the old sculpted head\"): what a figure's head is past the near rung (his low meshes, render/people.js RUNG.FIGURE) and before the ICT head's files are read. Baked by scripts/bakeIctFar.mjs into public/library/objects/anatomy/heads/ict-face/far/rung.json and rung.bin, built for a figure by src/operator/ictFar.js. faces: the triangles the head is decimated to (objects/decimate.js; the sculpted head's low meshes it replaces had 5392 bare, 6496 the soldier's); parts: the ICT parts kept (the mouth's inside, gums, teeth and lash strips left out: unseen past a few metres); cap: the painted cap of hair, its scalp taken over from the sculpted head's (sculpt.js faceBare at spacing h, its id 19) at the bake: id the id it is drawn with (operator/shader.js 19, hair in his hair's colour), v its aUV.y (under 0.999: not a lash card's, faceMakeup.js MK_LASH_ICT), bald the hair styles without it; build: perFrame his own identity's far heads built a frame across all figures (each about 3-5 ms: the identity over the whole head, then picked), the shared default head meanwhile.",
+  "faces": 4000,
+  "parts": ["face", "headNeck", "socketL", "socketR", "eyeL", "eyeR"],
+  "cap": { "h": 0.0095, "id": 19, "v": 0.998, "bald": ["none", "bald", "shaved"] },
+  "build": { "perFrame": 1 }
+}

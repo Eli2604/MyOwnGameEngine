@@ -5,6 +5,7 @@ import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
 import { GRASS_TIERS, coverLod, itemHash, lodMatrix, midTuft, crossCard, meshLook } from './coverLod.js';
+import { CornField } from './cornField.js';
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
@@ -21,6 +22,9 @@ import { GRASS_TIERS, coverLod, itemHash, lodMatrix, midTuft, crossCard, meshLoo
  * full near the eye, a share of them a simpler tuft (seven blades, one mesh for every kind, tinted
  * by its kind) further, a smaller share a crossed card further still, so a meadow fades into its
  * turf instead of ending at a line; the flowers in full, fewer of them past the near band.
+ *
+ * A corn field (sim/crops.js w.crops, FEAT-473) is drawn here too, by the same rungs (render/cornField.js): the full
+ * stalks near, card stalks further, canopy cards far; swaying in the same wind, broken where it was gone through.
  */
 export const COVER_RANGE = { mushroom: 30, grass: 40, flower: 45 };
 const CELL = 8;
@@ -67,6 +71,9 @@ export class GroundCoverRenderer {
     this.last = null;
     this.version = -1;
     this.stats = { drawCalls: 0, instances: 0, refillMs: 0 };
+    // (the corn: render/cornField.js; camDir: the eye's way, render/view.js, for what is in front of it)
+    this.corn = new CornField(this.group, this.windU);
+    this.camDir = null;
     this.setQuality(preset);
   }
 
@@ -74,6 +81,12 @@ export class GroundCoverRenderer {
   setQuality(preset) {
     this.tier = GRASS_TIERS[preset?.name] ?? GRASS_TIERS.medium;
     this.last = null;
+    this.corn?.setQuality(preset);
+  }
+
+  /** The corn's meshes let go (render/view.js on a renderer's teardown); made again when a world has a field. */
+  dispose() {
+    this.corn?.dispose();
   }
 
   /** The files its shapes are (render/coverFigures.js): read, or given up on (main.js waits on it). */
@@ -121,6 +134,7 @@ export class GroundCoverRenderer {
     this.last = null;
     this.version = -1;
     this.cells = null;
+    this.corn.setWorld(world);
     const any = !!(world?.mushrooms?.length || world?.grassTufts?.length || world?.flowers?.some((f) => f.k != null));
     if (!any) {
       if (this.pools) for (const p of this.pools) p.mesh.visible = false;
@@ -175,6 +189,7 @@ export class GroundCoverRenderer {
   update(cam) {
     if (this.pending && this.pending === this.world) this.setWorld(this.pending);
     const w = this.world;
+    this.corn.update(cam, this.camDir);
     if (!w || !this.cells || !cam) return;
     if ((w.groundCoverVersion ?? 0) !== this.version) {
       this.index(w);

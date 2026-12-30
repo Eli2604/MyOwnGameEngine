@@ -479,8 +479,9 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
   // (the models' index first: a model's module read first may come round to it half made, the frigate's by her world steps)
-  await import('../../src/models/index.js');
-  const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../../${W.path}`));
+  const { MODELS: NOW } = await import('../../src/models/index.js');
+  // (a model whose definition is a file, public/library/models/<model>.json: its registry entry, no module of its own)
+  const now = NOW[model]?.fromFile ? NOW[model] : W.name.split('.').reduce((o, k) => o?.[k], await import(`../../${W.path}`));
   const def = { free: now.free ?? [], flags: now.flags ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)

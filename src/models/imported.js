@@ -22,6 +22,7 @@ import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { coatingBuild } from './coatings.js';
 import { floatsAsShip, vesselFloat, gangwayBoxes } from '../sim/shipAfloat.js';
 import { holdsOf } from '../sim/handHolds.js';
+import { objectLinesBuilt, embeddedLines } from './objectLines.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -51,13 +52,13 @@ export function rigAnimalParams(E, size = 1) {
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
-  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}), ...(E.holds?.length ? { holds: E.holds } : {}) };
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}), ...(E.holds?.length ? { holds: E.holds } : {}), ...embeddedLines(E) };
 }
 /** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
 export function entryFor(p) {
   const E = getEntry(p?.id);
   if (E) return E;
-  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), ...(p.def.holds?.length ? { holds: p.def.holds } : {}), embedded: true };
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), ...(p.def.holds?.length ? { holds: p.def.holds } : {}), ...(p.def.lines?.length ? { lines: p.def.lines } : {}), ...(p.def.sails?.length ? { sails: p.def.sails } : {}), embedded: true };
   return null;
 }
 
@@ -100,6 +101,13 @@ export default {
     if (!S?.n || !S.cells) return missing(h);
     const k = p.scale > 0 ? p.scale : 1;
     const mode = E.collision?.mode ?? 'voxels';
+    // its own lines and sails (the Objects editor's 🔌 Lines, models/objectLines.js; WP-OBJCABLE): every copy's own, on the
+    // one line simulation, each end tied where it is on its part; the mesh's own sails its cloth stands for hidden there and
+    // left out of its voxels (the cloth hangs in the air they took). (Afloat, her float moves her and the pins would not
+    // follow: her lines are left to her mesh there, known-limitations.md)
+    const rigged = !(k === 1 && floatsAsShip(E)) && (E.lines?.length || E.sails?.length) ? objectLinesBuilt(E, k) : null;
+    const clothed = new Set(rigged?.hideParts ?? []);
+    const voxelled = (q) => !clothed.has(String(q.name).replace(/^object \/ /, ''));
     const mn = S.min.map((v) => v * k);
     const mx = S.max.map((v) => v * k);
     const used = new Set();
@@ -144,7 +152,7 @@ export default {
       }
       const mats = [...new Set(E.parts.map((q) => q.material))];
       for (const m of mats) {
-        const ids = new Set(E.parts.map((q, i) => (q.material === m ? i + 1 : 0)).filter(Boolean));
+        const ids = new Set(E.parts.map((q, i) => (q.material === m && voxelled(q) ? i + 1 : 0)).filter(Boolean));
         prims.push({ shape: 'custom', bounds: [mn.map((v) => v - h), mx.map((v) => v + h)], test: (x, y, z) => ids.has(test(x, y, z)), material: m, hidden: true });
         used.add(m);
       }
@@ -202,10 +210,12 @@ export default {
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
       props: [
-        { type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E), ...(afloat ? { follow: 'float' } : {}) },
+        { type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h, ...windOf(E), ...(afloat ? { follow: 'float' } : {}), ...(rigged?.hideParts.length ? { hideParts: rigged.hideParts } : {}) },
         ...(gw ? [{ type: 'gangway', imported: gw.id, follow: 'gangway', p: gw.head.slice(), gangway: { length: gw.length, deck: gw.deck } }] : []),
       ],
       ...(afloat ? { floats: [afloat] } : {}),
+      ...(rigged?.lines.length ? { lines: rigged.lines } : {}),
+      ...(rigged?.cloths.length ? { cloths: rigged.cloths } : {}),
       // (its gangway's walk body: out over her side from its head, level until her float's first step rigs it)
       ...(gw ? { walkBodies: [{ id: 'gangway', boxes: gangwayBoxes(gw), origin: gw.head.slice(), yaw: gw.side < 0 ? Math.PI / 2 : -Math.PI / 2 }] } : {}),
     };

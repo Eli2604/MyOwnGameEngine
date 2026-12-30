@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 
 /**
- * The sea colossus's figure (models/seaColossus.js: its robe, body, hood, arms, torch and sword,
+ * The sea colossus's figure (library/models/seaColossus.json: its robe, body, hood, arms, torch and sword,
  * the 'colossusFigure' prop's shapes) as one smooth mesh in the material library's stone: its
  * voxels (half a metre) are simulated but hidden under it; drawn as cubes it was a blocky statue.
  *

@@ -14,6 +14,7 @@
    "skill": "regular",
    "rank": "",
    "kit": {
+    "base": "soldier",
     "primary": "rifle",
     "sidearm": "none",
     "armour": "plates",
@@ -33,7 +34,8 @@
      ],
      "headset": false,
      "scarf": false
-    }
+    },
+    "v": 1
    },
    "skills": null,
    "looks": {

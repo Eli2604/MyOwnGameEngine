@@ -5,7 +5,7 @@ and her simulation under sail (sails on the cloth solver, rigging, a six-degree-
 guns), held to her voxels at her berth or under way across the world of places. Her crew, voyages and
 the shipyard: [ship-crew-and-voyages.md](ship-crew-and-voyages.md); fighting: [sea-battle.md](sea-battle.md).
 
-Main files: src/vehicles/ship/frigateLayout.js, models/frigate.js, render/frigateHull.js, render/frigate.js,
+Main files: src/vehicles/ship/frigateLayout.js, library/models/frigate.json, render/frigateHull.js, render/frigate.js,
 render/frigateSail.js, src/vehicles/ship/frigateSim.js, src/vehicles/ship/sails.js, src/vehicles/ship/rigging.js,
 src/physics/floating/hullDynamics.js, src/vehicles/ship/anchors.js, src/vehicles/ship/cannon.js, src/vehicles/ship/frigateWorld.js,
 src/vehicles/ship/frigateDecks.js, src/ai/commanders/sailingMaster.js.
@@ -92,7 +92,7 @@ mass in her rig's munitions (FEAT-243), the one field changed on purpose since.
   (climbable quads to the top or crosstrees), `footrope`s, `cylinder`s (masts, capstan) and `box`es (each
   gun run out, wheel, launch, bitts).
 
-## Her voxels (models/frigate.js)
+## Her voxels (library/models/frigate.json)
 
 The hull's side 0.3 m thick up to the rail, the transom, the keel; the hold under the gun deck filled
 (ballast and stores, so the sea never shows inside: a 0.75 m shell under the deck and inside the planking,

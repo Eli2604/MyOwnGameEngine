@@ -1,0 +1,71 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "mill",
+ "label": "Water mill",
+ "about": "A water mill (buildings/mill): a small mill house of rubble stone with a timbered gable and a shingle roof, millstones, a hopper and sacks inside, an undershot water wheel on its river side, its axle through the wall to the gearing; the wheel's outer bearing on a low stone wall in the river (the race wall: it narrows the river at the wheel, so the water runs faster there, sim/river.js). Put it on a river bank with the river along +x at its +z side. The wheel turns with the water (sim/river.js: drag on its paddles, its inertia, the friction of the gearing and the stones): it stops when the river is dammed, dry or frozen, or the wheel lifted out. Drawn turning (render/waterworks.js); its axle hidden voxels: burnt or blown through, the wheel is gone. Its axle (0.4 or 0.6 m up: its file's two `axle` points) and its race wall are pieces its layout places by the context. Its wheel (~400 kg of oak) and the gearing up ~6× to the runner stone as felt at the axle: 450 R² + 1100 kg·m² grinding (300 idle), friction 45 N·m grinding (15 idle), damping 30 N·m per rad/s. Local frame: origin on the floor in the middle of the house, x along the river, the river at +z.",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/mill",
+  "h": 0.1,
+  "ctx": { "high": "$high", "race": "$race", "raceLow": "$raceLow", "raceHigh": "$raceHigh" },
+  "derive": {
+   "high": { "@if": {"test": "$axleHeight", "above": 0.5}, "then": true, "else": false },
+   "race": { "@if": "raceWall", "then": true, "else": false },
+   "raceLow": { "@if": {"all": ["race", "!high"]}, "then": true, "else": false },
+   "raceHigh": { "@if": {"all": ["race", "high"]}, "then": true, "else": false }
+  }
+ },
+ "params": {
+  "axleHeight": {
+   "value": 0.4,
+   "min": 0.4,
+   "max": 0.6,
+   "step": 0.2,
+   "label": "Axle above the floor (m): 0.4 on a river bank, 0.6 in the sea"
+  },
+  "raceWall": { "value": true, "label": "Race wall in the river (outer bearing)" },
+  "grinding": { "value": true, "label": "Millstones grinding (a load on the wheel)" }
+ },
+ "hooks": {
+  "let": {
+   "R": { "@filePoint": "axle", "field": "radius" },
+   "width": { "@filePoint": "axle", "field": "width" },
+   "paddle": { "@filePoint": "axle", "field": "paddle" },
+   "paddles": { "@filePoint": "axle", "field": "paddles" }
+  },
+  "emit": [
+   {
+    "into": "mills",
+    "value": [
+     {
+      "label": "water wheel",
+      "p": { "@filePoint": "axle", "field": "position" },
+      "axis": { "@filePoint": "axle", "field": "axis" },
+      "radius": "$R",
+      "width": "$width",
+      "paddle": "$paddle",
+      "paddles": "$paddles",
+      "cd": { "@filePoint": "axle", "field": "cd" },
+      "inertia": { "@if": "grinding", "then": "=450*$R*$R + 1100", "else": "=450*$R*$R + 300" },
+      "friction": { "@if": "grinding", "then": 45, "else": 15 },
+      "damping": 30,
+      "drawn": {
+       "@make": "wheelDrawn",
+       "args": [{"radius": "$R", "width": "$width", "paddle": "$paddle", "paddles": "$paddles", "kind": "undershot"}]
+      }
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "value": {
+     "p": { "@filePoint": "ignite", "field": "position" },
+     "radius": { "@filePoint": "ignite", "field": "radius" },
+     "materials": { "@filePoint": "ignite", "field": "materials" },
+     "power": { "@filePoint": "ignite", "field": "power" }
+    }
+   }
+  ]
+ }
+}

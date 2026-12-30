@@ -72,6 +72,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'a cable is a line, not voxels');
       continue;
     }
+    if (type === 'curve') {
+      // a curve is control points for cables to follow, drawn in Edit world only (models/curve.js, WP-CABLES3)
+      assert.equal(countOwned(world, 0), 0, 'a curve has no voxels');
+      continue;
+    }
     if (type === 'agentGroup') {
       // (a group of the 👥 Groups library, models/agentGroup.js: its members, no voxels; with no group in it, nothing)
       assert.equal(countOwned(world, 0), 0, 'a group is its members, not voxels');

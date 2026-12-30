@@ -52,6 +52,18 @@
   "legsAlike": 0.03,
   "weightSum": 0.001
  },
+ "library": {
+  "_": "--shell (WP-SHELLWORLD): the cleaned shell kept as a 📦 library entry so his agent points at it (person.agent.json looks.shell). A picture of the user's made into a mesh stays on this machine, as the other assets not to be shared (FEAT-369): dir (git-ignored local-assets/), its own index.json (format fireSim.projectObjects) and a folder an entry (<dir>/<id>/: entry.json, object.glb, lod1.glb, NOTES.txt), the dev server serving it to the editor (scripts/devObjects.mjs, /__dev/local-library/) beside the project's library; a --mock run keeps it in its own out folder. id: idPrefix/<name>-<hash of the file>. Its far version (the world's figure rung, render/shellFigure.js): the same points, its corners moved to the first point of cells farCellShare of its height (pictureSteps.js farKeep), grown 1.5 times at a time (at most 8) till its triangles are at most farTarget of the full mesh's, farShare its triangles' share of the full mesh's (the check), drawn below farPx on the screen as any object's LOD level. licence: what its entry says it is; tags and category as the library's pirate's.",
+  "dir": "local-assets/library",
+  "idPrefix": "local/pictures",
+  "category": "Figures (as a picture makes them)",
+  "tags": ["figure", "person", "character", "picture", "shell"],
+  "licence": "a picture of yours (TRELLIS output): local-only",
+  "farCellShare": 0.018,
+  "farTarget": 0.35,
+  "farShare": [0.03, 0.7],
+  "farPx": 120
+ },
  "clothe": {
   "_": "An outfit fitted (the pirate's: kit/outfits/pirate wears a belt or sash and a cocked hat): each a library garment (public/library/objects/<id>/object.glb). fit 'ring': a band round the trunk (from the figure's frame, the operator's: its hips at sourceHipsY of sourceStature), its girth the body's at that height (its trunk's vertices only, not the hands hanging by it) out by its kind's stand-off (objects/garmentTag.js GARMENT_KINDS), checked by bearings (insideMax: the share of its vertices inside the body at their bearing, less insideTol). fit 'head': a hat at the head's point (at: the point's offset in the head's frame, the human rig's), scaled by the head's width over sourceHeadWidth (within scale), lifted till its crown clears the head's top by clearance (at most maxLift); pokeMax: the share of the head's vertices under its crown that come through it.",
   "sourceStature": 1.79,

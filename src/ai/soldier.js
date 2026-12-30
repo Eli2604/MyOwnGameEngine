@@ -23,6 +23,7 @@ import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
 import { PIPE, pipeTimes, prefersBlowpipe } from './blowpipe.js';
 import { XBOW, xbowCycle } from './crossbow.js';
+import { BOW, bowTimes } from './archery.js';
 import { rideSpread } from './riding.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
@@ -54,13 +55,14 @@ export const SKILLS = Object.keys(SKILL);
 export const ARMS = {
   rifle: { kind: 'rifle' },
   mg: { kind: 'mg' }, // the gunner's belt
-  // the loadout's compact 9 mm carbine across his back (its rig firearms#secondary)
-  secondary: { kind: 'carbine' },
+  // the loadout's compact 9 mm carbine across his back (its rig firearms#secondary; its round and wound 'secondary', WP-SIDEARM)
+  secondary: { kind: 'secondary' },
   // a pump shotgun: 7 shells in the tube, loaded one at a time (reload: x the magazine change)
   shotgun: { kind: 'shotgun' },
   pistol: { kind: 'pistol' },
-  // (from a loadout, ai/loadout.js: a short 5.56 carbine as the primary; a scoped 7.62 marksman rifle, single shots)
-  carbine: { kind: 'rifle' },
+  // (from a loadout, ai/loadout.js: a short 5.56 carbine as the primary, its own round from its short barrel, firearms#carbine,
+  // a rifle round's wound and recoil; a scoped 7.62 marksman rifle, single shots)
+  carbine: { kind: 'carbine' },
   marksman: { kind: 'marksman' },
 };
 const fillArms = (k) => {
@@ -118,11 +120,11 @@ export const skillOf = (m) => SKILL[m.skill] ?? SKILL.regular;
 
 /**
  * The recoil of the weapon in his hands (ai/recoil.js): its kind (rifle, the gunner's MG, the
- * carbine), m.recoil (the override factor, 1 = physical), m.fireMode (single, burst, auto).
+ * compact 9 mm secondary: ai/recoil.js GUNS carbine), m.recoil (the override factor, 1 = physical), m.fireMode (single, burst, auto).
  */
 export function recoilOf(m) {
   const wk = weaponKind(m);
-  const kind = ['mg', 'carbine', 'shotgun', 'pistol', 'marksman'].includes(wk) ? wk : 'rifle';
+  const kind = wk === 'secondary' ? 'carbine' : ['mg', 'shotgun', 'pistol', 'marksman'].includes(wk) ? wk : 'rifle';
   const key = `${kind}|${m.recoil ?? 1}|${m.fireMode ?? ''}`;
   if (m.recoilSpec?.key !== key) m.recoilSpec = { ...recoilSpec(kind, { recoil: m.recoil, mode: m.fireMode }), key };
   return m.recoilSpec;
@@ -302,7 +304,7 @@ export function manage(sq, m, dt, enemies) {
       m[c.mags]--;
       // (the plan of the reload: ai/weaponState.js reloadPlan, the gun's time × his experience; the
       // same base times as always: TIMES.reload × the shotgun's, the pistol's, the gunner's belt)
-      const gun = c.A === ARMS.mg ? 'mg' : m.weapon === 'secondary' && c.A.kind === 'carbine' ? 'secondary' : c.A.kind;
+      const gun = c.A === ARMS.mg ? 'mg' : c.A.kind;
       const plan = reloadPlan(gun, { empty: true, skillK: K.reload });
       const dur = plan.total;
       m.reloadPlan = { plan, start: t, at: -1e-9, gun };
@@ -453,6 +455,59 @@ function handFight(sq, m, h, d, dt) {
 }
 
 /**
+ * An archer's shot at h on the bow's clips (FEAT-216, WP-BOW3; the times from the bow's rig file, ai/archery.js): the bow
+ * off his back first when it is not in his hand (bowTake), then the shot (bowDraw: nock, draw, hold, loose, recover); the
+ * arrow leaves at the loose (sq.host.loose, from the string's nock: m.loosedAt the loose's time), not as the shot starts.
+ * His arrows at most every BOW.every s (from loose to loose). Its stages: m.bowNext (the take over: the shot), m.bowAt
+ * (the loose), m.bowUntil (the clip over); m.bowHeldUntil the bow in his hand till then (the figure's operator/bowRig.js
+ * keeps the same time, sim/acts.js shootBow too). Always true: he is busy with his bow.
+ */
+export function bowShotTurn(sq, m, h, t, dt) {
+  sq.face(m, h.p, dt, 8);
+  m.path = null;
+  const T = bowTimes();
+  // (a shot left off long ago (he turned to something else): forgotten, its arrow not shot)
+  if (m.bowUntil != null && t > m.bowUntil + 1) m.bowUntil = m.bowNext = m.bowAt = m.bowTarget = null;
+  if (m.bowUntil != null) {
+    if (m.bowNext != null && t >= m.bowNext) {
+      m.bowNext = null;
+      sq.setAnim(m, 'bowDraw', T.shot);
+      m.bowAt = t + T.release;
+      m.bowUntil = t + T.shot;
+    }
+    if (m.bowAt != null && t >= m.bowAt) {
+      m.bowAt = null;
+      // (loosed only from his draw: a clip of something else over it (a flinch, a fall) and the arrow is not shot)
+      if (m.anim === 'bowDraw') {
+        m.loosedAt = t;
+        sq.host.loose?.(m, m.bowTarget ?? h, 'arrow');
+      }
+    }
+    if (m.bowNext == null && m.bowAt == null && t >= m.bowUntil) {
+      m.bowHeldUntil = t + T.stowAfter;
+      m.bowUntil = m.bowTarget = null;
+    }
+    return true;
+  }
+  // (the next shot when its loose comes no sooner than BOW.every after the last)
+  if (sq.busy(m) || t + T.release < (m.loosedAt ?? -99) + BOW.every) {
+    if (!sq.busy(m)) sq.setAnim(m, 'idle');
+    return true;
+  }
+  m.bowTarget = h;
+  if ((m.bowHeldUntil ?? -Infinity) > t) {
+    sq.setAnim(m, 'bowDraw', T.shot);
+    m.bowAt = t + T.release;
+    m.bowUntil = t + T.shot;
+  } else {
+    sq.setAnim(m, 'bowTake', T.take);
+    m.bowNext = t + T.take;
+    m.bowUntil = t + T.take + T.shot;
+  }
+  return true;
+}
+
+/**
  * The ninja's blowpipe at h (d m off; FEAT-239): true while he is busy with it. Its stages: m.blowNext (the take over:
  * the shot), m.blowAt (the puff: sq.host.blowDart), m.blowUntil (the clip over). His darts: m.dartsLeft (6).
  */
@@ -513,12 +568,14 @@ function swordFight(sq, m, h, d, dt) {
   // (the Agent tab's kit, PLAN3 EV) a crossbow or a bow: loosed at him from where he stands (reloaded between; a
   // crossbow spanned and a bolt laid between its shots, its rig file's draw.every at least: ai/crossbow.js)
   const prim = m.kit?.primary;
-  if ((prim === 'crossbow' || (prim === 'bow' && knows(m, 'shootBow'))) && d > 4 && !m.formation) {
+  // (a bow: on its clips, WP-BOW3: bowShotTurn)
+  if (prim === 'bow' && knows(m, 'shootBow') && !m.formation && (m.bowUntil != null || d > 4)) return bowShotTurn(sq, m, h, t, dt);
+  if (prim === 'crossbow' && d > 4 && !m.formation) {
     m.path = null;
-    if (t >= (m.loosedAt ?? -99) + (prim === 'crossbow' ? Math.max(XBOW.every, xbowCycle()) : 2.5)) {
+    if (t >= (m.loosedAt ?? -99) + Math.max(XBOW.every, xbowCycle())) {
       m.loosedAt = t;
-      sq.setAnim(m, prim === 'crossbow' ? 'aim' : 'shootBow', 0.8);
-      sq.host.loose?.(m, h, prim === 'crossbow' ? 'bolt' : 'arrow');
+      sq.setAnim(m, 'aim', 0.8);
+      sq.host.loose?.(m, h, 'bolt');
     } else if (!sq.busy(m)) sq.setAnim(m, 'idle');
     return true;
   }

@@ -1,0 +1,31 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "furnishedHouse",
+ "label": "Furnished house (two floors; the furniture as bodies)",
+ "about": "A furnished two-storey house: brick walls, a concrete slab, a wooden first floor, a flat roof; downstairs the living room (sofa, armchair, coffee table, TV, bookshelves of books, lamps, plants, a rug) and through an arch the kitchen (counters, stove, fridge, a dining table with four chairs), the hall with the front door and a straight stair up; upstairs the bedroom and the landing's study. Its file is its source (buildings/furnished-house, made by models/furnishedHouseDesign.js): its parts voxelized part by part; its furniture its layout's pieces, each a rigid body (files/furniturePieces.js, sim/furniture.js: ~150, the books one by one), placed when furnished, its lamps lit and shelves full as the placement says; its fire's start its `ignite` point (the sofa). Frame: the middle of the house on the ground, the front (the door) at +z.",
+ "shape": { "kind": "entry", "id": "buildings/furnished-house", "h": 0.1 },
+ "params": {
+  "furnished": { "value": true, "label": "Furnished" },
+  "books": { "value": true, "label": "Books on the shelves" },
+  "lamps": { "value": true, "label": "Lamps on" },
+  "seed": { "value": 1, "min": 1, "max": 999, "step": 1, "label": "Seed (the books)" }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "furniture",
+    "value": {
+     "@furniture": {
+      "furnished": { "@if": "furnished", "then": true, "else": false },
+      "books": { "@if": "books", "then": true, "else": false },
+      "lamps": { "@if": "lamps", "then": true, "else": false },
+      "seed": "$seed"
+     }
+    }
+   },
+   { "into": "seats", "value": [] },
+   { "into": "ignite", "value": {"@ignite": true} }
+  ]
+ }
+}
