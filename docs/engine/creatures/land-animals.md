@@ -214,8 +214,8 @@ FEAT-470 stage 1, round 403 (the user's answer 885: every animal close up as the
 the Rig, `/?mode=rig&pick=sp:cat&closeUp=animalHead`: the nose a shiny brown ball, the eyes flat green discs with black
 dots, the fur stippled). A creature's face close up is one code for every creature of parts (render/creatureFace.js;
 render/animals.js `buildParted`, the dogs' renderer switches its rung too) and each species only its data
-(src/files/rules/creatureFace.json `species`). Stage 1 gives the house cat its data; a species not named keeps its face
-as it was (the big cats, the small animals, the dogs: round 404).
+(src/files/rules/creatureFace.json `species`). Stage 1 gives the house cat its data; stage 2 the others
+([every species' face](#every-species-face-wp-animalheads2)); a species not named keeps its face as it was.
 
 - **The head and muzzle** (`shapeCreatureFace`, as it is built, before the face's short fur): a part of the figure that is
   an ellipsoid is remade finer (its `segments`), so its outline and what is shaped on it hold close up. The muzzle gets
@@ -248,6 +248,48 @@ and nostrils). Its fur close up: [the fur close up without stipple or hatching](
 Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js`, `render/animals.js`
 (`buildParted`, `mergeCreature`, `poseCatMood`), `render/dogs.js`, `src/files/rules/creatureFace.json`,
 `src/files/rules/fur.json` (`nose.species.cat`); test/animalHeads.test.js.
+
+### Every species' face (WP-ANIMALHEADS2)
+
+FEAT-470 stage 2, round 404: every other species its face data, one family at a time, by the same code; the code grew
+only where a figure asked for it. Close-up in the Rig: `/?mode=rig&pick=sp:<species>&closeUp=animalHead`.
+
+- **The dogs** (render/dogs.js, `dog` and each breed's `dog:<breed>`, an entry over the dog's object by object): their
+  head remade finer, their nose a dog's leather (broad, comma nostrils at its sides, the groove down its middle, the
+  pebbled leather of before kept), eyes with the iris in the breed's colour (the figure's eyes are dark balls: a
+  shepherd's brown, a malinois' amber-brown, a labrador's dark, a husky's blue, a wolf's amber) under a cornea and a
+  ROUND pupil made (the figure has none), whiskers and the lips on its muzzle as it is (a tapered shape, not an
+  ellipsoid: kept, its surface read from its points).
+- **The big cats** (the lion, the tiger, the leopard: the cat's figure, each its own entry, not an alias of the cat's; the
+  user's question 905): ROUND pupils (the figure's own, posed by the mood, now larger all round and never past the iris:
+  `pupilScale`), broader muzzles and whisker pads with four rows of longer whiskers, a broader nose leather, matte
+  (fur.json `nose.species` 0.42 → 0.6).
+- **The squirrel, the rabbit and the mouse**: their eyes found (the figure names none: its two glowing balls), turned out
+  to the sides of the head (`eye.aim`), dark brown irises (`eye.colour`) with large round pupils made; the squirrel's
+  and the rabbit's muzzles with pads and a cleft, a rodent's nose and a rabbit's slit nostrils, long whiskers; the mouse
+  has no muzzle of its own: its whiskers on its head's front (`whiskers.on` 'head').
+- **The hoofed animals and the fox** (render/beasts.js: one skinned hide, its plain parts one skinned geometry): their face
+  found once per template (`beastFaceTemplate`): the eyes the highest pair of balls mirrored across the head bone (a
+  goat's and a fox's figure's pupil on them gives the way they look), the nostrils the front-most pair below them (a
+  horse's, a cow's), else the nose the front-most piece in the middle. Those pieces are moved onto bones of their own
+  under the head (`face:eyeL` and so on), put at nothing close up, and the close face drawn on the head bone
+  (`beastCreatureFace`): each eye an iris under a cornea with its pupil made, a lying BAR (the horse's large eye; a
+  goat's and a sheep's squarer, `square`) or the fox's upright SLIT, by the light at the brighter eye; the nostrils soft
+  flared slits (a dark slit and a soft rim in the skin's colour, fuller at its outer side) where the plain ones were, or
+  on the nose (a deer's, a goat's, a sheep's, the fox's); the muzzle's hair on the hide round the lips (`whiskers.beast`).
+- **Whiskers** off-white for every coat (the user's question 906).
+
+Detail by distance as stage 1: the close eyes, corneas, pupils made, nostrils and hair at the close rungs only (`lodMax`);
+a beast's through its `setLod` (its plain eyes' and nostrils' bones at nothing there, its own scale past it); the made
+pupils' and beasts' geometry made once per template. A merged dog or small animal draws four more draws close up (the
+eyes, the corneas, the whiskers, one dark for its nostrils, lips and pupils); a beast eleven (its
+close parts each a mesh, not merged). Plain materials: WebGL and WebGPU alike, no program keys changed. Left for stage 3: the apes, the birds, the
+boar, the elephant, a beast drawn from its own rigged library body.
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/creatureFace.js` (`faceRules`, `ellipsoidOf`,
+`pupilScale`, `beastFaceTemplate`, `beastCreatureFace`), `render/beasts.js` (`template`, `buildBeast`),
+`render/dogs.js`, `render/animals.js` (`poseCatMood`), `src/files/rules/creatureFace.json`, `src/files/rules/fur.json`;
+test/animalHeads2.test.js.
 
 ## Mice, snakes and birds
 

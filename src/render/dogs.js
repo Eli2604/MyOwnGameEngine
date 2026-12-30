@@ -205,13 +205,13 @@ export function buildDog(breed = 'shepherd', size = 1) {
   });
   const F = { ...refs, root, s, phase: 0, mats: Object.values(M) };
   // (WP-ANIMALHEADS: its face close up by the creatures' one code, the species' data: render/creatureFace.js, rules
-  // creatureFace.json species.dog; none there yet: as it was)
-  shapeCreatureFace(F, 'dog');
+  // creatureFace.json species.dog; WP-ANIMALHEADS2: its breed's own entry over it where there is one, 'dog:<breed>')
+  shapeCreatureFace(F, 'dog:' + k);
   // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
   shortFaceFur(F);
   // (WP-FURCLOSE3: its nose leather pebbled, the library's leather)
   noseLeather(F);
-  closeCreatureFace(F, 'dog');
+  closeCreatureFace(F, 'dog:' + k);
   // (its clips by keys, made in the Rig: rig/beastClips.js; kept under its breed, its rest held)
   F.clipKey = 'dog:' + k;
   bonesOf(F);

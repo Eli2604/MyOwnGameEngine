@@ -870,7 +870,7 @@
    },
    "summary": "A market street and a camp on a windy evening (models/clothWorks.js; PLAN3 EX): three stalls under striped awnings with a cloth hung across each back, a pair of curtains on a rail across the…",
    "showcase": "clothMarket",
-   "bytes": 8317
+   "bytes": 12891
   },
   {
    "id": "intro",
@@ -1942,6 +1942,21 @@
    },
    "summary": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two…",
    "bytes": 3417
+  },
+  {
+   "id": "cornField",
+   "title": "Corn field: stalks that sway, part and break along the trail (FEAT-473)",
+   "category": "Other examples",
+   "thumbnail": "cornField/thumbnail.svg",
+   "scene": "cornField.scene.json",
+   "scenes": [
+    "cornField.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A field of maize two and a half metres tall in its rows on tilled soil, swaying in a summer wind (sim/crops.js, render/cornField.js). A guard walks his route across it, a pair of horses graze along…",
+   "bytes": 3657
   },
   {
    "id": "breakWalls",

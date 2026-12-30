@@ -281,6 +281,11 @@ export function normalizeAgent(a = {}) {
 
 /** The 📦 object a person's body is (his looks.shell: a picture's shell rigged as a person, FEAT-472), or null. */
 export const shellOf = (A) => (A?.kind === 'human' && typeof A.looks?.shell === 'string' && A.looks.shell ? A.looks.shell : null);
+/**
+ * The same of a man of the world (agentToMan's, a scene's: no kind; WP-SHELLWORLD): his looks.shell, or null. The people's
+ * renderer (render/enemies.js, render/shellFigure.js) draws him as that shell.
+ */
+export const manShellOf = (e) => (e && typeof e.looks?.shell === 'string' && e.looks.shell ? e.looks.shell : null);
 
 /** What it is, in a few words (the library's lines, the squad designer's members). */
 export function describeAgent(a) {

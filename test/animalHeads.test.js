@@ -23,7 +23,7 @@ const finite = (F) => {
 test('the rules: the cat named, its eye a slit, the close face at the close rungs; a species not named none', async () => {
   const { faceRules, faceAt } = await import('../src/render/creatureFace.js');
   assert.equal(faceRules('cat').eye.pupil, 'slit');
-  assert.equal(faceRules('tiger'), null, 'stage 2 (round 404)');
+  assert.equal(faceRules('elephant'), null, 'a species without data (WP-ANIMALHEADS2 gave the others theirs)');
   assert.ok(faceAt(0) && faceAt(FACE.lodMax) && !faceAt(FACE.lodMax + 1));
   assert.ok(FUR.nose.species.cat.rough >= 0.6, 'the cat’s nose matte');
 });
@@ -109,11 +109,11 @@ test('the pupils by the light at the eyes: narrow in the sun, wide in the dark (
   assert.ok(bright >= W[0] - 1e-6 && dark <= W[1] + 1e-6);
 });
 
-test('a dog and the other species as they were (no data yet)', async () => {
+test('a dog and the other species: their faces by their own data now (WP-ANIMALHEADS2, test/animalHeads2.test.js)', async () => {
   const { buildDog } = await import('../src/render/dogs.js');
   const { buildAnimal } = await import('../src/render/animals.js');
-  assert.equal(buildDog('shepherd', 1).face, undefined);
-  for (const sp of ['tiger', 'squirrel', 'rabbit', 'mouse']) assert.equal(buildAnimal(sp, undefined, 1).face, undefined, sp);
+  assert.ok(buildDog('shepherd', 1).face);
+  for (const sp of ['tiger', 'squirrel', 'rabbit', 'mouse']) assert.ok(buildAnimal(sp, undefined, 1).face, sp);
 });
 
 test('the close strands and the short coat never a fraction of a pixel; a short coat lies along its comb close up', async () => {

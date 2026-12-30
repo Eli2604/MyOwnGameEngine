@@ -179,7 +179,9 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
   const A = new Float32Array(nv * 4), D = new Float32Array(nv * 4), C0 = new Uint8Array(nv * 3), C1 = new Uint8Array(nv * 3);
   for (let j = 0; j < nv; j++) {
     const i = verts[j], q = F[i], r = reg[i];
-    const nrm = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]];
+    // (unit: a flesh bake's normals are bytes, -127..127 (operator/sculptLayers.js makeBaked: any body with muscle, fat or
+    // age, FEAT-468 WP-AGEBIND); raw, the normal outweighed the comb and the hair stood straight out of an aged head)
+    const nrm = norm([N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]);
     const nh = norm(toHeadDir(nrm));
     // the comb: the style's, leaned by the brushes' (in figure space)
     let t = fromHeadDir(combOf(r, style, q.h, nh));
@@ -460,7 +462,7 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
  */
 export function hairArrays(m) {
   const a = (k, w, n = false) => (m.geo[k] ? { array: m.geo[k], itemSize: w, normalized: n } : undefined);
-  const geo = { attributes: { position: a('position', 3), normal: a('normal', 3), aId: a('aId', 1), skinIndex: a('skinIndex', 4), skinWeight: a('skinWeight', 4, m.geo.skinWeightN) }, index: m.geo.index ? { array: m.geo.index } : null };
+  const geo = { attributes: { position: a('position', 3), normal: a('normal', 3, !!m.geo.normalN), aId: a('aId', 1), skinIndex: a('skinIndex', 4), skinWeight: a('skinWeight', 4, m.geo.skinWeightN) }, index: m.geo.index ? { array: m.geo.index } : null };
   const L = m.looks ?? {};
   // (FEAT-459: his hair accessories' press, as operator/hairGroom.js HairRig.set takes it)
   const G = pressGroom(resolveGroom('human', L, L.groom ?? null), L.jewellery);

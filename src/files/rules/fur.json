@@ -162,12 +162,12 @@
     "rough": 0.42,
     "lodAbout": "WP-ANIMALFIX (FEAT-466, the user's rule: detail by distance): the leather drawn at the creatures' rungs up to lodMax only (render/animals.js animalLod: 0 close, 1 near, 2 far; the dogs' the same), its own draw a merged creature; past it its plain nose, merged with the plain parts (no draw of its own): render/noseLeather.js noseLeatherLod.",
     "lodMax": 1,
-    "speciesAbout": "WP-ANIMALTOOLS (FEAT-466, the triage's 832): the other creatures' nose leather by the same code (render/noseLeather.js, render/animals.js buildParted): each species named here its own scale and rough over the dog's (a cat's nose a third of a dog's: its cells finer; a mouse's finest); one not named keeps its plain nose. Its nose the front-most plain part of its head (not an eye, a pupil, its tongue or teeth).",
+    "speciesAbout": "WP-ANIMALTOOLS (FEAT-466, the triage's 832): the other creatures' nose leather by the same code (render/noseLeather.js, render/animals.js buildParted): each species named here its own scale and rough over the dog's (a cat's nose a third of a dog's: its cells finer; a mouse's finest); one not named keeps its plain nose. Its nose the front-most plain part of its head (not an eye, a pupil, its tongue or teeth). WP-ANIMALHEADS2: the big cats' leather matte as the cat's (0.42 → 0.6).",
     "species": {
       "cat": { "scale": 0.05, "rough": 0.68 },
-      "tiger": { "scale": 0.09, "rough": 0.42 },
-      "leopard": { "scale": 0.08, "rough": 0.42 },
-      "lion": { "scale": 0.1, "rough": 0.42 },
+      "tiger": { "scale": 0.09, "rough": 0.6 },
+      "leopard": { "scale": 0.08, "rough": 0.6 },
+      "lion": { "scale": 0.1, "rough": 0.6 },
       "squirrel": { "scale": 0.035, "rough": 0.4 },
       "rabbit": { "scale": 0.04, "rough": 0.45 },
       "mouse": { "scale": 0.02, "rough": 0.4 }

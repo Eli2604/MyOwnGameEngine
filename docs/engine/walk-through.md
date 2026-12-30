@@ -114,6 +114,10 @@ They read it through the tracking core (`sim/tracking.js`, FEAT-338). Who reads 
 Tracking discipline: a man without a tree reads the grass as before. A tracker can also read footprints in mud and
 snow, blood drops and broken twigs. See [senses-and-intel.md](people/senses-and-intel.md#tracking-following-anothers-path).
 
+In a corn field (FEAT-473) the stalks do not rise again: pushed through hard enough they snap and fall the way you
+went, and stay broken; a horse leaves a wider trail, a vehicle a swath. The corn slows you, rustles and hides you from
+the guards a few metres in ([a corn field](world/terrain-and-vegetation.md#a-corn-field)).
+
 **Files:** `sim/trails.js`, `sim/tracking.js`, `render/grassFur.js`.
 
 History: [PLAN3 phase P](../plans/history/plan3-m-az.md#phase-p--trails-in-the-grass)

@@ -1,0 +1,333 @@
+{
+ "_": "An island group from its place on Earth in one go (FEAT-474, WP-GEOISLANDS: scripts/islandsFromPlace.mjs, src/world/gen/geo/). Every number the run uses: the places it knows, the open data it asks for and how, the grids it samples, the terrain detail made on top of the real heights, the cover by climate, the towns, ports and routes, the scene's places and the pictures. Lengths in metres, heights in metres over the sea, angles in degrees, x east and z south in the region's frame (its middle at 0, 0).",
+ "out": {
+  "_": "Where a run goes unless --out says (gitignored: bench/*), a folder by the date and time; cache: the downloaded tiles and answers kept between runs (real data stays local, out of git).",
+  "dir": "bench/islands-from-place",
+  "cache": "bench/islands-from-place/cache",
+  "sceneId": "islands"
+ },
+ "presets": {
+  "_": "The places by name (--preset). bbox: [south, west, north, east] (deg); or lat, lon and radiusKm (a square round it). biome: the cover's climate (biomes below). title: the scene's name. The default: defaultPreset.",
+  "falklands": { "title": "The Falkland Islands", "bbox": [-52.45, -61.5, -51.0, -57.65], "biome": "subpolar" },
+  "fiji": { "title": "Western Fiji: Viti Levu's west coast, the Mamanuca and Yasawa islands", "bbox": [-18.02, 176.85, -16.75, 177.75], "biome": "tropical" },
+  "scilly": { "title": "The Isles of Scilly", "lat": 49.93, "lon": -6.31, "radiusKm": 9, "biome": "temperate" }
+ },
+ "defaultPreset": "falklands",
+ "limits": {
+  "_": "A place given by --lat/--lon: radiusKm its half side (km) within [min, max]; --radius default.",
+  "radiusKm": [1, 200],
+  "defaultRadiusKm": 9
+ },
+ "sources": {
+  "_": "The open data: no API keys, generic client name (userAgent: the engine and the tool, no personal data), one request at a time with a pause between, each answer cached. Licences noted in the scene and the frames.",
+  "userAgent": "MyOwnGameEngine-islandsFromPlace/1 (open-source game engine terrain tool)",
+  "nominatim": {
+   "url": "https://nominatim.openstreetmap.org/search",
+   "licence": "Nominatim search over OpenStreetMap data, ODbL (one request, its usage policy: https://operations.osmfoundation.org/policies/nominatim/)"
+  },
+  "overpass": {
+   "url": "https://overpass-api.de/api/interpreter",
+   "timeoutSec": 180,
+   "pauseMs": 2500,
+   "maxTileKm": 160,
+   "_tiles": "the region's light query split into tiles no wider than maxTileKm (km); each focus area one detailed query"
+  },
+  "terrain": {
+   "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+   "name": "AWS Open Data Terrain Tiles (Mapzen terrarium)",
+   "licence": "Terrain Tiles on the Registry of Open Data on AWS; data: SRTM, GMTED2010, ETOPO1 and GEBCO-derived bathymetry, NRCan CDEM, EU-DEM, Kartverket and others: attribution per https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+   "farZoom": 10,
+   "focusZoom": 13,
+   "maxTiles": 600,
+   "pauseMs": 50
+  },
+  "attribution": [
+   "© OpenStreetMap contributors (ODbL): coast features, land cover, buildings, roads, harbours, ferry routes, places",
+   "Terrain Tiles (Mapzen terrarium, AWS Open Data): SRTM, GMTED2010, ETOPO1 and others"
+  ]
+ },
+ "frame": {
+  "_": "The region's frame: a local plane round its middle (equirectangular: x = Δlon cos(lat0) R, z = −Δlat R), R the Earth's mean radius (m).",
+  "earthR": 6371008.8
+ },
+ "grid": {
+  "_": "The grids: far, the whole region at cell m (its heights at the far zoom); the focus areas at cell m (their heights at the focus zoom, the procedural detail on top).",
+  "farCell": 100,
+  "focusCell": 2,
+  "maxFarCells": 9000000
+ },
+ "focus": {
+  "_": "The focus areas (full detail): round each town or village (OSM place) and harbour, size m square, merged when their middles are within merge m, at most max (the most buildings first, then towns before villages). tile: each cut into places of tile m square (voxel h), only those with land, a harbour or a route.",
+  "size": 2400,
+  "merge": 1800,
+  "max": 6,
+  "places": ["city", "town", "village", "hamlet"],
+  "rank": { "city": 5, "town": 4, "village": 2, "hamlet": 1, "harbour": 2 },
+  "tile": 600,
+  "h": 1,
+  "base": 10
+ },
+ "far": {
+  "_": "The far places: the region outside the focus areas as tiles of tile m (a whole number of focus tiles: the lattice is one) (only those with land), voxel h, their terrain's layer at cell m; their far rung a plate (render/farView.js).",
+  "tile": 16200,
+  "h": 10,
+  "cell": 100,
+  "base": 10,
+  "minLandShare": 0.002
+ },
+ "sea": {
+  "_": "The sea: its level 0; the bed kept at most maxDepth under it (the terrain's base holds no deeper); land under minLand but marked land (OSM) raised to minLand.",
+  "maxDepth": 9.5,
+  "minLand": 0.6,
+  "tideRange": 1.2
+ },
+ "detail": {
+  "_": "The procedural detail on top of the real heights in the focus areas (the real hills kept: the detail at most maxShare of the local relief, never over maxAbs m): noise (fbm: octaves from scale m halving, amp m at the first), ridges (ridged noise along the slope: gullies cut and ridges kept, amp m on slopes over ridgeSlope), cliffs (land within cliffBand m of the sea and over cliffMin m: the sea side cut down to the bed), outcrops (ground steeper than rockSlope: rock, a bump of outcropAmp m at outcropScale), beaches (low ground within beaches.band m of the sea under beaches.max m and flatter than beaches.slope, where a patch noise is over beaches.noise, or where OSM says: smoothed down to the water, sand; patch: the noise's size m). lakeDepth: a lake's bed under its level (m).",
+  "noise": { "scale": 64, "octaves": 5, "amp": 1.6, "gain": 0.5 },
+  "ridges": { "scale": 90, "amp": 2.4, "ridgeSlope": 6 },
+  "cliffs": { "band": 14, "min": 6, "drop": 0.85 },
+  "outcrops": { "rockSlope": 28, "amp": 1.2, "scale": 9 },
+  "beaches": { "band": 60, "max": 3, "slope": 6, "noise": 0.6, "patch": 180 },
+  "lakeDepth": 0.8,
+  "maxShare": 0.35,
+  "maxAbs": 6,
+  "relief": 60,
+  "seed": 474
+ },
+ "cover": {
+  "_": "The cover: OSM's land cover where it has it (osm: tags → a class), else the biome's rules (the first that holds) by height (m), slope (deg), distance to the sea (m), exposure (−1 lee .. 1 windward: the ground's slope facing the biome's wind) and a noise (0..1, patches of noiseScale m). Each class a surface and its vegetation (models/vegetation.js VEG_PARAMS) painted into the terrain's layer as the Terrain mode's paint and vegetation brushes do; the sea bed by depth (sea).",
+  "noiseScale": 220,
+  "osm": [
+   { "tags": { "natural": "wood" }, "class": "forest" },
+   { "tags": { "landuse": "forest" }, "class": "forest" },
+   { "tags": { "natural": "scrub" }, "class": "scrub" },
+   { "tags": { "natural": "heath" }, "class": "heath" },
+   { "tags": { "natural": "grassland" }, "class": "grassland" },
+   { "tags": { "landuse": "grass" }, "class": "grassland" },
+   { "tags": { "landuse": "meadow" }, "class": "grassland" },
+   { "tags": { "landuse": "farmland" }, "class": "fields" },
+   { "tags": { "landuse": "farmyard" }, "class": "fields" },
+   { "tags": { "landuse": "orchard" }, "class": "orchard" },
+   { "tags": { "landuse": "residential" }, "class": "town" },
+   { "tags": { "landuse": "commercial" }, "class": "town" },
+   { "tags": { "landuse": "industrial" }, "class": "town" },
+   { "tags": { "natural": "beach" }, "class": "beach" },
+   { "tags": { "natural": "sand" }, "class": "beach" },
+   { "tags": { "natural": "bare_rock" }, "class": "rock" },
+   { "tags": { "natural": "scree" }, "class": "rock" },
+   { "tags": { "natural": "stone" }, "class": "rock" },
+   { "tags": { "wetland": "mangrove" }, "class": "mangrove" },
+   { "tags": { "wetland": "bog" }, "class": "bog" },
+   { "tags": { "natural": "wetland" }, "class": "bog" },
+   { "tags": { "natural": "reef" }, "class": "reef" }
+  ]
+ },
+ "biomes": {
+  "_": "By climate (a preset's, else by latitude: bands). wind: where the prevailing wind comes from (deg, 0 north, 90 east). season, ambient (°C), humidity: the scene's weather. classes: { name: { surface, veg, color (the maps) } }; rules: [{ class, hMin, hMax, slopeMin, slopeMax, seaMin, seaMax, exposureMin, exposureMax, noiseMin }] the first that holds (an unset bound holds); default: the class when none holds; sea: [{ class, depthMin, depthMax, seaMax }] (depth m under the sea, distance to land m).",
+  "bands": [ { "maxLat": 23.5, "biome": "tropical" }, { "maxLat": 50, "biome": "temperate" }, { "maxLat": 90, "biome": "subpolar" } ],
+  "subpolar": {
+   "label": "subpolar oceanic, treeless (heath, white grass, diddle-dee, stone runs, peat, tussac by the shore, kelp offshore)",
+   "wind": 270, "season": "summer", "ambient": 9, "humidity": 0.8,
+   "classes": {
+    "heath": { "surface": "grass", "color": "#7a5a48", "veg": { "shrubs": 14, "shrubKind": "shrub", "flowers": 0.4, "flowerColor": "red", "grassTufts": 2 } },
+    "whiteGrass": { "surface": "grass", "color": "#b5ad7a", "veg": { "grassTufts": 9, "flowers": 0.1, "flowerColor": "white" } },
+    "tussac": { "surface": "grass", "color": "#6f8a46", "veg": { "grassTufts": 22 } },
+    "bog": { "surface": "mud", "color": "#5a4a36", "veg": { "grassTufts": 3 } },
+    "stoneRun": { "surface": "rock", "color": "#8d8d88", "veg": { "stones": 22, "stoneSize": 1.4 } },
+    "rock": { "surface": "rock", "color": "#7d7b76", "veg": { "stones": 5, "stoneSize": 0.8 } },
+    "beach": { "surface": "whiteSand", "color": "#efe6c8", "veg": {} },
+    "grassland": { "surface": "grass", "color": "#8fa25a", "veg": { "grassTufts": 3 } },
+    "fields": { "surface": "grass", "color": "#9db65e", "veg": { "grassTufts": 1 } },
+    "forest": { "surface": "grass", "color": "#3e5e36", "veg": { "trees": "mix: needle", "treeDensity": 6, "treeAge": 30, "shrubs": 3 } },
+    "orchard": { "surface": "grass", "color": "#6f9a4e", "veg": { "trees": "apple", "treeDensity": 4, "treeAge": 20 } },
+    "scrub": { "surface": "grass", "color": "#6e7f3e", "veg": { "shrubs": 24, "shrubKind": "shrub", "flowers": 1, "flowerColor": "yellow" } },
+    "mangrove": { "surface": "mud", "color": "#4b5e3a", "veg": { "grassTufts": 4 } },
+    "town": { "surface": "grass", "color": "#a39c8c", "veg": { "grassTufts": 1 } },
+    "kelp": { "surface": "kelp", "color": "#3f5a46", "veg": {} },
+    "seaSand": { "surface": "sand", "color": "#5f8a96", "veg": {} },
+    "seaRock": { "surface": "seaweed", "color": "#4d6a70", "veg": {} },
+    "reef": { "surface": "seaweed", "color": "#4d6a70", "veg": {} }
+   },
+   "rules": [
+    { "class": "beach", "hMax": 3, "seaMax": 60, "slopeMax": 6, "noiseMin": 0.55 },
+    { "class": "rock", "slopeMin": 32 },
+    { "class": "rock", "hMin": 520 },
+    { "class": "stoneRun", "hMin": 120, "slopeMin": 7, "slopeMax": 22, "noiseMin": 0.62 },
+    { "class": "tussac", "seaMax": 120, "hMax": 25 },
+    { "class": "bog", "slopeMax": 2.5, "hMax": 120, "noiseMin": 0.6 },
+    { "class": "heath", "exposureMin": 0.15 },
+    { "class": "heath", "hMin": 90 }
+   ],
+   "default": "whiteGrass",
+   "sea": [ { "class": "seaRock", "depthMax": 2, "seaMax": 30 }, { "class": "kelp", "depthMin": 1, "depthMax": 18, "seaMax": 1500 }, { "class": "seaSand" } ]
+  },
+  "tropical": {
+   "label": "tropical (rainforest on windward slopes, dry grass and cane fields in the lee, coconut palms on the coasts, mangroves, coral reefs and lagoons)",
+   "wind": 110, "season": "summer", "ambient": 27, "humidity": 0.8,
+   "classes": {
+    "rainforest": { "surface": "soil", "color": "#2e5a2a", "veg": { "trees": "mix: rainforest", "treeDensity": 22, "treeAge": 60, "shrubs": 10, "shrubKind": "mix: jungle", "deadWood": 2 } },
+    "dryGrass": { "surface": "grass", "color": "#b5a35a", "veg": { "grassTufts": 10, "shrubs": 1 } },
+    "cane": { "surface": "soil", "color": "#8fb04a", "veg": { "shrubs": 40, "shrubKind": "bamboo" } },
+    "palms": { "surface": "grass", "color": "#6aa04a", "veg": { "trees": "palm", "treeDensity": 6, "treeAge": 25, "grassTufts": 2 } },
+    "mangrove": { "surface": "mud", "color": "#3d5a34", "veg": { "trees": "fig", "treeDensity": 14, "treeAge": 15 } },
+    "beach": { "surface": "whiteSand", "color": "#f2ead0", "veg": { "trees": "palm", "treeDensity": 1, "treeAge": 30 } },
+    "rock": { "surface": "rock", "color": "#7a7468", "veg": { "stones": 4 } },
+    "grassland": { "surface": "grass", "color": "#9ab35a", "veg": { "grassTufts": 6 } },
+    "fields": { "surface": "soil", "color": "#a7b860", "veg": { "shrubs": 30, "shrubKind": "bamboo" } },
+    "forest": { "surface": "soil", "color": "#2e5a2a", "veg": { "trees": "mix: jungle", "treeDensity": 18, "treeAge": 50, "shrubs": 8, "shrubKind": "mix: jungle" } },
+    "orchard": { "surface": "grass", "color": "#6aa04a", "veg": { "trees": "banana", "treeDensity": 10, "treeAge": 6 } },
+    "scrub": { "surface": "grass", "color": "#7f9a44", "veg": { "shrubs": 20, "shrubKind": "mix: broadleaf" } },
+    "heath": { "surface": "grass", "color": "#9a9a50", "veg": { "grassTufts": 8, "shrubs": 4 } },
+    "bog": { "surface": "mud", "color": "#4e5a38", "veg": { "grassTufts": 5 } },
+    "town": { "surface": "grass", "color": "#a8a08e", "veg": { "trees": "palm", "treeDensity": 0.5, "grassTufts": 1 } },
+    "coral": { "surface": "coral", "color": "#58b8b0", "veg": {} },
+    "seagrass": { "surface": "seagrass", "color": "#4f9a8a", "veg": {} },
+    "lagoon": { "surface": "reefSand", "color": "#7fd0d0", "veg": {} },
+    "seaSand": { "surface": "sand", "color": "#3f8aa8", "veg": {} },
+    "reef": { "surface": "coral", "color": "#58b8b0", "veg": {} }
+   },
+   "rules": [
+    { "class": "beach", "hMax": 2.5, "seaMax": 40, "slopeMax": 6, "noiseMin": 0.3 },
+    { "class": "mangrove", "hMax": 1.5, "seaMax": 80, "slopeMax": 1.5, "noiseMin": 0.55 },
+    { "class": "palms", "seaMax": 140, "hMax": 20 },
+    { "class": "rock", "slopeMin": 38 },
+    { "class": "rainforest", "exposureMin": 0.0, "hMin": 30 },
+    { "class": "rainforest", "hMin": 450 },
+    { "class": "cane", "slopeMax": 5, "hMax": 120, "seaMin": 400, "noiseMin": 0.45 }
+   ],
+   "default": "dryGrass",
+   "sea": [ { "class": "coral", "depthMin": 0.5, "depthMax": 6, "seaMax": 2500 }, { "class": "lagoon", "depthMax": 3, "seaMax": 3000 }, { "class": "seagrass", "depthMax": 8, "seaMax": 3000 }, { "class": "seaSand" } ]
+  },
+  "temperate": {
+   "label": "temperate oceanic (heath on the exposed ground, small fields and hedged pasture, woods in the shelter, sandy coves)",
+   "wind": 240, "season": "summer", "ambient": 16, "humidity": 0.75,
+   "classes": {
+    "heath": { "surface": "grass", "color": "#7a6a58", "veg": { "shrubs": 12, "shrubKind": "shrub", "flowers": 2, "flowerColor": "purple" } },
+    "grassland": { "surface": "grass", "color": "#8fae5a", "veg": { "grassTufts": 4, "flowers": 0.5, "flowerColor": "wildflowers" } },
+    "fields": { "surface": "grass", "color": "#a8c060", "veg": { "grassTufts": 1, "flowers": 0.3, "flowerColor": "mixed" } },
+    "forest": { "surface": "grass", "color": "#3f6a36", "veg": { "trees": "mix: temperate", "treeDensity": 10, "treeAge": 50, "shrubs": 4, "deadWood": 1 } },
+    "orchard": { "surface": "grass", "color": "#6f9a4e", "veg": { "trees": "apple", "treeDensity": 4, "treeAge": 20 } },
+    "scrub": { "surface": "grass", "color": "#6e8a44", "veg": { "shrubs": 20, "flowers": 1, "flowerColor": "yellow" } },
+    "beach": { "surface": "sand", "color": "#eadfbe", "veg": {} },
+    "rock": { "surface": "rock", "color": "#7d7b76", "veg": { "stones": 5 } },
+    "bog": { "surface": "mud", "color": "#5a5a3e", "veg": { "grassTufts": 4 } },
+    "mangrove": { "surface": "mud", "color": "#5a5a3e", "veg": { "grassTufts": 4 } },
+    "town": { "surface": "grass", "color": "#a39c8c", "veg": { "grassTufts": 1 } },
+    "kelp": { "surface": "kelp", "color": "#3f6a56", "veg": {} },
+    "seagrass": { "surface": "seagrass", "color": "#4f8a7a", "veg": {} },
+    "seaSand": { "surface": "sand", "color": "#4f8aa0", "veg": {} },
+    "reef": { "surface": "seaweed", "color": "#4d6a70", "veg": {} }
+   },
+   "rules": [
+    { "class": "beach", "hMax": 3, "seaMax": 50, "slopeMax": 6, "noiseMin": 0.4 },
+    { "class": "rock", "slopeMin": 30 },
+    { "class": "heath", "exposureMin": 0.2, "hMin": 15 },
+    { "class": "heath", "seaMax": 80 },
+    { "class": "forest", "exposureMax": -0.2, "noiseMin": 0.55 },
+    { "class": "fields", "slopeMax": 6, "noiseMin": 0.35 }
+   ],
+   "default": "grassland",
+   "sea": [ { "class": "seagrass", "depthMax": 4, "seaMax": 600 }, { "class": "kelp", "depthMin": 2, "depthMax": 15, "seaMax": 1500 }, { "class": "seaSand" } ]
+  }
+ },
+ "towns": {
+  "_": "Houses from OSM's building footprints (an oriented box: its long side its width), each the library house nearest its footprint (houses: the house generator's files; village: the village houses', both editable in their panels) when it fits within fit (its area over the footprint's), else the library building of its kind (big) scaled to it (at most maxScale); a footprint under minArea m² left out. Where a settled place (OSM place) has fewer than fillMin buildings within its radius: houses laid along its roads (or round its middle) every spacing m, setback m off the road's side, at most fill[its kind] of them. radius: a place's by kind (m).",
+  "minArea": 12,
+  "fit": [0.6, 1.6],
+  "maxScale": 4,
+  "candidates": {
+   "house": ["buildings/houses/house", "buildings/houses/cottage", "buildings/houses/garden-house", "buildings/houses/range-house", "buildings/houses/timber-house"],
+   "villageHouse": ["buildings/village/square-tiles", "buildings/village/square-shingles", "buildings/village/square-thatch", "buildings/stone-house", "buildings/village/range-farmhouse", "buildings/village/harbour-office"]
+  },
+  "kinds": {
+   "_": "OSM building=* → which candidates (house: the houses, village: the village houses, big: a library building scaled).",
+   "house": "house", "detached": "house", "semidetached_house": "house", "bungalow": "house", "residential": "house", "cabin": "house", "hut": "house",
+   "terrace": "village", "apartments": "village", "farm": "village", "yes": "house",
+   "church": "big:buildings/church", "chapel": "big:buildings/church", "cathedral": "big:buildings/church",
+   "warehouse": "big:buildings/tiled-shed", "industrial": "big:buildings/tiled-shed", "shed": "big:buildings/tiled-shed", "hangar": "big:buildings/tiled-shed", "boathouse": "big:buildings/tiled-shed",
+   "garage": "big:buildings/garage", "garages": "big:buildings/garage",
+   "commercial": "big:buildings/office-block", "office": "big:buildings/office-block", "retail": "big:buildings/office-block", "school": "big:buildings/office-block", "hospital": "big:buildings/office-block", "hotel": "big:buildings/office-block", "public": "big:buildings/office-block",
+   "greenhouse": "big:buildings/greenhouse"
+  },
+  "bigArea": 160,
+  "bigDefault": "big:buildings/tiled-shed",
+  "radius": { "city": 1500, "town": 800, "village": 300, "hamlet": 150 },
+  "fillMin": 6,
+  "spacing": 16,
+  "setback": 9,
+  "fill": { "city": 300, "town": 120, "village": 40, "hamlet": 8 },
+  "maxSlope": 14,
+  "maxHouses": 6000
+ },
+ "streets": {
+  "_": "OSM highway=* → the terrain's routes (models/terrainLayer.js normalizeRoute: the Terrain mode's Route tool): kind, width (m), lanes, surface; a class not listed left out; farClasses the ones the far places keep (simplified to farSimplify m; a focus tile's to simplify m), a piece under minLength m left out; a settled place with no road within roadNear m gets a fillRoad to the nearest place on the same land (checked over land every fillStep m, at most fillMaxKm km).",
+  "classes": {
+   "motorway": { "kind": "road", "width": 12, "lanes": 4, "surface": "asphalt" },
+   "trunk": { "kind": "road", "width": 10, "lanes": 2, "surface": "asphalt" },
+   "primary": { "kind": "road", "width": 8, "lanes": 2, "surface": "asphalt" },
+   "secondary": { "kind": "road", "width": 7, "lanes": 2, "surface": "asphalt" },
+   "tertiary": { "kind": "road", "width": 6.5, "lanes": 2, "surface": "asphalt" },
+   "unclassified": { "kind": "road", "width": 5.5, "lanes": 2, "surface": "gravel" },
+   "residential": { "kind": "road", "width": 6, "lanes": 2, "surface": "asphalt" },
+   "living_street": { "kind": "road", "width": 5, "lanes": 1, "surface": "paving" },
+   "service": { "kind": "road", "width": 4, "lanes": 1, "surface": "gravel" },
+   "track": { "kind": "path", "width": 3, "lanes": 1, "surface": "gravel" },
+   "pedestrian": { "kind": "path", "width": 4, "lanes": 1, "surface": "paving" },
+   "footway": { "kind": "path", "width": 1.8, "lanes": 1, "surface": "paving" },
+   "path": { "kind": "path", "width": 1.5, "lanes": 1, "surface": "soil" },
+   "bridleway": { "kind": "path", "width": 2, "lanes": 1, "surface": "soil" },
+   "steps": { "kind": "path", "width": 1.5, "lanes": 1, "surface": "paving" }
+  },
+  "farClasses": ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "track"],
+  "simplify": 2,
+  "farSimplify": 40,
+  "minLength": 8,
+  "fillRoad": { "kind": "road", "width": 5.5, "lanes": 2, "surface": "gravel" },
+  "fillStep": 50,
+  "roadNear": 300,
+  "fillMaxKm": 40
+ },
+ "ports": {
+  "_": "Harbours from OSM (harbour=*, leisure=marina, landuse=harbour, man_made=pier/quay/breakwater/groyne, leisure=slipway): a pier or quay a road route raised as a deck deck m over the sea (width m unless tagged), a breakwater a ridge of rock (top m over the sea, width m); boats moored along each pier every boatEvery m (each side, offset m off its line), the kinds in turn; a harbour without a pier within pierNear m gets one of pierLength m out from its shore point.",
+  "deck": 1.6,
+  "pierWidth": 4,
+  "quayWidth": 8,
+  "breakwater": { "top": 2.5, "width": 8 },
+  "boatEvery": 14,
+  "boatOffset": 4.5,
+  "maxBoats": 80,
+  "boats": ["ships/boats/motorboat", "ships/boats/rowboat", "ships/boats/sailing-dinghy", "ships/boats/motor-launch"],
+  "pierLength": 60,
+  "pierNear": 150,
+  "stop": { "platforms": 2, "dwell": 300 }
+ },
+ "routes": {
+  "_": "The boat routes: OSM route=ferry ways as the engine's sea routes (models/terrainLayer.js normalizeRoute kind sea, world/transport/sea/drawnRoute.js) with a port stop at each end (the nearest harbour or place within stopNear m), each run by a ferry line every `every` minutes from first to last; where OSM has none, boat routes made between harbours on different islands (a tree of the nearest, each leg straight, left out when more than maxLandShare of it crosses land, at most maxLegKm km).",
+  "vessel": "motor",
+  "draught": 0.6,
+  "width": 2,
+  "stopNear": 1500,
+  "every": 120,
+  "first": "07:30",
+  "last": "18:30",
+  "maxLandShare": 0.08,
+  "maxLegKm": 60,
+  "simplify": 30
+ },
+ "shots": {
+  "_": "The pictures: size px, each step held holdSec s at fps; the maps (drawn here, no browser): hillshade sun from sunAz (deg) and sunAlt (deg), colours; the flight: sec s over the routes (the maps' and, with the browser, the scene's), at altitude m with pitch (deg down), its window `window` m wide (the maps'). The browser's: the scene opened in the editor (?scene=…&as=edit), settled within timeoutSec s; views: the camera's height over the place's middle (m) and its look.",
+  "size": [1280, 720],
+  "fps": 24,
+  "holdSec": 1.5,
+  "digits": 5,
+  "sunAz": 315,
+  "sunAlt": 40,
+  "seaShallow": "#5fb0c8",
+  "seaDeep": "#1d4e6e",
+  "landLow": "#8fae5a",
+  "landHigh": "#e8e2d0",
+  "flight": { "sec": 8, "altitude": 260, "pitch": 28, "window": 6000, "focusWindow": 1400 },
+  "timeoutSec": 300,
+  "views": { "map": 1800, "heights": 900, "coast": 260, "cover": 420, "towns": 180, "ports": 120, "routes": 700 }
+ }
+}

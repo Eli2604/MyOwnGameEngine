@@ -441,8 +441,13 @@ same Looks and Gear panels and by the same assistant tools. The garments are dra
 the shell bone by bone and fitted to it as the collider (src/objects/shellCloth.js; src/files/rules/shellCloth.json),
 the shell's painted clothes sunk under them, a painted piece the kit replaces (a hat) hidden, his hat and belt fitted
 over them; close up a coat's tails are live, past that baked (`clothLod`, as every person). Drawn in the Rig on the
-shell (rig/standIn.js, render/shellCloth.js). Example: **Pirate (from a picture)** in the Rig's library. See
-[the shell itself, dressed in cloth](../local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth);
+shell (rig/standIn.js, render/shellCloth.js), and in the world too (WP-SHELLWORLD): the people's renderer puts his
+dressed shell on the figure every man has and turns its bones as that figure's each frame (render/shellFigure.js), so
+he walks, idles and acts as anyone, the figure's own body, clothes and kit hidden, what he holds carried onto the shell;
+on the figure rung his shell's far version (its LOD level), past it the crowd figure in his clothes' colours. Example:
+**Pirate (from a picture)** in the Rig's library, and walking in the cloth market (`clothMarket`). See
+[the shell itself, dressed in cloth](../local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth)
+and [the shell in the world](../local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld);
 limits: [known limitations](../known-limitations.md#people).
 
 ### The police's duty kit (FEAT-436)
