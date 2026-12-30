@@ -1,0 +1,54 @@
+{
+  "_": "WP-LOADOUT (FEAT-200 a): what a hit does by what made it, for the hits that are no weapon rig's (sim/wounds.js WEAPONS reads this with the weapon rigs' wound.* tuning: public/examples/rigs/firearms, blades, axes, polearms, maces, bows .rig.json, ai/gearRigs.js GEAR_WOUNDS). Each: dmg (× a rifle round's damage), pen (how often it gets through a plate, 0..1), penHelmet (through a helmet), bleed (× a rifle wound's bleeding); note what it is.",
+  "kinds": {
+    "knife": {
+      "dmg": 0.75,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 1.7,
+      "note": "the knife on his thigh (ai/loadout.js FLAT knife: no weapon rig)"
+    },
+    "fist": {
+      "dmg": 0.2,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 0.1,
+      "note": "hand-to-hand (ai/melee.js): bruises, no bleeding to speak of"
+    },
+    "hail": {
+      "dmg": 0.02,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 0,
+      "note": "a hailstone (sim/hail.js: × its energy in J, the hit's dmgK)"
+    },
+    "glass": {
+      "dmg": 0.2,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 0.9,
+      "note": "broken glass (sim/glassHurt.js: × what got through, dmgK)"
+    },
+    "sting": {
+      "dmg": 0.02,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 0,
+      "note": "a bee's sting (sim/insects.js: a guard's at a man by its hive): a smart, a swelling"
+    },
+    "shard": {
+      "dmg": 0.55,
+      "pen": 0,
+      "penHelmet": 0,
+      "bleed": 1.5,
+      "note": "a shard of glass held as a knife (sim/glassHurt.js shardStab: × its size, dmgK)"
+    },
+    "fragment": {
+      "dmg": 0.5,
+      "pen": 0.1,
+      "penHelmet": 0.25,
+      "bleed": 1,
+      "note": "a grenade's or a shell's fragments"
+    }
+  }
+}

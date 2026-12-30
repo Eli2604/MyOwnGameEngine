@@ -183,7 +183,10 @@ View › LOD draws it there when the object's meshes do not name it.
 
 `tuning`: `{ key: { value, unit, min, max, step, note } }` or `key: value` (rig/rigTuning.js: `tuningOf(rig,
 defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The workbench's **Tuning** section edits them
-(clamped to the range, live on the drivers, saved with 💾).
+(clamped to the range, live on the drivers, saved with 💾). A driver that builds its own table from a rig's tuning
+registers `onRetune(ref, fn)`: fn runs after `retune` has set the live tables again (WP-LOADOUT: ai/loadout.js `PRIMARY`,
+`SIDEARM` and ai/soldier.js `ARMS` from the weapon rigs' `loadout.*`, sim/wounds.js `WEAPONS` their `wound.*`:
+[clothes and kit](../people/clothes-and-kit.md)).
 
 A kind whose code has several tables keeps them in its one rig as groups, `'<group>.<key>'` (`"gun.gasV"`,
 `"sail.canvas"`): a driver reads its own with `tuned(ref, defaults, { group: 'gun' })` (keys without the group's name;

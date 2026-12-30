@@ -12,7 +12,8 @@ import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
 import { headPen, shieldStrike } from '../ai/agentKit.js';
-import { GEAR_MUNITIONS, munitionE } from '../ai/gearRigs.js';
+import { GEAR_MUNITIONS, GEAR_WOUNDS, munitionE } from '../ai/gearRigs.js';
+import WOUND_KINDS from '../files/rules/woundKinds.json' with { type: 'json' };
 import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
@@ -104,49 +105,18 @@ const ZONES = {
 
 /**
  * Weapons, relative to a rifle round: damage, how often it gets through a plate (pen), how
- * often through the helmet (penHelmet), and how much the wound bleeds.
+ * often through the helmet (penHelmet), and how much the wound bleeds. Each weapon's its rig's wound.* (WP-LOADOUT,
+ * FEAT-200 a: firearms, blades, axes, polearms, maces, bows .rig.json; ai/gearRigs.js GEAR_WOUNDS, live: the Rig's edit
+ * plays at the next hit): the rifle's 5.56 mm, the gunner's and the marksman's 7.62 mm, the shotgun's buckshot, the
+ * pistol's 9 mm, the compact secondary's pistol-calibre round (carbine: firearms#secondary), the swords, axes, polearms,
+ * maces, the bow's arrow and the crossbow's bolt; the hits that are no weapon's (the knife, fists, hail, glass, a sting,
+ * a shard, fragments) src/files/rules/woundKinds.json.
  */
-export const WEAPONS = {
-  rifle: { dmg: 1, pen: 0.3, penHelmet: 0.7, bleed: 1 }, // 5.56 mm
-  mg: { dmg: 1.25, pen: 0.55, penHelmet: 0.8, bleed: 1.15 }, // the gunner's 7.62 mm
-  marksman: { dmg: 1.3, pen: 0.55, penHelmet: 0.8, bleed: 1.15 }, // a marksman rifle's 7.62 mm (ai/loadout.js)
-  carbine: { dmg: 0.7, pen: 0.05, penHelmet: 0.4, bleed: 0.9 }, // the compact secondary, pistol calibre
-  shotgun: { dmg: 1.5, pen: 0.02, penHelmet: 0.15, bleed: 1.3 }, // 12 gauge buckshot: hard close in, no use against plates
-  pistol: { dmg: 0.65, pen: 0.03, penHelmet: 0.35, bleed: 0.85 }, // 9 mm from a pistol
-  knife: { dmg: 0.75, pen: 0, penHelmet: 0, bleed: 1.7 },
-  // swords: a cut opens what it meets (no use against plates or a helmet; a limb, the neck: deep)
-  longsword: { dmg: 0.95, pen: 0.04, penHelmet: 0.1, bleed: 2 },
-  katana: { dmg: 1, pen: 0.02, penHelmet: 0.05, bleed: 2.3 },
-  machete: { dmg: 0.85, pen: 0.01, penHelmet: 0.03, bleed: 1.9 }, // a broad, heavy blade: chops more than it slices
-  fist: { dmg: 0.2, pen: 0, penHelmet: 0, bleed: 0.1 }, // hand-to-hand (ai/melee.js): bruises, no bleeding to speak of
-  hail: { dmg: 0.02, pen: 0, penHelmet: 0, bleed: 0 }, // a hailstone (sim/hail.js: × its energy in J, the hit's dmgK)
-  glass: { dmg: 0.2, pen: 0, penHelmet: 0, bleed: 0.9 },
-  sting: { dmg: 0.02, pen: 0, penHelmet: 0, bleed: 0 }, // a bee's sting (sim/insects.js: a guard's at a man by its hive): a smart, a swelling
-  shard: { dmg: 0.55, pen: 0, penHelmet: 0, bleed: 1.5 }, // a shard of glass held as a knife (sim/glassHurt.js shardStab: × its size, dmgK) // a deep cut by broken glass (sim/glassHurt.js: × what got through, dmgK)
-  fragment: { dmg: 0.5, pen: 0.1, penHelmet: 0.25, bleed: 1 },
-  arrow: { dmg: 1, pen: 0.05, penHelmet: 0.2, bleed: 1.2 },
-  // the hand weapons of the Agent tab (ai/agentKit.js HAND_WEAPONS; PLAN3 EV): blades cut and bleed, points go
-  // deep, axes chop, maces and hammers bruise and break through plate as a blow (their pen), bolts as arrows harder
-  dagger: { dmg: 0.8, pen: 0.04, penHelmet: 0.02, bleed: 1.8 },
-  shortsword: { dmg: 0.9, pen: 0.03, penHelmet: 0.06, bleed: 1.9 },
-  twoHander: { dmg: 1.2, pen: 0.06, penHelmet: 0.15, bleed: 2.2 },
-  sabre: { dmg: 0.9, pen: 0.02, penHelmet: 0.05, bleed: 2.1 },
-  rapier: { dmg: 0.85, pen: 0.05, penHelmet: 0.03, bleed: 1.6 },
-  wakizashi: { dmg: 0.85, pen: 0.02, penHelmet: 0.04, bleed: 2 },
-  gladius: { dmg: 0.95, pen: 0.04, penHelmet: 0.05, bleed: 2 },
-  spear: { dmg: 1, pen: 0.08, penHelmet: 0.08, bleed: 1.9 },
-  bannerSpear: { dmg: 1, pen: 0.08, penHelmet: 0.08, bleed: 1.9 },
-  pike: { dmg: 1.05, pen: 0.1, penHelmet: 0.1, bleed: 1.9 },
-  halberd: { dmg: 1.3, pen: 0.2, penHelmet: 0.3, bleed: 2 },
-  handAxe: { dmg: 0.9, pen: 0.05, penHelmet: 0.12, bleed: 1.8 },
-  battleAxe: { dmg: 1.15, pen: 0.1, penHelmet: 0.22, bleed: 2 },
-  warAxe: { dmg: 1.35, pen: 0.18, penHelmet: 0.35, bleed: 2.2 },
-  goedendag: { dmg: 1.2, pen: 0.3, penHelmet: 0.4, bleed: 1.1 },
-  mace: { dmg: 1.05, pen: 0.35, penHelmet: 0.45, bleed: 0.7 },
-  warHammer: { dmg: 1.1, pen: 0.45, penHelmet: 0.55, bleed: 0.8 },
-  bolt: { dmg: 1.2, pen: 0.12, penHelmet: 0.3, bleed: 1.3 },
-  shuriken: { dmg: 0.5, pen: 0.1, penHelmet: 0.05, bleed: 1.6 }, // a thrown star: light and fast, cuts as it spins
-  };
+export const WEAPONS = { ...GEAR_WOUNDS };
+for (const [k, W] of Object.entries(WOUND_KINDS.kinds)) {
+  if (WEAPONS[k]) throw new Error(`Wound “${k}” both a weapon rig's and woundKinds.json's`);
+  WEAPONS[k] = { dmg: W.dmg, pen: W.pen, penHelmet: W.penHelmet, bleed: W.bleed };
+}
 const weaponOf = (kind) => WEAPONS[kind === 'bullet' ? 'rifle' : kind] ?? WEAPONS.rifle;
 
 /**

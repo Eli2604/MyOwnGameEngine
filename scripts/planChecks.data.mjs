@@ -2860,4 +2860,10 @@ export const CHECKS = {
       steps: ['The page as linked (the railway between the Port city and Eastgate): the two tracks, the bridge over the river and the level crossing as before; a train passes each way on the quarter hour.', 'Ride a train from the Port city\'s station to Eastgate (/?scenario=cityStation, board at the platform): it stops at the platform\'s end, the doors open on the platform side, the signals change as before.'],
       answer: 'Do the tracks, stations and signals stand and the trains run, stop and open their doors as before?', state: 'waiting' },
   ],
+  // ---- the loadout's numbers in the weapons' rig files (WP-LOADOUT, round 285)
+  'FEAT-200': [
+    { wp: 'WP-LOADOUT', title: 'The loadout\'s weights, magazines and wounds in the weapons\' rigs, edited live in the Rig', link: '/?mode=rig',
+      steps: ['Rig › Weapons › Rifle (5.56 mm) › **Tuning**: besides its hold, the groups *Loadout* (magRounds 30, magKg 0.49, mags 5, burst 3) and *Wound* (dmg 1, pen 0.3, penHelmet 0.7, bleed 1). The dagger: *Loadout* kg 0.4 and its *Wound*; the bow\'s *Wound* is the arrow\'s (dmg 1, bleed 1.2).', 'The Weapons group lists a new rig, *Compact carbine (9 mm, across the back)* (firearms#secondary): its zero 50, its loadout (kg 2.2, 20 rounds, 2 spares, burst 2) and wound (dmg 0.7); its Munitions the 9 × 19 mm round (v0 400).', 'Pick the soldier, the Gear tab: his load as before (a rifleman 32.9 kg with the reference kit). Back in Rifle\'s Tuning set loadout.magKg to 1.49: the Gear tab\'s load is 6 kg more at once (six magazines); set it back (↺ File\'s values).', 'The Agent tab: give him a dagger, a banner spear, a crossbow and each shield in turn: each drawn as before (the banner spear the spear with its banner); the longsword, katana and bow as before (the figure\'s own).', 'A squad fight (/?scenario=squadClash): they fire, reload and fall as before.'],
+      answer: 'Do the Loadout and Wound groups show each weapon\'s numbers, does an edit change his load at once, and are the weapons and shields drawn and the fight played as before?', state: 'waiting' },
+  ],
 };

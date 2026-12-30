@@ -9,6 +9,7 @@
       "object": "kit/weapons/pistol",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "drawnBy": "figure",
       "grip": {"radius": 0.015, "fore": 0.03, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the left cupping the right hand round the grip)"},
       "tuning": {
         "group": {
@@ -72,6 +73,84 @@
         "hold.oneHandAim": {
           "value": {"leanLeft": [0.34, 1.42, 0.3], "leanRight": [-0.1, 1.38, 0.34], "sliceLeft": [0.3, 1.3, 0.25], "sliceRight": [-0.05, 1.3, 0.3]},
           "note": "Peeking round a corner with it one-handed: the left hand flat on the wall’s edge (figure space, m, by clip)"
+        },
+        "loadout.magRounds": {
+          "value": 15,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.28,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 3,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.sideMags": {
+          "value": 2,
+          "unit": "magazines",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "note": "Spare magazines when it is his sidearm (ai/loadout.js SIDEARM mags)"
+        },
+        "loadout.burst": {
+          "value": 1,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "loadout.reload": {
+          "value": 0.65,
+          "unit": "×",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.05,
+          "note": "Its reload, × a magazine change (ai/soldier.js ARMS reload: the shotgun’s shells one at a time, the pistol’s quick one)"
+        },
+        "wound.dmg": {
+          "value": 0.65,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.03,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.35,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 0.85,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -95,6 +174,7 @@
       "object": "kit/weapons/rifle",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "drawnBy": "figure",
       "grip": {"radius": 0.016, "fore": 0.02, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the sculpted rifle: its hands are the sculpt’s own grip, as they were modelled round it)"},
       "tuning": {
         "group": {
@@ -131,6 +211,68 @@
           "value": 1.03,
           "unit": "m",
           "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "loadout.magRounds": {
+          "value": 30,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.49,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 5,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 3,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "wound.dmg": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.3,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.7,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -211,6 +353,46 @@
           "value": 0.6,
           "unit": "m",
           "note": "Where the weapon light sits along it (rifle-local x, m)"
+        },
+        "loadout.kg": {
+          "value": 3,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "loadout.magRounds": {
+          "value": 30,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.49,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 5,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 3,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
         }
       },
       "munitions": {
@@ -284,6 +466,76 @@
           "value": 0.03,
           "unit": "rad",
           "note": "His weight forward over the front foot aiming (rad)"
+        },
+        "loadout.kg": {
+          "value": 4.9,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "loadout.magRounds": {
+          "value": 20,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.72,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 5,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 1,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "wound.dmg": {
+          "value": 1.3,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1.15,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -362,6 +614,76 @@
           "value": 0.04,
           "unit": "rad",
           "note": "His feet set wider (rad at the hips)"
+        },
+        "loadout.magRounds": {
+          "value": 7,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.33,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 4,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 1,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "loadout.reload": {
+          "value": 1.4,
+          "unit": "×",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.05,
+          "note": "Its reload, × a magazine change (ai/soldier.js ARMS reload: the shotgun’s shells one at a time, the pistol’s quick one)"
+        },
+        "wound.dmg": {
+          "value": 1.5,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.02,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.15,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1.3,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -440,6 +762,68 @@
           "value": 0.07,
           "unit": "rad",
           "note": "His feet set wider (rad at the hips)"
+        },
+        "loadout.magRounds": {
+          "value": 100,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 3.1,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 2,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 9,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "wound.dmg": {
+          "value": 1.25,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1.15,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -454,6 +838,105 @@
             "bc": 0.4
           },
           "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "secondary": {
+      "id": "secondary",
+      "label": "Compact carbine (9 mm, across the back)",
+      "driver": "ai/gearRigs.js",
+      "gear": "sidearm",
+      "woundKind": "carbine",
+      "note": "The loadout’s secondary (ai/loadout.js SIDEARM carbine, ai/soldier.js ARMS secondary): a 9 mm compact carbine slung across his back, not a hand weapon of the Agent tab. Its tuning: its sight’s zero, its weight and magazines (loadout.*), what its pistol-calibre round does to a man (wound.*: sim/wounds.js WEAPONS carbine); its round’s flight its munition.",
+      "tuning": {
+        "zero": {
+          "value": 50,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        },
+        "loadout.kg": {
+          "value": 2.2,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "loadout.magRounds": {
+          "value": 20,
+          "unit": "rounds",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "note": "Rounds in a magazine (the gunner’s belt, the shotgun’s tube): ai/loadout.js mag.rounds, ai/soldier.js ARMS size"
+        },
+        "loadout.magKg": {
+          "value": 0.3,
+          "unit": "kg",
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "note": "A magazine loaded (his load: ai/loadout.js mag.kg)"
+        },
+        "loadout.mags": {
+          "value": 2,
+          "unit": "magazines",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "note": "Spare magazines he carries by default (ai/loadout.js mags, ai/soldier.js ARMS mags)"
+        },
+        "loadout.burst": {
+          "value": 2,
+          "unit": "rounds",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "note": "Rounds in the AI’s burst (ai/soldier.js ARMS burst)"
+        },
+        "wound.dmg": {
+          "value": 0.7,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.05,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.4,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 0.9,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
+        }
+      },
+      "munitions": {
+        "secondary": {
+          "label": "9 × 19 mm from the compact carbine",
+          "kind": "round",
+          "calibre": 0.009,
+          "mass": 0.008,
+          "v0": 400,
+          "drag": {"bc": 0.14},
+          "note": "Its flight (sim/bulletFlight.js ROUNDS secondary: v0, mass, drag.bc, G1). Not among the hand weapons’ munitions (ai/gearRigs.js GEAR_MUNITIONS): its report and ricochets are still the rifle’s (sim/wounds.js BALLISTICS)"
         }
       }
     },

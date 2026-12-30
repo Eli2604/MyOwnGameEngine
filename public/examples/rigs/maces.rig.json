@@ -26,6 +26,44 @@
         "dual": {
           "value": true,
           "note": "Fit to be held in the other hand too (dual-wielding)"
+        },
+        "loadout.kg": {
+          "value": 1.4,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "wound.dmg": {
+          "value": 1.05,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.35,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 0.7,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       }
     },
@@ -48,6 +86,44 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "loadout.kg": {
+          "value": 1.6,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "wound.dmg": {
+          "value": 1.1,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 0.8,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       }
     }

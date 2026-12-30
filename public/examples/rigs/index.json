@@ -200,6 +200,7 @@
     "shotgun": "firearms#shotgun",
     "mg": "firearms#mg",
     "flameGun": "firearms#flameGun",
+    "secondaryCarbine": "firearms#secondary",
     "sling": "bows#sling",
     "roundShield": "shields#round",
     "kiteShield": "shields#kite",
