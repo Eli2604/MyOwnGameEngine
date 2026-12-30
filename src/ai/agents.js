@@ -12,6 +12,7 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
@@ -191,7 +192,8 @@ export function normalizeAgent(a = {}) {
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
     // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
-    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
+    // his looks; the anatomy (the fingers) with his body, below: an old save's in its looks moved there, his body's own winning;
+    // WP-HANDLOD: an old save's hand fat read and dropped, the hands following his body's fat)
     if (o.looks.hands !== undefined) {
       const hd = splitHands(o.looks.hands);
       if (hd.body) oldHands = hd.body;
@@ -239,6 +241,11 @@ export function normalizeAgent(a = {}) {
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
   else delete o.props;
+  // (WP-LIPSYNC2: a person's speech kept with him: its sound (audio: a data URL here, a sounds/ file of the project once
+  // saved), its words, its mouth keys and its emotion track (audio/speechTake.js); human.html's 🗣 Speech; none: no key)
+  const speech = o.kind === 'human' ? normalizeAgentSpeech(a.speech) : null;
+  if (speech) o.speech = speech;
+  else delete o.speech;
   return o;
 }
 

@@ -73,7 +73,8 @@ import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToFigure } from '../sim/bikeDynamics.js';
-import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
+import { PRIMARY as KIT_PRIMARY, fullKit, asPerson } from '../ai/loadout.js';
+import { PISTOLS, HOLSTERS } from '../ai/agentKit.js';
 import { BOW, CARRY as BOW_CARRY, bowTimes, bowPhase, bowGrip, anchor as bowAnchor, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep, wearQuiver } from './bowRig.js';
 import { crossbowStep } from './crossbowRig.js';
@@ -106,7 +107,7 @@ import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
-import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
+import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
@@ -5373,6 +5374,8 @@ function fillKit(A, R) {
 function rl2w(x, y, z) {
   return new THREE.Vector3(...[0, 1, 2].map((k) => P.R.x[k] * x + P.R.y[k] * y + P.R.z[k] * z));
 }
+/** The same as a rotation (a library object authored rifle-local, the pirate's flintlock and holster: WP-REBASE). */
+const RL_BASIS = new THREE.Matrix4().makeBasis(new THREE.Vector3(...P.R.x), new THREE.Vector3(...P.R.y), new THREE.Vector3(...P.R.z));
 /**
  * The compact carbine: the rifle with its stock folded short and its barrel cut down; the
  * grips stay where they are, so the hands fit it as they do the rifle. → a new geometry.
@@ -6603,6 +6606,7 @@ export class OperatorFigure {
       const src = this.A.guns?.pistol;
       if (src) g.add(src.clone());
       P.sidePistol = g;
+      if (this.pistolLook) ((this.pistolLookOn = null), this.setPistolLook(this.pistolLook));
     }
     if (P.sidePistol && !P.sidePistol.userData.pivot) {
       if (kind === 'pistol' && P.sidePistol.parent !== this.bones.hips) {
@@ -6612,6 +6616,27 @@ export class OperatorFigure {
         P.sidePistol.quaternion.copy(H.q);
       }
       P.sidePistol.visible = kind === 'pistol';
+    }
+    return this;
+  }
+  /**
+   * His pistol's look (WP-REBASE: a kit from the blank person carries his own, the pirate's flintlock; ai/agentKit.js
+   * PISTOLS): its library object (id) in the pistol's frame (rifle-local, as the 9 mm is drawn: RL_BASIS), in place of
+   * the 9 mm, in its holster and in his hand; null: the 9 mm. It fights as the loadout's pistol.
+   */
+  setPistolLook(id = null) {
+    this.pistolLook = id;
+    const g = this.parts.sidePistol;
+    if (!g || this.pistolLookOn === id) return this;
+    this.pistolLookOn = id;
+    const nine = g.children.find((c) => c.name === 'pistol');
+    for (const c of [...g.children]) if (c.userData.pistolLook) g.remove(c);
+    if (nine) nine.visible = !id;
+    if (id) {
+      const m = kitObjectModel(id);
+      m.userData.pistolLook = true;
+      m.quaternion.setFromRotationMatrix(RL_BASIS);
+      g.add(m);
     }
     return this;
   }
@@ -7296,11 +7321,34 @@ export class OperatorFigure {
     } else g.visible = false;
   }
   /**
-   * The knife in the right hand, or in its sheath: back in it, drawn as his kit has it and never under another outfit than
-   * the soldier's (beltOff). (FEAT-274 WP-BLANKBODY: this was put right every frame after WP-KITFIX2 hid the soldier's
-   * sheathed knife at the pirate's hip; it changes only here, when the knife goes back in, setLoadout and setOutfit.)
+   * Whether the soldier's webbing is drawn on him (FEAT-274 WP-REBASE; it was the beltOff workaround): the thigh holster,
+   * the knife in its sheath on his thigh, the flash-bang and the torch on his belt are the soldier's kit, drawn on a kit
+   * that starts from the soldier's and is worn as a soldier. A kit from the blank person (the knight's, king's, samurai's,
+   * the pirate's) has none of it: his own belt, knife and holster are his kit's (operator/kitGear.js wearKitGear's own
+   * knife, setLoadout's own holster). Under another outfit his kit is worn as the blank person's (setLoadout, asPerson:
+   * WP-REBASE stage 2), so none of it there either.
+   */
+  get webbing() {
+    return this.kitBase !== 'person' && !this.ownOutfit;
+  }
+  /**
+   * Whether he is dressed in an outfit of his own (a knight's, a robe, a seaman's, a civilian's: setOutfit), not the
+   * soldier's (FEAT-274 WP-REBASE stage 2). Its own pieces stand for his kit's helmet, armour and pack there (his loadout's
+   * numbers for the AI: what stops a hit, what he carries), and his IFAK and water are carried in it (no soldier's pouch
+   * on a robe): setLoadout.
+   */
+  get ownOutfit() {
+    return this.outfit != null && this.outfit !== 'soldier';
+  }
+  /**
+   * The knife in the right hand, or in its sheath: back in it, drawn as his kit has it and only on a soldier (webbing).
+   * (FEAT-274 WP-BLANKBODY: this was put right every frame after WP-KITFIX2 hid the soldier's sheathed knife at the
+   * pirate's hip; it changes only here, when the knife goes back in, setLoadout and setOutfit.) A knife of his own in its
+   * scabbard at his belt (a kit from the blank person, WP-REBASE): its blade not there while it is in his hand.
    */
   holdKnife(inHand) {
+    const own = this.kitGear?.ownKnife?.blade;
+    if (own) own.visible = !inHand;
     const k = this.parts.knife;
     const par = inHand ? this.bones.handR : this.bones.thighR;
     if (k.userData.pivot || k.parent === par) return;
@@ -7308,7 +7356,9 @@ export class OperatorFigure {
     const T = inHand ? this.A.knifeHand : this.A.knifeSheath;
     k.position.copy(T.p);
     k.quaternion.copy(T.q);
-    if (!inHand) k.visible = this.kitFlags?.knife !== false && !this.beltOff;
+    if (!inHand) k.visible = this.kitFlags?.knife !== false && this.webbing;
+    // (his own knife out of its scabbard: the figure's knife in his hand, shown; the soldier's as it was)
+    else if (own) k.visible = true;
   }
   /** With armour (the plate carrier, its plates and pouches) or in his shirt. */
   setArmour(on) {
@@ -8029,7 +8079,7 @@ export class OperatorFigure {
       }
     } else {
       this.flashHand.visible = false;
-      this.flashBelt.visible = this.kitFlags?.flash !== false && !this.beltOff; // (none left in his loadout: setLoadout; none under an outfit, WP-BLANKBODY)
+      this.flashBelt.visible = this.kitFlags?.flash !== false && this.webbing; // (none left in his loadout: setLoadout; only on a soldier, WP-BLANKBODY, WP-REBASE)
     }
     // the weapon dropped (dropWeapon): it leaves his hands, he is bare-handed
     if (this.dropping && this.shown === 'dropWeapon' && a && a.time >= DROP_T) {
@@ -8089,7 +8139,9 @@ export class OperatorFigure {
     if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
-    this.updateFace(dt);
+    // (WP-EMOLANE: a clip held by the Rig's transport gets no time, but its emotion keys scrubbed in the lane move his face
+    // live: the stage gives the face its own time then, faceHeldDt; 0 or unset everywhere else)
+    this.updateFace(dt > 0 ? dt : this.faceHeldDt || 0);
     // (WP-RIVULETS: his wet skin's rivulets running down close up, by his rung (just set by updateFace's ladderStep): operator/bodyWeatherFig.js)
     rivuletsOnFigure(this, dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
@@ -8914,6 +8966,7 @@ export class OperatorFigure {
    */
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
+    const wasOwn = this.ownOutfit;
     const u = this.mat?.userData?.uCloth;
     // (its own cloth kept: his side's colour, when he has none, gives this back)
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
@@ -8929,35 +8982,23 @@ export class OperatorFigure {
     this.wearOutfitCloth();
     // the clothes painted on the body far off (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
     this.setGarment(garmentOf(id, o ?? {}));
-    if (id !== 'soldier') {
-      // (none of the soldier's kit shows under it)
-      this.setArmour(false);
-      if (this.parts.helmet) this.parts.helmet.visible = false;
-      if (this.parts.pack) this.parts.pack.visible = false;
-      // nor his belt's: the kit setLoadout hung on him (the IFAK and its red cross, the canteen, the
-      // grenades, the flash-bang, the torch, the knife's sheath, the carbine on his back), which showed
-      // on a gentleman's coat; police keep the pistol at the hip
-      const police = id === 'police' || id === 'riotPolice';
-      for (const [k, p] of Object.entries(this.loParts ?? {})) if (!(police && k === 'holster')) for (const m of [p].flat()) m.visible = false;
-      for (const m of [this.flashBelt, this.torchBelt, this.sheath]) if (m) m.visible = false;
-      // (and his headset's boom mic: a figure made bare-handed for an outfit had it till a kit with no radio came, FEAT-274
-      // WP-BLANKBODY; police keep theirs)
-      if (!police && this.parts.mic) this.parts.mic.visible = false;
-      // (and kept off: holdTorch put the torch back on his hip every frame, a black bar through a pirate's thigh, FEAT-361)
-      this.beltOff = true;
-      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
-      const sec = this.parts.secondary;
-      if (sec?.parent === this.bones.chest && !sec.userData.pivot) sec.visible = false;
-      const sp = this.parts.sidePistol;
-      if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
-    } else {
-      // (the soldier's outfit: his belt's kit as his kit has it, none if it starts from the blank person: setLoadout)
-      this.beltOff = this.kitBase === 'person';
-      // (the sheath and the knife in it as his kit has them: none for a kit without a knife, the blank person's, FEAT-274
-      // WP-BLANKBODY; the sheath had come back on whatever he carried, at a pirate's hip; the rest of his kit: setLoadout's)
-      const knife = this.kitFlags?.knife !== false && !this.beltOff;
-      if (this.sheath) this.sheath.visible = knife;
-      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = knife;
+    // (no piece of the soldier's kit hidden here any more, FEAT-274 WP-REBASE stage 2: every kit worn under an outfit of
+    // its own is the blank person's (the archetypes', the crews', the civilians', the police's), and his kit is drawn as it
+    // says by setLoadout, which knows his outfit (ownOutfit: the outfit's own pieces for his helmet, armour and pack, his
+    // IFAK and water carried in it, no soldier's webbing; a kit that still starts from the soldier's, an old save's, worn
+    // as the blank person's: asPerson). So when he goes into an outfit of his own or back into the soldier's, his kit is
+    // put on again; a figure given no kit yet (dressed by an outfit alone: the faces page, a fresh one) wears the blank
+    // person's with what he holds)
+    if (!this.guns) {
+      // (a figure without its weapon rig, a bare skeleton (the tests' stand-ins, made without the constructor): no kit was
+      // drawn on it to put on again; under any outfit of his own the soldier's pieces it has go)
+      if (this.ownOutfit) {
+        for (const k of ['helmet', 'pack']) if (this.parts?.[k]) this.parts[k].visible = false;
+        this.setArmour?.(false);
+      }
+    } else if (wasOwn !== this.ownOutfit) {
+      if (this.kitGivenNow !== undefined) this.setLoadout(this.kitGivenNow);
+      else if (this.ownOutfit) this.setLoadout({ base: 'person', primary: this.loadout === 'unarmed' ? 'none' : this.loadout === 'torch' ? 'flamer' : KIT_PRIMARY[this.loadout] ? this.loadout : 'rifle' }, { fresh: true });
     }
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
@@ -9077,15 +9118,20 @@ export class OperatorFigure {
     }
   }
 
-  setLoadout(kit = {}) {
-    const k = fullKit(undefined, kit);
+  setLoadout(kit = {}, { fresh = false } = {}) {
+    // (the kit he was given, put on again as he goes into an outfit of his own or back into the soldier's: setOutfit; not
+    // the blank person's that a figure dressed by an outfit alone is given, fresh)
+    if (!fresh) this.kitGivenNow = kit;
+    // under an outfit of his own a kit that still starts from the soldier's (an old save's: WP-REBASE stage 3) is worn as
+    // the blank person's with what he holds (ai/loadout.js asPerson), not hidden piece by piece (FEAT-274 WP-REBASE stage 2)
+    const inOutfit = this.ownOutfit;
+    const k = fullKit(undefined, inOutfit ? asPerson(kit) : kit);
     const P = (this.loParts ??= {});
     // what his kit starts from (FEAT-274 WP-BLANKBODY, ai/loadout.js KIT_BASES): the blank person's or the soldier's. The
     // soldier's webbing (the thigh holster, the knife in its sheath, the flash-bang and the torch on his belt) is the
-    // soldier's: none on a kit that starts from the blank person, as none under another outfit than the soldier's (beltOff;
+    // soldier's: none on a kit that starts from the blank person, as none under another outfit than the soldier's (webbing;
     // a pirate's, a villager's: the soldier's sheath had shown at the pirate's hip)
     this.kitBase = k.base === 'person' ? 'person' : 'soldier';
-    this.beltOff = this.kitBase === 'person' || (this.outfit != null && this.outfit !== 'soldier');
     const T = (w, bone) => V3(w).sub(REST[bone]);
     // (the kit's pouches, straps and gear from the material library, render/materials.js: shared by every man's)
     const kitMat = (color, o = {}) => mat((o.metalness ?? 0) >= 0.5 ? 'gunmetal' : o.transparent ? 'glass' : 'fabric', { color, roughness: 0.85, ...o });
@@ -9120,7 +9166,8 @@ export class OperatorFigure {
     // the pack: none, the assault pack, the rucksack (the pack scaled up about its middle, a bedroll on top)
     const pack = this.parts.pack, pm = pack.children[0];
     flags.pack = k.pack !== 'none';
-    pack.visible = flags.pack;
+    // (under an outfit of his own its own pieces stand for his helmet, armour and pack: ownOutfit)
+    pack.visible = flags.pack && !inOutfit;
     const big = k.pack === 'rucksack';
     const c = T(PACK_C, 'chest');
     const s = big ? [1.2, 1.45, 1.6] : [1, 1, 1];
@@ -9170,9 +9217,9 @@ export class OperatorFigure {
       return g;
     }) && flags.pack;
     // helmet, night vision on it (flipped up)
-    this.parts.helmet.visible = !!k.helmet;
+    this.parts.helmet.visible = !!k.helmet && !inOutfit;
     flags.helmet = !!k.helmet;
-    flags.nvg = show('nvg', k.nvg && k.helmet, () => {
+    flags.nvg = show('nvg', k.nvg && k.helmet && !inOutfit, () => {
       const g = new THREE.Group();
       const mount = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.02), this.A.black);
       mount.position.set(0, 0.105, 0.115);
@@ -9204,7 +9251,7 @@ export class OperatorFigure {
       return g;
     });
     // armour: none, the carrier (soft or plates), heavy (shoulder pads on the upper arms)
-    this.setArmour(k.armour !== 'none');
+    this.setArmour(k.armour !== 'none' && !inOutfit);
     flags.armour = k.armour;
     const pads = make('shoulders', () =>
       ['L', 'R'].map((side) => {
@@ -9215,7 +9262,7 @@ export class OperatorFigure {
         return m;
       }),
     );
-    for (const m of pads) m.visible = k.armour === 'heavy';
+    for (const m of pads) m.visible = k.armour === 'heavy' && !inOutfit;
     flags.shoulders = k.armour === 'heavy';
     // the sidearm: the carbine across his back, a pistol in a holster on the right hip, or none
     this.setSidearm(k.sidearm);
@@ -9223,6 +9270,26 @@ export class OperatorFigure {
     flags.sidearm = k.sidearm;
     // (the holster on the right thigh, where the pistol goes: HIP_SLOT)
     flags.holster = show('holster', k.sidearm === 'pistol' && this.kitBase !== 'person', () => box(0.05, 0.17, 0.11, '#1d1f1c', [-0.235, 0.9, 0.0], 'hips'));
+    // his own pistol and its holster (a kit from the blank person, WP-REBASE: the pirate's flintlock in a leather holster on
+    // his belt; ai/agentKit.js PISTOLS, HOLSTERS): the pistol's look its library object in the pistol's frame, the holster
+    // where the pistol rides at his hip (holstered: the sidearm's place), in the same frame
+    const own = this.kitBase === 'person' && k.sidearm === 'pistol';
+    this.setPistolLook(own ? PISTOLS[k.gear?.pistol]?.object ?? null : null);
+    const hId = own ? HOLSTERS[k.gear?.holster]?.object ?? null : null;
+    if (P.ownHolster && P.ownHolster.userData.object !== hId) (P.ownHolster.parent?.remove(P.ownHolster), delete P.ownHolster);
+    flags.ownHolster = show('ownHolster', !!hId, () => {
+      const g = new THREE.Group();
+      g.name = 'ownHolster';
+      g.userData.object = hId;
+      const H = holstered();
+      g.position.copy(H.p);
+      g.quaternion.copy(H.q);
+      const m = kitObjectModel(hId);
+      m.quaternion.setFromRotationMatrix(RL_BASIS);
+      g.add(m);
+      this.bones.hips.add(g);
+      return g;
+    });
     // grenades: frags (up to 4 shown) and smokes (up to 2) on the carrier; the flash-bang on the belt
     const frags = Math.min(4, k.frag ?? 0), smokes = Math.min(2, k.smoke ?? 0);
     make('frags', () => {
@@ -9248,29 +9315,32 @@ export class OperatorFigure {
     flags.frags = frags;
     flags.smokes = smokes;
     flags.flash = (k.flash ?? 0) > 0;
-    this.flashBelt.visible = flags.flash && !this.beltOff;
+    this.flashBelt.visible = flags.flash && this.webbing;
     // medical: an IFAK at the back of the belt; the medic's bag on the left hip (a red cross on each)
-    flags.ifak = show('ifak', k.medkit === 'ifak', () => cross(box(0.15, 0.1, 0.06, '#566048', [0, 0.97, -0.165], 'hips'), 0.04));
+    // (under an outfit of his own his IFAK and water are carried in it, not in the soldier's pouches on a robe: ownOutfit)
+    flags.ifak = show('ifak', k.medkit === 'ifak' && !inOutfit, () => cross(box(0.15, 0.1, 0.06, '#566048', [0, 0.97, -0.165], 'hips'), 0.04));
     flags.medbag = show('medbag', k.medkit === 'bag', () => {
       const m = box(0.12, 0.24, 0.26, '#566048', [-0.25, 0.9, -0.03], 'hips');
       m.rotation.y = Math.PI / 2;
       return cross(m, 0.08);
     });
     // water, the hand torch, the knife, the rope coil, a breaching bar on the pack
-    flags.water = show('canteen', (k.water ?? 0) > 0, () => {
+    flags.water = show('canteen', (k.water ?? 0) > 0 && !inOutfit, () => {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 12), kitMat('#3f4733'));
       m.position.copy(T([-0.17, 0.95, -0.13], 'hips'));
       this.bones.hips.add(m);
       return m;
     });
-    if (this.torchBelt) this.torchBelt.visible = !!k.torch && !this.beltOff;
-    if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
+    if (this.torchBelt) this.torchBelt.visible = !!k.torch && this.webbing;
+    // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch; back again with his kit's
+    // torch, after an outfit's blank person's kit without one: WP-REBASE stage 2)
+    this.hasTorch = !!k.torch;
     flags.torch = !!k.torch;
-    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && !this.beltOff;
+    if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && this.webbing;
     flags.knife = !!k.knife;
     // (its sheath and webbing on his right thigh with it: none without a knife, FEAT-274 WP-BLANKBODY; the empty sheath had
     // stayed on a pirate, a villager, every kit without a knife: setLoadout never took it off)
-    if (this.sheath) this.sheath.visible = flags.knife && !this.beltOff;
+    if (this.sheath) this.sheath.visible = flags.knife && this.webbing;
     if (this.A.coil) this.setCoil(!!k.rope);
     flags.rope = !!k.rope;
     flags.breach = show('halligan', k.breach, () => {
@@ -9356,6 +9426,9 @@ export class OperatorFigure {
     // (the kit's objects his outfit names under his own: people/kit/outfits.js withOutfitGear)
     this.kitOwn = k;
     wearKitGear(this, withOutfitGear(k, this.outfitDressed?.gear ?? null));
+    // (his helmet as his kit has it once more: the gear taken off may have put back what it found when it was worn, the
+    // riot police's helmet (kitGear helmetForced) a moment ago; a helmet his gear wears as its own stays: WP-REBASE stage 2)
+    this.parts.helmet.visible = this.kitGear?.helmetForced ? true : !!k.helmet && !inOutfit;
     return flags;
   }
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */
@@ -9422,7 +9495,7 @@ export class OperatorFigure {
     if (a && this.shown === 'drawTorch') inHand = a.time >= TORCH_T.draw * 0.5;
     else if (a && this.shown === 'stowTorch') inHand = a.time < TORCH_T.stow * 0.5;
     this.torchMesh.visible = inHand;
-    this.torchBelt.visible = this.hasTorch && !inHand && !this.beltOff;
+    this.torchBelt.visible = this.hasTorch && !inHand && this.webbing;
     this.torchLens.visible = inHand && this.torchOn && !drawing;
     this.torchBeam.visible = this.torchLens.visible;
     if (!inHand) return;

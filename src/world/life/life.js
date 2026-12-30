@@ -1,4 +1,5 @@
 import CLOCK from '../../files/rules/clock.json' with { type: 'json' };
+import BLANK from '../../files/rules/blankPerson.json' with { type: 'json' };
 import { LIVE as QUALITY } from '../../render/quality.js';
 import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
@@ -93,8 +94,8 @@ const SURN = ['Smith', 'Jansen', 'Rossi', 'Novak', 'Khan', 'Garcia', 'Müller', 
 const SKIN = ['light', 'medium', 'tan', 'dark'];
 const HAIR = ['short', 'long', 'ponytail', 'short', 'beard', 'none'];
 const CLOTH = [[0.2, 0.24, 0.36], [0.45, 0.12, 0.12], [0.32, 0.32, 0.3], [0.15, 0.3, 0.2], [0.55, 0.45, 0.3], [0.12, 0.12, 0.14], [0.6, 0.6, 0.62], [0.25, 0.35, 0.55], [0.5, 0.3, 0.4], [0.4, 0.42, 0.2]];
-/** A civilian's kit (ai/loadout.js): nothing in his hands, no armour, no pack. */
-export const CIVIL_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+/** A civilian's kit (ai/loadout.js): nothing in his hands, no armour, no pack; the blank person's with his IFAK and water (WP-REBASE stage 2: src/files/rules/blankPerson.json everyday). */
+export const CIVIL_KIT = { ...BLANK.everyday };
 
 /* ------------------------------------------------------------------ setting up */
 

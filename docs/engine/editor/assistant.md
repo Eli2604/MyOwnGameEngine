@@ -83,12 +83,12 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
-| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE; `setRigTuning`'s `save: true` its rig file, WP-SAVEUNIFORM) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
+| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane); `setFactions`' `save: true` writes factions.json, WP-SAVEUNIFORM) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
-| lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
+| lipsync | face capture onto a head model; a recorded line kept with an object's head (its sound, words, mouth, emotion: WP-LIPSYNC2) | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack`, `lipSyncFromAudio` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics`, `paintObjectHair` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
@@ -133,7 +133,8 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   `exportScene` (the .scene.json) and `loadScene` (a client keeps its work between sessions).
 - *People*: `newAgent` (a copy of another agent or a preset; a dog of a breed); `designBody`
   (`sim/bodyDesign.js`'s handles: a design or a random body, the skeleton's factors, build and definition,
-  body fat, muscle per group, fat per region, age, posture, asymmetry, the skin's veins, tendons and scars);
+  body fat, muscle per group, fat per region, age, posture, asymmetry, the skin's veins, tendons and scars, and the
+  head skin's stiffness `skin.stiffness`, his body's `headSkin` as the 🙂 Head tab's slider sets it: WP-SAVEUNIFORM);
   `sculptBody` (the Rig's sculpt brushes at a bone seen from a side, dabs along a line, mirrored);
   `setAgentLooks` (looks, groom merged region by region, face sliders; a dog's fields) and `listLooks`
   (every field, slider, template, cloth, print and breed with its range); `dressAgent` (garments from their

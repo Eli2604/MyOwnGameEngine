@@ -4,36 +4,39 @@
  * the numbers are src/files/rules/hands.json. Drawn by operator/handSculpt.js (the mesh and the digit bones) and
  * operator/handShader.js, render/tslHand.js (the nails' polish, the bones, tendons and veins through the skin).
  *
- *   the hands (drawn: body.hands { fingers, fat } and looks.hands { nails, polish } merged) = {
+ *   the hands (drawn: body.hands { fingers } and looks.hands { nails, polish } merged) = {
  *     fingers: { all | thumb | index | middle | ring | little | <digit id: indexL…>: { len, thick } },   (× the sculpt's; an id over
  *              its role over all: a role sets both hands, mirrored; an id one finger)
  *     nails: { len (m past the nail's end: 0 trimmed), shape: 'rounded' | 'square' | 'pointed' },
  *     polish: { colour '#rrggbb', gloss 0..1, nails: { <role | id | 'L' | 'R'>: { colour, gloss } | 'none' } },   (none: bare nails)
- *     fat: 0 lean .. 1 plump (none: the body's fat, the relief only)
+ *     fat: 0 lean .. 1 plump: the design's, never saved (WP-HANDLOD: the body's fat read as a hand's, handState's withBodyFat;
+ *          an old save's own hand fat is dropped by bodyHands and looksHands)
  *   }
  *
  *   normalizeHands(h)          → the hands kept whole (in range), or null (nothing differs from the sculpt's)
  *   fingerOf(h, id)            → { len, thick } of a digit ('indexL'…) ({ 1, 1 }: the sculpt's)
  *   polishOf(h, id)            → { colour, gloss } on a digit's nail, or null (bare)
  *   shapeKey(h)                → the key of what changes the mesh ('' none): fingers, nails, fat (quantized: shared meshes)
- *   handFat(h, bodyFat)        → { fat 0..1, geo (the mesh inflated: the hand's own) }
+ *   handFat(h, bodyFat)        → { fat 0..1, geo (the mesh inflated) }: the design's fat, else the body's read as a hand's
+ *   withBodyFat(h, bodyFat)    → the design h with the body's fat (stepped, fat.fromBody.step) for its mesh (WP-HANDLOD)
  *   crowdHands(R, sex, rules)  → a crowd's hands by chance (R a seeded random), or null
  *   DIGIT_IDS                  the ten digits, right then left, thumb to little (the nails' slots 1..10)
  *
  * Body against looks (FEAT-378, WP-HANDSPLIT; the user 2026-12-30: "keep difference between body variations and look
- * variations"): the anatomy (fingers, fat; and so the knuckles', bones' and veins' relief, worked from the fat and his age)
- * is kept with his body (body.hands, sim/body.js normalizeBody: it follows his build); the styling (nails, polish) in his
+ * variations"): the anatomy (the fingers; WP-HANDLOD, the user's answers 705, 706: no fat of the hand's own, the hand,
+ * its knuckles', bones' and veins' relief following the body's fat, age and skin's stiffness) is kept with his body (body.hands, sim/body.js normalizeBody: it follows his build); the styling (nails, polish) in his
  * looks (looks.hands). A figure draws them merged (operator/handSculpt.js handState); an old save's anatomy in its looks
  * is moved to the body on load (ai/agents.js normalizeAgent).
  *
- *   HAND_ANATOMY, HAND_STYLING the keys of each ('fingers', 'fat' | 'nails', 'polish')
+ *   HAND_ANATOMY, HAND_STYLING the keys of each ('fingers' | 'nails', 'polish')
  *   bodyHands(h)               → the anatomy of hands h alone (normalized), or null
  *   looksHands(h)              → the styling of hands h alone (normalized), or null
  *   splitHands(h)              → { body, looks }: hands h (an old save's looks.hands) split
  *   mergeHands(body, looks)    → the hands drawn (normalized, or null): the looks' own anatomy (an old save's, a lab's),
  *                                else the body's; the looks' styling
- *   handLod(rung, rules)       → { design, relief }: at a figure's rung (0 close .. 3 crowd; none: near), his own hands'
- *                                design (the shaped mesh) and the relief through the skin (hands.json lod)
+ *   handLod(rung, rules)       → { design, relief, skin }: at a figure's rung (0 close .. 3 crowd; none: near), his own hands'
+ *                                design (the shaped mesh), the relief through the skin and the skin's fine relief (the
+ *                                knuckles' wrinkles, the palm's lines, WP-HANDSKIN: the close rung) (hands.json lod)
  */
 import RULES from '../files/rules/hands.json' with { type: 'json' };
 
@@ -93,7 +96,8 @@ export function normalizeHands(h) {
 }
 
 /* ---------------------------------------------------------------- body against looks (WP-HANDSPLIT) */
-export const HAND_ANATOMY = ['fingers', 'fat'];
+// (WP-HANDLOD: no 'fat': the hands follow the body's; an old save's hand fat is read without error and dropped)
+export const HAND_ANATOMY = ['fingers'];
 export const HAND_STYLING = ['nails', 'polish'];
 const only = (h, keys) => {
   if (!h || typeof h !== 'object') return null;
@@ -101,7 +105,7 @@ const only = (h, keys) => {
   for (const k of keys) if (h[k] !== undefined) o[k] = h[k];
   return normalizeHands(o);
 };
-/** The anatomy of hands h alone (fingers, fat; normalized), or null: the sculpt's. */
+/** The anatomy of hands h alone (the fingers; normalized), or null: the sculpt's. */
 export const bodyHands = (h) => only(h, HAND_ANATOMY);
 /** The styling of hands h alone (nails, polish; normalized), or null: none. */
 export const looksHands = (h) => only(h, HAND_STYLING);
@@ -119,7 +123,7 @@ export function mergeHands(body, looks) {
 /** At a figure's rung (0 close, 1 near, 2 figure, 3 crowd; none: near): his own hands' design shaped, the relief through the skin (hands.json lod). */
 export function handLod(rung, rules = RULES) {
   const L = rules.lod ?? {}, r = Number.isFinite(rung) ? rung : 1;
-  return { design: r <= (L.design ?? 3), relief: r <= (L.relief ?? 3) };
+  return { design: r <= (L.design ?? 3), relief: r <= (L.relief ?? 3), skin: r <= (L.skin ?? 0) };
 }
 
 /** A digit's length and thickness × the sculpt's: its id's, else its role's, else all's. */
@@ -137,7 +141,11 @@ export function polishOf(h, id) {
   return !q || q === 'none' ? null : { colour: q.colour, gloss: q.gloss ?? RULES.polish.gloss };
 }
 
-/** The hand's fat: its own (the mesh then inflated or thinned too), else the body's fat read as a hand's (the relief only), else neutral. */
+/**
+ * The hand's fat: the design's (h.fat: set from the body's by withBodyFat; the mesh inflated or thinned), else the body's
+ * fat (sim/bodyLayers.js fat.total) read as a hand's (fat.fromBody; WP-HANDLOD: the hands follow it, mesh and relief), else
+ * neutral.
+ */
 export function handFat(h, bodyFat = null) {
   if (Number.isFinite(h?.fat)) return { fat: h.fat, geo: true };
   if (Number.isFinite(bodyFat)) {
@@ -145,9 +153,21 @@ export function handFat(h, bodyFat = null) {
     let v = fat[0];
     if (bodyFat >= at[at.length - 1]) v = fat[fat.length - 1];
     else for (let i = 0; i < at.length - 1; i++) if (bodyFat >= at[i] && bodyFat <= at[i + 1]) v = fat[i] + ((fat[i + 1] - fat[i]) * (bodyFat - at[i])) / (at[i + 1] - at[i]);
-    return { fat: r3(clamp(v, 0, 1)), geo: false };
+    return { fat: r3(clamp(v, 0, 1)), geo: true };
   }
   return { fat: RULES.fat.neutral, geo: false };
+}
+/**
+ * The design h (the hands drawn, normalized or null) with the body's fat for its mesh (WP-HANDLOD, the user's answers 705,
+ * 706: one fat across the whole human): the body's fat read as a hand's, in steps of fat.fromBody.step (few designs to
+ * share), none when that is the sculpt's (neutral) or there is no body fat. The hand's fat is never saved: only drawn.
+ */
+export function withBodyFat(h, bodyFat = null, rules = RULES) {
+  if (!Number.isFinite(bodyFat)) return h;
+  const F = handFat(null, bodyFat), st = rules.fat.fromBody.step ?? 0.1;
+  const q = r3(clamp(Math.round(F.fat / st) * st, rules.fat.min, rules.fat.max));
+  if (Math.abs(q - rules.fat.neutral) < 1e-3) return h;
+  return normalizeHands({ ...(h ?? {}), fat: q });
 }
 
 /** The key of what changes the hands' mesh: '' when it is the sculpt's (fingers 0.01, the nails 0.5 mm, the fat 0.05 apart share one). */

@@ -54,7 +54,7 @@
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
               off: the bench's man, his looks person: false); &who=17 the first figure that one of the 48 people (WP-PERSON2,
               looks.person a number; the next ones 18, 19 ...): moles, scars, the scalp's stubble by the person
-    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
+    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8   his hands sculpted (their fat: &fatness, the body's)
               (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
               past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
               faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
@@ -108,6 +108,10 @@
               style first (&beard); faceLab.hairZones { set(list, beard), paint(zone, strokes, opts), get() }
               (FEAT-418 stage 2b, WP-HAIRZONE2B) the scalp's too: recede (a receding hairline: &hair=short&hairZone=recede),
               widowsPeak, lowHairline, undercut, shavedNape; the cap, the cards and the strands all grown from the painted scalp
+  &beardLong=k&browLong=k&strandZone=<scalp|beard|brows>   (WP-BEARDGROOM, FEAT-374) the painted face hair made longer with its
+              guide strands: every beard guide (its painted zones' too) × k (past the painted 8 cm a long beard hangs as cards
+              over the neck and chest, e.g. &beard=full&beardLong=10), every brow guide × k; &strands=1&strandZone=beard the
+              🧵 Strands panel showing the beard's guides alone; faceLab.strands.lengthenZone(zone, k)
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
@@ -134,6 +138,11 @@
               human joint ranges (operator/jointLimits.js hingeIK, human.rig.json's ragdoll joints; ui/humanPose.js armIK):
               a raised forearm's rivulets run towards the elbow (&bodyWet=1&arm=raise, WP-RIVULETS); the controls tab's
               arm buttons; faceLab.arm(id) (null: the clip's arms)
+  🗣 Speech   (WP-LIPSYNC2, FEAT-213) the face tab's (emotions) Speech from a recording: a recording picked, its words (the
+              captions, the lip reading), an emotion over the line; ▶ Preview on every figure with its sound (the mouth by the
+              recording, the emotion eased in and out); 💾 Keep with him: its sound, words, mouth keys and emotion kept with the
+              person bound (&agent=, agent.speech; ui/speechLab.js); faceLab.speech { pick(file), setText(t), setEmotion(name),
+              preview(), save(name), fromAgent(name), take() }
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -191,6 +200,7 @@ import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
 import { setFurWind } from './src/render/furShade.js';
+import { speechLab } from './src/ui/speechLab.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -320,12 +330,12 @@ for (let i = 0; i < n; i++) {
 const fig = (lab.fig = lab.figs[0]);
 /** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
 lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
-if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some((k) => qs.has(k))) {
+// (WP-HANDLOD: no &handFat: the hands follow the body's fat, &fatness; an old link's is ignored)
+if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish'].some((k) => qs.has(k))) {
   lab.handLooks({
     fingers: { all: { len: num('fingerLen', 1), thick: num('fingerThick', 1) } },
     nails: { len: num('nails', 0) / 1000, shape: qs.get('nailShape') ?? undefined },
     ...(qs.get('polish') ? { polish: { colour: qs.get('polish'), gloss: num('gloss', 0.85) } } : {}),
-    ...(qs.has('handFat') ? { fat: num('handFat', 0.4) } : {}),
   });
 }
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
@@ -790,12 +800,24 @@ lab.strands = mountStrandPanel({
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
 lab.strands.panel.style.display = 'none';
+// (WP-LIPSYNC2, the user's answer to 676-679: lip sync with its sound and text kept with the person, his expression and emotion:
+// the face tab's 🗣 Speech from a recording, ui/speechLab.js; kept with the person bound, lab.strands.agent)
+const speechBox = (lab.speech = speechLab({ figs: () => lab.figs, agent: () => lab.strands?.agent ?? null }));
 // (WP-HAIRSTRAND2: &strands=1 the panel open on load, &mirror=1 its mirror switch on, &strandPick=N guide N picked: its clump and,
 // mirrored, its partners across the head coloured; tried again till his hair is made)
 if (qs.get('strands') === '1') {
   let tries = 0;
-  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
+  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined, zone: qs.get('strandZone') || undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
   setTimeout(tryOpen, 500);
+}
+// (WP-BEARDGROOM: &beardLong=k, &browLong=k every guide of the beard (its painted zones too), of the brows × k; tried again till
+// his ICT head and hair are made: the face's guides grow on the ICT head's own skin)
+for (const [p, zone] of [['beardLong', 'beard'], ['browLong', 'brows']]) {
+  const k = parseFloat(qs.get(p));
+  if (!(k > 0)) continue;
+  let tries = 0;
+  const tryLong = () => lab.strands.lengthenZone(zone, k) || (++tries < 40 && setTimeout(tryLong, 500));
+  setTimeout(tryLong, 700);
 }
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
 // edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
@@ -1069,6 +1091,11 @@ function drawRightPane() {
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
     rpBody.append(g);
+    // (WP-LIPSYNC2: 🗣 Speech from a recording, kept with the person bound)
+    const sp = document.createElement('div');
+    sp.dataset.id = 'speechBox';
+    speechBox.draw(sp);
+    rpBody.append(sp);
   } else if (rpActive === 'jewelry') {
     for (const [kind, K] of Object.entries(JEWEL_KINDS)) {
       rpBody.append(Object.assign(document.createElement('div'), { textContent: K.label, style: 'font-weight:bold;margin-top:6px' }));

@@ -134,14 +134,17 @@ test('FEAT-181 acceptance: the palm (photo → TRELLIS), through the Objects edi
   assert.ok(pieces.slice(1).every((p) => useOfPart(p) === 'flutter'));
   const uses = list.querySelectorAll('[data-id="objPieceUse"]');
   assert.equal(uses.length, 7, 'a use for each piece');
-  // a rig prepared, its file saved (kept in this browser and downloaded)
+  // a rig prepared, its file saved (kept in this browser; WP-SAVEUNIFORM: not downloaded by itself, ⇩ Export hands it over)
   await click(list, 'objRigPrep');
   const prep = Pn.doc().rigPrep;
   const trunk = prep.parts.find((p) => p.name === 'Trunk');
   assert.equal(trunk.bones.length, 4, 'the trunk a chain of four');
   assert.equal(prep.skeleton.ik.length, 1, 'an IK chain up it');
   for (const f of prep.parts.filter((p) => p.use === 'flutter')) assert.equal(bone(prep.skeleton, f.bone).parent, trunk.bones.at(-1), `${f.name} hangs from the trunk’s top`);
+  const nFiles = files.length;
   await click(list, 'objRigSave');
+  assert.equal(files.length, nFiles, 'no automatic download');
+  await click(list, 'objRigExport');
   assert.equal(files.at(-1).name, 'palm-tree.rig.json');
   const file = readRigFile(files.at(-1).data);
   assert.deepEqual(keptRigFile('palm-tree'), file, 'kept in this browser');

@@ -162,7 +162,7 @@
    "thumbnail": "groups/frigate-crew.svg",
    "file": "groups/frigate-crew.group.json",
    "summary": "A frigate's fifty at their stations: gunners at their guns, topmen at the topsail halyards, able seamen on the braces and the capstan bars, helmsmen at the wheel, the carpenters at the pumps, the…",
-   "bytes": 13148
+   "bytes": 14096
   },
   {
    "id": "gun-crew",
@@ -171,7 +171,7 @@
    "thumbnail": "groups/gun-crew.svg",
    "file": "groups/gun-crew.group.json",
    "summary": "One gun's crew: its captain, three hands (sponger, loader, tackle) and a powder boy. To quarters at their gun from the start: the drill done by their clips' acts (sponge, load, ram, prime, run out,…",
-   "bytes": 6396
+   "bytes": 6870
   }
  ]
 }

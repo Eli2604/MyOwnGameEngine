@@ -601,8 +601,8 @@ tests unchanged). `stats().chains` reports each rig's `swing` level and `swingSt
 woman with a ponytail or long hair running and jumping in `?scene=bodyParade`, walking close by in a city scene, and in
 a windy scene (`?scene=winterPass`).
 
-**Left**: the hair above the nape (a fringe, the bob's sides, a bun or an updo: no chains) moves by the shader's bend
-alone; no hair-to-hair collision between the chains.
+**Left**: no hair-to-hair collision between the chains. (The hair above the nape, a fringe, the bob's sides, a bun or an
+updo, swings on locks of its own since WP-HAIRCHAINS, [below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).)
 
 **On human.html** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust 0..1>]]` sets the view's wind
 (render/furShade.js `setFurWind`, the `FUR_WIND` the swing reads where no weather gives him his own `windLocal`), e.g.
@@ -779,7 +779,7 @@ normalizeZones`):
 - **The mask** (`HairMask`): a sparse grid of signed bytes in the zone's frame: `head` (head-local rest m, 3 mm cells),
   `bind` (the bind pose, 8 mm), `object` (the object's own; its cell kept as `h`). grow(p) = clamp(default(p) +
   mask(p), 0, 1) (`zoneGrow`); nothing painted: the default itself (`growFn` gives the formula back as it is). On the
-  head the lips, the eyelids and the nostrils (`hairMask.json exclude`) can only lose hair.
+  head the lips, the eyelids, the nostrils and the eyeballs (`hairMask.json exclude`; the eyeballs WP-BEARDGROOM) can only lose hair.
 - **Strokes as data**: `{ pts, n, r, strength, falloff, op: grow | shave | erase, depth, tube }`; each cell takes the most
   any dab of one stroke gives it (no build-up within a stroke), a disc under the brush where the normal is known (a ball
   without; a shell round a limb with `tube`), mirrored by the frame's x, one undo step a stroke.
@@ -815,7 +815,8 @@ Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stag
 - **The stroke**: dabs along the pointer's path (a new one past `brush.step` × the radius), each a
   `sim/hairMask.js strokeDabs` segment into the zone's `HairMask` (each cell the most the stroke gives it), mirrored by
   his x in the zone's frame when **Mirror (X)** is on (the default); Shift with either brush is **erase** (back to the
-  default). One undo step a stroke, every zone's strokes in one history (↶ ↷, Ctrl+Z, Ctrl+Y while the tool is on).
+  default). One undo step a stroke, in the groom's one history with every other groom step (WP-BARBER, below: ↶ ↷, Ctrl+Z,
+  Ctrl+Y on the Groom tab).
 - **The mask shown**: the zone's painted cells as points (`render/softPoints.js` on a `PointsMaterial`: an overlay, not a
   material of his), green grown and red shaved, their alpha by how much, lifted 1.5 mm off the skin; the head's follow his
   head bone, the body's each its nearest bone. Shown while the tool is on and on the Groom tab only.
@@ -916,6 +917,289 @@ fragment's formula) and keeps it; the crowd's looks have no scalp zones.
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
 `src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
 test/hairScalpZones.test.js.
+
+### Face hair made longer with strands: beards, moustaches, brows (WP-BEARDGROOM)
+
+FEAT-374, round 322; the user's answers 653-654 (2026-12-30): "hair can be painted anywhere on the head except the lips,
+eyelids, nostrils and the eyeballs" and "we paint it, and then, as with hair on the scalp, you can make it longer with
+strands; same for eyebrows etc." The face's hair is painted first (its zones, above), then grown longer, combed and thickened
+with guide strands in 🧵 Strands, as the scalp's are. It is the same pipeline: the same overlay, the same edits in the
+groom's `guides`, the same cards.
+
+**Never on the eyeballs**: `hairMask.json exclude.eyeballs` (an ellipsoid round each eye, mirrored in x) joins the lips,
+the eyelids and the nostrils. Painting there can only take hair away (`sim/hairMask.js excludedAt`, `eyeballAt`). The beard's
+cards (`beardSystem`) and the face's guides (`faceRoots`) skip any root in an eyeball.
+
+**The face's guides** (`src/operator/hairCards.js faceGuideArrays`, numbers in `hairGuideEdit.json face`; on the ICT head):
+- **The beard**: the beard's formula with its style's zone and painted delta, and the user's zones of base beard (a goatee,
+  sideburns, a moustache). Roots are picked by area × grow, `beard.perM2` of the grow-weighted area (6 to 140; a full beard
+  about 100, a moustache a few), no two nearer than `gap` × their spacing. Each is laid as its cards are (`beardFlow`, or the
+  comb for a zone whose flow is `comb`, off the skin by 1 − lie), as long as its system's hair there, in `segs` (6) steps.
+- **The brows**: `brows.count` (9) a side where the brows' density (`browDensity`, their painted delta, the user's brow
+  zones) is at least `brows.min`, laid along the brow (up at the inner end, out, down at the tail).
+- `HairRig.guideSet` puts them after the scalp's (`{ guides, face: how many }`). Each guide has its zone as `face`
+  (`'beard'` or `'brows'`), its own `collide` (the neck and the chest) and, for the beard, its own `grow(k)`.
+
+**The edits** (`src/sim/hairGuideEdits.js`): kept in the same `groom.guides` list, each tagged `z: 'beard' | 'brows'`.
+- An edit is matched, clumped and mirrored only among the guides of its own zone (`guideZone`; the scalp's have none). So a
+  sideburn's edit never lands on the temple's hair, and a clump on the chin takes no scalp guides.
+- k runs in `face.len` (0.3 to 40), past the painted 8 cm cap. The scalp's stay in `len` (0.3 to 3).
+- The scalp's shells read the scalp's edits alone (`hairBuild.js guideField`). `resolveGroom` keys the face's edits apart
+  (`faceEditKey`): the beard's and the brows' cards are made again for them (`beardCardsOnIct`, `browsOnIct`), the scalp's
+  strands, cards and shells are not. A groom without face edits is keyed exactly as before.
+
+**What the edits do to the cards** (`faceEditField`: the edits within `reach`, 16 mm, of a root, each weighed 1 at its root
+to 0 at the reach):
+- **Longer** (× k, `long.max` 45 cm at most), **thicker** (× w, the cards' width), **combed** towards the moved tip (`comb`).
+- **A beard that hangs** (`faceHang`): a beard hair lengthened past `long.from` (3 cm) turns from its way off the skin to
+  gravity as it passes `long.bend` (1 to 7 cm, by `hang` 0.9). The guides' moved tip pulls every step. It is kept off the neck
+  (`long.neck`, a cylinder under the jaw) and the chest (`long.caps`: the torso's collider, `hairStyles.json collide`). The
+  guide lengthened in the overlay grows the same way (its `grow(k)`), so the line drawn is where the cards hang.
+- **Following the head**: each card still hangs on its root's triangle (`beardFollow`), so it turns with the jaw and the
+  lips at the chin. Along the hair, from `long.skin` (3 to 10 cm), its vertices go over to their rest place moved with the
+  root (`B.hang`, `B.root0`) and are skinned by height to the head, the neck and the chest (`hairGroom.js hangSkin`,
+  `hairChains.js heightSkin`, as the long hair's cards). A long beard follows the chin and then the neck and the chest when
+  he bows or turns his head.
+- **The brows**: longer (`brows.max` 6 cm at most), thicker and combed. They stay laid on the skin (the brow cards' own cap
+  over it).
+- A beard with any edit is drawn in `long.segs` (8) steps a card instead of 3. A beard without edits is byte for byte as
+  before (test: the brows and the beard unchanged by other zones' edits).
+- The colour and the cross-section of an edit do nothing on the face's cards.
+
+**Detail by distance**: the long beard and the groomed brows are the beard's and the brows' cards: drawn where those are
+(the beard's cards at levels 1 to 4, the close rungs; the brows' at the close rung on high and ultra). Further away the
+painted hair and the beard's shells stay as they are (8 cm at most).
+
+**The editor** (`rig/strandEditTab.js`, the Rig's ✂ Groom 🧵 Strands and human.html's 🧵 Strands): **Show** picks whose guides
+are drawn and picked (All, Scalp, Beard, Brows: `HairGuideOverlay.setOnly`). The readout names a beard or a brow strand.
+Move, Lengthen, the clump, ⇋ Mirror, ＋ Longer, thickness, reset and undo work as on the scalp. Saved with the groom (into the
+agent, as the scalp's edits).
+
+**human.html**: `&beardLong=k` and `&browLong=k` make every beard guide (its painted zones' too) or every brow guide k ×
+longer (`faceLab.strands.lengthenZone(zone, k)`). `&strands=1&strandZone=beard` opens the panel on the beard's guides.
+
+**Bench shots**: none change (nothing is edited unless the user does it). For the lead:
+`human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6` (a long beard hanging over the chest),
+`…&beardLong=12&yaw=60&neck=0.5,0,0` (it follows the bowed neck), `…&beard=full&strands=1&strandZone=beard&dist=0.6` (the
+beard's guides), `…&browLong=3&dist=0.4` (long brows).
+
+**Left**: the sculpted head has no face guides (its beard is shells); the far-face bake and the painted far rung keep the
+painted length; a long beard swings on locks of its own since WP-HAIRCHAINS ([below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains)); the colour and the
+cross-section of an edit are the scalp's only.
+
+**Files:** `src/operator/hairCards.js` (`faceGuideArrays`, `faceHang`, `hangCollide`, `beardSystem`, `mergeBeards`,
+`beardFollow`, `browCardArrays`), `src/sim/hairGuideEdits.js`, `src/sim/hairMask.js` (`eyeballAt`), `src/sim/groom.js`
+(`faceEditKey`), `src/operator/hairBuild.js` (`guideField`), `src/operator/hairGroom.js` (`guideSet`, `hangSkin`, the keys),
+`src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
+`src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
+test/beardGroom.test.js, test/hairMask.test.js.
+
+### At the barber: shaved hair falls, one undo history (WP-BARBER)
+
+FEAT-419, round 326; the user's answers 668, 669, 684, 685 and 699 (2026-12-30): "shaving makes the hair fall off as if
+someone is actually at a barber" and "we can groom in multiple steps and go back one step at a time (beard, scalp, then
+shave, then dye, then undo the dye; not go back to the beginning and redo three steps)". All of it is in the Rig's ✂ Groom
+tab (`rig/groomPanel.js`).
+
+**One undo/redo history** (`src/sim/groomHistory.js GroomHistory`). A step is the groom as it is after it (a snapshot: the
+groom as saved, `normalizeGroom`'s, and the style base: the hairstyle, the beard, the hair's colour) and a label. These are steps:
+- a groom brush's stroke (comb, grow, ✂ cut, fill, ▢ thin, clump, curl, 🎨 paint, pattern, reset);
+- a zone's stroke (🌱 Grow here, 🪒 Shave, Shift's erase);
+- a zone made, renamed, cleared, removed or filled from a preset, and its properties;
+- a region's slider or colour, and ↺ Region as the base;
+- the hairstyle, the beard and the hair's colour (a dye);
+- the strands' edits (🧵 Strands);
+- an animal's species preset used.
+
+A step that changes nothing is no step (a click beside him, an erase over nothing). **Ctrl+Z** puts back the groom as it was
+before the last step, whichever block made it. The dye is undone, the shave before it kept. **Ctrl+Y** or **Ctrl+Shift+Z** does
+it again. A new step drops the steps undone. The groom's ↶ ↷, the 🌱 block's and 🧵 Strands' are the same history. The
+read-out under them says how many steps back and forward and which step ↶ takes (its title too). Putting a step back
+loads each part in place:
+- `GroomDoc.load` (the grid);
+- `hairZoneBlock.load` (each zone's mask decoded into the HairMask it had, so what holds it sees the change);
+- `strandEditTab.load` (the overlay's edits);
+- the style base through `env.setBase` (the Rig's: `baseOf` reads it unset as unset);
+- then one save.
+
+The blocks' own histories (`GroomDoc.undo`, `HairMask.undo`, `HairGuideOverlay.undo`) stay for the places that use them alone
+(an object's 🌱 Hair section, the face lab's 🧵 Strands panel). At most `barber.json history.max` (100) steps back.
+
+**The cut hair falls off him** (`src/operator/hairClippings.js HairClippings`, `src/sim/hairClippings.js ClipSim`):
+- **Which brushes drop hair**: each dab of 🪒 Shave, and of the groom brushes in `clippings.brushes` (✂ Cut, ▢ Thin), drops the
+  hair drawn under the brush. These are his hair meshes' vertices (`hairMeshes`: the shells, the cards, the clump cards, the
+  beard's and the brows' cards) within the radius and `reach` of the brush, in each mesh's own frame (its bind matrix's
+  inverse; a head zone's point by `fromHead`), found through a grid cached by the geometry (the draw range's vertices only).
+- **How many**: `share` of them at strength ½ and up, at most `perDab` a dab, each vertex once a stroke, mirrored when the brush is.
+- **Each clipping**: a stick of two points where the vertex is drawn now (skinned), its colour the card's tip (`aTip`, else
+  his hair's or the zone's colour), its length the zone's hair × `lenShare` within `len` (2 mm to 6 cm).
+- **How it moves**: Verlet. Gravity against the air's `drag` (a hair falls slowly), with a `flutter`. It is pushed out of his
+  hair's colliders (`HairRig.chainColliders`: the head, the torso padded by what he wears, the collar, the upper arms). It
+  slides off them with `friction` (the speed into the surface taken off), lands on his floor (his frame's y = `floor`), lies
+  there for `life` s, fades over the last `fade` s, and is gone. At most `max` at once; the oldest go first.
+- **How it is drawn**: `THREE.LineSegments` under his group with a stock `LineBasicMaterial` (vertex colours with alpha),
+  stepped in its own `onBeforeRender` only while some are alive.
+- **Detail by distance**: nothing falls when the camera is further than `clippings.maxDist` (3 m) from the brush (the close
+  rungs), and where his hair is not drawn as meshes (the painted rung) there is nothing to cut. Nothing is added to the
+  figure's programs (vertex outputs and the bodyFix fragment unchanged).
+
+**His hair not made again for nothing** (the user's 669, `HairRig.drawKey`, `unchanged`): `set` and `live` make his
+meshes again only when what they are made from changed. That is the groom's keys with the body zones left out (his body
+hair is `bodyHairFig.js`'s, keyed there), the style, his face as sculpted, the body hair's switch, the meshes it hangs on,
+the brows' tint, and set or live. A brush stroke still open is always drawn. The Groom tab draws a man's hair once at a
+stroke's end (by the save: his looks), not twice. A stroke that changed nothing neither saves nor draws. The sculpt mode
+makes his hair again only when the body hair's switch changes.
+
+**The brush ring** (the user's 699): wherever the pointer is on him on the Groom tab, the ring's band is at least `ring.px`
+(2.5 px) wide on screen, with a disc inside it tinted by the brush (`ring.fill`). It is shown again where it was as the radius
+changes ([ and ], the slider). The 🌱 zone's mask stays shown as points while its tool is on. Shift with a hair brush is
+still erase, back to the zone's default (684).
+
+**Numbers**: `src/files/rules/barber.json` (history, clippings, ring).
+
+**Bench shots**: none change (nothing falls or is undone unless the user brushes). For the lead: the Rig, a bearded man,
+🗿 Sculpt…, ✂ Groom, the camera at his face. 🪒 Shave down a cheek: clippings fall over the chest to the floor. Ctrl+Z,
+Ctrl+Y over a beard, scalp, shave and dye sequence.
+
+**Files:** `src/sim/groomHistory.js`, `src/sim/hairClippings.js`, `src/operator/hairClippings.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/rig/strandEditTab.js`, `src/rig/sculptPanel.js`, `src/sim/groom.js` (`GroomDoc.load`),
+`src/operator/hairGroom.js` (`drawKey`, `unchanged`), `src/files/rules/barber.json`. **Tests:** test/groomHistory.test.js,
+test/hairClippings.test.js, test/hairZonePanel.test.js, test/groomFigure.test.js.
+
+### A fringe, a bob's sides, a bun and a long beard swinging (WP-HAIRCHAINS)
+
+FEAT-374, round 333; the lead's triage of the user's 728-730 (2026-12-30). Until now only the hair hanging below the nape
+swung, on the ring's chains ([above](#hair-that-swings-and-blows-in-the-wind-wp-hairswing)). A fringe, a bob's sides, a bun,
+an updo and a long beard (WP-BEARDGROOM's cards past 3 cm) moved only by the shader's bend and followed the head rigidly.
+Now they swing on short chains of their own, the **locks**. At the close rungs they swing with the head's motion, the wind and
+gravity, as long hair does, and the colliders keep them off the face, the neck, the chest and the shoulders. Farther away they
+keep the shader's bend.
+
+**The locks** (`src/operator/hairChains.js`, numbers in `src/files/rules/hairStyles.json` `locks`). Each lock is a chain of
+`links` (4) links. Its root rides the head; its links are posed and swung as the ring's are (`HairChainSim`, the swing of
+WP-HAIRSWING). Each class has its own `sim` numbers (`locks.classes`) and its own swing (`hairSwing.json styles`):
+- **fringe and lock** (`scalpLockGroups`): the scalp's guides that do not reach the ring. These are the guides whose lowest
+  point is above `sim.rootY − sim.minDrop`, or every guide when the style's `sim.ring` is false (the bob). A guide counts if it
+  is at least `minLen` long and its tip hangs `minDrop` below its point at `from` of its length; the root's share stays on the
+  head. Guides are binned by their root's angle round the head (`bins` 12). A bin of `minGuides` makes a lock: the mean of
+  their paths from that point to the tip. A bin within `fringeArc` of the front is a fringe (its own stiffer, shorter swing);
+  the others are locks and swing as the style does (a bob's).
+- **knot** (`knotGroup`): a bun's or an updo's coil is one chain from its tie, through the coil's middle and past it by
+  `knot.past` × its radius (an updo's roll included). It is stiff and heavy, so it barely moves. A tied style has no other
+  locks.
+- **beard** (`beardLockGroups`): a long beard's cards whose tip hangs (WP-BEARDGROOM's `hang` ≥ `beard.hang`), binned by
+  their root's head-local x across the chin (`beard.bins` 5). Each lock runs from where its cards start to hang. Its tip rests
+  a little on the chest (`anchor`).
+- **At rest** (`lockRest`): each point is kept out of the colliders by its own pad (how much nearer the body its guides lie,
+  + `sim.spread`), as the ring's are, so at rest nothing moves (the cards are as built).
+- **The colliders**: the body's (the torso, the upper arms, the ragdoll's neck capsule, a worn collar), plus two of the locks'
+  own (`locks.colliders`, head-local through the head's frame: `headColliders`). These are an elliptic section round the skull
+  and face on the head bone, and the neck under the chin (an open cylinder, WP-BEARDGROOM's `face.long.neck`) on the neck bone.
+
+**The skin** (`lockSkin`, `hairSkin`). A card vertex is skinned to its two nearest locks within `reach` (`knot.reach`,
+`beard.reach` for those). The two are blended by distance, and each share fades in over `band` from the lock's root and out by
+the distance. On a lock the vertex takes the two links either side of where it lies along it. The rest stays as before (by
+height: head, neck, chest; the ring's chains below the nape). The beard's hanging vertices (`hangSkin`) go to its locks the same
+way, and their root part still follows the jaw's triangle (`beardFollow`).
+
+**The bones**. A scalp rig has his bones, the ring's 60 (`RING_BONES`) and always `locks.max` (16) × 4 locks' bones
+(`LOCK_BONES`), so a rig's bone count never changes when its hair is grown again. A bob or a bun now gets a rig: before, it had
+no chains and stayed on his skeleton. A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
+mesh's skinning is three's own; no shader change, so the figure's vertex outputs and fragment are as they were. The scalp's
+strands' overlay rides its locks too (`hairGuideOverlay.js skinRig`).
+
+**How far, by the tier** (`render/quality.js figureLadder.hairSwing`, a step of `hairSwing.json lod.steps`, read by
+`sim/hairSwing.js swingReach`). Within `chain` m every link of the ring and the locks is sprung. Within `sway` m one spring sways
+them all. Past that the hair has no swing (the pose alone) and the shader's bend.
+
+| tier | step | swings fully within | sways cheaply within |
+|---|---|---|---|
+| ultra | 4 | 9 m | 30 m |
+| high | 3 | 7.5 m | 25 m |
+| medium | 2 | 6 m | 20 m |
+| low | 1 | 3 m | 12 m |
+| lowest | 0 | none | 8 m |
+
+The distance decides: the shells' rung (`settle`) now swings fully within reach too (`lod.modes.settle` is `chain`). Before,
+medium, which never draws the strands, only swayed. The painted rung has none. Close up a lock's step costs about as much as a
+ring chain's (a few µs a lock).
+
+**Bench shots**: none of the still shots change (a still head in still air: every lock at rest). For the lead, by tier
+(`&quality=`):
+- a bob turning its head, close: `human.html?quality=high&hair=bob&yaw=60&dist=0.9&neck=1.2,0,0` (turned) and `&neck=0,-0.5,0` (looking down); far
+  (`&dist=8`, then `&dist=25`);
+- a long beard bowing: `human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6&neck=0,-0.5,0` (looking down), `&neck=1.2,0,0` (turned);
+- in the wind: `…&wind=8,90,0.6`;
+- a bun: `&hair=bun&yaw=160&neck=1.2,0,0`.
+
+**Files:** `src/operator/hairChains.js` (`scalpLockGroups`, `knotGroup`, `beardLockGroups`, `lockRest`, `lockSkin`,
+`hairSkin`, `lockSims`, `headColliders`), `src/operator/hairStrands.js` (`scalpLocks`), `src/operator/hairCards.js` (the clump
+cards' `locks`), `src/operator/hairGroom.js` (`chainRig`, `chainStep`, `headCols`, `bindColliders`, `hangSkin`, the beard's rig),
+`src/operator/hairGuideOverlay.js`, `src/sim/hairSwing.js` (`swingReach`, `swingLevel`), `src/render/quality.js`
+(`figureLadder.hairSwing`), `src/files/rules/hairStyles.json` (`locks`, the bob's `sim.ring`), `src/files/rules/hairSwing.json`
+(`styles` fringe, knot, beard; `lod.steps`). **Tests:** test/hairLocks.test.js, test/hairSwing.test.js, test/hairFollow.test.js.
+**Limits:** [known limitations](../known-limitations.md).
+
+### One brush set for people and animals; the head tag as skin (WP-FURBRUSH)
+
+FEAT-377 and FEAT-419, round 325; the user's answers 657 ("make uniform"), 649, 693, 698 and 700 (2026-12-30).
+
+**Animals get the people's hair brushes.** This covers the dogs, cats and the fox (the merged coats), the horses and the other
+hoofed beasts (the skinned hide), and the dog head object. The Groom tab on an animal (`rig/groomPanel.js openCreatureGroom`) and
+the dog head's ✂ Groom panel (`ui/headClothLab.js`) hold the same 🌱 block (`rig/hairZonePanel.js`, env.kind `creature`).
+It has 🌱 Grow here, 🪒 Shave with falling clippings, the groom brushes (length, fill, ▢ thin…), the same ring, overlay and
+one undo history (`sim/groomHistory.js`).
+- **The zones** (`sim/hairMask.js normalizeZones(Z, { creature: true })`, kept by `normalizeGroom` for a dog or an animal) are
+  masks in the creature's rest frame (`hairMask.json frames.coat`: x its left, y up, z its nose; its cell
+  `creature.dogHead.cell` on the dog head, else the groom's). There are two kinds:
+  - **The built-in coat** (`creature.builtIn`): the coat as its kind has it is the default. 🪒 Shave takes it away, 🌱 puts it
+    back. Where it grows g, its length is × g^`grow.lenPow` and its density × min(1, g × `grow.densGain`). A light shave
+    shortens it; a full one leaves the skin bare.
+  - **＋ New zone of its own** (base `coat`: a longer ruff, a clipped patch, another colour): where it grows and beats the
+    coat, its own length, density, clump, curl, lie and colours.
+- **How the zones are read** (`src/sim/coatZones.js`: `coatZones`, `coatAt`, `coatField`): at each vertex's rest point.
+  - The merged coats: `render/furGroom.js applyCreatureGroom`, aGroom.
+  - The beasts' hide: `render/beasts.js` → `sim/kindGroom.js hideGroom`, aKindG. The zones are part of `ownGroomKey`.
+  - The guard-hair cards: `render/coatCards.js`; a card where the coat grows under `creature.cardGrow` is dropped.
+  - The dog head: `models/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
+    head is bare (its nose, its eyes: `creature.dogHead.bare`).
+- **Clippings on an animal**: 🪒 Shave sprays `barber.json clippings.coat.perDab` clippings under the brush
+  (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option) with no
+  collider.
+- **The dog head's groom** is kept in this browser (localStorage `moge.dogHeadGroom`); the ✂ Groom panel's pointer goes to the
+  brush, and Pull pulls only when ticked.
+
+**The built-in scalp, brows and beard** (693, 698) now have the own zones' look. Their **thickness** (`thick`) and **root
+darkness** (`rootDark`) are kept on the zone (`hairMask.json builtInLook`) and baked the way an own zone's are: the beard's and
+brows' cards (`operator/hairCards.js`) and the shells' root shade (`operator/hairBuild.js`), with or without a painted mask.
+Their other properties (length, fill, clump, curl, lie, colours) are their groom region's. The 🌱 block shows every slider for them:
+a region field goes to the region (`env.setRegion`), a look field to the zone. The assistant's `setHairZone` takes the same
+split, and `paintObjectHair` takes `thick` and `rootDark` on a built-in.
+
+**The head tag is skin, by region** (649): an object's piece that was tagged `head` is `skin` with its region, `skin:head`.
+The face's parts keep their own regions: `skin:mouth`, `skin:lips`, `skin:nose` (a nostril, a snout), `skin:lids` (an eyelid);
+see `objects/pieces.js SKIN_REGIONS`, `skinRegionOf`. An old file's `head` tag reads as `skin`, `skin:head`
+(`normalizePiece`). The head hint (`objects/headFace.js headKindOfPiece`, `headPiecesOf`: the skin:head piece before a face
+part) and the object's hair (`objects/hairGroom.js`) read the skin's region. No hair grows on the mouth, the lips or the lids
+(`objectHair.json bareSkin`).
+
+**An object's brush paints the piece under it** (700): each dab's hit carries the piece of its triangle (`objects/stage.js
+rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zone keeps those pieces (`pieces`, at most
+`hairMask.json objectPieces`), and it grows on their triangles alone, not on a neighbouring piece's.
+
+**Detail by distance**: nothing new. The coats' rungs read the same attributes; clippings only within `clippings.maxDist`.
+
+**Numbers**: `src/files/rules/hairMask.json` (frames.coat, bases.coat, creature, builtInLook, objectPieces),
+`hairZonePanel.json` (brush.radius.coat, creatureZone), `barber.json` (clippings.coat), `objectHair.json` (bareSkin).
+
+**Bench shots**: none change (only a brushed coat or zone draws differently).
+
+**Files:** `src/sim/coatZones.js`, `src/sim/hairMask.js`, `src/sim/groom.js`, `src/sim/kindGroom.js`, `src/render/furGroom.js`,
+`src/render/beasts.js`, `src/render/coatCards.js`, `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/operator/hairClippings.js`, `src/operator/hairZones.js`, `src/operator/hairCards.js`,
+`src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
+`src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
+test/headFace.test.js, test/assistantObjects.test.js.
 
 ## Faces that move
 
@@ -2036,6 +2320,24 @@ through the brackets a row: one mesh in his head's frame (operator/teethBraces.j
 library's kinds (no hand-made material), each vertex following its tooth's vertex as the face moves (as the head jewellery
 follows the skin); drawn only on his own moving ICT head (the close rung) where his rung shows jewellery.
 
+**The close-up teeth on WebGPU** (WP-GPUTEETH2, round 323; the user's questions 600 and 604): on WebGL the painted strip and
+the close-up teeth (operator/faceTeeth.js: a mesh a tooth and the gums, id 22 with aUV.x > 1.5) cross-fade by a screen
+dither as `uTE[33].w` goes 0 .. 1 over `TC.FADE` s (operator/rig.js `updateFace`, the same uniform on both paths): a
+strip pixel is cut where w > 0 and w > the dither, a close-up one where w ≤ it. The WebGPU path did neither: the figure's
+vertex shader is not ported, so the close-up parts stayed as baked (folded, no area) and the strip stayed whole, a pop
+where WebGL fades. Now render/tslTeeth.js ports the three pieces on the figure's material (render/tslMaterials.js
+`figureSurface`, the vertex hook `withMouthLight`'s): `teethFadeNode` (the cut, from the drawn material's `uTE[33]`:
+one vec4 in the object group, no buffer), `teethPlaceNode` (faceTeeth.js `teethP` and `teethN` before skinning, on a
+sculpted head's close-up parts where w > 0: `uTE` and `uTP` one uniform array) and `teethCloseSurface` (the enamel and
+gums, `TEETH_FRAG_SURF` but its light under the surface). The dither is WebGL's (WebGPU's pixel rows count from the top:
+the same pattern, mirrored). A close-up part's pixel where the teeth do not show (w 0: every far rung, and the ICT head,
+whose own `uTE` is all 0) is cut, so no region-22 part is ever drawn unplaced on WebGPU. The sculpted head's other face
+moves (its jaw, the teeth's size slider) are not on this path (gpuPath.json `notPorted`): its close-up teeth sit at rest
+with the rest of that head. No vertex output added (the figure stays within 14). The large pale shape at the right of the
+open mouth in the lead's WebGPU shot (`&mouthDbg=id`: region 22) was not found in the ICT head's geometry (its 32 teeth all
+in place, no teeth triangle shared with another part, the same on both paths); the cut above removes any unplaced
+close-up part, and the test plan's `&mouthDbg=id` shot says whether it is gone.
+
 **Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
 **Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
 its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back** (the front 20; a molar's missing is its
@@ -2052,8 +2354,8 @@ query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `br
 **Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
 `src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `human.html`,
 `src/operator/faceTeeth.js`, `src/operator/garment.js`, `src/rig/headBrush.js`, `src/rig/sculptPanel.js`,
-`src/editor/assistantStudio.js`.
-**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js.
+`src/editor/assistantStudio.js`, `src/render/tslTeeth.js`.
+**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js, test/gpuTeeth2.test.js.
 
 ### Emotions edited: new emotions, the face's points dragged (FEAT-375)
 
@@ -2180,7 +2482,9 @@ saves are, on human.html and in the Rig alike. A download is only an extra.
   same way. WP-WOUNDSAVE made it every rules file's way: the wounds' numbers (hitMarks.json: the Rig's ▸ Wounds, the
   assistant's `tuneHitMarks` save) and the factions (factions.json: the Story's Factions pane) are saved the same way;
   a file's keys can go in one post (`{ file, parts }`), and a file can keep its own layout (devRules.mjs `LAYOUT`:
-  hitMarks.json's lines kept, factions.json as JSON with one space).
+  hitMarks.json's lines kept, factions.json as JSON with one space). WP-SAVEUNIFORM made it every block's one way
+  ([one way to save everywhere](../editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)):
+  the same 💾 Save to the project and ⇩ Export (ui/projectSave.js), nothing downloaded by itself.
 - **One side only on request** (the user's answer 389): see the editor's switch and the assistant's `side` above.
 
 test/faceEdit.test.js.
@@ -2202,7 +2506,8 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
 - **Where it comes from:**
   - a film's script: `{ act: 'feel', who, emotion, amount, for, side }` ([films](../editor/films.md));
   - a Rig clip's emotion keys: `clip.emotions: [{ u, emotion, amount, for, side }]` ([animation
-    editor](../editor/animation-editor.md));
+    editor](../editor/animation-editor.md)), set by hand on the clip timeline's emotion lane (WP-EMOLANE:
+    [the emotion lane](../editor/animation-editor.md#the-emotion-lane-wp-emolane)), by the assistant or in the file;
   - a game rule's or script's world action: `{ agent: 'Bob', feel: 'anger', for: 3 }` ([game logic](../editor/game-logic.md));
   - by hand: `OperatorFigure.feel(name, amount, { for, side })`, on the face's own clock.
 - **On the face** (operator/faceAnim.js): a man's `e.feel` (timed on his world's clock) comes through `faceStateOf`'s
@@ -2213,7 +2518,7 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
   face is still, as before. render/enemies.js reads `faceStateOf` only for a face above level 0. The Rig samples a
   clip's keys only at level 2. A far face costs nothing new.
 
-test/emotionKeys.test.js.
+test/emotionKeys.test.js; the lane: test/emotionLane.test.js.
 
 ### The human lab's heads: generic, male, female, dog (WP-HUMANPAGE)
 
@@ -2410,9 +2715,36 @@ pulled hard stays in front of the teeth where they are now, and is not pushed of
   exactly the two rows at rest. The pull grabs the node where the mesh shows it (`grabNode`, `pullTo`,
   `SkinCloth.grabbedAt` add the jaw's move), so an open mouth's lip is taken where it is seen.
 
+**The skin off itself wherever it can fold** (WP-SKINCOLLIDE; the lead's triage of 760, 2026-12-30): a cheek pulled over
+the nose goes round it, not through; the lids stay off each other and over the eyes; the chin and jaw stay off the neck;
+the ears stay off the head; the lips as before.
+
+- **The regions that can meet** (headCloth.json `presets.human.self.regions`, mirrored as the looseness's): the cheeks,
+  the nose, the lids, the lips, the chin and jaw, the neck's front, the ears and the head beside them. Their nodes (about
+  450 of the ICT head's 1180) take part (sim/headCloth.js `setSelf`); the rest of the scalp and the back of the neck do
+  not.
+- **A pair kept apart**: two taking-part nodes are kept at least min(`thickness`, their rest distance × `squash`) apart
+  (thickness 10.5 mm: about the grid's half diagonal, so a node cannot slip between four others); `stiffness` of the
+  overlap put right a pass, `iterations` passes; each moved by its share of the two's looseness (at least `minShare`),
+  so the pinned nose stays and the cheek goes over it; their speed toward each other taken off. Not paired: the upper
+  lip with the lower (the lips' own, as before), and nodes within `skip` × cell of each other at rest: neighbours on the
+  skin, which its stretch holds, unless they face each other across a fold (the line between them within `across` of
+  both their rest normals, `nodeNormals` from the head's triangles: the ear's back and the head, the lids, the nostrils).
+- **The eyes** (`self.eyes`): each eyeball a sphere read off the head's eye part (`eyeKeepOut`: its box's middle, its
+  largest half-extent + `pad`; `fallback` without one); the taking-part nodes are never deeper in it than at rest (a lid
+  or a cheek pulled up stays over the eye; `slack`: what a node may sink before it is pushed).
+- **A cheap broad phase**: each substep only the moving nodes (off their place on the skull by more than `wake`) ask a
+  spatial hash of the taking-part nodes (cells of `thickness` × (1 + `margin`), counted into a table, 27 cells a
+  question) for those near them; the still ones are in it to be met. A still or settled skin does no pair or eye work
+  (at rest no pair is within its floor). A hard pull over the nose costs a few tenths of a millisecond a frame more.
+- **At the close rung only**: in `stepHeadCloth` with the lips' and the teeth's (`C.collide`: rung ≤ `collide.rung`),
+  after the lips and before the teeth's keep-out (unchanged, last). The dog's head has its own regions (the flews, the
+  ears against the cheeks, the dewlap against the neck) and no eyes of its own to keep off.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
 close rung's cost); the sculpted head none; the dog's head a preset of its own, not
-the dogs' figure (render/dogs.js); the skin against itself only lip against lip (a cheek pulled over the nose passes it); the
+the dogs' figure (render/dogs.js); the skin against itself node against node in its regions (see
+[known limitations](../known-limitations.md#people): between two nodes the skin's vertices may still touch); the
 teeth's keep-out two upright cylinders round the rows (not each tooth's shape: a lip pressed between two missing teeth stops
 at the arch); on WebGPU the dog's coat is drawn as the apes' are.
 
@@ -2425,7 +2757,9 @@ off at the near rung; the sculpted head and a lab's own paying nothing), test/he
 (the stiffness with the body, old saves, the Rig's 🤏 tool, a hard pull keeping lip off lip and off the teeth at the close
 rung, no collision work further out), test/teethJaw.test.js (WP-TEETHJAW: the rows apart, the jaw's matrix against the
 shapes, the jaw opened by 0.8 and the lower lip pulled hard down and in kept in front of the lower teeth where they are,
-the jaw shut as before, no jaw work past the close rung).
+the jaw shut as before, no jaw work past the close rung), test/skinCollide.test.js (WP-SKINCOLLIDE: the regions and
+their numbers, a fold of each kind kept apart and passing without it, a hard pull of the cheek over the nose, the eyes,
+neighbours left to the stretch, no pair work at rest or past the close rung, a figure's own eyes).
 
 ### The user's face findings (FEAT-352)
 
@@ -2724,6 +3058,10 @@ WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what
   `lipTrackFromAudio`) give a track of viseme keys that needs no sound to play: `figure.say(track)` (`FaceAnim.speak`
   plays a `{ dur, keys }` as it is, once; each key's `amp` sets its jaw). See
   [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+- **A person's speech kept with him** (WP-LIPSYNC2). human.html's face tab (emotions) has 🗣 Speech from a recording:
+  a recording, its words, an emotion over the line, previewed on every figure with its sound and kept with the person
+  bound as `agent.speech` (its sound, words, mouth keys, emotion track; `ui/speechLab.js`). See
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 - **Expressions toward whom he faces.** `answerOf(e)` reads the one he faces: whom he is told to look at
   (`lookAtWho`), talks to (`talkingTo`), aims at (`aimAt`) or targets (`target`), within `near` m. The file's rules are
   read in order and the first that holds wins:

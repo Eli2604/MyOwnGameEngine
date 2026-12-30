@@ -4,6 +4,9 @@ import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip } 
 import { GROUP_NAMES } from './animations.js';
 import { keyTimes, moveKeys, deleteKeys, scaleKeys, copyKeys, pasteKeys } from '../rig/clipHistory.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
+import { EMO_LANE, laneKeys, addEmotionKey, setEmotionKey, moveEmotionKeys, deleteEmotionKeys, copyEmotionKeys, pasteEmotionKeys, keySpan, keyWeight, laneBlend, keyNear, emotionColour } from '../rig/emotionLane.js';
+import { emotionNames } from '../sim/faceEmotions.js';
+import { FEEL } from '../sim/emotionKeys.js';
 
 /**
  * A new animation and its editor (the Rig: "+ New animation" in the animations overlay and the
@@ -44,6 +47,15 @@ import { mk, slider as rangeRow } from '../ui/dom.js';
  *   Keys       (all sections) the keys on a timeline: picked one by one (a click; Ctrl or Shift:
  *              more), all or none; the picked moved a frame back or on, copied and pasted at the
  *              time shown, deleted, or scaled in time (spread or drawn together about the first)
+ *   Emotions   (WP-EMOLANE, all sections) his face's emotion keys (clip.emotions, WP-EMOKEYS) on a lane
+ *              of their own: the blend they give his face drawn along the clip (each key's ease in,
+ *              hold and ease out; the one showing coloured by its emotion); a click or a drag on the
+ *              lane scrubs there (his face with it), a click on a key picks it (Ctrl or Shift: more), a
+ *              drag moves the picked; a double click or ＋ Key here adds one at the time shown; the
+ *              picked moved a frame, copied and pasted, deleted; their emotion, amount, hold, ease
+ *              in and out and side set below it (rig/emotionLane.js; src/files/rules/emotionLane.json)
+ * o.seek(u) (optional): how a click on a lane goes to phase u (the Rig: held there, rig/stage.js trSeek);
+ * o.cut() (optional): an edit's step ends here (a drag let go, a button: the Rig's undo, rig/clipHistory.js).
  * o.transport (true): the Rig's transport bar plays it (rig/clipTransport.js: one bar for the Clips
  * folder and the docked editors): the Preview has no play, step or scrub of its own, and no keys.
  * o.baseOf(kind, name) (optional): the built-in's own motion under the keys, sampled (ai/customAnims.js
@@ -264,8 +276,11 @@ export function mountClipEditor(el, o) {
     return svg;
   }
   function seek(u) {
-    o.clock.playing = false;
-    o.clock.seek(u, per());
+    if (o.seek) o.seek(u);
+    else {
+      o.clock.playing = false;
+      o.clock.seek(u, per());
+    }
     tick(true);
   }
   function step(k) {
@@ -457,6 +472,227 @@ export function mountClipEditor(el, o) {
       }),
     );
     if (ui.keyRead) ui.keyRead.textContent = `${T.length} key time${T.length === 1 ? '' : 's'} · ${st.sel.length} picked`;
+  }
+  /* ---------- (WP-EMOLANE) his face's emotion keys on a lane of their own (rig/emotionLane.js) ---------- */
+  st.emoSel = [];
+  st.emoCopied = null;
+  st.emoDrag = null;
+  const EW = EMO_LANE.width, EH = EMO_LANE.height;
+  const AR = FEEL.amount.range;
+  let emoHeads = [];
+  // (an edit's step ends: the Rig's undo, o.cut)
+  const emoDone = () => o.cut?.();
+  const emoNote = (m) => ui.emoRead && (ui.emoRead.textContent = m);
+  /** The phase under the pointer on the lane. */
+  function laneU(ev) {
+    const r = ui.emoSvg?.getBoundingClientRect?.();
+    if (!r || !(r.width > 0)) return phase();
+    return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+  }
+  /** A key added at u (the time shown): like the last one picked, else the rules file's new key. */
+  function addEmoKey(u = phase()) {
+    const P = st.emoSel[st.emoSel.length - 1];
+    const like = {};
+    if (P) for (const k of ['emotion', 'amount', 'for', 'side', 'easeIn', 'easeOut']) if (P[k] != null) like[k] = P[k];
+    const K = addEmotionKey(C(), u, like);
+    if (!K) return null;
+    st.emoSel = [K];
+    changed();
+    emoDone();
+    drawEmoFields();
+    seek(K.u);
+    return K;
+  }
+  function drawEmotions(box) {
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${EW} ${EH}`);
+    svg.setAttribute('class', 'ae-curve ae-emolane');
+    svg.setAttribute('width', EW);
+    svg.setAttribute('height', EH);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.dataset.id = 'emoLane';
+    svg.style.touchAction = 'none';
+    ui.emoSvg = svg;
+    // a press: on a key, it picked (Ctrl or Shift: more) and the time there; elsewhere, the time there (a scrub)
+    svg.addEventListener('pointerdown', (ev) => {
+      const u = laneU(ev);
+      const K = keyNear(laneKeys(C()), u, EMO_LANE.pickPx / EW);
+      const more = ev.ctrlKey || ev.shiftKey || ev.metaKey;
+      if (K) {
+        const was = st.emoSel.includes(K);
+        if (more) st.emoSel = was ? st.emoSel.filter((x) => x !== K) : [...st.emoSel, K];
+        else if (!was) st.emoSel = [K];
+        st.emoDrag = st.emoSel.includes(K) ? { key: K, x: ev.clientX, from: st.emoSel.map((x) => x.u), moved: false } : null;
+        seek(K.u);
+      } else {
+        if (!more) st.emoSel = [];
+        st.emoDrag = { scrub: true };
+        seek(u);
+      }
+      if (ev.pointerId != null) svg.setPointerCapture?.(ev.pointerId);
+      drawEmotionLane();
+      drawEmoFields();
+    });
+    // a drag: the scrub follows it (his face with it); the picked keys moved with it
+    svg.addEventListener('pointermove', (ev) => {
+      const D = st.emoDrag;
+      if (!D) return;
+      if (D.scrub) return seek(laneU(ev));
+      if (!D.moved && Math.abs(ev.clientX - D.x) < EMO_LANE.dragPx) return;
+      const r = svg.getBoundingClientRect?.();
+      const du = r?.width > 0 ? (ev.clientX - D.x) / r.width : 0;
+      // (from where they were when pressed: put back, then moved by the whole drag)
+      st.emoSel.forEach((K, i) => (K.u = D.from[i] ?? K.u));
+      moveEmotionKeys(C(), st.emoSel, du);
+      D.moved = true;
+      changed();
+      seek(D.key.u);
+    });
+    const up = () => {
+      const D = st.emoDrag;
+      st.emoDrag = null;
+      if (D?.moved) {
+        emoDone();
+        drawEmoFields();
+      }
+    };
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+    svg.addEventListener('dblclick', (ev) => {
+      const u = laneU(ev);
+      if (!keyNear(laneKeys(C()), u, EMO_LANE.pickPx / EW)) addEmoKey(u);
+    });
+    const read = mk('div', 'ae-read');
+    read.dataset.id = 'emoRead';
+    ui.emoRead = read;
+    const frame = () => 1 / Math.max(1, o.clock.stepFps * per());
+    const act = (fn) => {
+      if (!st.emoSel.length) return emoNote('Pick emotion keys first (click them on the lane; Ctrl or Shift: more)');
+      fn();
+      changed();
+      emoDone();
+      drawEmoFields();
+    };
+    const row = mk('div', 'ae-row');
+    row.append(
+      btn('＋ Key here', () => addEmoKey(phase()), 'An emotion key at the time shown (or double-click the lane)', '', 'emoAdd'),
+      btn('All', () => ((st.emoSel = [...laneKeys(C())]), drawEmotionLane(), drawEmoFields()), 'Pick every emotion key', '', 'emoAll'),
+      btn('None', () => ((st.emoSel = []), drawEmotionLane(), drawEmoFields()), 'Pick none', '', 'emoNone'),
+      btn('◀', () => act(() => (st.emoSel = moveEmotionKeys(C(), st.emoSel, -frame()))), 'The picked a frame earlier', '', 'emoBack'),
+      btn('▶', () => act(() => (st.emoSel = moveEmotionKeys(C(), st.emoSel, frame()))), 'The picked a frame later', '', 'emoFwd'),
+    );
+    const row2 = mk('div', 'ae-row');
+    row2.append(
+      btn('⧉ Copy', () => {
+        st.emoCopied = copyEmotionKeys(C(), st.emoSel);
+        emoNote(st.emoCopied ? `${st.emoCopied.keys.length} emotion key${st.emoCopied.keys.length === 1 ? '' : 's'} copied` : 'Pick emotion keys first');
+      }, 'The picked emotion keys, their spacing kept', '', 'emoCopy'),
+      btn('📋 Paste here', () => {
+        if (!st.emoCopied) return emoNote('Copy emotion keys first');
+        st.emoSel = pasteEmotionKeys(C(), st.emoCopied, phase());
+        changed();
+        emoDone();
+        drawEmoFields();
+      }, 'At the time shown, the first of them there', '', 'emoPaste'),
+      btn('✕ Delete', () => act(() => (deleteEmotionKeys(C(), st.emoSel), (st.emoSel = []))), 'Take the picked emotion keys out', '', 'emoDelete'),
+    );
+    const fields = mk('div', 'ae-emofields');
+    fields.dataset.id = 'emoFields';
+    ui.emoFields = fields;
+    box.append(mk('div', 'ae-dim', 'His face over the clip: each key eases in, holds and eases out; the colour is the emotion showing, its height how strongly. Seen on his face close up.'), svg, read, row, row2, fields);
+    drawEmotionLane();
+    drawEmoFields();
+  }
+  /** The picked keys' emotion, amount, hold, ease and side (the first one's shown; a change goes to all the picked). */
+  function drawEmoFields() {
+    const F = ui.emoFields;
+    if (!F) return;
+    const keys = laneKeys(C());
+    st.emoSel = st.emoSel.filter((K) => keys.includes(K));
+    F.replaceChildren();
+    if (ui.emoRead) ui.emoRead.textContent = `${keys.length} emotion key${keys.length === 1 ? '' : 's'} · ${st.emoSel.length} picked`;
+    if (!st.emoSel.length) return F.append(mk('div', 'ae-dim', 'Pick a key on the lane (or add one) to set its emotion, amount, hold and ease; the picked all at once.'));
+    const K = st.emoSel[0];
+    const all = (patch) => {
+      for (const x of [...st.emoSel]) setEmotionKey(C(), x, patch);
+      changed();
+    };
+    const top = Math.max(2, per());
+    const easeTop = Math.min(FEEL.easeRange[1], top);
+    F.append(
+      field('Emotion', select(emotionNames().map((n) => [n, n]), K.emotion, (v) => (all({ emotion: v }), emoDone(), drawEmoFields()), 'emoName')),
+      slider('Amount', { min: AR[0], max: AR[1], step: 0.05, value: K.amount ?? FEEL.amount.default, id: 'emoAmount' }, (v) => all({ amount: v }), editing),
+      slider('Held (s)', { min: FEEL.forRange[0], max: Math.max(top, K.for ?? 0), step: 0.05, value: K.for ?? FEEL.hold, id: 'emoFor' }, (v) => all({ for: v }), editing),
+      slider('Ease in (s)', { min: FEEL.easeRange[0], max: Math.max(easeTop, K.easeIn ?? 0), step: 0.05, value: K.easeIn ?? FEEL.easeIn, id: 'emoEaseIn' }, (v) => all({ easeIn: v }), editing),
+      slider('Ease out (s)', { min: FEEL.easeRange[0], max: Math.max(easeTop, K.easeOut ?? 0), step: 0.05, value: K.easeOut ?? FEEL.easeOut, id: 'emoEaseOut' }, (v) => all({ easeOut: v }), editing),
+      field('Side', select([['', 'as the emotion is'], ['left', 'his left'], ['right', 'his right']], K.side ?? '', (v) => (all({ side: v || null }), emoDone()), 'emoSide')),
+    );
+  }
+  /** The lane drawn as the keys are: each key's own ease and hold faint, the blend that plays filled, the keys, the time. */
+  function drawEmotionLane() {
+    const svg = ui.emoSvg;
+    if (!svg) return;
+    emoHeads = [];
+    const keys = laneKeys(C()), L = per();
+    const node = (t, a) => {
+      const n = document.createElementNS(SVGNS, t);
+      for (const k in a) n.setAttribute(k, a[k]);
+      return n;
+    };
+    const base = EH - 3, top = 13;
+    const yOf = (v) => fmt(base - (Math.min(v, AR[1]) / AR[1]) * (base - top), 1);
+    const xOf = (u) => fmt(u * EW, 1);
+    const kids = [node('rect', { x: 0, y: 0, width: EW, height: EH, fill: '#1d2024', 'fill-opacity': 0.6 })];
+    // each key as if alone: its ease in, hold and ease out (to the clip's end), faint and dashed
+    for (const K of keys) {
+      const S = keySpan(K, L), t1 = Math.min(L, S.end), n = 24, pts = [];
+      for (let j = 0; j <= n; j++) {
+        const t = S.from + ((t1 - S.from) * j) / n;
+        pts.push(`${xOf(t / L)} ${yOf(keyWeight(K, t, L) * (K.amount ?? FEEL.amount.default))}`);
+      }
+      const col = emotionColour(K.emotion);
+      const p = node('path', { d: `M${xOf(K.u)} ${base} L${pts.join(' L')} L${xOf(t1 / L)} ${base} Z`, fill: col, 'fill-opacity': 0.12, stroke: col, 'stroke-opacity': 0.4, 'stroke-dasharray': '2 2', 'stroke-width': 0.8 });
+      p.dataset.env = K.emotion;
+      kids.push(p);
+    }
+    // what plays (emotionTrackAt's own answer): the key showing at each time, its weight × amount, in its emotion's colour
+    let run = null;
+    const flush = () => {
+      if (run?.pts.length > 1) {
+        const col = emotionColour(run.name);
+        const p = node('path', { d: `M${run.pts[0][0]} ${base} L${run.pts.map((q) => q.join(' ')).join(' L')} L${run.pts[run.pts.length - 1][0]} ${base} Z`, fill: col, 'fill-opacity': 0.55, stroke: col, 'stroke-width': 1.2 });
+        p.dataset.blend = run.name;
+        kids.push(p);
+      }
+      run = null;
+    };
+    for (const s of laneBlend(keys, L)) {
+      if (s.i < 0) {
+        flush();
+        continue;
+      }
+      if (run && run.i !== s.i) flush();
+      run ??= { i: s.i, name: s.name, pts: [] };
+      run.pts.push([xOf(s.u), yOf(s.w * s.amount)]);
+    }
+    flush();
+    // the keys: diamonds along the top, the picked orange, each named
+    const r = EMO_LANE.keyR, y = r + 1;
+    keys.forEach((K, i) => {
+      const x = K.u * EW, on = st.emoSel.includes(K);
+      const d = node('path', { d: `M${fmt(x, 1)} ${y - r} L${fmt(x + r, 1)} ${y} L${fmt(x, 1)} ${y + r} L${fmt(x - r, 1)} ${y} Z`, fill: on ? '#ff9a4a' : emotionColour(K.emotion), stroke: on ? '#fff' : '#111', 'stroke-width': on ? 1.2 : 0.6 });
+      d.dataset.emoKey = String(i);
+      d.dataset.emotion = K.emotion;
+      if (on) d.dataset.on = '1';
+      d.style.cursor = 'pointer';
+      const t = node('text', { x: fmt(Math.min(EW - 24, x + r + 1), 1), y: y + 3, fill: '#c8ccd0', 'font-size': 7 });
+      t.textContent = `${K.emotion}${K.amount != null && K.amount !== 1 ? ' ' + fmt(K.amount, 2) : ''}`;
+      kids.push(d, t);
+    });
+    const head = node('line', { y1: 0, y2: EH, stroke: '#fff', 'stroke-opacity': 0.6 });
+    emoHeads.push(head);
+    kids.push(head);
+    svg.replaceChildren(...kids);
   }
   function drawBones(box) {
     const c = C();
@@ -718,6 +954,7 @@ export function mountClipEditor(el, o) {
     if (ui.rootCurves) ui.rootCurves.replaceChildren(...ROOT6.map(([k], i) => curve(c.root, i, 1, `root ${k}`, COLOURS[i], 6, i < 3 ? br : null)));
     drawMarks();
     drawKeyLine();
+    drawEmotionLane();
     tick(true);
   }
   function draw() {
@@ -733,6 +970,7 @@ export function mountClipEditor(el, o) {
     if (on('clip')) drawClip(section('Clip'));
     if (on('preview')) drawPreview(section('Preview'));
     if (on('keys')) drawKeys(section('Keys (several at once: move, copy, delete, scale in time)'));
+    if (on('emotions')) drawEmotions(section('😀 Emotions (his face\'s keys: add, move, copy, delete; the blend)'));
     if (on('bones')) drawBones(section(o.sections ? 'Bones (turned at the frame shown)' : 'Bones (keyed over the whole body)'));
     if (on('root')) drawRoot(section(o.sections ? 'Root (moved and turned at the frame shown)' : 'Root (moved and turned: jumps, rolls, steps)'));
     if (on('ik')) drawIK(section(o.sections ? 'IK (a hand or foot pinned at the frame shown)' : 'IK (hands and feet on points, keyed)'));
@@ -753,6 +991,10 @@ export function mountClipEditor(el, o) {
     for (const h of heads) {
       h.setAttribute('x1', fmt(u * W, 1));
       h.setAttribute('x2', fmt(u * W, 1));
+    }
+    for (const h of emoHeads) {
+      h.setAttribute('x1', fmt(u * EW, 1));
+      h.setAttribute('x2', fmt(u * EW, 1));
     }
     if ((force || u !== st.lastU) && !st.editing) {
       if (ui.rot && st.bone) {
@@ -804,6 +1046,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ce-style')) {
 .ae-mk.ev { color: #ffd27a; }
 .ae-keysel { height: 18px; background: rgba(255,255,255,.05); border-radius: 3px; }
 .ae-keysel .ae-mk.key.on { background: #ff9a4a; box-shadow: 0 0 0 2px rgba(255,154,74,.45); }
+.ae-emolane { width: 100%; height: ${EMO_LANE.height}px; cursor: crosshair; }
 `;
   document.head.append(s);
 }

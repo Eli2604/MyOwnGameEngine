@@ -261,7 +261,8 @@ should never be the case." Every person is now built from one **blank person**, 
   on every kit without a knife: setLoadout never took it off, and setOutfit's soldier branch put it back on whatever he
   carried); the knife's visibility in its sheath is set where it goes back in (`holdKnife`), not every frame (the
   WP-KITFIX2 workaround); the per-frame flash-bang on the belt and an outfit's headset mic follow `beltOff` too.
-  `beltOff` stays: an archetype's kit can carry the soldier's knife (the knight's, the samurai's) under its own outfit.
+  (WP-REBASE: `beltOff` is gone, the getter `webbing` in its place; the knight's, king's and samurai's kits start from
+  the blank person: [below](#built-from-the-blank-person-with-his-own-kit-wp-rebase).)
 - **The editors' new person**: ai/agents.js `BLANK_PERSON` (`blankPerson(over)` a copy); `newAgent` makes a blank human
   a copy of him (it was the soldier DEFAULT, kit null: a full rifleman's load), `templatesFor`'s "Blank" is him (not
   offered again as a preset); the Rig's + New agent starts from the blank (rig/agentPanel.js, it was the foot soldier);
@@ -273,6 +274,115 @@ on the right thigh, the IFAK with its red cross at the back of the belt, the can
 thigh holster box (their own pistol stays at the hip); kits that leave out `medkit` and `water` no longer carry them
 (lighter by the IFAK, a litre of water and the rifleman's spare magazines: a little faster; no tourniquet of their own).
 Tests: test/blankBody.test.js.
+
+### Built from the blank person with his own kit (WP-REBASE)
+
+The user (2026-12-30, answer to 713-716), to the defaults that the knight's, king's and samurai's kits keep the
+`beltOff` workaround, the pirate his soldier's pistol at the hip, and the crews, civilians and old saves the soldier's
+base: "no, these should be modelled from the general human with their own jewelry, weapons, cloth, hair, etc."
+([FEAT-274](../../plans/PLAN.md#feat-274)). Stage 1: the soldier, the knight, the king, the samurai and the pirate.
+
+- **The archetypes' kits** (ai/archetypes.js): the knight's, the king's and the samurai's kits name `base: 'person'`, so
+  what they leave out is the blank person's nothing, not a rifleman's load (an IFAK, a canteen, spare magazines, a torch,
+  the headset and sunglasses) hidden under the outfit. Their belts are their own: the knight's and the king's outfit's
+  belt (kit/garments/belt), the samurai none but his own clothes. Their skills, extra nodes, styles, weapons and clips are
+  as they were; their `knife` stays in their kit (their own, below). The soldier's kit starts from the soldier's: his
+  load, his webbing, his helmet and pack are his own kit.
+- **No `beltOff`** (operator/rig.js): the getter `webbing` says whether the soldier's webbing (the thigh holster, the
+  knife in its sheath on his thigh, the flash-bang and the torch on his belt) is drawn: on a kit that starts from the
+  soldier's, worn as a soldier. `setOutfit` hides a kit's belt pieces under another outfit only for a kit that still
+  starts from the soldier's (the crews' and civilians', stage 2); a kit from the blank person shows what it carries.
+- **A knife of his own** (operator/kitGear.js `wearKitGear`, public/library/tables/kit.json `ownKnife`): a kit from the
+  blank person with a knife wears the library's dagger (kit/weapons/dagger) in its scabbard (kit/weapons/scabbard, at a
+  dagger's length) at his right hip, black lacquer beside a katana (`lacquerWith`: the samurai's tanto); the knight's
+  longsword's scabbard stays at his left. While the knife is in his hand the dagger's blade is out of its scabbard
+  (`holdKnife`; `kitGear.ownKnife`).
+- **A pistol of his own** (ai/agentKit.js `PISTOLS`, `HOLSTERS`; kit.json `pistols`, `holsters`; the kit's gear
+  `pistol`, `holster`, kept by `normalizeGear` only when not the default): on a kit from the blank person,
+  `OperatorFigure.setPistolLook` draws the pistol's library object in place of the 9 mm (in the pistol's own frame,
+  rifle-local: `RL_BASIS`), in his holster and in his hand; `setLoadout` hangs his holster's object where the pistol
+  rides at his right hip (`holstered()`, `loParts.ownHolster`). The soldier's thigh holster box stays the soldier's.
+  The Rig's Kit panel offers both under the hand weapons when his kit is the blank person's with a pistol.
+- **The pirate** (public/examples/agents/pirate.agent.json): his flintlock (`gear.pistol: 'flintlock'`) in a leather
+  holster on his belt (`gear.holster: 'belt'`), his sabre, belt, earrings and cocked hat; his archetype still the
+  soldier's for his skills and clips.
+- **New library objects**, made by scripts/bakeWornGear.mjs from numbers (`node scripts/bakeWornGear.mjs flintlock
+  holster`): kit/weapons/flintlock (walnut stock, steel barrel, the lock, brass guard, butt cap and muzzle ring, the
+  ramrod) and kit/tools/holster (the leather pocket, its welt, a brass tip, the belt loop), both authored in the pistol's
+  frame (x along the barrel, y up, the grip where the 9 mm's is).
+- **The look bench**: rig-soldier, rig-knight, rig-samurai and rig-pirate (src/files/rules/lookBench.json; the pirate
+  from his right, his holster).
+
+Left for a later stage: old saves without a base read as the blank person with their archetype's kit (stage 3; until
+then such a kit is worn as the blank person's under an outfit of its own, below). Limits accepted:
+[known limitations](../known-limitations.md#people). Tests: test/rebase.test.js.
+
+#### Stage 2: the other archetypes, the crews, the civilians, the squads' uniforms
+
+The same answer, for everyone else (round 329 stage 2). What the AI reads of each (skills, clips, the load's weight, the
+first aid it carries) is as it was; how he is drawn is the blank person and his own kit.
+
+- **The other archetypes** (ai/archetypes.js): the magician's, kung-fu fighter's, ninja's, legionary's, pikeman's and
+  horse archer's kits name `base: 'person'` and the IFAK and the litre of water a rifleman's base had left in them
+  (`medkit: 'ifak'`, `water: 1`), so their weight (ai/loadout.js kitMass) and their first aid (sim/physiology.js
+  medsOf) are what they were; no soldier's headset, shemagh or sunglasses (the blank person's gear). Their skills,
+  extra nodes, styles and weapons unchanged.
+- **Everyone who is no fighter** carries the blank person's everyday kit (src/files/rules/blankPerson.json `everyday`:
+  `base: 'person'`, nothing in his hands, his IFAK and water, every fighting field named so a kit read as it is says
+  the same): the city's civilians (ai/archetypes.js and world/life/life.js `CIVIL_KIT`: the crowd, the travellers, the
+  trains' riders, a person dressed for the day), the voyages' and the tavern's seamen (world/transport/sea/ashore.js
+  `CREW_KIT`), the feast's guests (sim/feast.js), the climbing gym's people (sim/climbGym.js). Their load was a
+  soldier's base with the fighting fields off; the same weight and first aid.
+- **The police** (world/life/police.js): the blank person with an officer's kit, his pistol in the leather holster on
+  his belt (`gear.holster: 'belt'`, kit/tools/holster), his IFAK and water; the riot police's helmet and armour stay
+  in their kit for the AI (what stops a hit), drawn as the riot outfit's own helmet, gas mask and shield.
+- **The frigate's and the guns' crews**: the seamen of public/examples/groups/frigate-crew.group.json and
+  gun-crew.group.json (the gunner, topman, able seaman, helmsman, carpenter, ship's boy; ai/crews/crewGroups.js
+  SHIP_AGENTS) had kit null, a rifleman's load (the gunner's a machine gun) for any man of them deployed outside a
+  crew; their kit is now the blank person's with a seaman's knife (his own, in its scabbard at his belt), his IFAK and
+  water. A frigate's crew (ai/crews/crewGroups.js crewFromGroup) reads their name, role, level and tree, never a kit:
+  its AI is unchanged. The figures the frigate draws (render/frigateCrew.js) and a boat's boatmen and the faces page's
+  sitters (render/bareFigure.js `stripKit`) wear the blank person's kit (`setLoadout`), not the soldier's with its
+  pieces hidden one by one.
+- **setOutfit hides nothing any more** (operator/rig.js): its block that hid the soldier's carrier, helmet, pack, belt
+  kit, carbine, pistol and headset mic under any other outfit is gone. `setLoadout` draws a kit as it says and knows
+  his outfit (`ownOutfit`: an outfit of his own, not the soldier's): there the outfit's own pieces stand for his
+  helmet, armour and pack (his loadout's numbers stay the AI's: what stops a hit, what he carries) and his IFAK and
+  water are carried in it, not in the soldier's olive pouches; the soldier's webbing (`webbing`) only on a soldier. When
+  he goes into an outfit of his own or back into the soldier's, `setOutfit` puts his kit on again (`kitGivenNow`); a
+  figure given no kit yet (dressed by an outfit alone) is given the blank person's with what he holds. A kit that still
+  starts from the soldier's under an outfit of its own (an old save's man until stage 3, your own figure in the riot
+  police's gear) is worn as the blank person's with what he holds (ai/loadout.js `asPerson`: his primary and what is
+  fitted to it, a pistol at his hip, his own gear; the soldier's load left out), and his own again when he is back in
+  the soldier's outfit. A helmet an outfit's gear wears as its own (the riot police's) stays on through it.
+- **An outfit's gear under a 'none' of his** (people/kit/outfits.js `withOutfitGear`): a kit's `'none'` is no piece, so
+  the outfit's stays (the blank person's face 'none', the soldier's sunglasses off, had taken the riot police's gas mask
+  off a kit from the blank person).
+- **A squad's soldiers' uniform as garments** (ai/friendlyFire.js `sideUniform`, src/files/rules/sideUniforms.json):
+  a squad's or a side's soldier without looks of his own was his sculpt's garments with his side's colour painted over
+  the soldier's uniform; now his sculpt's uniform garments (the smock and cargo trousers, the officer's jacket and
+  trousers) are cut in his side's colour, mixed into their own (`amount` 0.6, the camouflage's dark patches
+  `amount2` 0.4): a blue-grey for blue, a rust brown for red, an olive for green (render/people.js dressNow). The far
+  crowd takes its colours from the same garments (render/crowdFigures.js garmentLook); his own far meshes keep the
+  side's colour painted (`teamLooks`). Looks of his own, a neutral side: as they were.
+
+What looks different: the archetypes' men of a squad or a formation (the testudo, the pike square, the horse archers,
+the arena's kung-fu fighters, the spell hall's magician) without a kit of their own lose the soldier's ear defenders and
+shemagh under their outfit (the blank person's bare head); the city's civilians, the travellers and riders, the
+seamen ashore, the feast's guests and the climbers the same; the patrol officer's pistol rides in the leather holster on
+his belt (it was the soldier's black thigh holster box); a squad's soldiers' smocks and trousers close up are in their
+side's colour. Bench links for before and after: [the user checks](../../plans/PLAN.md#user-checks) (WP-REBASE2).
+Tests: test/rebase2.test.js.
+
+### Dressed from a picture (WP-PICPERSON)
+
+A person made from a picture (FEAT-166; the user's answer 717, 2026-12-30) is the blank person above, shaped by the
+picture and dressed in the library's garments matched to it: src/objects/pictureSubject.js `dressPerson` reads the
+picture's regions between the Pose Landmarker's points (the trunk, the arms, the legs, the feet, between the thighs and
+the shins) and makes each garment a cloth template of this section in the picture's colour, with its length (to the
+hips, knees or ankles), its cut (its ease: tight, fitted, loose) and the library garment it is (kit/garments/shirt,
+tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templates`, as the outfits wear them). His
+kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
 
 ### Cut cloth
 
@@ -701,17 +811,19 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
   `BALLISTICS`, ai/formations.js `MISSILES` and `SHIELDS`, sim/bulletFlight.js `ROUNDS` and the shield strike's
   missiles read them (no code table); the Rig's Tuning edits them live (the Object list's Weapons group).
 - **The loadout's numbers are theirs too** (WP-LOADOUT, FEAT-200 (a)): a weapon rig's tuning group `loadout.*` holds
-  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (where ai/weapons.js
-  `HANDLING` has no mass for it: the carbine, the marksman rifle, every blade, axe, polearm, mace, the bow and the
-  crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
+  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (every firearm's empty, with
+  its optic: with the magazine in it, its mass in his hands, ai/weapons.js `HANDLING` and ai/recoil.js `GUNS`, one number,
+  WP-SIDEARM; every blade, axe, polearm, mace, the bow and the crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
   AI's) and `reload` (× a magazine change: the shotgun, the pistol); one number serves both tables (a magazine's rounds
   are `PRIMARY.mag.rounds` and `ARMS.size` alike). Its group `wound.*` is what it does to a man (sim/wounds.js `WEAPONS`:
   dmg, pen, penHelmet, bleed) under its id, or its `woundKind` (the bow's are the arrow's, the crossbow's the bolt's); the
   hits that are no weapon's (the knife, fists, hail, glass, a sting, a shard, fragments) are
   src/files/rules/woundKinds.json's. The loadout's secondary, the compact 9 mm carbine across his back, is a rig of its own,
   firearms.rig.json `secondary` (`gear: sidearm`: not a hand weapon of the Agent tab; its zero, loadout, wound and its
-  round, whose flight sim/bulletFlight.js `ROUNDS.secondary` reads; not in `GEAR_MUNITIONS`, so its report is still the
-  rifle's). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
+  round `secondary`, whose flight sim/bulletFlight.js `ROUNDS.secondary` and whose report, ricochets and hits
+  sim/wounds.js `BALLISTICS.secondary` read, its wound `WEAPONS.secondary`: not in `GEAR_MUNITIONS`, the hand weapons'
+  own, but read with them by `gearMunition` and `firedMunitions`; WP-SIDEARM; an older file's `woundKind: carbine` on it
+  is read as `secondary`). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
   `onRetune`, as rig/munitions.js `onRemunition`; ai/gearRigs.js `onGearRetune`): the same objects, the next shot, hit
   or load reads the edit. The values are the code's, to the bit (test/rigTuningMoved.test.js, test/loadoutRigs.test.js).
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his

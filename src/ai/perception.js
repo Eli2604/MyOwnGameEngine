@@ -609,9 +609,13 @@ export function noticePatch(obs, P, dt, ctx = {}) {
 export const THRESHOLD = 25, ALPHA = 0.02;
 /** Each wall between takes this off (dB), up to WALL_MAX. */
 export const WALL_DB = 12, WALL_MAX = 40;
-/** Loudness at 1 m (dB) of the sounds the simulation makes. */
+/**
+ * Loudness at 1 m (dB) of the sounds the simulation makes. The guns by the round's name (sim/wounds.js shoot): the 5.56 mm
+ * carbine's short barrel a little louder than the rifle's; the compact 9 mm secondary's (WP-SIDEARM: 'secondary', its
+ * pistol-calibre round from a longer barrel) quieter, the pistol's quieter still; the flintlock's black powder between.
+ */
 export const LOUDNESS = {
-  rifle: 157, carbine: 152, mg: 159, shotgun: 156, pistol: 150, suppressed: 125,
+  rifle: 157, carbine: 158, secondary: 152, flintlock: 154, mg: 159, shotgun: 156, pistol: 150, suppressed: 125,
   explosion: 180, grenade: 175, flashbang: 172, rocket: 165, bow: 55,
   footstepCrawl: 30, footstepSneak: 38, footstepWalk: 45, footstepRun: 57, footstepSprint: 61,
   voice: 60, shout: 85, radio: 58, door: 75, glass: 90, impact: 80,
