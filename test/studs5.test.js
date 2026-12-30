@@ -243,15 +243,19 @@ test('a lifted lump keeps its span, turned with it a quarter (sim/movingBody.js 
   assert.ok(b && b.free === 1 && near(b.lo[0], FACE) && b.hi[0] === 1 && b.lo[2] === 0 && near(b.hi[2], 1 - FACE), `the box turned (${b?.lo}, ${b?.hi})`);
 });
 
-test('a lifted lump turned 30°: its span not kept, drawn as its fill (as before)', () => {
+// (WP-STUDS6: turned off the quarter turns, a lump's cells keep their build frame's code with its turn, drawn turned
+// with it: test/studs6.test.js. Before it they kept none and were drawn as their fill.)
+test('a lifted lump turned 30°: not turned onto the world\'s axes, its build frame\'s code kept with its turn (WP-STUDS6)', () => {
   const code = wallSpanCode(0, 0.2, 0.8);
   const { w, cells } = liftedLump(code, 30);
   for (const i of cells) {
-    assert.equal(w.wallSpan[i], 0, 'no span');
+    assert.equal(w.wallSpan[i], code, 'its build frame\'s span');
+    assert.ok(w.wallTurn?.[i] > 0, 'with its turn');
     assert.ok(Math.abs(w.dens[i] - (2 * SKIN) / H) < 1e-6, 'its fill unchanged');
   }
-  const L = liftedLump(wallShapeCode([FACE, 0, FACE], [1, 1, 1]), 30);
-  for (const i of L.cells) assert.equal(L.w.wallSpan[i], 0, 'nor a box');
+  const bc = wallShapeCode([FACE, 0, FACE], [1, 1, 1]);
+  const L = liftedLump(bc, 30);
+  for (const i of L.cells) assert.equal(L.w.wallSpan[i], bc, 'a box the same');
 });
 
 test('a single wall, a single skin and a stud\'s voxel as before (test/studs2-4\'s expectations)', () => {

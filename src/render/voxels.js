@@ -9,7 +9,7 @@ import { addUnderwater, topUnderCanopy } from './waterSurface.js';
 import { AB } from '../sim/activity.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
-import { thinCell, sheetAt } from './thinVoxels.js';
+import { thinCell, sheetAt, thinTwo } from './thinVoxels.js';
 
 const TC = { s: [1, 1, 1], o: [0, 0, 0], axis: -1, torn: false };
 
@@ -122,6 +122,8 @@ export class VoxelRenderer {
       if (!exposed && thin) exposed = thin(i - 1) || thin(i + 1) || thin(i + nx) || (y > 0 && thin(i - nx)) || thin(i - nxy) || thin(i + nxy);
       if (!exposed) continue;
       vis[c++] = i;
+      // (four stud walls meeting in one cell: its second box a second instance, next to its first; WP-STUDS6)
+      if (thin && thinTwo(w, i)) vis[c++] = i;
     }
     if (c > this.capacity) {
       this.ensureCapacity(c);
@@ -139,8 +141,16 @@ export class VoxelRenderer {
       const z = (r - y) / ny;
       const T = thin && thinCell(w, i, TC);
       if (T) {
-        m.makeScale(h * T.s[0], h * T.s[1], h * T.s[2]);
-        m.setPosition((x + 0.5 + T.o[0]) * h, (y + 0.5 + T.o[1]) * h, (z + 0.5 + T.o[2]) * h);
+        // (a cross's second instance: its second box; WP-STUDS6)
+        const two = T.two && k > 0 && vis[k - 1] === i;
+        const S = two ? T.s2 : T.s, O = two ? T.o2 : T.o, R = T.R;
+        const px = (x + 0.5 + O[0]) * h, py = (y + 0.5 + O[1]) * h, pz = (z + 0.5 + O[2]) * h;
+        // (a lifted lump's cell put back turned: its box turned with it, R world from local; WP-STUDS6)
+        if (R) m.set(R[0] * S[0] * h, R[1] * S[1] * h, R[2] * S[2] * h, px, R[3] * S[0] * h, R[4] * S[1] * h, R[5] * S[2] * h, py, R[6] * S[0] * h, R[7] * S[1] * h, R[8] * S[2] * h, pz, 0, 0, 0, 1);
+        else {
+          m.makeScale(h * S[0], h * S[1], h * S[2]);
+          m.setPosition(px, py, pz);
+        }
       } else {
         m.makeScale(h, h, h);
         m.setPosition((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h);
