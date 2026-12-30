@@ -361,6 +361,19 @@ export const CHECKS = {
     { wp: 'WP-HEAD', title: 'The soldier\'s head in the Rig', link: '/rig.html',
       steps: ['The soldier\'s head at the close rung (his headset hides with the old face).'],
       answer: 'Is his head the new one, without the headset showing through?', state: 'waiting' },
+    // (WP-FACELIFE, round 257: the face answering at the close-up)
+    { wp: 'WP-FACELIFE', title: 'The pupils widen with fear, anger and pain', link: '/faces.html?quality=high&head=ict&dist=0.35&expr=calm',
+      steps: ['The page as linked: note the pupil size and the read-out\'s `pupil … mm` at the bottom.', 'Press `fear`: within a second the pupils widen (the read-out about 1.8 mm more); `anger` and `pain` widen them less; `calm` narrows them back.', 'The same with `&head=sculpted` (the base head) and with `&stagegpu=webgpu`.'],
+      answer: 'Do the pupils widen visibly with fear (less with anger and pain) and go back with calm, on both paths? Too much or too little?', state: 'waiting' },
+    { wp: 'WP-FACELIFE', title: 'A sad face that reads', link: '/faces.html?quality=high&head=ict&dist=0.4&expr=sad',
+      steps: ['The page as linked: the inner ends of the brows raised, the outer ends lower, the mouth\'s corners down, the chin a little raised, the lids heavy and the eyes down.', 'Press `calm`, then `sad` again; compare with `crying` (the deeper one) and `worried`.'],
+      answer: 'Does he look sad at a glance (not worried, not tired)? What would you change: the brows, the mouth, the lids?', state: 'waiting' },
+    { wp: 'WP-FACELIFE', title: 'The mouth follows a vocal sound\'s sound', link: '/faces.html?quality=high&head=ict&dist=0.4',
+      steps: ['The page as linked: click once in the page (the browser lets sound start after a click), then pick `laugh` in the 🔊 Vocal… menu: the laugh is heard and his mouth opens on each "ha" and shuts between them, in time with the sound.', 'Try `shout`, `cough`, `cry`; the read-out shows `voice …` while it plays.', 'With `&spell=0` the mouth follows the sound alone; type a line in the box and press Enter: no sound, the mouth moves by the spelling as before.'],
+      answer: 'Does the mouth open and shut in time with what you hear (where not: late, too wide, too small)?', state: 'waiting' },
+    { wp: 'WP-FACELIFE', title: 'His face answers whom he faces', link: '/faces.html?quality=high&head=ict&dist=0.45',
+      steps: ['The page as linked: in the 🧑‍🤝‍🧑 Faces… menu pick `hostile` (anger, eased in over a second or two), `coward` (fear), `friend` (a slight smile), `friendDown` (sad), `wounded` (pain), `beast` (fear); the first item puts him back to calm, as slowly.', 'In a scene with soldiers (`/?scenario=` one with a squad, quality high): walk up to one who has seen you and look at his face close.'],
+      answer: 'Does each answer read as meant, and is the ease in and out natural (too slow, too fast)?', state: 'waiting' },
   ],
 
   // ---- the realistic head everywhere (WP-HEADP)

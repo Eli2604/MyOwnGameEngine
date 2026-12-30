@@ -54,6 +54,7 @@ import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice, creakVoice } from './footsteps.js';
+import { tapVoice, setVoiceTap, endVoiceTap } from './voiceTap.js';
 import { FOREST_SOUNDS, forestSound } from './forestSounds.js';
 import { INSECT_SOUNDS, insectSound } from './insectSounds.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
@@ -1669,6 +1670,13 @@ export class SoundScape {
     g.gain.value = gain;
     src.connect(g).connect(out);
     src.start(t0 + (o.delay ?? 0));
+    // (WP-FACELIFE: his voice tapped for his face, before the distance's gain: his mouth by its loudness and its bands,
+    // audio/voiceTap.js, read by his face while it is close: operator/faceAnim.js)
+    if (V && typeof V === 'object' && typeof ctx.createAnalyser === 'function') {
+      const tap = tapVoice(ctx, src);
+      setVoiceTap(V, tap);
+      src.onended = () => endVoiceTap(V, tap);
+    }
     this.vocalEnds.push({ end: now + r.dur + (o.delay ?? 0), gain: prio });
     return { dur: r.dur, gain };
   }

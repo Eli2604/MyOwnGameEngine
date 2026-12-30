@@ -12,7 +12,7 @@
  *   eyeProbeWanted() / bindEyeProbe(t)  the view's side of the probe (render/view.js)
  */
 import * as THREE from 'three';
-import { EYE_RULES, EyeLife, lazyOf, eyeAim } from './eyeLife.js';
+import { EYE_RULES, EyeLife, lazyOf, eyeAim, pupilArousal } from './eyeLife.js';
 import { EYE_ENV } from './eyeShade.js';
 import { faceView } from './faceAnim.js';
 import { LIVE } from '../render/quality.js';
@@ -120,5 +120,7 @@ export function stepEyes(fig, dt, lv, eyeAt, fwd) {
   const tired = Math.max(fig.eyeTired ?? 0, em * (EYE_RULES.tired.face ?? 1));
   const probe = probeTier();
   if (probe) PROBE.want = faceView.frame;
-  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value, scale });
+  // (WP-FACELIFE: fear, anger, pain widen his pupils, by each emotion's share of his face now: eyeLife.js pupilArousal)
+  const arousal = pupilArousal(fig.face.ew);
+  E.step(dt, { lux, focus, tired, cryRed: Math.max(fig.eyeCryRed ?? 0, fig.face?.lidRed ?? 0), lazy: lazyOf(fig.looks?.face), probe: probe && !!EYE_ENV.value, scale, arousal });
 }

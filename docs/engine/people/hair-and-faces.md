@@ -2234,6 +2234,54 @@ leaning out beside the first. The procerus: short level lines across the nose's 
 `looks.ageWrinkles` through `lifeOf`; `FaceAnim` `E[1]`, `uFE.y`) is added to the age the wrinkles read
 (`wrinkleAge`: his looks' age past 0.35 and the sculpt's own) and deepens each line by `wrinkles.age.deeper`.
 
+### The face answering
+
+WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what goes on around him. The numbers are in
+`src/files/rules/faceAnswer.json` and `src/files/rules/eyes.json` (`pupil.emotion`). The logic is in
+`src/operator/faceAnswer.js`, `src/operator/eyeLife.js` (`pupilArousal`) and `src/audio/voiceTap.js`.
+
+- **Pupils that answer.** The light at his eyes and the focus already set the pupil (FEAT-348: bright light narrows it,
+  dark widens it, eased: narrowing in 0.3 s, widening in 2.5 s). Now fear, anger, pain, a fright (surprise), a shout,
+  strain, crying and worry widen it as well. Each emotion's share of the face (`FaceAnim.ew`, eased as the expression
+  is) times its mm (`pupil.emotion.mm`) is added to what the light asks for. The sum is at most `max` mm and the pupil
+  stays within `min..max`. It widens by `tau` (0.7 s) while aroused. The look slider (`face.pupilRatio`) scales the
+  result as before. Both heads draw the pupil from the same uniform (`uEyP`, operator/eyeShade.js `eyPupilK`; WebGPU:
+  render/tslFace.js). The ICT head's baked 55 shapes are the 53 ARKit-style ones plus `cheekRaiser_L/R`. None of them
+  moves the pupil (tools/authoring/ictHead.mjs `EXPRESSIONS`), so the ICT eye's pupil is the shader's, driven the same way.
+- **A sad face that reads.** `sad` (faceLife.json) is clearer: the inner brows higher (0.92) and the outer ones lower,
+  the corners further down (-0.82), the lids heavier (0.38, more with the eyes down), the lips pressed a little. On the
+  ICT head, the chin raised more (`mouthShrugLower` 0.45), the frown deeper and the brows drawn together a little
+  (`browDown`). `crying` stays the deeper version. test/fixtures/emotionWeightsGolden.json has sad's entries computed
+  again; every other emotion is unchanged.
+- **The mouth from the voice's sound.** While his voice plays through WebAudio, an AnalyserNode taps it before the
+  distance's gain (`tapVoice`): the SoundScape's vocal sounds (audio/sound.js `vocal`, keyed by his voice's object, the
+  one render/enemies.js `voiceToFace` gives his face), faces.html's vocal sounds and sound files. Each frame his face
+  (level 2 only) reads the loudness (RMS dB between `floor` and `ceil`) and four bands' shares (`soundFeatures`). It
+  eases them (`easeSound`: up in 25 ms, down in 90 ms) and weighs each viseme by how near the shares are to its own
+  centre (`soundMouth`). The jaw opens with the loudness, and the visemes' channels are blended. On the ICT head the two
+  weightiest visemes' own shapes are crossfaded. If a line's spelling is going too, the jaw is 70 % the sound's and the
+  other channels 35 % (`blendMouth`, `blend`). The sound alone moves the mouth when there is no spelling, and the
+  spelling alone when there is no sound. The browser's speech synthesis (the spoken lines) has no audio graph, so those
+  lines are still lip-synced from their spelling.
+- **Expressions toward whom he faces.** `answerOf(e)` reads the one he faces: whom he is told to look at
+  (`lookAtWho`), talks to (`talkingTo`), aims at (`aimAt`) or targets (`target`), within `near` m. The file's rules are
+  read in order and the first that holds wins:
+  - his own wounds (`e.wounds`, bleeding, pain over `painMin`): pain 0.55;
+  - a beast: fear 0.9;
+  - an enemy (ai/sides.js `hostile`): anger at his courage (`e.courage`, else from ai/experience.js `nerveOf` and his
+    aggression) at or over 0.5, else fear, 0.75;
+  - one of his own down or dead: sad 0.85;
+  - a friend: joy 0.3, a slight smile.
+
+  `faceStateOf` carries it as `answer`. `expressionOf` shows it only where nothing stronger holds (dead, asleep, hurt,
+  shouting, fire coming in, surprise, disgust, a fight, strain, crying, a mood). It eases in, and back to calm, by
+  `toward.ease` (1.6 /s).
+
+On faces.html: `&vocal=laugh` (and the 🔊 menu) plays a vocal sound in a voice through WebAudio, his mouth following its
+sound. `&spell=0` uses the sound alone. `faceLab.hearFile(url, text)` does the same with a sound file. `&answer=hostile|coward|friend|friendDown|wounded|beast`
+(and the 🧑‍🤝‍🧑 menu) shows his answer to a made-up meeting. With `&expr=fear` the read-out's pupil mm is larger than
+with `&expr=calm` under the same light.
+
 ### Skin and goosebumps
 
 His skin by the rung (`uSkM.z`: 1 none, 2 baked colours, 3 the fine detail; 0, unset, all of it): pores, a scar's and a
