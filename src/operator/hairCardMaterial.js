@@ -94,6 +94,10 @@ import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
  * (uHcStrand.z 1, set with .w where they are drawn) it is their mass: towards their tip's colour (capUnder.tip; the cap's aTip
  * now the groom's tip), shaded as a strand capUnder.depth out, capUnder.spec of the two highlights along its comb, cover 0.15;
  * its edge at capUnder.mid ± a two-octave value noise on its own place (hcVN, capUnder.noise, .scale) over ± capUnder.soft.
+ * **The hairline in metres** (WP-HAIRLINE, round 409): that edge was ~1.3 mm of height along the head's triangles, a hard line at
+ * 0.5-1 m. The cap's aCard.x is now the metres inside the hairline (operator/hairline.js hairlineDist, as the strands' roots), and
+ * under the strands its coverage smoothstep(capUnder.band, that + two finer noises), broken into streaks along its comb
+ * (capUnder.streak, faded to the plain ramp where a streak is under px pixels): a ~12 mm band thinning out to the skin.
  */
 let ATLAS = null;
 export function strandAtlasTexture() {
@@ -181,7 +185,10 @@ const CAP_FINE = (CARD_RULES.cap.fine ?? [1.5, 4]).map((x) => x.toFixed(3));
 /** (WP-SCALPHAIR2) The TRT lobe's tint: the hair's colour to this power (hairCards.json shade.trtTint; was 0.5). */
 const TRT_TINT = (CARD_RULES.shade.trtTint ?? 0.5).toFixed(3);
 /** (WP-HAIRSTRANDS2) The cap under the close rung's strands: the strands' own mass (hairCards.json strands.capUnder). */
-export const CU = CARD_RULES.strands?.capUnder ?? { tip: 0, depth: 0, spec: CARD_RULES.cap.spec ?? 0.3, mid: 0.5, soft: 0.12, noise: 0, scale: [150, 410] };
+export const CU = CARD_RULES.strands?.capUnder ?? { tip: 0, depth: 0, spec: CARD_RULES.cap.spec ?? 0.3, band: [-0.0025, 0.009], noise: [0, 0], scale: [110, 360], streak: { across: 700, along: 45, soft: 0.22, px: [1.5, 3] } };
+/** (WP-HAIRLINE) The close cap's hairline numbers written into the program (strands.capUnder: band, noise, scale, streak). */
+const CUF = (x) => (+x).toFixed(5);
+const CUS = CU.streak ?? { across: 700, along: 45, soft: 0.22, px: [1.5, 3] };
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
 const NO_TRACE = 'float trWet = 0.0;float frz = 0.0;vTrW = vec2(0.0);vTrS = vec4(0.0);vTrX = vec2(0.0);';
@@ -301,9 +308,17 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     // towards the tip (capUnder.tip), shaded as a strand that far out (capUnder.depth), the light along its comb (capUnder.spec);
     // its edge uneven (a value noise on its own place, two octaves) and soft (blended: the skin through), not the head's triangles)
     float hcOn = uHcStrand.z;
-    float hcEn = 0.65 * hcVN(vCapP * ${CU.scale[0].toFixed(1)}) + 0.35 * hcVN(vCapP * ${CU.scale[1].toFixed(1)});
-    float hcTe = ${CU.mid.toFixed(3)} + (hcEn - 0.5) * ${CU.noise.toFixed(3)} + (hcR - 0.5) * uHcSolid.w * hcFine;
-    hcA = mix(hcA, smoothstep(hcTe - ${CU.soft.toFixed(3)}, hcTe + ${CU.soft.toFixed(3)}, clamp(vLay.w, 0.0, 1.0)), hcOn);
+    // (WP-HAIRLINE: by the metres inside the hairline (the cap's aCard.x, here vCard.y: operator/hairline.js, the strands' roots'
+    // own), two finer noises on it, over capUnder.band (~12 mm: the skin through it where blended); broken into streaks along the
+    // comb (a value noise squeezed across it, capUnder.streak), each its own threshold within ± soft, so the sharpened paths (WebGPU's
+    // dither, WebGL's MSAA) thin out in hair-like streaks, not a line; the plain ramp where a streak is under px pixels)
+    float hcDn = vCard.y + (hcVN(vCapP * ${CUF(CU.scale[0])}) - 0.5) * ${CUF(2 * CU.noise[0])} + (hcVN(vCapP * ${CUF(CU.scale[1])}) - 0.5) * ${CUF(2 * CU.noise[1])};
+    float hcRa = smoothstep(${CUF(CU.band[0])}, ${CUF(CU.band[1])}, hcDn);
+    float hcXs = dot(vCapP, hcS);
+    float hcSt = hcVN(vCapP * ${CUF(CUS.along)} + hcS * (hcXs * ${CUF(CUS.across - CUS.along)}));
+    float hcSf = smoothstep(${CUF(CUS.px[0])}, ${CUF(CUS.px[1])}, 1.0 / max(fwidth(hcXs * ${CUF(CUS.across)}), 1e-4));
+    float hcTe = mix(${CUF(CUS.soft)}, ${CUF(1 - CUS.soft)}, hcSt);
+    hcA = mix(hcA, mix(hcRa, smoothstep(hcTe - ${CUF(CUS.soft)}, hcTe + ${CUF(CUS.soft)}, hcRa), hcSf), hcOn);
     hcC = mix(hcC, pow(mix(vRoot, vTip, ${CU.tip.toFixed(3)}), vec3(2.2)) * (0.87 + 0.3 * (hcR - 0.5) * hcFine) * (1.0 - uHcVary.w), hcOn);
     hcDepth = ${CU.depth.toFixed(3)} * hcOn;
     hcSpecK = mix(hcSpecK, ${CU.spec.toFixed(3)}, hcOn);
@@ -521,6 +536,7 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     // (WP-SCALPHAIR2: and again with the blended edge (uHcMsaa 2), the cap's strands by cap.fine, the TRT by shade.trtTint)
     // (WP-HAIRSTRANDS: and again with the strands from the guides (aLay.z 3, uHcStrand) and the cap darkened under them)
     // (WP-HAIRSTRANDS2: and again with the cap as the strands' mass under them, uHcStrand.z, its uneven soft edge hcVN)
+    // (WP-HAIRLINE: and again with the cap's hairline in metres (aCard.x), its band, finer noises and streaks along the comb)
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${HAIR_CARD_VERT}`)

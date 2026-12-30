@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure } from '../src/operator/ictHead.js';
 import { scalpMask, ictSkull, bodyCapsules } from '../src/operator/hairStrands.js';
-import { CARD_RULES } from '../src/operator/hairCards.js';
+import { CARD_RULES, scalpCapArrays } from '../src/operator/hairCards.js';
 import { HAIR_CARD_COLOUR, HAIR_CARD_FRAG, hairCardMaterial, strandDraw, cardMsaa, HAIR_ORDER } from '../src/operator/hairCardMaterial.js';
 import { scalpStrandArrays, strandsPerGuide, strandWidthK, STRANDS } from '../src/operator/scalpStrands.js';
 import { toHead, toHeadDir, shortGuideArrays } from '../src/operator/hairBuild.js';
@@ -91,20 +91,39 @@ test('the strands: grown from the guides, a prefix by level, every one a strand 
   assert.equal(S.index.length / 3 / U.strands, 2 * (G.guides[0].pts.length - 1));
 });
 
-test('rooted on the scalp, over the cap, none inside the skull; strands clumped to their guide', () => {
+// (WP-HAIRLINE: the strands lie on the skin, not on the skull field 7-9 mm over it at the temples: how far a point is over the
+// cap, by the plane of its nearest cap vertex (the skin lifted cap.lift along its normal))
+const CAP = scalpCapArrays(src, MAN, 'short', {});
+const capV = [];
+for (let v = 0; v < CAP.attrs.aLay[0].length / 4; v++) if (CAP.attrs.aLay[0][v * 4 + 2] === 1) capV.push(v);
+function overCap(p) {
+  const cp = CAP.attrs.position[0], cn = CAP.attrs.normal[0];
+  let best = Infinity, b = -1;
+  for (const v of capV) {
+    const d = (cp[v * 3] - p[0]) ** 2 + (cp[v * 3 + 1] - p[1]) ** 2 + (cp[v * 3 + 2] - p[2]) ** 2;
+    if (d < best) (best = d), (b = v);
+  }
+  return (p[0] - cp[b * 3]) * cn[b * 3] + (p[1] - cp[b * 3 + 1]) * cn[b * 3 + 1] + (p[2] - cp[b * 3 + 2]) * cn[b * 3 + 2];
+}
+
+test('rooted on the scalp, over the cap, none under the skin, all close to the head; strands clumped to their guide', () => {
   const pos = S.attrs.position;
   const ranges = strandsOf(S.attrs);
-  let inside = 0, under = 0, total = 0, rootD = 0, tipD = 0, m = 0;
+  let inside = 0, under = 0, high = 0, total = 0, rootD = 0, tipD = 0, m = 0, k = 0;
   const roots = G.guides.map((g) => g.r.h), tips = G.guides.map((g) => g.pts.at(-1));
+  const top = STRANDS.lift + STRANDS.hug.out[1] + STRANDS.hug.stray + 0.002;
   for (const [v0, vt] of ranges) {
-    for (let v = v0; v <= vt + 1; v += 2) {
-      // (the ribbon's middle: its two edges' mean)
-      const p = at(pos, v).map((x, k) => (x + at(pos, v + 1)[k]) / 2);
-      const h = toHead(p[0], p[1], p[2]), r = Math.hypot(...h), sk = src.skull.at(h);
-      total++;
-      if (r < sk - 1e-4) inside++;
-      if (v === v0 && r < sk + CARD_RULES.cap.lift) under++;
-    }
+    // (every seventh strand's points against the cap: the nearest-vertex search is slow)
+    if (k++ % 7 === 0)
+      for (let v = v0; v <= vt + 1; v += 2) {
+        // (the ribbon's middle: its two edges' mean)
+        const p = at(pos, v).map((x, k) => (x + at(pos, v + 1)[k]) / 2);
+        const o = overCap(p);
+        total++;
+        if (o < -CARD_RULES.cap.lift - 5e-4) inside++;
+        if (v === v0 && o < 0) under++;
+        if (o > top) high++;
+      }
     // its guide: the nearest root; the tip nearer the guide's line than the root is (the clump)
     const p0 = at(pos, v0), pt = at(pos, vt);
     const h0 = toHead(p0[0], p0[1], p0[2]), ht = toHead(pt[0], pt[1], pt[2]);
@@ -117,11 +136,14 @@ test('rooted on the scalp, over the cap, none inside the skull; strands clumped 
     // (the guide's tip at this strand's length along its chord: the clump's pull, not the lengths' differences)
     const gr = roots[j], gt = tips[j], Ls = Math.hypot(ht[0] - h0[0], ht[1] - h0[1], ht[2] - h0[2]), Lg = Math.hypot(gt[0] - gr[0], gt[1] - gr[1], gt[2] - gr[2]) || 1;
     const q = [0, 1, 2].map((i) => gr[i] + ((gt[i] - gr[i]) * Ls) / Lg);
-    tipD += Math.hypot(q[0] - ht[0], q[1] - ht[1], q[2] - ht[2]);
+    // (WP-HAIRLINE: by direction from the head's middle: the strands lie on the skin (hug), the guides on the skull field over it)
+    const sph = (v) => norm(v).map((x) => x * 0.09), qs = sph(q), hs = sph(ht);
+    tipD += Math.hypot(qs[0] - hs[0], qs[1] - hs[1], qs[2] - hs[2]);
     m++;
   }
-  assert.equal(inside, 0, `${inside} of ${total} points inside the skull`);
-  assert.ok(under / ranges.length < 0.02, `${under} roots under the cap`);
+  assert.equal(inside, 0, `${inside} of ${total} points under the skin`);
+  assert.ok(under / (ranges.length / 7) < 0.02, `${under} roots under the cap`);
+  assert.ok(high / total < 0.01, `${high} of ${total} points more than ${(top * 1000).toFixed(1)} mm over the cap (hug: the fringe of strands round its outline)`);
   assert.ok(tipD / m < rootD / m, `the tips drawn to their guide's (${((tipD / m) * 1000).toFixed(1)} mm against the roots' ${((rootD / m) * 1000).toFixed(1)} mm)`);
 });
 

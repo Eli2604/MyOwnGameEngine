@@ -6,6 +6,7 @@ import { eyeballAt } from '../sim/hairMask.js';
 import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
 import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge, outOfCapsules } from './hairStrands.js';
 import { paintedZones, builtInGrow, ownGrow, rootShade, scalpZoneSrc, scalpShare, rootChecked, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
+import { hairlineDist } from './hairline.js';
 
 /**
  * A person's hair as cards made from the groom's guide strands (FEAT-342, AAA roadmap A7). Pure (no three.js):
@@ -162,7 +163,10 @@ function capInto(src, G, style, W) {
     // (WP-HAIRSOFT, cap.open: under short hair a layer further out, its colour towards the tip's: the gaps the hair's roots)
     const op = capOpen(f.len), tip = f.tip ?? root0, root = root0.map((x, k) => x + (tip[k] - x) * op * CR.open.tint);
     // (WP-HAIRSTRANDS2: the tip's colour its aTip: under the close rung's strands the cap is drawn towards it, their own mass)
-    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [op * CR.open.layer, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, tip);
+    // (WP-HAIRLINE: aCard.x the metres inside the hairline, operator/hairline.js, the strands' roots' own: under the close rung's
+    // strands the cap fades over hairCards.json strands.capUnder.band of them, not over the mask's few hundredths)
+    const hd = Math.max(-0.05, Math.min(0.05, hairlineDist(h, src.mask ? vm : undefined, { age: G?.age })));
+    v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [hd, 0.5, 0, 0], [op * CR.open.layer, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, tip);
     map.set(i, v);
     return v;
   };
@@ -201,7 +205,8 @@ export function shortTris(src, G, o = {}) {
     groomAt(G, ZS ? ZS.sys[s].R : R, g, f);
     if (f.len < SR.minLen || f.dens < 0.05) continue;
     const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
-    total += (Math.hypot(...cross(e1, e2)) / 2) * m * Math.min(1, f.dens);
+    // (WP-HAIRLINE: o.flat, the close rung's strands: not weighed by the mask, their keep chance by the hairline's band does that)
+    total += (Math.hypot(...cross(e1, e2)) / 2) * (o.flat ? 1 : m) * Math.min(1, f.dens);
     tris.push(ZS ? [a, b, c, total, s] : [a, b, c, total]);
   }
   // (FEAT-418 stage 2b: a layer's count × the painted scalp's area against the unpainted one's)

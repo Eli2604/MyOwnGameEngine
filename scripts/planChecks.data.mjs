@@ -3860,6 +3860,14 @@ export const CHECKS = {
         'Then `&expr=disgust`, `&age=30` (all dark brown) and `/human.html?dress=gym&dist=0.6`; `&quality=medium`, `&quality=high`, `&quality=ultra`; `&dist=2`: the cards as before (no change that far).',
         'The same links on WebGPU (`&stagegpu=webgpu`): the same colour and sheen; the hairline uneven (its edge may be crisper there).'],
       answer: 'Does the close-up short hair read as hair (its colour, a sheen along it, grey evenly at 70) with a soft, uneven hairline, on WebGL2 and WebGPU? Too light, too dark, too sparse at the edge?', state: 'waiting' },
+    // (WP-HAIRLINE, round 409: the hairline a band thinning out to the skin, not a hard curve; no strands standing out at the temples)
+    { wp: 'WP-HAIRLINE', title: 'The close-up hairline thins out over about a centimetre; no fringe of strands round the hair at the temples', link: '/human.html?expr=frown&dist=0.5&age=70',
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head".',
+        'The hairline over the forehead: not a clean curve but a band of about 5-15 mm where the hair thins out (fewer, finer, shorter strands, the skin showing through more and more), irregular along its length in small peaks, a few lone fine hairs in front of it.',
+        'The temples and the sides from the front and in profile (drag round him): the strands lie with the hair close to the head; no row of straight strands standing out sideways or up round the hair\'s outline.',
+        'Then `/human.html?dist=0.9&age=75` and `&age=90`: the temple corners a little further back than at `&age=40`; the same soft band at 0.9 m.',
+        'The same links on WebGPU (`&stagegpu=webgpu`): the hairline breaks into short streaks along the hair rather than a line (crisper than WebGL2\'s fade); `&dist=2` as before.'],
+      answer: 'Does the hairline now thin out to the skin (a band, not a line), with a few lone hairs in front and the temples receding a little at 75-90? Do the strands at the temples lie on the head? Band too wide or too narrow, too many or too few lone hairs?', state: 'waiting' },
   ],
   // ---- one look for worn garments and coats (WP-ONELOOK, round 399)
   'FEAT-469': [
