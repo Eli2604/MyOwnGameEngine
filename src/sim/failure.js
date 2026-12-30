@@ -42,6 +42,8 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *   isStudVoxel(w, i)            is voxel i a stud's own, in the gap (world.studVoxel): never a sheet (WP-STUDS2)
  *   wallSpanCode(a, lo, hi), wallSpanOf(code), wallSpanTurned(code, R)   a stud wall's two skins in one cell: its whole
  *                                thickness kept with the cell (world.wallSpan; drawn, not read by the rule; WP-STUDS4)
+ *   wallBoxOf(code), wallShapeOf(code), wallShapeCode(lo, hi)   two stud walls meeting in one cell (a corner, a T):
+ *                                the box round both, kept in the same array (WP-STUDS5)
  *   cellMass(w, i)               kg of voxel i: its material over its fill and a stud's wood in it (world.stud)
  *   studDensity()                kg/m³ of a stud's wood
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
@@ -134,26 +136,102 @@ export function wallSpanCode(a, lo, hi) {
   if (!(a >= 0 && a <= 2) || L >= WALL_SPAN_STEPS) return 0;
   return 1 + a + 3 * (L + (WALL_SPAN_STEPS + 1) * H);
 }
-/** A wall span's { a, lo, hi } (shares of the cell from its low side), or null (code 0). */
+/** A wall span's { a, lo, hi } (shares of the cell from its low side), or null (code 0, or a box: wallBoxOf). */
 export function wallSpanOf(code) {
-  if (!code) return null;
+  if (!code || code >= WALL_BOX) return null;
   const c = code - 1, q = (c / 3) | 0;
   return { a: c % 3, lo: (q % (WALL_SPAN_STEPS + 1)) / WALL_SPAN_STEPS, hi: ((q / (WALL_SPAN_STEPS + 1)) | 0) / WALL_SPAN_STEPS };
 }
+
 /**
- * A wall span laid in its file's frame put in the world's (R: the voxelizer's rotation, row-major, local = Rᵀ · world):
- * its axis the world axis the local one turns onto, its faces swapped when it turns onto the negative way; 0 when the
- * turn is not a quarter turn (no world axis is it).
+ * Two stud walls whose skins meet in one cell (WP-STUDS5: a corner, a T on a 25 cm grid; models/meshVoxels.js
+ * claimGrid): the cell keeps the box round both walls there, so it is drawn at their whole thickness (one box a cell:
+ * the instanced voxels draw one box a cell, render/thinVoxels.js). Along one axis (`free`, up for a wall standing) it
+ * is whole; across each of the other two it reaches one side of the cell at least (the wall that runs on that way),
+ * from the other wall's outer face: a range [lo, 1] or [0, hi] in WALL_SPAN_STEPS-ths, one of WALL_BOX_RANGES
+ * numbers (0..31: [L, 1]; 33..63: [0, H] for H 1..31). In the same Uint16 as a span, from WALL_BOX up:
+ * WALL_BOX + free + 3 · (r₁ + WALL_BOX_RANGES · r₂), r₁ the lower axis's range, r₂ the higher's.
+ */
+export const WALL_BOX = 4096;
+const WALL_BOX_RANGES = 64;
+const Sx = WALL_SPAN_STEPS;
+/** A range [lo, hi] of the cell as a box range number, or -1 (it reaches neither side; whole: 0). */
+function boxRange(lo, hi) {
+  const L = Math.max(0, Math.floor(lo * Sx + 1e-6)), H = Math.min(Sx, Math.ceil(hi * Sx - 1e-6));
+  if (H >= Sx) return L < Sx ? L : -1;
+  if (L <= 0 && H >= 1) return Sx + H;
+  return -1;
+}
+const rangeOf = (r) => (r <= Sx ? [r / Sx, 1] : [0, (r - Sx) / Sx]);
+/** A box code's { free, lo: [3], hi: [3] } (shares of the cell from its low side each way), or null (not a box). */
+export function wallBoxOf(code) {
+  if (!(code >= WALL_BOX)) return null;
+  const c = code - WALL_BOX, free = c % 3, q = (c / 3) | 0;
+  const r1 = q % WALL_BOX_RANGES, r2 = (q / WALL_BOX_RANGES) | 0;
+  if (free > 2 || r2 >= WALL_BOX_RANGES) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  [lo[b1], hi[b1]] = rangeOf(r1);
+  [lo[b2], hi[b2]] = rangeOf(r2);
+  return { free, lo, hi };
+}
+/** Any code's shape as { lo: [3], hi: [3] } each way (a span: whole along its two other axes), or null (0). */
+export function wallShapeOf(code) {
+  const bx = wallBoxOf(code);
+  if (bx) return { lo: bx.lo, hi: bx.hi };
+  const sp = wallSpanOf(code);
+  if (!sp) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  lo[sp.a] = sp.lo;
+  hi[sp.a] = sp.hi;
+  return { lo, hi };
+}
+/**
+ * The code of a shape { lo: [3], hi: [3] } (shares of the cell): thin one way a span (wallSpanCode), two ways a box
+ * (whole the third way, each range reaching a side), else 0 (whole, thin three ways, or a box that reaches no side).
+ */
+export function wallShapeCode(lo, hi) {
+  const thin = [0, 1, 2].filter((b) => Math.floor(lo[b] * Sx + 1e-6) > 0 || Math.ceil(hi[b] * Sx - 1e-6) < Sx);
+  if (thin.length === 1) return wallSpanCode(thin[0], lo[thin[0]], hi[thin[0]]);
+  if (thin.length !== 2) return 0;
+  const free = 3 - thin[0] - thin[1];
+  const r1 = boxRange(lo[thin[0]], hi[thin[0]]), r2 = boxRange(lo[thin[1]], hi[thin[1]]);
+  if (r1 < 0 || r2 < 0) return 0;
+  return WALL_BOX + free + 3 * (r1 + WALL_BOX_RANGES * r2);
+}
+// (how near a quarter turn a turned wall must be for its cells to keep their drawn thickness: failure.json)
+const TURN_COS = Math.cos(((RULES.studWall.spanTurnDeg ?? 0) * Math.PI) / 180) - 1e-6;
+/**
+ * A wall span or box laid in its file's frame put in the world's (R: the voxelizer's rotation, row-major, local = Rᵀ ·
+ * world; a lifted lump's turn, sim/movingBody.js): each axis the world axis the local one turns onto, its faces swapped
+ * when it turns onto the negative way; 0 when the turn is not within studWall.spanTurnDeg of a quarter turn.
  */
 export function wallSpanTurned(code, R) {
   if (!code || !R) return code;
   const sp = wallSpanOf(code);
-  for (let b = 0; b < 3; b++) {
-    const c = R[3 * b + sp.a];
-    if (Math.abs(c) < 1 - 1e-6) continue;
-    return c > 0 ? wallSpanCode(b, sp.lo, sp.hi) : wallSpanCode(b, 1 - sp.hi, 1 - sp.lo);
+  if (sp) {
+    for (let b = 0; b < 3; b++) {
+      const c = R[3 * b + sp.a];
+      if (Math.abs(c) < TURN_COS) continue;
+      return c > 0 ? wallSpanCode(b, sp.lo, sp.hi) : wallSpanCode(b, 1 - sp.hi, 1 - sp.lo);
+    }
+    return 0;
   }
-  return 0;
+  const S = wallShapeOf(code);
+  if (!S) return 0;
+  const lo = [0, 0, 0], hi = [1, 1, 1], used = [false, false, false];
+  for (let a = 0; a < 3; a++) {
+    let ok = false;
+    for (let b = 0; b < 3 && !ok; b++) {
+      const c = R[3 * b + a];
+      if (used[b] || Math.abs(c) < TURN_COS) continue;
+      if (c > 0) (lo[b] = S.lo[a]), (hi[b] = S.hi[a]);
+      else (lo[b] = 1 - S.hi[a]), (hi[b] = 1 - S.lo[a]);
+      used[b] = ok = true;
+    }
+    if (!ok) return 0;
+  }
+  return wallShapeCode(lo, hi);
 }
 const STUD_RHO = MATERIALS.find((x) => x?.name === STUD.material)?.density ?? 500;
 /** The density (kg/m³) of a stud's wood (failure.json studWall.stud.material's). */

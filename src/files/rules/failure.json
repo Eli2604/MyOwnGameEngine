@@ -76,7 +76,9 @@
     "shoulder": 0.35,
     "shoulderNote": "m: a man barging leads with his shoulder: a stud (a thick voxel, a sheet he cannot punch) behind the skin he punched within this width of his line stops him (sim/crush.js bargeThrough); a car's front breaks the studs by their work (ramStructure)",
     "behind": 0.3,
-    "behindNote": "m behind the skin he punched a stud is looked for (a partition's depth)"
+    "behindNote": "m behind the skin he punched a stud is looked for (a partition's depth)",
+    "spanTurnDeg": 2,
+    "spanTurnDegNote": "degrees: a two-skin cell's drawn thickness (world.wallSpan, sim/failure.js wallSpanTurned) is kept when its wall or a lump of it is turned within this of a quarter turn (models/voxelizer.js; a lifted lump put back, sim/movingBody.js); turned further from one, drawn as its fill. Drawing only: the rule does not read it (WP-STUDS5)"
   },
   "wet": {
     "least": 0.4,

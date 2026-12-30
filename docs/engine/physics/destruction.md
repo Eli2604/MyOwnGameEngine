@@ -209,8 +209,28 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
     voxels, render/voxels.js), `thinCode` gives it as a span code (`THIN_SPAN`; the fine chunks' samples are 16 bits
     now), which the far chunks' `coarseThinCell` folds in as it folds its own spans. The gap is hidden (nothing in it
     is drawn: on a 25 cm grid it has no voxel). The rule does not read it (both skins are the cell's fill already);
-    `setVoxel`, `clearVoxel` and `moveVoxel` keep it with its voxel; a lifted lump does not carry it (a lump turns)
-    and its cells are drawn as their fill. A single skin is drawn as before. Test: test/studs4.test.js.
+    `setVoxel`, `clearVoxel` and `moveVoxel` keep it with its voxel; a lifted lump carries it since WP-STUDS5 (below).
+    A single skin is drawn as before. Test: test/studs4.test.js.
+  - *Corners, T-joins and lifted lumps* (WP-STUDS5; sim/failure.js `wallShapeCode`, `wallBoxOf`, `wallShapeOf`,
+    `WALL_BOX`; render/mesher.js `THIN_BOX`, `thinBox`, `thinShapeCode`). Where two stud walls' skins meet in one
+    cell (a corner, a T on the 25 cm grid) the cell was left without a span and drawn as its fill. Now
+    models/meshVoxels.js `wallSpans` keeps the box round both walls there: each way across (x, z) from the outer faces
+    of the wall thin that way (the cell's own, else its neighbour's along the other way: the line through a cell's
+    middle misses a wall that only butts up to the other) out to the cell's side where a stud wall's cell is next to it
+    that way (the other wall running on), whole up the wall; the corner's inner nook (5 cm by 5 cm at 15 cm walls) is
+    filled. A T thus becomes a span (the through wall drawn out to the side the other joins it on); a corner a box: in
+    the same Uint16, from `WALL_BOX` 4096 up, `WALL_BOX + free + 3 · (r₁ + 64 · r₂)`, each range one that reaches a
+    side of the cell (`[L, 1]` 0..31, `[0, H]` 33..63 in 32nds). A cross (a stud wall's cell next to it all four ways)
+    keeps none, as before. `thinCell` draws the box (one box, one instance a cell still; no torn edge on it),
+    `thinCode` gives a box code (`THIN_BOX` 4096 up, the same layout; still under 16 bits), `thinFace` crosses an
+    edge at the box's face both ways across, and the far chunks' `coarseThinCell` folds a coarse cell holding a box as
+    the box round all its fine samples (across each axis some sample is thin across, from the lowest face to the highest;
+    a range it cannot code folds as spans, as before). A straight wall's cells, single skins and the rule are unchanged.
+    *A lifted lump* (sim/movingBody.js: physics/simPhysics.js `knockChunk`'s lumps, any moving body made where
+    `world.wallSpan` is) keeps each voxel's span or box in its build frame and puts it back turned with the body
+    (`wallSpanTurned` with the body's turn since it was built): unturned or by quarter turns within
+    `studWall.spanTurnDeg` (failure.json, 2°) it keeps the wall's thickness; turned any other way its cells are drawn
+    as their fill. Models turned by the voxelizer use the same tolerance. Test: test/studs5.test.js.
   - *A stud voxel standing alone* (WP-STUDS4): a stud's own voxel in the gap with as many twins across x as across z
     (a column of them: none either way) is drawn thin across the axis its neighbours are not solid on, the wall's
     (the skins lie across the gap from it, the gap's empty cells along the wall): its 45 mm along the wall, not across

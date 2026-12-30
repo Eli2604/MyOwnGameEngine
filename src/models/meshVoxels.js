@@ -33,13 +33,15 @@
  * files no bigger. Where both its skins fall in one cell (every stud wall at 25 cm) the cell keeps the wall's whole
  * thickness, from one skin's outer face to the other's (its `wallSpanAt`, the world's `wallSpan`: sim/failure.js
  * wallSpanCode; WP-STUDS4), so it is drawn at that thickness, the gap hidden; the rule meets both skins as its fill.
+ * Where two of them meet in one cell (a corner, a T) the cell keeps the box round both (sim/failure.js wallShapeCode;
+ * wallSpans below; WP-STUDS5).
  *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };
-import { wallSpanCode } from '../sim/failure.js';
+import { wallShapeCode } from '../sim/failure.js';
 
 const AXES = [
   [0, 1, 2],
@@ -257,17 +259,52 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
   // (a stud where the gap has no voxel: its share of the skin cells, null when there is none)
   const stud = studs.length ? new Float32Array(N) : null;
   for (const S of studs) layStuds(who, dens, stud, n, i0, g0, h, S);
-  // (both skins of a stud partition in one cell, across one axis only: the wall's whole thickness kept with it)
-  let span = null;
-  if (spanIn)
-    for (const [key, e] of spanIn) {
-      if (e[0] < 2) continue;
-      const b = key % 2, rest = (key - b) / 2, q = rest % P, idx = (rest - q) / P;
-      if (who[idx] !== q + 1 || spanIn.get(b ? key - 1 : key + 1)?.[0] >= 2) continue;
-      const code = wallSpanCode(b === 0 ? 0 : 2, Math.max(0, e[1]), Math.min(1, e[2]));
-      if (code) (span ??= new Map()).set(idx, code);
-    }
+  // (both skins of a stud partition in one cell: the wall's whole thickness kept with it; WP-STUDS4)
+  const span = spanIn ? wallSpans(spanIn, who, isStud, n, P) : null;
   return { who, dens, stud, span, i0, n, g0 };
+}
+
+/**
+ * The cells holding both skins of a stud partition (spanIn: (cell, part, axis) → [its thin spans, the lowest face,
+ * the highest]; two spans: both skins) → Map cell → its drawn shape's code (sim/failure.js), or null. One wall's cell:
+ * its span across it (WP-STUDS4). Where two walls meet in one cell (a corner, a T: WP-STUDS5) the box round both: each
+ * way across (x, z), from the wall thin that way's outer faces (the cell's own, else a neighbour's along the other
+ * way: the line through the cell's middle may miss a wall that butts up to the other), out to the cell's side where
+ * a stud wall's cell is next to it that way (the other wall running on); the corner's inner nook filled. A cell with a
+ * stud wall's cell next to it all four ways (a cross) keeps none, as before.
+ */
+function wallSpans(spanIn, who, isStud, n, P) {
+  const own = new Map(); // cell → [x faces, z faces] (null each where none)
+  for (const [key, e] of spanIn) {
+    if (e[0] < 2) continue;
+    const b = key % 2, rest = (key - b) / 2, q = rest % P, idx = (rest - q) / P;
+    if (!isStud[who[idx] - 1]) continue;
+    const o = own.get(idx) ?? [null, null];
+    o[b] = o[b] ? [Math.min(o[b][0], e[1]), Math.max(o[b][1], e[2])] : [e[1], e[2]];
+    own.set(idx, o);
+  }
+  if (!own.size) return null;
+  const step = [1, n[0] * n[1]], N = who.length;
+  const studCell = (j) => j >= 0 && j < N && who[j] > 0 && !!isStud[who[j] - 1];
+  const out = new Map();
+  for (const [idx, o] of own) {
+    const at = [idx % n[0], ((idx / (n[0] * n[1])) | 0)];
+    const lim = [n[0], n[2]];
+    const next = (b, d) => (at[b] + d >= 0 && at[b] + d < lim[b] && studCell(idx + d * step[b]));
+    const lo = [0, 0, 0], hi = [1, 1, 1];
+    for (let b = 0; b < 2; b++) {
+      // (the faces of the wall thin this way: its own, or a neighbour's along the other way)
+      let f = o[b];
+      for (const d of [-1, 1]) if (!f && next(1 - b, d)) f = own.get(idx + d * step[1 - b])?.[b] ?? null;
+      if (!f) continue;
+      const a = b === 0 ? 0 : 2;
+      lo[a] = next(b, -1) ? 0 : Math.max(0, f[0]);
+      hi[a] = next(b, 1) ? 1 : Math.min(1, f[1]);
+    }
+    const code = wallShapeCode(lo, hi);
+    if (code) out.set(idx, code);
+  }
+  return out.size ? out : null;
 }
 
 const STUD = FAILURE.studWall.stud;
