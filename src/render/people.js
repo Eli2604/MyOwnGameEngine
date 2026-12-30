@@ -3,6 +3,8 @@ import { lod } from './lod.js';
 import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
 import { seamanOutfit } from '../people/kit/outfits.js';
 import { PRIMARY } from '../ai/loadout.js';
+import { sideUniform } from '../ai/friendlyFire.js';
+import { sideOf } from '../ai/sides.js';
 import { agentBodyOf, bodySex } from '../sim/personLooks.js';
 import { ownBody, withHands } from '../sim/body.js';
 
@@ -339,7 +341,12 @@ function dressNow(who, world) {
   // clothes by patterns, his own looks' fields over them, and only the kit his own file lists: WP-FIT, the armoury)
   if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) {
     const key = sculptKeyOf(who);
-    return { outfit: null, looks: !bare && SCULPTS[key] ? sculptedLooks(key, who.looks ?? null) : who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+    let looks = !bare && SCULPTS[key] ? sculptedLooks(key, who.looks ?? null) : who.looks ?? null;
+    // (a squad's or a side's soldier without looks of his own: his side's uniform as garments, not the soldier's painted
+    // uniform with his side's colour over it: FEAT-274 WP-REBASE stage 2, ai/friendlyFire.js sideUniform; the far crowd's
+    // colours from the same garments, render/crowdFigures.js garmentLook)
+    if (!who.looks && !who.player && (who.squad || who.side) && looks?.cloth) looks = sideUniform(looks, sideOf(who));
+    return { outfit: null, looks, kit: who.kit ?? null, bare, source: 'soldier' };
   }
   const k = seedNum(who.id ?? who.name);
   if (C.era != null && C.era < 1900) return { outfit: seamanOutfit(k, { skin: who.looks?.skin ?? 'medium' }), looks: who.looks ?? null, kit: { ...CIVIL_KIT }, bare: true, source: 'seaman' };
@@ -356,7 +363,9 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   if (!fig || fig.dressedAs === D) return D;
   fig.dressedAs = D;
   // (WP-PERSON2: a person by default, of his own body's sex where he has one: sim/personLooks.js)
-  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...D.looks } : null);
+  // (FEAT-435: the scene's wounded (world.casting.wounded: a preset of personLooks.json bandages or a share) where his looks say none: sim/personLooks.js)
+  const wounded = D.looks && D.looks.wounded === undefined && world?.casting?.wounded != null ? { wounded: world.casting.wounded } : {};
+  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...wounded, ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
   // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
   // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none, his person's worn with those hands: sim/body.js withHands)

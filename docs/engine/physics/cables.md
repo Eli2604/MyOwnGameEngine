@@ -22,7 +22,8 @@ Main files: `models/cableData.js` (pure normalization, shared with scene files),
 of `createCable`), `scripts/mcpFiles.mjs` (`file` -> `data` for `importBlenderCables`),
 `models/voxelizer.js` (`placeObject` gives the model its object), `sim/hangingCloth.js`
 (`addBuiltNets`), `sim/lines.js` (`makeLine`, `setPin`, `addLoad`, `unpin`), `render/ropes.js`
-(tubes and hook markers). Tests: `test/cable.test.js`.
+(tubes and hook markers), `files/rules/cableTool.json` (the editor tool's UI numbers). Tests:
+`test/cable.test.js`, `test/cableUx.test.js` (the editor tool's linking and Properties).
 
 ## The cable scene object
 
@@ -122,12 +123,37 @@ solver makes it sag and swing in Play.
 
 The editor tool uses the shared helpers in `models/cable.js`; it does not keep its own cable data.
 
-- **`🔌 Cable` (`editor/cableTool.js`)**: in Edit world, click geometry to add a point; Backspace or
-  Delete removes the last point; Enter finishes with at least two points; Esc cancels. On Enter the
-  tool calls `cableObject(points, h)`, `ed.snapshot()`, pushes the object into the scene,
-  `ed.selectNode(node)` and `ed.rebuild()`. That is one undo step. `startPlacing` cancels the tool.
-- **Properties (`editor.js`)**: the object's normal properties show the model's parameters (`name`,
-  `kind`, `diameter`, `slack`, `colour`). The object is `inert` (it does not burn) and has no voxels.
+- **`🔌 Cable` (`editor/cableTool.js`, its UX WP-CABLEUX)**: link objects by clicking them. The
+  scene's sub navigation holds only the 🔌 Cable button, lit while the tool is on; the tool's
+  settings are in Properties (below). With the tool on:
+  - a click on an object makes an attach node hooked to that object at the point clicked (`attachNode`,
+    an `object` hook); a click on the ground, a terrain or nothing solid makes a point node anchored
+    there (`pointNode`, an `anchor` hook). Each click adds a node, so object A then object B is a
+    cable between them;
+  - the object under the cursor is boxed and the next segment (from the last node to the cursor) and
+    the node it would make are previewed;
+  - Enter or a double click finishes with at least two nodes; Backspace or Delete removes the last
+    node; Esc cancels. A double click with fewer than two nodes adds nothing;
+  - on finish the tool calls `cableObjectFromStrands([{ path: nodes }], h, newCableOptions(style))`,
+    `ed.snapshot()`, pushes the object into the scene, resolves the sources, then `ed.selectNode(node)`
+    and `ed.rebuild()`: one undo step, and the new cable selected with its own Properties folders.
+    `startPlacing` cancels the tool.
+  - The node kinds curve, edges and surface stay as options; `setNodeKind`, `setHookType` and
+    `setHookLoad` are the tool's API.
+  - Its UI numbers are in `src/files/rules/cableTool.json`: the defaults, the sliders' ranges, the
+    hover and node colours, the hook markers, the double click's time and distance, and the object
+    types counted as ground (`groundTypes`, the terrain).
+- **The Properties "Cable tool" folder (`CableTool.folder`, called by `editor.js` `buildProps` while
+  the tool is on)**: the path so far; node kind (auto: attach on an object, point elsewhere; or point,
+  attach, curve, edges, surface); hook (auto, anchor, load, object, free, none); load in kg (shown
+  only for a load hook); and a "New cable" folder with the cable's kind, drawn profile, material,
+  diameter and slack. Buttons finish, remove the last node and cancel. Starting the tool clears the
+  selection so the gizmo is out of the way.
+- **Properties (`editor.js`, `editor/cablePanel.js`)**: a selected cable shows the model's parameters
+  (`name`, `kind`, `diameter`, `slack`, `colour`, `width`, `profile`, `material`; the tool's "New
+  cable" settings land here), a Links line naming the objects its nodes are attached or hooked to,
+  and its Strands, Cable operations, Hooks and All cables folders. The object is `inert` (it does
+  not burn) and has no voxels.
 - **Selection and movement**: a cable is selected as any object. Its points live in its own frame, so
   the move and turn arrows move and turn the whole cable. `cable` is left out of the `+ Add` palette
   and out of `listObjectTypes`, because it is made by the Cable tool or `addCable`.
@@ -221,8 +247,9 @@ All of these must return the same result shape as `createCable`: `{ summary, gho
 
 - The assistant cable tools (`createCable`, `editCable`, `addPathNodes`, `addHook`, `removeHook`,
   `addStrand`, `removeStrand`, `splitCable`, `importBlenderCables`) work on strands, path nodes, hooks and per-strand overrides
-  through `models/cableCommands.js`. The editor tool still makes one strand with no hooks while
-  drawing; attachments, curve and mesh sources, join and baked playback are not in the code yet.
+  through `models/cableCommands.js`. The editor tool makes one strand per cable, its nodes hooked as
+  the tool's hook setting says (auto: an object hook on an attach node, an anchor elsewhere); mesh
+  sources, join and baked playback are not in the code yet.
 - The editor tool adds and removes points only while drawing; a finished cable's hooks and strands
   can now be added/removed from the Properties panel, but points and sources are still edited by the
   assistant tools, and the Properties show the cable's parameters.
@@ -243,4 +270,6 @@ All of these must return the same result shape as `createCable`: `{ summary, gho
 cable request). FEAT-394 was built with `models/cable.js`, `editor/cableTool.js`, `addCable` and
 `test/cable.test.js`. The shared cable commands and assistant tools for `createCable`, `editCable`,
 `addPathNodes`, `addHook`, `removeHook`, `splitCable` and `importBlenderCables` followed on
-2026-12-28.
+2026-12-28. WP-CABLEUX (round 342, 2026-12-30, the user's browser check) made the editor tool a
+click-to-link tool: only the 🔌 button in the sub navigation, its settings in Properties, auto
+attach or point nodes, hover feedback and double click to finish (`test/cableUx.test.js`).

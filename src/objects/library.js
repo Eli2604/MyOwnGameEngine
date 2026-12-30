@@ -29,6 +29,7 @@ import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
 import { animFileName, animMetaOf } from './animTexture.js';
 import { garmentTagFor, normalizeGarment, boxOf } from './garmentTag.js';
 import { objectFolder, folderLabel } from './libraryIds.js';
+import { soundMime } from '../audio/speechTake.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
@@ -133,6 +134,12 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
       const f = have.find((q) => q.name === lv.file);
       if (f) files.push({ name: f.name, data: f.data });
     }
+  }
+  // (its speech's sound, WP-LIPSYNC2: the file of the entry its head's take names, kept: objects/headFace.js audioTrack.sound)
+  const said = entry?.headFace?.audioTrack?.sound;
+  if (said && !files.some((f) => f.name === said)) {
+    const data = (await store.db?.get?.('files', `${entry.id}/${said}`)) ?? (await store.files(entry.id)).find((q) => q.name === said)?.data ?? null;
+    if (data) files.push({ name: said, mime: soundMime(said, entry.headFace.audioTrack.mime), data: data instanceof Uint8Array ? data : new Uint8Array(data) });
   }
   const B = meshBounds(mesh);
   const E = normalizeEntry({

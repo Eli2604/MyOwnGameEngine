@@ -109,6 +109,8 @@ const sstep = (a, b, x) => {
 const RAD = Math.PI / 180;
 // (FEAT-376: a slot's turn and out as signed bytes of TE's first number, over its state and class; a tooth's tilt (-1..1) is TILT rad)
 const TV = TEETH_VARY.slot, TSC = TEETH_VARY.sculpt, TILT = 0.45;
+/** (WP-GPUTEETH2) A tooth's lean out by class [upper, lower] (rad) and its tilt's rad: the WebGPU port's (render/tslTeeth.js) from the same numbers. */
+export const TOOTH_LEAN = { proc: PROC, tilt: TILT };
 const byteOf = (v) => (Math.round(clamp(v, -1, 1) * 127) + 256) % 256;
 const unbyte = (q) => (q > 127.5 ? q - 256 : q) / 127;
 /** A slot's turn (rad) and out (m) from TE's first number (teethUniforms packs them). */

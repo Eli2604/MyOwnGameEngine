@@ -1776,7 +1776,7 @@ export class HeliAI {
       if (r && (!best || r.t < best.t)) best = { ...r, heli: h };
     }
     if (!best) return null;
-    const amount = VEHICLE_WEAPONS.bullet * (weapon === 'mg' ? 1.25 : weapon === 'pistol' || weapon === 'carbine' ? 0.7 : 1);
+    const amount = VEHICLE_WEAPONS.bullet * (weapon === 'mg' ? 1.25 : weapon === 'pistol' || weapon === 'secondary' ? 0.7 : 1);
     best.heli.underFire(from, shooter); // (its crew know where that came from: ai/helicopter.js stepSenses)
     best.heli.hit(best.k, amount, best.p, dir, weapon);
     return { heli: best.heli, k: best.k, zone: best.zone, p: best.p, s: best.t };

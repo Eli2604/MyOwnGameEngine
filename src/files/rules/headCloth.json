@@ -81,6 +81,36 @@
         "reach": 1.2,
         "squash": 0.8,
         "iterations": 3
+      },
+      "self": {
+        "_": "WP-SKINCOLLIDE (the lead's triage of 760): the skin kept off itself wherever it can fold, not only lip on lip (sim/headCloth.js setSelf, selfApart). The nodes inside regions (ellipsoids, head-local m, mirror as the looseness's) take part: the cheeks, the nose, the lids, the lips, the chin and jaw, the neck's front, the ears and the head beside them. Each substep they go into a spatial hash of cells thickness × (1 + margin) (world m, × the head's scale), and each pair found within a cell's reach is kept at least min(thickness, its rest distance × squash) apart: stiffness of the overlap put right a pass, iterations passes; each node moved by its share of the two's looseness (at least minShare: the pinned nose stays, a cheek pulled over it goes round it), their speed toward each other taken off. Not paired: the upper lip with the lower (lips: their own, as before) and nodes within skip × cell of each other at rest (neighbours on the skin, held by its stretch) unless they face each other across a fold (the rest line between them within across (cosine) of both their normals: the ear's back and the head, the lids). eyes: the eyeballs' spheres (the ICT head's parts, each its box's middle and largest half-extent + pad m; fallback c, r without them): the taking-part nodes never deeper in than they sit at rest (a lid, or a cheek pulled up, stays over the eye). The broad phase cheap: only the nodes off their place on the skull by more than wake (m) ask the hash (the still ones are in it to be met), so a still skin does no pair or eye work; the eyes' slack: the share of its floor a node may sink before it is pushed. At the collide rung only (collide.rung); the teeth's keep-out after it, as before. thickness: about the grid's half diagonal (cell × 0.71 ≈ 9.9 mm), so a node cannot slip between four others.",
+        "thickness": 0.0105,
+        "margin": 0.25,
+        "wake": 0.001,
+        "squash": 0.8,
+        "skip": 1.5,
+        "across": 0.75,
+        "stiffness": 0.8,
+        "iterations": 2,
+        "minShare": 0.05,
+        "regions": [
+          { "name": "cheeks", "c": [0.045, -0.03, 0.07], "r": [0.04, 0.045, 0.045], "mirror": true },
+          { "name": "nose", "c": [0, -0.005, 0.112], "r": [0.024, 0.036, 0.028] },
+          { "name": "lids", "c": [0.031, 0.018, 0.085], "r": [0.026, 0.024, 0.022], "mirror": true },
+          { "name": "lips", "c": [0, -0.054, 0.1], "r": [0.038, 0.022, 0.032] },
+          { "name": "chinJaw", "c": [0, -0.095, 0.06], "r": [0.075, 0.035, 0.06] },
+          { "name": "neck", "c": [0, -0.14, 0.035], "r": [0.07, 0.045, 0.07] },
+          { "name": "ears", "c": [0.07, 0, -0.02], "r": [0.032, 0.055, 0.05], "mirror": true }
+        ],
+        "eyes": {
+          "parts": ["eyeL", "eyeR"],
+          "pad": 0.0015,
+          "slack": 0.001,
+          "fallback": [
+            { "c": [0.0307, 0.0171, 0.0767], "r": 0.018 },
+            { "c": [-0.0307, 0.0171, 0.0767], "r": 0.018 }
+          ]
+        }
       }
     },
     "dog": {
@@ -104,7 +134,24 @@
         { "name": "nose", "c": [0, 0.01, 0.19], "r": [0.03, 0.025, 0.025] },
         { "name": "earRoot", "c": [0.068, 0.04, -0.015], "r": [0.02, 0.018, 0.03], "mirror": true }
       ],
-      "shake": { "amp": 0.45, "freq": 4, "time": 1.6, "axis": [0, 0.94, 0.34] }
+      "shake": { "amp": 0.45, "freq": 4, "time": 1.6, "axis": [0, 0.94, 0.34] },
+      "self": {
+        "_": "WP-SKINCOLLIDE: as the human's (no eye keep-out: the dog's eyes are sculpted into its one mesh, no part of their own): the flews against each other and the jaw, the ears thrown against the cheeks and the skull, the dewlap against the neck's folds.",
+        "thickness": 0.0095,
+        "margin": 0.25,
+        "wake": 0.001,
+        "squash": 0.8,
+        "skip": 1.5,
+        "across": 0.75,
+        "stiffness": 0.8,
+        "iterations": 2,
+        "minShare": 0.05,
+        "regions": [
+          { "name": "flews", "c": [0.033, -0.045, 0.11], "r": [0.04, 0.045, 0.085], "mirror": true },
+          { "name": "earsCheeks", "c": [0.065, -0.02, 0.0], "r": [0.04, 0.075, 0.07], "mirror": true },
+          { "name": "dewlapNeck", "c": [0, -0.08, -0.04], "r": [0.065, 0.055, 0.08] }
+        ]
+      }
     }
   }
 }

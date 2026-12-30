@@ -1,30 +1,45 @@
 #!/usr/bin/env node
 /**
- * A person from a picture, end to end, shot step by step (FEAT-166, WP-PICPIPE; the user's answer 359, 2026-12-30):
- * a picture (by default the library's pirate, made by code, drawn from the front on white by the engine) made into a
- * 3D mesh by TRELLIS (the user's service on 127.0.0.1:8080: asked over HTTP only, never started, stopped or restarted
- * here), cleaned and optimised, sized to a person's height, rigged (the engine's person skeleton), clothed (an outfit
- * fitted), groomed (hair) and animated on the bench. Each step is checked (a PASS or FAIL line with its numbers) and
- * pictured from one fixed camera at one size, so the pictures join into a movie.
+ * A person (or an animal, or an object) from a picture, end to end, shot step by step (FEAT-166, WP-PICPIPE; the user's
+ * answer 359, 2026-12-30; WP-PICPERSON, the user's answer 717): a picture (by default the library's pirate, made by
+ * code, drawn from the front on white by the engine) made into a 3D mesh by TRELLIS (the user's service on
+ * 127.0.0.1:8080: asked over HTTP only, never started, stopped or restarted here) and cleaned; then what it shows found
+ * (src/objects/pictureSubject.js: MediaPipe's Pose Landmarker in the page finding a whole person → a person; else the
+ * mesh's shape nearest a library species → an animal; else an object; --subject overrides it), sized, and
+ *  - a person: the blank person (src/files/rules/blankPerson.json) shaped by the picture (height, build, the face's
+ *    proportions, skin and hair) and dressed in the library's garments matched to it (each one's kind, colour, cut and
+ *    length from the picture's regions between the landmarks), the TRELLIS mesh only a guide, not drawn; his agent
+ *    written (person.agent.json), animated on the bench (a turntable, his clips);
+ *  - an animal: the library species' agent with the coat nearest the picture's colour (animal.agent.json), turned;
+ *  - an object: the cleaned mesh, turned.
+ * Each step is checked (a PASS or FAIL line with its numbers) and pictured from one fixed camera at one size, so the
+ * pictures join into a movie.
  *
  *   node scripts/personFromPicture.mjs                         the pirate → TRELLIS → … (the service must be up)
  *   node scripts/personFromPicture.mjs --picture <png|jpg>     another picture (the subject on white; never a photo
  *                                                              of a real person without their leave)
- *   node scripts/personFromPicture.mjs --mock                  a stored small mesh instead of TRELLIS (no service)
+ *   node scripts/personFromPicture.mjs --mock                  a stored small mesh instead of TRELLIS (no service); without
+ *                                                              --picture the mock's own picture (the average man drawn
+ *                                                              by code, his pose known: no MediaPipe)
  *        [--no-shots]           the steps and their checks only (no browser, no pictures)
  *        [--out <folder>]       where the run goes (default bench/person-from-picture/<date-time>/, gitignored)
- *        [--height 1.75]        the person's height (m)
+ *        [--height 1.75]        the person's height (m; an animal's: its species' unless given)
+ *        [--subject auto]       what it shows: auto (found), person, animal, animal:<species> (pictureSubject.json), object
+ *        [--name <name>]        the agent's name
  *        [--server http://127.0.0.1:8080]  [--url http://localhost:5173 (a dev server already running)]
  *        [--browser <path to msedge.exe or chrome>]
  *
- * Out: step01-picture.png … step08-bench.png (one a step), frames/turntable-0001.png … and frames/anim-0001.png …
- * (the turntable and the clips), movie/frame-00001.png … (all of it in one numbered run: each step held, then the
- * frames), step02-mesh.glb, step03-clean.glb, rig.json, log.json (every step's numbers and checks). It prints the
- * FFmpeg commands that join them (FFmpeg is not needed to run). Exit 1 when a step fails.
+ * Out: step01-picture.png … (one a step: picture, mesh, clean, subject, size, then a person's shape and dress, or an
+ * animal's, then animate), frames/turntable-0001.png … and frames/anim-0001.png … (the turntable and a person's clips),
+ * movie/frame-00001.png … (all of it in one numbered run: each step held, then the frames), step02-mesh.glb,
+ * step03-clean.glb, person.agent.json or animal.agent.json (the agent made: an agent file the Rig's library takes),
+ * log.json (every step's numbers and checks, what it shows and what was made). It prints the FFmpeg commands that join
+ * them (FFmpeg is not needed to run). Exit 1 when a step fails.
  *
  * The browser: Edge (or the --browser given) headless in a fresh profile (cc-edge-moge-*: scripts/objectThumbs.mjs
- * startBrowser), only it closed at the end. The steps' logic: src/objects/pictureSteps.js; the pictures:
- * tools/personFromPicture.html; the numbers: src/files/rules/personFromPicture.json. Docs:
+ * startBrowser), only it closed at the end. The steps' logic: src/objects/pictureSteps.js and
+ * src/objects/pictureSubject.js; the pictures (and MediaPipe's pose): tools/personFromPicture.html; the numbers:
+ * src/files/rules/personFromPicture.json and pictureSubject.json. Docs:
  * docs/engine/local-3d-generation.md#a-person-from-a-picture-step-by-step.
  */
 import fs from 'node:fs';
@@ -33,7 +48,9 @@ import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as P from '../src/objects/pictureSteps.js';
+import * as S from '../src/objects/pictureSubject.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
+import { readPng, writePng } from './rayRefImage.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const MOCK_MESH = path.join(ROOT, 'test', 'fixtures', 'personFromPicture', 'mock-person.json');
@@ -43,9 +60,9 @@ export function readRules(root = ROOT) {
   return JSON.parse(fs.readFileSync(path.join(root, 'src/files/rules/personFromPicture.json'), 'utf8'));
 }
 
-/** The command line → { picture, out, mock, shots, height, server, url, browser, help }. */
+/** The command line → { picture, out, mock, shots, height, subject, name, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, server: null, url: null, browser: null, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, server: null, url: null, browser: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -60,6 +77,11 @@ export function parseArgs(argv) {
     else if (a === '--server') o.server = val().replace(/\/+$/, '');
     else if (a === '--url') o.url = val().replace(/\/+$/, '');
     else if (a === '--browser') o.browser = val();
+    else if (a === '--name') o.name = val();
+    else if (a === '--subject') {
+      o.subject = val();
+      S.parseSubject(o.subject);
+    }
     else if (a === '--height') {
       o.height = Number(val());
       if (!(o.height >= 0.5 && o.height <= 3)) throw new Error('--height: metres, 0.5 to 3');
@@ -162,6 +184,47 @@ export function usedMesh(M) {
   return { pos: Float32Array.from(pos), idx };
 }
 
+/** A JSON file as the repo keeps them (CRLF on disk). */
+export function writeJson(file, v) {
+  fs.writeFileSync(file, JSON.stringify(v, null, 1).replace(/\n/g, '\r\n') + '\r\n');
+}
+
+/** PNG bytes → { data (RGBA), w, h } (8-bit grey, grey + alpha, RGB or RGBA; scripts/rayRefImage.mjs readPng). */
+export function pngPixels(bytes) {
+  const P0 = readPng(Buffer.from(bytes));
+  const n = P0.width * P0.height, c = P0.channels;
+  const data = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const g = P0.data[i * c];
+    data[i * 4] = c >= 3 ? P0.data[i * c] : g;
+    data[i * 4 + 1] = c >= 3 ? P0.data[i * c + 1] : g;
+    data[i * 4 + 2] = c >= 3 ? P0.data[i * c + 2] : g;
+    data[i * 4 + 3] = c === 4 ? P0.data[i * c + 3] : c === 2 ? P0.data[i * c + 1] : 255;
+  }
+  return { data, w: P0.width, h: P0.height };
+}
+
+/**
+ * The picture's pixels: a PNG read here; a JPEG (or a PNG this reader cannot take: a palette, 16 bits, interlaced) by
+ * the page as a PNG (shots.pixels); none without the page. → { data, w, h } | null.
+ */
+export async function picturePixels(bytes, type, shots = null) {
+  if (type === 'png')
+    try {
+      return pngPixels(bytes);
+    } catch (e) {
+      if (!shots?.pixels) throw e;
+    }
+  if (!shots?.pixels) return null;
+  return pngPixels(await shots.pixels(bytes, type));
+}
+
+/** What the picture shows, in a few words (the subject step's picture). */
+export function subjectLabel(c, SR = S.SUBJECT_RULES) {
+  const what = c.kind === 'animal' ? `an animal: ${SR.species[c.species]?.label ?? c.species}` : `a${c.kind === 'object' ? 'n' : ''} ${c.kind}`;
+  return c.choice === 'auto' ? `Found ${what}` : `Chosen ${what} (found: ${c.found.kind}${c.found.species ? ` ${c.found.species}` : ''})`;
+}
+
 /** The outfit's garments read from the library (public/library/objects/<id>/: its main .glb). */
 export function readGarments(R, root = ROOT) {
   return R.clothe.garments.map((spec) => {
@@ -212,6 +275,14 @@ export class BrowserShots {
   async picture(bytes, type) {
     return this.png(await this.call(`window.personShots.picture(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`));
   }
+  /** The person in the picture (MediaPipe's Pose Landmarker in the page: objects/photoPose.js) → its pose, or null. */
+  async pose(bytes, type) {
+    return this.call(`window.personShots.pose(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`);
+  }
+  /** The picture's pixels as a PNG (the page decodes a JPEG). */
+  async pixels(bytes, type) {
+    return this.png(await this.call(`window.personShots.pixels(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`));
+  }
   async shot(kind, state) {
     return this.png(await this.call(`window.personShots.shot(${JSON.stringify(kind)}, ${JSON.stringify(state)})`));
   }
@@ -246,12 +317,14 @@ export function stepLines(n, s, ms = null) {
 }
 
 /**
- * The whole run. o: parseArgs's (picture, out, mock, height, server); deps: { shots (BrowserShots or a stand-in with
- * libraryPicture, picture, shot, frame; null: no pictures), trellis (picture, R) → .glb bytes (default the service;
- * the mock's stored mesh with o.mock), log, rules }. → { ok, dir, record }.
+ * The whole run. o: parseArgs's (picture, out, mock, height, subject, name, server); deps: { shots (BrowserShots or a
+ * stand-in with libraryPicture, picture, shot, frame, and pose, pixels when it reads the picture; null: no pictures,
+ * no MediaPipe), trellis (picture, R) → .glb bytes (default the service; the mock's stored mesh with o.mock), log,
+ * rules, subjectRules }. → { ok, dir, record }.
  */
 export async function runPipeline(o = {}, deps = {}) {
   const R = deps.rules ?? readRules();
+  const SR = deps.subjectRules ?? S.SUBJECT_RULES;
   const log = deps.log ?? ((t) => console.log(t));
   const shots = deps.shots ?? null;
   const dir = path.resolve(o.out ?? path.join(ROOT, R.out.dir, stamp()));
@@ -289,10 +362,15 @@ export async function runPipeline(o = {}, deps = {}) {
   };
   let t = Date.now();
 
-  // 1. the picture
-  let picBytes, picFrom;
+  // 1. the picture (--mock without --picture: the mock's own, the average man drawn by code, his pose known)
+  let picBytes, picFrom, mockPose = null;
   if (o.picture) (picBytes = new Uint8Array(fs.readFileSync(o.picture))), (picFrom = path.resolve(o.picture));
-  else {
+  else if (o.mock) {
+    const mp = S.mockPicture(SR);
+    picBytes = new Uint8Array(writePng(mp.px.w, mp.px.h, mp.px.data));
+    mockPose = mp.pose;
+    picFrom = 'the mock (src/objects/pictureSubject.js mockPicture)';
+  } else {
     const cached = path.join(ROOT, R.out.dir, R.picture.cached);
     if (fs.existsSync(cached)) (picBytes = new Uint8Array(fs.readFileSync(cached))), (picFrom = cached);
     else if (shots) {
@@ -342,32 +420,87 @@ export async function runPipeline(o = {}, deps = {}) {
   s3.numbers.verticesUsed = U.pos.length / 3;
   await done(s3, Date.now() - t, () => shots.shot('clean', { glb: b64(clean) }));
 
-  // 4. sized
+  // 4. what the picture shows: the Pose Landmarker (a person), else the mesh's shape (an animal), else an object
   t = Date.now();
-  const { size, step: s4 } = P.sizeStep(U.pos, R, o.height ?? R.size.height);
-  await done(s4, Date.now() - t, () => shots.shot('sized', { size }));
+  const kindOf = pinfo.type === 'jpeg' ? 'jpeg' : 'png';
+  let px = null, pose = mockPose, poseFrom = mockPose ? 'the mock\'s own (no MediaPipe)' : 'none';
+  try {
+    px = await picturePixels(picBytes, kindOf, shots);
+  } catch (e) {
+    log(`       (the picture's pixels: ${e.message})`);
+  }
+  if (!pose && shots?.pose)
+    try {
+      pose = await shots.pose(picBytes, kindOf);
+      poseFrom = pose ? 'MediaPipe\'s Pose Landmarker (in the page)' : 'MediaPipe found no one';
+    } catch (e) {
+      poseFrom = `MediaPipe could not run: ${e.message}`;
+    }
+  else if (!pose) poseFrom = 'not run (no browser: --no-shots)';
+  const shape = S.meshShape(U.pos, U.idx, SR);
+  let subject;
+  try {
+    subject = S.classifySubject({ pose, shape, choice: o.subject ?? 'auto' }, SR);
+  } catch (e) {
+    return fail('what the picture shows', e.message);
+  }
+  record.subject = { kind: subject.kind, species: subject.species, found: subject.found, choice: subject.choice };
+  const s4 = S.subjectStep(subject, { pose, poseFrom, shape }, SR);
+  await done(s4, Date.now() - t, () => shots.shot('subject', { picture: `data:image/${pinfo.type};base64,${b64(picBytes)}`, pose, kind: subject.kind, label: subjectLabel(subject, SR), found: subject.found.why }));
+  const kind = subject.kind;
 
-  // 5. rigged
+  // 5. sized: a person to his height; an animal to its species' (or the one given); an object to the one given
   t = Date.now();
-  const { rigged, step: s5 } = P.rigStep(U.pos, size, R);
-  if (rigged) fs.writeFileSync(path.join(dir, 'rig.json'), JSON.stringify(rigged.rig, null, 1).replace(/\n/g, '\r\n') + '\r\n');
-  await done(s5, Date.now() - t, rigged ? () => shots.shot('rigged', { rig: rigged.rig }) : null);
-  if (!rigged) return fail('the rig', s5.numbers.error);
+  const height = o.height ?? (kind === 'animal' ? SR.species[subject.species].height : R.size.height);
+  const { size, step: s5 } = P.sizeStep(U.pos, R, height);
+  // (a person's proportions checked; an animal's or an object's are its own)
+  if (kind !== 'person') {
+    s5.checks = s5.checks.filter((c) => c.name === 'its height');
+    s5.ok = s5.checks.every((c) => c.ok);
+    s5.title = kind === 'animal' ? 'Sized as the animal' : 'Sized';
+  }
+  await done(s5, Date.now() - t, () => shots.shot('sized', { size }));
 
-  // 6. clothed
-  t = Date.now();
-  const { worn, step: s6 } = P.clotheStep(rigged, readGarments(R), R);
-  await done(s6, Date.now() - t, () => shots.shot('clothed', { worn }));
+  const has = (id) => fs.existsSync(path.join(ROOT, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'));
+  let clips = [];
+  if (kind === 'person') {
+    // 6. the blank person, shaped by the picture (the TRELLIS mesh only a guide: its depth his build)
+    t = Date.now();
+    if (!pose) {
+      await done(P.stepOf('shape', 'The blank person, shaped by the picture', { pose: poseFrom }, [P.check('the picture\'s pose', false, poseFrom, 'the Pose Landmarker\'s (run without --no-shots)')]), Date.now() - t);
+      return fail('the person', `a person is shaped by the picture's pose: ${poseFrom}`);
+    }
+    const A = await import('../src/ai/agents.js');
+    const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
+    const name = `${o.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
+    const blankLooks = A.BLANK_PERSON?.looks ?? {};
+    const shapedAgent = A.blankPerson(S.personOver(shaped, null, { name, blankLooks, from: path.basename(String(picFrom)) }));
+    await done(S.shapeStep(shaped, height, SR), Date.now() - t, () => shots.shot('person', { agent: shapedAgent }));
 
-  // 7. groomed
-  t = Date.now();
-  const { hair, step: s7 } = P.groomStep(rigged, U.idx, R);
-  const hairState = { pos: Array.from(hair.pos, (v) => Math.round(v * 1e5) / 1e5), idx: Array.from(hair.idx), regions: hair.regions, pieces: hair.pieces };
-  await done(s7, Date.now() - t, hair.idx.length ? () => shots.shot('groomed', { hair: hairState }) : null);
+    // 7. dressed in the library's garments matched to the picture
+    t = Date.now();
+    if (!px) {
+      await done(P.stepOf('dress', 'Dressed from the picture', {}, [P.check('the picture\'s pixels', false, 'not read', 'a PNG, or a JPEG read by the page')]), Date.now() - t);
+      return fail('the clothes', 'the picture\'s pixels could not be read (a JPEG needs the page: run without --no-shots)');
+    }
+    const dressed = S.dressPerson(pose, px, shaped, SR);
+    const agent = A.blankPerson(S.personOver(shaped, dressed, { name, blankLooks, from: path.basename(String(picFrom)) }));
+    writeJson(path.join(dir, 'person.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: agent.name, agents: [agent] });
+    record.made = { kind: 'person', file: 'person.agent.json', name: agent.name, garments: dressed.garments };
+    await done(S.dressStep(dressed, has), Date.now() - t, () => shots.shot('dressed', { agent }));
+    clips = R.animate.clips;
+  } else if (kind === 'animal') {
+    // 6. the library's animal: its rig and coat, the picture's colour, its size
+    t = Date.now();
+    const made = S.animalOf(subject.species, px, { height: o.height ?? null, name: o.name ? `${o.name} (picture)` : undefined }, SR);
+    writeJson(path.join(dir, 'animal.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: made.agent.name, agents: [made.agent] });
+    record.made = { kind: 'animal', file: 'animal.agent.json', name: made.agent.name, species: made.species, coat: made.coat, entry: made.entry };
+    await done(S.animalStep(made, has), Date.now() - t, () => shots.shot('animal', { entry: made.entry, height: o.height ?? SR.species[made.species].height }));
+  } else record.made = { kind: 'object', file: 'step03-clean.glb' };
 
-  // 8. on the bench, animated: the turntable and the clips
+  // 8 (or 7, 6). on the bench, animated: the turntable and, a person, his clips
   t = Date.now();
-  const plan = P.animationPlan(R);
+  const plan = P.animationPlan(R, { clips });
   const made = [];
   let moves = null;
   if (shots) {
@@ -384,7 +517,7 @@ export async function runPipeline(o = {}, deps = {}) {
     }
   }
   record.frames = made;
-  const s8 = shots ? P.animateStep(plan, made, moves, R) : P.stepOf('animate', 'On the bench, animated', { frames: 'not drawn (--no-shots)', clips: plan.clips.map((c) => c.id) }, plan.clips.map((c) => P.check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS')));
+  const s8 = shots ? P.animateStep(plan, made, moves, R) : P.stepOf('animate', 'On the bench, animated', { frames: 'not drawn (--no-shots)', clips: plan.clips.map((c) => c.id) }, [P.check('the turntable planned', plan.turntable.length > 0, plan.turntable.length, '>= 1 frame'), ...plan.clips.map((c) => P.check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS'))]);
   await done(s8, Date.now() - t, () => shots.shot('bench', {}));
 
   // the movie's frames: one numbered run
