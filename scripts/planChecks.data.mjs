@@ -3189,4 +3189,12 @@ export const CHECKS = {
       steps: ['Open a scene with a crowd and in the console set world.casting.wounded = \'fieldHospital\' (or a person\'s Looks wounded to fieldHospital) and rebuild the crowd: most people wear one to three bandages, on the head, arms, legs and torso, some bloodied, some slings.', 'Walk close and away: bandages shown close and as bands farther, none on the far crowd.', 'In a fight, let a medic (or self-aid) bandage a wounded man: a bloodied bandage appears over the wound where he was hit.', 'Ask the assistant: "put a bloodied bandage round Pete\'s head" (the bandage tool): it is added.'],
       answer: 'Do the wounded show their bandages, does the medic\'s bandage appear where the wound is, does the assistant\'s bandage land on him? What is off (too many, wrong place, a frame drop): where?', state: 'waiting' },
   ],
+  // ---- the 🔌 Cable tool: click objects to link them, its settings in Properties (WP-CABLEUX, round 342)
+  'FEAT-394': [
+    { wp: 'WP-CABLEUX', title: 'Two objects linked with a cable by clicking them; the scene bar stays clean', link: '/?mode=edit',
+      steps: ['Edit world: place two objects a few metres apart (+ Add › a crate and a pole, or any two).', 'The scene\'s sub navigation shows only the 🔌 Cable button for cables (no node, hook or load fields beside it). Click it: it lights up, and Properties shows a "Cable tool" folder (node kind auto, hook, a load only when the hook is load) and a "New cable" folder (kind, profile, material, diameter, slack).',
+        'Move the pointer over the first object: it is boxed; over the ground: no box. Click the first object, then move toward the second: a preview segment follows the pointer from the first node.', 'Click the second object, then press Enter (or double click on it instead).',
+        'The cable is selected; its Properties show Links: the two objects\' names, its parameters (with the profile, material, diameter and slack set in New cable) and its Hooks (object hooks). Play: it sags and swings between them. Ctrl+Z removes it in one step.'],
+      answer: 'Could you link the two objects by clicking them, with the box and the preview while hovering, the bar staying one button and the settings in Properties? What was awkward or wrong?', state: 'waiting' },
+  ],
 };
