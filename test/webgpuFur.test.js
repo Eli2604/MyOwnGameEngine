@@ -100,7 +100,8 @@ test('the rules: the fur shells (tsl:fur) and the feathers\' cards (tsl:feathers
   }
   const left = JSON.stringify(GPU_RULES.notPorted);
   assert.ok(!left.includes("'feathers:card'") && !left.includes('the fur shells of the dogs and animals'), 'not left');
-  assert.ok(left.includes("'feathers:depth'"), 'their own shadow shapes still listed');
+  // (their own shadow shapes ported since WP-COATSHADOW: test/gpuCoatShadow.test.js)
+  assert.ok(!left.includes("'feathers:depth'"), 'their own shadow shapes no longer listed');
   // the card is the library's too ('mat'): its own port first
   const fr = new FeatherRenderer(new THREE.Group());
   assert.deepEqual(portOf(fr.material).patches, ['mat', 'feathers:card']);

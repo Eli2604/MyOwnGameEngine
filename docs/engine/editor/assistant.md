@@ -83,14 +83,14 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)) | `getRigTuning`, `setRigTuning` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
 | groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
 | lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
-| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
+| objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics`, `paintObjectHair` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
 | transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures; a road's traffic and the city's life (FEAT-247) | `layRoute`, `makeLine`, `listTransport`, `getDepartures`, `setRoadTraffic`, `getCityLife`, `setCityLife` |
 | ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
@@ -149,7 +149,8 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   `setCamera` (the world's or the Rig's camera); `listPeople` (who is where, doing what: the names a film's
   script takes; dogs too); `groundAt` (the ground's or a floor's height at points).
 - *A movie*: `addShot` (a film camera aimed at a point, lens, grade, grain, depth of field, shake and move,
-  on the place's movie timeline), `editFilmScript` (beats and cues: walk, run, put, play a clip, say; a dog
+  on the place's movie timeline), `editFilmScript` (beats and cues: walk, run, put, play a clip, say, feel (a face's emotion for a while,
+  WP-EMOKEYS); a dog
   cast by name), `playMovie`; `record` (start, title, pause, resume, stop: the view to a WebM by WebCodecs
   on the movie's own clock: `cinema/recorder.js`, `cinema/webmWriter.js`), `wait` (page or movie seconds;
   the camera orbited or dollied meanwhile; `ready`: until the scene is all in), `getRecording` (the movie
@@ -167,7 +168,7 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
 | `groomBrush` (edit) | The Groom tab's brushes (comb a way, grow, cut, fill, thin, clump, curl, straighten, paint a colour, pattern, reset, mask, unmask) at the scalp's, brows' and beard's spots or a point of his head; mirrored; no figure needed. |
 | `paintHair`, `setHairZone` (edit) | Where his hair grows, per zone ([hair zones](../people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417)): grow, shave or erase at a preset (goatee, sideburns, recede, chest, armL…), a spot or a point, mirrored; a zone made, its properties (length, density, clump, curl, lie, thickness, root darkening, colours), cleared or removed. Data only until stage 2 draws it. |
 | `getGarment` (read), `editGarment` (edit) | A garment's pattern: panels' points and edges (length, bulge, pinned, sewn), seams; set cloth, colours, print, ease, layer (or a library material), move/insert/delete points, an edge's bulge, a dart, sew, unpick, pin, live, place, add (mirrored) and remove panels, reset, take it off. |
-| `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events; set, delete, move and ease keys, the root, events, length, loop and blends; rename or change it. |
+| `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events, its face's emotion keys; set, delete, move and ease keys, the root, events, emotion keys (`setKeys` with `{ t, emotion, amount, for, side }`, `deleteEmotion`), length, loop and blends; rename or change it. |
 | `setAgentSculpt` (edit) | A human from an archetype's sculpt (soldier … horseArcher): body, looks, clothes, archetype; `newAgent { sculpt }` too. |
 | `editGroup`, `deleteGroup` (edit) | A group renamed, its kind, side, unit, notes, members added, removed, counted, formation and behaviour; a group deleted. |
 | `makeMaterial`, `deleteMaterial`, `assignMaterial` (edit) | The material library (`render/materialLibrary.js`; `listMaterials`): a look kind, colour, roughness, metal, a procedural pattern (`render/pbr.js`) at a scale, detail maps (dirt, wear, moss, relief); put on an object (its material parameter's nearest option and colour), the terrain (its surface, or painted at points), a garment (cloth, colour, print). |
@@ -190,6 +191,7 @@ one of its library named by `object` (id or name: opened there). See [objects-ed
 | `remesh` | edit | voxel (closed, at a voxel size) or decimate (to a face count); symmetric; a normal map baked from the original |
 | `quadRemesh` | edit | clean quads at a face count; symmetric, sharp edges' angle, all quads; the original's detail baked as a normal map |
 | `splitObject`, `proposePieceSplit`, `setObjectPieces`, `promotePiece`, `absorbObject`, `objectRig`, `setObjectPhysics` | edit / read | pieces and library objects, what each piece is for its rig, physics; `proposePieceSplit` tags a head `head`, its eyes `eyes` and teeth `teeth` and says what work each piece starts (`work`: styling, animation, where) |
+| `paintObjectHair` | edit | hair grown where it is painted on any piece of the object (FEAT-422): a zone (scalp, beard, brows, or its own with its length, thickness, root darkening, colours) grown, shaved or erased at named spots of a piece or the object (chin, jawL, top…) or at points in its frame, mirrored across x; saved with the object as its groom's zones ([Hair and Head](objects-editor.md#hair-and-head)) |
 | `saveObjectRig`, `makeObjectRigGroup` | view | the Objects panel's *Save rig file* and *Make group* (FEAT-211): the rig its pieces prepare kept in this browser as `<name>.rig.json` (downloaded with `download`), and a 👥 group of three of it with that rig; done when called |
 
 Each edit is planned on a copy of the mesh and shown on the Objects' stage in its place

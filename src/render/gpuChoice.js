@@ -7,8 +7,8 @@ import RULES from '../files/rules/gpuSwitch.json' with { type: 'json' };
  * Playing: Graphics > Renderer (ui/settings.js graphics.renderer) is Auto, WebGPU or WebGL2; Auto takes WebGPU where the
  * adapter passes autoVerdict, else WebGL2 (render/gpuPath.js openRenderer asks the adapter and calls it).
  * The editor: each surface (world: the world's view on a page opened in an editor mode; stage: the editor's one stage,
- * render/stage.js; faces: faces.html's) remembers WebGL2 or WebGPU on its own, in the browser (loadEditorGpu,
- * saveEditorGpu; the View menu, editor/gpuMenu.js, and faces.html's corner, ui/gpuSwitch.js, set them).
+ * render/stage.js; faces: human.html's) remembers WebGL2 or WebGPU on its own, in the browser (loadEditorGpu,
+ * saveEditorGpu; the View menu, editor/gpuMenu.js, and human.html's corner, ui/gpuSwitch.js, set them).
  * The link still overrides for one visit: ?gpu= for the world's view, ?stagegpu= for the stage.
  * Every choice is taken at the next load. Pure but for the storage handed in (node's tests give stand-ins).
  *

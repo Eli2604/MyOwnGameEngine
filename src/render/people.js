@@ -4,6 +4,7 @@ import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT 
 import { seamanOutfit } from '../people/kit/outfits.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { agentBodyOf, bodySex } from '../sim/personLooks.js';
+import { ownBody, withHands } from '../sim/body.js';
 
 /**
  * One way of drawing people (PLAN3 ED; docs/engine/engine-audit.md §9). Every renderer that draws a
@@ -358,8 +359,9 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...(who?.body && !D.looks.sex ? { sex: bodySex(who.body) } : {}), ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
   // (no body of his own: his seed's person's, one of a few classes: FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf)
-  if (who && typeof who === 'object' && who.body == null && fig.setBody) {
-    const B = agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null);
+  // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none, his person's worn with those hands: sim/body.js withHands)
+  if (who && typeof who === 'object' && !ownBody(who.body) && fig.setBody) {
+    const B = withHands(agentBodyOf(who, D.looks ? { seed: who.id ?? who.name, ...D.looks } : null), who.body?.hands, who.body?.headSkin);
     if (fig.bodyOf !== B) (fig.bodyOf = B), fig.setBody(B);
   }
   if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);

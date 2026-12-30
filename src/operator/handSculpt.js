@@ -1,5 +1,5 @@
 /**
- * The hands sculpted on a figure (FEAT-378, WP-HANDSCULPT; his looks.hands: sim/handShape.js): laid over the baked bare
+ * The hands sculpted on a figure (FEAT-378, WP-HANDSCULPT; his body.hands and looks.hands merged: sim/handShape.js, WP-HANDSPLIT): laid over the baked bare
  * hands (sculpt.js handsBare, baked by WP-RIGFAST) after the bake, nothing re-sculpted:
  *
  *  - **The fingers' length and thickness**: the hands' mesh moved in its bind pose along each digit's chain (each bone
@@ -12,7 +12,7 @@
  *    for the shader (operator/handShader.js: a bare nail's bed and edge, a polish's colour and gloss); long nails a plate
  *    of their own past the fingertip (rounded, square or pointed; drooping a little), rigid on the last bone
  *    (figureDetail.js fineSkin reads userData.digitOwn).
- *  - **The fat**: his own (looks.hands.fat) inflates or thins the hand along its normals, faded out at the wrist; with
+ *  - **The fat**: his own (body.hands.fat) inflates or thins the hand along its normals, faded out at the wrist; with
  *    the body's fat (none of his own) only the relief: what shows through the skin (render/skinRelief.js: the knuckles'
  *    bones, the tendons, the veins: uHd).
  *
@@ -27,7 +27,7 @@
  * (handShapeBuild.js shapeHandArrays).
  *
  *   markNails(geo)                  the nails' marks in a bare hands' mesh (in place; once)
- *   handState(fig)                  his hands now (normalized, keys) and his material's uniforms (uHd, uNl) set when they change
+ *   handState(fig, rung)            his hands now (normalized, keys; by his rung: hands.json lod) and his material's uniforms (uHd, uNl) set when they change
  *   bareHands(fig)                  his hands the bare sculpt's (not gloves)
  *   glovedHands(geo)                is a hands' mesh gloves (the glove's id 4)?
  *   shapedRig(R, h)                 the rig with his fingers (R when they are the sculpt's)
@@ -44,8 +44,9 @@ import { SC } from './sculpt.js';
 import { HAND_FRAMES } from './skinShader.js';
 import { prepared, digitPoints, poseCurl } from '../rig/rigDetail.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { HAND_RULES, DIGIT_IDS, normalizeHands, fingerOf, shapeKey, handFat, nailUniform } from '../sim/handShape.js';
+import { HAND_RULES, DIGIT_IDS, fingerOf, shapeKey, handFat, nailUniform, mergeHands, handLod } from '../sim/handShape.js';
 import { reliefOf } from '../render/skinRelief.js';
+import { personOfLooks } from '../sim/personLooks.js';
 import { workers } from '../ui/workers.js';
 import { shapeHandArrays } from './handShapeBuild.js';
 
@@ -109,22 +110,31 @@ export function markNails(geo) {
 }
 
 /* ---------------------------------------------------------------- his hands' state and uniforms */
-/** His hands now ({ h normalized, key (the mesh's), fingerKey (the bones'), fat }) and his material's uniforms set when they change. */
-export function handState(fig) {
-  const L = fig.looks, B = fig.body, raw = L?.hands ?? null;
+/**
+ * His hands now ({ h normalized: the design his mesh and bones are shaped by, null the sculpt's; all (his hands whole, at any
+ * rung), key (the mesh's), fingerKey (the bones'), fat, lod }) and his material's uniforms set when they change. WP-HANDSPLIT:
+ * the anatomy his looks' own where they have any (an old save's, human.html's lab), else his body's (body.hands), else the
+ * person his looks take (sim/personLooks.js: build.hands; a body of his own without hands, or none); the nails and polish
+ * his looks' (sim/handShape.js mergeHands). By his rung (hands.json lod, handLod): close up his own design and the
+ * relief through the skin (the knuckles' bones, tendons, veins); far, the shared sculpt's hands and no relief (the polish kept).
+ */
+export function handState(fig, rung = null) {
+  const L = fig.looks, B = fig.body, raw = L?.hands ?? null, bh = B?.hands ?? null;
+  const lod = handLod(rung);
   const st0 = fig.handSt;
-  if (st0 && st0.raw === raw && st0.body === B && st0.age === L?.age) return st0;
-  const h = normalizeHands(raw);
+  if (st0 && st0.L === L && st0.raw === raw && st0.bh === bh && st0.body === B && st0.age === L?.age && st0.lod.design === lod.design && st0.lod.relief === lod.relief) return st0;
+  const all = mergeHands(bh ?? personOfLooks(L)?.build?.hands ?? null, raw);
+  const h = lod.design ? all : null;
   const bodyFat = B?.layers?.fat?.total;
-  const F = handFat(h, Number.isFinite(bodyFat) ? bodyFat : null);
+  const F = handFat(all, Number.isFinite(bodyFat) ? bodyFat : null);
   const U = fig.mat?.userData;
   if (U?.uHd) {
-    const on = !!h || Number.isFinite(bodyFat);
+    const on = lod.relief && (!!all || Number.isFinite(bodyFat));
     const r = reliefOf({ fat: F.fat, age: Number.isFinite(L?.age) ? L.age : 0 });
     U.uHd.value = on ? [r.veins, r.tendons, r.bones, 1] : [0, 0, 0, 0];
   }
-  if (U?.uNl) nailUniform(h, U.uNl.value);
-  return (fig.handSt = { raw, body: B, age: L?.age, h, key: shapeKey(h), fingerKey: fingerKey(h), fat: F });
+  if (U?.uNl) nailUniform(all, U.uNl.value);
+  return (fig.handSt = { L, raw, bh, body: B, age: L?.age, lod, all, h, key: shapeKey(h), fingerKey: fingerKey(h), fat: F });
 }
 const fingerKey = (h) => DIGIT_IDS.map((id) => fingerOf(h, id)).some((f) => f.len !== 1 || f.thick !== 1) ? DIGIT_IDS.map((id) => {
   const f = fingerOf(h, id);

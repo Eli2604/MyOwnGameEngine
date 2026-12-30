@@ -4,7 +4,7 @@ import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 /**
  * The vertex buffers a draw binds on the WebGPU path (FEAT-332, WP-GPUSWITCH4; docs/engine/rendering/renderer-core.md
  * "The WebGPU path"). WebGPU allows maxVertexBuffers (8 on most adapters) in a pipeline, one for each separate
- * attribute three binds; a draw over it makes an invalid pipeline that is never drawn (faces.html's ICT head: position,
+ * attribute three binds; a draw over it makes an invalid pipeline that is never drawn (human.html's ICT head: position,
  * normal, skinIndex, skinWeight and its aId, aG, aRest, aUV, aAO, nine; the hair cards: nine as well). WebGL has no such
  * limit (its attributes are 16 locations, not buffers): nothing here runs there.
  *
@@ -328,7 +328,7 @@ export function guardBoneCounts(r) {
  * the users of a shared bind group (the render group's camera, the frame's time) when a render object's bindings are
  * made (Bindings.getForRender) and uncounts them when the object is disposed (Bindings.deleteForRender), but uncounts
  * also for one whose bindings were never made: one made by compileAsync and replaced (its material's version, its
- * geometry swapped: faces.html compiles while the figure dresses and takes the ICT head) before it was drawn. Each such
+ * geometry swapped: human.html compiles while the figure dresses and takes the ICT head) before it was drawn. Each such
  * one brought a shared group's count to nought while others still drew with it: its uniform buffer destroyed, the next
  * update wrote to nothing. Here deleteForRender uncounts only what was counted. → whether installed.
  */

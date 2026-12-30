@@ -14,13 +14,22 @@
  *  - **Drying** is the body weather's own (the air's vapour deficit, wind and sun), so it dries over time as before.
  * The look (render/bodySkin.js, both paths): darker and glossier, the sweat in beads over `sweat.bead`, the water in
  * rivulets over `hold`, the body hair clumped. Numbers: src/files/rules/bodyWet.json. Pure (no three.js).
+ *  - **The rivulets running** (WP-RIVULETS, the user's answer 379f): close up (the people's ladder's rungs up to the rules'
+ *    rivulets.maxRung) each region's rivulets run down along its lie by the world's gravity along it (a raised arm's towards
+ *    the elbow), the faster the wetter: `rivuletFlow` keeps a phase a region (m run along the lie), which the shader moves its
+ *    stripes and their gaps by (operator/bodyWeatherFig.js rivuletsOnFigure puts it on the figure: uRv); further off it is held
+ *    and the shader draws the still rivulets of before.
  *
  *   BODY_WET                        the rules
  *   DRIP_SITES                      ['chin', 'elbowL', 'elbowR', 'fingersL', 'fingersR']
  *   showerOn(st, rate, dt)          the shower's water from above (rate mm/h) for dt s
  *   runoff(st, dt)                  the water and the sweat over their hold run down for dt s; → st.dripAt (drops a second)
  *   wetBody(st, v), sweatBody(st, v)  every region's wet (sweat: by where he sweats) set to v (0..1), its version stepped
- *   bodyWetTest(st, o, dt)          faces.html's test: { shower (mm/h or true), effort, heat (0..1) } stepped dt s in its air
+ *   bodyWetTest(st, o, dt)          human.html's test: { shower (mm/h or true), effort, heat (0..1) } stepped dt s in its air
+ *   RIV_N, RIV_GATE                 the rivulets' array's length (20: 5 vec4) and its gate's place (18, after the 18 regions')
+ *   rivuletOn(rung, R)              whether the rivulets run at this rung of the people's ladder (0 close .. 3 crowd)
+ *   rivuletSpeed(wet, up, R)        m/s along the lie: down the slope (up: the lie's world-up share, -1..1), by the wet
+ *   rivuletFlow(st, ups, rung, dt)  each region's phase run on for dt s (ups: per region its lie's world-up share) → st.rv
  */
 import RULES from '../files/rules/bodyWet.json' with { type: 'json' };
 import { BW, BW_REGIONS, REGION_GEO, stepBodyWeather } from './bodyWeather.js';
@@ -129,7 +138,7 @@ export function sweatBody(st, v) {
   return st;
 }
 /**
- * faces.html's wet test for dt s: o { shower (mm/h; true: the rules' rate), effort 0..1 (his exertion: the sweat by his heat),
+ * human.html's wet test for dt s: o { shower (mm/h; true: the rules' rate), effort 0..1 (his exertion: the sweat by his heat),
  * heat 0..1 (the air from the test's T to its hotT) }: the body weather stepped standing, in no rain (the shower, the runoff,
  * the sweat and the drying all its own).
  */
@@ -139,4 +148,49 @@ export function bodyWetTest(st, o = {}, dt = 0, R = RULES) {
   const shower = o.shower === true ? R.test.shower : Math.max(0, +o.shower || 0);
   const env = { T, RH: R.test.RH, sun: 0, rain: 0, snow: 0, wind: [0, 0], gust: 0, open: 0, water: 0, puddle: 0, snowDepth: 0, ground: null, shower };
   return stepBodyWeather(st, env, { speed: 0, stance: 'stand', yaw: 0, exert: clamp01(+o.effort || 0) }, dt);
+}
+
+/* ---------------------------------------------- the rivulets running (WP-RIVULETS) ---------------------------------------------- */
+
+export const RIV_N = 20;
+export const RIV_GATE = 18;
+const smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/** Whether the rivulets run at this rung of the people's ladder (render/people.js RUNG: 0 close .. 3 crowd; none: not drawn). */
+export function rivuletOn(rung, R = RULES) {
+  return rung != null && rung >= 0 && rung <= R.rivulets.maxRung;
+}
+
+/**
+ * How fast a region's rivulets run along its lie (m/s, + along it): down the slope, gravity's share along the lie (up: the
+ * lie's world-up component, -1 straight up .. 1; the water runs the other way), by the region's wet: from the wet the rivulets
+ * start at (look.run.from, least × speed) to full (look.run.full, speed); none below it.
+ */
+export function rivuletSpeed(wet, up, R = RULES) {
+  const RN = R.look.run, F = R.rivulets;
+  const s = smooth(RN.from, RN.full, wet);
+  if (!(s > 0) || !up) return 0;
+  return -F.speed * (F.least + (1 - F.least) * s) * Math.max(-1, Math.min(1, up));
+}
+
+/**
+ * The rivulets run on for dt s: st.rv (RIV_N floats: per region of BW_REGIONS its phase, m run along its lie, wrapped at
+ * rivulets.wrap; [RIV_GATE] 1 when they run) from ups (per region its lie's world-up share, -1..1: operator/bodyWeatherFig.js
+ * from his bones) and his rung of the ladder: beyond rivulets.maxRung nothing runs (the phases held, the gate 0: the shader's
+ * still rivulets). → st.rv
+ */
+export function rivuletFlow(st, ups, rung, dt, R = RULES) {
+  const rv = (st.rv ??= new Float32Array(RIV_N));
+  const on = rivuletOn(rung, R);
+  rv[RIV_GATE] = on ? 1 : 0;
+  if (!on || !(dt > 0)) return rv;
+  const m = st.m, W = R.rivulets.wrap;
+  for (let i = 0; i < BW_REGIONS.length; i++) {
+    const v = rivuletSpeed(m[i * 4], ups?.[i] ?? 0, R);
+    if (v) rv[i] = (rv[i] + v * dt) % W;
+  }
+  return rv;
 }

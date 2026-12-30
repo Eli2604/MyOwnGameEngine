@@ -1,5 +1,6 @@
 import { SurfaceTrace, pointLayout } from './surfaceTrace.js';
 import { BW, dryRate } from './bodyWeather.js';
+import { shedOf } from './coatShed.js';
 
 /**
  * A creature's coat keeps what touched it (FEAT-197): its fur's or its feathers' own trace map, as a man's
@@ -15,6 +16,9 @@ import { BW, dryRate } from './bodyWeather.js';
  *                                           water line, mud and sand picked up at its feet), its shake-off, what is
  *                                           thrown at it (o.splats: in its own frame)
  *   foldCoat(map)                           → { wet, snow, mud }: what it leaves on its one value when freed
+ *
+ * Its covering (st.covering: sim/coatShed.js coveringOf; fur when none) sets how fast its map sheds (map.shed,
+ * WP-FEATHERMUD): feathers dry, flake and preen their mud and stains off faster than fur, a waterfowl's water fastest.
  *
  * The heights its runs and the water line go by are its texels' in the world (relink with its root's matrix: the
  * renderer's, once a second).
@@ -72,11 +76,13 @@ export function feedCoat(map, env, st, dt, o = {}) {
     if (env.snow > 0 && !env.indoor) map.snow(env.snow, env.wind ?? [0, 0], dt, env.open ?? 1);
   }
   if (!st) return map;
+  map.shed = shedOf(st.covering);
   // wading: soaked to the water line, the mud and snow washed off below it
   if (st.inWater > 0) {
     const line = (o.ground ?? 0) + st.inWater * (o.height ?? 0.5);
     map.wash({ below: line, k: Math.min(1, dt * 0.6) });
-    for (const t of map.L.list) if (map.L.H[t] <= line && map.W[t] < COAT.wade) (map.W[t] = COAT.wade), map.touch(t);
+    const wade = COAT.wade * map.shed.soak;
+    for (const t of map.L.list) if (map.L.H[t] <= line && map.W[t] < wade) (map.W[t] = wade), map.touch(t);
   }
   // the mud it picked up since (its one value's gain: sim/bodyWeather.js, by the ground it walks on), on its legs and belly
   const dm = (st.mud ?? 0) - map.fedMud;

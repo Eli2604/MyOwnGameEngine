@@ -3,7 +3,7 @@
 // the horse's: every beast resolves to its own ranges (physics/ragdoll.js rigRagdoll, rig/beastGround.js beastLimits),
 // its hinges bend the anatomical way, and each falls into a heap in node with its legs, neck and tail within range.
 // WP-RAGDOLL6 (AAA-23): the big cats (rigs/tiger, leopard, lion .rig.json), the rabbit's and the squirrel's too, their
-// legs two parts as the cat's (the paw forward in front, back behind, within the rules' parted.joints low), each falling
+// legs two parts as the cat's (the paw forward in front, back behind, within its rig's own jointRanges low), each falling
 // into a heap the same way (its rest frame tilted whole).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -103,12 +103,12 @@ test('their hinges bend the anatomical way; the necks, tails and spines by their
   assert.ok(P('elephant').foreLUp.joint.cone < P('deer').foreLUp.joint.cone);
   assert.ok(P('elephant').hindLLo.joint.lower > -1, 'the elephant\'s hind ankle folds little');
   assert.equal(P('elephant').trunk.parent, 'head');
-  // (the dog's and the cat's legs as the rules have their parts' ranges: groundIK.json parted.joints low; the big cats',
-  // the rabbit's and the squirrel's too, WP-RAGDOLL6)
-  const G = JSON.parse(readFileSync(new URL('../src/files/rules/groundIK.json', import.meta.url), 'utf8')).parted.joints;
-  for (const [id, Q] of [['dog', rigOf('animals', 'dog').ragdoll.parts], ['parted', rigOf('animals', 'parted').ragdoll.parts], ...PARTED.map((s) => [s, P(s)])]) {
-    assert.ok(Q.foreLLo.joint.lower >= G.front.low[0] && Q.foreLLo.joint.upper <= G.front.low[1] + 1e-9, `${id}: the elbow within the rules'`);
-    assert.ok(Q.hindLLo.joint.lower >= G.hind.low[0] - 1e-9 && Q.hindLLo.joint.upper <= G.hind.low[1] + 1e-9, `${id}: the stifle within the rules'`);
+  // (the dog's and the cat's ragdoll legs within the living animal's ranges, its own rig's jointRanges low (WP-ANIM3,
+  // round 295: no longer the rules' parted.joints); the big cats', the rabbit's and the squirrel's too, WP-RAGDOLL6)
+  for (const [id, R] of [['dog', rigOf('animals', 'dog')], ['parted', rigOf('animals', 'parted')], ...PARTED.map((s) => [s, rigOf(s)])]) {
+    const Q = R.ragdoll.parts, G = R.jointRanges;
+    assert.ok(Q.foreLLo.joint.lower >= G.LFlow.lower - 1e-9 && Q.foreLLo.joint.upper <= G.LFlow.upper + 1e-9, `${id}: the elbow within its own range`);
+    assert.ok(Q.hindLLo.joint.lower >= G.LHlow.lower - 1e-9 && Q.hindLLo.joint.upper <= G.LHlow.upper + 1e-9, `${id}: the stifle within its own range`);
   }
   // (WP-RAGDOLL6, by anatomy: the big cats stiffer than a house cat, the lion the stiffest of them and the leopard the
   // most supple; the squirrel's bushy tail freer than the rabbit's scut, its spine more supple)

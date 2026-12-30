@@ -171,7 +171,7 @@
    },
    "summary": "A training yard. A sapper walks to the brick wall, sets his pack down, presses a charge on the wall, puts his pack back on, runs back to a safe distance and fires it: the wall blown in. A man takes…",
    "showcase": "actsYard",
-   "bytes": 3992
+   "bytes": 5139
   },
   {
    "id": "furnishedHouse",
@@ -204,7 +204,7 @@
    "movie": true,
    "summary": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up,…",
    "showcase": "rescueTeam",
-   "bytes": 89275
+   "bytes": 89415
   },
   {
    "id": "windowEntry",

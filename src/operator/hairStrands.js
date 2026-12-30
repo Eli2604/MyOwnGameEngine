@@ -2,6 +2,7 @@ import RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { groomAt } from '../sim/groom.js';
 import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild.js';
 import { lcg } from '../sim/rng.js';
+import { paintedZones, strongestAt, rootShade, scalpZoneSrc, scalpShare, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin } from './hairChains.js';
 
@@ -156,12 +157,20 @@ export function combAt(S, h) {
  * points moved, their cards' width and cross-section; the cards follow them. The randoms are drawn as before the edits, so
  * a guide not edited is as it was. → { attrs (position, normal, aSide, aCard, skinIndex, skinWeight, aRoot, aTip), index, userData:
  * { cards, perCard, strands } } or null.
+ * FEAT-418 stage 2b (WP-HAIRZONE2B): grown from the scalp's painted zones (operator/hairZones.js scalpZoneSrc): its triangles
+ * by the scalp's grow (a receding hairline painted: none on the forehead), each guide the fields of the system growing most
+ * on its triangle (the built-in scalp's, or a zone of his own: its length, density, colours; thick × its cards' width,
+ * rootDark into its roots' colour), the count × the painted scalp's area against the unpainted one's (scalpShare); each
+ * strand beside its guide (the close rung's detail) drawn only where its own root's system grows (hairZones.json
+ * scalp.rootLeast). Nothing painted: exactly as before.
  */
 export function strandArrays(src, G, style, o = {}) {
   const S = strandStyle(style);
-  const R = G?.regions?.scalp;
-  if (!S || !R || R.dens <= 0) return null;
-  const C = S.cards, segs = C.segs, perV = (segs + 1) * 2, full = o.count ?? C.count;
+  src = scalpZoneSrc(src, G);
+  const ZS = src.zones ?? null;
+  const R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
+  if (!S || !R || (!ZS && R.dens <= 0)) return null;
+  const C = S.cards, segs = C.segs, perV = (segs + 1) * 2, full = o.count ?? (ZS ? Math.max(1, Math.round(C.count * scalpShare(src, G, 0.05, 0.05))) : C.count);
   const { P, N, I } = src;
   const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
   const f = {};
@@ -173,11 +182,13 @@ export function strandArrays(src, G, style, o = {}) {
     const m = src.tri(a, b, c);
     if (!(m > 0.05)) continue;
     const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
-    groomAt(G, R, g, f);
+    // (FEAT-418 stage 2b: the fields of the system growing most on it)
+    const s = ZS ? ZS.best(a, b, c)[1] : 0;
+    groomAt(G, ZS ? ZS.sys[s].R : R, g, f);
     if (f.len < 0.05 || f.dens < 0.05) continue;
     const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
     total += (Math.hypot(...cross(e1, e2)) / 2) * m * f.dens;
-    tris.push([a, b, c, total]);
+    tris.push(ZS ? [a, b, c, total, s] : [a, b, c, total]);
   }
   if (!tris.length) return null;
   const rnd = lcg((o.seed ?? 1) >>> 0 || 1);
@@ -192,15 +203,18 @@ export function strandArrays(src, G, style, o = {}) {
     return tris[lo];
   };
   const root = () => {
-    const [a, b, c] = pick();
+    const T = pick(), [a, b, c] = T;
     let u = rnd(), v = rnd();
     if (u + v > 1) (u = 1 - u), (v = 1 - v);
     const w = 1 - u - v, ha = headOf(a), hb = headOf(b), hc = headOf(c);
-    return {
+    const r = {
       h: [0, 1, 2].map((k) => ha[k] * w + hb[k] * u + hc[k] * v),
       p: [0, 1, 2].map((k) => P[a * 3 + k] * w + P[b * 3 + k] * u + P[c * 3 + k] * v),
       n: norm([0, 1, 2].map((k) => N[a * 3 + k] * w + N[b * 3 + k] * u + N[c * 3 + k] * v)),
     };
+    // (FEAT-418 stage 2b: its system, and the built-in's formula at the root: a card beside it looks its own root up)
+    if (ZS) (r.s = T[4]), (r.def = baryOf(ZS.def, a, b, c, w, u, v));
+    return r;
   };
   const pad0 = C.layers[0], pad1 = C.layers[1], bodyPad = RULES.collide.pad, F = RULES.collide.face;
   // (the head's frame at the root, figure ↔ head-local: the ICT head's shape is turned back to the body's down the neck,
@@ -327,11 +341,15 @@ export function strandArrays(src, G, style, o = {}) {
   const guides = [];
   for (let g = 0; g < nLocks; g++) {
     const r = root();
-    groomAt(G, R, r.p, f);
+    const Y = ZS ? ZS.sys[r.s] : null;
+    groomAt(G, Y ? Y.R : R, r.p, f);
     const len = f.len * (1 + C.lenJitter);
     const crown = sstep(-0.04, 0.11, r.h[1]);
     const pad = pad0 + (pad1 - pad0) * clamp(crown * 0.8 + rnd() * 0.3);
-    guides.push({ r, len, pad, pts: walk(r, len, pad, f.len), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len });
+    const L = { r, len, pad, pts: walk(r, len, pad, f.len), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len };
+    // (FEAT-418 stage 2b: a zone's own thickness and root darkening)
+    if (Y?.look) (L.root = rootShade(L.root, Y.look.rootDark)), (L.thick = Y.look.thick);
+    guides.push(L);
   }
   // (FEAT-374: the guides edited by hand, kept off the head and body as grown)
   if (G.guides?.length) applyGuideEdits(guides, G.guides, collide);
@@ -350,7 +368,8 @@ export function strandArrays(src, G, style, o = {}) {
   for (let k = 0; k < full; k++) {
     const L = guides[tied ? k : k % nLocks];
     // (FEAT-374: its guide's cross-section, its place in the lock)
-    const X = L.section ? guideSection(L.section) : null, ord = tied ? 0 : Math.floor(k / nLocks), wK = (L.wK ?? 1) * (X?.widthK ?? 1);
+    const X = L.section ? guideSection(L.section) : null, ord = tied ? 0 : Math.floor(k / nLocks), wK = (L.wK ?? 1) * (X?.widthK ?? 1) * (L.thick ?? 1);
+    let gone = false;
     // (this card's place in its lock: round the guide's root on the scalp, drawn in to it towards the tip)
     const own = tied || k < nLocks;
     const spread = own ? [0, 0, 0] : [(rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.01, (rnd() - 0.5) * 0.012];
@@ -376,6 +395,8 @@ export function strandArrays(src, G, style, o = {}) {
       if (s === 0 && !own) {
         const g0 = L.pts[0], want = Math.hypot(...g0) + src.skull.at(q) - src.skull.at(g0), r = Math.hypot(...q) || 1;
         for (let m = 0; m < 3; m++) q[m] *= want / r;
+        // (FEAT-418 stage 2b: none where its own root's system does not grow: no strand off a painted-out cap)
+        if (ZS && ZS.at(q, L.r.def, L.r.s) < ZS.least) gone = true;
       }
       const c = s === 0 ? q : collide(q, L.pad * (0.6 + 0.4 * keep), L.r.h[0] >= 0 ? 1 : -1);
       const fp = fromHead(c);
@@ -392,7 +413,7 @@ export function strandArrays(src, G, style, o = {}) {
       if (Math.hypot(...sd) < 1e-4) sd = cross(dd, [1, 0, 0]);
       sd = norm(sd);
       const fn = norm(cross(sd, dd));
-      const tt = s / segs, wdt = (C.width[0] + (C.width[1] - C.width[0]) * tt) * wK;
+      const tt = s / segs, wdt = gone ? 0 : (C.width[0] + (C.width[1] - C.width[0]) * tt) * wK;
       // (FEAT-374: the card turned about the lock's line by its cross-section: crossed cards a round lock, twisting a ribbon; its normal the outward one)
       const ta = X ? sectionTurn(X, ord, tt) : 0;
       if (ta) sd = norm(sd.map((x, m) => x * Math.cos(ta) + fn[m] * Math.sin(ta)));
@@ -489,17 +510,22 @@ export function beardEdge(m, E = RULES.beard.edge) {
  * aHairDir, aRoot, aTip), and an index of the triangles where it grows. H head-local at rest, P N figure space at rest, I the
  * head's index, n its vertices, skinEnd its skin's end; G the groom (its beard region). Near the lips the hairs are shorter,
  * so none reaches over them. null where none grows.
+ * FEAT-418 (WP-HAIRZONE2A): with painted zones (operator/hairZones.js) each vertex takes the system growing most there: the
+ * beard (its formula with its own zone's delta) or a user's zone of base beard (its mask, its fields, its rootDark baked into
+ * the root's colour). Nothing painted: exactly as before.
  */
 export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {}) {
-  const R = G?.regions?.beard;
-  if (!R || R.len <= 0 || R.dens <= 0) return null;
+  const R0 = G?.regions?.beard, Z = paintedZones(G, 'beard');
+  const has0 = !!R0 && !(R0.len <= 0 || R0.dens <= 0);
+  if (!has0 && !Z?.own.length) return null;
+  const def = (h) => ictBeardMask(h, RULES.beard, jawLine, R0.zone);
   const w = new Float32Array(n), f = {};
   const A = new Float32Array(n * 4), D = new Float32Array(n * 4), C0 = new Uint8Array(n * 3), C1 = new Uint8Array(n * 3);
   let any = 0;
   for (let i = 0; i < skinEnd; i++) {
     const h = [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
-    const m = ictBeardMask(h, RULES.beard, jawLine, R.zone);
-    if (m < 0.02) continue;
+    const [m, R, look] = Z ? strongestAt(Z, h, def, has0 ? R0 : null) : [def(h), R0, null];
+    if (m < (Z ? HAIR_ZONE_RULES.grow : 0.02)) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
     if (f.len < 0.0008 || f.dens < 0.02) continue;
@@ -525,7 +551,7 @@ export function ictBeardArrays(H, P, N, I, n, skinEnd, G, { jawLine = null } = {
     const dir = norm(nr.map((x, k) => x * (1 - lie) + t[k] * lie));
     A.set([len, f.dens * ed, f.clump, f.curl], i * 4);
     D.set([dir[0], dir[1], dir[2], f.pat], i * 4);
-    const root = f.root ?? [0.23, 0.16, 0.11], tip = f.tip ?? root;
+    const root0 = f.root ?? [0.23, 0.16, 0.11], tip = f.tip ?? root0, root = rootShade(root0, look?.rootDark);
     for (let c = 0; c < 3; c++) (C0[i * 3 + c] = Math.round(root[c] * 255)), (C1[i * 3 + c] = Math.round(tip[c] * 255));
   }
   if (!any) return null;

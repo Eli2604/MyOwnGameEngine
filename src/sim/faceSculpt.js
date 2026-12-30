@@ -15,7 +15,9 @@
  *  - **Teeth**: a teeth set by name (`teeth: 'anatomy/teeth/pirate'`: a 📦 library object of data only,
  *    models/teethSet.js: its shade, gaps, missing and gold teeth painted on the strip), and over it the sliders:
  *    their colour (white to stained), size, the gaps between them, missing teeth (0..9 the upper row from his
- *    right to his left, 10..19 the lower; given: in place of the set's).
+ *    right to his left, 10..19 the lower; given: in place of the set's); WP-HUMANTEETH the 12 further back (the molars,
+ *    BACK_SLOTS) missing too: missingBack, the set's slots (0..31) given in place of the set's own there (the ICT head's
+ *    and the close-up teeth's mesh fold them away; the far painted strip has only the 20, its mask bits those).
  *  - **Brows**: arch, angle (a peak), thickness, height, the gap between them, colour (null: his hair's).
  *  - **The rest**: the nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out),
  *    forehead, the face's width, age lines (over his age's).
@@ -35,11 +37,13 @@
  *   faceUniforms(f, ctx)       → Float32Array(FX_N * 4): the shader's uFX ({ woman, age })
  *   faceKey(f, ctx)            a short key (the hair's shells cached by it)
  *   faceTeeth(f)               his teeth on the painted strip: his teeth set's under his sliders
+ *   missingSlots(f)            (WP-HUMANTEETH) every missing tooth by the set's slot (0..31): the strip's and the back ones
+ *   withToothMissing(f, slot, gone)  the face with one tooth (any of the 32) missing or put back (missing or missingBack)
  *   (FEAT-337) face.mhEyes, face.mhTeeth: MakeHuman's eyes and teeth in place of the ICT head's own (operator/mhEyesTeeth.js)
  *   pupilScaleOf(f)            (FEAT-355) his pupil's ratio (pupilRatio) over the eye's own; his look limits: turn { yaw, up, down }
  *                              (sim/neckTurn.js normalizeLookMax), both kept by normalizeFace
  */
-import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
+import { teethSet, teethSetId, stripOfSet, STRIP_SLOTS } from '../models/teethSet.js';
 import { tongueSetId } from '../models/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
 import { SHAPE_FIELDS, shapeKey } from './headShape.js';
@@ -126,6 +130,8 @@ export const FACE_GROUPS = [
 ];
 /** Teeth: 20 (10 a row), as the shader counts them (garment.js: across the arc, his right first). */
 export const TEETH = 20;
+/** (WP-HUMANTEETH) the set's slots (0..31, each row from his right) behind the strip's 20: each row's three molars at either end. */
+export const BACK_SLOTS = Array.from({ length: 32 }, (_, i) => i).filter((i) => !STRIP_SLOTS.includes(i));
 
 /** Irises (sRGB): what the swatches offer. */
 export const IRISES = { brown: '#5a3a1e', dark: '#2e1d10', hazel: '#7a6a36', amber: '#a06a22', green: '#4f7a4a', blue: '#5a86b4', grey: '#8a96a0', violet: '#6a5a8c' };
@@ -208,6 +214,11 @@ export function normalizeFace(f) {
     // (with a set: [] kept, every tooth there in place of the set's missing ones)
     if (m.length || t) o.missing = m;
   }
+  // (WP-HUMANTEETH: the back teeth missing, by the set's slot; with a set: [] kept, every one there)
+  if (Array.isArray(f.missingBack)) {
+    const m = [...new Set(f.missingBack.filter((i) => BACK_SLOTS.includes(i)))].sort((a, b) => a - b);
+    if (m.length || t) o.missingBack = m;
+  }
   // (FEAT-350: the marks' seed and the hand-placed pimples and warts, sim/faceMakeup.js)
   Object.assign(o, normalizeMakeup(f));
   // (FEAT-376: his own teeth turned, shifted, longer or shorter; his braces; FEAT-373 his lips kept from the weather: sim/teethVary.js)
@@ -255,6 +266,34 @@ export function faceTeeth(f) {
   const own = (k, d) => (Number.isFinite(f?.[k]) ? faceValue(f, k) : d);
   const missing = Array.isArray(f?.missing) ? f.missing : st.missing;
   return { shade: own('teethShade', st.shade), size: own('teethSize', st.size), gap: own('teethGap', st.gap), missing, gold: st.gold.filter((k) => !missing.includes(k)) };
+}
+
+/** (WP-HUMANTEETH) his missing back teeth (BACK_SLOTS): his face's (missingBack) given, else his teeth set's (state missing). */
+export function backMissing(f) {
+  if (Array.isArray(f?.missingBack)) return f.missingBack.filter((i) => BACK_SLOTS.includes(i));
+  const S = f?.teeth ? teethSet(f.teeth) : null;
+  return BACK_SLOTS.filter((i) => S?.slots?.[i]?.state === 'missing');
+}
+/** (WP-HUMANTEETH) every missing tooth by the set's slot (0..31): the strip's (faceTeeth: his or his set's) and the back ones. → a Set. */
+export function missingSlots(f) {
+  return new Set([...faceTeeth(f).missing.map((k) => STRIP_SLOTS[k]).filter((i) => i != null), ...backMissing(f)]);
+}
+/**
+ * (WP-HUMANTEETH) the face with tooth slot (the set's 0..31, each row from his right, the upper first) missing (gone true) or
+ * put back: a strip tooth in face.missing (0..19), a molar behind them in face.missingBack (the rest of each list as shown now:
+ * his set's until one is toggled). → a face (not normalised).
+ */
+export function withToothMissing(f, slot, gone) {
+  const k = STRIP_SLOTS.indexOf(slot);
+  if (k >= 0) {
+    const m = new Set(faceTeeth(f).missing);
+    gone ? m.add(k) : m.delete(k);
+    return { ...(f ?? {}), missing: [...m].sort((a, b) => a - b) };
+  }
+  if (!BACK_SLOTS.includes(slot)) return f;
+  const m = new Set(backMissing(f));
+  gone ? m.add(slot) : m.delete(slot);
+  return { ...(f ?? {}), missingBack: [...m].sort((a, b) => a - b) };
 }
 
 /**

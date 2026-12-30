@@ -6,7 +6,8 @@ import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
 import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
-import { normalizeHands } from '../sim/handShape.js';
+import { splitHands } from '../sim/handShape.js';
+import { normalizeHeadSkin } from '../sim/headCloth.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
@@ -16,6 +17,7 @@ import { normalizeJewellery } from '../sim/headJewellery.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -146,6 +148,8 @@ export function normalizeAgent(a = {}) {
   o.kind = KINDS.includes(o.kind) ? o.kind : 'human';
   // (how he is sculpted, ai/archetypes.js SCULPTS: his own; null, his role's or his archetype's)
   o.sculpt = o.kind === 'human' && SCULPTS[a.sculpt] ? a.sculpt : null;
+  let oldHands = null; // (WP-HANDSPLIT: an old save's hands' anatomy, from its looks to its body)
+  let oldSkin = null; // (WP-HEADCLOTH4: an old save's head skin's stiffness, from its looks to its body)
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
   if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, markings: 'none', tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
   else o.dog = null;
@@ -186,11 +190,20 @@ export function normalizeAgent(a = {}) {
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
-    // (his hands sculpted, FEAT-378 sim/handShape.js: fingers, nails, polish, fat; only what differs from the sculpt's)
+    // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
+    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
     if (o.looks.hands !== undefined) {
-      const hd = normalizeHands(o.looks.hands);
-      if (hd) o.looks.hands = hd;
+      const hd = splitHands(o.looks.hands);
+      if (hd.body) oldHands = hd.body;
+      if (hd.looks) o.looks.hands = hd.looks;
       else delete o.looks.hands;
+    }
+    // (FEAT-377 WP-HEADCLOTH4, the user's answer 488: his head skin's stiffness is his skin's, so his body's (body.headSkin); an
+    // old save's in its looks (looks.headSkin, looks.skinStiffness) moved there, his body's own winning)
+    for (const k of ['headSkin', 'skinStiffness']) {
+      if (o.looks[k] === undefined) continue;
+      oldSkin ??= normalizeHeadSkin(o.looks[k]);
+      delete o.looks[k];
     }
   }
   // (an animal's kit: its cloth and bags, ai/agentKit.js; kept compact)
@@ -205,7 +218,7 @@ export function normalizeAgent(a = {}) {
   if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
-  o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
+  o.body = o.kind === 'human' ? normalizeBody({ ...(a.body ?? {}), ...(oldHands && !a.body?.hands ? { hands: oldHands } : {}), ...(oldSkin && !a.body?.headSkin ? { headSkin: oldSkin } : {}) }) : null;
   // (a human's companion animal at his heel: a breed 'dog:shepherd', a species 'sp:cat' or an agent of the
   // library 'agent:Rex'; on his left or right; none: no key. The Rig shows it with him: rig/standIn.js heelStep)
   const comp = o.kind === 'human' ? normalizeCompanion(a.companion) : null;
@@ -250,6 +263,19 @@ export const AGENT_EXAMPLE_FILES = await readExampleItems('agents');
 export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
   .map((e) => (e.file?.agents ?? []).find((a) => a?.name === e.title))
   .filter(Boolean);
+/**
+ * The blank person (FEAT-274 WP-BLANKBODY, the user's answer 359): one whole person every person is built from, his body,
+ * neck, head, hands and feet with the body's and the face's defaults, no kit (his kit's base 'person': ai/loadout.js
+ * KIT_BASES), no outfit, weapon, holster, sheath or helmet. The library agent src/files/rules/blankPerson.json names
+ * (public/examples/agents/blank-person.agent.json); the editors' new person is a copy of him (newAgent, templatesFor's
+ * blank). null if his file is missing.
+ */
+const BLANK_ENTRY = AGENT_EXAMPLE_FILES.find((e) => e.id === BLANK.agent) ?? null;
+export const BLANK_PERSON = BLANK_ENTRY ? ((BLANK_ENTRY.file?.agents ?? []).find((a) => a?.name === BLANK_ENTRY.title) ?? BLANK_ENTRY.file?.agents?.[0] ?? null) : null;
+/** A copy of the blank person (normalized; a fresh object), with the fields given over him. */
+export function blankPerson(over = {}) {
+  return normalizeAgent({ ...JSON.parse(JSON.stringify(BLANK_PERSON ?? { kind: 'human', kit: { base: 'person' } })), ...over });
+}
 
 const KEY = 'fireSim.agents';
 export function loadLibrary(storage = globalThis.localStorage) {
@@ -430,17 +456,19 @@ export function saveAsPreset(a, storage = globalThis.localStorage) {
     return null;
   }
 }
-/** What a new agent can start from: blank, the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
+/** What a new agent can start from: blank (a human: the blank person), the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
 export function templatesFor(lib, kind, mine = loadUserPresets()) {
   // (a dog is an animal: the animal templates hold the dog breeds too)
   const same = (a) => a.kind === kind || (kind === 'animal' && a.kind === 'dog');
-  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+  // (the blank: a human the blank person, WP-BLANKBODY; offered as the blank only, not again as a preset)
+  return [['', 'Blank'], ...AGENT_PRESETS.filter((a) => same(a) && a !== BLANK_PERSON).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
 }
 /** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
 export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, mine = loadUserPresets()) {
   const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('u:') ? mine.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
   const keep = src && (src.kind === kind || (kind === 'animal' && src.kind === 'dog'));
-  const base = keep ? JSON.parse(JSON.stringify(src)) : { kind };
+  // (a blank human: the blank person, not the soldier DEFAULT, WP-BLANKBODY)
+  const base = keep ? JSON.parse(JSON.stringify(src)) : kind === 'human' && BLANK_PERSON ? JSON.parse(JSON.stringify(BLANK_PERSON)) : { kind };
   const made = base.kind ?? kind;
   const a = normalizeAgent({ ...base, kind: made, name: uniqueName(lib, name || src?.name || KIND_LABELS[made].replace(/ \(.*/, '')) });
   lib.push(a);

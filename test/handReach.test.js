@@ -202,7 +202,7 @@ test('pushing a door open: his right palm on its face at the handle, the normal 
   inRange(f, ['R']);
 });
 
-test('far off (not the nearest level of detail), a skipped clip or the setting off: the clip as it is', () => {
+test('far off (not the nearest level of detail, a far rung of the people\'s ladder) or a skipped clip: the clip as it is', () => {
   setGroundIKSetting('on');
   const f = person();
   const e = { p: [5, 0, 5], yaw: 0 };
@@ -217,9 +217,11 @@ test('far off (not the nearest level of detail), a skipped clip or the setting o
   run(f, 10);
   assert.ok(f.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) < 1e-9, 'dying: none');
   f.shown = 'drinkBar';
-  setGroundIKSetting('off');
+  // (by his rung, not the Graphics setting (WP-REACH): the figure rung and beyond none, whatever the setting)
+  f.rung = HAND_REACH_RULES.lod.maxRung + 1;
   run(f, 10);
-  assert.ok(f.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) < 1e-9, 'off: none');
+  assert.ok(f.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) < 1e-9, 'a far rung: none');
+  f.rung = null;
   setGroundIKSetting('on');
 });
 

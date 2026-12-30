@@ -60,11 +60,11 @@ test('the framing: the face in the view, front, round him, raised, the shape of 
   // (a tall, narrow view: the face's width decides)
   const N = faceFrame([0, 1.6, 0], [0, 0, 1], { fov: 52, aspect: 0.5, half: 0.15, halfW: 0.12 });
   assert.ok(near(N.dist, 0.12 / (Math.tan((26 * Math.PI) / 180) * 0.5)), 'the width fits');
-  assert.equal(faceFrame([0, 1.6, 0], [0, 0, 1], { dist: 1 }).dist, 1, 'a distance given (faces.html\'s dist)');
+  assert.equal(faceFrame([0, 1.6, 0], [0, 0, 1], { dist: 1 }).dist, 1, 'a distance given (human.html\'s dist)');
   assert.equal(faceFrame([0, 1.6, 0], [0, 0, 1], { dist: 0 }).dist > 0.3, true, 'none: from the view');
 });
 
-test('every faceLife emotion has a button, at its amount; held or played once; the expressions faces.html lists are the same', () => {
+test('every faceLife emotion has a button, at its amount; held or played once; the expressions human.html lists are the same', () => {
   const M = fakeMan();
   const T = faceTest(M.env);
   const box = doc.createElement('div');
@@ -87,9 +87,9 @@ test('every faceLife emotion has a button, at its amount; held or played once; t
   assert.equal(T.state.play, true);
   T.close();
   assert.deepEqual(M.faces.at(-1), ['calm', 1], 'calm again on close');
-  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
-  assert.match(html, /FACE_TEST_EXPRESSIONS/, 'faces.html lists the same');
-  for (const q of ['quality', 'head', 'dist', 'pitch']) assert.match(html, new RegExp(`qs\\.(get|has)\\('${q}'\\)|'${q}'`), 'faces.html keeps ' + q);
+  const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
+  assert.match(html, /FACE_TEST_EXPRESSIONS/, 'human.html lists the same');
+  for (const q of ['quality', 'head', 'dist', 'pitch']) assert.match(html, new RegExp(`qs\\.(get|has)\\('${q}'\\)|'${q}'`), 'human.html keeps ' + q);
 });
 
 test('an expression\'s amount scales its pose, its shapes\' share and its life (tears, blush) from calm', () => {
@@ -212,7 +212,7 @@ test('the gaze at a focus distance, at the camera, his own; the light scaled and
   assert.equal(LIVE.figureLadder, tierWas, 'the tier back');
 });
 
-test('the Face tab draws the face test first (its one hook); the query sets it up as faces.html\'s does', () => {
+test('the Face tab draws the face test first (its one hook); the query sets it up as human.html\'s does', () => {
   const M = fakeMan();
   const T = faceTest(M.env);
   const ft = faceTab({ stored: () => null, test: T });

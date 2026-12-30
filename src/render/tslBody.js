@@ -1,10 +1,14 @@
-import { Fn, If, float, vec3, vec4, select, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
+import { Fn, If, float, int, vec2, vec3, vec4, select, attribute, positionLocal, normalLocal, normalize, cross, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
 import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader.js';
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
 import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
 import { slice4 } from './tslHand.js';
+import HAIR_RULES from '../files/rules/bodyHair.json' with { type: 'json' };
+
+/** (WP-HAIRZONE4) the body hair's chart's rules (bodyHair.json mask: its size, the turn). */
+const BHM = HAIR_RULES.mask;
 
 /**
  * Body hair and wet skin on the WebGPU path (FEAT-379 stage 2, WP-BODYSCULPT2): render/bodySkin.js's GLSL in TSL, the same
@@ -14,10 +18,16 @@ import { slice4 } from './tslHand.js';
  * surfaceNormalView(), never normalView).
  *
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
- *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet; (WP-HANDBACKS)
+ *   bhChartRegionNode(p, vG)                     (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region its chart is read at
+ *   bhChartUV(row, p)                            (WP-HAIRZONE4) bodySkin.js bhUV: the point's place in the chart (row(k): its region's rows)
+ *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *                                                (WP-HAIRZONE4) where it grows, how long and its lie's turn from the figure's body hair
+ *                                                chart (chart { tap(uv), row(j, k) }: uBhM at level 0, the trace chart's rows); (WP-HANDBACKS)
  *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
  *                                                (handHair: bodySkin.js bhHand, the nearest of HAND_HAIR_SEGS' bones, × uBH.x)
- *   wetSkinNode(s, { p, vG, W })                 → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets
+ *   wetSkinNode(s, { p, vG, W, Rv })             → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets; (WP-RIVULETS)
+ *                                                Rv(i) the rivulets' row i of uRv (an int node → vec4; null: still): running
+ *                                                close up as bodySkin.js wetSkin (the region's phase, the gate uRv[4].z)
  *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
  *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
  *                                                the forearm's median and its back) and the external jugular down the neck's side,
@@ -30,8 +40,13 @@ import { slice4 } from './tslHand.js';
  *                                                bruises in the slots uScA, uScB (uSkM.x of them; a wound uScB.w > 0, a bruise its
  *                                                width < 0); run at the fragment's top (the material's pre)
  *   scarMark(sc, sr, Aw, Bw, d, rl, nz)          one slot's mark (maths only: evaluated against the GLSL in test/webgpuMarks2.test.js)
- *   neckCreaseNode(FE, p)                        → { dark, depth }  (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL: the neck's
- *                                                creases as the head turns (uFE.z, w), on the body's neck and the ICT head's
+ *   neckCreaseNode(FE, nk)                       → { dark, depth }  (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL: the neck's
+ *                                                creases as the head turns (uFE.z, w), on the body's neck and the ICT head's, by
+ *                                                nk: neckCreaseAmps(FE, p) worked out in the vertex stage (WP-GPUNECKHAIR)
+ *   neckCreaseAmps(FE, p)                        → vec4  (WP-GPUNECKHAIR) NECK_CREASE_VERT: the creases' smooth share (for a varying)
+ *   neckDrivesNode(FE)                           → vec3  the yaw, pitch and roll drives back from uFE (NECK_VERT_PRE's nkN)
+ *   neckMoveNode(FE)                             → a void Fn  (WP-GPUNECKHAIR) neckShade.js's vertex stage before skinning: the
+ *                                                sculpted head's neck moved (NECK_HEAD_GLSL), the trapezius (NECK_TRAP_GLSL)
  *   MARKS_GLSL                                   the GLSL's own lines the marks' port repeats (test/webgpuMarks2.test.js)
  */
 
@@ -99,39 +114,64 @@ const handHair = Fn(([p, rg]) => {
 }).setLayout({ name: 'tsl_bhHand', type: 'vec4', inputs: [{ name: 'p', type: 'vec3' }, { name: 'rg', type: 'float' }] });
 /* /glsl:bhHand */
 
-/** bodySkin.js bhDensity: { d, U, curl }. */
-function density(p, vG, BH, BH2) {
+/**
+ * (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region the body hair's chart is read at, a float index: the trunk's (part 0) by
+ * its height and side (the neck above 1.42 m, the chest or back down to 1.17 m, the belly or back to 0.97 m, the belly or seat
+ * below: every trunk point inside its own tile), the rest skinShader.js wxRegion's. (operator/bodyHairMask.js chartRegion)
+ */
+export function bhChartRegionNode(p, vG) {
+  const b = select(p.z.lessThan(-0.02), float(1), float(0));
+  const trunk = select(p.y.greaterThan(1.42), float(1), select(p.y.lessThan(0.97), b.mul(2).add(3), select(p.y.greaterThan(1.17), b.mul(2).add(2), b.add(3))));
+  return select(vG.x.lessThan(0.5), trunk, wxRegionNode(p, vG));
+}
+/**
+ * (WP-HAIRZONE4) bodySkin.js bhUV: a bind-pose point's place in the body hair's chart, its region's tile (row(k): the region's
+ * chart rows, render/tslWeather.js TRACE_ROWS: [a, L], [d, span], [F, 0], [S, 0], tile), half a texel inside it.
+ */
+export function bhChartUV(row, p) {
+  const A = row(0), D = row(1), F = row(2), S = row(3), T = row(4);
+  const q = p.sub(A.xyz);
+  const h = vec2(0.5, 0.5).div(T.zw.mul(vec2(BHM.size[0], BHM.size[1])));
+  const u = atan(dot(q, S.xyz), dot(q, F.xyz)).div(D.w.mul(6.2831853)).add(0.5);
+  const v = dot(q, D.xyz).div(A.w);
+  return T.xy.add(clamp(vec2(u, v), h, vec2(1, 1).sub(h)).mul(T.zw));
+}
+/**
+ * bodySkin.js bhDensity (WP-HAIRZONE4: from the chart): { d, U, curl, len }. chart { tap(uv) → vec4 (uBhM at level 0), row(j, k) →
+ * vec4 (region j's chart row k) }: R × the region's amount, the armpits' G × uBH.z, the lie turned by A, the length B.
+ */
+function density(p, vG, BH, BH2, chart) {
   const rg = vG.x, t = vG.y;
-  const q = vec3(abs(p.x), p.y, p.z);
-  const pit = BH.z.mul(float(1).sub(smoothstep(L.armpit.r * 0.45, L.armpit.r, length(q.sub(c3(L.armpit.c))))));
-  const fr = smoothstep(-0.03, 0.03, p.z);
-  const ch = smoothstep(L.chest.y[0], L.chest.y[1], p.y).mul(float(1).sub(smoothstep(L.chest.y[2], L.chest.y[3], p.y))).mul(float(1).sub(smoothstep(L.chest.x[0], L.chest.x[1], q.x)));
-  const tr = float(1).sub(smoothstep(L.trail.x[0], L.trail.x[1], q.x)).mul(smoothstep(L.trail.y[0], L.trail.y[0] + 0.03, p.y)).mul(float(1).sub(smoothstep(L.trail.y[1] - 0.03, L.trail.y[1], p.y)));
-  const bk = BH2.x.mul(smoothstep(L.back.y[0], L.back.y[1], p.y)).mul(float(1).sub(smoothstep(1.42, 1.5, p.y)));
-  const trunk = max(mix(bk, BH.y.mul(max(ch, tr)), fr), pit);
-  const armD = BH.x.mul(select(t.lessThan(1), t.mul(0.4).add(0.6).mul(L.arms.upper), float(1))).mul(float(1).sub(smoothstep(L.arms.wrist[0], L.arms.wrist[1], t)));
-  const arm = select(t.lessThan(0.4), max(armD, pit), armD);
-  const leg = BH.w.mul(select(t.lessThan(0), float(0), select(t.lessThan(1), float(L.legs.thigh), select(t.lessThan(1.85), float(L.legs.shin), float(L.legs.foot)))));
+  const j = int(bhChartRegionNode(p, vG).add(0.5));
+  const M = chart.tap(bhChartUV((k) => chart.row(j, k), p)).toVar();
+  const curl = M.y.mul(BH.z);
   // (WP-HANDBACKS: the backs of his hands, a share of the forearms' amount, their lie the nearest bone's)
   const onHand = rg.greaterThan(3.5).and(rg.lessThan(4.5));
   const hh = handHair(p, rg);
-  const d = select(rg.lessThan(0.5), trunk, select(rg.lessThan(1.5), arm, select(rg.lessThan(2.5), leg, select(onHand, BH.x.mul(hh.x), float(0)))));
-  return { d, U: select(onHand, hh.yzw, lie(p, vG)), curl: select(onHand, float(0), pit) };
+  const a = select(rg.lessThan(0.5), mix(BH2.x, BH.y, smoothstep(-0.03, 0.03, p.z)), select(rg.lessThan(1.5), select(t.greaterThan(2), float(0), BH.x), select(rg.lessThan(2.5), BH.w, select(onHand, BH.x.mul(hh.x), float(0)))));
+  // (the lie turned by A in the skin's plane: about the chart axis's normal at p)
+  const q = p.sub(chart.row(j, 0).xyz), Ax = chart.row(j, 1).xyz;
+  const nr = normalize(q.sub(Ax.mul(dot(q, Ax))));
+  const w = M.w.sub(0.50196).mul((BHM.turn * 255) / 127);
+  const U0 = select(onHand, hh.yzw, lie(p, vG));
+  return { d: max(M.x.mul(a), curl), U: U0.mul(cos(w)).add(cross(nr, U0).mul(sin(w))), curl, len: M.z };
 }
 
 /**
  * bodySkin.js bodyHair: s { color, rough }, o { p (bind pose), vG, BH, BH2 (vec4 uniforms), hair (the head hair's colour,
- * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null) } → { color, rough, h }.
+ * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null), chart (WP-HAIRZONE4:
+ * the body hair's chart, density's) } → { color, rough, h }.
  */
-export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null }) {
-  const D = density(p, vG, BH, BH2);
+export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
+  const D = density(p, vG, BH, BH2, chart);
   let d = D.d;
   if (uv) d = d.mul(select(vG.x.lessThan(2.5).and(uv.y.greaterThan(0.001)), float(1).sub(smoothstep(0.35, 0.65, uv.y)), float(1)));
   d = d.toVar();
   const wt = clamp(max(W.x, W.w.mul(0.8)), 0, 1);
   const F = mix(float(1), float(L.clumpFreq), wt).mul(L.freq);
   let q = p.mul(F);
-  q = q.sub(D.U.mul(dot(q, D.U)).mul(L.stretch).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
+  // (WP-HAIRZONE4: drawn out further the longer the chart says: B 128 as before)
+  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
   const a = aF(p, F);
   const n = vn(q).mul(0.65).add(vn(q.mul(2.1).add(7.3)).mul(0.35));
   const st = smoothstep(float(0.55).sub(d.mul(0.3)), float(0.8).sub(d.mul(0.2)), n);
@@ -148,8 +188,12 @@ export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null }) {
 }
 const step01 = (x) => select(x.greaterThan(0), float(1), float(0));
 
-/** skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W } → { color, rough, h }. */
-export function wetSkinNode(s, { p, vG, W }) {
+/**
+ * skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W, Rv } → { color, rough, h }.
+ * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z);
+ * none: the still rivulets.
+ */
+export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   const B = WET_LOOK.bead, RN = WET_LOOK.run;
   const wet = W.x, sw = W.w;
   let color = s.color.mul(mix(float(1), float(WET_BASE.dark), wet));
@@ -157,9 +201,20 @@ export function wetSkinNode(s, { p, vG, W }) {
   // the rivulets: the water over the hold, thin stripes along the lie
   const rn = smoothstep(RN.from, RN.full, wet);
   const U = lie(p, vG);
-  let q = p.mul(RN.across);
+  // (WP-RIVULETS: running close up: the region's phase f (m along the lie) × the gate g; the stripes creep by trail of it, the
+  // gaps between the drops run the whole of it, changing as they go, fewer the wetter)
+  let f = float(0), g = float(0);
+  if (Rv) {
+    const k = floor(wxRegionNode(p, vG).add(0.5)), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
+    const R = Rv(int(row));
+    g = Rv(int(4)).z;
+    f = select(c.lessThan(0.5), R.x, select(c.lessThan(1.5), R.y, select(c.lessThan(2.5), R.z, R.w))).mul(g);
+  }
+  const GP = RN.gap;
+  let q = p.sub(U.mul(f.mul(RN.trail))).mul(RN.across);
   q = q.sub(U.mul(dot(q, U)).mul(1 - RN.along / RN.across));
-  const r = smoothstep(RN.edge[0], RN.edge[1], vn(q)).mul(rn).mul(aF(p, RN.across));
+  const gap = smoothstep(GP.edge[0], GP.edge[1], vn(p.sub(U.mul(f)).mul(GP.freq).add(f.mul(GP.morph))).add(rn.mul(GP.wet)));
+  const r = smoothstep(RN.edge[0], RN.edge[1], vn(q)).mul(rn).mul(aF(p, RN.across)).mul(mix(float(1), gap, g));
   color = color.mul(mix(float(1), float(RN.dark), r));
   rough = mix(rough, float(RN.rough), r);
   let h = r.mul(RN.height);
@@ -363,9 +418,10 @@ export const MARKS_GLSL = [
   'sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}',
   'float w=max(uScA[i].w,.001),l=uScB[i].w;',
   'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}',
-  'if(uFE.zw!=vec2(0.)){vec3 hn=headL(p);float nq=floor(uFE.w+.5),ny=nq*.001',
-  'tr=max(nr*sx,0.),hx=abs(hn.x);',
-  '+.001)*hn.z)*',
+  'if(uFE.zw!=vec2(0.)){float lf=vNk.x*pow(.5+.5*cos(vNk.y*',
+  ',ln=max(-vNk.z,0.)*',
+  'float sx=hn.x<0.?-1.:1.,ty=max(nkN.x*sx,0.),tr=max(nkN.z*sx,0.),hx=abs(hn.x),',
+  'vNk.yw=vec2(hn.y+',
 ];
 /** The tendons' height in the bump at full (m): skinShader.js TEND_SH (0.0004 × skinRelief.json bump). */
 const TEND_H = 0.0004 * RELIEF_BUMP;
@@ -476,27 +532,110 @@ const g1 = (v, c, h) => {
   const q = v.sub(c).div(h);
   return exp(q.mul(q).negate());
 };
+/** Head-local y at the bind place p (the sculpt's head frame: affine, so a varying's p gives it exactly). */
+export const headY = (p) => dot(p.sub(c3(HF.o)), c3(HF.y));
+/** The head's turn back from uFE (FE): its yaw, pitch and roll drives (sim/neckTurn.js neckUnpack; neckShade.js NECK_VERT_PRE's nkN). */
+export function neckDrivesNode(FE) {
+  const nq = floor(FE.w.add(0.5));
+  return vec3(FE.z, nq.mul(0.001), FE.w.sub(nq).div(NECK_PACK));
+}
 /**
- * (WP-GPUMARKS2) operator/neckShade.js NECK_CREASE_GLSL on the WebGPU path: the creases the neck's skin folds into as the head
- * turns (FE: uFE, its z the yaw, its w the pitch and roll packed: sim/neckTurn.js neckShadeOf; the rules neckTurn.json shade.crease),
- * at the bind place p (head-local by the sculpt's head frame), every head and the body's neck → { dark (the colour × 1 - dark),
- * depth (m, let in: the height - depth) }, 0 where the head is at rest (uFE.zw 0).
+ * (WP-GPUNECKHAIR) operator/neckShade.js NECK_CREASE_VERT on the WebGPU path, for the vertex stage (the figure's port packs it
+ * into its own varyings, render/tslMaterials.js figureNeckPack): what of the creases is smooth across a triangle at the bind
+ * place p (the ICT head's rest) by the head's turn in FE (uFE) → vec4 (x the fold's amount, y its lines' phase, z the chin's (+)
+ * or the nape's (-) amount, w head-local y; sim/neckTurn.js neckCreaseAmps).
  */
-export function neckCreaseNode(FE, p) {
+export function neckCreaseAmps(FE, p) {
   const q0 = p.sub(c3(HF.o));
   const hn = vec3(dot(q0, c3(HF.x)), dot(q0, c3(HF.y)), dot(q0, c3(HF.z)));
-  const nq = floor(FE.w.add(0.5)), ny = nq.mul(0.001), nr = FE.w.sub(nq).div(NECK_PACK);
+  const N = neckDrivesNode(FE);
   const sx = select(hn.x.lessThan(0), float(-1), float(1));
-  const ty = max(FE.z.mul(sx), 0), tr = max(nr.mul(sx), 0), hx = abs(hn.x);
-  const lf = min(1, pow(ty, NF.curve).add(pow(tr, NF.curve))).mul(sst(NF.in, NF.in + NF.xFade, hx)).mul(inv(NF.out - NF.xFade, NF.out, hx))
-    .mul(pow(cos(hn.y.add(ty.mul(NF.obl).div(ty.add(tr).add(0.001)).mul(hn.z)).mul(NF.freq * 2 * Math.PI)).mul(0.5).add(0.5), NF.sharp));
-  const lc = pow(max(ny.negate(), 0), NCH.curve).mul(g1(hn.y, NCH.y, NCH.h).add(g1(hn.y, NCH.second[0], NCH.h).mul(NCH.second[1]))).mul(g1(hn.x, 0, NCH.x)).mul(sst(NCH.z0, NCH.z0 + NC.zFade, hn.z));
-  const ln = max(ny, 0).mul(g1(hn.y, NP.y, NP.h)).mul(g1(hn.x, 0, NP.x)).mul(inv(NP.z1 - NC.zFade, NP.z1, hn.z));
+  const ty = max(N.x.mul(sx), 0), tr = max(N.z.mul(sx), 0), hx = abs(hn.x);
   const nb = inv(NC.top - NC.fade, NC.top, hn.y).mul(sst(NC.foot, NC.foot + NC.fade, hn.y));
+  const fold = min(1, pow(ty, NF.curve).add(pow(tr, NF.curve))).mul(sst(NF.in, NF.in + NF.xFade, hx)).mul(inv(NF.out - NF.xFade, NF.out, hx));
+  const chin = pow(max(N.y.negate(), 0), NCH.curve).mul(g1(hn.x, 0, NCH.x)).mul(sst(NCH.z0, NCH.z0 + NC.zFade, hn.z));
+  const nape = max(N.y, 0).mul(g1(hn.x, 0, NP.x)).mul(inv(NP.z1 - NC.zFade, NP.z1, hn.z));
   const on = select(FE.z.notEqual(0).or(FE.w.notEqual(0)), nb, float(0));
+  return vec4(on.mul(fold), hn.y.add(ty.mul(NF.obl).div(ty.add(tr).add(0.001)).mul(hn.z)), on.mul(chin.sub(nape)), hn.y);
+}
+/**
+ * (WP-GPUMARKS2; WP-GPUNECKHAIR: by the vertex stage's share) operator/neckShade.js NECK_CREASE_GLSL on the WebGPU path: the
+ * creases the neck's skin folds into as the head turns (FE: uFE, its z the yaw, its w the pitch and roll packed: sim/neckTurn.js
+ * neckShadeOf; the rules neckTurn.json shade.crease), every head and the body's neck, by nk (neckCreaseAmps' four, interpolated:
+ * sim/neckTurn.js neckCreaseAt) → { dark (the colour × 1 - dark), depth (m, let in: the height - depth) }, 0 where the head is
+ * at rest (uFE.zw 0).
+ */
+export function neckCreaseNode(FE, nk) {
+  const lf = nk.x.mul(pow(cos(nk.y.mul(NF.freq * 2 * Math.PI)).mul(0.5).add(0.5), NF.sharp));
+  const lc = max(nk.z, 0).mul(g1(nk.w, NCH.y, NCH.h).add(g1(nk.w, NCH.second[0], NCH.h).mul(NCH.second[1])));
+  const ln = max(nk.z.negate(), 0).mul(g1(nk.w, NP.y, NP.h));
+  const on = select(FE.z.notEqual(0).or(FE.w.notEqual(0)), float(1), float(0));
   return {
     dark: on.mul(lf.mul(NF.dark).add(lc.mul(NCH.dark)).add(ln.mul(NP.dark))),
     depth: on.mul(lf.mul(NF.depth).add(lc.mul(NCH.depth)).add(ln.mul(NP.depth))),
   };
 }
 /* /glsl:crease */
+
+/* --------------------------- the neck moved by the head's turn (WP-GPUNECKHAIR: neckShade.js's vertex stage) --------------------------- */
+
+const NS = NECK_TURN.shade.sculpted, NM = NS.scm, NH = NS.chin, NT = NS.throat, NTR = NECK_TURN.shade.trapezius;
+/**
+ * operator/neckShade.js NECK_VERT_DECL's nkF: the sculpted head's neck moved along its normal (m) at head-local r by the drives D
+ * (yaw, pitch, roll): the sternocleidomastoid, the chin's crease and the bunched skin, the throat.
+ */
+const nkF = Fn(([r, D]) => {
+  const sx = select(r.x.lessThan(0), float(-1), float(1)), ax = abs(r.x), fr = sst(0, NS.front, r.z);
+  const uD = max(D.y, 0), dD = max(D.y.negate(), 0);
+  const a = pow(max(D.x.negate().mul(sx), 0), NM.curve).add(pow(max(D.z.negate().mul(sx), 0), NM.curve).mul(NM.roll)).add(pow(uD, NM.curve).mul(NM.up));
+  const c = normalize(mix(vec2(...NM.top), vec2(...NM.foot), clamp(r.y.sub(NM.y[0]).div(NM.y[1] - NM.y[0]), 0.0, 1.0)));
+  const u = vec2(ax, r.z).div(max(length(vec2(ax, r.z)), 1e-4)).sub(c);
+  const m = a.mul(NM.out).mul(exp(dot(u, u).negate().div(NM.w * NM.w)))
+    .add(pow(dD, NH.curve).mul(g1(r.y, NH.bunch[0], NH.bunch[1]).mul(NH.bunch[2]).sub(g1(r.y, NH.y, NH.h).mul(NH.in))).mul(g1(r.x, 0, NH.x)).mul(fr))
+    .sub(pow(uD, NT.curve).mul(NT.in).mul(g1(r.y, NT.y, NT.h)).mul(g1(r.x, 0, NT.x)).mul(fr));
+  return m.mul(inv(NS.top - NS.fade, NS.top, r.y)).mul(sst(NS.foot, NS.foot + NS.fade, r.y));
+}).setLayout({ name: 'tsl_nkF', type: 'float', inputs: [{ name: 'r', type: 'vec3' }, { name: 'D', type: 'vec3' }] });
+
+/**
+ * (WP-GPUNECKHAIR) operator/neckShade.js's vertex stage on the WebGPU path, before skinning (as the GLSL's beginnormal and
+ * begin_vertex; render/tslFace.js withMouthLight's hook): on the sculpted head (aG.x 2.5..3.1, parts below 3: the ICT head's own
+ * is the CPU's, operator/neckBend.js) its neck moved along its normal and its normal by the move's slope (NECK_HEAD_GLSL); on the
+ * body's trunk the trapezius out or in along its normal, its normal tilted (NECK_TRAP_GLSL). FE the material's uFE; nothing at
+ * rest (uFE.zw 0). Writes positionLocal, normalLocal.
+ */
+export function neckMoveNode(FE) {
+  return Fn(() => {
+    const id = attribute('aId', 'float'), g = attribute('aG', 'vec2'), pos = attribute('position', 'vec3');
+    const D = neckDrivesNode(FE);
+    const nkOn = FE.z.notEqual(0).or(FE.w.notEqual(0));
+    const head = g.x.greaterThan(2.5).and(g.x.lessThan(3.5)), ict = g.x.greaterThan(3.1).and(g.x.lessThan(3.5));
+    const HO = c3(HF.o), HX = c3(HF.x), HY = c3(HF.y), HZ = c3(HF.z);
+    // (the move and the normal worked out in the branches, put on positionLocal and normalLocal outside them: three sets each up
+    // from the geometry where it is first read, and a first read inside a branch is set up again after it)
+    const dP = vec3(0).toVar('tsl_nkDP'), nN = vec3(normalLocal).toVar('tsl_nkNN');
+    If(nkOn.and(head).and(ict.not()).and(id.lessThan(2.5)), () => {
+      // (the sculpted head's neck: head-local r and its normal fn; the move along fn, the normal by its slope over e)
+      const q = pos.sub(HO), r = vec3(dot(q, HX), dot(q, HY), dot(q, HZ)).toVar('tsl_nkR');
+      const fn = vec3(dot(nN, HX), dot(nN, HY), dot(nN, HZ)).toVar('tsl_nkFn');
+      const n0 = nkF(r, D).toVar('tsl_nkN0');
+      const ta = normalize(cross(fn, select(abs(fn.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)))), tb = cross(fn, ta);
+      const e = NS.e;
+      const fn2 = normalize(fn.sub(ta.mul(nkF(r.add(ta.mul(e)), D).sub(n0).div(e))).sub(tb.mul(nkF(r.add(tb.mul(e)), D).sub(n0).div(e))));
+      const d = fn.mul(n0);
+      dP.assign(HX.mul(d.x).add(HY.mul(d.y)).add(HZ.mul(d.z)));
+      nN.assign(HX.mul(fn2.x).add(HY.mul(fn2.y)).add(HZ.mul(fn2.z)));
+    });
+    // (the trapezius: the body's trunk, near the neck)
+    If(nkOn.and(head.not()).and(g.x.lessThan(0.5)).and(g.y.greaterThan(NTR.c[1] - 3 * NTR.r[1])), () => {
+      const sx = select(pos.x.lessThan(0), float(-1), float(1));
+      const R = c3(NTR.r), q = vec3(abs(pos.x), pos.y, pos.z).sub(c3(NTR.c)).div(R).toVar('tsl_nkQ');
+      const k = max(D.z.mul(sx), 0).mul(NTR.roll).add(max(D.z.negate().mul(sx), 0).mul(NTR.stretch)).add(max(D.x.negate().mul(sx), 0).mul(NTR.yaw)).add(max(D.y, 0).mul(NTR.up));
+      const gT = exp(dot(q, q).negate()).mul(k).toVar('tsl_nkG');
+      dP.assign(nN.mul(gT));
+      nN.assign(normalize(nN.add(q.div(R).mul(vec3(sx, 1, 1)).mul(gT.mul(2)))));
+    });
+    positionLocal.addAssign(dP);
+    normalLocal.assign(nN);
+  }, 'void');
+}
+

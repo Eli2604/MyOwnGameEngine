@@ -24,7 +24,7 @@ import { onEmotionChange } from '../sim/faceEmotions.js';
  * figure or an agent opened from the editor). Its numbers: src/files/rules/faceTest.json.
  *  - **🎥 Up front** (faceFrame): the camera before his face, close, a soft fill light from its side; front, three-quarter,
  *    profile; **↩ Back** the camera where it was.
- *  - **Expressions**: every one faceLife.json has (FACE_TEST_EXPRESSIONS: the same list as faces.html), held or played once,
+ *  - **Expressions**: every one faceLife.json has (FACE_TEST_EXPRESSIONS: the same list as human.html), held or played once,
  *    at an amount (faceAnim.js setState's).
  *  - **Speech**: a line typed or picked, said with lip-sync (rig.js say) in the expression's voice (audio/speechLines.js
  *    EMOTION_VOICES by rules speech.voices, or one chosen) and heard through the browser's speech (speakLine).
@@ -52,7 +52,7 @@ import { onEmotionChange } from '../sim/faceEmotions.js';
  */
 export { FACE_TEST };
 const R = FACE_TEST;
-/** Every expression the face has (faceLife.json emotions), in its order: the face test's buttons and faces.html's. */
+/** Every expression the face has (faceLife.json emotions), in its order: the face test's buttons and human.html's. */
 export const FACE_TEST_EXPRESSIONS = Object.keys(EXPRESSIONS);
 // (FEAT-375: an emotion added or taken away, sim/faceEmotions.js: the list kept in step, the table's order)
 onEmotionChange(() => FACE_TEST_EXPRESSIONS.splice(0, FACE_TEST_EXPRESSIONS.length, ...Object.keys(EXPRESSIONS)));

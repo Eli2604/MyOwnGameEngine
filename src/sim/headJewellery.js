@@ -16,9 +16,24 @@
  *   jewelModelOf(id), jewelName(id) a model or an old kind's object; its name for a picker
  *   BODY_POINTS, pointLabel(p)     the body's points (neck, throat, wristL/R, upperArmL/R, <digit><L|R><1|2>); a point's label
  *   normalizeJewellery(list)       → [entry…] his looks' jewellery kept: the old kinds and the models (an entry 'id' or
- *                                  'id:metal'), one model a kind's point at most (the last wins), or null
- *   jewelEntry(e)                  → { id, metal } of an entry ('id' or 'id:metal'; metal null: his looks' or its own)
+ *                                  'id:metal'), one model a kind's point at most (the last wins), or null. Rings: one an
+ *                                  entry a finger ('ring-band@indexL1', 'ring-signet@middleL1', …): a different model on
+ *                                  each finger, several on a hand (FEAT-368, WP-JEWEL3)
+ *   jewelEntry(e)                  → { id, point, metal, layer? } of an entry ('id', 'id@point', 'id:metal', each with
+ *                                  '~over' | '~under' after it; metal null: his looks' or its own; layer only when given
+ *                                  for a kind that has one)
  *   withJewel(list, kind, id, point) his list with the kind's model set to id (none: '' or null; point: there only) → a new list (or null)
+ *   JEWEL_LAYERS                   the layers' rules (FEAT-368, WP-JEWEL3: worn over the clothes or under them)
+ *   hasLayer(kind), jewelLayer(e)  whether a kind is worn over or under the clothes; an entry's layer ('over' | 'under',
+ *                                  its own or its kind's default; null: a kind without one)
+ *   withJewelLayer(list, kind, point, layer) his list with the kind's piece (at a point) worn over or under ('' or null:
+ *                                  its kind's way) → a new list (or null)
+ *   jewelProfile(sets, F, axis, bins) → { r (the piece's radius round its axis a bearing; 0: none there), lo, hi (its span
+ *                                  along the axis there) } from its vertices in bind space (sets: flat arrays) in its frame F
+ *   liftOver(F, axis, prof, cloth, lift, move) → { s (how much it is widened about its axis), d (moved along its frame's
+ *                                  first axis across, at most move.across), h (along its axis, at most move.along), far (the
+ *                                  cloth beyond lift.max: hidden), n (cloth vertices in its way) }: an over piece laid on his
+ *                                  garments' outer surface
  *   jewelOfKind(list, kind, point) → the entry he wears of a kind (at a point) (or null)
  *   pickJewel(R, kind)             a crowd's model for personLooks' piercing kind (rules crowd, by weight) → id or null
  *   jewelPieces(id)                → its pieces in its point's frame, whole (defaults filled; a chain as its links)
@@ -75,6 +90,25 @@ export const JEWEL_POINTS = (() => {
   return out;
 })();
 
+/**
+ * The layers (FEAT-368, WP-JEWEL3; the user's answer 341: "a necklace is mostly worn over it"): a piece of a kind with a
+ * layer is worn over his clothes (laid on their outer surface, never hidden by them) or under them (tucked: hidden where
+ * they cover it). An entry's '~over' or '~under', else its kind's default (rules layers.kinds: necklaces over; a bracelet
+ * and an arm band under, so shown past a short or rolled sleeve). Rings and the head's pieces have none.
+ */
+export const JEWEL_LAYERS = HEAD_JEWELLERY.layers;
+const LAYERS = new Set(['over', 'under']);
+/** Whether a kind is worn over or under the clothes (a necklace, a bracelet, an arm band). */
+export const hasLayer = (kind) => !!JEWEL_LAYERS?.kinds?.[kind];
+/** An entry split from its layer: [the rest, 'over' | 'under' | null]. */
+function splitLayer(e) {
+  const s = String(e ?? '');
+  const i = s.lastIndexOf('~');
+  if (i < 0) return [s, null];
+  const L = s.slice(i + 1);
+  return [s.slice(0, i), LAYERS.has(L) ? L : null];
+}
+
 /** A model's library object. */
 export const jewelObjectId = (id) => `kit/jewellery/${id}`;
 /** Is it a model of the jewellery library (not an old kind's object)? */
@@ -87,16 +121,27 @@ const pointOk = (id, p) => !!p && (jewelModelOf(id)?.at.includes(p) || !!JEWEL_K
  * his looks' metal, else the model's own) }.
  */
 export function jewelEntry(e) {
-  const [idp, metal] = String(e ?? '').split(':');
+  const [rest, layer] = splitLayer(e);
+  const [idp, metal] = rest.split(':');
   const [id, point] = idp.split('@');
-  return { id, point: point && pointOk(id, point) ? point : null, metal: JEWEL_METALS[metal] ? metal : null };
+  const E = { id, point: point && pointOk(id, point) ? point : null, metal: JEWEL_METALS[metal] ? metal : null };
+  // (its layer only where given, for a kind that has one: an old save's entry reads as it did)
+  if (layer && hasLayer(jewelModelOf(id)?.kind)) E.layer = layer;
+  return E;
+}
+/** An entry's layer: 'over' | 'under' (its own, else its kind's default), or null (a ring, a head's piece). */
+export function jewelLayer(e) {
+  const E = typeof e === 'string' ? jewelEntry(e) : e;
+  const kind = jewelModelOf(E?.id)?.kind;
+  if (!hasLayer(kind)) return null;
+  return E.layer ?? JEWEL_LAYERS.kinds[kind];
 }
 /** The points an entry is worn at. */
 export const entryPoints = (e) => {
   const E = typeof e === 'string' ? jewelEntry(e) : e;
   return E.point ? [E.point] : jewelModelOf(E.id)?.at ?? [];
 };
-const entryText = (E) => `${E.id}${E.point ? '@' + E.point : ''}${E.metal ? ':' + E.metal : ''}`;
+const entryText = (E) => `${E.id}${E.point ? '@' + E.point : ''}${E.metal ? ':' + E.metal : ''}${E.layer ? '~' + E.layer : ''}`;
 /** (one model a kind's place: a model of the same kind at the same points takes another's place) */
 const slotOf = (E) => {
   const M = jewelModelOf(E.id);
@@ -117,8 +162,14 @@ export function normalizeJewellery(list, oldKinds = null) {
       const s = slotOf(E);
       if (slots.has(s)) out[slots.get(s)] = e;
       else slots.set(s, out.push(e) - 1);
-    } else if (oldKinds ? oldKinds[raw] : /^[a-zA-Z]+$/.test(raw)) {
-      if (!out.includes(raw)) out.push(raw);
+    } else {
+      // (an old kind's object, its layer kept (WP-JEWEL3): once, the last given wins)
+      const [base, layer] = splitLayer(raw);
+      if (!(oldKinds ? oldKinds[base] : /^[a-zA-Z]+$/.test(base))) continue;
+      const e = base + (layer && hasLayer(JEWEL_LEGACY[base]?.kind) ? '~' + layer : '');
+      const k = out.findIndex((x) => splitLayer(x)[0] === base);
+      if (k >= 0) out[k] = e;
+      else out.push(e);
     }
   }
   return out.length ? out : null;
@@ -136,17 +187,38 @@ export function jewelOfKind(list, kind, point = null) {
  * finger, a bracelet on that wrist: the kind's others kept); none: in place of every one of the kind.
  */
 export function withJewel(list, kind, id, point = null) {
+  let was = null;
   const rest = listOf(list).filter((e) => {
     const E = jewelEntry(e);
     if (jewelModelOf(E.id)?.kind !== kind) return true;
-    return point ? !entryPoints(E).includes(point) : false;
+    const keep = point ? !entryPoints(E).includes(point) : false;
+    if (!keep) was ??= E.layer ?? null;
+    return keep;
   });
   const E = id ? jewelEntry(id) : null;
   if (E && jewelModelOf(E.id)?.kind === kind) {
     if (point && JEWEL_MODELS[E.id] && pointOk(E.id, point) && !JEWEL_MODELS[E.id].at.includes(point)) E.point = point;
-    rest.push(entryText(E));
+    // (another model in its place worn the way the one before was: a tucked pendant swapped stays tucked)
+    if (!E.layer && was) E.layer = was;
+    rest.push(JEWEL_MODELS[E.id] ? entryText(E) : E.id + (E.layer ? '~' + E.layer : ''));
   }
   return normalizeJewellery(rest);
+}
+/**
+ * His list with the kind's piece (at a point: that one; none: every one of the kind) worn over or under his clothes
+ * (layer 'over' | 'under'; '' or null: its kind's way) → a new list or null (FEAT-368, WP-JEWEL3).
+ */
+export function withJewelLayer(list, kind, point, layer) {
+  if (!hasLayer(kind)) return normalizeJewellery(list);
+  const L = LAYERS.has(layer) ? layer : null;
+  const out = listOf(list).map((e) => {
+    const E = jewelEntry(e);
+    if (jewelModelOf(E.id)?.kind !== kind || (point && !entryPoints(E).includes(point))) return e;
+    if (L) E.layer = L;
+    else delete E.layer;
+    return JEWEL_MODELS[E.id] ? entryText(E) : E.id + (E.layer ? '~' + E.layer : '');
+  });
+  return normalizeJewellery(out);
 }
 
 /** A crowd's model for one of personLooks' piercing kinds (rules crowd: by weight), drawn by R. → id or null. */
@@ -229,4 +301,96 @@ export function snapPoint(H, n, P) {
   }
   if (best < 0) return { i: -1, at: q.slice(), d: 0 };
   return { i: best, at: [H[best * 3], H[best * 3 + 1], H[best * 3 + 2]], d: Math.sqrt(bd) };
+}
+
+/* ---------- worn over the clothes (FEAT-368, WP-JEWEL3) ---------- */
+/** (the two axes across a piece's axis, the bearing measured from the first toward the second) */
+const ACROSS = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] };
+const local = (p, F) => {
+  const d = [p[0] - F.at[0], p[1] - F.at[1], p[2] - F.at[2]];
+  return { x: dot(d, F.x), y: dot(d, F.y), z: dot(d, F.z) };
+};
+const binAt = (qu, qv, bins) => {
+  const b = Math.floor(((Math.atan2(qv, qu) + Math.PI) / (2 * Math.PI)) * bins);
+  return ((b % bins) + bins) % bins;
+};
+/**
+ * A piece's shape round its axis (its frame F in bind space, axis 'x' | 'y' | 'z' the one it goes round): from its vertices
+ * (sets: flat [x, y, z, …] arrays in bind space), at each of bins bearings its farthest radius (r; 0: none of it there) and
+ * its span along the axis there (lo, hi). → { r, lo, hi }
+ */
+export function jewelProfile(sets, F, axis, bins = JEWEL_LAYERS.lift.bins) {
+  const r = new Float32Array(bins), lo = new Float32Array(bins).fill(Infinity), hi = new Float32Array(bins).fill(-Infinity), [u, v] = ACROSS[axis];
+  for (const P of sets) {
+    for (let i = 0; i + 2 < P.length; i += 3) {
+      const q = local([P[i], P[i + 1], P[i + 2]], F);
+      const b = binAt(q[u], q[v], bins);
+      r[b] = Math.max(r[b], Math.hypot(q[u], q[v]));
+      lo[b] = Math.min(lo[b], q[axis]);
+      hi[b] = Math.max(hi[b], q[axis]);
+    }
+  }
+  return { r, lo, hi };
+}
+/**
+ * An over piece laid on his garments (FEAT-368, WP-JEWEL3): their cloth near it (cloth: [{ pos (flat, bind space, the
+ * drape's mid-surface), half (m: half its cloth's thickness) }]) sampled round its axis: at each bearing where the piece is,
+ * the cloth within lift.band of the piece's own span along the axis there (where the cloth's surface crosses it: a shoulder
+ * sloping away below a necklace is not in its way) and no farther than lift.reach out from it must lie inside it by its
+ * outer face and lift.clear. The piece widened about its axis by s and, up to move.across m, moved along its frame's first
+ * axis across (the neck's forward: a necklace lies on the chest in front and the collar behind) and up to move.along m
+ * along its axis (the neck's up: lifted onto the cloth over the shoulders rather than spread out), in steps of lift.step:
+ * the least move (s's spread at the piece's mean radius, and the two moves) taken. → { s (≥ 1), d (m across), h (m along),
+ * far (more than lift.max needed: the cloth over it, hidden), n (the cloth's vertices in its way) }.
+ */
+export function liftOver(F, axis, prof, cloth, lift = JEWEL_LAYERS.lift, move = null) {
+  const bins = prof.r.length, [u, v] = ACROSS[axis];
+  const across = move?.across ?? 0, along = move?.along ?? 0;
+  let rMax = 0, rSum = 0, rN = 0;
+  for (const r of prof.r) if (r > 0) (rMax = Math.max(rMax, r)), (rSum += r), rN++;
+  const none = { s: 1, d: 0, h: 0, far: false, n: 0 };
+  if (!(rMax > 0)) return none;
+  // (the cloth that may be in its way, in the piece's frame: across its two axes and along it, its outer face out)
+  const U = [], V = [], A = [], O = [];
+  let aLo = Infinity, aHi = -Infinity;
+  for (let b = 0; b < bins; b++) if (prof.r[b] > 0) (aLo = Math.min(aLo, prof.lo[b])), (aHi = Math.max(aHi, prof.hi[b]));
+  for (const C of cloth ?? []) {
+    const P = C.pos, out = (C.half ?? 0) + lift.clear;
+    if (!P) continue;
+    for (let i = 0; i + 2 < P.length; i += 3) {
+      const q = local([P[i], P[i + 1], P[i + 2]], F);
+      if (q[axis] < aLo - lift.band || q[axis] > aHi + lift.band + along) continue;
+      if (Math.hypot(q[u], q[v]) > rMax + lift.reach + across) continue;
+      U.push(q[u]), V.push(q[v]), A.push(q[axis]), O.push(out);
+    }
+  }
+  if (!U.length) return none;
+  const widen = (d, h) => {
+    let s = 1, n = 0;
+    for (let k = 0; k < U.length; k++) {
+      const qu = U[k] - d, qv = V[k], qa = A[k] - h;
+      const b = binAt(qu, qv, bins), rp = prof.r[b];
+      if (!(rp > 0) || qa < prof.lo[b] - lift.band || qa > prof.hi[b] + lift.band) continue;
+      const rc = Math.hypot(qu, qv);
+      if (rc > rp + lift.reach) continue;
+      const need = (rc + O[k]) / rp;
+      if (need > 1) n++;
+      if (need > s) s = need;
+    }
+    return { s, n };
+  };
+  const rMean = rSum / rN, cost = (W, d, h) => (Math.min(W.s, lift.max) - 1) * rMean + Math.abs(d) + Math.abs(h) + (W.s > lift.max ? 1 : 0);
+  let best = { ...widen(0, 0), d: 0, h: 0 };
+  let bestCost = cost(best, 0, 0);
+  const step = lift.step > 0 ? lift.step : 0.002;
+  const ds = [0];
+  for (let m = step; m <= across + 1e-9; m += step) ds.push(m, -m);
+  for (let h = 0; h <= along + 1e-9; h += step) {
+    for (const d of ds) {
+      if (!d && !h) continue;
+      const W = widen(d, h), c = cost(W, d, h);
+      if (c < bestCost - 1e-9) (best = { ...W, d, h }), (bestCost = c);
+    }
+  }
+  return { s: Math.min(best.s, lift.max), d: best.d, h: best.h, far: best.s > lift.max, n: best.n };
 }

@@ -19,7 +19,8 @@
  * Previewed (preview: true; Edit world's playhead, cinema/director.js lookSequence): the world
  * stands still and only the cast moves: put and walked to where they are at the playhead (seek),
  * from where they stood before it took them (rewound when the playhead goes back); no rounds, no
- * blasts, no spawns, no weather. release() puts them back.
+ * blasts, no spawns, no weather. release() puts them back. A feel (WP-EMOKEYS: his face's emotion keyed, sim/emotionKeys.js)
+ * runs on the preview's own clock there (e.feelTime: the world's stands still), taken off him when he is put back.
  *
  *   const P = new ScriptPlayer({ script, getSim: () => sim, say: (text) => …, line: (L) => …, weather: (patch) => … });
  *   P.update(dt)   (s of the movie)
@@ -48,6 +49,7 @@ export class ScriptPlayer {
     this.getSim = getSim;
     this.host = preview ? { say: null, line: null, caption: null, weather: null } : { say, line, caption, weather };
     this.home = new Map(); // (a preview: each agent as he stood before it took him)
+    this.felt = new Set(); // (a preview: the men made to feel on its clock, WP-EMOKEYS)
     this.init();
   }
   /** Its clock, beats and cast's orders at the start. */
@@ -105,6 +107,17 @@ export class ScriptPlayer {
     if (this.host.weather) this.host.weather(patch);
     else if (sim?.weather && !this.preview) Object.assign(sim.weather, patch);
     this.mark('weather', { again: true, ...patch });
+  }
+
+  /**
+   * (WP-EMOKEYS) The clock a feel action times e's face by (filmScript.js feelAction): his world's time; a preview's own t
+   * (the world stands still), kept on him as e.feelTime while it plays (sim/emotionKeys.js agentFeelAt).
+   */
+  feelClock(e) {
+    if (!this.preview) return this.w?.time ?? this.t;
+    e.feelTime = this.t;
+    this.felt.add(e);
+    return this.t;
   }
 
   // ---------------------------------------------------------------- the cast: the place's agents
@@ -327,6 +340,7 @@ export class ScriptPlayer {
     const B = this.beat;
     stepBeat(this, B, dt);
     for (const c of this.cast.values()) this.placeOne(c, dt);
+    for (const e of this.felt) e.feelTime = this.t;
     if (this.bt >= B.dur || (B.until && B.until(this))) {
       if (this.bi + 1 < this.beats.length) this.enter(this.bi + 1);
       else this.finish();
@@ -354,6 +368,8 @@ export class ScriptPlayer {
     this.done = true;
   }
   putBack() {
+    for (const e of this.felt) (e.feel = null), (e.feelTime = undefined);
+    this.felt.clear();
     for (const [e, h] of this.home) Object.assign(e, { p: h.p.slice(), yaw: h.yaw, anim: h.anim, actTask: h.actTask, filmId: h.filmId, path: h.path, moving: false, speed: 0, animUntil: 0 });
   }
   /** Over: the agents given back to their AI. */

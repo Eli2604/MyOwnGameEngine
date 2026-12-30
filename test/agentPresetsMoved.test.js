@@ -22,16 +22,30 @@ const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/agentPresetsMoved.jso
 const KITS_REBUILT = ['Crusader', 'Viking', 'Two-sword samurai', 'Riot officer', 'Miner'];
 const KITS_NEW = ['Halberdier', 'Flemish militiaman', 'Crossbowman', 'Wizard', 'Veteran', 'Carnival reveller', 'Shaman', 'Raider',
   'Standard-bearer', 'Climber', 'Ninja', 'Guard', 'Pirate', 'Jet pilot'];
-const notNew = (name) => !KITS_NEW.includes(name);
+// WP-BLANKBODY (FEAT-274, the user's answer 359): the blank person every person is built from, a preset of his own; and
+// every human preset that is no soldier starting from him (his kit's base 'person': what it leaves out, nothing, not a
+// rifleman's IFAK, canteen and magazines), the rest of him as before.
+const BLANK = ['Blank person'];
+const REBASED = ['Knight', 'Samurai', 'Civilian', 'Legionary', 'Pikeman', 'Horse archer'];
+const notNew = (name) => !KITS_NEW.includes(name) && !BLANK.includes(name);
+const unbased = (a) => {
+  if (!a?.kit?.base) return a;
+  const { base, ...kit } = a.kit;
+  return { ...a, kit };
+};
 
 test('the agents’ presets read from their files are the code’s, in its order; the Agent tab’s templates the same', () => {
   const names = AGENT_PRESETS.map((a) => a.name);
   assert.deepEqual(names.filter(notNew), FIX.names);
-  assert.deepEqual(names.filter((n) => !notNew(n)), KITS_NEW, 'WP-KITS’s agents, in their order');
+  assert.deepEqual(names.filter((n) => KITS_NEW.includes(n)), KITS_NEW, 'WP-KITS’s agents, in their order');
+  assert.deepEqual(names.filter((n) => BLANK.includes(n)), BLANK, 'the blank person (WP-BLANKBODY)');
   const now = new Map(AGENT_PRESETS.map((a) => [a.name, normalizeAgent(a)]));
   for (const want of FIX.normalized) {
     if (KITS_REBUILT.includes(want.name)) assert.equal(now.get(want.name).kind, want.kind, want.name);
-    else assert.deepEqual(now.get(want.name), want, want.name);
+    else if (REBASED.includes(want.name)) {
+      assert.equal(now.get(want.name).kit.base, 'person', `${want.name}: built from the blank person`);
+      assert.deepEqual(unbased(now.get(want.name)), want, want.name);
+    } else assert.deepEqual(now.get(want.name), want, want.name);
   }
   // (a file's agent is already sound: normalized again it is itself)
   for (const a of AGENT_PRESETS) assert.deepEqual(normalizeAgent(a), a, a.name);

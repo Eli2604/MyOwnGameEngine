@@ -175,6 +175,7 @@
     "skill": "veteran",
     "rank": "PVT",
     "kit": {
+     "base": "person",
      "primary": "pike",
      "sidearm": "none",
      "armour": "soft",

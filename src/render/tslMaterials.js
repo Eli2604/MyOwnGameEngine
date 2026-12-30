@@ -12,15 +12,17 @@ import { MAT_GLOBAL } from './materials.js';
 import { PBR_LAYERS, PBR_UNIFORMS } from './pbr.js';
 import { SEA_WAVES } from './ocean.js';
 import { SETTLE_UNIFORMS } from './settleCover.js';
-import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView } from './tslLook.js';
+import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
 import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
-import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS } from './tslSkin.js';
+import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS, curvRow } from './tslSkin.js';
 const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
-import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode } from './tslBody.js';
+import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode, neckCreaseAmps, neckMoveNode, headY } from './tslBody.js';
+// (WP-GPUNECKHAIR: the hair's deep opacity map's passes on this path, registered with render/hairOpacity.js)
+import './tslHairDom.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';
 import { seaWaves, seaNode } from './tslShore.js';
@@ -33,7 +35,8 @@ import { beastShellNode } from './tslBeastShell.js';
 import { apeShellNode } from './tslApeShell.js';
 // (the garments' weave, weather and holes: WP-WGPU3E)
 import { clothNode } from './tslCloth.js';
-import { weatherRows, traceLookups } from './tslWeather.js';
+import { weatherRows, traceLookups, TRACE_ROWS } from './tslWeather.js';
+import { defaultChartTexture } from '../operator/bodyHairMaskFig.js';
 
 export { setProbeGrid, lookFrame };
 // (the aerial perspective in the scene's fog slot: render/tslAerial.js, render/view.js initNodePath)
@@ -558,18 +561,19 @@ export function terrainSurface(ctx) {
  */
 export function figureSurface(m = null) {
   const vId = varying(attribute('aId', 'float')).setInterpolation('flat');
-  const vG = varying(attribute('aG', 'vec2'));
+  // (WP-GPUNECKHAIR: the neck's creases' smooth share worked out in the vertex stage (render/tslBody.js neckCreaseAmps, as the
+  // GLSL's NECK_CREASE_VERT) and carried in the spare components of vG's and vObj's varyings: no vertex output of its own)
+  const NK = figureNeckPack(m);
+  const vG = NK.vGN.xy;
   // (WP-GPUVARY: a vertex stage has 16 outputs, three's own take 6-8 of them (the TAA's velocity two): the occlusion, the cover
   // cut's skinned flag (shader.js vSk) and the baked curvature (tslSkin.js curvNode's aCurv) one vec4, figureVaryings)
   const vPk = figureVaryings();
   const vAO = vPk.x;
   const vUV = Fn((builder) => (builder.geometry?.hasAttribute?.('aUV') ? varying(attribute('aUV', 'vec2')) : vec2(0)))();
   // (the bind pose's point: the ICT head's rest (aRest) where his face moves it, else the position; shader.js vObj; one varying)
-  const vObj = Fn((builder) =>
-    builder.geometry?.hasAttribute?.('aRest')
-      ? varying(select(vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5)), attribute('aRest', 'vec3'), attribute('position', 'vec3')))
-      : varying(attribute('position', 'vec3')),
-  )();
+  const vObj = NK.vON.xyz;
+  // (the creases' four: the fold's amount and phase (vG's zw), the chin's or the nape's amount (vObj's w), head-local y (affine in vObj))
+  const vNk = vec4(NK.vGN.z, NK.vGN.w, NK.vON.w, headY(vObj));
   const U = (k) => arr4(`userData.U.${k}.value`);
   const hit = refF('userData.U.hit.value');
   const FP = figureProcedural({ vId, vG, vObj, vUV, vSk: vPk.y });
@@ -580,7 +584,9 @@ export function figureSurface(m = null) {
   const FU0 = m?.userData?.U;
   const headM = !!m?.userData?.head;
   const full = !!FU0?.uWx && patchesOf(m).includes('shader:39');
-  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16]]) : null;
+  const WX = full ? weatherRows([...(headM ? faceRows(FU0) : []), ['uWx', FU0.uWx, 18], ['uWxS', FU0.uWxS, 18], ['uWxE', FU0.uWxE, 2], ['uTatP', FU0.tatP, 16], ...(FU0.uRv ? [['uRv', FU0.uRv, 5]] : [])]) : null;
+  // (WP-RIVULETS: the rivulets' rows (uRv: sim/bodyWet.js rivuletFlow's phases and gate) in the same one array)
+  const Rv = WX && FU0.uRv ? (i) => WX.node.element(i.add(WX.at.uRv)) : null;
   const skinK = FP.skin, tone = FP.tone;
   const pre = [[property('vec3', 'tsl_proc'), FP.run()]];
   const aoD = vAO.mul(vAO).mul(vAO.mul(-2).add(3));
@@ -589,7 +595,7 @@ export function figureSurface(m = null) {
   let col = FP.color, sr = FP.rough, metal = FP.metal, h = FP.h, em = FP.em, rh = null;
   if (FU && m.userData.head) {
     // (WP-HEADGPU) the ICT head's look: its fragment's top works it out (pre), the slots read its results
-    const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV, W: WX });
+    const F = faceSurface(FU, { color: col, rough: sr, metal, vId, vG, tone, p: vObj, uv: vUV, W: WX, nk: vNk });
     pre.push([property('vec3', 'tsl_face'), F.run()]);
     col = F.color;
     sr = F.rough;
@@ -615,7 +621,7 @@ export function figureSurface(m = null) {
     if (WX && FU.uSkM) {
       const W = WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx));
       const on = skinK.mul(select(U('uSkM').y.greaterThan(0.5), float(1), float(0)));
-      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv });
       col = mix(col, Wt.color, on);
       sr = mix(sr, Wt.rough, on);
       h = h.add(Wt.h.mul(on));
@@ -625,7 +631,7 @@ export function figureSurface(m = null) {
     if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK, p: vObj });
     // (WP-GPUMARKS2: the neck's creases as the head turns, operator/neckShade.js: render/tslBody.js neckCreaseNode)
     if (FU?.uFE) {
-      const C = neckCreaseNode(U('uFE'), vObj);
+      const C = neckCreaseNode(NK.FE, vNk);
       col = col.mul(float(1).sub(C.dark.mul(skinK)));
       h = h.sub(C.depth.mul(skinK));
     }
@@ -666,13 +672,19 @@ export function figureSurface(m = null) {
     // (FEAT-379 stage 2: the body hair and wet skin, render/tslBody.js as render/bodySkin.js's GLSL: the hair, then the weather's wet
     // on the bare skin, its region's wet and sweat (uWx: one array, one buffer); the heights into the relief)
     if (FU?.uBH && FU?.uWx) {
-      const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : vec4s(FU.uWx, 18).element(int(wxRegionNode(vObj, vG).add(0.5)));
+      // (WP-HAIRZONE4: the trace chart's rows the body hair's chart is read by: the weather's one array's (WX), else after uWx's)
+      const W0 = WX ? null : vec4s(FU.uWx, 18, [[FU.uWx, 18], ...(FU.uRv ? [[FU.uRv, 5]] : []), [{ value: TRACE_ROWS }, TRACE_ROWS.length / 4]]);
+      const W = WX ? WX.node.element(int(wxRegionNode(vObj, vG).add(0.5)).add(WX.at.uWx)) : W0.element(int(wxRegionNode(vObj, vG).add(0.5)));
       const BH = U('uBH'), BH2 = U('uBH2');
       const hairOn = skinK.mul(step(1e-4, BH.x.add(BH.y).add(BH.z).add(BH.w).add(BH2.x)));
-      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV });
+      // (WP-HAIRZONE4: his body hair's chart, uBhM: operator/bodyHairMaskFig.js binds his own or the default; read at level 0)
+      const bhm = { get value() { return FU.uBhM?.value ?? defaultChartTexture(); } };
+      const CA = WX ? WX.node : W0, c0 = WX ? WX.at.chart : W0.at[W0.at.length - 1];
+      const chart = { tap: (uvN) => liveTexture(bhm, uvN, (v, uu) => texture(v, uu, float(0))), row: (j, k) => CA.element(j.mul(5).add(c0 + k)) };
+      const T = bodyHairNode({ color: col, rough: sr }, { p: vObj, vG, BH, BH2, hair: U('uHair'), W, uv: vUV, chart });
       col = mix(col, T.color, hairOn);
       sr = mix(sr, T.rough, hairOn);
-      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W });
+      const Wt = wetSkinNode({ color: col, rough: sr }, { p: vObj, vG, W, Rv: Rv ?? (W0 && FU.uRv ? (i) => W0.element(i.add(18)) : null) });
       col = mix(col, Wt.color, skinK);
       sr = mix(sr, Wt.rough, skinK);
       h = h.add(T.h.mul(hairOn)).add(Wt.h.mul(skinK));
@@ -701,7 +713,8 @@ export function figureSurface(m = null) {
 
 /**
  * (WP-GPUVARY) The figure's packed varying: x his occlusion (aAO), y the cover cut's flag (shader.js vSk: 1 on a skinned mesh
- * whose skinWeight.y is not the hung kit's -1), zw the baked curvature and thinness (aCurv: tslSkin.js curvNode; 0 without it).
+ * whose skinWeight.y is not the hung kit's -1), zw the baked curvature's table row and thinness (aCurv: tslSkin.js curvRow, the
+ * fallback's row and 0 without it).
  * One vec4 for what were three outputs (a vec4 of skinWeight among them): his program's vertex stage under WebGPU's 16 outputs
  * (docs/engine/rendering/renderer-core.md "16 vertex outputs", test/gpuVaryings.test.js).
  */
@@ -710,9 +723,25 @@ function figureVaryings() {
     const G = builder.geometry;
     const ao = attribute('aAO', 'float');
     const sk = G?.hasAttribute?.('skinWeight') ? select(attribute('skinWeight', 'vec4').y.lessThan(-0.5), float(0), float(1)) : float(0);
-    const cv = G?.hasAttribute?.('aCurv') ? attribute('aCurv', 'vec2') : vec2(0);
-    return varying(vec4(ao, sk, cv));
+    // (WP-GPUNECKHAIR: z the pre-integrated table's row for the curvature, worked out here: tslSkin.js curvRow, the GLSL's A6_VERT)
+    const cv = G?.hasAttribute?.('aCurv') ? attribute('aCurv', 'vec2') : vec2(0, 0);
+    return varying(vec4(ao, sk, curvRow(cv.x), cv.y));
   })();
+}
+/**
+ * (WP-GPUNECKHAIR) The figure's varyings with the neck's creases packed in: vGN (aG, the fold's amount and its lines' phase), vON
+ * (the bind place: the ICT head's rest (aRest) where his face moves it, else the position; shader.js vObj; the chin's or the nape's
+ * amount), both vec4, each one vertex output as the vec2 and vec3 they were; FE the material's uFE (null without it: the creases'
+ * share 0). render/tslBody.js neckCreaseAmps (the GLSL's NECK_CREASE_VERT) is worked out in the vertex stage.
+ */
+function figureNeckPack(m) {
+  const FE = m?.userData?.U?.uFE ? arr4('userData.U.uFE.value') : null;
+  const g = attribute('aG', 'vec2');
+  const rest = Fn((builder) =>
+    builder.geometry?.hasAttribute?.('aRest') ? select(g.x.greaterThan(3.1).and(g.x.lessThan(3.5)), attribute('aRest', 'vec3'), attribute('position', 'vec3')) : attribute('position', 'vec3'),
+  )();
+  const nk = FE ? neckCreaseAmps(FE, rest) : vec4(0);
+  return { FE, vGN: varying(vec4(g, nk.x, nk.y)), vON: varying(vec4(rest, nk.z)) };
 }
 /** (WP-GPUVARY) The surface's world up from the view normal's varying (shader.js wxSurf's transformDirectionByInverseViewMatrix(vNormal).y), not one more varying (three's normalWorldGeometry). */
 const upOf = () => normalize(vec4(normalViewGeometry, 0).mul(cameraViewMatrix).xyz).y;
@@ -858,12 +887,13 @@ export function nodeMaterialFor(m, env = {}) {
     // (what the skin's light reads, worked out at the fragment's top: render/tslSkin.js skinDirect, skinIndirect)
     const skinP = property('float', 'tsl_skin'), n0P = property('vec3', 'tsl_n0'), curvP = property('vec2', 'tsl_curv'), aoP = property('float', 'tsl_aoD');
     apply(n, { ...f, pre: [...f.pre, [skinP, f.skin], [n0P, f.n0], [curvP, f.curv], [aoP, f.ao]] });
-    // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js)
-    withMouthLight(n);
+    // (WP-MOUTHGPU: the mouth's inside and teeth lit through the lips, faceRig.js FACE_VERT's mouthLight turn: render/tslFace.js;
+    // WP-GPUNECKHAIR: the neck moved by the head's turn before skinning, the sculpted head's and the trapezius: tslBody.js neckMoveNode)
+    withMouthLight(n, m.userData?.U?.uFE ? neckMoveNode(arr4('userData.U.uFE.value')) : null);
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
     n.userData.skinSSS = true;
     const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
-    // (WP-MOUTHGPU2: faces.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
+    // (WP-MOUTHGPU2: human.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }
   if (P.via === 'tsl:terrain') {

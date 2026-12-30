@@ -23,6 +23,12 @@
  *   composedBounds(entry, boxOf)   its bounds with them laid in (boxOf(id) → a piece's { min, max }) (pure)
  *   designedShapes(entry, ctx)     a design-made object's shapes (its layout's boxes, cylinders, wedges) (pure)
  *   designedModel(entry)           those as a three group (null: none)
+ *
+ * An animal head (FEAT-354, WP-DOGTHUMB: an entry's `animalHead`, objects/animalHead.js; no model, no pieces, no shapes) is
+ * built as human.html builds it (models/dogHead.js loadDogHead: its sculpt's masses, or its own model file, in the apes'
+ * coat), its cloth preset the rules' (src/files/rules/headCloth.json presets[animalHead.cloth]).
+ *
+ *   animalHeadModel(entry, o)      → Promise of that head's three group (null: not an animal head)
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
@@ -216,10 +222,30 @@ async function composedModel(E, g, load) {
   return G;
 }
 
-/** An object's model (as the world draws it; composed of its pieces; or built from its design) pictured by the editor's stage. → a data URL. */
+/**
+ * An animal head's model (FEAT-354, WP-DOGTHUMB): the entry's `animalHead` built as human.html builds it (models/dogHead.js
+ * loadDogHead: its sculpt's masses, or its model file read from the object's folder), the cloth preset its `cloth` names
+ * (src/files/rules/headCloth.json presets). → Promise of a three group (its mesh in the apes' coat), or null (not an animal
+ * head). o: { fetch, base (the library's url: objects/animalHead.js's default) }.
+ */
+export async function animalHeadModel(E, { fetch: F = globalThis.fetch, base } = {}) {
+  if (!E?.animalHead) return null;
+  const [{ registerAnimalHead }, { loadDogHead }, { HEAD_CLOTH }] = await Promise.all([import('../objects/animalHead.js'), import('../models/dogHead.js'), import('../sim/headCloth.js')]);
+  const id = base ? registerAnimalHead(E, base) : registerAnimalHead(E);
+  if (!id) throw new Error(`${E.id}: an animal head outside anatomy/animal-heads/`);
+  const P = HEAD_CLOTH.presets?.[E.animalHead.cloth];
+  if (!P) throw new Error(`${E.id}: no cloth preset "${E.animalHead.cloth}" (src/files/rules/headCloth.json presets)`);
+  const D = await loadDogHead({ ...P, object: id }, { fetch: F });
+  D.group.updateMatrixWorld(true);
+  return D.group;
+}
+
+/** An object's model (as the world draws it; composed of its pieces; built from its design; or an animal head) pictured by the editor's stage. → a data URL. */
 export async function drawObject(id, rules = RULES) {
   const [{ loadImportedModel }, { editorStage }, { modelStore }] = await Promise.all([import('../render/importedModels.js'), import('../render/stage.js'), import('./modelStore.js')]);
   const E = await modelStore().get(id).catch(() => null);
+  // (an animal head: its own builder, its model file too when it names one, not the plain imported model)
+  if (E?.animalHead) return editorStage().thumb(await animalHeadModel(E), thumbOptions({ rules }));
   const own = E?.main === null || (E && !(E.files ?? []).length) ? null : await loadImportedModel(id);
   const designed = E ? designedModel(E) : null;
   let g = E ? await composedModel(E, own, (pid) => loadImportedModel(pid)) : own;

@@ -1,0 +1,10 @@
+{
+  "_": "WP-EMOKEYS (FEAT-375, the user's answer 558): an emotion keyed over time on a face (sim/emotionKeys.js): a film's feel action, a Rig clip's emotion keys, a game rule's or script's feel action, the assistant's. It wins over the face his state gives (operator/faceAnim.js expressionOf) while it lasts, eased in over easeIn s, held, eased out over easeOut s back to his state's face. hold: how long (s) it lasts when no for is given, its ease in counted in it; amount: its strength when none is given and its least and most (1 the emotion as written, faceAnim.js setState's range); follow: how fast (1/s) the face's pose follows the keyed weight (fast: the ease is the key's own, this only smooths a jump from one key to the next); forRange: the least and most for (s). side: 'left' or 'right' shows an emotion that has a side of its own (smirk, skeptical: faceEmotions.json sided) on that side, mirrored when written on the other; an emotion with no side ignores it.",
+  "easeIn": 0.4,
+  "easeOut": 0.6,
+  "hold": 2,
+  "amount": { "default": 1, "range": [0, 1.5] },
+  "forRange": [0.1, 600],
+  "easeRange": [0, 10],
+  "follow": 14
+}

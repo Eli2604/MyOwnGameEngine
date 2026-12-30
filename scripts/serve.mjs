@@ -20,6 +20,8 @@
  *     localhost or 127.0.0.1, the request's Origin this server), JSON of at most 8 MB, checked as
  *     the game loads it. GET /__dev/clips says whether it is on (the Rig downloads the file
  *     otherwise: put it in with `node scripts/clips.mjs merge clips.json`).
+ *     POST /__dev/objects writes 📦 Objects (scripts/devObjects.mjs); POST /__dev/rules a rules file's part the
+ *     editors make for the project, the face's emotions (WP-FACEEDIT: scripts/devRules.mjs).
  */
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -113,6 +115,12 @@ const server = http.createServer(async (req, res) => {
       if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
       const { devObjectsHandler } = await import('./devObjects.mjs');
       return await devObjectsHandler(ROOT)(req, res);
+    }
+    // (WP-FACEEDIT: a rules file's part, --dev-save: the face's emotions into src/files/rules/faceEmotions.json, scripts/devRules.mjs)
+    if (url.pathname === '/__dev/rules') {
+      if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
+      const { devRulesHandler } = await import('./devRules.mjs');
+      return await devRulesHandler(ROOT)(req, res);
     }
     // (the free asset sources, FEAT-336: the proxy to their allowed hosts, from this machine; the import into the repo, --dev-save)
     if (url.pathname.startsWith('/asset-proxy/')) {

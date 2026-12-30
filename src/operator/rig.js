@@ -103,6 +103,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
+import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
@@ -110,6 +111,8 @@ import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+// (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
+import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
 import { applyMakeup, applyLips } from './faceMakeup.js';
 import { createLips, lipLick } from '../sim/lipCracks.js';
@@ -6879,10 +6882,11 @@ export class OperatorFigure {
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
     // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it (FEAT-376: his
-    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves); no set, or
+    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves; WP-HUMANTEETH his
+    // missing molars, missingBack); no set, or
     // not read yet: a human's; operator/faceTeeth.js)
     const G = this.mat?.userData?.garment;
-    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
+    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, missingBack: Array.isArray(f?.missingBack) ? f.missingBack : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
@@ -7291,7 +7295,11 @@ export class OperatorFigure {
       g.visible = true;
     } else g.visible = false;
   }
-  /** The knife in the right hand, or in its sheath. */
+  /**
+   * The knife in the right hand, or in its sheath: back in it, drawn as his kit has it and never under another outfit than
+   * the soldier's (beltOff). (FEAT-274 WP-BLANKBODY: this was put right every frame after WP-KITFIX2 hid the soldier's
+   * sheathed knife at the pirate's hip; it changes only here, when the knife goes back in, setLoadout and setOutfit.)
+   */
   holdKnife(inHand) {
     const k = this.parts.knife;
     const par = inHand ? this.bones.handR : this.bones.thighR;
@@ -7300,6 +7308,7 @@ export class OperatorFigure {
     const T = inHand ? this.A.knifeHand : this.A.knifeSheath;
     k.position.copy(T.p);
     k.quaternion.copy(T.q);
+    if (!inHand) k.visible = this.kitFlags?.knife !== false && !this.beltOff;
   }
   /** With armour (the plate carrier, its plates and pouches) or in his shirt. */
   setArmour(on) {
@@ -7553,6 +7562,9 @@ export class OperatorFigure {
       const L = cl.length, p = this.group.getWorldPosition(CUE_AT);
       fireCues(cl, u0 < 0 ? -1 : u0 * L, u * L, { length: L, loops: !!cl.loop, at: [p.x, p.y, p.z], by: this, rate: a.getEffectiveTimeScale() || 1 });
     }
+    // (WP-EMOKEYS) its emotion keys (clip.emotions: sim/emotionKeys.js): his face's keyed emotion at this time of it, eased by
+    // its keys; only where his face shows its expression (level 2: nothing further out)
+    this.clipFeelKeys(cl, u);
     if (!E?.length) return;
     for (const ev of E) {
       if (ev.type === 'hit' && u >= ev.u && u <= ev.to) this.hitWindow = ev;
@@ -7562,6 +7574,16 @@ export class OperatorFigure {
       this.onClipEvent?.(ev, this);
       if (ev.type === 'release') this.onRelease?.(this.bones.handR.getWorldPosition(new THREE.Vector3()), this);
     }
+  }
+  /** (WP-EMOKEYS) A clip's emotion keys at phase u on his face (FaceAnim.setFeel), or none (cl null: the keyed emotion let go). */
+  clipFeelKeys(cl, u) {
+    const K = cl?.emotions;
+    if (!K?.length || this.faceLevel < 2 || !this.face) {
+      if (this.clipFeel) (this.face?.setFeel(null), (this.clipFeel = false));
+      return;
+    }
+    this.face.setFeel(emotionTrackAt(K, u * cl.length, cl.length, (this.clipFeelS ??= {})));
+    this.clipFeel = true;
   }
   /** An eased clip: its rate where it is now (slow at its ends, quicker between; the same period). */
   easeAdjusted() {
@@ -7895,6 +7917,7 @@ export class OperatorFigure {
     if (this.pkFit) this.fitParkour();
     if (this.wallFit) this.fitWall();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
+    else if (this.clipFeel) this.clipFeelKeys(null, 0);
     // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
     if (this.bodyLo) this.fitPose();
     // (his feet held where they are down: the matched frame's contacts or the clip's own)
@@ -8006,7 +8029,7 @@ export class OperatorFigure {
       }
     } else {
       this.flashHand.visible = false;
-      this.flashBelt.visible = this.kitFlags?.flash !== false; // (none left in his loadout: setLoadout)
+      this.flashBelt.visible = this.kitFlags?.flash !== false && !this.beltOff; // (none left in his loadout: setLoadout; none under an outfit, WP-BLANKBODY)
     }
     // the weapon dropped (dropWeapon): it leaves his hands, he is bare-handed
     if (this.dropping && this.shown === 'dropWeapon' && a && a.time >= DROP_T) {
@@ -8026,10 +8049,9 @@ export class OperatorFigure {
     let inHand = this.weapon === 'knife' || this.ccHeld === 'knife';
     if (a && this.shown === 'drawKnife') inHand = a.time >= KNIFE_T.grab;
     else if (a && this.shown === 'sheathKnife') inHand = a.time < KNIFE_T.release;
+    // (sheathed: drawn by his kit and outfit, holdKnife; under an outfit's clothes its grip had stood out at the pirate's
+    // back right hip, a dark round knob in the lead's shot, FEAT-361)
     this.holdKnife(inHand);
-    // (sheathed on his right hip under an outfit's clothes: kept off, as the torch (beltOff); its grip had stood out at the
-    // pirate's back right hip, a dark round knob in the lead's shot, FEAT-361)
-    if (this.beltOff && !inHand && this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
     // the rifle's sling goes with the rifle (not with the carbine on the weapon bone)
     if (this.loadout !== 'torch' && this.loadout !== 'unarmed') this.sling.visible = this.parts.rifle.parent === this.bones.weapon && PRIMARY_MESH[this.primaryKind] !== 'own';
     const fast = this.shown === 'fastRope';
@@ -8068,6 +8090,8 @@ export class OperatorFigure {
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
     this.updateFace(dt);
+    // (WP-RIVULETS: his wet skin's rivulets running down close up, by his rung (just set by updateFace's ladderStep): operator/bodyWeatherFig.js)
+    rivuletsOnFigure(this, dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
     this.jiggleStep(dt);
     // (a waistband and a seat pressing his flesh, his garments on it with it: FEAT-24)
@@ -8126,8 +8150,9 @@ export class OperatorFigure {
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
     // (FEAT-377, WP-HEADCLOTH2: his head's skin as cloth on his own moving ICT head, the close rung's, by the rules' budget
-    // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js)
-    if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry);
+    // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
+    // lips and teeth collide by his rung, headCloth.json collide)
+    if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry, R.rung);
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
     // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)
@@ -8146,6 +8171,15 @@ export class OperatorFigure {
   /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name; amount how strongly it shows (0..1.5, FEAT-354). */
   setFaceState(s, amount = 1) {
     this.face.setState(s, amount);
+    return this;
+  }
+  /**
+   * (WP-EMOKEYS) An emotion shown over his state's face for a while, eased in and out (faceAnim.js FaceAnim.feel: name,
+   * amount 0..1.5, o { for s, easeIn, easeOut, side }; emotionKeys.json's where left out); null: none. A man of a world is
+   * made to feel on its clock instead (e.feel: sim/emotionKeys.js feelAgent).
+   */
+  feel(name, amount = null, o = {}) {
+    this.face.feel(name, amount, o);
     return this;
   }
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
@@ -8906,6 +8940,9 @@ export class OperatorFigure {
       const police = id === 'police' || id === 'riotPolice';
       for (const [k, p] of Object.entries(this.loParts ?? {})) if (!(police && k === 'holster')) for (const m of [p].flat()) m.visible = false;
       for (const m of [this.flashBelt, this.torchBelt, this.sheath]) if (m) m.visible = false;
+      // (and his headset's boom mic: a figure made bare-handed for an outfit had it till a kit with no radio came, FEAT-274
+      // WP-BLANKBODY; police keep theirs)
+      if (!police && this.parts.mic) this.parts.mic.visible = false;
       // (and kept off: holdTorch put the torch back on his hip every frame, a black bar through a pirate's thigh, FEAT-361)
       this.beltOff = true;
       if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
@@ -8914,8 +8951,13 @@ export class OperatorFigure {
       const sp = this.parts.sidePistol;
       if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
     } else {
-      this.beltOff = false;
-      if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
+      // (the soldier's outfit: his belt's kit as his kit has it, none if it starts from the blank person: setLoadout)
+      this.beltOff = this.kitBase === 'person';
+      // (the sheath and the knife in it as his kit has them: none for a kit without a knife, the blank person's, FEAT-274
+      // WP-BLANKBODY; the sheath had come back on whatever he carried, at a pirate's hip; the rest of his kit: setLoadout's)
+      const knife = this.kitFlags?.knife !== false && !this.beltOff;
+      if (this.sheath) this.sheath.visible = knife;
+      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = knife;
     }
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
@@ -9038,6 +9080,12 @@ export class OperatorFigure {
   setLoadout(kit = {}) {
     const k = fullKit(undefined, kit);
     const P = (this.loParts ??= {});
+    // what his kit starts from (FEAT-274 WP-BLANKBODY, ai/loadout.js KIT_BASES): the blank person's or the soldier's. The
+    // soldier's webbing (the thigh holster, the knife in its sheath, the flash-bang and the torch on his belt) is the
+    // soldier's: none on a kit that starts from the blank person, as none under another outfit than the soldier's (beltOff;
+    // a pirate's, a villager's: the soldier's sheath had shown at the pirate's hip)
+    this.kitBase = k.base === 'person' ? 'person' : 'soldier';
+    this.beltOff = this.kitBase === 'person' || (this.outfit != null && this.outfit !== 'soldier');
     const T = (w, bone) => V3(w).sub(REST[bone]);
     // (the kit's pouches, straps and gear from the material library, render/materials.js: shared by every man's)
     const kitMat = (color, o = {}) => mat((o.metalness ?? 0) >= 0.5 ? 'gunmetal' : o.transparent ? 'glass' : 'fabric', { color, roughness: 0.85, ...o });
@@ -9174,7 +9222,7 @@ export class OperatorFigure {
     this.parts.secondary.visible = k.sidearm === 'carbine';
     flags.sidearm = k.sidearm;
     // (the holster on the right thigh, where the pistol goes: HIP_SLOT)
-    flags.holster = show('holster', k.sidearm === 'pistol', () => box(0.05, 0.17, 0.11, '#1d1f1c', [-0.235, 0.9, 0.0], 'hips'));
+    flags.holster = show('holster', k.sidearm === 'pistol' && this.kitBase !== 'person', () => box(0.05, 0.17, 0.11, '#1d1f1c', [-0.235, 0.9, 0.0], 'hips'));
     // grenades: frags (up to 4 shown) and smokes (up to 2) on the carrier; the flash-bang on the belt
     const frags = Math.min(4, k.frag ?? 0), smokes = Math.min(2, k.smoke ?? 0);
     make('frags', () => {
@@ -9200,7 +9248,7 @@ export class OperatorFigure {
     flags.frags = frags;
     flags.smokes = smokes;
     flags.flash = (k.flash ?? 0) > 0;
-    this.flashBelt.visible = flags.flash;
+    this.flashBelt.visible = flags.flash && !this.beltOff;
     // medical: an IFAK at the back of the belt; the medic's bag on the left hip (a red cross on each)
     flags.ifak = show('ifak', k.medkit === 'ifak', () => cross(box(0.15, 0.1, 0.06, '#566048', [0, 0.97, -0.165], 'hips'), 0.04));
     flags.medbag = show('medbag', k.medkit === 'bag', () => {
@@ -9220,6 +9268,9 @@ export class OperatorFigure {
     flags.torch = !!k.torch;
     if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife && !this.beltOff;
     flags.knife = !!k.knife;
+    // (its sheath and webbing on his right thigh with it: none without a knife, FEAT-274 WP-BLANKBODY; the empty sheath had
+    // stayed on a pirate, a villager, every kit without a knife: setLoadout never took it off)
+    if (this.sheath) this.sheath.visible = flags.knife && !this.beltOff;
     if (this.A.coil) this.setCoil(!!k.rope);
     flags.rope = !!k.rope;
     flags.breach = show('halligan', k.breach, () => {

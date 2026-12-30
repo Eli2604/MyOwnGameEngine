@@ -1,5 +1,5 @@
 /**
- * The emotion editor (FEAT-375, WP-EMOTE): faces.html's ✎ Emotions and the Rig's 😀 Face tab (rig/faceTest.js, under its
+ * The emotion editor (FEAT-375, WP-EMOTE): human.html's ✎ Emotions and the Rig's 😀 Face tab (rig/faceTest.js, under its
  * Expressions). The face's control points (sim/faceEmotions.js FACE_HANDLES: brows, lids, cheeks, mouth corners, upper lip,
  * jaw) drawn as an overlay on his face (ui/faceOverlay.js) and dragged:
  *  - **Pose** (the default): the drag moves the emotion edited (its pose's channels: a brow up, a corner up and out, the jaw
@@ -7,25 +7,34 @@
  *  - **Move points**: the drag moves the feature's place at rest instead, the face's own sliders (sim/faceSculpt.js
  *    FACE_FIELDS: brow height and gap, eye height and spacing, cheekbones, the mouth's corners and width, upper lip, chin,
  *    jaw width), kept in the face's looks.face.
- * WP-EMOTE2: **⇔ Mirror** (on: a handle on either side moves both, as the channels have no side; off: a handle moves its
- * own side only, the pose's browInL, cornerR, … sim/faceEmotions.js SIDED_KEYS: a smirk, one brow raised), on when the
- * emotion picked has no side of its own; the emotion's **life** (flare, flush, tears, red, blush, its ease) and its own
+ * WP-EMOTE2: sided channels (the pose's browInL, cornerR, … sim/faceEmotions.js SIDED_KEYS: a smirk, one brow raised).
+ * WP-FACEEDIT (the user's answer 389: one side "has to be stated specifically to agent or enabled by user, the default is
+ * both sides"): a drag moves **both sides** (the channel both have) always by default, whatever emotion is picked (a sided
+ * one's sides' sliders shown, its sides kept); the switch **One side only** (state.mirror false; oneSide(on), the old
+ * mirror(on) its inverse) turns on one-sided editing: a handle moves its own side's channel; it stays as the user set it
+ * (picking another emotion or ↺ Revert do not turn it); the emotion's **life** (flare, flush, tears, red, blush, its ease) and its own
  * **shapes** (the ICT head's, ＋ Shape from the file's shapeNames; 0 takes one away) edited by sliders and saved as that
  * emotion (over a built-in: a tweak, ↺ Revert puts it back).
  * **＋ New** makes a new emotion by name from the one shown (its pose, life and shapes), shown at once; a built-in one
  * dragged is that one tweaked (**↺ Revert** puts it back as faceLife.json has it, or takes a new one away). Every change
- * is kept in this browser (sim/faceEmotions.js keepEmotions); **⇩ Export** hands over faceEmotions.json with them, to put
- * in src/files/rules/ (the file the game ships with: every person, crowd and the assistant then has them by name).
+ * is kept in this browser at once (sim/faceEmotions.js keepEmotions), as the Rig's animations and the library are; **💾 Save
+ * to the project** (WP-FACEEDIT, the user's answer 384/387: saved as the editor's other saves) writes them into
+ * src/files/rules/faceEmotions.json through the dev server (files/rulesToProject.js, POST /__dev/rules: npm run dev, or
+ * serve.mjs --dev-save), the file the game ships with: every person, crowd and the assistant has them by name from it; on
+ * human.html and in the Rig alike. **⇩ Export** (an extra) still hands the file over as a download.
  *
  *   emotionEditor(env) → { panel(), show(on), mode(m), select(name), create(name), dragHandle(id, dh), setChannel(k, v),
- *     mirror(on), setLife(k, v), setEase(v), setShape(name, v), revert(), exportFile(), close(), state, overlay }
+ *     mirror(on), oneSide(on), setLife(k, v), setEase(v), setShape(name, v), revert(), saveToProject(), exportFile(), close(),
+ *     state, overlay }
  *   env: { figs() → [figure (headPoint, face.expr)], camera, canvas, express(name), current() → the expression shown,
- *          face() → looks.face, setFace(face), fields (FACE_FIELDS), changed() (the emotions' list changed), save (ui/saveFile.js's) }
+ *          face() → looks.face, setFace(face), fields (FACE_FIELDS), changed() (the emotions' list changed), save (ui/saveFile.js's: Export),
+ *          saveRules() (files/rulesToProject.js saveEmotionsToProject's: 💾 Save to the project; tests give their own) }
  */
 import * as THREE from 'three';
 import { h, slider } from '../ui/dom.js';
 import { faceOverlay } from '../ui/faceOverlay.js';
 import { saveFile } from '../ui/saveFile.js';
+import { saveEmotionsToProject } from '../files/rulesToProject.js';
 import {
   EMOTION_KEYS, EMOTION_RANGES, FACE_HANDLES, emotionName, emotionNames, emotionOf, defineEmotion, removeEmotion, isBuiltIn,
   isEdited, keepEmotions, emotionFileText, screenToHead, dragPose, dragFace, handleAt,
@@ -37,7 +46,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 
 export function emotionEditor(env) {
   const state = { name: env.current?.() && emotionOf(env.current()) ? env.current() : 'calm', mode: 'pose', shown: false, msg: '', mirror: true };
-  state.mirror = !isSided(emotionOf(state.name)?.pose);
+  // (WP-FACEEDIT: both sides by default, whatever the emotion; one side only when the user turns it on)
   const fig0 = () => env.figs?.()[0] ?? null;
   const sliders = {};
   let root = null;
@@ -100,12 +109,14 @@ export function emotionEditor(env) {
     return true;
   }
 
-  /** (WP-EMOTE2) the mirror: on, a handle moves both sides; off, its own side (the sides' sliders shown). */
+  /** (WP-EMOTE2) the mirror: on (the default), a handle moves both sides; off, its own side (the sides' sliders shown). */
   function mirror(on = !state.mirror) {
     state.mirror = !!on;
     redraw();
     return state.mirror;
   }
+  /** (WP-FACEEDIT) the switch One side only: on, a handle moves its own side; off (the default), both. → whether on. */
+  const oneSide = (on = state.mirror) => !mirror(!on);
   /** (WP-EMOTE2) the emotion's life (flare, flush, tears, red, blush), saved as that emotion. */
   function setLife(k, v) {
     const E = emotionOf(state.name);
@@ -140,7 +151,6 @@ export function emotionEditor(env) {
   function select(name) {
     if (!emotionOf(name)) return false;
     state.name = name;
-    state.mirror = !isSided(emotionOf(name).pose);
     env.express?.(name);
     redraw();
     return true;
@@ -165,8 +175,22 @@ export function emotionEditor(env) {
     state.msg = built ? `${n} as faceLife.json has it` : `${n} taken away`;
     env.changed?.();
     if (!built) select('calm');
-    else ((state.mirror = !isSided(emotionOf(n)?.pose)), syncSliders(), redraw());
+    else (syncSliders(), redraw());
     return true;
+  }
+
+  /** (WP-FACEEDIT) the emotions made and tweaked written into src/files/rules/faceEmotions.json (the dev server). → 'saved' | 'kept'. */
+  async function saveToProject() {
+    try {
+      const r = await (env.saveRules ?? saveEmotionsToProject)();
+      state.msg = `Saved to the project: src/files/rules/faceEmotions.json (${(r?.names ?? []).length} emotions made or tweaked)`;
+      redraw();
+      return 'saved';
+    } catch (e) {
+      state.msg = `Kept in this browser, not in the project: ${e?.message ?? e}`;
+      redraw();
+      return 'kept';
+    }
   }
 
   async function exportFile() {
@@ -236,7 +260,7 @@ export function emotionEditor(env) {
         btn('✥ Handles', () => show(), 'The face\'s control points drawn on his face: drag one (brows, lids, cheeks, mouth corners, upper lip, jaw)', state.shown, 'emoHandles'),
         btn('Pose', () => mode('pose'), 'A handle dragged moves the emotion edited (yellow handles)', state.mode === 'pose', 'emoModePose'),
         btn('Move points', () => mode('rest'), 'A handle dragged moves that part of his face at rest: his face\'s sliders (blue handles)', state.mode === 'rest', 'emoModeRest'),
-        btn('⇔ Mirror', () => mirror(), 'On: a handle on either side moves both sides. Off: only its own side (a smirk, one brow raised)', state.mirror, 'emoMirror'),
+        btn('One side only', () => oneSide(), 'Off (the default): a handle moves both sides. On: only its own side (a smirk, one brow raised)', !state.mirror, 'emoOneSide'),
       ),
       ...rows,
       ...sideRows,
@@ -248,7 +272,8 @@ export function emotionEditor(env) {
       line(name, btn('＋ New', () => create(name.value), 'A new emotion by this name, from the one edited (its pose, life and shapes)', false, 'emoNew')),
       line(
         btn('↺ Revert', () => revert(), 'A built-in emotion back as faceLife.json has it; a new one taken away', false, 'emoRevert'),
-        btn('⇩ Export', () => exportFile(), 'faceEmotions.json with the emotions made and tweaked here: put it in src/files/rules/ (kept in this browser till then)', false, 'emoExport'),
+        btn('💾 Save to the project', () => saveToProject(), 'The emotions made and tweaked here written into the project (src/files/rules/faceEmotions.json, the dev server: npm run dev): every person, crowd and the assistant has them by name', false, 'emoSave'),
+        btn('⇩ Export', () => exportFile(), 'An extra: faceEmotions.json handed over as a file', false, 'emoExport'),
       ),
       ...(state.msg ? [h('div', { className: 'hint', textContent: state.msg })] : []),
     );
@@ -259,5 +284,5 @@ export function emotionEditor(env) {
     root = null;
   }
 
-  return { panel, show, mode, select, create, dragHandle, dragScreen, setChannel, mirror, setLife, setEase, setShape, revert, exportFile, close, state, overlay };
+  return { panel, show, mode, select, create, dragHandle, dragScreen, setChannel, mirror, oneSide, setLife, setEase, setShape, revert, saveToProject, exportFile, close, state, overlay };
 }

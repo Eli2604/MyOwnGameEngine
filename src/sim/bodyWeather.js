@@ -1,5 +1,6 @@
 import { MATERIALS } from './materials.js';
 import { mudAt } from './mud.js';
+import { shedOf } from './coatShed.js';
 import { sandAt } from './sand.js';
 import { snowShare } from './snow.js';
 import { waterAtFeet } from './wading.js';
@@ -596,6 +597,8 @@ export function createCreatureWeather(phase = simRandom()) {
  * One step of a creature's weather (env as stepBodyWeather's; act: { speed, height (m, its
  * back's), dt }); its shake-off when it leaves the water soaked (or is heavy with snow), `shake`
  * the seconds of it left. Its fur's values (wx: { wet, snow }: the mud clotting it as wet does).
+ * st.covering (sim/coatShed.js coveringOf: fur when none): how fast it sheds its wet and mud (WP-FEATHERMUD:
+ * feathers faster than fur, a waterfowl's water fastest; rules/coverings.json).
  */
 export function stepCreatureWeather(st, env, act, dt) {
   if (!(dt > 0)) return st;
@@ -604,18 +607,19 @@ export function stepCreatureWeather(st, env, act, dt) {
   const water = Math.max(0, env.water ?? 0);
   const inNow = act.swim ? 1 : water > 0.04 ? Math.min(1, water / h) : 0;
   const rain = env.rain ?? 0, snow = env.snow ?? 0;
+  const sh = shedOf(st.covering);
   // in the water: soaked to the line, the mud washed off
   if (inNow > 0) {
-    st.wet = Math.max(st.wet, inNow);
+    st.wet = Math.max(st.wet, inNow * sh.soak);
     st.mud *= Math.exp(-dt * 0.4 * inNow);
     st.snow *= 1 - inNow;
   }
-  st.wet = Math.min(1, st.wet + BW.wetK * rain * 0.55 * open * dt);
+  st.wet = Math.min(1, st.wet + BW.wetK * rain * 0.55 * open * dt * sh.soak);
   if (snow > 0 && T < 1.5) st.snow = Math.min(1, st.snow + BW.snowK * snow * 0.5 * open * dt);
   const melt = Math.min(st.snow, (Math.max(0, T - 0.5) * BW.meltK * (1 + (env.sun ?? 0) / 350) + 0.0002) * dt);
   st.snow -= melt;
   st.wet = Math.min(1, st.wet + melt * 0.5);
-  if (inNow <= 0) st.wet = Math.max(0, st.wet - dryRate(env) * 0.8 * dt);
+  if (inNow <= 0) st.wet = Math.max(0, st.wet - dryRate(env) * 0.8 * dt * sh.dry);
   // the shake-off: out of the water soaked, or snowed on heavily
   if (st.shake <= 0 && ((st.inWater > 0.25 && inNow <= 0 && st.wet > 0.4) || st.snow > 0.55)) {
     st.shake = BW.shakeS;
@@ -640,7 +644,9 @@ export function stepCreatureWeather(st, env, act, dt) {
       st.mud = Math.min(1, st.mud + a);
     }
   }
-  if (st.mud > 0 && inNow <= 0) st.mud = Math.max(0, st.mud - rain * open * BW.washK * dt - BW.flake * 0.2 * dt);
+  if (st.mud > 0 && inNow <= 0) st.mud = Math.max(0, st.mud - rain * open * BW.washK * dt * sh.flake - BW.flake * 0.2 * dt * sh.flake);
+  // (preening, the vane's smooth surface: feathers lose their mud whatever their wet; fur none)
+  if (st.mud > 0 && sh.preen > 0) st.mud *= Math.exp(-sh.preen * dt);
   st.inWater = inNow;
   st.drip = Math.max(st.drip * Math.exp(-dt / 1.5), st.wet > 0.5 ? (st.wet - 0.5) * 8 : 0);
   st.wx.wet = Math.max(st.wet, 0.7 * st.mud);

@@ -111,7 +111,7 @@ export function skinSSSNode(color, depth, spec, cam, n, { texture = false } = {}
 }
 
 /**
- * The editor stage's frame with the skin's SSS on WebGPU (render/stage.js draw; faces.html, the Rig, the bench's rig shots):
+ * The editor stage's frame with the skin's SSS on WebGPU (render/stage.js draw; human.html, the Rig, the bench's rig shots):
  * the scene's pass with the skin's output, the blur, then the renderer's tone mapping and sRGB onto the canvas. Drawn only
  * when the canvas is the view's size (the pipeline draws the whole canvas; else the stage draws as before, without it).
  */

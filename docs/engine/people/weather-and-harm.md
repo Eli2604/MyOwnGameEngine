@@ -170,6 +170,15 @@ the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the
   the numbers in rules coats.json `feathers.trace`. Off the map a card takes the bird's own one value (its wet, its
   snow; its mud and stains only by a map). Mud on one wing shows on that wing's cards only, snow on its back
   (test/featherTrace.test.js).
+- **Shedding by covering** (WP-FEATHERMUD, 2026-12-30; sim/coatShed.js, numbers in rules coverings.json): a
+  creature's covering, `coveringOf` its species (its own `covering` if it names one, else by its name in the rules:
+  the bat furred; else a bird's feathers, a bird that swims (the mallard) waterfowl; dogs, beasts, apes fur), set on
+  its weather (`st.covering`, render/bodyWeatherFx.js). `shedOf` its rates: `dry` × the drying, `soak` × the water
+  taken up (rain, wading: a duck afloat is not soaked through, its preen oil), `flake` × the mud's flaking and
+  washing, `preen` and `stain`: a second, the share of the mud and of a stain lost whatever the wet (preening, the
+  vane's smooth surface). Both its one value (`stepCreatureWeather`) and its map (`feedCoat` sets `map.shed`, read by
+  sim/traceMap.js `stepOnce`) go by it: feathers lose mud, wet and stains faster than fur, a waterfowl's water
+  fastest. Fur's entry (1, 1, 1, 0, 0) is the old behaviour, unchanged (test/featherMud.test.js).
 - **Who gets one** (`CoatTraceFx`, run from render/bodyWeatherFx.js with the creatures' weather): the same tiers as
   the men's (`traceTiers`: the quality's near distance and count), 48 texels a side (64 at high and up);
   `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off.
@@ -191,8 +200,8 @@ itself; uploads only changed rows (about 75 of 512, ~75 KB, per step at 10 Hz at
 uniform array (18 vec4) a figure; far: nothing.
 
 **Files:** `src/sim/traceMap.js` (model, chart, tiers), `src/operator/traceFig.js` (on the figure),
-`src/render/traceFx.js` (who gets one); the coats `src/sim/coatTrace.js`, `src/render/coatTraceFx.js`. Tests:
-`test/traceMap.test.js`, `test/wineInFace.test.js`, `test/coatTrace.test.js`, `test/splatObject.test.js`.
+`src/render/traceFx.js` (who gets one); the coats `src/sim/coatTrace.js`, `src/sim/coatShed.js`, `src/render/coatTraceFx.js`. Tests:
+`test/traceMap.test.js`, `test/wineInFace.test.js`, `test/coatTrace.test.js`, `test/featherMud.test.js`, `test/splatObject.test.js`.
 
 History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 
@@ -234,12 +243,23 @@ however he moves. The numbers are in src/files/rules/hitMarks.json.
 - **Cost.** Only a figure whose one has marks, or that showed some, is looked at (render/bodyWeatherFx.js, the Rig's
   Splat step). A figure never hit pays nothing. In the skin's program it is one more mix in the scars' loop; in the
   garment's, a loop over four holes that stops at the first empty one.
+- **Set live** (WP-WOUNDTUNE, the user's answer 531): the types' sizes (the hole on the skin, the length, the hole and
+  tear in the cloth, a bruise's radius, the blood put there), each weapon's `size`, the blood's colour (`paint.col`,
+  sRGB; it was the fluid's own, `FLUIDS.blood.col`, and is still that red) and how it soaks into cloth are set in the
+  Rig's Test physics › 💥 Hit › [▸ Wounds](../editor/rig.md#wounds-the-hit-marks-numbers) and by the assistant's
+  `tuneHitMarks`. sim/hitMarks.js changes the rules in place (`setHitMarkValue`, ranges in `tune.fields`), keeps the
+  edits in the browser (`tune.store`, read when a page opens). 💾 Save to project writes them into the file through the
+  dev server (WP-WOUNDSAVE: `hitMarksToSave`, then `hitMarksSaved` marks them written); with no dev server the file is
+  handed over instead (`hitMarksFileText`). A mark keeps its
+  damage factor (`dmg`), so the marks already shown take new sizes at their next look (`retuneMarks`, when
+  `hitMarksTuneV` moved). The blood already on the map stays as painted. The wound's own wet red in the skin's
+  program is still its constant.
 
 **Left:** an exit wound on the far side; burns (fire); the ICT head's own skin (a hit on the head marks the body's head
 only); the WebGPU path's skin and garments (the slots and holes are WebGL's); rain washing the blood off the marks
 (only wading does now); the far crowd's stand-ins (render/enemies.js guards keep their stain spheres).
 
-`test/hitMarks.test.js`.
+`test/hitMarks.test.js`, `test/woundTune.test.js`.
 
 ## Recoil, fragments and falling masonry
 

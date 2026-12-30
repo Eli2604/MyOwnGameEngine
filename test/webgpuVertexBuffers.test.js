@@ -1,6 +1,6 @@
 // The vertex buffers a draw binds on the WebGPU path (FEAT-332, WP-GPUSWITCH4; docs/engine/rendering/renderer-core.md "The
 // WebGPU path"): WebGPU allows maxVertexBuffers (8 on most adapters) in a pipeline, and the ICT head (position, normal,
-// skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and the hair cards read nine: their pipelines failed and faces.html was
+// skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and the hair cards read nine: their pipelines failed and human.html was
 // black. The stage's sailor (his figure, the ICT head, his hair) is built and every mesh compiled to WGSL in node as the
 // path draws it; its vertex buffers counted through the guard (render/gpuVertexBuffers.js) and laid out by three's own
 // WebGPU code. And the writeBuffer fault's guard (three's shared uniform groups uncounted only by what counted them).
@@ -133,7 +133,7 @@ async function sailor() {
     faceView.on = false;
     const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
     stripKit(f, S);
-    // (as faces.html dresses him: the period dress, his skin and hair)
+    // (as human.html dresses him: the period dress, his skin and hair)
     f.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
     f.setLooks({ skin: 'tan', hair: 'short', hairColour: '#3b2a1a', seed: 7 });
     for (let i = 0; i < 3; i++) f.update(1 / 60);
@@ -379,7 +379,7 @@ test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its
         f.group.traverse((o) => o.isSkinnedMesh && o.material && shown(o) && out.push(o));
         return out;
       };
-      // (as faces.html: compiled before his first frame, on his 22 bones; then a frame, the close rung's digit bones on)
+      // (as human.html: compiled before his first frame, on his 22 bones; then a frame, the close rung's digit bones on)
       SCENE.updateMatrixWorld(true);
       const plain = new MiniRenderObjects(), guarded = new MiniRenderObjects();
       const r = { _objects: guarded };

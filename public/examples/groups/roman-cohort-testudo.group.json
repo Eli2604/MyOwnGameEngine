@@ -175,6 +175,7 @@
     "skill": "veteran",
     "rank": "PVT",
     "kit": {
+     "base": "person",
      "primary": "gladius",
      "sidearm": "none",
      "armour": "soft",

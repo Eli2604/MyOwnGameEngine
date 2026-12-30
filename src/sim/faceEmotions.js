@@ -7,7 +7,7 @@
  * keeps (localStorage, the file's `kept` key) until they are exported into that file. A new name is a new emotion; a
  * built-in name is that emotion tweaked (its life and shapes kept unless given), put back by removeEmotion. Every reader
  * of the table takes them by name as it takes the built-in ones: a person's expression (faceAnim.js expressionOf's
- * e.expression, setState), a crowd's, the face test's and faces.html's buttons, the portrait's, the assistant's
+ * e.expression, setState), a crowd's, the face test's and human.html's buttons, the portrait's, the assistant's
  * (editor/assistantEmotions.js). operator/faceAnim.js listens (onEmotionChange) and keeps EXPRESSIONS and FACE_LIFE
  * in step, so a face showing an emotion follows its edits at once.
  *
@@ -22,7 +22,10 @@
  *   removeEmotion(name)            → true if there was one to take away (a built-in: put back as the file has it)
  *   emotionNames(), emotionOf(name), customEmotions(), isBuiltIn(name), builtInEmotion(name), isEdited(name)
  *   onEmotionChange(fn(name, entry | null)) → off()
- *   emotionFile(), emotionFileText()   the file with this browser's emotions (the editor's Export)
+ *   emotionFile(), emotionFileText()   the file with this browser's emotions (the editor's Export, an extra)
+ *   emotionsToSave(), emotionsSaved(emotions)   (WP-FACEEDIT) the file's emotions key to write into the project (the
+ *                                  editor's 💾 Save to the project, the assistant's defineEmotion save: files/rulesToProject.js,
+ *                                  the dev server's POST /__dev/rules), and the file marked as written with them
  *   loadKeptEmotions(storage), keepEmotions(storage)
  *   screenToHead(sx, sy, d)        → [x, y] head-local m of a screen drag d (px), sx, sy the screen px of +1 cm head x, y
  *   dragPose(pose, handle, dh)     → the pose moved by a handle's head-local drag dh [x, y] (m)
@@ -192,6 +195,21 @@ export function emotionFile() {
   return { ...clone(FILE), emotions: customEmotions() };
 }
 export const emotionFileText = () => JSON.stringify(emotionFile(), null, 2) + '\n';
+
+/**
+ * (WP-FACEEDIT) What the project's file is to hold: the emotions made and tweaked (its emotions key; files/rulesToProject.js
+ * saveEmotionsToProject writes it through the dev server, scripts/devRules.mjs).
+ */
+export const emotionsToSave = () => customEmotions();
+/**
+ * (WP-FACEEDIT) The file written with these emotions: the file as loaded now has them (so this browser keeps nothing more
+ * for them: keepEmotions compares with the file's), the browser's kept list written again.
+ */
+export function emotionsSaved(emotions, o = {}) {
+  FILE.emotions = clone(emotions ?? {});
+  keepEmotions(o.storage);
+  return Object.keys(FILE.emotions);
+}
 
 const store = (s) => s ?? (typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : null);
 /** This browser's emotions written (only those that differ from the file's). */

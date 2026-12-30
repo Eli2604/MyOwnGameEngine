@@ -1,6 +1,6 @@
 // The editor's stage on WebGPU (WP-GPUSWITCH2, FEAT-332; docs/engine/rendering/renderer-core.md "The switch"): a
 // view's renderer runs three's WebGPURenderer methods on the one renderer (its state is on `this`, not in closures as
-// WebGL's), so faces.html's compileAsync and a render target set through a view reach the renderer; the frame is drawn
+// WebGL's), so human.html's compileAsync and a render target set through a view reach the renderer; the frame is drawn
 // and copied out in the same task, from the canvas's top; the renderer's GPU errors are counted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,7 +117,7 @@ test('the stage on WebGPU: compileAsync and setRenderTarget through a view reach
   const renderer = v.renderer;
   assert.equal(renderer.domElement, viewCanvas, "the view's canvas");
 
-  // (faces.html: renderer.compileAsync(scene, camera) through the view: the renderer's own context set, not the view's)
+  // (human.html: renderer.compileAsync(scene, camera) through the view: the renderer's own context set, not the view's)
   await renderer.compileAsync({}, {});
   assert.deepEqual(log.find((e) => e[0] === 'compile'), ['compile', 'compile'], 'compileAsync ran on the renderer');
 

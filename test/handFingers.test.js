@@ -10,7 +10,7 @@ import * as THREE from 'three';
 // proportions, joined to the palm and never to another digit, a nail on each, skinned rigidly to its bones past the
 // knuckle (figureDetail.js fineSkin, digitsRigid). The tests below guard each of those.
 //
-// FEAT-284 (WP-HAIR): faces.html?dist=1, "issue with hands and the fingers, it's a crippled man". The sailor's hands are
+// FEAT-284 (WP-HAIR): human.html?dist=1, "issue with hands and the fingers, it's a crippled man". The sailor's hands are
 // the gloved, rifle-gripping sculpt recoloured, posed by the digit bones (unarmed: a fist). Three causes: the fingertips'
 // rounded ends and the bent joints' outer corners were left on the hand bone (fineSkin cut a segment at t 1.2), so they
 // stretched back to the grip (edges ×50–73); the right index's joints were the trigger finger's two sculpted segments
@@ -29,7 +29,7 @@ const { rigFile } = await import('../src/rig/rigFiles.js');
 
 const DIGITS = rigFile('human').rigs.human.digits;
 const { SC } = await import('../src/operator/sculpt.js');
-const { nailsOf, NAILS } = await import('../src/operator/handSculpt.js');
+const { nailsOf, NAILS, handState } = await import('../src/operator/handSculpt.js');
 const { normalizeHands, fingerOf } = await import('../src/sim/handShape.js');
 // (his hands at the game level's spacing, the faces page's; the rest of him at the low one, quick)
 rig.LOD.low.handsBare = rig.LOD.game.handsBare;
@@ -314,7 +314,7 @@ test('the near rung: the baked fist the same (worst 1 % under ×3, none over ×1
   }
 });
 
-// FEAT-284 (WP-HANDS3, 2026-12-25): the lead's shots (faces.html?hands=open, dist 1.4 and 0.6): one fingertip's nail
+// FEAT-284 (WP-HANDS3, 2026-12-25): the lead's shots (human.html?hands=open, dist 1.4 and 0.6): one fingertip's nail
 // black, the fingers tubes. The nail: a joint's skin was split at its pivot, rigid either side; the fingers straightened
 // from the grip they were sculpted round, the back of each joint folded inside out (dark, by the nail at the last), and a
 // thumb's nail was torn: the back of its last bend, nearer the bone before's end, was that bone's. Now each joint is split
@@ -330,7 +330,8 @@ test('the nails face out and stay on their own last bone (no black nail): each n
   people.force = RUNG.CLOSE;
   try {
     const fig = figure('open');
-    const h = normalizeHands(fig.looks?.hands);
+    // (WP-HANDSPLIT: the person's finger type is his body's anatomy now, not in his looks: his hands as drawn)
+    const h = normalizeHands(handState(fig).all);
     assert.ok(fingerOf(h, 'indexR').len > 1.03, `seed 7's person: a longer index finger (${fingerOf(h, 'indexR').len})`);
     const NF = nailsOf(h);
     assert.ok(NF !== NAILS, 'his nails carried along his fingers');

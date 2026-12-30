@@ -21,6 +21,7 @@ import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motion
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { coatingBuild } from './coatings.js';
 import { floatsAsShip, vesselFloat, gangwayBoxes } from '../sim/shipAfloat.js';
+import { holdsOf } from '../sim/handHolds.js';
 
 export const MISSING_SIZE = 0.6;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
@@ -50,13 +51,13 @@ export function rigAnimalParams(E, size = 1) {
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
   const { _cells, ...shape } = E.shape;
-  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}) };
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), ...(Array.isArray(E.pieces) && E.pieces.length ? { pieces: E.pieces } : {}), collision: E.collision, kg: E.kg ?? null, ...(E.coatings?.length ? { coatings: E.coatings } : {}), ...(E.holds?.length ? { holds: E.holds } : {}) };
 }
 /** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
 export function entryFor(p) {
   const E = getEntry(p?.id);
   if (E) return E;
-  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), embedded: true };
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], ...(p.def.pieces?.length ? { pieces: p.def.pieces } : {}), collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, ...(p.def.coatings?.length ? { coatings: p.def.coatings } : {}), ...(p.def.holds?.length ? { holds: p.def.holds } : {}), embedded: true };
   return null;
 }
 
@@ -182,6 +183,8 @@ export default {
     const lights = pieceLightsFromEntry(E, null, { scale: k });
     // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
     const coat = coatingBuild(E, k);
+    // its hand holds (a railing's top, a table's edge, a ladder: entry.json holds, sim/handHolds.js; WP-REACH)
+    const holds = holdsOf(E, k);
     // a ship of the library on the sea (her entry's vessel, the sea her element): a float as well, moored, her drawing
     // in its pose; her gangway rigged down to the quay, walked (sim/shipAfloat.js, render/floatPoses.js; FEAT-269)
     const afloat = k === 1 && floatsAsShip(E) ? vesselFloat(E, E.vessel.gangway?.object ? getEntry(E.vessel.gangway.object) : null) : null;
@@ -195,6 +198,7 @@ export default {
       // (the ivy's stems and leaves, grown only on the painted dabs: render/ivy.js, FEAT-326)
       ...(coat.ivy ? { ivy: coat.ivy } : {}),
       ...(ignite ? { ignite } : {}),
+      ...(holds.length ? { handHolds: holds } : {}),
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
       props: [

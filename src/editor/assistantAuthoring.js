@@ -171,6 +171,8 @@ export const authoringMethods = {
       bones: Object.fromEntries(Object.entries(c.bones).map(([b, B]) => [b, { amp: B.amp, keys: B.keys.map(deg) }])),
       root: c.root.map((k) => [r3(k[0] * L), ...k.slice(1, 4).map(r3), ...k.slice(4, 7).map((v) => Math.round((v / DEG) * 10) / 10)]),
       events: c.events.map((e) => ({ ...e, t: r3(e.u * L) })),
+      // (WP-EMOKEYS: his face's emotion keys, at their times)
+      ...(c.emotions?.length ? { emotions: c.emotions.map(({ u, ...k }) => ({ t: r3(u * L), ...k })) } : {}),
       keys: 'bones: [t (s), x°, y°, z°] over the base pose; root: [t, x, y, z (m), rx°, ry°, rz°]',
     };
   },
@@ -652,7 +654,20 @@ export const authoringPlans = {
       case 'setKeys': {
         // (FEAT-7: a pose sequence at once, from a description the model turned into keys: unknown bones refused,
         // turns clamped to the joints' limits; one undo step)
-        const R = CK.checkKeys(a.keys, { length: L });
+        // (WP-EMOKEYS: a key with an emotion is his face's: { t, emotion, amount, for, side }, sim/emotionKeys.js)
+        const emo = (Array.isArray(a.keys) ? a.keys : []).filter((k) => k && k.emotion != null);
+        if (emo.length) {
+          const EK = await import('../sim/emotionKeys.js');
+          const bad = emo.filter((k) => !EK.feelSpec(k) || !Number.isFinite(k.t) || k.t < 0 || k.t > L + 1e-6);
+          if (bad.length) throw new Error(`An emotion key: { t (0 to ${L} s), emotion (listEmotions), amount, for (s), side }; not ${bad.map((k) => JSON.stringify(k)).join(', ')}.`);
+          const keep = (c.emotions ?? []).filter((x) => !emo.some((k) => Math.abs(x.u - u(k.t)) < 0.015));
+          c.emotions = [...keep, ...emo.map(({ t, ...k }) => ({ ...k, u: u(t) }))];
+          if (emo.length === a.keys.length) {
+            what = `${emo.length} emotion key(s): ${emo.map((k) => `${k.emotion} at ${k.t} s`).join(', ')}`;
+            break;
+          }
+        }
+        const R = CK.checkKeys(a.keys.filter((k) => !k || k.emotion == null), { length: L });
         for (const q of R.keys) {
           const B = (c.bones[q.bone] ??= { amp: 1, keys: [] });
           const k = [q.u, ...q.rot.map((d) => d * DEG)];
@@ -660,7 +675,7 @@ export const authoringPlans = {
           j >= 0 ? (B.keys[j] = k) : B.keys.push(k);
         }
         const bones = [...new Set(R.keys.map((q) => q.bone))];
-        what = `${R.keys.length} keys on ${bones.join(', ')}${R.clamped.length ? `; clamped to the joints' limits: ${R.clamped.map((o) => `${o.bone} ${o.axis} at ${o.t} s ${o.from}° → ${o.to}°`).join('; ')}` : ''}`;
+        what = `${emo.length ? `${emo.length} emotion key(s), ` : ''}${R.keys.length} keys on ${bones.join(', ')}${R.clamped.length ? `; clamped to the joints' limits: ${R.clamped.map((o) => `${o.bone} ${o.axis} at ${o.t} s ${o.from}° → ${o.to}°`).join('; ')}` : ''}`;
         clamped = R.clamped;
         break;
       }
@@ -698,6 +713,14 @@ export const authoringPlans = {
         const j = near(c.root, k[0]);
         j >= 0 ? (c.root[j] = k) : c.root.push(k);
         what = `the root at ${a.t} s`;
+        break;
+      }
+      case 'deleteEmotion': {
+        // (WP-EMOKEYS: his face's emotion key at t taken off)
+        const j = (c.emotions ?? []).findIndex((x) => Math.abs(x.u - u(a.t)) < 0.015);
+        if (j < 0) throw new Error(`No emotion key at ${a.t} s (getClip lists them).`);
+        c.emotions.splice(j, 1);
+        what = `the emotion key at ${a.t} s deleted`;
         break;
       }
       case 'deleteRoot': {

@@ -1,6 +1,6 @@
 // The uniform buffers a stage on the WebGPU path (FEAT-332, WP-GPUSWITCH3; docs/engine/rendering/renderer-core.md "The
 // WebGPU path"): WebGPU allows maxUniformBuffersPerShaderStage (12 on most adapters) in a stage, and one material over it
-// makes an invalid pipeline that drops the whole pass (faces.html's black view on WebGPU: the ICT head's fragment had 20,
+// makes an invalid pipeline that drops the whole pass (human.html's black view on WebGPU: the ICT head's fragment had 20,
 // one buffer for each of its [x, y, z, w] array uniforms and each of its three vec4 arrays). Every material the path
 // builds is compiled to WGSL in node here and its stages counted; the guard that draws one over the limit plain. Each with the
 // scene's aerial fog in its fog slot, as render/view.js initNodePath sets it (its sky table one more buffer in every lit
@@ -62,7 +62,7 @@ const within = (name, c) => {
   for (const st of ['vertex', 'fragment']) assert.ok(c[st] <= LIMIT, `${name}: ${c[st]} uniform buffers in its ${st} stage (limit ${LIMIT})`);
 };
 
-test('the ICT head (the faces.html fault): its fragment within the limit, the arrays joined in one buffer', async () => {
+test('the ICT head (the human.html fault): its fragment within the limit, the arrays joined in one buffer', async () => {
   const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
   const body = makeOperatorMaterial();
   const head = makeOperatorHeadMaterial(body);

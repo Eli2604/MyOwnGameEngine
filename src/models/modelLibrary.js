@@ -189,6 +189,8 @@ export function normalizeEntry(e = {}) {
     ...(typeof e.parentId === 'string' && e.parentId ? { parentId: e.parentId } : {}),
     ...(Array.isArray(e.children) ? { children: [...new Set(e.children.map((id) => String(id)).filter(Boolean))] } : {}),
     ...(e.design ? { design: e.design } : {}),
+    // (an animal head built from its masses or its model: objects/animalHead.js, models/dogHead.js; FEAT-354)
+    ...(e.animalHead && typeof e.animalHead === 'object' && !Array.isArray(e.animalHead) ? { animalHead: JSON.parse(JSON.stringify(e.animalHead)) } : {}),
     rev: Number.isFinite(e.rev) ? e.rev : 0,
     // (saved to the project: when; objects/projectLibrary.js)
     ...(typeof e.savedAt === 'string' ? { savedAt: e.savedAt } : {}),

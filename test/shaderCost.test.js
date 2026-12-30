@@ -88,7 +88,8 @@ test("his kit's program: the kit's ids alone, none of the skin, face, eyes, garm
   // (his weather, the mud, the hit flash and the lens's reflection as his)
   for (const s of ['wxSurf(vObj,', 'if(uMud.x+uMud.y+uMud.z>0.)', 'uHit*.5', 'int(vId+.5)==7&&uClay<.5']) assert.ok(P.kit.fragment.includes(s), s);
   // (the varyings its fragment reads all written by its vertex stage)
-  for (const v of ['vId', 'vUV', 'vObj', 'vAO', 'vSk', 'vG', 'vCurv']) {
+  // (WP-GPUNECKHAIR: vNk, the neck's creases' share from the vertex stage)
+  for (const v of ['vId', 'vUV', 'vObj', 'vAO', 'vSk', 'vG', 'vCurv', 'vNk']) {
     assert.match(P.kit.fragment, new RegExp(`varying [^;]*\\b${v}\\b`), `${v} declared`);
     assert.match(P.kit.vertex, new RegExp(`\\b${v}=`), `${v} written`);
   }

@@ -1,8 +1,8 @@
 // The lean muscled body as the lead's shot shows it (FEAT-379, WP-BODYFIX; docs/engine/people/body.md "The lean muscled
-// body fixed"): faces.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9 after WP-BODYSCULPT2 still
+// body fixed"): human.html?n=1&body=male&dress=gym&dist=2.2&pitch=-5&fatness=0.1&muscle=0.9 after WP-BODYSCULPT2 still
 // showed one upper arm a balloon, the pecs two round low masses with a crease under each, red streaks over the collarbones,
 // chest, elbow and ribs, ragged elbows, no body hair, and a figure program grown by the night's packages. Each check below
-// measures what the shot showed, on the figure faces.html builds (its pose, its camera).
+// measures what the shot showed, on the figure human.html builds (its pose, its camera).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import SCULPT from '../src/files/rules/bodySculpt.json' with { type: 'json' };
 const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
 
-/** faces.html's body (bodyOn: &body=male&fatness=0.1&muscle=0.9). */
+/** human.html's body (bodyOn: &body=male&fatness=0.1&muscle=0.9). */
 const shotBody = () => setMuscle(setFatness(sexBody('male'), 0.1), 0.9);
 
 /** Edges of one set of triangles piercing others of the set (sharing no vertex): the mesh folded through itself. */
@@ -66,7 +66,7 @@ function selfHits(I, pos, tris, cell = 0.01) {
 }
 
 /**
- * faces.html's figure (the sailor's game meshes, the kit stripped, the gym's bare chest, the boxer's guard, idle) posed;
+ * human.html's figure (the sailor's game meshes, the kit stripped, the gym's bare chest, the boxer's guard, idle) posed;
  * from its camera (&dist=2.2&pitch=-5, yaw 12): each upper arm's area on the picture (pixels of a 400 grid), and the
  * folds through itself at each shoulder and elbow.
  */
@@ -247,7 +247,7 @@ test('5. body hair on this man and to be seen from 2.2 m: his growth in his unif
   const { avg, m } = await posedPair();
   void avg;
   const [arms, chest] = m.uBH;
-  assert.ok(arms > 0.4 && chest > 0.3, `faces.html's man has his body hair: ${m.uBH}`);
+  assert.ok(arms > 0.4 && chest > 0.3, `human.html's man has his body hair: ${m.uBH}`);
   // far (the strands finer than the pixel at 2.2 m: freq × the pixel's footprint over 0.45) the darkening is d × cover × far
   const px = (2 * 2.2 * Math.tan((12 * Math.PI) / 180)) / 1080;
   assert.ok(HAIR_LOOK.freq * px * Math.SQRT2 > 0.45, 'at 2.2 m the strands are the far tint');
@@ -282,7 +282,7 @@ test('6. the figure\'s program: the relief one loop (not 29 inlined copies), cul
   assert.ok(calls('rlSeg') <= 2, 'rlSeg declared and called once: the relief a loop');
   assert.match(BODY_RELIEF_GLSL, /for\(int i=0;i<uOpN\*\d+;i\+\+\)/, 'its bound one the compiler cannot see (not unrolled)');
   assert.match(BODY_RELIEF_GLSL, /if\(dot\(e,e\)>S\.w\)continue;/, 'each line skipped outside its sphere');
-  assert.ok(f.length < 88500, `the fragment's text ${f.length}`); // 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900
+  assert.ok(f.length < 88000, `the fragment's text ${f.length}`); // 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000
   assert.ok(samplers <= 8, `${samplers} samplers (the 780M's 16 units)`);
 });
 

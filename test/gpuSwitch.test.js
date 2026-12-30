@@ -1,6 +1,6 @@
 // The renderer's switch (WP-GPUSWITCH, FEAT-332; docs/engine/rendering/renderer-core.md "The switch"): the game's
 // setting resolved (Auto by the adapter, forced, the fallback, the link over it), the editor's saved choice per surface
-// (the world's view, the stage, faces.html), the stage opened on the chosen path, and the View menu's items.
+// (the world's view, the stage, human.html), the stage opened on the chosen path, and the View menu's items.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -221,13 +221,13 @@ test('the top bar shows the editor\'s view groups in its View menu', async () =>
   assert.equal(picked, 1);
 });
 
-test('wired: main.js opens the world by worldSetting and prepares the stage, faces.html its own, the game menu shows the path now', () => {
+test('wired: main.js opens the world by worldSetting and prepares the stage, human.html its own, the game menu shows the path now', () => {
   const main = read('src/main.js');
   assert.match(main, /worldSetting\(\{ search: location\.search/);
   assert.match(main, /await prepareEditorStage\('stage'\)/);
   assert.match(main, /gpu: \(\) => view\.gpu/);
   assert.doesNotMatch(main, /from '\.\/editor\/gpuMenu\.js'/);
-  const faces = read('faces.html');
+  const faces = read('human.html');
   assert.match(faces, /await prepareEditorStage\('faces'\)/);
   assert.match(faces, /mountGpuSwitch\(\{ surface: 'faces'/);
   assert.match(read('src/ui/gameMenu.js'), /SWITCH_RULES\.labels/);

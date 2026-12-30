@@ -9,7 +9,9 @@
  * (objects/partPhysics.js PART_USES), getObject lists each piece's use and objectRig reads the rig its pieces prepare
  * (objects/rigPrep.js prepareRig); saveObjectRig saves it as a rig file and makeObjectRigGroup makes its 👥 group (the
  * Objects panel's Save rig file and Make group: panel.saveRigFile, panel.makeRigGroup), and proposePieceSplit says what
- * work each piece starts (objects/pieceWork.js: its face in §Head, its groom in §Hair, its part of the rig).
+ * work each piece starts (objects/pieceWork.js: its face in §Head, its groom in §Hair, its part of the rig). FEAT-422:
+ * paintObjectHair grows hair where it is painted on any piece (a zone's mask in the object's frame: objects/hairGroom.js
+ * paintObjectZone, at named spots of a piece or the object), saved with its entry as its groom's zones.
  *
  * Each edit is planned on a copy of the object's mesh (objects/design.js cloneMesh) and shown on the Objects' stage
  * in its place (the preview: stage.previewMesh); applied, the mesh is put in as one step of the Objects' own undo
@@ -35,9 +37,11 @@ import { bonePlaces } from '../rig/rigSkeleton.js';
 import { RIG_FILE_EXT } from '../rig/rigFiles.js';
 import { proposalWork, describeWork } from '../objects/pieceWork.js';
 import { editStack, applyModifier, describeModifier, normalizeStack } from '../objects/modifiers.js';
+import { objectHairSpot, objectZoneRadius, objectZoneCell, paintObjectZone, setObjectZone, objectHairOf, OBJECT_HAIR_SPOTS, OBJECT_REGIONS } from '../objects/hairGroom.js';
+import { ZONE_PROPS, zoneMask } from '../sim/hairMask.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
-export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
+export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh', 'paintObjectHair'];
 export const OBJECT_LIBRARY = Object.fromEntries(OBJECT_EDITS.map((n) => [n, 'object']));
 
 /** The Objects module's stage (the page's; a test's own: api.o.objects), shown. */
@@ -454,6 +458,51 @@ export const objectPlans = {
     const bodies = [...new Set((E.parts ?? []).map((p) => p.phys?.body).filter(Boolean))];
     return { summary: `${T.obj.name}: physics set (kind ${E.kind ?? 'unchanged'}, collision ${E.collision.mode}, ${E.kg == null ? 'solid' : `${E.kg} kg`}, environment ${E.physics?.environment ?? 'land'}${bodies.length ? `, bodies: ${bodies.join(', ')}` : ''}${E.tags?.length ? `, tags: ${E.tags.join(', ')}` : ''}).` };
   },
+  // (FEAT-422, WP-HAIRZONE6: hair grown where it is painted on any piece: a zone's mask in the object's frame, objects/hairGroom.js)
+  paintObjectHair(a, T) {
+    const m = T.obj.mesh, E = T.obj.entry;
+    const pieces = piecesOf(E, m);
+    let tris = null, on = 'the object';
+    if (a.piece !== undefined && a.piece !== null && a.piece !== '') {
+      const [p] = findPiece(pieces, a.piece);
+      tris = pieceFaces(m, p);
+      on = p.name;
+    }
+    const zone = a.zone ?? 'beardZone';
+    const props = a.props ?? null;
+    if (props) {
+      const keys = [...ZONE_PROPS, 'root', 'tip', 'flow'];
+      const bad = Object.keys(props).filter((k) => !keys.includes(k));
+      if (bad.length) throw new Error(`props: ${bad.join(', ')} (a zone’s: ${keys.join(', ')}).`);
+      if (OBJECT_REGIONS.includes(zone) && Object.keys(props).length) throw new Error(`${zone}’s length and colours are its groom region’s (the Hair section’s brushes); paint a zone of its own (beardZone…) for its own properties.`);
+    }
+    const had = !!E.groom?.zones?.[zone];
+    let g = E.groom ?? null, cells = 0;
+    const words = [];
+    for (const s of a.strokes ?? []) {
+      const op = s.erase ? 'erase' : s.shave ? 'shave' : 'grow';
+      let p, n = null;
+      if (s.at) {
+        const S = objectHairSpot(m, s.at, tris);
+        if (!S) throw new Error(`No spot "${s.at}" (${OBJECT_HAIR_SPOTS.join(', ')}).`);
+        ({ p, n } = S);
+      } else if (Array.isArray(s.point) && s.point.length === 3 && s.point.every(Number.isFinite)) p = s.point;
+      else throw new Error('Each stroke: at (a spot) or point ([x, y, z] in the object’s frame, m).');
+      const r = s.radius ?? objectZoneRadius(m, tris);
+      const pts = Array.isArray(s.along) ? [p, p.map((v, j) => v + (s.along[j] ?? 0))] : [p];
+      const res = paintObjectZone(g, zone, [{ pts, ...(n && pts.length === 1 ? { n } : {}), r, strength: s.strength ?? 1, falloff: 'smooth', op }], { mirror: a.symmetry === false ? false : 'x', base: a.base ?? null, props, h: objectZoneCell(m, tris, r) });
+      g = res.groom;
+      cells += res.cells;
+      words.push(`${op === 'grow' ? 'grown' : op === 'shave' ? 'shaved' : 'erased'} at ${s.at ?? 'a point'}${s.along ? ' along a line' : ''}`);
+    }
+    if (!cells) throw new Error(`Nothing changed (already so, or the points off ${on}?).`);
+    if (had && props && Object.keys(props).length) g = setObjectZone(g, zone, { props });
+    T.obj.entry = normalizeEntry({ ...E, groom: g ?? undefined });
+    const H = objectHairOf(T.obj.entry, pieces, m);
+    const painted = zoneMask(T.obj.entry.groom?.zones?.[zone], 'object')?.size ?? 0;
+    const grows = H?.hf?.faces?.get(zone)?.size ?? 0;
+    return { summary: `${T.obj.name} › ${zone} on ${on}: ${words.join(', ')}${a.symmetry !== false ? ', mirrored' : ''} (${cells} cells; ${grows} triangles grow it)`, result: { zone, cells, painted, triangles: grows } };
+  },
   async unwrapUV(a, T) {
     const m = T.obj.mesh;
     const kind = a.kind ?? 'smart';
@@ -505,7 +554,9 @@ export async function applyObject(api, T, args) {
   // (with the mesh's step just put in: one step of the Objects' own undo too)
   const putStack = (S) => stackNow && P.modifiers?.set(S, '', { withMesh: true, what: `Assistant: ${T.name}` });
   putStack(stackNow);
-  const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces';
+  const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces' || T.name === 'paintObjectHair';
+  // (hair painted: the stage draws it again, the Hair section shows it: FEAT-422)
+  const hairShown = () => T.name === 'paintObjectHair' && P.hairZonesChanged?.();
   if (T.name === 'splitObject') {
     const regions = args.all ? after.regions.map((_, k) => k) : (args.regions ?? []);
     const result = await splitObject(P.store, entryId, { regions, names: args.names ?? null });
@@ -529,6 +580,7 @@ export async function applyObject(api, T, args) {
     await P.store.save(afterEntry);
     // (the open document shows the entry just saved: its pieces, physics or tags)
     P.doc().entry = afterEntry;
+    hairShown();
   }
   const entry = { label: r.summary, undo: () => {
     put(before);
@@ -536,6 +588,7 @@ export async function applyObject(api, T, args) {
     if (entryOnly) {
       P.store.save(normalizeEntry(beforeEntry));
       P.doc().entry = normalizeEntry(beforeEntry);
+      hairShown();
     }
   }, redo: () => {
     put(after);
@@ -543,6 +596,7 @@ export async function applyObject(api, T, args) {
     if (entryOnly) {
       P.store.save(normalizeEntry(afterEntry));
       P.doc().entry = normalizeEntry(afterEntry);
+      hairShown();
     }
   } };
   if (api.ed.pushUndo) api.ed.pushUndo(entry);

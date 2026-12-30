@@ -1,10 +1,10 @@
 import {
-  Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, materialColor, materialRoughness, vertexColor,
+  Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, reference, materialColor, materialRoughness, vertexColor,
   positionLocal, positionGeometry, normalGeometry, positionView, cameraWorldMatrix, frontFacing, mix, smoothstep, clamp, floor, fract, dot,
   normalize, abs, sin, sign, step, select, dFdx, dFdy, fwidth, length, cross,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
-import { surfaceNormalView, litWith } from './tslLook.js';
+import { surfaceNormalView, litWith, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
 import { causticDirect } from './tslCaustics.js';
 import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
 
@@ -35,7 +35,10 @@ import { fh, vn, worley, lum, coatTrace } from './tslFur.js';
  * pattern and patCol are drawn by the coat cards (tsl:coat), not by the hide's shells, on either path. The wet highlight's
  * cap (fur.json wet) is the lobes' (tslGroom.js furWeather): the hide has no lobes on either path, its wet is the
  * roughness's (0.3) and the darkening. Numbers: fur.json hideShell (the GLSL reads them too), the pattern's shapes as the GLSL.
- * Its own shadow shape: as the other fur shells', three's shadow pass draws it undisplaced (furShadow.js not ported).
+ * Its own shadow shape (WP-COATSHADOW): render/beasts.js beastShellDepth's (render/furShadow.js furShellDepth): three's
+ * WebGPU shadow pass runs only the castShadowPositionNode, not setupPosition, so the shells out and hanging (no sway, as
+ * that depth) skinned as an offset there (tslLook.js shellCastPosition) and in that pass the opacity alone, dithered by how
+ * far out (shellShadow); both where the hide casts its shells' depth now (the tiers whose cards cast), else its own shape.
  */
 
 const HS = FUR_RULES.hideShell;
@@ -140,7 +143,9 @@ export const BEAST_SHELL_READS = {
 export function beastShellNode(m, n) {
   const aShell = attribute('aShell', 'float'), aHair = attribute('aHair', 'vec3'), aKindG = attribute('aKindG', 'vec4'), aKindF = attribute('aKindF', 'vec3');
   const pos = positionGeometry, nrm = normalGeometry;
-  const cw = UR('uCoatWx', 'vec3'), time = UR('uTime', 'float');
+  // (WP-COATSHADOW: the winter coat's length bound to n itself, the hide's own material: the shadow pass's own material reads
+  // the shells' place too, where a materialReference finds no userData.U)
+  const cw = reference('userData.U.uCoatWx.value', 'vec3', n), time = UR('uTime', 'float');
   // BEAST_HAIR_OFFSET, BEAST_HAIR_DROOP and the sway (beasts.js): before skinning, as begin_vertex
   const hairL = aHair.x.mul(aKindG.x).mul(clamp(cw.z, 0.0, 1.0).mul(HS.winter).add(1));
   const out = nrm.add(aKindF.mul(LEAN)).mul(aShell).mul(hairL);
@@ -152,6 +157,8 @@ export function beastShellNode(m, n) {
     positionLocal.addAssign(disp);
     return baseSetup(builder);
   };
+  // (WP-COATSHADOW) the shadow pass's: BEAST_HAIR_OFFSET and BEAST_HAIR_DROOP, as beastShellDepth (no sway)
+  n.castShadowPositionNode = shellCastPosition(out.sub(vec3(0, droop, 0)));
   // (the varyings packed: WebGPU's inter-stage variables are 16; vFP and vShell, vHair and the groom's density, the tip)
   const vA = varying(vec4(pos, aShell));
   const vB = varying(vec4(aHair, aKindG.y));
@@ -164,7 +171,7 @@ export function beastShellNode(m, n) {
   n.vertexColors = false;
   // what the colour's function hands the normal, the roughness and the light
   const pN = property('vec3', 'tsl_bsN'), pRough = property('float', 'tsl_bsRough'), pCover = property('float', 'tsl_bsCover');
-  n.colorNode = Fn(() => {
+  const colour = Fn(() => {
     // the derivatives first, in uniform control flow (before any discard or branch on a varying)
     const pattern = UR('uPattern', 'float'), D = UR('uDensity', 'float'), curl = UR('uCurl', 'float');
     const fp = float(0).toVar('tsl_bsFp');
@@ -219,6 +226,7 @@ export function beastShellNode(m, n) {
     pRough.assign(rough);
     return vec4(c, 1);
   })();
+  n.colorNode = shadowOr(colour, shellShadow(vShell));
   n.normalNode = pN;
   n.roughnessNode = pRough;
   // the light: three's (the sheen, the probes, the caustics); each directional light's diffuse by the coat's own shade

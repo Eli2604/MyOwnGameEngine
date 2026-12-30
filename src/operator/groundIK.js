@@ -27,15 +27,21 @@ import { solveLimb } from './animAdjust.js';
  *
  * It runs after the mixer, the matching and A10's foot locking (operator/motionMatch.js FootLock: a locked foot is
  * held where it came down in x and z; this sets its height and turn on the ground there, so the two agree), eased on
- * and off over `blend` s and following the ground with a time constant of `follow` s. Only for a figure his owner
- * marks near (fig.motionNear: the nearest level of detail, render/enemies.js; the player's), with a ground probe
- * (fig.groundProbe), on a tier whose rules say so, while he plays one of the rules' clips and no other IK has his legs
+ * and off over `blend` s and following the ground with a time constant of `follow` s. Only at the close rungs of
+ * detail (WP-ANIM3, round 295: fig.lodRung, his owner's level of detail, 0 the nearest: render/enemies.js, the player's
+ * 0; one with none, near if his owner marks him fig.motionNear; fitted at the rules' lod.people and nearer, feetFitAt:
+ * not a Graphics switch nor the tier, the rungs being already the machine's budget), with a ground probe
+ * (fig.groundProbe), while he plays one of the rules' clips and no other IK has his legs
  * (an IK pose: a rider, a climber, the crew on a heeling deck; a vault; a wall move). The numbers:
  * src/files/rules/groundIK.json.
  *
  *   groundFit(fig, dt)          operator/rig.js OperatorFigure.update's hook (after motion.feet)
  *   groundProbeOf(world)        (x, z, from, depth) → { y, n: [x, y, z], kind } | null, one per world
- *   setGroundIKSetting(mode)    'auto' (the tier's rules), 'on', 'off'; groundIKNow(): whether it runs now
+ *   feetFitAt(rung, family)     whether feet are fitted at a level of detail (family: people, beasts, parted; the rules'
+ *                               lod: a family's last rung; rung 0 the nearest, true 0, false or null none; WP-ANIM3)
+ *   setGroundIKSetting(mode)    'auto' (a rules file's tiers), 'on', 'off'; groundIKNow(rules): whether that runs now
+ *                               (the Graphics setting Feet and hands: the hands' (operator/handReach.js, its own rules'
+ *                               tiers); the feet go by the rungs, feetFitAt)
  */
 
 export const GROUND_IK_RULES = RULES;
@@ -43,6 +49,16 @@ const SETTING = { mode: 'auto' };
 export function setGroundIKSetting(mode) {
   SETTING.mode = mode === 'on' || mode === 'off' ? mode : 'auto';
   return SETTING.mode;
+}
+/**
+ * Whether the feet are fitted at a level of detail (WP-ANIM3, round 295; the user: on at the close rungs, where it is
+ * seen and the machine has the budget, off at the far ones, where nobody notices): rung (0 the nearest; true 0; false,
+ * null or undefined: none) at or nearer than the rules' lod[family] (people, beasts, parted; none there: never).
+ */
+export function feetFitAt(rung, family, rules = RULES) {
+  if (!rules.enabled || rung == null || rung === false) return false;
+  const last = rules.lod?.[family];
+  return last != null && (rung === true ? 0 : rung) <= last;
 }
 /** Whether it runs now (the rules' switch; the setting; auto: the tier's, none before a page's first quality). */
 export function groundIKNow(rules = RULES, live = LIVE) {
@@ -101,7 +117,7 @@ function soleAt() {
 
 /** Whether his feet are put on the ground now. */
 function wants(f, R) {
-  if (!f.groundProbe || !f.motionNear || !groundIKNow()) return false;
+  if (!f.groundProbe || !feetFitAt(f.lodRung ?? (f.motionNear ? 0 : null), 'people')) return false;
   if (f.ikPose || f.pkFit || f.wallFit || f.sampling || f.gone) return false;
   if (!R.clips.includes(BASE_OF(f.shown))) return false;
   // (upright only: aboard a pitching helicopter, afloat in a gravity zone, his group turned: none)

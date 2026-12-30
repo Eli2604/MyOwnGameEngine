@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { resolveGroom, hairLod } from '../sim/groom.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
-import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
+import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, FUR_WIND } from '../render/furShade.js';
 import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays } from './hairBuild.js';
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
@@ -12,7 +12,9 @@ import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
 import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { HairChainSim, wornColliders, movedCollider, SIM as CHAIN_SIM } from './hairChains.js';
+import { swingLevel, SWING } from '../sim/hairSwing.js';
 import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow, cardLevel, levelRules, CARD_RULES } from './hairCards.js';
+import { ownZoneNames } from './hairZones.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
@@ -407,24 +409,24 @@ function dropShared(g) {
   g.setIndex(null);
   g.dispose();
 }
-/** The sculpted head as the strands and cards grow on it: its scalp (id 19), its skull. */
+/** The sculpted head as the strands and cards grow on it: its scalp (id 19), its skull; skin (FEAT-418 stage 2b): where a painted scalp zone may grow (its skin and scalp). */
 function sculptSrc(face, bones) {
   const P = face.attributes.position.array, id = face.attributes.aId.array, n = P.length / 3;
   const H = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) H.set(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), i * 3);
   const skull = skullField(H, (i) => id[i] < 19.5 || id[i] > 23.5);
-  return { P, N: face.attributes.normal.array, I: face.index.array, H, tri: (a, b, c) => (id[a] === 19 && id[b] === 19 && id[c] === 19 ? 1 : 0), mask: (i) => (id[i] === 19 ? 1 : 0), skull, caps: hairCapsules(), bones };
+  return { P, N: face.attributes.normal.array, I: face.index.array, H, tri: (a, b, c) => (id[a] === 19 && id[b] === 19 && id[c] === 19 ? 1 : 0), mask: (i) => (id[i] === 19 ? 1 : 0), skin: (i) => id[i] === 19 || id[i] === 1 || id[i] === 2, skull, caps: hairCapsules(), bones };
 }
 /** The strands on the sculpted head: rooted on its scalp (id 19), over its skull. */
 function strandsOnSculpt(face, G, style, seed, bones) {
   return geometryOf(strandArrays(sculptSrc(face, bones), G, style, { seed }), false);
 }
-/** The ICT rest head as the strands and cards grow on it: its own skin within the hairline, its skull. */
+/** The ICT rest head as the strands and cards grow on it: its own skin within the hairline, its skull; skin (FEAT-418 stage 2b): its skin's vertices (a painted scalp zone grows on no eye or tooth). */
 function ictSrc(R, D, bones) {
   const se = skinEndOf(D), H = R.H;
   R.hairSkull ??= ictSkull(H, se);
   const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
-  return { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skull: R.hairSkull, caps: hairCapsules(), bones };
+  return { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), mask: (i) => (i < se ? sm(i) : 0), skin: (i) => i < se, skull: R.hairSkull, caps: hairCapsules(), bones };
 }
 /* ---------- the cards from the guides (FEAT-342, AAA A7: operator/hairCards.js, their material hairCardMaterial.js) ---------- */
 /** The clump cards and the scalp's cap on the sculpted head (cached as its strands are). */
@@ -445,11 +447,14 @@ function clumpOnIct(R, D, G, style, key, seed, bones) {
  * (FEAT-352) The face regions his shells leave out on the ICT head, which grows them itself: the beard (fitBeard) where he
  * has one, the brows (fitBrows: brow cards over its painted brows) where he has them and some level draws brow cards
  * (hairCards.json levels' brows). One pair of brows, not the sculpted head's moved over the ICT head's own. → ['beard', 'brows'] or fewer.
+ * FEAT-418: the user's painted face zones too (a goatee, sideburns: the sculpted head's shells name them, faceRegions), after
+ * their base's name; a beard or brows grown only from such a zone counts as there.
  */
 export function ictShellDrop(G, levels = CARD_RULES.levels) {
   const has = (r) => (G?.regions?.[r]?.len ?? 0) > 0 && (G?.regions?.[r]?.dens ?? 0) > 0;
   const browCards = Object.values(levels ?? {}).some((l) => (l.brows ?? 0) > 0);
-  return [...(has('beard') ? ['beard'] : []), ...(has('brows') && browCards ? ['brows'] : [])];
+  const zb = ownZoneNames(G, 'beard'), zw = ownZoneNames(G, 'brows');
+  return [...(has('beard') || zb.length ? ['beard', ...zb] : []), ...((has('brows') || zw.length) && browCards ? ['brows', ...zw] : [])];
 }
 /** The brow cards' arrays on an ICT rest head for a groom (the most any level draws; shared by every figure wearing both). */
 function browsOnIct(R, D, G) {
@@ -543,8 +548,10 @@ export class HairRig {
    */
   live(looks, regions, doc, guides = looks?.groom?.guides ?? null) {
     this.style = looks?.hair ?? this.style;
-    // (FEAT-374: the guides edited by hand kept with it)
-    this.G = resolveGroom('human', looks ?? {}, regions || guides ? { regions: regions ?? undefined, guides: guides ?? undefined } : null, {}, doc);
+    // (FEAT-374: the guides edited by hand kept with it; FEAT-419: and the hair growth zones his looks' groom has, so a brush of
+    // the groom's does not drop the zones painted in the Rig's 🌱 block while it is drawn live)
+    const zones = looks?.groom?.zones ?? null;
+    this.G = resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc);
     this.looks = null;
     this.rebuild();
     return this;
@@ -582,7 +589,7 @@ export class HairRig {
       return m;
     };
     // (made in a worker the first time this face and groom meet, if there is one: none drawn till then; PLAN3 GL)
-    const fg = cachedLater(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face, X), this.style, X), this.job('shells', X), this.when(face, key, () => this.rebuild()), true);
+    const fg = cachedLater(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face, X, G), this.style, X), this.job('shells', X), this.when(face, key, () => this.rebuild()), true);
     this.shells = [];
     const fs = add(fg, sm, 'shells');
     if (fs) this.shells.push(fs);
@@ -675,12 +682,12 @@ export class HairRig {
    * far), their bones set. Nothing when none is drawn (no bone read, no collider built or moved).
    */
   chainStep(dt, mode) {
-    if (!this.chainRigs?.size) return;
+    if (!this.chainRigs?.size) return (this.swingNow = null);
     let drawn = null;
     for (const m of [this.clump, this.cards])
       if (m && m.visible && m.skeleton !== this.fig.skel)
         for (const R of this.chainRigs.values()) if (R.sim && R.skel === m.skeleton) (drawn ??= new Set()).add(R.skel);
-    if (!drawn) return;
+    if (!drawn) return (this.swingNow = null);
     const md = CHAIN_SIM.modes[mode] ?? 'settle';
     // (far off, every so many frames: sim.every)
     this.chainDt = (this.chainDt ?? 0) + dt;
@@ -692,18 +699,46 @@ export class HairRig {
     const head = this.figSkin('head'), chest = this.figSkin('chest');
     if (!head) return;
     const cols = md === 'rigid' ? [] : this.chainColliders({ chest });
+    // (WP-HAIRSWING: his motion through the world and the wind, by the level of detail: every link close up, one spring for
+    // all on the middle rungs, none far off; sim/hairSwing.js)
+    const env = this.swingEnv(md);
+    this.swingNow = env.level;
     for (const R of this.chainRigs.values()) {
       if (!R.sim || !drawn.has(R.skel)) continue;
       // (from a far pose back near: no inertia carried over)
       if (R.mode !== md && md === 'dyn') R.sim.fresh = true;
       R.mode = md;
-      const M = R.sim.step(step, head, chest, cols, md);
+      const M = R.sim.step(step, head, chest, cols, md, env);
       HAIR_STATS.chainSteps++;
       R.bones.forEach((b, l) => {
         b.matrix.fromArray(M, l * 16);
         b.matrixWorldNeedsUpdate = true;
       });
     }
+  }
+  /**
+   * (WP-HAIRSWING) What swings his hair now: his figure's world matrix, the wind at him (his own, sheltered or gusting where
+   * he is: render/bodyWeatherFx.js windLocal, else the view's FUR_WIND; the same as his cloth's), his style, his hair's
+   * wetness (heavier, stiffer), a hat's, hood's or helmet's shelter, and the swing's level (sim/hairSwing.js swingLevel by
+   * the chains' mode and his distance).
+   */
+  swingEnv(md) {
+    const E = (this.swingE ??= { world: new Float64Array(16), wind: [0, 0, 0, 0], style: null, wet: 0, shelter: 1, level: 'none' });
+    E.level = swingLevel(md, this.distance());
+    if (E.level === 'none') return E;
+    const g = this.fig.group;
+    g.updateWorldMatrix(true, false);
+    E.world.set(g.matrixWorld.elements);
+    const Wd = this.fig.windLocal ?? FUR_WIND.value;
+    E.wind[0] = Wd.x;
+    E.wind[1] = Wd.y;
+    E.wind[2] = Wd.z;
+    E.wind[3] = Wd.w;
+    E.style = this.style;
+    const W = this.fig.mat?.userData?.uWx?.value;
+    E.wet = W ? Math.max(W[0], W[4], W[3] * 0.5) : 0;
+    E.shelter = this.fig.kitGear?.coverHead || this.fig.parts?.helmet?.visible ? SWING.wind.shelter : 1;
+    return E;
   }
   ensureCards() {
     if (this.cards !== null || !this.cardFace) return this.cards;
@@ -1040,7 +1075,7 @@ export class HairRig {
     const key = 'shells|' + (this.G.shapeKey ?? this.G.key) + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|no' + drop.join('+');
     return (
       cached(face, key, () => {
-        const reg = faceRegions(face, X);
+        const reg = faceRegions(face, X, this.G);
         return shellGeometry(face, this.G, reg && ((i, h) => ((r) => (r && drop.includes(r[0]) ? null : r))(reg(i, h))), this.style, X) ?? emptyShells();
       }) ?? src
     );
@@ -1142,7 +1177,9 @@ export class HairRig {
       const k = this.fig.group.getWorldScale(_e).x || 1;
       // (the wind where he stands, when the weather gives him his own: render/bodyWeatherFx.js windLocal)
       const o = this.spring.update(_hp.divideScalar(k), dt, _q, this.fig.windLocal ?? null);
-      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) if (M) (M.userData.hair.uFlow.value.copy(o), (M.userData.hair.uTime.value = this.spring.t));
+      // (WP-HAIRSWING: the cards on swinging chains keep only a share of the shader's bend: the chains carry the rest, kept out of the body)
+      const kc = this.swingNow && this.swingNow !== 'none' ? SWING.flowOnChains : 1;
+      for (const M of [this.shellMat, this.cardMat, this.clumpMat]) if (M) (M.userData.hair.uFlow.value.copy(o).multiplyScalar(M === this.shellMat ? 1 : kc), (M.userData.hair.uTime.value = this.spring.t));
     }
     // the weather: his head's mask (sculptLayers.js skinMasks: head is region 0, the face's lower half
     // (the beard) 1; wet, mud, snow, sweat; a sweating brow damp), the rime (uWxE: sim/bodyWeather.js frost)
@@ -1165,7 +1202,8 @@ export class HairRig {
     const brows = this.browCards?.mesh.visible ? Math.round(this.browCards.mesh.geometry.drawRange.count / this.browCards.B.userData.perCard) : 0;
     const bm = this.beardCards?.mesh, beard = bm?.visible ? Math.round(bm.geometry.drawRange.count / this.beardCards.B.userData.perCard) : 0;
     // (WP-HAIR3: the chains' rigs and how they were stepped last)
-    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode }));
+    // (WP-HAIRSWING: and the swing's level, how many steps it took)
+    const chains = [...(this.chainRigs?.values() ?? [])].filter((R) => R.sim).map((R) => ({ links: R.ch.K * R.ch.N, mode: R.mode, swing: R.sim.swingLevel ?? 'none', swingSteps: R.sim.swing?.steps ?? 0 }));
     return { mode: L.mode, shells: L.shells, cards: (this.cards?.visible ? cards : 0) + clump, draws, level: this.level, clump, cap: !!k && ku.capIndex > 0, brows, beard, chains };
   }
 }

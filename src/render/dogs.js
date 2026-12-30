@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
 import { BREEDS } from '../models/dog.js';
-import { mergeCreature } from './animals.js';
+import { mergeCreature, animalLod } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
 import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
@@ -16,7 +16,7 @@ import { CoatCardRung, buildMergedCards, creatureRegions, coatsRead } from './co
 import { COAT_RULES } from '../sim/coatCards.js';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { groundParted } from '../rig/beastGround.js';
-import { groundProbeOf, GROUND_IK_RULES } from '../operator/groundIK.js';
+import { groundProbeOf } from '../operator/groundIK.js';
 import { BeastLimp } from './beastLimp.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
@@ -426,8 +426,9 @@ export class DogRenderer {
       const pv = d.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
       poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, pt, pdt);
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
-      // (its paws on the ground under them, near the eye: a slope, a step; rig/beastGround.js groundParted, AAA-23 stage 2)
-      groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, !!eye && dist < GROUND_IK_RULES.parted.near);
+      // (its paws on the ground under them at the close rungs (the animals' by its distance: animalLod; the rules' lod.parted,
+      // WP-ANIM3): a slope, a step; rig/beastGround.js groundParted, its legs within the dog's rig's ranges)
+      groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, eye ? animalLod(dist) : null);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);

@@ -191,6 +191,7 @@
     "skill": "recruit",
     "rank": "",
     "kit": {
+     "base": "person",
      "primary": "none",
      "mags": 0,
      "sidearm": "none",
@@ -623,6 +624,7 @@
     "skill": "recruit",
     "rank": "",
     "kit": {
+     "base": "person",
      "primary": "none",
      "mags": 5,
      "sidearm": "none",
@@ -1048,6 +1050,7 @@
     "skill": "recruit",
     "rank": "",
     "kit": {
+     "base": "person",
      "primary": "none",
      "mags": 5,
      "sidearm": "none",
@@ -1468,6 +1471,7 @@
     "skill": "recruit",
     "rank": "",
     "kit": {
+     "base": "person",
      "primary": "none",
      "mags": 5,
      "sidearm": "none",

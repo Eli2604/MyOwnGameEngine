@@ -11,7 +11,7 @@ import { jewelEntry, jewelModelOf } from '../src/sim/headJewellery.js';
 // formation and the hair is same style also the same type of wimpers, no freckles, tatoos, piercings or scars": each
 // figure a different person by its seed (sim/personLooks.js, src/files/rules/personLooks.json).
 
-// (the seeds faces.html gives its figures: 7 + 13 i)
+// (the seeds human.html gives its figures: 7 + 13 i)
 const SEEDS = Array.from({ length: 8 }, (_, i) => 7 + i * 13);
 
 test('8 seeds: 8 different faces, both sexes, 3 hair styles or more, the lashes not all alike, marks on some', () => {

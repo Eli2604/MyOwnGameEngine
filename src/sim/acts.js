@@ -9,6 +9,7 @@ import { bowTimes, nockWorld } from '../ai/archery.js';
 import { gearMunition } from '../ai/gearRigs.js';
 import { pipeTimes, muzzleFrom, dartMunition } from '../ai/blowpipe.js';
 import { blowDart } from './darts.js';
+import { idleReach, endIdle, IDLE_RULES } from './handHolds.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -25,6 +26,9 @@ import { blowDart } from './darts.js';
  *    archer's arrow (sim.shootArrow).
  *  - laserCut: the cutter held to a wall, cutting along a line (sim/laserCutter.js).
  *  - jumpIn, caveDive (sim/cenote.js): a jump from a cenote's rim into its pool; a dive through its flooded passage to the sea and back.
+ *  - railLean, wallLean, barRest, ladderHold (sim/handHolds.js idleReach, WP-REACH): standing at what is near him, his
+ *    hands on it (a railing, a wall, a bar top or a table's edge, a ladder's sides) for idle.actor.lean s, then free
+ *    for idle.actor.rest s, again and again.
  * e.act: { kind, steps, k (the step), t (in it), done }.
  */
 export const C4 = { kg: 0.5, joulesPerKg: 6.7e6, safe: 12 };
@@ -133,6 +137,9 @@ function actorTarget(e) {
   return [h[0] + tz * s + tx * c, h[1] + ty, h[2] + tz * c - tx * s];
 }
 
+/** The idle acts on a hand hold (sim/handHolds.js): his hands on it a while, then free, again and again. */
+export const IDLE_ACTS = Object.keys(IDLE_RULES.acts);
+
 /** The acts done again and again (every `every` s): the others once. */
 const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive'];
 /** The actors of a scene: each starts his act when it is time (a spear, a bow, a jump, a dive: again and again). */
@@ -149,6 +156,11 @@ export function stepActors(sim, dt) {
     // (a sitter for his portrait: his facing, expressions in turn, his lines: models/portrait.js, PLAN3 ET)
     if (R.act === 'pose') {
       portraitStep(w, e, t - (R.delay ?? 0));
+      continue;
+    }
+    // (an idle act on what is near him: his hands on it for a while, then free; WP-REACH)
+    if (IDLE_ACTS.includes(R.act)) {
+      if (t >= R.delay) actorIdle(w, e, R, t);
       continue;
     }
     if (t < R.delay || (e.act && !e.act.hold)) continue;
@@ -181,6 +193,14 @@ export function stepActors(sim, dt) {
       if (C) (R.act === 'jumpIn' ? jumpIn : caveDive)(sim, e, C);
     }
   }
+}
+
+/** An actor's idle act (railLean …): leaning idle.actor.lean s (his contacts set again each step), then free idle.actor.rest s. */
+function actorIdle(w, e, R, t) {
+  const A = IDLE_RULES.actor;
+  const ph = (t - R.delay) % (A.lean + A.rest);
+  if (ph < A.lean) idleReach(w, e, R.act, { face: true });
+  else if (e.idleHold) endIdle(w, e);
 }
 
 /* ------------------------------------------------------------------ C4 */

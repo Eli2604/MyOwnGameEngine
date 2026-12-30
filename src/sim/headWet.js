@@ -1,6 +1,6 @@
 /**
  * Wet hair, beard and skin in the head simulation (FEAT-360, WP-FACELAB; the user, 2026-12-25: "add it to the head simulation
- * in the editor, and showcase (and for animal fur one too)"): the face test's wetness (rig/faceTest.js, faces.html) and an
+ * in the editor, and showcase (and for animal fur one too)"): the face test's wetness (rig/faceTest.js, human.html) and an
  * animal's in the Rig's Groom tab (rig/groomPanel.js), drying over time by the scenes' own model. Its numbers:
  * src/files/rules/faceTest.json `wet`. Pure (no three.js).
  *

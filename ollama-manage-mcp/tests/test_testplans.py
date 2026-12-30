@@ -44,7 +44,7 @@ Run each from the worktree's root.
 python -c "print('# tests 3\\n# pass 3\\n# fail 0')"
 python -c "raise SystemExit(3)"
 node -e "console.log(1)"
-msedge --headless http://localhost:5173/faces.html
+msedge --headless http://localhost:5173/human.html
 ```
 
 ## How to verify

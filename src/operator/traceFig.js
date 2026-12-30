@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patchShader, glslVec } from '../render/shaderPatch.js';
 import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } from '../sim/traceMap.js';
+import { ownZoneNames } from './hairZones.js';
 
 /**
  * A figure's trace map (sim/traceMap.js, FEAT-197 / PLAN3 GT) on his materials: one small RGBA8
@@ -96,7 +97,7 @@ export function coverageOf(fig) {
   if (items?.length && fig.cloth.bare) cloth = [...new Set(items.flatMap((it) => it.wx ?? []))];
   else if (fig?.outfitBare || fig?.bareBody) cloth = [];
   else cloth = TR_REGIONS.map((_, i) => i).filter((r) => r !== 0 && r !== 10 && r !== 11);
-  return normalizeCoverage({ cloth, hair: !!fig?.hair, beard: (!!fig?.looks?.beard && fig.looks.beard !== 'clean') || (fig?.hair?.G?.regions?.beard?.dens ?? 0) > 0.05, glasses: fig?.glasses ?? hasLenses(fig) });
+  return normalizeCoverage({ cloth, hair: !!fig?.hair, beard: (!!fig?.looks?.beard && fig.looks.beard !== 'clean') || (fig?.hair?.G?.regions?.beard?.dens ?? 0) > 0.05 || ownZoneNames(fig?.hair?.G, 'beard').length > 0, glasses: fig?.glasses ?? hasLenses(fig) });
 }
 /** Whether his face's mesh has the sunglasses' lenses (operator/sculpt.js id 7: the soldier's head; not the bare face's). */
 function hasLenses(fig) {

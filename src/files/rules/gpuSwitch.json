@@ -1,5 +1,5 @@
 {
-  "_": "The renderer's switch (FEAT-332, WP-GPUSWITCH; src/render/gpuChoice.js, render/gpuPath.js; docs/engine/rendering/renderer-core.md 'The switch'). Playing: Graphics > Renderer picks Auto, WebGPU or WebGL2 (ui/settings.js graphics.renderer). The editor: each of its surfaces (the world's view in an editor mode, the editor's stage, faces.html) remembers WebGL2 or WebGPU on its own (the View menu, faces.html's corner). The link's ?gpu= (the world's view) and ?stagegpu= (the stage) still override, for one visit. Every path falls back to WebGL2 where there is no WebGPU.",
+  "_": "The renderer's switch (FEAT-332, WP-GPUSWITCH; src/render/gpuChoice.js, render/gpuPath.js; docs/engine/rendering/renderer-core.md 'The switch'). Playing: Graphics > Renderer picks Auto, WebGPU or WebGL2 (ui/settings.js graphics.renderer). The editor: each of its surfaces (the world's view in an editor mode, the editor's stage, human.html) remembers WebGL2 or WebGPU on its own (the View menu, human.html's corner). The link's ?gpu= (the world's view) and ?stagegpu= (the stage) still override, for one visit. Every path falls back to WebGL2 where there is no WebGPU.",
   "choices": ["auto", "webgpu", "webgl"],
   "labels": {
     "auto": "Auto (WebGPU where the graphics card is good for it, else WebGL2)",
@@ -11,14 +11,14 @@
     "default": "webgl"
   },
   "editor": {
-    "_": "The editor's own choice per surface, kept in the browser (localStorage under storageKey), WebGL2 unless chosen. world: the world's view when the page is opened in one of editorModes (?mode=edit, rig, …); opened to play, the game's setting holds. stage: the editor's one stage (render/stage.js: the Rig, the Objects module, the Groups' preview, the camp, the pictures). faces: faces.html's stage. A change is taken at the next load (the renderer cannot be swapped under a running page safely: the world's and the stage's materials, targets and views are made for one).",
+    "_": "The editor's own choice per surface, kept in the browser (localStorage under storageKey), WebGL2 unless chosen. world: the world's view when the page is opened in one of editorModes (?mode=edit, rig, …); opened to play, the game's setting holds. stage: the editor's one stage (render/stage.js: the Rig, the Objects module, the Groups' preview, the camp, the pictures). faces: human.html's stage. A change is taken at the next load (the renderer cannot be swapped under a running page safely: the world's and the stage's materials, targets and views are made for one).",
     "storageKey": "fireSim.editorGpu",
     "default": "webgl",
     "choices": ["webgl", "webgpu"],
     "surfaces": {
       "world": "The world's view (Edit world, Terrain, Story, and behind the Rig)",
       "stage": "The editor's stage (Rig, Objects, Groups, the pictures)",
-      "faces": "faces.html's head"
+      "faces": "human.html's head"
     },
     "editorModes": ["edit", "rig", "camp", "terrain", "story", "groups", "objects"],
     "stageUrlKey": "stagegpu"

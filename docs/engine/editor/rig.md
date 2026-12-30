@@ -11,7 +11,9 @@ Back to [the editor's documentation index](../editor-and-tools.md).
 
 The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File section:
 
-- **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from.
+- **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from. A human starts from
+  the blank person (Blank: body, head, hands and feet, a plain base layer, no kit; WP-BLANKBODY,
+  [the blank person](../people/clothes-and-kit.md#the-blank-person-wp-blankbody)).
 - **Open…**: the agent library by kind, searchable; after it the other rig objects (a squad, the dragon, the phoenix, a
   car, a jet, a boat, the helicopter…), every dog breed, species and stand-in vehicle, and the rigged objects of
   📦 Objects (editor/libraryFileMenu.js `rigOthers`, `openRig`).
@@ -218,7 +220,7 @@ texts in src/files/rules/rigLayout.json `text`):
   **👁 At the camera**, **↺ His own**; **Light ×** (the stage's lights, to see the pupils answer) with a read-out (lux at
   his eyes, the pupil in mm, his face's level, fps); **Quality (people)**: the tier's close detail (high and ultra the
   close eye and teeth); the tongue's motions; and links down the tab to the head turn, the presets, skin and age and each
-  group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with faces.html's
+  group. Everything put back as the mode closes. Opened from a page with `?mode=rig&faceTest=1` (with human.html's
   `quality`, `dist`, `pitch`, `expr`, `say`, `hair`; and `view`, `amount`, `focus`, `light`, `beard`).
   The head's settings by editor and agent (FEAT-355, [the head's settings](../people/hair-and-faces.md#the-heads-settings-by-editor-and-agent-feat-355)):
   **✋ Turn by dragging** (his head dragged on the stage: across turns it, up and down nods it; the Head turn sliders
@@ -239,6 +241,16 @@ texts in src/files/rules/rigLayout.json `text`):
   **↩ Back from the face**. Ages run **0 to 150 years**. An animal's ✂ Groom tab: its **Wet** fur **dries** over time
   (**Drying ×**, **🚿 Soaked**); `?mode=rig&groomDog=labrador&wet=0.9` opens a wet dog's Groom tab (the showcase).
   `&lamp=around,height,strength,kelvin` and `&wet=0..1` set the face test's light and wet from a page.
+  **Where hair grows, painted** (FEAT-419, [painting where hair grows in the Rig](../people/hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419)):
+  the ✂ Groom tab's brush row has **🌱 Grow here** and **🪒 Shave** beside the groom's brushes, and a **🌱 Where it grows**
+  block: the zone brushed (scalp, brows, beard, his own zones ★, the body's), **Fill from a preset** (goatee, chinstrap,
+  sideburns, a receding hairline…), **＋ New zone** (a name and its base: beard, scalp, brows, body), rename and ✕, **↺ Zone
+  default**; the brush's radius ([ and ]), strength, falloff, **Mirror (X)** (on) and **Show the mask** (the painted cells
+  as green and red points on his skin while the tool is on); ↶ ↷ by stroke (Ctrl+Z, Ctrl+Y); Shift with either brush: back
+  to the zone's default. A zone of his own has its length (mm or cm), density (and strands a cm²), clump, curl, lie,
+  thickness, root darkness, root and tip colours and flow; the scalp's, brows' and beard's fields stay their Region's. The
+  😀 Face tab's brush row has **🧔 Where hair grows**: the Groom tab opened with 🌱 on the beard. Saved in his looks
+  (`groom.zones`) as each stroke ends, with the agent.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
@@ -304,7 +316,7 @@ where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring 
 
 #### The 🙂 Head tab: from 📦 Objects › Heads to sculpting the head
 
-FEAT-383, rig/headSculpt.js. The head's tools, which were spread over the Face and Groom tabs and faces.html, in one tab
+FEAT-383, rig/headSculpt.js. The head's tools, which were spread over the Face and Groom tabs and human.html, in one tab
 of the sculpt mode, each module mounted as it is:
 
 - **Face: preset, shape, lips, teeth, 🎬 test and ✎ emotions, 💍 jewellery, scars** (open at first): the Face tab's
@@ -313,7 +325,7 @@ of the sculpt mode, each module mounted as it is:
   scars). The head dragged and the brushes on his head work here as on the Face tab.
 - **🧵 Hair strands**: the Groom tab's strands overlay (rig/strandEditTab.js), shown when unfolded; drag a strand's
   point on the stage.
-- **🫨 Skin as cloth**: his realistic head's soft skin (operator/headClothFig.js `HeadClothOnFigure`, as faces.html's
+- **🫨 Skin as cloth**: his realistic head's soft skin (operator/headClothFig.js `HeadClothOnFigure`, as human.html's
   lab has it): how stiff, 🫨 Shake. Only on the realistic (ICT) head; it says so otherwise.
 - **💾 Save as preset**: the head's numbers now (its preset's identity with the face's shape sliders on it:
   operator/ictHead.js `ictCoeffs`) written as a head preset: over the one he wears (a shipped one, male, female and
@@ -400,6 +412,10 @@ tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pu
 operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
 phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
 until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
+**🤏 Pull the skin** (WP-HEADCLOTH4, beside ✋ Pull the cloth; the 🙂 Head tab's 🫨 block has the same toggle): on, a
+plain drag on his face pulls his skin even where a garment is nearer (`skinTool`); let go, it springs back. The upper lip
+stays off the lower and both off his teeth at the close rung (none further out). His skin's stiffness is his body's
+(`body.headSkin`), set in the Head tab and saved with his body.
 
 ### An agent's hit zones
 
@@ -706,7 +722,7 @@ falling, a stagger, death); the blow pushes it; the readout gives what was hit, 
 after and what followed. On a person the blow also marks him where it struck (FEAT-273, WP-WOUNDS:
 [A hit marks him](../people/weather-and-harm.md#a-hit-marks-him)): a bullet leaves a puncture, the knife a stab, the fist a
 bruise, the shell a fragment's wound. The blood goes on his skin and on the shirt over it, drying darker at the Splat's
-speed, and the shirt is holed. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
+speed, and the shirt is holed. With 💥 Hit on a person, **▸ Wounds** (WP-WOUNDTUNE, FEAT-273; [below](#wounds-the-hit-marks-numbers)) sets the marks' sizes and the blood's colour live. **↺ Reset hits and splats** (FEAT-273; the one reset of Test physics): the item as it started: its
 zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
 and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
 a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
@@ -725,6 +741,36 @@ off. (Before, the Splat's own "Reset to clean" only washed the splats and left t
   (sim/surfaceTrace.js `surfaceReadout`) and Reset. The assistant: `splat { animal }` (its agent's name, or a breed,
   species or creature type; `open`: the one on the stage), a side (front, back, left, right, top).
 - **Forces**: a clip played against a test object: see [Rig files › forces](rig-files.md#forces).
+
+<a id="wounds-the-hit-marks-numbers"></a>
+
+#### Wounds: the hit marks' numbers
+
+WP-WOUNDTUNE (FEAT-273; the user's answer 531, 2026-12-30: "can we adjust in the editor and via agent?"). With 💥 Hit on a
+person, **▸ Wounds** opens the numbers of [A hit marks him](../people/weather-and-harm.md#a-hit-marks-him)
+(src/files/rules/hitMarks.json; rig/woundTune.js `woundTuneBlock`, sim/hitMarks.js). Pick a weapon (it starts on the
+force chosen: the bullet is the rifle); a line says its mark at a full blow (*rifle: a puncture …; on the skin a hole
+4.5 mm; in the cloth a hole 7 mm*). Its rows are its type's (shared by every weapon of that type: a rifle's are the
+machine gun's and the pistol's): the hole or width on the skin, the length, the hole and the tear in the cloth, a
+bruise's radius, the blood put there (amount, spread, spots along a cut), and the weapon's own **size** (× its type's).
+Under them the blood's **colour** (a colour picker: on his skin, on his clothes and in the tint further off; it still dries
+to the fluid's darker brown) and how much more and how much wider it soaks into cloth. Lengths are shown in mm, kept in
+their ranges (`tune.fields`).
+
+A change plays at once: the next 💥 Hit uses it, and the marks already on him take their new sizes at their next look
+(operator/hitMarksFig.js: sim/hitMarks.js `retuneMarks`, their skin slots and the holes in his clothes again). The blood
+already painted stays as it was. The numbers are kept in this browser (`fireSim.hitMarks`, read when a page opens, in
+the game too). **💾 Save to project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
+uniform": every rules file the editors change is saved the same way, as the emotions and the factions are). It goes
+through the dev server (files/rulesToProject.js `saveWoundsToProject`, `POST /__dev/rules`, scripts/devRules.mjs:
+`npm run dev`, or `npm run serve -- --dev-save`), which replaces only the file's `types`, `size` and `paint` and keeps
+each of their lines as the file has them (a weapon's size new to the file gets a line of its own). Once saved, the
+edits count as the file's (nothing more kept in this browser; ↺ comes back to them). With no dev server (a built game)
+the rules file is handed over as a download instead, to put in src/files/rules/; a save the server refuses (a value out
+of place) is said so and stays kept in this browser. **↺ File's values** drops the edits. The assistant sets the same
+numbers: `tuneHitMarks { weapon, values: { "puncture.hole": 0.008, "size.rifle": 1.2 }, colour: "#6a0a0a", reset, save }`
+(editor/assistantWounds.js; a weapon's path, `rifle.width`, is its type's; `save: true` writes the project's file the
+same way, or answers `notSaved` when there is no dev server), and the open block redraws. `test/woundTune.test.js`.
 
 ### Skeleton & IK
 

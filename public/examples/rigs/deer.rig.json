@@ -7,6 +7,21 @@
       "id": "deer",
       "label": "Red deer: going limp",
       "object": "creatures/animals/deer",
+      "jointRanges": {
+        "note": "The deer's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js beastLimits, its ground fit reads them from here and from nowhere else): each joint by its bone (render/beasts.js: <leg>0 the upper leg on a ball, its cone rad off the rest pose; <leg>1 the elbow or the stifle and <leg>2 the fore knee or the hock on hinges about x, rad from the rest pose, + the foot swinging back). The ball's cone and the lower hinge as its ragdoll's (by its anatomy); never narrower than where its clip has the joint.",
+        "LF0": { "joint": "shoulder", "type": "ball", "cone": 0.85 },
+        "LF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 0.45 },
+        "LF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 2 },
+        "RF0": { "joint": "shoulder", "type": "ball", "cone": 0.85 },
+        "RF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 0.45 },
+        "RF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 2 },
+        "LH0": { "joint": "hip", "type": "ball", "cone": 0.85 },
+        "LH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.45, "upper": 1.65 },
+        "LH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.05 },
+        "RH0": { "joint": "hip", "type": "ball", "cone": 0.85 },
+        "RH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.45, "upper": 1.65 },
+        "RH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.05 }
+      },
       "ragdoll": {
         "note": "The deer going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a long supple neck, a short tail it flags up, long slender legs that fold tight under it lying down (the fore knee back, the hock forward, both further than a horse's). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.3, the neck's 0.85, the head's 0.65, the tail's 0.7 rad), four legs each an upper part on a ball joint (cone 0.85) and a lower one on a hinge: the fore knee -0.05…2 rad (folding back, +), the hock -2…0.05 rad (folding forward, −). Lengths at k = 1 (1.15 m at the shoulder), in its rest frame (feet at the origin, facing +z); 120 kg at k = 1, by k³.",
         "mass": 120,

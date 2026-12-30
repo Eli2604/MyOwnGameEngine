@@ -98,7 +98,7 @@ export function createShowcaseHost(o = {}) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const a = e.target?.closest?.('a[href]');
     const href = a?.getAttribute('href') ?? '';
-    // (the game's links: ./?…; another page's (rig.html, faces.html…) go as before)
+    // (the game's links: ./?…; another page's (rig.html, human.html…) go as before)
     if (!/^\.\/(index\.html)?\?/.test(href)) return;
     e.preventDefault();
     open(href.slice(href.indexOf('?')));

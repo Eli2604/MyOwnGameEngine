@@ -28,7 +28,7 @@ import { LEVELS, RANKS, defaultRank } from '../ai/experience.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit, SCULPTS, sculptKeyOf, sculptedLooks, sculptBody } from '../ai/archetypes.js';
 import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
 import { squadPreset } from '../ai/squadSkills.js';
-import { normalizeBody } from '../sim/body.js';
+import { normalizeBody, ownBody, withHands } from '../sim/body.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
 
@@ -238,7 +238,9 @@ export function squadMen(p = {}) {
     // uniform and his side's colour unless he is given a sculpt: own.sculpt)
     const sk = SCULPTS[own.sculpt] ? own.sculpt : archetype !== 'soldier' ? sculptKeyOf({ archetype, role }) : null;
     const looks = own.looks ? { ...own.looks } : sk ? sculptedLooks(sk) : null;
-    const body = normalizeBody(own.body) ?? (sk && own.body == null ? sculptBody(sk) : null);
+    // (WP-HANDSPLIT: a body of only his hands' anatomy: his sculpt's body with those hands, sim/body.js withHands)
+    const ob = normalizeBody(own.body);
+    const body = ownBody(ob) ?? withHands(sk && !ownBody(ob) ? sculptBody(sk) : null, ob?.hands, ob?.headSkin);
     const W = kitMass(kit);
     return {
       role, code, skill, kit, fitness, archetype, skills,

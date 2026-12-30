@@ -187,12 +187,12 @@ uses while a sound plays, so a saved track and a heard sound move the mouth alik
    (`jawOpen`, smile, pucker, upper lip, funnel, press, roll) or, with none, turns the jaw's vertices
    (`objects/headFace.js` `jawVertices`: a `jaw` piece whole about its top's back edge, else the head piece's vertices
    under the mouth, faded; at most `jaw.maxDeg`). A person's face takes the same track: `figure.say(track)`
-   (`FaceAnim.speak` plays a `{ dur, keys }` as it is, once; on faces.html `lab.say(track)`), blended with the live
+   (`FaceAnim.speak` plays a `{ dur, keys }` as it is, once; on human.html `lab.say(track)`), blended with the live
    sound's mouth when the file plays through WebAudio (`lab.hearFile`).
 
 In the editor: 📦 Objects › Head › **Speech from a recording** ([objects editor](editor/objects-editor.md#hair-and-head)).
 Not done: an assistant tool (the panel only), keeping the sound with the object, a figure's own picker (a console call
-on faces.html).
+on human.html).
 
 ## See also
 

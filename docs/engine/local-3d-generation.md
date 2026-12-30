@@ -434,10 +434,59 @@ the background off (tested 2026-12-12: the camel lost its humps' tops and a leg,
 the sand), and BiRefNet does not run in this machine's headless browser (above): the matte service does it
 (above), and *auto* asks it first.
 
+## A person from a picture, step by step
+
+`scripts/personFromPicture.mjs` (FEAT-166, WP-PICPIPE; the user's answer 359, 2026-12-30) runs the whole path from
+one picture to a person animated on the bench, checks every step, and saves a picture of each step for a movie:
+
+    node scripts/personFromPicture.mjs                       the default picture → TRELLIS → … (the service must be up)
+    node scripts/personFromPicture.mjs --picture <png|jpg>   another picture (the subject on white)
+    node scripts/personFromPicture.mjs --mock                a stored small mesh instead of TRELLIS (no service)
+         [--no-shots] [--out <folder>] [--height 1.75] [--server http://127.0.0.1:8080] [--url <dev server>]
+
+**The picture.** By default the library's pirate (`creatures/humans/pirate`, a figure made by code, so not a photo
+of a real person), drawn from the front on white by the engine itself (`tools/personFromPicture.html`), the
+background keyed to pure white, kept as `bench/person-from-picture/pirate-front.png` for the next runs.
+
+**TRELLIS** is asked over HTTP only (`/health`, then `/jobs`, or `/generate` on an older server: `objects/generate.js`,
+through node's `http` so the 300 s header limit does not cut a long `/generate`). The script **never starts, stops or
+restarts** the service: when it is not up, the run stops at once and says so (start it with `npm run trellis`). The
+picture goes as it is, with `bg_removal=threshold` (the subject on white: see above), at the rules' resolution, seed
+and face target.
+
+| # | Step | What it does | Checked |
+|---|---|---|---|
+| 1 | picture | the file's header read | a PNG or JPEG, its shorter side, its aspect |
+| 2 | mesh | TRELLIS's `.glb` read as three's loader places it | its triangles within bounds, a size |
+| 3 | clean | floaters (pieces far smaller than it: `objects/pieces.js connectedPieces`) and degenerate triangles dropped, each primitive's triangles in vertex-cache order (`objects/meshOpt.js optimizeVertexCache`, the file's own order kept where it is better); written back with its points, uv and textures as they were | most of it kept, one body left, no more cache misses |
+| 4 | size | made the person's height (1.75 m), on the ground, turned to look along +z (`objects/humanFit.js facingOf`) | standing (not lying), its height, width and depth over its height |
+| 5 | rig | the engine's person skeleton fitted (`fitHuman`) and its skin weights (`humanWeights`) | every bone, the trunk in order, the hips' height, feet on the ground, legs alike, weights summing to 1, each part's share of the points |
+| 6 | clothe | an outfit fitted from the library's garments: a belt round the trunk at the hips (its girth the trunk's there, out by the kind's stand-off, `objects/garmentTag.js`), a cocked hat on the head (scaled by the head's width, lifted clear of its top); each on its bone | the belt outside the body by bearings, the hat's scale and lift, nothing of the head through its crown |
+| 7 | groom | the scalp found (the head's triangles above its joint, less the face) and hair grown on it as an object's hair piece (`objects/hairGroom.js`: the human groom's base, shells and cards) | a scalp, its share of the head, hair grown |
+| 8 | animate | on the bench (the editor's studio stage, a floor): a turntable and the clips (idle, walk, talk: `HUMAN_CLIPS`) | every frame made, each clip moving the hands and feet |
+
+Out, in `bench/person-from-picture/<date-time>/` (gitignored) or `--out`: `step01-picture.png` … `step08-animate.png`
+(one per step), `frames/turntable-0001.png …` and `frames/anim-0001.png …`, `movie/frame-00001.png …` (every step held
+1.5 s, then the turntable, then the clips: one numbered run), `step02-mesh.glb`, `step03-clean.glb`, `rig.json` and
+`log.json` (every step's numbers and checks). Every picture is the same size (1280 × 720) from the same camera; the
+steps before the size step show the mesh as TRELLIS gave it (about 1 unit, round the origin, in the floor). Each step
+prints a `PASS` or `FAIL` line with its numbers, and each failed check under it; the run exits 1 when one fails. At the
+end it prints the FFmpeg commands that join the frames (FFmpeg is not needed to run it).
+
+`--mock` uses a stored small mesh (`test/fixtures/personFromPicture/mock-person.json`: capsules about 1 unit tall,
+looking along -z, with one floater) instead of TRELLIS; `test/personFromPicture.test.js` runs it with a stand-in for
+the page. The steps' logic is `src/objects/pictureSteps.js` (three-free); the numbers are
+`src/files/rules/personFromPicture.json`; the pictures are `tools/personFromPicture.html` in headless Edge (a fresh
+`cc-edge-moge-*` profile, closed at the end).
+
+The person it rigs and clothes is the TRELLIS shell itself (one mesh, its clothes in its texture). When the blank
+whole person lands (WP-BLANKBODY: the base of every figure instead of the soldier), the rig and clothe steps can start
+from it instead (its own skeleton, the outfit fitted to its body), the picture's mesh then guiding its shape and look.
+
 ## Left
 
-- **Rigging a generated model** (FEAT-4's second half): our skeleton fitted into a humanoid mesh and skin
-  weights; UniRig is NVIDIA-only.
+- **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and
+  [step by step](#a-person-from-a-picture-step-by-step)); animals and vehicles from a generated mesh; UniRig is NVIDIA-only.
 - **Motion capture:** travel (the root's path from the 2D landmarks), foot locking while a foot is down, the
   fingers (MediaPipe's hand model), the face; a webcam live.
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an

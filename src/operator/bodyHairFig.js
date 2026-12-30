@@ -3,6 +3,7 @@ import { LIVE } from '../render/quality.js';
 import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
 import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex, maxBudget, CARD_RULES_BH } from './bodyHairCards.js';
 import { skinCover, skinCovered } from './clothFigure.js';
+import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
 
 /**
  * A figure's short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): the
@@ -18,6 +19,9 @@ import { skinCover, skinCovered } from './clothFigure.js';
  *    those whose roots his garments by patterns cover (operator/clothFigure.js skinCover, skinCovered): the index rebuilt only
  *    when the budget or what covers him changes;
  *  - **wet** as his skin is (his body weather's wettest region, uWx: clumped darker and glossier, the hair cards' own wet).
+ *  - (WP-HAIRZONE4, FEAT-420) **his body hair's chart** bound first, every frame at every rung (operator/bodyHairMaskFig.js
+ *    bodyHairChartOn: the shared default, or his own when his body zones are painted; the paint reads it at every distance); the
+ *    cards rooted, lengthened and turned by it when it is his own (operator/bodyHairMask.js chartDensity), built again when it changes.
  *
  *  - **his hands' too** (WP-HANDBACKS, round 271): the backs of his hands and fingers' first segments, a mesh of their own on
  *    his hands' mesh (its geometry and skeleton: his digit bones at the close rung, so they bend with his fingers), at most the share
@@ -28,6 +32,12 @@ import { skinCover, skinCovered } from './clothFigure.js';
  *   disposeBodyHair(fig)          → his cards freed
  */
 const IDENT = new THREE.Matrix4();
+/** (a short hash of his chart's key: the cards' key stays short) */
+const hashKey = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+};
 
 /** His body's mesh as drawn now (the bare or the clothed one: the sculpt mode swaps its geometry). */
 const bodyMeshOf = (fig) => fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0] ?? null;
@@ -37,11 +47,11 @@ const arr = (v) => (v == null ? null : v.toArray ? v.toArray() : Array.from(v));
 /** (a part's state: its mesh, the geometry and key it was built from, its arrays, what is drawn) */
 const part = () => ({ mesh: null, geo: null, key: null, R: null, drawn: null, count: 0, skel: null });
 
-/** (stepBodyHair's) a part's cards made again for its source mesh's geometry (srcM), the amounts and colour; max the most cards. */
-function build(fig, S, P, srcM, BH, BH2, root, key, max, seed) {
+/** (stepBodyHair's) a part's cards made again for its source mesh's geometry (srcM), the amounts and colour; max the most cards; density his painted chart's (or null: the formulas). */
+function build(fig, S, P, srcM, BH, BH2, root, key, max, seed, density = null) {
   const g0 = srcM.geometry, at = (k) => g0.getAttribute(k)?.array ?? null;
   const I = g0.index?.array ?? Uint32Array.from({ length: g0.getAttribute('position').count }, (_, i) => i);
-  const r = max > 0 ? bodyHairCardArrays({ P: at('position'), N: at('normal'), G: at('aG'), I, id: at('aId'), UV: at('aUV'), SI: at('skinIndex'), SW: at('skinWeight') }, { BH, BH2, root, max, seed }) : null;
+  const r = max > 0 ? bodyHairCardArrays({ P: at('position'), N: at('normal'), G: at('aG'), I, id: at('aId'), UV: at('aUV'), SI: at('skinIndex'), SW: at('skinWeight') }, { BH, BH2, root, max, seed, density }) : null;
   P.geo = g0;
   P.key = key;
   P.R = r;
@@ -99,6 +109,8 @@ const hide = (P) => {
  * 0 where there is no view). → fig.bodyHairCards (or null where none are shown and none were made).
  */
 export function stepBodyHair(fig, close, d = 0) {
+  // (WP-HAIRZONE4: his body hair's chart on his material, whatever his rung: the paint reads it at every distance)
+  const chart = bodyHairChartOn(fig);
   let S = fig.bodyHairCards ?? null;
   const C = CARD_RULES_BH, U = fig.mat?.userData;
   const n = close && fig.detail !== false && d < C.near ? cardBudget(LIVE.figureLadder?.hairCards ?? 0) : 0;
@@ -111,7 +123,9 @@ export function stepBodyHair(fig, close, d = 0) {
     return S;
   }
   const root = bodyHairColour(arr(U?.garment?.uHair?.value));
-  const key = bodyHairKey(BH, BH2, root);
+  // (his painted chart's key too: the cards built again when his body zones change)
+  const key = bodyHairKey(BH, BH2, root) + (chart?.key ? '|' + chart.key.length + ':' + hashKey(chart.key) : '');
+  const density = chartDensityOf(fig, BH, BH2);
   if (!S) S = fig.bodyHairCards = { mat: null, body: part(), hands: part() };
   // (WP-HANDBACKS: his hands' cards first, their own mesh on his hands' mesh, at most the share cards.hands of the budget;
   // his body's the rest of it)
@@ -119,11 +133,11 @@ export function stepBodyHair(fig, close, d = 0) {
   const handsM = handsMeshOf(fig);
   const nHands = Math.round(n * hs);
   if (handsM?.parent && handsM.visible && nHands > 0 && BH[0] > 0) {
-    if (S.hands.geo !== handsM.geometry || S.hands.key !== key) build(fig, S, S.hands, handsM, BH, BH2, root, key, Math.round(maxBudget() * hs), C.seed + 1);
+    if (S.hands.geo !== handsM.geometry || S.hands.key !== key) build(fig, S, S.hands, handsM, BH, BH2, root, key, Math.round(maxBudget() * hs), C.seed + 1, density);
     show(fig, S.hands, handsM, nHands, null);
   } else hide(S.hands);
   const onHands = S.hands.mesh?.visible ? S.hands.count : 0;
-  if (S.body.geo !== bodyM.geometry || S.body.key !== key) build(fig, S, S.body, bodyM, BH, BH2, root, key, maxBudget(), C.seed);
+  if (S.body.geo !== bodyM.geometry || S.body.key !== key) build(fig, S, S.body, bodyM, BH, BH2, root, key, maxBudget(), C.seed, density);
   show(fig, S.body, bodyM, Math.max(0, n - onHands), skinCover(fig));
   // (wet as his skin: the wettest region of his body weather, its sweat a little less; uWx: wet, mud, snow, sweat a region)
   const W = U?.uWx?.value, H = S.mat?.userData?.hair;
@@ -142,8 +156,9 @@ export function bodyHairStats(fig) {
   return { cards: drawn(S?.body) + drawn(S?.hands), built: made(S?.body) + made(S?.hands), shown: !!(S?.body?.mesh?.visible || S?.hands?.mesh?.visible), hands: drawn(S?.hands) };
 }
 
-/** His body hair's cards freed (his figure disposed). */
+/** His body hair's cards freed (his figure disposed), and his own chart (WP-HAIRZONE4). */
 export function disposeBodyHair(fig) {
+  disposeBodyHairChart(fig);
   const S = fig?.bodyHairCards;
   if (!S) return;
   for (const P of [S.body, S.hands]) {

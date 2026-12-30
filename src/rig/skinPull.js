@@ -1,11 +1,12 @@
 /**
- * The head's skin pulled with the mouse in the Rig (FEAT-377, WP-HEADCLOTH3), as the head editor has it (faces.html,
+ * The head's skin pulled with the mouse in the Rig (FEAT-377, WP-HEADCLOTH3), as the head editor has it (human.html,
  * ui/headClothLab.js): his own skin as cloth (operator/headClothFig.js HeadClothOnFigure, stepped by his own update:
  * operator/rig.js updateFace → figureSkinCloth) grabbed where the mouse goes down on his face, drawn with the drag on a
  * plane facing the camera, let go to spring back by its stiffness.
  *
  *  - shift-drag on a figure's face (any tool), or a plain drag with ✋ Pull the cloth on when no garment of his is nearer the
- *    mouse (the garments keep their own pull: rig/stage.js);
+ *    mouse (the garments keep their own pull: rig/stage.js), or a plain drag with 🤏 Pull the skin on (WP-HEADCLOTH4, the
+ *    user's answer 489: the skin's own tool beside the cloth's; his face taken even where a garment is nearer);
  *  - taken before the view's orbit and the Rig's own clicks (the window's capture phase): the right-click's Hit it menu, the
  *    workbench's aim and the stage's clicks never see a pull's events, and see every other as before;
  *  - his face held close up (faceCloseUp: his own moving ICT head, stepped every frame) from the grab until the skin has
@@ -15,8 +16,9 @@
  *
  * The query: &skinPull=x,y,z,dx,dy,dz (a head-local point (m) of the first figure held pulled by that much: the bench's shot).
  *
- *   mountSkinPull({ el, camera, controls, figs, tool, garmentNearer, target, qs })
- *       el the canvas; figs() the figures on the stage; tool() whether ✋ Pull is on; garmentNearer(ray, dist) whether a
+ *   mountSkinPull({ el, camera, controls, figs, tool, skinTool, garmentNearer, target, qs })
+ *       el the canvas; figs() the figures on the stage; tool() whether ✋ Pull is on; skinTool() whether 🤏 Pull the skin is
+ *       on (WP-HEADCLOTH4); garmentNearer(ray, dist) whether a
  *       garment is nearer the mouse than the face; target the window (its capture phase; none: no listeners, the tests')
  *     → { down(e), move(e), up(e) (the handlers; → whether they took it), update(dt) (each frame), pullAt(fig, p, d)
  *         (a head-local point p held pulled by d; null: let go), letGo(), state() }
@@ -29,7 +31,7 @@ const R = HEAD_CLOTH.pull.rig, SLEEP = HEAD_CLOTH.game.sleep;
 /** His own moving ICT head drawn (the close rung's: the near rung draws a still copy, no skin to pull). */
 const ownHead = (f) => !!(f?.ictOn && f.ictHead && f.ictMesh?.geometry === f.ictHead.geometry);
 
-export function mountSkinPull({ el, camera, controls = null, figs, tool = () => false, garmentNearer = null, target = null, qs = null }) {
+export function mountSkinPull({ el, camera, controls = null, figs, tool = () => false, skinTool = () => false, garmentNearer = null, target = null, qs = null }) {
   const S = {
     fig: null, hc: null, grabbed: false, t: 0, at: new THREE.Vector3(), to: new THREE.Vector3(),
     plane: new THREE.Plane(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), ctl: null,
@@ -86,7 +88,8 @@ export function mountSkinPull({ el, camera, controls = null, figs, tool = () => 
   };
 
   function down(e) {
-    if (e.target !== el || e.button !== 0 || S.fig || !(e.shiftKey || tool())) return false;
+    const skin = !!skinTool();
+    if (e.target !== el || e.button !== 0 || S.fig || !(e.shiftKey || skin || tool())) return false;
     const ray = rayAt(e);
     let best = null;
     for (const f of figs()) {
@@ -95,7 +98,7 @@ export function mountSkinPull({ el, camera, controls = null, figs, tool = () => 
       if (h && (!best || h.distance < best.h.distance)) best = { f, h };
     }
     if (!best || (best.f.headCloth?.manual)) return false;
-    if (!e.shiftKey && garmentNearer?.(ray, best.h.distance)) return false;
+    if (!e.shiftKey && !skin && garmentNearer?.(ray, best.h.distance)) return false;
     e.stopPropagation();
     e.preventDefault?.();
     start(best.f, best.h.point);

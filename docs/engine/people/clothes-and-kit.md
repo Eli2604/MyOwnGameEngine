@@ -232,6 +232,48 @@ in its outfit's colours (`setGarment`).
 animal's the animal gear it takes (`wears: { cloth, bags }`, the agent's `ANIMAL_CLOTH` and `ANIMAL_BAGS`: the dogs, the
 horse, the elephant). An agent is a creature with an outfit (or garments of his own), his gear and his head.
 
+### The blank person (WP-BLANKBODY)
+
+The user (2026-12-30, answer 359), after the soldier's sheathed knife showed at the pirate's hip: "instead of starting
+from the soldier, have a 'blank' body, neck,.. so entire human to start from for pirate, soldier,... so this issue
+should never be the case." Every person is now built from one **blank person**, the soldier one of them
+([FEAT-274](../../plans/PLAN.md#feat-274)).
+
+- **The data**: src/files/rules/blankPerson.json. `agent` names the library agent that is the blank person,
+  public/examples/agents/blank-person.agent.json (a preset, first of the humans): his body, neck, head, hands and feet
+  with the body's and the face's defaults (`body` and `sculpt` none, no face of his own), a plain undyed base layer
+  (a T-shirt and trousers, barefoot: without any garment the figure is drawn as the soldier's painted body, the bare body
+  comes with garments, operator/clothFigure.js `bareOn`), two skills (swim, jump) and the kit `{ "base": "person" }`.
+  `kits` are what a kit starts from for the fields it leaves out: `person` nothing at all (no weapon, holster, knife,
+  helmet, pack, radio, IFAK or water; his headset, shemagh and sunglasses off), `soldier` a rifleman's reference load
+  (ai/loadout.js `BASE_KIT`, in code before). `parts` lists the figure's own pieces that are the soldier's kit.
+- **A kit's base** (ai/loadout.js `KIT_FIELDS.base`, `KIT_BASES`, `fullKit`): `person` or `soldier`; none named is the
+  soldier's, as every old file's was, so old agents, squads and scenes load and draw as before. The blank person's gear
+  lies under a kit's own (`fullKit` merges it). The Rig's Loadout panel shows it first ("Starts from"); choosing one
+  makes the kit again from it.
+- **The agents**: every human of the library that is no soldier names `"base": "person"` in his kit (the pirate, the
+  civilian, the knight, the samurai, the legionary, the pikeman, the horse archer, the WP-KITS agents, the rescue team);
+  the soldiers (the foot soldier, the guard, the medic, the officer, the rifleman, the sniper) name none. The groups' and
+  the rescue team scene's copies of them the same.
+- **The figure** (operator/rig.js): the soldier's webbing (the thigh holster, the knife in its sheath, the flash-bang and
+  the torch on his belt) is the soldier's. `setLoadout` keeps `kitBase` and sets `beltOff` for a kit that starts from
+  the blank person as `setOutfit` does under any outfit but the soldier's; the sheath now goes with the knife (it stayed
+  on every kit without a knife: setLoadout never took it off, and setOutfit's soldier branch put it back on whatever he
+  carried); the knife's visibility in its sheath is set where it goes back in (`holdKnife`), not every frame (the
+  WP-KITFIX2 workaround); the per-frame flash-bang on the belt and an outfit's headset mic follow `beltOff` too.
+  `beltOff` stays: an archetype's kit can carry the soldier's knife (the knight's, the samurai's) under its own outfit.
+- **The editors' new person**: ai/agents.js `BLANK_PERSON` (`blankPerson(over)` a copy); `newAgent` makes a blank human
+  a copy of him (it was the soldier DEFAULT, kit null: a full rifleman's load), `templatesFor`'s "Blank" is him (not
+  offered again as a preset); the Rig's + New agent starts from the blank (rig/agentPanel.js, it was the foot soldier);
+  the assistant's newAgent the same.
+
+What looks different: the pirate, the civilian, the villager-like agents and every other non-soldier agent drawn in the
+Rig or the world in the soldier's outfit (his archetype the soldier's) lose the soldier's empty knife sheath and webbing
+on the right thigh, the IFAK with its red cross at the back of the belt, the canteen on the left hip and a pistol's
+thigh holster box (their own pistol stays at the hip); kits that leave out `medkit` and `water` no longer carry them
+(lighter by the IFAK, a litre of water and the rifleman's spare magazines: a little faster; no tourniquet of their own).
+Tests: test/blankBody.test.js.
+
 ### Cut cloth
 
 A blade that lands on him cuts what he wears: sim/clothCut.js `bladeStroke` leaves the stroke in his own frame
@@ -359,21 +401,21 @@ sailor's shirt and glossy streaks on its front. The causes and what changed:
   within a pixel (Kaplanyan and Hoffman's specular anti-aliasing; garments.json `specAA`), and the fine mottle is faded
   too.
 
-Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; faces.html).
+Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; human.html).
 
 ### The pirate and the sailor's kit (FEAT-361)
 
 The user's browser check of `faces.html?quality=high&head=ict&dist=2.2&outfit=pirate` (2026-12-25; WP-KITFIX): "&pirate
 results in sailor being drawn?!", the red scarf flickering inside the shirt and hanging down his front like a tie, a
 black bar through his right thigh, the tucked shirt's waist a hard, jagged cut. The causes and what changed:
-- *The outfit by its id alone* (people/kit/outfits.js `dressFor`, an outfit's `look`): faces.html set
+- *The outfit by its id alone* (people/kit/outfits.js `dressFor`, an outfit's `look`): human.html set
   `{ id: 'pirate' }`, and the pirate's file wears its waistcoat, boots and hat only when the figure's outfit asks for
   them (`if`), so he wore the shirt, the trousers and his sash, which was the neck scarf's template: the seaman's look.
   (`&outfit=seaman` found nothing: that outfit's id is `sailor`.) An outfit's file now has a `look`, the fields it is
   worn with when asked for by its id alone (the pirate: the waistcoat, sea boots, the cocked hat; the villager: the
   waistcoat and a felt hat; the gentleman: the tricorne); `dressFor(id, seed, o)` gives the seed's choices, then the
   look, then `o` (a null field leaves the look's off: a crew's `pirateLook` keeps its own). `outfitEntry` also finds
-  an outfit by its folder's name. faces.html dresses `&outfit=` by `dressFor`.
+  an outfit by its folder's name. human.html dresses `&outfit=` by `dressFor`.
 - *The neckerchief* (sim/clothPattern.js `scarf`): its wrap lay at the collar's own offset, and the layers' push
   (`layerPush`) goes by the nearest vertex under it, whose plane let the collar's 2.5 cm faces stand out between their
   vertices through the wrap: the two crossed and flickered. Its 50 cm tail hung down his front to the waist. It is now
@@ -397,7 +439,7 @@ black bar through his right thigh, the tucked shirt's waist a hard, jagged cut. 
 Tests: test/kitFix.test.js (the four outfits each different, the look and a crew's own fields; the kerchief's short
 ends and every garment over the faces under it, in the drape and on the faces page's figure round the ICT neck, posed;
 the shirt held in under the trousers and bloused over the band; nothing hung from his hips or thighs in a thigh's
-capsule or under the trousers over the walk and the run). Not yet seen in a browser (faces.html at dist 2.2, the four
+capsule or under the trousers over the walk and the run). Not yet seen in a browser (human.html at dist 2.2, the four
 outfits, front and `&yaw=180`).
 
 **Limits:** the pirate's bandana (a hood on the ICT head), baldric and earring are not in his look (a crew's pirates
@@ -406,7 +448,7 @@ woman's shawl (the villager's `shawl`) is the neckerchief's template.
 
 ### The pirate's waistcoat, sash and hat (WP-KITFIX2)
 
-The lead's browser shots after WP-KITFIX (`faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest`,
+The lead's browser shots after WP-KITFIX (`human.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest`,
 front and `&yaw=180`, 2026-12-25): the waistcoat like corrugated plastic, the shirt through it in patches front and
 back and in a large patch below the sash at his back, holes in the sash, the "cocked hat" a flat black disc like a
 sombrero, a dark round knob at his back right hip. The causes and what changed:
@@ -452,7 +494,8 @@ sombrero, a dark round knob at his back right hip. The causes and what changed:
 - *The knob*: nothing on his hips or thighs is drawn in node (the hidden soldier's kit only); the one thing there is the
   soldier's combat knife sheathed on his right thigh, its grip at his back right hip at the sash's height. setOutfit
   hides it (`beltOff`), but setLoadout showed it again by the kit's flag, as holdTorch had the torch; it is kept off
-  now in both and each frame while sheathed under an outfit.
+  now in both (and was each frame while sheathed under an outfit: since WP-BLANKBODY where it goes back in, holdKnife,
+  [the blank person](#the-blank-person-wp-blankbody)).
 
 Tests: test/kitFix2.test.js (the waistcoats' wool and soft ridges; clearOver through a fold and crossing faces,
 clearUnder, skinUnder, smoothSkin; the tricorne's points and walls; on the faces page's pirate posed, rays along the
@@ -960,8 +1003,8 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
     at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the
     finger (`followFingerJewels`, after the detail's step; back on the hand when the digits go).
   - Its metal: the entry's own (`id:metal`), else his looks' `metal` (gold, silver, steel, brass, bronze), else the
-    model's. Drawn at the close rung with the rest of his jewellery, no shadow. A garment over a wrist or a neck may hide
-    it.
+    model's. Drawn at the close rung with the rest of his jewellery, no shadow. Over or under his clothes: see
+    [Worn over the clothes or under them](#worn-over-the-clothes-or-under-them-wp-jewel3).
 - **His list** (`looks.jewellery`): the models by id beside the old kinds; an entry `id`, `id@point` (at another of its
   kind's points: `ring-signet@indexR1`, `wrist-cuff@wristR`) or `id:metal`; one model a kind's place (its kind and
   points: the last given wins; sim/headJewellery.js `normalizeJewellery`, `withJewel(list, kind, id, point)`,
@@ -973,7 +1016,7 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 
 **Use:** the Rig's 😀 Face tab, 🎬 Face test, **💍 Head jewellery** (a model of each kind or none; for rings, bracelets
 and arm bands a *where* list first: the finger's segment, the side; the metal) and the Agent tab's **💍 Jewellery and
-accessories** (the same pickers under the old kinds; rig/headJewelPanel.js `jewelPickers`). faces.html: the **💍
+accessories** (the same pickers under the old kinds; rig/headJewelPanel.js `jewelPickers`). human.html: the **💍
 Jewellery…** list (a model on every figure at its own place, in place of its kind's; None takes them all off), or the
 query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`. The assistant: `setAgentLooks { looks:
 { jewellery: ['ear-hoop-large', 'nose-stud:gold', 'ring-band@ringL1', 'wrist-cuff@wristR'], metal: 'silver' } }`
@@ -982,8 +1025,59 @@ query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`.
 **Files:** `src/files/rules/headJewellery.json`, `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
 `src/operator/kitGear.js`, `src/operator/rig.js`, `scripts/bakeHeadJewellery.mjs`, `src/rig/headJewelPanel.js`,
 `src/rig/agentKitPanel.js`, `src/rig/faceTest.js`, `src/sim/personLooks.js`, `src/files/rules/personLooks.json`,
-`faces.html`.
-**Tests:** test/headJewellery.test.js.
+`human.html`.
+**Tests:** test/headJewellery.test.js, test/jewelsUnder.test.js, test/jewel3.test.js.
+
+#### Several rings at once (WP-JEWEL3)
+
+The user's answer 339: one model a kind's *place*, and a ring's place is its finger's segment, so a person wears a
+different ring on each finger and several on one hand: `['ring-band@indexL1', 'ring-signet@middleL1', 'ring-stone@ringL1',
+'ring-thumb@thumbR1']` (the model's own place may be left out: `ring-stone` is at `ringL1`). Each is drawn on its own
+finger's bone. A second ring given for the same segment takes the first one's place; the second segment (`indexL2`) is
+another place. The pickers (rig/headJewelPanel.js, in the face lab and the Agent tab) list the rings worn under the
+Rings select, each with its finger: a click picks its finger in the *where* list, ✕ takes it off; the *where* list opens on
+the first finger with a ring. The assistant's listLooks says the same (one entry a finger).
+
+#### Worn over the clothes or under them (WP-JEWEL3)
+
+The user's answer 341: "a necklace is mostly worn over it, so how do you differentiate?" Each necklace, bracelet and arm
+band is worn **over** his clothes or **under** them (tucked), as its entry says (`neck-pendant~under`,
+`wrist-cuff@wristR:silver~over`, `chain~under` for the kit's old chain), else its kind's way (src/files/rules/
+headJewellery.json `layers.kinds`):
+
+| kind | its way | so |
+| --- | --- | --- |
+| neck (necklaces, pendants, chains, the choker) | over | on the shirt's surface at the chest and the collar, never hidden by it |
+| wrist (bracelets) | under | hidden in a long sleeve; a short or rolled sleeve (its cover ending before the wrist) shows it; `~over` lays it on the sleeve |
+| arm (upper-arm bands) | under | as a bracelet |
+| finger (rings) | none | always shown, hidden in gloves |
+| the head's pieces | none | hidden under a helmet or hood (the ears') and a mask (the face's) |
+
+- **Under** (operator/kitGear.js `jewelsUnder`): hidden where his garments by patterns cover his skin (sim/clothDrape.js
+  `coverOfDrapes`, the rules' `bodyPoints.under`), as before.
+- **Over**: never hidden by his garments; laid on their outer surface (operator/headJewels.js `overLift`). His garments'
+  drapes (their still vertices in his bind pose; not a sheer cloth, not one a blade cut) are sampled round the piece's axis
+  (the neck's up, a limb's length) at `bins` bearings, within `band` of the piece's span along it at that bearing
+  (where the cloth's surface crosses it: a shoulder sloping away below a necklace is not in its way) and no farther than
+  `reach` out from it; each such vertex's outer face is the drape's middle plus
+  half its cloth's thickness (the garment's own, else sim/clothPattern.js `CLOTH_MATERIALS`) and `clear` more. The piece
+  (sim/headJewellery.js `jewelProfile`: its radius at each bearing) is widened about its axis by the most any bearing
+  needs and, for a necklace, moved forward or back (up to `move.across`) and up (`move.along`), in `step`s, where that
+  moves it least (it lies on the chest in front and the collar behind, and rises onto the cloth over the shoulders rather
+  than spreading): `liftOver` → `{ s, d, h }`. A library model is widened across its own frame
+  (its chain's links a little flatter, not thicker); the kit's old objects all round about the point. Needing more than
+  `max` (a coat buttoned up over a choker) hides it. Worked out again only when his cover or drapes change.
+- **His list**: `jewelEntry` reads the layer (only where given, for a kind that has one: an old save's entries read as they
+  did and are written back the same); `jewelLayer(entry)` its layer or its kind's; `withJewelLayer(list, kind, point,
+  layer)` sets it ('' its kind's way); `withJewel` keeps the layer when another model takes the place.
+- **Use**: the pickers' *worn* select under Necklaces, Bracelets and Arm bands (Its kind's way, Over the clothes, Under the
+  clothes (tucked)) for the piece shown; the assistant: `setAgentLooks { looks: { jewellery: ['neck-pendant~under',
+  'wrist-cuff@wristR~over'] } }` (listLooks `jewellery.layers` the kinds' ways). human.html has no layer control yet
+  (its `jewels=` passes entries through as given).
+
+**Files:** `src/files/rules/headJewellery.json` (`layers`), `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
+`src/operator/kitGear.js`, `src/rig/headJewelPanel.js`, `src/rig/agentKitPanel.js`, `src/editor/assistantStudio.js`.
+**Tests:** test/jewel3.test.js.
 
 ## Garments of other figures
 

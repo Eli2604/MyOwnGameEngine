@@ -30,17 +30,20 @@
  *   { log: 'text' }                    into the trace only (the debug view)
  *   anything else: a world action, the story's (story/runner.js doAction: message, load, place, riot,
  *   drawbridge, feast, spawnObject + at/rot/tag/scale, removeObject, agent + attitude, followCam, train, relation,
+ *   feel + agent, for, amount, side (WP-EMOKEYS: { agent: 'Bob', feel: 'anger', for: 3 }: his face shows it that long, eased
+ *   in and out: sim/emotionKeys.js; or { feel: { who, emotion, amount, for, side } }),
  *   nature's: earthquake, tsunami, tornado, dustDevil, meteor, meteorShower, comet)
  *
  * stepRules() is pure: it changes the logic state (flags, counters, timers) and returns the effects the
  * host does (say, emit, world, log); logic/logicRunner.js is the host in the page. No DOM, no three.js.
  */
 import { holds } from '../story/story.js';
+import { emotionOf, emotionNames } from '../sim/faceEmotions.js';
 
 export const TRIGGERS = ['event', 'start', 'every', 'after', 'when'];
-export const WORLD_ACTIONS = ['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'removeObject', 'agent', 'followCam', 'train', 'relation', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet'];
+export const WORLD_ACTIONS = ['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'removeObject', 'agent', 'followCam', 'train', 'relation', 'feel', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet'];
 /** Fields that go with a world action (not actions of their own). */
-const WORLD_FIELDS = ['at', 'rot', 'tag', 'scale', 'attitude'];
+const WORLD_FIELDS = ['at', 'rot', 'tag', 'scale', 'attitude', 'for', 'amount', 'side', 'easeIn', 'easeOut'];
 export const LOGIC_ACTIONS = ['say', 'set', 'emit', 'wait', 'if', 'enable', 'disable', 'log'];
 const COND_KEYS = new Set(['event', 'match', 'count', 'reach', 'time', 'flag', 'is', 'counter', 'atLeast', 'below', 'said', 'talked', 'ended', 'item', 'object', 'state', 'group', 'agent', 'met', 'all', 'any', 'not', 'chance']);
 const TRACE_MAX = 200;
@@ -264,7 +267,13 @@ function checkActions(list, path, out, ids) {
       checkActions(a.else, `${p}.else`, out, ids);
     }
     for (const k of ['enable', 'disable']) if (a[k] !== undefined && !ids.has(a[k])) out.push(`${p}.${k}: no rule "${a[k]}"`);
-    if (a.agent !== undefined && a.attitude === undefined) out.push(`${p}: agent needs an attitude (join, pass, alarm, attack)`);
+    if (a.agent !== undefined && a.attitude === undefined && a.feel === undefined) out.push(`${p}: agent needs an attitude (join, pass, alarm, attack) or a feel`);
+    // (WP-EMOKEYS) a feel: an emotion of the table, and whom
+    if (a.feel !== undefined) {
+      const F = isObj(a.feel) ? a.feel : { emotion: a.feel, who: a.agent };
+      if (!emotionOf(F.emotion)) out.push(`${p}.feel: an emotion (${emotionNames().join(', ')})`);
+      if (F.who == null && a.agent == null) out.push(`${p}.feel: whom (agent, or feel.who)`);
+    }
   });
   return out;
 }

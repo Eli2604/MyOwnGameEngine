@@ -698,7 +698,9 @@ function onAt(S, rung, C) {
 /** His detail this frame (after his pose is final). */
 export function detailStep(fig, dt) {
   // (FEAT-378: his hands sculpted, operator/handSculpt.js: the digit bones of his fingers, his hands' mesh, the nails' polish)
-  const st = handState(fig);
+  // (WP-HANDSPLIT: by his rung, hands.json lod: his own hands' design and their relief close up, the sculpt's far)
+  const rung = !fig.detail ? RUNG.FIGURE : fig.rung ?? RUNG.NEAR;
+  const st = handState(fig, rung);
   const R0 = fig.detailRig ?? humanDetailRig();
   // (his bones shaped by the design of the hands' mesh he will wear: bare or gloves (WP-HANDS3); the sculpt's while his
   // design's mesh is being made in the worker or past the cache's budget, so mesh and bones always agree)
@@ -712,7 +714,6 @@ export function detailStep(fig, dt) {
   }
   if (fig.body !== S.fitFor && S.bones) fit(fig, S);
   if (H?.want && H.m.geometry !== H.want) H.m.geometry = H.want;
-  const rung = !fig.detail ? RUNG.FIGURE : fig.rung ?? RUNG.NEAR;
   const on = onAt(S, rung, caps());
   if (!on.digits.length && !on.whole.length && !on.muscles.length && !S.attached && !S.wholeOn && !S.musLive) return;
   const t0 = performance.now();

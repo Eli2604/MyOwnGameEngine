@@ -11,7 +11,10 @@
  *                     own, on the CPU: operator/neckBend.js), its normal by the move's slope
  *   NECK_TRAP_GLSL    (after FACE_VERT) the body's top between the neck and the shoulder (trapezius): its move (nkT) and normal
  *   NECK_TRAP_MOVE    (after begin_vertex's) transformed += nkT
- *   NECK_CREASE_GLSL  (the fragment's skinSurf, with p and headL) the creases the neck's skin folds into: darker, let in (sh)
+ *   NECK_CREASE_VERT  (after begin_vertex, WP-GPUNECKHAIR) the creases' share smooth across a triangle into vNk (NECK_VARYING):
+ *                     the band, the side's drive, the windows across the neck (sim/neckTurn.js neckCreaseAmps)
+ *   NECK_CREASE_GLSL  (the fragment's skinSurf, with p and headL) the creases the neck's skin folds into by vNk: darker, let in
+ *                     (sh) (sim/neckTurn.js neckCreaseAt; the WebGPU path's the same split: render/tslBody.js neckCreaseAmps)
  */
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 
@@ -51,16 +54,32 @@ export const NECK_TRAP_MOVE = `
 transformed+=nkT;`;
 
 const F = C.fold, CH = C.chin, P = C.nape;
+/**
+ * (WP-GPUNECKHAIR) The creases worked out at each vertex: x the fold's amount, y its lines' phase (head-local y + the slant × z:
+ * affine on a side, so exact between the vertices), z the chin's (+) or the nape's (-) amount, w head-local y (affine: exact).
+ */
+export const NECK_VARYING = 'varying vec4 vNk;';
+/**
+ * (WP-GPUNECKHAIR, after begin_vertex; nkOn, nkN from NECK_VERT_PRE) what of the creases is smooth across a triangle, at the
+ * vertex (sim/neckTurn.js neckCreaseAmps): the band down the neck, the side's drive (turned and tilted to), the fold's |x| window,
+ * the chin's (looking down) and the nape's (looking up) x and z windows, at the bind place (the ICT head's rest).
+ */
+export const NECK_CREASE_VERT = `
+vNk=vec4(0.);if(nkOn){vec3 nq=(aG.x>3.1&&aG.x<3.5?aRest:position)-HO,hn=vec3(dot(nq,HX),dot(nq,HY),dot(nq,HZ));float sx=hn.x<0.?-1.:1.,ty=max(nkN.x*sx,0.),tr=max(nkN.z*sx,0.),hx=abs(hn.x),
+ nb=(1.-${sm(C.top - C.fade, C.top, 'hn.y')})*${sm(C.foot, C.foot + C.fade, 'hn.y')};
+ vNk=nb*vec4(min(1.,pow(ty,${f(F.curve)})+pow(tr,${f(F.curve)}))*${sm(F.in, F.in + F.xFade, 'hx')}*(1.-${sm(F.out - F.xFade, F.out, 'hx')}),0.,
+  pow(max(-nkN.y,0.),${f(CH.curve)})*${g1('hn.x', 0, CH.x)}*${sm(CH.z0, CH.z0 + C.zFade, 'hn.z')}-max(nkN.y,0.)*${g1('hn.x', 0, P.x)}*(1.-${sm(P.z1 - C.zFade, P.z1, 'hn.z')}),0.);
+ vNk.yw=vec2(hn.y+${f(F.obl)}*ty/(ty+tr+.001)*hn.z,hn.y);}`;
+/** (the fragment's skinSurf) the lines themselves, by vNk (sim/neckTurn.js neckCreaseAt): darker, let in (sh). */
 export const NECK_CREASE_GLSL = `
- if(uFE.zw!=vec2(0.)){vec3 hn=headL(p);float nq=floor(uFE.w+.5),ny=nq*.001,nr=(uFE.w-nq)/${f(NECK_PACK)},sx=hn.x<0.?-1.:1.,ty=max(uFE.z*sx,0.),tr=max(nr*sx,0.),hx=abs(hn.x);
-  float lf=min(1.,pow(ty,${f(F.curve)})+pow(tr,${f(F.curve)}))*${sm(F.in, F.in + F.xFade, 'hx')}*(1.-${sm(F.out - F.xFade, F.out, 'hx')})*pow(.5+.5*cos((hn.y+${f(F.obl)}*ty/(ty+tr+.001)*hn.z)*${f(F.freq * 2 * Math.PI)}),${f(F.sharp)});
-  float lc=pow(max(-ny,0.),${f(CH.curve)})*(${g1('hn.y', CH.y, CH.h)}+${f(CH.second[1])}*${g1('hn.y', CH.second[0], CH.h)})*${g1('hn.x', 0, CH.x)}*${sm(CH.z0, CH.z0 + C.zFade, 'hn.z')};
-  float ln=max(ny,0.)*${g1('hn.y', P.y, P.h)}*${g1('hn.x', 0, P.x)}*(1.-${sm(P.z1 - C.zFade, P.z1, 'hn.z')});
-  float nb=(1.-${sm(C.top - C.fade, C.top, 'hn.y')})*${sm(C.foot, C.foot + C.fade, 'hn.y')};
-  sc*=1.-nb*(${f(F.dark)}*lf+${f(CH.dark)}*lc+${f(P.dark)}*ln);sh-=nb*(${f(F.depth)}*lf+${f(CH.depth)}*lc+${f(P.depth)}*ln);}`;
+ if(uFE.zw!=vec2(0.)){float lf=vNk.x*pow(.5+.5*cos(vNk.y*${f(F.freq * 2 * Math.PI)}),${f(F.sharp)}),
+  lc=max(vNk.z,0.)*(${g1('vNk.w', CH.y, CH.h)}+${f(CH.second[1])}*${g1('vNk.w', CH.second[0], CH.h)}),ln=max(-vNk.z,0.)*${g1('vNk.w', P.y, P.h)};
+  sc*=1.-${f(F.dark)}*lf-${f(CH.dark)}*lc-${f(P.dark)}*ln;sh-=${f(F.depth)}*lf+${f(CH.depth)}*lc+${f(P.depth)}*ln;}`;
 
 /** The characters these lay into the figure's program (vertex, fragment): WP-NECK2's added size. */
 export const NECK_GLSL_SIZE = {
-  vertex: NECK_VERT_DECL.length + NECK_VERT_PRE.length + NECK_HEAD_GLSL.length + NECK_TRAP_GLSL.length + NECK_TRAP_MOVE.length,
+  vertex: NECK_VERT_DECL.length + NECK_VERT_PRE.length + NECK_HEAD_GLSL.length + NECK_TRAP_GLSL.length + NECK_TRAP_MOVE.length + NECK_CREASE_VERT.length,
   fragment: NECK_CREASE_GLSL.length,
+  // (WP-GPUNECKHAIR: the creases' smooth part in the vertex stage)
+  crease: NECK_CREASE_VERT.length,
 };

@@ -30,10 +30,14 @@
     "sleep": { "speed": 0.002, "frames": 20, "move": 0.0005 }
   },
   "stiffness": {
-    "_": "The Stiffness slider (faces.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
+    "_": "The Stiffness slider (human.html, the Rig's 🙂 Head tab): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale. WP-HEADCLOTH4 (the user's answer 488: the skin's stiffness is the body's, not the looks'): saved with the body as body.headSkin.stiffness (sim/body.js normalizeBody, sim/headCloth.js normalizeHeadSkin: rounded to 3 decimals, none when it is the default value); an old save's looks.headSkin (or looks.skinStiffness) moved there (ai/agents.js normalizeAgent).",
     "min": 0.25,
     "max": 4,
     "value": 1
+  },
+  "collide": {
+    "_": "WP-HEADCLOTH4 (the user's answers 392 and 486, the level of detail): the skin kept off itself (the upper lip off the lower: presets.<id>.lips) and off the teeth (presets.<id>.teeth) only on a figure at rung rung or closer (render/people.js RUNG: 0 the close rung, the closest; the only one whose figures step the head's skin today); further out no collision work at all (sim/headCloth.js C.collide off). The head editor (human.html) and its dog's head always collide (a close-up).",
+    "rung": 0
   },
   "presets": {
     "_": "Each head's skin: cell (m, the nodes' grid), radius and sigma (× cell: a vertex's nodes), base (the looseness everywhere: the scalp's), regions (ellipsoids in the head's own frame, head-local m: x left, y up, z forward; c the middle, r the half-axes, loose 0..1; mirror: the same on the other side; the looseness at a point the largest of base and each region's loose × (1 − q²) inside it, q its ellipsoid's squared radius there), pins (ellipsoids where the skin is held fast: the looseness × q² there) and shake (the Shake button: amp rad, freq Hz, time s, the head turned about axis, head-local, eased in and out over the time).",
@@ -61,45 +65,33 @@
         "pad": [0.001, 0.002, 0.002],
         "reach": 0.6,
         "minLoose": 0.2,
-        "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] }
+        "fallback": { "c": [0, -0.055, 0.0446], "r": [0.035, 0.03, 0.061] },
+        "jaw": {
+          "_": "WP-TEETHJAW (the user's answer 575: the keep-out follows the jaw): with the ICT head's own teeth, the upper row's keep-out and the lower's apart (each as above, of its row: its teeth's row in the head's data, row the lower's); the upper stays with the skull, the lower is carried by the jaw: its expression shapes (shapes: the ones that move the lower teeth), each fitted once as an affine move of the lower teeth (sim/headCloth.js jawFit), so each frame the keep-out is the rest one through the jaw's matrix (jawPose: Σ weight × move; not built again) and the nodes are where the shapes have them. still: a shape's weight changed by less than this is no change (no work). At the collide rung only (collide.rung); the fallback keep-out (no teeth on the mesh) has no jaw.",
+          "row": 1,
+          "shapes": ["jawOpen", "jawForward", "jawLeft", "jawRight"],
+          "still": 0.001
+        }
+      },
+      "lips": {
+        "_": "WP-HEADCLOTH4: the lips as two sheets, the upper kept off the lower (sim/headCloth.js lipSides, setLips). Inside box (an ellipsoid, head-local m) a vertex is the upper lip's above the mouth's line, the lower's below: line y at the middle, corner y at ±x (between them a parabola, flat past the corners), read off the ICT head's own landmarks (operator/ictHead.js ICT_LANDMARKS lipTop, lipBottom, cornerL, cornerR) or these numbers without them. The nodes gathered per lip (no node of both), a vertex bound to its own lip's nodes, the stretch between the two lips cut (cut: true; they meet at the corners through the skin round them), a pull taking one lip only. Each upper node paired with the lower nodes within reach × cell of it across (x, z) at rest; each substep, while a pair is still within that across, the upper kept at least squash × its height over the lower at rest above it (the lips pressed together by at most 1 − squash), the two pushed apart half each and their speed toward each other taken off; iterations: the pairs gone over that many times a substep (a push on one pair moving another's). At the collide rung only (collide.rung).",
+        "box": { "c": [0, -0.054, 0.1], "r": [0.034, 0.02, 0.03] },
+        "line": { "y": -0.0528, "corner": -0.0544, "x": 0.0252 },
+        "cut": true,
+        "reach": 1.2,
+        "squash": 0.8,
+        "iterations": 3
       }
     },
     "dog": {
-      "_": "A dog's head (models/dogHead.js): its skull and muzzle sculpted of masses (render/sculpt.js prims: ell an ellipsoid c, r, ax its y axis; cap a round cone a, b, ra, rb; k the blend, carve cut out; mirror the same on the other side; col its colour (linear rgb, or a name of colours), fur its hair's length (m), bare 0..1 bare skin, over 1.5 wet (the nose's leather, the eyes)), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy). The nose dark and moist; the flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m); size: × the sculpt; at: its middle's place over the lab's head (m); shells: the hair's shells; sculptCell: the sculpt's grid (m).",
+      "_": "A dog's head (models/dogHead.js): its mesh is the library object named by object (public/library/objects/anatomy/animal-heads/dog/entry.json, its animalHead: the skull and muzzle sculpted of masses, the coat's colours, or a model file that replaces them; src/objects/animalHead.js, WP-HUMANPAGE), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy); here its skin's behaviour as cloth. The flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m, × the object's size); at: its middle's place over the lab's head (m).",
       "cell": 0.013,
       "radius": 1.6,
       "sigma": 0.6,
       "base": 0.05,
-      "size": 1,
+      "object": "anatomy/animal-heads/dog",
       "at": [0, -0.02, 0.0],
       "pivot": [0, -0.06, -0.1],
-      "shells": 8,
-      "sculptCell": 0.0038,
-      "colours": {
-        "coat": [0.5, 0.32, 0.16],
-        "mask": [0.07, 0.055, 0.045],
-        "ear": [0.36, 0.22, 0.11],
-        "nose": [0.012, 0.011, 0.011],
-        "lip": [0.03, 0.022, 0.02],
-        "eye": [0.11, 0.05, 0.02]
-      },
-      "prims": [
-        { "name": "cranium", "type": "ell", "c": [0, 0.025, -0.01], "r": [0.062, 0.058, 0.075], "k": 0.03, "col": "coat", "fur": 0.006 },
-        { "name": "occiput", "type": "ell", "c": [0, 0.035, -0.06], "r": [0.04, 0.04, 0.04], "k": 0.02, "col": "coat", "fur": 0.006 },
-        { "name": "stop", "type": "ell", "c": [0, 0.03, 0.06], "r": [0.035, 0.03, 0.032], "k": 0.025, "col": "coat", "fur": 0.005 },
-        { "name": "brow", "type": "ell", "c": [0.03, 0.047, 0.05], "r": [0.024, 0.017, 0.026], "k": 0.02, "col": "coat", "fur": 0.005, "mirror": true },
-        { "name": "cheek", "type": "ell", "c": [0.045, -0.005, 0.02], "r": [0.032, 0.035, 0.045], "k": 0.03, "col": "coat", "fur": 0.006, "mirror": true },
-        { "name": "muzzle", "type": "cap", "a": [0, 0.005, 0.06], "b": [0, 0.0, 0.16], "ra": 0.04, "rb": 0.034, "k": 0.025, "col": "mask", "fur": 0.003 },
-        { "name": "jaw", "type": "cap", "a": [0, -0.04, 0.0], "b": [0, -0.042, 0.13], "ra": 0.03, "rb": 0.02, "k": 0.02, "col": "mask", "fur": 0.003 },
-        { "name": "flew", "type": "ell", "c": [0.033, -0.036, 0.115], "r": [0.02, 0.032, 0.062], "k": 0.015, "col": "mask", "fur": 0.002, "mirror": true },
-        { "name": "lipEdge", "type": "ell", "c": [0.033, -0.064, 0.112], "r": [0.017, 0.008, 0.055], "k": 0.01, "col": "lip", "fur": 0, "bare": 0.9, "mirror": true },
-        { "name": "nose", "type": "ell", "c": [0, 0.012, 0.19], "r": [0.028, 0.021, 0.017], "k": 0.008, "col": "nose", "fur": 0, "bare": 1.8 },
-        { "name": "nostril", "type": "ell", "c": [0.011, 0.008, 0.205], "r": [0.006, 0.004, 0.007], "k": 0.003, "carve": true, "col": "nose", "mirror": true },
-        { "name": "eye", "type": "ell", "c": [0.034, 0.035, 0.076], "r": [0.012, 0.012, 0.012], "k": 0.004, "col": "eye", "fur": 0, "bare": 2, "mirror": true },
-        { "name": "ear", "type": "ell", "c": [0.075, -0.012, -0.015], "r": [0.012, 0.065, 0.042], "ax": [-0.25, 1, 0], "k": 0.012, "col": "ear", "fur": 0.004, "mirror": true },
-        { "name": "neck", "type": "cap", "a": [0, -0.01, -0.05], "b": [0, -0.15, -0.14], "ra": 0.055, "rb": 0.07, "k": 0.04, "col": "coat", "fur": 0.007 },
-        { "name": "dewlap", "type": "ell", "c": [0, -0.085, 0.0], "r": [0.045, 0.035, 0.05], "k": 0.03, "col": "coat", "fur": 0.006 }
-      ],
       "regions": [
         { "name": "flews", "c": [0.033, -0.045, 0.11], "r": [0.03, 0.035, 0.075], "loose": 1, "mirror": true },
         { "name": "cheeks", "c": [0.045, -0.01, 0.03], "r": [0.035, 0.04, 0.05], "loose": 0.55, "mirror": true },

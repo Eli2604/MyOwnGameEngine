@@ -84,8 +84,8 @@ test('an outfit asked for by its id alone is worn fully, as its file\'s look has
   assert.ok(D.gentleman.cloth.g.some((g) => g.t === 'periodCoat'), 'the gentleman\'s coat');
   assert.ok(D.period.cloth.g.some((g) => g.t === 'waistcoat') && D.period.gear?.head === 'hat', 'the villager\'s waistcoat and felt hat');
   // the faces page dresses him by it
-  const page = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
-  assert.ok(/dressFor\(oid, /.test(page), 'faces.html: &outfit= through dressFor');
+  const page = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
+  assert.ok(/dressFor\(oid, /.test(page), 'human.html: &outfit= through dressFor');
 });
 
 test('the neckerchief knotted at the throat with short ends, over the collar; the sash and the waistband over the shirt by their faces', () => {
@@ -178,7 +178,7 @@ const shown = (o) => {
   return true;
 };
 
-/** The faces page's figure in an outfit by its id (faces.html?outfit=<id>), his ICT head, idle, his cloth fitted (seed: his look's and his outfit's; body: a build's preset). */
+/** The faces page's figure in an outfit by its id (human.html?outfit=<id>), his ICT head, idle, his cloth fitted (seed: his look's and his outfit's; body: a build's preset). */
 async function figure(id, seed = 7, body = null) {
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   f.autoDetail = false;

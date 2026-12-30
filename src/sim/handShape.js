@@ -1,9 +1,10 @@
 /**
- * A figure's hands sculpted (FEAT-378, WP-HANDSCULPT): looks.hands, kept in the agent file with his looks. Pure (no three.js);
+ * A figure's hands sculpted (FEAT-378, WP-HANDSCULPT): kept in the agent file, the anatomy with his body (body.hands), the styling
+ * with his looks (looks.hands; WP-HANDSPLIT, below). Pure (no three.js);
  * the numbers are src/files/rules/hands.json. Drawn by operator/handSculpt.js (the mesh and the digit bones) and
  * operator/handShader.js, render/tslHand.js (the nails' polish, the bones, tendons and veins through the skin).
  *
- *   looks.hands = {
+ *   the hands (drawn: body.hands { fingers, fat } and looks.hands { nails, polish } merged) = {
  *     fingers: { all | thumb | index | middle | ring | little | <digit id: indexL…>: { len, thick } },   (× the sculpt's; an id over
  *              its role over all: a role sets both hands, mirrored; an id one finger)
  *     nails: { len (m past the nail's end: 0 trimmed), shape: 'rounded' | 'square' | 'pointed' },
@@ -18,6 +19,21 @@
  *   handFat(h, bodyFat)        → { fat 0..1, geo (the mesh inflated: the hand's own) }
  *   crowdHands(R, sex, rules)  → a crowd's hands by chance (R a seeded random), or null
  *   DIGIT_IDS                  the ten digits, right then left, thumb to little (the nails' slots 1..10)
+ *
+ * Body against looks (FEAT-378, WP-HANDSPLIT; the user 2026-12-30: "keep difference between body variations and look
+ * variations"): the anatomy (fingers, fat; and so the knuckles', bones' and veins' relief, worked from the fat and his age)
+ * is kept with his body (body.hands, sim/body.js normalizeBody: it follows his build); the styling (nails, polish) in his
+ * looks (looks.hands). A figure draws them merged (operator/handSculpt.js handState); an old save's anatomy in its looks
+ * is moved to the body on load (ai/agents.js normalizeAgent).
+ *
+ *   HAND_ANATOMY, HAND_STYLING the keys of each ('fingers', 'fat' | 'nails', 'polish')
+ *   bodyHands(h)               → the anatomy of hands h alone (normalized), or null
+ *   looksHands(h)              → the styling of hands h alone (normalized), or null
+ *   splitHands(h)              → { body, looks }: hands h (an old save's looks.hands) split
+ *   mergeHands(body, looks)    → the hands drawn (normalized, or null): the looks' own anatomy (an old save's, a lab's),
+ *                                else the body's; the looks' styling
+ *   handLod(rung, rules)       → { design, relief }: at a figure's rung (0 close .. 3 crowd; none: near), his own hands'
+ *                                design (the shaped mesh) and the relief through the skin (hands.json lod)
  */
 import RULES from '../files/rules/hands.json' with { type: 'json' };
 
@@ -74,6 +90,36 @@ export function normalizeHands(h) {
   }
   if (Number.isFinite(h.fat)) o.fat = r3(clamp(h.fat, RULES.fat.min, RULES.fat.max));
   return Object.keys(o).length ? o : null;
+}
+
+/* ---------------------------------------------------------------- body against looks (WP-HANDSPLIT) */
+export const HAND_ANATOMY = ['fingers', 'fat'];
+export const HAND_STYLING = ['nails', 'polish'];
+const only = (h, keys) => {
+  if (!h || typeof h !== 'object') return null;
+  const o = {};
+  for (const k of keys) if (h[k] !== undefined) o[k] = h[k];
+  return normalizeHands(o);
+};
+/** The anatomy of hands h alone (fingers, fat; normalized), or null: the sculpt's. */
+export const bodyHands = (h) => only(h, HAND_ANATOMY);
+/** The styling of hands h alone (nails, polish; normalized), or null: none. */
+export const looksHands = (h) => only(h, HAND_STYLING);
+/** Hands h (an old save's looks.hands, a crowd's) split: { body: its anatomy | null, looks: its styling | null }. */
+export const splitHands = (h) => ({ body: bodyHands(h), looks: looksHands(h) });
+/**
+ * The hands a figure draws: the anatomy his looks' own where they have any (an old save not loaded through normalizeAgent,
+ * human.html's lab), else his body's (body.hands; operator/handSculpt.js handState: else his person's); the styling his
+ * looks'. null: the sculpt's.
+ */
+export function mergeHands(body, looks) {
+  const a = bodyHands(looks) ?? bodyHands(body), s = looksHands(looks);
+  return a || s ? normalizeHands({ ...(s ?? {}), ...(a ?? {}) }) : null;
+}
+/** At a figure's rung (0 close, 1 near, 2 figure, 3 crowd; none: near): his own hands' design shaped, the relief through the skin (hands.json lod). */
+export function handLod(rung, rules = RULES) {
+  const L = rules.lod ?? {}, r = Number.isFinite(rung) ? rung : 1;
+  return { design: r <= (L.design ?? 3), relief: r <= (L.relief ?? 3) };
 }
 
 /** A digit's length and thickness × the sculpt's: its id's, else its role's, else all's. */

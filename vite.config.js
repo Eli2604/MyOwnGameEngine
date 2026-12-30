@@ -2,12 +2,14 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { devObjectsPlugin } from './scripts/devObjects.mjs';
 import { assetSourcesPlugin } from './scripts/assetProxy.mjs';
+import { devRulesPlugin } from './scripts/devRules.mjs';
 
 export default defineConfig({
   base: './', // works from any sub path, e.g. GitHub Pages
   // (📦 Objects saved to the project: POST /__dev/objects writes public/library/objects/, the dev server only)
   // (🌐 the free asset sources' proxy and import, FEAT-336: scripts/assetProxy.mjs)
-  plugins: [devObjectsPlugin(import.meta.dirname), assetSourcesPlugin(import.meta.dirname)],
+  // (WP-FACEEDIT: a rules file's part the editors make for the project, POST /__dev/rules: the face's emotions, scripts/devRules.mjs)
+  plugins: [devObjectsPlugin(import.meta.dirname), assetSourcesPlugin(import.meta.dirname), devRulesPlugin(import.meta.dirname)],
   build: {
     target: 'es2022',
     rollupOptions: {

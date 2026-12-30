@@ -29,7 +29,8 @@
     "fist": "fist", "knife": "knife", "bullet": "rifle", "shell": "fragment"
   },
   "paint": {
-    "_": "The blood on his trace map (operator/hitMarksFig.js): on the skin and, where a garment covers it, on the garment too (cloth: × the skin's amount, spread: × its radius: the weave soaks it wider). A mark painted on a map made after it (he came near again) as dry as its age says (its age / FLUIDS.blood.dryS × dryK).",
+    "_": "The blood on his trace map (operator/hitMarksFig.js): on the skin and, where a garment covers it, on the garment too (cloth: × the skin's amount, spread: × its radius: the weave soaks it wider). A mark painted on a map made after it (he came near again) as dry as its age says (its age / FLUIDS.blood.dryS × dryK). col: the blood's colour (sRGB 0..1; its fluid's, sim/traceMap.js FLUIDS.blood, till WP-WOUNDTUNE), on the map and in the tint further off (mid); it dries to the fluid's own aged brown.",
+    "col": [0.48, 0.02, 0.03],
     "cloth": 1.25,
     "spread": 1.5,
     "dryK": 1
@@ -48,5 +49,22 @@
   "heal": {
     "_": "The skin's slots and the garments' holes looked at again this often (s) while he has marks: the wounds' freshness (fresh and wet red to a closed line) and the bruises' age.",
     "every": 2
+  },
+  "tune": {
+    "_": "WP-WOUNDTUNE (FEAT-273, the user's answer 531): these numbers set in the Rig (Test physics › 💥 Hit › ▸ Wounds: rig/woundTune.js) and by the assistant (tuneHitMarks: editor/assistantWounds.js), live: the next Hit it, and the marks already on him (their sizes; the blood already painted stays). Kept in this browser (store), 💾 Save to project writes this file with them (WP-WOUNDSAVE: the dev server, scripts/devRules.mjs; none: the file handed over); ↺ back to the file's. fields: each tunable field of a type (types.*), a weapon's size (size.*) and the paint's (paint.*): its label, its unit as shown (scale: the shown number = the file's × scale), its range in the file's units (metres; × for factors).",
+    "store": "fireSim.hitMarks",
+    "fields": {
+      "width": { "label": "skin: hole / width", "unit": "mm", "scale": 1000, "min": 0.0005, "max": 0.03 },
+      "len": { "label": "skin: length", "unit": "mm", "scale": 1000, "min": 0, "max": 0.3 },
+      "hole": { "label": "cloth: hole", "unit": "mm", "scale": 1000, "min": 0, "max": 0.06 },
+      "tear": { "label": "cloth: tear (× length)", "unit": "×", "scale": 1, "min": 0, "max": 3 },
+      "radius": { "label": "bruise: radius", "unit": "mm", "scale": 1000, "min": 0.005, "max": 0.2 },
+      "blood": { "label": "blood: amount", "unit": "", "scale": 1, "min": 0, "max": 2 },
+      "bloodR": { "label": "blood: spread", "unit": "mm", "scale": 1000, "min": 0.002, "max": 0.15 },
+      "along": { "label": "blood: spots along", "unit": "", "scale": 1, "min": 1, "max": 8, "step": 1 },
+      "size": { "label": "this weapon: size", "unit": "×", "scale": 1, "min": 0.1, "max": 4 },
+      "cloth": { "label": "blood on cloth: amount", "unit": "×", "scale": 1, "min": 0, "max": 4 },
+      "spread": { "label": "blood on cloth: spread", "unit": "×", "scale": 1, "min": 0.5, "max": 4 }
+    }
   }
 }

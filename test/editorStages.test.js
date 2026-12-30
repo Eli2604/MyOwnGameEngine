@@ -18,12 +18,12 @@ const srcFiles = (dir = 'src') => {
   return out;
 };
 // the editor's views and the labs: drawn by the stage
-const STAGES = ['src/rig/stage.js', 'src/objects/stage.js', 'src/editor/groups/stage.js', 'src/editor/camp/stage.js', 'src/editor/modelLibraryUi.js', 'faces.html', 'creatures.html'];
+const STAGES = ['src/rig/stage.js', 'src/objects/stage.js', 'src/editor/groups/stage.js', 'src/editor/camp/stage.js', 'src/editor/modelLibraryUi.js', 'human.html', 'creatures.html'];
 
 test('two WebGLRenderers in src/: the world\'s (render/view.js) and the editor\'s stage (render/stage.js); the labs make none', () => {
   const made = srcFiles().filter((f) => /new THREE\.WebGLRenderer\(/.test(read(f)));
   assert.deepEqual(made.sort(), ['src/render/stage.js', 'src/render/view.js']);
-  for (const p of ['faces.html', 'creatures.html']) assert.ok(!/WebGLRenderer\(/.test(read(p)), p);
+  for (const p of ['human.html', 'creatures.html']) assert.ok(!/WebGLRenderer\(/.test(read(p)), p);
 });
 
 test('the stages draw through the stage: no light, exposure, tone mapping or environment of their own', () => {

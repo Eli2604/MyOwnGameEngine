@@ -99,7 +99,7 @@
    "thumbnail": "groups/roman-cohort-testudo.svg",
    "file": "groups/roman-cohort-testudo.group.json",
    "summary": "Twenty-four legionaries in a testudo: shields locked in front, at the sides and overhead; they advance on the threat in step, open ranks to throw their pila, close and charge.",
-   "bytes": 7748
+   "bytes": 7771
   },
   {
    "id": "pike-square",
@@ -108,7 +108,7 @@
    "thumbnail": "groups/pike-square.svg",
    "file": "groups/pike-square.group.json",
    "summary": "Pikemen in a square, the outer ranks’ points levelled on every side: horses refuse them.",
-   "bytes": 7616
+   "bytes": 7639
   },
   {
    "id": "horse-archers",
@@ -117,7 +117,7 @@
    "thumbnail": "groups/horse-archers.svg",
    "file": "groups/horse-archers.group.json",
    "summary": "Eight horse archers of the steppe riding their loop round the threat, each shooting as he passes.",
-   "bytes": 7481
+   "bytes": 7504
   },
   {
    "id": "gorilla-troop",
@@ -144,7 +144,7 @@
    "thumbnail": "groups/rescue-team.svg",
    "file": "groups/rescue-team.group.json",
    "summary": "Search and rescue: Lena leads, Kaya searches, Tom and Ravi carry, Ines on the radio.",
-   "bytes": 45580
+   "bytes": 45672
   },
   {
    "id": "casualty",
@@ -153,7 +153,7 @@
    "thumbnail": "groups/casualty.svg",
    "file": "groups/casualty.group.json",
    "summary": "The farmer, down in his hall.",
-   "bytes": 7471
+   "bytes": 7494
   },
   {
    "id": "frigate-crew",

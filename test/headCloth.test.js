@@ -6,13 +6,14 @@ import { HEAD_CLOTH, looseAt, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffs
 import { SkinCloth } from '../src/operator/headClothFig.js';
 import { BI } from '../src/operator/rig.js';
 import { parseIctHead, setIctHead, IctHead, NECK_FOOT, neckFrameOf } from '../src/operator/ictHead.js';
-import { dogHeadPrims, buildDogHead } from '../src/models/dogHead.js';
+import { dogHeadPrims, buildDogHead, dogHeadSpec } from '../src/models/dogHead.js';
 
 // FEAT-377 (WP-HEADCLOTH): the head's soft skin as cloth over the skull: held by a stiffness (tight over the skull, loose
 // in the cheeks, jowls, lips and the neck's folds), pulled by the mouse and springing back, thrown by a head's shake
 // (lag, overshoot, settling); the ICT head's own copy and a dog's head preset (the nose dark and wet, the flews loose).
 
-const H = HEAD_CLOTH.presets.human, DOG = HEAD_CLOTH.presets.dog;
+// (WP-HUMANPAGE: the dog's mesh from its library object, anatomy/animal-heads/dog; its cloth's behaviour the rules' preset)
+const H = HEAD_CLOTH.presets.human, DOG = HEAD_CLOTH.presets.dog, DOGM = dogHeadSpec();
 /** A head-ish ball of points (head-local m): a sphere of radius r, a lat-long grid. */
 function ball(r = 0.1, nA = 48, nE = 32) {
   const p = [];
@@ -206,11 +207,11 @@ test('the ICT head: its face and neck bound (not the eyes, teeth, gums), none at
 });
 
 test('the dog\'s head: its skull and muzzle sculpted, the nose dark and wet, the flews and ears loose and thrown by a shake', () => {
-  const prims = dogHeadPrims(DOG);
-  assert.ok(prims.length > DOG.prims.length, 'the mirrored masses laid out');
+  const prims = dogHeadPrims(DOGM);
+  assert.ok(prims.length > DOGM.prims.length, 'the mirrored masses laid out');
   const nose = prims.find((p) => p.bare > 1.5 && p.c && p.c[2] > 0.17);
   assert.ok(nose && Math.max(...nose.col) < 0.05, 'the nose: dark, wet');
-  const D = buildDogHead(DOG), M = D.sculpt;
+  const D = buildDogHead(DOGM), M = D.sculpt;
   assert.ok(M.vertices > 5000 && M.vertices < 60000, `${M.vertices} vertices`);
   // the nose's leather: its vertices dark and wet (bare 2: glossy in the coat's shader)
   let dark = 0, tip = 0;
@@ -244,8 +245,8 @@ test('the dog\'s head: its skull and muzzle sculpted, the nose dark and wet, the
   assert.ok(Math.max(...off.map(Math.abs)) < 1e-4, 'settled after');
 });
 
-test('the head editor: faces.html mounts it (ui/headClothLab.js) and steps it each frame; the query documented', () => {
-  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+test('the head editor: human.html mounts it (ui/headClothLab.js) and steps it each frame; the query documented', () => {
+  const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
   assert.match(html, /import \{ mountHeadCloth \} from '\.\/src\/ui\/headClothLab\.js'/);
   assert.match(html, /headCloth\.update\(dt\)/);
   assert.match(html, /clothHead=dog/);

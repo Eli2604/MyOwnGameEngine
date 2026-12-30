@@ -391,7 +391,10 @@ An object composed of others is pictured composed (FEAT-303, `editor/objectThumb
 a city building's file is its ground slab, its facades, windows, doors and roof pieces of `buildings/city/parts` laid by
 its layout, so its picture lays each piece's model in (placed by its middle, as `models/buildingFile.js` `assembled`)
 for the whole building (every storey, roofed, from outside). An object made by its design with no model file (a water
-prop's layout with parameters) is built from its layout's shapes (`designedModel`). The heads, teeth, tongues, outfits
+prop's layout with parameters) is built from its layout's shapes (`designedModel`). An animal head (FEAT-354,
+WP-DOGTHUMB: an entry's `animalHead`, `objects/animalHead.js`, such as `anatomy/animal-heads/dog`) is built as
+human.html builds it (`animalHeadModel`: `models/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
+in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`). The human heads, teeth, tongues, outfits
 and the figure made by their design are not built by the picture page yet (the dialog draws what it can live).
 
 - **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens

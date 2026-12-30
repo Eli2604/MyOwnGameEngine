@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { faceView } from '../src/operator/faceAnim.js';
 import { parseIctHead, setIctHead } from '../src/operator/ictHead.js';
 import { headMatrix } from '../src/operator/headClothFig.js';
-import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, grabNode, pullTo, letGo, setKeepOut, teethKeepOut } from '../src/sim/headCloth.js';
+import { HEAD_CLOTH, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffsets, grabNode, pullTo, letGo, setKeepOut, teethKeepOut, jawDelta } from '../src/sim/headCloth.js';
 import { mountSkinPull } from '../src/rig/skinPull.js';
 
 // FEAT-377, WP-HEADCLOTH3: the head's skin as cloth pulled with the mouse in the Rig (rig/skinPull.js: shift-drag on his
@@ -150,14 +150,16 @@ test('the Rig\'s pull: shift-drag on his face moves the skin, let go it springs 
   sp.up(ev(el));
   tool = false;
   // a lip pulled 4 cm straight in (the bench's held pull): every kept node in front of his teeth all the way
+  // (WP-TEETHJAW: his upper row's keep-out, K; a node where the mesh has it: its jaw shapes' move too, its floor at the pose qn)
   const off = new Float32Array(sc.C.n * 3);
   const deepest = () => {
     nodeOffsets(sc.C, off);
     let w = Infinity;
     for (let q = 0; q < K.nodes.length; q++) {
-      const j = K.nodes[q], x = sc.C.rest[j * 3] + off[j * 3], y = sc.C.rest[j * 3 + 1] + off[j * 3 + 1], z = sc.C.rest[j * 3 + 2] + off[j * 3 + 2];
+      const j = K.nodes[q], e = jawDelta(sc.C, j);
+      const x = sc.C.rest[j * 3] + off[j * 3] + e[0], y = sc.C.rest[j * 3 + 1] + off[j * 3 + 1] + e[1], z = sc.C.rest[j * 3 + 2] + off[j * 3 + 2] + e[2];
       if (Math.abs(y - K.c[1]) > K.r[1] || z < K.c[2]) continue;
-      w = Math.min(w, (((x - K.c[0]) / K.r[0]) ** 2 + ((z - K.c[2]) / K.r[2]) ** 2) / K.q[q]);
+      w = Math.min(w, (((x - K.c[0]) / K.r[0]) ** 2 + ((z - K.c[2]) / K.r[2]) ** 2) / (K.qn ?? K.q)[q]);
     }
     return w;
   };

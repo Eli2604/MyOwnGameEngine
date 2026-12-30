@@ -1,14 +1,12 @@
-import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, PUPIL_RATIO, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
-import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
-import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
+import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, PUPIL_RATIO, normalizeFace, applyFacePreset, faceValue } from '../sim/faceSculpt.js';
 import { HEAD_PRESET_IDS, loadHeadPreset } from '../objects/headPreset.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { LOOKS } from '../ai/agents.js';
 import { NECK_TURN, lookMaxOf } from '../sim/neckTurn.js';
 import { MAKEUP, MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS, BRUSH_TOOLS } from '../sim/faceMakeup.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
-import { TEETH_PRESETS, BRACES_STYLES, EACH_KEYS, applyTeethPreset } from '../sim/teethVary.js';
 import { STRIP_SLOTS } from '../models/teethSet.js';
+import { teethControls } from './teethGroup.js';
 import { FACE_SCARS } from '../sim/faceScars.js';
 
 /**
@@ -24,7 +22,8 @@ import { FACE_SCARS } from '../sim/faceScars.js';
  *    shown until one is toggled). FEAT-376: presets (straight, crowded, gap-toothed, missing front tooth, braces), braces (a
  *    style), crooked and uneven by his seed, and each tooth picked and turned, shifted along the arch or out of it, tipped,
  *    longer or shorter (sim/teethVary.js: on the ICT head; WP-TEETH3 the sculpted head's close-up teeth too, any of the 32
- *    picked from the list or by a click on it in his open mouth: pickTooth). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
+ *    picked from the list or by a click on it in his open mouth: pickTooth). WP-HUMANTEETH: the group built by rig/teethGroup.js
+ *    teethControls (human.html's 🦷 teeth tab the same), every one of the 32 missing or there (the molars: face.missingBack). FEAT-373: the lips' lines and cracks, chapped, lip balm and whether
  *    the weather chaps them (sim/lipCracks.js).
  *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
  *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head; FEAT-349 the brow ridge,
@@ -49,7 +48,8 @@ import { FACE_SCARS } from '../sim/faceScars.js';
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
  *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), headPose([yaw, pitch, roll] | null), brushUI(box),
  *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)),
- *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size, scar }) }.
+ *   headDrag(mode | null) ('turn', 'lift': the head dragged on the stage), faceBrush(tool | null, { strength, size, scar }),
+ *   hairZones() (FEAT-419: the brush row's 🧔, the ✂ Groom tab's 🌱 Where it grows opened on his face) }.
  *   → also setTurn(t) (the head turn's sliders from a drag), paint(face, done) (a brush's dab: shown, saved when done).
  */
 export function faceTab(env) {
@@ -104,85 +104,12 @@ export function faceTab(env) {
     row.append(btn('✕', () => set({ ...(face ?? {}), [k]: undefined }, true, true), k === 'brows' ? 'His hair\'s colour' : 'His own'));
     return row;
   };
-  const teeth = () => {
-    const wrap = el('div');
-    const miss = new Set(faceTeeth(face).missing);
-    for (const [row, from] of [['Upper', 0], ['Lower', 10]]) {
-      const r = el('div', { className: 'row' });
-      r.append(el('span', { textContent: row, style: 'width:44px;font-size:12px' }));
-      for (let i = from; i < from + 10; i++) {
-        const gone = miss.has(i);
-        const b = btn(gone ? '·' : '▮', () => {
-          gone ? miss.delete(i) : miss.add(i);
-          set({ ...(face ?? {}), missing: [...miss] }, true, true);
-        }, `Tooth ${i - from + 1} of the ${row.toLowerCase()} row (his right first): ${gone ? 'missing' : 'there'}`, gone, 'tooth-' + i);
-        b.style.cssText = 'width:20px;padding:0 2px';
-        r.append(b);
-      }
-      wrap.append(r);
-    }
-    return wrap;
-  };
-  // (FEAT-376) the teeth's presets, braces, and the tooth picked: turned, shifted, tipped, longer or shorter (sim/teethVary.js)
-  const teethVary = () => {
-    const wrap = el('div');
-    const pr = el('div', { className: 'row' });
-    for (const [k, P] of Object.entries(TEETH_PRESETS)) pr.append(btn(P.label, () => {
-      const next = applyTeethPreset(face, k);
-      if (next.teeth) loadTeethSet(next.teeth).then(() => set(next, true, true), () => {});
-      else set(next, true, true);
-    }, 'His teeth: ' + P.label.toLowerCase(), false, 'teethPreset-' + k));
-    const br = el('select');
-    br.dataset.id = 'faceBraces';
-    br.add(new Option('None', ''));
-    for (const [k, S] of Object.entries(BRACES_STYLES)) br.add(new Option(S.label, k));
-    br.value = face?.braces ?? '';
-    br.addEventListener('change', () => set({ ...(face ?? {}), braces: br.value || undefined }, true, true));
-    const pick = el('select');
-    pick.dataset.id = 'faceToothPick';
-    for (let s = 0; s < 32; s++) pick.add(new Option(`${s < 16 ? 'Upper' : 'Lower'} ${(s % 16) + 1} of 16 (his right first)`, String(s)));
-    pick.value = String(toothAt.i);
-    pick.addEventListener('change', () => ((toothAt.i = +pick.value), draw()));
-    // (its strip tooth for missing: the front 20; a molar's missing its teeth set's)
-    const i = toothAt.i, sk = STRIP_SLOTS.indexOf(i), own = face?.teethEach?.[i] ?? {};
-    const LBL = { turn: 'Turned', along: 'Along the arch (away from the middle +)', out: 'Out (+) or in (-)', tilt: 'Tipped (its tip out +)', len: 'Shorter .. longer' };
-    const each = EACH_KEYS.map((q) => rangeRow(LBL[q], { value: own[q] ?? 0, min: -1, max: 1, step: 0.05, show: (v) => (v > 0 ? '+' : '') + v.toFixed(2), rowId: 'tooth-' + q, commit: true }, (v, done) => {
-      const E = { ...(face?.teethEach ?? {}) };
-      E[i] = { ...(E[i] ?? {}), [q]: v };
-      set({ ...(face ?? {}), teethEach: E }, done);
-    }));
-    const miss = new Set(faceTeeth(face).missing), gone = miss.has(sk);
-    wrap.append(el('div', { className: 'lab', textContent: 'Presets' }), pr, el('label', { className: 'sl ag' }, el('span', { textContent: 'Braces' }), br),
-      el('div', { className: 'lab', textContent: 'A tooth of his own (click one in his open mouth, or the list)' }), el('label', { className: 'sl ag' }, el('span', { textContent: 'Tooth' }), pick), ...each,
-      el('div', { className: 'row' }, ...(sk >= 0 ? [btn(gone ? '▮ Put it back' : '· Missing', () => (gone ? miss.delete(sk) : miss.add(sk), set({ ...(face ?? {}), missing: [...miss] }, true, true)), 'This tooth missing or there', gone, 'toothMissing')] : []),
-        btn('↺ This tooth', () => {
-          const E = { ...(face?.teethEach ?? {}) };
-          delete E[i];
-          set({ ...(face ?? {}), teethEach: E }, true, true);
-        }, 'This tooth as it grows (his set\'s)', false, 'toothReset')));
-    return wrap;
-  };
   // (FEAT-373) whether the weather chaps his lips (face.lipAuto false: not)
   const lipAuto = () => {
     const c = el('input', { type: 'checkbox', checked: face?.lipAuto !== false, title: 'His lips chapped by the cold, dry, windy air he is out in over time, healing indoors' });
     c.dataset.id = 'faceLipAuto';
     c.addEventListener('change', () => set({ ...(face ?? {}), lipAuto: c.checked ? undefined : false }, true, true));
     return el('label', { className: 'row' }, c, ' Chapped by the weather');
-  };
-  // (a teeth set, models/teethSet.js: the strip's sliders and missing teeth its own; drawn again once it is read)
-  const teethPick = () => {
-    const s = el('select');
-    s.dataset.id = 'faceTeethSet';
-    s.add(new Option('Human (base)', ''));
-    for (const id of TEETH_SET_IDS) if (!id.endsWith('/human-adult')) s.add(new Option(id.split('/').pop(), id));
-    s.value = face?.teeth ?? '';
-    s.addEventListener('change', () => {
-      const { teeth: _t, missing: _m, teethShade: _s, teethSize: _z, teethGap: _g, ...rest } = face ?? {};
-      const next = s.value ? { ...rest, teeth: s.value } : rest;
-      if (s.value) loadTeethSet(s.value).then(() => set(next, true, true), () => {});
-      else set(next, true, true);
-    });
-    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
   // (a head preset, FEAT-248, objects/headPreset.js: the realistic head to start from, the sliders on top; drawn again once it is read)
   const headPick = () => {
@@ -200,21 +127,6 @@ export function faceTab(env) {
       else set(next, true, true);
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Head' }), s);
-  };
-  // (a tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and motions; drawn again once it is read)
-  const tonguePick = () => {
-    const s = el('select');
-    s.dataset.id = 'faceTongueSet';
-    s.add(new Option('Human (base)', ''));
-    for (const id of TONGUE_SET_IDS) if (id !== BASE_TONGUE) s.add(new Option(id.split('/').pop(), id));
-    s.value = face?.tongue ?? '';
-    s.addEventListener('change', () => {
-      const { tongue: _t, ...rest } = face ?? {};
-      const next = s.value ? { ...rest, tongue: s.value } : rest;
-      if (s.value) loadTongueSet(s.value).then(() => set(next, true, true), () => {});
-      else set(next, true, true);
-    });
-    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Tongue set' }), s);
   };
   // (FEAT-350) the marks: their places drawn again, one placed by hand, the placed ones listed
   const marksUI = () => {
@@ -250,6 +162,8 @@ export function faceTab(env) {
     w.dataset.id = 'faceBrush';
     const r = el('div', { className: 'row' });
     for (const t of BRUSH_TOOLS) r.append(btn(TOOL_LABEL[t] ?? t, () => setBrush(brush.tool === t ? null : t), brush.tool === t ? 'Click again: the brush off' : `Click on his head: ${TOOL_LABEL[t] ?? t} there`, brush.tool === t, 'faceBrush-' + t));
+    // (FEAT-419: where his beard, moustache, brows or hair grow, painted: the ✂ Groom tab's 🌱 block, opened on the beard)
+    if (env.hairZones) r.append(btn('🧔 Where hair grows', () => (setBrush(null), env.hairZones()), 'Paint where his beard, a goatee, sideburns, his brows or his hairline grow (the ✂ Groom tab’s 🌱 Where it grows)', false, 'faceHairZones'));
     const said = el('span', { textContent: brush.said, style: 'font-size:12px;opacity:.8' });
     said.dataset.id = 'faceBrushSaid';
     w.append(el('div', { className: 'lab', textContent: '🖌 On his head (click or paint)' }), r,
@@ -347,10 +261,10 @@ export function faceTab(env) {
       if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES), pupilRow());
       if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
       if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
-      if (g === 'teeth') d.append(teethPick(), tonguePick());
+      // (WP-HUMANTEETH: the teeth group's builder, shared with human.html: its sets, sliders, missing teeth, presets, the tooth picked)
+      if (g === 'teeth') d.append(teethControls({ face: () => face, set, tooth: toothAt, draw: () => draw() }));
       if (g === 'makeup') for (const [k, label] of Object.entries(MAKEUP_COLOURS)) d.append(colour(k, label, MAKEUP_COLOUR_DEFAULTS[k]));
-      for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
-      if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth(), teethVary());
+      if (g !== 'teeth') for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
       if (g === 'mouth') d.append(lipAuto());
       if (g === 'makeup') d.append(brushUI(), marksUI());
       b.append(d);

@@ -193,7 +193,8 @@ export function teethLayout(set0 = null, moves = null) {
 
 /**
  * The uniforms for a set (resolved, models/teethSet.js; null: a human's), with a face's own over it (over: missing
- * (the strip's teeth 0..19, faceSculpt.js), shade (-1 bleached .. 0 natural .. 1 stained: the slider's), gap): TE (NTE vec4s) a slot each
+ * (the strip's teeth 0..19, faceSculpt.js; WP-HUMANTEETH missingBack: the molars behind them by the set's slot, given in place of
+ * the set's there: a listed one folded, the others put back), shade (-1 bleached .. 0 natural .. 1 stained: the slider's), gap): TE (NTE vec4s) a slot each
  * (state + 8 × class, its colour 0xrrggbb, B, filling + chip × 0.99: teethSet.js packTeethState's r, g and a), then the
  * arch's (hw, D, zc, xEnd of the upper row; hw, D, zc and the fade of the lower), the set's (wear, the gum's colour,
  * recede, the lower xEnd), the gum's thickness (front, back); TP a slot each (cx, W, L, tilt). The fade (TE[TEETH_SHOW])
@@ -203,7 +204,9 @@ export function teethLayout(set0 = null, moves = null) {
 export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.NTE * 4), TP = new Float32Array(TC.NTP * 4)) {
   let set = set0 ?? HUMAN_TEETH;
   const miss = new Set((over?.missing ?? []).map((k) => STRIP_SLOTS[k]).filter((k) => k != null));
-  if (miss.size || Number.isFinite(over?.gap)) set = { ...set, gap: Number.isFinite(over?.gap) ? over.gap : set.gap, slots: set.slots.map((s) => (miss.has(s.i) ? { ...s, state: 'missing' } : s)) };
+  const back = Array.isArray(over?.missingBack) ? new Set(over.missingBack) : null;
+  const backOf = (s) => (STRIP_SLOTS.includes(s.i) ? s : back.has(s.i) ? { ...s, state: 'missing' } : s.state === 'missing' ? { ...s, state: 'present' } : s);
+  if (miss.size || back || Number.isFinite(over?.gap)) set = { ...set, gap: Number.isFinite(over?.gap) ? over.gap : set.gap, slots: set.slots.map((s) => (miss.has(s.i) ? { ...s, state: 'missing' } : back ? backOf(s) : s)) };
   const show = TE[TEETH_SHOW];
   TE.fill(0, 0, TONGUE_TE);
   TP.fill(0);

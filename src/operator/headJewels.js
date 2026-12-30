@@ -14,12 +14,18 @@
  *                                    'id:metal'; metal: his looks' (null: the model's own); head: { model 'ict' | 'sculpted',
  *                                    H (head-local at rest), n (its skin's vertices) }
  *   followHeadJewels(fig)          his ICT head's moved skin (its own copy) under each piece that follows it → whether any moved
+ *   layerOf(entry, kind, point, bone, mesh) the userData.layer a necklace's, bracelet's or arm band's mesh carries (FEAT-368,
+ *                                  WP-JEWEL3: worn over or under his clothes; its frame, its place as made), or null
+ *   clothUnder(fig)                his garments' drapes an over piece lies on: [{ pos (bind space), half (m) }]
+ *   overLift(meshes, Ly, cloth)    one piece's meshes (an entry at a point) laid on that cloth: widened about its axis
+ *                                  (sim/headJewellery.js liftOver) → { s, d, h, far, n }
  */
 import * as THREE from 'three';
 import { mat } from '../render/materials.js';
 import { wornParts } from './wornObjects.js';
 import { SC } from './sculpt.js';
-import { JEWEL_MODELS, JEWEL_POINTS, JEWEL_METALS, BODY_POINTS, HEAD_JEWELLERY, jewelEntry, entryPoints, jewelObjectId, pointFrame, snapPoint } from '../sim/headJewellery.js';
+import { JEWEL_MODELS, JEWEL_POINTS, JEWEL_METALS, BODY_POINTS, HEAD_JEWELLERY, JEWEL_LAYERS, hasLayer, jewelEntry, entryPoints, jewelObjectId, pointFrame, snapPoint, jewelProfile, liftOver } from '../sim/headJewellery.js';
+import { CLOTH_MATERIALS } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
 import { prepared } from '../rig/rigDetail.js';
@@ -101,6 +107,9 @@ export function headJewelParts(entry, looksMetal = null, head = null) {
         m.castShadow = false;
         m.name = 'jewel';
         if (BF.digit) m.userData.digit = { bone: BF.digit, at: BF.digitAt, hand: BF.bone, bind: _b.clone() };
+        // (FEAT-368, WP-JEWEL3: a necklace, bracelet or arm band worn over his clothes or under them)
+        const Ly = layerOf(entry, M.kind, pn, BF.bone, m, BF);
+        if (Ly) m.userData.layer = Ly;
         out.push({ bone: BF.bone, mesh: m, object: id });
       }
       continue;
@@ -161,4 +170,78 @@ export function followHeadJewels(fig) {
     any = true;
   }
   return any;
+}
+
+/* ---------- worn over the clothes or under them (FEAT-368, WP-JEWEL3) ---------- */
+/**
+ * The userData.layer of a mesh of a piece of a kind with a layer (a necklace, a bracelet, an arm band; null else): its entry
+ * (its layer read from it each time: sim/headJewellery.js jewelLayer), its point's frame in bind space (F: given, else the
+ * point's own: the kit's old objects), its bone, its place as made (base: position, quaternion, scale in its bone's frame),
+ * legacy (the kit's old object: not made in its point's frame, widened all round about the point), key (its piece: the
+ * entry at the point).
+ */
+export function layerOf(entry, kind, point, bone, mesh, F = null, legacy = false) {
+  if (!hasLayer(kind)) return null;
+  F ??= bodyPointFrame(point);
+  if (!F) return null;
+  return { entry: String(entry), kind, point, key: entry + '|' + point, bone, legacy, F: { at: F.at, x: F.x, y: F.y, z: F.z }, base: { p: mesh.position.clone(), q: mesh.quaternion.clone(), s: mesh.scale.clone() } };
+}
+/** His garments' drapes an over piece lies on (their still mid-surface in bind space, half their cloth's thickness): not one a blade cut, not a shell, not a sheer cloth. */
+export function clothUnder(fig) {
+  const L = JEWEL_LAYERS.lift, out = [];
+  for (const it of fig?.cloth?.items ?? []) {
+    const g = it.g, D = it.D;
+    if (!g || !D?.pos || it.cutter || g.shell) continue;
+    const M = CLOTH_MATERIALS[g.mat];
+    if ((M?.open ?? 0) >= L.sheer) continue;
+    out.push({ pos: D.pos, half: (g.thick ?? M?.thick ?? 1) / 2000 });
+  }
+  return out;
+}
+const _lm = new THREE.Matrix4(), _lv = new THREE.Vector3();
+/**
+ * One piece worn over his clothes laid on them: its shape round its axis (from its meshes as made, once), the cloth's
+ * outer face round it (sim/headJewellery.js liftOver), each mesh widened by s about the axis (a model of the library is
+ * made in its point's frame: its own two axes across; the kit's old object all round about the point) and moved by d along
+ * the frame's first axis across (the neck's forward) and by h along its axis (the neck's up). → { s, d, h, far, n }.
+ */
+export function overLift(meshes, Ly, cloth) {
+  const axis = JEWEL_LAYERS.axis[Ly.kind] ?? 'y', rest = REST[Ly.bone];
+  if (!Ly.prof) {
+    const sets = [];
+    for (const m of meshes) {
+      const B = m.userData.layer?.base ?? Ly.base, pos = m.geometry?.getAttribute?.('position');
+      if (!pos || !rest) continue;
+      _lm.compose(B.p, B.q, B.s);
+      const a = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        _lv.fromBufferAttribute(pos, i).applyMatrix4(_lm).add(rest);
+        a[i * 3] = _lv.x;
+        a[i * 3 + 1] = _lv.y;
+        a[i * 3 + 2] = _lv.z;
+      }
+      sets.push(a);
+    }
+    Ly.prof = jewelProfile(sets, Ly.F, axis);
+  }
+  const R = cloth?.length ? liftOver(Ly.F, axis, Ly.prof, cloth, JEWEL_LAYERS.lift, JEWEL_LAYERS.move?.[Ly.kind]) : { s: 1, d: 0, h: 0, far: false, n: 0 };
+  // (moved along its frame's first axis across (the neck's forward) and along its axis (the neck's up))
+  const dir = Ly.F[{ x: 'y', y: 'z', z: 'x' }[axis]], move = new THREE.Vector3(...dir).multiplyScalar(R.d).addScaledVector(new THREE.Vector3(...Ly.F[axis]), R.h);
+  for (const m of meshes) {
+    const B = m.userData.layer?.base ?? Ly.base;
+    m.quaternion.copy(B.q);
+    if (Ly.legacy && rest) {
+      // (all round about the point: its place moved out from it as much)
+      _lv.copy(B.p).add(rest).sub(new THREE.Vector3(...Ly.F.at)).multiplyScalar(R.s).add(new THREE.Vector3(...Ly.F.at)).sub(rest).add(move);
+      m.position.copy(_lv);
+      m.scale.copy(B.s).multiplyScalar(R.s);
+      continue;
+    }
+    m.position.copy(B.p).add(move);
+    m.scale.copy(B.s);
+    if (axis !== 'x') m.scale.x *= R.s;
+    if (axis !== 'y') m.scale.y *= R.s;
+    if (axis !== 'z') m.scale.z *= R.s;
+  }
+  return R;
 }

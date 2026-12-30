@@ -138,6 +138,7 @@ import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
+import { ownBody, withHands } from '../sim/body.js';
 import { mountSkinPull } from './skinPull.js';
 
 /**
@@ -149,8 +150,9 @@ function looksOn(man, f = man.fig) {
   if (!f) return;
   const L = man.looks ? { seed: man.name, ...(man.body && !man.looks.sex ? { sex: bodySex(man.body) } : {}), ...man.looks } : null;
   if (L) f.setLooks?.(L);
-  if (man.body) return void (f.personBodyOf = null);
-  const P = personOfLooks(L), B = P?.sex === 'woman' ? classBody('woman', P.build) : null;
+  if (ownBody(man.body)) return void (f.personBodyOf = null);
+  // (WP-HANDSPLIT: a body of only his hands' anatomy counts as none: worn on his person's, sim/body.js withHands)
+  const P = personOfLooks(L), B = withHands(P?.sex === 'woman' ? classBody('woman', P.build) : null, man.body?.hands, man.body?.headSkin);
   if ((f.personBodyOf ?? null) !== B) (f.personBodyOf = B), f.setBody?.(B);
 }
 
@@ -402,6 +404,7 @@ const HTML = `
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
       <button data-id="tgFire" type="button" aria-pressed="false">Damage on click</button>
       <button data-id="tgPull" type="button" aria-pressed="false" title="His clothes simulated close up: drag a garment with the mouse to see how it gives and falls back (his clothes by patterns: Looks › 👕 Garments by pattern…)">✋ Pull the cloth</button>
+      <button data-id="tgSkinPull" type="button" aria-pressed="false" title="His head’s skin as cloth (FEAT-377): drag on his face to pull the skin, let go and it springs back by its stiffness (his body’s); shift-drag always does. Needs his realistic head close up">🤏 Pull the skin</button>
     </div>
     <details class="clipEdit" data-id="clipEdit" open><summary class="lab">✏️ Edit the clip (at the frame shown)</summary><div data-id="clipEditBody"></div></details>
     <p class="hint">Click a soldier to select him. Grenade and flash-bang throws land 9 m in front of him; Radio keys the chest radio. Moving clips (walk, run, aim-walk, crawl, swim) send him round a small loop. Once-only clips (reload, jump, signals, hit) return to the previous state. Object › Squad puts a fire team in formation (Apply to all on: they play together; pick a member to work on him alone). Cover and hostiles are in the world.</p>
@@ -1118,7 +1121,8 @@ export function mountRig(root, opts = {}) {
       // (WP-PERSON2: a person by his name, stage.js looksOn)
       looksOn(this, f);
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
-      if (this.body) f.setBody(this.body), (this.d.body = this.body);
+      if (ownBody(this.body)) f.setBody(this.body), (this.d.body = this.body);
+      else if (this.body) this.d.body = this.body;
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
       // (the head of real proportions, every figure's default since FEAT-248: operator/ictHead.js; rig.html?head=sculpted the old one)
       if (qs.get('head')) f.setHeadModel(qs.get('head')).catch((e) => console.warn('the ICT head', e));
@@ -1593,6 +1597,8 @@ export function mountRig(root, opts = {}) {
   // ring, no IK handles or bone gizmos, no motion paths or ghosts, no objects on the bench beside him; the user's Rig
   // keeps them all, its View › Overlays untouched)
   let selected = null, allMode = false, fireMode = false, pullOn = false, benchShot = false;
+  // (FEAT-377 WP-HEADCLOTH4: 🤏 Pull the skin, the Rig's tool beside ✋ Pull the cloth: a plain drag on his face pulls his head's skin)
+  let skinPullOn = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), new THREE.MeshBasicMaterial({ color: '#f1ead8', transparent: true, opacity: 0.8, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
@@ -1665,7 +1671,8 @@ export function mountRig(root, opts = {}) {
     input.setAttribute('aria-label', F.label);
     input.addEventListener(F.options || F.bool ? 'change' : 'input', () => {
       const v = F.bool ? input.checked : F.options ? input.value : +input.value;
-      for (const t of gearTargets()) wearKit(t, { ...currentKit(t), [key]: v });
+      // (what it starts from: his kit made again from it, the blank person's or the soldier's, FEAT-274 WP-BLANKBODY)
+      for (const t of gearTargets()) wearKit(t, key === 'base' ? { base: v } : { ...currentKit(t), [key]: v });
       onChange();
     });
     loCtl[key] = input;
@@ -1709,7 +1716,7 @@ export function mountRig(root, opts = {}) {
       const c = loCtl[k];
       if (!c || document.activeElement === c) continue;
       if (F.bool) c.checked = !!kit[k];
-      else c.value = kit[k];
+      else c.value = kit[k] ?? (F.options ? F.options[0] : 0); // (no base named: the soldier's)
       if (loCtl[k + 'O']) loCtl[k + 'O'].textContent = String(kit[k]);
     }
     $('loFit').value = fit;
@@ -1896,7 +1903,9 @@ export function mountRig(root, opts = {}) {
     setBody: (B) => {
       if (!selected) return;
       selected.body = selected.d.body = B;
-      selected.fig.setBody(B);
+      // (WP-HANDSPLIT: only his hands' anatomy: on his person's body, looksOn)
+      if (ownBody(B)) selected.fig.setBody(B);
+      else (selected.fig.personBodyOf = 0), looksOn(selected);
     },
     anatomy: (m) => {
       anatomyMode = m;
@@ -1947,6 +1956,8 @@ export function mountRig(root, opts = {}) {
           for (const s of soldiers) s.fig.showAnatomy(m);
         },
         anatomyMode: () => anatomyMode,
+        // (WP-HEADCLOTH4: the Head tab's 🤏 Pull the skin, the same tool as the anim pane's)
+        skinPullTool: { on: () => skinPullOn, set: (v) => setSkinTool(v) },
         // (FEAT-383: the 🙂 Head tab's 💾 Save as preset: this browser's 📦 library, then the project's)
         store: async () => (await import('../editor/modelStore.js')).modelStore(),
       });
@@ -3797,6 +3808,15 @@ export function mountRig(root, opts = {}) {
     const dressed = soldiers.some((e) => e.fig.cloth?.items?.length);
     toast(dressed ? '✋ Drag his clothes with the mouse (the view turns again when you let go)' : 'He wears no garments cut by pattern yet: Agent › Looks › 👕 Garments by pattern… (try the Soldier’s set), then pull at them here', dressed ? 3000 : 6000);
   });
+  // (WP-HEADCLOTH4, the user's answer 489: the head's skin pulled as a tool, as the cloth is: rig/skinPull.js; the Head tab's too)
+  const skinTgl = tg('tgSkinPull', (v) => setSkinTool(v));
+  function setSkinTool(v) {
+    skinPullOn = !!v;
+    skinTgl.setAttribute('aria-pressed', String(skinPullOn));
+    if (!skinPullOn) return;
+    const own = soldiers.some((e) => e.fig?.ictOn || e.fig?.ictHead);
+    toast(own ? '🤏 Drag on his face to pull his skin; let go and it springs back (the view turns again when you let go)' : 'His head’s skin as cloth needs his realistic (ICT) head close up: come closer, or Agent › Looks', own ? 3000 : 6000);
+  }
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -4063,6 +4083,7 @@ export function mountRig(root, opts = {}) {
     el: renderer.domElement, camera, controls, qs, target: globalThis,
     figs: () => (people() ? soldiers.map((e) => e.fig) : []),
     tool: () => pullOn,
+    skinTool: () => skinPullOn,
     garmentNearer: (R, dist) => soldiers.some((e) => {
       const C = e.fig.cloth;
       if (!C?.items?.length || !e.fig.group.visible) return false;
@@ -5273,7 +5294,7 @@ export function mountRig(root, opts = {}) {
     pending = null;
     ready = true;
     // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
-    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
+    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; human.html's ↗ Editor opens it)
     if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
     // (FEAT-383: ?mode=rig&sculpt=head&head=<preset id>: 📦 Objects › Heads' way in: the selected man wearing that head preset,
     // in 🗿 sculpt mode on its 🙂 Head tab, framed on his head: rig/headSculpt.js)

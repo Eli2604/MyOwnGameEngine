@@ -1,5 +1,5 @@
 {
-  "_": "Wet skin from sweat, rain or a shower (FEAT-379 stage 2, WP-BODYSCULPT2; src/sim/bodyWet.js, over the body weather's wet and sweat per region, sim/bodyWeather.js; the look src/render/bodySkin.js on both paths; docs/engine/people/body.md 'Body hair and wet skin'). hold: the wet a region holds before the water runs off it (0..1); runK: the share of the wet over the hold that runs on a second; flow: where each region's running water goes (a region of sim/bodyWeather.js BW_REGIONS, or a drip site: chin, elbowL, elbowR, fingersL, fingersR; ground: off his feet, the belly's lost), shares summing to 1. sweat: bead the sweat over which it stands in beads on the skin, run over which it runs as the water does (the same flow; the brow's off the chin). drips: drops a second per (wet a second run off at a site), each site's most a second, and how fast the rate follows (s). shower: a shower's water from above (mm/h as the rain's: sim/bodyWeather.js BW.wetK), each region's catch its share facing up (REGION_GEO.up) × up plus side (the spray off him). test: faces.html's air for the wet test (sim/bodyWet.js bodyWetTest: no rain, standing; the heat's T, the effort's exertion) and the shower's rate when only on. look: the shader's numbers: base (wet skin darker × dark, its roughness, the sweat's sheen's roughness), bead (the sweat's and the rain's beads: cells a metre, from the sweat they start at, their size in a cell [least, most], roughness, height m), rainBead (the beads on rain-wet skin under the hold: × its wet), run (the rivulets: from the wet they start at and are full at, their noise across and along (per m: thin and long), the stripe's edges in the noise, darker ×, roughness, height m).",
+  "_": "Wet skin from sweat, rain or a shower (FEAT-379 stage 2, WP-BODYSCULPT2; src/sim/bodyWet.js, over the body weather's wet and sweat per region, sim/bodyWeather.js; the look src/render/bodySkin.js on both paths; docs/engine/people/body.md 'Body hair and wet skin'). hold: the wet a region holds before the water runs off it (0..1); runK: the share of the wet over the hold that runs on a second; flow: where each region's running water goes (a region of sim/bodyWeather.js BW_REGIONS, or a drip site: chin, elbowL, elbowR, fingersL, fingersR; ground: off his feet, the belly's lost), shares summing to 1. sweat: bead the sweat over which it stands in beads on the skin, run over which it runs as the water does (the same flow; the brow's off the chin). drips: drops a second per (wet a second run off at a site), each site's most a second, and how fast the rate follows (s). shower: a shower's water from above (mm/h as the rain's: sim/bodyWeather.js BW.wetK), each region's catch its share facing up (REGION_GEO.up) × up plus side (the spray off him). test: human.html's air for the wet test (sim/bodyWet.js bodyWetTest: no rain, standing; the heat's T, the effort's exertion) and the shower's rate when only on. look: the shader's numbers: base (wet skin darker × dark, its roughness, the sweat's sheen's roughness), bead (the sweat's and the rain's beads: cells a metre, from the sweat they start at, their size in a cell [least, most], roughness, height m), rainBead (the beads on rain-wet skin under the hold: × its wet), run (the rivulets: from the wet they start at and are full at, their noise across and along (per m: thin and long), the stripe's edges in the noise, darker ×, roughness, height m; WP-RIVULETS: trail the share of the run the stripes themselves creep at, gap the gaps between the running drops: their noise per m, its edges, how much the wetter skin closes them (added to the noise × the run's amount) and how fast they change as they run (noise units a metre run)). rivulets (WP-RIVULETS, the user's answer 379f: the rivulets flow): sim/bodyWet.js rivuletFlow, put on the figure each frame by operator/bodyWeatherFig.js rivuletsOnFigure: on the people's ladder's rungs up to maxRung (render/people.js RUNG: 0 close, 1 near, 2 figure; beyond it the static look of before), each region's water runs down along its lie by the world's gravity along it (a raised arm's towards the elbow), speed m/s straight down at full wet (look.run.full), least the share of it at the wet the rivulets start at (look.run.from); its phase (m along the lie) wrapped at wrap m (the shader's noise kept precise); lie per region the bone whose turn carries it and its lie in the bind pose (up: the body's up, (0, 1, 0); u, f: the arm's upper and lower bone, operator/skinShader.js VEIN_FRAMES).",
   "hold": 0.72,
   "runK": 0.6,
   "flow": {
@@ -88,6 +88,32 @@
     "hotT": 34,
     "shower": 60
   },
+  "rivulets": {
+    "maxRung": 0,
+    "speed": 0.07,
+    "least": 0.35,
+    "wrap": 40,
+    "lie": {
+      "head": ["head", "up"],
+      "neck": ["neck", "up"],
+      "chest": ["chest", "up"],
+      "belly": ["spine", "up"],
+      "back": ["chest", "up"],
+      "seat": ["hips", "up"],
+      "upperArmL": ["upperArmL", "u"],
+      "upperArmR": ["upperArmR", "u"],
+      "foreArmL": ["foreArmL", "f"],
+      "foreArmR": ["foreArmR", "f"],
+      "handL": ["handL", "up"],
+      "handR": ["handR", "up"],
+      "thighL": ["thighL", "up"],
+      "thighR": ["thighR", "up"],
+      "shinL": ["shinL", "up"],
+      "shinR": ["shinR", "up"],
+      "footL": ["footL", "up"],
+      "footR": ["footR", "up"]
+    }
+  },
   "look": {
     "base": {
       "dark": 0.85,
@@ -110,7 +136,14 @@
       "edge": [0.8, 0.88],
       "dark": 0.82,
       "rough": 0.03,
-      "height": 0.00008
+      "height": 0.00008,
+      "trail": 0.15,
+      "gap": {
+        "freq": 40,
+        "edge": [0.3, 0.55],
+        "wet": 0.25,
+        "morph": 2.5
+      }
     }
   }
 }

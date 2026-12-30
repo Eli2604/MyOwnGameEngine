@@ -88,6 +88,61 @@ cards stay out of the shadow pass (`castShadow`, no compile). On the Rig's stage
 `LIVE.cascades.cards` and cast into the studio's key light. The feathers' cards already cast on high and ultra.
 The beard's cards (FEAT-357) cast the same pool on the neck since WP-HAIRSHADOW (they share the hair's depth material).
 
+### The hair's shadow on WebGPU (WP-GPUSCARLOOK)
+
+three's WebGPU path has no `customDepthMaterial`. Its shadow pass draws every caster with one shared material
+(`isShadowPassMaterial`), which takes only the caster's `castShadowPositionNode` (else its `positionNode`) and its
+`colorNode`. It does not run the caster's own `setupPosition`. A hair card is built as a line: its two edges are one point
+(operator/hairCards.js), and the colour pass widens it across its lock in `setupPosition`, before skinning. So in the
+shadow pass each card was still a line, and the hair cast no shadow at all on WebGPU. The temple and the scalp under the
+hair stood in the key light's full glare. The lead's shot showed it as an old scar at the temple drawn stark white
+(its smooth, pale groove catching the whole key) and a white patch of lit scalp through the hair at the side of the head.
+WebGL draws both in the hair's pool. The scar's colour itself was already the GLSL's (test/webgpuLook.test.js,
+test/scarGpu.test.js).
+
+render/tslLook.js `hairCardNode` now gives the shadow pass what `hairCardDepth` draws:
+
+- `castShadowPositionNode`: the card's width (`aSide × (aCard.y − 0.5) × uCardW`, no wet narrowing, as `hairCardDepth`)
+  turned by the skinning as an offset (`skinnedDirection`: the bone matrices by skinIndex and skinWeight between
+  bindMatrix and its inverse, three's own Skinning.js; skinning is linear, so this equals skinning the widened point),
+  then the wind's bend.
+- In the shadow pass the colour node is the opacity alone (the pass's material is `isShadowPassMaterial`): the cap and a
+  flyaway whole, a card at `cards.hairOpacity`, thinner across its lock, fading over `tipFade`, dithered by the same still
+  noise. The colour pass's atlas, light and deep opacity map are not built there.
+
+The beard's cards share the material, so they cast on WebGPU too. test/gpuScarLook.test.js builds the shadow pass as
+three builds it, in node.
+
+### The coats', fur's and feathers' shadow on WebGPU (WP-COATSHADOW)
+
+The other card casters had the same gap: their WebGL depth materials (`coatCardDepth`, render/furShadow.js
+`furShellDepth`, render/feathers.js `'feathers:depth'`) are `customDepthMaterial`s, which the WebGPU shadow pass
+ignores. It drew their colour node's cut-outs at the place three's own setup gives: the coat cards solid (no dither), every
+fur shell at the skin (the hide's shape), each feather flat and unbent. Each port now gives that pass what its depth
+material draws, with the same helpers in render/tslLook.js:
+
+- `shadowOr(colour, shadow)`: the colour node split by the pass (`isShadowPassMaterial`), so the shadow pass builds
+  only the depth material's cut-out and dither, never the colour pass's uniforms or textures.
+- **The coat cards** (`coatCardNode`): the same strands cut, the rest dithered at `cards.coatOpacity` by the same still
+  noise (`cardIgn`). The card is not moved before skinning, so three's own place is right.
+- **The fur shells** (render/tslFur.js `furShellNode`: the dogs' and animals'; render/tslBeastShell.js: the hoofed
+  beasts' and the fox's; render/tslApeShell.js: the apes' and monkeys'): `castShadowPositionNode` is
+  `shellCastPosition(disp)`, the port's own shell offset turned by the skinning as an offset (`skinnedDirection`), the
+  merged coat's wind bend after it; the hoofed beasts' without the sway, as `beastShellDepth`. In the pass the opacity
+  alone (`shellShadow`): the skin whole, a shell past it dithered at fur.json `shadow.opacity` × (1 − how far
+  out)^`shadow.fade`. Both only where the mesh casts its shells' depth now: `shellCastOn`, a uniform read per object from
+  its `customDepthMaterial`, which render/furShadow.js `setFurShadow` sets on the tiers whose cards cast (high and
+  ultra), so below them the hide's own shape, as on WebGL.
+- **The feathers** (`featherCardNode`): `castShadowPositionNode` is the vane bent as VERT_BEGIN (`vaneAt`: the arch,
+  the bend, the lift and flutter, wet) and then the card's own matrix; in the pass a shell's card none and the
+  feather's cut-out (`featherCut`), no dither, as `'feathers:depth'`.
+
+The uniforms those nodes read in the vertex stage (the fur's groom, weather and wind, the coat map's switch, the winter
+coat's length, the feathers' time) are bound to the node material itself (`reference(path, type, n)`): a
+`materialReference` would resolve on the shadow pass's own material and throw. The WebGL path is unchanged (its depth
+materials and GLSL as they were; test/fixtures/webglMaterials.json the same). test/gpuCoatShadow.test.js builds each
+shadow pass as three builds it, in node.
+
 ## The hair's deep opacity map (WP-HAIRSHADOW)
 
 render/hairOpacity.js, on high and ultra (the tiers' `dom`: a 256² map on high, 512² on ultra; numbers in
@@ -123,7 +178,7 @@ and under its top layer, the side turned away from the sun under the hair over i
 above.
 
 **Where it is drawn**: the game's view (render/view.js `fitShadows`, the sun, when its shadow is on) and the editor's
-stage (render/stage.js `hairDomFor`, the key; faces.html, the Rig) before the frame. Its tier `dom`. Off (medium and
+stage (render/stage.js `hairDomFor`, the key; human.html, the Rig) before the frame. Its tier `dom`. Off (medium and
 below, no sun, no hair within reach): no target, no pass, nothing compiled. The cards' shader skips the read by its
 uniform (`uHcDom.x` 0), with no define and no program of its own.
 
@@ -136,6 +191,20 @@ uniform (`uHcDom.x` 0), with no define and no program of its own.
 - **One new program**: that depth material without lights (≈ 29 k characters both stages), on high and ultra only, once
   for every head of hair. No new program family per hair kind. The Rig's figure count (test/rigPrograms.test.js, 9) is
   unchanged: it counts the figure's own materials.
+
+**On the WebGPU path** (WP-GPUNECKHAIR): the same two passes, targets, uniforms and numbers. The patched depth material
+has no port there, so each head of hair has two small node materials of its own (render/tslHairDom.js `hairDomNodes`,
+one pair a depth material, registered with hairOpacity.js by `setHairDomGpu` when the path's node materials load): `first`
+(depth tested and written, no colour) and `sum` (no depth, RGB added, A by the minimum). Each draws the card as
+`hairCardDepth` does: its width before skinning, the wind's bend after, its opacity. `sum` reads the first depth by its
+texel (`textureLoad`: the two targets are the same size). Their states are their own, so nothing is switched or put back.
+The targets are three's plain `RenderTarget`. The sun's box is in WebGPU's clip space (z 0..1 as the projection gives
+it, as three's own shadow matrix there). The cards' TSL (render/tslLook.js `hairCardNode`) reads the map as the GLSL
+does, with v flipped (WebGPU's rows run from the top). Their place in the map is worked out in the vertex stage and carried
+in one vec4 with the card's id, so the cards have no more vertex outputs than before (12). The first pass's material is
+compiled in the background (`compileAsync`) and the map stays off until it is in; the second, small, compiles when it is
+first drawn (it reads the first pass's depth texture). Both views draw it on both paths (render/view.js `fitShadows`,
+render/stage.js `draw`).
 
 **Per-frame cost** (estimates): two draws of each head of hair in the map (the clump cards, ~740-1110 cards, and the
 beard's) into 256² (high) or 512² (ultra). GPU about 0.05-0.15 ms. CPU: two renderer calls a mesh, one sphere a mesh, no

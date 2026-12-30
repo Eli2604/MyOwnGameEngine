@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- (the page is under tools/: the project's files, library/objects/…, from the root as the editor has them) -->
+<base href="/">
+<title>A person from a picture (the step pictures)</title>
+<style>
+  html, body { margin: 0; background: #1b1d20; color: #ccc; font: 13px system-ui; }
+  #log { white-space: pre; padding: 8px; }
+</style>
+</head>
+<body>
+<!--
+  A person from a picture, step by step (FEAT-166, WP-PICPIPE): scripts/personFromPicture.mjs opens this page in a
+  headless browser and calls window.personShots: the picture letterboxed, then the mesh TRELLIS made, cleaned, sized,
+  rigged, clothed, groomed and animated on the bench, each drawn by the editor's stage (its studio light) from one
+  camera at one size (src/files/rules/personFromPicture.json shots), handed back as data URLs; the script writes them.
+  The numbers and checks are worked out in node (src/objects/pictureSteps.js): this page only draws them.
+-->
+<div id="log"></div>
+<script type="module" src="/tools/personFromPicture.js"></script>
+</body>
+</html>

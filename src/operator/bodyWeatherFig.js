@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { applyLips } from './faceMakeup.js';
+import { VEIN_FRAMES } from './skinShader.js';
+import { BODY_WET, RIV_GATE, rivuletFlow, rivuletOn } from '../sim/bodyWet.js';
+import { BW_REGIONS } from '../sim/bodyWeather.js';
 
 /**
  * A figure's weather (sim/bodyWeather.js, the sculpting tool's phase 5) put on his figure: his skin
@@ -12,6 +15,10 @@ import { applyLips } from './faceMakeup.js';
  *
  * Nothing is copied but 80 floats, and only when his weather has stepped (its version) or the figure
  * is another's (the figure pool hands figures on).
+ *
+ * (WP-RIVULETS) `rivuletsOnFigure(fig, dt)`, each frame from his figure's update (operator/rig.js): his wet skin's rivulets
+ * running down close up (sim/bodyWet.js rivuletFlow: each region's lie turned by its bone (bodyWet.json rivulets.lie) and its
+ * world-up share, his rung of the people's ladder) into his material's uRv (20 floats; his ICT head's shares it).
  */
 export function applyBodyWeather(fig, st, force = false) {
   const U = fig?.mat?.userData;
@@ -68,8 +75,59 @@ export function clearBodyWeather(fig) {
   if (U?.uWx) U.uWx.value.fill(0);
   if (U?.uWxE) U.uWxE.value.fill(0);
   if (U?.uWxS) U.uWxS.value.fill(0);
+  if (U?.uRv) U.uRv.value.fill(0);
   if (U?.uSkM) U.uSkM.value[1] = 0;
   fig.bwOwner = null;
   fig.windLocal = null;
   fig.windLean = null;
+}
+
+/* ---------------------------------------------- his rivulets running (WP-RIVULETS) ---------------------------------------------- */
+
+const _v = new THREE.Vector3();
+let LIES = null;
+/** Per region of BW_REGIONS [bone name, its lie in the bind pose (a Vector3)]: bodyWet.json rivulets.lie (up; u, f: VEIN_FRAMES). */
+function liesOf() {
+  if (LIES) return LIES;
+  const L = BODY_WET.rivulets.lie;
+  LIES = BW_REGIONS.map((r) => {
+    const [bone, lie] = L[r] ?? ['hips', 'up'];
+    // (the arm frames: 0 his right (x < 0), 1 his left)
+    const F = VEIN_FRAMES[r.endsWith('R') ? 0 : 1];
+    const d = lie === 'u' ? F.u : lie === 'f' ? F.f : [0, 1, 0];
+    return [bone, new THREE.Vector3(...d).normalize()];
+  });
+  return LIES;
+}
+
+/**
+ * His rivulets this frame (dt s): wet over the rivulets' start somewhere and on a rung where they run (sim/bodyWet.js rivuletOn:
+ * fig.rung, operator/rig.js ladderStep; none yet: figure on his low meshes, else close), each region's lie turned by its bone as
+ * last drawn (the bones' rest turn none: the bind pose's directions turn with the bone's world matrix) and its world-up share
+ * (y) run on (rivuletFlow); beyond the rung they are held and the gate shut (the still rivulets). Nothing when he is dry and
+ * already still. → whether uRv was written
+ */
+export function rivuletsOnFigure(fig, dt) {
+  const U = fig?.mat?.userData?.uRv, st = fig?.bwOwner;
+  if (!U || !st?.m) return false;
+  const rung = fig.rung ?? (fig.detail === false ? 2 : 0);
+  const from = BODY_WET.look.run.from, m = st.m;
+  let wet = false;
+  for (let i = 0; i < m.length; i += 4) if (m[i] > from) {
+    wet = true;
+    break;
+  }
+  const on = wet && rivuletOn(rung);
+  if (!on && !(U.value[RIV_GATE] > 0)) return false;
+  const ups = (fig.rvUps ??= new Float32Array(BW_REGIONS.length));
+  if (on) {
+    const L = liesOf();
+    for (let i = 0; i < L.length; i++) {
+      const b = fig.bones?.[L[i][0]];
+      ups[i] = b ? _v.copy(L[i][1]).transformDirection(b.matrixWorld).y : 0;
+    }
+  }
+  const rv = rivuletFlow(st, ups, on ? rung : Infinity, dt);
+  U.value.set(rv);
+  return true;
 }

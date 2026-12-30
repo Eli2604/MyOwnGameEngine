@@ -8,6 +8,7 @@ import { natureAction, NATURE_KEYS } from '../sim/nature.js';
 import { trainAction, stepTraining } from '../ai/training.js';
 import { relationAction } from '../ai/factions.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { feelAgent } from '../sim/emotionKeys.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -192,7 +193,8 @@ export class StoryRunner {
 /**
  * A world action done (a story edge's action; the rules' and the scripts' world actions too: logic/logicRunner.js):
  * a message, a scene or place loaded, a riot, the drawbridge, the feast, an object spawned or removed, a
- * character's attitude, nature's forces, a follow camera, training. h: the runner's hooks.
+ * character's attitude, nature's forces, a follow camera, training, a character's face made to feel (WP-EMOKEYS: { agent, feel:
+ * 'anger', for, amount, side } or { feel: { who, emotion, … } }: feelAction). h: the runner's hooks.
  */
 export function doAction(a, w, h) {
   if (!a) return;
@@ -222,5 +224,18 @@ export function doAction(a, w, h) {
   // (training at a place: a camp, a school, a master; his skill tree's nodes learnt there: ai/training.js)
   // (two factions' relation set: allied, neutral or hostile; ships and armies read it, ai/factions.js)
   if (a.relation) relationAction(w ?? null, a.relation);
+  if (a.feel && w) feelAction(w, a);
   if (a.train && w) trainAction(w, a.train, { player: h.playerMan?.() ?? h.getSim()?.ai?.player ?? null, find: (name) => (w.enemies ?? []).find((m) => m.name === name && !m.dead) ?? null });
+}
+
+/**
+ * (WP-EMOKEYS) A world action's feel: each living character it names (agentsNamed: a.agent, or a.feel.who) shows the emotion
+ * (a.feel a name, with a.for, a.amount, a.side, a.easeIn, a.easeOut; or a.feel an object of them and its emotion) over his
+ * state's face that long, eased in and out, on his world's clock (sim/emotionKeys.js feelAgent). → how many.
+ */
+export function feelAction(w, a) {
+  const F = a.feel && typeof a.feel === 'object' ? a.feel : { emotion: a.feel, amount: a.amount, for: a.for, side: a.side, easeIn: a.easeIn, easeOut: a.easeOut };
+  let n = 0;
+  for (const g of agentsNamed(w, F.who ?? a.agent)) if (feelAgent(g, F, w.time ?? 0)) n++;
+  return n;
 }
