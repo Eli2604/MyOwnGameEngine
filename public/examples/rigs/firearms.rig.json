@@ -74,6 +74,14 @@
           "value": {"leanLeft": [0.34, 1.42, 0.3], "leanRight": [-0.1, 1.38, 0.34], "sliceLeft": [0.3, 1.3, 0.25], "sliceRight": [-0.05, 1.3, 0.3]},
           "note": "Peeking round a corner with it one-handed: the left hand flat on the wall’s edge (figure space, m, by clip)"
         },
+        "loadout.kg": {
+          "value": 0.62,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.01,
+          "note": "Its weight empty, with its optic (kg): his load counts it and its magazines (ai/loadout.js PRIMARY, SIDEARM kg); in his hands loaded, with the magazine in it (loadout.magKg), the one mass of ai/weapons.js HANDLING and ai/recoil.js GUNS. A 9 mm service pistol: 0.62 kg empty, 0.9 kg with its 15 rounds"
+        },
         "loadout.magRounds": {
           "value": 15,
           "unit": "rounds",
@@ -211,6 +219,14 @@
           "value": 1.03,
           "unit": "m",
           "note": "Where its muzzle is along the barrel (rifle-local x, m): the flash, the shot"
+        },
+        "loadout.kg": {
+          "value": 2.91,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.01,
+          "note": "Its weight empty, with its optic (kg): his load counts it and its magazines (ai/loadout.js PRIMARY, SIDEARM kg); in his hands loaded, with the magazine in it (loadout.magKg), the one mass of ai/weapons.js HANDLING and ai/recoil.js GUNS. A 5.56 mm rifle: 2.91 kg empty, 3.4 kg with a 30-round magazine"
         },
         "loadout.magRounds": {
           "value": 30,
@@ -615,6 +631,14 @@
           "unit": "rad",
           "note": "His feet set wider (rad at the hips)"
         },
+        "loadout.kg": {
+          "value": 3.27,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.01,
+          "note": "Its weight empty, with its optic (kg): his load counts it and its magazines (ai/loadout.js PRIMARY, SIDEARM kg); in his hands loaded, with the magazine in it (loadout.magKg), the one mass of ai/weapons.js HANDLING and ai/recoil.js GUNS. A 12 gauge pump: 3.27 kg, 3.6 kg with its tube loaded"
+        },
         "loadout.magRounds": {
           "value": 7,
           "unit": "rounds",
@@ -763,6 +787,14 @@
           "unit": "rad",
           "note": "His feet set wider (rad at the hips)"
         },
+        "loadout.kg": {
+          "value": 7.9,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.01,
+          "note": "Its weight empty, with its optic (kg): his load counts it and its magazines (ai/loadout.js PRIMARY, SIDEARM kg); in his hands loaded, with the magazine in it (loadout.magKg), the one mass of ai/weapons.js HANDLING and ai/recoil.js GUNS. The gunner's machine gun: 7.9 kg, 11 kg with its belt (light for a 7.62 mm GPMG: docs/engine/known-limitations.md)"
+        },
         "loadout.magRounds": {
           "value": 100,
           "unit": "rounds",
@@ -846,8 +878,7 @@
       "label": "Compact carbine (9 mm, across the back)",
       "driver": "ai/gearRigs.js",
       "gear": "sidearm",
-      "woundKind": "carbine",
-      "note": "The loadout’s secondary (ai/loadout.js SIDEARM carbine, ai/soldier.js ARMS secondary): a 9 mm compact carbine slung across his back, not a hand weapon of the Agent tab. Its tuning: its sight’s zero, its weight and magazines (loadout.*), what its pistol-calibre round does to a man (wound.*: sim/wounds.js WEAPONS carbine); its round’s flight its munition.",
+      "note": "The loadout’s secondary (ai/loadout.js SIDEARM carbine, ai/soldier.js ARMS secondary): a 9 mm compact carbine slung across his back, not a hand weapon of the Agent tab. Its tuning: its sight’s zero, its weight and magazines (loadout.*), what its pistol-calibre round does to a man (wound.*: sim/wounds.js WEAPONS secondary); its round (the munition secondary: its flight, its report, its ricochets: sim/bulletFlight.js ROUNDS, sim/wounds.js BALLISTICS). Its id, secondary, is the one name of this 9 mm gun and its round everywhere (the 5.56 mm carbine is firearms#carbine); an older copy of this file with woundKind carbine is read as secondary (ai/gearRigs.js).",
       "tuning": {
         "zero": {
           "value": 50,
@@ -858,12 +889,12 @@
           "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
         },
         "loadout.kg": {
-          "value": 2.2,
+          "value": 2.4,
           "unit": "kg",
           "min": 0,
           "max": 40,
-          "step": 0.05,
-          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+          "step": 0.01,
+          "note": "Its weight empty, with its optic (kg): his load counts it and its magazines (ai/loadout.js PRIMARY, SIDEARM kg); in his hands loaded, with the magazine in it (loadout.magKg), the one mass of ai/weapons.js HANDLING and ai/recoil.js GUNS. A 9 mm compact carbine: 2.4 kg empty, 2.7 kg with its 20 rounds"
         },
         "loadout.magRounds": {
           "value": 20,
@@ -930,13 +961,17 @@
       },
       "munitions": {
         "secondary": {
-          "label": "9 × 19 mm from the compact carbine",
+          "label": "9 × 19 mm 124 gr (8 g) ball from the compact carbine’s ~230 mm barrel (supersonic: ~400 m/s, against the pistol’s heavy subsonic load)",
           "kind": "round",
           "calibre": 0.009,
           "mass": 0.008,
           "v0": 400,
-          "drag": {"bc": 0.14},
-          "note": "Its flight (sim/bulletFlight.js ROUNDS secondary: v0, mass, drag.bc, G1). Not among the hand weapons’ munitions (ai/gearRigs.js GEAR_MUNITIONS): its report and ricochets are still the rifle’s (sim/wounds.js BALLISTICS)"
+          "energy": 640,
+          "length": 0.0155,
+          "drag": {
+            "bc": 0.14
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js BALLISTICS secondary: what it does to what it hits, its ricochets off steel and stone (sim/ballistics.js, by its speed), a shield’s strike, the report: audio/physics.js gunshot, a crack as it is just supersonic); mass and drag.bc its flight (sim/bulletFlight.js ROUNDS, G1). A sidearm rig’s round: SIDEARM_MUNITIONS, read with the hand weapons’ (ai/gearRigs.js gearMunition)"
         }
       }
     },
@@ -947,6 +982,14 @@
       "gear": "heldGun",
       "grip": {"radius": 0.016, "fore": 0.022, "note": "How his hands close on it (rig/rigDetail.js grip: the fingers wrapped round a handle of this radius, m): radius the right hand’s, fore the left’s (the wand’s fore grip)"},
       "tuning": {
+        "loadout.kg": {
+          "value": 30,
+          "unit": "kg",
+          "min": 0,
+          "max": 60,
+          "step": 0.5,
+          "note": "What it weighs, the tanks on his back filled (kg): ai/weapons.js HANDLING torch, ai/loadout.js PRIMARY flamer"
+        },
         "hold.grip": {
           "value": [0.28, -0.078, 0],
           "unit": "m",

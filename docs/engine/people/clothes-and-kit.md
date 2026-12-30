@@ -701,17 +701,19 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
   `BALLISTICS`, ai/formations.js `MISSILES` and `SHIELDS`, sim/bulletFlight.js `ROUNDS` and the shield strike's
   missiles read them (no code table); the Rig's Tuning edits them live (the Object list's Weapons group).
 - **The loadout's numbers are theirs too** (WP-LOADOUT, FEAT-200 (a)): a weapon rig's tuning group `loadout.*` holds
-  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (where ai/weapons.js
-  `HANDLING` has no mass for it: the carbine, the marksman rifle, every blade, axe, polearm, mace, the bow and the
-  crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
+  what the loadout carries (ai/loadout.js `PRIMARY`, `SIDEARM`; ai/soldier.js `ARMS`): `kg` (every firearm's empty, with
+  its optic: with the magazine in it, its mass in his hands, ai/weapons.js `HANDLING` and ai/recoil.js `GUNS`, one number,
+  WP-SIDEARM; every blade, axe, polearm, mace, the bow and the crossbow), `magRounds`, `magKg`, `mags` (the default spares), `sideMags` (the pistol's as a sidearm), `burst` (the
   AI's) and `reload` (× a magazine change: the shotgun, the pistol); one number serves both tables (a magazine's rounds
   are `PRIMARY.mag.rounds` and `ARMS.size` alike). Its group `wound.*` is what it does to a man (sim/wounds.js `WEAPONS`:
   dmg, pen, penHelmet, bleed) under its id, or its `woundKind` (the bow's are the arrow's, the crossbow's the bolt's); the
   hits that are no weapon's (the knife, fists, hail, glass, a sting, a shard, fragments) are
   src/files/rules/woundKinds.json's. The loadout's secondary, the compact 9 mm carbine across his back, is a rig of its own,
   firearms.rig.json `secondary` (`gear: sidearm`: not a hand weapon of the Agent tab; its zero, loadout, wound and its
-  round, whose flight sim/bulletFlight.js `ROUNDS.secondary` reads; not in `GEAR_MUNITIONS`, so its report is still the
-  rifle's). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
+  round `secondary`, whose flight sim/bulletFlight.js `ROUNDS.secondary` and whose report, ricochets and hits
+  sim/wounds.js `BALLISTICS.secondary` read, its wound `WEAPONS.secondary`: not in `GEAR_MUNITIONS`, the hand weapons'
+  own, but read with them by `gearMunition` and `firedMunitions`; WP-SIDEARM; an older file's `woundKind: carbine` on it
+  is read as `secondary`). Each table is filled from the rigs at start and again when the Rig's Tuning edits one (rig/rigTuning.js
   `onRetune`, as rig/munitions.js `onRemunition`; ai/gearRigs.js `onGearRetune`): the same objects, the next shot, hit
   or load reads the edit. The values are the code's, to the bit (test/rigTuningMoved.test.js, test/loadoutRigs.test.js).
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his

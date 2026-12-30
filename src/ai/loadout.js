@@ -49,16 +49,17 @@ const blade = (label, sword) => ({ label, kg: 0, mag: null, mags: 0, arms: null,
 /**
  * Primary weapons: label, kg (empty, with its optic), the magazine (rounds, kg loaded), default spares, the AI's names.
  * The numbers are each weapon rig's loadout.* (WP-LOADOUT, FEAT-200 a: public/examples/rigs/firearms, blades, axes,
- * polearms, maces, bows .rig.json; ai/gearRigs.js gearLoadout): kg (the rifle's, the MG's, the shotgun's, the pistol's
- * and the flame gun's ai/weapons.js HANDLING mass), magRounds and magKg, mags; filled below, again on the Rig's edit.
+ * polearms, maces, bows .rig.json; ai/gearRigs.js gearLoadout): kg, magRounds and magKg, mags; filled below, again on the
+ * Rig's edit. The gun and the magazine in it together are its mass in his hands (WP-SIDEARM: ai/weapons.js HANDLING,
+ * the one number); the flame gun's its rig's too (firearms#flameGun, through HANDLING.torch).
  */
 export const PRIMARY = {
-  rifle: { label: 'Rifle (5.56 mm)', kg: HANDLING.rifle.mass, mag: null, mags: 0, arms: 'rifle', loadout: undefined, rig: 'rifle' },
+  rifle: { label: 'Rifle (5.56 mm)', kg: 0, mag: null, mags: 0, arms: 'rifle', loadout: undefined, rig: 'rifle' },
   carbine: { label: 'Carbine (5.56 mm, short)', kg: 0, mag: null, mags: 0, arms: 'carbine', loadout: 'carbine', rig: 'carbine' },
-  mg: { label: 'Machine gun (7.62 mm)', kg: HANDLING.mg.mass, mag: null, mags: 0, arms: 'mg', loadout: 'mg', rig: 'mg' },
-  shotgun: { label: 'Pump shotgun (12 gauge)', kg: HANDLING.shotgun.mass, mag: null, mags: 0, arms: 'shotgun', loadout: 'shotgun', rig: 'shotgun' },
+  mg: { label: 'Machine gun (7.62 mm)', kg: 0, mag: null, mags: 0, arms: 'mg', loadout: 'mg', rig: 'mg' },
+  shotgun: { label: 'Pump shotgun (12 gauge)', kg: 0, mag: null, mags: 0, arms: 'shotgun', loadout: 'shotgun', rig: 'shotgun' },
   marksman: { label: 'Marksman rifle (7.62 mm, scoped)', kg: 0, mag: null, mags: 0, arms: 'marksman', loadout: 'marksman', rig: 'marksman' },
-  pistol: { label: 'Pistol (9 mm) only', kg: HANDLING.pistol.mass, mag: null, mags: 0, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
+  pistol: { label: 'Pistol (9 mm) only', kg: 0, mag: null, mags: 0, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
   flamer: { label: 'Flame gun (tanks on the back, filled)', kg: HANDLING.torch.mass, mag: null, mags: 0, arms: null, loadout: 'torch', rig: 'torch' },
   none: { label: 'None (hand-to-hand)', kg: 0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed' },
   // swords (ai/soldier.js swordFight; held by a figure made bare-handed: operator/rig.js setSword)
@@ -91,13 +92,14 @@ export const PRIMARY = {
   crossbow: blade('Crossbow (bolts)', 'crossbow'),
 };
 /**
- * Sidearms: the compact 9 mm carbine (the secondary: its own rig, firearms#secondary, gear 'sidearm') or the pistol
- * (firearms#pistol: as a sidearm its loadout.sideMags spares; its kg ai/weapons.js HANDLING's). arms: ai/soldier.js ARMS
- * and the rig its numbers are of.
+ * Sidearms: the compact 9 mm carbine (the secondary: its own rig, firearms#secondary, gear 'sidearm': 2.4 kg empty, 2.7 kg
+ * with the magazine in it, the mass ai/weapons.js HANDLING.carbine has) or the pistol (firearms#pistol: as a sidearm its
+ * loadout.sideMags spares). arms: ai/soldier.js ARMS and the rig its numbers are of. (The key 'carbine' here is the kit's
+ * word for the secondary, kept in the kit and scene files; the gun and its round are 'secondary'.)
  */
 export const SIDEARM = {
   carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 0, mag: null, mags: 0, arms: 'secondary' },
-  pistol: { label: 'Pistol (9 mm, holster)', kg: HANDLING.pistol.mass, mag: null, mags: 0, arms: 'pistol' },
+  pistol: { label: 'Pistol (9 mm, holster)', kg: 0, mag: null, mags: 0, arms: 'pistol' },
   none: { label: 'None', kg: 0, mag: null, mags: 0, arms: null },
 };
 /** A weapon's numbers from its rig's loadout.* (none there: as the table has them). */
@@ -122,12 +124,12 @@ export const ARMOUR = {
   none: { label: 'None', kg: 0, zones: {} },
   soft: {
     label: 'Soft vest (IIIA: pistol rounds, fragments)', kg: 3,
-    zones: { torso: { pen: { rifle: 0.95, mg: 1, marksman: 1, carbine: 0.15, pistol: 0.1, shotgun: 0.12, fragment: 0.25, knife: 0.6, arrow: 0.3 }, dmg: 0.85 } },
+    zones: { torso: { pen: { rifle: 0.95, mg: 1, marksman: 1, carbine: 0.95, secondary: 0.15, pistol: 0.1, shotgun: 0.12, fragment: 0.25, knife: 0.6, arrow: 0.3 }, dmg: 0.85 } },
   },
   plates: { label: 'Plate carrier (front and back plates)', kg: 9, zones: { torso: { penK: 1, dmg: 1 } } },
   heavy: {
     label: 'Heavy armour (plates, side plates, shoulders, groin)', kg: 13.5,
-    zones: { torso: { penK: 0.5, dmg: 0.8 }, armL: { pen: { rifle: 0.9, mg: 1, marksman: 1, carbine: 0.3, pistol: 0.2, shotgun: 0.25, fragment: 0.3, knife: 0.7, arrow: 0.4 }, dmg: 0.85 }, armR: { pen: { rifle: 0.9, mg: 1, marksman: 1, carbine: 0.3, pistol: 0.2, shotgun: 0.25, fragment: 0.3, knife: 0.7, arrow: 0.4 }, dmg: 0.85 } },
+    zones: { torso: { penK: 0.5, dmg: 0.8 }, armL: { pen: { rifle: 0.9, mg: 1, marksman: 1, carbine: 0.9, secondary: 0.3, pistol: 0.2, shotgun: 0.25, fragment: 0.3, knife: 0.7, arrow: 0.4 }, dmg: 0.85 }, armR: { pen: { rifle: 0.9, mg: 1, marksman: 1, carbine: 0.9, secondary: 0.3, pistol: 0.2, shotgun: 0.25, fragment: 0.3, knife: 0.7, arrow: 0.4 }, dmg: 0.85 } },
   },
 };
 export const RADIO = { none: { label: 'None', kg: 0 }, handheld: { label: 'Handheld (on the chest)', kg: 0.5 }, manpack: { label: 'Manpack (long-range, whip antenna)', kg: 4.5 } };
