@@ -10123,6 +10123,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/tools/cellphone",
+   "name": "Smartphone",
+   "rev": 2,
+   "savedAt": "2026-12-30T18:23:12.161Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/smithy",
    "name": "Smithy",
    "rev": 8,

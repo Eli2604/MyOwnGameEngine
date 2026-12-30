@@ -2498,6 +2498,54 @@
       "thumbR": 0.6
      }
     },
+    "phoneThumb": {
+     "label": "Phone in the hand, the thumb over its screen (FEAT-458 WP-PHONECALL: writing a text; the fingers round its back edge, the thumb straight out across it)",
+     "curl": {
+      "finger": [
+       0.8,
+       0.95,
+       0.5
+      ],
+      "little": [
+       0.95,
+       1.05,
+       0.55
+      ],
+      "thumb": [
+       0.1,
+       0.12,
+       0.08
+      ]
+     },
+     "oppose": {
+      "thumb": 0.35,
+      "indexR": 0.483
+     }
+    },
+    "phoneTap": {
+     "label": "Phone in the hand, the thumb pressing its screen (FEAT-458 WP-PHONECALL: a key tapped; as phoneThumb, the thumb bent down onto it)",
+     "curl": {
+      "finger": [
+       0.8,
+       0.95,
+       0.5
+      ],
+      "little": [
+       0.95,
+       1.05,
+       0.55
+      ],
+      "thumb": [
+       0.2,
+       0.45,
+       0.45
+      ]
+     },
+     "oppose": {
+      "thumb": 0.45,
+      "indexR": 0.483
+     }
+    },
     "bowString": {
      "label": "Bow string (the draw hand: a fist hooked on the string, the index, middle and ring fingers closed round it in their first joints' crease, the knuckles less bent than a fist's so the back of the hand lies along the forearm, the little finger tucked, the thumb curled under; WP-BOW3, operator/bowRig.js drawHandPose)",
      "curl": {
