@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as W from 'three/webgpu';
-import { nodeMaterialFor } from '../src/render/tslMaterials.js';
+import { nodeMaterialFor, portOf } from '../src/render/tslMaterials.js';
+import { FACE_GLSL_NUMBERS, MOUTH_DEBUG_MODES, setMouthDebug, mouthDebugMode } from '../src/render/tslFace.js';
 import { uniformBuffersPerStage } from '../src/render/gpuPath.js';
 import { pbrContext } from '../src/render/pbr.js';
 import { MOUTH_LIGHT, mouthNormal, FID, FACE_VERT } from '../src/operator/faceRig.js';
@@ -117,4 +118,73 @@ test('the ICT head\'s node material turns the mouth\'s normals before skinning, 
   assert.ok(iTurn >= 0 && iSkin >= 0 && iTurn < iSkin, `the turn (${iTurn}) before the skinning (${iSkin})`);
   // no uniform buffer of its own: the frame and the weight are literals
   assert.deepEqual(uniformBuffersPerStage(on), uniformBuffersPerStage(off));
+});
+// (WP-MOUTHGPU2, round 250) The lead's shot after WP-MOUTHGPU was still black: the turn reaches the material faces.html draws
+// the ICT head with (rig.js ictMeshOn: shader.js makeOperatorHeadMaterial, ported as 'tsl:figure'), but what is seen behind the
+// teeth at jaw 0.6 is mostly the tongue's top, and the port left the tongue (gpuPath.json notPorted): the stand-in's colour,
+// lin(0.3, 0.08, 0.08), near black once lit. Now drawn as garment.js's id 21 with aUV.y > 2.5. And a debug switch
+// (faces.html &mouthDbg=...) so one shot says which input of the light is wrong if it is still dark.
+
+test('faces.html\'s ICT head is drawn by the figure\'s port, which carries the mouth\'s turn', async () => {
+  const rig = readFileSync(new URL('../src/operator/rig.js', import.meta.url), 'utf8');
+  const on = rig.slice(rig.indexOf('  ictMeshOn(geo) {'), rig.indexOf('  ictStep(lv, dt) {'));
+  assert.match(on, /this\.ictMat = makeOperatorHeadMaterial\(this\.mat\)/);
+  assert.match(on, /new THREE\.SkinnedMesh\(geo, this\.ictMat\)/);
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  const head = makeOperatorHeadMaterial(makeOperatorMaterial());
+  assert.equal(portOf(head).via, 'tsl:figure');
+  // (its stand-in while the program compiles: the same port)
+  assert.equal(portOf(head.userData.standIn).via, 'tsl:figure');
+  const n = nodeMaterialFor(head, ENV);
+  assert.equal(n.userData.mouthLight, MOUTH_LIGHT.forward);
+});
+
+test('the tongue on the ICT head: garment.js\'s colour, root and underside, its set\'s colour and wetness (uTE[37])', async () => {
+  const T = FACE_GLSL_NUMBERS.tongue;
+  const { GARMENT_FRAG_FN, GARMENT_FRAG } = await import('../src/operator/garment.js');
+  assert.ok((GARMENT_FRAG_FN + GARMENT_FRAG).includes(T.glsl), 'the GLSL\'s tongue as written');
+  assert.deepEqual(T.rgb, [0.66, 0.3, 0.3]);
+  assert.equal(T.slot * 4, (await import('../src/operator/faceTeeth.js')).TONGUE_TE + 4);
+  // the port's id 21 block no longer leaves the tongue (aUV.y > 2.5 nested in it, not cut out of it)
+  const src = readFileSync(new URL('../src/render/tslFace.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /is\(21\)\.and\(vUV\.y\.lessThanEqual\(2\.5\)\)/);
+  assert.match(src, /If\(vUV\.y\.greaterThan\(2\.5\), \(\) => \{\s*\r?\n\s*const TG = FACE_GLSL_NUMBERS\.tongue/);
+  const gp = readFileSync(new URL('../src/files/rules/gpuPath.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(gp, /wet middle\), the tongue/);
+  // compiled: the tongue's numbers in the fragment, the uniform buffers within the stage's limit (its vec4 in the object group)
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  const head = makeOperatorHeadMaterial(makeOperatorMaterial());
+  const b = compiled(nodeMaterialFor(head, ENV), headGeometry([['aId', 1, FID.mouth], ['aG', 2, 3.25], ['aAO', 1, 0.6], ['aUV', 2, 3.5], ['aRest', 3, 0], ['skinIndex', 4, 0], ['skinWeight', 4, 0.25]]));
+  for (const k of ['0.66', '900', '0.38']) assert.ok(b.fragmentShader.includes(k), k);
+  assert.ok(uniformBuffersPerStage(b).fragment <= 12, `fragment uniform buffers ${uniformBuffersPerStage(b).fragment}`);
+});
+
+test('&mouthDbg: each mode builds the head shown as one input; the body\'s material and no mode unchanged', async () => {
+  const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
+  assert.equal(mouthDebugMode(), null, 'no page, no mode');
+  const plain = nodeMaterialFor(makeOperatorHeadMaterial(makeOperatorMaterial()), ENV);
+  assert.equal(plain.outputNode, null);
+  assert.equal(plain.userData.mouthDbg, undefined);
+  try {
+    for (const mode of MOUTH_DEBUG_MODES) {
+      setMouthDebug(mode);
+      assert.equal(mouthDebugMode(), mode);
+      const n = nodeMaterialFor(makeOperatorHeadMaterial(makeOperatorMaterial()), ENV);
+      assert.equal(n.userData.mouthDbg, mode);
+      if (['albedo', 'normal', 'ao', 'id'].includes(mode)) assert.ok(n.outputNode, `${mode}: the output replaced`);
+      else assert.equal(n.outputNode, null, `${mode}: lit as ever, a white surface`);
+      const b = compiled(n, headGeometry());
+      assert.ok(b.fragmentShader.length > 0, `${mode} builds`);
+      // the body's material: never
+      const body = nodeMaterialFor(makeOperatorMaterial(), ENV);
+      assert.equal(body.outputNode, null);
+      assert.equal(body.userData.mouthDbg, undefined);
+    }
+    setMouthDebug('nonsense');
+    assert.equal(mouthDebugMode(), null);
+  } finally {
+    setMouthDebug(null);
+  }
+  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+  assert.match(html, /&mouthDbg=albedo\|normal\|light\|indirect\|ao\|id/);
 });
