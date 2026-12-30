@@ -107,7 +107,7 @@ import { editorStage, prepareEditorStage } from './src/render/stage.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
-import { toothPickOf } from './src/rig/headBrush.js';
+import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
@@ -121,7 +121,7 @@ import { createBodyWeather } from './src/sim/bodyWeather.js';
 import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
-import { normalizeFaceScars, FACE_SCARS } from './src/sim/faceScars.js';
+import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
@@ -594,6 +594,21 @@ lab.pickTooth = (x, y) => {
   toothSay.style.display = 'block';
   toothSay.textContent = best ? `🦷 ${best.slot < 16 ? 'Upper' : 'Lower'} ${(best.slot % 16) + 1} of 16 (his right first; slot ${best.slot})` : '🦷 No tooth there (open his mouth: &jaw=0.8)';
   return lab.toothPicked;
+};
+// (FEAT-368 WP-SCARBRUSH: a scar laid at a screen point (css px) on the nearest figure's ICT head, as the Rig's 〰 Scar brush:
+// o { len, w, rot, age } (faceScars.json brush the defaults) → what it did, or why not)
+lab.scarAt = (x, y, o = {}) => {
+  const r = renderer.domElement.getBoundingClientRect(), R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  let best = null;
+  for (const f of lab.figs) {
+    const p = headPointOf(f, R.ray);
+    if (p && (!best || p.dist < best.dist)) best = { ...p, f };
+  }
+  if (!best) return 'not on his head (the realistic head: &head=ict)';
+  const res = scarAdd(best.f.looks?.face, best.p, { ...FACE_SCARS.brush, ...o });
+  if (res.done) (best.f.looks = { ...(best.f.looks ?? {}), face: res.face }), best.f.applyFace();
+  return res.done ?? res.why;
 };
 if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('uneven') || qs.has('tooth') || qs.has('missing')) {
   const each = {};

@@ -22,9 +22,10 @@ import { faceTest } from './faceTest.js';
 import { headTab } from './headSculpt.js';
 import { headClothOf } from '../operator/headClothFig.js';
 import { ictHeadReady, ictCoeffs } from '../operator/ictHead.js';
-import { headPointOf, onHead, toothPickOf } from './headBrush.js';
+import { headPointAt, onHead, toothPickOf } from './headBrush.js';
+import { SC } from '../operator/sculpt.js';
 import { dragTurn, dragNeck } from '../sim/neckTurn.js';
-import { brushFace, MAKEUP } from '../sim/faceMakeup.js';
+import { brushFace, MAKEUP, MARK_KINDS } from '../sim/faceMakeup.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
 
 /**
@@ -313,21 +314,25 @@ export function openSculpt(env) {
   /* ---------- FEAT-355: the head dragged and the brush on his head (the Face tab; rig/headBrush.js, sim/neckTurn.js, sim/faceMakeup.js) ---------- */
   let faceHold = null;
   const neckRange = { min: BODY_FIELDS.neck.min, max: BODY_FIELDS.neck.max };
+  // (FEAT-368 WP-SCARBRUSH: his ICT head where it is shown, else the sculpted head: the sculpt's pick in the head's frame)
+  const headAt = (R) => headPointAt(fig, R, { pick: (o, d) => S.pick(o, d), frame: SC.P.H });
   /** A dab of the brush at the ray: the face changed (shown; saved when done). → whether it landed. */
   const faceDab = (R, done) => {
-    const hp = headPointOf(fig, R);
-    if (!hp) return faceT.paint(faceT.face, false, 'Not on his head (the realistic head, close up)'), false;
+    const hp = headAt(R);
+    if (!hp) return faceT.paint(faceT.face, false, 'Not on his head'), false;
     if (faceHold?.last && Math.hypot(hp.p[0] - faceHold.last[0], hp.p[1] - faceHold.last[1], hp.p[2] - faceHold.last[2]) < (faceHold.space ?? 0)) return true;
     const B = state.faceBrush;
-    const r = brushFace(faceT.face, B.tool, hp.p, { strength: B.strength, size: B.size });
+    const r = brushFace(faceT.face, B.tool, hp.p, { strength: B.strength, size: B.size, scar: B.scar });
     if (faceHold) faceHold.last = hp.p;
-    faceT.paint(r.face, done, r.done ?? r.why);
+    // (the marks and scars are drawn on the realistic head's fine detail only: said so when laid on the sculpted head)
+    faceT.paint(r.face, done, (r.done ?? r.why) + (r.done && hp.sculpted && (B.tool === 'scar' || B.tool in MARK_KINDS) ? ' (shown on the realistic head, close up)' : ''));
     return !!r.done;
   };
   const faceDown = (ev, R) => {
     if (state.faceBrush?.tool) {
-      if (!headPointOf(fig, R)) return false;
-      const mark = state.faceBrush.tool === 'pimple' || state.faceBrush.tool === 'wart' || state.faceBrush.tool === 'erase';
+      if (!headAt(R)) return false;
+      // (a mark, a scar or erase: one a click; the make-up painted as it moves)
+      const mark = state.faceBrush.tool in MARK_KINDS || state.faceBrush.tool === 'scar' || state.faceBrush.tool === 'erase';
       faceHold = { brush: true, mark, space: mark ? Infinity : MAKEUP.brush.space, last: null };
       faceDab(R, mark);
       return true;
@@ -849,7 +854,7 @@ export function openSculpt(env) {
     test: faceTestT,
     // (FEAT-355: the head dragged on the stage, the brush clicked on his head)
     headDrag: (m) => (state.headDrag = m || null),
-    faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5 } : null),
+    faceBrush: (t, o) => (state.faceBrush = t ? { tool: t, strength: o?.strength ?? 1, size: o?.size ?? 0.5, scar: o?.scar ? { ...o.scar } : undefined } : null),
   });
   /* ---------- the 🙂 Head tab (rig/headSculpt.js, FEAT-383): the head's tools gathered, saved as a preset ---------- */
   // (FEAT-377, WP-HEADCLOTH2: the skin as cloth is his own, stepped by his own update on every tab (held in a close-up

@@ -13,6 +13,8 @@
  *   snapScars(scars, H, n, out, at) each scar's three points onto the head at rest (H head-local, its first n vertices the
  *                                  skin) into out from vec4 slot at: [a, w], [c, age], [b, 0]; the rest 0 → how many
  *   scarAdd(face, p, o)            a scar put on a face at head-local p ([x, y, z]) → a new face
+ *   headLocal(p, H), inHeadBox(q)  (WP-SCARBRUSH) a bind-space point in the head's frame H; is a head-local point on his head
+ *   scarNear(scars, p, reach)      (WP-SCARBRUSH) the scar whose line passes nearest head-local p within reach → index or -1
  *   normalizeFaceMoles(list)       (FEAT-291 WP-PERSON2) → [{ x, y, z?, r, dark, raise }] within range, at most moles.max, or null
  *   molesAsScars(moles)            the moles as the scar slots take them (a point: len 0, w its radius, age 1 + dark, raise)
  */
@@ -70,6 +72,17 @@ export function scarLine(s) {
   return { a: [s.x - dx, s.y - dy], c: [s.x, s.y], b: [s.x + dx, s.y + dy] };
 }
 
+/** (WP-SCARBRUSH) A point of the figure's bind space ([x, y, z]) in the head's frame H ({ o, x, y, z }: operator/sculpt.js P.H) → head-local [x, y, z]. */
+export function headLocal(p, H) {
+  const d = [p[0] - H.o[0], p[1] - H.o[1], p[2] - H.o[2]];
+  return ['x', 'y', 'z'].map((k) => d[0] * H[k][0] + d[1] * H[k][1] + d[2] * H[k][2]);
+}
+/** (WP-SCARBRUSH) Is head-local q on his head: inside the head's box (rules body: |x| ≤ x, y within y, z ≥ z)? */
+export function inHeadBox(q) {
+  const B = FACE_SCARS.body;
+  return Array.isArray(q) && q.length >= 3 && q.every(Number.isFinite) && Math.abs(q[0]) <= B.x && q[1] >= B.y[0] && q[1] <= B.y[1] && q[2] >= B.z;
+}
+
 /**
  * The body's scars on his head (sim/bodyLayers.js skin.scars: [x1, y1, z1, x2, y2, z2, width], the figure's bind space) as
  * face scars: both ends taken into the head's frame H ({ o, x, y, z }), kept where both lie in the head's box (rules body),
@@ -78,11 +91,7 @@ export function scarLine(s) {
 export function bodyScarsOnFace(scars, H) {
   if (!Array.isArray(scars) || !H) return [];
   const B = FACE_SCARS.body, out = [];
-  const loc = (p) => {
-    const d = [p[0] - H.o[0], p[1] - H.o[1], p[2] - H.o[2]];
-    return ['x', 'y', 'z'].map((k) => d[0] * H[k][0] + d[1] * H[k][1] + d[2] * H[k][2]);
-  };
-  const on = (q) => Math.abs(q[0]) <= B.x && q[1] >= B.y[0] && q[1] <= B.y[1] && q[2] >= B.z;
+  const loc = (p) => headLocal(p, H), on = inHeadBox;
   for (const s of scars) {
     if (!Array.isArray(s) || s.length < 7 || !s.every(Number.isFinite)) continue;
     const a = loc(s.slice(0, 3)), b = loc(s.slice(3, 6));
@@ -147,4 +156,24 @@ export function scarAdd(face, p, o = {}) {
   if (list.length >= SCAR_MAX) return { face, done: null, why: `scars: at most ${SCAR_MAX}` };
   const scars = normalizeFaceScars([...list, { x: p[0], y: p[1], z: p[2], len: o.len, w: o.w, rot: o.rot, age: o.age }]);
   return { face: { ...(face ?? {}), scars }, done: `scar at ${p.map((v) => v.toFixed(3)).join(', ')}` };
+}
+
+/**
+ * (WP-SCARBRUSH) The scar nearest head-local p ([x, y, z]): its line (scarLine, in the face's plane) within reach (m; rules
+ * brush.erase) of p's x and y; one with a depth only where that is within three reaches of p's z (the other side of his head
+ * not taken). → its index in scars, or -1.
+ */
+export function scarNear(scars, p, reach = FACE_SCARS.brush.erase) {
+  if (!Array.isArray(scars) || !Array.isArray(p) || !p.slice(0, 3).every(Number.isFinite)) return -1;
+  let best = -1, bd = reach;
+  scars.forEach((s, i) => {
+    if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return;
+    if (Number.isFinite(s.z) && Math.abs(s.z - p[2]) > reach * 3) return;
+    const { a, b } = scarLine({ rot: 0, len: 0, ...s });
+    const ux = b[0] - a[0], uy = b[1] - a[1], L2 = ux * ux + uy * uy;
+    const t = L2 > 0 ? clamp(((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / L2, 0, 1) : 0;
+    const d = Math.hypot(p[0] - (a[0] + ux * t), p[1] - (a[1] + uy * t));
+    if (d <= bd) (bd = d), (best = i);
+  });
+  return best;
 }
