@@ -3200,4 +3200,10 @@ export const CHECKS = {
         'The cable is selected; its Properties show Links: the two objects\' names, its parameters (with the profile, material, diameter and slack set in New cable) and its Hooks (object hooks). Play: it sags and swings between them. Ctrl+Z removes it in one step.'],
       answer: 'Could you link the two objects by clicking them, with the box and the preview while hovering, the bar staying one button and the settings in Properties? What was awkward or wrong?', state: 'waiting' },
   ],
+  // ---- the page opening without compiling its shaders again (WP-SHADERCACHE, round 340)
+  'FEAT-438': [
+    { wp: 'WP-SHADERCACHE', title: 'The second open of the page in seconds: its shaders from the browser\'s cache', link: '/?shaderStats=1',
+      steps: ['Open the link and wait till the loading screen has gone and the console\'s [shaderStats] lines stop (the first open after this change compiles everything, as before: minutes on a cold cache). Note how long the loading screen took.', 'Close the tab, open the same link again. In the console: `fire.shaderStats()`: the table, then one line "against the load of …: N the same, 0 changed, M new".', 'The loading screen this second time: how long? It should be seconds, not minutes; far things may still show as plain grey shapes for a moment after it has gone.'],
+      answer: 'How long did the first and the second open take, and what did fire.shaderStats() say (how many the same, changed, new; the names of any changed)? Did anything look wrong after the loading screen (grey shapes that stayed, things missing)?', state: 'waiting' },
+  ],
 };

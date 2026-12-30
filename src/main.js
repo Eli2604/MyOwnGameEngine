@@ -81,6 +81,7 @@ import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
 import { preloadPatternAtlas } from './render/patterns.js';
 import { sceneStatus } from './render/sceneReady.js';
+import { shaderStatsReport } from './render/shaderStats.js';
 import { pageQuery, parseBench } from './render/lookBench.js';
 import { runBench } from './ui/lookBench.js';
 import { InputLayer } from './ui/input.js';
@@ -2883,7 +2884,7 @@ function figuresStatus() {
   // out and its stage ('store': this browser's 📦 library asked; 'fetch': the project's file), seconds out)
   const pending = waiting.length ? [...figuresPending().map((f) => `figure ${f.id} ${f.s} s`), ...cetaceanLooksPending().map((c) => `${c.kind} look: ${c.stage} ${c.s} s`), ...fileReadsPending().map((f) => `${f.file}: ${f.stage} ${f.s} s`)] : [];
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
-  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files, ...(waiting.length ? { filesWaiting: waiting, filesPending: pending } : {}) };
+  return { ready: all.ready, people, crews, figures: all.figures, compiling: all.compiling, surface: all.surface, files: all.files, ...(waiting.length ? { filesWaiting: waiting, filesPending: pending } : {}) };
 }
 
 /** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (cinema/filmHold.js busyMax). */
@@ -2932,6 +2933,9 @@ const sceneReady = () => {
  * all (?settle=s).
  * Without the background compile (no KHR_parallel_shader_compile) the frames would stand still
  * compiling: not held then. loading.settled: how it ended (for a capture).
+ * The programs it waits for (WP-SHADERCACHE): those of what is drawn on the screen and near only (render/asyncCompile.js
+ * idle(ms, true), loadNeeds; src/files/rules/shaderCompile.json load). What is off the screen, far or of a far rung
+ * compiles on behind its stand-in after the screen has gone; sceneReady (captures, the films' hold) still waits for all.
  */
 const SETTLE_MAX_S = Number(qs.get('settle') ?? 90);
 const SETTLE_FIGS_S = 20;
@@ -2941,14 +2945,18 @@ async function settleScene() {
   for (;;) {
     const s = sceneReady();
     const el = (performance.now() - t0) / 1000;
+    // (the programs of what is on the screen and near: the rest compiles on in the background, WP-SHADERCACHE)
+    const nearIn = view.asyncCompile.idle(1500, true);
+    const inView = s.ready || (s.figures && s.surface && s.files && s.drawn && nearIn);
     // (the figures waited for till SETTLE_FIGS_S since the load began: ui/loadTimes.js loadStart)
-    const enough = s.surface && view.asyncCompile.idle(1500) && (performance.now() - loadStart()) / 1000 > SETTLE_FIGS_S;
-    if (s.ready || enough || el > SETTLE_MAX_S) {
-      loading.settled = { ready: s.ready, surface: s.surface, figures: s.people?.ready, compiling: s.compiling, ms: Math.round(el * 1000) };
+    const enough = s.surface && nearIn && (performance.now() - loadStart()) / 1000 > SETTLE_FIGS_S;
+    if (inView || enough || el > SETTLE_MAX_S) {
+      loading.settled = { ready: s.ready, near: inView, surface: s.surface, figures: s.people?.ready, compiling: s.compiling, compilingNear: view.asyncCompile.stats.pendingNear, ms: Math.round(el * 1000) };
       loadMark('ready', { programs: view.renderer.info.programs?.length ?? null, compiled: view.asyncCompile.stats.compiled, slowest: view.asyncCompile.stats.slowest.slice(0, 5) });
       return s;
     }
-    loading.progress(loading.at ?? 0.5, s.compiling ? t('load.shaders', { n: s.compiling }) : t('load.settle'));
+    const n = view.asyncCompile.stats.pendingNear ?? s.compiling;
+    loading.progress(loading.at ?? 0.5, n ? t('load.shaders', { n }) : t('load.settle'));
     await new Promise((r) => setTimeout(r, 250));
   }
 }
@@ -3064,7 +3072,7 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on), shaderStats: () => (console.table(view.shaderStats?.table() ?? []), view.shaderStats?.table() ?? null) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on), shaderStats: () => shaderStatsReport(view.shaderStats) };
 // ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
 // render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
 // (warmWorld: the world run on, the page's loop holding it, `sec` of its time, at most `ms` a call: a fire lit at the start

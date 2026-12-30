@@ -211,3 +211,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
 - **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
 - **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)
+
+## Shaders compiled once
+
+- **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
+  every program** (the figure's ~105 s cold on a Radeon 780M through ANGLE/D3D11, behind its stand-in). A page cannot
+  store compiled programs (WebGL has no program binary, WebGPU no pipeline cache); the browser's own GPU shader disk
+  cache keeps them, keyed by the text and dropped when the browser, the driver or the profile changes. The engine only
+  makes the text the same from load to load (WP-SHADERCACHE). See [shaders compiled once](rendering/renderer-core.md#shaders-compiled-once-wp-shadercache).
+- **A new build, an edited shader, or another quality tier compiles its programs again** (their text is new): the
+  tiers' programs differ by their lights, shadows and cascades. Switching back to a tier used before comes from the
+  cache again. (WP-SHADERCACHE)
+- **The browser's cache has a size limit of its own** (Chrome's and Edge's GPU caches are some tens of MB): a session
+  that walks through many scenes can push the main page's programs out, and its next open compiles those again.
+  (WP-SHADERCACHE)
+- **After the loading screen has gone, far and off-screen things may still be drawn as their plain stand-ins** for as
+  long as their programs take (the loading screen waits only for what is on the screen and within
+  src/files/rules/shaderCompile.json `load.nearM`, 80 m); a transparent far thing is not drawn at all till then.
+  (WP-SHADERCACHE)
+- **`?shaderStats=1` measures WebGL only**: on the WebGPU path the texts (WGSL) are not hashed or compared. Its kept table
+  replaces the last load's, so two loads of different scenes compare as mostly `new`. (WP-SHADERCACHE)
