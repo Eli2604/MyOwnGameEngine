@@ -106,6 +106,7 @@ import { weatherWind } from '../sim/wind.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { groundProbeOf } from '../operator/groundIK.js';
+import { touchDoor, leanOn, liveTouch, HAND_CONTACT_RULES } from '../sim/handContacts.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
@@ -687,6 +688,8 @@ export class Walkthrough {
       }
       // (a pressure door with vacuum on one side: the difference holds it shut, sim/doors.js)
       if (!toggleDoor(sim, best.door) && w.doors[best.door].equalize) return this.say(`${w.doors[best.door].name}: the pressure difference holds it shut – its valve hisses open to level it`, 3);
+      // (your hand on it as you push it: your figure's palm at its handle, sim/handContacts.js, AAA-23 stage 3)
+      touchDoor(w, best.door, this.touchMe());
       const d = w.doors[best.door];
       this.sound.door?.();
       return this.say(`${d.name}: ${d.open ? 'opened' : 'closed'}`, 2);
@@ -1029,7 +1032,27 @@ export class Walkthrough {
     f.motionNear = true;
     // (and your feet on the ground under them: operator/groundIK.js, AAA-23)
     f.groundProbe = groundProbeOf(w);
+    // (and your hands on what they touch: a door you push open; standing still a while, a wall or a railing beside
+    // you: sim/handContacts.js leanOn, the same hook as the people's, operator/handReach.js; AAA-23 stage 3)
+    const me = this.touchMe();
+    this.stillFor = name === 'idle' && !throwing && !reloading ? (this.stillFor ?? 0) + dt : 0;
+    if (this.stillFor > HAND_CONTACT_RULES.lean.after && !this.crawl) leanOn(w, me);
+    else me.leanSpot = null;
+    f.handTouch = liveTouch(me, w.time);
     f.update(dt);
+  }
+
+  /**
+   * You as the contact hook has a person (sim/handContacts.js: p your feet, yaw your heading as a person's, handTouch
+   * what your hands are on), for your figure's hands (operator/handReach.js): kept on the walk, its place set now.
+   */
+  touchMe() {
+    const me = (this.meTouch ??= { p: [0, 0, 0], yaw: 0, handTouch: null });
+    me.p[0] = this.pos.x;
+    me.p[1] = this.pos.y;
+    me.p[2] = this.pos.z;
+    me.yaw = this.yaw + Math.PI; // (your figure faces yaw + π: the camera looks down its −z)
+    return me;
   }
 
   /**

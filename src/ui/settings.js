@@ -73,6 +73,8 @@ export const WORLD_SURFACES = ['smooth', 'cubes'];
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 /** Motion matching and foot locking (operator/motionMatch.js, FEAT-340): the tier's (auto), on, off. */
 export const MOTION_MATCHING = ['auto', 'on', 'off'];
+/** Feet on uneven ground and hands on what they touch (operator/groundIK.js, operator/handReach.js, rig/beastGround.js; AAA-23): the tier's (auto), on, off. */
+export const BODY_IK = ['auto', 'on', 'off'];
 /** The tone curve (render/toneCurve.js, FEAT-371): auto (the rules' default, ACES) or a curve by name. */
 export const TONES = ['auto', ...TONE_CURVES];
 /**
@@ -98,7 +100,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', tone: 'auto', volumetricFog: true, renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', tone: 'auto', volumetricFog: true, renderer: RENDERER_DEFAULT, look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto', bodyIK: 'auto' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
@@ -152,6 +154,7 @@ export function load(storage = globalThis.localStorage) {
       motionBlur: !!g.motionBlur,
       dof: !!g.dof,
       motionMatching: MOTION_MATCHING.includes(g.motionMatching) ? g.motionMatching : 'auto',
+      bodyIK: BODY_IK.includes(g.bodyIK) ? g.bodyIK : 'auto',
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
     game: { view: VIEWS.includes(s.game?.view) ? s.game.view : 'first' },

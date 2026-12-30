@@ -1,7 +1,7 @@
 import { boardSeat, leaveSeat, seatWorld } from '../../../sim/boats.js';
 import { voiceOf } from '../../../audio/voice.js';
 import { sit, stand } from '../../../sim/acts.js';
-import { touchBar } from '../../../sim/handContacts.js';
+import { touchBar, leanOn } from '../../../sim/handContacts.js';
 import { F_BURNING, F_SMOLDER } from '../../../sim/world.js';
 import { newConversation, addLine } from '../../../story/dialogue.js';
 
@@ -444,6 +444,8 @@ function doTask(sim, svc, V, c, dt, land) {
       e.moving = false;
       e.anim = 'idle';
       if (V.f) e.yaw = faceYaw(e.p, [V.f.body.X, e.p[1], V.f.body.Z]);
+      // (a hand on the quay's railing or a wall beside him while he waits, if there is one: sim/handContacts.js, AAA-23)
+      leanOn(w, e);
       return;
     }
     case 'board': {

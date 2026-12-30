@@ -302,7 +302,27 @@ export function contactsOf(P, dt, speed = 0, loop = true, rules = RULES, minY = 
 
 /* ---------------------------------------------------------------- foot locking */
 const SIDES = ['L', 'R'];
-const _F = new THREE.Vector3(), _H = new THREE.Vector3(), _T = new THREE.Vector3();
+const _F = new THREE.Vector3(), _H = new THREE.Vector3(), _T = new THREE.Vector3(), _Hs = new THREE.Vector3(), _Ps = new THREE.Vector3(), _Fs = new THREE.Vector3();
+/**
+ * The lock's reach measured against the ground under him, not his level floor (AAA-23 stage 3, WP-ANIM3): the hip
+ * where operator/groundIK.js puts it (lowered by its dh), the held foot and the clip's foot raised or lowered by the
+ * ground's height over his level floor there (its o, weighed by how far it is on). ground: his fig.groundIK (the last
+ * frame's) or null (the level floor's). → { dP: the hip to the held foot, dClip: the hip to the clip's foot } (m).
+ */
+export function lockReach(hip, P, clipFoot, ground = null, s = 'L') {
+  _Hs.copy(hip);
+  _Ps.copy(P);
+  _Fs.copy(clipFoot);
+  const w0 = ground?.w ?? 0;
+  if (w0 > 0) {
+    const w = w0 * w0 * (3 - 2 * w0);
+    const o = (ground[s]?.o ?? 0) * w;
+    _Hs.y += ground.dh ?? 0; // (dh is weighed in already)
+    _Ps.y += o;
+    _Fs.y += o;
+  }
+  return { dP: _Hs.distanceTo(_Ps), dClip: _Hs.distanceTo(_Fs) };
+}
 /**
  * One figure's feet held where they came down (contact from the database's frame or the clip's own), the legs
  * reaching for them; eased on over footLock.blendIn s and off over footLock.release s; let go at once when the leg
@@ -338,8 +358,11 @@ export class FootLock {
       up.getWorldPosition(_H);
       const len = lo.position.length() + end.position.length();
       const drift = _F.distanceTo(F.P) > R.maxDrift;
-      // (out of reach: the leg past reach of its length, and further than the clip itself stretches it)
-      const dP = _H.distanceTo(F.P), far = dP > len * R.reach && dP > _H.distanceTo(_F) + 0.01;
+      // (out of reach: the leg past reach of its length, and further than the clip itself stretches it; measured
+      // against the ground under him where his feet are put on it (footLock.onSlope: up a steep slope the level floor's
+      // measure lets go too early), lockReach)
+      const { dP, dClip } = lockReach(_H, F.P, _F, R.onSlope !== false ? this.fig.groundIK : null, s);
+      const far = dP > len * R.reach && dP > dClip + 0.01;
       if (F.lock && (!contact[s] || drift || far)) {
         // (lifted or out of reach: eased off; gone far from where the clip has it, a jump: let go at once)
         F.lock = false;

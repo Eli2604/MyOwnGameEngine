@@ -1,5 +1,6 @@
 import RULES from '../files/rules/handReach.json' with { type: 'json' };
 import { groundAt } from './ground.js';
+import { MAT } from './materials.js';
 
 /**
  * The contact hook (AAA-23 stage 2, WP-ANIM2; docs/engine/editor/animation-editor.md#hands-on-what-they-touch): what a
@@ -20,6 +21,15 @@ import { groundAt } from './ground.js';
  *                                             the handle's side of him)
  *   touchRail(w, e, p, n, s?)                 a hand on a rail's top (a ship's railing, a balcony's) while he leans on it
  *   touchWall(w, e, p, n, s?)                 a hand flat on a wall (stopped at it)
+ *   touchRung(w, e, p, n, s)                  a hand round a ladder's rung (or its hand rope: kind rail)
+ *   findLean(w, e)                            what he could lean on beside him or ahead where he stands: { kind:
+ *                                             'wall' | 'rail', hands: [{ s, p, n }] } or null (AAA-23 stage 3)
+ *   leanOn(w, e)                              his hand (hands) on it while he stands there (found once a place,
+ *                                             e.leanSpot; set again each step by the action that has him stand)
+ *   ladderGrip(Ld, p, fwd?)                   his hands on a ladder { foot, top, width } where his feet are (p, in
+ *                                             the ladder's frame): { L: { p, n, kind }, R: … } (its rungs, a steep
+ *                                             one; its hand ropes, a companion ladder)
+ *   touchLadder(w, e, Ld)                     both hands on it (ladderGrip at e.p, world)
  *
  * Pure data on the entity: no figure, no three.js.
  */
@@ -140,4 +150,151 @@ export function touchRail(w, e, p, n = [0, 1, 0], s = 'L', R = RULES) {
 /** A hand flat on a wall (he stopped at it): s his hand (default the right). */
 export function touchWall(w, e, p, n, s = 'R', R = RULES) {
   return touchHand(e, s, p, n, 'wall', w?.time ?? 0, R.rail.hold);
+}
+
+/** A hand round a ladder's rung: s his hand. */
+export function touchRung(w, e, p, n, s, R = RULES) {
+  return touchHand(e, s, p, n, 'rung', w?.time ?? 0, R.ladder.hold);
+}
+
+/* ---------------------------------------------------------------- leaning on a wall or a railing (AAA-23 stage 3) */
+/** Is the voxel at (x, y, z) m solid (not air, not a liquid)? Off the world: not. */
+function solid(w, x, y, z) {
+  const i = w?.voxelAt ? w.voxelAt(x, y, z) : -1;
+  if (i < 0) return false;
+  const m = w.mat[i];
+  return m !== 0 && m !== MAT.water;
+}
+
+/**
+ * What he could lean on where he stands (e.p his feet, e.yaw his heading): beside him (his left, then his right),
+ * then ahead, out from lean.from to lean.to m in steps of the world's voxels: a wall (solid at lean.wallY over his feet
+ * and lean.wallSpan over that) his hand flat on its face at wallY; else a railing's top (the highest solid between
+ * lean.railMin and lean.railMax over his feet, with lean.railRoom free over it) his hand round it (ahead: both hands,
+ * railApart apart). → { kind: 'wall' | 'rail', hands: [{ s, p, n }] } or null.
+ */
+export function findLean(w, e, R = RULES) {
+  if (!w?.mat || !e?.p) return null;
+  const L = R.lean, h = w.h ?? 0.1;
+  const [fx, fz] = fwdOf(e);
+  const lx = fz, lz = -fx; // (his left)
+  const y0 = e.p[1];
+  const dirs = [
+    { d: [lx, lz], s: 'L' },
+    { d: [-lx, -lz], s: 'R' },
+    { d: [fx, fz], s: null },
+  ];
+  for (const { d, s } of dirs) {
+    for (let r = L.from; r <= L.to + 1e-6; r += Math.max(0.02, h)) {
+      const x = e.p[0] + d[0] * r, z = e.p[2] + d[1] * r;
+      // (a wall: solid at his shoulder's height and over it)
+      if (solid(w, x, y0 + L.wallY, z) && solid(w, x, y0 + L.wallY + L.wallSpan, z)) {
+        // (its face: back towards him to where the solid starts)
+        let rf = r;
+        while (rf > 0 && solid(w, e.p[0] + d[0] * (rf - h * 0.25), y0 + L.wallY, e.p[2] + d[1] * (rf - h * 0.25))) rf -= h * 0.25;
+        const k = rf - L.faceOff;
+        const n = [-d[0], 0, -d[1]];
+        return { kind: 'wall', hands: [{ s: s ?? 'R', p: [e.p[0] + d[0] * k, y0 + L.wallY, e.p[2] + d[1] * k], n }] };
+      }
+      // (a railing: its top between railMin and railMax, room over it)
+      let top = null;
+      for (let y = y0 + L.railMax; y >= y0 + L.railMin - 1e-6; y -= h * 0.5) {
+        if (solid(w, x, y, z)) {
+          top = (Math.floor(y / h) + 1) * h;
+          break;
+        }
+      }
+      if (top != null && !solid(w, x, top + h * 0.5, z) && !solid(w, x, top + L.railRoom, z)) {
+        if (s) return { kind: 'rail', hands: [{ s, p: [x, top, z], n: [0, 1, 0] }] };
+        const a = L.railApart / 2;
+        return {
+          kind: 'rail',
+          hands: [
+            { s: 'L', p: [x + lx * a, top, z + lz * a], n: [0, 1, 0] },
+            { s: 'R', p: [x - lx * a, top, z - lz * a], n: [0, 1, 0] },
+          ],
+        };
+      }
+      // (something solid lower down that is neither: not through it)
+      if (solid(w, x, y0 + L.railMin * 0.5, z) && !solid(w, x, y0 + h * 0.5, z)) break;
+    }
+  }
+  return null;
+}
+
+/**
+ * His hand (hands) on what is beside him while he stands there (the patrol's halt, a rest, the player standing still):
+ * found once a place (e.leanSpot, again when he has moved more than lean.moved m or turned), set again each step (it
+ * lets go by itself when the action stops calling it). → the spot ({ kind, hands, at, yaw }), or null (nothing there).
+ */
+export function leanOn(w, e, R = RULES) {
+  if (!e?.p || e.dead) return null;
+  let S = e.leanSpot;
+  if (!S || Math.hypot(e.p[0] - S.at[0], e.p[2] - S.at[2]) > R.lean.moved || Math.abs(e.p[1] - S.at[1]) > 0.2 || Math.abs(Math.sin(((e.yaw ?? 0) - S.yaw) / 2)) > 0.17) {
+    S = e.leanSpot = { ...(findLean(w, e, R) ?? { kind: null, hands: [] }), at: e.p.slice(), yaw: e.yaw ?? 0 };
+  }
+  if (!S.kind) return null;
+  for (const H of S.hands) (S.kind === 'wall' ? touchWall : touchRail)(w, e, H.p, H.n, H.s, R);
+  return S;
+}
+
+/* ---------------------------------------------------------------- holding a ladder (AAA-23 stage 3) */
+/**
+ * His hands on a ladder Ld { foot, top, width? } where his feet are (p; all in the ladder's frame: a ship's own, the
+ * caller turns them to the world). fwd ([x, z]): the way he faces, for a ladder straight up (no run along the ground).
+ * A steep one (its pitch ≥ ladder.steep°) by its rungs: each hand on the rung nearest ladder.reach over his feet, the
+ * left and the right a rung apart by turns as he climbs, ladder.inset in from its sides, palm to the rung's face
+ * (towards him); a companion ladder by its hand ropes either side (ladder.ropeOut outside its sides, ladder.ropeY over
+ * its treads, ladder.ropeAhead along it ahead of him), closed round them. → { L: { p, n, kind }, R: … }.
+ */
+export function ladderGrip(Ld, p, fwd = null, R = RULES) {
+  const G = R.ladder;
+  const f = Ld.foot, t = Ld.top;
+  const rise = t[1] - f[1];
+  let hx = t[0] - f[0], hz = t[2] - f[2];
+  const run = Math.hypot(hx, hz);
+  if (run > 1e-4) (hx /= run), (hz /= run);
+  else [hx, hz] = fwd ?? [0, 1];
+  const ax = -hz, az = hx; // (across it)
+  const pitch = Math.atan2(Math.abs(rise), run);
+  const half = (Ld.width ?? G.width) / 2;
+  // (how far along it a height is: its line from the foot to the top)
+  const along = (y) => (Math.abs(rise) > 1e-4 ? ((y - f[1]) / rise) * run : 0);
+  const at = (y, side) => {
+    const u = along(y);
+    return [f[0] + hx * u + ax * side, y, f[2] + hz * u + az * side];
+  };
+  // (his left: the side to his left as he faces (fwd): up a ladder facing it, the −across side; down a companion
+  // ladder facing the way he goes, the +across side)
+  const fl = fwd ? Math.sign(fwd[1] * ax - fwd[0] * az) || -1 : -1;
+  const out = {};
+  if ((pitch * 180) / Math.PI >= G.steep) {
+    // (its rungs: the face's normal towards him, square to the ladder's line in its upright plane)
+    const n = [-hx * Math.sin(pitch), Math.cos(pitch), -hz * Math.sin(pitch)];
+    if (run <= 1e-4) (n[0] = -hx), (n[1] = 0), (n[2] = -hz);
+    const lo = Math.min(f[1], t[1]), hi = Math.max(f[1], t[1]);
+    const k0 = Math.round((p[1] + G.reach - lo) / G.step);
+    const odd = Math.floor((p[1] - lo) / G.step) % 2 === 1;
+    for (const [s, sg, k] of [['L', fl, odd ? k0 : k0 - 1], ['R', -fl, odd ? k0 - 1 : k0]]) {
+      const y = Math.min(hi, Math.max(lo + G.step, lo + k * G.step));
+      out[s] = { p: at(y, sg * (half - G.inset)), n: n.slice(), kind: 'rung' };
+    }
+  } else {
+    // (its hand ropes: over its treads ahead of him, outside its sides)
+    const u = Math.max(0, Math.min(run, (Math.hypot(p[0] - f[0], p[2] - f[2]) || along(p[1])) + G.ropeAhead));
+    const y = f[1] + (run > 1e-4 ? (u / run) * rise : 0) + G.ropeY;
+    for (const [s, sg] of [['L', fl], ['R', -fl]]) {
+      const side = sg * (half + G.ropeOut);
+      out[s] = { p: [f[0] + hx * u + ax * side, y, f[2] + hz * u + az * side], n: [0, 1, 0], kind: 'rail' };
+    }
+  }
+  return out;
+}
+
+/** Both his hands on ladder Ld (world: foot, top, width) where he is on it. → his contacts. */
+export function touchLadder(w, e, Ld, R = RULES) {
+  if (!e?.p || !Ld) return null;
+  const g = ladderGrip(Ld, e.p, fwdOf(e), R);
+  for (const s of ['L', 'R']) touchHand(e, s, g[s].p, g[s].n, g[s].kind, w?.time ?? 0, R.ladder.hold);
+  return e.handTouch;
 }
