@@ -8,6 +8,10 @@
  * follows his animation on the Rig's stage (rig/vfxStage.js), with its light trail (rig/vfxTrail.js):
  * its lifetime (or until cleared), width, colours, glow, fade, the stage dark; 🖌 Light painting sets
  * it all at once; 🧹 Clears the trails.
+ *
+ * WP-LIGHTPAINT2: a held prop's tip is read from the 📦 object in that hand (rig/vfxStage.js heldTip: its file's tip
+ * node, else its bounds), the fixed tip only while the hand is empty; *In Play and films* puts the effect on the men in
+ * the world too (everyone, or the men named: o.man() the Rig's selected man, his name offered; rig/vfxWorld.js).
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
@@ -18,8 +22,9 @@ import {
   normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader, vfxId,
   loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary,
 } from './vfx.js';
-import { VFX_ATTACH_BONES, VFX_PROPS, LIGHT_PAINT, TRAIL_SPEC, TRAIL_NUMERIC, TRAIL_FADES, normalizeAttach, normalizeTrail, defaultTrail, lightPaintPreset } from './vfxTrail.js';
-import { rigVfxLayer } from './vfxStage.js';
+import { VFX_ATTACH_BONES, VFX_PROPS, LIGHT_PAINT, TRAIL_SPEC, TRAIL_NUMERIC, TRAIL_FADES, normalizeAttach, normalizeTrail, normalizeWorld, defaultTrail, lightPaintPreset } from './vfxTrail.js';
+import { rigVfxLayer, attachSource } from './vfxStage.js';
+import { worldVfxLayer } from './vfxWorld.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const MAX_POINTS = 600;
@@ -35,6 +40,8 @@ function seeds(n = MAX_POINTS) {
 export class VfxPanel {
   constructor(o = {}) {
     this.storage = o.storage ?? globalThis.localStorage;
+    // (the Rig's selected man: his figure for where a prop's tip is read from, his name for In Play and films)
+    this.man = typeof o.man === 'function' ? o.man : () => null;
     this.lib = ensureVfxLibrary(this.storage);
     this.id = Object.keys(this.lib.items)[0] ?? '';
     this.t = 0;
@@ -158,6 +165,13 @@ export class VfxPanel {
       const off = el('div', { class: 'row' }, el('span', { class: 'small' }, 'Offset (m, in the bone\'s frame) '));
       A.offset.forEach((v, i) => off.append(el('input', { type: 'number', step: 0.01, min: -2, max: 2, value: v, style: 'width:4.5em', title: 'xyz'[i], onchange: (e) => { const o = [...A.offset]; o[i] = +e.target.value; this.setAttach({ offset: o }); } })));
       P.append(off);
+      if (A.prop) {
+        // (where its tip is read from on the selected man: the 📦 object in that hand, or the fixed tip)
+        const fig = this.man()?.fig ?? null;
+        const src = fig ? attachSource(fig, A) : null;
+        P.append(el('p', { class: 'muted small', 'data-id': 'vfxTipFrom' }, src === 'object' ? 'Its tip: the 📦 object in his hand (its file\'s tip, or the far end of its bounds).' : `Its tip: a fixed point in the hand's frame (no 📦 object in his ${A.bone === 'handL' ? 'left' : 'right'} hand: give him one in Gear & loadout › Props from 📦 Objects).`));
+      }
+      this.renderWorld(P, D);
     }
     const T = D.trail ?? null;
     P.append(el('div', { class: 'row' },
@@ -179,10 +193,51 @@ export class VfxPanel {
     P.append(el('p', { class: 'muted small' }, 'Play a clip on the transport: the trail follows. ＋ Add key also keys the trail (painting on or off, width, glow, colours). For a still: let it paint, pause, then take the picture or record a film.'));
   }
 
+  /** WP-LIGHTPAINT2: In Play and films (rig/vfxWorld.js): off, everyone, or the men named (the selected man's name offered). */
+  renderWorld(P, D) {
+    const W = D.world ?? null;
+    const nm = String(this.man()?.name ?? '').trim();
+    const cur = !W ? '' : W.all ? 'all' : 'names';
+    const opts = [
+      el('option', { value: '', selected: !cur }, 'The Rig\'s stage only'),
+      el('option', { value: 'all', selected: cur === 'all' }, D.attach?.prop ? 'Everyone holding a 📦 object there' : 'Everyone'),
+    ];
+    if (W?.names) opts.push(el('option', { value: 'names', selected: true }, `Named: ${W.names.join(', ')}`));
+    if (nm && !W?.names?.some((s) => s.toLowerCase() === nm.toLowerCase())) opts.push(el('option', { value: 'man' }, `${W?.names ? '＋ ' : ''}${nm} (the selected man)`));
+    P.append(el('div', { class: 'row' }, el('label', { class: 'small' }, 'In Play and films '),
+      el('select', { 'data-id': 'vfxWorld', title: 'Also on the men in Play and in a film\'s world scene: everyone, or the men of these names (an agent\'s name)', onchange: (e) => this.setWorldTo(e.target.value) }, ...opts)));
+    if (W?.names) P.append(el('div', { class: 'row' }, el('span', { class: 'small' }, 'Names '),
+      el('input', { type: 'text', 'data-id': 'vfxWorldNames', value: W.names.join(', '), title: 'The men it is on (their names, comma separated)', onchange: (e) => this.setWorld({ names: e.target.value.split(',') }) })));
+  }
+
+  setWorldTo(v) {
+    const D = this.cur();
+    if (!D) return;
+    const nm = String(this.man()?.name ?? '').trim();
+    if (v === 'all') this.setWorld({ all: true });
+    else if (v === 'man') this.setWorld({ names: [...(D.world?.names ?? []), nm] });
+    else if (v === 'names') this.setWorld(D.world);
+    else this.setWorld(null);
+  }
+
+  setWorld(w) {
+    const D = this.cur();
+    if (!D) return;
+    const W = normalizeWorld(w);
+    if (W && D.attach) D.world = W;
+    else delete D.world;
+    this.save();
+    this.render();
+  }
+
   setAttachTo(v) {
     const D = this.cur();
     if (!D) return;
-    if (!v) delete D.attach;
+    // (off the stage: off the world too)
+    if (!v) {
+      delete D.attach;
+      delete D.world;
+    }
     else {
       const [k, name] = v.split(':');
       // (a hand: at his fingertip, as light painting wants; any other bone: at the bone)
@@ -241,6 +296,7 @@ export class VfxPanel {
 
   clearTrails() {
     rigVfxLayer()?.clear();
+    worldVfxLayer()?.clear();
   }
 
   duration(D) {

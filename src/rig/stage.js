@@ -670,7 +670,7 @@ export function mountRig(root, opts = {}) {
     // the VFX pane: particle effect shaders, their settings and animation keys (rig/vfxPanel.js)
     if (!globalThis.__rigVfxPanel) {
       try {
-        globalThis.__rigVfxPanel = mountVfxPanel({ host: ED.top, storage: opts.storage });
+        globalThis.__rigVfxPanel = mountVfxPanel({ host: ED.top, storage: opts.storage, man: () => { try { return selected; } catch { return null; } } }); // (WP-LIGHTPAINT2: his name and figure; made before selected is declared)
       } catch (e) {
         console.warn('rig: the VFX pane not made', e);
       }
