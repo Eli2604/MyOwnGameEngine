@@ -518,6 +518,13 @@ not the arms' veins. The old scar's colour itself is the GLSL's to the constant:
 faceScars.json's old colour (the linear silver mixed in by `oldMix`, the age clamped) to MK_FN's line and to the head's
 WGSL, and keeps the hair's ports (tslLook.js `hairCardNode`, tslGroom.js) free of the face's marks.
 
+(WP-GPUSCARLOOK) The old scar's white and the white patch in the hair came from the light, not the colour: the hair cast no
+shadow on WebGPU. three's shadow pass there takes no `customDepthMaterial` and runs only a caster's position and colour
+nodes, not its `setupPosition`, where the hair card is widened from the line it is built as; so each card was a line and
+the temple and the scalp under the hair stood in the full key light. `hairCardNode` now sets `castShadowPositionNode` (the
+width skinned as an offset, tslLook.js `skinnedDirection`, then the wind's bend) and, in the shadow pass, the opacity
+dithered as `hairCardDepth`'s: [shadows.md, the hair's shadow on WebGPU](shadows.md#the-hairs-shadow-on-webgpu-wp-gpuscarlook).
+
 ### The sea's shore on WebGPU
 
 (WP-WGPU3B, FEAT-332 stage 3, AAA A15) The sea's patch ('ocean:805') in TSL, one port with the shore's wave and swash
@@ -935,6 +942,7 @@ tendons), a fresh wound and an old scar (`&wound=armR:1;armL:0`), bruises (`&bru
 (`&neck=0.9,0,0.3`: the neck's creases), each with `stagegpu=webgpu` and without.
 WP-GPULOOK's: human.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
 glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-SCARGPU's: the same at `human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1` and without `stagegpu`, again with `&skinAge=0.8` and with `&wound=head:0` (the old scar pale silver on both, no white patch in the hair; the age and the head's wound on both), and with `&mouthDbg=albedo` on WebGPU (the scar's colour alone, its light left out). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
+WP-GPUSCARLOOK's: the same human.html link as WP-SCARGPU's with and without `stagegpu=webgpu` (the hair's shadow pool over the temple and the scalp at the side on both; the old scar pale silver, no white patch in the hair), and `?quality=medium` the same (no card shadows on that tier on either path).
 WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
 bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
 WP-WGPU3E's: human.html at `&n=1&dist=1` (the shirt's and waistcoat's weave, seams and relief), with `&bodyWet=0.8&sweat=0.7`

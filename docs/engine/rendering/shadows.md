@@ -88,6 +88,32 @@ cards stay out of the shadow pass (`castShadow`, no compile). On the Rig's stage
 `LIVE.cascades.cards` and cast into the studio's key light. The feathers' cards already cast on high and ultra.
 The beard's cards (FEAT-357) cast the same pool on the neck since WP-HAIRSHADOW (they share the hair's depth material).
 
+### The hair's shadow on WebGPU (WP-GPUSCARLOOK)
+
+three's WebGPU path has no `customDepthMaterial`. Its shadow pass draws every caster with one shared material
+(`isShadowPassMaterial`), which takes only the caster's `castShadowPositionNode` (else its `positionNode`) and its
+`colorNode`. It does not run the caster's own `setupPosition`. A hair card is built as a line: its two edges are one point
+(operator/hairCards.js), and the colour pass widens it across its lock in `setupPosition`, before skinning. So in the
+shadow pass each card was still a line, and the hair cast no shadow at all on WebGPU. The temple and the scalp under the
+hair stood in the key light's full glare. The lead's shot showed it as an old scar at the temple drawn stark white
+(its smooth, pale groove catching the whole key) and a white patch of lit scalp through the hair at the side of the head.
+WebGL draws both in the hair's pool. The scar's colour itself was already the GLSL's (test/webgpuLook.test.js,
+test/scarGpu.test.js).
+
+render/tslLook.js `hairCardNode` now gives the shadow pass what `hairCardDepth` draws:
+
+- `castShadowPositionNode`: the card's width (`aSide × (aCard.y − 0.5) × uCardW`, no wet narrowing, as `hairCardDepth`)
+  turned by the skinning as an offset (`skinnedDirection`: the bone matrices by skinIndex and skinWeight between
+  bindMatrix and its inverse, three's own Skinning.js; skinning is linear, so this equals skinning the widened point),
+  then the wind's bend.
+- In the shadow pass the colour node is the opacity alone (the pass's material is `isShadowPassMaterial`): the cap and a
+  flyaway whole, a card at `cards.hairOpacity`, thinner across its lock, fading over `tipFade`, dithered by the same still
+  noise. The colour pass's atlas, light and deep opacity map are not built there.
+
+The beard's cards share the material, so they cast on WebGPU too. The coats' cards (`coatCardDepth`) and the feathers'
+and fur's shadow shapes are still drawn by their colour node (gpuPath.json `notPorted`). test/gpuScarLook.test.js builds
+the shadow pass as three builds it, in node.
+
 ## The hair's deep opacity map (WP-HAIRSHADOW)
 
 render/hairOpacity.js, on high and ultra (the tiers' `dom`: a 256² map on high, 512² on ultra; numbers in
