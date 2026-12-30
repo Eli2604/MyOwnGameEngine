@@ -1043,8 +1043,8 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 - **On a figure** (operator/headJewels.js, through operator/kitGear.js `jewelParts` and `wearJewellery`):
   - *the head*: each model at each of its points on his head's frame; on the ICT head the point snapped to his own
     head's nearest skin vertex at rest (`snapPoint`: another face's lobe or nose), and following that vertex as his face
-    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); on the sculpted head at the
-    point's sculpted place. Again when his head's shape changes (operator/rig.js `jewelHead`).
+    moves (`followHeadJewels`, after the head's shapes are mixed: a lip ring with the lip); before his own ICT head is built
+    (its files not read yet) at the point's place on the old sculpted head's frame (WP-NOSCULPTHEAD: that head is never drawn). Again when his head's shape changes (operator/rig.js `jewelHead`).
   - *the body* (`bodyPointFrame`): a necklace on the chest's bone, a bracelet on the forearm's by the hand, a band on the
     upper arm's, each along its limb; a ring at its finger segment's middle, sized to the finger, on the hand's bone, and
     at the close rung moved onto that finger's own joint bone (operator/figureDetail.js's digits) so it bends with the

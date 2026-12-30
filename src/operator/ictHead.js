@@ -1,9 +1,9 @@
 /**
  * The head of real proportions (AAA-1, step A5, WP-HEAD): the ICT-FaceKit light model (USC ICT, MIT: its licence with the
- * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head: every figure's default since
- * FEAT-248 (human.rig.json tuning head.model; OperatorFigure.setHeadModel('sculpted') the old one, human.html and the Rig
- * `head=sculpted`): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung
- * (ictRest), the sculpted head on his far meshes and wherever the files cannot be read.
+ * files, public/library/objects/anatomy/heads/ict-face/): every figure's default since FEAT-248, his only head since
+ * WP-NOSCULPTHEAD (FEAT-373, the user 2026-12-30: "remove the old sculpted head"; an old save's or link's 'sculpted' is it
+ * too): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung (ictRest),
+ * its far rung (operator/ictFar.js: decimated, its look baked) on his far meshes and wherever these files are not read yet.
  *
  * The data (tools/authoring/ictHead.mjs wrote it, already fitted to the rig's head: head-local metres, the eyeballs'
  * middles on faceRig.js FC.E, the mouth's line on FC.MY): the neutral, 53 expression shapes (ARKit-style names, sparse,
@@ -54,13 +54,14 @@ import { teethSet } from '../models/teethSet.js';
 const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet(face.teeth) : null);
 
 /**
- * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
- * 'ict' every figure's default head ('sculpted' the old one); the jaw line (head-local m: jawFront under the chin, jawBack
+ * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning; its model
+ * gone with the old sculpted head, WP-NOSCULPTHEAD): the jaw line (head-local m: jawFront under the chin, jawBack
  * under the ears, between jawZ0 and jawZ1 a straight line) above which the head turns and is skinned whole; twist and
  * skinFade, the lengths down the neck over which it turns to the body's frame and its skin to the neck bone; ownKeep (s) a
- * figure's own moving face kept after the close rung; nearCopy 1: the near rung wears a shared still copy.
+ * figure's own moving face kept after the close rung (and the near copy after the near rung); nearCopy 1: the near rung wears a
+ * shared still copy (0: the far rung, operator/ictFar.js).
  */
-export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025, neckOwn: 0, neckOwnFade: 0.02, neckOwnFront: 0.005, neckOwnFrontZ: 0.03, seamKeep: 0.5, seamKeepFade: 0.4, seamKeepFront: 0.03, seamKeepFrontFade: 0.03 }, { group: 'head' });
+export const HEAD = tuned('human#human', { jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025, neckOwn: 0, neckOwnFade: 0.02, neckOwnFront: 0.005, neckOwnFrontZ: 0.03, seamKeep: 0.5, seamKeepFade: 0.4, seamKeepFront: 0.03, seamKeepFrontFade: 0.03 }, { group: 'head' });
 /** The jaw line's height (head-local y) at head-local z: jawBack behind jawZ0, jawFront ahead of jawZ1, a line between. */
 export const jawLine = (z, H = HEAD) => H.jawBack + (H.jawFront - H.jawBack) * clamp((z - H.jawZ0) / (H.jawZ1 - H.jawZ0));
 
