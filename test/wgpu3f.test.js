@@ -115,10 +115,10 @@ test('the ICT head compiles to WGSL with the weather\'s masks and the tattoos by
 test('the head\'s joined rows: the face\'s three arrays first, then the weather\'s, tattoos\' boxes and the trace chart; following the uniforms', async () => {
   const { head: m } = await head();
   const U = m.userData.U;
-  const Wr = weatherRows([...faceRows(U), ['uWx', U.uWx, 18], ['uWxS', U.uWxS, 18], ['uWxE', U.uWxE, 2], ['uTatP', U.tatP, 16], ['uRv', U.uRv, 5]]);
+  const Wr = weatherRows([...faceRows(U), ['uWx', U.uWx, 18], ['uWxS', U.uWxS, 18], ['uWxE', U.uWxE, 2], ['uTatP', U.tatP, 16], ['uRv', U.uRv, 6]]);
   assert.deepEqual([Wr.at.uFX, Wr.at.uTD, Wr.at.uMK, Wr.at.uWx], [0, FX_N, FX_N + TEAR_SLOTS, FX_N + TEAR_SLOTS + MK_N]);
-  // (WP-RIVULETS: the rivulets' rows after the tattoos' boxes, the trace chart last)
-  assert.deepEqual([Wr.at.uRv, Wr.at.chart], [Wr.at.uTatP + 16, Wr.at.uTatP + 16 + 5]);
+  // (WP-RIVULETS: the rivulets' rows after the tattoos' boxes, the trace chart last; WP-GPUVEINS: 6 rows, the wrist bands' in the sixth)
+  assert.deepEqual([Wr.at.uRv, Wr.at.chart], [Wr.at.uTatP + 16, Wr.at.uTatP + 16 + 6]);
   U.uFX.value[4 * 3 + 1] = 0.4;
   U.uWxE.value[4 + 2] = 0.7; // the rime on his beard and brows
   U.uWx.value[0 * 4 + 2] = 0.9; // the head region's snow
@@ -131,7 +131,7 @@ test('the head\'s joined rows: the face\'s three arrays first, then the weather\
   assert.equal(r(Wr.at.uWx)[2], 0.9, 'uWx[0].z: snow on the head');
   assert.equal(r(Wr.at.uTatP + 3)[1], -1.6, 'the first box\'s matrix, its fourth column');
   // the head's material builds the same list (tslMaterials.js figureSurface) and hands it to the face (faceSurface's b.W)
-  assert.match(MATS, /weatherRows\(\[\.\.\.\(headM \? faceRows\(FU0\) : \[\]\), \['uWx', FU0\.uWx, 18\], \['uWxS', FU0\.uWxS, 18\], \['uWxE', FU0\.uWxE, 2\], \['uTatP', FU0\.tatP, 16\], \.\.\.\(FU0\.uRv \? \[\['uRv', FU0\.uRv, 5\]\] : \[\]\)\]\)/);
+  assert.match(MATS, /weatherRows\(\[\.\.\.\(headM \? faceRows\(FU0\) : \[\]\), \['uWx', FU0\.uWx, 18\], \['uWxS', FU0\.uWxS, 18\], \['uWxE', FU0\.uWxE, 2\], \['uTatP', FU0\.tatP, 16\], \.\.\.\(FU0\.uRv \? \[\['uRv', FU0\.uRv, RIV_ROWS\]\] : \[\]\)\]\)/);
   assert.match(MATS, /faceSurface\(FU, \{[^}]*W: WX[, ][^}]*\}\)/);
 });
 
@@ -144,7 +144,7 @@ test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; 
     assert.match(SHADER + SKINSH + TRACEFIG, new RegExp(`uniform [^;]*\\b${g}\\b`), `${k}: the GLSL's ${g}`);
   }
   // the head's program is the body's: its fragment runs TATTOO_ART in part 1 and wxSurf under the masks' switch
-  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v24';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
+  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v31';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
   assert.match(SHADER, /'\+TATTOO_ART\+'\}if\(uSkM\.y>\.5\)wxSurf\(vObj,/);
   // the wet face's gate as the GLSL's (uSkM.y > .5), on the skin
   assert.match(MATS, /const on = skinK\.mul\(select\(U\('uSkM'\)\.y\.greaterThan\(0\.5\), float\(1\), float\(0\)\)\);/);

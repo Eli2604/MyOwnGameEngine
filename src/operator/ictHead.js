@@ -1,9 +1,9 @@
 /**
  * The head of real proportions (AAA-1, step A5, WP-HEAD): the ICT-FaceKit light model (USC ICT, MIT: its licence with the
- * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head: every figure's default since
- * FEAT-248 (human.rig.json tuning head.model; OperatorFigure.setHeadModel('sculpted') the old one, human.html and the Rig
- * `head=sculpted`): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung
- * (ictRest), the sculpted head on his far meshes and wherever the files cannot be read.
+ * files, public/library/objects/anatomy/heads/ict-face/): every figure's default since FEAT-248, his only head since
+ * WP-NOSCULPTHEAD (FEAT-373, the user 2026-12-30: "remove the old sculpted head"; an old save's or link's 'sculpted' is it
+ * too): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung (ictRest),
+ * its far rung (operator/ictFar.js: decimated, its look baked) on his far meshes and wherever these files are not read yet.
  *
  * The data (tools/authoring/ictHead.mjs wrote it, already fitted to the rig's head: head-local metres, the eyeballs'
  * middles on faceRig.js FC.E, the mouth's line on FC.MY): the neutral, 53 expression shapes (ARKit-style names, sparse,
@@ -42,7 +42,8 @@ import { headPreset, headPresetReady } from '../objects/headPreset.js';
 import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
-import { bakeSkin, wrinkleFromShapes } from './skinA6.js';
+import { bakeSkin } from './skinA6.js';
+import { foldAUs } from './faceWrinkles.js';
 import { seamShade } from './skinSeam.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
@@ -50,17 +51,19 @@ import { faceValue } from '../sim/faceSculpt.js';
 import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
 import { toothMoves, movesKey, applyToothMoves } from '../sim/teethVary.js';
 import { teethSet } from '../models/teethSet.js';
+import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, loadStat } from './figureCache.js';
 /** (FEAT-376) his teeth's moves: his set's (read, else none yet), his seed's, his own (sim/teethVary.js). */
 const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet(face.teeth) : null);
 
 /**
- * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
- * 'ict' every figure's default head ('sculpted' the old one); the jaw line (head-local m: jawFront under the chin, jawBack
+ * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning; its model
+ * gone with the old sculpted head, WP-NOSCULPTHEAD): the jaw line (head-local m: jawFront under the chin, jawBack
  * under the ears, between jawZ0 and jawZ1 a straight line) above which the head turns and is skinned whole; twist and
  * skinFade, the lengths down the neck over which it turns to the body's frame and its skin to the neck bone; ownKeep (s) a
- * figure's own moving face kept after the close rung; nearCopy 1: the near rung wears a shared still copy.
+ * figure's own moving face kept after the close rung (and the near copy after the near rung); nearCopy 1: the near rung wears a
+ * shared still copy (0: the far rung, operator/ictFar.js).
  */
-export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025, neckOwn: 0, neckOwnFade: 0.02, neckOwnFront: 0.005, neckOwnFrontZ: 0.03, seamKeep: 0.5, seamKeepFade: 0.4, seamKeepFront: 0.03, seamKeepFrontFade: 0.03 }, { group: 'head' });
+export const HEAD = tuned('human#human', { jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025, neckOwn: 0, neckOwnFade: 0.02, neckOwnFront: 0.005, neckOwnFrontZ: 0.03, seamKeep: 0.5, seamKeepFade: 0.4, seamKeepFront: 0.03, seamKeepFrontFade: 0.03 }, { group: 'head' });
 /** The jaw line's height (head-local y) at head-local z: jawBack behind jawZ0, jawFront ahead of jawZ1, a line between. */
 export const jawLine = (z, H = HEAD) => H.jawBack + (H.jawFront - H.jawBack) * clamp((z - H.jawZ0) / (H.jawZ1 - H.jawZ0));
 
@@ -983,6 +986,29 @@ const RESTS = new Map();
 const BODY_IDS = new WeakMap();
 let BODY_N = 0;
 export const ictRests = () => RESTS;
+/**
+ * (WP-SCULPTCACHE2, FEAT-453) The rest head's build on his body kept in this browser between opens (operator/figureCache.js,
+ * builder 'ict': this file and all it imports): the neck fitted, the normals, the curvature and thinness (skinA6.js bakeSkin,
+ * most of the time), the seam's shading and the skin weights, as arrays. Its inputs: the head shaped for his face (H: his
+ * identity, sliders, preset, mascara, asymmetry, teeth all in it), the head's data, his body's arrays and which of them are
+ * his trunk, the bones' indices and the head's numbers as tuned now (HEAD, NECK_FOOT).
+ */
+defineBuilder('ict', { v: 1, sources: ['operator/ictHead.js'] });
+const ICT_DATA_IN = new WeakMap();
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/** The inputs' hash of a rest head's build (after its shape H), or null (not kept: the cache off, its inputs not hashable). */
+export function ictRestIn(D, H, { BI, bodyPos = null, bodyKeep = null, bodySkin = null } = {}) {
+  try {
+    if (!ICT_DATA_IN.has(D)) ICT_DATA_IN.set(D, inputHash([D.pos, D.idx], describe([D.n, D.parts, D.teeth])));
+    const nB = bodyPos ? bodyPos.length / 3 : 0;
+    const keep = bodyPos && bodyKeep ? new Uint8Array(nB) : null;
+    if (keep) for (let i = 0; i < nB; i++) keep[i] = bodyKeep(i) ? 1 : 0;
+    const sk = bodySkin ? Object.keys(bodySkin).sort() : [];
+    return inputHash([H, bodyPos, keep, ...sk.map((k) => (ArrayBuffer.isView(bodySkin[k]) ? bodySkin[k] : null))], describe([ICT_DATA_IN.get(D), BI, HEAD, NECK_FOOT, sk, sk.map((k) => (ArrayBuffer.isView(bodySkin[k]) ? 0 : bodySkin[k]))]));
+  } catch {
+    return null;
+  }
+}
 export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = null, face = null, ctx = {} } = {}) {
   const c = ictCoeffs(D, face, ctx);
   let bid = 0;
@@ -1007,38 +1033,59 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     if (lc) lashThicken(H, lc.s, lc.c, LASH.segs, MAKEUP.mascara.widen * mk, MAKEUP.mascara.lengthen * mk);
     if (vr) ictIrregular(D, H, vr);
     if (tk) applyToothMoves(D, H, tm);
-    const P = headToFigure(H, n);
-    // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)
-    const id = bodySkin?.id, y1 = NECK_FOOT.top + HEAD.coverUp + 0.01;
-    const cover = bodyPos && id ? bodyProfile(bodyPos, { keep: (i) => (!bodyKeep || bodyKeep(i)) && Math.round(id[i]) === BODY_SKIN_ID, y1 }) : null;
-    const trunkProf = bodyPos ? bodyProfile(bodyPos, { keep: bodyKeep, y1 }) : null;
-    const moved = bodyPos ? fitNeckToBody(P, skinEndOf(D), trunkProf, cover, H) : 0;
+    // (WP-SCULPTCACHE2: the rest of it as an earlier open built it for these inputs, else built and kept)
+    const t0 = nowMs();
+    const inH = cacheSlot('ict', 'x') ? ictRestIn(D, H, { BI, bodyPos, bodyKeep, bodySkin }) : null;
+    const slot = inH ? cacheSlot('ict', inH) : null;
+    const hit = slot ? takeCached(slot, inH) : null;
     const g = new THREE.BufferGeometry();
     g.setIndex(new THREE.BufferAttribute(D.idx, 1));
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    // (its place at rest, for the skin's painting: the lips' colour, the brows, the wrinkles stay on the skin as the shapes
-    // move it, FEAT-287, FEAT-288; shader.js vObj; his own copy's positions move, these do not)
-    g.setAttribute('aRest', new THREE.BufferAttribute(P, 3));
     const A = ictAttributes(D, D.pos);
-    g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
-    g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
-    g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
-    g.computeVertexNormals();
-    // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse, and its thinness for the light
-    // through the ears and nostrils (WP-SKIN7): operator/skinA6.js bakeSkin)
-    g.setAttribute('aCurv', new THREE.BufferAttribute(bakeSkin(P, g.getAttribute('normal').array, D.idx, A.id), 2));
-    // (WP-SKIN8: the chest's seam: the neck's foot eased to the body's skin it goes into, its normals, curvature, thinness and
-    // occlusion, so the skin's light is one across the join: operator/skinSeam.js)
-    const seamShaded = bodyPos && bodySkin?.N ? seamShade(P, g.getAttribute('normal').array, g.getAttribute('aCurv').array, A.ao, skinEndOf(D), { pos: bodyPos, keep: bodyKeep, ...bodySkin }, { top: NECK_FOOT.top, prof: trunkProf, skinId: BODY_SKIN_ID }) : 0;
+    let P, moved, seamShaded, seam, SI, SW;
+    if (hit) {
+      ({ P, moved, seamShaded, seam, SI, SW } = hit);
+      A.ao = hit.ao;
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('aRest', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
+      g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
+      g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
+      g.setAttribute('normal', new THREE.BufferAttribute(hit.N, 3));
+      g.setAttribute('aCurv', new THREE.BufferAttribute(hit.curv, 2));
+      loadStat('ictKept', nowMs() - t0);
+    } else {
+      P = headToFigure(H, n);
+      // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)
+      const id = bodySkin?.id, y1 = NECK_FOOT.top + HEAD.coverUp + 0.01;
+      const cover = bodyPos && id ? bodyProfile(bodyPos, { keep: (i) => (!bodyKeep || bodyKeep(i)) && Math.round(id[i]) === BODY_SKIN_ID, y1 }) : null;
+      const trunkProf = bodyPos ? bodyProfile(bodyPos, { keep: bodyKeep, y1 }) : null;
+      moved = bodyPos ? fitNeckToBody(P, skinEndOf(D), trunkProf, cover, H) : 0;
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      // (its place at rest, for the skin's painting: the lips' colour, the brows, the wrinkles stay on the skin as the shapes
+      // move it, FEAT-287, FEAT-288; shader.js vObj; his own copy's positions move, these do not)
+      g.setAttribute('aRest', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
+      g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
+      g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
+      g.computeVertexNormals();
+      // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse, and its thinness for the light
+      // through the ears and nostrils (WP-SKIN7): operator/skinA6.js bakeSkin)
+      g.setAttribute('aCurv', new THREE.BufferAttribute(bakeSkin(P, g.getAttribute('normal').array, D.idx, A.id), 2));
+      // (WP-SKIN8: the chest's seam: the neck's foot eased to the body's skin it goes into, its normals, curvature, thinness and
+      // occlusion, so the skin's light is one across the join: operator/skinSeam.js)
+      seamShaded = bodyPos && bodySkin?.N ? seamShade(P, g.getAttribute('normal').array, g.getAttribute('aCurv').array, A.ao, skinEndOf(D), { pos: bodyPos, keep: bodyKeep, ...bodySkin }, { top: NECK_FOOT.top, prof: trunkProf, skinId: BODY_SKIN_ID }) : 0;
+      ({ SI, SW } = ictSkin(P, n, BI, H));
+      // (the neck's foot skinned as the body it goes into: FEAT-307)
+      seam = bodyPos && bodySkin ? seamSkin(P, skinEndOf(D), SI, SW, { pos: bodyPos, keep: bodyKeep, ...bodySkin }, trunkProf, BI.head) : 0;
+      loadStat('ict', nowMs() - t0);
+      if (slot) keepCached(slot, inH, { P, N: g.getAttribute('normal').array, curv: g.getAttribute('aCurv').array, ao: A.ao, SI, SW, moved, seamShaded, seam });
+    }
     const G = new Float32Array(n * 2);
     // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it);
     // aG.y the lips' outline traced on its mesh, each vertex's loops past their border: FEAT-373 WP-LIPS3, ictLipLoops)
     const LL = ictLipLoops(D);
     for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = LL[i]);
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
-    const { SI, SW } = ictSkin(P, n, BI, H);
-    // (the neck's foot skinned as the body it goes into: FEAT-307)
-    const seam = bodyPos && bodySkin ? seamSkin(P, skinEndOf(D), SI, SW, { pos: bodyPos, keep: bodyKeep, ...bodySkin }, trunkProf, BI.head) : 0;
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.computeBoundingSphere();
@@ -1046,7 +1093,8 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     for (const [k, v] of Object.entries(g.attributes)) near.setAttribute(k, v);
     near.setIndex(new THREE.BufferAttribute((D.nearIdx ??= ictIndexWithout(D, ICT_NEAR_OUT)), 1));
     near.boundingSphere = g.boundingSphere;
-    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam, seamShaded };
+    // (inH: what the hair grown on it is kept under, operator/hairGroom.js; WP-SCULPTCACHE2)
+    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam, seamShaded, inH, kept: !!hit };
     RESTS.set(key, R);
   }
   R.users++;
@@ -1212,8 +1260,8 @@ export class IctHead {
     this.skinEnd = skinEndOf(D);
     this.weights = new Float32Array(D.exprs.length);
     this.next = new Float32Array(D.exprs.length);
-    // (FEAT-341, AAA A6: the wrinkles' weights from his shapes as mixed: browUp, smile, lipUp, browDown; rig.js binds it as uWrk)
-    this.wrinkle = new Float32Array(4);
+    // (WP-FACEFOLDS: the face's action units per side from his shapes as mixed, faceWrinkles.js foldAUs; rig.js updateFace makes the wrinkles' uWrk of them)
+    this.aus = new Float32Array(14);
     this.mixes = 0;
     this.dz = figureDeltas(D);
     this.geometry = new THREE.BufferGeometry();
@@ -1294,7 +1342,7 @@ export class IctHead {
     // (his tongue's last move taken off first: the shapes mixed under it as if it were at rest)
     if (this.tongueOn) for (let j = 0; j < t.idx.length; j++) for (let k = 0; k < 3; k++) p[t.idx[j] * 3 + k] -= tD[j * 3 + k];
     const changed = this.mix(ictWeights(F, this.D, this.next));
-    if (changed) wrinkleFromShapes(this.weights, this.D.exprNames, this.wrinkle);
+    if (changed) foldAUs(this.weights, this.D.exprNames, this.aus);
     if (!on && !this.tongueOn) return changed;
     if (on) ictTongueOn(this.D, p, F.T, F.R, S, tD);
     else tD.fill(0);

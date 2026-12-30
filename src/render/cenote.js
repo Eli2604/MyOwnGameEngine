@@ -6,7 +6,7 @@ import { setWaterCenote } from './waterSurface.js';
 import { cenoteSites } from '../sim/cenote.js';
 
 /**
- * A cenote drawn (PLAN3 EZ; models/cenote.js builds it, sim/cenote.js steps its weather): what the
+ * A cenote drawn (PLAN3 EZ; world/gen/terrain/cenote.js builds it, sim/cenote.js steps its weather): what the
  * voxels and the shared renderers do not already draw.
  *
  *  - The roots and vines hanging from its rim (sim/cenote.js cenoteSites: the same sites the drops fall

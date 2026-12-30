@@ -167,20 +167,30 @@ test('the fur\'s numbers kept by the port (a change to the GLSL shows here)', ()
   assert.ok(dogs.includes(`floor(gP * ${FUR_KINDS.dog.density}.0)`));
   const pairs = [
     [dogs, 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;', 'len.lessThan(vShell.mul(0.92).add(0.06))'],
-    [dogs, 'c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);', 'fh(q.add(3.7)).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65))'],
+    // (WP-FURCLOSE2: the close rung's own shade and root occlusion, render/furClose.js fcV, fcAo; render/tslFur.js FC.vary, FC.ao)
+    [dogs, 'c *= (0.82 + 0.3 * fcV(fh(q + 3.7))) * (0.55 + 0.45 * vShell + 0.1) * fcAo;', 'FC.vary(fh(q.add(3.7))).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65)).mul(FC.ao)'],
     [animals, 'float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));', 'smoothstep(0.35, 1.1, length(fwidth(vFP.mul(D))))'],
-    [animals, 'st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));', 'smoothstep(0.7, 0.86, abs(sin(u.mul(3.14159)))).mul(step(0.3, vn(Pp.mul(vec3(5, 1.5, 5)).add(7))))'],
     [groom, 'float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet) * (1.0 + 1.6 * gRaise) * (1.0 + 0.45 * clamp(uCoatWx.z, 0.0, 1.0));', 'aFurA.x.mul(aGroom.x).mul(float(1).sub(gWet.mul(0.25))).mul(gRaise.mul(1.6).add(1)).mul(clamp(cw.z, 0.0, 1.0).mul(0.45).add(1))'],
     [groom, "transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);", 'aShell.mul(aShell).mul(gFur).mul(float(K.droop).mul(float(1).sub(min(1.0, gRaise))).add(gWet.mul(0.5)))'],
     [groom, 'transformed += uFlow * aShell * aShell * gFur * 1.5;', 'flow.mul(aShell.mul(aShell).mul(gFur).mul(1.5))'],
     [groom, 'vCtA.x = max(vCtA.x, 0.7 * vCtA.y);', 'max(a.x, a.y.mul(0.7))'],
-    [groom, 'vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);', 'nrm.add(aComb.xyz.mul(1.2)).sub(vec3(0, gWet.mul(0.5), 0))'],
+    // (WP-ANIMALHEADS: at the close rung a short coat lies along its comb, fur.json close.lie: lieK more along it)
+    [groom, 'vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);', 'nrm.add(aComb.xyz.mul(lieK.add(1.2))).sub(vec3(0, gWet.mul(0.5), 0))'],
+    [groom, 'gDir += aComb.xyz * ${CLOSE_LIE.lie.toFixed(3)} * (1.0 - smoothstep(', 'const lieK = float(FC0.lie)'],
     [groom, "furVertTan('normal + aComb.xyz * 1.5 + vec3(0.0, -0.3, 0.0)')", 'nrm.add(aComb.xyz.mul(1.5)).add(vec3(0, -0.3, 0))'],
   ];
   for (const [src, g, t] of pairs) {
     assert.ok(src.includes(g), `GLSL: ${g}`);
     assert.ok(tsl.includes(t), `tslFur.js: ${t}`);
   }
+  // (WP-ONELOOK: the cats' pattern one function, its coat cards' and fins' too: furShade.js COAT_PATTERN_GLSL, its port
+  // tslLook.js coatStripeTsl, called by both shells)
+  const shade = readFileSync(new URL('../src/render/furShade.js', import.meta.url), 'utf8');
+  const look = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
+  assert.ok(shade.includes('st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));'));
+  assert.ok(look.includes('smoothstep(0.7, 0.86, abs(sin(u.mul(3.14159)))).mul(step(0.3, cN(P.mul(vec3(5, 1.5, 5)).add(7))))'));
+  assert.ok(animals.includes('coatStripe(P, along, uPart, N.y, uPattern)') && animals.includes('${COAT_PATTERN_GLSL}'));
+  assert.ok(tsl.includes('coatStripeTsl(Pp, along, part, N.y, pattern)'));
   // (the WebGPU rule: the base normal from surfaceNormalView or the geometry's, never normalView)
   assert.doesNotMatch(tsl.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\bnormalView\b/);
 });

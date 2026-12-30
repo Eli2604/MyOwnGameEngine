@@ -334,8 +334,11 @@ test('the Agent tab\'s kit section: each choice put on him at once (none allowed
   assert.deepEqual(L.jewellery, ['nose']);
   el.querySelector('[data-kit="addTattoo"]').dispatch('click');
   assert.equal(L.marks.length, 1);
+  // (FEAT-462 WP-BODYSCARS: into his looks' body scars, in the zone picked, aged)
   el.querySelector('[data-kit="addScar"]').dispatch('click');
-  assert.equal(B.layers.skin.scars.length, 1);
+  assert.equal(L.bodyScars.length, 1);
+  assert.equal(L.bodyScars[0].zone, 'foreArmR');
+  assert.equal(B, null, 'his body left as it was');
   assert.ok(el.querySelector('[data-id="kitSummary"]').textContent.includes('kg'), 'the weight and what it does');
 });
 

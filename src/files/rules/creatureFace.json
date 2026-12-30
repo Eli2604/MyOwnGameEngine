@@ -1,0 +1,53 @@
+{
+  "about": "A creature's face close up (WP-ANIMALHEADS, round 403, FEAT-470 stage 1; the lead's shot of the cat's head: the nose a shiny brown ball, the eyes flat green discs with black dots; docs/engine/creatures/land-animals.md 'A face close up'). Read by render/creatureFace.js for every creature of parts (render/animals.js buildParted; the dogs' renderer calls its rung switch too): one code, each species only its data here (a species not named keeps its face as it was). lodMax: the creatures' rungs (render/animals.js animalLod: 0 close, 1 near, 2 far) up to which the close face is drawn (the close eyes, their corneas, the nostrils, the lips, the whiskers: their own draws a merged creature, hidden past it, the plain eyes and pupils as before); the shapes (the head and muzzle refined, the pads, the nose's shape) are the creature's at every rung. A species' entry: as (another species' entry over which its own keys lie), head and muzzle (their ellipsoid remade with segments [around, up] when the figure's part is one; the muzzle's pads: two bulges at at (its half sizes' units, x mirrored) of radius r pushed out by out; its philtrum: a groove w wide pushed in by in over y; flat: its front flattened), nose (its leather's shape in its sphere's units: the top's width and the tip's, its height, depth, the top tilted back by tilt; the nostrils at at (x mirrored) of radii r turned by turn, pushed in by in, a dark nostril inside each, of depth deep, its colour dark and roughness darkRough (the lips' own: one draw); the notch under it w wide, in deep), eye (its ball remade with segments: the iris a flat disc iris of its radius, set back by recess under the limbus; the cornea a dome over it rising dome over the limbus, its roughness; the iris's colours by the figure's eye colour: limbal ring darker by limbus, the inner ring lighter by collar, fibres by fibres; texture its size in texels; pupil 'slit' or 'round': its half width w and half height h of the eye's radius; light: the pupil's width × wide[0] in bright light, wide[1] in the dark, by the people's pupil diameter for the lux at its eyes (operator/eyeLife.js pupilMm: its min..max) within its tau s), whiskers (rows on the pads, each [x, y] in the muzzle's units and its count; len its length × the muzzle's half width, r its root radius × the same, tip the tip's share of it, spread its fan (rad) between the row's whiskers, lift the rows' rise (rad), droop and sweep how far its tip falls and goes back × its length; colour linear rgb, rough; segments along it), lips (the upper lip's line under the pads and down the philtrum, r its radius and lift off the skin × the muzzle's half width; width how far out to the mouth's corners, drop how far down at them; colour, rough), ears (inner: the ear's front where its normal's forward part is over inner, drawn in the pale part with its fur × len).",
+  "lodMax": 1,
+  "species": {
+    "cat": {
+      "head": { "segments": [32, 20] },
+      "muzzle": {
+        "segments": [32, 22],
+        "pads": { "at": [0.44, -0.18, 0.82], "r": 0.4, "out": 0.15 },
+        "philtrum": { "w": 0.07, "in": 0.07, "y": [-0.7, 0.3] },
+        "flat": 0.1
+      },
+      "nose": {
+        "segments": [24, 18],
+        "top": 1.2, "tip": 0.3, "height": 0.85, "depth": 0.6, "tilt": 0.45,
+        "nostril": { "at": [0.42, -0.28], "r": [0.24, 0.1], "turn": 0.7, "in": 0.32, "deep": 0.12 },
+        "notch": { "w": 0.1, "in": 0.22 },
+        "dark": [0.03, 0.02, 0.018],
+        "darkRough": 0.5
+      },
+      "eye": {
+        "segments": [32, 20],
+        "iris": 0.93,
+        "recess": 0.2,
+        "dome": 0.62,
+        "cornea": { "rough": 0.03, "rings": 8 },
+        "limbus": 0.45,
+        "collar": 1.25,
+        "fibres": 0.22,
+        "texture": 128,
+        "pupil": "slit",
+        "w": 0.12,
+        "h": 0.82,
+        "light": { "wide": [0.35, 4.2], "tau": 0.6, "every": 0.25 }
+      },
+      "whiskers": {
+        "rows": [[0.5, -0.02, 3], [0.56, -0.2, 4], [0.58, -0.38, 4]],
+        "len": 2.7,
+        "r": 0.007,
+        "tip": 0.12,
+        "spread": 0.12,
+        "lift": 0.16,
+        "droop": 0.18,
+        "sweep": 0.3,
+        "segments": 8,
+        "colour": [0.82, 0.8, 0.76],
+        "rough": 0.35
+      },
+      "lips": { "r": 0.018, "lift": 0.01, "width": 0.72, "drop": 0.25, "colour": [0.03, 0.02, 0.018], "rough": 0.5 },
+      "ears": { "inner": 0.3, "len": 1.6 }
+    }
+  }
+}

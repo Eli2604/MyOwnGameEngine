@@ -47,6 +47,8 @@ import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 
 /** The roads' kinds (src/files/rules/cityRules.json). */
 export const ROADS = { avenue: RULES.roads.avenue, street: RULES.roads.street };
+/** A road's speed (m/s, a tenth) for its limit (km/h): 50 → 13.9, 30 → 8.3. */
+export const speedOfLimit = (kmh) => Math.round((kmh / 3.6) * 10) / 10;
 /** Floor heights (m, slab to slab): multiples of 0.4 so the stairs' steps fall on a 0.2 m grid. */
 export const FLOOR_H = RULES.floorH;
 const GRID = RULES.roadGrid;
@@ -104,7 +106,8 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
   };
   const edge = (a, b, kind) => {
     const K = ROADS[kind];
-    edges.push({ id: edges.length, a, b, lanes: K.lanes, speed: K.speed, kind, width: K.width });
+    // (its speed m/s from its kind's limit, km/h: the one source of both, its signs' too; FEAT-412)
+    edges.push({ id: edges.length, a, b, lanes: K.lanes, speed: speedOfLimit(K.limit), kind, width: K.width });
     return edges.length - 1;
   };
   for (const x of xs) for (const z of zs) node(x, z);

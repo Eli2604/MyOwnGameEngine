@@ -1378,7 +1378,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.407Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The songbird (a robin, a great tit, a chaffinch: one shape, their plumages its looks) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1386,6 +1386,44 @@
  "coats": {
   "robin": {
    "label": "Songbird — robin",
+   "colours": {
+    "base": [
+     0.148,
+     0.093,
+     0.043
+    ],
+    "stripe": [
+     0.071,
+     0.043,
+     0.02
+    ],
+    "belly": [
+     0.718,
+     0.148,
+     0.015
+    ],
+    "pattern": 11,
+    "mane": [
+     0.718,
+     0.148,
+     0.015
+    ],
+    "beak": [
+     0.006,
+     0.004,
+     0.003
+    ],
+    "legs": [
+     0.173,
+     0.087,
+     0.061
+    ],
+    "eye": [
+     0,
+     0,
+     0
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -1464,6 +1502,44 @@
   },
   "greatTit": {
    "label": "Songbird — greatTit",
+   "colours": {
+    "base": [
+     0.106,
+     0.156,
+     0.029
+    ],
+    "stripe": [
+     0.047,
+     0.071,
+     0.119
+    ],
+    "belly": [
+     0.755,
+     0.579,
+     0.029
+    ],
+    "pattern": 10,
+    "mane": [
+     0,
+     0,
+     0.001
+    ],
+    "beak": [
+     0.002,
+     0.002,
+     0.002
+    ],
+    "legs": [
+     0.099,
+     0.119,
+     0.173
+    ],
+    "eye": [
+     0,
+     0,
+     0
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -1542,6 +1618,44 @@
   },
   "chaffinch": {
    "label": "Songbird — chaffinch",
+   "colours": {
+    "base": [
+     0.218,
+     0.112,
+     0.061
+    ],
+    "stripe": [
+     0.006,
+     0.006,
+     0.006
+    ],
+    "belly": [
+     0.612,
+     0.237,
+     0.173
+    ],
+    "pattern": 10,
+    "mane": [
+     0.133,
+     0.199,
+     0.349
+    ],
+    "beak": [
+     0.268,
+     0.268,
+     0.325
+    ],
+    "legs": [
+     0.218,
+     0.133,
+     0.099
+    ],
+    "eye": [
+     0,
+     0,
+     0
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

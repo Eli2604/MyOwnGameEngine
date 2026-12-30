@@ -126,7 +126,14 @@ no cards. The rungs by distance × √size: **near** (within `near` m) the cards
 
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
-groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+colours?, groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+**The coat shaders' colours** (models/animal.js `COATS`: base, stripe, belly, pattern; mane, tail; a bird's beak, legs,
+eye; linear) are in the same entries since WP-COATS2, beside the groom: `coats.<coat>.colours` (41 coats in 26 entries),
+read at load through `src/files/coatColours.js` (the entries imported, not fetched: the renderers read `COATS` as they
+draw; a test, test/coats2.test.js, keeps every entry with colours in its list and the colours as the code had them).
+Where no entry has a coat's colours its rules file's stand: the goats' breeds (goat.json), the magpie, the mallard and
+the cock (birds.json; the chickens' entry has the hen's coat only). An entry's save keeps them (models/modelLibrary.js
+`normalizeCoats`; the Rig's Save as species preset, `entryWithCoat`, keeps a coat's other fields).
 The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
 tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
 (async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
@@ -134,7 +141,12 @@ tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures
   (`keepGroomPreset`, kept in this browser, and written into the creature's entry: `saveCoatToEntry`, this browser's
   library then the dev server's object save, as 📦 Objects' Save to project) and **Forget**.
 - 📦 Objects shows a creature's coats as its looks (the **Coat** row, objects/objectLooks.js `objectCoats`): picked,
-  the stage tints its parts with the coat's colours; **Place** puts the animal of the coat's species in it.
+  the stage draws the animal in that coat with its groom's own fur (WP-COATS2, objects/coatPreview.js): the world's
+  renderers (render/animals.js for the animals and birds, render/dogs.js for a dog's breed, render/apes.js for an
+  ape) draw one member standing on the turntable, the mesh hidden meanwhile, its shells and guard-hair cards by the
+  stage camera's distance as at that rung in the world (`animalLod`, `CoatCardRung`, `shellsAt`); framed once drawn.
+  A coat no renderer draws (the monkeys') still tints the mesh's parts with the coat's root colours. **Place** puts the
+  animal of the coat's species in it.
 - AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
   (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
   groom's six patterns only approximate their markings).
@@ -395,11 +407,232 @@ one three's node path gives.
 - **coats**: unchanged (coatCards.js is apart).
 - **human.html** (the man): short strands lying back over a dark cap, the outline broken.
 
+**The edge without sparkle** (WP-AGESKIN2; `hairCards.json alpha.edge`): the lead's shots showed a noisy, sparkly,
+aliased edge where the fringe's cards meet the forehead and the temples and along the hairline, on grey and on brown
+hair, on both paths. Four causes, four fixes, the same on WebGL (`hairCardMaterial.js`) and WebGPU (`hairCardNode`):
+
+| Cause | Fix |
+|---|---|
+| Each strand's own highlight shift (the atlas's id, `shiftJitter`) flipping from pixel to pixel where the strands are finer than a pixel | the id faded to the lock's mean as the atlas's texels a pixel go from `fade[0]` to `fade[1]` |
+| A strand's faint edge (low coverage) lit as a whole strand: every surviving fragment carried the full highlight | the highlights × smoothstep(`spec`) of the fragment's own coverage |
+| The lobes as sharp where the strand turns within a pixel (WebGPU's tangent comes from the screen's derivatives, noisy at a card's edge) | specular anti-aliasing: β widened to sqrt(β² + (`aa` × |fwidth(T)|)²) |
+| Without the TAA (WebGPU, or the TAA off) the still dither's lone pixels at partial coverage | the coverage sharpened by smoothstep(`sharp`) before the dither (with the TAA the moving dither is averaged as before) |
+
+**The hairline without speckle** (WP-AGESKIN3; `hairCards.json alpha.edge.crisp`): after WP-AGESKIN2 the lead's WebGL shot
+at 0.5 m still showed the grey hair's edge at the forehead and temples as a salt-and-pepper of single pixels. human.html's
+default WebGL frame has MSAA (the stage's canvas is antialiased; on high and ultra the skin SSS draws into a 4-sample
+target), so the cards went through alpha to coverage with their coverage as it was, and the GPU (D3D through ANGLE)
+dithers a partial coverage over a fixed screen pattern of samples and pixels: every faint strand and every partly covered
+patch of the fringe a still speckle, which no TAA averages. The coverage is now sharpened to its own pixel first
+("sharpened alpha to coverage"): `clamp((a − mid) / max(fwidth(a) × px, 1e-4) + 0.5, 0, 1)`, so a pixel is wholly in or
+out of a strand except across the strand's edge, where the samples antialias it. It is applied with MSAA always and,
+without MSAA, where there is no TAA (before the still dither, which then works on the edges only; the WebGPU port,
+`hairCardNode`, the same). Brown and grey hair take the same path (the grey is the groom's colour, sim/groom.js); grey
+showed it more against the skin. A side effect: the mixed hair-and-skin pixels at the hairline now mark the skin SSS's
+mask (render/skinSSS.js, the skin's alpha below 0) as one surface or the other coherently, not pixel by pixel.
+
+**Soft strands again** (WP-HAIRSOFT; `hairCards.json alpha.edge.crisp.soft`, `cap.open`): the lead's shot after it (75 at
+0.5 m, WebGL) had no speckle, but short grey hair read as hard, chunky, opaque white shards with jagged outlines and dark
+gaps of scalp between them. Sharpened whole, every partly covered pixel *inside* a card (where the strands are finer than
+a pixel and the atlas's mips average them) went all in or all out at `mid`. Two changes, both paths
+(hairCardMaterial.js, tslLook.js `hairCardNode`):
+
+- A card's ramp is at least `soft` (0.5) of alpha wide: `clamp((a − mid) / max(fwidth(a) × px, soft) + 0.5, 0, 1)`
+  (`uHcAlpha.z`). Where a strand's own edge is resolved (its alpha changing faster than `soft` a pixel) the ramp is the
+  pixel's, as before; inside a card the coverage stays partly covered (see-through strands), and a faint edge, under
+  `mid − soft / 2` (0.1), is still empty, so the faint strands' speckle stays away. The cap (its broken hairline) and the
+  single strands (flyaways, brows: `aLay.z` 1 and 2) keep the pixel's ramp.
+- **The cap under short hair** was shaded as the innermost layer under a full head of long hair (the self-shadow's layer
+  and strand terms, the indirect × `self.ao`) in the roots' darker colour: a dark hole between short cards. Now its layer
+  (`aLay.x`) is `cap.open.layer` under hair of `open.len[0]` (3 cm) or shorter, none from `open.len[1]` (12 cm), and its
+  colour is drawn from the root towards the tip by `tint` × that share (operator/hairCards.js `capOpen`, `capInto`):
+  the gaps read as the hair's roots. Long hair's cap is as before.
+
+**The scalp hair whole close up** (WP-SCALPHAIR, FEAT-289; `hairCards.json cap.spec`, `cap.stripes`, `short.edge`): the
+lead's shot of `human.html?dress=gym&dist=0.6` (the default man, short hair, medium's level 2: the cap, one layer of short
+cards and the shells) showed the hair as separate flakes with a pale scalp between them and a speckled hairline, and the
+same head with `&cold=1&bodyHair=1` darker and fuller. What it was, against the code:
+
+| Seen | Cause | Now |
+|---|---|---|
+| A pale scalp between the flakes | The cap took the strands' two highlights whole (`hcSpecK` 1) on one smooth surface, each of its strands the same shift: its R lobe, white and ~10 × the dark hair's diffuse, lay as a broad even sheen over the crown, between the cards a pale shiny patch. The cap itself is opaque over the whole scalp (measured on the ICT head: 513 of 545 cm² at ≥ 0.8) | its share of the highlights `cap.spec` (0.15: it is the roots under the cards), each of its strands its own shift (`hcSid` the stripe's hash), both paths (`uHcAlpha.w`; tslLook.js `alphaI.w`) |
+| A speckled, ragged hairline | the cap's edge cut into 1.1 mm stripes (4–5 pixels at 0.6 m), each its own threshold: a comb of square teeth; the short cards rooted at the hairline as long and wide as the crown's, a wall of flakes over the bare forehead | the cap's strands `cap.stripes` 2200 a metre (~0.45 mm, 2 pixels at 0.6 m; fading to their mean further off, as before); the short cards rooted towards the hairline shorter (× `edgeLen` 0.4) and narrower (× `edgeWidth` 0.55) by the scalp mask at the root (`short.edge` 0.3–0.98: on the ICT head the cards within about a centimetre of the hairline), no extra random draw |
+| Different hair on two loads, and with `&cold=1&bodyHair=1` | not the seed (`cardSeed` is the style base's groom key, no body zones) nor the cache (keptOnIct's key has the groom's key, regions, zones, guides, seed, style, bones and the head's inputs; hairW's the whole worker job): the shot was taken at `faceLab.ready`, the fourth frame, while "sculpting…" still showed. The shells come from the hair worker or, on a later open, the figure cache, so the fourth frame had them or not by how fast that answered: without them the cap and one layer of cards, with them darker and fuller | `faceLab.ready` is set once the figure has settled (`faceLab.times.settled`: his head on, no hair or drape being made, his clothes on) and two frames drawn since, at most `&readyWait` s (60) after the fourth frame; `faceLab.settled` says which; `faceLab.times.ready` is still the fourth frame's time |
+
+The program's key changes with the patch (hairCardMaterial.js, a line in it); the hair cards are not in
+test/fixtures/webglMaterials.json. The cached hair (figure cache 'hairIct') builds afresh: hairCards.js and its rules are in its
+code's hash. **Tests:** test/scalpHair.test.js.
+
+**Soft hair, not dither and flakes** (WP-SCALPHAIR2, FEAT-289; `hairCards.json alpha.blend`, `cap.fine`, `cap.spec`,
+`shade.trtTint`): the lead's shots after WP-SCALPHAIR (`human.html?dress=gym&dist=0.6` and `?age=75&dist=0.5`, WebGL2,
+ANGLE on D3D11, Radeon 780M, medium) looked the same: the hairline a band of dark (grey hair: white) single-pixel speckle,
+the cards a grainy dither, the crown pale tan flakes with dark gaps. What it was, against the code:
+
+| Seen | Cause | Now |
+|---|---|---|
+| Speckle at the hairline and the fringe, grain inside the cards | The editor stage (render/stage.js, human.html's renderer) draws to its antialiased canvas with no TAA (no velocity hook: `hcTaa` 0). So the cards' coverage went to alpha to coverage, which D3D11 through ANGLE resolves over a fixed screen pattern (without MSAA the still dither, `hcIgn`, does the same): every partly covered pixel a lone dark or light one, whatever came before it. WP-AGESKIN3 sharpened the coverage (the speckle moved to the cap's hairline and the small cards), WP-HAIRSOFT softened a card's inside again (the grain came back inside) | On WebGL2 where the TAA does not write the velocity (`blendsEdges`: the stage, the labs, the game with its TAA off) each draw of the hair cards, the cap, the brows, the beard's and body hair's cards, the shells and the fine strand cards is alpha-blended by its coverage (`edgeDraw`: src alpha over, alpha to coverage off, set in the mesh's onBeforeRender, which three runs before the draw's state; no program change), the cards' coverage as it is (`uHcMsaa` 2: no sharpening, no dither). Drawn after everything opaque (`renderOrder` `alpha.blend.order`: the cards with the cap first in their index, then the shells over them), the depth written. With the TAA writing the velocity, as before; WebGPU keeps its still dither |
+| The cap's hairline a comb of single pixels | Its strands (`cap.stripes` 2200 a metre, ~1.4 pixels at 0.6 m) each kept its own threshold, value and highlight shift until under ~0.6 pixels a strand (`1.6 − fwidth`): at 0.6 m each pixel its own random cut | Those fade by the pixels a strand covers, none at `cap.fine[0]` (1.5), whole from `cap.fine[1]` (4): further off a soft edge by the scalp mask (the cards draw the hairs), from ~0.35 m in the hair-by-hair edge (both paths) |
+| Pale tan flakes on the crown, dark gaps | The TRT lobe was tinted by the square root of the hair's colour: a dark brown (linear ~0.05) gave ~0.22, about 20 × its diffuse in the key light, on every card facing it (a card's strands one tangent: the whole card lit, a plate); the cap between took 0.15 of the highlights | The TRT tinted by the colour itself (`shade.trtTint` 1: through the strand and back, absorbed twice): a dark brown's sheen dark brown, a grey's ~30 % less; the cap's share `cap.spec` 0.3, the cards and the cap near one value (both paths) |
+
+The hair card program's key changes with its patch (a line in it); not in test/fixtures/webglMaterials.json; the shells'
+program is unchanged (only its draw state). Bench shots that change: every WebGL2 stage close-up of hair (human.html, the
+Rig's face test, the rig close-ups): softer edges, darker dark hair. **Tests:** test/scalpHair2.test.js. Limits:
+[known-limitations](../known-limitations.md) (the blended hair's order).
+
+**Strands from the guides, edges by MSAA** (WP-HAIRSTRANDS, round 386; [FEAT-463](../../plans/PLAN.md#feat-463) stage 1
+with [FEAT-289](../../plans/PLAN.md#feat-289); `src/operator/scalpStrands.js`, `hairCards.json strands`): what a reference
+web bust does (real instanced strands from guides, a hash cut along the strand resolved by 4× MSAA, no blending, no TAA, the
+skin dark under the hair), done for the close-up short hair. After WP-SCALPHAIR2 the crown's plates were gone but the
+silhouette and the hairline stayed a band of single-pixel speckle; a third try that faded the shells' cells to their mean gave
+flat shingles and a plastic helmet and was not merged.
+
+*Was there MSAA?* (the code, as it was):
+
+| Path | What draws the frame | Samples |
+|---|---|---|
+| WebGL2, low and medium | `render/stage.js:93` `new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })`, drawn straight to that canvas (`stage.js:341` `r.render(scene, camera)`) | the canvas's (antialias): yes |
+| WebGL2, high and ultra | the skin SSS's target (`render/skinSSS.js:238` `samples: 4`), then its output pass to the canvas | 4: yes |
+| WebGPU, low and medium | `render/gpuPath.js:105` `new W.WebGPURenderer({ canvas, antialias: params.antialias ?? true, … })` (`stage.js:632` passes `antialias: true`) | 4 on the canvas: yes |
+| WebGPU, high and ultra | the skin SSS's scene pass, `render/tslSkinSSS.js` `pass(scene, camera, { samples: 0 })` | **none** |
+
+So on WebGL2 (the lead's shots) the frame had MSAA: the speckle was not missing samples but what the hair asked of them. The
+cards' partial coverage through alpha to coverage, which D3D11 through ANGLE resolves over a fixed screen pattern
+(WP-AGESKIN3, WP-SCALPHAIR2), and per-pixel hashes (the cap's strands, the shells' cells) a pixel or so wide. Blending
+(WP-SCALPHAIR2) hid the pattern but not the per-pixel hashes at the edge. `hairCardMaterial.js cardMsaa` reads the samples
+right (the target's `samples`, else the context's `antialias`). human.html's view is drawn at `pixelRatio: 1` (human.html
+301): on a screen of higher density the browser scales it up (soft, not speckle). On WebGPU the close-ups on high and ultra
+had no MSAA at all: now `skin.json sss.stageSamples` (4) on both paths' SSS frames (WebGPU's depth texture is then
+multisampled; three reads it by `textureLoad`).
+
+*What is drawn now* at the close rung (within `strands.near`, 1.6 m of the reference view; the hair cards' levels 2-4, so
+medium too, whose groom is at shells there) for short hair on his ICT head (`HairRig.ensureScalpStrands`, `strandsWanted`):
+- **Strands** (`scalpStrandArrays`): each rooted on the scalp where short hair grows (`hairCards.js shortTris`,
+  area-weighted by the groom's density), following its nearest short guide (`hairBuild.js shortGuideArrays`, the strands'
+  editor's edits in them): the guide's shape from its own root, its tip pulled to the guide's line (`clump` ×
+  t^`clumpPow`: the strands round a guide a clump), as long as the groom is there (± `lenJitter`, shorter towards the
+  hairline by `short.edge`), waved sideways (`wave`), a share standing off (`stray`), a share darker (`dark`). Colours the
+  groom's root and tip, the roots darker (`shade.rootDark`), its value by its seed (`shade.cardVary`); the roots deep in the
+  self-shadow (`layer`). One ribbon a strand, turned 45° between the scalp and its side (alternating: seen face-on from
+  outside and at the silhouette), its lighting normal the outward one, its tangent cross(normal, side) along the strand.
+  Kept off the skull and over the cap (`lift` 1.5 mm over the cap's 1.2).
+- **Drawn opaque** (`hairCardMaterial.js` strand branch, aLay.z 3; `tslLook.js hairCardNode` the same by selects):
+  across the ribbon the alpha is 1, the tip thinned by a hash cut along the strand's own length (`tip`: from 0.6 of it, 28
+  cuts), never a screen-space dither; `strandDraw` draws it unblended and without alpha to coverage, so its edges are
+  the triangles' own, resolved by the frame's samples. Its width is floored to `minPx` (0.8) pixels of the reference view
+  each frame (`strandWidthK`, the material's `uCardW`): the samples always see a strand.
+- **Shadows**: by the cards' depth material (`render/cardShadows.js hairCardDepth`, a strand whole) and in the deep
+  opacity map (`hairDomCaster`); on WebGPU by the port's `castShadowPositionNode`.
+- **The scalp under it dark**: the cap (the scalp's own triangles lifted 1.2 mm, its opacity the groom's density inside the
+  hairline) darkened by `cover` (0.55; WP-HAIRSTRANDS2: 0.15, the cap drawn as the strands' mass, below) × that opacity, and its share of the highlights with it (`uHcStrand.w`, set only
+  while the strands are drawn): no pale scalp between the strands. In the hair material, not the skin's program (bodyFix is
+  at its limit): the skin past the cap (a forehead under a fringe) is darkened by the strands' shadows only.
+- **What it replaces there**: the short cards (the clump drawn to its cap only) and the scalp's shells (`shells[0]`; the
+  beard's own shells and cards stay). Further off, the cards and shells as before (detail by distance, no switch).
+- **The blend** (WP-SCALPHAIR2) is kept for what still has a partial coverage (the cap's hairline, the brows', beard's and body
+  hair's cards, the farther rungs' cards and shells): there it is the only way past ANGLE's pattern. It does not touch the
+  strands: they never blend and draw first (`HAIR_ORDER.strands` 0, before the cap's 1 and the shells' 2), the blended cap
+  depth-tested behind them.
+
+| Level | Strands (260 guides) | Triangles | Draws |
+|---|---|---|---|
+| medium (2) | 14 a guide: 3640 | 29 k | 1 + its shadow (the short cards' and shells' draws gone) |
+| high (3) | 22: 5720 | 46 k | the same, and the deep opacity map |
+| ultra (4) | 30: 7800 | 62 k | the same |
+
+Built on this thread the first time a head and a groom meet (~20-40 ms estimated: a nearest-guide search over 260 roots a
+strand), kept with the ICT rest head and between opens (figure cache 'hairIct', its sources with `scalpStrands.js`). Per
+pixel: the card's shading with one hash, no texture read. The programs: the hair card program's key changes (a line in its
+patch); not in test/fixtures/webglMaterials.json. **Tests:** test/hairStrandsClose.test.js. Limits:
+[known-limitations](../known-limitations.md) (long hair keeps its cards at the close rung; the skin past the cap).
+
+**Bench shots that change**: every close-up of short hair on the stage within 1.6 m (human.html `?dress=gym&dist=0.6`,
+`?age=75&dist=0.5`, the Rig's face test, rig-face): the crown and the hairline as strands over a dark cap, on WebGL2 and
+WebGPU, any tier from medium; on WebGPU high and ultra the whole close-up now antialiased (the SSS frame's MSAA).
+
+**Hair, not a black cap** (WP-HAIRSTRANDS2, round 401; [FEAT-463](../../plans/PLAN.md#feat-463); `hairCards.json strands`
+`capUnder`, `hairline`, `cover`). The lead's shots after WP-FACEFOLDS (human.html `?expr=frown&dist=0.5&age=70`,
+`?expr=disgust`, WebGL2, the default man's short dark hair) showed the hair as a flat black sheet, a helmet, with a hard
+jagged edge across the forehead and temples and a few pale strands standing out of it. The causes:
+- *The black sheet was the cap.* At 0.5 m the strands (3640-7800, a root floored to 0.8 px) cover about half to one layer of
+  the scalp, so most of the hair seen is the cap under them, and the cap was shaded as the innermost roots: the roots'
+  colour × (1 − `shade.rootDark`) × (1 − `cover` 0.55 × its opacity), the deepest self-shadow (its depth 0, so
+  `self.strand` on top of its layer) and its highlights × 0.45 of an already small share: a dark brown came to ~0.007
+  albedo, unlit: black. Grey at 70 is mixed evenly into the groom's colours (`sim/groom.js`: the tips 0.34, the roots 0.22
+  of the way to grey), but against the black only the strands at the silhouette, the strays and those catching the R lobe
+  showed it: a few pale strands.
+- *The hard, jagged edge* was the cap's: its opacity is the scalp mask per vertex through a ±0.12 step, and its per-strand
+  threshold fades out where its stripes are finer than a pixel (`cap.fine`: all of 0.5 m), so its outline followed the ICT
+  head's triangles. The strands began only at triangles whose mask is over 0.3 (the short cards' rule), cut along whole
+  triangles too: a band of bare black cap at the forehead and temples.
+
+Now, only where the strands are drawn (the close rung: `uHcStrand.z` 1, set with `.w` by `HairRig`; further the cap as
+before), the cap is their mass (`hairCardMaterial.js` cap branch; `tslLook.js hairCardNode` by selects, no new vertex output):
+- its colour the strands' from root towards tip (`capUnder.tip` 0.5; the cap's `aTip` is now the groom's tip, its
+  `aRoot` as before), darkened only by `cover` 0.15 × its opacity;
+- shaded as a strand `capUnder.depth` (0.6) of the way out (the self-shadow and the indirect's ambient occlusion), with
+  `capUnder.spec` (0.6) of the two highlights along its comb: the light runs along the mass as along the strands. On WebGPU
+  the cap's tangent comes from the screen derivatives of its comb's stripes (square to them), not the card's v (0 all over
+  the cap: it had no tangent);
+- its edge at `capUnder.mid` ± `capUnder.noise` × a two-octave value noise on its own place (`hcVN`, `capUnder.scale`
+  150 and 410 cycles a metre: ~7 and ~2.4 mm), over a ramp of ± `capUnder.soft`: uneven, not the triangles', and soft where
+  it is blended (WebGL2's stage: the skin shows through).
+- The strands are rooted from triangles whose mask is over `hairline.from` (0.12), each root kept where a draw is under
+  smoothstep(`edge`, its mask + (noise − 0.5) × `hairline.noise`) (`scalpStrands.js hairlineKeep`, `edgeNoise` at
+  `hairline.scale` 140 cycles a metre), else drawn again (up to `tries`: the count kept), and narrower towards the edge
+  (× `hairline.width` at `edge[0]`): fine strands thinning out unevenly over the skin. Strays fewer and nearer (2 %, 3 mm).
+Cost: the cap's fragments two value noises (16 hashes) at the close rung; no new uniform (`uHcStrand.z` was free), no new
+vertex output. The hair card program's key changes (a line in its patch). **Tests:** test/hairStrandsEdge.test.js,
+test/hairStrandsClose.test.js. **Bench shots that change:** human.html `?expr=frown&dist=0.5&age=70`, `?expr=disgust&dist=0.5`,
+`?age=75&dist=0.5`, `?dress=gym&dist=0.6`, on WebGL2 and WebGPU, medium to ultra: the short hair the hair's own colour with
+a sheen along it, grey evenly through it at 70, the hairline and temples soft and thinning; past 1.6 m unchanged.
+
+**The hairline in metres** (WP-HAIRLINE, round 409; [FEAT-463](../../plans/PLAN.md#feat-463); `hairCards.json strands`
+`hairline`, `capUnder`, `hug`; `operator/hairline.js`). The lead's shots after WP-HAIRSTRANDS2 (human.html
+`?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`, WebGL2's blended stage) still showed the hairline over the
+forehead and temples as a clean, hard-cut curve (no thinning band, no lone hairs, no skin through it), and a fringe of
+long straight strands standing out round the cap's outline at the temples and sides. The causes:
+- *The edge was ~1.3 mm wide.* The scalp mask goes from 0 to 1 over ±8 mm of height (`hairStyles.json hairline.soft`), the
+  cap's opacity is that mask through `cap.edge` (~5 mm), and the close cap's edge was that opacity again through
+  ± `capUnder.soft` round `capUnder.mid`: ~1.3 mm of height, interpolated between the ICT head's vertices ~6 mm apart at the
+  hairline. Its noise (± 0.175 of the opacity) moved it by ~0.5 mm. At 0.5 to 1 m (0.6 to 1.2 mm a pixel) a hard line along
+  the triangles; on the paths that sharpen the coverage (WebGPU's dither, WebGL's alpha to coverage) any ramp is cut at
+  `crisp.mid` anyway. Blending did take effect; there was nothing to blend.
+- *The strands stood on the skull field.* They were kept off `hairStrands.js skullField` (each bin the furthest vertex of it
+  and its neighbours'), which stands 7-9 mm over the skin at the temples and sides (1-3 mm on the crown): their roots were
+  pushed out there and their tips stood 9-11 mm over the skin, a sparse fringe floating outside the cap's outline (not the
+  strays, nor the cards: the short cards are not drawn at the close rung).
+
+Now:
+- `hairlineDist(h, m, o)`: metres inside the hairline (+ inside): the built-in line's height over the point divided by the
+  line's slope round the head (square to it at the temples' corner), a painted grow's own distance where lower (a bald patch,
+  round the ears), the temple corners moved back by age (`hairline.recede`: `mm` × smoothstep(`years`) round `az`; the
+  groom keeps the man's stored age, `resolveGroom`'s `age`), and a coarse value noise (± `hairline.noise` m at
+  `hairline.scale` cycles a metre: small peaks along it). The same for the cap's vertices and the strands' roots.
+- The cap's vertices carry it in `aCard.x` (the along-the-card slot the cap never used: no new vertex output). Under the
+  strands (`uHcStrand.z` 1) its coverage is smoothstep(`capUnder.band`, that + two finer noises, `capUnder.noise` m at
+  `capUnder.scale`), broken into streaks along its comb (`capUnder.streak`: a value noise squeezed across the comb, each
+  streak its own threshold within ± `soft`), faded to the plain ramp where a streak covers under `px` pixels (detail by
+  distance): on the blended stage it fades to the skin over ~12 mm, on the sharpened paths it thins out in short streaks
+  along the hair, not along a line. `hairCardMaterial.js` and `tslLook.js hairCardNode` alike.
+- The strands are rooted area-weighted over the triangles from the grow `hairline.from` (`shortTris`'s `flat`: not weighed by
+  the mask as well), none in front of `hairline.front`, each kept by `lone` + (1 − `lone`) × smoothstep(`band`, its distance
+  + a finer noise), shorter (× `len`) and finer (× `width`) towards `band[0]`: at ultra ~10 lone hairs in front, a ramp of
+  roots over ~8 mm (`scalpStrands.js hairlineKeep`, `hairlineIn`).
+- `hug`: each strand's points are held between the skin (the head's own radius by direction, `skullField(…, 0)` without
+  the neighbours' growth, less its error at the root, the root lifted along its normal over the cap) and `out` [at the band,
+  inside] m over it (+ `stray` m at a stray's tip): the tips ~3-5 mm over the skin, lying with the hair's flow close to the
+  head. `strands.lift` 1.5 → 1.8 mm (the roots ~0.5 mm over the cap, not pushed out to the skull field).
+Cost: the close cap's fragments three value noises (24 hashes, was two); building, one more radius field a head (one pass
+over its vertices). **Tests:** test/hairStrandsLine.test.js, test/hairStrandsClose.test.js (none far over the cap).
+**Bench shots that change:** human.html `?expr=frown&dist=0.5&age=70`, `?dist=0.9&age=75`, `&age=90`,
+`?expr=disgust&dist=0.5`, `?dress=gym&dist=0.6` on WebGL2 and WebGPU, medium to ultra: the hairline a band thinning out with
+a few lone hairs, the temples' strands on the head, the temple corners back a little at 75 and 90; past 1.6 m unchanged.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
 
-**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/hairGroom.js` (the level by
+**Files:** `src/operator/hairCards.js`, `src/operator/hairCardMaterial.js`, `src/operator/scalpStrands.js` (WP-HAIRSTRANDS), `src/operator/hairline.js` (WP-HAIRLINE), `src/operator/hairGroom.js` (the level by
 distance on low, `uHcSolid`), `src/render/tslLook.js`, `src/render/quality.js` (`figureLadder.hairCards`),
 `src/files/rules/hairCards.json`. **Tests:** test/hairCards.test.js (the levels, every style, the crown, short hair,
 the atlas's locks and curls, the material), test/groomFigure.test.js (low's opaque cards), test/ictHair.test.js.
@@ -465,9 +698,8 @@ and crowds with `personLooks` people (a few more short beards and moustaches, dr
 human.html with Beard set (`?quality=high&head=ict&dist=1`): a full beard as locks with a soft line on the cheeks and
 neck, the moustache over the lip, following the mouth.
 
-**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone (painting where the beard, the scalp's and
-the brows' hair grow, with each zone's own properties: [the hair growth brushes plan](../../plans/hair-growth-brushes.md),
-FEAT-417 to FEAT-419); the far-face bake does not read the cards; the moustache's own paint on the far head (it has
+Beards beyond the styles (a goatee, a chinstrap, sideburns) are painted as zones: [hair zones](hair-zones.md)
+(FEAT-417 to FEAT-422). **Left**: the far-face bake does not read the cards; the moustache's own paint on the far head (it has
 none: tiny there).
 
 **Files:** `src/operator/hairCards.js`, `src/operator/hairGroom.js`, `src/operator/hairStrands.js` (`ictBeardMask`
@@ -601,8 +833,8 @@ tests unchanged). `stats().chains` reports each rig's `swing` level and `swingSt
 woman with a ponytail or long hair running and jumping in `?scene=bodyParade`, walking close by in a city scene, and in
 a windy scene (`?scene=winterPass`).
 
-**Left**: the hair above the nape (a fringe, the bob's sides, a bun or an updo: no chains) moves by the shader's bend
-alone; no hair-to-hair collision between the chains.
+**Left**: no hair-to-hair collision between the chains. (The hair above the nape, a fringe, the bob's sides, a bun or an
+updo, swings on locks of its own since WP-HAIRCHAINS, [below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains).)
 
 **On human.html** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust 0..1>]]` sets the view's wind
 (render/furShade.js `setFurWind`, the `FUR_WIND` the swing reads where no weather gives him his own `windLocal`), e.g.
@@ -611,6 +843,47 @@ his face to his back, 90 (the default) from his right to his left, across the vi
 weather's (0..1). The defaults, the slider's top (20 m/s) and its step are src/files/rules/humanPose.json `wind`
 (ui/humanPose.js `windOf`, `windVector`). The controls tab's **Wind** slider and its heading slider set it live
 (`faceLab.wind(speed, heading, gust)`). Tests: test/humanPose.test.js.
+
+### The world's wind on human.html (WP-HAIRWIND)
+
+Round 330, FEAT-374, the user's answer 726. human.html's wind is the scenes' wind, from the same function, so the page and the
+game do not part. `&wind=<m/s>[,<heading>[,<gusts 0..1>]]` (comma-separated: `&wind=8,270`, `&wind=12,90,1`):
+
+- **speed** m/s, 0 to the rules' top (humanPose.json `wind.max`, 20);
+- **heading** the way it blows about his up, as before: 0 from his face to his back, 90 (the default) from his right to his
+  left, 180 from behind, 270 from his left. It is the weather's `windDir` less 90° (the world's 0 blows towards +x, 90
+  towards +z; he faces +z): ui/humanWind.js `windDirOf`;
+- **gusts** the weather's gustiness: 0 none, 0.5 (the default) a steady weather's, 1 a changeable one's.
+
+Each frame ui/humanWind.js makes the weather of it (`pageWeather`: windSpeed, windDir, gusts) and blows it through
+sim/wind.js `figureWind`: the weather's 2 m wind × its gusts there and then (`gustAt`, the model the scenes' flags,
+flames, sails and bullets have) and the gust share (`gustShare`, 0..1: the swell his hair's chains, its spring and his
+cloth take, sim/bodyWeather.js's for the scenes' men). That goes on the view's wind (render/furShade.js `FUR_WIND`), which
+everything on him reads where no weather gives him his own `windLocal`:
+
+- his hair's **chains** (long hair, a ponytail, braids, a fringe, a bob, a bun: sim/hairSwing.js through hairGroom.js `swingEnv`);
+- his hair's **shells and cards**, the shader's sway of **short hair and stubble** (his groom's `FurSpring` into `uFlow`);
+- his **beard** (its cards share the clumps' material and its `uFlow`; a long beard its chains);
+- his **body hair**'s cards (new: operator/bodyHairFig.js `bodyHairFlow`, their own `FurSpring` in his frame; each card's
+  bend weight its length × bodyHair.json `cards.wind`, before this none);
+- his **clothes** (operator/clothFigure.js, garmentWear.js: the live cloth's wind).
+
+The scenes' men are blown the same way: render/bodyWeatherFx.js puts the weather's gusts (`gustAt` at his feet at the world's
+time) on his `windLocal` each frame (`windOnFigure`'s new factor; not on the air grid's own wind, which has its own), and
+sampleEnv's gust share is `gustShare`'s. A weather without its own `gusts` blows as it always did (± 15 %, ± 30 % changeable).
+The gusts' numbers are src/files/rules/wind.json (`gusts`: amp, steady, changeable, the two waves; `share`); the page's
+sliders' in humanPose.json `wind` (max, step, headingStep, gustStep). Still air (speed 0) is all zero: nothing moves.
+
+The controls tab's **Wind** group (`windGroup`) has three sliders, Speed, Direction and Gusts (data-id `faceWind`,
+`faceWindHeading`, `faceWindGust`), and a read-out; `faceLab.wind(speed, heading, gusts)` and `faceLab.windState.at` ([x, y, z,
+share] now). Tests: test/hairWind.test.js (the parse, the sliders, the chains, the spring, the body hair, the cloth, still air,
+the page's wind against sim/wind.js `windAt` at 2 m with its gusts).
+
+**Bench shots**: none of the still ones (still air by default). The lead's: `human.html?quality=high&hair=long&beard=full&wind=0`
+and `…&wind=12`.
+
+**Left**: see [known limitations](../known-limitations.md#people) (the page's wind is the same everywhere on him; stubble
+painted on the skin at the far rungs does not sway).
 
 **Files:** `src/sim/hairSwing.js`, `src/files/rules/hairSwing.json`, `src/operator/hairChains.js` (`swingFor`, `step`),
 `src/operator/hairGroom.js` (`swingEnv`, `chainStep`, the cards' `uFlow`). **Tests:** test/hairSwing.test.js.
@@ -756,8 +1029,8 @@ shows the picked guide and its mirrored partners. `&hair=short&strands=1` shows 
 
 ### Where hair grows, painted: hair zones (FEAT-417)
 
-Stage 1 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE1): the data. Nothing drawn changes
-yet; the generators read the zones from stage 2 (FEAT-418) on.
+WP-HAIRZONE1, round 288: the zones' data. The overview of hair zones (the hair grown from them, the body hair, the
+brush, the budgets) is [hair zones](hair-zones.md); this section is the mask's format in full.
 
 A **zone** is one hair system: where it grows (its mask) and what grows there. The zones are kept in the groom,
 `looks.groom.zones` (an object's `groom.zones`), cleaned by `sim/groom.js normalizeGroom` (`sim/hairMask.js
@@ -779,12 +1052,13 @@ normalizeZones`):
 - **The mask** (`HairMask`): a sparse grid of signed bytes in the zone's frame: `head` (head-local rest m, 3 mm cells),
   `bind` (the bind pose, 8 mm), `object` (the object's own; its cell kept as `h`). grow(p) = clamp(default(p) +
   mask(p), 0, 1) (`zoneGrow`); nothing painted: the default itself (`growFn` gives the formula back as it is). On the
-  head the lips, the eyelids and the nostrils (`hairMask.json exclude`) can only lose hair.
+  head the lips, the eyelids, the nostrils and the eyeballs (`hairMask.json exclude`; the eyeballs WP-BEARDGROOM) can only lose hair.
 - **Strokes as data**: `{ pts, n, r, strength, falloff, op: grow | shave | erase, depth, tube }`; each cell takes the most
   any dab of one stroke gives it (no build-up within a stroke), a disc under the brush where the normal is known (a ball
   without; a shell round a limb with `tube`), mirrored by the frame's x, one undo step a stroke.
 - **Saved** as base64 of runs over consecutive cells (a run of one value or a byte a cell): a goatee ~2.8 kB, a chest
-  ~11 kB, both legs ~40 kB.
+  ~11 kB, both legs ~40 kB. Since WP-CROWDHAIR they are packed (version 2), and a zone made from a preset is kept as the
+  preset's reference: [the crowd's face and body hair](#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 - **Presets** (`hairMask.json presets`, `HAIR_PRESETS`): goatee, soulPatch, chinstrap, sideburns, muttonChops,
   horseshoe, pencilMoustache, cheeks, neck (face); recede, widowsPeak, lowHairline, undercut, shavedNape (scalp); unibrow,
   browSlitL/R (brows); chest, belly, back, shoulders, armpits, armpitL/R, upperArms, forearms, arms, armL/R, thighs,
@@ -794,17 +1068,17 @@ normalizeZones`):
 - **The assistant**: `paintHair` (a preset, a spot or a point; shave, erase; mirrored) and `setHairZone` (made, its
   properties, cleared, removed); `listLooks` lists `hairZones` (built-in zones, bases, ranges, presets).
 
-**Left** (stages 2b–6): the scalp drawn from its zone (FEAT-418's second half: `strandArrays`, `scalpCapArrays`, a
-receding hairline), the brush and the panel in the Rig (FEAT-419), body hair from the mask (FEAT-420), the cold and wet
-(FEAT-421), objects (FEAT-422).
+The hair drawn from the zones: [the face's](#the-faces-hair-grown-from-its-zones-feat-418-stage-2a),
+[the scalp's](#the-scalp-grown-from-its-zones-feat-418-stage-2b), [the body's](body.md#body-hair-where-it-is-painted-feat-420),
+[an object's](../editor/objects-editor.md#hair-and-head).
 
 **Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
 (`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
 
 ### Painting where hair grows in the Rig (FEAT-419)
 
-Stage 3 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE3): the zones painted by hand in the
-Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stage 2 (FEAT-418).
+WP-HAIRZONE3, round 293 ([hair zones](hair-zones.md#one-brush-one-panel-feat-419)): the zones painted by hand in the
+Rig's sculpt mode. The panel edits the zones; the hair is grown again from them by the groom's key.
 
 - **Where**: the ✂ Groom tab (`rig/groomPanel.js`): **🌱 Grow here** and **🪒 Shave** in its brush row and the **🌱 Where it
   grows** block (`rig/hairZonePanel.js hairZoneBlock`); the 😀 Face tab's brush row has **🧔 Where hair grows**, which opens
@@ -815,7 +1089,8 @@ Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stag
 - **The stroke**: dabs along the pointer's path (a new one past `brush.step` × the radius), each a
   `sim/hairMask.js strokeDabs` segment into the zone's `HairMask` (each cell the most the stroke gives it), mirrored by
   his x in the zone's frame when **Mirror (X)** is on (the default); Shift with either brush is **erase** (back to the
-  default). One undo step a stroke, every zone's strokes in one history (↶ ↷, Ctrl+Z, Ctrl+Y while the tool is on).
+  default). One undo step a stroke, in the groom's one history with every other groom step (WP-BARBER, below: ↶ ↷, Ctrl+Z,
+  Ctrl+Y on the Groom tab).
 - **The mask shown**: the zone's painted cells as points (`render/softPoints.js` on a `PointsMaterial`: an overlay, not a
   material of his), green grown and red shaved, their alpha by how much, lifted 1.5 mm off the skin; the head's follow his
   head bone, the body's each its nearest bone. Shown while the tool is on and on the Groom tab only.
@@ -869,9 +1144,9 @@ and WebGPU alike draw the same attributes).
   `hairZones.json lab.beardFor` first) and `&beard=<style>`; `faceLab.hairZones { set(list, beard), paint(zone, strokes,
   opts), get() }`.
 
-Not covered here: the beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps
-the formula; the crowd's looks (`personLooks.json`) have no face presets yet; the Rig's live groom (`HairRig.live`) passes
-no zones (the panel's package).
+The beard painted under the shells on the skin (`garment.js beardM`, a formula in the fragment) keeps the formula:
+[known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422). The crowd's face presets:
+[the crowd's face and body hair](#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairCards.js`,
 `src/operator/hairStrands.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
@@ -910,12 +1185,480 @@ As in stage 2a the masks are read on the CPU when the arrays are built: no shade
   base scalp too). The old long locks (`cardArrays`) skip triangles the scalp's own zone painted bare.
 - **human.html** `&hair=short&hairZone=recede` (and `widowsPeak`, `lowHairline`, `undercut`, `shavedNape`).
 
-Not covered: the painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the
-fragment's formula) and keeps it; the crowd's looks have no scalp zones.
+The painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the fragment's formula) and
+keeps it ([known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422)); the crowd's looks have no scalp
+zones.
 
 **Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
 `src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
 test/hairScalpZones.test.js.
+
+### Face hair made longer with strands: beards, moustaches, brows (WP-BEARDGROOM)
+
+FEAT-374, round 322; the user's answers 653-654 (2026-12-30): "hair can be painted anywhere on the head except the lips,
+eyelids, nostrils and the eyeballs" and "we paint it, and then, as with hair on the scalp, you can make it longer with
+strands; same for eyebrows etc." The face's hair is painted first (its zones, above), then grown longer, combed and thickened
+with guide strands in 🧵 Strands, as the scalp's are. It is the same pipeline: the same overlay, the same edits in the
+groom's `guides`, the same cards.
+
+**Never on the eyeballs**: `hairMask.json exclude.eyeballs` (an ellipsoid round each eye, mirrored in x) joins the lips,
+the eyelids and the nostrils. Painting there can only take hair away (`sim/hairMask.js excludedAt`, `eyeballAt`). The beard's
+cards (`beardSystem`) and the face's guides (`faceRoots`) skip any root in an eyeball.
+
+**The face's guides** (`src/operator/hairCards.js faceGuideArrays`, numbers in `hairGuideEdit.json face`; on the ICT head):
+- **The beard**: the beard's formula with its style's zone and painted delta, and the user's zones of base beard (a goatee,
+  sideburns, a moustache). Roots are picked by area × grow, `beard.perM2` of the grow-weighted area (6 to 140; a full beard
+  about 100, a moustache a few), no two nearer than `gap` × their spacing. Each is laid as its cards are (`beardFlow`, or the
+  comb for a zone whose flow is `comb`, off the skin by 1 − lie), as long as its system's hair there, in `segs` (6) steps.
+- **The brows**: `brows.count` (9) a side where the brows' density (`browDensity`, their painted delta, the user's brow
+  zones) is at least `brows.min`, laid along the brow (up at the inner end, out, down at the tail).
+- `HairRig.guideSet` puts them after the scalp's (`{ guides, face: how many }`). Each guide has its zone as `face`
+  (`'beard'` or `'brows'`), its own `collide` (the neck and the chest) and, for the beard, its own `grow(k)`.
+
+**The edits** (`src/sim/hairGuideEdits.js`): kept in the same `groom.guides` list, each tagged `z: 'beard' | 'brows'`.
+- An edit is matched, clumped and mirrored only among the guides of its own zone (`guideZone`; the scalp's have none). So a
+  sideburn's edit never lands on the temple's hair, and a clump on the chin takes no scalp guides.
+- k runs in `face.len` (0.3 to 40), past the painted 8 cm cap. The scalp's stay in `len` (0.3 to 3).
+- The scalp's shells read the scalp's edits alone (`hairBuild.js guideField`). `resolveGroom` keys the face's edits apart
+  (`faceEditKey`): the beard's and the brows' cards are made again for them (`beardCardsOnIct`, `browsOnIct`), the scalp's
+  strands, cards and shells are not. A groom without face edits is keyed exactly as before.
+
+**What the edits do to the cards** (`faceEditField`: the edits within `reach`, 16 mm, of a root, each weighed 1 at its root
+to 0 at the reach):
+- **Longer** (× k, `long.max` 45 cm at most), **thicker** (× w, the cards' width), **combed** towards the moved tip (`comb`).
+- **A beard that hangs** (`faceHang`): a beard hair lengthened past `long.from` (3 cm) turns from its way off the skin to
+  gravity as it passes `long.bend` (1 to 7 cm, by `hang` 0.9). The guides' moved tip pulls every step. It is kept off the neck
+  (`long.neck`, a cylinder under the jaw) and the chest (`long.caps`: the torso's collider, `hairStyles.json collide`). The
+  guide lengthened in the overlay grows the same way (its `grow(k)`), so the line drawn is where the cards hang.
+- **Following the head**: each card still hangs on its root's triangle (`beardFollow`), so it turns with the jaw and the
+  lips at the chin. Along the hair, from `long.skin` (3 to 10 cm), its vertices go over to their rest place moved with the
+  root (`B.hang`, `B.root0`) and are skinned by height to the head, the neck and the chest (`hairGroom.js hangSkin`,
+  `hairChains.js heightSkin`, as the long hair's cards). A long beard follows the chin and then the neck and the chest when
+  he bows or turns his head.
+- **The brows**: longer (`brows.max` 6 cm at most), thicker and combed. They stay laid on the skin (the brow cards' own cap
+  over it).
+- A beard with any edit is drawn in `long.segs` (8) steps a card instead of 3. A beard without edits is byte for byte as
+  before (test: the brows and the beard unchanged by other zones' edits).
+- The colour and the cross-section of an edit do nothing on the face's cards.
+
+**Detail by distance**: the long beard and the groomed brows are the beard's and the brows' cards: drawn where those are
+(the beard's cards at levels 1 to 4, the close rungs; the brows' at the close rung on high and ultra). Further away the
+painted hair and the beard's shells stay as they are (8 cm at most).
+
+**The editor** (`rig/strandEditTab.js`, the Rig's ✂ Groom 🧵 Strands and human.html's 🧵 Strands): **Show** picks whose guides
+are drawn and picked (All, Scalp, Beard, Brows: `HairGuideOverlay.setOnly`). The readout names a beard or a brow strand.
+Move, Lengthen, the clump, ⇋ Mirror, ＋ Longer, thickness, reset and undo work as on the scalp. Saved with the groom (into the
+agent, as the scalp's edits).
+
+**human.html**: `&beardLong=k` and `&browLong=k` make every beard guide (its painted zones' too) or every brow guide k ×
+longer (`faceLab.strands.lengthenZone(zone, k)`). `&strands=1&strandZone=beard` opens the panel on the beard's guides.
+
+**Bench shots**: none change (nothing is edited unless the user does it). For the lead:
+`human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6` (a long beard hanging over the chest),
+`…&beardLong=12&yaw=60&neck=0.5,0,0` (it follows the bowed neck), `…&beard=full&strands=1&strandZone=beard&dist=0.6` (the
+beard's guides), `…&browLong=3&dist=0.4` (long brows).
+
+**Left**: the sculpted head has no face guides (its beard is shells); the far-face bake and the painted far rung keep the
+painted length; a long beard swings on locks of its own since WP-HAIRCHAINS ([below](#a-fringe-a-bobs-sides-a-bun-and-a-long-beard-swinging-wp-hairchains)); the colour and the
+
+**Left**: the sculpted head (his hair's scaffold, never drawn: WP-NOSCULPTHEAD) has no face guides; the far-face bake and the painted far rung keep the
+painted length; a long beard does not swing on chains (it hangs at rest and follows the bones); the colour and the
+cross-section of an edit are the scalp's only.
+
+**Files:** `src/operator/hairCards.js` (`faceGuideArrays`, `faceHang`, `hangCollide`, `beardSystem`, `mergeBeards`,
+`beardFollow`, `browCardArrays`), `src/sim/hairGuideEdits.js`, `src/sim/hairMask.js` (`eyeballAt`), `src/sim/groom.js`
+(`faceEditKey`), `src/operator/hairBuild.js` (`guideField`), `src/operator/hairGroom.js` (`guideSet`, `hangSkin`, the keys),
+`src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
+`src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
+test/beardGroom.test.js, test/hairMask.test.js.
+
+### At the barber: shaved hair falls, one undo history (WP-BARBER)
+
+FEAT-419, round 326; the user's answers 668, 669, 684, 685 and 699 (2026-12-30): "shaving makes the hair fall off as if
+someone is actually at a barber" and "we can groom in multiple steps and go back one step at a time (beard, scalp, then
+shave, then dye, then undo the dye; not go back to the beginning and redo three steps)". All of it is in the Rig's ✂ Groom
+tab (`rig/groomPanel.js`).
+
+**One undo/redo history** (`src/sim/groomHistory.js GroomHistory`). A step is the groom as it is after it (a snapshot: the
+groom as saved, `normalizeGroom`'s, and the style base: the hairstyle, the beard, the hair's colour) and a label. These are steps:
+- a groom brush's stroke (comb, grow, ✂ cut, fill, ▢ thin, clump, curl, 🎨 paint, pattern, reset);
+- a zone's stroke (🌱 Grow here, 🪒 Shave, Shift's erase);
+- a zone made, renamed, cleared, removed or filled from a preset, and its properties;
+- a region's slider or colour, and ↺ Region as the base;
+- the hairstyle, the beard and the hair's colour (a dye);
+- the strands' edits (🧵 Strands);
+- an animal's species preset used.
+
+A step that changes nothing is no step (a click beside him, an erase over nothing). **Ctrl+Z** puts back the groom as it was
+before the last step, whichever block made it. The dye is undone, the shave before it kept. **Ctrl+Y** or **Ctrl+Shift+Z** does
+it again. A new step drops the steps undone. The groom's ↶ ↷, the 🌱 block's and 🧵 Strands' are the same history. The
+read-out under them says how many steps back and forward and which step ↶ takes (its title too). Putting a step back
+loads each part in place:
+- `GroomDoc.load` (the grid);
+- `hairZoneBlock.load` (each zone's mask decoded into the HairMask it had, so what holds it sees the change);
+- `strandEditTab.load` (the overlay's edits);
+- the style base through `env.setBase` (the Rig's: `baseOf` reads it unset as unset);
+- then one save.
+
+The blocks' own histories (`GroomDoc.undo`, `HairMask.undo`, `HairGuideOverlay.undo`) stay for the places that use them alone
+(an object's 🌱 Hair section, the face lab's 🧵 Strands panel). At most `barber.json history.max` (100) steps back.
+
+**The cut hair falls off him** (`src/operator/hairClippings.js HairClippings`, `src/sim/hairClippings.js ClipSim`):
+- **Which brushes drop hair**: each dab of 🪒 Shave, and of the groom brushes in `clippings.brushes` (✂ Cut, ▢ Thin), drops the
+  hair drawn under the brush. These are his hair meshes' vertices (`hairMeshes`: the shells, the cards, the clump cards, the
+  beard's and the brows' cards) within the radius and `reach` of the brush, in each mesh's own frame (its bind matrix's
+  inverse; a head zone's point by `fromHead`), found through a grid cached by the geometry (the draw range's vertices only).
+- **How many**: `share` of them at strength ½ and up, at most `perDab` a dab, each vertex once a stroke, mirrored when the brush is.
+- **Each clipping**: a stick of two points where the vertex is drawn now (skinned), its colour the card's tip (`aTip`, else
+  his hair's or the zone's colour), its length the zone's hair × `lenShare` within `len` (2 mm to 6 cm).
+- **How it moves**: Verlet. Gravity against the air's `drag` (a hair falls slowly), with a `flutter`. It is pushed out of his
+  hair's colliders (`HairRig.chainColliders`: the head, the torso padded by what he wears, the collar, the upper arms). It
+  slides off them with `friction` (the speed into the surface taken off), lands on his floor (his frame's y = `floor`), lies
+  there for `life` s, fades over the last `fade` s, and is gone. At most `max` at once; the oldest go first.
+- **How it is drawn**: `THREE.LineSegments` under his group with a stock `LineBasicMaterial` (vertex colours with alpha),
+  stepped in its own `onBeforeRender` only while some are alive.
+- **Detail by distance**: nothing falls when the camera is further than `clippings.maxDist` (3 m) from the brush (the close
+  rungs), and where his hair is not drawn as meshes (the painted rung) there is nothing to cut. Nothing is added to the
+  figure's programs (vertex outputs and the bodyFix fragment unchanged).
+
+**His hair not made again for nothing** (the user's 669, `HairRig.drawKey`, `unchanged`): `set` and `live` make his
+meshes again only when what they are made from changed. That is the groom's keys with the body zones left out (his body
+hair is `bodyHairFig.js`'s, keyed there), the style, his face as sculpted, the body hair's switch, the meshes it hangs on,
+the brows' tint, and set or live. A brush stroke still open is always drawn. The Groom tab draws a man's hair once at a
+stroke's end (by the save: his looks), not twice. A stroke that changed nothing neither saves nor draws. The sculpt mode
+makes his hair again only when the body hair's switch changes.
+
+**The brush ring** (the user's 699): wherever the pointer is on him on the Groom tab, the ring's band is at least `ring.px`
+(2.5 px) wide on screen, with a disc inside it tinted by the brush (`ring.fill`). It is shown again where it was as the radius
+changes ([ and ], the slider). The 🌱 zone's mask stays shown as points while its tool is on. Shift with a hair brush is
+still erase, back to the zone's default (684).
+
+**Numbers**: `src/files/rules/barber.json` (history, clippings, ring).
+
+**Bench shots**: none change (nothing falls or is undone unless the user brushes). For the lead: the Rig, a bearded man,
+🗿 Sculpt…, ✂ Groom, the camera at his face. 🪒 Shave down a cheek: clippings fall over the chest to the floor. Ctrl+Z,
+Ctrl+Y over a beard, scalp, shave and dye sequence.
+
+**Files:** `src/sim/groomHistory.js`, `src/sim/hairClippings.js`, `src/operator/hairClippings.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/rig/strandEditTab.js`, `src/rig/sculptPanel.js`, `src/sim/groom.js` (`GroomDoc.load`),
+`src/operator/hairGroom.js` (`drawKey`, `unchanged`), `src/files/rules/barber.json`. **Tests:** test/groomHistory.test.js,
+test/hairClippings.test.js, test/hairZonePanel.test.js, test/groomFigure.test.js.
+
+### A fringe, a bob's sides, a bun and a long beard swinging (WP-HAIRCHAINS)
+
+FEAT-374, round 333; the lead's triage of the user's 728-730 (2026-12-30). Until now only the hair hanging below the nape
+swung, on the ring's chains ([above](#hair-that-swings-and-blows-in-the-wind-wp-hairswing)). A fringe, a bob's sides, a bun,
+an updo and a long beard (WP-BEARDGROOM's cards past 3 cm) moved only by the shader's bend and followed the head rigidly.
+Now they swing on short chains of their own, the **locks**. At the close rungs they swing with the head's motion, the wind and
+gravity, as long hair does, and the colliders keep them off the face, the neck, the chest and the shoulders. Farther away they
+keep the shader's bend.
+
+**The locks** (`src/operator/hairChains.js`, numbers in `src/files/rules/hairStyles.json` `locks`). Each lock is a chain of
+`links` (4) links. Its root rides the head; its links are posed and swung as the ring's are (`HairChainSim`, the swing of
+WP-HAIRSWING). Each class has its own `sim` numbers (`locks.classes`) and its own swing (`hairSwing.json styles`):
+- **fringe and lock** (`scalpLockGroups`): the scalp's guides that do not reach the ring. These are the guides whose lowest
+  point is above `sim.rootY − sim.minDrop`, or every guide when the style's `sim.ring` is false (the bob). A guide counts if it
+  is at least `minLen` long and its tip hangs `minDrop` below its point at `from` of its length; the root's share stays on the
+  head. Guides are binned by their root's angle round the head (`bins` 12). A bin of `minGuides` makes a lock: the mean of
+  their paths from that point to the tip. A bin within `fringeArc` of the front is a fringe (its own stiffer, shorter swing);
+  the others are locks and swing as the style does (a bob's).
+- **knot** (`knotGroup`): a bun's or an updo's coil is one chain from its tie, through the coil's middle and past it by
+  `knot.past` × its radius (an updo's roll included). It is stiff and heavy, so it barely moves. A tied style has no other
+  locks.
+- **beard** (`beardLockGroups`): a long beard's cards whose tip hangs (WP-BEARDGROOM's `hang` ≥ `beard.hang`), binned by
+  their root's head-local x across the chin (`beard.bins` 5). Each lock runs from where its cards start to hang. Its tip rests
+  a little on the chest (`anchor`).
+- **At rest** (`lockRest`): each point is kept out of the colliders by its own pad (how much nearer the body its guides lie,
+  + `sim.spread`), as the ring's are, so at rest nothing moves (the cards are as built).
+- **The colliders**: the body's (the torso, the upper arms, the ragdoll's neck capsule, a worn collar), plus two of the locks'
+  own (`locks.colliders`, head-local through the head's frame: `headColliders`). These are an elliptic section round the skull
+  and face on the head bone, and the neck under the chin (an open cylinder, WP-BEARDGROOM's `face.long.neck`) on the neck bone.
+
+**The skin** (`lockSkin`, `hairSkin`). A card vertex is skinned to its two nearest locks within `reach` (`knot.reach`,
+`beard.reach` for those). The two are blended by distance, and each share fades in over `band` from the lock's root and out by
+the distance. On a lock the vertex takes the two links either side of where it lies along it. The rest stays as before (by
+height: head, neck, chest; the ring's chains below the nape). The beard's hanging vertices (`hangSkin`) go to its locks the same
+way, and their root part still follows the jaw's triangle (`beardFollow`).
+
+**The bones**. A scalp rig has his bones, the ring's 60 (`RING_BONES`) and always `locks.max` (16) × 4 locks' bones
+(`LOCK_BONES`), so a rig's bone count never changes when its hair is grown again. A bob or a bun now gets a rig: before, it had
+no chains and stayed on his skeleton. Only the bones a chain moves are put under the rig's group (WP-CLOTHCOST). The still
+ones (the ring's, for a style without one, and the locks' past its own) stay in the skeleton with their identity matrices
+and no weight, so no world-matrix pass of his figure works them out or walks past them. Before this, a bun's one 4-link knot
+carried 124 bones into every such pass, several a frame. The step's colliders are moved into ones kept from the last step
+(`hairChains.js movedColliderInto`, `HairRig.stepColliders`), and the head's and chest's skinning matrices go into kept
+arrays, so a step makes nothing new. `chainColliders()` still returns new ones to whoever keeps them (the clippings, the
+tests). A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
+mesh's skinning is three's own; no shader change, so the figure's vertex outputs and fragment are as they were. The scalp's
+strands' overlay rides its locks too (`hairGuideOverlay.js skinRig`).
+
+**How far, by the tier** (`render/quality.js figureLadder.hairSwing`, a step of `hairSwing.json lod.steps`, read by
+`sim/hairSwing.js swingReach`). Within `chain` m every link of the ring and the locks is sprung. Within `sway` m one spring sways
+them all. Past that the hair has no swing (the pose alone) and the shader's bend.
+
+| tier | step | swings fully within | sways cheaply within |
+|---|---|---|---|
+| ultra | 4 | 9 m | 30 m |
+| high | 3 | 7.5 m | 25 m |
+| medium | 2 | 6 m | 20 m |
+| low | 1 | 3 m | 12 m |
+| lowest | 0 | none | 8 m |
+
+The distance decides: the shells' rung (`settle`) now swings fully within reach too (`lod.modes.settle` is `chain`). Before,
+medium, which never draws the strands, only swayed. The painted rung has none. Close up a lock's step costs about as much as a
+ring chain's (a few µs a lock).
+
+**Bench shots**: none of the still shots change (a still head in still air: every lock at rest). For the lead, by tier
+(`&quality=`):
+- a bob turning its head, close: `human.html?quality=high&hair=bob&yaw=60&dist=0.9&neck=1.2,0,0` (turned) and `&neck=0,-0.5,0` (looking down); far
+  (`&dist=8`, then `&dist=25`);
+- a long beard bowing: `human.html?quality=high&head=ict&beard=full&beardLong=12&dist=0.6&neck=0,-0.5,0` (looking down), `&neck=1.2,0,0` (turned);
+- in the wind: `…&wind=8,90,0.6`;
+- a bun: `&hair=bun&yaw=160&neck=1.2,0,0`.
+
+**Files:** `src/operator/hairChains.js` (`scalpLockGroups`, `knotGroup`, `beardLockGroups`, `lockRest`, `lockSkin`,
+`hairSkin`, `lockSims`, `headColliders`), `src/operator/hairStrands.js` (`scalpLocks`), `src/operator/hairCards.js` (the clump
+cards' `locks`), `src/operator/hairGroom.js` (`chainRig`, `chainStep`, `headCols`, `bindColliders`, `hangSkin`, the beard's rig),
+`src/operator/hairGuideOverlay.js`, `src/sim/hairSwing.js` (`swingReach`, `swingLevel`), `src/render/quality.js`
+(`figureLadder.hairSwing`), `src/files/rules/hairStyles.json` (`locks`, the bob's `sim.ring`), `src/files/rules/hairSwing.json`
+(`styles` fringe, knot, beard; `lod.steps`). **Tests:** test/hairLocks.test.js, test/hairSwing.test.js, test/hairFollow.test.js.
+**Limits:** [known limitations](../known-limitations.md).
+
+### Hair accessories: a tiara, a hairband, clips, a hair tie (FEAT-459)
+
+WP-HAIRACC, round 391; the user's additional features (2026-12-30). Jewellery and accessories worn in the hair: a diadem or
+a tiara on the crown sitting on long hair with the hair under it pressed, not through it; a hairband; clips and pins; a
+scrunchie or an elastic round a ponytail, a bun or each braid. They are models of the jewellery library
+([jewellery as a library](clothes-and-kit.md#jewellery-as-a-library-feat-368)), chosen and saved as the rest of his
+jewellery (looks.jewellery: human.html's 💍 jewelry tab, the Rig's face lab and Agent tab, `&jewels=`, the assistant's
+setAgentLooks and listLooks), and held by his hair's own groom.
+
+**The models** (src/files/rules/headJewellery.json, kinds `haircrown`, `hairband`, `hairclip`, `hairtie`; baked by
+scripts/bakeHeadJewellery.mjs, CC0, our own): `hair-tiara`, `hair-diadem` (a circlet), `hairband-plain`,
+`hairband-tortoise`, `hairband-velvet` (30 mm wide), `hair-clip-barrette`, `hair-clip-pearl`, `hair-pins` (a pair),
+`hair-scrunchie`, `hair-tie-elastic`. Their non-metal parts are stones of the material library's plastic, fabric and rubber
+(black plastic, tortoiseshell, red velvet, black satin, black elastic); a piece's `part` may say stone over its type's
+(a hairband's ring). A model's `hair` says how it sits:
+- **band** (a tiara, a diadem, a hairband): a plane of the head's frame (src/files/rules/hairAccessories.json `bands`: its
+  middle `c`, normal `n`, the way to its arc's middle `u`, its `arc` and width `w`; fitted against the ICT head so its ends
+  are above or behind the ears). Made round its middle with its inner side at `R0`; worn, it is bent to his own skull
+  (operator/headJewels.js: `bandFit`, in `fit.rows` rows across its width at `fit.bins` angles, the skull's distance from
+  the band's middle in its plane; each vertex's distance set to that plus the press's gap and clear), once a rest head.
+- **patch** (clips, pins) `{ len, w }`: at a hair point (`points`: above the ear either side, at the back across, above the
+  temple either side; a clip a place, several at once), out from the head's middle to his skull plus `press.clipGap` and
+  `press.clear`, laid along the hair there.
+- **tie** `{ R0 }`: a ring round where the style ties the hair (`ties`: a ponytail's tie moved down its tail, a bun's or an
+  updo's tie out along its knot's axis, each braid's end), scaled across to the hair's radius there.
+
+**The hair pressed** (operator/hairStrands.js `strandArrays`, sim/hairAccessories.js `hairPress`). His groom takes the
+press of what he wears in his hair (`pressGroom`: G.press, its key after the groom's shape key, so the cards, strands,
+shells and kept builds are made again when it changes; the strands' seed is not, so the same guides grow). The hair's own
+collide, which every guide point, clump card and strand passes through, holds a point under a band's or a clip's line
+(within its half width of the plane and inside its arc) to the skull plus `press.gap` (a clip's `clipGap`), rising by
+`rise` over `soft` past its edges; a point more than `reach` out from the skull is not held. Round a tie, a point within
+its ring's width is drawn in to its radius. The band is drawn at the skull's distance in its plane plus the gap and
+`clear`, so the pressed hair lies inside it. The scalp's shells (hairBuild.js `shellArrays`, the near rung's cover) grow
+no longer than the gap under a band or a clip. No shader changes: the figure's vertex outputs and the skin's fragment are
+as they were.
+
+**Held by the hair** (operator/hairGroom.js `placeTies`, `tieDraw`). The tie places come with the hair's arrays
+(`userData.ties`: the place at the bind, its frame, its radius and the hair's skin there: `hairSkin` by the chains and
+locks). Each frame the tie's mesh is hung under the hair's mesh and drawn at its place's skin: the bones there blended by
+their weights as the cards' vertices are, so a ponytail's tie rides the head, a bun's its knot's lock, a braid's its
+chain as the braid swings. Loose hair has no tie place: the tie is not drawn.
+
+**By rung** (`hairAccessories.json` `lod.rung`, render/people.js RUNG): drawn at the close and near rungs, none past them
+(the painted cap; operator/kitGear.js `setHair`); the earrings and the rest of his jewellery stay the close rung's.
+Under a helmet, a hood or a coif they are hidden (`jewelsUnder`). The press is in the hair's geometry, at every rung its
+cards and strands are drawn.
+
+**Bench shots** (the lead's): `human.html?hair=longWoman&jewels=hair-tiara&dist=0.6&yaw=20` (and `&yaw=160` behind),
+`&jewels=hair-diadem`, `&jewels=hairband-plain`, `&jewels=hairband-velvet&yaw=90`,
+`&jewels=hair-clip-barrette,hair-pins@pinTempleR&yaw=-70`, `human.html?hair=ponytail&jewels=hair-scrunchie&yaw=160&dist=0.8`,
+`&hair=bun&jewels=hair-tie-elastic&yaw=160`, `&hair=braids&jewels=hair-scrunchie&yaw=150&dist=1.2`; turned
+(`&neck=1.2,0,0`) to see a braid's tie ride its chain. None of the existing shots changes (nothing worn in the hair: the
+same hair).
+
+**Files:** `src/sim/hairAccessories.js`, `src/files/rules/hairAccessories.json`, `src/files/rules/headJewellery.json`,
+`src/sim/headJewellery.js` (the hair points' labels, a piece's part), `src/operator/headJewels.js` (`hairAccParts`,
+`bentGeometry`), `src/operator/hairStrands.js` (the press in collide, `tiePlaces`), `src/operator/hairCards.js`,
+`src/operator/hairBuild.js` (the shells), `src/operator/hairGroom.js` (`pressGroom` on set and live, `placeTies`),
+`src/operator/kitGear.js` (`setHair`, `shownOf`), `src/operator/rig.js` (`setJewellery`, `applyLadder`),
+`scripts/bakeHeadJewellery.mjs`, `human.html` (the clip's place). **Tests:** test/hairAccessories.test.js,
+test/headJewellery.test.js. **Limits:** [known limitations](../known-limitations.md#people).
+
+### One brush set for people and animals; the head tag as skin (WP-FURBRUSH)
+
+FEAT-377 and FEAT-419, round 325; the user's answers 657 ("make uniform"), 649, 693, 698 and 700 (2026-12-30).
+
+**Animals get the people's hair brushes.** This covers the dogs, cats and the fox (the merged coats), the horses and the other
+hoofed beasts (the skinned hide), and the dog head object. The Groom tab on an animal (`rig/groomPanel.js openCreatureGroom`) and
+the dog head's ✂ Groom panel (`ui/headClothLab.js`) hold the same 🌱 block (`rig/hairZonePanel.js`, env.kind `creature`).
+It has 🌱 Grow here, 🪒 Shave with falling clippings, the groom brushes (length, fill, ▢ thin…), the same ring, overlay and
+one undo history (`sim/groomHistory.js`).
+- **The zones** (`sim/hairMask.js normalizeZones(Z, { creature: true })`, kept by `normalizeGroom` for a dog or an animal) are
+  masks in the creature's rest frame (`hairMask.json frames.coat`: x its left, y up, z its nose; its cell
+  `creature.dogHead.cell` on the dog head, else the groom's). There are two kinds:
+  - **The built-in coat** (`creature.builtIn`): the coat as its kind has it is the default. 🪒 Shave takes it away, 🌱 puts it
+    back. Where it grows g, its length is × g^`grow.lenPow` and its density × min(1, g × `grow.densGain`). A light shave
+    shortens it; a full one leaves the skin bare.
+  - **＋ New zone of its own** (base `coat`: a longer ruff, a clipped patch, another colour): where it grows and beats the
+    coat, its own length, density, clump, curl, lie and colours.
+- **How the zones are read** (`src/sim/coatZones.js`: `coatZones`, `coatAt`, `coatField`): at each vertex's rest point.
+  - The merged coats: `render/furGroom.js applyCreatureGroom`, aGroom.
+  - The beasts' hide: `render/beasts.js` → `sim/kindGroom.js hideGroom`, aKindG. The zones are part of `ownGroomKey`.
+  - The guard-hair cards: `render/coatCards.js`; a card where the coat grows under `creature.cardGrow` is dropped.
+  - The dog head: `models/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
+    head is bare (its nose, its eyes: `creature.dogHead.bare`).
+- **Clippings on an animal**: 🪒 Shave sprays `barber.json clippings.coat.perDab` clippings under the brush
+  (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option) with no
+  collider.
+- **The dog head's groom** is kept in this browser (localStorage `moge.dogHeadGroom`); the ✂ Groom panel's pointer goes to the
+  brush, and Pull pulls only when ticked.
+
+**The built-in scalp, brows and beard** (693, 698) now have the own zones' look. Their **thickness** (`thick`) and **root
+darkness** (`rootDark`) are kept on the zone (`hairMask.json builtInLook`) and baked the way an own zone's are: the beard's and
+brows' cards (`operator/hairCards.js`) and the shells' root shade (`operator/hairBuild.js`), with or without a painted mask.
+Their other properties (length, fill, clump, curl, lie, colours) are their groom region's. The 🌱 block shows every slider for them:
+a region field goes to the region (`env.setRegion`), a look field to the zone. The assistant's `setHairZone` takes the same
+split, and `paintObjectHair` takes `thick` and `rootDark` on a built-in.
+
+**The head tag is skin, by region** (649): an object's piece that was tagged `head` is `skin` with its region, `skin:head`.
+The face's parts keep their own regions: `skin:mouth`, `skin:lips`, `skin:nose` (a nostril, a snout), `skin:lids` (an eyelid);
+see `objects/pieces.js SKIN_REGIONS`, `skinRegionOf`. An old file's `head` tag reads as `skin`, `skin:head`
+(`normalizePiece`). The head hint (`objects/headFace.js headKindOfPiece`, `headPiecesOf`: the skin:head piece before a face
+part) and the object's hair (`objects/hairGroom.js`) read the skin's region. No hair grows on the mouth, the lips or the lids
+(`objectHair.json bareSkin`).
+
+**An object's brush paints the piece under it** (700): each dab's hit carries the piece of its triangle (`objects/stage.js
+rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zone keeps those pieces (`pieces`, at most
+`hairMask.json objectPieces`), and it grows on their triangles alone, not on a neighbouring piece's.
+
+**Detail by distance**: nothing new. The coats' rungs read the same attributes; clippings only within `clippings.maxDist`.
+
+**Numbers**: `src/files/rules/hairMask.json` (frames.coat, bases.coat, creature, builtInLook, objectPieces),
+`hairZonePanel.json` (brush.radius.coat, creatureZone), `barber.json` (clippings.coat), `objectHair.json` (bareSkin).
+
+**Bench shots**: none change (only a brushed coat or zone draws differently).
+
+**Files:** `src/sim/coatZones.js`, `src/sim/hairMask.js`, `src/sim/groom.js`, `src/sim/kindGroom.js`, `src/render/furGroom.js`,
+`src/render/beasts.js`, `src/render/coatCards.js`, `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/rig/groomPanel.js`,
+`src/rig/hairZonePanel.js`, `src/operator/hairClippings.js`, `src/operator/hairZones.js`, `src/operator/hairCards.js`,
+`src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
+`src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
+test/headFace.test.js, test/assistantObjects.test.js.
+
+### The crowd's face and body hair: by reference, packed, by quality tier (WP-CROWDHAIR)
+
+FEAT-419, round 328; the user's answers 659 and 667 (2026-12-30).
+
+People in the crowd now get the face and body hair presets: a goatee, sideburns, a chinstrap, a hairy chest, legs or arms.
+Nobody keeps his own copy of a preset's mask: everyone points at one shared mask.
+
+**Presets by reference** (`src/sim/hairMask.js`). A zone made from a preset is saved as `{ base, preset, amt, own? }`. A person
+keeps only these three things:
+- the preset's id;
+- its amount (0..1, on `hairMask.json ref.amtStep` steps);
+- his own changes (`own`: a packed signed delta, only if he painted over the preset).
+
+The rest works like this:
+- `presetMask(name)` paints the preset's mask once, at its frame's packed cell, and every zone that names it shares it.
+- `zoneMask` gives a `RefMask` view: it reads the preset's mask × the amount, plus his changes. It copies nothing to read.
+  `full()` builds the whole mask once, only for the Rig's overlay or a box.
+- Two people with the same preset and amount share one view. Their body hair chart is also shared (see below).
+- In the Rig, the 🌱 block paints on the whole mask (`zoneFullMask`) and saves it as a mask. `normalizeZones` then turns it
+  back into the reference plus his changes. A mask written over a reference always wins. 🪒 erase still goes back to the
+  default.
+- A built-in zone can be a reference too, but only to a preset of that zone (`chest` ← chest or belly, `beard` ← cheeks or
+  neck).
+
+**Old saves still load.** A full mask that names its preset (the Rig's *Fill from a preset*, the assistant's `paintHair`) is
+converted on load (`asRef`). It becomes the reference plus the cell-by-cell difference, when that gives the same mask back
+exactly and is smaller. Otherwise the mask is kept whole. A zone with no preset keeps its mask, packed.
+
+**Packed masks** (`HairMask.encode`, version 2, lossless; `hairMask.json pack`):
+- the cells' box, then runs along a scan of that box: one value, a byte a cell, or nibble steps;
+- the shortest of three axis orders is kept;
+- version 1 texts still load.
+
+A man's **body** masks are kept on a grid twice as coarse (16 mm, `pack.coarse.bind`). The body hair's chart and cards read
+them at that size anyway. Each coarse cell takes the strongest of the fine cells round it, rounded the same way on both sides,
+so a mirrored mask stays mirrored. Head masks keep their 3 mm cell, so a moustache's edge stays sharp.
+
+**The crowd's draw** (`src/sim/crowdHair.js crowdZones`, `src/files/rules/crowdHair.json draw`; `sim/personLooks.js personOf`
+on a stream of its own, so the rest of each person is drawn as before):
+- **Face:** 40 % of the men get one face preset, chosen from a table for their beard style, at amount 0.6–1.
+- **Body:** 55 % get 1–2 body presets (chest, belly, back, shoulders, arms, forearms, legs, hands), at amount 0.35–0.9, plus
+  up to 0.2 more with age.
+- **Women** ([FEAT-468](../../plans/PLAN.md#feat-468), the user's 817): 45 % get 1–2 light body presets (forearms most,
+  armpits, shins), at amount 0.1–0.3, plus up to 0.05 with age (`draw.woman.body`); no face presets.
+- **Hair accessories** (FEAT-468, the user's 873; `src/files/rules/hairAccessories.json crowd`, `personOf` on a stream of
+  its own): now and then a crowd person wears a hair tie, clips, a hairband or (rarely) a diadem. Each kind has a chance by
+  sex, the hair styles it fits (a tie only on a ponytail, a bun, braids or an updo; a band or clips on hair long enough) and
+  an age range; the model is drawn by headJewellery.json `crowd` weights; one piece on the crown at most. They go into
+  `looks.jewellery` and are drawn as any hair accessory: close and near rungs only.
+
+`personLooks` marks looks whose groom comes from the person (`personGroom`). A groom of his own (the Rig's, a saved agent's) is
+never cut by the tier.
+
+**By quality tier** (`render/quality.js TIER_SECTIONS.crowdHair`, `LIVE.crowdHair`; `crowdHair.json tiers`).
+`operator/rig.js setLooks` runs `crowdHairLooks`. It puts each person of the crowd in a class, by a hash of his own seed:
+- **cards**: everything. His face zones' cards (with his beard's) and his body cards rooted by his chart, within `cardsNear`
+  and at the close rung.
+- **painted**: his body zones baked into his skin's chart, within `paintNear`. His face zones are drawn as shells, with no
+  zone cards. His body cards follow the formulas, not his chart.
+- **tint**: his drawn zones are dropped and nothing is made for them. He looks as before: the colour his beard style and his
+  body hair amounts give.
+
+| tier | cards | at least painted | cardsNear | paintNear |
+|------|------:|-----------------:|----------:|----------:|
+| ultra | 100 % | 100 % | 6 m | 40 m |
+| high | 60 % | 100 % | 4 m | 25 m |
+| medium | 25 % | 70 % | 3 m | 15 m |
+| low | 0 | 35 % | — | 8 m |
+| lowest | 0 | 0 | — | — |
+
+**Detail by distance**: no new Graphics switch. Past `paintNear`, a crowd person's skin reads the shared default chart
+(`operator/bodyHairMaskFig.js bodyHairChartOn(fig, d)`). His zones' cards appear only within `cardsNear` (`cardsShown`:
+`operator/hairGroom.js` for the beard's cards, `operator/bodyHairFig.js` for the body's). The existing ladder adds the rest:
+strands and cards at the close rung, shells near, paint far.
+
+**Charts shared**: `bodyHairMaskFig.js` keeps baked charts by what they are baked from (`bodyZonesKey`: for a reference, its
+preset, amount and changes). Everyone with the same body zones holds one chart and one texture (counted, `sharedCharts()`).
+The last figure to let go frees it.
+
+**Animals**: animals use the same brushes as people (WP-FURBRUSH). Their coat zones' masks are packed the same way. No coat
+preset exists yet, so no animal zone is a reference.
+
+**Size and time, before and after** (node, this machine, 2026-12-30). "Before" means the same hair kept as each person's own
+full mask (version 1), as the Rig saved it:
+
+| | before | after |
+|---|---:|---:|
+| a goatee, saved | 2.7 kB | 55 B (reference); 2.3 kB as a packed mask of its own |
+| a chest, saved | 11 kB | 52 B; 1.7 kB packed (16 mm) |
+| both legs, saved | 40 kB | 50 B; 2.3 kB packed (16 mm) |
+| a goatee with a small stroke of his own | 2.8 kB | ~110 B (reference + 56 B of changes) |
+| a person of the crowd with hair (average of 76 in 200) | 18.7 kB | 120 B |
+| a crowd of 200, saved | 1.42 MB | 9.2 kB |
+| a crowd of 200, mask cells in memory (one copy each) | 2.75 M cells (~150 MB in Maps) | 34 k cells (the presets once, ~2 MB) |
+| a crowd of 200, body hair charts (62 people with body zones) | 62 bakes × ~43 ms = 2.7 s, 62 × 128 kB = 7.9 MB | 15 shared charts: 0.65 s, 1.9 MB (ultra); none on lowest |
+| a preset's mask made | — | goatee 4 ms, chest 20 ms, both legs 100 ms, once a session |
+
+At low, a person in the crowd costs nothing for his face and body hair unless he is among the painted 35 % and within 8 m.
+At lowest, nobody's costs anything.
+
+**Bench shots**: crowds with men up close (`?bench=pasture`, Port City's streets, the crowd benches) change on every tier above
+lowest. Some men show a goatee, sideburns or a chinstrap, and a hairy chest, arms or legs where the skin shows. Fewer show them
+at the lower tiers. human.html's default man is unchanged (his looks `person: false`). `&who=N` shows one of the 48 people
+with his drawn hair at the page's `&quality=` (e.g. `human.html?who=3&quality=ultra&dist=0.9`).
+
+**Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json` (pack, ref), `src/sim/crowdHair.js`,
+`src/files/rules/crowdHair.json`, `src/sim/personLooks.js`, `src/render/quality.js`, `src/operator/rig.js` (setLooks),
+`src/operator/hairGroom.js`, `src/operator/bodyHairFig.js`, `src/operator/bodyHairMaskFig.js`, `src/operator/bodyHairMask.js`,
+`src/operator/hairZones.js`, `src/operator/hairBuild.js`, `src/sim/coatZones.js`, `src/sim/groom.js`,
+`src/rig/hairZonePanel.js`, `src/objects/hairGroom.js`. **Tests:** test/crowdHair.test.js (and test/hairMask.test.js,
+test/hairZonePanel.test.js, test/assistantScripts.test.js for the references).
 
 ## Faces that move
 
@@ -1198,7 +1941,8 @@ changes.
 ## The head of real proportions (ICT-FaceKit)
 
 AAA-1 step A5 (WP-HEAD, WP-HEADP): a head of real proportions in place of the sculpted one, every figure's default
-since FEAT-248 (2026-12-24).
+since FEAT-248 (2026-12-24), his only head since WP-NOSCULPTHEAD (FEAT-373, 2026-12-30: the user, after side-by-side
+shots, "remove the old sculpted head"; [its far rung](#the-far-rung-wp-nosculpthead) where the sculpted head was drawn).
 
 - **The source:** the ICT Face Model Light (USC Institute for Creative Technologies, github.com/USC-ICT/ICT-FaceKit,
   MIT; its licence in `LICENSE.txt` beside the files). Not a scan of one person: a neutral, 53 expression shapes
@@ -1233,11 +1977,13 @@ since FEAT-248 (2026-12-24).
   own copy, its shapes mixed on the CPU by delta (about 0.17 ms a frame when the face moves, nothing when still); at
   the near rung a **still copy shared** by every figure of the same face and body (`ictRest`: built once, the
   mouth's inside, gums and teeth left out of its index), so there is no pop between the rungs; his own freed
-  `head.ownKeep` s after he leaves the close rung. His far meshes keep the sculpted head (a few pixels there).
-- **Every figure's default** (FEAT-248): human.rig.json `head.model` 'ict'. Every OperatorFigure wears it (the
-  scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the first figure that wants them;
-  until they are in, and wherever they cannot be read (a node test, a page without the library), the sculpted head.
-  `figure.setHeadModel('sculpted')`, `human.html?head=sculpted`, `rig.html?head=sculpted` for the old head.
+  `head.ownKeep` s after he leaves the close rung. His far meshes wear [its far rung](#the-far-rung-wp-nosculpthead)
+  (WP-NOSCULPTHEAD; the sculpted head before it).
+- **Every figure's head** (FEAT-248; WP-NOSCULPTHEAD the only one: human.rig.json's `head.model` gone). Every
+  OperatorFigure wears it (the scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the
+  first figure that wants them; until they are in, its far rung. `figure.setHeadModel(kind)` attaches his own copy at
+  once whatever kind says; an old save's, scene's or link's `sculpted` (`human.html?head=sculpted`,
+  `rig.html?head=sculpted`, humanHeads.json's alias) gets the ICT head, read without error.
 - **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
   ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
   difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
@@ -1304,7 +2050,10 @@ since FEAT-248 (2026-12-24).
   in a hoot the lips went 2 cm out and half their colour stayed behind. The **wrinkles** (operator/faceWrinkles.js,
   face.json `wrinkles`): the forehead's lines, the crow's feet, the nasolabial folds and the frown, each a mask at rest
   kept off the eyes and lids (`eyeClear`) and a weight from its expression (the brows up, a smile and the squint, the
-  upper lip, the brows down), faint at rest by age: the forehead at rest a quarter of what it was (FEAT-290).
+  upper lip, the brows down), faint at rest by age: the forehead at rest a quarter of what it was (FEAT-290). Since
+  WP-FACEFOLDS (FEAT-463 stage 2) those weights are the face's action units, each side its own, from his own ICT head's
+  shapes at the close rung, plus the nose wrinkler's lines across the bridge: [folds by the expression's action
+  units](age-and-skin.md#folds-by-the-expressions-action-units-wp-facefolds).
 - **A person's head** (FEAT-290): the scans' head is mirror-symmetric to the vertex. A figure with a looks seed or
   name wears one of `irregular.variants` irregular heads (`ictIrregular`: a few smooth lumps and flats on the skull,
   less on the face, none by the eyes or the mouth; the nose a little to one side, one ear higher and further out):
@@ -1428,6 +2177,49 @@ for now: a figure's looks do not name a set yet.
 `src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
 `src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
 
+### The far rung (WP-NOSCULPTHEAD)
+
+The user's answer 559 (2026-12-30), after the side-by-side shots: "remove the old sculpted head". Up close it looked much
+worse, and with one figure it was no faster. Where a figure still drew it (his low meshes past the near rung, i.e. the
+figure rung; a game figure before the ICT head's files are read), he now wears the ICT head's own far rung
+(`src/operator/ictFar.js`):
+
+- **The bake** (`node scripts/bakeIctFar.mjs [--dry]`, numbers in `src/files/rules/ictFar.json`): the face, the back of
+  the head and neck, the eye sockets and the eyeballs of the default man's head (the mouth's inside, gums, teeth and lash
+  strips left out: unseen there), decimated to `faces` triangles by objects/decimate.js's half-edge collapses (no new
+  positions: each vertex one of the head's own, its index kept), the skin's vertices first; their ids, uv, occlusion and
+  the lips' outline (`ictLipLoops`) as the head's; the painted cap of hair taken over from the old sculpted head's scalp
+  (each skin vertex its nearest sculpted vertex's id 19: `cap.id` 19, `cap.v` 0.998, under the lash cards' 0.999).
+  `public/library/objects/anatomy/heads/ict-face/far/rung.json` and `rung.bin` (101 kB).
+- **Built for a figure** (`ictFarRest`), as the near copy is: his identity once the ICT files are in (preset,
+  `face.ident`, sliders, region moves, the irregular variant: over the whole head, then the rung's vertices picked), the
+  neck's foot fitted to the body he is drawn with (his low meshes), skinned to his skeleton (`ictSkin`, `seamSkin`),
+  normals, curvature and thinness (`bakeSkin`); the near copy's attributes, so the same program and vertex outputs
+  (WebGL and WebGPU). Shared by every figure of the same face, body and cap; freed with its last wearer. His own
+  identity's built at most `build.perFrame` a frame across all figures, the default man's meanwhile; before the files are
+  read the default man's (the bake's shape). Bald (`cap.bald`: his looks' hair none) another head without the cap.
+- **On the figure** (operator/rig.js `farStep`, from `ictStep`): past the near rung (`detail` false) and while the ICT
+  files are not in, the ICT mesh draws the far head; his own moving copy is freed after `head.ownKeep` s as at the near
+  rung, the near copy put by (`ictNearKept`: his hair fits to the head he wears, operator/hairGroom.js `ictRest`, so
+  none while the far rung is drawn; it is painted there) and let go after `head.ownKeep` s. The old sculpted head's mesh
+  (`A.person[2]`) is never drawn: it stays as his hair's, brows' and beard's scaffold ([a limit](../known-limitations.md#people)).
+  The sculpted jaw's beard shell (rig.js `beardGeometry`) is gone: his groom grows the beard on the ICT head.
+- **human.html** `&far=1`: every figure on the figure rung (the read-out says 'ICT head (far rung)').
+
+| Where | Before (the sculpted head) | After (the ICT head) |
+|---|---|---|
+| Close rung (his own copy) | hidden; 72 444 triangles (soldier) / 60 796 (bare) built at 'game' | 50 996 triangles, 1 draw (unchanged) |
+| Near rung (the shared still copy) | hidden | 32 328 triangles, 1 draw (unchanged) |
+| Figure rung (his low meshes) | 6 496 (soldier) / 5 392 (bare) triangles, 1 draw | 3 999 triangles, 2 041 vertices, 1 draw |
+| Before the ICT files are read | the sculpted head (72 444 / 60 796 close, 6 496 / 5 392 far), 1 draw | the far rung, 3 999 triangles, 1 draw |
+| The crowd (render/crowdFigures.js) | its own instanced low-poly human (~400 triangles), no sculpted head | unchanged |
+
+The shadow pass the same (the ICT mesh casts it; the hidden sculpted mesh none). Memory: a far head per face and body
+(about 150 kB) where the sculpted low head was one mesh shared by all; the 100 kB bake read once.
+
+Tests: `test/ictFar.test.js`, `test/ictHeadDefault.test.js`, `test/ictHead.test.js`, `test/ictHair.test.js`,
+`test/headClothGame.test.js`, `test/humanPage.test.js`.
+
 ### A5 against the code (FEAT-337)
 
 The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
@@ -1441,7 +2233,7 @@ The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked 
 | MakeHuman CC0 brows and lashes | Done (WP-ANS, human.html `brows=mh`, `lashes=mh`) | Kept |
 | MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted; WP-HEADID: on a figure's looks (`face.mhEyes`, `face.mhTeeth`; human.html `mhEyes=1`, `mhTeeth=1`), the teeth painted from his looks, the iris his ([below](#makehumans-eyes-and-teeth-feat-337)) |
 | The nose's width, bridge and tip, the cheekbones | The shader's fields (the identity modes explain too little of them) | WP-HEADID: the head's own shape modes, `headShape.json` `sliders` ([below](#the-nose-and-the-cheekbones-as-shape-modes)) |
-| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
+| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
 
 ### The face sliders behind the identity
 
@@ -1467,7 +2259,7 @@ up and forward (`cheekbones`, both sides), each a few mm at ±1, as the fields w
 `faceValue` (a woman's deltas in, as the field had it). `operator/ictHead.js` `ictShapeValues` adds them to the region
 values, so the shared rest head carries them (built once per face; nothing per frame) and its key has them
 (`ictShapeKey`); `ictCarries` says they are carried, so rig.js zeroes their slots in the ICT head's uniforms. The
-sculpted head (the fallback, the far meshes) keeps the fields. The eyeballs, teeth and gums are not moved.
+sculpted head (never drawn since WP-NOSCULPTHEAD: his hair's scaffold) keeps the fields. The eyeballs, teeth and gums are not moved.
 
 ### The face's life on its 53 shapes
 
@@ -1566,7 +2358,7 @@ the near or far rungs** beyond the shared copy. The rest key and `ictFaceKey` in
   Adam's apple and the neck's muscles more on men, the brow ridge heavier), a little asymmetry for everyone, the teeth's
   shade by his age (`base + age × age + sd × a normal draw`); drawn from a stream of their own, so the rest of a seed's
   person is as it was.
-- **The sculpted head** (the fallback where the ICT files cannot be read, and the far meshes; WP-PERSONBODY): the same
+- **The sculpted head** (WP-PERSONBODY; never drawn since WP-NOSCULPTHEAD, its mesh his hair's scaffold): the same
   pulls in its vertex shader, written from the rules once (`sculptedShapeGlsl`: each pull its numbers, operator/garment.js
   after the face's own shape; the ICT head, built with them at rest, left out). His values in one uniform of his material,
   `uHS` (`headShapeUniforms`, 5 vec4s in `HS_KEYS`' order, set by rig.js `applyFace`: his age's sag and his seed's asymmetry
@@ -1625,7 +2417,7 @@ roll + his left ear to his left shoulder.
   and the pitch's in thousandths with the roll's beside it in one number, the rest exactly 0) into FaceAnim `E[2]`,
   `E[3]`, the material's `uFE.z`, `uFE.w`, every frame from the near rung up (0 at the far rung: none of it runs).
   The same maths in JS for the tests: `sculptNeckMove`, `neckCrease`, `trapMove`.
-  - **The sculpted head's neck** (the fallback head, `sculpted`; the ICT head has its own above): moved along its normal
+  - **The sculpted head's neck** (the old head, never drawn since WP-NOSCULPTHEAD; the ICT head has its own above): moved along its normal
     in the vertex stage (garment.js FACE_SHAPE, ids 1 and 2, not the ICT's): the sternocleidomastoid standing out on the
     side turned and tilted from (a ridge by direction about the neck from behind the ear to the breastbone; on both
     sides looking up), a crease under the chin and the skin bunched below it looking down, the throat pulled in looking
@@ -1674,7 +2466,7 @@ from the editor. Its numbers: `src/files/rules/faceTest.json`.
 | Head turn | – | yaw, pitch, roll | linked (its sliders stay where they are) |
 | Eyes | `&look` | – | gaze, focus distance, at the camera, his own; Light × and the read-out (lux, pupil) |
 | Quality | `&quality`, `&eyes`, `&teethClose` | – | Quality (people): the tier's LIVE numbers |
-| Head model | `&head=ict` or `sculpted` | the head preset | the Rig's `&head` |
+| Head model | `&head=ict` (an old `sculpted` the same: WP-NOSCULPTHEAD), `&far=1` the far rung | the head preset | the Rig's `&head` |
 | Teeth and tongue | `&jaw`, `&teeth`, `&tongueSet`, `&tongueMotion` | teeth and tongue sets | the tongue's motions; the sets below |
 | Lashes and brows sets | `&lashes=mh`, `&brows=mh` | – | – (the lab's comparison) |
 | FPS | the corner read-out | – | in the read-out |
@@ -1870,7 +2662,7 @@ slot a pimple or wart), shared by his body's material and his ICT head's; `rig.j
   seed's person is as it was): each make-up by its chance for his sex (most often women's mascara, lipstick, blush), its
   colour by weight; pimples more often young (`chance × (1 − fall × age)`), warts more often old (`chance + rise × age`);
   the freckles' density and size where he has freckles.
-- **Left**: the sculpted head (the fallback, the far meshes) gets the colours but no bumps; a mark placed by hand is put
+- **Left**: the far rung ([WP-NOSCULPTHEAD](#the-far-rung-wp-nosculpthead)) gets the colours but no bumps; a mark placed by hand is put
   by its place seen from the front (the front-most skin there), not clicked on the head.
 
 **Files:** `src/files/rules/makeup.json`, `src/sim/faceMakeup.js`, `src/operator/faceMakeup.js`, `src/operator/garment.js`
@@ -1900,7 +2692,8 @@ dented old: the normal follows). The **body's scars** (sim/bodyLayers.js `skin.s
 ends lie on the head (the rules' `body` box) are taken into the head's frame and drawn the same way, as old scars
 (`bodyScarsOnFace`). On the WebGPU path the same (WP-GPUMARKS: render/tslFace.js `faceSurface` reads the same slots and
 rules, the moles too: [the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); the body's own scars
-there (`uScA`) are not yet.
+there (`uScA`) are not yet. Scars on the rest of the body (belly, chest, back, arms, thighs, knees, shins; FEAT-462):
+[scars on the body](body.md#scars-on-the-body-feat-462); human.html's scars tab chooses Where: head (these) or body.
 
 **Use:** the Rig's 😀 Face tab, 🎬 Face test, **Scars on the face**: **+ Add a scar** (down the left cheek), then each
 scar's sliders (across, up, length, width, turn, age) and **✕ Remove** (rig/headJewelPanel.js `scarEditor`). human.html:
@@ -2036,6 +2829,30 @@ through the brackets a row: one mesh in his head's frame (operator/teethBraces.j
 library's kinds (no hand-made material), each vertex following its tooth's vertex as the face moves (as the head jewellery
 follows the skin); drawn only on his own moving ICT head (the close rung) where his rung shows jewellery.
 
+**The close-up teeth on WebGPU** (WP-GPUTEETH2, round 323; the user's questions 600 and 604): on WebGL the painted strip and
+the close-up teeth (operator/faceTeeth.js: a mesh a tooth and the gums, id 22 with aUV.x > 1.5) cross-fade by a screen
+dither as `uTE[33].w` goes 0 .. 1 over `TC.FADE` s (operator/rig.js `updateFace`, the same uniform on both paths): a
+strip pixel is cut where w > 0 and w > the dither, a close-up one where w ≤ it. The WebGPU path did neither: the figure's
+vertex shader is not ported, so the close-up parts stayed as baked (folded, no area) and the strip stayed whole, a pop
+where WebGL fades. Now render/tslTeeth.js ports the three pieces on the figure's material (render/tslMaterials.js
+`figureSurface`, the vertex hook `withMouthLight`'s): `teethFadeNode` (the cut, from the drawn material's `uTE[33]`:
+one vec4 in the object group, no buffer), `teethPlaceNode` (faceTeeth.js `teethP` and `teethN` before skinning, on a
+sculpted head's close-up parts where w > 0: `uTE` and `uTP` one uniform array) and `teethCloseSurface` (the enamel and
+gums, `TEETH_FRAG_SURF` but its light under the surface). The dither is WebGL's (WebGPU's pixel rows count from the top:
+the same pattern, mirrored). A close-up part's pixel where the teeth do not show (w 0: every far rung, and the ICT head,
+whose own `uTE` is all 0) is cut, so no region-22 part is ever drawn unplaced on WebGPU. The sculpted head's other face
+moves (its jaw, the teeth's size slider) are not on this path (gpuPath.json `notPorted`): its close-up teeth sit at rest
+with the rest of that head. No vertex output added (the figure stays within 14). The large pale shape at the right of the
+open mouth in the lead's WebGPU shot (`&mouthDbg=id`: region 22) was not found in the ICT head's geometry (its 32 teeth all
+in place, no teeth triangle shared with another part, the same on both paths); the cut above removes any unplaced
+close-up part, and the test plan's `&mouthDbg=id` shot says whether it is gone.
+Its surface is chosen by `select(close-up tooth, the teeth's, the body's)`; a select of a long value is an if/else in WGSL,
+which put the body's own look (the hand's fine fade `tsl_handFine`, the smoothstep of `fwidth` fades, the veins' `tsl_bsVn`)
+inside the else branch, once per select: derivatives in non-uniform control flow, which WebGPU's uniformity rule forbids
+(test/wgpu3e.test.js). WP-GPUDERIV works the body's colour, roughness, metalness, emission and height out first, at the
+fragment's top (`figureSurface`'s `pre`: properties `tsl_tb0..4`), and the selects read those: the derivatives in uniform
+control flow, each once (the body's WGSL fragment 362 519 -> 293 794 characters), the look unchanged on both paths.
+
 **Set by:** the Face tab's 🦷 Teeth group: **Presets** (Straight, Crowded, Gap-toothed, Missing front tooth, Braces),
 **Braces** (a style or none), the sliders, and **A tooth of his own**: a tooth picked (upper or lower, his right first) and
 its turn, along, out, tipped, shorter .. longer, **· Missing** or **▮ Put it back** (the front 20; a molar's missing is its
@@ -2052,8 +2869,8 @@ query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `br
 **Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
 `src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `human.html`,
 `src/operator/faceTeeth.js`, `src/operator/garment.js`, `src/rig/headBrush.js`, `src/rig/sculptPanel.js`,
-`src/editor/assistantStudio.js`.
-**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js.
+`src/editor/assistantStudio.js`, `src/render/tslTeeth.js`.
+**Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js, test/gpuTeeth2.test.js.
 
 ### Emotions edited: new emotions, the face's points dragged (FEAT-375)
 
@@ -2180,7 +2997,9 @@ saves are, on human.html and in the Rig alike. A download is only an extra.
   same way. WP-WOUNDSAVE made it every rules file's way: the wounds' numbers (hitMarks.json: the Rig's ▸ Wounds, the
   assistant's `tuneHitMarks` save) and the factions (factions.json: the Story's Factions pane) are saved the same way;
   a file's keys can go in one post (`{ file, parts }`), and a file can keep its own layout (devRules.mjs `LAYOUT`:
-  hitMarks.json's lines kept, factions.json as JSON with one space).
+  hitMarks.json's lines kept, factions.json as JSON with one space). WP-SAVEUNIFORM made it every block's one way
+  ([one way to save everywhere](../editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)):
+  the same 💾 Save to the project and ⇩ Export (ui/projectSave.js), nothing downloaded by itself.
 - **One side only on request** (the user's answer 389): see the editor's switch and the assistant's `side` above.
 
 test/faceEdit.test.js.
@@ -2202,7 +3021,8 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
 - **Where it comes from:**
   - a film's script: `{ act: 'feel', who, emotion, amount, for, side }` ([films](../editor/films.md));
   - a Rig clip's emotion keys: `clip.emotions: [{ u, emotion, amount, for, side }]` ([animation
-    editor](../editor/animation-editor.md));
+    editor](../editor/animation-editor.md)), set by hand on the clip timeline's emotion lane (WP-EMOLANE:
+    [the emotion lane](../editor/animation-editor.md#the-emotion-lane-wp-emolane)), by the assistant or in the file;
   - a game rule's or script's world action: `{ agent: 'Bob', feel: 'anger', for: 3 }` ([game logic](../editor/game-logic.md));
   - by hand: `OperatorFigure.feel(name, amount, { for, side })`, on the face's own clock.
 - **On the face** (operator/faceAnim.js): a man's `e.feel` (timed on his world's clock) comes through `faceStateOf`'s
@@ -2213,7 +3033,7 @@ or one set by hand in the face test. Now an emotion can be keyed for a while.
   face is still, as before. render/enemies.js reads `faceStateOf` only for a face above level 0. The Rig samples a
   clip's keys only at level 2. A far face costs nothing new.
 
-test/emotionKeys.test.js.
+test/emotionKeys.test.js; the lane: test/emotionLane.test.js.
 
 ### The human lab's heads: generic, male, female, dog (WP-HUMANPAGE)
 
@@ -2228,14 +3048,14 @@ working. The **Head** select first in its top bar (and `&head=`; `faceLab.humanH
 | 👨 Male (`male`) | the man's body (sim/bodyDesign.js `sexBody('male')`), the head preset `anatomy/heads/male` (`looks.face.head`), `looks.sex` man, short hair |
 | 👩 Female (`female`) | the woman's body (`sexBody('female')`: its preset a woman's, so the ICT head's woman's deltas), the head preset `anatomy/heads/female`, `looks.sex` woman, a bob unless `&hair` |
 | 🐕 Dog (`dog`) | the dog's head (its library object, `anatomy/animal-heads/dog`, below) in place of the figures, its skin as cloth (`&clothHead=dog` means it too) |
-| (`sculpted`, the query only) | the old sculpted head, as `&head=sculpted` was |
+| (`sculpted`, an old link's) | the one size fits all head (an alias since WP-NOSCULPTHEAD: the old sculpted head removed) |
 
 The choices and their numbers are rules (src/files/rules/humanHeads.json; src/ui/humanHeads.js `humanHeadOf(qs)`,
 `headLooks`). Each is laid over the figure's own body and looks as they were made (`fig.headBase`), so switching back
 to the one size fits all head gives him back as he was; the query's own `&body`, `&fatness`, `&muscle`, `&dress` go over
 the choice, and with people (`&person=1` or `n` > 1) the choice's sex draws them (unless `&sex`), their own hair kept. The
 head preset is read before the figures are made, the dog's object before the first frame, so a bench shot has them.
-↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`, `sculpted`).
+↗ In the editor passes `head` on only where the Rig reads it (a preset's name, `ict`; an old `sculpted` gives the ICT head).
 **Tests:** test/humanPage.test.js.
 
 **Wind and the arms** (WP-HUMANPOSE, round 315): `&wind=<m/s>[,<heading>[,<gust>]]` blows his hair on its chains
@@ -2244,7 +3064,9 @@ arms in a pose within the joints' ranges, for the wet skin's rivulets ([body: th
 Both are in the controls tab (the Wind slider, the arm buttons) and on `faceLab` (`wind`, `arm`); human.html's usage
 text says them as it says `&neck=yaw,pitch,roll`.
 
-The lab's right pane has tabs: **emotions**, **jewelry**, **scars**, **🦷 teeth** (below), **controls** and **actions**.
+The lab's right pane has tabs by **Focus on** ([below](#the-human-labs-labels-feet-and-body-panes-wp-humanlabux)): on the
+head **emotions**, **👁 eyes**, **🧔 beard & moustache**, **jewelry**, **scars**, **🦷 teeth** (below), **🩹 bandages**,
+**controls** and **actions**; on the hands, body or feet that focus's own tab and **controls**.
 
 ### The human lab's teeth tab (WP-HUMANTEETH)
 
@@ -2258,6 +3080,99 @@ in the person of the Rig's library the page is bound to (`&agent=<name>`, or �
 `lab.strands.touch()`). A click on a tooth in his open mouth (the Rig's pick on the ICT head's teeth, WP-TEETH3:
 rig/headBrush.js `toothPickOf`) opens the tab on that tooth (`faceLab.teethTab.pick(slot)`, `faceLab.teethTab.tooth`).
 **Tests:** test/humanTeeth.test.js (the shared builder in both places, a molar folded on the ICT head, the page's wiring).
+
+### The human lab's labels, feet and body panes (WP-HUMANLABUX)
+
+The user's check, 2026-12-30: "give the selection box for focus area a label: 'focus on'; the selectionbox with wounded,...
+in it doesn't do a thing and is unclear what it is for. The vocal is also unclear. Feet pane should allow us to switch
+between different footwear, or barefooted. Body pane similar", and "teeth: fix the UI, align properly". Numbers and lists
+in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
+
+- **Labels.** Every select of the top bar and the focus select has a visible label with its hint as its tooltip
+  (`labelled(key, controls, { hint })`): **Focus on:** (head, hands, body, feet: what the camera frames and the right
+  pane edits), **Head:** (WP-HUMANPAGE's head choice, "one size fits all" its first), **Vocal sound:** and **His face
+  answers:** (each with a one-line hint shown under it).
+- **Vocal sound** (WP-FACELIFE's `faceLab.vocal`): a sound in his voice synthesised (audio/voice.js `renderVocal`:
+  shout, scream, pain, grunt, cough, pant, laugh, cry, whistle), played through WebAudio and tapped, his mouth moving by
+  its loudness and bands. It always played; it was unclear because the menu read "🔊 Vocal…" and emptied itself after a
+  pick. Now the sound picked stays shown and **▶** plays it again.
+- **His face answers** (the box with "wounded"; WP-FACELIFE's `faceLab.answer`): the look his face takes toward whom he
+  faces, as in the game (operator/faceAnswer.js `answerOf` on a made-up meeting: an enemy with his courage high or low,
+  a friend, a friend down, his own wound, a beast). Nothing was unhooked: the menu read "🧑‍🤝‍🧑 Faces… (none)" with no
+  word of what it did, nothing told what it gave, and the game's amounts are small on the bench (a friend's smile 0.3).
+  Now each case is in words, the expression it gives is shown by it (`→ pain`, `→ calm`), an answer is shown at least
+  at `answer.minShown` (0.8; `answerAmount`), and the choice is kept in the address (`&answer=`).
+- **Feet pane** (Focus on: feet): his footwear, the kit's (public/library/tables/kit.json `footwear`, ai/agentKit.js
+  `FOOTWEAR`, worn by operator/kitGear.js `wearKitGear` as the Rig's Gear & loadout 🥾 Footwear wears it): his
+  outfit's own shoes, bare feet, sandals, climbing shoes, riding boots (`feet.menu`; combat boots are the soldier's own,
+  nothing to put on). All but his outfit's own take the outfit's shoes off (`feet.shoesOff`: its cloth garments of slot
+  `feet` left out by people/kit/outfits.js `outfitDress` when the outfit is `barefoot`, and the shoes and stockings
+  painted far off, operator/garment.js `garmentOf`). `&feet=<id>`, `faceLab.feet(id)`.
+- **Body pane** (Focus on: body): his clothes, the page's default (the villager of the 1780s, `body.default`), any of
+  the library's outfits (kit/outfits, `dressFor` by his seed; the soldier's left out: setOutfit's "as he was"), or
+  **Bare** (the blank person's bare body: `setOutfit({ id: 'bare' })`, no garments, his looks' own clothes kept aside to
+  put back). The anatomy group under it. `&outfit=<id>`, `&bare=1`, `faceLab.outfit(id | 'bare')`.
+- **The 🦷 teeth tab lined up**: the shared rows (ui/dom.js `slider`: `label.sl`, its label, range and read-out; a
+  select's `label.sl.ag`) in one grid in human.html's right pane (92 px labels, the range, a 40 px read-out), as the
+  Rig's (rig/stage.js `.rigst label.sl`); a tooth's own rows with short labels (Turned, Along arch, Out / in, Tipped,
+  Length), their meaning in the tooltip; the scars tab built from the same row.
+- **The pane's groups** (the user's second check: "controls stays for all focus selections in the pane"): the tabs by
+  Focus on (rules `pane`, `paneTabs(focus)`): the head's nine; any other focus its own tab (✋ hands: the rings and the
+  nails; 🧍 body: the clothes and the anatomy; 🦶 feet: the footwear) and **controls**, which stays on every focus.
+  **🧔 beard & moustache** a tab of its own, the head's only (from controls). **👁 eyes**: the retina's colour and the
+  eyebrows (from controls), the glasses (from jewelry: the kit's face gear) and the brow piercing (from jewelry).
+  **emotions** in two parts: **Facial expressions** (the expressions, the speech) and **Body expressions** (Raise both,
+  Raise left, Raise right, Arms down, the slings and ↺ Clip's arms, from controls; `faceLab.arm`, `&arm=`).
+  **jewelry** keeps the ear, nose, lip, neck, wrist and arm pieces: the rings are set on the hands (one place,
+  `looks.jewellery` finger), the braces on the 🦷 teeth tab (`face.braces`, as `&braces=` and `faceLab.teethLook`
+  have them). Nothing a setting writes changed: old addresses and saved people load as before, into the new places.
+- **The dog** (the user: "the dog only shows when dog and beast are both selected; pressing strands at the dog we still get
+  those of the human"): the **Head:** select is the one creature control (the skin-as-cloth lab's own human/dog select is
+  not shown). The dog's library object is read the first time it is chosen; till then the man stayed on the stage with
+  nothing said, so it looked as if a second choice (the answer's "beast") brought it. Now the select says **⏳ loading…**
+  till the dog is shown (**⚠ not read** if it fails) and `&head=` is kept in the address. While the dog is shown the
+  actions tab's **✂ strands (the dog's coat)** and `&strands=1` open the dog's groom tab (rig/groomPanel.js `groomTab`,
+  kind dog: the people's brushes on its coat's zones, ui/headClothLab.js; `faceLab.openStrands()`) and his hair's strand
+  panel is hidden.
+- **The pane follows the creature** (the user: "we also had emotions for animals, and the pane isn't updated so we can't
+  see them, nor can we change the hair colour, retina"): with 🐕 Dog the game's whole dog stands in the man's place
+  (src/ui/humanLabCreature.js `labCreature`: render/dogs.js `buildDog` of the rules' breed, framed by its head), its
+  moods drawn as the game draws them (`poseDogMood`: the ears pricked, flat or drooping, the eyes, the lips off the teeth,
+  the tail, the hackles; sim/animalLife.js's mood fields). **emotions** lists the dog's **Facial expressions** (calm,
+  alert, joy, fear, anger, sleepy) and **Body expressions** (still, wag, tail high, tail tucked, hackles up, cower)
+  (rules `creature.face`, `creature.body`); **👁 eyes** sets its eye colour; **controls**' Hair colour sets its coat
+  (`coatOf`: its back, belly and mask from one colour). The head as cloth (its skin pulled and shaken, its coat
+  groomed) shows instead of the whole dog while the **actions** tab or its groom is open (`faceLab.headCloth.hideHead`).
+  The man's own tabs (beard & moustache, jewelry, scars, teeth, bandages) are hidden while the dog is shown
+  (`pane.dogHide`); back to a human head, every tab and the man come back. `faceLab.creature` { show, face, body, coat,
+  eyes, state }.
+  **One colour for both** (WP-ANIMALTOOLS, FEAT-466, the triage's 807): the coat and eye colours are kept in one place
+  (`faceLab.dogLooks`, ui/humanLabCreature.js `dogLooks`: { get, set({ coat, eyes }), on(fn) }), which the whole dog and the
+  close-up head both follow: the head's coat and eyes (models/dogHead.js `tintDogHead`: its coat's vertices by 1 − their
+  bare, its eyes' those nearest the sculpt's eye colour, each the colour × its own shade against the built one, under its
+  groom) take the colour set while the whole dog is shown, and the other way round.
+
+**Tests:** test/humanLabUx.test.js.
+
+### The human lab's top bar, the dog framed and its coat close up (WP-HUMANLABFIX)
+
+The lead's shots after WP-HUMANLABUX (round 357, FEAT-454):
+
+- **The top bar in one column.** `Focus on:` was a box of its own at a fixed place (left 8 px, top 76 px), drawn over
+  the face-answer row and its hint. Now every control of the top left flows in human.html's `#bar`, one column: **Head**,
+  **Focus on**, **Vocal sound** and **His face answers**, each hint under its control; never wider than the room left of
+  the right pane (`calc(100vw - 330px)`, at most 520 px), never taller than the window (it scrolls), so nothing overlaps
+  at any width. Its height is kept in `--barH` for the panel opened under it (the dog's groom panel).
+- **The dog framed by its own size.** Under the head focus the dog was framed at the man's head distance (0.62 m), its
+  head filling the view. Now src/ui/humanLabCreature.js `framing(focus, camera)` frames it by its own bounds
+  (`frameBounds`: the distance at which the box takes `fill` of the view's height or width, plus half its depth): Focus
+  on head its head with its ears and muzzle (`creature.frame.head`, fill 0.55, about 1.1 m), any other focus its whole
+  body (`creature.frame.body`, fill 0.8, turned 55° to see it from the side, about 2.9 m). Set when the dog comes or the
+  focus changes (the wheel and the drag free after it, a double click back to it); the man's own view back when it goes;
+  `&dist=` and `&yaw=` given are kept.
+- **Its coat close up** (every coated creature's: [the fur close up](../creatures/fur.md#the-fur-close-up-wp-humanlabfix)):
+  round strands tapering to a point with a soft rim at the close rungs, the old cells far off; the fur short round its
+  eyes, muzzle and nose.
 
 ### The skin like cloth: pulled, shaken, a dog's head (FEAT-377)
 
@@ -2410,9 +3325,36 @@ pulled hard stays in front of the teeth where they are now, and is not pushed of
   exactly the two rows at rest. The pull grabs the node where the mesh shows it (`grabNode`, `pullTo`,
   `SkinCloth.grabbedAt` add the jaw's move), so an open mouth's lip is taken where it is seen.
 
+**The skin off itself wherever it can fold** (WP-SKINCOLLIDE; the lead's triage of 760, 2026-12-30): a cheek pulled over
+the nose goes round it, not through; the lids stay off each other and over the eyes; the chin and jaw stay off the neck;
+the ears stay off the head; the lips as before.
+
+- **The regions that can meet** (headCloth.json `presets.human.self.regions`, mirrored as the looseness's): the cheeks,
+  the nose, the lids, the lips, the chin and jaw, the neck's front, the ears and the head beside them. Their nodes (about
+  450 of the ICT head's 1180) take part (sim/headCloth.js `setSelf`); the rest of the scalp and the back of the neck do
+  not.
+- **A pair kept apart**: two taking-part nodes are kept at least min(`thickness`, their rest distance × `squash`) apart
+  (thickness 10.5 mm: about the grid's half diagonal, so a node cannot slip between four others); `stiffness` of the
+  overlap put right a pass, `iterations` passes; each moved by its share of the two's looseness (at least `minShare`),
+  so the pinned nose stays and the cheek goes over it; their speed toward each other taken off. Not paired: the upper
+  lip with the lower (the lips' own, as before), and nodes within `skip` × cell of each other at rest: neighbours on the
+  skin, which its stretch holds, unless they face each other across a fold (the line between them within `across` of
+  both their rest normals, `nodeNormals` from the head's triangles: the ear's back and the head, the lids, the nostrils).
+- **The eyes** (`self.eyes`): each eyeball a sphere read off the head's eye part (`eyeKeepOut`: its box's middle, its
+  largest half-extent + `pad`; `fallback` without one); the taking-part nodes are never deeper in it than at rest (a lid
+  or a cheek pulled up stays over the eye; `slack`: what a node may sink before it is pushed).
+- **A cheap broad phase**: each substep only the moving nodes (off their place on the skull by more than `wake`) ask a
+  spatial hash of the taking-part nodes (cells of `thickness` × (1 + `margin`), counted into a table, 27 cells a
+  question) for those near them; the still ones are in it to be met. A still or settled skin does no pair or eye work
+  (at rest no pair is within its floor). A hard pull over the nose costs a few tenths of a millisecond a frame more.
+- **At the close rung only**: in `stepHeadCloth` with the lips' and the teeth's (`C.collide`: rung ≤ `collide.rung`),
+  after the lips and before the teeth's keep-out (unchanged, last). The dog's head has its own regions (the flews, the
+  ears against the cheeks, the dewlap against the neck) and no eyes of its own to keep off.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
 close rung's cost); the sculpted head none; the dog's head a preset of its own, not
-the dogs' figure (render/dogs.js); the skin against itself only lip against lip (a cheek pulled over the nose passes it); the
+the dogs' figure (render/dogs.js); the skin against itself node against node in its regions (see
+[known limitations](../known-limitations.md#people): between two nodes the skin's vertices may still touch); the
 teeth's keep-out two upright cylinders round the rows (not each tooth's shape: a lip pressed between two missing teeth stops
 at the arch); on WebGPU the dog's coat is drawn as the apes' are.
 
@@ -2425,7 +3367,9 @@ off at the near rung; the sculpted head and a lab's own paying nothing), test/he
 (the stiffness with the body, old saves, the Rig's 🤏 tool, a hard pull keeping lip off lip and off the teeth at the close
 rung, no collision work further out), test/teethJaw.test.js (WP-TEETHJAW: the rows apart, the jaw's matrix against the
 shapes, the jaw opened by 0.8 and the lower lip pulled hard down and in kept in front of the lower teeth where they are,
-the jaw shut as before, no jaw work past the close rung).
+the jaw shut as before, no jaw work past the close rung), test/skinCollide.test.js (WP-SKINCOLLIDE: the regions and
+their numbers, a fold of each kind kept apart and passing without it, a hard pull of the cheek over the nose, the eyes,
+neighbours left to the stretch, no pair work at rest or past the close rung, a figure's own eyes).
 
 ### The user's face findings (FEAT-352)
 
@@ -2691,6 +3635,48 @@ leaning out beside the first. The procerus: short level lines across the nose's 
 `looks.ageWrinkles` through `lifeOf`; `FaceAnim` `E[1]`, `uFE.y`) is added to the age the wrinkles read
 (`wrinkleAge`: his looks' age past 0.35 and the sculpt's own) and deepens each line by `wrinkles.age.deeper`.
 
+### Sticking out the tongue, and a sneeze (FEAT-457)
+
+Three emotions the user asked for (WP-TONGUESNEEZE, round 381), in the one table (`src/files/rules/faceLife.json`
+emotions), so every reader takes them by name: human.html's Facial expressions buttons (`&expr=tongue`), the Rig's
+face test, a man's `e.expression`, a film's or game script's `feel`, a clip's emotion keys, the assistant's
+`listEmotions` (`once: true` for the sneeze; in full its tongue, head and keys). The animals' emotions are not touched.
+
+| Emotion | What the face does |
+|---|---|
+| `tongue` | sticking out the tongue: the jaw dropped (0.5), the lower lip down, the brows a little up; the tongue out over the lower lip, its tip down (`tongue`: out 1.6, up -0.35) |
+| `teasing` | the same played: the eyes squeezed (squint 0.85, the lids half down), a grin round the tongue, the cheeks raised, the tongue a little to his left (side 0.25), the head tilted (`head`: roll 0.2 rad, his left ear to his left shoulder) |
+| `sneeze` | played once and back (`once`): the build-up (0 to 1.12 s: the eyes narrowing, the nostrils flaring, the brows up, the mouth opening on the breath in, the head drawn back up to 0.28 rad, the trunk a little back), the sneeze (1.28 s: the eyes shut, the nose wrinkled, the mouth open, the head thrown forward 0.38 rad, the trunk forward 0.28 rad; its sound, the sneeze's own, started at 0.7 s so its burst falls at about 1.25 s), the recovery (to 2.8 s: the eyes a little red, the face back to what it was) |
+
+- **The tongue** an emotion holds out (`tongue`: `out`, `up`, `side`; ranges in faceEmotions.json `tongue`) is laid
+  over speech's and a tongue motion's by the emotion's share of the face (`FaceAnim.T`, `R`). `out` past 1 reaches on
+  out of the mouth (the sculpted head's tongue and the ICT head's, faceRig.js `tongueAt`: its tip forward about 28 mm
+  a unit, the ICT tongue kept over the lower lip, `ictTongueOn`). No shader changed. Detail by distance: the tongue
+  is drawn close up only (the face's level 2, the close rung's ICT head); further out the jaw and the face's pose show it.
+- **The head** an emotion turns (`head`: [yaw, pitch, roll] rad, faceEmotions.json `head.range`) is laid over his look
+  by its share (`FaceAnim.head`, operator/rig.js `turnHead`: not eased again, within the neck's limits), close up.
+- **A time-based emotion** (`once`: its keys `t`, the pose's channels, `life`, `shapes`, `head`, `lean`; `dur`;
+  `sound`; faceLife.json `once` its follow, fade, the trunk's lean shares) is played once over whatever the face shows
+  (`FaceAnim.playOnce(name, amount)`) and the face goes back to it: `setFaceState('sneeze')` (by name: when none of it
+  plays), a man's state as it comes (`e.expression`, his `feel`), `feel('sneeze')`, a clip's key; its keys eased one
+  to the next (smoothstep), its shapes added by its weight (operator/faceShapes.js `actS`, `actW`). Its face close up
+  (level 2), its head and the trunk's lean (`FaceAnim.lean`: the spine and the chest about his side, as the wind's
+  lean) from the blinking level (1) up, nothing further out (level 0 lets it go). Its sound is a cue
+  (`FaceAnim.takeCue()` → `{ vocal }`): human.html plays it (`faceLab.sound(kind)`), and in a scene render/enemies.js
+  plays it at his distance's speech volume (unplaced: see [known limitations](../known-limitations.md)).
+- **The sneeze's own sound** ([FEAT-468](../../plans/PLAN.md#feat-468), WP-PEOPLEREAL, the user's 856; audio/voice.js
+  `sneeze`, a vocal recipe): two short breaths in ("ah, ah"), the burst (a noise "tsh" ~0.55 s in) and a voiced "choo"
+  falling off; about 0.9 s. faceLife.json `sneeze.once.sound` starts it at 0.7 s.
+- **Sneeze into the elbow** (human.html's Body expressions 🤧, `&arm=sneeze`, `faceLab.arm('sneezeR')`;
+  src/files/rules/humanPose.json `arms.sneezeR`): the sneeze on the face, the right arm brought up by the IK (the forearm
+  across in front of his face, the crook of the elbow before his mouth and nose) from 0.55 s, the head turned into it,
+  held through the sneeze and let down from 2.15 s; then the arms and head as they were (ui/humanPose.js `armOnce`,
+  `armOnceAt`: the IK's `w.hands` over the clip's arm, `armOnceHead`).
+- **By his handedness** (FEAT-468, the user's 856): the elbow is his writing hand's. `handedArm(id, fig)`
+  (ui/humanPose.js) swaps an arm for its mirror (humanPose.json `handed`: `sneezeR` → `sneezeL`) for a left-hander:
+  `fig.handed` ('L' or 'R'), else his kit's `gear.hand` ('left'), else right. human.html: `&arm=sneeze&handed=left`,
+  `faceLab.handed('left')`.
+
 ### The face answering
 
 WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what goes on around him. The numbers are in
@@ -2724,6 +3710,10 @@ WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what
   `lipTrackFromAudio`) give a track of viseme keys that needs no sound to play: `figure.say(track)` (`FaceAnim.speak`
   plays a `{ dur, keys }` as it is, once; each key's `amp` sets its jaw). See
   [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+- **A person's speech kept with him** (WP-LIPSYNC2). human.html's face tab (emotions) has 🗣 Speech from a recording:
+  a recording, its words, an emotion over the line, previewed on every figure with its sound and kept with the person
+  bound as `agent.speech` (its sound, words, mouth keys, emotion track; `ui/speechLab.js`). See
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 - **Expressions toward whom he faces.** `answerOf(e)` reads the one he faces: whom he is told to look at
   (`lookAtWho`), talks to (`talkingTo`), aims at (`aimAt`) or targets (`target`), within `near` m. The file's rules are
   read in order and the first that holds wins:
@@ -2777,7 +3767,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | Pre-integrated diffuse | The GJ wrap (shader.js `SKIN_LIGHT`): the direct diffuse wrapped round the terminator per channel, red the furthest, red lit by the normal before the relief; no table, no curvature | A table made in JS from the skin's diffusion profile (Penner: by N.L and curvature, 64 × 32, 8 KB), each ICT head vertex's curvature baked from the mesh (`aCurv`, 1/m; 14/m on a mesh without it); red still the normal before the relief. The wrap kept at `skinShade` 0 |
 | Dual-lobe specular | One GGX lobe | Two on skin: the skin's roughness × 0.78 and × 1.45, mixed 82/18 |
 | Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
-| Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | Also by the ICT head's own expression shapes as mixed (`wrinkleFromShapes`: browInnerUp/OuterUp, mouthSmile/cheekSquint/eyeSquint, noseSneer/mouthUpperUp, browDown; the larger of the two): an emotion's or a viseme's shapes the pose's channels do not carry still crease the skin |
+| Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | By the face's action units per side (WP-FACEFOLDS, `foldAUs`, `foldWeights`: at the close rung his own ICT head's shapes as mixed, the brow raisers, the brow lowerer, the cheek raiser, the smile, the upper lip and the nose wrinkler, each side its own; the nose wrinkler's lines across the bridge): [folds by the action units](age-and-skin.md#folds-by-the-expressions-action-units-wp-facefolds) |
 | Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; human.html too, drawn by the editor stage's view), the skin's pixels taken NaN as 0 and at most `sss.clamp` (FEAT-352: one bad pixel was spread into a black box), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
 | The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
 | MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
@@ -2793,7 +3783,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | lowest | 1 | 0 | 0 | pre-integrated only | a table lookup a light a skin pixel (the wrap's cost, about) |
 
 The program grows by the A6 functions and, per light, the second lobe and the table's two taps: its compile on D3D
-(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v24`).
+(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v26`: WP-SIGHT's haze and arcus on the eyeball).
 
 **The bench** (rig-face, Ines bare-headed, every tier): ultra and high softer skin at the shadow's edge and under the
 nose, the light's red bleed at the jaw and ears, pores by region on the forehead, nose and cheeks, a sharper highlight on

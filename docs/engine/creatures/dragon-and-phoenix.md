@@ -252,6 +252,6 @@ flame (dies, lies in its ash and is born again) and rise from the ashes; a speed
 span, flames, size and flight speed; its hit zones shown and adjusted (radius, damage), and damage
 on click. URL: `?mode=rig&phoenix=1&pact=dive&pzones=1` (also `&pspan= &pheat= &psize= &pfly=
 &phits=head &psteps=n &pfollow=1 &pdark=0`).
-**Files:** `src/models/catacombs.js` (`phoenix`: the cell), `src/ai/phoenix.js` (what it does,
+**Files:** `public/library/models/catacombs.json` (`phoenix`: the cell, in its baked file), `src/ai/phoenix.js` (what it does,
 `PHOENIX_ZONES`), `src/render/phoenix.js` (its look), `src/rig/phoenix.js` and
 `src/rig/phoenixStage.js` (the Rig tab), `public/examples/rigs/phoenix.rig.json`.

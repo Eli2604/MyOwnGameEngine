@@ -6,14 +6,36 @@
 <title>Human lab</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1b1d20; color: #ccc; font: 13px system-ui; overflow: hidden; }
-  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70vw; }
-  #bar button, #bar input { background: #2a2d31; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 4px 8px; font: inherit; }
+  /* (WP-HUMANLABFIX, the lead's shot: "Focus on" was a box of its own at a fixed place, drawn over the face-answer row. Every
+     control of the top left now flows in this one column: Head, Focus on, Vocal sound, His face answers, each with its hint
+     under it; never wider than the room left of the right pane (its 280 px, its padding and its 8 px from the edge), never
+     taller than the window (it scrolls); its height kept in --barH for the panels opened under it (the dog's groom)) */
+  #bar { position: fixed; left: 8px; top: 8px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+         box-sizing: border-box; max-width: min(520px, calc(100vw - 330px)); max-height: calc(100vh - 96px); overflow: auto;
+         padding: 4px 6px; background: #1b1d20cc; border-radius: 4px; }
+  #bar > * { max-width: 100%; box-sizing: border-box; }
+  #bar > .labField { display: flex; }
+  .sculptPanel[data-id="dogGroomPanel"] { top: calc(var(--barH, 52px) + 16px) !important; }
+  #bar button, #bar input, #bar select, .labField select { background: #2a2d31; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 4px 8px; font: inherit; }
+  /* (WP-HUMANLABUX: a labelled control, ui/humanLabUx.js labelled: its label, the control, a hint) */
+  .labField { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .labField > .lbl { color: #aaa; white-space: nowrap; }
+  .labField > .hint, .labField > output { color: #8a8f96; font-size: 11px; }
+  .labField > .hint { flex-basis: 100%; }
   #info { position: fixed; left: 8px; bottom: 8px; white-space: pre; }
   #rightPane { font: 12px system-ui; }
   #rightPane button { background:#2a2d31; color:#ddd; border:1px solid #444; border-radius:4px; padding:4px 8px; font:inherit; margin:2px; }
   #rightPane label { display:block; margin:4px 0; }
   #rightPane input[type=range] { width:150px; vertical-align:middle; }
   #rightPane .hint { color:#aaa; font-size:12px; margin:4px 0; }
+  /* (WP-HUMANLABUX, the user's "teeth: fix the UI, align properly": the shared rows (ui/dom.js slider's label.sl: its label, its
+     range, its read-out; a select's label.sl.ag) in one grid, the labels in one column, as the Rig's (rig/stage.js .rigst label.sl)) */
+  #rightPane label.sl { display:grid; grid-template-columns:92px 1fr 40px; gap:6px; align-items:center; margin:3px 0; }
+  #rightPane label.sl > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #rightPane label.sl > input[type=range] { width:100%; min-width:0; margin:0; }
+  #rightPane label.sl > output { text-align:right; font-variant-numeric:tabular-nums; }
+  #rightPane label.sl.ag > select { grid-column:2 / 4; min-width:0; }
+  #rightPane [data-id="teethControls"] .row { margin:2px 0; }
   /* (WP-HUMANTEETH: the 🦷 teeth tab, rig/teethGroup.js: each row's 16 teeth on one line) */
   #rightPane [data-id="teethControls"] .row { display:flex; flex-wrap:wrap; align-items:center; gap:1px; }
   #rightPane [data-id="teethControls"] .row > span { flex-basis:100%; }
@@ -32,16 +54,19 @@
               head (the default: the ICT head on the bench's man, no body of his own); male, female the sex's body
               (sim/bodyDesign.js sexBody) and head preset (anatomy/heads/male, female), a woman's hair unless &hair; dog the
               dog's head, its mesh the library object anatomy/animal-heads/dog (objects/animalHead.js), its skin as cloth
-              (as &clothHead=dog); &head=ict the default (generic), &head=sculpted the old sculpted head as before
+              (as &clothHead=dog); &head=ict the default (generic); an old link's &head=sculpted the default too (WP-NOSCULPTHEAD)
     human.html?who=sailor|soldier&hair=beard&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1&clay=2
     &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
               them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
     &eyes=2|1   the close eye forced on (2) or off (1) whatever the tier
+    &readyWait=<s>   (WP-SCALPHAIR) faceLab.ready (a shot's signal) is set once his head, hair and clothes are all in
+              (faceLab.times.settled) and two frames drawn since, or this many seconds after the fourth frame at most (60);
+              faceLab.settled says which. faceLab.times.ready is still the fourth frame's time
     &teethClose=1|0   the teeth close up (FEAT-233 T2: a mesh a tooth and the gums) forced on (1) or off (0: the painted
               strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…&missing=<strip 0..19>,…&crooked=0..1   (FEAT-376) a tooth's own moves (each
-              -1..1), the missing teeth; the ICT head's and (WP-TEETH3) the sculpted head's close-up teeth (&head=sculpted&teethClose=1).
+              -1..1), the missing teeth; the ICT head's own teeth.
               A click on a tooth in his open mouth picks it (faceLab.pickTooth(x, y), the corner says which; WP-HUMANTEETH the
               🦷 teeth tab opened on it)
     🦷 teeth tab   (WP-HUMANTEETH) the Rig's 😀 Face tab's 🦷 Teeth group (rig/teethGroup.js teethControls, one builder for
@@ -54,7 +79,7 @@
     &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js;
               off: the bench's man, his looks person: false); &who=17 the first figure that one of the 48 people (WP-PERSON2,
               looks.person a number; the next ones 18, 19 ...): moles, scars, the scalp's stubble by the person
-    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1   his hands sculpted
+    &fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8   his hands sculpted (their fat: &fatness, the body's)
               (FEAT-378, his looks.hands: sim/handShape.js): every finger's length and thickness × the sculpt's, the nails' length
               past the tip (mm) and shape (rounded, square, pointed), their polish and gloss, the hand's fat (0 lean .. 1 plump);
               faceLab.handLooks({ fingers, nails, polish, fat }) live (null: as sculpted)
@@ -65,9 +90,12 @@
     &hands=guard|rest|fist|relaxed|open|point|pinch   his hands (FEAT-284): unarmed he stands in a boxer's guard, the fists
               before his chest (none given); rest: empty-handed, the hands down at his sides; a pose: held in the guard
               (faceLab.hands(name) live)
-    &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
-              default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
-              hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    the head: the ICT-FaceKit head of real proportions, every figure's only head (operator/ictHead.js; WP-NOSCULPTHEAD,
+              FEAT-373: the old sculpted head removed, &head=sculpted and faceLab.head('sculpted') give this one); his hair,
+              brows and beard on the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    &far=1   every figure drawn as past the near rung (his figure rung: fig.detail false): the ICT head's far rung
+              (operator/ictFar.js: decimated, its look and painted cap of hair baked), in place of the old sculpted head's
+              low mesh; the read-out says 'ICT head (far rung)'
     &lashes=own|mh&brows=own|mh   the ICT head's lashes and brows to compare (FEAT-268 (1)): own (the default) its lash
               cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
               mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
@@ -91,6 +119,13 @@
   &mouthDbg=albedo|normal|light|indirect|ao|id   (WP-MOUTHGPU2, with &stagegpu=webgpu) the ICT head drawn as one input
               of its light (render/tslFace.js withMouthDebug): its colour unlit, its base normal (rgb), every light on
               a white surface, the same without the directional lights, the occlusion, the parts by id (21 red, 22 white)
+  &expr=tongue|teasing|sneeze   (WP-TONGUESNEEZE, FEAT-457) sticking out the tongue (the jaw dropped, the tongue out over
+              the lower lip), teasing (the same played: the eyes squeezed, a grin, the head tilted) and a sneeze (played once
+              and back: the build-up with the eyes narrowing, the nostrils flaring, the brows up and the head drawn back, the
+              sneeze with the eyes shut and the head and shoulders thrown forward, its sound: the cough's, the recovery); the
+              emotions tab's Facial expressions buttons; the tongue close up only (faceLab.set(name); faceLife.json emotions'
+              tongue, head, once). Body expressions' 🤧 Sneeze into the elbow (&arm=sneeze): the right arm brought up, the face
+              into its crook, the sneeze, the arm down again (humanPose.json arms.sneezeR once; faceLab.arm('sneezeR'))
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
@@ -108,10 +143,32 @@
               style first (&beard); faceLab.hairZones { set(list, beard), paint(zone, strokes, opts), get() }
               (FEAT-418 stage 2b, WP-HAIRZONE2B) the scalp's too: recede (a receding hairline: &hair=short&hairZone=recede),
               widowsPeak, lowHairline, undercut, shavedNape; the cap, the cards and the strands all grown from the painted scalp
+  &beardLong=k&browLong=k&strandZone=<scalp|beard|brows>   (WP-BEARDGROOM, FEAT-374) the painted face hair made longer with its
+              guide strands: every beard guide (its painted zones' too) × k (past the painted 8 cm a long beard hangs as cards
+              over the neck and chest, e.g. &beard=full&beardLong=10), every brow guide × k; &strands=1&strandZone=beard the
+              🧵 Strands panel showing the beard's guides alone; faceLab.strands.lengthenZone(zone, k)
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &cold[=0..1]   (FEAT-421, WP-HAIRCOLD) every figure's chill held (bare &cold: 1; goose bumps from ~0.25, full at 0.7): the goose
+              bumps and his body hair raised (the paint's strands short dashes, the cards' hairs lifted off the skin), less where
+              he is wet (with &bodyWet: plastered flat); faceLab.cold(v)
+  &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
+              brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
+              his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js bodyAtAge, FEAT-468: the Rig's, the
+              agents' and the crowds' one path); faceLab.age(years)
+  &sight=0..1   (FEAT-460, WP-SIGHT) every figure's sight, 1 sharp .. 0 blind (his looks' sight; left out his age's: presbyopia
+              and the lens clouding after 60, src/files/rules/eyeSight.json): the lens's haze over the pupil spreading over the
+              iris, the arcus's grey-white ring inside the iris's edge (close up), a blind eye's milky white-grey, the pupil
+              slower and less; in the game his sight range, detail and notice (ai/perception.js); the 👁 eyes tab's Sight
+              slider; faceLab.sight(v) (null: his age's again)
+  &bodyScars=<zone>[:age];<x>,<y>,<z>,<len>,<rot>,<age>[,<w>];…   (FEAT-462, WP-BODYSCARS) scars on the body (src/files/rules/bodyScars.json
+              zones: chest, belly, back, upperArmL/R, foreArmL/R, thighL/R, kneeL/R, shinL/R): a zone alone its own spot, else a
+              bind-pose point on his skin (m), its length (m), turn (degrees: 0 round the limb or across the trunk, 90 along it),
+              age (0 fresh red .. 1 old, pale and sunken) and width (m); at most 4, the skin's slots shared with &wound and
+              &bruises (a wound takes the last scar's slot while it shows). The scars tab's Where: body lays one by a click on
+              him; faceLab.bodyScars(list), faceLab.bodyScarAt(x, y, o)
   &skinAge=0..1&wound=zone[:fresh];…&bruises=zone[:age],…   (FEAT-379, WP-GPUMARKS2) the body's skin aged (blotches, crepe:
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
@@ -119,21 +176,39 @@
   &vocal=<shout|scream|pain|grunt|cough|pant|laugh|cry|whistle>[&spell=0]   (WP-FACELIFE) a vocal sound in his voice played
               through WebAudio and tapped (audio/voiceTap.js): his mouth by its loudness and bands, blended with the
               sound's spelling (&spell=0: the sound alone); faceLab.vocal(kind, { spell }), faceLab.hearFile(url[, text]) a
-              sound file the same (with a line's text: blended with its spelling); the 🔊 menu in the bar
+              sound file the same (with a line's text: blended with its spelling); the bar's "Vocal sound:" menu (WP-HUMANLABUX:
+              labelled, the sound picked stays shown, ▶ plays it again)
   &answer=hostile|coward|friend|friendDown|wounded|beast   (WP-FACELIFE) his face answering whom he faces (faceAnswer.json
               toward: an enemy at his courage, the same with none, a friend, a friend down, his own wound, a beast; faceLab.answer(kind),
-              eased in by toward.ease; none: calm again); the 🧑‍🤝‍🧑 menu in the bar. The pupils widen with fear, anger, pain
+              eased in by toward.ease; none: calm again); the bar's "His face answers:" menu (WP-HUMANLABUX: labelled, its
+              hint and the expression it gives shown by it; an answer shown at least humanLabUx.json answer.minShown, the
+              game's own amounts being small on the bench), kept in the address as &answer=. The pupils widen with fear, anger, pain
               (eyes.json pupil.emotion) on both heads: the read-out's pupil mm with &expr=fear against &expr=calm
-  &wind=<m/s>[,<heading>[,<gust 0..1>]]   (WP-HUMANPOSE) the wind on his hair (render/furShade.js FUR_WIND, what the hair swing
-              reads: sim/hairSwing.js, WP-HAIRSWING): long hair, a ponytail or braids blown on their chains (&hair=long&wind=6);
-              heading the way it blows (0 from his face to his back, 90 the default: from his right to his left, across the
-              view; 180 from behind), gust as the weather's (rules humanPose.json the defaults); the controls tab's Wind
-              slider; faceLab.wind(speed, heading, gust)
+  &wind=<m/s>[,<heading>[,<gusts 0..1>]]   (WP-HUMANPOSE, WP-HAIRWIND) the world's wind on him, e.g. &wind=8,270 or &wind=12,90,1
+              (ui/humanWind.js: sim/wind.js figureWind each frame, as the scenes' men are blown, the weather's gusts over time):
+              his hair's chains (&hair=long&wind=6), cards and shells (short hair, stubble), his beard, his body hair and his
+              clothes; heading the way it blows (0 from his face to his back, 90 the default: from his right to his left, across
+              the view; 180 from behind, 270 from his left; the world's windDir = heading - 90), gusts the weather's gustiness
+              (0 none, 0.5 a steady weather's: the default, 1 a changeable one's; rules humanPose.json, wind.json); the controls
+              tab's Wind group (speed, direction, gusts); faceLab.wind(speed, heading, gusts), faceLab.windState.at [x, y, z, share]
+  &feet=auto|barefoot|sandals|climbing|riding   (WP-HUMANLABUX) the Feet pane's footwear (Focus on: feet): the kit's footwear
+              (kit.json footwear, worn by operator/kitGear.js wearKitGear as the Rig's Gear & loadout 🥾 Footwear) or bare feet;
+              all but auto take his outfit's own shoes off (rules humanLabUx.json feet); faceLab.feet(id)
+  &outfit=<id>&bare=1   (WP-HUMANLABUX) the Body pane's outfit (Focus on: body): any of the library's kit/outfits, the page's
+              default (the villager), or bare (&bare=1: the blank person's bare body, no garments); faceLab.outfit(id | 'bare')
+  Focus on   (the select at the top left, WP-HUMANLABUX: labelled; WP-HUMANLABFIX: in the top bar's one column, under Head)
+              head, hands, body or feet: what the camera frames and the right pane edits; with the dog shown its head
+              (head) or its whole body (any other) framed by its own bounds (ui/humanLabCreature.js framing)
   &arm=raise|raiseL|raiseR|down   (WP-HUMANPOSE) his arms held: both raised (the upper arms about level, ahead and out, the forearms rising before him,
               the hands over the elbows), one raised, or both hanging straight down; each hand put by the IK within the
               human joint ranges (operator/jointLimits.js hingeIK, human.rig.json's ragdoll joints; ui/humanPose.js armIK):
               a raised forearm's rivulets run towards the elbow (&bodyWet=1&arm=raise, WP-RIVULETS); the controls tab's
               arm buttons; faceLab.arm(id) (null: the clip's arms)
+  🗣 Speech   (WP-LIPSYNC2, FEAT-213) the face tab's (emotions) Speech from a recording: a recording picked, its words (the
+              captions, the lip reading), an emotion over the line; ▶ Preview on every figure with its sound (the mouth by the
+              recording, the emotion eased in and out); 💾 Keep with him: its sound, words, mouth keys and emotion kept with the
+              person bound (&agent=, agent.speech; ui/speechLab.js); faceLab.speech { pick(file), setText(t), setEmotion(name),
+              preview(), save(name), fromAgent(name), take() }
   ↗ In the editor: the same face test on the character in the editor (?mode=rig&faceTest=1 with this page's quality, head,
   dist, pitch, expr, say, hair; rig/faceTest.js, FEAT-354): the expressions' list and the lines are that test's
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -149,13 +224,19 @@ import { loadSailorAssets, loadOperatorAssets, OperatorFigure, BRUISE_AT } from 
 import { HIT_MARKS } from './src/sim/hitMarks.js';
 import { onSkin } from './src/operator/hitMarksFig.js';
 import { stripKit } from './src/render/bareFigure.js';
-import { dressFor, outfitEntry } from './src/people/kit/outfits.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
+import GUI from 'lil-gui';
+import { LightIcon } from './src/editor/lightIcons.js';
+import { lightParamFolders } from './src/editor/lightPanel.js';
+import { studioLights, studioDir, dirOf, aimAt, panTiltOf, LIGHT_UX } from './src/models/lightAim.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
+import { loadIctFar } from './src/operator/ictFar.js';
+import { hairPending } from './src/operator/hairGroom.js';
+import { drapesPending } from './src/operator/clothFigure.js';
 import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
@@ -169,10 +250,16 @@ import { answerOf } from './src/operator/faceAnswer.js';
 import { createBodyWeather } from './src/sim/bodyWeather.js';
 import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
-import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
+import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel, pointLabel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
+import { BODY_SCARS, BODY_SCAR_MAX, normalizeBodyScars, bodyZoneOf, bodyScarAdd, bodyScarAt as bodyScarOnZone } from './src/sim/bodyScars.js';
+import { normalizeBandages } from './src/sim/bandages.js';
+import { pickBind, placeBandage } from './src/operator/bandages.js';
+import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
-import { reliefOn } from './src/operator/sculptLayers.js';
+import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
+import { sightOf, sightValue } from './src/sim/eyeSight.js';
+import { reliefOn, bodyScarsOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
 import { BodyWetLab } from './src/render/bodyWetLab.js';
 import { dressedAs } from './src/ai/archetypes.js';
@@ -190,7 +277,13 @@ import { loadHeadPreset } from './src/objects/headPreset.js';
 import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
-import { setFurWind } from './src/render/furShade.js';
+import { armOnce, armOnceAt, armOnceHead, handedArm } from './src/ui/humanPose.js';
+import { humanWind, windGroup } from './src/ui/humanWind.js';
+import { speechLab } from './src/ui/speechLab.js';
+import { anatomyPanel } from './src/ui/anatomyPanel.js';
+import { slider as rangeRow } from './src/ui/dom.js';
+import { labCreature, dogLooks, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
+import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam } from './src/ui/humanLabUx.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -201,16 +294,18 @@ function handsOn(f, name) {
 }
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
 /** (FEAT-379) a figure's body: &body (female, male), &fatness, &muscle over it, &dress=gym, &effort, &heat; o: the same live (faceLab.body). */
+/** (FEAT-468) the body he was given, before his age reshaped it (operator/rig.js bodyAt: fig.body is the one drawn, at his age) */
+const givenBody = (f) => (f.bodyGiven !== undefined ? f.bodyGiven : f.body ?? null);
 function bodyOn(f, seed, o = {}) {
   const q = (k) => (k in o ? o[k] : qs.has(k) ? qs.get(k) : null);
-  let B = q('body') ? sexBody(q('body'), { keep: f.body }) : f.body ?? null;
+  let B = q('body') ? sexBody(q('body'), { keep: givenBody(f) }) : givenBody(f);
   if (q('fatness') != null) B = setFatness(B ?? sexBody('male'), +q('fatness'));
   if (q('muscle') != null) B = setMuscle(B ?? sexBody('male'), +q('muscle'));
-  if (B !== (f.body ?? null)) f.setBody(B);
+  if (B !== givenBody(f)) f.setBody(B);
   if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
   if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
   // (WP-GPUMARKS2: the skin's age, a wound and bruises in the scars' slots, operator/rig.js showBruises)
-  if (q('skinAge') != null) f.setBody(setAge(f.body ?? sexBody('male'), +q('skinAge')));
+  if (q('skinAge') != null) f.setBody(setAge(givenBody(f) ?? sexBody('male'), +q('skinAge')));
   if (q('wound')) {
     const len = HIT_MARKS.types.cut.len / 2, w = HIT_MARKS.types.cut.width;
     f.woundSlots = q('wound').split(';').map((s) => s.split(':')).filter(([z]) => BRUISE_AT[z]).map(([z, fr]) => {
@@ -249,7 +344,7 @@ lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
-// (WP-HUMANPAGE: the head chosen, ui/humanHeads.js: &head=generic|male|female|dog, the old &head=ict|sculpted and
+// (WP-HUMANPAGE: the head chosen, ui/humanHeads.js: &head=generic|male|female|dog, the old &head=ict (and sculpted) and
 // &clothHead=dog; its head preset read before the figures are made, so the first frame has it)
 let headChoice = humanHeadOf(qs);
 const headPresetRead = (H) => (H.face ? loadHeadPreset(H.face).catch(() => null) : null);
@@ -270,18 +365,29 @@ const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
 if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
 lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
+const tAssets = performance.now();
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
+// (WP-SCULPTCACHE: where the load went, operator/figureCache.js loadStats: the baked files read, this browser's cache read,
+// what was still built; lab.loadStats() again later (the far set, the clips as played); &loadStats=1 a table in the console)
+lab.times.assets = Math.round(performance.now() - tAssets);
+const { loadStats } = await import('./src/operator/figureCache.js');
+lab.loadStats = loadStats;
+lab.times.steps = loadStats();
+if (qs.get('loadStats') === '1') console.table(lab.times.steps);
 for (let i = 0; i < n; i++) {
   const fig = new OperatorFigure(A, { zones: false, loadout: who === 'soldier' ? 'rifle' : 'unarmed' });
   fig.autoDetail = false;
+  // (WP-NOSCULPTHEAD: &far=1 the figure rung on the bench, his head the ICT head's far rung)
+  if (qs.get('far') === '1') fig.detail = false;
   if (who !== 'soldier') {
     stripKit(fig, A);
     // (&outfit=<id>: another outfit from the kit's outfits, e.g. pirate, seaman, gentleman, period: worn fully, as its
     // file's look has it and its seed's choices (people/kit/outfits.js dressFor, FEAT-361: the pirate by his id alone
     // had worn the seaman's shirt, trousers and red scarf); default the period dress)
-    const oid = qs.get('outfit');
-    fig.setOutfit?.(oid ? (outfitEntry(oid) ? dressFor(oid, 7 + i * 13) : { id: oid }) : { id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
+    // (WP-HUMANLABUX: the Body pane's choice, &bare=1 the bare body; &feet= barefoot or kit footwear: his outfit's shoes off;
+    // ui/humanLabUx.js outfitFor, the default dress in rules humanLabUx.json body.default)
+    fig.setOutfit?.(outfitFor(bodyOf(qs), 7 + i * 13, feetOf(qs)));
     // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
     // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
     // (WP-PERSON2: a person is every figure's default since; the bench's man off: person false; &who=k the people by hand)
@@ -308,7 +414,7 @@ for (let i = 0; i < n; i++) {
   // pinch, crimp, grip; lab.hands(name) live)
   handsOn(fig, qs.get('hands'));
   // (WP-HUMANPAGE: his body and looks as made, the head's choice over them; the query's &body, &fatness … over that)
-  fig.headBase = { body: fig.body ?? null, looks: fig.looks ?? {} };
+  fig.headBase = { body: givenBody(fig), looks: fig.looks ?? {} };
   // (the one size fits all head: nothing laid over him, the page as it was)
   if (who !== 'soldier' && (headChoice.body || headChoice.face || headChoice.sex)) headOn(fig, headChoice);
   if (who !== 'soldier') bodyOn(fig, 7 + i * 13);
@@ -318,24 +424,52 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/**
+ * (FEAT-455, WP-AGESKIN) Every figure at an age in years: his looks' age (the face, the grey hair, the skin of every part, and
+ * (FEAT-468, WP-PEOPLEREAL) his body's shape by it: operator/rig.js setLooks, sim/ageLook.js bodyAtAge over the body he was
+ * given, the one code path the Rig, the agents and the crowds take; the slider goes back). → the stored age.
+ */
+lab.age = (years) => {
+  const a = +ageOf(+years).toFixed(3);
+  lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), age: a }));
+  return a;
+};
+if (qs.has('age')) lab.age(num('age', 30));
+/**
+ * (FEAT-460, WP-SIGHT) Every figure's sight, 1 sharp .. 0 blind (his looks' sight: the lens's haze, the arcus, a blind eye's
+ * milky white-grey, the pupil slower and less; sim/eyeSight.js); null: his age's again. Kept in the agent bound (🧵 Strands'
+ * 💾 Save to agent, &agent=) as his face is. → the sight as kept (undefined: by his age).
+ */
+lab.sight = (v) => {
+  const s = sightValue(v);
+  lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), sight: s }));
+  lab.strands?.touch?.();
+  return s;
+};
+if (qs.has('sight')) lab.sight(num('sight', 1));
+// (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
+// &xray=0..1 for shots: its parts read before the first frame)
+// (WP-ANATOMY2: its Frame list frames a region of him, his whole body head included for any height: anatFrame, below)
+const anatomy = (lab.anatomy = anatomyPanel(lab, { qs, camera: () => camera, onFrame: (F) => ((anatFrame = true), (orbit.dist = view0.dist = F.dist)) }));
+await anatomy.ready;
 /** The figures' hands sculpted (FEAT-378: his looks.hands, sim/handShape.js; null: as sculpted). */
 lab.handLooks = (h) => lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), hands: h ?? undefined }));
-if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish', 'handFat'].some((k) => qs.has(k))) {
+// (WP-HANDLOD: no &handFat: the hands follow the body's fat, &fatness; an old link's is ignored)
+if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish'].some((k) => qs.has(k))) {
   lab.handLooks({
     fingers: { all: { len: num('fingerLen', 1), thick: num('fingerThick', 1) } },
     nails: { len: num('nails', 0) / 1000, shape: qs.get('nailShape') ?? undefined },
     ...(qs.get('polish') ? { polish: { colour: qs.get('polish'), gloss: num('gloss', 0.85) } } : {}),
-    ...(qs.has('handFat') ? { fat: num('handFat', 0.4) } : {}),
   });
 }
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
 /** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
 lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
-/** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
+/** The head on every face: the ICT-FaceKit head (AAA-1 A5, FEAT-248; the only one since WP-NOSCULPTHEAD: any kind gives it). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
-// (&head=ict|sculpted as before; the other choices keep the ICT head, WP-HUMANPAGE)
-if (headChoice.model !== 'ict' || qs.get('head') === 'ict') await lab.head(headChoice.model);
+// (&head=ict as before: his own copy attached at once)
+if (qs.get('head') === 'ict') await lab.head('ict');
 // (FEAT-418, WP-HAIRZONE2A: the face's hair grown where its zones are painted: presets painted into his groom's zones,
 // sim/hairMask.js paintZone; his beard's style first, &beard; a shave of the beard's own zone on a clean face gives him
 // hairZones.json lab.beardFor to shave)
@@ -377,9 +511,9 @@ lab.hairZones = {
   },
 };
 if (qs.get('hairZone') || qs.get('beard')) lab.hairZones.set(qs.get('hairZone') ?? '', qs.get('beard'));
-// (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
-// sculpted head stood in for the ICT one that came in after them)
-if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
+// (the ICT head's files and its far rung read before the first frame (FEAT-286): with &still=1 the figures stop after three
+// frames, and the far rung stood in for the ICT one that came in after them)
+await Promise.all([loadIctHead().catch(() => {}), loadIctFar().catch(() => {})]);
 /**
  * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
  * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
@@ -388,16 +522,40 @@ if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
 const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
 const orbit = (lab.view = { ...view0 });
 let focusPart = 'head';
+// (WP-ANATOMY: &anatomy= frames him whole)
+// (WP-ANATOMY2: framed by his own height, head to soles, not a fixed distance; the view then centred on the region)
+let anatFrame = false;
+if (anatomy.viewDist) (focusPart = 'body'), (anatFrame = true), scene.updateMatrixWorld(true), qs.has('dist') || (orbit.dist = view0.dist = anatomy.framing()?.dist ?? anatomy.viewDist);
 const smoothC = new THREE.Vector3(0, 1.6, 0);
+// (WP-HUMANLABFIX) the view framing the dog: set once each time the dog comes or the focus changes (the wheel and the drag
+// free after it; a double click back to it), the man's start view back when the dog goes; &dist given: kept
+const humanView = { ...view0 };
+let creatureFramed = null;
+const frameCreature = (CF) => {
+  const key = CF ? focusPart : null;
+  if (key === creatureFramed) return;
+  creatureFramed = key;
+  const v = { ...humanView };
+  if (CF && !qs.has('dist')) v.dist = CF.dist;
+  if (CF && CF.yaw != null && !qs.has('yaw')) v.yaw = CF.yaw;
+  Object.assign(view0, v);
+  Object.assign(orbit, v);
+};
 const frame = () => {
   scene.updateMatrixWorld(true);
   const focusBone = focusPart === 'hands' ? fig.bones.handR : focusPart === 'feet' ? fig.bones.footR : focusPart === 'body' ? fig.bones.chest : fig.bones.head;
   (focusBone || fig.bones.head).getWorldPosition(head);
   if (focusPart === 'hands') { const a = fig.bones.handL.getWorldPosition(new THREE.Vector3()); const b = fig.bones.handR.getWorldPosition(new THREE.Vector3()); head.copy(a).add(b).multiplyScalar(0.5); }
   if (focusPart === 'feet') { const a = fig.bones.footL.getWorldPosition(new THREE.Vector3()); const b = fig.bones.footR.getWorldPosition(new THREE.Vector3()); head.copy(a).add(b).multiplyScalar(0.5); }
+  // (WP-HUMANLABUX: the dog framed. WP-HUMANLABFIX, the lead's shot: it was framed at the man's head distance, its head filling
+  // the view; now by its own bounds, its head (Focus on: head) or its whole body (any other), ui/humanLabCreature.js framing:
+  // the distance (and the rules' yaw) set when the dog comes or the focus changes, the man's own view back when it goes)
+  const CF = lab.creature?.shown ? lab.creature.framing(focusPart, camera) : null;
+  frameCreature(CF);
   const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
   const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
-  const desired = n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
+  const AF = anatFrame && !CF ? anatomy.framing(fig, camera) : null;
+  const desired = CF ? CF.centre : AF ? AF.centre : n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
   smoothC.lerp(desired, 0.12);
   const c = smoothC;
   camera.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + 0.02 + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d);
@@ -520,6 +678,7 @@ if (qs.has('tattoo')) lab.tattoo(qs.get('tattoo') || 'neck', qs.get('tattooDesig
 const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
 lab.bodyWet = (o) => bodyWet.set(o);
 lab.bodyHair = (v) => bodyWet.hair(v);
+lab.cold = (v) => bodyWet.cold(v);
 bodyWet.fromQuery(qs);
 // (WP-FACELIFE) a vocal sound or a sound file in his voice, through WebAudio and tapped: his mouth by its sound (audio/voiceTap.js,
 // operator/faceAnswer.js); spell: the sound's spelling too (faceAnim.js VOCAL_FACE's; a file's: its text)
@@ -544,6 +703,19 @@ lab.vocal = (kind = 'laugh', { spell = true } = {}) => {
   buf.getChannelData(0).set(r.data);
   return playTapped(buf, (tap) => lab.figs.forEach((f) => (spell ? f.face.vocal(kind, r.dur, labVoice) : f.face.hear(tap))));
 };
+/** (WP-TONGUESNEEZE) a vocal sound in his voice heard, his face left to what it does (a sneeze's sound: its face's cue). → its length (s). */
+lab.sound = (kind) => {
+  actx ??= new AudioContext();
+  void actx.resume?.();
+  const r = renderVocal(kind, labVoice, { sr: 22050, formants: 4 });
+  const buf = actx.createBuffer(1, r.data.length, r.sr);
+  buf.getChannelData(0).set(r.data);
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(actx.destination);
+  src.start();
+  return r.dur;
+};
 lab.hearFile = async (url, text = null) => {
   actx ??= new AudioContext();
   void actx.resume?.();
@@ -559,14 +731,51 @@ const ANSWER_CASES = {
   wounded: () => ({ e: { p: [0, 0, 0], side: 'red', wounds: { armL: 1 } }, who: null }),
   beast: () => ({ e: { p: [0, 0, 0], side: 'red' }, who: { p: [6, 0, 0], kind: 'dragon' } }),
 };
+// (WP-HUMANLABUX: the game's amounts are small on the bench, a friend's smile 0.3: shown at least humanLabUx.json
+// answer.minShown (ui/humanLabUx.js answerAmount); the expression it gives told by the bar's menu; &answer= kept)
 lab.answer = (kind) => {
   const C = ANSWER_CASES[kind]?.();
   const answer = C ? answerOf({ ...C.e, lookAtWho: C.who }) : null;
-  lab.figs.forEach((f) => f.setFaceState({ answer }));
+  lab.figs.forEach((f) => f.setFaceState({ answer }, answerAmount(answer)));
   manual = null;
+  lab.answerNow = answer;
+  showAnswer?.(kind, answer);
   return answer;
 };
+let showAnswer = null;
 if (qs.get('answer')) lab.answer(qs.get('answer'));
+// (WP-HUMANLABUX: the Feet and Body panes, Focus on: feet / body. His footwear the kit's (wearKitGear, as the Rig's Gear &
+// loadout 🥾 Footwear), his outfit the library's (setOutfit, people/kit/outfits.js); barefoot or kit footwear takes his
+// outfit's shoes off; bare: the blank person's bare body (his looks' own clothes kept aside to put back). Kept in the address:
+// &feet=, &outfit=, &bare=1 (ui/humanLabUx.js, rules humanLabUx.json))
+const dressNow = { feet: feetOf(qs), outfit: bodyOf(qs) };
+const keepParam = (k, v) => history.replaceState(null, '', location.pathname + withParam(location.search, k, v) + location.hash);
+const redress = () => lab.figs.forEach((f, i) => {
+  if (dressNow.outfit === 'bare' && f.looks?.cloth) {
+    f.labCloth = f.looks.cloth;
+    const { cloth: _c, ...L } = f.looks;
+    f.setLooks(L);
+  } else if (dressNow.outfit !== 'bare' && f.labCloth && !f.looks?.cloth) (f.setLooks({ ...(f.looks ?? {}), cloth: f.labCloth }), (f.labCloth = null));
+  f.setOutfit?.(outfitFor(dressNow.outfit, 7 + i * 13, dressNow.feet));
+  wearKitGear(f, kitWithFeet(f.kitGearKit ?? {}, dressNow.feet));
+});
+/** Every figure's footwear: a FEET_MENU id ('auto' his outfit's own shoes, 'barefoot', 'sandals' …). → the id worn. */
+lab.feet = (id) => {
+  dressNow.feet = feetId(id ?? 'auto');
+  redress();
+  keepParam('feet', dressNow.feet === 'auto' ? null : dressNow.feet);
+  return dressNow.feet;
+};
+/** Every figure's outfit: an outfit id ('pirate', 'knight' …), '' the page's default, or 'bare'. → the choice worn. */
+lab.outfit = (id) => {
+  dressNow.outfit = id ?? '';
+  redress();
+  keepParam('outfit', dressNow.outfit === 'bare' ? null : dressNow.outfit || null);
+  keepParam('bare', dressNow.outfit === 'bare' ? 1 : null);
+  return dressNow.outfit;
+};
+lab.dress = () => ({ ...dressNow });
+if (dressNow.feet !== 'auto' || dressNow.outfit === 'bare') redress();
 // (a page's sound waits for a gesture: tried at once, and again on the first click if the browser held it back)
 if (qs.get('vocal')) {
   const go = () => lab.vocal(qs.get('vocal'), { spell: qs.get('spell') !== '0' });
@@ -581,13 +790,13 @@ if (qs.get('neck')) lab.figs.forEach((f) => f.setHeadPose(qs.get('neck').split('
 // (WP-HUMANPOSE: the hair swing's wind, &wind=<m/s>[,<heading deg>[,<gust>]]: the view's wind (render/furShade.js FUR_WIND), what
 // the swing reads where no weather sets his own (operator/hairGroom.js swingEnv); heading the way it blows, 0 from his face to
 // his back, 90 from his right to his left; ui/humanPose.js, rules humanPose.json)
-const windNow = { speed: 0, heading: HUMAN_POSE.wind.heading, gust: HUMAN_POSE.wind.gust };
-/** The wind on every figure's hair: speed m/s, heading degrees, gust 0..1 (0: still air). → { speed, heading, gust }. */
-lab.wind = (speed = 0, heading = windNow.heading, gust = windNow.gust) => {
-  Object.assign(windNow, { speed: Math.max(0, Math.min(HUMAN_POSE.wind.max, +speed || 0)), heading: +heading || 0, gust: Math.max(0, Math.min(1, +gust || 0)) });
-  const v = windVector(windNow.speed, windNow.heading);
-  setFurWind(v[0], v[2], windNow.speed > 0 ? windNow.gust : 0, v[1]);
-  return { ...windNow };
+// (WP-HAIRWIND: the world's wind, ui/humanWind.js: sim/wind.js figureWind each frame (the weather's gusts over time), as the
+// scenes' men are blown: his hair's chains, cards and shells, his beard, his body hair and his clothes; gust the gustiness)
+const windHW = (lab.windState = humanWind());
+/** The wind on every figure: speed m/s, heading degrees, gusts 0..1 (0: still air). → { speed, heading, gusts, gust }. */
+lab.wind = (speed = 0, heading, gust) => {
+  const S = windHW.set(speed, heading, gust);
+  return { ...S, gust: S.gusts };
 };
 {
   const W = windOf(qs);
@@ -596,12 +805,30 @@ lab.wind = (speed = 0, heading = windNow.heading, gust = windNow.gust) => {
 // (WP-HUMANPOSE: the arms held in a pose, &arm=raise|raiseL|raiseR|down: each hand put by the IK within the human joint ranges
 // (operator/rig.js setIKPose { limits: true }, operator/jointLimits.js hingeIK), its targets from his shoulders again each
 // frame (he may turn); a raised forearm's water runs towards the elbow (WP-RIVULETS); none (or 'none'): the clip's own arms)
-/** Every figure's arms: 'raise', 'raiseL', 'raiseR', 'down', or null (the clip's). → the pose's id or null. */
+// (WP-TONGUESNEEZE: a body expression played once, the sneeze into the elbow: { id, t, head0 (each figure's held head) } or null)
+let armNow = null;
+/** Every figure's arms: 'raise', 'raiseL', 'raiseR', 'down', 'sneezeR' (played once), or null (the clip's). → the pose's id or null. */
 lab.arm = (id) => {
   const a = armId(id ?? null);
+  // (WP-TONGUESNEEZE: a body expression played once: its emotion on the face now, its arm and head by its time in tick; the arms
+  // held before it kept)
+  const O = armOnce(a);
+  if (O) {
+    if (!armNow) armNow = { id: a, t: 0, head0: lab.figs.map((f) => f.headPose) };
+    else (armNow.id = a), (armNow.t = 0);
+    lab.figs.forEach((f) => f.setFaceState(O.emotion));
+    return a;
+  }
   lab.figs.forEach((f) => ((f.armHeld = a), f.setIKPose(a ? armIK(f, a) : null)));
   return a;
 };
+/** (FEAT-468) every figure's handedness: 'left' | 'L' a left-hander, 'right' | 'R' a right-hander, null his kit's (gear.hand). → it. */
+lab.handed = (h) => {
+  const v = h === 'left' || h === 'L' ? 'L' : h === 'right' || h === 'R' ? 'R' : undefined;
+  lab.figs.forEach((f) => (f.handed = v));
+  return v ?? null;
+};
+if (qs.get('handed')) lab.handed(qs.get('handed'));
 if (armOf(qs)) lab.arm(armOf(qs));
 if (qs.get('teeth')) lab.teeth(qs.get('teeth'));
 if (qs.get('tongueSet')) lab.tongueSet(qs.get('tongueSet'));
@@ -616,17 +843,33 @@ const inp = document.createElement('input');
 inp.value = FACE_TEST.speech.lines[0];
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
-// (WP-FACELIFE) a vocal sound heard, his mouth by its sound; his face answering whom he faces
-const mkSel = (id, title, first, opts, on) => {
+// (WP-FACELIFE) a vocal sound heard, his mouth by its sound; his face answering whom he faces. WP-HUMANLABUX (the user: "the
+// selectionbox with wounded,... in it doesn't do a thing and is unclear what it is for. The vocal is also unclear"): each
+// labelled with its hint (ui/humanLabUx.js labelled, rules humanLabUx.json); the sound picked stays shown and ▶ plays it
+// again; the answer's expression told by it
+const mkSel = (id, first, opts, on) => {
   const s = document.createElement('select');
   s.dataset.id = id;
-  s.title = title;
-  s.append(new Option(first, ''), ...opts.map((o) => new Option(o, o)));
-  s.onchange = () => (on(s.value), s.value === '' || id !== 'faceVocal' || (s.value = ''));
+  s.append(new Option(first, ''), ...opts.map((o) => (typeof o === 'string' ? new Option(o, o) : new Option(o.label, o.id))));
+  s.onchange = () => on(s.value);
   return s;
 };
-bar.append(mkSel('faceVocal', 'A vocal sound in his voice, heard: his mouth by its loudness and bands (WebAudio), blended with its spelling', '🔊 Vocal…', VOCALS, (k) => k && lab.vocal(k, { spell: qs.get('spell') !== '0' })));
-bar.append(mkSel('faceAnswer', 'His face answering whom he faces (faceAnswer.json toward); — calm again', '🧑‍🤝‍🧑 Faces… (none)', Object.keys(ANSWER_CASES), (k) => lab.answer(k || null)));
+const playVocal = (k) => k && lab.vocal(k, { spell: qs.get('spell') !== '0' });
+const vocalSel = mkSel('faceVocal', '(pick a sound)', VOCALS, playVocal);
+if (VOCALS.includes(qs.get('vocal'))) vocalSel.value = qs.get('vocal');
+const vocalPlay = Object.assign(document.createElement('button'), { type: 'button', textContent: '▶', title: 'Play the sound again' });
+vocalPlay.dataset.id = 'faceVocalPlay';
+vocalPlay.onclick = (e) => (e.preventDefault(), playVocal(vocalSel.value));
+bar.append(labelled('vocal', [vocalSel, vocalPlay], { hint: true }));
+const answerSel = mkSel('faceAnswer', 'nobody (calm)', answerMenu(Object.keys(ANSWER_CASES)), (k) => (lab.answer(k || null), keepParam('answer', k || null)));
+const answerOut = document.createElement('output');
+answerOut.dataset.id = 'faceAnswerNow';
+showAnswer = (kind, answer) => {
+  answerSel.value = ANSWER_CASES[kind] ? kind : '';
+  answerOut.textContent = answer ? `→ ${answer.expr}` : '→ calm';
+};
+showAnswer(qs.get('answer'), lab.answerNow ?? null);
+bar.append(labelled('answer', [answerSel, answerOut], { hint: true }));
 // (the editor's face test on the Rig's man, with this page's query: rig/faceTest.js fromQuery; FEAT-354)
 const ed = document.createElement('button');
 ed.textContent = '↗ In the editor';
@@ -685,7 +928,65 @@ lab.scars = (list) =>
     f.looks = { ...(f.looks ?? {}), face };
     f.applyFace();
   });
+// (FEAT-462, WP-BODYSCARS: scars on the body, on every figure: lab.bodyScars(list) (sim/bodyScars.js entries, or tokens: 'zone[:age]' the
+// zone's own spot, 'x,y,z,len,rot,age[,w]' a bind-pose point on his skin); the query's bodyScars=belly:0.2;kneeL;…; lab.bodyScarAt(x, y, o)
+// a scar where a screen point (css px) meets his body, as the scars tab's click with Where: body; saved with his looks (looks.bodyScars))
+const bodyScarToken = (t, i) => {
+  if (t && typeof t === 'object') return t;
+  const [a, b] = String(t).split(':');
+  if (BODY_SCARS.zones[a]) return bodyScarOnZone(a, b != null && b !== '' ? { age: +b } : {}, i + 1);
+  const [x, y, z, len, rot, age, w] = String(t).split(',').map(Number);
+  return { zone: bodyZoneOf([x, y, z]), x, y, z, len, rot, age, w };
+};
+lab.bodyScars = (list) => {
+  const L = normalizeBodyScars((Array.isArray(list) ? list : String(list ?? '').split(';').filter(Boolean)).map(bodyScarToken));
+  lab.figs.forEach((f) => {
+    const looks = { ...(f.looks ?? {}) };
+    if (L) looks.bodyScars = L;
+    else delete looks.bodyScars;
+    f.looks = looks;
+    bodyScarsOn(f);
+  });
+  return L;
+};
+/** (a bind-pose point on him, pickBind's) a scar laid there by the brush o → what it did, or why not. */
+lab.bodyScarHit = (h, o = {}) => {
+  const res = bodyScarAdd(lab.figs[0]?.looks?.bodyScars, h?.p, { ...BODY_SCARS.brush, ...o });
+  if (res.done) lab.bodyScars(res.list);
+  return res.done ?? res.why;
+};
+lab.bodyScarAt = (x, y, o = {}) => {
+  const r = renderer.domElement.getBoundingClientRect(), R = new THREE.Raycaster();
+  R.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  for (const f of lab.figs) {
+    f.group?.updateMatrixWorld(true);
+    const h = pickBind(f, R);
+    if (h) return lab.bodyScarHit(h, o);
+  }
+  return 'not on his body';
+};
 if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
+// (FEAT-435, WP-BANDAGE: bandages on every figure: lab.bandages(list) (sim/bandages.js entries, or 'kind[@at][:state]' tokens:
+// a side L or R, a finger's segment indexR2, a limb's place 0..1 or the torso's height m); the query's
+// bandages=finger@indexR2,forehead,torso:bloodied,sling@L; lab.bandagePick(cb) arms the next click on a figure (operator/bandages.js pickBind))
+const bandageToken = (t) => {
+  if (t && typeof t === 'object') return t;
+  const [ka, state] = String(t).split(':');
+  const [kind, at] = ka.split('@');
+  const e = { kind, ...(state ? { state } : {}) };
+  if (at === 'L' || at === 'R') e.side = at;
+  else if (at != null && at !== '') e.at = Number.isFinite(+at) ? +at : at;
+  return e;
+};
+lab.bandages = (list) => {
+  const L = normalizeBandages((Array.isArray(list) ? list : String(list ?? '').split(',').filter(Boolean)).map(bandageToken));
+  lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), bandages: L ?? undefined }));
+  return L;
+};
+lab.bandageArm = null;
+lab.bandagePick = (cb) => (lab.bandageArm = cb);
+if (qs.get('bandages')) lab.bandages(qs.get('bandages'));
+if (qs.get('bodyScars')) lab.bodyScars(qs.get('bodyScars'));
 if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
 // (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
 // out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
@@ -716,8 +1017,7 @@ if (qs.has('indoors')) lab.cold(num('indoors', 1), { indoor: true });
 if (qs.get('lick') === '1') lab.lick();
 // (FEAT-376: teeth that differ: lab.teethLook({ preset (straight, crowded, gapToothed, missingFront, braces), braces (steel, gold,
 // clear, or ''), crooked, uneven, each: { <slot 0..31>: { turn, along, out, tilt, len } }, missing: [strip 0..19] }); the query's
-// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…; on the sculpted head's
-// close-up teeth too (WP-TEETH3: &head=sculpted&teethClose=1))
+// teethPreset, braces, crooked, uneven, tooth=<slot>:<turn>,<along>,<out>,<tilt>,<len>;…, missing=<k>,…)
 lab.teethLook = async (o = {}) => {
   for (const f of lab.figs) {
     let face = o.preset ? applyTeethPreset(f.looks?.face, o.preset) : { ...(f.looks?.face ?? {}) };
@@ -784,18 +1084,36 @@ if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('un
 // face on him at start and bound; ai/agentLooksSave.js)
 lab.strands = mountStrandPanel({
   fig, scene, camera, canvas: renderer.domElement, bar, agent: qs.get('agent') || null,
-  looks: () => ({ face: fig.looks?.face ?? undefined }),
-  applyLooks: (L) => { if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); }); },
+  // (FEAT-460: his sight kept with him too; none: his age's. FEAT-462: his body scars saved and read with his face)
+  looks: () => ({ face: fig.looks?.face ?? undefined, sight: sightValue(fig.looks?.sight), bodyScars: fig.looks?.bodyScars ?? undefined }),
+  applyLooks: (L) => {
+    if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); });
+    const s = sightValue(L.sight);
+    lab.figs.forEach((f) => { if (sightValue(f.looks?.sight) !== s) f.setLooks({ ...(f.looks ?? {}), sight: s }); });
+    lab.bodyScars(L.bodyScars ?? null);
+  },
 });
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
 lab.strands.panel.style.display = 'none';
+// (WP-LIPSYNC2, the user's answer to 676-679: lip sync with its sound and text kept with the person, his expression and emotion:
+// the face tab's 🗣 Speech from a recording, ui/speechLab.js; kept with the person bound, lab.strands.agent)
+const speechBox = (lab.speech = speechLab({ figs: () => lab.figs, agent: () => lab.strands?.agent ?? null }));
 // (WP-HAIRSTRAND2: &strands=1 the panel open on load, &mirror=1 its mirror switch on, &strandPick=N guide N picked: its clump and,
 // mirrored, its partners across the head coloured; tried again till his hair is made)
 if (qs.get('strands') === '1') {
   let tries = 0;
-  const tryOpen = () => lab.strands.open({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
+  const tryOpen = () => lab.openStrands({ mirror: qs.has('mirror') ? qs.get('mirror') === '1' : undefined, pick: qs.has('strandPick') ? +qs.get('strandPick') : undefined, zone: qs.get('strandZone') || undefined }) || (++tries < 40 && setTimeout(tryOpen, 500));
   setTimeout(tryOpen, 500);
+}
+// (WP-BEARDGROOM: &beardLong=k, &browLong=k every guide of the beard (its painted zones too), of the brows × k; tried again till
+// his ICT head and hair are made: the face's guides grow on the ICT head's own skin)
+for (const [p, zone] of [['beardLong', 'beard'], ['browLong', 'brows']]) {
+  const k = parseFloat(qs.get(p));
+  if (!(k > 0)) continue;
+  let tries = 0;
+  const tryLong = () => lab.strands.lengthenZone(zone, k) || (++tries < 40 && setTimeout(tryLong, 500));
+  setTimeout(tryLong, 700);
 }
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
 // edited; Move points: his face's sliders), rig/emotionEditor.js; lab.emotions the editor; &emote=1 open with the handles,
@@ -855,22 +1173,55 @@ if (qs.get('emote') === '1') {
   emoDialog.append(emo.panel());
   emo.show(true);
 }
+// (WP-ANIMALTOOLS, FEAT-466: the dog's colours in one place, its whole dog's and its close-up head's: ui/humanLabCreature.js dogLooks)
+lab.dogLooks = dogLooks();
 // (FEAT-377, WP-HEADCLOTH: the head's skin as cloth: shift-drag pulls it, Stiffness, Shake, the dog's head; ui/headClothLab.js)
 const headCloth = mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit });
 headCloth.box?.remove();
 if (headCloth.box) headCloth.box.style.cssText = 'display:flex;flex-direction:column;gap:4px';
 // (WP-HUMANPAGE: the head chosen in the top bar's Head select instead of the cloth's own human/dog one)
 headCloth.headSelect?.remove();
-/** The head on every figure live (WP-HUMANPAGE): 'generic', 'male', 'female', 'dog' (rules humanHeads.json; 'sculpted' too). → Promise of its id. */
+/** The head on every figure live (WP-HUMANPAGE): 'generic', 'male', 'female', 'dog' (rules humanHeads.json). → Promise of its id. */
+// (WP-HUMANLABUX, the user: "the dog only shows when dog and beast are both selected": the Head select the one creature
+// control; the dog's object is read the first time it is chosen, which took a while with the man still shown and nothing
+// said, so a second choice elsewhere seemed to bring it. Now the select tells it (loading … / shown), the address keeps
+// &head=, and the strands follow what is shown: the dog's coat with the people's brushes, not his hair (lab.openStrands))
 lab.humanHead = async (id) => {
   const H = humanHead(id);
   headChoice = H;
   headSel.value = HUMAN_HEAD_MENU.some((o) => o.id === H.id) ? H.id : '';
+  keepParam('head', H.id === humanHeadOf(new URLSearchParams()).id ? null : H.id);
+  headOut.textContent = H.cloth ? '⏳ loading…' : '';
   await headPresetRead(H);
   if (who !== 'soldier') lab.figs.forEach((f, i) => (headOn(f, H), bodyOn(f, 7 + i * 13)));
-  await lab.head(H.model);
-  await lab.headCloth.preset(H.cloth ?? 'human');
+  const shown = await lab.headCloth.preset(H.cloth ?? 'human');
+  headOut.textContent = H.cloth ? (shown === H.cloth ? '' : '⚠ not read') : '';
+  creatureShown();
   return H.id;
+};
+const headOut = document.createElement('output');
+headOut.dataset.id = 'humanHeadNow';
+/** (WP-HUMANLABUX) Whether the dog's head is shown (the figures hidden): the strands and the beard tab follow it. */
+const dogShown = () => lab.headCloth?.state?.().preset === 'dog';
+// (WP-HUMANLABUX, the user: "we also had emotions for animals, and the pane isn't updated": with the dog chosen the game's
+// whole dog stands in the man's place (ui/humanLabCreature.js: its moods, its eyes, its coat), and the pane's groups act on
+// it; its head as cloth (skin, strands) shows instead while the actions tab or its groom is open)
+const creature = (lab.creature = labCreature({ scene, looks: lab.dogLooks }));
+const syncCreature = () => {
+  const dog = dogShown(), close = rpActive === 'actions' || !!lab.headCloth?.groom?.tab;
+  lab.headCloth?.hideHead?.(dog && !close);
+  return creature.show(dog && !close).catch((e) => (console.warn(e), lab.headCloth?.hideHead?.(false), false));
+};
+/** The strands of what is shown: the dog's coat (its groom tab: the people's brushes, its coat's zones) or his hair. */
+lab.openStrands = (o) => {
+  if (dogShown()) return (lab.strands.panel.style.display = 'none', lab.headCloth.groom.open().then((r) => (syncCreature(), r)));
+  lab.headCloth?.groom?.close?.();
+  return lab.strands.open(o);
+};
+const creatureShown = () => {
+  if (dogShown()) lab.strands.panel.style.display = 'none';
+  else lab.headCloth?.groom?.close?.();
+  drawRightPane?.();
 };
 const headSel = document.createElement('select');
 headSel.dataset.id = 'humanHead';
@@ -879,38 +1230,84 @@ headSel.append(...HUMAN_HEAD_MENU.map((o) => new Option(o.label, o.id)));
 if (!HUMAN_HEAD_MENU.some((o) => o.id === headChoice.id)) headSel.append(new Option(humanHead(headChoice.id).label, headChoice.id));
 headSel.value = headChoice.id;
 headSel.onchange = () => lab.humanHead(headSel.value);
-bar.prepend(headSel);
+bar.prepend(labelled('head', [headSel, headOut])); // (WP-HUMANLABUX: labelled "Head:", was bar.prepend(headSel))
 // (the dog chosen by &head=dog: shown before the first frame, as &clothHead=dog has it)
 if (headChoice.cloth) await lab.headCloth.preset(headChoice.cloth);
 await headCloth.ready;
 // (focus: frame head / hands / body / feet)
 const focusSel = document.createElement('select');
-focusSel.style.cssText = 'position:fixed;left:8px;top:76px;z-index:1000';
+focusSel.dataset.id = 'humanFocus';
 for (const o of ['head', 'hands', 'body', 'feet']) { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; focusSel.append(opt); }
 focusSel.value = focusPart;
-focusSel.addEventListener('change', () => { focusPart = focusSel.value; drawRightPane(); });
-document.body.append(focusSel);
+focusSel.addEventListener('change', () => { focusPart = focusSel.value; anatFrame = false; if (rpActive !== 'controls') rpActive = focusPart === 'head' ? 'emotions' : focusPart; drawRightPane(); });
+// (WP-HUMANLABUX, the user: "give the selection box for focus area a label: 'focus on'")
+// (WP-HUMANLABFIX: in the bar's one column under Head, not a box of its own at a fixed place over the face-answer row)
+const focusBox = labelled('focus', focusSel);
+const headBox = bar.querySelector('[data-id="label-head"]');
+if (headBox) headBox.after(focusBox);
+else bar.prepend(focusBox);
+// (the bar's height for the panels opened under it: --barH)
+new ResizeObserver(() => document.documentElement.style.setProperty('--barH', bar.offsetHeight + 'px')).observe(bar);
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
-// (the user's markers and gizmo, TransformControls: the light marker turns the stage's own key round his head (render/stage.js
-// prepare: the key aimed by this view's keyDir; the page makes no light of its own, test/editorStages.test.js), the look
-// marker his gaze. WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions
+// (the user's markers and gizmo, TransformControls: the studio's lights and the look marker (his gaze). WP-LIGHTUX (FEAT-452):
+// the studio's key and rim (render/stage.js; the page makes no light of its own, test/editorStages.test.js) are lights of the
+// scene's model (models/light.js params, models/lightAim.js studioLights: directional, the stage's colour, strength and
+// direction, so the look is as it was), drawn with the scene editor's icon (editor/lightIcons.js), moved with the gizmo (it
+// stays aimed at his head), aimed by its handle, set in the controls tab with the scene editor's light panel
+// (editor/lightPanel.js). WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions
 // tabs (the page opens on emotions: never in a bench shot or a close-up), the gizmo only once a marker is clicked)
-const stageKey = editorStage().key;
 const MARK_AT = new THREE.Vector3(0, 1.6, 0), MARK_R = 0.025;
-const keyDir = new THREE.Vector3().fromArray(view.keyDir ?? STUDIO.key.dir).normalize();
-view.keyDir = keyDir.toArray();
-const lightMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-lightMarker.position.copy(MARK_AT).addScaledVector(keyDir, 0.9);
+const studio = studioLights(STUDIO).map((L) => {
+  const anchor = new THREE.Object3D();
+  anchor.name = `studio ${L.id}`;
+  anchor.position.copy(MARK_AT).addScaledVector(new THREE.Vector3(...studioDir(L.params)), L.dist);
+  const icon = new LightIcon({ name: `studio ${L.id} icon` });
+  icon.group.visible = false;
+  scene.add(anchor, icon.group);
+  return { ...L, light: L.id === 'key' ? editorStage().key : editorStage().rim, anchor, icon, selected: false };
+});
+const studioOf = (id) => studio.find((L) => L.id === id);
+let studioPanels = [];
+/** A studio light's icon drawn where it is, aimed as its params say. */
+function drawStudio(L) {
+  const p = L.params;
+  L.icon.update({ p: L.anchor.position.toArray(), dir: dirOf(p.pan, p.tilt), cone: p.cone, kind: 'directional', colour: p.colour, scale: LIGHT_UX.studio.scale, selected: L.selected, handles: true, showCone: false });
+}
+/** A studio light's params onto the stage: its colour, strength, the key's shadow and the way it comes from (keyDir, rimDir). */
+function applyStudio(L) {
+  const p = L.params;
+  L.light.color.set(p.colour);
+  L.light.intensity = +p.intensity;
+  if (L.id === 'key') {
+    view.keyDir = studioDir(p);
+    if (view.shadow) view.shadow.cast = !!p.castShadow;
+  } else view.rimDir = studioDir(p);
+  drawStudio(L);
+  for (const P of studioPanels) P.update();
+}
+view.keyDir = studioDir(studioOf('key').params);
+studio.forEach(drawStudio);
+// (the page's lights for a script or the test plan: their params, and a change as the panel makes it)
+lab.lights = {
+  list: () => studio.map((L) => ({ id: L.id, params: { ...L.params }, at: L.anchor.position.toArray(), keyDir: L.id === 'key' ? view.keyDir : undefined })),
+  set(id, patch) {
+    const L = studioOf(id);
+    if (!L) return null;
+    Object.assign(L.params, patch);
+    applyStudio(L);
+    return { ...L.params };
+  },
+};
 const focusMarker = new THREE.Mesh(new THREE.SphereGeometry(MARK_R, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
 // (up and to his left of the camera's line to his head: out of a close-up's frame, in a wider view's)
 focusMarker.position.set(0.3, 1.85, 0.45);
-for (const mk of [lightMarker, focusMarker]) {
+for (const mk of [focusMarker]) {
   mk.visible = false;
   mk.castShadow = mk.receiveShadow = false;
   scene.add(mk);
 }
 function shownMarkers() {
-  return [focusMarker, lightMarker].filter((mk) => mk.visible);
+  return [focusMarker, ...studio.flatMap((L) => (L.icon.group.visible ? L.icon.pickables() : []))].filter((mk) => mk.visible);
 }
 const gizmo = new TransformControls(camera, renderer.domElement);
 const gizmoHelper = gizmo.getHelper();
@@ -919,17 +1316,37 @@ gizmoHelper.visible = false;
 gizmo.enabled = false;
 function releaseGizmo() {
   focusMarker.material.color.setHex(0xffd24a);
-  lightMarker.material.color.setHex(0xffffff);
+  for (const L of studio) if (L.selected) (L.selected = false), drawStudio(L);
   gizmo.detach();
   gizmo.visible = gizmoHelper.visible = gizmo.enabled = false;
   orbitEnabled = true;
 }
 /** The markers shown (the controls and actions tabs) or hidden with the gizmo let go. */
 function showMarkers(on) {
-  for (const mk of [lightMarker, focusMarker]) mk.visible = on;
+  focusMarker.visible = on;
+  for (const L of studio) L.icon.group.visible = on;
   if (!on && gizmo.object) releaseGizmo();
 }
 const canvasEl = renderer.domElement;
+// (FEAT-435: the bandage editor's 🎯 Click where it goes: the next still click on a figure, its bind-pose point)
+let bandageDown = null;
+canvasEl.addEventListener('pointerdown', (e) => { if (lab.bandageArm && e.button === 0) bandageDown = [e.clientX, e.clientY]; });
+canvasEl.addEventListener('pointerup', (e) => {
+  const d = bandageDown, cb = lab.bandageArm;
+  bandageDown = null;
+  if (!cb || !d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
+  lab.bandageArm = null;
+  const rect = canvasEl.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  let best = null;
+  for (const f of lab.figs) {
+    f.group?.updateMatrixWorld(true);
+    const h = pickBind(f, ray);
+    if (h) { best = h; break; }
+  }
+  cb(best);
+});
 canvasEl.addEventListener('pointerdown', (e) => {
   // (on one of the gizmo's own handles: its drag, not a click away)
   if (gizmo.object && gizmo.axis) return;
@@ -937,7 +1354,35 @@ canvasEl.addEventListener('pointerdown', (e) => {
   const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(shownMarkers());
-  if (hits.length) {
+  // (a studio light's aim handle: dragged, the light aims at the pointer, in the plane through the handle facing the camera)
+  const aimL = hits.length && hits[0].object.userData.handle === 'aim' ? studio.find((L) => L.icon.aimHandle === hits[0].object) : null;
+  if (aimL) {
+    e.stopImmediatePropagation();
+    orbitEnabled = false;
+    const n = camera.getWorldDirection(new THREE.Vector3()).negate();
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(...aimL.icon.aimPoint));
+    const move = (ev) => {
+      const r = canvasEl.getBoundingClientRect();
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+      const at = rc.ray.intersectPlane(plane, new THREE.Vector3());
+      const a = at && aimAt(aimL.anchor.position.toArray(), at.toArray());
+      if (a) Object.assign(aimL.params, a), applyStudio(aimL);
+    };
+    const up = () => (window.removeEventListener('pointermove', move), window.removeEventListener('pointerup', up), (orbitEnabled = true));
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+  const bodyL = hits.length && hits[0].object.userData.light ? studio.find((L) => L.icon.pickables().includes(hits[0].object)) : null;
+  if (bodyL) {
+    if (gizmo.object) releaseGizmo();
+    bodyL.selected = true;
+    drawStudio(bodyL);
+    gizmo.attach(bodyL.anchor);
+    gizmo.visible = gizmoHelper.visible = gizmo.enabled = true;
+    orbitEnabled = false;
+  } else if (hits.length) {
     hits[0].object.material.color.setHex(0x00ff00);
     gizmo.attach(hits[0].object);
     gizmo.visible = gizmoHelper.visible = gizmo.enabled = true;
@@ -951,10 +1396,11 @@ gizmo.addEventListener('change', () => {
     const headPos = new THREE.Vector3(); fig.bones.head.getWorldPosition(headPos);
     const v = focusMarker.position.clone().sub(headPos);
     lab.look(Math.max(-0.6, Math.min(0.6, v.x * 1.2)), Math.max(-0.4, Math.min(0.4, v.y * 1.2)));
-  } else if (gizmo.object === lightMarker) {
-    // (the key's way from his head to the marker: render/stage.js places it along it, its shadow with it)
-    const d = lightMarker.position.clone().sub(MARK_AT);
-    if (d.lengthSq() > 1e-6) view.keyDir = d.normalize().toArray();
+  } else {
+    // (a studio light moved: still aimed at his head, its way from there kept: render/stage.js places the key along it, its shadow with it)
+    const L = studio.find((q) => q.anchor === gizmo.object);
+    const pt = L && panTiltOf(MARK_AT.clone().sub(L.anchor.position).toArray());
+    if (pt) Object.assign(L.params, pt), applyStudio(L);
   }
 });
 const rightPane = document.createElement('div');
@@ -1018,12 +1464,119 @@ lab.teethTab = {
   /** The face the tab shows (the first figure's). */
   face: () => fig.looks?.face ?? null,
 };
+// (his groom's region taken off, so a beard, age or hair colour set by hand shows: the controls', the beard's and the eyes' groups)
+const stripGroomRegion = (g, region) => {
+  if (!g || typeof g !== 'object') return g;
+  const out = { ...g };
+  if (out.regions && typeof out.regions === 'object') {
+    const r = { ...out.regions };
+    delete r[region];
+    out.regions = Object.keys(r).length ? r : undefined;
+  }
+  return out;
+};
+const stripBeardGroom = (g) => stripGroomRegion(g, 'beard');
+const stripScalpGroom = (g) => stripGroomRegion(g, 'scalp');
+const groupTitle = (t, first = false) => Object.assign(document.createElement('div'), { textContent: t, style: 'font-weight:bold' + (first ? '' : ';margin-top:6px') });
+/** One jewellery kind's rows (its heading, the place where it has several, None and its models): the jewelry tab's, the eyes tab's brow. */
+function jewelKindRows(kind, K) {
+  const out = [groupTitle(K.label)];
+  // Point selector for brow and ear piercings (left/right)
+  let pointSel = null;
+  let points = null;
+  if (kind === 'finger') points = K.points ?? [];
+  else if (kind === 'brow') points = ['browL', 'browR'];
+  else if (kind === 'ear') points = ['helixL', 'helixR', 'industrialL', 'industrialR'];
+  // (FEAT-459: a clip or pins at one of the hair's points: several at once, one a place)
+  else if (kind === 'hairclip') points = K.points ?? [];
+  if (points && points.length > 1) {
+    pointSel = document.createElement('select');
+    for (const p of points) {
+      const o = document.createElement('option'); o.value = p; o.textContent = pointLabel(p); pointSel.append(o);
+    }
+    const pl = Object.assign(document.createElement('label'), { className: 'sl ag' });
+    pl.append(Object.assign(document.createElement('span'), { textContent: 'Place' }), pointSel);
+    out.push(pl);
+  }
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px';
+  const none = document.createElement('button'); none.textContent = 'None'; none.onclick = () => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, kind, '', pointSel ? pointSel.value : null) ?? undefined })); row.append(none);
+  for (const id of K.models) {
+    const b = document.createElement('button'); b.textContent = jewelName(id);
+    b.onclick = () => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, kind, id, pointSel ? pointSel.value : null) ?? undefined }));
+    row.append(b);
+  }
+  out.push(row);
+  return out;
+}
+// (FEAT-462 WP-BODYSCARS: the scars tab's Where: body. 🎯 armed, each still click on him lays a scar there (its zone by where:
+// src/files/rules/bodyScars.json), by the brush's length, width, turn and age; a scar picked in the list takes the sliders too)
+let scarWhere = null, bodyScarPicked = -1, bodyScarArmed = false;
+const bodyBrush = { len: BODY_SCARS.brush.len, w: BODY_SCARS.brush.w, rot: BODY_SCARS.brush.rot, age: BODY_SCARS.brush.age };
+const bodyScarSay = { text: '' };
+function bodyScarArm(on) {
+  bodyScarArmed = on;
+  if (!on) {
+    if (lab.bandageArm?.bodyScar) lab.bandageArm = null;
+    return;
+  }
+  const cb = (h) => {
+    if (!bodyScarArmed || rpActive !== 'scars') return void (bodyScarArmed = false);
+    bodyScarSay.text = h ? lab.bodyScarHit(h, bodyBrush) : 'not on his body';
+    bodyScarPicked = (lab.figs[0]?.looks?.bodyScars?.length ?? 0) - 1;
+    bodyScarArm(true);
+    drawRightPane();
+  };
+  cb.bodyScar = true;
+  lab.bandagePick(cb);
+}
+function drawBodyScars() {
+  const list = normalizeBodyScars(lab.figs[0]?.looks?.bodyScars) ?? [];
+  if (bodyScarPicked >= list.length) bodyScarPicked = list.length - 1;
+  const el = (tag, o) => Object.assign(document.createElement(tag), o);
+  const hint = el('div', { className: 'hint', textContent: `${list.length}/${BODY_SCAR_MAX} scars on his body (the skin's four slots, shared: a wound takes the last scar's while it shows, a bruise only a free one). Fresh: red and a little raised; old: pale and a little sunken. Relief close up only.` });
+  hint.style.cssText = 'font-size:12px;color:#aaa';
+  const arm = el('button', { textContent: bodyScarArmed ? '🎯 Click on him… (on)' : '🎯 Click on him to lay a scar', title: 'Each still click on his body lays a scar there: belly, chest, back, arms, thighs, knees, shins' });
+  arm.dataset.id = 'bodyScarArm';
+  if (bodyScarArmed) arm.style.background = '#3a6ea5';
+  arm.onclick = () => (bodyScarArm(!bodyScarArmed), drawRightPane());
+  rpBody.append(hint, arm);
+  if (bodyScarSay.text) rpBody.append(el('div', { className: 'hint', textContent: bodyScarSay.text }));
+  const S = list[bodyScarPicked];
+  for (const [k, label, min, max, step] of [['len', 'Length', 0.005, 0.3, BODY_SCARS.brush.step.len], ['w', 'Width', 0.001, 0.02, BODY_SCARS.brush.step.w], ['rot', 'Rotation', -180, 180, BODY_SCARS.brush.step.rot], ['age', 'Age', 0, 1, BODY_SCARS.brush.step.age]]) {
+    rpBody.append(rangeRow(label, { value: S ? S[k] : bodyBrush[k], min, max, step, show: (v) => (+v).toFixed(step < 0.001 ? 4 : step < 0.01 ? 3 : step < 1 ? 2 : 0), rowId: 'bodyScar-' + k, title: S ? 'The scar picked' : 'The next scar laid' }, (v) => {
+      bodyBrush[k] = +v;
+      const P = list[bodyScarPicked];
+      if (P) lab.bodyScars(list.map((q, i) => (i === bodyScarPicked ? { ...q, [k]: +v } : q)));
+    }));
+  }
+  list.forEach((q, i) => {
+    const row = el('div', { className: 'row' });
+    const pick = el('button', { textContent: `${i === bodyScarPicked ? '▶ ' : ''}${BODY_SCARS.zones[q.zone].label} · ${(q.len * 100).toFixed(1)} cm · ${q.age < 0.34 ? 'fresh' : q.age < 0.67 ? 'healing' : 'old'}`, title: 'Pick it: the sliders move it' });
+    pick.dataset.id = 'bodyScar-' + i;
+    pick.onclick = () => ((bodyScarPicked = i === bodyScarPicked ? -1 : i), drawRightPane());
+    const x = el('button', { textContent: '✕', title: 'Take it away' });
+    x.onclick = () => (lab.bodyScars(list.filter((_, j) => j !== i)), (bodyScarPicked = -1), drawRightPane());
+    row.append(pick, x);
+    rpBody.append(row);
+  });
+  if (list.length) {
+    const all = el('button', { textContent: '✕ All body scars' });
+    all.dataset.id = 'bodyScarsClear';
+    all.onclick = () => (lab.bodyScars(null), (bodyScarPicked = -1), drawRightPane());
+    rpBody.append(all);
+  }
+}
 function drawRightPane() {
+  // (WP-HUMANLABUX: the tabs by Focus on, rules humanLabUx.json pane: the head's; any other focus its own tab and controls)
+  const tabs = paneTabs(focusPart, { dog: dogShown() });
+  if (!tabs.includes(rpActive)) rpActive = tabs[0];
+  syncCreature();
   showMarkers(rpActive === 'controls' || rpActive === 'actions');
   if (rpActive !== 'emotions') emo.show(false);
   rpBody.replaceChildren();
-  if (focusPart !== 'head') {
-    rpTabs.replaceChildren();
+  rpTabs.replaceChildren(...tabs.map((n) => rpTab(n, PANE_LABELS[n] ?? n)));
+  if (focusPart !== 'head' && rpActive === focusPart) {
     const title = document.createElement('div'); title.textContent = focusPart + ' focus'; title.style.fontWeight = 'bold'; rpBody.append(title);
     if (focusPart === 'hands') {
       const fingers = ['thumb','index','middle','ring','pinky'];
@@ -1059,91 +1612,56 @@ function drawRightPane() {
           rpBody.append(row);
         }
       }
+    } else if (focusPart === 'body') {
+      // (WP-HUMANLABUX: his outfit or bare, the library's outfits: lab.outfit, &outfit=, &bare=1)
+      const sel = document.createElement('select');
+      sel.dataset.id = 'humanOutfit';
+      for (const o of outfitMenu()) sel.append(new Option(o.label, o.id));
+      sel.value = dressNow.outfit;
+      sel.onchange = () => lab.outfit(sel.value);
+      const row = Object.assign(document.createElement('label'), { className: 'sl ag', title: 'What he wears: one of the library\'s outfits, or bare (&outfit=, &bare=1)' });
+      row.append(Object.assign(document.createElement('span'), { textContent: 'Clothes' }), sel);
+      rpBody.append(row, anatomy.el);
     } else {
-      const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'No controls for this focus yet.'; rpBody.append(hint);
+      // (WP-HUMANLABUX: his footwear, the kit's (wearKitGear, as the Rig's Gear & loadout), or bare feet: lab.feet, &feet=)
+      const sel = document.createElement('select');
+      sel.dataset.id = 'humanFeet';
+      for (const o of FEET_MENU) sel.append(new Option(o.label, o.id));
+      sel.value = dressNow.feet;
+      sel.onchange = () => lab.feet(sel.value);
+      const row = Object.assign(document.createElement('label'), { className: 'sl ag', title: 'His footwear (the kit\'s footwear, as the Rig\'s Gear & loadout) or bare feet (&feet=)' });
+      row.append(Object.assign(document.createElement('span'), { textContent: 'Footwear' }), sel);
+      rpBody.append(row, Object.assign(document.createElement('div'), { className: 'hint', textContent: 'All but his outfit\'s own take his outfit\'s shoes off.' }));
     }
     return;
   }
-  rpTabs.replaceChildren(...['emotions','jewelry','scars','teeth','controls','actions'].map((n) => rpTab(n, n === 'teeth' ? '🦷 teeth' : n)));
-  if (rpActive === 'emotions') {
+  if (rpActive === 'emotions' && dogShown()) {
+    // (WP-HUMANLABUX: the dog's own: its facial and body expressions, its moods as the game draws them)
+    const row = (title, ids, on, id) => {
+      rpBody.append(groupTitle(title, id === 'creatureFace'));
+      const r = document.createElement('div');
+      r.dataset.id = id;
+      r.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px';
+      for (const k of ids) {
+        const b = document.createElement('button');
+        b.textContent = CREATURE.labels[k] ?? k;
+        b.dataset.id = id + '-' + k;
+        b.onclick = () => on(k);
+        r.append(b);
+      }
+      rpBody.append(r);
+    };
+    row('Facial expressions (the dog)', CREATURE_FACE, (k) => creature.face(k), 'creatureFace');
+    row('Body expressions (the dog)', CREATURE_BODY, (k) => creature.body(k), 'creatureBody');
+  } else if (rpActive === 'emotions') {
+    // (WP-HUMANLABUX: facial expressions, then body expressions: his arms held, the clip's arms)
+    rpBody.append(groupTitle('Facial expressions', true));
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
     rpBody.append(g);
-  } else if (rpActive === 'jewelry') {
-    for (const [kind, K] of Object.entries(JEWEL_KINDS)) {
-      rpBody.append(Object.assign(document.createElement('div'), { textContent: K.label, style: 'font-weight:bold;margin-top:6px' }));
-      // Point selector for rings, brow and ear piercings (left/right or finger)
-      let pointSel = null;
-      let points = null;
-      if (kind === 'finger') points = K.points ?? [];
-      else if (kind === 'brow') points = ['browL', 'browR'];
-      else if (kind === 'ear') points = ['helixL', 'helixR', 'industrialL', 'industrialR'];
-      if (points && points.length > 1) {
-        pointSel = document.createElement('select');
-        for (const p of points) {
-          const o = document.createElement('option'); o.value = p; o.textContent = (JEWEL_POINTS[p]?.label ?? p); pointSel.append(o);
-        }
-        const pl = document.createElement('label'); pl.textContent = 'Place '; pl.append(pointSel); rpBody.append(pl);
-      }
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px';
-      const none = document.createElement('button'); none.textContent = 'None'; none.onclick = () => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, kind, '', pointSel ? pointSel.value : null) ?? undefined })); row.append(none);
-      for (const id of K.models) {
-        const b = document.createElement('button'); b.textContent = jewelName(id);
-        b.onclick = () => lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), jewellery: withJewel(f.looks?.jewellery, kind, id, pointSel ? pointSel.value : null) ?? undefined }));
-        row.append(b);
-      }
-      rpBody.append(row);
-    }
-    // Glasses and orthodontic brace as choices
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Glasses & braces', style: 'font-weight:bold;margin-top:6px' }));
-    const glL = document.createElement('label'); glL.textContent = 'Glasses ';
-    const glSel = document.createElement('select');
-    for (const [v, t] of [['none', 'None'], ['glasses', 'Glasses']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; glSel.append(o); }
-    glSel.onchange = () => lab.figs.forEach((f) => {
-      const face = glSel.value;
-      const base = f.kitGearKit ?? {};
-      const gear = { ...(base.gear ?? {}) };
-      if (face === 'none') delete gear.face; else gear.face = face;
-      wearKitGear(f, { ...base, gear });
-    });
-    glL.append(glSel);
-    const brL = document.createElement('label'); brL.textContent = 'Braces ';
-    const brSel = document.createElement('select');
-    for (const [v, t] of [['', 'None'], ['steel', 'Steel'], ['gold', 'Gold'], ['clear', 'Clear']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; brSel.append(o); }
-    brSel.onchange = () => lab.teethLook({ braces: brSel.value });
-    brL.append(brSel);
-    rpBody.append(glL, brL);
-  } else if (rpActive === 'teeth') {
-    drawTeethTab(rpBody);
-  } else if (rpActive === 'scars') {
-    const scar = { x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: 0 };
-    for (const [k, label, min, max, step] of [['x','Across',-0.08,0.08,0.002],['y','Up',-0.12,0.09,0.002],['len','Length',0.005,0.08,0.002],['w','Width',0.001,0.01,0.001],['rot','Rotation',-180,180,1],['age','Age',0,1,0.05]]) {
-      const L = document.createElement('label'); L.textContent = label + ' ';
-      const I = document.createElement('input'); I.type = 'range'; I.min = min; I.max = max; I.step = step; I.value = scar[k];
-      I.oninput = () => { scar[k] = +I.value; lab.scars([scar]); };
-      L.append(I); rpBody.append(L);
-    }
-  } else if (rpActive === 'controls') {
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Turn the figure; wet hair, beard and skin (dries over time when ticked); sweat driven by effort and heat.', style: 'margin:4px 0;font-size:12px;color:#aaa' }));
-    rpBody.append(turnL, wetL, sweatL);
-    // (WP-HUMANPOSE: the hair swing's wind, &wind=; the arms held, &arm=)
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Wind & arms', style: 'font-weight:bold;margin-top:6px' }));
-    const windL = document.createElement('label');
-    windL.textContent = 'Wind ';
-    windL.title = 'The wind on his hair (m/s): long hair, a ponytail or braids swing on their chains (WP-HAIRSWING); &wind=<m/s>[,<heading>[,<gust>]]';
-    const windI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: HUMAN_POSE.wind.max, step: HUMAN_POSE.wind.step, value: windNow.speed });
-    windI.dataset.id = 'faceWind';
-    const windV = document.createElement('span');
-    const windH = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 345, step: 15, value: windNow.heading, title: 'The way it blows: 0 from his face to his back, 90 from his right to his left, 180 from behind' });
-    windH.dataset.id = 'faceWindHeading';
-    const windShow = () => (windV.textContent = ` ${windNow.speed} m/s · ${windNow.heading}°`);
-    windI.oninput = () => (lab.wind(+windI.value, +windH.value), windShow());
-    windH.oninput = windI.oninput;
-    windShow();
-    windL.append(windI, windV, document.createElement('br'), ' blowing ', windH);
+    rpBody.append(groupTitle('Body expressions'));
     const armRow = document.createElement('div');
+    armRow.dataset.id = 'bodyExpressions';
     armRow.title = 'His arms held (the IK within the joints\' ranges): a raised forearm\'s rivulets run towards the elbow (WP-RIVULETS); &arm=raise|raiseL|raiseR|down';
     for (const o of [...ARM_MENU, { id: '', label: '↺ Clip\'s arms' }]) {
       const b = document.createElement('button');
@@ -1152,7 +1670,149 @@ function drawRightPane() {
       b.onclick = () => lab.arm(o.id || null);
       armRow.append(b);
     }
-    rpBody.append(windL, armRow);
+    rpBody.append(armRow);
+    // (WP-LIPSYNC2: 🗣 Speech from a recording, kept with the person bound)
+    const sp = document.createElement('div');
+    sp.dataset.id = 'speechBox';
+    speechBox.draw(sp);
+    rpBody.append(sp);
+  } else if (rpActive === 'jewelry') {
+    // (WP-HUMANLABUX: the rings set on Focus on: hands, the brow piercing on the eyes tab, the glasses there too, the braces on the
+    // 🦷 teeth tab (face.braces, the one place): each kept, only moved; rules humanLabUx.json pane.jewelSkip)
+    for (const [kind, K] of Object.entries(JEWEL_KINDS)) if (!JEWEL_SKIP.includes(kind)) rpBody.append(...jewelKindRows(kind, K));
+    rpBody.append(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Rings: Focus on hands. Brow piercings and glasses: the 👁 eyes tab. Braces: the 🦷 teeth tab.' }));
+  } else if (rpActive === 'eyes' && dogShown()) {
+    // (WP-HUMANLABUX: the dog's eyes' colour)
+    rpBody.append(groupTitle('Eyes (the dog)', true));
+    const eyeL = Object.assign(document.createElement('label'), { className: 'sl ag' });
+    const eyeI = Object.assign(document.createElement('input'), { type: 'color', value: lab.dogLooks.get().eyes ?? CREATURE.eyes });
+    eyeI.dataset.id = 'creatureEyes';
+    eyeI.oninput = () => creature.eyes(eyeI.value);
+    eyeL.append(Object.assign(document.createElement('span'), { textContent: 'Eye colour' }), eyeI);
+    rpBody.append(eyeL);
+  } else if (rpActive === 'eyes') {
+    // (WP-HUMANLABUX: the eyes group: the retina's colour (from controls), the brows (from controls), the glasses and the brow
+    // piercing (from jewelry))
+    rpBody.append(groupTitle('Eyes', true));
+    const retinaColourL = Object.assign(document.createElement('label'), { className: 'sl ag' });
+    const retinaColourI = Object.assign(document.createElement('input'), { type: 'color', value: fig.looks?.face?.iris ?? '#5a3a1e' });
+    retinaColourI.dataset.id = 'eyesRetina';
+    retinaColourI.oninput = () => {
+      lab.figs.forEach((f) => {
+        f.setLooks({ ...(f.looks ?? {}), face: { ...(f.looks?.face ?? {}), iris: retinaColourI.value } });
+      });
+    };
+    retinaColourL.append(Object.assign(document.createElement('span'), { textContent: 'Retina' }), retinaColourI);
+    const browsI0 = fig.looks?.groom?.regions?.brows?.dens ?? 0.8;
+    const browsL = rangeRow('Eyebrows', { value: browsI0, min: 0, max: 1, step: 0.05, show: (v) => (+v).toFixed(2), rowId: 'eyesBrows', title: 'How thick his brows grow (his groom\'s brows region)' }, (v) => {
+      lab.figs.forEach((f) => {
+        const L = f.looks ?? {};
+        const g = L.groom && typeof L.groom === 'object' ? { ...L.groom } : {};
+        const regions = { ...(g.regions ?? {}) };
+        regions.brows = { ...(regions.brows ?? {}), dens: v };
+        g.regions = regions;
+        f.setLooks({ ...L, groom: g });
+      });
+    });
+    const glL = Object.assign(document.createElement('label'), { className: 'sl ag' });
+    const glSel = document.createElement('select');
+    glSel.dataset.id = 'eyesGlasses';
+    for (const [v, t] of [['none', 'None'], ['glasses', 'Glasses']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; glSel.append(o); }
+    glSel.value = fig.kitGearKit?.gear?.face === 'glasses' ? 'glasses' : 'none';
+    glSel.onchange = () => lab.figs.forEach((f) => {
+      const face = glSel.value;
+      const base = f.kitGearKit ?? {};
+      const gear = { ...(base.gear ?? {}) };
+      if (face === 'none') delete gear.face; else gear.face = face;
+      wearKitGear(f, { ...base, gear });
+    });
+    glL.append(Object.assign(document.createElement('span'), { textContent: 'Glasses' }), glSel);
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: the lens's haze over the pupil, the arcus's ring, a blind eye's
+    // milky white, the pupil slower; left alone his age's (sim/eyeSight.js); in the game his sight; lab.sight, &sight=)
+    const ownSight = () => sightValue(fig.looks?.sight) !== undefined;
+    const sightL = rangeRow('Sight', { value: sightOf(fig.looks, fig.body), min: 0, max: 1, step: 0.01, show: (v) => (+v).toFixed(2) + (ownSight() ? '' : ' (by age)'), rowId: 'eyesSight', title: 'How well he sees: 1 sharp, 0 blind. Older eyes cloud (a milky haze over the pupil, a grey ring at the iris\'s edge), a blind eye is milky white; in the game he sees less far and less detail. Left alone: his age\'s' }, (v) => {
+      lab.sight(v);
+      sightL.set(v);
+    });
+    const sightAge = Object.assign(document.createElement('button'), { textContent: '↺ Sight by age', title: 'His sight from his age again (presbyopia and the lens clouding after 60; a child\'s sharp)' });
+    sightAge.dataset.id = 'eyesSightAge';
+    sightAge.onclick = () => {
+      lab.sight(null);
+      sightL.set(sightOf(fig.looks, fig.body));
+    };
+    rpBody.append(retinaColourL, browsL, sightL, sightAge, glL);
+    if (JEWEL_KINDS.brow) rpBody.append(...jewelKindRows('brow', JEWEL_KINDS.brow));
+  } else if (rpActive === 'beard') {
+    // (WP-HUMANLABUX: beard & moustache, a group of its own (from controls), the head's only)
+    rpBody.append(groupTitle('Beard & moustache', true));
+    const beardStyles = ['clean', 'stubble', 'short', 'full'];
+    const beardL = document.createElement('label'); beardL.textContent = 'Beard ';
+    const beardI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 3, step: 1, value: Math.max(0, beardStyles.indexOf(fig.looks?.beard)) });
+    const beardVal = document.createElement('span'); beardVal.textContent = ' clean';
+    const moustacheL = document.createElement('label'); moustacheL.textContent = 'Moustache ';
+    const moustacheI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 1, value: fig.looks?.beard === 'moustache' ? 1 : 0 });
+    const moustacheVal = document.createElement('span'); moustacheVal.textContent = ' none';
+    const applyBeard = () => {
+      const val = +moustacheI.value ? 'moustache' : beardStyles[+beardI.value];
+      beardVal.textContent = ' ' + (+moustacheI.value ? '—' : beardStyles[+beardI.value]);
+      moustacheVal.textContent = +moustacheI.value ? ' moustache' : ' none';
+      lab.figs.forEach((f) => {
+        const L = f.looks ?? {};
+        const g = stripBeardGroom(L.groom);
+        const patch = { ...L, beard: val };
+        if (g !== undefined) patch.groom = g;
+        f.setLooks(patch);
+      });
+    };
+    beardI.oninput = applyBeard;
+    moustacheI.oninput = applyBeard;
+    beardL.append(beardI, beardVal);
+    moustacheL.append(moustacheI, moustacheVal);
+    rpBody.append(beardL, moustacheL);
+  } else if (rpActive === 'teeth') {
+    drawTeethTab(rpBody);
+  } else if (rpActive === 'bandages') {
+    // (FEAT-435, WP-BANDAGE: the bandage editor on every figure, rig/bandagePanel.js; 🎯 a click on him where it goes)
+    rpBody.append(bandageEditor({
+      looks: () => lab.figs[0].looks,
+      setLooks: (patch) => lab.figs.forEach((f) => {
+        const L = { ...(f.looks ?? {}), ...patch };
+        for (const [k, v] of Object.entries(patch)) if (v === undefined) delete L[k];
+        f.looks = L;
+      }),
+      pick: (cb) => lab.bandagePick(cb),
+      place: placeBandage,
+    }));
+    rpBody.append(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'A sling holds the arm best with the controls tab\'s 🩹 sling arms (&arm=slingL).' }));
+  } else if (rpActive === 'scars') {
+    // (FEAT-462 WP-BODYSCARS: Where: head, the face's scar by its sliders; or body, a click on him lays one, drawBodyScars)
+    const where = scarWhere ?? (focusPart === 'head' ? 'head' : 'body');
+    const wr = Object.assign(document.createElement('div'), { className: 'row' });
+    wr.append(Object.assign(document.createElement('span'), { textContent: 'Where: ' }));
+    for (const [k, t] of [['head', 'Head'], ['body', 'Body']]) {
+      const b = Object.assign(document.createElement('button'), { textContent: t, title: k === 'head' ? 'A scar on his face (head-local, its sliders)' : 'Scars on his body: belly, chest, back, arms, thighs, knees, shins (a click on him lays one)' });
+      b.dataset.id = 'scarWhere-' + k;
+      b.style.cssText = k === where ? 'background:#3a6ea5' : '';
+      b.onclick = () => { scarWhere = k; if (k === 'head') bodyScarArm(false); drawRightPane(); };
+      wr.append(b);
+    }
+    rpBody.append(wr);
+    if (where === 'body') drawBodyScars();
+    else {
+    const scar = { x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: 0 };
+    for (const [k, label, min, max, step] of [['x','Across',-0.08,0.08,0.002],['y','Up',-0.12,0.09,0.002],['len','Length',0.005,0.08,0.002],['w','Width',0.001,0.01,0.001],['rot','Rotation',-180,180,1],['age','Age',0,1,0.05]]) {
+      // (WP-HUMANLABUX: the shared row, ui/dom.js slider, as the 🦷 teeth tab's: lined up in one grid)
+      rpBody.append(rangeRow(label, { value: scar[k], min, max, step, show: (v) => (+v).toFixed(step < 0.01 ? 3 : step < 1 ? 2 : 0), rowId: 'scar-' + k }, (v) => { scar[k] = v; lab.scars([scar]); }));
+    }
+    }
+  } else if (rpActive === 'controls') {
+    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
+    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Turn the figure; wet hair, beard and skin (dries over time when ticked); sweat driven by effort and heat.', style: 'margin:4px 0;font-size:12px;color:#aaa' }));
+    rpBody.append(turnL, wetL, sweatL);
+    // (WP-HAIRWIND: the Wind group, speed, direction and gusts, ui/humanWind.js; WP-HUMANLABUX: the arms on the emotions tab's Body expressions)
+    rpBody.append(windGroup(windHW));
+    // (WP-ANATOMY: skin, muscles, skeleton and the x-ray)
+    rpBody.append(anatomy.el);
     // body & skin group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Body & skin', style: 'font-weight:bold;margin-top:6px' }));
     const fatL = document.createElement('label'); fatL.textContent = 'Fat ';
@@ -1174,17 +1834,18 @@ function drawRightPane() {
     stiffI.onchange = () => lab.headCloth?.saveStiffness?.();
     stiffL.append(stiffI);
     rpBody.append(fatL, stiffL);
-    // lighting group
+    // lighting group (WP-LIGHTUX: the studio's key and rim as lights of the scene's model, the scene editor's light panel;
+    // their icons in the view: click one for the gizmo, drag its orange ball to aim it)
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Lighting', style: 'font-weight:bold;margin-top:6px' }));
-    const lightColourL = document.createElement('label'); lightColourL.textContent = 'Light colour ';
-    const lightColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#' + stageKey.color.getHexString() });
-    lightColourI.oninput = () => { stageKey.color.set(lightColourI.value); };
-    lightColourL.append(lightColourI);
-    const lightLuxL = document.createElement('label'); lightLuxL.textContent = 'Light lux ';
-    const lightLuxI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 10, step: 0.1, value: stageKey.intensity });
-    lightLuxI.oninput = () => { stageKey.intensity = +lightLuxI.value; };
-    lightLuxL.append(lightLuxI);
-    rpBody.append(lightColourL, lightLuxL);
+    studioPanels = studio.map((L) => {
+      const box = document.createElement('div');
+      box.dataset.id = `studioLight-${L.id}`;
+      rpBody.append(box);
+      const gui = new GUI({ container: box, title: `💡 ${L.label} light`, width: 266 });
+      // (they are the stage's suns: no reach, cone, hours or height; the rim casts no shadow)
+      const skip = ['name', 'kind', 'range', 'cone', 'when', 'from', 'to', 'season', 'height', ...(L.id === 'key' ? [] : ['castShadow'])];
+      return lightParamFolders(gui, L.params, { skip, ranges: { intensity: { max: 10, step: 0.05 } }, onChange: () => applyStudio(L), onFinishChange: () => applyStudio(L) });
+    });
     // colouring group
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Colouring', style: 'font-weight:bold;margin-top:6px' }));
     const skinColourL = document.createElement('label'); skinColourL.textContent = 'Skin ';
@@ -1201,6 +1862,8 @@ function drawRightPane() {
     const hairColourL = document.createElement('label'); hairColourL.textContent = 'Hair ';
     const hairColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#3b2a1a' });
     hairColourI.oninput = () => {
+      // (WP-HUMANLABUX: with the dog shown its coat)
+      if (dogShown()) return void creature.coat(hairColourI.value);
       lab.figs.forEach((f) => {
         const L = f.looks ?? {};
         const g = stripScalpGroom(L.groom);
@@ -1210,14 +1873,6 @@ function drawRightPane() {
       });
     };
     hairColourL.append(hairColourI);
-    const retinaColourL = document.createElement('label'); retinaColourL.textContent = 'Retina ';
-    const retinaColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#5a3a1e' });
-    retinaColourI.oninput = () => {
-      lab.figs.forEach((f) => {
-        f.setLooks({ ...(f.looks ?? {}), face: { ...(f.looks?.face ?? {}), iris: retinaColourI.value } });
-      });
-    };
-    retinaColourL.append(retinaColourI);
     const lipstickColourL = document.createElement('label'); lipstickColourL.textContent = 'Lipstick ';
     const lipstickColourI = Object.assign(document.createElement('input'), { type: 'color', value: '#c06060' });
     lipstickColourI.oninput = () => {
@@ -1226,69 +1881,24 @@ function drawRightPane() {
       });
     };
     lipstickColourL.append(lipstickColourI);
-    rpBody.append(skinColourL, hairColourL, retinaColourL, lipstickColourL);
-    // beard & moustache group
-    rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Beard & moustache', style: 'font-weight:bold;margin-top:6px' }));
-    const beardStyles = ['clean', 'stubble', 'short', 'full'];
-    const beardL = document.createElement('label'); beardL.textContent = 'Beard ';
-    const beardI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 3, step: 1, value: 0 });
-    const beardVal = document.createElement('span'); beardVal.textContent = ' clean';
-    const moustacheL = document.createElement('label'); moustacheL.textContent = 'Moustache ';
-    const moustacheI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 1, value: 0 });
-    const moustacheVal = document.createElement('span'); moustacheVal.textContent = ' none';
-    const stripGroomRegion = (g, region) => {
-      if (!g || typeof g !== 'object') return g;
-      const out = { ...g };
-      if (out.regions && typeof out.regions === 'object') {
-        const r = { ...out.regions };
-        delete r[region];
-        out.regions = Object.keys(r).length ? r : undefined;
-      }
-      return out;
-    };
-    const stripBeardGroom = (g) => stripGroomRegion(g, 'beard');
-    const stripScalpGroom = (g) => stripGroomRegion(g, 'scalp');
-    const applyBeard = () => {
-      const val = +moustacheI.value ? 'moustache' : beardStyles[+beardI.value];
-      beardVal.textContent = ' ' + (+moustacheI.value ? '—' : beardStyles[+beardI.value]);
-      moustacheVal.textContent = +moustacheI.value ? ' moustache' : ' none';
-      lab.figs.forEach((f) => {
-        const L = f.looks ?? {};
-        const g = stripBeardGroom(L.groom);
-        const patch = { ...L, beard: val };
-        if (g !== undefined) patch.groom = g;
-        f.setLooks(patch);
-      });
-    };
-    beardI.oninput = applyBeard;
-    moustacheI.oninput = applyBeard;
-    beardL.append(beardI, beardVal);
-    moustacheL.append(moustacheI, moustacheVal);
-    const browsL = document.createElement('label'); browsL.textContent = 'Eyebrows ';
-    const browsI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.05, value: 0.8 });
-    const browsV = document.createElement('span'); browsV.textContent = ' 0.8';
-    browsI.oninput = () => {
-      browsV.textContent = ' ' + (+browsI.value).toFixed(2);
-      lab.figs.forEach((f) => {
-        const L = f.looks ?? {};
-        const g = L.groom && typeof L.groom === 'object' ? { ...L.groom } : {};
-        const regions = { ...(g.regions ?? {}) };
-        regions.brows = { ...(regions.brows ?? {}), dens: +browsI.value };
-        g.regions = regions;
-        f.setLooks({ ...L, groom: g });
-      });
-    };
-    browsL.append(browsI, browsV);
-    rpBody.append(beardL, moustacheL, browsL);
+    rpBody.append(skinColourL, hairColourL, lipstickColourL); // (WP-HUMANLABUX: the retina on the 👁 eyes tab)
+    // (WP-HUMANLABUX: beard & moustache on their own 🧔 tab, the brows on the 👁 eyes tab)
+    // (FEAT-455, WP-AGESKIN: in years, sim/ageYears.js; his looks' age live as it moves (the face, hair, every part's skin), his
+    // body's shape by it when let go (FEAT-468: fig.ageHold while it moves, operator/rig.js setLooks; lab.age: a new bake))
     const ageL = document.createElement('label'); ageL.textContent = 'Age ';
-    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.01, value: 0.3 });
-    ageI.oninput = () => { lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageI.value }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
-    ageL.append(ageI);
+    const AY = yearsSlider();
+    const ageI = Object.assign(document.createElement('input'), { type: 'range', min: AY.min, max: AY.max, step: AY.step, value: yearsOf(fig.looks?.age ?? 0.3) });
+    ageI.dataset.id = 'humanAge';
+    const ageV = document.createElement('span'); ageV.textContent = ' ' + ageI.value + ' y';
+    ageI.oninput = () => { ageV.textContent = ' ' + ageI.value + ' y'; lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageOf(+ageI.value).toFixed(3) }; if (g !== undefined) patch.groom = g; f.ageHold = true; f.setLooks(patch); }); };
+    ageI.onchange = () => (lab.figs.forEach((f) => (f.ageHold = false)), lab.age(+ageI.value));
+    ageL.append(ageI, ageV);
     rpBody.append(ageL);
   } else if (rpActive === 'actions') {
     rpBody.append(ed);
     const sp = document.createElement('button'); sp.textContent = 'speak'; sp.style.cssText = 'margin:2px'; sp.onclick = () => (sayDialog.style.display = 'block'); rpBody.append(sp);
-    const stb = document.createElement('button'); stb.textContent = 'strands'; stb.style.cssText = 'margin:2px'; stb.onclick = () => lab.strands.open(); rpBody.append(stb);
+    // (WP-HUMANLABUX: the strands of what is shown: the dog's coat while the dog is, his hair else)
+    const stb = document.createElement('button'); stb.textContent = dogShown() ? '✂ strands (the dog\'s coat)' : 'strands'; stb.dataset.id = 'labStrands'; stb.style.cssText = 'margin:2px'; stb.onclick = () => lab.openStrands(); rpBody.append(stb);
     const ne = document.createElement('button');
     ne.textContent = 'new emotion';
     ne.dataset.id = 'faceEmotions';
@@ -1312,28 +1922,63 @@ const perf = new PerfReadout();
 if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
 let frames = 0, fpsT = performance.now(), fps = 0;
+// (WP-SCALPHAIR: the longest faceLab.ready waits for his head, hair and clothes after the fourth frame, &readyWait=<s>; default 60)
+const READY_WAIT_MS = num('readyWait', 60) * 1000;
+let settledFrame = null;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
   const raw = clock.getDelta();
   const dt = Math.min(0.05, raw);
-  for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));
+  // (WP-HAIRWIND: the wind with its gusts now, sim/wind.js figureWind, before his hair and clothes step)
+  windHW.step(clock.getElapsed());
+  // (WP-TONGUESNEEZE: a body expression played once, the sneeze into the elbow: its arm by its weight now over the clip's, the
+  // head into the elbow, then the arms and the head as they were: ui/humanPose.js armOnceAt, armOnceHead)
+  if (armNow) {
+    armNow.t += dt;
+    const w = armOnceAt(armNow.id, armNow.t);
+    if (w == null) {
+      lab.figs.forEach((f, i) => (f.setIKPose(f.armHeld ? armIK(f, f.armHeld) : null), f.setHeadPose(armNow.head0[i] ?? null)));
+      armNow = null;
+    } else
+      lab.figs.forEach((f, i) => {
+        // (FEAT-468: the arm by his handedness, ui/humanPose.js handedArm: a left-hander's into his left elbow)
+        const id = handedArm(armNow.id, f), H = armOnceHead(id, armNow.t), h0 = armNow.head0[i];
+        f.setIKPose(armIK(f, id, w));
+        f.setHeadPose(h0 ? [h0[0] + H[0], h0[1] + H[1], h0[2] + H[2]] : H);
+      });
+  } else for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  // (WP-TONGUESNEEZE: a time-based emotion's cue, the sneeze's sound: the first figure's heard, the others' taken)
+  lab.figs.forEach((f, i) => {
+    const c = f.face?.takeCue?.();
+    if (c?.vocal && i === 0) lab.sound(c.vocal);
+  });
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   for (const f of lab.figs) f.mh?.update();
   headCloth.update(dt);
+  creature.update(performance.now() / 1000, dt, camera.position);
   frame();
+  anatomy.update(camera);
   renderer.render(scene, camera);
   perf.update(raw, renderer);
-  if (++frames === 4) lab.ready = true;
+  if (++frames === 4) lab.times.ready = Math.round(performance.now() - lab.times.t0);
+  // (WP-SCULPTCACHE2: when everything is in: his head, his hair and his clothes, none of them still being made; the steps then)
+  if (frames >= 4 && lab.times.settled == null && !hairPending() && !drapesPending() && lab.figs.every((f) => f.ictOn && !f.hair?.waiting && !f.cloth?.dressing))
+    (lab.times.settled = Math.round(performance.now() - lab.times.t0)), (lab.times.stepsSettled = loadStats());
+  // (WP-SCALPHAIR: ready, for a shot, once settled and two frames drawn since (his hair's shells from the worker or the cache in,
+  // on the ICT head), not at the fourth frame: a shot then caught the hair half made, cap and cards without the shells, and
+  // two loads of the same link differed by how fast the worker or the cache answered. readyWait s after the fourth frame at most)
+  if (lab.times.settled != null) settledFrame ??= frames;
+  if (!lab.ready && frames >= 4 && ((settledFrame != null && frames - settledFrame >= 2) || performance.now() - lab.times.t0 - lab.times.ready > READY_WAIT_MS)) (lab.ready = true), (lab.settled = settledFrame != null);
   if (frames % 30 === 0) {
     const now = performance.now();
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
     fpsT = now;
   }
-  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${!fig.ictOn ? 'no head yet' : fig.ictMesh?.geometry?.userData?.ictFar ? 'ICT head (far rung)' : 'ICT head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

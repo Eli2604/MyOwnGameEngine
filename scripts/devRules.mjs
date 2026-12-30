@@ -10,9 +10,14 @@
  *   factions.json factions, relations the factions and how they start (WP-WOUNDSAVE: the Story's Factions pane 💾 Save to
  *                                     project, story/factionsPane.js)
  *
- *   GET  /__dev/rules   → { enabled: true, files: { 'faceEmotions.json': ['emotions'], … } }
+ *   <name>.rig.json (whole)           WP-SAVEUNIFORM: a rig file of public/examples/rigs/ the Rig changed (its Tuning, the
+ *                                     weights, the events: rig/rigWorkbenchPanel.js, rig/rigEventsPanel.js 💾), only one the
+ *                                     folder has (its index lists it), checked as a rig file (kind, rigs), its text as sent
+ *
+ *   GET  /__dev/rules   → { enabled: true, files: { 'faceEmotions.json': ['emotions'], … }, rigs: true }
  *   POST /__dev/rules   { file, key, value } → { written: ['src/files/rules/<file>'], file, key, keys: [key] }
  *   POST /__dev/rules   { file, parts: { key: value, … } } → { written, file, keys }   (several keys at once)
+ *   POST /__dev/rules   { rig, text } → { written: ['public/examples/rigs/<rig>.rig.json'], rig }
  *
  * Only the files and keys of WRITABLE, only the keys given are replaced (the rest of the file as it is on disk: its
  * ranges, handles, … tuned by hand stay), the file written CRLF in its own layout (LAYOUT: formatRules; 'keep': only the
@@ -25,6 +30,8 @@ import { join } from 'node:path';
 import { fromThisMachine } from './devObjects.mjs';
 
 export const RULES_DIR = ['src', 'files', 'rules'];
+/** (WP-SAVEUNIFORM) The rig files' folder (rig/rigFiles.js RIG_FILES_DIR under public/). */
+export const RIGS_DIR = ['public', 'examples', 'rigs'];
 /** The files the server writes, and the keys of each it may replace (each checked by its own check). */
 export const WRITABLE = {
   'faceEmotions.json': { emotions: checkEmotions },
@@ -220,6 +227,26 @@ export async function writeRules(root, { file, key, value, parts } = {}) {
   return { written: [`${RULES_DIR.join('/')}/${file}`], file, ...(parts ? {} : { key }), keys: Object.keys(checked) };
 }
 
+/**
+ * (WP-SAVEUNIFORM) A rig file written whole: { rig: its name, text: its text (rig/rigFiles.js rigFileText) }. Only a file
+ * the folder's index lists (a new rig file is made by hand: its index line, its item), its text a rig file (kind
+ * fireSim.rigEvents, rigs an object of rigs). → { written, rig }.
+ */
+export async function writeRigFile(root, { rig, text } = {}) {
+  if (typeof rig !== 'string' || !/^[a-zA-Z][\w-]{0,40}$/.test(rig)) throw new Error('rig: a rig file\'s name (dragon, parts, …)');
+  if (typeof text !== 'string' || !text.trim()) throw new Error('text: the rig file\'s text');
+  const index = JSON.parse(await readFile(join(root, ...RIGS_DIR, 'index.json'), 'utf8'));
+  const names = (index.files ?? []).map((f) => String(f).replace(/(\.rig)?\.json$/i, ''));
+  if (!names.includes(rig)) throw new Error(`rig: one of the project's rig files (${names.join(', ')})`);
+  const J = JSON.parse(text);
+  if (!isObj(J) || J.kind !== 'fireSim.rigEvents' || !isObj(J.rigs) || !Object.keys(J.rigs).length) throw new Error('text: a rig file (kind fireSim.rigEvents, rigs: { id: rig })');
+  const p = join(root, ...RIGS_DIR, `${rig}.rig.json`);
+  const out = text.replace(/\r\n/g, '\n').replace(/\n*$/, '\n');
+  await writeFile(p + '.tmp', out.replace(/\n/g, '\r\n'));
+  await rename(p + '.tmp', p);
+  return { written: [`${RIGS_DIR.join('/')}/${rig}.rig.json`], rig };
+}
+
 /** The endpoint: (req, res) of node's http (Vite's connect middleware too). */
 export function devRulesHandler(root) {
   return async (req, res) => {
@@ -230,7 +257,7 @@ export function devRulesHandler(root) {
       res.end(JSON.stringify(o));
     };
     if (!fromThisMachine(req)) return say(403, { error: 'only from this machine' });
-    if (req.method === 'GET') return say(200, { enabled: true, files: Object.fromEntries(Object.entries(WRITABLE).map(([f, W]) => [f, Object.keys(W)])) });
+    if (req.method === 'GET') return say(200, { enabled: true, files: Object.fromEntries(Object.entries(WRITABLE).map(([f, W]) => [f, Object.keys(W)])), rigs: true });
     if (req.method !== 'POST' || !/^application\/json/i.test(req.headers['content-type'] ?? '')) return say(405, { error: 'POST JSON' });
     let size = 0;
     const parts = [];
@@ -240,7 +267,8 @@ export function devRulesHandler(root) {
       parts.push(c);
     }
     try {
-      return say(200, await writeRules(root, JSON.parse(Buffer.concat(parts).toString('utf8'))));
+      const body = JSON.parse(Buffer.concat(parts).toString('utf8'));
+      return say(200, await (body?.rig !== undefined ? writeRigFile(root, body) : writeRules(root, body)));
     } catch (e) {
       return say(400, { error: String(e?.message ?? e) });
     }

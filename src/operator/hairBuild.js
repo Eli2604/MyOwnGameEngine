@@ -4,6 +4,8 @@ import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
+import { hasZoneMask } from '../sim/hairMask.js';
+import { pressGroom, hairPress } from '../sim/hairAccessories.js';
 import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, scalpZoneSrc, scalpShare, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
@@ -117,6 +119,7 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
   const n = P.length / 3;
   const reg = new Array(n), wt = new Float32Array(n), F = new Array(n);
   const f = {};
+  const PR = G.press?.length ? hairPress(G.press) : null;
   for (let i = 0; i < n; i++) {
     const h = toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
     const [r, w] = regionOf(i, h) ?? [null, 0];
@@ -125,9 +128,11 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     const R = G.regions[r] ?? zoneRegion(G, r)?.R;
     if (!R || R.len <= 0 || R.dens <= 0) continue;
     // (FEAT-357: a moustache grows only in its zone; FEAT-418: unless the beard's own zone is painted, faceRegions' grow then)
-    if (r === 'beard' && R.zone && !G.zones?.beard?.mask && beardZone(h, R.zone) < 0.02) continue;
+    if (r === 'beard' && R.zone && !hasZoneMask(G.zones?.beard) && beardZone(h, R.zone) < 0.02) continue;
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     groomAt(G, R, p, f);
+    // (FEAT-459: under a band or a clip the scalp's shells no longer than its gap: the hair pressed there, not through it)
+    if (PR && r === 'scalp') f.len = Math.min(f.len, PR.lenCap(h));
     // (WP-HAIRSTRAND2: short hair's guides edited by hand: longer, denser, combed towards the moved tip; guideField)
     f.gf = r === 'scalp' ? guideField(G, h, style) : null;
     if (f.gf) {
@@ -188,7 +193,8 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
     const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root0);
-    const root = G.regions[r] ? root0 : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
+    // (WP-FURBRUSH: a built-in region's own root darkness, when its zone sets one)
+    const root = G.regions[r] ? rootShade(root0, paintedZones(G, r)?.builtIn?.look?.rootDark) : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
   }
   attrs.aHairA = [A, 4, false];
@@ -318,7 +324,7 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
   if (!R || R.dens <= 0) return null;
   const f = {};
   // (FEAT-418 stage 2b: the scalp's own zone painted: no lock on a patch painted bare, a receding hairline's)
-  const ZS = paintedZones(G, 'scalp'), sg = ZS?.builtIn ? builtInGrow(ZS, () => 1) : null, SG0 = sg ? new Float32Array(P.length / 3).fill(-1) : null;
+  const ZS = paintedZones(G, 'scalp'), sg = ZS?.builtIn?.M ? builtInGrow(ZS, () => 1) : null, SG0 = sg ? new Float32Array(P.length / 3).fill(-1) : null;
   const bare = (i) => (SG0[i] >= 0 ? SG0[i] : (SG0[i] = sg(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])))) < 0.05;
   // the scalp's triangles, by area × where it is long
   const tris = [];
@@ -456,7 +462,8 @@ export function hairArrays(m) {
   const a = (k, w, n = false) => (m.geo[k] ? { array: m.geo[k], itemSize: w, normalized: n } : undefined);
   const geo = { attributes: { position: a('position', 3), normal: a('normal', 3), aId: a('aId', 1), skinIndex: a('skinIndex', 4), skinWeight: a('skinWeight', 4, m.geo.skinWeightN) }, index: m.geo.index ? { array: m.geo.index } : null };
   const L = m.looks ?? {};
-  const G = resolveGroom('human', L, L.groom ?? null);
+  // (FEAT-459: his hair accessories' press, as operator/hairGroom.js HairRig.set takes it)
+  const G = pressGroom(resolveGroom('human', L, L.groom ?? null), L.jewellery);
   if (m.kind === 'cards') return cardArrays(geo, G, m.style, m.full, m.seed);
   return shellArrays(geo, G, faceRegions(geo, m.X, G), m.style, m.X);
 }
@@ -559,6 +566,8 @@ export function guideField(G, h, style) {
   const r = SG.reach;
   let tw = 0, k = 0, w = 0, ox = 0, oy = 0, oz = 0;
   for (const e of E) {
+    // (WP-BEARDGROOM: the face's edits, tagged with their zone, are the beard's and the brows' cards': hairCards.js)
+    if (e.z) continue;
     const d = Math.hypot(e.at[0] - h[0], e.at[1] - h[1], e.at[2] - h[2]);
     if (d >= r) continue;
     const q = 1 - (d / r) ** 2, wi = q * q;

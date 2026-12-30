@@ -1,6 +1,7 @@
-// A person from a picture, end to end (FEAT-166, WP-PICPIPE): scripts/personFromPicture.mjs in mock mode (the stored
-// small mesh, test/fixtures/personFromPicture/mock-person.json, instead of TRELLIS; the pictures by a stand-in for the
-// browser's page), each step's checks (src/objects/pictureSteps.js), its pictures, frames, movie and log.
+// A person from a picture, end to end (FEAT-166, WP-PICPIPE; WP-PICPERSON): scripts/personFromPicture.mjs in mock mode
+// (the stored small mesh, test/fixtures/personFromPicture/mock-person.json, instead of TRELLIS; the mock's own picture,
+// the average man drawn by code with his pose known; the pictures by a stand-in for the browser's page), each step's
+// checks (src/objects/pictureSteps.js, src/objects/pictureSubject.js), its pictures, frames, movie, agent and log.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { runPipeline, parseArgs, mockGlb, usedMesh, readRules, readGarments, trellisModel, stepLines } from '../scripts/personFromPicture.mjs';
 import * as P from '../src/objects/pictureSteps.js';
-import { HUMAN_BONES } from '../src/objects/humanFit.js';
+import { SUBJECT_RULES as SR } from '../src/objects/pictureSubject.js';
 
 /** A plain white PNG of w × h (RGB). */
 function png(w, h) {
@@ -31,11 +32,12 @@ function png(w, h) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/** A stand-in for the browser's page: every picture a small PNG, every clip moving its hands 0.2 m. */
+/** A stand-in for the browser's page: every picture a small PNG, every clip moving its hands 0.2 m; no one found by MediaPipe. */
 function stubShots() {
   const calls = [];
   return {
     calls,
+    pose: async () => (calls.push(['pose']), null),
     libraryPicture: async () => png(512, 512),
     picture: async () => (calls.push(['picture']), png(8, 6)),
     shot: async (kind, state) => (calls.push([kind, state]), png(8, 6)),
@@ -51,17 +53,15 @@ function quickRules() {
   return R;
 }
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `moge-picpipe-${name}-`));
-const STEPS = ['picture', 'mesh', 'clean', 'size', 'rig', 'clothe', 'groom', 'animate'];
+const STEPS = ['picture', 'mesh', 'clean', 'subject', 'size', 'shape', 'dress', 'animate'];
 const failed = (rec) => rec.steps.flatMap((s) => s.checks.filter((c) => !c.ok).map((c) => `${s.id}: ${c.name} = ${JSON.stringify(c.value)} (wanted ${c.want})`)).join('\n');
 
-test('the mock run: every step passes, with its picture, the frames, the movie and the log', async () => {
+test('the mock run: a person found, the blank person shaped and dressed; every step passes, with its picture, the frames, the movie and the log', async () => {
   const out = tmp('run');
-  const pic = path.join(out, 'in.png');
-  fs.writeFileSync(pic, png(512, 512));
   const shots = stubShots();
   const lines = [];
   const R = quickRules();
-  const r = await runPipeline({ mock: true, picture: pic, out: path.join(out, 'run') }, { shots, rules: R, log: (t) => lines.push(t) });
+  const r = await runPipeline({ mock: true, out: path.join(out, 'run') }, { shots, rules: R, log: (t) => lines.push(t) });
   assert.equal(r.record.steps.map((s) => s.id).join(' '), STEPS.join(' '));
   assert.ok(r.ok, `every step passes:\n${failed(r.record)}\n${lines.join('\n')}`);
   // a PASS line a step, with its number
@@ -74,8 +74,16 @@ test('the mock run: every step passes, with its picture, the frames, the movie a
     assert.equal(r.record.steps[k].picture, name);
     assert.ok(fs.existsSync(path.join(r.dir, name)), name);
   });
-  // the page was asked for each step's picture in order
-  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame').map((c) => c[0]), ['picture', 'mesh', 'clean', 'sized', 'rigged', 'clothed', 'groomed', 'bench']);
+  // the page was asked for each step's picture in order (the mock's pose its own: MediaPipe not asked)
+  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame').map((c) => c[0]), ['picture', 'mesh', 'clean', 'subject', 'sized', 'person', 'dressed', 'bench']);
+  const subj = shots.calls.find((c) => c[0] === 'subject')[1];
+  assert.equal(subj.kind, 'person');
+  assert.equal(subj.pose.lm.length, 33);
+  assert.match(subj.picture, /^data:image\/png;base64,/);
+  // the agent drawn dressed: the blank person (his kit nothing) in the garments read
+  const dressedAgent = shots.calls.find((c) => c[0] === 'dressed')[1].agent;
+  assert.equal(dressedAgent.kit.base, 'person');
+  assert.ok(dressedAgent.looks.cloth);
   // the frames: the turntable (4) and each clip (2 each), numbered
   const plan = P.animationPlan(R);
   const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
@@ -97,27 +105,64 @@ test('the mock run: every step passes, with its picture, the frames, the movie a
   assert.equal(L.ok, true);
   assert.equal(L.steps.length, 8);
   for (const s of L.steps) assert.ok(s.checks.length >= 1 && s.numbers, s.id);
-  // the meshes and the rig kept
-  for (const f of ['step02-mesh.glb', 'step03-clean.glb', 'rig.json', 'input.png']) assert.ok(fs.existsSync(path.join(r.dir, f)), f);
-  const rig = JSON.parse(fs.readFileSync(path.join(r.dir, 'rig.json'), 'utf8'));
-  assert.equal(rig.kind, 'human');
-  assert.deepEqual(Object.keys(rig.bones), HUMAN_BONES);
+  // the meshes and the agent kept: the blank person dressed from the picture (the TRELLIS mesh only a guide)
+  for (const f of ['step02-mesh.glb', 'step03-clean.glb', 'person.agent.json', 'input.png']) assert.ok(fs.existsSync(path.join(r.dir, f)), f);
+  const file = JSON.parse(fs.readFileSync(path.join(r.dir, 'person.agent.json'), 'utf8'));
+  assert.equal(file.kind, 'agent');
+  const a = file.agents[0];
+  assert.equal(a.kind, 'human');
+  assert.equal(a.kit.base, 'person');
+  assert.equal(a.looks.skin, 'medium');
+  assert.equal(a.looks.hairColour, SR.mock.colours.hair);
+  assert.ok(a.body && a.looks.cloth);
+  assert.deepEqual(L.made.garments.map((g) => g.t), ['shirt', 'trousers', 'boots']);
+  assert.deepEqual(L.made.garments.map((g) => g.col), [SR.mock.colours.shirt, SR.mock.colours.trousers, SR.mock.colours.boots]);
+  assert.equal(L.subject.kind, 'person');
+  assert.equal(L.subject.found.kind, 'person');
   // the animate step measured the clips' moves
   const anim = L.steps.find((s) => s.id === 'animate');
   assert.equal(anim.numbers.moves.walk, 0.2);
   fs.rmSync(out, { recursive: true, force: true });
 });
 
-test('--no-shots: the steps and their checks only, no pictures', async () => {
+test('--no-shots: the steps and their checks only, no pictures (the mock\'s picture and pose still read: no browser, no TRELLIS)', async () => {
   const out = tmp('noshots');
-  const pic = path.join(out, 'in.png');
-  fs.writeFileSync(pic, png(400, 600));
-  const r = await runPipeline({ mock: true, picture: pic, out: path.join(out, 'run') }, { shots: null, rules: quickRules(), log: () => {} });
+  const r = await runPipeline({ mock: true, out: path.join(out, 'run') }, { shots: null, rules: quickRules(), log: () => {} });
   assert.ok(r.ok, failed(r.record));
-  assert.equal(r.record.steps.length, 8);
+  assert.equal(r.record.steps.map((s) => s.id).join(' '), STEPS.join(' '));
+  assert.ok(fs.existsSync(path.join(r.dir, 'person.agent.json')));
   assert.equal(r.record.frames.length, 0);
   assert.equal(r.record.movie, null);
   assert.ok(!fs.readdirSync(r.dir).some((f) => /^step\d\d-.*\.png$/.test(f)));
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('what it shows chosen over the found: an animal of a species; an object; a picture without a person and no browser: an object', async () => {
+  const out = tmp('subjects');
+  const R = quickRules();
+  // (the user's choice: the library's horse, its agent written, the turntable only)
+  const h = await runPipeline({ mock: true, subject: 'animal:horse', height: 1.6, out: path.join(out, 'horse') }, { shots: stubShots(), rules: R, log: () => {} });
+  assert.ok(h.ok, failed(h.record));
+  assert.equal(h.record.steps.map((s) => s.id).join(' '), 'picture mesh clean subject size animal animate');
+  assert.deepEqual([h.record.subject.kind, h.record.subject.species, h.record.subject.found.kind], ['animal', 'horse', 'person']);
+  const A = JSON.parse(fs.readFileSync(path.join(h.dir, 'animal.agent.json'), 'utf8')).agents[0];
+  assert.deepEqual([A.kind, A.animal.species, A.animal.size], ['animal', 'horse', +(1.6 / SR.species.horse.height).toFixed(2)]);
+  assert.equal(h.record.frames.length, P.animationPlan(R).turntable.length, 'the turntable only');
+  // (an object: the cleaned mesh, turned)
+  const ob = await runPipeline({ mock: true, subject: 'object', out: path.join(out, 'object') }, { shots: null, rules: R, log: () => {} });
+  assert.ok(ob.ok, failed(ob.record));
+  assert.equal(ob.record.steps.map((s) => s.id).join(' '), 'picture mesh clean subject size animate');
+  assert.equal(ob.record.made.kind, 'object');
+  // (a white picture, no browser: no pose; the person-shaped mesh near no species: an object)
+  const pic = path.join(out, 'in.png');
+  fs.writeFileSync(pic, png(512, 512));
+  const w = await runPipeline({ mock: true, picture: pic, out: path.join(out, 'white') }, { shots: null, rules: R, log: () => {} });
+  assert.equal(w.record.subject.kind, 'object');
+  assert.match(w.record.subject.found.why, /no person found/);
+  // (a person chosen with no pose to shape him by: a clear stop)
+  const np = await runPipeline({ mock: true, picture: pic, subject: 'person', out: path.join(out, 'nopose') }, { shots: null, rules: R, log: () => {} });
+  assert.equal(np.ok, false);
+  assert.match(np.record.error, /pose/);
   fs.rmSync(out, { recursive: true, force: true });
 });
 
@@ -125,7 +170,7 @@ test('no picture and no pictures to draw one: a clear stop, its log written', as
   const out = tmp('nopic');
   const R = quickRules();
   R.picture = { ...R.picture, cached: 'no-such-picture-for-the-test.png' };
-  const r = await runPipeline({ mock: true, out: path.join(out, 'run') }, { shots: null, rules: R, log: () => {} });
+  const r = await runPipeline({ out: path.join(out, 'run') }, { shots: null, rules: R, log: () => {}, trellis: () => assert.fail('TRELLIS is not asked without a picture') });
   assert.equal(r.ok, false);
   assert.match(r.record.error, /--picture/);
   assert.ok(fs.existsSync(path.join(r.dir, 'log.json')));
@@ -241,7 +286,11 @@ test('the frames planned, the movie planned, the FFmpeg commands; the arguments;
   const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.3, talk: 0.1 }, R).ok, true);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.01, talk: 0.1 }, R).ok, false);
-  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, server: null, url: null, browser: null, help: false });
+  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false });
+  // (--shell, WP-SHELLCLOTH: the shell itself rigged and dressed; the default path unchanged)
+  assert.equal(parseArgs(['--mock', '--shell']).shell, true);
+  assert.equal(parseArgs(['--subject', 'animal:deer', '--name', 'Bambi']).subject, 'animal:deer');
+  assert.throws(() => parseArgs(['--subject', 'plant']), /subject/);
   assert.throws(() => parseArgs(['--height', '9']), /metres/);
   assert.throws(() => parseArgs(['--what']), /Unknown/);
   const L = stepLines(3, P.stepOf('clean', 'Cleaned', { floaters: 1 }, [P.check('most of it kept', false, 0.5, '>= 0.8')]), 1200);

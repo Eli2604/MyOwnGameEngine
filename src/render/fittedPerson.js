@@ -124,9 +124,13 @@ export function personPose(rig, op, clip, t) {
   return { q, hips };
 }
 
-/** The operator's clip a person's clip id plays (its unarmed one when he has it), or null (stand: as fitted). */
+/**
+ * The operator's clip a person's clip id plays (its unarmed one when he has it), or null (stand: as fitted). An id not of
+ * HUMAN_CLIPS is the operator's own clip of that id (WP-SHELLCLOTH: a person whose body is a shell plays a person's clips
+ * in the Rig, rig/standIn.js).
+ */
 export function clipFor(op, id) {
-  const name = HUMAN_CLIPS[id]?.clip;
+  const name = Object.hasOwn(HUMAN_CLIPS, id) ? HUMAN_CLIPS[id].clip : id;
   if (!name || !op) return null;
   const C = op.clips();
   return C[name + '_u'] ?? C[name] ?? null;
@@ -141,7 +145,7 @@ export function posePerson(F, anim, t = 0) {
   const clip = clipFor(F.op, anim);
   const len = clip?.duration || HUMAN_CLIPS[anim]?.len || 2;
   F.phase = (((t / len) % 1) + 1) % 1;
-  F.anim = HUMAN_CLIPS[anim] ? anim : 'stand';
+  F.anim = HUMAN_CLIPS[anim] || clip ? anim : 'stand';
   if (clip) {
     const P = personPose(F.rig, F.op, clip, F.phase * len);
     for (const name of HUMAN_BONES) F.b[name].quaternion.copy(P.q[name]);

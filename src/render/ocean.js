@@ -409,7 +409,7 @@ float oceanRise(vec2 xz) {
 export class Ocean {
   constructor() {
     this.uniforms = {
-      // a sheltered water of the sea's inside the land (a cenote's pool, models/cenote.js): x, z, radius, 1: there the
+      // a sheltered water of the sea's inside the land (a cenote's pool, world/gen/terrain/cenote.js): x, z, radius, 1: there the
       // swell is only felt (a third of it) and no swash runs up its walls
       uStill: { value: new THREE.Vector4(0, 0, 0, 0) },
       uTime: SEA_WAVES.uTime,

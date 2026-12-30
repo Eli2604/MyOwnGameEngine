@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure } from '../src/operator/ictHead.js';
 import { HAIR_RULES, strandArrays, scalpMask, ictSkull, bodyCapsules, insideCapsules } from '../src/operator/hairStrands.js';
-import { SIM, chainRest, chainSkin, heightSkin, HairChainSim, depthIn, pushAll, wornColliders, bodyColliders } from '../src/operator/hairChains.js';
+import { SIM, chainRest, chainSkin, heightSkin, HairChainSim, depthIn, pushAll, wornColliders, bodyColliders, LOCK_BONES } from '../src/operator/hairChains.js';
 import { fromHead } from '../src/operator/hairBuild.js';
 import { resolveGroom, HAIR_STYLES } from '../src/sim/groom.js';
 import { PERSON_RULES } from '../src/sim/personLooks.js';
@@ -89,7 +89,7 @@ test('the chains: a ring round the neck from the nape down to the lowest tip; no
   // long hair at the back, none on the face
   const ch = hair('long').userData.chains;
   assert.ok(ch.used[6 * ch.N] && !ch.used[0], 'the back carries hair, the front none');
-  for (const style of ['bun', 'updo']) assert.equal(hair(style).userData.chains, null, `${style}: nothing hangs`);
+  for (const style of ['bun', 'updo']) assert.equal(hair(style).userData.chains, null, `${style}: nothing hangs (its coil on a lock of its own: WP-HAIRCHAINS)`);
   // at rest: the head in its bind, the links' matrices their rest points, every vertex where it was built
   const sim = new HairChainSim(ch);
   sim.step(1 / 60, ID, ID, caps, 'settle');
@@ -269,7 +269,8 @@ test('on the figure: his long hair\'s cards bound to his bones and its chains, s
   const f = await figure({ skin: 'tan', hair: 'long', cloth: { v: 1, g: [{ t: 'trousers' }, { t: 'coat' }] } });
   const R = f.hair, m = R.clump;
   assert.ok(f.ictOn && m, 'the clump cards on the ICT head');
-  assert.equal(m.skeleton.bones.length, f.skel.bones.length + SIM.chains * SIM.links, 'his bones and the chains\' links');
+  // (WP-HAIRCHAINS: then the locks' bones, always as many)
+  assert.equal(m.skeleton.bones.length, f.skel.bones.length + SIM.chains * SIM.links + LOCK_BONES, 'his bones, the chains\' links and the locks\'');
   assert.ok(m.geometry.userData.chains, 'grown with chains');
   const st = R.stats();
   assert.ok(st.chains.length >= 1 && st.chains.every((c) => SIM.modes[st.mode] === c.mode || c.mode === null), JSON.stringify(st));

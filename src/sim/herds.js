@@ -7,6 +7,10 @@ import { pointInPolygon, randomInPoly } from '../ai/patrol.js';
 import { compileRigForces } from './rigForces.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 import GOAT from '../files/rules/goat.json' with { type: 'json' };
+import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
+
+/** A herd's alarm and flight (src/files/rules/herds.json, moved from here unchanged: WP-GROUPFLOW2). */
+export const HERD = JSON.parse(JSON.stringify(HERD_RULES.herd));
 
 /**
  * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
@@ -165,14 +169,14 @@ export function herdThink(sim, a, S, dt) {
       alarm(H, t.man.p, a, now, S.calm);
     } else if (t.d < S.alertAt && !a.fear) {
       if (!a.alert) a.alert = { start: now };
-      a.alert.until = now + 5;
+      a.alert.until = now + HERD.alertHold;
       a.alert.man = t.man;
-      H.alert = { p: t.man.p.slice(), until: now + 4 };
+      H.alert = { p: t.man.p.slice(), until: now + HERD.herdLook };
     }
   }
   // the others' flight: a beat later the farther off they are
   const A = H.alarm;
-  if (A && now < A.until && !a.fear && hd(a.p, A.at) < 90 && now >= A.t + 0.15 + hd(a.p, A.at) / 30) scare(a, A.from, now, A.until - now);
+  if (A && now < A.until && !a.fear && hd(a.p, A.at) < HERD.reach && now >= A.t + HERD.beat + hd(a.p, A.at) / HERD.spread) scare(a, A.from, now, A.until - now);
   if (a.fear && now < a.fear.until) return herdFlee(sim, a, S, H, dt, t);
   a.fear = null;
   if (a.alert && now < a.alert.until) return herdAlert(sim, a, S, H, dt, a.alert.man.p);
@@ -239,7 +243,7 @@ function herdFlee(sim, a, S, H, dt, t) {
     return;
   }
   const G = S.gaits;
-  const sp = dist < (a.groupBehaviour?.flee?.at ?? S.fleeAt) * 1.4 ? G.run : dist < (a.groupBehaviour?.flee?.to ?? S.fleeTo) * 0.7 ? G.canter : G.trot;
+  const sp = dist < (a.groupBehaviour?.flee?.at ?? S.fleeAt) * HERD.gallopAt ? G.run : dist < (a.groupBehaviour?.flee?.to ?? S.fleeTo) * HERD.canterAt ? G.canter : G.trot;
   const g = inside(w, a.p[0] + ax * 4, a.p[2] + az * 4, 3);
   beastMove(sim, a, [g[0], a.p[1], g[1]], sp, dt, S);
   if (a.leap) return;

@@ -2,7 +2,8 @@
  * Jewellery as a library (FEAT-368, WP-JEWEL): earrings, ear, nose, brow and lip piercings, and (the user's addition) rings on
  * any finger's segment, necklaces, bracelets and upper-arm bands, as worn 📦 library objects, many models a kind (kit/jewellery/<model id>, baked from these numbers by scripts/bakeHeadJewellery.mjs), each worn at its
  * points on the head (the ICT head's skin, snapped to its nearest vertex for his identity; the sculpted head's fixed places)
- * or the body (BODY_POINTS: the chest, the neck, the limbs' bones, a finger's segment followed by the hand's bones).
+ * or the body (BODY_POINTS: the chest, the neck, the limbs' bones, a finger's segment followed by the hand's bones), or
+ * (FEAT-459, WP-HAIRACC) in the hair: a tiara, a diadem, a hairband, clips and pins, a hair tie (sim/hairAccessories.js).
  * The kit's single necklace, chain, bracelet, rings and piercings stay by their old ids, each in its kind's list (JEWEL_LEGACY).
  * A figure's looks.jewellery lists them by their model ids (beside the old kinds, ai/agentKit.js KIT_OBJECTS.jewel, kept as
  * they were); his looks' metal over each model's own. Pure (no three.js). Its numbers: src/files/rules/headJewellery.json.
@@ -15,6 +16,7 @@
  *   isHeadJewel(id)                a model of the library?
  *   jewelModelOf(id), jewelName(id) a model or an old kind's object; its name for a picker
  *   BODY_POINTS, pointLabel(p)     the body's points (neck, throat, wristL/R, upperArmL/R, <digit><L|R><1|2>); a point's label
+ *                                  (the hair's too, FEAT-459: crown, tie, clipSideL/R, clipBack, pinTempleL/R)
  *   normalizeJewellery(list)       → [entry…] his looks' jewellery kept: the old kinds and the models (an entry 'id' or
  *                                  'id:metal'), one model a kind's point at most (the last wins), or null. Rings: one an
  *                                  entry a finger ('ring-band@indexL1', 'ring-signet@middleL1', …): a different model on
@@ -42,6 +44,7 @@
  *                                  ICT place (within three times its snap; else i -1 and its own place)
  */
 import HEAD_JEWELLERY from '../files/rules/headJewellery.json' with { type: 'json' };
+import HAIR_ACC_RULES from '../files/rules/hairAccessories.json' with { type: 'json' };
 
 export { HEAD_JEWELLERY };
 export const JEWEL_MODELS = HEAD_JEWELLERY.models;
@@ -54,8 +57,15 @@ export const JEWEL_LEGACY = HEAD_JEWELLERY.legacy;
 export const jewelModelOf = (id) => JEWEL_MODELS[id] ?? JEWEL_LEGACY[id] ?? null;
 /** Its name for a picker (a model's name, an old kind's label), or the id. */
 export const jewelName = (id) => JEWEL_MODELS[id]?.name ?? JEWEL_LEGACY[id]?.label ?? id;
-/** The point's label (the head's or the body's). */
-export const pointLabel = (p) => JEWEL_POINTS[p]?.label ?? BODY_POINTS[p]?.label ?? p;
+/** The point's label (the head's, the body's, or the hair's: FEAT-459, sim/hairAccessories.js HAIR_POINTS). */
+export const pointLabel = (p) => JEWEL_POINTS[p]?.label ?? BODY_POINTS[p]?.label ?? hairPointLabel(p) ?? p;
+/** (a hair point's label: its rules' points (a mirrored one by its side), crown and tie) */
+function hairPointLabel(p) {
+  const R = HAIR_ACC_RULES.points, base = /[LR]$/.test(p) ? p.slice(0, -1) : null;
+  if (R[p]?.label) return R[p].label;
+  if (base && R[base]?.mirror) return `${R[base].label}, his ${p.endsWith('L') ? 'left' : 'right'}`;
+  return HAIR_ACC_RULES.labels?.[p] ?? null;
+}
 const BP = HEAD_JEWELLERY.bodyPoints;
 /** The body's points (FEAT-368, the user's addition: fingers, neck, arms): name → { label, body: true } (operator/headJewels.js places them). */
 export const BODY_POINTS = (() => {
@@ -237,7 +247,8 @@ export function jewelPieces(id) {
   if (!M) return [];
   const out = [];
   for (const p of M.pieces) {
-    const part = p.type === 'gem' ? 'stone' : 'metal';
+    // (FEAT-459: a piece's own part over its type's: a hairband's plastic ring, a scrunchie's velvet)
+    const part = p.part === 'stone' || p.part === 'metal' ? p.part : p.type === 'gem' ? 'stone' : 'metal';
     if (p.type === 'chain') {
       const d = p.b.map((v, k) => v - p.a[k]), L = Math.hypot(...d), u = norm(d);
       const n = Math.max(1, Math.round(L / p.link));
@@ -263,7 +274,7 @@ export function jewelPieces(id) {
       }
       continue;
     }
-    out.push({ ...p, part, ...(p.type === 'ring' ? { axis: norm(p.axis), arc: p.arc ?? 360, spin: p.spin ?? 0 } : {}), ...(p.type === 'disc' ? { axis: norm(p.axis) } : {}), stretch: p.stretch ?? null, stone: p.type === 'gem' ? (JEWEL_STONES[p.stone] ? p.stone : Object.keys(JEWEL_STONES)[0]) : undefined });
+    out.push({ ...p, part, ...(p.type === 'ring' ? { axis: norm(p.axis), arc: p.arc ?? 360, spin: p.spin ?? 0 } : {}), ...(p.type === 'disc' ? { axis: norm(p.axis) } : {}), stretch: p.stretch ?? null, stone: part === 'stone' ? (JEWEL_STONES[p.stone] ? p.stone : Object.keys(JEWEL_STONES)[0]) : undefined });
   }
   return out;
 }

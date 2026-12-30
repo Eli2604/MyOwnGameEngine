@@ -44,6 +44,9 @@ async function readBytes(id, name) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+/** A file of an object's folder, its bytes (a lighter rung's baked maps, FEAT-464: render/objectFiles.js). */
+export const objectFileBytes = (id, name) => readBytes(resolveObjectId(id), name);
+
 /* ---- what a page's file reads are doing (the scene's files status names them: main.js filesPending) ---- */
 const STAGES = new Map(); // 'id/name' (a model: 'id') → { stage, at }
 const stage = (key, s) => STAGES.set(key, { stage: s, at: STAGES.get(key)?.at ?? Date.now() });

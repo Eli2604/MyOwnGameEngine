@@ -15,8 +15,55 @@
  *   S.uninstall()
  *
  * Nothing changes for the page: the context's calls are wrapped to time them, nothing more.
+ *
+ * And the text from one load to the next (WP-SHADERCACHE): each row has its program's key as it is across loads
+ * (render/shaderText.js stableKey), its vertex and fragment texts' hashes (vh, fh: of the text the driver gets, its
+ * SHADER_NAME line made the same, render/shaderText.js), and how it compares with the last load's (since: 'same', the
+ * browser's GPU shader cache should have it; 'changed', compiled from the start again; 'new', no program of that key last
+ * load). The load's table is kept in localStorage (STORE_KEY) and the texts in IndexedDB (TEXT_DB), each replaced by the
+ * next load's; a program whose text changed is logged with the first line that differs and the lines round it.
+ *   S.changes  [{ id, name, stage, line, before, after }] the programs whose text changed since the last load
+ *   S.report() { same, changed, new, changes } (fire.shaderStats() prints it after the table)
+ *   S.save()   the table and the texts kept now (done by itself a few seconds after the last new program)
  */
+import { stableShaderText, textHash, firstDiff, stableKey } from './shaderText.js';
+
 const COMPLETION_STATUS_KHR = 0x91b1;
+export const STORE_KEY = 'fireSim.shaderStats.last';
+export const TEXT_DB = 'fireSim.shaderStats';
+
+/** The last load's table from storage: { at, rows: [{ id, name, vh, fh }] } or null. */
+export function lastTable(storage = globalThis.localStorage) {
+  try {
+    const t = JSON.parse(storage?.getItem(STORE_KEY) ?? 'null');
+    return t && Array.isArray(t.rows) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The texts kept in IndexedDB (one record: id -> { v, f }): get() -> Promise of the map or null; put(map). Null without IndexedDB. */
+export function idbTexts(idb = globalThis.indexedDB) {
+  if (!idb?.open) return null;
+  const open = () =>
+    new Promise((res, rej) => {
+      const q = idb.open(TEXT_DB, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('texts');
+      q.onsuccess = () => res(q.result);
+      q.onerror = () => rej(q.error);
+    });
+  const run = (mode, fn) =>
+    open().then(
+      (db) =>
+        new Promise((res, rej) => {
+          const tx = db.transaction('texts', mode);
+          const r = fn(tx.objectStore('texts'));
+          tx.oncomplete = () => (db.close(), res(r?.result ?? null));
+          tx.onerror = () => (db.close(), rej(tx.error));
+        }),
+    );
+  return { get: () => run('readonly', (st) => st.get('last')).catch(() => null), put: (map) => run('readwrite', (st) => st.put(map, 'last')).catch(() => null) };
+}
 
 export const shaderStatsOn = (search = globalThis.location?.search ?? '') => /[?&]shaderStats=1(?:&|$)/.test(search);
 
@@ -27,15 +74,17 @@ export function programLabel(p) {
   return (m && (m[1] || m[2])) || p?.type || 'program';
 }
 
-export function installShaderStats(renderer, { log = (...a) => console.info(...a), now = () => performance.now(), pollMs = 250 } = {}) {
+export function installShaderStats(renderer, { log = (...a) => console.info(...a), now = () => performance.now(), pollMs = 250, storage = globalThis.localStorage, texts = idbTexts(), saveMs = 5000 } = {}) {
   const gl = renderer?.getContext?.();
   if (!gl || typeof gl.shaderSource !== 'function' || typeof gl.linkProgram !== 'function') return null;
   const parallel = !!gl.getExtension?.('KHR_parallel_shader_compile');
   const chars = new WeakMap(); // GL shader -> its source's length
+  const srcs = new WeakMap(); // GL shader -> its source as the driver gets it (its SHADER_NAME line made the same)
   const links = new WeakMap(); // GL program -> { at, readyAt, waited, asked }
   const orig = { shaderSource: gl.shaderSource, linkProgram: gl.linkProgram, getProgramParameter: gl.getProgramParameter, getProgramInfoLog: gl.getProgramInfoLog };
   gl.shaderSource = function (sh, src) {
     chars.set(sh, String(src ?? '').length);
+    srcs.set(sh, stableShaderText(String(src ?? '')));
     return orig.shaderSource.call(this, sh, src);
   };
   gl.linkProgram = function (prog) {
@@ -67,6 +116,34 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
   const sizes = new WeakMap(); // three's program -> [vertex, fragment]
   const done = new WeakSet();
   const rows = [];
+  // (the last load's table, and its texts once read: what each new row is compared with)
+  const prev = lastTable(storage);
+  const prevRows = new Map((prev?.rows ?? []).map((r) => [r.id, r]));
+  const textsNow = new Map(); // id -> { v, f }
+  let prevTexts = null;
+  const prevTextsP = prev && texts ? Promise.resolve(texts.get()).then((m) => (prevTexts = m ?? {})) : null;
+  const changes = [];
+  const ids = new Map(); // id -> how many programs of it this load (a second one of the same key: #2)
+  let saveTimer = null;
+  const diffOf = (row) => {
+    const was = prevTexts?.[row.id];
+    if (!was) return;
+    const now1 = textsNow.get(row.id);
+    for (const [stage, a, b] of [['vertex', was.v, now1.v], ['fragment', was.f, now1.f]]) {
+      const d = firstDiff(a, b, 3);
+      if (!d) continue;
+      changes.push({ id: row.id, name: row.name, stage, ...d });
+      log(`[shaderStats] ${row.name}: its ${stage} text changed since the last load, line ${d.line}:\n  was: ${d.before.join('\n       ')}\n  now: ${d.after.join('\n       ')}`);
+    }
+  };
+  const save = () => {
+    try {
+      storage?.setItem(STORE_KEY, JSON.stringify({ at: new Date().toISOString(), rows: rows.map(({ id, name, vh, fh, vertex, fragment }) => ({ id, name, vh, fh, vertex, fragment })) }));
+    } catch {
+      // (storage full or off: the next load has nothing to compare with)
+    }
+    texts?.put(Object.fromEntries(textsNow));
+  };
   log(`[shaderStats] on: KHR_parallel_shader_compile ${parallel ? 'yes (programs compile in the background)' : 'NO (each program compiles when first drawn, the page waiting)'}`);
   const tick = () => {
     for (const p of renderer.info?.programs ?? []) {
@@ -82,9 +159,27 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
       if (!L.readyAt) continue;
       done.add(p);
       const [vertex, fragment] = sizes.get(p);
-      const row = { name: programLabel(p), vertex, fragment, ms: Math.round(L.readyAt - L.at), waited: Math.round(L.waited) };
+      const v = srcs.get(p.vertexShader) ?? '', f = srcs.get(p.fragmentShader) ?? '';
+      const key = stableKey(p.cacheKey);
+      const n = (ids.get(key) ?? 0) + 1;
+      ids.set(key, n);
+      const id = n > 1 ? `${key}#${n}` : key;
+      const row = { name: programLabel(p), vertex, fragment, ms: Math.round(L.readyAt - L.at), waited: Math.round(L.waited), id, vh: textHash(v), fh: textHash(f), since: 'new' };
+      const was = prevRows.get(id);
+      if (was) row.since = was.vh === row.vh && was.fh === row.fh ? 'same' : 'changed';
+      else if (!prev) row.since = 'first';
+      textsNow.set(id, { v, f });
       rows.push(row);
-      log(`[shaderStats] ${row.name}: vertex ${vertex} + fragment ${fragment} chars, compiled in ${row.ms} ms${row.waited > 1 ? `, the page waited ${row.waited} ms` : ''}`);
+      log(`[shaderStats] ${row.name}: vertex ${vertex} + fragment ${fragment} chars, compiled in ${row.ms} ms${row.waited > 1 ? `, the page waited ${row.waited} ms` : ''}${row.since === 'first' ? '' : `, text ${row.since === 'same' ? 'as last load' : row.since === 'changed' ? 'CHANGED since last load' : 'new (no program of its key last load)'}`}`);
+      if (row.since === 'changed') {
+        if (prevTexts) diffOf(row);
+        else prevTextsP?.then(() => diffOf(row));
+      }
+      // (kept a few seconds after the last new program: the next load compares with all of this one)
+      if (storage || texts) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, saveMs);
+      }
     }
   };
   const timer = setInterval(tick, pollMs);
@@ -92,11 +187,33 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
     parallel,
     rows,
     tick,
+    changes,
+    save,
     table: () => [...rows].sort((a, b) => b.ms - a.ms),
+    report: () => ({ last: prev?.at ?? null, same: rows.filter((r) => r.since === 'same').length, changed: rows.filter((r) => r.since === 'changed').map((r) => r.name), new: rows.filter((r) => r.since === 'new').map((r) => r.name), changes }),
     uninstall() {
       clearInterval(timer);
+      clearTimeout(saveTimer);
       // (each call put back where it is still ours: a hook laid over it since (render/velocity.js on shaderSource) keeps it)
       for (const k of Object.keys(orig)) if (gl[k] === ours[k]) gl[k] = orig[k];
     },
   };
+}
+
+/**
+ * fire.shaderStats() (WP-SHADERCACHE): the table at the console, slowest first, then how this load's texts compare
+ * with the last load's: how many the same (from the browser's shader cache), which changed (each with the first line
+ * that differs) and which are new. → { rows, report } (null without ?shaderStats=1).
+ */
+export function shaderStatsReport(S, out = console) {
+  if (!S) {
+    out.info?.('[shaderStats] off: open the page with ?shaderStats=1');
+    return null;
+  }
+  const rows = S.table();
+  out.table?.(rows.map(({ name, vertex, fragment, ms, waited, since }) => ({ name, vertex, fragment, ms, waited, since })));
+  const report = S.report();
+  out.info?.(`[shaderStats] against the load of ${report.last ?? '(none kept)'}: ${report.same} the same, ${report.changed.length} changed${report.changed.length ? ` (${report.changed.join(', ')})` : ''}, ${report.new.length} new${report.new.length ? ` (${report.new.join(', ')})` : ''}`);
+  for (const c of report.changes) out.info?.(`[shaderStats] ${c.name} ${c.stage}, line ${c.line}:\n  was: ${c.before.join('\n       ')}\n  now: ${c.after.join('\n       ')}`);
+  return { rows, report };
 }

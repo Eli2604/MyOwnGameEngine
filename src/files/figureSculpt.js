@@ -20,6 +20,8 @@
  *   partKey(name, h) / partFile(name, h)   'person@0.006' / 'person@0.006.glb'
  *   encodePart(d, meta) → Uint8Array        the sculpt's part data as a .glb; decodePart(bytes) → the data again
  *   partCodeVersion(name) → Promise<hash | null>   the hash of the code that part is sculpted by (null: not readable)
+ *   codeClosureVersion(entries) → Promise<hash | null>   the hash of these modules (paths under src/) and every module
+ *                                           they import, on and on (the figure cache's builders, operator/figureCache.js)
  *   bakedIndex() → Promise<index | null>    the folder's index.json (read once)
  *   loadBakedParts(names, H) → Promise<{ name: data }>   the parts with a file of the current code (the rest left out)
  *
@@ -50,28 +52,76 @@ const fnv = (s) => {
 export const codeHash = (texts) => fnv(texts.map((t) => String(t).replace(/\r\n/g, '\n')).join('\n'));
 
 const SRC = new Map();
-/** A source of operator/ read (node: the disk; a page: fetched as served), or null (a built page: one bundle). */
-function sourceText(file) {
-  if (!SRC.has(file))
+/** A source read by its address (node: the disk; a page: fetched as served), or null (a built page: one bundle; none there). */
+function srcText(url) {
+  const k = String(url);
+  if (!SRC.has(k))
     SRC.set(
-      file,
+      k,
       (async () => {
         try {
-          const url = new URL(`../operator/${file}`, import.meta.url);
           let t;
           if (isNode) t = readNodeText(url);
           else {
             const r = await fetch(url);
             t = r.ok ? await r.text() : '';
           }
-          // (a page's own HTML, a built bundle's 404: not the source)
-          return t && !/^\s*</.test(t) && /export\s/.test(t) ? t : null;
+          // (a page's own HTML, a built bundle's 404: not the source; a rules file: its JSON)
+          const json = /\.json$/.test(url.pathname);
+          return t && !/^\s*</.test(t) && (json ? /^\s*[[{]/.test(t) : /\b(export|import)\s/.test(t)) ? t : null;
         } catch {
           return null;
         }
       })(),
     );
-  return SRC.get(file);
+  return SRC.get(k);
+}
+/** A source of operator/ read, or null. */
+const sourceText = (file) => srcText(new URL(`../operator/${file}`, import.meta.url));
+
+// (a module's own imports of the engine's files: `import … from './x.js'`, `export … from '../y.json'`, `import './z.js'`;
+// each at a line's start, so a comment's mention is not one. three.js and the other packages are not followed)
+const IMPORT_FROM = /^[ \t]*(?:import|export)\b[^;'"]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]/gm;
+const IMPORT_BARE = /^[ \t]*import\s*['"](\.{1,2}\/[^'"]+)['"]/gm;
+const CLOSURES = new Map();
+/**
+ * The hash of the code these modules (paths under src/: 'operator/ictHead.js') are, with every engine module and rules
+ * file they import, and those import, on and on (their texts in order of their paths, line endings as LF): a change
+ * anywhere a builder reaches is a new version (operator/figureCache.js; WP-SCULPTCACHE2). null where an entry cannot be
+ * read (a built page); an import that cannot be read is left out (a path in a string that is no file).
+ */
+export function codeClosureVersion(entries) {
+  const k = entries.join('|');
+  if (!CLOSURES.has(k))
+    CLOSURES.set(
+      k,
+      (async () => {
+        const root = new URL('../', import.meta.url).href;
+        const texts = new Map();
+        let level = entries.map((e) => new URL(e, root));
+        const first = await Promise.all(level.map(srcText));
+        if (first.some((t) => t == null)) return null;
+        while (level.length) {
+          const T = await Promise.all(level.map(srcText));
+          const next = [];
+          level.forEach((u, i) => {
+            const t = T[i];
+            if (t == null || texts.has(u.href)) return;
+            texts.set(u.href, t);
+            if (/\.json$/.test(u.pathname)) return;
+            for (const re of [IMPORT_FROM, IMPORT_BARE])
+              for (const m of t.matchAll(re)) {
+                const v = new URL(m[1], u);
+                if (!texts.has(v.href) && !next.some((x) => x.href === v.href)) next.push(v);
+              }
+          });
+          level = next;
+        }
+        const keys = [...texts.keys()].sort();
+        return codeHash(keys.map((u) => u.slice(root.length) + '\n' + texts.get(u)));
+      })().catch(() => null),
+    );
+  return CLOSURES.get(k);
 }
 const VERSIONS = new Map();
 /** The hash of the code a part is sculpted by, or null where its sources cannot be read. */
@@ -89,6 +139,7 @@ export function partCodeVersion(name) {
 export function forgetSources() {
   SRC.clear();
   VERSIONS.clear();
+  CLOSURES.clear();
   INDEX = null;
 }
 
