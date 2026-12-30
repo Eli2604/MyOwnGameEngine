@@ -20,6 +20,7 @@ import { MonkeyRenderer } from '../src/render/monkeys.js';
 import { attachCoat, detachCoat } from '../src/render/coatTraceFx.js';
 import { loadSpeciesPresets } from '../src/sim/groomPresets.js';
 import { vertexBuffersOf, packFor } from '../src/render/gpuVertexBuffers.js';
+import { patchesOf } from '../src/render/shaderPatch.js';
 
 const LIMIT = GPU_RULES.limits.uniformBuffersPerStage;
 const VB_LIMIT = GPU_RULES.vertexBuffers.limit;
@@ -86,10 +87,13 @@ async function figures() {
   await loadSpeciesPresets();
   const A = new ApeRenderer(new THREE.Group());
   const apes = [{ species: 'chimpanzee', role: 'adult', size: 1, p: [0, 0, 0], yaw: 0, anim: 'stand', phase: 0, seed: 0.1 }];
-  for (let i = 0; i < 3; i++) A.update({ apes }, i / 60, 1 / 60, new THREE.Vector3(0, 1.3, 2));
+  // (one world for every frame, as test/coatTrace.test.js: a new world object clears the renderer's figures, ApeRenderer.update)
+  const wA = { apes };
+  for (let i = 0; i < 4; i++) A.update(wA, i / 60, 1 / 60, new THREE.Vector3(0, 1.3, 2));
   const M = new MonkeyRenderer(new THREE.Group());
   const monkeys = [{ species: 'macaque', p: [0, 0, 0], yaw: 0, anim: 'sit', phase: 0, seed: 0.2, size: 1 }];
-  for (let i = 0; i < 3; i++) M.update({ monkeys }, i / 60, 1 / 60, new THREE.Vector3(0, 0.5, 1));
+  const wM = { monkeys };
+  for (let i = 0; i < 4; i++) M.update(wM, i / 60, 1 / 60, new THREE.Vector3(0, 0.5, 1));
   return { chimp: A.figs.get(apes[0]), macaque: [...M.figs.values()][0] };
 }
 let FIGS = null;
@@ -189,7 +193,12 @@ test('a near chimpanzee\'s own copy with its coat map: the map read at the verte
 
 test('the GLSL as before, its numbers those of the rules (fur.json apeShell) the port reads; never normalView in the port', () => {
   const m = coatMaterial(440);
-  assert.equal(m.customProgramCacheKey(), 'ape-coat-v8', 'the same program');
+  // (the key: its own, then each patch's name and a hash of its function's source, render/shaderPatch.js; the source untouched
+  // by WP-APESHELL, so the same key as before)
+  const key = m.customProgramCacheKey();
+  assert.equal(key.split('|')[0], 'ape-coat-v8', 'the same program');
+  assert.match(key, /^ape-coat-v8\|apes:144:[0-9a-z]+$/, key);
+  assert.deepEqual(patchesOf(m), ['apes:144']);
   const sh = {
     uniforms: {},
     vertexShader: '#include <common>\n#include <begin_vertex>',
