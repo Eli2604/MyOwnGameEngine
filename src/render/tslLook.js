@@ -473,7 +473,11 @@ export function hairCardNode(m, n) {
   const dom = R(DOM_U.uHcDom, 'vec4'), domB = R(DOM_U.uHcDomB, 'vec4');
   const domO = property('float', 'tsl_hcDomO'), domW = property('float', 'tsl_hcDomW'), strandSh = property('float', 'tsl_hcStrandSh');
   const sid = property('float', 'tsl_hcSid');
-  const wx = U('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = U('uFlow', 'vec3'), time = U('uTime', 'float'), cardW = U('uCardW', 'float');
+  // (WP-GPUSCARLOOK: the vertex stage's uniforms bound to this material, n, whose userData is the card's: three's WebGPU shadow
+  // pass draws the positionNode or castShadowPositionNode with a material of its own, where a materialReference finds no
+  // userData.hair)
+  const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);
+  const wx = UN('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = UN('uFlow', 'vec3'), time = UN('uTime', 'float'), cardW = UN('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
   const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
   const vCard = varying(vec2(aCard.y, aCard.x));
@@ -496,9 +500,6 @@ export function hairCardNode(m, n) {
   // pass drew each card as the line it is built as (its two edges one point): no shadow from the hair at all, the temple and
   // the scalp under it in the key light's full glare (the old scar there a white streak, the scalp a white patch through
   // the hair). Here the width (hairCardDepth's: no wet narrowing) skinned as an offset, then the wind's bend, after skinning
-  // (the shadow pass draws with its own material: a materialReference would look on that one, which has no userData.hair;
-  // so the width and the wind as references bound to this material, n, whose userData is the card's)
-  const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);
   const sideW = aSide.mul(aCard.y.sub(0.5)).mul(UN('uCardW', 'float'));
   n.castShadowPositionNode = positionLocal.add(skinnedDirection(sideW)).add(UN('uFlow', 'vec3').mul(bend).mul(1.2));
   const thick = property('float', 'tsl_hcThick');
