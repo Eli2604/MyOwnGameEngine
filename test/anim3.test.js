@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { findLean, leanOn, ladderGrip, touchLadder, liveTouch, HAND_CONTACT_RULES } from '../src/sim/handContacts.js';
-import { pawTurn, groundParted } from '../src/rig/beastGround.js';
+import { pawTurn, groundParted, partedLimits } from '../src/rig/beastGround.js';
 import { lockReach, MOTION_RULES } from '../src/operator/motionMatch.js';
 import { setGroundIKSetting, groundIKNow, GROUND_IK_RULES } from '../src/operator/groundIK.js';
 import { BODY_IK, load, defaults } from '../src/ui/settings.js';
@@ -159,8 +159,9 @@ function partLeg() {
 
 test('a paw turned to the ground about its sole, within its range; at rest where it is off', () => {
   const { root, paw } = partLeg();
-  const PW = GROUND_IK_RULES.parted.paw;
-  assert.ok(PW?.enabled && PW.pitch && PW.roll, 'the rules\' paw');
+  // (its range the house cat's own rig file's, beside its paw's joint: WP-ANIM3 round 295; the rules keep when it turns)
+  const PW = { ...GROUND_IK_RULES.parted.paw, ...partedLimits('cat').LF.paw };
+  assert.ok(PW?.enabled && PW.pitch && PW.roll, 'the cat\'s paw\'s range');
   const sole = new THREE.Vector3(0, -0.23, 0.015);
   paw.userData.gikRest = { q: paw.quaternion.clone(), p: paw.position.clone(), sole: sole.clone() };
   const Qc = paw.getWorldQuaternion(new THREE.Quaternion());
@@ -186,7 +187,7 @@ test('a paw turned to the ground about its sole, within its range; at rest where
   assert.ok(paw.quaternion.angleTo(paw.userData.gikRest.q) < 1e-9 && paw.position.distanceTo(paw.userData.gikRest.p) < 1e-12, 'its rest');
 });
 
-test('groundParted leaves a paw-less leg alone and does nothing with the setting off', () => {
+test('groundParted leaves a figure without four legs alone (the setting no longer decides the feet: WP-ANIM3, round 295)', () => {
   setGroundIKSetting('off');
   const F = { legs: {}, body: new THREE.Group(), root: new THREE.Group(), kind: 'feline' };
   const probe = () => ({ y: 0.1, n: [0, 1, 0], kind: 'ground' });

@@ -7,6 +7,21 @@
       "id": "goat",
       "label": "Goat: going limp",
       "object": "creatures/animals/goat",
+      "jointRanges": {
+        "note": "The goat's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js beastLimits, its ground fit reads them from here and from nowhere else): each joint by its bone (render/beasts.js: <leg>0 the upper leg on a ball, its cone rad off the rest pose; <leg>1 the elbow or the stifle and <leg>2 the fore knee or the hock on hinges about x, rad from the rest pose, + the foot swinging back). The ball's cone and the lower hinge as its ragdoll's (by its anatomy); never narrower than where its clip has the joint.",
+        "LF0": { "joint": "shoulder", "type": "ball", "cone": 0.85 },
+        "LF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 0.45 },
+        "LF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 2 },
+        "RF0": { "joint": "shoulder", "type": "ball", "cone": 0.85 },
+        "RF1": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -1.15, "upper": 0.45 },
+        "RF2": { "joint": "fore knee (carpus)", "type": "hinge", "axis": [1, 0, 0], "lower": -0.05, "upper": 2 },
+        "LH0": { "joint": "hip", "type": "ball", "cone": 0.85 },
+        "LH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.45, "upper": 1.6 },
+        "LH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 },
+        "RH0": { "joint": "hip", "type": "ball", "cone": 0.85 },
+        "RH1": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.45, "upper": 1.6 },
+        "RH2": { "joint": "hock", "type": "hinge", "axis": [1, 0, 0], "lower": -1.9, "upper": 0.05 }
+      },
       "ragdoll": {
         "note": "The goat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a lean climber: a supple upright neck, a short tail carried up, legs that fold far (it kneels on its fore knees to graze). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.3, the neck's 0.8, the head's 0.7, the tail's 0.6 rad), four legs each an upper part on a ball joint (cone 0.85) and a lower one on a hinge: the fore knee -0.05…2 rad (folding back, +), the hock -1.9…0.05 rad (folding forward, −). Lengths at k = 1 (0.7 m at the shoulder), in its rest frame (feet at the origin, facing +z); 55 kg at k = 1, by k³.",
         "mass": 55,

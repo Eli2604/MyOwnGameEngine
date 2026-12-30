@@ -1576,6 +1576,8 @@ export class AnimalRenderer {
       const lod = animalLod(d);
       // (its feet planted by IK only near: rig/beastClips.js footLock)
       F.footLock = lod === 0;
+      // (its rung: its feet or paws fitted to the ground at the close ones, rig/beastGround.js; the rules' lod, WP-ANIM3)
+      F.lodRung = lod;
       if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;
@@ -1612,7 +1614,7 @@ export class AnimalRenderer {
       if (limp) {
         // (its death clip's first frames: on its feet as it was, not grounded)
       } else if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
-      // (a cat's, a rabbit's, a squirrel's paws on it too, its legs within their ranges: rig/beastGround.js groundParted, AAA-23 stage 2)
+      // (a cat's, a rabbit's, a squirrel's, a mouse's paws on it too, its legs within its rig's ranges: rig/beastGround.js groundParted, AAA-23)
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });

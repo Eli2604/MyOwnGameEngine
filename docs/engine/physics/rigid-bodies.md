@@ -319,9 +319,11 @@ Cones in rad (each a twist of its own); a hinge about x, + the foot swinging bac
 toes with the leg's middle joint low: the fore one the wrist (the "knee", folding back), the hind one the hock (folding
 forward; the stifle is inside the upper part, as in the skinned beasts' legs, bone 1). A dog's and a cat's two-part legs
 have the elbow and the stifle in the middle (their figures' `top` and `low` parts: the paw folds forward in front, back
-behind, within the rules' `parted.joints` low). The skinned beasts' ground fit reads the same ranges
-(rig/beastGround.js `beastLimits`: bone 2 the lower hinge, bone 0 the upper ball); a beast with no rig file of its own
-takes the horse's (groundIK.json `beasts.joints.fallback`). In the Rig, 🫠 Go limp works on each beast's stand-in (its
+behind, within the living animal's own ranges, its rig's `jointRanges` low). The ground fit reads the living animal's
+ranges from the same rig file, its `jointRanges` beside each joint (WP-ANIM3, round 295; rig/beastGround.js
+`beastLimits`, `partedLimits`: the skinned beasts' balls and lower hinges set as their ragdolls'; [each kind's joint
+ranges with its joints](../editor/animation-editor.md#each-kinds-joint-ranges-with-its-joints)); a beast with no rig file
+of its own takes the horse's (groundIK.json `beasts.joints.fallback`). In the Rig, 🫠 Go limp works on each beast's stand-in (its
 species' rig file; a dog's `dogBreeds`, a cat's `partedAnimals`: rig/stage.js) and on its rig item (`rig:deer` …).
 Since WP-BEASTLIMP a beast killed in play goes limp on its ragdoll ([land animals: dying](../creatures/land-animals.md#dying):
 render/beastLimp.js, its bones following the bodies, frozen at rest), and since WP-DOGLIMP so does a working dog, on
@@ -333,7 +335,7 @@ the leopard and the lion are drawn (render/animals.js: one shape at the species'
 190 kg), the lion the stiffest, the leopard the most supple; the rabbit's and the squirrel's off their own figures in
 metres (1.8 kg, 0.3 kg; the rabbit's hind lower part its long foot lying forward, its tail a scut; the squirrel's long
 bushy tail free). Their legs as the cat's: the elbow folds the paw forward, the stifle (the small ones' hock) back,
-within the rules' `parted.joints` low; every joint's rest inside its range. A killed one goes limp in play as a cat
+within its rig's own `jointRanges` low; every joint's rest inside its range. A killed one goes limp in play as a cat
 does (beastLimp.json `species`: a big cat at its species' shoulder × its size, the small ones at their size; the
 parted map). The 📦 stand-in of `rig:leopard` is the tiger's object (one shape; the library has no leopard). Test:
 test/ragdoll5.test.js (the new kinds alongside RAGDOLL5's). Not yet: a dog's ragdoll is the shepherd's shape at any

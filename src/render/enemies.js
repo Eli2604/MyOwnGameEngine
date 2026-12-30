@@ -465,6 +465,8 @@ function lodBefore(f, e, k) {
   }
   // (the nearest: matched to how he moves, his feet held where they are down: operator/motionMatch.js, FEAT-340)
   f.motionNear = lv === 0;
+  // (his rung, for what is done only close up: his feet fitted to the ground, operator/groundIK.js feetFitAt, WP-ANIM3)
+  f.lodRung = lv;
   const shadow = lv < 3;
   if (f.lodShadow !== shadow) {
     f.lodShadow = shadow;

@@ -8,6 +8,21 @@
       "label": "Cats and small animals (gaits)",
       "object": "creatures/animals/cat",
       "driver": "render/animals.js",
+      "jointRanges": {
+        "note": "The house cat's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js partedLimits, its ground fit reads them from here and from nowhere else): each joint by its part (<leg>top the shoulder or the hip and <leg>low the elbow or the stifle, hinges about x, rad from the rest pose, + the foot swinging back; <leg>paw its paw turned to the ground, pitch about the leg's hinge and roll across it, rad). Never narrower than where its clip has the joint.",
+        "LFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.3, "upper": 1.3 },
+        "LFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2.2, "upper": 0.3 },
+        "LFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.6, 0.6], "roll": [-0.3, 0.3] },
+        "RFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.3, "upper": 1.3 },
+        "RFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2.2, "upper": 0.3 },
+        "RFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.6, 0.6], "roll": [-0.3, 0.3] },
+        "LHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.3, "upper": 1.3 },
+        "LHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2.2 },
+        "LHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.6, 0.6], "roll": [-0.3, 0.3] },
+        "RHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.3, "upper": 1.3 },
+        "RHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2.2 },
+        "RHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.6, 0.6], "roll": [-0.3, 0.3] }
+      },
       "ragdoll": {
         "note": "The cat going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a house cat's: the most supple spine of them, a long tail; its legs as its figure has them: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), further than a dog's, within the rules' parted.joints low. Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.55, the neck's 0.95, the head's 0.8, the tail's 1.3 rad), four legs each an upper part on a ball joint (cone 1.1) and a lower one on a hinge: the fore elbow -2.2…0.2 rad (the paw forward, −), the stifle -0.2…2.2 rad (the paw back, +). Lengths at k = 1 (0.25 m at the shoulder), in its rest frame (feet at the origin, facing +z); 4.5 kg at k = 1, by k³.",
         "mass": 4.5,
@@ -2096,6 +2111,21 @@
       "label": "Dogs (gaits, the tail)",
       "object": "creatures/animals/dog-shepherd",
       "driver": "render/dogs.js",
+      "jointRanges": {
+        "note": "The dog (every breed: one body)'s legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js partedLimits, its ground fit reads them from here and from nowhere else): each joint by its part (<leg>top the shoulder or the hip and <leg>low the elbow or the stifle, hinges about x, rad from the rest pose, + the foot swinging back; <leg>paw its paw turned to the ground, pitch about the leg's hinge and roll across it, rad). Never narrower than where its clip has the joint.",
+        "LFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.2, "upper": 1.2 },
+        "LFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.3 },
+        "LFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.5, 0.5], "roll": [-0.25, 0.25] },
+        "RFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.2, "upper": 1.2 },
+        "RFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.3 },
+        "RFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.5, 0.5], "roll": [-0.25, 0.25] },
+        "LHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.2, "upper": 1.2 },
+        "LHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2 },
+        "LHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.5, 0.5], "roll": [-0.25, 0.25] },
+        "RHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.2, "upper": 1.2 },
+        "RHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2 },
+        "RHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.5, 0.5], "roll": [-0.25, 0.25] }
+      },
       "ragdoll": {
         "note": "The dog going limp (WP-RAGDOLL5, AAA-23; physics/ragdoll.js builds it from this; the Rig's 🫠 Go limp on it; rig/beastGround.js beastLimits reads its legs' ranges): its ranges by its own anatomy, not the horse's: a German shepherd's (the other breeds by their size): a supple spine and neck, a long tail; its legs as its figure has them, an upper and a lower part: the fore leg's middle joint the elbow (the paw folds forward), the hind's the stifle (the paw folds back), their ranges the rules' parted.joints low (src/files/rules/groundIK.json). Its hindquarters, barrel, neck, head and tail as capsules on ball joints (the spine's cone 0.4, the neck's 0.85, the head's 0.7, the tail's 1.1 rad), four legs each an upper part on a ball joint (cone 1) and a lower one on a hinge: the fore elbow -2…0.2 rad (the paw forward, −), the stifle -0.2…2 rad (the paw back, +). Lengths at k = 1 (0.62 m at the shoulder), in its rest frame (feet at the origin, facing +z); 32 kg at k = 1, by k³.",
         "mass": 32,
@@ -3126,6 +3156,27 @@
           "bulge": 0.003,
           "lod": "close"
         }
+      }
+    },
+    "mouse": {
+      "id": "mouse",
+      "label": "Mice: their legs' joints",
+      "object": "creatures/animals/mouse",
+      "driver": "render/animals.js",
+      "jointRanges": {
+        "note": "The mouse's legs' joints' ranges for the living animal (WP-ANIM3, AAA-23; rig/beastGround.js partedLimits, its ground fit reads them from here and from nowhere else): each joint by its part (<leg>top the shoulder or the hip and <leg>low the elbow or the stifle, hinges about x, rad from the rest pose, + the foot swinging back; <leg>paw its paw turned to the ground, pitch about the leg's hinge and roll across it, rad). Never narrower than where its clip has the joint.",
+        "LFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.4, "upper": 1.4 },
+        "LFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.3 },
+        "LFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.7, 0.7], "roll": [-0.35, 0.35] },
+        "RFtop": { "joint": "shoulder", "type": "hinge", "axis": [1, 0, 0], "lower": -1.4, "upper": 1.4 },
+        "RFlow": { "joint": "elbow", "type": "hinge", "axis": [1, 0, 0], "lower": -2, "upper": 0.3 },
+        "RFpaw": { "joint": "fore paw (wrist)", "type": "paw", "pitch": [-0.7, 0.7], "roll": [-0.35, 0.35] },
+        "LHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.4, "upper": 1.4 },
+        "LHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2 },
+        "LHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.7, 0.7], "roll": [-0.35, 0.35] },
+        "RHtop": { "joint": "hip", "type": "hinge", "axis": [1, 0, 0], "lower": -1.4, "upper": 1.4 },
+        "RHlow": { "joint": "stifle", "type": "hinge", "axis": [1, 0, 0], "lower": -0.3, "upper": 2 },
+        "RHpaw": { "joint": "hind paw (ankle)", "type": "paw", "pitch": [-0.7, 0.7], "roll": [-0.35, 0.35] }
       }
     }
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_IK_RULES, groundIKNow } from '../operator/groundIK.js';
+import { GROUND_IK_RULES, feetFitAt } from '../operator/groundIK.js';
 import { ikHandles } from './beastClips.js';
 import { rigOf } from './rigFiles.js';
 
@@ -11,23 +11,31 @@ import { rigOf } from './rigFiles.js';
  * (its pelvis and chest together: render/beasts.js's `body` bone, the hips and chest under it) pitched by the
  * difference between the fore and hind feet's ground (up to beasts.maxPitch), lowered by as much as its lowest hoof needs, the
  * head kept up by part of the pitch (headKeep), and each leg reaching its hoof's place over the ground (CCD, each joint
- * kept within its range after each turn: the rig file's ragdoll, its lower leg's hinge (the fore knee, the hock: bone 2)
- * and its upper leg's ball (bone 0's cone); bone 1's the rules' beasts.joints; each species its own rig file
- * (rigs/<species>.rig.json: deer, cattle, sheep, goat, boar, fox, elephant, WP-RAGDOLL5), one with none the horse's; never past where the clip itself has the joint: beastLimits, AAA-23 stage 2), the hoof turned to the
- * ground where it is down. Over A10-style foot locking (rig/beastClips.js footLock: a hoof held
- * where it came down in x and z, this sets its height there). Eased on and off over beasts.blend s; only near (F.footLock:
- * render/animals.js's nearest level), on a tier whose rules say so, upright (no pitch of its own: a leap, the air).
+ * kept within its range after each turn: each joint's range as its own rig file has it beside the joint (WP-ANIM3,
+ * round 295: rigs/<species>.rig.json jointRanges <leg>0 the upper leg's ball, <leg>1 the elbow or the stifle, <leg>2
+ * the fore knee or the hock; a species whose rig has none takes the rules' beasts.joints.fallback's, the horse's); never
+ * past where the clip itself has the joint: beastLimits), the hoof turned to the ground where it is down. Over A10-style
+ * foot locking (rig/beastClips.js footLock: a hoof held where it came down in x and z, this sets its height there).
+ * Eased on and off over beasts.blend s; only at the close rungs of detail (F.lodRung, render/animals.js animalLod; the
+ * rules' lod.beasts: operator/groundIK.js feetFitAt, WP-ANIM3), upright (no pitch of its own: a leap, the air).
  *
  *   groundBeast(F, a, probe, dt)   after poseAnimal (render/animals.js); → whether it changed the pose. Its state F._gik:
  *                                  w, pitch, dy, o { leg: m over its level floor }, stats { probes, frames }
- *   beastLimits(species)           { F, H: [bone 0 { cone }, bone 1 { lo, hi }, bone 2 { lo, hi }] } (rad, from the rest pose)
- *   groundParted(F, a, probe, dt, near)
+ *   beastLimits(species)           { LF, RF, LH, RH (F, H: LF's, LH's): [bone 0 { cone }, bone 1 { lo, hi }, bone 2 { lo, hi }] }
+ *                                  (rad, from the rest pose: its rig file's jointRanges)
+ *   partedLimits(key)              { LF, RF, LH, RH: { top: [lo, hi], low: [lo, hi], paw: { pitch, roll } } } (an animal of
+ *                                  parts': its rig file's jointRanges; key its species, 'dog' a dog)
+ *   rangesFrom(key)                { rig: 'file' | 'file#rig', own } where a kind's ranges were read, once asked (key a
+ *                                  beast's species, 'parted:' + an animal of parts' key; own false: the fallback's)
+ *   groundParted(F, a, probe, dt, rung)
  *                                  the same for an animal of parts (render/animals.js: a cat, a big cat, a rabbit, a
- *                                  squirrel; render/dogs.js: a dog; the rules' parted.kinds): each leg (its top and its
- *                                  low part, rig/beastClips.js ikHandles) bent in its own plane onto its paw's place by
- *                                  two-bone IK (its fold the clip's past bendTrust, else parted.fold's way), both within parted.joints
- *                                  (or the clip's own); lengths in its legs' length; each paw turned to the ground
- *                                  where it is down (pawTurn: parted.paw, within its pitch and roll; AAA-23 stage 3).
+ *                                  squirrel, a mouse; render/dogs.js: a dog; the rules' parted.kinds): each leg (its top
+ *                                  and its low part, rig/beastClips.js ikHandles) bent in its own plane onto its paw's
+ *                                  place by two-bone IK (its fold the clip's past bendTrust, else parted.fold's way),
+ *                                  both within its own rig file's ranges (partedLimits; or the clip's own); lengths in
+ *                                  its legs' length; each paw turned to the ground where it is down (pawTurn: within
+ *                                  its rig's paw pitch and roll; AAA-23 stage 3). rung: its level of detail (0 the
+ *                                  nearest; true 0, false none), fitted at the rules' lod.parted and nearer.
  *                                  Its state F._gik as above (and pawTurn { leg: [pitch, roll] rad }).
  *   pawTurn(paw, Qclip, n, w, lim) a paw (an Object3D under its lower leg, its rest kept) turned about its sole's
  *                                  middle from Qclip (its world turn as the clip had it over the level floor) towards
@@ -49,7 +57,7 @@ export function groundBeast(F, a, probe, dt, rules = GROUND_IK_RULES) {
   const R = rules.beasts;
   if (!R?.enabled || !F?.beast || !F.b?.body) return false;
   const S = (F._gik ??= { w: 0, fresh: true, pitch: 0, dy: 0, o: {}, n: {}, E: {}, stats: { probes: 0, frames: 0 } });
-  const on = !!probe && F.footLock !== false && groundIKNow(rules) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
+  const on = !!probe && feetFitAt(F.lodRung ?? (F.footLock === false ? null : 0), 'beasts', rules) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
   const legs = on ? legsOf(F) : F._gikLegs;
   if ((!on || !legs) && S.w <= 0) {
     S.fresh = true;
@@ -121,7 +129,7 @@ export function groundBeast(F, a, probe, dt, rules = GROUND_IK_RULES) {
     // (a leg that must be shorter folded first as its gait folds it (beasts.fold): CCD alone bends a straight leg any way)
     const fore = h.id[1] === 'F';
     foldTo(h, _E, R.fold?.[fore ? 'fore' : 'hind']);
-    limitedChain(h.chain, h.end, _E, R.iters, LIM[fore ? 'F' : 'H'], S.clip[h.id]);
+    limitedChain(h.chain, h.end, _E, R.iters, LIM[h.id], S.clip[h.id]);
     if ((standing || F.down[h.id]) && h.end.isBone && h.end.parent) {
       _q.setFromUnitVectors(UP, S.n[h.id]);
       _q.slerp(_qp.identity(), 1 - W).multiply(_qr);
@@ -145,33 +153,70 @@ function hingeAngle(q) {
 const ballAngle = (q) => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
 
 const LIMITS = new Map();
+const FROM = new Map();
+const LEGS4 = ['LF', 'RF', 'LH', 'RH'];
+/** A rig's jointRanges ('file' or 'file#rig'), or null (no file, no rig, none in it). */
+function rangesOfRig(name) {
+  if (!name) return null;
+  const [file, id] = String(name).split('#');
+  try {
+    return rigOf(file, id || null)?.jointRanges ?? null;
+  } catch {
+    return null; // (no rig file of its own)
+  }
+}
+/** A kind's ranges: its own rig's, else the fallback's (→ { R, rig, own }). */
+function readRanges(name, fallback) {
+  const own = rangesOfRig(name);
+  if (own) return { R: own, rig: name, own: true };
+  const fb = rangesOfRig(fallback);
+  return { R: fb, rig: fb ? fallback : null, own: false };
+}
+/** Where a kind's ranges were read from: { rig, own } (own false: the fallback's, or none: rig null). */
+export const rangesFrom = (key) => FROM.get(key) ?? null;
+
 /**
- * A beast's legs' joints' ranges (rad, from the rest pose): its own rig file's ragdoll (rigs/<species>.rig.json, by its
- * anatomy: WP-RAGDOLL5; the rules' joints.fallback's, the horse's, where it has none):
- * bone 0 its upper leg's ball (the cone), bone 2 its lower leg's hinge (the fore knee, the hock); bone 1 the rules'
- * (beasts.joints fore1, hind1: the ragdoll has the upper leg as one part). { F: [...], H: [...] }.
+ * A beast's legs' joints' ranges (rad, from the rest pose): its own rig file's, each beside its joint (WP-ANIM3, round
+ * 295: rigs/<species>.rig.json jointRanges: <leg>0 the upper leg's ball { cone }, <leg>1 the elbow or the stifle and
+ * <leg>2 the fore knee or the hock, hinges { lower, upper }); a species with none the rules' beasts.joints.fallback's
+ * (the horse's). → { LF, RF, LH, RH: [bone 0, bone 1, bone 2] } (F, H: the left legs', as before); a joint with no
+ * range: null (unbounded).
  */
 export function beastLimits(species, rules = GROUND_IK_RULES) {
-  const key = species ?? 'horse';
+  const fb = rules.beasts?.joints?.fallback ?? null;
+  const key = species ?? fb;
   let L = LIMITS.get(key);
   if (L) return L;
-  const J = rules.beasts?.joints ?? {};
-  let parts = null;
-  for (const n of [key, J.fallback ?? 'horse']) {
-    try {
-      parts = rigOf(n)?.ragdoll?.parts ?? null;
-    } catch {
-      parts = null; // (no rig file of its own)
-    }
-    if (parts) break;
-  }
-  const hinge = (p, d) => (p?.joint?.type === 'hinge' ? { lo: p.joint.lower, hi: p.joint.upper } : { lo: d[0], hi: d[1] });
-  const cone = (p, d) => ({ cone: p?.joint?.cone ?? d });
-  L = {
-    F: [cone(parts?.foreLUp, J.cone ?? 0.8), { lo: J.fore1?.[0] ?? -1, hi: J.fore1?.[1] ?? 0.4 }, hinge(parts?.foreLLo, [-0.05, 1.9])],
-    H: [cone(parts?.hindLUp, J.cone ?? 0.8), { lo: J.hind1?.[0] ?? -0.4, hi: J.hind1?.[1] ?? 1.5 }, hinge(parts?.hindLLo, [-1.9, 0.05])],
-  };
+  const { R, rig, own } = readRanges(key, fb);
+  const one = (j) => (!j ? null : j.type === 'ball' ? { cone: j.cone } : { lo: j.lower, hi: j.upper });
+  L = {};
+  for (const leg of LEGS4) L[leg] = [0, 1, 2].map((i) => one(R?.[leg + i]));
+  L.F = L.LF;
+  L.H = L.LH;
   LIMITS.set(key, L);
+  FROM.set(key, { rig, own });
+  return L;
+}
+
+/**
+ * An animal of parts' legs' joints' ranges (WP-ANIM3): its own rig file's jointRanges (<leg>top the shoulder or the
+ * hip, <leg>low the elbow or the stifle: hinges { lower, upper } about x; <leg>paw { pitch, roll }), the rig by the
+ * rules' parted.rigs (a dog's, a house cat's, a mouse's: animals.rig.json) else its species' own file (the big cats,
+ * the rabbit, the squirrel), a kind with none parted.fallback's. key: its species ('dog' a dog).
+ * → { LF, RF, LH, RH: { top: [lo, hi] | null, low: [lo, hi] | null, paw: { pitch, roll } | null } }
+ */
+export function partedLimits(key, rules = GROUND_IK_RULES) {
+  const P = rules.parted ?? {};
+  const k = 'parted:' + key;
+  let L = LIMITS.get(k);
+  if (L) return L;
+  const { R, rig, own } = readRanges(P.rigs?.[key] ?? key, P.fallback ?? null);
+  const hinge = (j) => (j && j.type === 'hinge' ? [j.lower, j.upper] : null);
+  const paw = (j) => (j && j.pitch && j.roll ? { pitch: j.pitch, roll: j.roll } : null);
+  L = {};
+  for (const leg of LEGS4) L[leg] = { top: hinge(R?.[leg + 'top']), low: hinge(R?.[leg + 'low']), paw: paw(R?.[leg + 'paw']) };
+  LIMITS.set(k, L);
+  FROM.set(k, { rig, own });
   return L;
 }
 
@@ -260,6 +305,8 @@ const angleAbout = (a, b, ax) => Math.atan2(_d.crossVectors(a, b).dot(ax), a.dot
 
 /** The kind of an animal of parts, as the rules' parted.kinds name it. */
 const partedKind = (F) => (String(F.clipKey ?? '').startsWith('dog:') ? 'dog' : F.kind ?? 'feline');
+/** Whose ranges an animal of parts has: its species ('dog' a dog of any breed: one body). */
+const partedKey = (F) => (partedKind(F) === 'dog' ? 'dog' : F.species ?? 'cat');
 
 /**
  * A leg of two parts (top, low; its paw the end) bent in its own plane (about its parts' x) onto T: the low part's
@@ -289,7 +336,7 @@ function solveTwo(top, low, end, T, fold, lim, c, trust = 0.2) {
     const cb = Math.max(-1, Math.min(1, (dd * dd - l1 * l1 - l2 * l2) / (2 * l1 * l2)));
     // (its fold's way: the clip's where it bends the leg plainly, else the gait's (a standing leg is a touch bent either way))
     const sg = Math.abs(b) > trust ? Math.sign(b) : fold;
-    const lo = Math.min(lim.low[0], c[1]), hi = Math.max(lim.low[1], c[1]);
+    const lo = lim?.low ? Math.min(lim.low[0], c[1]) : -Infinity, hi = lim?.low ? Math.max(lim.low[1], c[1]) : Infinity;
     low.rotation.x = Math.max(lo, Math.min(hi, low.rotation.x + sg * Math.acos(cb) - b));
     low.updateWorldMatrix(false, true);
     end.getWorldPosition(_Et);
@@ -299,7 +346,7 @@ function solveTwo(top, low, end, T, fold, lim, c, trust = 0.2) {
     flat(_to, _axT);
     if (_a.lengthSq() < 1e-10 || _to.lengthSq() < 1e-10) return;
     const g = angleAbout(_a.normalize(), _to.normalize(), _axT);
-    const tlo = Math.min(lim.top[0], c[0]), thi = Math.max(lim.top[1], c[0]);
+    const tlo = lim?.top ? Math.min(lim.top[0], c[0]) : -Infinity, thi = lim?.top ? Math.max(lim.top[1], c[0]) : Infinity;
     top.rotation.x = Math.max(tlo, Math.min(thi, top.rotation.x + g));
     top.updateWorldMatrix(false, true);
   }
@@ -341,13 +388,14 @@ function pawRest(paw) {
 /**
  * A paw turned about its sole's middle from Qclip (its world turn as the clip had it, over the level floor) towards
  * the ground's normal n by w (0 … 1), within lim { pitch: [lo, hi], roll: [lo, hi] } (rad, about its lower leg's x and
- * z). It starts from its rest under its lower leg each call. → [pitch, roll] applied (rad).
+ * z: its rig file's jointRanges <leg>paw; none: not turned). It starts from its rest under its lower leg each call.
+ * → [pitch, roll] applied (rad).
  */
 export function pawTurn(paw, Qclip, n, w, lim) {
   const r = paw?.userData?.gikRest;
   if (!r || !paw.parent) return [0, 0];
   pawRest(paw);
-  if (!(w > 0)) return [0, 0];
+  if (!(w > 0) || !lim?.pitch || !lim?.roll) return [0, 0];
   const low = paw.parent;
   low.updateWorldMatrix(true, false);
   low.getWorldQuaternion(_pl);
@@ -360,7 +408,7 @@ export function pawTurn(paw, Qclip, n, w, lim) {
   _pq0.multiply(_pd.invert()); // (world: wanted × now⁻¹)
   _pd.copy(_pl).invert().multiply(_pq0).multiply(_pl); // (the same turn in the lower leg's frame)
   _pe.setFromQuaternion(_pd, 'XZY');
-  const P = lim?.pitch ?? [-0.6, 0.6], Rr = lim?.roll ?? [-0.3, 0.3];
+  const P = lim.pitch, Rr = lim.roll;
   const px = Math.max(P[0], Math.min(P[1], _pe.x)), rz = Math.max(Rr[0], Math.min(Rr[1], _pe.z));
   _pe.set(px, 0, rz, 'XZY');
   _pd.setFromEuler(_pe);
@@ -379,14 +427,17 @@ function partedLegs(F) {
 
 /**
  * An animal of parts' paws on uneven ground (a cat, a big cat, a rabbit, a squirrel, a dog: the rules' parted.kinds),
- * after its pose (and its foot locking). near: its owner's (render/animals.js its nearest level; render/dogs.js within
- * parted.near m of the eye). → whether it changed the pose. Its state F._gik (as groundBeast's).
+ * a mouse, a dog: the rules' parted.kinds), after its pose (and its foot locking). rung: its level of detail (render/animals.js
+ * animalLod, F.lodRung; render/dogs.js the same rungs by its distance; 0 the nearest, true 0, false or null none), fitted
+ * at the rules' lod.parted and nearer (operator/groundIK.js feetFitAt, WP-ANIM3). → whether it changed the pose. Its
+ * state F._gik (as groundBeast's).
  */
-export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rules = GROUND_IK_RULES) {
+export function groundParted(F, a, probe, dt, rung = F?.lodRung ?? (F?.footLock === false ? null : 0), rules = GROUND_IK_RULES) {
   const R = rules.parted;
   if (!R?.enabled || !F || F.beast || F.world || !F.legs || !F.body) return false;
   const S = (F._gik ??= { w: 0, fresh: true, pitch: 0, dy: 0, o: {}, n: {}, E: {}, clip: {}, stats: { probes: 0, frames: 0 } });
-  const on = !!probe && near && groundIKNow(rules) && R.kinds.includes(partedKind(F)) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
+  const kind = partedKind(F);
+  const on = !!probe && feetFitAt(rung, 'parted', rules) && R.kinds.includes(kind) && !a?.dead && !a?.air && !a?.swim && !R.skipAnims?.includes(a?.anim) && !R.skipByKind?.[kind]?.includes(a?.anim) && Math.abs(a?.pitch ?? 0) < 0.02;
   const legs = on ? partedLegs(F) : F._gikLegs;
   if ((!on || !legs) && S.w <= 0) {
     if (!S.fresh && legs) for (const h of legs) pawRest(h.paw); // (its paws back as the clip has them)
@@ -457,12 +508,12 @@ export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rule
     F.body.position.y += S.dy / k;
     root.updateMatrixWorld(true);
   }
-  // each leg onto its paw's place, in its own plane, within its joints' ranges
+  // each leg onto its paw's place, in its own plane, within its joints' ranges (its own rig file's: partedLimits)
+  const LIM = partedLimits(partedKey(F), rules);
   for (const h of legs) {
     _E.copy(E[h.id]);
     _E.y += O[h.id] * W;
-    const J = h.front ? R.joints.front : R.joints.hind;
-    solveTwo(h.chain[0], h.chain[1], h.end, _E, h.front ? R.fold.front : R.fold.hind, J, S.clip[h.id], R.bendTrust);
+    solveTwo(h.chain[0], h.chain[1], h.end, _E, h.front ? R.fold.front : R.fold.hind, LIM[h.id], S.clip[h.id], R.bendTrust);
   }
   // each paw turned to the ground under it where it is down (a swinging paw keeps the clip's turn)
   if (PW) {
@@ -472,7 +523,7 @@ export function groundParted(F, a, probe, dt, near = F?.footLock !== false, rule
       // (how high the clip has the paw over its level floor, in its legs' length)
       const lift = (E[h.id].y - rootY) / Math.max(1e-4, len);
       const down = 1 - smooth01(PW.downFull, PW.downNone, lift);
-      T[h.id] = pawTurn(h.paw, QC[h.id], S.n[h.id], W * down, PW);
+      T[h.id] = pawTurn(h.paw, QC[h.id], S.n[h.id], W * down, LIM[h.id]?.paw);
     }
   }
   return true;

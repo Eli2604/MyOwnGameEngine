@@ -385,8 +385,9 @@ weighed by how far the fit is on). Up a steep slope the level floor's measure le
 AAA-23 stage 1 (WP-ANIM1): full-body IK on uneven ground, over the clips (made on a level floor through the root),
 the matching and the foot locking above. operator/groundIK.js `groundFit` (OperatorFigure.update's hook, right after
 `motion.feet`) for people; rig/beastGround.js `groundBeast` (render/animals.js, after `poseAnimal`) for the
-skinned four-legged beasts. Its numbers: src/files/rules/groundIK.json; the joints' ranges: the rig files
-(public/examples/rigs/human.rig.json `ragdoll` hinges and `tuning` `joint.ankle` −20…45°, `joint.ankleRoll` 15°,
+skinned four-legged beasts; `groundParted` for the animals of parts (the cats, the dogs, the small ones). Its numbers:
+src/files/rules/groundIK.json; the joints' ranges: the rig files, each kind's own beside its joints (the animals'
+`jointRanges`, [below](#each-kinds-joint-ranges-with-its-joints); public/examples/rigs/human.rig.json `ragdoll` hinges and `tuning` `joint.ankle` −20…45°, `joint.ankleRoll` 15°,
 read by operator/jointLimits.js); the sole's point: the human rig's `ground.contacts` (`soleL.at`).
 
 **A person.** Each frame, for each foot:
@@ -418,16 +419,26 @@ turn its leg gives it as his body goes on over it. So a held foot stays put on a
 **Eased.** On and off over `blend` 0.15 s (from the clip's pose: about 7 mm a frame at most coming onto a 20° slope);
 the ground followed with a time constant of `follow` 0.05 s; off, the ground last seen kept while it eases out.
 
-**When.** Only for a figure his owner marks near (`fig.motionNear`: the nearest level of detail, render/enemies.js
-`lodBefore`; the player's), on the tiers of `tiers` (ultra, high, medium; not low, lowest: their far clip as it is),
-while he plays one of `human.clips` (idle, walk, run, aim, aim-walk, crouch, the guards, talk, at the bar …), upright,
+**When.** Only at the close rungs of detail (`fig.lodRung`: render/enemies.js `lodBefore`'s level, 0 the nearest; the
+player's 0; a figure with none is near when its owner marks `fig.motionNear`): see [by the rung of
+detail](#by-the-rung-of-detail), while he plays one of `human.clips` (idle, walk, run, aim, aim-walk, crouch, the guards, talk, at the bar …), upright,
 and no other IK has his legs (an IK pose: a rider, a climber, the crew on a heeling deck with their own
 `groundFeet`; a vault, `fitParkour`; a wall move, `fitWall`). The stairs' own clips (stairsUp, stairsDown) are made
 for stairs and left as they are; standing on stairs plays idle, and that is fitted. Its readings: `fig.groundIK`
 (`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **The setting**: Graphics › Feet and hands
-(ui/settings.js `graphics.bodyIK`, kept with the other settings; main.js hands it to `setGroundIKSetting`): Auto (the
-tiers above, as before: the default), On (at every quality), Off (the clips as they are). It turns the people's feet,
-the beasts' and the animals of parts' feet and paws, and the hands below together.
+(ui/settings.js `graphics.bodyIK`; main.js hands it to `setGroundIKSetting`) turns the hands below (their own rules'
+tiers); since WP-ANIM3 (round 295) the feet and paws go by the rung of detail, not by it.
+
+### By the rung of detail
+
+WP-ANIM3 (round 295; the user: on at the close rungs, where it can be seen and the machine has the budget, off at the
+far rungs, where nobody notices): the feet and paws are fitted by the figure's rung of detail, not by a Graphics
+switch nor the tier (the rungs already follow the machine's budget: the figures' screen-size levels, the creatures'
+distances × the tier's `creatureLod`). operator/groundIK.js `feetFitAt(rung, family)`: on at the rules' `lod[family]`
+and nearer (src/files/rules/groundIK.json `lod`): `people` 1 (render/enemies.js's levels 0–3: the nearest two; the
+player 0), `beasts` 1 (render/animals.js `animalLod`: within 30 m × `creatureLod`), `parted` 0 (the small ones within
+12 m × `creatureLod`; a dog by the same rungs of its distance, render/dogs.js). A figure's rung: `fig.lodRung`,
+`F.lodRung` (its owner's); off, it eases back to the clip over its blend and asks the ground nothing.
 
 **A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
 of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
@@ -436,36 +447,61 @@ ground over their span (up to `beasts.maxPitch` 0.45 rad), the head kept up by `
 lowered by as much as the hoof furthest below its place, carried with it, still needs (`maxDrop`; raised at most
 `maxRise`: across a slope the downhill legs reach and the uphill ones fold); each leg onto its hoof's place, the hoof
 turned to the ground where it is down (standing, or down by its gait). Over its foot lock (beastClips.js
-`footLock`). Near only (`F.footLock`: render/animals.js's nearest level), on the same tiers, upright (no pitch of
-its own), not in `skipAnims` (a leap, lying, the air).
+`footLock`). At the close rungs (`F.lodRung`, the rules' `lod.beasts`: [by the rung of detail](#by-the-rung-of-detail)),
+upright (no pitch of its own), not in `skipAnims` (a leap, lying, the air).
 
 - **Within its joints' ranges** (stage 2, WP-ANIM2: `beastLimits`): a leg that must be shorter is first folded as its
   gait folds it (`beasts.fold`: bones 0–2 turned about x per unit of fold, render/beasts.js `legCycle`'s, by as much
   as brings the hoof as near the hip as its place is), then reached by CCD (`iters` 12) with each joint put back in
-  its range after each turn: bone 2 (the fore knee, the hock) its own rig file's ragdoll hinge (the horse's: horse.rig.json
-  `foreLLo`, `hindLLo`: −0.05…1.9, −1.9…0.05 rad, about x only: no sideways bend), bone 0 within its upper leg's
-  ball cone (`foreLUp`, `hindLUp`: 0.8 rad), bone 1 (the elbow, the stifle, inside the ragdoll's upper part) the
-  rules' `beasts.joints` `fore1`, `hind1`. Each beast has its own (WP-RAGDOLL5: rigs/deer, cattle, sheep, goat, boar,
-  fox, elephant .rig.json, by its anatomy: a deer's legs folding further, the boar's and the cattle's less, the
-  elephant's columns and stiff hind ankle; [the beasts' ragdolls](../physics/rigid-bodies.md#the-beasts-ragdolls)); one
-  with no rig file of its own takes the horse's (`joints.fallback`). A range is never narrower than where the clip itself has the joint (lying,
-  a rear: the clip's own), so nothing snaps as it eases in.
+  its range after each turn: each joint's range its own rig file's, beside the joint ([each kind's joint ranges with
+  its joints](#each-kinds-joint-ranges-with-its-joints): bone 0 its upper leg's ball cone, bone 1 the elbow or the
+  stifle, bone 2 the fore knee or the hock, hinges about x only: no sideways bend). A range is never narrower than
+  where the clip itself has the joint (lying, a rear: the clip's own), so nothing snaps as it eases in.
 
-**An animal of parts** (stage 2: rig/beastGround.js `groundParted`; a cat, a big cat, a rabbit, a squirrel from
-render/animals.js at its nearest level; a dog from render/dogs.js within `parted.near` 25 m of the eye; the kinds
-`parted.kinds`, a mouse left out): the same probe, pitch (its `body` part turned, its neck kept up by `headKeep`) and
+**An animal of parts** (stage 2: rig/beastGround.js `groundParted`; a cat, a big cat, a rabbit, a squirrel and (round
+295) a mouse from render/animals.js, a dog from render/dogs.js, each at the close rungs (`lod.parted`); the kinds
+`parted.kinds`; a mouse sniffing up on its hind legs left alone, `skipByKind`): the same probe, pitch (its `body` part turned, its neck kept up by `headKeep`) and
 drop, its lengths in its legs' length (top to paw); each leg of two parts (`top`, `low`) bent in its own plane by
 two-bone IK: the low part's fold from the lengths, its way the clip's where the clip bends it past `bendTrust` 0.2 rad,
 else `fold` (front −1, hind +1, as the dogs' gait folds them), the top turned to bring the paw onto its place; both
-within `parted.joints` (or the clip's own). Sitting, lying, asleep, howling, a leap: none (`skipAnims`).
+within its own rig file's ranges (`partedLimits`; or the clip's own). Sitting, lying, asleep, howling, a leap: none
+(`skipAnims`). On a 15° slope or a step of a quarter of its legs' length its paws stay on the ground within a
+centimetre or so (test/anim3Ground.test.js).
 
 - **Paws turned to the ground** (stage 3, WP-ANIM3: `pawTurn`, `parted.paw`): the lower leg's lowest part (its paw:
   the part lowest down of a lower leg of two or more drawn parts; a lower leg of one piece is left alone) turned about
-  its sole's middle from the clip's turn over the level floor towards the ground's normal, within `paw.pitch`
-  (about the leg's hinge, ±0.6 rad) and `paw.roll` (across it, ±0.3 rad); fully where the clip has the paw within
+  its sole's middle from the clip's turn over the level floor towards the ground's normal, within its rig's
+  `<leg>paw` `pitch` (about the leg's hinge; the house cat's ±0.6 rad) and `roll` (across it; ±0.3 rad); fully where the clip has the paw within
   `downFull` of the level floor, not at all past `downNone` (in its legs' length: a swinging paw keeps the clip's
   turn). Its rest under the lower leg is put back each frame before the clip's turn is read, and when the fit has
   eased off. Readings: `F._gik.pawTurn` (per leg [pitch, roll] rad).
+
+### Each kind's joint ranges with its joints
+
+WP-ANIM3 (round 295; the user: keep the joint ranges stored with the joints, model by model): each four-legged kind's
+legs' ranges for the living animal are in its own rig file, an entry beside each joint (`jointRanges`, keyed by the
+joint's bone; each with its `joint`'s name and `type`), and the ground fit reads them from there and nowhere else
+(rig/beastGround.js `beastLimits`, `partedLimits`; `rangesFrom` says which rig they came from and whether it was the
+kind's own). The rules hold no shared range tables any more (gone: `beasts.joints` `cone`, `fore1`, `hind1`;
+`parted.joints`; `parted.paw` `pitch`, `roll`).
+
+| Kind | Rig | Joints |
+| --- | --- | --- |
+| horse, deer, cattle, sheep, goat, boar, fox, elephant | rigs/<species>.rig.json | `<leg>0` the shoulder or the hip (a ball: `cone`), `<leg>1` the elbow or the stifle, `<leg>2` the fore knee or the hock (hinges about x: `lower`, `upper`) |
+| house cat | animals.rig.json `parted` | `<leg>top` the shoulder or the hip, `<leg>low` the elbow or the stifle (hinges), `<leg>paw` (`pitch`, `roll`) |
+| dog (every breed: one body) | animals.rig.json `dog` | as the cat's |
+| mouse | animals.rig.json `mouse` (its legs' ranges only, no ragdoll) | as the cat's |
+| tiger, leopard, lion, rabbit, squirrel | rigs/<species>.rig.json | as the cat's |
+
+`<leg>` is LF, RF, LH, RH (right as left). The values by anatomy: the balls' cones and the skinned beasts' lower hinges
+as their ragdolls' (WP-RAGDOLL5); the elbow and the stifle by species (the horse's as before, −1…0.4 and −0.4…1.5
+rad; the deer's, the goat's and the fox's further, the cattle's and the boar's less, the elephant's least); the
+animals of parts' (WP-RAGDOLL6's ragdolls within them): the house cat's as the rules had them, the leopard the most
+supple of the big cats and the lion the stiffest, the rabbit's hind legs folding furthest, the squirrel's paws turning
+most. Which rig a kind of parts reads: `parted.rigs` (dog, cat, mouse in animals.rig.json), else its species' own
+file. **The fallbacks** (only for a kind with no ranges of its own): a skinned beast with no rig file (a species not
+in the library, a fitted body moving as one) the horse's (`beasts.joints.fallback`); an animal of parts with none
+the house cat's (`parted.fallback`). Every quadruped in the library has its own, so none uses them today.
 
 ## Hands on what they touch
 
@@ -637,8 +673,9 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   the database yet); an edited (overridden) walk or run is played but the database's features are the built-in's.
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
 - Feet on uneven ground: the foot lock's reach test is measured against his level floor, so walking up a steep slope
-  it lets go a little early; no settings pane entry (the tiers decide); the parted animals' ground fit keeps to the rules' ranges (parted.joints), not their ragdolls' (animals.rig.json dog, parted: within them); a
-  mouse and the birds are not fitted; a dog's or a cat's paw is not turned to the ground.
+  it lets go a little early; the birds and the snakes are not fitted; one dog body's ranges for every breed (a
+  breed's own would be a rig of its own); the Graphics setting's label still says Feet and hands though the feet go by
+  the rung (WP-ANIM3, round 295).
 - Hands on what they touch: the fingers keep their own pose on a flat surface (no spread palm); the door's hand is put
   where `touchDoor` puts it (its middle and `handleOut` on his right) and kept there on the leaf, not on the drawn
   handle's own place; the first-person hands are the rifle view model's (other tools show no hands); you have no
