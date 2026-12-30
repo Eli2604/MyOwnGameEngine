@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { wornParts, onWornReady } from '../operator/wornObjects.js';
-import { TACK, tackKind, tackWorn } from '../sim/animalTack.js';
+import { TACK, tackKind, tackWorn, tackHeraldry } from '../sim/animalTack.js';
 import { BREEDS } from '../models/dog.js';
+import { matUnique } from './materials.js';
+import { FUR_WIND } from './furShade.js';
 
 /**
  * Tack drawn on animals (FEAT-461, WP-TACK; sim/animalTack.js says what each wears): each item a 📦 library object
@@ -21,9 +23,20 @@ import { BREEDS } from '../models/dog.js';
  * posed places are put on the creature (e.tackPose: the leash's ring, the bit's rings, the rider's hands, the withers),
  * for the simulation's lines to hang from.
  *
+ * A knight's horse cloth (FEAT-465: the barding, the caparison; kit.json kitObjects.animalCloth heraldic): in its rider's
+ * colours and device (sim/animalTack.js tackHeraldry; heraldryTexture: a tile of the field, the device in the charge's
+ * colour, a band along the hem, repeated round it), its baked drape close and near and its lod1 far (rules lod
+ * clothLevel); at the close rung within lod.cloth.within m, at most lod.cloth.max horses at once, simulated: the one line
+ * simulation's cloth the people's clothes are (sim/clothDrape.js LiveCloth over the drape's edges and bends, its points
+ * below liveFrom free and tethered to where its bones carry them, the horse's body and legs its capsules, the wind), drawn
+ * by a plain mesh in the skinned one's place (liveCloth).
+ *
  *   wearTack(F, e)                  its tack (again when what it wears changes) → the state or null
  *   updateTack(F, e, { rung, dist }) each frame, after its pose
  *   dropTack(F)                     taken off (its meshes out of its root)
+ *   heraldryTexture(H)              a heraldic cloth's tile (sim/animalTack.js tackHeraldry's H) → CanvasTexture or null
+ *   clothDrapeOf(geo)               a cloth mesh's drape for the live cloth (its edges, bends, free points)
+ *   tackClothLive(F)                its cloth simulated now; clothReady() its modules read (tests)
  *   tackPiece(name)                 → { label, bones: [..], small }
  *   dogFit(bone, breed, s)          → Matrix4 (a dog's piece fitted to its breed and size)
  */
@@ -141,30 +154,117 @@ function joined(geos) {
   return g;
 }
 
-/** Its tack (see the top): built again when what it wears, its breed or its size change. → the state or null. */
+/* ─────────────── a heraldic cloth's look (FEAT-465) ─────────────── */
+const HTEX = new Map(), HMAT = new Map();
+/**
+ * A heraldic cloth's tile (the rules' heraldry): the field, the device in the charge's colour (its middle mid m above the
+ * hem), a band of the charge along the hem (trim m), tile m across and height m up; repeated round the cloth. Its rows from
+ * the hem (the canvas's top: the cloth's uv v runs 1 at its hem, as the file has it) up. null without a page.
+ */
+export function heraldryTexture(H) {
+  if (HTEX.has(H.key)) return HTEX.get(H.key);
+  const R = TACK.heraldry;
+  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  const ctx = c?.getContext?.('2d');
+  if (!ctx) return HTEX.set(H.key, null), null;
+  const W = R.px, Hc = Math.round((R.px * R.height) / R.tile);
+  c.width = W;
+  c.height = Hc;
+  ctx.fillStyle = H.field;
+  ctx.fillRect(0, 0, W, Hc);
+  ctx.fillStyle = H.charge;
+  ctx.strokeStyle = H.charge;
+  const cx = W / 2, cy = (R.mid / R.height) * Hc, D = W * 0.6;
+  switch (H.device) {
+    case 'cross':
+      ctx.fillRect(cx - D * 0.11, cy - D / 2, D * 0.22, D);
+      ctx.fillRect(cx - D / 2, cy - D * 0.11, D, D * 0.22);
+      break;
+    case 'saltire':
+      ctx.lineWidth = D * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(cx - D / 2, cy - D / 2);
+      ctx.lineTo(cx + D / 2, cy + D / 2);
+      ctx.moveTo(cx + D / 2, cy - D / 2);
+      ctx.lineTo(cx - D / 2, cy + D / 2);
+      ctx.stroke();
+      break;
+    case 'pale':
+      ctx.fillRect(cx - D * 0.17, cy - D * 0.75, D * 0.34, D * 1.5);
+      break;
+    case 'fess':
+      ctx.fillRect(0, cy - D * 0.15, W, D * 0.3);
+      break;
+    case 'chevron':
+      ctx.lineWidth = D * 0.18;
+      ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      ctx.moveTo(cx - D / 2, cy - D * 0.3);
+      ctx.lineTo(cx, cy + D * 0.3);
+      ctx.lineTo(cx + D / 2, cy - D * 0.3);
+      ctx.stroke();
+      break;
+    case 'roundel':
+      ctx.beginPath();
+      ctx.arc(cx, cy, D * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    default:
+  }
+  // the band along the hem, a darker line at its edge
+  const t = (R.trim / R.height) * Hc;
+  ctx.fillRect(0, 0, W, t);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, t, W, Math.max(1, t * 0.12));
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = true;
+  tex.anisotropy = 8;
+  HTEX.set(H.key, tex);
+  return tex;
+}
+/** A heraldic cloth's material: the library's fabric (its kind) with the tile over it, both sides; one per colours and device. */
+function heraldryMaterial(base, H) {
+  const k = `${base.userData?.matKind ?? 'fabric'}|${H.key}`;
+  let m = HMAT.get(k);
+  if (!m) {
+    const map = heraldryTexture(H);
+    m = matUnique(base.userData?.matKind ?? 'fabric', { color: map ? '#ffffff' : H.field, ...(map ? { map } : {}), side: THREE.DoubleSide });
+    m.name = `tack:heraldry:${H.key}`;
+    HMAT.set(k, m);
+  }
+  return m;
+}
+
+/** Its tack (see the top): built again when what it wears, its breed, its size or its cloth's colours change. → the state or null. */
 export function wearTack(F, e) {
   const kind = tackKind(e);
   if (!F || !kind || (kind !== 'dog' && !F.skeleton)) return dropTack(F), null;
   const worn = tackWorn(e);
   const s = kind === 'dog' ? F.s ?? 1 : 1;
   const fit = kind === 'dog' ? `${e.breed}|${s.toFixed(3)}` : `${F.T?.sp ?? e.species}`;
-  const key = worn.map((t) => t.key + ':' + t.object).join(',') + '|' + fit;
+  const her = worn.some((t) => t.heraldic) ? tackHeraldry(e) : null;
+  const key = worn.map((t) => t.key + ':' + t.object).join(',') + '|' + fit + (her ? '|' + her.key : '');
   if (F.tack?.key === key) return F.tack;
   dropTack(F);
   if (!worn.length) return null;
   const bones = bonesOf(F, kind);
-  F.tack = { key, kind, worn, fit, breed: e.breed, s, bones, meshes: [], level: -1, version: -1, pending: false };
+  F.tack = { key, kind, worn, fit, breed: e.breed, s, bones, her, meshes: [], level: -1, version: -1, pending: false };
   return F.tack;
 }
 
-/** Its meshes at a level (each item's parts by material; the lead's strap and the reins marked as drawn by their line). */
-function build(F, S, level) {
+/** Its meshes at a level (each item's parts by material; the lead's strap and the reins marked as drawn by their line; a cloth at its own). */
+function build(F, S, level, clothLevel = level) {
   for (const m of S.meshes) F.root.remove(m.mesh);
+  dropLive(F, S);
   S.meshes = [];
   S.pending = false;
   const sphere = F.merged?.[0]?.boundingSphere ?? (F.T?.radius ? new THREE.Sphere(new THREE.Vector3(0, F.T.radius * 0.4, 0), F.T.radius) : null);
   for (const t of S.worn) {
-    const W = (level > 0 ? wornParts(t.object, { level }) : null) ?? wornParts(t.object);
+    const lv = t.table === 'cloth' ? clothLevel : level;
+    const W = (lv > 0 ? wornParts(t.object, { level: lv }) : null) ?? wornParts(t.object);
     if (!W?.parts?.length) {
       S.pending = true; // (its file or the library's version still coming: built again when it is in)
       continue;
@@ -172,7 +272,7 @@ function build(F, S, level) {
     const groups = new Map();
     for (const part of W.parts) {
       const piece = tackPiece(part.name);
-      if (piece.small && level > 0) continue;
+      if (piece.small && lv > 0) continue;
       const strap = (t.key === 'leash' && !/hook/i.test(piece.label)) || t.key === 'reins';
       const gk = `${t.object}|${W.source}|${W.rev}|${W.level}|${S.fit}|${part.name}`;
       let g = GEOS.get(gk);
@@ -181,8 +281,10 @@ function build(F, S, level) {
         GEOS.set(gk, g);
         while (GEOS.size > GEOS_MAX) GEOS.delete(GEOS.keys().next().value);
       }
-      const key = `${part.material.uuid}|${strap ? 1 : 0}`;
-      const G = groups.get(key) ?? groups.set(key, { material: part.material, strap, geos: [] }).get(key);
+      // (a heraldic cloth in its rider's colours and device)
+      const material = t.heraldic && S.her ? heraldryMaterial(part.material, S.her) : part.material;
+      const key = `${material.uuid}|${strap ? 1 : 0}`;
+      const G = groups.get(key) ?? groups.set(key, { material, strap, geos: [] }).get(key);
       G.geos.push(g);
     }
     for (const G of groups.values()) {
@@ -193,12 +295,159 @@ function build(F, S, level) {
       if (sphere) mesh.boundingSphere = sphere.clone();
       mesh.userData.tack = t.key;
       F.root.add(mesh);
-      S.meshes.push({ mesh, item: t.key, far: t.far, strap: G.strap });
+      S.meshes.push({ mesh, item: t.key, far: t.far, strap: G.strap, cloth: t.table === 'cloth' && t.heraldic, level: lv });
     }
   }
   S.level = level;
+  S.clothLevel = clothLevel;
   S.version = VERSION;
 }
+
+/* ─────────────── a horse cloth simulated close (FEAT-465) ─────────────── */
+let CD = null; // (sim/clothDrape.js and sim/clothPattern.js: read when a cloth is first simulated)
+let CD_ASKED = false;
+const clothModules = () => {
+  if (!CD && !CD_ASKED) {
+    CD_ASKED = true;
+    Promise.all([import('../sim/clothDrape.js'), import('../sim/clothPattern.js')]).then(([D, P]) => (CD = { LiveCloth: D.LiveCloth, CLOTH_MATERIALS: P.CLOTH_MATERIALS })).catch(() => {});
+  }
+  return CD;
+};
+/** (the horses whose cloth is simulated now: at most the rules' lod.cloth.max) */
+const LIVE_ON = new Set();
+/** The modules (tests: at once). */
+export async function clothReady() {
+  clothModules();
+  const [D, P] = await Promise.all([import('../sim/clothDrape.js'), import('../sim/clothPattern.js')]);
+  CD ??= { LiveCloth: D.LiveCloth, CLOTH_MATERIALS: P.CLOTH_MATERIALS };
+  return CD;
+}
+
+/**
+ * A cloth mesh's drape for the live cloth (sim/clothDrape.js LiveCloth's D): its points in the bind pose, its edges and the
+ * bends across them (as sim/garmentFit.js makes a fitted garment's), its points free below the rules' liveFrom.
+ */
+export function clothDrapeOf(geo) {
+  const C = TACK.lod.cloth;
+  const P = geo.attributes.position.array, n = P.length / 3;
+  const idx = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
+  const live = new Float32Array(n);
+  for (let i = 0; i < n; i++) live[i] = Math.min(1, Math.max(0, (C.liveFrom - P[i * 3 + 1]) / C.liveFade)) * C.liveMax;
+  const E = new Map(), opp = new Map(), bendsTmp = [];
+  for (let t = 0; t + 2 < idx.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = idx[t + k], b = idx[t + ((k + 1) % 3)], c = idx[t + ((k + 2) % 3)];
+      if (a === b) continue;
+      const key = a < b ? a * n + b : b * n + a;
+      if (!E.has(key)) E.set(key, [Math.min(a, b), Math.max(a, b)]);
+      const o = opp.get(key);
+      if (o === undefined) opp.set(key, c);
+      else if (o !== -1) bendsTmp.push(o, c), opp.set(key, -1);
+    }
+  const len = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+  const edges = new Uint32Array(E.size * 2), rest = new Float32Array(E.size);
+  let e = 0;
+  for (const [a, b] of E.values()) (edges[e * 2] = a), (edges[e * 2 + 1] = b), (rest[e] = len(a, b)), e++;
+  const bends = Uint32Array.from(bendsTmp), bendRest = new Float32Array(bends.length / 2);
+  for (let k = 0; k < bendRest.length; k++) bendRest[k] = len(bends[k * 2], bends[k * 2 + 1]);
+  return { n, pos: Float32Array.from(P), idx, live, edges, rest, bends, bendRest, off: C.off, pin: null };
+}
+
+const _cm = new THREE.Matrix4(), _cv = new THREE.Vector3(), _ci = new THREE.Matrix4();
+/** The horse's capsules (the rules' lod.cloth.capsules) where its bones are now: [{ a, b, r }] (world). */
+function capsulesNow(S, bm, size) {
+  const B = new Map(S.bones.list.map((b, k) => [b.name, { k, bind: b.bind }]));
+  const out = [];
+  for (const c of TACK.lod.cloth.capsules) {
+    const b = B.get(c.bone);
+    if (!b) continue;
+    const a = c.a ?? b.bind?.toArray(), z = c.b ?? B.get(c.to)?.bind?.toArray();
+    if (!a || !z) continue;
+    _cm.fromArray(bm, b.k * 16);
+    out.push({ a: _cv.fromArray(a).applyMatrix4(_cm).toArray(), b: _cv.fromArray(z).applyMatrix4(_cm).toArray(), r: c.r * size });
+  }
+  return out;
+}
+
+/** A cloth mesh simulated this frame (its live mesh drawn in the skinned one's place); false: not yet (its modules coming). */
+function stepLive(F, S, m, size) {
+  const M = clothModules();
+  if (!M) return false;
+  const L = (m.live ??= { D: clothDrapeOf(m.mesh.geometry), sim: null, mesh: null, skinned: null, at: 0, off: true });
+  const D = L.D;
+  L.sim ??= new M.LiveCloth(D);
+  if (!L.mesh) {
+    const src = m.mesh.geometry, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+    if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+    g.setIndex(src.index);
+    const lm = new THREE.Mesh(g, m.mesh.material);
+    lm.name = `tack:${m.item}:live`;
+    lm.frustumCulled = false;
+    lm.receiveShadow = true;
+    lm.matrixAutoUpdate = false;
+    lm.userData.tack = m.item;
+    L.mesh = lm;
+    L.skinned = new Float32Array(D.n * 3);
+  }
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const dt = L.off ? 0 : Math.min(0.05, (now - L.at) / 1000);
+  L.at = now;
+  // its skinned place on the CPU (its bones' matrices, world)
+  F.root.updateWorldMatrix(true, true);
+  S.bones.skeleton.update();
+  const bm = S.bones.skeleton.boneMatrices;
+  const P = D.pos, Sk = L.skinned, si = m.mesh.geometry.attributes.skinIndex.array, sw = m.mesh.geometry.attributes.skinWeight.array;
+  for (let i = 0; i < D.n; i++) {
+    let x = 0, y = 0, z = 0;
+    const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+    for (let k = 0; k < 4; k++) {
+      const w = sw[i * 4 + k];
+      if (w <= 0) continue;
+      const o = si[i * 4 + k] * 16;
+      x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
+      y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
+      z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
+    }
+    Sk[i * 3] = x;
+    Sk[i * 3 + 1] = y;
+    Sk[i * 3 + 2] = z;
+  }
+  // (coming back to it: laid where its bones carry it again, not where it was left; stepped from the next frame)
+  const C = TACK.lod.cloth, Wd = FUR_WIND.value;
+  let pos = Sk;
+  if (L.off) L.sim.reset(Sk), (L.off = false);
+  else if (dt > 0) pos = L.sim.step(dt, Sk, capsulesNow(S, bm, size), [Wd.x * C.wind, Wd.y * C.wind, Wd.z * C.wind, Wd.w], { iters: C.iters, sub: C.sub, mat: M.CLOTH_MATERIALS[C.material] ?? M.CLOTH_MATERIALS.wool });
+  else if (L.sim.pos) pos = L.sim.pos;
+  const lm = L.mesh;
+  if (lm.parent !== F.root) F.root.add(lm);
+  _ci.copy(F.root.matrixWorld).invert();
+  const pa = lm.geometry.attributes.position, e = _ci.elements;
+  for (let i = 0; i < D.n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    pa.array[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    pa.array[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    pa.array[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+  }
+  pa.needsUpdate = true;
+  lm.geometry.computeVertexNormals();
+  lm.matrix.identity();
+  lm.updateMatrixWorld(true);
+  return true;
+}
+/** Its cloth back to its baked drape (its live mesh out, its place among the simulated given up). */
+function dropLive(F, S, keep = false) {
+  for (const m of S?.meshes ?? []) {
+    if (!m.live) continue;
+    if (m.live.mesh?.parent) m.live.mesh.parent.remove(m.live.mesh);
+    m.live.off = true;
+    if (!keep) m.live = null;
+  }
+  LIVE_ON.delete(S);
+}
+/** Is its cloth simulated now (tests, the bench)? */
+export const tackClothLive = (F) => !!F?.tack && LIVE_ON.has(F.tack);
 
 const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 /** The anchors' posed places on the creature (its bones' last world matrices, brought up to date). */
@@ -227,13 +476,25 @@ export function updateTack(F, e, { rung = 0, dist = 0 } = {}) {
   if (!S) return;
   const L = TACK.lod;
   const level = L.level[Math.min(rung, L.level.length - 1)] ?? 0;
-  if (S.level !== level || S.version !== VERSION || (S.pending && S.version !== VERSION)) build(F, S, level);
-  else if (S.pending && S.tries !== VERSION) (S.tries = VERSION), build(F, S, level);
+  const clothLevel = L.clothLevel[Math.min(rung, L.clothLevel.length - 1)] ?? level;
+  if (S.level !== level || S.clothLevel !== clothLevel || S.version !== VERSION || (S.pending && S.version !== VERSION)) build(F, S, level, clothLevel);
+  else if (S.pending && S.tries !== VERSION) (S.tries = VERSION), build(F, S, level, clothLevel);
   const size = e.size ?? 1;
   const line = !!e.tackLine;
   const shadow = L.shadow.includes(rung);
+  // (its cloth simulated: the close rung, within the rules' reach, a place among the few; else its baked drape)
+  const C = L.cloth;
+  const wantLive = S.kind === 'horse' && rung === 0 && dist <= C.within * size && !e.dead && S.meshes.some((m) => m.cloth);
+  const live = wantLive && (LIVE_ON.has(S) || LIVE_ON.size < C.max);
+  if (live) LIVE_ON.add(S);
+  else if (LIVE_ON.has(S) || S.meshes.some((m) => m.live && !m.live.off)) dropLive(F, S, true);
   for (const m of S.meshes) {
-    const vis = (m.far == null || dist <= m.far * size) && !(m.strap && line);
+    let vis = (m.far == null || dist <= m.far * size) && !(m.strap && line);
+    if (m.cloth && live && vis && stepLive(F, S, m, size)) {
+      m.live.mesh.visible = true;
+      m.live.mesh.castShadow = shadow;
+      vis = false;
+    }
     m.mesh.visible = vis;
     m.mesh.castShadow = vis && shadow;
   }
@@ -246,6 +507,7 @@ export function dropTack(F) {
   const S = F?.tack;
   if (!S) return;
   for (const m of S.meshes) F.root.remove(m.mesh);
+  dropLive(F, S);
   if (S.bones.own) S.bones.skeleton.dispose();
   F.tack = null;
 }

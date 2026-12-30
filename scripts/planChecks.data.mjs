@@ -3641,6 +3641,16 @@ export const CHECKS = {
         'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
       answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
   ],
+  // ---- a knight's horse cloth (WP-TACK2, round 390)
+  'FEAT-465': [
+    { wp: 'WP-TACK2', title: 'The knights\' horses in barding over the new saddle, bridle and reins', link: '/?scenario=pasture',
+      steps: ['Find the two knights riding in the pasture: each horse wears a cloth in the knight\'s blue with a gold cross, from under the saddle down to its knees, the saddle, girth and stirrups, the bridle and the reins to his hands over it; the tail through a slit at the back.',
+        'Walk close (under 14 m) and watch them ride and turn: the cloth below the barrel sways and swings with the stride and the wind; step back: it holds its drape (no jump), and far off it is still there, lighter.',
+        'Open `/?scenario=fantasy` (the village\'s knights) and `/?scenario=battleFormations`: the same; the war elephants keep their howdah.',
+        'In Edit world select a **Cavalry** object of knights and set **Horse cloth** to caparison: the cloth now covers the neck to behind the ears and falls near the ground with a scalloped hem.',
+        'In the 🦴 Rig make a horse agent: **Tack** offers Barding and Caparison; tick one and change its field, charge and device (saltire, chevron…): the horse\'s cloth follows. In 📦 Objects the horse\'s **Tack** row offers them too.'],
+      answer: 'Does the cloth look like a knight\'s horse cloth, hanging from under the saddle without gaps or the hide poking through? Does it move like cloth close up? Are the colours the knight\'s?', state: 'waiting' },
+  ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
     { wp: 'WP-FASTEN', title: 'A jacket\'s zip open and shut, a shirt\'s buttons undone', link: '/?mode=rig',
