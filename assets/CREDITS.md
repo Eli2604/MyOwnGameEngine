@@ -57,9 +57,13 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 | assets/textures/barkBirch | barkBirch | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=Bark009> |
 | assets/textures/barkPlane | barkPlane | Dimitrios Savva | CC0 1.0 | <https://polyhaven.com/a/bark_platanus> |
 | assets/textures/barkMaple | barkMaple | Charlotte Baglioni | CC0 1.0 | <https://polyhaven.com/a/trident_maple_bark> |
+| assets/textures/barkSpruce | barkSpruce | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=Bark014> |
 | assets/textures/leaves/oak.png | oak | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet016> |
 | assets/textures/leaves/willow.png | willow | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet022> |
 | assets/textures/leaves/pine.png | pine | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet019> |
+| assets/textures/leaves/birch.png | birch | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet001> |
+| assets/textures/leaves/beech.png | beech | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet006> |
+| assets/textures/leaves/maple.png | maple | ambientCG (Lennart Demes) | CC0 1.0 | <https://ambientcg.com/view?id=LeafSet010> |
 
 ## Library objects
 

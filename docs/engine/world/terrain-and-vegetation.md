@@ -459,7 +459,8 @@ sim/mossLife.js, render/trees.js.
 - **Each kind's scanned bark** (`scans`; scripts/fetch-textures.mjs, assets/textures/<layer>/, the sources in the
   manifest and assets/CREDITS.md, CC0): an oak's fissured bark (Poly Haven's jolcham oak), a beech's smooth grey
   (ambientCG Bark005), a birch's pale bark (Bark009), a pine's plates (barkPine), a plane's flakes (bark_platanus), a
-  maple's ridges (trident_maple_bark), each 1K at its real size. Within `scans.reach` m (26 / 18 / 12 / 6 / 0, ultra
+  maple's ridges (trident_maple_bark), a spruce's thin scales (ambientCG Bark014, a fir's: since WP-TREES3 its own, not
+  the pine's; the fir and the juniper, the same look, take it too), each 1K at its real size. Within `scans.reach` m (26 / 18 / 12 / 6 / 0, ultra
   … lowest; fading in over its outer 30 %) its albedo, normal and height take over the look by its `mix` (a
   birch's 0.55: its lenticels and peeling paper still the look's), projected round the trunk by the two level
   projections; the moss, the lichen, the wet and the char over it as before. Loaded once in a browser
@@ -475,9 +476,11 @@ sim/mossLife.js, render/trees.js.
 - **The growths go with the tree** (sim/treeDetail.js `growthLife`, `fallPlace`; render/treeDetail.js): each growth
   knows the segment of the tree it is on (`si`): it goes as that part's bark chars (gone by `growths.charGone`
   0.45, a bracket blackening by `darken`), so a burning tree's ivy and moss go from the flames up. A felled tree
-  (sim/trees.js `t.fall`): while it topples, nothing of it above the cut is drawn where it stood; once it lies,
-  its growths above the cut lie with its trunk (swung about the cut by its fall), those below stay on its stump, its
-  roots, mushrooms and fallen leaves on the ground.
+  (sim/trees.js `t.fall`): its growths above the cut (ivy, its leaves, moss cushions, lichen, brackets, mistletoe,
+  resin, a nest) go with its trunk, swung about the cut: while it topples (2.5 s) as far over as the drawn tree is
+  (render/trees.js `fallK`; render/treeDetail.js `fallMatrixK`: the pools filled again every frame until it
+  lies, WP-TREES3), then lying with it; those below stay on its stump, its roots, mushrooms and fallen leaves on the
+  ground.
 - **Ivy out along the limbs** (`limbChains`, `onSeg`; `ivyLimbs`): a climber that reaches a limb's fork runs out
   along it (up to `maxLimbs` 6 limbs, `share` 0.8 × its cover of those it reaches, `reach` 0.75 × its cover of a
   limb's length), on its top and sides (within `spread` 1.1 rad of its top), its leaves off it; limbs thinner than
@@ -488,16 +491,39 @@ sim/mossLife.js, render/trees.js.
   slope (read over `normalSpan` 1 m either way), the roots `rootSink` 12 cm into it: on a bank they neither float
   nor sink. With no world (a tool, a test) the ground is level at the foot, as before.
 - **The mosses over the days** (sim/mossLife.js `mossStep`, `stepMoss` once a second after the foliage; `moss`):
-  one state a world (`w.moss`): its water rises towards the weather's wetness (rain over `rainFull` 2 mm/h, or the
+  each tree its own since WP-TREES3 (below), the world's (`w.moss`, the open air's) for dead wood and a tree with none
+  yet: its water rises towards the weather's wetness (rain over `rainFull` 2 mm/h, or the
   air's humidity over `humidStart` 0.7) in `wetHours` 3 h and dries in `dryHours` 30 h (frozen, it holds); its
   cover grows by `growPerDay` 0.04 while the water is over `growWet` and shrinks by `shrinkPerDay` 0.015 while
   under `dryWet`, between `min` 0.25 and `max` 1.6. The bark's moss is × the cover and browner as it dries
   (`uBarkMoss`); the cushions grow and shrink with it and brown as they dry.
+- **Each tree's own moss, by its shade and side** (WP-TREES3; sim/mossLife.js `treeShade`, `treeMoss`, `mossSide`;
+  `moss.tree`): `t.moss` { cover, water, shade, side, wx, wz } on the tree's record, so it is in a save (sim/snapshot.js
+  writes the record as it is) and restored with the world. Its `shade` (0 .. 1) is the canopy over its foot (a crown
+  `canopyOver` 1.1 × its height or taller reaching over it: deeper nearer that tree's stem; `canopy` 0.75 of it) and
+  its neighbours (within `reach` 9 m, each by its height against its own and nearer counting more, `neighboursFull`
+  6 a full share; `neighbours` 0.55), read again whenever the world's trees change in number. In the open .. full
+  shade the moss dries in `dryOpen` 0.7 .. `dryShade` 1.8 × `dryHours`, grows at `growOpen` 0.6 .. `growShade`
+  1.4 × `growPerDay`, goes up to `maxOpen` 0.65 .. 1 × `max` and starts at `startOpen` 0.7 .. `startShade` 1.3 ×
+  the start cover: a lone tree in a meadow keeps little, the middle of a copse is green. Its side, where on the bole
+  it sits (`mossSide`): the north (`sideNorth`), the side facing its neighbours (`sideNeighbours` 0.7, their
+  shade) and the weather side (`sideWeather` 0.8: where the rain has come from, following the wind's rain in
+  `weatherDays` 20). The trees are stepped a slice a second (`slices` 10, each by the time since its last). The
+  bark takes it per tree (render/trees.js `treeMossVec`: a batch's `aMoss` per instance, a lone tree's
+  `uTreeMoss`; the roots' pool the same; taken again every `renderEvery` 2 s, written only where it changed;
+  barkLook.js `vTreeMoss`: its cover, water and side over the world's `uBarkMoss` and the north); the cushions
+  by the tree's own cover and water.
 - **Photo leaves** (scripts/fetchLeaves.mjs; assets/textures/leaves/, CC0 ambientCG leaf sets: LeafSet016 an oak's,
   LeafSet022 the willow's, LeafSet019 a pine's needles): each family's card composed from the scanned leaves as the
   drawn one was (the broadleaves' clusters at the twigs' ends over their twigs, the willow's pairs down its strands,
   the pine's sprays), grey (the cards are tinted per voxel and season); render/trees.js `leafTex` swaps the drawn
   card for it once it loads (`LEAF_SCANS`). The sakura's blossom, bamboo and grass keep their drawn cards.
+- **A birch's, a beech's and a maple's own leaves** (WP-TREES3; `leafCards`; render/trees.js `leafCard(t)`): each
+  of the three its own card from its own CC0 ambientCG set, composed by scripts/fetchLeaves.mjs as the families'
+  are: the birch's small toothed leaves (LeafSet001) down drooping twigs on the willow's tall card (the birch is
+  drawn as that family), the beech's wavy-edged leaves (LeafSet006) in two flat ranks along zigzag twigs, the maple's
+  palmate leaves (LeafSet010) fanned at the twigs' ends. The card's shape, light and sway stay the family's; the
+  trees batch by their card too. Any other kind keeps its family's card.
 - **Twigs sway with their clumps** (render/trees.js `CLUMP_HEAD` tdClump, `clumpSway` its twin): the clumps' beats
   are blended between the eight cells round a point, one smooth field: a leaf card by its middle and the bark by each
   of its points move alike, so the twigs and small branches carry their leaves and the leaves never slide off them;
@@ -507,7 +533,9 @@ sim/mossLife.js, render/trees.js.
   rest (no seeded lean, crown shape or offset: models/tree.js); a forest's scatter (models/vegetation.js) and a
   city's street trees (world/gen/city/cityPlace.js) set it to 1.
 
-Tests: test/treeClose.test.js (the relief by species and tier; each growth on its segment, gone as it chars; a
+Tests: test/trees3.test.js (WP-TREES3: the three kinds' own cards and their sources, the spruce's own scan, a
+tree's shade and side among neighbours and under a crown, its moss over the days by its shade, the weather side,
+the moss in a save, the bark's per-tree moss, the growths' fall matrix while toppling), test/treeClose.test.js (the relief by species and tier; each growth on its segment, gone as it chars; a
 felled tree's growths lying with its trunk; ivy on the limbs' bark; the litter, roots, mushrooms and ants on a
 slope within a tolerance; the mosses over simulated days; the scans and leaf cards in the repo with their sources;
 the clumps' field continuous, the bole still), test/crownForm.test.js (a placed tree at rest, a scattered one
@@ -516,10 +544,12 @@ varied).
 ## Limits
 
 - **Trees close up** (AAA-12): checked in node only, not seen in a browser (the bench's shots: the lead's). The
-  WebGPU path has none of it (no scans, no parallax, no twig sway). A growth on a felled tree is not drawn while it
-  topples (2.5 s), only once it lies. The leaf cards are one picture a drawn family (the broadleaves' all an oak's
-  leaves: a birch's, a beech's, a maple's own not yet); a spruce's scan is the pine's. The moss is one state a world
-  (not a tree's own, not by its shade); it is not in a save. The scan's projection is the two level ones (a limb
+  WebGPU path has none of it (no scans, no parallax, no twig sway, no own leaf cards, no tree's own moss). Only the
+  birch, the beech and the maple have their own leaf cards (a plane, a poplar, an apple: the oak's; the conifers the
+  pine's sprays). Past the scan's reach a spruce's base is still the library's pine bark, tinted, under its scale
+  look. A tree's shade is from the trees only (not walls, cliffs or a building's shadow) and is read when the trees
+  change in number, not as a neighbour's crown burns away. While a felled tree topples the close pools are filled
+  every frame (its growths with it). The scan's projection is the two level ones (a limb
   leaning far over takes it stretched). No wasps at the nest, the ants do not react or carry and have no mound,
   the sea plants are not swaying cards (AAA-12's left).
 - **Crowns that hold up** (AAA-8): checked in node only, not yet seen in a browser (the bench's shots: the lead's).

@@ -38,10 +38,15 @@ import { SCAN_BASE, scanManifest } from './pbrScans.js';
  * the bottom of a furrow darkened (`cavity`) and its walls bumped into the normal. Each look's depth (m) is
  * uBarkLook.w; the reach and the steps uBarkPom (barkPom(tier)). Past the reach: as before, nothing marched.
  * Each look has its own scanned CC0 bark (treeClose.json scans: an oak's fissured bark, a beech's smooth grey,
- * a birch's pale bark, a plane's flakes, a maple's ridges, a pine's plates: assets/textures/<layer>/, its source
+ * a birch's pale bark, a plane's flakes, a maple's ridges, a pine's plates, a spruce's scales (its own since
+ * WP-TREES3, the fir's and juniper's too): assets/textures/<layer>/, its source
  * in the manifest and assets/CREDITS.md): within scans.reach m its albedo, normal and height take over the
  * look (by its mix), projected round the trunk (the two level projections, at the set's real size), and its
  * height is what the parallax marches (barkScan(look): the layer and its uniforms; loaded once in a browser).
+ *
+ * Each tree's own moss (WP-TREES3; sim/mossLife.js t.moss): vTreeMoss (cover, water, its side x, z: render/trees.js
+ * barkMaterial, a batch's aMoss or a tree's uTreeMoss) over the world's uBarkMoss and the north; a tree with none
+ * (x 0) takes the world's, as before.
  *
  *   BARK_LOOK_HEAD      the fragment shader's uniforms and functions
  *   BARK_LOOK_GLSL      the chunk (after the library's surface, before the char): reads and writes
@@ -161,6 +166,7 @@ uniform vec4 uBarkLook;
 uniform vec4 uMatWx;
 uniform vec4 uBarkPom;
 uniform vec2 uBarkMoss;
+varying vec4 vTreeMoss;
 uniform sampler2D uBarkScanA;
 uniform sampler2D uBarkScanN;
 uniform vec4 uBarkScan;
@@ -363,11 +369,14 @@ export const BARK_LOOK_GLSL = /* glsl */ `
       flatK = mix(flatK, 0.0, scanK);
     }
     // moss: the north and shaded side, the boughs' tops; thicker low down, by the damp
-    float shade = clamp(dot(nh.xz, uBarkEnv.xy), 0.0, 1.0);
+    // (the tree's own: its cover and water, the side it faces most, WP-TREES3; none, x 0: the world's and the north)
+    bool ownMoss = vTreeMoss.x > 0.0;
+    vec2 mossCW = ownMoss ? vTreeMoss.xy : uBarkMoss;
+    float shade = clamp(dot(nh.xz, ownMoss ? vTreeMoss.zw : uBarkEnv.xy), 0.0, 1.0);
     float topk = smoothstep(0.35, 0.8, pbrNw.y);
     float low = 1.0 - smoothstep(0.4, 5.0, vTreeUp);
     float mn = tdN3(P * vec3(6.0, 4.0, 6.0)) * 0.6 + tdN3(P * vec3(21.0, 16.0, 21.0)) * 0.4;
-    float mossAmt = clamp(uBarkLook.y * uBarkMoss.x * (0.35 + 0.65 * uBarkEnv.z) * (shade * (0.3 + 0.7 * low) + topk * 0.55), 0.0, 1.0);
+    float mossAmt = clamp(uBarkLook.y * mossCW.x * (0.35 + 0.65 * uBarkEnv.z) * (shade * (0.3 + 0.7 * low) + topk * 0.55), 0.0, 1.0);
     float mth = 1.0 - 0.8 * mossAmt;
     float fuzz = tdN3(P * 70.0);
     float tuft = tdN3(P * vec3(160.0, 110.0, 160.0));
@@ -375,7 +384,7 @@ export const BARK_LOOK_GLSL = /* glsl */ `
     float moss = smoothstep(mth, mth + 0.05, mn + (0.5 - hgt) * 0.22 + (tuft - 0.5) * 0.09) * step(0.02, mossAmt);
     vec3 mossC = mix(vec3(0.07, 0.12, 0.022), vec3(0.2, 0.29, 0.06), fuzz * 0.6 + tuft * 0.4) * (0.8 + 0.4 * uBarkEnv.z);
     // (dried over dry days: browner, greyer, paler; sim/mossLife.js water)
-    mossC = mix(vec3(0.2, 0.18, 0.1) * (0.8 + 0.4 * fuzz), mossC, smoothstep(0.05, 0.45, uBarkMoss.y));
+    mossC = mix(vec3(0.2, 0.18, 0.1) * (0.8 + 0.4 * fuzz), mossC, smoothstep(0.05, 0.45, mossCW.y));
     float algae = clamp(mossAmt * 1.4, 0.0, 1.0) * smoothstep(0.25, 0.65, mn);
     alb = mix(alb, alb * vec3(0.66, 0.95, 0.5), algae * 0.55);
     alb = mix(alb, mossC, moss * 0.94);

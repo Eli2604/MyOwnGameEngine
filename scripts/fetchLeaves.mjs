@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
  * The leaf cards' pictures from scanned CC0 leaves (AAA-12; render/trees.js leafTex): each family's card (the
- * broadleaves' 'oak', the willow's hanging strands, a pine's sprays) composed from the leaves of an ambientCG
+ * broadleaves' 'oak', the willow's hanging strands, a pine's sprays; since WP-TREES3 a birch's, a beech's and a
+ * maple's own, src/files/rules/treeClose.json leafCards) composed from the leaves of an ambientCG
  * leaf set (CC0, ambientcg.com: the 1K PNG zip, its colour and opacity), as the procedural card was drawn: the
  * oak's clusters of leaves at the twigs' ends over its twigs, the willow's narrow leaves in pairs down its
- * strands, the pine's needle sprays scattered across the card; those behind darker. Grey, not green: the cards
+ * strands, the pine's needle sprays scattered across the card; a birch's small leaves down its drooping twigs (the
+ * willow's card shape: the birch is drawn as that family), a beech's in two flat ranks along zigzag twigs, a maple's
+ * palmate leaves fanned at the twigs' ends; those behind darker. Grey, not green: the cards
  * are tinted per voxel and season (render/trees.js), so the picture carries the leaf's veins, edges and light,
  * not its colour. Written to assets/textures/leaves/<family>.png (RGBA, the card's size: 512², the willow
  * 512 × 1024) with assets/textures/leaves/manifest.json (each card's source, author, licence: assets/CREDITS.md
@@ -22,11 +25,18 @@ import sharp from 'sharp';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, 'assets/textures/leaves');
 
-/** family -> its ambientCG set and its card's size and layout */
+/**
+ * family -> its ambientCG set and its card's size and layout; leaf: a leaf's length px [least, more by up to];
+ * turn: rad the set's leaves are turned by to stand stalk down (LeafSet006 lies on its side); seed: its draws
+ */
 export const CARDS = {
   oak: { src: 'acg:LeafSet016', w: 512, h: 512, layout: 'clusters' },
   willow: { src: 'acg:LeafSet022', w: 512, h: 1024, layout: 'strands' },
   pine: { src: 'acg:LeafSet019', w: 512, h: 512, layout: 'sprays' },
+  // (WP-TREES3: each its own leaves) a birch's small toothed leaves, a beech's wavy-edged ones, a maple's palmate ones
+  birch: { src: 'acg:LeafSet001', w: 512, h: 1024, layout: 'strands', leaf: [24, 12], strands: 18, seed: 11 },
+  beech: { src: 'acg:LeafSet006', w: 512, h: 512, layout: 'ranks', leaf: [40, 16], turn: -Math.PI / 2, seed: 23 },
+  maple: { src: 'acg:LeafSet010', w: 512, h: 512, layout: 'clusters', leaf: [50, 20], clusters: 12, seed: 37 },
 };
 
 const UA = { 'User-Agent': 'texture-fetch' };
@@ -96,7 +106,7 @@ async function card(family, C) {
   const set = await leafSet(C.src.slice(4));
   const L = sprites(set);
   if (!L.length) throw new Error(`${family}: no leaves found in ${C.src}`);
-  const r = rnd(family.length * 31 + 7);
+  const r = rnd(C.seed ?? family.length * 31 + 7);
   const { w, h } = C;
   const parts = [];
   const lines = [];
@@ -106,7 +116,7 @@ async function card(family, C) {
   const gain = (0.72 * 255) / Math.max(1, sum / Math.max(1, cnt));
   const put = async (x, y, len, a, depth) => {
     const box = L[Math.floor(r() * Math.min(L.length, 12))];
-    const p = await leaf(set, box, len, a, gain * (0.62 + 0.38 * depth));
+    const p = await leaf(set, box, len, a + (C.turn ?? 0), gain * (0.62 + 0.38 * depth));
     const left = Math.round(x - p.w / 2), top = Math.round(y - p.h / 2);
     if (left < -p.w || top < -p.h || left > w || top > h) return;
     // (cut to the card: sharp wants every input inside it)
@@ -117,8 +127,9 @@ async function card(family, C) {
   };
   if (C.layout === 'clusters') {
     // clusters at the twigs' ends, back to front: a twig across, five to eight leaves fanned round its tip
-    for (let t = 0; t < 16; t++) {
-      const depth = t / 15;
+    const N = C.clusters ?? 16;
+    for (let t = 0; t < N; t++) {
+      const depth = t / (N - 1);
       const cx = w * (0.1 + 0.8 * r()), cy = h * (0.1 + 0.8 * r());
       const ta = r() * Math.PI * 2;
       const tl = 40 + r() * 30;
@@ -126,14 +137,15 @@ async function card(family, C) {
       const n = 6 + Math.floor(r() * 4);
       for (let k = 0; k < n; k++) {
         const a = ta + Math.PI / 2 + (r() - 0.5) * 2.8;
-        const len = 40 + r() * 22;
+        const len = (C.leaf?.[0] ?? 40) + r() * (C.leaf?.[1] ?? 22);
         await put(cx + Math.sin(a) * len * 0.42, cy - Math.cos(a) * len * 0.42, len, a, depth);
       }
     }
   } else if (C.layout === 'strands') {
     // hanging strands: each from near the card's top down a length of its own, its leaves in pairs hanging down and out
-    for (let s = 0; s < 14; s++) {
-      const depth = s / 13;
+    const N = C.strands ?? 14;
+    for (let s = 0; s < N; s++) {
+      const depth = s / (N - 1);
       const x0 = w * (0.06 + 0.88 * r()), y0 = h * 0.02 * r();
       const len = h * (0.55 + 0.42 * r());
       const sway = (r() - 0.5) * 60;
@@ -143,9 +155,33 @@ async function card(family, C) {
         for (const side of [-1, 1]) {
           if (r() < t * 0.45) continue;
           const a = Math.PI + side * (0.25 + r() * 0.45);
-          const ll = (36 + r() * 16) * (1.05 - 0.4 * t);
+          const ll = ((C.leaf?.[0] ?? 36) + r() * (C.leaf?.[1] ?? 16)) * (1.05 - 0.4 * t);
           await put(x - Math.sin(a) * ll * 0.45, y + Math.cos(a) * ll * 0.45 * -1, ll, a, depth);
         }
+      }
+    }
+  } else if (C.layout === 'ranks') {
+    // a beech's sprays: twigs across the card, zigzagging from leaf to leaf, the leaves alternate in two flat ranks
+    for (let t = 0; t < 16; t++) {
+      const depth = t / 15;
+      let x = w * (0.15 + 0.7 * r()), y = h * (0.15 + 0.7 * r());
+      let ang = r() * Math.PI * 2;
+      let side = r() < 0.5 ? -1 : 1;
+      const segs = 5 + Math.floor(r() * 4);
+      for (let k = 0; k < segs; k++) {
+        const step = 26 + r() * 14;
+        ang += (r() - 0.5) * 0.4 + side * 0.2;
+        // (kept on the card: a twig heading off it bends back)
+        if (x + Math.cos(ang) * step * 2 < w * 0.05 || x + Math.cos(ang) * step * 2 > w * 0.95 || y + Math.sin(ang) * step * 2 < h * 0.05 || y + Math.sin(ang) * step * 2 > h * 0.95) ang += Math.PI * 0.6;
+        const nx = x + Math.cos(ang) * step, ny = y + Math.sin(ang) * step;
+        lines.push([x, y, nx, ny, Math.max(1, 2.4 - k * 0.2), 70 + 60 * depth]);
+        // (the leaf off the node to its side, its tip forward; a: the card's turn of a stalk-down leaf)
+        const ld = ang + side * (0.8 + r() * 0.4);
+        const len = ((C.leaf?.[0] ?? 40) + r() * (C.leaf?.[1] ?? 16)) * (1 - (0.25 * k) / segs);
+        await put(nx + Math.cos(ld) * len * 0.45, ny + Math.sin(ld) * len * 0.45, len, Math.atan2(Math.cos(ld), -Math.sin(ld)), depth);
+        side = -side;
+        x = nx;
+        y = ny;
       }
     }
   } else {

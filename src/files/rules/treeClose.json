@@ -1,5 +1,5 @@
 {
-  "_": "A tree close up (AAA-12; docs/engine/world/terrain-and-vegetation.md 'Trees close up (AAA-12)'). pom: the bark's parallax occlusion on the nearest trees (render/barkLook.js): reach m by tier (fading in over its outer fadeShare), steps a pixel by tier (0: none), depth m of each bark look's relief, cavity: how dark the bottom of a furrow is. growths: what goes with the tree (sim/treeDetail.js growthLife): charGone, the char at which a growth on that part of the bark is gone; darken, how much a bracket blackens by then. ivyLimbs: the climber out along the limbs: minR m (no thinner limb), share of the limbs it takes (× its cover), reach (× its cover) of a limb's length, step m, spread rad round the limb's top. ground: the litter, the roots and the mushrooms on the ground's slope (sim/treeDetail.js groundAt): scanUp m above the foot a column is read from, scanDown m below it, rootSink m a root's end goes into the ground, litterLift m a leaf lies over it, normalSpan m either way the slope is read over for its lie. moss: its life over the days (sim/mossLife.js): water rises towards wetness (rain mm/h over rainFull, or the air's humidity over humidStart) in wetHours and dries in dryHours; cover grows by growPerDay while water is over growWet and shrinks by shrinkPerDay while under dryWet, between min and max; start: a world's first cover and water.",
+  "_": "A tree close up (AAA-12; docs/engine/world/terrain-and-vegetation.md 'Trees close up (AAA-12)'). pom: the bark's parallax occlusion on the nearest trees (render/barkLook.js): reach m by tier (fading in over its outer fadeShare), steps a pixel by tier (0: none), depth m of each bark look's relief, cavity: how dark the bottom of a furrow is. growths: what goes with the tree (sim/treeDetail.js growthLife): charGone, the char at which a growth on that part of the bark is gone; darken, how much a bracket blackens by then. ivyLimbs: the climber out along the limbs: minR m (no thinner limb), share of the limbs it takes (× its cover), reach (× its cover) of a limb's length, step m, spread rad round the limb's top. ground: the litter, the roots and the mushrooms on the ground's slope (sim/treeDetail.js groundAt): scanUp m above the foot a column is read from, scanDown m below it, rootSink m a root's end goes into the ground, litterLift m a leaf lies over it, normalSpan m either way the slope is read over for its lie. moss: its life over the days (sim/mossLife.js): water rises towards wetness (rain mm/h over rainFull, or the air's humidity over humidStart) in wetHours and dries in dryHours; cover grows by growPerDay while water is over growWet and shrinks by shrinkPerDay while under dryWet, between min and max; start: a world's first cover and water. moss.tree (WP-TREES3): each tree's own moss (t.moss, saved with the world): its shade from the canopy (a crown canopyOver × its height or taller reaching over its foot within canopyReach × that crown's reach: canopy share) and its neighbours (within reach m, each by its height against its own, neighboursFull of them full: neighbours share); in the open .. in full shade its drying hours × dryOpen .. dryShade, its growth × growOpen .. growShade, its max × maxOpen .. 1, its first cover × startOpen .. startShade; its side: the north × sideNorth, its neighbours' side × sideNeighbours, the weather side × sideWeather (following where the rain comes from in weatherDays); slices: the trees stepped one slice a second; renderEvery: s between the drawn trees' moss taken again (render/trees.js syncMoss). leafCards: a kind's own leaf card (scripts/fetchLeaves.mjs, assets/textures/leaves/<card>.png; render/trees.js leafCard), else its family's.",
   "pom": {
     "reach": { "ultra": 9, "high": 7, "medium": 5, "low": 3, "lowest": 0 },
     "steps": { "ultra": 16, "high": 12, "medium": 8, "low": 6, "lowest": 0 },
@@ -10,10 +10,11 @@
   "scans": {
     "_": "each bark look's scanned CC0 set (assets/textures/<layer>/, its tile from the manifest; scripts/fetch-textures.mjs): its albedo, normal and height over the look within reach m by tier (fading in over pom.fadeShare), by mix; the height drives the parallax where there is one",
     "reach": { "ultra": 26, "high": 18, "medium": 12, "low": 6, "lowest": 0 },
-    "layer": { "furrowed": "barkOak", "smooth": "barkBeech", "peeling": "barkBirch", "plated": "barkPine", "scaly": "barkPine", "flaking": "barkPlane", "ridged": "barkMaple" },
-    "mix": { "furrowed": 0.9, "smooth": 0.8, "peeling": 0.55, "plated": 0.85, "scaly": 0.6, "flaking": 0.75, "ridged": 0.85 },
-    "tile": { "scaly": 0.5 }
+    "layer": { "furrowed": "barkOak", "smooth": "barkBeech", "peeling": "barkBirch", "plated": "barkPine", "scaly": "barkSpruce", "flaking": "barkPlane", "ridged": "barkMaple" },
+    "mix": { "furrowed": 0.9, "smooth": 0.8, "peeling": 0.55, "plated": 0.85, "scaly": 0.85, "flaking": 0.75, "ridged": 0.85 },
+    "tile": {}
   },
+  "leafCards": { "birch": "birch", "beech": "beech", "maple": "maple" },
   "growths": { "charGone": 0.45, "darken": 0.85 },
   "ivyLimbs": { "minR": 0.045, "share": 0.8, "reach": 0.75, "step": 0.09, "spread": 1.1, "maxLimbs": 6 },
   "ground": { "scanUp": 2.5, "scanDown": 4, "rootSink": 0.12, "litterLift": 0.012, "normalSpan": 1 },
@@ -28,6 +29,27 @@
     "shrinkPerDay": 0.015,
     "min": 0.25,
     "max": 1.6,
-    "start": { "cover": 1, "water": 0.5 }
+    "start": { "cover": 1, "water": 0.5 },
+    "tree": {
+      "reach": 9,
+      "canopyOver": 1.1,
+      "canopyReach": 1,
+      "canopy": 0.75,
+      "neighboursFull": 6,
+      "neighbours": 0.55,
+      "dryOpen": 0.7,
+      "dryShade": 1.8,
+      "growOpen": 0.6,
+      "growShade": 1.4,
+      "maxOpen": 0.65,
+      "startOpen": 0.7,
+      "startShade": 1.3,
+      "sideNorth": 1,
+      "sideNeighbours": 0.7,
+      "sideWeather": 0.8,
+      "weatherDays": 20,
+      "slices": 10,
+      "renderEvery": 2
+    }
   }
 }
