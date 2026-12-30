@@ -7,6 +7,10 @@
  *
  *   GET  /__dev/objects          → { enabled: true, items }        (what is saved)
  *   POST /__dev/objects          { entry, files: [{ name, data (base64) }] } → { written: [paths] }
+ *   GET  /__dev/local-library/<path>   a file of the local library (local-assets/library/: its index.json, an entry's
+ *                                folder; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell,
+ *                                never in git), read by the editor beside the project's (src/objects/projectLibrary.js)
+ *   writeLocalObject(dir, { entry, files: [{ name, data (bytes) }], notes })   an entry into a local library folder (node)
  *
  * From this machine only (a loopback address, a local Host, no other origin): the dev servers' (vite.config.js's
  * plugin, scripts/serve.mjs). Up to 200 MB a request.
@@ -151,6 +155,87 @@ export function devObjectsPlugin(root) {
     name: 'fireSim-dev-objects',
     configureServer(server) {
       server.middlewares.use('/__dev/objects', (req, res) => void handle(req, res));
+      server.middlewares.use('/__dev/local-library', (req, res) => void localLibraryHandler(root)(req, res));
     },
+  };
+}
+
+/* ------------------------------------------------------------------ the local library (WP-SHELLWORLD) */
+
+/** Where the local library is (git-ignored: what may not be shared, a picture of the user's made a mesh): its index and folders. */
+export const LOCAL_LIBRARY_DIR = ['local-assets', 'library'];
+
+/**
+ * An entry written into a local library folder (dir: local-assets/library, or a --mock run's own): <dir>/<id>/ its
+ * entry.json (one line a field, as the project's), its files, NOTES.txt (what it is and why it stays here), and
+ * <dir>/index.json (format fireSim.projectObjects) listing it. Local only: its entry marked design.localOnly. → { written,
+ * item }.
+ */
+export async function writeLocalObject(dir, { entry, files = [], notes = '' }) {
+  const id = safeId(entry?.id);
+  const at = join(dir, ...id.split('/'));
+  await mkdir(at, { recursive: true });
+  const written = [];
+  const names = [];
+  for (const f of files) {
+    const name = safeName(f.name, 'file');
+    await writeFile(join(at, name), f.data);
+    written.push(join(at, name));
+    names.push(name);
+  }
+  if (notes) {
+    await writeFile(join(at, 'NOTES.txt'), String(notes).replace(/\r?\n/g, '\r\n'));
+    written.push(join(at, 'NOTES.txt'));
+  }
+  const savedAt = new Date().toISOString();
+  // (its notes kept: what it is, as the project's entries say)
+  const E = { ...normalizeEntry({ ...entry, savedAt }), ...(entry.notes ? { notes: String(entry.notes) } : {}), savedAt, design: { ...(entry.design ?? {}), localOnly: true } };
+  delete E.thumb;
+  await writeFile(join(at, 'entry.json'), JSON.stringify(E, null, 1).replace(/\n/g, '\r\n') + '\r\n');
+  written.push(join(at, 'entry.json'));
+  let I;
+  try {
+    I = JSON.parse(await readFile(join(dir, 'index.json'), 'utf8'));
+    if (I?.format !== INDEX_FORMAT || !Array.isArray(I.items)) throw new Error('not an index');
+  } catch {
+    I = { format: INDEX_FORMAT, version: 1, items: [] };
+  }
+  const item = { id, name: String(entry.name ?? id), rev: E.rev ?? 1, savedAt, files: names };
+  I.items = [...I.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
+  await writeFile(join(dir, 'index.json'), JSON.stringify(I, null, 1).replace(/\n/g, '\r\n') + '\r\n');
+  written.push(join(dir, 'index.json'));
+  return { written, item };
+}
+
+const TYPES = { '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
+
+/** GET /__dev/local-library/<path>: a file of the local library, from this machine only (none there: 404). */
+export function localLibraryHandler(root) {
+  return async (req, res) => {
+    const no = (code) => {
+      res.statusCode = code;
+      res.setHeader('cache-control', 'no-store');
+      res.end();
+    };
+    if (!fromThisMachine(req)) return no(403);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return no(405);
+    const rel = decodeURIComponent(String(req.url ?? '').split(/[?#]/)[0]).replace(/^\/+/, '');
+    const parts = rel.split('/');
+    try {
+      for (const p of parts) safeName(p, 'path');
+    } catch {
+      return no(400);
+    }
+    const file = join(root, ...LOCAL_LIBRARY_DIR, ...parts);
+    if (!existsSync(file)) return no(404);
+    try {
+      const data = await readFile(file);
+      res.statusCode = 200;
+      res.setHeader('content-type', TYPES[/\.[^.]+$/.exec(file)?.[0]?.toLowerCase() ?? ''] ?? 'application/octet-stream');
+      res.setHeader('cache-control', 'no-store');
+      res.end(req.method === 'HEAD' ? undefined : data);
+    } catch {
+      no(404);
+    }
   };
 }

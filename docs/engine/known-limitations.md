@@ -303,11 +303,27 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     the crowd is not given any by chance yet.
 - **A person whose body is a picture's shell wears his cloth with these limits (WP-SHELLCLOTH, FEAT-472).** See
   [the shell itself, dressed in cloth](local-3d-generation.md#the-shell-itself-dressed-in-cloth---shell-wp-shellcloth):
-  - he is drawn on his shell only in the Rig (rig/standIn.js) and on the script's bench; in the world (the game, the
-    editor's scenes, crowds) an agent with `looks.shell` is drawn as the human figure in the same clothes and kit;
-  - the agent the script writes with `--shell` (`person.agent.json`) is the blank person in the clothes and kit read:
-    the shell is `step03-clean.glb` in the run's folder, not a 📦 entry, so his `looks.shell` is not set until the
-    shell is saved to the library and named there;
+  - in the world (WP-SHELLWORLD, [the shell in the world](local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld))
+    he is drawn by the people's renderer of the scenes and Play (render/enemies.js); the other renderers that draw
+    people on figures of their own (a car's or a bike's occupants, the boats' and the frigate's crews, a city's far
+    residents) draw an agent with `looks.shell` as the human figure in his clothes and kit;
+  - in the world his shell follows the figure under it bone by bone: its IK (feet on a slope, hands on a bar or a door)
+    is the average man's (the figure under the shell keeps the average body, not the shell's proportions), so on uneven
+    ground or at a touch his feet and hands can be off by the difference of their lengths; what he holds is carried onto
+    the shell's hands from the figure's (a long gun's place on his chest scaled by his height), not gripped anew; the
+    figure's other kit (a helmet, a pack, holsters, a sheath) is not drawn on the shell, only his clothes and the kit's
+    hat and belt;
+  - his shell is built when he first comes near (its file read, his clothes draped and fitted: a fraction of a second to
+    a second or two on the page's thread), drawn as his stand-in meanwhile (at most `shellCloth.json world.wait` s),
+    and its materials compile when first drawn (not in the people's warm-up);
+  - his far rung's shell is the entry's LOD level (the library's pirate's lod1; a picture's shell kept by the script:
+    its far version); an entry with no level draws the full shell there; the far version made by the script only
+    takes triangles away over the same points (its file as big as the full one's, and a uv seam can smear across a
+    merged corner far off);
+  - the script keeps the shell local-only, in `local-assets/library/`, read by the editor only through the dev server
+    (`npm run dev`, or `npm run serve -- --dev-save`): a build, another machine or the page opened without it does not
+    have it, and his agent then stands as the human figure (his entry not found); his agent file is not put in the
+    Rig's library by the script (open `person.agent.json` there);
   - only his `looks.cloth` garments and the kit's hat and belt (accessories worn at `body`) are fitted to the shell; his
     archetype's outfit, other worn objects (jewellery, bandages, weapons in holsters), gloves and boots as library
     objects, and the garments of other figures that are not a belt or headwear are not drawn on him;

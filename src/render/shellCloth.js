@@ -125,7 +125,9 @@ export async function dressShell(F, A, R = SHELL_CLOTH) {
     P.needsUpdate = true;
     p.m.geometry.computeVertexNormals();
   }
-  const S = { F, items: [], worn: [], stats, caps: null, dist: 0, mode: null };
+  // (sinkFrom: the shell's points before and after their paint was sunk, for a far version sunk the same way:
+  // render/shellFigure.js, objects/shellCloth.js transferSink; hideKinds: the worn objects' kinds, its pieces hidden by them)
+  const S = { F, items: [], worn: [], stats, caps: null, dist: 0, mode: null, sinkFrom: { pos: shell.pos, sunk }, hideKinds: specs.map((s) => s.kind) };
   // the garments, skinned to its bones (their bind pose its rest: as its own meshes)
   V.gs.forEach((g, i) => {
     const D = fitted[i];

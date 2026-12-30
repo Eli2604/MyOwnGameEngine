@@ -13,6 +13,9 @@
  *     → F { kind: 'rigged', rigKind: 'human', root, b (its bones by name), chains, rig, skeleton, tall, ready }
  *   posePerson(F, anim, t)   its clip anim (HUMAN_CLIPS' ids) at t s, looped
  *   personPose(rig, op, clip, t) → { q: { name: THREE.Quaternion (local) }, hips: THREE.Vector3 }   (the math; node tests it)
+ *   retargetPose(rig, op, localOf(name), hipsAt) → the same, from any of the operator's local turns and hips' place (a
+ *                            live operator figure's bones: render/shellFigure.js, a shell agent in the world, WP-SHELLWORLD)
+ *   skinPlaced(F, placed, { far })   a mesh as placed skinned to F's bones (far: F.far, its far rung's; else F.merged)
  */
 import * as THREE from 'three';
 import { HUMAN_BONES, HUMAN_PARENT, HUMAN_CLIPS, normalizeHuman, humanWeights, restTurns } from '../objects/humanFit.js';
@@ -101,10 +104,22 @@ const _qa = new THREE.Quaternion();
  */
 export function personPose(rig, op, clip, t) {
   const S = samplersOf(op, clip);
+  const hp = S.hips ? new THREE.Vector3().fromArray(S.hips.evaluate(t)) : null;
+  return retargetPose(rig, op, (name) => (S.q[name] ? _qa.fromArray(S.q[name].evaluate(t)) : null), hp);
+}
+
+/**
+ * Its bones' local turns and its hips' place from the operator's local turns (localOf(name) → a THREE.Quaternion, or null:
+ * unturned; read at once, not kept) and his hips bone's place (hipsAt: a THREE.Vector3 under his root; null: his rest).
+ * personPose's math for a clip; render/shellFigure.js's for a live operator figure (his IK and every move of the world's
+ * people on it, WP-SHELLWORLD). → { q, hips } as personPose's.
+ */
+export function retargetPose(rig, op, localOf, hipsAt = null) {
   // the operator's world turns (his root unturned), parents first
   const W = {};
   for (const name of Object.keys(op.parent)) {
-    const local = S.q[name] ? _qa.fromArray(S.q[name].evaluate(t)) : _qa.identity();
+    const l = localOf(name);
+    const local = l ? _qa.copy(l) : _qa.identity();
     const par = op.parent[name];
     W[name] = par ? W[par].clone().multiply(local) : local.clone();
   }
@@ -117,7 +132,7 @@ export function personPose(rig, op, clip, t) {
     q[name] = par ? Wf[par].clone().invert().multiply(Wf[name]) : Wf[name].clone();
   }
   // its hips: his move from his rest, scaled by its hips' height to his
-  const hp = S.hips ? new THREE.Vector3().fromArray(S.hips.evaluate(t)) : new THREE.Vector3(...op.rest.hips);
+  const hp = hipsAt ? hipsAt.clone() : new THREE.Vector3(...op.rest.hips);
   const k = rig.bones.hips[1] / Math.max(1e-6, op.rest.hips[1]);
   const off = hp.sub(new THREE.Vector3(...op.rest.hips)).multiplyScalar(k);
   const hips = new THREE.Vector3(...rig.bones.hips).sub(new THREE.Vector3(...rig.bones.root)).add(off);
@@ -156,6 +171,16 @@ export function posePerson(F, anim, t = 0) {
 
 /** Its mesh (as placed: render/importedModels.js) in its bones' frame, skinned to them (objects/humanFit.js humanWeights). */
 function skinMeshes(F, placed) {
+  return skinPlaced(F, placed);
+}
+
+/**
+ * A mesh as placed (render/importedModels.js: its entry's frame) in F's bones' frame, skinned to them (humanWeights).
+ * o.far: its far rung's (an LOD level of the entry: WP-SHELLWORLD, a shell agent past the near rung), kept in F.far
+ * (hidden till drawn), not F.merged. → F.
+ */
+export function skinPlaced(F, placed, o = {}) {
+  const into = o.far ? (F.far ??= []) : F.merged;
   placed.updateMatrixWorld(true);
   const turn = boneFrameMatrix(F.rig);
   const meshes = [];
@@ -175,7 +200,8 @@ function skinMeshes(F, placed) {
     sm.userData.fittedMaterial = true; // (its material the library's, shared: not disposed with it)
     F.root.add(sm);
     F.casters.push(sm);
-    F.merged.push(sm);
+    into.push(sm);
+    if (o.far) sm.visible = false;
   }
   return F;
 }

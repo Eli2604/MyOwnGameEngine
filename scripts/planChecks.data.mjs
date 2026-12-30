@@ -3947,5 +3947,12 @@ export const CHECKS = {
       steps: ['Run `node scripts/personFromPicture.mjs --mock --shell` (no TRELLIS needed): steps 6 (rig) and 7 (dress) print PASS; `step07-dress.png` shows the mock shell in a shirt, breeches and coat with the hat and belt.',
         'With TRELLIS up, `node scripts/personFromPicture.mjs --shell` on the default pirate picture: the TRELLIS shell itself in his garments (the link: the Rig, to compare with **Pirate (from a picture)**); the movie frames show him turning and walking dressed.'],
       answer: 'Is the dressed shell good enough for the test movie, or should the cloth or the hat sit differently?', state: 'waiting' },
+    { wp: 'WP-SHELLWORLD', title: 'The pirate from a picture walks the cloth market as himself, not as the ordinary figure', link: '/?scene=clothMarket&quality=ultra',
+      steps: ['Open the link and let the market come in. Along the stalls a man walks from the left to the right and back: the library\'s pirate as one shell (his own face and build) in a cream shirt, buff breeches and a dark red long coat, the cocked hat on his head, the belt round the coat. For a moment after he comes near he may be the plain stand-in figure, then he is himself.',
+        'Follow him close up (Edit world\'s camera, or walk in): he walks with the people\'s walk, stops and idles at each end and turns; his arms and legs move with the clip, his feet on the ground, nothing of the ordinary man\'s body, clothes or hair drawn with him; within about 4 m the coat\'s tails swing and stay out of his legs.',
+        'Step back past about 7 m and further: he changes to a lighter shell with nothing jumping much (his clothes baked), and past about 25 m to the small crowd figure in his clothes\' colours, as the other walkers.',
+        'The same with `&stagegpu=webgpu`.',
+        'The script: `node scripts/personFromPicture.mjs --mock --shell` prints PASS for step 8 (library) and its `person.agent.json` has `looks.shell: local/pictures/…`; with TRELLIS up, `node scripts/personFromPicture.mjs --shell` keeps the shell in `local-assets/library/` (git status shows nothing new); with `npm run dev` open his agent file in the Rig\'s library and place him in a scene (Edit world › From the Rig): he walks as his TRELLIS shell.'],
+      answer: 'Does he read as the pirate himself walking in the world (body, clothes, walk)? Anything of the ordinary figure showing, a pop at the change of distance, or his hat or belt off him?', state: 'waiting' },
   ],
 };

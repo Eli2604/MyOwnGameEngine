@@ -33,14 +33,22 @@
  *                               blank person: his garments (read from the picture, else the rules' pirate's: a shirt,
  *                               breeches, his coat; src/files/rules/shellCloth.json script) draped, fitted to the shell
  *                               and skinned to its bones, its painted clothes sunk under them, the library's belt and
- *                               cocked hat over them (steps 6 rig, 7 dress; src/objects/shellCloth.js)
+ *                               cocked hat over them (steps 6 rig, 7 dress; src/objects/shellCloth.js); then (step 8,
+ *                               WP-SHELLWORLD) the cleaned shell kept as a 📦 library entry with its far version (an LOD
+ *                               level) in the git-ignored local library (src/files/rules/personFromPicture.json library:
+ *                               local-assets/library/<id>/; a --mock run's in its out folder's library/), and his agent's
+ *                               looks.shell on it: the editor (npm run dev) reads it beside the project's library, so his
+ *                               agent walks in a scene as himself
+ *        [--no-library]         --shell without keeping the shell (his agent then has no looks.shell)
+ *        [--library <folder>]   the local library to keep it in (default the rules' library.dir; --mock: <out>/library)
  *        [--server http://127.0.0.1:8080]  [--url http://localhost:5173 (a dev server already running)]
  *        [--browser <path to msedge.exe or chrome>]
  *
  * Out: step01-picture.png … (one a step: picture, mesh, clean, subject, size, then a person's shape and dress, or an
  * animal's, then animate), frames/turntable-0001.png … and frames/anim-0001.png … (the turntable and a person's clips),
  * movie/frame-00001.png … (all of it in one numbered run: each step held, then the frames), step02-mesh.glb,
- * step03-clean.glb, person.agent.json or animal.agent.json (the agent made: an agent file the Rig's library takes),
+ * step03-clean.glb, person.agent.json or animal.agent.json (the agent made: an agent file the Rig's library takes; with
+ * --shell his looks.shell the library entry the shell was kept as),
  * log.json (every step's numbers and checks, what it shows and what was made). It prints the FFmpeg commands that join
  * them (FFmpeg is not needed to run). Exit 1 when a step fails.
  *
@@ -70,7 +78,7 @@ export function readRules(root = ROOT) {
 
 /** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -81,6 +89,8 @@ export function parseArgs(argv) {
     if (a === '--mock' || a === '--dry') o.mock = true;
     else if (a === '--no-shots') o.shots = false;
     else if (a === '--shell') o.shell = true;
+    else if (a === '--no-library') o.library = false;
+    else if (a === '--library') o.library = val();
     else if (a === '--picture') o.picture = val();
     else if (a === '--out') o.out = val();
     else if (a === '--server') o.server = val().replace(/\/+$/, '');
@@ -488,9 +498,17 @@ export async function runPipeline(o = {}, deps = {}) {
     t = Date.now();
     const A = await import('../src/ai/agents.js');
     const made = await dressShellPerson({ rigged, idx: U.idx, pose, px, height, size, SR, A, name: o.name, picFrom });
-    writeJson(path.join(dir, 'person.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: made.agent.name, agents: [made.agent] });
     record.made = { kind: 'person', file: 'person.agent.json', name: made.agent.name, shell: 'step03-clean.glb', garments: made.agent.looks.cloth?.g?.map((g) => g.t) ?? [], gear: made.agent.kit?.gear ?? null, from: made.from };
     await done(made.step, Date.now() - t, () => shots.shot('shellDressed', { agent: made.agent }));
+    // 8. (WP-SHELLWORLD) the shell kept as a library entry (local-only), his agent's looks.shell on it
+    if (o.library !== false) {
+      t = Date.now();
+      const kept = await keepShell({ clean, M2, rigged, size, agent: made.agent, picFrom, R, libDir: path.resolve(o.library ?? (o.mock ? path.join(dir, 'library') : path.join(ROOT, R.library.dir))) });
+      record.made.shell = kept.entry.id;
+      record.made.library = { id: kept.entry.id, dir: kept.dir, files: kept.entry.files.map((x) => x.name) };
+      await done(kept.step, Date.now() - t, () => shots.shot('library', { glb: b64(kept.far) }));
+    }
+    writeJson(path.join(dir, 'person.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: made.agent.name, agents: [made.agent] });
     clips = R.animate.clips;
   } else if (kind === 'person') {
     // 6. the blank person, shaped by the picture (the TRELLIS mesh only a guide: its depth his build)
@@ -612,6 +630,37 @@ export async function dressShellPerson({ rigged, idx, pose, px, height, size, SR
   const specs = SH.wornSpecs(agent.kit?.gear ?? null, kitObjects, entryOf);
   const worn = specs.length ? P.clotheStep(SH.wornRigged(rigged.rig, { pos: out.sunk, si: shell.si, sw: shell.sw }, out.fitted), readGarments({ clothe: { garments: specs } })).step : null;
   return { agent, from, step: SH.shellDressStep(out, worn, cloth?.g?.length ?? 0) };
+}
+
+/**
+ * The cleaned shell kept as a 📦 library entry (--shell, WP-SHELLWORLD): its far version made (pictureSteps.js farKeep: the
+ * same points, fewer triangles), its entry (shellEntry: its rig, the far version its LOD level, local-only) and files
+ * written into the local library libDir (scripts/devObjects.mjs writeLocalObject: <libDir>/<id>/, its index.json), his
+ * agent's looks.shell set to it. → { entry, dir, far (the far version's .glb bytes), step }.
+ */
+export async function keepShell({ clean, M2, rigged, size, agent, picFrom = '', R = readRules(), libDir }) {
+  const { writeLocalObject } = await import('./devObjects.mjs');
+  const L = R.library;
+  const H0 = size.height / Math.max(1e-9, size.scale);
+  // (its cells grown till its triangles are at most the rules' farTarget share of the full mesh's: a coarse mesh needs larger)
+  const keep = M2.prims.map((p) => p.idx);
+  let cell = L.farCellShare * H0, far = P.farKeep(M2, keep, cell);
+  for (let k = 0; k < 8 && far.triangles > L.farTarget * M2.triangles; k++) far = P.farKeep(M2, keep, (cell *= 1.5));
+  const farGlb = P.rewriteGlbIndices(clean, M2, far.keep, { far: true, by: 'scripts/personFromPicture.mjs --shell' });
+  const id = P.shellEntryId(agent.name, clean, R);
+  const picture = picFrom && !String(picFrom).startsWith('the mock') ? path.basename(String(picFrom)) : null;
+  const entry = P.shellEntry({ id, name: agent.name, rig: rigged.rig, size: clean.length, farSize: farGlb.length, farTriangles: far.triangles, vertices: M2.vertices, picture, at: Date.now() }, R);
+  const notes = [
+    `${entry.name}: a person made from ${picture ?? 'a picture'} by TRELLIS, cleaned and rigged as a person by scripts/personFromPicture.mjs --shell.`,
+    'His agent (person.agent.json in the run\'s folder: looks.shell is this entry\'s id) wears his clothes and kit over it, in the Rig and in the world.',
+    `LOCAL-ONLY: a picture of yours made into a mesh; kept on this machine only (${L.dir}/ is git-ignored), never in git, the library's export or a build.`,
+    'The editor (npm run dev) reads this library beside the project\'s (/__dev/local-library/).',
+    '',
+  ].join('\n');
+  const w = await writeLocalObject(libDir, { entry, files: [{ name: 'object.glb', data: clean }, { name: 'lod1.glb', data: farGlb }], notes });
+  agent.looks = { ...agent.looks, shell: entry.id };
+  const step = P.libraryStep(entry, far, { dir: libDir, written: w.written, shell: agent.looks.shell, triangles: M2.triangles }, R);
+  return { entry, dir: libDir, far: farGlb, step };
 }
 
 async function main(argv) {

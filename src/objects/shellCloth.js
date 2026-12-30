@@ -25,6 +25,9 @@
  *   shellCapsules(rig, maps)         his limbs' capsules for the live cloth, carried onto the shell
  *   dressArrays({ shell, rig, drapes, opRest })  all of it → { maps, fitted, cover, sunk, stats }
  *   shellDressStep(out, worn, want)  the script's dress step for the shell, checked (rules script)
+ *   transferSink(pos, from, sunk, cell)  a far version of the shell (an LOD level: fewer points) sunk as the full one was,
+ *                                    each point by its nearest full point's move (WP-SHELLWORLD: his far rung in the world)
+ *   shellKey(man)                    what his drawn shell depends on (his shell, clothes and kit): a new key, a new build
  *
  * No three.js: node runs it (scripts/personFromPicture.mjs --shell; test/shellCloth.test.js).
  */
@@ -399,4 +402,51 @@ export function shellDressStep(out, worn, want, R = RULES) {
   ];
   if (worn) checks.push(...worn.checks);
   return stepOf('dress', 'The shell dressed: cloth garments fitted to it, its kit over them', { ...s, worn: worn?.numbers ?? null }, checks);
+}
+
+/**
+ * A far version of the shell (an LOD level of its entry: fewer points, the same surface) sunk as the full shell was
+ * (WP-SHELLWORLD: his far rung in the world, render/shellFigure.js): each of its points moved by the move of the full
+ * shell's point nearest it (from → sunk, both in its bones' frame), searched in cells of cell m (rules world.sinkCell) and
+ * the cells round them; a point with none that near kept. → a new Float32Array of its points.
+ */
+export function transferSink(pos, from, sunk, cell = RULES.world.sinkCell) {
+  const out = Float32Array.from(pos);
+  const n = from.length / 3;
+  if (!n || !(cell > 0)) return out;
+  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  const grid = new Map();
+  for (let i = 0; i < n; i++) {
+    // (only the points that moved: the rest of the shell is no help and the search stays small)
+    const dx = sunk[i * 3] - from[i * 3], dy = sunk[i * 3 + 1] - from[i * 3 + 1], dz = sunk[i * 3 + 2] - from[i * 3 + 2];
+    const k = key(from[i * 3], from[i * 3 + 1], from[i * 3 + 2]);
+    let L = grid.get(k);
+    if (!L) grid.set(k, (L = []));
+    L.push(i, dx * dx + dy * dy + dz * dz > 0 ? 1 : 0);
+  }
+  for (let v = 0; v < pos.length / 3; v++) {
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    let best = -1, bd = Infinity, moved = 0;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++) {
+          const L = grid.get(`${cx + a},${cy + b},${cz + c}`);
+          if (!L) continue;
+          for (let j = 0; j < L.length; j += 2) {
+            const i = L[j];
+            const d = (from[i * 3] - x) ** 2 + (from[i * 3 + 1] - y) ** 2 + (from[i * 3 + 2] - z) ** 2;
+            if (d < bd) (bd = d), (best = i), (moved = L[j + 1]);
+          }
+        }
+    if (best < 0 || !moved) continue;
+    for (let k = 0; k < 3; k++) out[v * 3 + k] += sunk[best * 3 + k] - from[best * 3 + k];
+  }
+  return out;
+}
+
+/** What a man's drawn shell depends on (his looks.shell, his clothes, his kit's gear): another key, another build. */
+export function shellKey(man) {
+  const id = typeof man?.looks?.shell === 'string' ? man.looks.shell : '';
+  return id ? `${id}|${JSON.stringify(man.looks.cloth ?? null)}|${JSON.stringify(man.kit?.gear ?? null)}` : '';
 }

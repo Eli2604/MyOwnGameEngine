@@ -5,7 +5,7 @@ import { ownBody, withHands } from '../sim/body.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
-import { outfitFor } from '../ai/agents.js';
+import { outfitFor, manShellOf } from '../ai/agents.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
 import { benchPlayDraw } from './benchPlayDraw.js';
@@ -51,6 +51,7 @@ import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 import { dressGate, undressed } from '../operator/dressing.js';
+import { shellOn, shellWaits, shellStep, shellOff, shellLooks } from './shellFigure.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { liveTouch } from '../sim/handContacts.js';
 import { publishHands } from './animalTack.js';
@@ -790,7 +791,9 @@ export class EnemyRenderer {
       this.pool = new FigurePool({
         build: (e, loadout) => this.buildOperator(loadout),
         // (the bare body for those who are no soldiers, e.body 'bare': a voyage's seamen, a tavern's people)
-        loadout: (e) => (e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
+        // (a man whose body is a picture's shell, his looks.shell: a figure of his own, the shell put on it, FEAT-472
+        // WP-SHELLWORLD, render/shellFigure.js; given back, kept for the next man of the same shell and loadout, his shell on it)
+        loadout: (e) => (manShellOf(e) ? `shell:${manShellOf(e)}|${loadoutOf(e)}` : e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
         reset: (f) => resetFigure(f),
         hide: (f) => {
           f.ragdoll?.dispose();
@@ -801,6 +804,7 @@ export class EnemyRenderer {
         dispose: (f) => {
           f.ragdoll?.dispose();
           f.ragdoll = null;
+          shellOff(f);
           this.scene.remove(f.group);
           f.dispose();
         },
@@ -838,7 +842,12 @@ export class EnemyRenderer {
       const f = this.pool.of(e);
       if (!f) return;
       this.driveOperator(f, e, world, time, dt, k);
-      if (f.group.visible && dressGate(f, wall)) {
+      // (his shell, a picture's: put on the figure once built, posed as it each frame; till then his stand-in, WP-SHELLWORLD)
+      if (f.shellKey) {
+        shellOn(f, e);
+        if (f.group.visible) shellStep(f, dt, dist ? dist(e) : 0);
+      }
+      if (f.group.visible && (dressGate(f, wall) || (f.shellKey && shellWaits(f, wall)))) {
         f.group.visible = false;
         waiting.push(e);
       }
@@ -905,6 +914,9 @@ export class EnemyRenderer {
 
   /** A new full figure (the costly part: render/figurePool.js keeps it within a budget). */
   buildOperator(loadout) {
+    // (a man whose body is a picture's shell: the figure his loadout's, his shell put on it, render/shellFigure.js)
+    const shellKey = loadout.startsWith('shell:') ? loadout : null;
+    if (shellKey) loadout = loadout.slice(loadout.lastIndexOf('|') + 1);
     const bare = loadout === 'bare:unarmed';
     const A = bare ? bareAssets() : this.op;
     const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout });
@@ -913,6 +925,7 @@ export class EnemyRenderer {
       stripKit(f, A);
       f.poolKey = loadout; // (the pool's key: given back, it goes to the next one of the bare body)
     }
+    if (shellKey) f.shellKey = f.poolKey = shellKey;
     prepareLod(f);
     // (behind a wall or a hill he is left out of the eye's draws: render/culling.js; a sphere round his hips, whatever his pose)
     // (his body and what he wears and holds: the `person` under his group; his drone, his rope, what he threw are not his)
@@ -1075,7 +1088,9 @@ export class EnemyRenderer {
     const cast = D.source === 'civilian' || D.source === 'seaman' ? D : null;
     const own = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
     // (a soldier without clothes of his own: built from scratch, his sculpt's clothes by patterns under his own or his side's looks, render/people.js dressOf)
-    const looks = !cast && D.source === 'soldier' && D.looks?.cloth && !own?.cloth ? sculptedOver(D, own) : own;
+    const looks0 = !cast && D.source === 'soldier' && D.looks?.cloth && !own?.cloth ? sculptedOver(D, own) : own;
+    // (a man whose body is a picture's shell: his garments are the shell's, none on the figure under it, WP-SHELLWORLD)
+    const looks = f.shellKey ? shellLooks(looks0) : looks0;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
       // (his face his own: seeded by who he is, garment.js faceOf; WP-PERSON2: a person by default, of his own body's sex where
@@ -1088,7 +1103,9 @@ export class EnemyRenderer {
     // seed's person's, one of a few classes (FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf: the same object for the
     // same class, so setBody runs once a man, never a frame)
     // (WP-HANDSPLIT: a body of only his hands' anatomy: his person's with those hands, sim/body.js withHands)
-    const body = ownBody(e.body) ?? withHands(seededBody(e, looks), e.body?.hands, e.body?.headSkin);
+    // (a man whose body is a picture's shell: the figure under it the average man's, the shell's own proportions put on
+    // it by its bones' turns, render/shellFigure.js)
+    const body = f.shellKey ? null : ownBody(e.body) ?? withHands(seededBody(e, looks), e.body?.hands, e.body?.headSkin);
     if (f.bodyOf !== body) {
       f.bodyOf = body;
       f.setBody?.(body);

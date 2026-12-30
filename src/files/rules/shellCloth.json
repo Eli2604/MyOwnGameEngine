@@ -29,6 +29,13 @@
   "_": "Close up his live panels (a coat's tails, a skirt) simulated as any person's (sim/clothDrape.js clothLod by the quality's cloth tier and clothNear, LiveCloth) against capsules of his limbs: the average man's (bodyCapsules) carried onto the shell by the bone maps, each radius × the shell's height over the operator's × girth. Past clothNear the drape baked on his bones, at every distance.",
   "girth": 1.15
  },
+ "world": {
+  "_": "In the world (WP-SHELLWORLD: render/shellFigure.js): a man with looks.shell drawn as his shell, dressed (render/shellCloth.js), on the people's figure (render/enemies.js: the operator figure the world's moves, IK and clips drive, his bones' turns carried onto the shell each frame, fittedPerson.js retargetPose); the operator's own body, clothes and kit hidden, what is in his hands (a weapon, a mug, a torch) carried onto the shell. By the people's rungs: close and near the full shell, his live cloth close up (clothLod, as every person); on the figure rung (the people's FIGURE level: the operator's low meshes) the shell's far version, its entry's LOD level farLevel (none: the full shell), its paint sunk by its nearest full point's move (shellCloth.js transferSink, in cells of sinkCell m), his garments baked; past it the crowd figure in his clothes' colours, as everyone. held: the operator's bones whose objects (not his own body's) are carried onto the shell, each onto the shell bone named (the weapon's and the magazine's onto the chest, placed as on the operator's chest, their distance from it scaled by the shell's height over his). wait: s at most that he is drawn as his stand-in while his shell is built (its files read, his clothes draped); past it, not built yet, the operator figure in his clothes drawn till it is.",
+  "farLevel": 1,
+  "wait": 20,
+  "sinkCell": 0.05,
+  "held": { "handR": "handR", "handL": "handL", "weapon": "chest", "mag": "chest" }
+ },
  "script": {
   "_": "scripts/personFromPicture.mjs --shell (the movie's test script): the shell rigged (step 6) and dressed (step 7) instead of the blank person: his garments read from the picture (pictureSubject.js dressPerson) when its pose is known, else these (the default picture's pirate: a shirt, breeches, his long coat), and this gear (the library's belt and cocked hat). checks: the share of the shell's vertices covered at least coveredMin; of those, the share still in front of the cloth over them after their paint is sunk (shellCloth.js pokeShare: by the nearest vertex of each garment, so a point between a sleeve and the coat's side under the arm reads in front of the side: an upper bound) at most pokeMax.",
   "cloth": [
