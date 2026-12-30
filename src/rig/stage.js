@@ -716,8 +716,10 @@ export function mountRig(root, opts = {}) {
           // editor with its soundtrack and his voice, and the flow, from paneHold: a person's)
           paneHost: root,
           paneBody: (id) => {
-            if (!(kind === 'human' || kind === 'squad') || standInFor) return null;
-            return id === 'clip' ? $('clipEdit') : id === 'flow' ? TR.flowEl ?? null : null;
+            const node = id === 'clip' ? TR.clipEl : id === 'flow' ? TR.flowEl : null;
+            // (not a person's now: back in paneHold, so the stage still finds it by data-id when he is back)
+            if (!(kind === 'human' || kind === 'squad') || standInFor) return void (node && $('paneHold').append(node)), null;
+            return node ?? null;
           },
           // (WP-RIGLAYOUT: the right pane's 🤚 Physics: his cloth and skin switches; 🎯 Hit damage: Damage on click and its read-out)
           physicsTools: () => {
@@ -3805,7 +3807,8 @@ export function mountRig(root, opts = {}) {
     TR.soundEl = sd;
     TR.voiceEl = $('voiceEdit');
     // (the clip editor, ✏️ Edit the clip: out of the Clips section, the ✏️ Clip pane's)
-    if ($('clipEdit')) hold.append($('clipEdit'));
+    TR.clipEl = $('clipEdit');
+    if (TR.clipEl) hold.append(TR.clipEl);
     TR.st = mountSoundtrack(sd, {
       get: () => (TR.e && TR.id ? draftOf(TR.id).clip : null),
       changed: () => trEditing(),
