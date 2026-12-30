@@ -1,0 +1,100 @@
+# A movie scene from the islands and the people, step by step
+
+The last of the three movie scripts ([FEAT-475](../../plans/PLAN.md#feat-475), WP-MOVIESCENE): it takes the island region
+made by [islandsFromPlace](islands-from-place.md) and the people made by
+[personFromPicture --shell](../local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld),
+places the library's objects by the harbour, the town and a camp, adds a storyline of the Story editor and groups of the
+Groups editor (townsfolk, a crowd on the quay, a garrison with its camp and patrol, raiders, animals by the climate),
+sets the walk-in point at the harbour and writes it all as ordinary scene files. Then it prints the link that drops you in
+walking, with the story running. Like the other two scripts, every step is checked (a PASS or FAIL line with its
+numbers), every step gets a picture from one map camera, and the pictures and a flight are numbered as one frame
+sequence for a movie.
+
+```
+node scripts/movieScene.mjs                                the Falklands (islandsFromPlace's default), the newest --shell people
+node scripts/movieScene.mjs --preset fiji                  any of islandsFromPlace's places (--preset, --lat/--lon/--radius, --place, --biome)
+node scripts/movieScene.mjs --islands <islands.scene.json> a region scene made before (no network needed for the islands)
+node scripts/movieScene.mjs --people a,b,c                 person.agent.json files, --shell run folders or library ids local/pictures/<name>-<hash>
+node scripts/movieScene.mjs --mock                         offline: the islands' mock and two people made by personFromPicture --mock --shell
+   [--no-shots] [--no-pictures] [--out <folder>] [--url <dev server>] [--browser <exe>]
+```
+
+Without `--people` it takes the newest `--shell` run in `bench/person-from-picture/`. A real run is therefore:
+
+```
+node scripts/personFromPicture.mjs --shell <picture>       once per person (or reuse runs made before)
+node scripts/islandsFromPlace.mjs                          once (or let movieScene run it)
+node scripts/movieScene.mjs --islands bench/islands-from-place/<run>/islands.scene.json --people bench/person-from-picture/<run1>,bench/person-from-picture/<run2>
+npm run dev                                                then open the printed link
+```
+
+The output goes to `bench/movie-scene/<date-time>/` (gitignored): `step01-islands.png` … `step08-scene.png` (the maps),
+`step08-view-<place>.png` (the scene in the editor, when a browser runs), `frames/flight-0001.png` …,
+`movie/frame-00001.png` …, `movie.scene.json` and `project.json`, `storyline.story.json` (the storyline as a Story library
+file), `islands/` (the islands run, unless `--islands`), `people/` (`--mock`'s people), `attribution.txt` and `log.json`.
+It prints the FFmpeg command that joins the frames and the link to play:
+
+```
+http://localhost:5173/?scene=/bench/movie-scene/<run>/movie.scene.json&as=environment&walk=1
+```
+
+`--no-shots` skips the browser (the maps are still drawn, the flight goes over the map); `--no-pictures` skips all
+pictures. The script exits 1 when a step fails.
+
+## The steps
+
+| # | Step | What it does | Its checks |
+|---|---|---|---|
+| 1 | islands | Runs islandsFromPlace (or reads `--islands`) and picks the focus area with the most houses and a harbour (`focus` in the rules) | a scene file; an island region (scene.geo); a focus area with a harbour and houses |
+| 2 | places | Finds the harbour (dry land at a pier's land end, else its shallower end, else the boats), the town (an open place among the houses), then the camp, pasture, shore and far coast on rings round them (`spots`), each on dry, gentle, free ground, spread apart | the harbour by its pier or boats; the town by its houses; every place on a walkable focus zone |
+| 3 | people | Reads the people (agent files, `--shell` runs, library entries; a library entry becomes the blank person with `looks.shell`) and puts them as walkers: the first greets you on the quay, the others walk in the town (`people.slots`) | the people read; at least one placed; each with his shell |
+| 4 | objects | Puts the library objects of `objects.list` (crates, barrels, a container, lamp posts, a stall, a cart, a well, a flag, a van…) by their place, on free dry land, turned to face it | every object in the library; each on free dry land |
+| 5 | groups | Adds the camp (a terrain area with the library's `military-camp` set-up) and the pasture, then casts the groups of `movieScene.groups.json` at their places with their routes and home areas; the animals by the climate (`groups.animals`) | townsfolk and a crowd; the garrison at home in its camp and a patrol on a route; the set-up a library file; animals of the climate; every behaviour graph sound (groupFlow checkFlow); every group cast |
+| 6 | story | Fills the storyline of `movieScene.story.json` with the scene's names (zones, the greeter, the region, the town) and checks it: places, groups and people exist, every storyline ends; then a dry run with the Story runner | every storyline ends; its places, groups and people in the scene; a dry run to an ending |
+| 7 | walkin | Sets the start a few metres back from the harbour spot, facing the town (`walkIn`), and the scene's start zone | in a walkable place; on dry ground; the scene starts there |
+| 8 | scene | Writes `movie.scene.json` with `start: { as: environment, walk, zone, story }` and the agents, groups and storyline in its library, reads it back | reads back; starts walking at the harbour with the story; the storyline in its library; every group with its definition; every person with his agent |
+
+## The data
+
+Every number and rule is in a data file; the code only follows them.
+
+- [src/files/rules/movieScene.json](../../../src/files/rules/movieScene.json): the output names, what makes a focus area,
+  the places (rings, slopes, clearances), the people's slots, the objects list, the camp and pasture areas, which group
+  goes where, the animals per climate, the story's dry run, the walk-in, the mock and the pictures.
+- [src/files/rules/movieScene.groups.json](../../../src/files/rules/movieScene.groups.json): the groups as a Groups
+  editor library file (`fireSim.item`, kind `group`): `movie-islanders`, `movie-quay-crowd`, `movie-garrison`,
+  `movie-patrol`, `movie-raiders` and the animal groups (sheep, horses, cattle, goats, chickens, village dogs, shore
+  birds). Each has its [behaviour graph](../editor/group-behaviour-graph.md).
+- [src/files/rules/movieScene.story.json](../../../src/files/rules/movieScene.story.json): the storyline "Off the
+  ferry" in the [Story editor's format](../editor/story.md): arrival at the harbour, a talk with the greeter on the
+  quay, the town, the patrol by the camp, the incident (the raiders turn hostile at the far coast), and the endings "The
+  raiders driven off" and "Nightfall". Names in it starting with `@` (`@harbour`, `@town`, `@camp`, `@coast`,
+  `@greeter`, `@scene`) and texts with `{region}`, `{town}`, `{harbour}` are filled from the scene.
+
+To change the story, open `storyline.story.json` in the Story editor, or edit the rules' story file and run again.
+
+The animals by climate: subpolar (the Falklands) sheep with sheepdogs, horses and shore birds (gulls); tropical (Fiji)
+village dogs, chickens, goats; temperate sheep, cattle, horses. The library has no penguins or geese: the shore birds are
+gulls (see the limits).
+
+## Playing it: the scene's start story
+
+A scene file's `start` can name a storyline: `"start": { "as": "environment", "walk": true, "zone": "<zone>", "story":
+"<story id or name>" }`. Opening it (the File menu, or `?scene=`) merges the scene's library (agents, groups, stories)
+into the browser's libraries, plays it walking at the zone's `walkStart`, then starts the storyline with the Story runner
+(src/editor/fileMenu.js `startStory`). A storyline not in the library gives a message and the scene plays without it.
+See [projects and files](../editor/projects-and-files.md).
+
+## Files
+
+- scripts/movieScene.mjs: the steps, their checks, the maps, the flight, the frames.
+- src/world/gen/geo/geoCast.js: the pure logic (zones, ground, places, people, objects, areas, groups, the story's
+  names and checks, the walk-in).
+- src/files/rules/movieScene.json, movieScene.groups.json, movieScene.story.json: the data.
+- src/files/sceneFile.js (`start.story`), src/editor/fileMenu.js (`startStory`): the engine's part.
+- test/movieScene.test.js: the arguments, the data, the story's names and checks, a mock run end to end, `start.story`
+  through the scene file and the File menu.
+
+## Limits
+
+See [known limitations](../known-limitations.md#a-movie-scene-from-the-islands-and-the-people-feat-475).

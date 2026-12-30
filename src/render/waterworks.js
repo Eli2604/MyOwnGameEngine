@@ -6,7 +6,7 @@ import { cullDynamic } from './culling.js';
 import { PathLinings } from './pathLinings.js';
 
 /**
- * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, models/mill.js):
+ * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, library/models/mill.json):
  *
  *  - the waterfall: a sheet of water leaving the brink at the speed of the flow there and
  *    falling free (a parabola: x = v·t, y = ½·g·t²), its streaks rushing down, whiter (aerated)
@@ -51,7 +51,7 @@ export function brinkSpeed(Q, b) {
 }
 
 /**
- * A wheel's shape (models/waterWorks.js wheelShapes) as a geometry about its own centre, the axle along z: a ring (a
+ * A wheel's shape (models/wheelDrawn.js wheelShapes) as a geometry about its own centre, the axle along z: a ring (a
  * felloe, a shroud, the sole board: its thickness along z), a torus (a band), a box (an arm, a paddle), a cylinder (the
  * hub, the axle); seg its segments round.
  */
@@ -309,7 +309,7 @@ export class WaterworksRenderer {
     const simple = new THREE.Group();
     spin.add(full, simple);
     // the wheel as its model (FEAT-324): rims, iron bands, arms, hub, paddles or (overshot) buckets, axle, from its
-    // numbers and the water wheel's library entry (models/waterWorks.js wheelShapes: m.drawn), in the material
+    // numbers and the water wheel's library entry (models/wheelDrawn.js wheelShapes: m.drawn), in the material
     // library's kinds; near by its full round, further off fewer segments and no bands
     const D = m.drawn;
     const looks = new Map();
@@ -350,7 +350,7 @@ export class WaterworksRenderer {
     root.position.set(...m.p);
     root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...m.axis).normalize());
     this.group.add(root);
-    // its piers, flume and trestles (models/waterWorks.js m.frame: boxes from its axle in its own frame, their
+    // its piers, flume and trestles (library/models/waterWheel.json m.frame: boxes from its axle in its own frame, their
     // voxels hidden): their exact sizes, not the world's cells (FEAT-298)
     const frame = m.frame?.length ? this.buildFrame(m) : null;
     const spray = makeSpray(90, this.sprayMat);

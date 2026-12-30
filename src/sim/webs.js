@@ -3,7 +3,7 @@ import { F_LIQUID } from './world.js';
 import { timeOf } from './clock.js';
 
 /**
- * Spider webs (models/spiderWeb.js) in the world: where they hang from, the dew on them, what
+ * Spider webs (library/models/spiderWeb.json) in the world: where they hang from, the dew on them, what
  * the air does to them, heat and people passing through.
  *
  * `world.webs`: { p (hub), n (normal of its plane), kind, radius, radials, turns, dewMode, dew,

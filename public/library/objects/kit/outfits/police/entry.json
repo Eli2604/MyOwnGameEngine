@@ -65,7 +65,9 @@
     "slot": "body",
     "t": "shirt",
     "object": "kit/garments/shirt",
-    "col": "#c8d2e0"
+    "col": "#c8d2e0",
+    "fasten": "buttons",
+    "pockets": "patch"
    },
    {
     "slot": "vest",
@@ -88,7 +90,7 @@
   "gear": {
    "head": "cap",
    "acc": [
-    "belt"
+    "dutyBelt"
    ]
   }
  }

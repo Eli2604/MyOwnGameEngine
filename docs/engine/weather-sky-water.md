@@ -116,7 +116,7 @@ Now in [water-engine.md](weather/water-engine.md#breath-bubbles-that-give-a-dive
 
 Now in [water-engine.md](weather/water-engine.md#limits).
 
-## A cenote (models/cenote.js, sim/cenote.js; PLAN3 EZ)
+## A cenote (world/gen/terrain/cenote.js, sim/cenote.js; PLAN3 EZ)
 
 Now in [land-water.md](weather/land-water.md#a-cenote).
 

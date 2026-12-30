@@ -95,6 +95,9 @@ test('the garments compile to WGSL: each fabric, a sheer one and a print; within
     { mat: 'leather', col: '#5a3a22' },
     { mat: 'canvas', col: '#8a8060', print: 'herringbone' },
     { mat: 'voile', col: '#eeeeee' },
+    // (FEAT-408, WP-CLOTHMAT: the glitter's sequins and dust, a hair-like cloth's pile)
+    { mat: 'glitter', col: '#c8a040' },
+    { mat: 'mohair', col: '#b89a80' },
   ];
   for (const g of cases) {
     const m = clothMaterial(g);

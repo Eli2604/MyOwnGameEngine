@@ -1,0 +1,11 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "house",
+ "label": "House",
+ "about": "A house, read from its file: nothing builds a house at runtime. Its file (public/library/objects/buildings/houses/<name>/) was written by the house generator (models/houseGenerator.js) from its parameters: walls of brick, wood or concrete on a slab, one to three storeys, a gabled roof (tiles, shingles or metal), windows in wooden, uPVC or aluminium frames, fascia, soffits and a gutter, doors, a chimney, furnished rooms; each part voxelized by its own material, where its fire starts its layout's `ignite` point (the sofa). A fire next to it radiates onto the wall facing it (sim/farRadiation.js): panes crack, curtains and furniture catch, the eaves take the fire into the roof. The long walls face ±z, the front door at +z; the ridge along x. The scene names its file (`file`); the editor's House panel shows the generator's parameters (models/modelGenerators.js `house`) and writes a new file when one changes.",
+ "shape": { "kind": "entry", "id": "buildings/houses/house", "idParam": "file", "h": 0.1 },
+ "generator": "house",
+ "params": { "file": {"value": "buildings/houses/house", "label": "Its file (the house generator’s)"} },
+ "hooks": { "emit": [{"into": "ignite", "value": {"@ignite": true, "else": {"p": [0,1,0], "radius": 0.4, "power": 8000}}}] }
+}

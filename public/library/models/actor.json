@@ -1,0 +1,186 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "actor",
+ "label": "Actor (does one act: C4, sit, bound, cutter, spear, bow, a jump into a cenote, a dive through its passage, leaning on a rail or a wall, a hand on a bar, holding a ladder, a visit to another room and back, a phone call, a text)",
+ "about": "A man who does one thing (a showcase of sim/acts.js), after a while: blows a wall in with a C4 charge; sits down on the chair nearest him (his pack off first); stands with his hands bound (and is cut free after a time); cuts a slot in the wall in front of him with a laser cutter; thrusts a spear at the target in front of him; looses arrows at it; jumps into the cenote nearest him from its rim, or dives through its flooded passage to the sea and back in a scuba set (sim/cenote.js); stands idle with his hands on what is near him: leans on a railing, a hand on a wall, a hand on a bar top or a table's edge, holds a ladder (sim/handHolds.js, WP-REACH); goes to the target (another room) and back again and again, through the doors between by their handles (visit: sim/acts.js, sim/doorWalk.js, WP-DOORS2); takes a call on his phone or writes a text, again and again (phone, phoneText: sim/phoneCalls.js, FEAT-458). The target / the wall: `tx`, `tz` m from him (in his frame: tz ahead).",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4)."
+ },
+ "params": {
+  "act": {
+   "value": "sit",
+   "options": [
+    "c4",
+    "sit",
+    "bound",
+    "cutter",
+    "spear",
+    "bow",
+    "jumpIn",
+    "caveDive",
+    "railLean",
+    "wallLean",
+    "barRest",
+    "ladderHold",
+    "visit",
+    "phone",
+    "phoneText"
+   ],
+   "label": "Act"
+  },
+  "delay": {
+   "value": 3,
+   "min": 0,
+   "max": 120,
+   "step": 0.5,
+   "label": "Starts after (s)"
+  },
+  "tx": {
+   "value": 0,
+   "min": -20,
+   "max": 20,
+   "step": 0.1,
+   "label": "Target / wall across (m)"
+  },
+  "tz": {
+   "value": 3,
+   "min": -20,
+   "max": 40,
+   "step": 0.1,
+   "label": "Target / wall ahead (m)"
+  },
+  "th": {
+   "value": 1.2,
+   "min": 0,
+   "max": 4,
+   "step": 0.05,
+   "label": "Target height (m)"
+  },
+  "every": {
+   "value": 6,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Again every (s; a spear, a bow, a jump, a dive, a call)"
+  },
+  "weapon": {
+   "value": "unarmed",
+   "options": [
+    "unarmed",
+    "spear",
+    "bow",
+    "longsword"
+   ],
+   "label": "In his hands"
+  },
+  "dress": {
+   "value": "soldier",
+   "options": [
+    "soldier",
+    "civilian"
+   ],
+   "label": "Dressed as (civilian: his own clothes, no kit)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "primary": {
+    "@if": {
+     "param": "weapon",
+     "is": "unarmed"
+    },
+    "then": "none",
+    "else": "$weapon"
+   },
+   "dive": {
+    "@if": {
+     "param": "act",
+     "is": "caveDive"
+    },
+    "then": {
+     "breather": "scuba",
+     "diveWorn": true,
+     "fins": true,
+     "pack": "none",
+     "armour": "none",
+     "helmet": false
+    },
+    "else": {}
+   },
+   "clothes": {
+    "@if": {
+     "param": "dress",
+     "is": "civilian"
+    },
+    "then": {
+     "@make": "dressedAs",
+     "args": [
+      "home",
+      "=round($delay * 3 + $tx + $tz)"
+     ]
+    },
+    "else": null
+   }
+  },
+  "emit": [
+   {
+    "into": "enemies",
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "actor": {
+        "act": "$act",
+        "delay": "$delay",
+        "target": [
+         "$tx",
+         "$th",
+         "$tz"
+        ],
+        "every": "$every"
+       },
+       "guardCtl": true,
+       "loadout": "unarmed",
+       "kit": {
+        "@merge": [
+         {
+          "primary": "$primary"
+         },
+         "$dive"
+        ]
+       }
+      },
+      {
+       "@if": {
+        "param": "dress",
+        "is": "civilian"
+       },
+       "then": {
+        "@merge": [
+         "$clothes",
+         {
+          "kit": {
+           "@merge": [
+            "$clothes.kit",
+            {
+             "primary": "$primary"
+            },
+            "$dive"
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

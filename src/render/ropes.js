@@ -154,11 +154,21 @@ export class RopeRenderer {
       this.lines.set(N, L);
     }
     const geo = L.mesh.geometry;
-    if (L.version !== N.version) {
+    const x0 = N.x;
+    const dMid = this.haveCam ? Math.hypot(x0[(n >> 1) * 3] - this.cam.x, x0[(n >> 1) * 3 + 1] - this.cam.y, x0[(n >> 1) * 3 + 2] - this.cam.z) : 0;
+    // (an object's own line far off, models/objectLines.js: a flat strip facing the eye, two triangles a segment, not a tube)
+    const strip = N.stripBeyond > 0 && this.haveCam && dMid > N.stripBeyond;
+    if (L.version !== N.version || L.strip !== strip) {
       // the quads of the unbroken segments
       const idx = [];
       for (let c = 0; c < n - 1; c++) {
         if (N.broken[c]) continue;
+        if (strip) {
+          const a = c * SIDES, b = c * SIDES + (SIDES >> 1);
+          // (both windings: it faces the eye whichever way round its ends are)
+          idx.push(a, a + SIDES, b, b, a + SIDES, b + SIDES, a, b, a + SIDES, b, b + SIDES, a + SIDES);
+          continue;
+        }
         for (let j = 0; j < SIDES; j++) {
           const a = c * SIDES + j, b = c * SIDES + ((j + 1) % SIDES), d = a + SIDES, e = b + SIDES;
           idx.push(a, d, b, b, d, e);
@@ -166,7 +176,9 @@ export class RopeRenderer {
       }
       geo.setIndex(idx);
       L.version = N.version;
+      L.strip = strip;
     }
+    if (strip) return this.drawStrip(N, geo, dMid);
     // the stretch a man holds through his hands is the figure's (operator/rig.js)
     let h0 = Infinity, h1 = -Infinity;
     for (const e of riders)
@@ -222,6 +234,35 @@ export class RopeRenderer {
         Nn[v] = nx / nl;
         Nn[v + 1] = ny / nl;
         Nn[v + 2] = nz / nl;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.normal.needsUpdate = true;
+  }
+
+  /** A line far off as a flat strip (its two rim points a ring, across it as the eye sees it): no thinner than about a pixel. */
+  drawStrip(N, geo, dist) {
+    const P = geo.attributes.position.array, Nn = geo.attributes.normal.array, x = N.x, n = N.n;
+    const r = Math.max(N.kind.d / 2, 0.0006 * dist);
+    const B = SIDES >> 1;
+    for (let k = 0; k < n; k++) {
+      const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
+      const tx = x[b * 3] - x[a * 3], ty = x[b * 3 + 1] - x[a * 3 + 1], tz = x[b * 3 + 2] - x[a * 3 + 2];
+      const ex = this.cam.x - x[k * 3], ey = this.cam.y - x[k * 3 + 1], ez = this.cam.z - x[k * 3 + 2];
+      let sx = ty * ez - tz * ey, sy = tz * ex - tx * ez, sz = tx * ey - ty * ex;
+      const sl = Math.hypot(sx, sy, sz) || 1;
+      sx /= sl;
+      sy /= sl;
+      sz /= sl;
+      const el = Math.hypot(ex, ey, ez) || 1;
+      for (const [j, s] of [[0, 1], [B, -1]]) {
+        const v = (k * SIDES + j) * 3;
+        P[v] = x[k * 3] + sx * r * s;
+        P[v + 1] = x[k * 3 + 1] + sy * r * s;
+        P[v + 2] = x[k * 3 + 2] + sz * r * s;
+        Nn[v] = ex / el;
+        Nn[v + 1] = ey / el;
+        Nn[v + 2] = ez / el;
       }
     }
     geo.attributes.position.needsUpdate = true;

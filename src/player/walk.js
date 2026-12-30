@@ -1606,7 +1606,8 @@ export class Walkthrough {
           this.say('Check fire: a friendly in your line', 1.2);
           continue;
         }
-        const weapon = e.weapon === 'secondary' ? 'carbine' : e.weapon;
+        // (the gun's name is its round's: the compact 9 mm secondary 'secondary', its own ballistics, report and wound: WP-SIDEARM)
+        const weapon = e.weapon;
         const opts = { weapon, ...(e.suppressed ? { suppressed: true, dB: e.dB, velK: e.velK } : {}) };
         if (e.bulletCam) {
           // the bullet cam: a round seen in flight along its path, the hitscan when it arrives (sim/camRound.js)
@@ -2982,6 +2983,29 @@ export class Walkthrough {
       if (sim.ai) sim.ai.player = null;
       return;
     }
+    // badly hurt in the city (world/life/ambulance.js, FEAT-471): lying where you fell, then on the paramedics'
+    // stretcher, till they have treated you at the ambulance; then you get up, patched up (w.playerHealed)
+    if (w.playerHealed && !this.downed) {
+      this.health = Math.max(this.health, w.playerHealed.health ?? this.health);
+      w.playerHealed = null;
+      this.say('The paramedics patch you up', 2);
+    }
+    if (w.playerRescue && !this.downed) {
+      const R = w.playerRescue;
+      const cam = this.view.camera;
+      this.pos.set(R.p[0], R.p[1], R.p[2]);
+      // (on your back, looking up past them; a little higher on the stretcher)
+      cam.position.set(R.p[0], R.p[1] + 0.25, R.p[2]);
+      cam.rotation.set(1.1, R.yaw + Math.PI, 0.15, 'YXZ');
+      cam.updateMatrixWorld();
+      if (this.rescuePhase !== R.phase) {
+        this.rescuePhase = R.phase;
+        this.say(R.phase === 'down' ? 'You are badly hurt: you lie still' : R.phase === 'treat' ? 'The paramedics treat you' : 'On the stretcher', 2);
+      }
+      if (sim.ai) sim.ai.player = null;
+      return;
+    }
+    this.rescuePhase = null;
     // thrown hand-to-hand: a body through the air until you have stopped and got up
     if (this.thrownMe && !this.downed) {
       this.takeHits(w);
@@ -3423,7 +3447,8 @@ export class Walkthrough {
       w.passPlayerPush = null;
       this.say('The wall sets round you – pushed out of it', 2);
     }
-    if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
+    // (and a crop field's standing corn: slower, rustling, parting round you; sim/crops.js)
+    if ((w.trees?.length || w.crops) && !this.swimming && !this.flight && dt > 0) {
       const sp = Math.hypot(this.pos.x - (this.plantPrevB?.[0] ?? this.pos.x), this.pos.z - (this.plantPrevB?.[1] ?? this.pos.z)) / dt;
       this.plantPrevB = [this.pos.x, this.pos.z];
       const B = brushThrough(w, { p: [this.pos.x, this.pos.y, this.pos.z], speed: sp < 8 ? sp : 0, crawl: this.crawl, source: 'player', brush: this.brush, r: 0.3 }, dt);
@@ -3719,7 +3744,7 @@ export class Walkthrough {
       this.say('“Hey! Get back!”', 1.5);
     }
     // where you are, for the enemies (they see your head)
-    sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl, foot: this.gear().foot, weight: 80 + (this.gear().loadKg ?? this.gear().kg ?? 15), slide: !!this.slide,
+    sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, health: this.health, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl, foot: this.gear().foot, weight: 80 + (this.gear().loadKg ?? this.gear().kg ?? 15), slide: !!this.slide,
       // (under water: hidden from above beyond what the water lets one see, bubbles from a scuba set: ai/perception.js)
       submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles, bubbleSrc: this,
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)

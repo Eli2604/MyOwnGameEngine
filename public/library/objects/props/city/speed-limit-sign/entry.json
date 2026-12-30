@@ -1,0 +1,899 @@
+{
+ "id": "props/city/speed-limit-sign",
+ "name": "Speed limit sign",
+ "tags": [
+  "street",
+  "city",
+  "sign",
+  "traffic",
+  "speed limit"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 22928
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 10088
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Post",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9ea3a3",
+    "draw": {
+     "color": "#9ea3a3"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Back",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9ea3a3",
+    "draw": {
+     "color": "#9ea3a3"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Face",
+   "color": "#ebebe7",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#f2f2ee",
+    "draw": {
+     "color": "#f2f2ee"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ring",
+   "color": "#c8141c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#c8141c",
+    "draw": {
+     "color": "#c8141c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Clamps (small)",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9ea3a3",
+    "draw": {
+     "color": "#9ea3a3"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 14,
+ "shape": {
+  "min": [
+   -0.040946971625089645,
+   4.7683716530855236e-8,
+   -0.3199999928474426
+  ],
+  "max": [
+   0.08799999952316284,
+   2.619999885559082,
+   0.3199999928474426
+  ],
+  "size": [
+   0.1289469711482525,
+   2.6199998378753655,
+   0.6399999856948853
+  ],
+  "cell": 0.08,
+  "origin": [
+   -0.0564734860509634,
+   -0.010000033378600781,
+   -0.32
+  ],
+  "n": [
+   2,
+   33,
+   8
+  ],
+  "cells": "MwABAgEAAQIBAAECAQABAgEAAQIBAAECNQABAgEAAQIBAAECAQABAgEAAQIBAAECAQABAgEAAQIzAAECAQABAgEAAQIBAAECAQABAgEAAQIBAAECAQABAgEAAQKEAQExAAECAQABAgEAAQIBAAECAQABAgEAAQIBAAECAQABAgEAAQIxAAECAQABAgEAAQIBAAECAQABAgEAAQIBAAECAQABAjUAAQIBAAECAQABAgEAAQIBAAECAQABAgQA",
+  "count": 178,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.088
+   ],
+   [
+    0,
+    1,
+    0,
+    2.62
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.11196,
+    0.99371,
+    0.06607
+   ],
+   [
+    -0.93544,
+    0.03007,
+    0.3522,
+    0.11301
+   ],
+   [
+    -0.97478,
+    0.01726,
+    0.22249,
+    0.07979
+   ],
+   [
+    0.99957,
+    -0.02942,
+    0,
+    0.03118
+   ],
+   [
+    -0.99927,
+    0.03815,
+    0,
+    0.13362
+   ],
+   [
+    -0.93169,
+    0.03872,
+    -0.36118,
+    0.1356
+   ],
+   [
+    0,
+    0.11196,
+    -0.99371,
+    0.56991
+   ],
+   [
+    0,
+    -0.12745,
+    0.99184,
+    0.03174
+   ],
+   [
+    -0.62163,
+    -0.07715,
+    0.7795,
+    0.0311
+   ],
+   [
+    -0.22099,
+    -0.11711,
+    0.96822,
+    0.03098
+   ],
+   [
+    -0.39943,
+    -0.10264,
+    0.911,
+    0.03181
+   ],
+   [
+    -0.90081,
+    -0.01901,
+    0.43381,
+    0.03119
+   ],
+   [
+    0,
+    0.11196,
+    0.99371,
+    0.56991
+   ],
+   [
+    -0.9307,
+    0.04096,
+    0.36349,
+    0.14146
+   ],
+   [
+    0.89779,
+    -0.0839,
+    -0.43235,
+    0.03109
+   ],
+   [
+    0,
+    -0.11196,
+    -0.99371,
+    0.06607
+   ],
+   [
+    0.89779,
+    -0.0839,
+    0.43235,
+    0.03109
+   ],
+   [
+    0.22054,
+    -0.13307,
+    0.96626,
+    0.03092
+   ],
+   [
+    0.61884,
+    -0.1219,
+    0.776,
+    0.03097
+   ],
+   [
+    0,
+    0.70711,
+    0.70711,
+    1.90898
+   ],
+   [
+    -0.14186,
+    0.77045,
+    0.62152,
+    2.04005
+   ],
+   [
+    -0.36717,
+    0.65772,
+    0.65772,
+    1.74921
+   ],
+   [
+    0.16043,
+    0.83576,
+    -0.52514,
+    2.20844
+   ],
+   [
+    0,
+    0.70711,
+    -0.70711,
+    1.90898
+   ],
+   [
+    0,
+    0.33028,
+    -0.94388,
+    1.06112
+   ],
+   [
+    -0.9307,
+    0.04096,
+    -0.36349,
+    0.14146
+   ],
+   [
+    -0.89421,
+    0.12223,
+    -0.43063,
+    0.35369
+   ],
+   [
+    -0.87087,
+    0.16234,
+    -0.46393,
+    0.45885
+   ],
+   [
+    -0.90081,
+    -0.01901,
+    -0.43381,
+    0.03119
+   ],
+   [
+    -0.93981,
+    0,
+    -0.34169,
+    0.04168
+   ],
+   [
+    -0.93891,
+    -0.00479,
+    -0.34414,
+    0.03174
+   ],
+   [
+    -0.99999,
+    -0.00471,
+    0,
+    0.0312
+   ],
+   [
+    -0.97493,
+    0,
+    0.22252,
+    0.03784
+   ],
+   [
+    0,
+    0.53203,
+    0.84672,
+    1.51506
+   ],
+   [
+    0,
+    0.33028,
+    0.94388,
+    1.06112
+   ],
+   [
+    0.99146,
+    -0.04307,
+    -0.12309,
+    0.03181
+   ],
+   [
+    0.99795,
+    -0.03407,
+    -0.05423,
+    0.03152
+   ],
+   [
+    0.22054,
+    -0.13307,
+    -0.96626,
+    0.03092
+   ],
+   [
+    0.61884,
+    -0.1219,
+    -0.776,
+    0.03097
+   ],
+   [
+    0,
+    -0.12745,
+    -0.99184,
+    0.03174
+   ],
+   [
+    0.99951,
+    -0.02964,
+    -0.01037,
+    0.03126
+   ],
+   [
+    0.99956,
+    -0.02941,
+    -0.00331,
+    0.03121
+   ],
+   [
+    0.99936,
+    -0.03021,
+    -0.01898,
+    0.03131
+   ],
+   [
+    0.99901,
+    -0.0314,
+    -0.0314,
+    0.03139
+   ],
+   [
+    0.99146,
+    -0.04307,
+    0.12309,
+    0.03181
+   ],
+   [
+    0.99795,
+    -0.03407,
+    0.05423,
+    0.03152
+   ],
+   [
+    0.99951,
+    -0.02964,
+    0.01037,
+    0.03126
+   ],
+   [
+    0.99956,
+    -0.02941,
+    0.00331,
+    0.03121
+   ],
+   [
+    0.99936,
+    -0.03021,
+    0.01898,
+    0.03131
+   ],
+   [
+    0.99901,
+    -0.0314,
+    0.0314,
+    0.03139
+   ],
+   [
+    0.16043,
+    0.83576,
+    0.52514,
+    2.20844
+   ],
+   [
+    0.12311,
+    0.83302,
+    0.53938,
+    2.20115
+   ],
+   [
+    0,
+    0.8091,
+    0.58768,
+    2.14014
+   ],
+   [
+    0.33224,
+    0.8462,
+    0.41661,
+    2.235
+   ],
+   [
+    0.53252,
+    0.79892,
+    0.27955,
+    2.11358
+   ],
+   [
+    0.12311,
+    0.83302,
+    -0.53938,
+    2.20115
+   ],
+   [
+    0,
+    0.8091,
+    -0.58768,
+    2.14014
+   ],
+   [
+    -0.14186,
+    0.77045,
+    -0.62152,
+    2.04005
+   ],
+   [
+    0.68131,
+    0.72739,
+    -0.08196,
+    1.92935
+   ],
+   [
+    0.54452,
+    0.7967,
+    -0.26223,
+    2.10772
+   ],
+   [
+    0.53252,
+    0.79892,
+    -0.27955,
+    2.11358
+   ],
+   [
+    0.33224,
+    0.8462,
+    -0.41661,
+    2.235
+   ],
+   [
+    0,
+    0.53203,
+    -0.84672,
+    1.51506
+   ],
+   [
+    -0.72053,
+    0.36892,
+    -0.58714,
+    0.9987
+   ],
+   [
+    -0.51405,
+    0.56591,
+    -0.64459,
+    1.51046
+   ],
+   [
+    -0.36717,
+    0.65772,
+    -0.65772,
+    1.74921
+   ],
+   [
+    -0.62163,
+    -0.07715,
+    -0.7795,
+    0.0311
+   ],
+   [
+    -0.39943,
+    -0.10264,
+    -0.911,
+    0.03181
+   ],
+   [
+    -0.22099,
+    -0.11711,
+    -0.96822,
+    0.03098
+   ],
+   [
+    -0.97492,
+    -0.00282,
+    0.22252,
+    0.032
+   ],
+   [
+    -0.94108,
+    -0.00386,
+    0.33816,
+    0.03177
+   ],
+   [
+    -0.94184,
+    0,
+    0.33606,
+    0.03973
+   ],
+   [
+    -0.89421,
+    0.12223,
+    0.43063,
+    0.35369
+   ],
+   [
+    -0.87087,
+    0.16234,
+    0.46393,
+    0.45885
+   ],
+   [
+    -0.72053,
+    0.36892,
+    0.58714,
+    0.9987
+   ],
+   [
+    -0.51405,
+    0.56591,
+    0.64459,
+    1.51046
+   ],
+   [
+    0.54452,
+    0.7967,
+    0.26223,
+    2.10772
+   ],
+   [
+    0.68131,
+    0.72739,
+    0.08196,
+    1.92935
+   ],
+   [
+    0.67734,
+    0.73567,
+    0,
+    1.95029
+   ]
+  ],
+  "tris": 656
+ },
+ "category": "Props",
+ "design": {
+  "from": "streetKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Post",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Back",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Face",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ring",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Clamps (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   22
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 184,
+    "vertices": 286,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-post",
+   "name": "Post",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-back",
+   "name": "Back",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-face",
+   "name": "Face",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ring",
+   "name": "Ring",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-clamps-small-",
+   "name": "Clamps (small)",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A round speed limit sign on its post (FEAT-412): a galvanised post and the plate's back, its white face in a red ring, facing +x (the traffic coming); the clamps and the post's cap small (close up only). Its number is not part of it: the digits (props/city/sign-digits) are drawn on its face, 0.088 m out from the post's axis, by the road's own limit (src/render/streetKit.js). Stood at the roads' entries by src/world/gen/city/streetKit.js (src/files/rules/streetKit.json signs). Baked by scripts/bakeStreetKit.mjs (CC0).",
+ "savedAt": "2026-12-30T19:25:21.174Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

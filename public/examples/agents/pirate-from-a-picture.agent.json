@@ -1,0 +1,301 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Pirate (from a picture)",
+ "agents": [
+  {
+   "name": "Pirate (from a picture)",
+   "kind": "human",
+   "notes": "A person made from a picture (FEAT-472, WP-SHELLCLOTH): his body the library's pirate (creatures/humans/pirate: one standing shell, as TRELLIS makes of a picture), rigged as a person, his own painted clothes sunk under what he wears; dressed as any person: a shirt, breeches and his long red coat as cloth garments fitted to that body and simulated close up, the library's belt and cocked hat from his kit.",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "recruit",
+   "rank": "",
+   "kit": {
+    "base": "person",
+    "gear": {
+     "head": "tricorne",
+     "acc": [
+      "belt"
+     ]
+    }
+   },
+   "skills": [
+    "swim",
+    "jump"
+   ],
+   "looks": {
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#3a2a1c",
+    "beard": "stubble",
+    "age": 0.3,
+    "tattoos": false,
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "shirt",
+       "col": "#e2dccb",
+       "ease": 0.12,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "breeches",
+       "col": "#cfc4a2",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "periodCoat",
+       "col": "#6e1d18",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         9,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         7,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         8
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    "shell": "creatures/humans/pirate"
+   },
+   "body": null,
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

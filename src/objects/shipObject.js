@@ -1,5 +1,5 @@
 /**
- * The frigates of the intro movie (models/frigate.js; her layout src/vehicles/ship/frigateLayout.js, drawn by render/frigate.js)
+ * The frigates of the intro movie (library/models/frigate.json; her layout src/vehicles/ship/frigateLayout.js, drawn by render/frigate.js)
  * as objects of the 📦 Objects library, their moving parts named and rigged on pivots (objects/rigFit.js 'pivots'):
  * one frigate, her flags her looks: the Spanish (her default), the British, the French, the Dutch and the pirates' (nations.js).
  *
@@ -21,14 +21,20 @@
  *   shipMesh({ nation: 'spain' | 'pirates' | …, flags? }) → { mesh, rig } (both base-centred: her keel on y = 0);
  *                       flags: { Ensign, Pennant } images ({ name, mime, data }) the parts' own maps
  *   flagImage(nation, 'ensign' | 'pennant') → { w, h, rgba } (rows from the top: the hoist at the left)
- *   frigateObject() → { mesh, rig, looks, files }: the library's frigate, a look a flag ('ships/ships/frigate#britain'),
+ *   frigateObject() → { mesh, rig, looks, files, lines, sails }: the library's frigate, a look a flag ('ships/ships/frigate#britain'),
  *                       each look's flags a PNG file of it (flag-<nation>-ensign.png, …); her default's in her .glb too
+ *   frigateRigging(mesh, offset) → { lines, sails } (WP-OBJCABLE: her rigging as the object's own lines, models/objectLines.js):
+ *                       her standing rigging (every mast's shrouds, futtock shrouds, backstays and stays; the bowsprit's
+ *                       bobstays and shrouds) from her layout, each end tied to the part it is on (the mesh's nearest
+ *                       region); the fore mast's three square sails as cloth laced to their yards (they stand for her mesh's
+ *                       "Fore sails"), their clews held by their sheets
  */
 import * as THREE from 'three';
 import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../vehicles/ship/frigateLayout.js';
 import { hullPoint } from '../render/frigateHull.js';
 import { NATIONS } from '../ai/nations.js';
 import { MeshBuild, bar, block, hexOf, centreOnBase } from './meshBuild.js';
+import { nearestRegion } from '../models/objectLines.js';
 
 /** The flags' images' sizes (px): the ensign 3.6 by 2.4 m, the pennant 9 by 0.4 m. */
 const FLAG_PX = { ensign: [96, 64], pennant: [128, 8] };
@@ -73,7 +79,51 @@ export async function frigateObject() {
   const img = (part) => files.find((f) => f.name === variants.spain.maps[part]);
   const B = shipMesh({ nation: 'spain', flags: { Ensign: img('Ensign'), Pennant: img('Pennant') } });
   const looks = { default: 'spain', note: 'Her flags (src/ai/nations.js): a look each, its ensign and pennant the parts\' maps (files of hers); \'ships/ships/frigate#<look>\' places her under it.', variants };
-  return { ...B, looks, files };
+  return { ...B, looks, files, ...frigateRigging(B.mesh, B.offset) };
+}
+
+/** Her standing rigging's kinds as the object's line kinds (models/objectLines.js OBJ_LINE_KINDS). */
+const RIG_KIND = { shroud: 'shroud', futtock: 'shroud', bowspritShroud: 'shroud', backstay: 'stay', stay: 'stay', bobstay: 'stay' };
+/** Her sails made cloth (the fore mast's square sails: her mesh's "Fore sails" part). */
+export const CLOTH_SAILS = ['foreCourse', 'foreTopsail', 'foreTopgallant'];
+const words = (id) => String(id).replace(/\./g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * Her rigging as the object's own lines and sails (WP-OBJCABLE, FEAT-450): each line's points from her layout moved
+ * into the object's frame (offset: shipMesh's), each tied to its part: the piece of the mesh's nearest region
+ * ('piece-<region>', objects/pieces.js defaultPieces). → { lines, sails }.
+ */
+export function frigateRigging(mesh, offset) {
+  const L = frigateLayout();
+  const mv = (p) => [p[0] + offset[0], p[1] + offset[1], p[2] + offset[2]].map((v) => Math.round(v * 1e4) / 1e4);
+  const partAt = (p) => {
+    const r = nearestRegion(mesh, p).region;
+    return r == null ? null : `piece-${r}`;
+  };
+  const sails = [];
+  for (const id of CLOTH_SAILS) {
+    const S = L.sails.find((q) => q.id === id);
+    if (!S) continue;
+    const C = Object.fromEntries(['headL', 'headR', 'footL', 'footR'].map((c) => [c, mv(S.corners[c])]));
+    const head = C.headL.map((v, k) => (v + C.headR[k]) / 2);
+    sails.push({ id, name: words(id), part: partAt([head[0] - 0.12, head[1] + 0.15, head[2]]), corners: C, replaces: ['Fore sails'] });
+  }
+  const lines = [];
+  for (const R of L.rigging) {
+    const kind = RIG_KIND[R.kind];
+    if (!kind) continue;
+    const pts = [R.from, ...(R.via ?? []), R.to].map(mv);
+    lines.push({ id: R.id, name: words(R.id), kind, nodes: pts.map((at) => ({ part: partAt(at), at })) });
+  }
+  // (the cloth sails' sheets: from each clew, through their leads, to the pin they are belayed to)
+  for (const R of L.rigging) {
+    if (R.kind !== 'sheet' || !CLOTH_SAILS.includes(R.sail)) continue;
+    const corner = R.side === 'starboard' ? 'footR' : 'footL';
+    const S = sails.find((q) => q.id === R.sail);
+    const pts = [...(R.via ?? []), R.to].map(mv);
+    lines.push({ id: R.id, name: words(R.id), kind: 'sheet', nodes: [{ sail: R.sail, corner, at: S.corners[corner] }, ...pts.map((at) => ({ part: partAt(at), at }))] });
+  }
+  return { lines, sails };
 }
 
 const MAST_NAME = { fore: 'Fore', main: 'Main', mizzen: 'Mizzen' };

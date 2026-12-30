@@ -1,6 +1,6 @@
 /**
  * The office block's plan and its file's id, three-free (models/officeBlockDesign.js writes the file from it and re-exports
- * it; models/officeBlock.js reads it, in the prebuild worker's graph too, sim/prebuild.worker.js: no bare 'three' there).
+ * it; models/officeBlockFile.js reads it, in the prebuild worker's graph too, sim/prebuild.worker.js: no bare 'three' there).
  */
 export const OFFICE_BLOCK_FILE = 'buildings/office-block';
 

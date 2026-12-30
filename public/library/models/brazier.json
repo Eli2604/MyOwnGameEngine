@@ -1,0 +1,44 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "brazier",
+ "label": "Brazier (bronze bowl, smoky incense fire)",
+ "about": "A brazier: a bronze bowl on three legs with a slow, smoky fire of charcoal and incense in it (a heater: it smokes, warms the air over it, glows faintly). Used by the temple (its file's heater points: models/templeObject.js), the catapult (catapult.json's `with`), anywhere else too. Its legs and bowl are its file's layout laid for the height and radius (props/lights/bronze-brazier); its fire a heater at the file's point `heater`, its power by the bowl's area (2.5 kW at a radius of 0.3 m).",
+ "shape": {
+  "kind": "entry",
+  "id": "props/lights/bronze-brazier",
+  "h": 0.05,
+  "ctx": { "height": "$height", "radius": "$radius" },
+  "note": "One library object laid for any height and radius (its layout's \"=…\" of them)."
+ },
+ "clamp": ["height", "radius"],
+ "params": {
+  "height": { "value": 0.95, "min": 0.4, "max": 1.5, "step": 0.05, "label": "Height of its rim (m)" },
+  "radius": { "value": 0.3, "min": 0.12, "max": 0.6, "step": 0.01, "label": "Bowl radius (m)" },
+  "lit": { "value": true, "label": "Burning" },
+  "smoke": { "value": 0.6, "min": 0, "max": 1.5, "step": 0.05, "label": "Smoke (incense)" }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "heaters",
+    "value": {
+     "@if": "lit",
+     "then": [
+      {
+       "pos": { "@filePoint": "heater", "field": "position", "else": [0, "=$height-0.05",0] },
+       "power": "=2500*($radius/0.3)*($radius/0.3)",
+       "radius": "=$radius*0.6",
+       "height": 0.25,
+       "light": false,
+       "label": "brazier",
+       "kind": "brazier",
+       "smokeYield": "$smoke"
+      }
+     ],
+     "else": []
+    }
+   }
+  ]
+ }
+}

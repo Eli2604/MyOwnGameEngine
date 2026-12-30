@@ -7,7 +7,7 @@ import { waterAtFeet } from './wading.js';
 import { airAt } from './airAt.js';
 import { simRandom } from './rng.js';
 import { timeOf } from './clock.js';
-import { weatherWind } from './wind.js';
+import { weatherWind, gustShare } from './wind.js';
 import { createLips, lipWeatherStep } from './lipCracks.js';
 import { showerOn, runoff } from './bodyWet.js';
 
@@ -528,6 +528,9 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
   const Tamb = weather.ambient ?? w?.ambient ?? 15;
   let T = Tamb;
   let wind = [0, 0];
+  // (WP-HAIRWIND: whether his wind is the air's grid's (its own gusts) or the weather's (render/bodyWeatherFx.js puts the
+  // weather's gusts on it each frame: sim/wind.js gustAt, as the scenes' flags and flames have them))
+  let fromAir = false;
   const wv = weatherWind(weather);
   const W0 = [wv[0], wv[2]];
   // (the air's own where it has run (sim/air.js w.windNow): sheltered by walls, round corners; else the weather's)
@@ -536,6 +539,7 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
     if (A.inside) {
       T = Number.isFinite(A.T) ? A.T : Tamb;
       wind = [A.vx, A.vz];
+      fromAir = true;
     } else wind = W0;
   } else wind = W0;
   if (o.indoor) wind = [0, 0];
@@ -584,7 +588,7 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
     const a = Math.min(1, (v - 4) / 10) * (1 - d / 4) * 0.6;
     if (!splash || a > splash.amount) splash = { amount: a, dir: d > 0.1 ? [(cx - p[0]) / d, (cz - p[2]) / d] : null, low: true, mud: mudAt(w, cx, cz) };
   }
-  return { indoor: !!o.indoor, T, RH, sun, rain, snow, wind, gust: Math.min(1, Math.hypot(wind[0], wind[1]) / 14) * 0.6, open, water, puddle, snowDepth, ground, splash };
+  return { indoor: !!o.indoor, T, RH, sun, rain, snow, wind, gust: gustShare(weather, Math.hypot(wind[0], wind[1])), fromAir, open, water, puddle, snowDepth, ground, splash };
 }
 
 /* ---------- creatures: one value each ---------- */

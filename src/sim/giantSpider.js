@@ -6,7 +6,7 @@ import { idCounter } from './ids.js';
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * The giant spider of the Fantasy world's forest (models/giantSpider.js places it; drawn by
+ * The giant spider of the Fantasy world's forest (library/models/giantSpider.json places it; drawn by
  * render/giantSpider.js; w.giantSpiders). A hunting orb-weaver the size of a pony: its legs span
  * `span` m (3.4 by default), a hairy carapace and a swollen abdomen, eight eyes, two fangs.
  *
@@ -1348,7 +1348,7 @@ export const bigBeastHit = (w, S, dmg, from) => hurtSpider(w, S, dmg, from);
 
 /* ───────── the world's spiders ───────── */
 
-/** Each step (sim/forestLife.js): the placed spiders (models/giantSpider.js props) spawned once, then their minds and bodies. */
+/** Each step (sim/forestLife.js): the placed spiders (library/models/giantSpider.json props) spawned once, then their minds and bodies. */
 export function stepGiantSpiders(sim, dt) {
   const w = sim.world;
   if (!(dt > 0)) return;

@@ -12,6 +12,10 @@
  *  - the head: the human's or the 🐕 dog's (the figures hidden while the dog shows).
  * Its query: &clothHead=dog, &skinStiff=<×>, &skinShake=1|loop (once at the start, or every 3 s), &skinPull=x,y,z,dx,dy,dz
  * (a head-local point (m) held pulled by that much: the bench's shot of a pull).
+ * WP-FURBRUSH (the user's answer 657, 2026-12-30): **✂ Groom** on the dog's head: the Rig's ✂ Groom tab (rig/groomPanel.js groomTab,
+ * a dog's: the brushes, 🌱 Where it grows with 🪒 Shave and its clippings, the ring, the overlay, one undo history) in a panel of
+ * its own, brushed on its head-local rest (a plain drag on it while the panel is open; Ctrl+Z, Ctrl+Y), drawn by models/dogHead.js
+ * groomDogHead; kept in this browser (localStorage moge.dogHeadGroom) and over its entry's groom.
  * window.faceLab.headCloth: { preset(id) (→ Promise of the head shown, once the dog's object is read), stiffness(s), shake(),
  * pull(p, d), letGo(), state() }.
  *
@@ -22,7 +26,9 @@ import * as THREE from 'three';
 import { HEAD_CLOTH, skinStiffOf, normalizeHeadSkin } from '../sim/headCloth.js';
 import { normalizeBody } from '../sim/body.js';
 import { headClothOf, headMatrix } from '../operator/headClothFig.js';
-import { loadDogHead, DOG_HEAD } from '../models/dogHead.js';
+import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../models/dogHead.js';
+import { groomTab } from '../rig/groomPanel.js';
+import { HAIR_MASK } from '../sim/hairMask.js';
 
 const ST = HEAD_CLOTH.stiffness;
 
@@ -31,6 +37,7 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   const cloths = lab.figs.map((f) => headClothOf(f, { manual: true }));
   // (WP-HEADCLOTH4: his body's head skin first, the query's over the rules')
   const bodyK = lab.fig?.body?.headSkin ? skinStiffOf(lab.fig.body) : null;
+  let headHidden = false;
   let dog = null, dogLoading = null, preset = 'human', stiff = bodyK ?? (qs.has('skinStiff') ? +qs.get('skinStiff') || ST.value : ST.value);
   const S = { pulling: null, plane: new THREE.Plane(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), hit: new THREE.Vector3(), held: null, loop: 0, max: 0 };
   const M = new THREE.Matrix4(), V = new THREE.Vector3();
@@ -39,7 +46,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   /** The head shown as chosen: the dog once its object is read (till then the figures). */
   const show = () => {
     const d = preset === 'dog' && !!dog;
-    if (dog) dog.group.visible = d;
+    // (WP-HUMANLABUX: the head kept out of sight while the lab's whole dog stands in for it: hideHead)
+    if (dog) dog.group.visible = d && !headHidden;
     for (const f of lab.figs) f.group.visible = !d;
     if (d) {
       // (where his head was: the view frames the head bone)
@@ -56,6 +64,15 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       dogLoading ??= loadDogHead().then((D) => {
         dog = D;
         dog.skin.stiffness(stiff);
+        // (WP-FURBRUSH: its groom kept in this browser, over its entry's)
+        const kept = keptGroom();
+        if (kept) groomDogHead(dog, kept);
+        // (WP-ANIMALTOOLS, FEAT-466: its coat and eyes the lab dog's, one store with the whole dog: ui/humanLabCreature.js
+        // dogLooks; now and at each change)
+        lab.dogLooks?.on?.((L) => {
+          tintDogHead(dog, { coat: L.coat ? new THREE.Color(L.coat).toArray() : null, eyes: L.eyes ? new THREE.Color(L.eyes).toArray() : null });
+          coat = null;
+        });
         scene.add(dog.group);
         return D;
       });
@@ -79,7 +96,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       if (!f.setBody) continue;
       const hs = normalizeHeadSkin({ stiffness: stiff }), was = f.body?.headSkin ?? null;
       if (JSON.stringify(hs) === JSON.stringify(was)) continue;
-      const B = { ...(f.body ?? {}) };
+      // (FEAT-468: the body he was given, not the one drawn at his age: operator/rig.js bodyAt)
+      const B = { ...((f.bodyGiven !== undefined ? f.bodyGiven : f.body) ?? {}) };
       if (hs) B.headSkin = hs;
       else delete B.headSkin;
       f.setBody(normalizeBody(B));
@@ -114,8 +132,126 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   sh.dataset.id = 'skinShake';
   sh.title = 'The head shaken: the loose skin (cheeks, jowls, lips; the dog\'s flews, ears and dewlap) thrown and settling';
   sh.onclick = shake;
-  box.append(sel, pullL, stL, sh);
+  // (WP-FURBRUSH: ✂ Groom the dog's head with the people's brushes)
+  const gb = document.createElement('button');
+  gb.textContent = '✂ Groom';
+  gb.dataset.id = 'dogGroom';
+  gb.title = 'The dog head\'s coat groomed as the people\'s hair: the brushes, 🌱 Where it grows, 🪒 Shave (the clippings fall), one undo history';
+  gb.onclick = () => (groomOpen() ? closeGroom() : setPreset('dog').then(() => openDogGroom()));
+  box.append(sel, pullL, stL, sh, gb);
   bar.append(box);
+
+  /* ---------- (WP-FURBRUSH) the dog head groomed ---------- */
+  const GKEY = 'moge.dogHeadGroom';
+  function keptGroom() {
+    try {
+      const s = globalThis.localStorage?.getItem(GKEY);
+      return s ? JSON.parse(s) : dog?.groom ?? null;
+    } catch {
+      return dog?.groom ?? null;
+    }
+  }
+  let GT = null, gPanel = null, gDown = false;
+  const groomOpen = () => !!GT;
+  const restAt = (h) => {
+    const { a, b, c } = h.face, R = dog.rest;
+    const m = dog.mesh;
+    const [A, B, C] = [a, b, c].map((i) => m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld));
+    const w = THREE.Triangle.getBarycoord(h.point, A, B, C, new THREE.Vector3());
+    const p = [0, 1, 2].map((k) => R[a * 3 + k] * w.x + R[b * 3 + k] * w.y + R[c * 3 + k] * w.z);
+    const n = h.face.normal.clone().toArray();
+    return { p, n, world: h.point.toArray(), part: -1 };
+  };
+  // (the clippings' colour: the coat's as built, its mean, linear)
+  let coat = null;
+  const coatColour = () => {
+    if (coat || !dog) return coat;
+    const C = dog.base?.color ?? dog.mesh.geometry.attributes.color.array, n = C.length / 3, m = [0, 0, 0];
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) m[k] += C[i * 3 + k] / n;
+    return (coat = m);
+  };
+  function openDogGroom() {
+    if (!dog || GT) return GT;
+    let stored = keptGroom();
+    GT = groomTab({
+      kind: 'dog',
+      h: HAIR_MASK.creature.dogHead.cell,
+      models: DOG_HEAD_GROOM.models,
+      scene,
+      camera,
+      viewH: () => renderer.domElement.clientHeight || innerHeight,
+      pick: (R) => {
+        S.ray.ray.copy(R);
+        const h = S.ray.intersectObject(dog.mesh, false)[0];
+        return h?.face ? restAt(h) : null;
+      },
+      mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
+      ctx: () => DOG_HEAD_GROOM.ctx,
+      stored: () => stored,
+      save: (g) => {
+        stored = g;
+        try {
+          if (g) globalThis.localStorage?.setItem(GKEY, JSON.stringify(g));
+          else globalThis.localStorage?.removeItem(GKEY);
+        } catch {
+          /* (no storage: kept while the page is open) */
+        }
+      },
+      live: (regions, doc, _g, zones) => groomDogHead(dog, { v: 1, regions, ...(zones ? { zones } : {}) }, doc),
+      clipFig: { group: dog.group },
+      clipFloor: -dog.group.position.y,
+      clipColour: () => coatColour(),
+      restWorld: (p) => new THREE.Vector3(...p).applyMatrix4(dog.mesh.matrixWorld).toArray(),
+    });
+    GT.state.region = DOG_HEAD_GROOM.region;
+    gPanel = document.createElement('div');
+    gPanel.dataset.id = 'dogGroomPanel';
+    gPanel.className = 'sculptPanel';
+    gPanel.style.cssText = 'position:fixed;left:8px;top:60px;bottom:8px;width:300px;overflow:auto;background:#202327ee;border:1px solid #444;border-radius:6px;padding:8px;color:#ddd;font:12px system-ui;z-index:20';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;font-weight:bold;margin-bottom:6px';
+    const x = Object.assign(document.createElement('button'), { textContent: '×', title: 'Close' });
+    x.onclick = closeGroom;
+    head.append(Object.assign(document.createElement('span'), { textContent: '✂ Groom: the dog\'s head' }), x);
+    const body = document.createElement('div');
+    gPanel.append(head, body);
+    document.body.append(gPanel);
+    GT.draw(body);
+    return GT;
+  }
+  function closeGroom() {
+    if (!GT) return;
+    GT.close();
+    GT = null;
+    gPanel?.remove();
+    gPanel = null;
+    gDown = false;
+  }
+  addEventListener('pointerdown', (e) => {
+    if (!GT || e.target !== el || e.button !== 0 || pullC.checked || preset !== 'dog') return;
+    if (!GT.down(rayAt(e).ray, { shift: e.shiftKey })) return;
+    gDown = true;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+  addEventListener('pointermove', (e) => {
+    if (!GT || (e.target !== el && !gDown)) return;
+    GT.move(rayAt(e).ray);
+    if (gDown) e.stopImmediatePropagation();
+  }, true);
+  addEventListener('pointerup', (e) => {
+    if (!GT || !gDown) return;
+    gDown = false;
+    GT.up();
+    e.stopImmediatePropagation();
+  }, true);
+  addEventListener('keydown', (e) => {
+    if (!GT) return;
+    const z = (e.ctrlKey || e.metaKey) && e.code === 'KeyZ';
+    if (z && !e.shiftKey) (GT.undo(), e.preventDefault());
+    else if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyY' || (z && e.shiftKey))) (GT.redo(), e.preventDefault());
+    else if (e.key === '[' || e.key === ']') GT.scaleRadius(e.key === ']' ? 1 : -1);
+  });
 
   // the pull: before the page's own orbit (the capture phase, on the window), only when it hits the head
   const el = renderer.domElement;
@@ -127,6 +263,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
   };
   addEventListener('pointerdown', (e) => {
     if (e.target !== el || !(e.shiftKey || pullC.checked) || e.button !== 0) return;
+    // (WP-FURBRUSH: the dog's groom open, its brushes take the drag, shift too: unless 🤏 Pull is ticked)
+    if (GT && preset === 'dog' && !pullC.checked) return;
     const ray = rayAt(e);
     const targets = preset === 'dog' ? (dog ? [[dog.mesh, dog.skin]] : []) : lab.figs.map((f, i) => [f.ictMesh, cloths[i]]).filter(([m]) => m?.visible);
     let best = null;
@@ -174,6 +312,10 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
     pull: (p, d = [0, 0, 0.02]) => holdPull(p, d),
     letGo: () => (holdPull(null), all().forEach((c) => c.letGo())),
     saveStiffness,
+    // (WP-FURBRUSH) the dog head's groom: open() → the groom tab's api (rig/groomPanel.js groomTab), close(), tab (or null)
+    groom: { open: () => setPreset('dog').then(() => openDogGroom()), close: () => closeGroom(), get tab() { return GT; } },
+    // (WP-HUMANLABUX) the dog's head hidden (true) while human.html's whole dog shows, or shown again (its preset's)
+    hideHead: (on) => ((headHidden = !!on), show(), headHidden),
     state: () => ({ preset, stiffness: stiff, bodyStiffness: lab.figs.map((f) => skinStiffOf(f.body)), max: +S.max.toFixed(4), nodes: preset === 'dog' ? dog?.skin.C.n ?? 0 : cloths[0]?.sc?.C.n ?? 0, bound: preset === 'dog' ? dog?.skin.B.count ?? 0 : cloths[0]?.sc?.B.count ?? 0 }),
   };
   // (&clothHead=dog, the old query; human.html's &head=dog sets it through preset)

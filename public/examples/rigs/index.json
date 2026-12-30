@@ -194,6 +194,7 @@
     "bow": "bows#bow",
     "crossbow": "bows#crossbow",
     "pistol": "firearms#pistol",
+    "flintlock": "firearms#flintlock",
     "rifle": "firearms#rifle",
     "carbine": "firearms#carbine",
     "marksman": "firearms#marksman",

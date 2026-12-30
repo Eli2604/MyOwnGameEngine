@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fileModel, fileModelNow } from './fileModels.js';
+import { fileModel, fileModelNow, objectFileBytes } from './fileModels.js';
 import { mat, matUnique, MATERIAL_KINDS } from './materials.js';
 import { lod as lodManager } from './lod.js';
 import { material as pbrMaterial } from './pbr.js';
@@ -68,6 +68,8 @@ export function regionGeometries(mesh) {
     if (mesh.nrm) g.setAttribute('normal', new THREE.BufferAttribute(pick(mesh.nrm, 3), 3));
     if (mesh.col) g.setAttribute('color', new THREE.BufferAttribute(pick(mesh.col, 3), 3));
     if (mesh.uv) g.setAttribute('uv', new THREE.BufferAttribute(pick(mesh.uv, 2), 2));
+    // (a lighter rung's own atlas: its baked maps' uv, FEAT-464)
+    if (mesh.uv1) g.setAttribute('uv1', new THREE.BufferAttribute(pick(mesh.uv1, 2), 2));
     g.setIndex(new THREE.BufferAttribute(used.length < 65536 ? Uint16Array.from(idx) : idx, 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -80,7 +82,21 @@ export function regionGeometries(mesh) {
 
 /** An object's files read (entry, main file, its levels): → its record. */
 async function load(id) {
-  return record(id, await fileModel(id));
+  const F = record(id, await fileModel(id));
+  // (its lighter rungs' baked maps read before it is drawn, FEAT-464: render/lodDetail.js; none here, the rungs as before)
+  if (F.entry.lod?.levels?.some((l) => l?.bake) && typeof createImageBitmap === 'function')
+    try {
+      const D = await import('./lodDetail.js');
+      F.bakes = [];
+      for (let lv = 1; lv < F.levels.length; lv++) {
+        const B = D.rungBake(F.entry, lv);
+        const T = B ? await D.bakeTextures((n) => objectFileBytes(id, n), B).catch(() => null) : null;
+        if (T) F.bakes[lv] = { U: D.bakeUniforms(F.entry, lv, T), withLodBake: D.withLodBake };
+      }
+    } catch (e) {
+      console.warn('lod bake', id, e);
+    }
+  return F;
 }
 /** Its record made from its model as render/fileModels.js reads it. */
 function record(id, model) {
@@ -279,6 +295,8 @@ export function objectModel(id, o = {}) {
   };
   let level = -1;
   const built = [];
+  // (level|material → its rung's material with the baked maps, FEAT-464: shared by the copies drawn in the library's materials)
+  const baked = o.unique ? new Map() : (F.bakedMats ??= new Map());
   const build = (lv) => {
     if (built[lv]) return;
     built[lv] = true;
@@ -297,7 +315,15 @@ export function objectModel(id, o = {}) {
           continue;
         }
       }
-      const m = new THREE.Mesh(r.geometry, matOf(F.levels[0].regions.find((q) => q.name === r.name) ?? r, g.name));
+      let mat = matOf(F.levels[0].regions.find((q) => q.name === r.name) ?? r, g.name);
+      // (a lighter rung with the full mesh's detail baked into it, FEAT-464: its look's material with the maps over it)
+      const bk = F.bakes?.[lv];
+      if (bk && r.geometry.getAttribute('uv1') && mat?.isMeshStandardMaterial) {
+        const k = `${lv}|${mat.uuid}`;
+        if (!baked.has(k)) baked.set(k, bk.withLodBake(mat.clone(), bk.U));
+        mat = baked.get(k);
+      }
+      const m = new THREE.Mesh(r.geometry, mat);
       m.name = r.name;
       m.castShadow = shadows;
       m.receiveShadow = shadows;
@@ -340,6 +366,7 @@ export function objectModel(id, o = {}) {
     },
     dispose() {
       if (o.unique) for (const m of materials.values()) m.dispose();
+      if (o.unique) for (const m of baked.values()) m.dispose();
     },
   };
   // (the materials made as its levels are built)

@@ -2695,7 +2695,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.362Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The house cat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every cat’s body (render/partFigures.js): each part once at the unit size (its shoulder), each species and coat a variant of it — the house cat (its big head, pointed ears), the tiger and the leopard (one shape: their coats and their size their own), the lion (his mane); its fur’s pattern and colours by its coat (models/animal.js COATS), its eyes by its coat.",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -2703,6 +2703,24 @@
  "coats": {
   "tabby": {
    "label": "House cat — tabby",
+   "colours": {
+    "base": [
+     0.48,
+     0.4,
+     0.3
+    ],
+    "stripe": [
+     0.12,
+     0.1,
+     0.08
+    ],
+    "belly": [
+     0.75,
+     0.68,
+     0.56
+    ],
+    "pattern": 1
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -2786,6 +2804,24 @@
   },
   "black": {
    "label": "House cat — black",
+   "colours": {
+    "base": [
+     0.04,
+     0.04,
+     0.045
+    ],
+    "stripe": [
+     0.03,
+     0.03,
+     0.035
+    ],
+    "belly": [
+     0.06,
+     0.06,
+     0.06
+    ],
+    "pattern": 0
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -2864,6 +2900,24 @@
   },
   "ginger": {
    "label": "House cat — ginger",
+   "colours": {
+    "base": [
+     0.78,
+     0.45,
+     0.18
+    ],
+    "stripe": [
+     0.6,
+     0.3,
+     0.1
+    ],
+    "belly": [
+     0.92,
+     0.75,
+     0.52
+    ],
+    "pattern": 1
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -2947,6 +3001,24 @@
   },
   "white": {
    "label": "House cat — white",
+   "colours": {
+    "base": [
+     0.92,
+     0.91,
+     0.88
+    ],
+    "stripe": [
+     0.9,
+     0.89,
+     0.86
+    ],
+    "belly": [
+     0.95,
+     0.94,
+     0.92
+    ],
+    "pattern": 0
+   },
    "groom": {
     "v": 1,
     "regions": {

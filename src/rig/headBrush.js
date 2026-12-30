@@ -31,7 +31,8 @@ const _tri = new THREE.Triangle();
 /** His ICT head's rest (his own moving copy's, or the near rung's shared one): { H, mesh } or null. */
 function ictOf(fig) {
   const m = fig?.ictMesh, R = fig?.ictHead ?? fig?.ictNear;
-  if (!m?.visible || !fig.ictOn || !R?.H) return null;
+  // (the far rung, WP-NOSCULPTHEAD: its own vertices, not the rest head's: no pick on it)
+  if (!m?.visible || !fig.ictOn || !R?.H || m.geometry?.userData?.ictFar) return null;
   return { m, H: R.H };
 }
 /** The ray onto his ICT head as drawn now: { hit, I } or null. */

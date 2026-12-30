@@ -40,6 +40,26 @@ counts as brighter). Starlight at least (0.002 lux).
 **Not counted:** shadows (the sun indoors still reaches his face: the voxel probes' visibility is not read here), the
 light bounced off walls, emissive surfaces.
 
+## Sight: blindness and the eyes ageing (FEAT-460)
+
+[FEAT-460](../../plans/PLAN.md#feat-460) (WP-SIGHT, 2026-12-30; the user: "a blindness slider, allowing to simulate also bad
+sight getting older of the eye"). How well he sees is one number, **1 sharp .. 0 blind**: his looks' `sight`, or, left
+out, his age's (`src/sim/eyeSight.js`, numbers in `src/files/rules/eyeSight.json`). The same number draws his eyes and is
+his sight in the game.
+
+| | How | Where it is set |
+|---|---|---|
+| **By his age** (the default) | sight = 1 − `age.loss` at his years (his stored age, sim/ageYears.js; his body's own skin age first, as the age look's): none in a child or a young man, presbyopia and the lens clouding from the mid-forties, faster after 60 (0.97 at 55, 0.92 at 65, 0.82 at 75, 0.68 at 85) | his age: human.html's age, the Rig's, an agent's `looks.age` |
+| **His own** | `looks.sight` 0..1 over his age's; none (undefined) his age's again | human.html's 👁 eyes tab: **Sight** and **↺ Sight by age** (`&sight=0..1`, `faceLab.sight(v)`, null his age's), kept in the agent bound as his face is (🧵 Strands' 💾 Save to agent, `&agent=`); the Rig's agent panel › 🩹 Skin › *Sight* (✕ by his age), saved with the agent; an agent's own `sight` in a scene (over his looks') |
+| **The lens's haze** (a cataract) | `look.haze` by the loss: a milky haze over the pupil (0.12 at a loss of 0.15), spreading over the iris as it thickens (its edge at `hazeR` 0.1 + 0.3 × haze of the ball's uv radius, the iris's edge 0.425); 1 (blind) the clouded blind eye's milky white-grey over the iris and pupil | uFM.x (his left eye), uFM.y (his right): operator/faceAnim.js `eyesM`; a blind eye of his looks (`blindEye`, `blindKind`) wins on its side |
+| **The arcus** (arcus senilis) | a grey-white ring just inside the iris's edge (r 0.4, 0.018 wide), the larger of `arcusAge` (from 45 years, 0.7 at 75) and `arcusLoss` (by the loss), × `arcus.mix` 0.7 | uEyP.w's fraction (its whole part the cornea probe's flag): operator/eyeLife.js |
+| **The pupil** | slower (its time constants × 1 + 2.5 × loss) and swinging less about the eye's base (× 1 − 0.85 × loss): a blind eye's hardly moves | `pupil`: operator/eyeLife.js `EyeLife.step`'s `sight` |
+| **In the game** | ai/perception.js `senses` (every AI that senses through it: the squads, the guards): his sight range × `game.range` by his sight (0.42 at 0.6, 0.7 at 0.8: a short-sighted man sees less far), his time to notice × 1 + loss, his hearing × 1 + 0.35 × loss; `perceive`: a target's size × `game.acuity` (the detail he makes out). Below `blindBelow` (0.05) he sees nothing (range 0) and goes by his ears | the same number (`agentSight`: an agent's own `sight`, else his looks') |
+
+**Detail by distance** (`lod`): the graded haze and the arcus on the close eyeball only (the face's level 2: the close rung);
+further out only a haze of `farHaze` (0.5) or more, which the far painted eye draws as its milky blind look; no arcus.
+On **WebGPU** the same on the ICT head's eyeball (render/tslFace.js, with the blind eye it lacked before).
+
 ## Cost
 
 - At the face's **level 2** only (close): per figure a frame, the lights' sum (a few to ~20 lights) and the EyeLife's
@@ -61,6 +81,9 @@ uniforms after A6's; MakeHuman's eye: the pupil remapped on its texture, the whi
 `src/operator/rig.js` (`updateFace` → `stepEyes`, `setLife`'s `tired`, `cryRed`), `src/operator/faceAnim.js`
 (`lifeOf`'s `tired`), `src/files/rules/faceLife.json` (the `tired` emotion), `src/sim/faceSculpt.js` (`lazyX`, `lazyY`,
 `lazyLeft`), `src/render/reflections.js` (`eyesWant`), `src/render/view.js` (the exposure, the probe asked and bound).
+
+(FEAT-460) `src/sim/eyeSight.js`, `src/files/rules/eyeSight.json`, `test/eyeSight.test.js`; `eyeShade.js` `EYE_SIGHT_GLSL`
+(garment.js's eyeball), render/tslFace.js, ai/perception.js `senses`, `perceive`.
 
 **Not done here:** the WebGPU path (render/tslLook.js `eyeNode`, MakeHuman's eye; the operator figure's port) has none of
 it, as it has none of A6's eye; the screen-space reflection (the probe stands for it); the pupil's own hippus (its small

@@ -1,0 +1,138 @@
+{
+ "_": "The movie's last script (FEAT-475, WP-MOVIESCENE; docs/engine/world/movie-scene.md): scripts/movieScene.mjs takes the island region scene (scripts/islandsFromPlace.mjs) and the people made from pictures (scripts/personFromPicture.mjs --shell) and casts them into one scene with the library's objects, a storyline (the Story's format: movieScene.story.json), groups of people, soldiers and animals (the Groups' format with their behaviour graphs: movieScene.groups.json) and the walk-in point; every number and rule of it here. The logic: src/world/gen/geo/geoCast.js (pure). Distances are metres in the region's frame (x east, z south).",
+ "out": {
+  "_": "dir: the runs (git-ignored bench/, under the repo so the dev server serves the scene); sceneId: the scene's id (a story's scene node names it, so the story's places are this scene's zones); sceneFile, storyFile: the files written; islandsDir: the islands run's folder inside the run when the script makes it.",
+  "dir": "bench/movie-scene",
+  "sceneId": "movieScene",
+  "sceneFile": "movie.scene.json",
+  "storyFile": "storyline.story.json",
+  "islandsDir": "islands",
+  "peopleDir": "people"
+ },
+ "islands": {
+  "_": "The region scene: made by scripts/islandsFromPlace.mjs (its options passed through: --preset, --lat/--lon/--radius, --place, --biome; the default preset as there) unless --islands names a scene file made before.",
+  "format": "fireSim.scene",
+  "group": "geoIslands"
+ },
+ "focus": {
+  "_": "The focus area (scene.geo's: the zones of one geo.focus name) the cast goes into: the start zone's (the islands script's best place) when it has a harbour (a pier, a quay or moored boats) and houses (need); else the first that has both; else the one with the most houses. houseTypes: the objects that count as houses; boatName: the moored boats' name; pierNames: the deck routes' names in the terrain layers.",
+  "need": ["harbour", "town"],
+  "houseTypes": ["house", "villageHouse", "imported"],
+  "boatName": "Moored boat",
+  "pierNames": ["Pier", "Quay"]
+ },
+ "spots": {
+  "_": "The places the cast stands at, found on the scene's own ground (each zone's terrain layer: the height datum + dh). A spot is land at least landMin m over the sea, no steeper than maxSlope (rise over run between the layer's cells), at least houseClear m from a house, boatClear from a boat and spotClear from another spot, edge m inside its zone (a world of places: whoever stands there stays in that zone). Searched on rings round where it is wanted, step m apart, out to searchR. harbour: the land end of a pier or quay (else the moored boats' middle), then inland m along it to dry ground; town: the houses' middle (an open square near it); camp, pasture, shore, coast: on a ring [min, max] m from what they are from, the one nearest the ring's middle and furthest from the spots found before (none there: the ring without the sea or the flat asked for, else the nearest free ground, said as fallen back); camp flatter (flat), shore and coast within seaWithin m of the sea, coast on the far side from awayFrom; radius: the ground a spot needs round it (all of it in its zone).",
+  "landMin": 0.3,
+  "maxSlope": 0.22,
+  "step": 4,
+  "searchR": 220,
+  "houseClear": 9,
+  "boatClear": 6,
+  "spotClear": 24,
+  "edge": 6,
+  "harbour": { "inland": 10, "radius": 8 },
+  "town": { "radius": 6 },
+  "camp": { "from": "town", "ring": [150, 300], "flat": 0.1, "radius": 24 },
+  "pasture": { "from": "town", "ring": [90, 240], "radius": 28 },
+  "shore": { "from": "harbour", "ring": [50, 200], "seaWithin": 28, "radius": 10 },
+  "coast": { "from": "town", "ring": [150, 450], "seaWithin": 50, "radius": 10, "awayFrom": "harbour" },
+  "order": ["harbour", "town", "camp", "pasture", "shore", "coast"]
+ },
+ "people": {
+  "_": "The people made from pictures: each an agent file (person.agent.json of a --shell run, its looks.shell a local library entry local/pictures/<name>-<hash>), a run's folder holding one, or a library entry's id alone (then the blank person, blankAgent, named as the entry, wearing it). Without --people: the newest --shell runs in runs (at most max). Each walks as himself (models/clothWorks.js clothWalker with his agent: render/shellFigure.js draws his shell), in turn on slots: at a spot, his round to a point (to: a spot, or round [x, z] m from where he stands), at most maxRound m, then back; pace m/s, wait s at each end, delay s before he sets off, spread m between those on one slot. greeter: the slot whose man the story's talk on the quay is with.",
+  "runs": "bench/person-from-picture",
+  "max": 6,
+  "blankAgent": "blank-person",
+  "maxRound": 55,
+  "spread": 3,
+  "slots": [
+   { "role": "greeter", "at": "harbour", "round": [1.5, 0], "pace": 0.8, "wait": 60, "delay": 0 },
+   { "role": "walker", "at": "harbour", "to": "town", "pace": 1.2, "wait": 8, "delay": 4 },
+   { "role": "walker", "at": "town", "round": [14, 10], "pace": 1.1, "wait": 10, "delay": 2 }
+  ]
+ },
+ "objects": {
+  "_": "The library's objects put round the spots (public/library/objects/<id>/: each checked there): count of them round at, on a ring r [min, max] m, spread evenly from a turn of from°, each moved to free land within nudge m (else the same ring at one of turns turns round it), at least clear m from the others; face: centre (towards the spot), out, or a spot's name.",
+  "nudge": 8,
+  "turns": 12,
+  "clear": 1.6,
+  "list": [
+   { "id": "props/containers/crate", "at": "harbour", "count": 4, "r": [4, 7], "from": 20, "face": "centre" },
+   { "id": "props/containers/barrel", "at": "harbour", "count": 3, "r": [5, 8], "from": 200, "face": "centre" },
+   { "id": "props/containers/container-20", "at": "harbour", "count": 1, "r": [12, 16], "from": 90, "face": "town" },
+   { "id": "props/city/lamp-post", "at": "harbour", "count": 2, "r": [6, 8], "from": 135, "face": "out" },
+   { "id": "props/signs/sign-post", "at": "harbour", "count": 1, "r": [3, 5], "from": 0, "face": "town" },
+   { "id": "props/city/bench", "at": "town", "count": 2, "r": [6, 9], "from": 45, "face": "centre" },
+   { "id": "props/village/stall", "at": "town", "count": 2, "r": [8, 11], "from": 160, "face": "centre" },
+   { "id": "props/village/cart", "at": "town", "count": 1, "r": [10, 13], "from": 280, "face": "out" },
+   { "id": "props/village/well", "at": "town", "count": 1, "r": [0, 3], "from": 0, "face": "centre" },
+   { "id": "props/city/flag", "at": "camp", "count": 1, "r": [20, 23], "from": 0, "face": "centre" },
+   { "id": "vehicles/road/city-van", "at": "camp", "count": 1, "r": [24, 28], "from": 120, "face": "town" }
+  ]
+ },
+ "areas": {
+  "_": "Places on the terrain the groups keep to (models/terrain.js areas: height 0, the ground's surface kept, so they change nothing of the ground, as the Areas tool's + Place): id (the groups' homeArea), name, shape, size [width, depth] m; camp's set-up the library's (public/library/setups/<id>.setup.json: tents, the fire, the sentry posts, laid round its rally point when the world is built; src/sim/homeCamp.js its routine by the clock), turned to face the town.",
+  "camp": { "id": "area-movie-camp", "name": "The garrison's camp", "shape": "rectangle", "size": [36, 36], "setup": "military-camp" },
+  "pasture": { "id": "area-movie-pasture", "name": "The pasture", "shape": "ellipse", "size": [56, 44] }
+ },
+ "groups": {
+  "_": "The groups cast (movieScene.groups.json: group files' groups, each with its behaviour graph where it has one; their agents the library's examples, agents, copied into each group so the scene loads without the library): at a spot, offset [x, z] m from it; count: the members' counts by agent or species; home: an area of areas (its homeArea); route: ring (n points routeR m round it, wait s at each, a post every other) or toward (to a spot, at most routeLen m, posts at its ends, back and forth); all of its route kept in its zone. animals by the region's biome (scene.geo.biome); species: the first of the list the library has (ai/groups.js GROUP_SPECIES) put in for the group's first member; a group whose species are all missing is left out and said so.",
+  "file": "src/files/rules/movieScene.groups.json",
+  "agents": "public/examples/agents",
+  "cast": [
+   { "group": "movie-islanders", "at": "town", "route": "ring", "routeR": 18, "n": 6, "wait": 6 },
+   { "group": "movie-quay-crowd", "at": "harbour", "offset": [0, 7] },
+   { "group": "movie-garrison", "at": "camp", "home": "camp" },
+   { "group": "movie-patrol", "at": "camp", "offset": [0, 26], "route": "toward", "to": "town", "routeLen": 140, "wait": 8 },
+   { "group": "movie-raiders", "at": "coast" }
+  ],
+  "animals": {
+   "subpolar": [
+    { "group": "movie-sheep", "at": "pasture", "home": "pasture" },
+    { "group": "movie-shore-birds", "at": "shore", "species": ["penguin", "goose", "gull"] },
+    { "group": "movie-horses", "at": "pasture", "offset": [18, -10], "home": "pasture" }
+   ],
+   "tropical": [
+    { "group": "movie-village-dogs", "at": "town", "offset": [10, 6] },
+    { "group": "movie-chickens", "at": "town", "offset": [-12, 8] },
+    { "group": "movie-goats", "at": "pasture", "home": "pasture" },
+    { "group": "movie-shore-birds", "at": "shore", "species": ["gull"] }
+   ],
+   "temperate": [
+    { "group": "movie-sheep", "at": "pasture", "home": "pasture" },
+    { "group": "movie-cattle", "at": "pasture", "offset": [20, 8], "home": "pasture" },
+    { "group": "movie-shore-birds", "at": "shore", "species": ["gull"] }
+   ]
+  }
+ },
+ "story": {
+  "_": "The storyline (movieScene.story.json: a story of the Story editor, its places and people named by role): @scene this scene's id; @harbour, @town, @camp, @pasture, @shore, @coast the zones the spots are in; @greeter the greeter's name (the first person on the greeter slot; none: greeterFallback, the quay crowd's agents); in its texts {region} the region's title, {harbour} and {town} the focus area's name. id: its id (the region's place added: one storyline a region).",
+  "file": "src/files/rules/movieScene.story.json",
+  "greeterFallback": "Civilian",
+  "dryRun": { "_": "The check: the story run on its own (story/story.js feed), dt s a step for at most sec s, every condition of a group down taken as met after downAfter s, every place reached; it has to come to an ending.", "dt": 1, "sec": 1200, "downAfter": 30 }
+ },
+ "walkIn": {
+  "_": "Where the player walks in (the walk-in start of the harbour's zone, sim/walkStart.js; its y the ground's): at the spot, back m from it away from what he looks at (lookAt), turned to face it. The scene starts in that zone, walking, the storyline running (the file's start: { as: environment, walk, zone, story }).",
+  "at": "harbour",
+  "lookAt": "town",
+  "back": 2
+ },
+ "mock": {
+  "_": "--mock: the islands' mock (the made-up Skerries) and, without --people, these people made by personFromPicture.mjs --mock --shell (its stored mesh: no TRELLIS, no browser), each run in the run's people/ folder.",
+  "people": ["Ewan", "Mairi"]
+ },
+ "shots": {
+  "_": "Every picture the same size from one map camera over the focus area (all the spots inside with margin of its size round them, at least window m across), as the islands script's maps: each step's picture, then a flight along the story's way (harbour → town → camp → coast; flight.window m across, sec s at fps), each step held holdSec s, one numbered run of frames (digits). With a browser (not --no-shots): the scene opened in the editor and shot at each spot from views.<spot> [up, back] m, and the flight over the scene at flight.altitude m, pitch° down.",
+  "size": [1280, 720],
+  "fps": 24,
+  "holdSec": 1.5,
+  "digits": 5,
+  "window": 900,
+  "margin": 0.12,
+  "timeoutSec": 240,
+  "flight": { "sec": 8, "window": 380, "altitude": 60, "pitch": 30 },
+  "views": { "harbour": [14, 22], "town": [18, 26], "camp": [22, 32], "pasture": [20, 30], "coast": [16, 24], "walkIn": [3, 6] },
+  "colours": { "house": "#8a3020", "boat": "#ffffff", "spot": "#ffd24a", "person": "#ff4fd8", "object": "#40e0ff", "group": "#7cff6a", "animal": "#f0e0a0", "military": "#3a7a3a", "raiders": "#ff3030", "story": "#ffffff", "walkIn": "#00ff66", "area": "#ffd24a" }
+ }
+}

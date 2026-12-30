@@ -8,7 +8,7 @@
  *   handBuffers(r)         the buffers a reply transfers
  *
  * job: { P0, N0, U (aUV), n, chains [{ id, slot, P, Q, r, len, thick, last }], nails (NAILS), frames (HAND_FRAMES),
- *        rules (hands.json), h (normalized), fat (handFat(h)), glove (true: a glove over the hands) }
+ *        rules (hands.json), h (normalized), fat (handFat(h): the design's, the body's fat read as a hand's, WP-HANDLOD), glove (true: a glove over the hands) }
  *
  * A glove (the soldier's gloved hands, a gloves shell; hands.json glove) is moved as the bare flesh is: along each digit by
  * its length, round its bones by its thickness (taken over the knuckle: a thick-fingered, big-knuckled design shows

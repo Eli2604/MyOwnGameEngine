@@ -189,14 +189,60 @@ operator/sculptLayers.js; `OperatorFigure.setBody` calls `fleshFigure`, `setDeta
 operator/skinShader.js: uniforms of his material in the operator's one shared program (operator/shader.js): veins on
 the forearms, the backs of the hands and the neck; tendons; age; scars; the sculpt view (`skinView`: his clothes
 drawn as his skin when he is sculpted clothed); the bare body's briefs.
+  His age on the skin, the face and the body, and the skin by region: [age-and-skin.md](age-and-skin.md).
+  The skin's own texture is garment.js `skinSurf`'s at the close rung, all over the body and the hands: pores (~0.9 mm
+  cells, pits a little rougher and darker), a fine criss-cross of lines, each faded where finer than the pixel (WebGPU:
+  render/tslSkin.js `skinBase`); the hands get their wrinkles, creases and lines on top of it ([the hand's skin close
+  up](#the-hands-skin-close-up)).
 - **Veins** are the superficial veins where anatomy runs them, raised (a rounded rise ~5 mm wide, ~1 mm high in the
   bump, bluish), as strong as his leanness and muscle show them: the cephalic up the forearm's thumb side and the
   biceps' outer edge, the basilic up the little finger's side, the median cubital across the elbow's front, the
   median vein up the forearm, a lean man's branch across it, the back of the hand's arch and its veins, the external
   jugular down the neck's side (behind the jaw to the collarbone; the anatomy's jugular runs deep under it).
-- Each vein runs in its bone's own frame (`VEIN_FRAMES`, `HAND_FRAMES`: constants of the program), so it stays on the
+- Each vein runs in its bone's own frame (`VEIN_FRAMES`, `HAND_FRAMES`: rows of the uniform `uHH` since WP-HANDSKIN, no longer constants in the program's text), so it stays on the
   arm whatever its muscle; on the forearm the cephalic and basilic wind round to its back towards the wrist, and a
   vein runs up the back's middle (a pronated forearm, the rifle's hold, shows its back).
+
+### Scars on the body (FEAT-462)
+
+The user's: "allow scars to appear not only on head but also belly, chest, knees, legs, arms" (WP-BODYSCARS). A scar on
+the body is kept in his looks (`looks.bodyScars`, sim/bodyScars.js `normalizeBodyScars`; src/files/rules/bodyScars.json),
+up to four, each:
+- **in a zone**: chest, belly, back, upper arm, forearm, thigh, knee, shin (left and right): each zone an axis in the bind
+  pose (a limb's bone, the trunk's line) and its skin's distance from it; a point's zone is the axis it lies nearest round
+  (`bodyZoneOf`; the knee preferred where the thigh and shin meet, the trunk's back half the back);
+- **placed**: `x`, `y`, `z` a point on his skin in the bind pose (where it was clicked; or the zone's own spot, `bodyScarAt`);
+- **sized and turned**: `len`, `w` (m); `rot` degrees about the skin's normal, 0 round the limb (across the trunk,
+  toward his left on his front), 90 along it;
+- **aged** as the face's: `age` 0 fresh (red, glossy, a little raised) .. 1 old (pale, a little sunken).
+
+Drawn in his body's skin, in the four scar slots of his material (operator/skinShader.js `uScA`, `uScB`; on WebGPU
+render/tslBody.js `scarMark`, the same maths): operator/sculptLayers.js `bodyScarsOn` puts his body layer's own scars
+(the sculpt mode's two clicks, `body.layers.skin.scars`) first, then these, each a segment and its width; the slot's
+fourth value is its freshness (`scarFresh`: the rules' `fresh` at age 0 .. `old` at 1). The shader's line already
+went from a wound's wet red (freshness 1) to the healed pale raised line (0); since WP-BODYSCARS a freshness below 0 is
+an old scar, paler and sunken (`(1.-2.*l+min(l,0.)*20.)` in the relief, 14 characters: the figure's fragment 87 948 →
+87 962 of 88 000, inlined 161 815 → 161 829 of 162 000; the program's key `operator-v26`). Its relief is drawn at the
+close rung only (`uSkM.z`), its colour wherever the skin's detail is drawn: detail by distance as the wounds'.
+- **On the skin**: the segment's ends are wrapped round the zone's axis at the skin's distance there and the line pushed
+  out to lie as near the skin at its middle as at its ends; across a narrow limb (the forearm, the shin) it is
+  shortened so that gap stays under `sag` × its width (a 8 cm scar round a forearm is drawn ~3 cm; along it, all 8).
+  Where his body was built fatter or thinner since it was laid, its middle is moved to his skin (the nearest vertex of
+  his body's mesh, operator/hitMarksFig.js `onSkin`, once per list and body).
+- **The slots are shared**: four in all, his body layer's scars, then these, then his wounds (sim/hitMarks.js
+  `woundSlots`), then his bruises. A wound takes the last scar's slot while it shows (operator/rig.js `showBruises`;
+  the scar is put back when the wound goes), a bruise only a free one. A fifth scar is not laid (`bodyScarAdd`: "at
+  most 4").
+- **Placed**: human.html's scars tab (on every Focus on, the head's Where: head by default, the body's, hands' and feet's
+  Where: body): 🎯 Click on him to lay a scar (each still click on his body, its zone by where), the length, width,
+  turn and age sliders the next scar's and, a scar picked in the list, that one's; ✕ one, ✕ all; `&bodyScars=belly:0.2;kneeL`
+  (a zone's own spot and its age) or `x,y,z,len,rot,age[,w]` (a bind-pose point), `faceLab.bodyScars(list)`,
+  `faceLab.bodyScarAt(x, y)`. The Rig's Agent tab, Looks › Skin: a zone, its size and age, + Scar (its own spot), ✕ each.
+- **Saved** with his looks the one way looks are saved: the agent (ai/agents.js keeps `looks.bodyScars` made whole), and
+  human.html's 💾 Save to agent with his face and groom (ai/agentLooksSave.js). A face's scars (`looks.face.scars`) and
+  the body layer's (`body.layers.skin.scars`) load as they were.
+
+Limits: [known-limitations.md](../known-limitations.md#people).
 
 ### Weather masks
 
@@ -426,9 +472,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
   are 30 000 vertices and 20 000 triangles in one draw.
 - **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
   lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
-  Where it grows is painted since FEAT-420 ([body hair where it is painted](#body-hair-where-it-is-painted-feat-420)); the
-  cold raises the skin's bumps but not the hair: its rising in the cold is planned in
-  [the hair growth brushes plan](../../plans/hair-growth-brushes.md) (FEAT-421).
+  Where it grows is painted since FEAT-420 ([body hair where it is painted](#body-hair-where-it-is-painted-feat-420)), and
+  it rises in the cold since FEAT-421 ([body hair in the cold and wet](#body-hair-in-the-cold-and-wet-feat-421)); the
+  overview is [hair zones](hair-zones.md).
 
 ### The backs of the hands
 
@@ -464,7 +510,7 @@ Tests: test/handBacks.test.js.
 
 ### Body hair where it is painted (FEAT-420)
 
-WP-HAIRZONE4 (round 313, 2026-12-30; stage 4 of [the hair growth brushes plan](../../plans/hair-growth-brushes.md#what-stage-4-delivered-wp-hairzone4-round-313-2026-12-30)):
+WP-HAIRZONE4 (round 313, 2026-12-30; part of [hair zones](hair-zones.md#short-body-hair-from-the-same-mask-feat-420)):
 the body zones painted with 🌱 Grow here and 🪒 Shave (the Rig's ✂ Groom tab, [painting where hair grows](hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419)),
 the assistant's `paintHair` and `setHairZone`, or human.html `&hairZone=chest:shave` say where the short body hair grows,
 how long it is and which way it lies, in the paint and in the cards. Numbers in src/files/rules/bodyHair.json `mask`. Tests:
@@ -500,10 +546,34 @@ test/bodyHairMask.test.js.
 - **The cards** (operator/bodyHairCards.js, `o.density`): on his own chart the roots, their length and their lie's turn are
   the chart's (`chartDensity`, the shader's sums on the CPU: the same texel, bilinear), so none grow where a zone is shaved;
   built again when his chart changes. Nothing painted: the formulas, as before, card for card.
-- **Not yet**: a zone grown where his region's amount is 0 (a woman's chest) shows nothing (the paint is × the amount by
-  sex, age and growth); the trunk's side strip (|z| < 3 cm) mixes the chest's and the back's amounts by the formulas' own
-  blend, so a man whose chest and back amounts differ has the strip a little off; per-zone colours (one body-hair colour,
-  the plan's choice); the bake runs on the page's thread (no worker).
+- **Its limits** (a zone painted where his region's amount is 0, the trunk's side strip, one body-hair colour, the bake on
+  the page's thread): [known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422).
+
+### Body hair in the cold and wet (FEAT-421)
+
+WP-HAIRCOLD (round 370, 2026-12-30; part of [hair zones](hair-zones.md#in-the-cold-and-wet-feat-421)):
+the chill that raises his goose bumps raises his body hair too, and wet plasters it flat. Numbers in
+src/files/rules/bodyHair.json `look.cold` and `cards.coldTilt`. Tests: test/bodyHairCold.test.js. human.html `&cold[=0..1]`
+holds every figure's chill (render/bodyWetLab.js `cold`; with `&bodyWet` to see it cancelled).
+- **The raise**: his material's `uSkM.w`, the goose bumps (operator/rig.js `applyLadder`: his body weather's chill,
+  sim/bodyWeather.js `chillOf`/`chillStep`, from 0.25 to full at 0.7, or fear), less the wet of the region:
+  `max(0, chill − wet)`. It is 0 past the near rung (the skin's rung under 2), so by distance: far, nothing; near, the paint;
+  close, the paint and the cards.
+- **The paint** (render/bodySkin.js `bodyHair`, render/tslBody.js `bodyHairNode`, the same numbers: `HAIR_COLD`): the
+  strands' stretch along the lie falls from `look.stretch` to `look.cold.stretch` at full raise (a raised hair seen end-on:
+  short dashes, not lines), their relief × `look.cold.height`, the fuzz at grazing angles × `look.cold.sheen` (WebGL only:
+  the WebGPU port has no skin sheen). Wet the stretch rises to `look.cold.wetStretch` (plastered flat), on top of the clumped,
+  darker, glossier wet it had. About 50 characters in the figure's fragment (`test/bodyFix.test.js`: 87 948 of 88 000).
+- **The cards** (operator/hairCardMaterial.js, render/tslLook.js `hairCardNode`): each body hair card's `aLay.y` carries its
+  wet group (0 trunk, 1 arms, 2 legs, 3 hands: operator/bodyHairCards.js `bhWetGroup`, as skinShader.js `wxRegion`'s
+  regions) and its length (× 10, the fraction: `cardLayY`). The material's `uBhWet` holds the four groups' wet (each the
+  wettest of its regions, sweat × 0.8: `groupWet`), so a card is as wet as its own part of him (before: all as his wettest
+  region); on WebGL it joins the trace's wet (`vTrW.x`, the fragment's `furWetL`), on WebGPU it rides in `vCard.z` (no new
+  vertex output). `uBhUp` (x the goose bumps, y `coldTilt − tilt`) turns each single strand about its root, off the skin, by
+  y × max(0, x − its wet), before skinning. operator/bodyHairFig.js `bodyHairWeather` sets both every frame; the head's hair,
+  the beard and the brows keep 0 (the cold raises only the body's short hair).
+- **Its limits** (four wet groups, not left and right; the lift by the mean tilt; the cold's sheen WebGL only):
+  [known limitations](../known-limitations.md#hair-zones-feat-417-to-feat-422).
 
 ### Wet skin
 
@@ -534,8 +604,11 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
   and travel rather than the streaks scrolling as one. **Level of detail:** they run only on the people's ladder's
   rungs up to `rivulets.maxRung` (0: the close rung). Beyond it the phases are held and the gate is 0, so the shader
   draws the still rivulets of before. The phase wraps at `rivulets.wrap` m to keep the noise precise. Fragment stage
-  only: no vertex output added. Known limit: the arm mesh's wrist band (part 1, t ≥ 2) lies along the forearm but reads
-  the hand region's phase (the hand's lie is the body's up), so there the flow can run the wrong way.
+  only: no vertex output added. (WP-GPUVEINS) The arm mesh's band past the wrist (part 1, t ≥ 2) is wet as the hand's
+  region but drawn along the forearm's lie, so it has its own phase (sim/bodyWet.js `RIV_WRIST` + side: `uRv[5].x` his
+  left, `.y` his right; `uRv` 6 vec4 now): run by the hand's wet along the forearm's bone's slope (bodyWet.json
+  `rivulets.wrist`), so its rivulets run the way the forearm's do, not the hand's; both paths (bodySkin.js `wetSkin`:
+  the region 10 + side on the arm's part read at 20 + side; tslBody.js `wetSkinNode` the same).
 - **On WebGPU** the region's wet and sweat come from `uWx` as one array (`vec4s`: one uniform buffer), indexed by
   `wxRegionNode` (skinShader.js `wxRegion` in TSL); the heights go into the figure's relief (render/tslSkin.js `bumpNormal`), the normal bent from
   `surfaceNormalView()`.
@@ -547,6 +620,10 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
 - human.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
   (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
   `&dress=gym` the body shows.
+- human.html `&arm=sneeze` (WP-TONGUESNEEZE, FEAT-457): Body expressions' 🤧 Sneeze into the elbow, played once: the
+  sneeze on his face, his writing hand's arm (right; `&handed=left` the left, FEAT-468) up with its crook before his face
+  and back down (humanPose.json `arms.sneezeR`, `arms.sneezeL`;
+  [the sneeze](hair-and-faces.md#sticking-out-the-tongue-and-a-sneeze-feat-457)).
 - human.html `&arm=raise|raiseL|raiseR|down` (WP-HUMANPOSE, round 315; the controls tab's arm buttons,
   `faceLab.arm(id)`, null the clip's arms): his arms held so the rivulets' way can be seen, e.g.
   `human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise`: the upper arms about
@@ -573,6 +650,8 @@ bodybuilder's, no shelf; the woman and the fat man.
 **The arms' own veins on WebGPU** (WP-GPUMARKS): skinShader.js `skinDetail`'s arm veins and the external jugular in TSL
 (render/tslBody.js `skinVeinsNode`: the same frames, widths and gates, the same `uSkL`, `uVn` and gate), their height in the
 pores' relief ([the head on WebGPU](../rendering/renderer-core.md#the-head-and-the-sky-on-webgpu)); test/webgpuMarks.test.js.
+(WP-GPUVEINS) The ICT head's material on WebGPU draws the jugular too (`skinVeinsNode` `head: true`), as WebGL's head,
+whose program is the body's, always did: the WebGPU head turned shows the vein down the neck's side on a lean man.
 
 **Left:** a hand not sculpted's veins, the tendons and the age's blotches on WebGPU; short hair cards for the body hair
 close up (the groom's shells are the sculpt mode's only); the browser checks.
@@ -868,11 +947,40 @@ drop the digit bones as the human's do (`detailAt`: no digit joint at the figure
 
 The alien and the robot have no figure yet: their skeleton is laid out by the rules (a 1.35 m and a 1.75 m humanoid on
 the human's bone names, the arms hanging) and the Rig shows them as a marker (its Object list: Creatures › Alien,
-Machines & props › Robot; `rig.html?pick=rig:alien`). Nothing draws the creatures' digit bones yet: the dogs, cats,
-birds and the horse are posed by their own code (render/dogs.js, render/animals.js, render/beasts.js), which does not
-read these tables; their meshes are not skinned to toes (left).
+Machines & props › Robot; `rig.html?pick=rig:alien`). The creatures' own code poses these tables up close (below);
+the alien and the robot have no figure to pose yet (left).
 
 Test: test/kindDigits.test.js.
+
+### The creatures' digits posed up close
+
+FEAT-202, WP-CREATUREDIGITS (2026-12-30): the dogs', the big cats', the birds' and the hoofed beasts' own code
+(render/dogs.js, render/animals.js, render/beasts.js) poses the digits of their rig files' tables by the rung, with the
+tools the human's fingers use (rig/rigDetail.js `poseCurl`, `lodOn`; the quality's `figureLadder.digits` can only lower
+it), and skins their meshes to them: render/creatureDigits.js, its numbers src/files/rules/creatureDigits.json.
+
+| kind | the bones | the skin | up close (live) | near | figure, crowd |
+|---|---|---|---|---|---|
+| dog (`animals#dog`), big cats (`animals#parted`: cat, tiger, leopard, lion) | a chain a toe under its paw's mesh, a dewclaw under the lower leg's (`layQuadDigits`: each leg's places matched to its rig file's by its top and lower leg) | the paw's vertices within `skin.reach` × the toe's r of a toe's bone on it, blended with the bone before across each joint's plane (two bones a vertex: mergeCreature's `userData.digitSkin`, the bone's inverse its place in the paw at rest); the dewclaw has no shape of its own (its bones posed, no vertex) | by the stride's phase (its gait's offsets, as the legs are swung): the toes spread under the weight (`quad.<kind>.spread`, the outer ones most), pushed off at the end of the stance (`push`, bent up), curled as the paw swings forward (`swing`); an act's pose (`anims`): a dog asleep curled, a cat's claws out to pounce, jump, snarl or bite, curled asleep | the paws held at the stand pose (set once) | at their bind |
+| bird (`animals#bird`) | a chain a toe under its own toe mesh (each foot matched by its side); the alula a bone under the hand's first ray; the major digit's joints the feather rays nearest their places (one turn added to the wingbeat's flex); the minor fused beside it (posed, no vertices) | each toe mesh on its toe's bones; the hand panel's leading edge from the wrist out to `bird.alulaU` of its span on the alula's bone | toes: standing `stand`, perched (`a.perch`) the `perch` grip, `tuck` in the air, `land` landing and afloat, a foot closed by `walkClose` as its step lifts it; wings in the air: `spread` on the downstroke, swept toward `stand` by `upstroke` on the upstroke, `land` landing; on the ground at their bind (the folded wing is folded by its arm and panel) | the wings' digits still live (their lod is near), the feet held at stand | at their bind |
+| horse, deer, cattle, sheep, goat, boar (`horse#horse`; `hoof.species`; WP-ANIMALTOOLS the last four, their figures' legs the horse's bones) | the pastern and the coffin joint a leg, bones under its bone 3 (the fetlock, the gait's own) at the table's places scaled by its cannon against the horse's; added after the figure's bones, out of `F.b` (`hoofDigitTemplate`, once a hide and its bones' places) | the hide and the hooves on bone 3 shared with them across each joint's plane (`hoof.band`) | on the ground the stand pose and the weight through the stance (`hoof.load`: the pastern let down, the coffin against it), toward `lift` as the leg folds, a horse dozing on its right hind's toe (`tip`), lying folded; at contact the pastern and coffin turn the hoof back level against the leg's pitch (`flat`, `pastern` its share) | live too (the hooves' lod is near) | at their bind |
+
+The rung by the distance from the eye: `rungs.<kind>` (close, near, figure; m × the tier's `creatureLod`, as the
+animals' other rungs); no eye (a test, the far rungs): `noEye`. A chain is held whole (its pose set once, nothing a
+frame) only nearer than `wholeFarthest` (near); farther every bone is at its bind, as the meshes were made: the far
+rungs draw what they drew and do nothing more a frame than compare a key (`digitsActive`; the skeleton's few added
+bones are multiplied with the others). A digit follows its target at `rate` (dt 0, the Rig's held frame: at once).
+
+**Cost**: up close the dog's 34 joints, the big cat's 52, the bird's 30 (its toes and wings), the horse's 8 bones
+(12 joints, the fetlocks its own) set a frame (`DIGIT_COST`); nothing far off. No shader changed, no material added.
+
+**Files:** `src/render/creatureDigits.js` (`layPartDigits`, `layQuadDigits`, `layBirdDigits`, `hoofDigitTemplate`,
+`beastDigitState`, `creatureRung`, `digitsActive`, `stepDigits`, `quadWant`, `birdWant`, `hoofWant`),
+`src/render/animals.js` (`mergeCreature`'s `digitSkin`, `poseAnimalDigits`), `src/render/dogs.js` (`poseDogDigits`),
+`src/render/beasts.js` (`hoofDigits`, `legCycle`'s `F.legF`, `F.legS`), `src/files/rules/creatureDigits.json`.
+
+**Tests:** test/creatureDigits.test.js. The alien's and the robot's figures and the dragon's wing (its fingers are its
+own rays, folded and spread by render/dragon.js `wingShape`; dragon.rig.json has no digits) are left.
 
 **Cost**: in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in headless Chrome on the
 laptop 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones added: the
@@ -914,10 +1022,12 @@ sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid 
   hand or one nail. Drawn by the skin's own program on the nails' marks (operator/handShader.js `nailSurf`; uniform
   `uNl`): a bare nail pinker over its bed, its free edge pale and glossier than the skin; a polish its colour and gloss.
   No new material: the hands' skin region of the figure's own.
-- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): his own inflates or thins the hand along its normals (faded
-  out at the wrist); none of his own, the body's fat (`layers.fat.total`) is read as the hand's, for the relief only.
+- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): the body's (WP-HANDLOD, the user's answers 705, 706: no fat of
+  the hand's own; [one fat, age and stiffness](#one-fat-age-and-stiffness)): his body's fat (`layers.fat.total`) read as
+  the hand's (hands.json `fat.fromBody`) inflates or thins the hand along its normals (faded out at the wrist; in steps
+  of `fat.fromBody.step` 0.1, sim/handShape.js `withBodyFat`, so a crowd shares few designs) and sets the relief.
   What shows through the back of the hand (render/skinRelief.js `reliefOf`, shared with the body: src/files/rules/
-  skinRelief.json) rises as the fat goes down and with age: the knuckles' bones (a rise lean, a dimple plump), the
+  skinRelief.json) rises as the fat goes down, with the body's skin's age and as its skin is looser: the knuckles' bones (a rise lean, a dimple plump), the
   extensor tendons from the wrist to the knuckles, the veins (the back of the hand's network); live, warmth (the hand's
   sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
   uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
@@ -943,22 +1053,56 @@ the geometry over the sculpt's buffers). A crowd's hands by chance (sim/personLo
 four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
 
 **Where**: the Rig's Agent tab (rig/handsPanel.js): the Body pane's Hands section under the skeleton, his anatomy (a
-finger on both hands or one, its length and thickness; the fat or the body's); the Looks pane's Hands section, his
-styling (the nails' length and shape; the polish on all nails, a hand or the finger picked). human.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
-`faceLab.handLooks({ … })` live.
+finger on both hands or one, its length and thickness; no fat slider: a note that fat, age and the skin's stiffness are
+his body's); the Looks pane's Hands section, his styling (the nails' length and shape; the polish on all nails, a hand or
+the finger picked). human.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8`
+(the hands' fat: `&fatness`, the body's; an old link's `&handFat` is ignored), `faceLab.handLooks({ … })` live.
 
 **WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
 knuckles as a height on the surface's own normal, render/tslSkin.js `bumpNormal` with `surfaceNormalView`). The gloves
 are the same shaped mesh on either backend; the nails, polish and relief are the bare skin's alone (none drawn on a glove).
 
+### The hand's skin close up
+
+The user (2026-12-30): "hands and body should be texturized, hands do have knuckles with wrinkles and inside the palm has
+lines etc." (WP-HANDSKIN, round 320). At the close rung only (hands.json `lod.skin` 0: operator/handSculpt.js `handState`
+sets `uHd.w` 2 there, 1 at the near rung, 0 further out; and only where the skin's fine detail is on, `uSkM.z` 0 or 3),
+faded by the pixel's footprint (`aF`), the hand's skin gets its fine relief (operator/handShader.js `handFine`, called
+first in `handSkin` so the palm's side is reached; numbers in hands.json `skin`):
+
+- **The knuckles' wrinkles**: a band of grooves (about a millimetre apart, ±3 mm) across the back of each finger joint,
+  wavering a little and bowed towards the finger's sides: the middle joints' the strongest, the last joints' and the
+  knuckles' (the fingers' bases) fewer, the thumb's two; deeper with the skin's age (`uSkL.z`). They are static: the
+  fragment has no finger's bend, so they do not stretch flatter as the finger bends.
+- **The fingers' flexion creases** on the palm's side: the base crease past the knuckle, a double crease at the middle
+  joint, one at the last joint, the thumb's.
+- **The palm's lines** in the palm's own frame (u across it, v along it): the heart line (the distal transverse
+  crease), the head line (the proximal one), the life line (the thenar crease round the ball of the thumb) and the
+  wrist's crease, each a curve through three points with its strength.
+- **The pores and the skin's grain** were already there on the hands as on the whole body at the close rung: garment.js
+  `skinSurf`'s pores (~0.9 mm cells) and fine criss-cross of lines (render/tslSkin.js `skinBase` on WebGPU), and the
+  age's fine crepe (skinShader.js `skinDetail`). **The fine hair** on the backs of the hands and the fingers' first
+  segments is [the backs of the hands](#the-backs-of-the-hands)' (WP-HANDBACKS: the paint's `bhHand` and the cards).
+
+Each is laid on the hand's bones in the bind pose (`HAND_FINE`: the fingers' first phalanges, the thumb's, the second
+phalanges; per bone its start and end joint, `JOINT_KINDS` prox, thumb, mid: hands.json `skin.joints`), measured along the
+bone from the joint, across it (faded to its sides) and out of its back (the wrinkles) or its palm side (the creases). The
+bones, palms, joints' numbers and lines go to the program as rows of the uniform `uHH` after the hair's 54
+(`HAND_FINE_ROWS`, `HAND_FINE_AT`; operator/skinShader.js `HAND_BONE_UNIFORM`), with the hands' frames and the arms'
+vein frames (`ARM_ROWS_AT`, read by `armVeins`, `handVeins` and render/bodySkin.js `bsLie`), which left the program's
+text for it: the figure's fragment is about 90 characters shorter than before (test/bodyFix.test.js test 6). `handFineAt`
+is the same in JS (no pixel fade, no jitter). **WebGPU**: render/tslHand.js `tsl_handFine` (one WGSL function, worked only
+where it is on: an If), the same rules and bones as constants, its height into the relief on `surfaceNormalView`.
+Tests: test/handSkin.test.js.
+
 ### Body against looks
 
 The user (2026-12-30): "keep difference between body variations and look variations" (WP-HANDSPLIT):
 
-- **Body variations** (anatomy; `body.hands = { fingers, fat }`, sim/body.js `normalizeBody` keeps it with his
-  proportions, layers and sculpt, so it follows his build): the fingers' length and thickness, the hand's own fat (none:
-  his body's fat, `layers.fat.total`, as before), and so the knuckles', bones', tendons' and veins' relief worked from
-  that fat and his age. Edited in the Body pane; kept through a preset or design picked (`presetBody`, `designBody`,
+- **Body variations** (anatomy; `body.hands = { fingers }`, sim/body.js `normalizeBody` keeps it with his
+  proportions, layers and sculpt, so it follows his build): the fingers' length and thickness. The hand's fat and the
+  knuckles', bones', tendons' and veins' relief follow his body's fat, age and skin's stiffness (WP-HANDLOD: no hand fat
+  of its own; an old `body.hands.fat` is read and dropped). Edited in the Body pane; kept through a preset or design picked (`presetBody`, `designBody`,
   `sexBody` keep it).
 - **Look variations** (styling; `looks.hands = { nails, polish }`): the nails' length and shape, the polish's colour
   and gloss. Edited in the Looks pane.
@@ -970,7 +1114,8 @@ The user (2026-12-30): "keep difference between body variations and look variati
   his own whose fingers were set) counts as none: he wears his person's class body (or his sculpt's) with those hands
   (`ownBody`, `withHands`: render/enemies.js, render/people.js, models/squad.js, rig/stage.js `looksOn`).
 - **Old saves**: `normalizeAgent` moves the anatomy of an old `looks.hands` into `body.hands` (`splitHands`;
-  a body's own hands win), so it draws the same.
+  a body's own hands win), so it draws the same; an old hand fat (in either) is read without error and dropped
+  (WP-HANDLOD): such a hand now draws by his body's fat.
 - **The head skin's stiffness** (WP-HEADCLOTH4, the user's answer 488: "stiffness is skin related, hence body related and
   not look"): `body.headSkin = { stiffness }` (sim/headCloth.js `normalizeHeadSkin`), a body variation; an old
   `looks.headSkin` moved there; a body of only it counts as none of his own, as the hands' (`handsOnly`, `withHands`).
@@ -978,17 +1123,46 @@ The user (2026-12-30): "keep difference between body variations and look variati
 - **Crowds** (sim/personLooks.js `personOf`): the hands' type (the fingers) drawn from the same stream as before, kept
   with the person's body (`build.hands`, on its class body: `classBody`), the nails and polish with the looks.
 - **By the rung** (hands.json `lod`, `handLod`): close up (rungs 0 close and 1 near) his own design (the shaped mesh
-  and bones: the fingers, long nails, the fat) and the relief through the skin; farther (2 figure, 3 crowd) the shared
+  and bones: the fingers, long nails, the body's fat) and the relief through the skin, at the close rung the skin's fine relief
+  too ([the hand's skin close up](#the-hands-skin-close-up)); farther (2 figure, 3 crowd) the shared
   sculpt's hands and no relief (uHd off), so no ~130 ms design is made for a figure nobody sees closely. The polish (a
   uniform) is kept at every rung.
 - **Gloves** are gear on the hand: they take his anatomy as the bare hands do (`glovedHands`, shaped by the same
-  design: the fingers' length and thickness, the hand's fat), the long nails only as room under the fingertips; the
+  design: the fingers' length and thickness, the body's fat), the long nails only as room under the fingertips; the
   nails and polish are hidden (the glove is no skin: `nailSurf`, `handSkin` run on the skin's region only).
+
+### One fat, age and stiffness
+
+The user (2026-12-30, answers 705, 706: "just use fat, age and stiffness across the entire human"; WP-HANDLOD): the hands
+have no sliders of their own for these. operator/handSculpt.js `handState` takes:
+
+- **fat**: his body's `layers.fat.total`, read as a hand's (hands.json `fat.fromBody`): the design's mesh inflated or
+  thinned by it (`withBodyFat`, in steps of 0.1: no design at the average man's) and the relief by it;
+- **age**: his body's skin's (`layers.skin.age`, the one the body's relief and the hand's fine wrinkles, `uSkL.z`, use),
+  else his looks' age where his body sets none;
+- **stiffness**: his skin's (`body.headSkin.stiffness`, sim/headCloth.js `skinStiffOf`, 1 the default): its looseness
+  (log2(1 / stiffness) / `hands.looseSpan`, −1 taut … 1 loose) raises the veins, tendons and knuckles a little
+  (skinRelief.json `hands` `loose` weights); at the default nothing changes.
+
+An old save's hand fat (`body.hands.fat` or `looks.hands.fat`) is read without error and ignored; the Rig's Body pane
+has no hand fat slider; human.html's `&handFat` is gone (`&fatness` sets the body's). Tests: test/handLod.test.js.
+
+### Hands by detail level
+
+The user (2026-12-30, answer 701): the hands, like the head and the feet, go by the detail level alone; the Graphics
+"Feet and hands" switch is gone (ui/settings.js drops an old save's `graphics.bodyIK`; ui/gameMenu.js, main.js,
+operator/groundIK.js no longer have it). Where the hands reach what they touch (operator/handReach.js `handsOnRung`),
+where his own hands' design and relief are drawn (hands.json `lod`) and where the feet are put on the ground all go by
+his rung. How far the close rungs reach is the tier's (answer 702: render/quality.js `figureLadder.close`, a step of
+src/files/rules/groundIK.json `lod.close`, as the body hair's card budget is by `figureLadder.hairCards`): people's
+hands and feet the nearest 2 of 4 rungs on medium and high, 3 on ultra, the close rung only on low and lowest; beasts'
+feet within 30 m on medium (50 on ultra, 40 high, 22 low, 15 lowest), dogs' and small animals' paws within 12 m (20,
+16, 9, 6). [Feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground).
 
 **Files:** `src/sim/handShape.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,
 `src/render/tslHand.js`, `src/rig/handsPanel.js`, `src/files/rules/hands.json`, `src/files/rules/skinRelief.json`
 
-**Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js
+**Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js, test/handSkin.test.js, test/handLod.test.js
 
 ## What a design does in the simulation
 

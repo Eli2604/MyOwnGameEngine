@@ -53,6 +53,10 @@ and tool groups, the object-to-rig workflow, motion capture and model generation
   `GET /page/events?token=…` (server-sent events: the requests) and answers on `POST /page/reply`
   (`X-Engine-Token`). The token is random (or `--token`, `ENGINE_MCP_TOKEN`); a request without it, from
   another host name (DNS rebinding) or another site's origin is refused; the server binds 127.0.0.1 only.
+  A refused request's body is drained, so its client reads the 403 rather than a reset. When the MCP
+  client goes (stdin ends) the bridge ends the page's stream, closes its idle sockets and waits for its
+  server to close (anything still busy is cut after a second), then exits: the page sees its stream end
+  cleanly, not a reset (WP-MCPFLAKE).
 - Tool implementations by area: `assistantObjects.js` (📦 Objects), `assistantStudio.js` (scenes, people,
   groups, camera, movie), `assistantAuthoring.js` (face, groom, garments, clip keys, materials),
   `assistantScripts.js` (scripts), `assistantLibrary.js` (library files), `assistantSceneTools.js`
@@ -76,19 +80,19 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | terrain | paint the terrain, rivers, water paths and their gates, weirs, wheels and locks, a reef, dunes, lava, ivy, forests | `paintTerrain`, `paintRiver`, `editRiver`, `layWaterPath`, `putOnPath`, `operateWater`, `placeReef`, `placeDunes`, `placeLava`, `placeLavaStream`, `placeIvy`, `placeForest`, `groundAt` |
 | vfx | the Rig's VFX particle effects; fixed to a bone or a held prop (the 📦 object in his hand) with a light trail, also on the men in Play and films ([light painting](rig.md#vfx-particle-effects-and-light-painting)) | `listVfx`, `setVfx`, `keyVfx` |
 | speech | text lines with text-to-speech by emotion | `listSpeechLines`, `getSpeechLine`, `listEmotionVoices`, `addSpeechLine`, `updateSpeechLine`, `removeSpeechLine`, `speakLine` |
-| files | new, open, export a scene; examples and library files | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem` |
+| files | new, open, export a scene; examples and library files; an agent, group or object duplicated ([Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate), WP-DUPLICATE) | `newScene`, `loadScene`, `exportScene`, `listExamples`, `openExample`, `exportItem`, `importItem`, `duplicate` |
 | notes | the notes pinned in the scene | `listAnnotations`, `getAnnotation`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` |
 | agents | the agents library: make, delete, kit, voice, skills, looks | `listAgents`, `getAgent`, `newAgent`, `deleteAgent`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `listSkills`, `setAgentSkills`, `listLooks`, `setAgentLooks`, `showAgent` |
-| body | a human's body designed, sculpted, groomed; splats | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat` |
+| body | a human's body designed, sculpted, groomed; splats; bandages on him ([bandages](../people/clothes-and-kit.md#bandages-feat-435), WP-BANDAGE) | `designBody`, `sculptBody`, `sculptFace`, `setAgentSculpt`, `groomBrush`, `paintHair`, `setHairZone`, `splat`, `bandage` |
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
-| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
+| tuning | a rig file's numbers (its tuning), read and set (FEAT-247 (3)); the hit marks' sizes and the blood's colour ([the Rig's ▸ Wounds](rig.md#wounds-the-hit-marks-numbers), WP-WOUNDTUNE; `save: true` writes hitMarks.json, WP-WOUNDSAVE; `setRigTuning`'s `save: true` its rig file, WP-SAVEUNIFORM) | `getRigTuning`, `setRigTuning`, `tuneHitMarks` |
+| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane); `setFactions`' `save: true` writes factions.json, WP-SAVEUNIFORM) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |
-| lipsync | face capture onto a head model | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack` |
+| lipsync | face capture onto a head model; a recorded line kept with an object's head (its sound, words, mouth, emotion: WP-LIPSYNC2) | `listLipSyncTools`, `setLipSyncTools`, `lipSyncFromVideo`, `listLipSyncTracks`, `playLipSyncTrack`, `deleteLipSyncTrack`, `lipSyncFromAudio` |
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `saveObjectRig`, `makeObjectRigGroup`, `promotePiece`, `absorbObject`, `setObjectPhysics`, `paintObjectHair` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
@@ -133,7 +137,8 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   `exportScene` (the .scene.json) and `loadScene` (a client keeps its work between sessions).
 - *People*: `newAgent` (a copy of another agent or a preset; a dog of a breed); `designBody`
   (`sim/bodyDesign.js`'s handles: a design or a random body, the skeleton's factors, build and definition,
-  body fat, muscle per group, fat per region, age, posture, asymmetry, the skin's veins, tendons and scars);
+  body fat, muscle per group, fat per region, age, posture, asymmetry, the skin's veins, tendons and scars, and the
+  head skin's stiffness `skin.stiffness`, his body's `headSkin` as the 🙂 Head tab's slider sets it: WP-SAVEUNIFORM);
   `sculptBody` (the Rig's sculpt brushes at a bone seen from a side, dabs along a line, mirrored);
   `setAgentLooks` (looks, groom merged region by region, face sliders; a dog's fields) and `listLooks`
   (every field, slider, template, cloth, print and breed with its range); `dressAgent` (garments from their
@@ -276,6 +281,14 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 - `scripts/mcp-showcase.mjs`: the MCP test drive that builds a whole scene.
 - Tests: `test/assistant*.test.js`; `test/assistantMcpLoad.test.js` holds each group's size budget (a new
   tool goes into a group, with short descriptions).
+- `test/mcpBridge.js` (WP-MCPFLAKE): the bridge run over stdio and a fake editor page, shared by
+  `test/assistant.test.js`, `test/assistantMcpLoad.test.js` and `test/annotations.test.js` (its page answers through
+  its own BridgeClient: `pageStream`). Its `close()`s await every reply the page
+  posted, the page's stream and the bridge's exit (stdin ended; killed only if it hangs), and its HTTP
+  requests use an agent of their own with no keep-alive pool. A test with a bridge registers one
+  `t.after` that closes the page first, then the bridge. Killing the bridge while a page reply's answer
+  was still unread made "read ECONNRESET" after the test ended on a busy machine: on Windows a reset
+  drops the bytes not yet read.
 
 ## Files
 

@@ -6,7 +6,7 @@ import { runOffice, makeOfficeStage } from '../src/cinema/filmRuns.js';
 import { FilmDirector as OfficeDirector, seeded } from '../src/cinema/filmDirector.js';
 import { OFFICE_SCRIPT } from './officeFrame.mjs';
 import { OFFICE_PLACE, MOTORWAY_PLACE, OFFICE, GUARDS } from './officeFrame.mjs';
-import { OFFICE_BLOCK } from '../src/models/officeBlock.js';
+import { OFFICE_BLOCK } from '../src/models/officeBlockFile.js';
 import { OFFICE_FILM, FILM_KINDS } from '../src/cinema/films.js';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';

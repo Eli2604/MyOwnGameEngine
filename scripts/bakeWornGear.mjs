@@ -18,7 +18,23 @@
  *    riding boots, climbing shoes and sandals, the scabbard, the crutch, a spear's banner, the crossbow's string (added
  *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here;
  *  - made here from numbers (WP-ARMS2, FEAT-216): the archer's quiver (kit/tools/quiver: a leather tube, its rim, six
- *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver).
+ *    arrows in it, their fletching), worn at his right hip (operator/bowRig.js wearQuiver);
+ *  - made here from numbers (WP-REBASE, FEAT-274): the pirate's own pistol and holster (kit/weapons/flintlock: a
+ *    flintlock of the 1700s, its stock, barrel, lock and brass; kit/tools/holster: a leather holster for it on his belt),
+ *    both authored in the pistol's own frame (rifle-local: x along the barrel, y up, the grip where the figure's 9 mm's
+ *    is), drawn by operator/rig.js setPistolLook and setLoadout;
+ *  - made here from numbers (WP-KITPIC, FEAT-436): the police's duty kit (kit/tools/duty-holster: a black polymer duty
+ *    holster for the 9 mm, its shell, trigger-guard cover, retention hood and lever, the drop mount on the belt; in the
+ *    pistol's frame as the leather holster is, kit.json holsters.duty; kit/tools/duty-belt: the black nylon duty belt
+ *    fitted round his hips with its buckle, keepers, the cuff case, the radio pouch with its radio and the torch pouch with
+ *    its torch, kit.json accessories.dutyBelt), worn by the patrol officer and the riot police;
+ *  - the cloths beyond the weaves as ordinary library garments (WP-PILELOOK, the user's answer 901): a faux fur mantle
+ *    (kit/garments/fur-mantle: the mantle's pattern in faux fur, its pile's shells close up) and a sequinned dress
+ *    (kit/garments/sequin-dress: the pattern clothes' dress template, sim/clothPattern.js, in glitter cloth), draped as the
+ *    kit's cloth is, their cloth kind in entry.garment.cloth (operator/garmentWear.js draws it: operator/clothPile.js);
+ *  - made here from numbers (WP-PHONECALL, FEAT-458): a smartphone (kit/tools/cellphone: a slab with rounded corners and
+ *    edges, its glass screen on the front, the camera island on its back, its side keys), held in the hand through the
+ *    phone clips (operator/phoneHold.js; src/files/rules/phoneCalls.json).
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
@@ -26,7 +42,11 @@
  *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
  *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet, quiver,
  *                                             nose-ring, brow-bar, lip-ring; crossbow-prod: the crossbow's prod laid
- *                                             across the stock's deck and its string to the prod's tips, WP-XBOW)
+ *                                             across the stock's deck and its string to the prod's tips, WP-XBOW;
+ *                                             flintlock, holster: the pirate's own, WP-REBASE;
+ *                                             duty-holster, duty-belt: the police's, WP-KITPIC;
+ *                                             cellphone: the phone, WP-PHONECALL;
+ *                                             fur-mantle, sequin-dress: the cloths beyond the weaves, WP-PILELOOK)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -98,6 +118,14 @@ const CLOTH = {
   surcoat: { id: 'kit/garments/surcoat', name: 'Surcoat', label: 'Surcoat', kind: 'vest', off: 0.016, kg: 1, tags: ['garment', 'cloth'] },
   tabard: { id: 'kit/garments/tabard', name: 'Tabard', label: 'Tabard', kind: 'vest', off: 0.016, kg: 0.8, tags: ['garment', 'cloth'] },
   hood: { id: 'kit/headgear/hood', name: 'Hood', label: 'Hood', kind: 'headwear', off: 0.012, kg: 0.3, tags: ['garment', 'cloth'] },
+  // (WP-PILELOOK, the user's answer 901: the cloths beyond the weaves on ordinary library garments, so their looks show
+  // without a garment's cloth changed in Objects: the mantle's pattern in faux fur; the pattern clothes' dress in glitter.
+  // template: a sim/clothPattern.js CLOTH_TEMPLATES key (else the kit's pattern, piece); mat, col: its cloth and colour;
+  // no off: drapeGarment's own stand-off over the bare body, the kind's in the tag)
+  'fur-mantle': { id: 'kit/garments/fur-mantle', name: 'Faux fur mantle', label: 'Mantle', kind: 'cloak', piece: 'mantle', mat: 'fauxFur', col: '#d9cdb8', off: 0.016, kg: 2.1, tags: ['garment', 'cloth', 'cloak', 'fur', 'faux fur'],
+    notes: 'A mantle in faux fur, a short cape over the shoulders (the mantle\'s pattern), worn through the garment fit; close up its pile stands off it in shells (operator/clothPile.js: by the quality tier and the distance) and casts its shadow on the tiers whose hair casts one.' },
+  'sequin-dress': { id: 'kit/garments/sequin-dress', name: 'Sequinned dress', label: 'Dress', kind: 'dress', template: 'dress', mat: 'glitter', col: '#8a1c3c', kg: 0.9, tags: ['garment', 'cloth', 'dress', 'glitter', 'sequins'],
+    notes: 'A dress in glitter cloth (the pattern clothes\' dress), worn through the garment fit: its sequins glint by the quality tier and the distance, the glitter dust between them close up (operator/clothPile.js).' },
 };
 // (the cloth over a breastplate: as drapedPiece draped it over the plate, its stand-off (0.016 + the plate's 0.04) and
 // the plate's shape (operator/kitGear.js BREAST_SDF); its pattern the same one's)
@@ -108,12 +136,14 @@ for (const k of ['cloak', 'mantle', 'surcoat', 'tabard']) {
 if (Object.keys(CLOTH).some(want)) {
   const { kitClothPattern, BREAST_SDF } = await import('../src/operator/kitGear.js');
   const { drapeGarment } = await import('../src/sim/clothDrape.js');
+  const { templateGarment } = await import('../src/sim/clothPattern.js');
   for (const [k, C] of Object.entries(CLOTH)) {
     if (!want(k)) continue;
-    const piece = C.piece ?? k;
-    const gm = kitClothPattern(piece);
+    const piece = C.piece ?? C.template ?? k;
+    const gm = C.template ? templateGarment(C.template, { ...(C.col ? { col: C.col } : {}), ...(C.mat ? { mat: C.mat } : {}) }) : kitClothPattern(piece, C.col ?? null);
+    if (C.mat) gm.mat = C.mat;
     // (as operator/clothFigure.js drapedPiece drapes a piece: its stand-off (the armour under it), its h and steps)
-    const D = drapeGarment(gm, { off: C.off, ...(C.plate ? { extra: BREAST_SDF } : {}), h: 0.03, steps: 60 });
+    const D = drapeGarment(gm, { ...(C.off != null ? { off: C.off } : {}), ...(C.plate ? { extra: BREAST_SDF } : {}), h: 0.03, steps: 60 });
     const uv = new Float32Array(D.n * 2);
     for (let i = 0; i < D.n; i++) (uv[i * 2] = (D.uv?.[i * 2] ?? 0) + 4 * (D.panel?.[i] ?? 0)), (uv[i * 2 + 1] = D.uv?.[i * 2 + 1] ?? 0);
     const mesh = {
@@ -123,7 +153,7 @@ if (Object.keys(CLOTH).some(want)) {
     };
     const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece }, off: C.off, ease: 1 });
     const E0 = await entryOf(C.id, C.name, C.tags, C.kg);
-    const E = { ...E0, garment, notes: E0.notes ?? C.name };
+    const E = { ...E0, garment, notes: E0.notes ?? C.notes ?? C.name };
     await store.save(E, { register: false });
     await saveDesign(store, mesh, { entry: E, name: C.name, design: { crease: 180 } });
     await writeOut(C.id);
@@ -189,7 +219,7 @@ if (want('helmet') || want('pack')) {
 // render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
 // piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
 // head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
-const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne'];
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'quiver', 'banner', 'crossbow', 'crossbow-prod', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring', 'tricorne', 'flintlock', 'holster', 'duty-holster', 'duty-belt', 'cellphone'];
 if (REST_KEYS.some(want)) {
   const THREE = await import('three');
   const { REST, P: OP } = await import('../src/operator/rig.js');
@@ -214,7 +244,7 @@ if (REST_KEYS.some(want)) {
   /** The figure's head frame (operator/sculpt.js P.H: x his left, y up, z forward) into figure space. */
   const headToFig = (x, y, z) => [0, 1, 2].map((k) => OP.H.o[k] + OP.H.x[k] * x + OP.H.y[k] * y + OP.H.z[k] * z);
   const leg = (s) => ({ kn: REST['shin' + s].toArray(), an: REST['foot' + s].toArray() });
-  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber' };
+  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber', steel: 'steel', screen: 'glass', glass: 'glass' };
   const RIGID = { role: 'body', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
 
   const knit = mat('fabric', { color: '#141516', rough: 0.98 });
@@ -384,6 +414,147 @@ if (REST_KEYS.some(want)) {
       id: 'kit/jewellery/lip-ring', name: 'Lip ring', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
       notes: 'A ring at the lip’s left corner (his looks’ piercings: lip), on the head (Lip ring @head (small)); in his looks’ metal.',
       pieces: () => [['Lip ring @head (small)', [at(new THREE.TorusGeometry(0.005, 0.001, 5, 16), gold, headToFig(0.017, -0.062, 0.092), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
+    },
+    // (the pirate's own pistol and its holster, WP-REBASE: in the pistol's frame, rifle-local: x along the barrel, y up, z
+    // his outside when it rides in the holster at his right hip; its grip where the figure's 9 mm's is, x 0.28, y −0.075,
+    // operator/rig.js guns, so his hand holds it as it held the 9 mm and its muzzle is near the 9 mm's)
+    flintlock: {
+      id: 'kit/weapons/flintlock', name: 'Flintlock pistol', kg: 1.2, tags: ['gear', 'weapon', 'pistol', 'flintlock', 'wood', 'steel'], levels: true,
+      notes: 'A flintlock pistol of the 1700s (WP-REBASE, FEAT-274: the pirate\u2019s own, made by script from numbers): its walnut Stock (a swept grip with a brass Butt cap, the fore-stock under the barrel), the steel Barrel (23 cm) with a brass Muzzle ring, the Lock on its right side (the plate, the cock and the frizzen), a brass Trigger guard and the Trigger, the Ramrod under the barrel. Authored in the pistol\u2019s own frame (x along the barrel, y up, its grip where the 9 mm\u2019s is): operator/rig.js setPistolLook draws it in his holster and his hand in place of the 9 mm (kit.json pistols.flintlock); it fights as the loadout\u2019s pistol.',
+      pieces: () => {
+        const walnut = mat('wood', { color: '#4a2c18', rough: 0.55 });
+        const steel = mat('steel', { color: '#5d6064', rough: 0.45 });
+        const bar = (x0, x1, r, y, m, n = 12) => at(new THREE.CylinderGeometry(r, r * 1.08, x1 - x0, n), m, [(x0 + x1) / 2, y, 0], { rot: [0, 0, Math.PI / 2] });
+        return [
+          ['Stock', [
+            at(new THREE.BoxGeometry(0.036, 0.115, 0.028), walnut, [0.262, -0.072, 0], { rot: [0, 0, -0.55] }),
+            at(new THREE.BoxGeometry(0.1, 0.03, 0.03), walnut, [0.31, -0.006, 0]),
+            at(new THREE.BoxGeometry(0.19, 0.02, 0.024), walnut, [0.405, -0.004, 0]),
+          ]],
+          ['Butt cap', [at(new THREE.SphereGeometry(0.024, 12, 8), brass, [0.226, -0.125, 0], { scale: [1, 0.8, 0.75] })]],
+          ['Barrel', [bar(0.29, 0.52, 0.0085, 0.012, steel)]],
+          ['Muzzle ring', [at(new THREE.TorusGeometry(0.0095, 0.002, 6, 14), brass, [0.512, 0.012, 0], { rot: [0, Math.PI / 2, 0] })]],
+          ['Lock', [
+            at(new THREE.BoxGeometry(0.075, 0.024, 0.004), steel, [0.32, 0.004, 0.016]),
+            at(new THREE.BoxGeometry(0.008, 0.032, 0.006), steel, [0.3, 0.026, 0.012], { rot: [0, 0, 0.45] }),
+            at(new THREE.BoxGeometry(0.006, 0.026, 0.012), steel, [0.333, 0.026, 0.01], { rot: [0, 0, -0.2] }),
+          ]],
+          ['Trigger guard', [at(new THREE.TorusGeometry(0.019, 0.0025, 6, 14, Math.PI), brass, [0.31, -0.024, 0], { rot: [0, 0, Math.PI] })]],
+          ['Trigger', [at(new THREE.BoxGeometry(0.004, 0.018, 0.004), steel, [0.308, -0.026, 0], { rot: [0, 0, 0.25] })]],
+          ['Ramrod', [bar(0.33, 0.5, 0.003, -0.018, walnut, 6)]],
+        ];
+      },
+    },
+    holster: {
+      id: 'kit/tools/holster', name: 'Pistol holster (leather)', kg: 0.35, tags: ['gear', 'holster', 'leather', 'tool', 'worn:belt'], levels: true,
+      notes: 'A leather holster for a pistol worn on the belt (WP-REBASE, FEAT-274: the pirate\u2019s own, made by script from numbers; the soldier\u2019s thigh holster is the soldier\u2019s kit): the Pocket over the barrel and the lock, its stitched Welt round the mouth, a brass Tip at its end and the Belt loop on the side to his body. Authored in the pistol\u2019s own frame (x along the barrel, y up: the grip stands out of its mouth), placed by operator/rig.js setLoadout where the pistol rides at his right hip (kit.json holsters.belt).',
+      pieces: () => {
+        const lea = mat('leather', { color: '#3b2416', rough: 0.6 });
+        const welt = mat('leather', { color: '#24150c', rough: 0.5 });
+        return [
+          ['Pocket', [at(new THREE.BoxGeometry(0.25, 0.066, 0.046), lea, [0.415, 0.002, 0])]],
+          ['Welt', [at(new THREE.BoxGeometry(0.012, 0.072, 0.052), welt, [0.292, 0.002, 0])]],
+          ['Tip', [at(new THREE.BoxGeometry(0.014, 0.05, 0.04), brass, [0.544, 0.002, 0])]],
+          ['Belt loop', [at(new THREE.BoxGeometry(0.06, 0.07, 0.008), lea, [0.33, 0.01, -0.027])]],
+        ];
+      },
+    },
+    // (the police's duty kit, WP-KITPIC, FEAT-436: made from numbers. The holster in the pistol's frame as the leather one
+    // (x along the barrel, y up, z his outside; the 9 mm's slide x 0.24..0.43, its frame under it, its trigger guard at x
+    // 0.315: operator/rig.js guns): the shell over the slide and the frame from just behind the trigger guard to past the
+    // muzzle, the guard covered, the rear of the slide and the grip out of its mouth under the retention hood)
+    'duty-holster': {
+      id: 'kit/tools/duty-holster', name: 'Duty holster (black polymer)', kg: 0.4, tags: ['gear', 'holster', 'polymer', 'plastic', 'police', 'tool', 'worn:belt'], levels: true,
+      notes: 'A modern police duty holster for the 9 mm (WP-KITPIC, FEAT-436: made by script from numbers, CC0): a black moulded polymer Shell over the slide and the frame, the Trigger guard cover, the closed Muzzle end, the Retention hood over the rear of the slide (its top bar and the arms down to its pivots) and the thumb\u2019s Retention lever, and the Drop mount on the side to his body that hangs it from the duty belt. Authored in the pistol\u2019s own frame (x along the barrel, y up: the grip stands out of its mouth), placed by operator/rig.js setLoadout where the pistol rides at his right hip (kit.json holsters.duty): the patrol officer\u2019s.',
+      pieces: () => {
+        const poly = mat('plastic', { color: '#141516', rough: 0.55 });
+        const box = (w, h, d, p, m = poly) => at(new THREE.BoxGeometry(w, h, d), m, p);
+        return [
+          ['Shell', [box(0.165, 0.066, 0.046, [0.3725, -0.001, 0])]],
+          ['Trigger guard cover', [box(0.06, 0.026, 0.04, [0.32, -0.045, 0])]],
+          ['Muzzle end', [box(0.016, 0.054, 0.038, [0.463, -0.003, 0])]],
+          ['Retention hood', [box(0.02, 0.008, 0.054, [0.28, 0.037, 0]), ...[-1, 1].map((s) => box(0.012, 0.04, 0.004, [0.284, 0.017, s * 0.026]))]],
+          ['Retention lever', [box(0.022, 0.012, 0.005, [0.31, 0.004, 0.0255])]],
+          ['Drop mount', [box(0.075, 0.07, 0.008, [0.335, 0.0, -0.028]), box(0.03, 0.03, 0.01, [0.335, 0.0, -0.035])]],
+        ];
+      },
+    },
+    // (the duty belt fitted round his hips in the bind pose, figure space: x his left, y up, z ahead; the leather belt's
+    // ring a little wider and taller, over his clothes; each pouch on the belt's ellipse at an angle from his front
+    // (+ to his left), its back on the belt, its face out: the radio on his left hip, the torch at his left front, the cuff
+    // case behind on his right, the holster (kit/tools/duty-holster) on his right hip by the pistol's place)
+    'duty-belt': {
+      id: 'kit/tools/duty-belt', name: 'Police duty belt (cuffs, radio, torch)', kg: 1.1, tags: ['gear', 'belt', 'nylon', 'polymer', 'police', 'worn:body'],
+      notes: 'A police officer\u2019s duty belt (WP-KITPIC, FEAT-436: made by script from numbers, CC0): the black nylon Duty belt round his hips over his clothes with its Buckle and four Keepers, the Cuff case behind on his right, the Radio pouch on his left hip with the Radio in it (its top and antenna out of the pouch), the Torch pouch at his left front with the Torch\u2019s head out of it. Fitted on the hips (each piece @hips, authored in the bind pose), worn as an accessory (kit.json accessories.dutyBelt; the police and riot police outfits). The pistol\u2019s holster is its own object (kit/tools/duty-holster).',
+      pieces: () => {
+        const nylon = mat('fabric', { color: '#111214', rough: 0.85 });
+        const poly = mat('plastic', { color: '#141516', rough: 0.55 });
+        const steel = mat('steel', { color: '#3c3e42', rough: 0.5 });
+        const RX = 0.193, RZ = 0.161, Z0 = 0.002, Y = 0.985, BH = 0.052, TOP = Y + BH / 2;
+        /** On the belt at angle a (degrees from his front, + to his left), out d from it: its place and its turn. */
+        const on = (a, d, y) => {
+          const r = (a * Math.PI) / 180, nx = Math.sin(r) / RX, nz = Math.cos(r) / RZ, nl = Math.hypot(nx, nz);
+          return { p: [RX * Math.sin(r) + (nx / nl) * d, y, Z0 + RZ * Math.cos(r) + (nz / nl) * d], rot: [0, Math.atan2(nx, nz), 0] };
+        };
+        const boxOn = (w, h, dp, a, y, m, out = 0.004) => {
+          const P = on(a, out + dp / 2, y);
+          return at(new THREE.BoxGeometry(w, h, dp), m, P.p, { rot: P.rot });
+        };
+        const cylOn = (r, h, a, y, m, out = 0.004, open = false) => at(new THREE.CylinderGeometry(r, r, h, 14, 1, open), m, on(a, out + r, y).p);
+        const ring = at(new THREE.CylinderGeometry(1, 1, BH, 48, 1, true), nylon, [0, Y, Z0], { scale: [RX, 1, RZ] });
+        return [
+          ['Duty belt @hips', [ring]],
+          ['Buckle @hips (small)', [boxOn(0.062, 0.05, 0.012, 0, Y, poly, 0)]],
+          ['Keepers @hips (small)', [-150, -35, 35, 150].map((a) => boxOn(0.024, 0.058, 0.005, a, Y, nylon, 0))],
+          ['Cuff case @hips', [boxOn(0.076, 0.09, 0.04, -150, TOP - 0.045, poly), boxOn(0.078, 0.024, 0.044, -150, TOP - 0.008, poly, 0.002)]],
+          ['Radio pouch @hips', [boxOn(0.066, 0.1, 0.044, 95, TOP - 0.05, nylon)]],
+          ['Radio @hips', [boxOn(0.058, 0.036, 0.036, 95, TOP + 0.016, poly, 0.008), (() => { const P = on(80, 0.008 + 0.018, TOP + 0.07); return at(new THREE.CylinderGeometry(0.005, 0.006, 0.075, 8), poly, P.p); })()]],
+          ['Torch pouch @hips', [cylOn(0.021, 0.085, 45, TOP - 0.042, nylon, 0.004, true)]],
+          ['Torch @hips', [cylOn(0.018, 0.034, 45, TOP + 0.014, steel, 0.007), cylOn(0.015, 0.06, 45, TOP - 0.03, steel, 0.01)]],
+        ];
+      },
+    },
+    // (the phone, WP-PHONECALL, FEAT-458: made from numbers, CC0. In its own frame: its middle at the origin, its long
+    // axis +y (its top), its width along x, its screen on its front (+z); operator/phoneHold.js holds it in the grip's frame)
+    cellphone: {
+      id: 'kit/tools/cellphone', name: 'Smartphone', kg: 0.19, tags: ['gear', 'phone', 'cellphone', 'electronics', 'tool', 'held'], levels: true,
+      notes: 'A smartphone (WP-PHONECALL, FEAT-458: made by script from numbers, CC0): a slab 147 × 71 × 7.8 mm with rounded corners and edges, its Body an anodised aluminium frame and back, its Screen of black glass on the front (a thin bezel round it, the earpiece slot above it), the Camera island on its back (three lenses and a flash), the Keys on its sides (the power key on the right, the volume keys on the left). Authored with its middle at the origin, its top +y, its screen +z. Held in the right hand through the phone clips (taken from the trouser pocket, at the ear for a call, in both hands for a text: operator/phoneHold.js, src/files/rules/phoneCalls.json).',
+      pieces: () => {
+        const L = 0.147, W = 0.071, T = 0.0078, R = 0.009, BV = 0.0016;
+        const alu = mat('aluminium', { color: '#3a3d42', rough: 0.4 });
+        const glass = mat('screen', { color: '#07080a', rough: 0.08 });
+        const lens = mat('glass', { color: '#111316', rough: 0.05 });
+        /** A rounded rectangle w × h, corner r, centred on the origin. */
+        const rr = (w, h, r) => {
+          const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2;
+          s.moveTo(x0 + r, y0);
+          s.lineTo(x0 + w - r, y0);
+          s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+          s.lineTo(x0 + w, y0 + h - r);
+          s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+          s.lineTo(x0 + r, y0 + h);
+          s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+          s.lineTo(x0, y0 + r);
+          s.quadraticCurveTo(x0, y0, x0 + r, y0);
+          return s;
+        };
+        // (the slab: its outline less the edge's round, extruded and bevelled round to its full size)
+        const body = new THREE.ExtrudeGeometry(rr(W - 2 * BV, L - 2 * BV, R - BV), { depth: T - 2 * BV, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 8 });
+        body.translate(0, 0, -(T - 2 * BV) / 2);
+        // (the screen: a thin glass over the front, a bezel of 1.6 mm left round it; the earpiece's slot above it)
+        const screen = new THREE.ShapeGeometry(rr(W - 0.0032, L - 0.0032, R - 0.0016), 8);
+        const slot = new THREE.BoxGeometry(0.012, 0.0012, 0.0004);
+        // (the camera island at the back's top left, its three lenses and the flash)
+        const island = new THREE.ExtrudeGeometry(rr(0.03, 0.03, 0.007), { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 6 });
+        const lensAt = [[-0.007, 0.007], [-0.007, -0.007], [0.007, 0.007]];
+        const key = (h) => new THREE.BoxGeometry(0.0012, h, 0.0028);
+        return [
+          ['Body', [at(body, alu, [0, 0, 0])]],
+          ['Screen', [at(screen, glass, [0, 0, T / 2 + 0.0002]), at(slot, alu, [0, L / 2 - 0.0045, T / 2 + 0.0004])]],
+          ['Camera', [at(island, alu, [0.0165, L / 2 - 0.0215, -T / 2], { rot: [Math.PI, 0, 0] }), ...lensAt.map(([x, y]) => at(new THREE.CylinderGeometry(0.0045, 0.0048, 0.0016, 18), lens, [0.0165 + x, L / 2 - 0.0215 + y, -T / 2 - 0.0016], { rot: [Math.PI / 2, 0, 0] })), at(new THREE.CylinderGeometry(0.0018, 0.0018, 0.0006, 10), mat('plastic', { color: '#e8e2c8', rough: 0.3 }), [0.0235, L / 2 - 0.0285, -T / 2 - 0.0012], { rot: [Math.PI / 2, 0, 0] })]],
+          ['Keys', [at(key(0.024), alu, [-W / 2 - 0.0004, 0.025, 0]), at(key(0.012), alu, [W / 2 + 0.0004, 0.035, 0]), at(key(0.012), alu, [W / 2 + 0.0004, 0.019, 0])]],
+        ];
+      },
     },
     tricorne: {
       id: 'kit/headgear/tricorne', name: 'Cocked hat (tricorne)', kg: 0.35, tags: ['garment', 'helmet', 'cloth', 'hat', 'worn:head'], levels: true,

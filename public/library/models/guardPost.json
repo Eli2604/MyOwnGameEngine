@@ -1,0 +1,38 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "guardPost",
+ "label": "Gate guard post (sentry booth, barrier arm)",
+ "about": "The gate: a sentry booth beside the road and a barrier arm across it (a door: E), run by sim/gates.js: drivers radio the base to have it raised, a sentry works it. Who mans it, its radio and its lockdown do not shape it: put on its gate by its hooks. One of the military base's buildings (the camp island's complex, the carrier's file, zone camp; models/militaryBase.js keeps the blast walls and roads, laid any length).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at f015e5af for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs militaryBase`; read by models/primFile.js."
+ },
+ "free": ["unit","callsign","remote","lockdown"],
+ "params": {
+  "roadWidth": {"value":6,"min":3,"max":12,"step":0.5,"label":"Road width the barrier spans (m)"},
+  "side": {"value":"-z","options":["-z","+z"],"label":"Booth on the side of the road"},
+  "barrierOpen": {"value":false,"label":"Barrier up"},
+  "unit": {
+   "value": "Lima",
+   "options": ["Alpha","Bravo","Charlie","Delta","Kilo","Lima","none"],
+   "label": "Sentries' call sign (who mans it)"
+  },
+  "callsign": {"value":"Base","label":"Base call sign (the radio a driver calls)"},
+  "remote": {"value":true,"label":"Base can raise it remotely (no sentry needed)"},
+  "lockdown": {"value":false,"label":"Lockdown (every request denied)"}
+ },
+ "hooks": {
+  "set": [
+   {
+    "in": "gates[]",
+    "fields": {
+     "unit": {"@if":{"param":"unit","is":"none"},"then":null,"else":"$unit"},
+     "callsign": {"@if":"callsign","then":"$callsign","else":"Base"},
+     "remote": {"@if":"remote","then":true,"else":false},
+     "lockdown": {"@if":"lockdown","then":true,"else":false}
+    }
+   }
+  ]
+ }
+}

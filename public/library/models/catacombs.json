@@ -1,0 +1,31 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "catacombs",
+ "label": "Catacombs",
+ "about": "Catacombs after the quarries under Paris: galleries cut into the limestone on a grid, low and flat-ceilinged or vaulted, a sandy floor, the black guide line on the ceiling; ossuary walls of stacked bones (drawn by render/ossuary.js), masonry or bare rock; engraved tablets, burial chambers with a pillar of bones and coffins, niches, wooden doors (one locked), torches on the walls every few metres (each a flame that lights its surroundings and uses oxygen: with the entrance closed the air slowly goes bad). With `phoenix`: a dungeon cell at the far end, closed by a locked iron-barred gate that takes the jailer's key (the enemy's `key`), a stone perch on which the phoenix sits (ai/phoenix.js, render/phoenix.js). Walls a couple of voxels thick round each passage, so the simulation stays small.",
+ "shape": {
+  "kind": "generated",
+  "note": "One baked file a set of the parameters that shape it: generated/catacombs/<hash>-h<cm> (models/primFile.js primFileId), made from the old builder at fc89c188 by `node tools/authoring/primFiles.mjs catacombs` for the sets the scenes place it with. Another set wants its file made by that command (the editor says so)."
+ },
+ "free": ["exitTo"],
+ "bake": { "exitTo": "up" },
+ "params": {
+  "cellsX": { "value": 4, "min": 1, "max": 6, "step": 1, "label": "Passages along X" },
+  "cellsZ": { "value": 4, "min": 1, "max": 6, "step": 1, "label": "Passages along Z" },
+  "cell": { "value": 5, "min": 3, "max": 8, "step": 0.5, "label": "Spacing (m)" },
+  "width": { "value": 1.8, "min": 1, "max": 3, "step": 0.1, "label": "Passage width (m)" },
+  "ossuary": { "value": 0.5, "min": 0, "max": 1, "step": 0.05, "label": "Share of walls of stacked bones (ossuary)" },
+  "height": { "value": 2.3, "min": 2, "max": 4, "step": 0.1, "label": "Height (m)" },
+  "ceiling": { "value": "flat", "options": ["flat", "vaulted"], "label": "Ceiling" },
+  "masonry": { "value": 0.5, "min": 0, "max": 1, "step": 0.05, "label": "Share of the other walls in masonry (else bare rock)" },
+  "torchSpacing": { "value": 4, "min": 2, "max": 10, "step": 0.5, "label": "Torch spacing (m)" },
+  "entranceOpen": { "value": true, "label": "Entrance open to the surface" },
+  "seed": { "value": 3, "min": 1, "max": 999, "step": 1, "label": "Random seed" },
+  "exitTo": { "value": "", "label": "Zone the entrance stairs lead up to (empty: none)" },
+  "phoenix": { "value": true, "label": "A phoenix locked in a dungeon cell (needs ~5.5 m free beyond the far end)" }
+ },
+ "hooks": {
+  "portalsTo": { "param": "exitTo", "note": "the baked file's stairs portal leads to the placement's zone; none when it leads nowhere" }
+ }
+}

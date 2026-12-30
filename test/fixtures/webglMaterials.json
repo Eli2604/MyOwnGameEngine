@@ -6477,7 +6477,7 @@
   "patches": [
    "shader:39"
   ],
-  "key": "operator-v24|shader:39:11suekct",
+  "key": "operator-v31|shader:39:11suekct",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6518,7 +6518,7 @@
    "mat",
    "clothFigure:157"
   ],
-  "key": "cloth-v8|mat:4kfelvxt,clothFigure:157:1gyjsai7cg",
+  "key": "cloth-v9|mat:4kfelvxt,clothFigure:157:1koit1t7vq",
   "mat": {
    "uMatA": [
     0,

@@ -15,7 +15,7 @@ import { PURSUIT } from '../src/ai/commanders/pursuit.js';
 const fakeSim = () => ({ world: { enemies: [], cars: [], events: [], noises: [], doors: [], time: 0 }, weather: { time: 10, day: 100, year: 2026, clock: 'fixed' }, ai: null });
 function town(o = {}) {
   const sim = fakeSim();
-  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, ...o.city });
+  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: o.residents ?? 300, cars: o.cars ?? 90, seed: 3, speeders: false, ...o.city });
   let d = 120;
   while (weekday(city, d) !== 3) d++;
   setCityTime(city, o.hour ?? 23, d);

@@ -1,0 +1,136 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "smithy",
+ "label": "Smith's workshop (forge, anvil, slack tub, rack)",
+ "about": "A smith's workshop, compact: built for fine voxels (~4 cm), so that the sword he forges is a body of voxels several long and wide while the room stays quick to simulate. One stone room, 2.9 × 2.6 m (buildings/smithy: the walls, the forge's brick hearth, hood and chimney, the anvil on its stump, the slack tub of real water, the grindstone, the rack): the fire pot's charcoal (forgeCoal: real burning voxels) is the placement's, a bed three voxels deep and banked over the blade's groove when full; the bellows drawn (render/smithy.js) blowing through the tuyere (sim/smithy.js puts that air into the air model). The blade he works is steel voxels (sim/smithy.js): a moving body that goes where his tongs take it (fire, anvil, trough, grindstone, rack) with all its heat. Its record (`smithies`): his stations and the blade's poses in its frame, on the voxel cell grid (@cell: the middles of cells). The player's way in: its point `spawn`. Frame: origin at the middle of the floor, the doorway at +z.",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/smithy",
+  "h": 0.04,
+  "note": "One library object, its boxes on the 4 cm cells (tools/authoring/makeBuildingFiles.mjs)."
+ },
+ "params": {
+  "coal": { "value": 1, "min": 0, "max": 1, "step": 0.05, "label": "Fire pot filled with charcoal (share)" },
+  "fireTemp": { "value": 900, "min": 20, "max": 1100, "step": 10, "label": "Charcoal glowing at the start (°C)" },
+  "smith": { "value": true, "label": "The smith at work" },
+  "smithPace": { "value": 1, "min": 0.5, "max": 2, "step": 0.05, "label": "Work pace (× his timings and hammer rhythm)", "group": "The smith" },
+  "smithSkill": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Skill (how much a blow shapes the blade: fewer heats, 0.5 a journeyman)",
+   "group": "The smith"
+  },
+  "weapons": { "value": 3, "min": 0, "max": 7, "step": 1, "label": "Finished weapons on the rack at the start" }
+ },
+ "hooks": {
+  "let": { "coalTop": "=0.52 + round(0.12*$coal/$h)*$h" },
+  "emit": [
+   {
+    "into": "prims",
+    "append": true,
+    "when": "coal",
+    "items": [
+     {
+      "@cellBox": [-1.2,0.52,-1.04,-0.52, "$coalTop",-0.8],
+      "material": "forgeCoal",
+      "color": [0.08,0.075,0.07],
+      "variation": 0.25,
+      "temp": "$fireTemp",
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "append": true,
+    "when": { "all": ["coal",{"param": "coal", "min": 1}] },
+    "items": [
+     {
+      "@cellBox": [-1.2,0.64,-1.04,-0.52,0.68,-0.96],
+      "material": "forgeCoal",
+      "color": [0.08,0.075,0.07],
+      "variation": 0.25,
+      "temp": "$fireTemp",
+      "anchored": true
+     },
+     {
+      "@cellBox": [-1.2,0.64,-0.88,-0.52,0.68,-0.8],
+      "material": "forgeCoal",
+      "color": [0.08,0.075,0.07],
+      "variation": 0.25,
+      "temp": "$fireTemp",
+      "anchored": true
+     },
+     {
+      "@cellBox": [-1.2,0.68,-1.04,-0.52,0.72,-0.8],
+      "material": "forgeCoal",
+      "color": [0.08,0.075,0.07],
+      "variation": 0.25,
+      "temp": "$fireTemp",
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "smithies",
+    "value": [
+     {
+      "coal": "$coal",
+      "fireTemp": "$fireTemp",
+      "smith": "$smith",
+      "pace": "$smithPace",
+      "skill": "$smithSkill",
+      "weapons": "$weapons",
+      "fire": { "@cell": [-0.86,0.66,-0.92] },
+      "pot": {
+       "min": { "@cell": [-1.18,0.54,-1.02] },
+       "max": { "@cell": [-0.54,0.7,-0.82] },
+       "groove": { "min": {"@cell": [-1.18,0.66,-0.94]}, "max": {"@cell": [-0.3,0.66,-0.9]} },
+       "tuyere": { "@cell": [-1,0.52,-0.92] },
+       "heart": 0.2
+      },
+      "stations": {
+       "forge": { "p": {"@cell": [-0.48,0,-0.32]}, "face": {"@cell": [-0.86,0,-0.92]} },
+       "bellows": { "p": {"@cell": [-1.16,0,0.16]}, "face": {"@cell": [-1.16,0,-0.4]}, "lever": {"@cell": [-1.16,1.1,-0.1]} },
+       "coal": { "p": {"@cell": [-0.8,0,0.94]}, "face": {"@cell": [-1.24,0,0.94]} },
+       "anvil": { "p": {"@cell": [-0.1,0,0.82]}, "face": {"@cell": [-0.1,0,0.3]}, "top": {"@cell": [-0.14,0.74,0.3]} },
+       "trough": { "p": {"@cell": [0.66,0,-0.42]}, "face": {"@cell": [0.66,0,-1]}, "water": {"@cell": [0.56,0.4,-1]} },
+       "grinder": { "p": {"@cell": [0.88,0,0.5]}, "face": {"@cell": [0.88,0,1]}, "wheel": {"@cell": [0.88,0.8,1]} },
+       "rack": { "p": {"@cell": [0.8,0,0.4]}, "face": {"@cell": [1.3,0,0.4]} }
+      },
+      "poses": {
+       "fire": { "p": {"@cell": [-0.38,0.66,-0.9]}, "dir": [-1,0,0], "up": [0,1,0] },
+       "temper": { "p": {"@cell": [-0.38,0.86,-0.9]}, "dir": [-1,0,0], "up": [0,1,0] },
+       "anvil": { "p": {"@cell": [0.42,0.74,0.3]}, "dir": [-1,0,0], "up": [0,1,0] },
+       "water": { "p": {"@cell": [1.02,0.3,-0.98]}, "dir": [-1,0,0], "up": [0,1,0] },
+       "grind": { "p": {"@cell": [1.2,0.86,1]}, "dir": [-1,0,0], "up": [0,1,0] },
+       "rack": { "p": {"@cell": [1.18,0.6,0.66]}, "dir": [0,1,0], "up": [-1,0,0] },
+       "stock": { "p": {"@cell": [0.14,0.74,0.3]}, "dir": [-1,0,0], "up": [0,1,0] }
+      },
+      "bellowsBox": { "p": {"@cell": [-1.16,0.36,-0.38]} },
+      "trough": { "min": {"@cell": [0.06,0.06,-1.14]}, "max": {"@cell": [1.06,0.38,-0.86]} },
+      "rackSlots": [
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 0*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 1*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 2*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 3*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 4*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 5*0.18"]}, "mount": "rack" },
+       { "p": {"@cell": [1.22,0.56, "=-0.58 + 6*0.18"]}, "mount": "rack" }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "spawn",
+    "value": {
+     "p": { "@filePoint": "spawn", "field": "position", "else": {"@cell": [0.16,0,1]} },
+     "yaw": { "@filePoint": "spawn", "field": "yaw", "else": "=pi" }
+    }
+   }
+  ]
+ }
+}

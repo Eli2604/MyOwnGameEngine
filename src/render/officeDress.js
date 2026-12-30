@@ -9,7 +9,7 @@ import { mat } from './materials.js';
 import { cullDynamic } from './culling.js';
 
 /**
- * The office building's finishes (models/officeBlock.js, the office movie: src/office/), drawn over
+ * The office building's finishes (library/models/officeBlock.json, the office movie: src/office/), drawn over
  * its voxels: on the 0.25 m grid its walls were blotches of the library's concrete and plaster, a
  * box of voxels. Here, in the building's frame (the prop's place and heading are its):
  *
@@ -33,7 +33,7 @@ import { cullDynamic } from './culling.js';
  * thicker, or shifted by one), found by probing them; the faces' rectangles run a little into the
  * walls at their ends, so no seam of the voxels shows in a corner.
  *
- *   const d = new OfficeDress(pr, world);   // pr: the 'officeDress' prop (models/officeBlock.js)
+ *   const d = new OfficeDress(pr, world);   // pr: the 'officeDress' prop (library/models/officeBlock.json)
  *   d.group; d.update(dt); d.counts         // tiles by kind
  */
 const TILE = 0.5;
@@ -539,7 +539,7 @@ export class OfficeDress {
     bx(geos.frame, t + 0.06, 0.05, 1.1, lx - t / 2, g + Hd + 0.075, lz);
     for (const fx of [lx + 0.025, lx - t - 0.025]) bx(geos.frame, 0.05, 0.09, 1.23, fx, g + Hd + 0.12, lz);
     bx(geos.alu, t + 0.1, 0.015, 1.04, lx - t / 2, g + 0.0075, lz);
-    // the lab's fume hood (its voxels hidden: models/officeBlock.js): a base cabinet of two doors,
+    // the lab's fume hood (its voxels hidden: library/models/officeBlock.json): a base cabinet of two doors,
     // an epoxy worktop, the hood's white enamelled body over it with its sash (glass in an aluminium
     // frame, raised a hand's height: the gap the air goes in through), its baffle at the back, an
     // airflow monitor on its post, a duct up to the ceiling

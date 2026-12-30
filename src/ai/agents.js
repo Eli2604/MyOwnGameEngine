@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { duplicateRecord } from '../files/duplicate.js';
 import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
@@ -12,12 +13,17 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
+import { normalizeBandages } from '../sim/bandages.js';
+import { normalizeBodyScars } from '../sim/bodyScars.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
+import { fromOldKit } from './oldKits.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
+import UPDATES from '../files/rules/presetUpdates.json' with { type: 'json' };
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -47,7 +53,7 @@ export const LOOKS = {
   // (long, longWoman, bob, curly, ponytail hang as strands, a bun, braids and an updo are tied: src/files/rules/hairStyles.json, FEAT-289)
   hair: { value: 'short', options: ['none', 'short', 'long', 'longWoman', 'bob', 'curly', 'ponytail', 'bun', 'braids', 'updo', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
-  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry; FEAT-357: short, a moustache: hairStyles.json beard.styles)
+  // (garment.js faceOf: clean shaven, stubble; a full beard: his groom's, operator/hairGroom.js; FEAT-357: short, a moustache: hairStyles.json beard.styles)
   beard: { value: 'stubble', options: ['clean', 'stubble', 'short', 'full', 'moustache'], label: 'Beard' },
   // (FEAT-360: on the adult line, sim/ageYears.js: 0 at 18 years, 1 at 85; below 0 a child, above 1 up to 150 years)
   age: { value: 0.3, min: +AGE_MIN.toFixed(3), max: +AGE_MAX.toFixed(3), step: 0.05, label: 'Age (0 at 18 years, 1 at 85: grey, lined; shown in years, 0 to 150)' },
@@ -123,11 +129,13 @@ export function companionSpec(c, lib = []) {
   if (!A) return null;
   if (A.kind === 'dog') {
     const D = A.dog;
-    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A) };
+    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
   }
   const N = A.animal;
-  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A) };
+  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
 }
+/** A dog's or an animal's tack as the creature spawned from it carries it ({ gear } or nothing: its kit's gear, FEAT-461 sim/animalTack.js). */
+export const tackOwn = (A) => (A?.kit?.gear ? { gear: structuredClone(A.kit.gear) } : {});
 /** An agent's own tracking override as the beast or man spawned from it carries it ({ tracking } or nothing: WP-TRACK2). */
 export const trackOwn = (A) => (A?.tracking ? { tracking: { ...A.tracking } } : {});
 /** The sources an agent's own tracking may set (the tracking core's, and cast: casting round for a lost trail). */
@@ -140,8 +148,10 @@ export function normalizeTracking(t) {
   return Object.keys(o).length ? o : null;
 }
 export function normalizeAgent(a = {}) {
-  // (his older looks turned into garments and kit first, FEAT-273: ai/oldLooks.js)
-  a = fromOldLooks(a ?? {});
+  // (an old save's person read as the blank person with his own kit, or the soldier he is, once; what cannot be read the
+  // blank person, with a warning: FEAT-274 WP-REBASE stage 3, ai/oldKits.js. Then his older looks turned into garments and
+  // kit, FEAT-273: ai/oldLooks.js)
+  a = fromOldLooks(fromOldKit(a ?? {}, { blank: blankRecord }) ?? {});
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
   o.notes = String(o.notes ?? '').slice(0, 500);
@@ -169,6 +179,13 @@ export function normalizeAgent(a = {}) {
     const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
     if (c) o.looks.cloth = c;
     else delete o.looks.cloth;
+    // (his body a 📦 object rigged as a person, FEAT-472 WP-SHELLCLOTH: a picture's shell, its id; none: his own body.
+    // The Rig draws him on it with his clothes fitted to it: rig/standIn.js, render/shellCloth.js)
+    if (o.looks.shell !== undefined) {
+      const s = typeof o.looks.shell === 'string' ? o.looks.shell.trim().slice(0, 120) : '';
+      if (s) o.looks.shell = s;
+      else delete o.looks.shell;
+    }
     // (the skin's marks the Agent tab placed, ai/agentKit.js: tattoos by a design or a picture, where, how large)
     const mk = normalizeMarks(o.looks.marks);
     if (mk) o.looks.marks = mk;
@@ -179,6 +196,20 @@ export function normalizeAgent(a = {}) {
       if (jw) o.looks.jewellery = jw;
       else delete o.looks.jewellery;
     }
+    // (his bandages, FEAT-435: placed in the Rig's Looks and Wounds, human.html, the assistant's bandage; sim/bandages.js)
+    if (o.looks.bandages !== undefined) {
+      const bd = normalizeBandages(o.looks.bandages);
+      if (bd) o.looks.bandages = bd;
+      else delete o.looks.bandages;
+    }
+    // (his scars on the body, FEAT-462 WP-BODYSCARS: placed in human.html's scars tab and the Rig's Looks › Skin; sim/bodyScars.js)
+    if (o.looks.bodyScars !== undefined) {
+      const bs = normalizeBodyScars(o.looks.bodyScars);
+      if (bs) o.looks.bodyScars = bs;
+      else delete o.looks.bodyScars;
+    }
+    // (the crowd's wounded, FEAT-435: a preset of personLooks.json bandages or a share 0..1; none: the rules' default)
+    if (o.looks.wounded !== undefined && !(typeof o.looks.wounded === 'string' || (typeof o.looks.wounded === 'number' && o.looks.wounded >= 0 && o.looks.wounded <= 1))) delete o.looks.wounded;
     // (his kit's extras, ai/loadout.js kit.gear: kept compact)
     if (o.kit?.gear !== undefined) {
       const G = normalizeGear(o.kit.gear);
@@ -191,7 +222,8 @@ export function normalizeAgent(a = {}) {
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
     // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
-    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
+    // his looks; the anatomy (the fingers) with his body, below: an old save's in its looks moved there, his body's own winning;
+    // WP-HANDLOD: an old save's hand fat read and dropped, the hands following his body's fat)
     if (o.looks.hands !== undefined) {
       const hd = splitHands(o.looks.hands);
       if (hd.body) oldHands = hd.body;
@@ -239,8 +271,21 @@ export function normalizeAgent(a = {}) {
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
   else delete o.props;
+  // (WP-LIPSYNC2: a person's speech kept with him: its sound (audio: a data URL here, a sounds/ file of the project once
+  // saved), its words, its mouth keys and its emotion track (audio/speechTake.js); human.html's 🗣 Speech; none: no key)
+  const speech = o.kind === 'human' ? normalizeAgentSpeech(a.speech) : null;
+  if (speech) o.speech = speech;
+  else delete o.speech;
   return o;
 }
+
+/** The 📦 object a person's body is (his looks.shell: a picture's shell rigged as a person, FEAT-472), or null. */
+export const shellOf = (A) => (A?.kind === 'human' && typeof A.looks?.shell === 'string' && A.looks.shell ? A.looks.shell : null);
+/**
+ * The same of a man of the world (agentToMan's, a scene's: no kind; WP-SHELLWORLD): his looks.shell, or null. The people's
+ * renderer (render/enemies.js, render/shellFigure.js) draws him as that shell.
+ */
+export const manShellOf = (e) => (e && typeof e.looks?.shell === 'string' && e.looks.shell ? e.looks.shell : null);
 
 /** What it is, in a few words (the library's lines, the squad designer's members). */
 export function describeAgent(a) {
@@ -272,6 +317,14 @@ export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
  */
 const BLANK_ENTRY = AGENT_EXAMPLE_FILES.find((e) => e.id === BLANK.agent) ?? null;
 export const BLANK_PERSON = BLANK_ENTRY ? ((BLANK_ENTRY.file?.agents ?? []).find((a) => a?.name === BLANK_ENTRY.title) ?? BLANK_ENTRY.file?.agents?.[0] ?? null) : null;
+/** The blank person's record as his file has it (a copy), for what cannot be read (null before his file is read). */
+function blankRecord() {
+  try {
+    return BLANK_PERSON ? JSON.parse(JSON.stringify(BLANK_PERSON)) : null;
+  } catch {
+    return null;
+  }
+}
 /** A copy of the blank person (normalized; a fresh object), with the fields given over him. */
 export function blankPerson(over = {}) {
   return normalizeAgent({ ...JSON.parse(JSON.stringify(BLANK_PERSON ?? { kind: 'human', kit: { base: 'person' } })), ...over });
@@ -370,8 +423,8 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
-  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
-  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
+  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}), ...(d.tracking ? { trackOwn: { ...d.tracking } } : {}), ...tackOwn(d) }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}), ...(a.tracking ? { trackOwn: { ...a.tracking } } : {}), ...tackOwn(a) }, x: -1.5 - k * 0.8, z: -1 }));
   const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);
@@ -416,7 +469,50 @@ export function ensureLibrary(storage = globalThis.localStorage) {
       /* (storage off: seeded again next time) */
     }
   }
+  // (the presets changed in their files since: the copies left as they were brought up to them, once a version: FEAT-456)
+  let ver = 0;
+  try {
+    ver = +(storage?.getItem(UPDATED) ?? 0) || 0;
+  } catch {
+    ver = 0;
+  }
+  if (ver < (UPDATES.version ?? 1)) {
+    if (updateFromPresets(lib)) saveLibrary(lib, storage);
+    try {
+      storage?.setItem(UPDATED, String(UPDATES.version ?? 1));
+    } catch {
+      /* (storage off: looked at again next time) */
+    }
+  }
   return lib;
+}
+const UPDATED = 'fireSim.agents.presetUpdates';
+/**
+ * The library's copies of the presets brought up to their files where the user left them as they were (FEAT-456
+ * WP-SKILLDOOR: the climber deployed as a climber with his own build and tree, the civilians as civilians, not soldiers;
+ * src/files/rules/presetUpdates.json): each entry's fields are taken from the preset's file where the copy still has
+ * what the preset had before (`was`); a field the user changed is his and kept. In place; → how many copies changed.
+ */
+export function updateFromPresets(lib, presets = AGENT_PRESETS, R = UPDATES) {
+  const J = (v) => JSON.stringify(v ?? null);
+  let n = 0;
+  for (const [name, U] of Object.entries(R?.agents ?? {})) {
+    const P = presets.find((a) => a?.name === name);
+    if (!P) continue;
+    const now = normalizeAgent(P);
+    for (const a of lib) {
+      if (a?.name !== name || a.kind !== 'human') continue;
+      const was = normalizeAgent({ ...a, ...U.was });
+      let changed = false;
+      for (const f of U.fields ?? []) {
+        if (J(a[f]) !== J(was[f]) || J(a[f]) === J(now[f])) continue;
+        a[f] = now[f] == null ? null : JSON.parse(J(now[f]));
+        changed = true;
+      }
+      if (changed) n++;
+    }
+  }
+  return n;
 }
 /** The library by kind, as the picker lists it: [{ kind, label, agents }] (kinds with none left out). */
 export function agentMenu(lib) {
@@ -474,12 +570,18 @@ export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, min
   lib.push(a);
   return a;
 }
-/** A copy under the next free name, beside it. Returns it (null: no such agent). */
-export function duplicateAgent(lib, name) {
-  const src = lib.find((a) => a.name === name);
+/**
+ * ⧉ Duplicate (WP-DUPLICATE, files/duplicate.js): a copy of the agent, whole (looks, kit, clips, voice, groom, bandages,
+ * every field, those not known here too), "<name> (copy)" (made unique), beside it. src: one not in the library (a
+ * preset, an example) copied into it. Returns it (null: no such agent).
+ */
+export function duplicateAgent(lib, name, src = null) {
+  src ??= lib.find((a) => a.name === name);
   if (!src) return null;
-  const a = normalizeAgent({ ...JSON.parse(JSON.stringify(src)), name: uniqueName(lib, `${src.name} copy`) });
-  lib.splice(lib.indexOf(src) + 1, 0, a);
+  const a = duplicateRecord(src, { taken: lib.map((q) => q.name), kind: 'agent', idKey: null, normalize: normalizeAgent });
+  const i = lib.indexOf(src);
+  if (i >= 0) lib.splice(i + 1, 0, a);
+  else lib.push(a);
   return a;
 }
 /** Renamed (false: no such agent, an empty name, or the name taken). */

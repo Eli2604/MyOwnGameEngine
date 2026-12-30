@@ -10,7 +10,7 @@ import { sunPosition } from '../src/sim/sky.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { CenoteRenderer, CENOTE_TIERS, hangerGeometry } from '../src/render/cenote.js';
 import { WATER_UNIFORMS } from '../src/render/waterSurface.js';
-import { CENOTE } from '../src/models/cenote.js';
+import CENOTE from '../src/files/rules/cenote.json' with { type: 'json' };
 
 // The cenote on the island (PLAN3 EZ): the sinkhole and its flooded passage are there
 // and joined, the pool is the sea's own water, a swimmer finds his way through, a jump makes the shared splash

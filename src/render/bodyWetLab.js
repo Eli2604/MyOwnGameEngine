@@ -15,7 +15,9 @@ import { bodyWetTest, wetBody, sweatBody } from '../sim/bodyWet.js';
  *   new BodyWetLab(parent, figs, states)   states: the figures' body weathers (one each)
  *   set({ wet, sweat, shower, effort, heat })  wet, sweat 0..1 set now; shower (mm/h; true: the rules'), effort, heat 0..1 kept
  *   hair(growth)                           every figure's body hair (0..1; null: its sex's own)
- *   fromQuery(qs)                          &bodyHair, &bodyWet, &sweat, &shower, &effort, &heat
+ *   cold(chill)                            (WP-HAIRCOLD) every figure's chill (0..1, sim/bodyWeather.js's: goose bumps from ~0.25, full
+ *                                          at 0.7; held, the page's weather does not step it): the goose bumps and his body hair raised
+ *   fromQuery(qs)                          &bodyHair, &bodyWet, &sweat, &shower, &effort, &heat, &cold (&cold or &cold=1: full)
  *   step(dt, scale)                        a frame (scale: the drops' pixel scale)
  */
 export class BodyWetLab {
@@ -43,8 +45,20 @@ export class BodyWetLab {
   hair(growth) {
     this.figs.forEach((f) => bodyHairOn(f, growth == null || growth === '' ? null : +growth));
   }
+  cold(chill) {
+    const c = Math.max(0, Math.min(1, +chill || 0));
+    this.figs.forEach((f, i) => {
+      const st = this.st[i];
+      if (!st) return;
+      st.chill = c;
+      // (his rung's goose bumps read his body weather's chill: operator/rig.js applyLadder)
+      applyBodyWeather(f, st, true);
+    });
+    return c;
+  }
   fromQuery(qs) {
     if (qs.has('bodyHair')) this.hair(qs.get('bodyHair'));
+    if (qs.has('cold')) this.cold(qs.get('cold') === '' ? 1 : qs.get('cold'));
     const o = {};
     for (const k of ['bodyWet', 'sweat', 'shower', 'effort', 'heat']) {
       if (!qs.has(k)) continue;

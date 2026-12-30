@@ -20,7 +20,8 @@ test('an agent: its name, kind, looks (the rest the defaults), kept in a library
   const S = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   saveLibrary([...L, normalizeAgent(rex)], S);
   assert.deepEqual(loadLibrary(S).map((q) => q.name), ['Knight', 'Rex']);
-  assert.deepEqual(agentToMan(knight).kit, { primary: 'longsword', armour: 'plates' });
+  // (an old save's knight, no base: the blank person with his own kit, WP-REBASE stage 3)
+  assert.deepEqual(agentToMan(knight).kit, { base: 'person', primary: 'longsword', armour: 'plates', v: 1 });
 });
 
 test('a squad of agents: its men as designed, its dogs and vehicle its children, its tactics', () => {

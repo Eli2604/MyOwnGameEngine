@@ -1,6 +1,6 @@
 /**
  * The house generator (FEAT-200, PLAN3 HI; option c of docs/plans/history/code-to-files.md "T, V"): the parametric house's
- * 18 parameters (models/house.js once built it from them at runtime) write a house file once, its parts and its layout
+ * 18 parameters (the house model once built it from them at runtime) write a house file once, its parts and its layout
  * table, into the 📦 library (public/library/objects/buildings/houses/<name>/); the scenes place those files and nothing
  * builds a house at runtime. The editor's House parameters call it (editor/editor.js), the assistant's house tool too
  * (editor/assistantSceneTools.js house_generate), and tools/authoring/makeBuildingFiles.mjs writes the scenes' houses with it.
@@ -28,7 +28,7 @@
 import { Building, bakeBuilding } from './buildingDesign.js';
 import { WALLS, ROOFS, ROOF_THICK, FRAMES, EAVES, GUTTERS, HOUSE_PARAMS, houseParams, houseFileId, ownParams } from './houseParams.js';
 
-// (its parameters, three-free: models/houseParams.js; the world's house model, models/house.js, reads them in the prebuild worker)
+// (its parameters, three-free: models/houseParams.js; the editor's generator, models/modelGenerators.js, reads them in the prebuild worker's graph)
 export { WALLS, ROOFS, HOUSE_PARAMS, houseParams, houseFileId };
 
 const R2 = (v) => Math.round(v * 1e4) / 1e4;

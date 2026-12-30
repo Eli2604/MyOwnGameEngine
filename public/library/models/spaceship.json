@@ -1,0 +1,43 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "spaceship",
+ "label": "Spaceship (vacuum outside)",
+ "about": "A spaceship in orbit: an aluminium pressure hull with a main corridor, the bridge at the front (big windows), the engine room at the back (machinery, cable trays, a tank of propellant), and along the corridor crew quarters, a mess, a cargo bay, a lab and the airlock with the docking port. Outside there is vacuum (sim/vacuum.js): breach the hull (a grenade, a rocket, a window shot out, the outer airlock door opened) and the air rushes out of every space connected to the hole. Closed doors hold, and the interior doors close themselves once their compartment loses pressure (`autoSeal`). What is loose (the crates and the drum in the cargo bay, a gas cylinder in the mess, the crew) is pulled to the hole and out into space, or stuck in it for a while if it is too big to pass (sim/breach.js); what is strapped down or bolted stays. Artificial gravity keeps your feet on the floor. Drawn from her own file at the voxel size she was made at (0.2 m): at another her voxels shown, not hidden under the drawing.",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 7190ba42 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs spaceship`; read by models/primFile.js. Made with a cable fire and her cargo (`bake`): the placement's put back by her hooks."
+ },
+ "free": ["fireAfter","cargo","autoSeal"],
+ "bake": {"fireAfter":40,"cargo":true},
+ "params": {
+  "length": {"value":30,"min":20,"max":50,"step":1,"label":"Length (m)"},
+  "width": {"value":9,"min":7,"max":16,"step":0.5,"label":"Width (m)"},
+  "height": {"value":4.4,"min":3.2,"max":6,"step":0.1,"label":"Hull height (m)"},
+  "fireAfter": {"value":40,"min":0,"max":600,"step":1,"label":"Engine room cable fire after (s, 0: none)"},
+  "windows": {"value":true,"label":"Windows (bridge, mess, lab)"},
+  "autoSeal": {"value":true,"label":"Doors close themselves when a compartment loses pressure"},
+  "cargo": {"value":true,"label":"Loose cargo (crates, a drum, gas cylinders)"}
+ },
+ "hooks": {
+  "set": [
+   {
+    "in": "heaters[]",
+    "fields": {"start":"$fireAfter","until":"=$fireAfter+90"},
+    "note": "the engine room's cable fire: from fireAfter, for 90 s"
+   },
+   {
+    "in": "prims[]",
+    "when": {"all":[{"has":"props"},{"test":"=abs($h-0.2)","above":0.000001}]},
+    "remove": ["hidden"],
+    "note": "at another voxel size than her drawing's: her voxels shown"
+   }
+  ],
+  "drop": [
+   {"key":"heaters","unless":{"test":"$fireAfter","above":0}},
+   {"key":"loose","unless":"cargo"},
+   {"key":"props","when":{"test":"=abs($h-0.2)","above":0.000001},"delete":true}
+  ],
+  "emit": [{"into":"vacuum","value":{"@if":{"param":"autoSeal","is":false},"then":{"autoSeal":false},"else":true}}]
+ }
+}
