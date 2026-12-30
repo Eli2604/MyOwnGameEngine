@@ -343,10 +343,11 @@ it."* The graph's preset menu (the bar above the graph) lists the city's and the
 **Animals**, each a read-only graph made from its rules file (src/ai/groupFlowPresets.js; the numbers moved out of the
 code unchanged into those files, so a number changed there shows here):
 
-- **City**: *a riot* (gathering → marching: chants and vandalism → the police line → dispersed; riot.json), *a danger:
-  they run or watch, someone calls for help* (a fire, a blast, gunfire, a riot, someone hurt: those in its reach run or
-  go in, onlookers further off stop and watch, the first calls the fire brigade, the police or an ambulance → help on the
-  way → over; cityAlarm.json), *a crime, the police and a car chase; a speeder chased* (called in, or a speeder seen by a
+- **City**: *a riot* (gathering → marching: chants → the rampage: windows smashed, shops looted → the fire-setting:
+  cars and bins alight → the police line → dispersed; riot.json), *a danger: they run or watch, someone calls for help*
+  (a fire, a blast, gunfire, a riot, someone hurt, a car crash, a fall: those in its reach run or go in, onlookers
+  further off stop and watch, the first calls the fire brigade, the police or an ambulance → help on the way → the hurt
+  taken away → over; cityAlarm.json), *a crime, the police and a car chase; a speeder chased* (called in, or a speeder seen by a
   patrol → a patrol car sent → the car chase or the scene → the chase on foot → arrested, the report (a ticket), or lost;
   police.json),
   *rival gangs meet* (their turf → the fight → broken: flight → rallied; factions.json and the groups' morale).
@@ -377,9 +378,19 @@ code unchanged into those files, so a number changed there shows here):
   little way off; someone hurt (an assault's victim) a danger nobody runs from, an ambulance called from the hospital;
   a speeder seen by a patrol on its beat and chased, stopped (pulled over, boxed in, the PIT), the ticket written
   ([police and crime](../people/city-and-crowds.md#police-and-crime)).
-- **Later**: a riot's fire and vandalism and the police on site as stages of their own; the roadblock and the PIT as
-  the graph's choices; a crash and a fall as dangers of their own; the ambulance taking the hurt away. Stage 4: apes
-  among each other (a challenge for the rank), species against species beyond wolves and the hoofed.
+- **Stage 6** (WP-GROUPFLOW6, round 388): the car chase's **roadblock** (a second free patrol car across the road
+  ahead on the fleeing car's route) and **PIT** (the patrol car's nose to its rear quarter: spun out, under the world's
+  car dynamics near the focus) are the police graph's choices: rules of its pursuit stage, an order each (`block`,
+  `pit`); a copy without one has no roadblock, or no PIT. A **car crash** (a car under the world's dynamics hit hard)
+  and a **fall** (someone landing from height, off a rope, thrown) are dangers of their own: nobody runs, onlookers
+  stop and watch, an ambulance is called (a crash: the police too); a crash's driver is down beside his car, the wreck
+  towed later. The **ambulance**'s crew get out, give first aid, carry the hurt to it and load him; it drives to the
+  hospital (the danger's graph's stage *the hurt taken away*). The **riot**'s vandalism and fire-setting are stages of
+  their own: *the rampage* (windows smashed, shops looted) after `rampageAfter` s of marching, *the fire-setting*
+  (parked cars and bins alight with the world's fire) after `firesAfter` s more ([riots](../people/city-and-crowds.md#riots)).
+- **Later**: the police on site before their line, the intervention as stages; spikes, a helicopter in the chase; a
+  threat as a danger of its own. Stage 4: apes among each other (a challenge for the rank), species against species
+  beyond wolves and the hoofed.
 
 ## The scenes' groups run their graphs in Play (WP-GROUPFLOW5, FEAT-449)
 
@@ -431,7 +442,8 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - src/files/rules/groupsUx.json (the layout: sections, the right pane's foldable groups, the picker, the stage's menu)
 - src/files/rules/groupFlow.json (the behaviour graph and the arena), src/files/rules/riot.json (the riot's numbers and phases),
   src/files/rules/cityAlarm.json, police.json, apes.json, wolfPack.json, herds.json (the machines' numbers and stages, WP-GROUPFLOW2;
-  their drivers, the speeders, the onlookers and the ambulance, WP-GROUPFLOW3)
+  their drivers, the speeders, the onlookers and the ambulance, WP-GROUPFLOW3; a crash, a fall, the ambulance's crew,
+  the riot's rampage and fires, the PIT's push, WP-GROUPFLOW6); src/world/life/ambulance.js (the ambulance's crew)
 - src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
   (the city's and the animals' graphs; which drives the city; what a placed group runs), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
   (how the sim reaches the graphs), src/sim/groupFlows.js (the scenes' groups' graphs in Play), src/ai/groupFlowPlay.js (their squads' orders),

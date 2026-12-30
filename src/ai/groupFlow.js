@@ -57,6 +57,8 @@
  *                made from its rules file when the world is built: ai/groupFlowPresets.js playFlowOf); ctx.origin [x, z]:
  *                where a scene's group was placed (a 'point' act's at is round it; sim/groupFlows.js)
  *   flowTell(F, now, type, ctx?, extra?)        a machine's moment told to its graph (on to now on F.clock, settled)
+ *   flowChoose(F, now, type, order, ctx?, extra?) a choice within a stage put to its graph (WP-GROUPFLOW6: the chase's
+ *                                   roadblock and PIT): true when, told the moment, a rule of it fires an order `order`
  *   flowGate(F, now, type, to, ctx?, extra?)    a choice put to its graph: true when it is (now) in stage `to`
  *                                   (WP-GROUPFLOW3: the police's and the apes' choices; their outcomes told)
  */
@@ -720,6 +722,16 @@ export function flowGate(F, now, type, to, ctx = {}, extra = {}) {
   if (F.stage === to) return true;
   flowTell(F, now, type, ctx, extra);
   return F.stage === to;
+}
+/**
+ * A choice of a machine's code that keeps it in its stage put to its graph (WP-GROUPFLOW6: the car chase's roadblock
+ * and PIT, police.js crimeChoice): told the moment (flowTell), true when a rule of it fired an order act `order` (the
+ * preset's pursuit stage: { on: { event: 'roadblock' }, do: [{ order: 'roadblock' }] }); false: no rule of the stage it
+ * is in takes it (a group's copy without it), and the code does not take the choice.
+ */
+export function flowChoose(F, now, type, order, ctx = {}, extra = {}) {
+  const { out } = flowTell(F, now, type, ctx, extra);
+  return out.some((e) => e.kind === 'order' && e.order === String(order));
 }
 
 /** The nodes lit within the last `for` s (the editor's trace): node ids, and the stage's. */

@@ -151,7 +151,7 @@ export default {
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
     tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
-    kit: { value: '', label: 'Tack (a horse: saddle, bridle, reins, saddlebags; empty: by Saddled; FEAT-461)', group: 'Tack' },
+    kit: { value: '', label: 'Tack (a horse: saddle, bridle, reins, saddlebags, barding or caparison; empty: by Saddled; FEAT-461, FEAT-465)', group: 'Tack' },
     lead: { value: 'auto', options: ['auto', 'post', 'loose'], label: 'Its reins (auto: in its rider’s hands, else on its neck; post: tied to a post in front of it)', group: 'Tack' },
     perched: { value: false, label: 'Perched (a bird: stays on what it is set on, a rock, a post, a stump, preening and looking round, until something frightens it)' },
     nest: { value: false, label: 'Nest (an eagle: its eyrie of sticks where it is set)' },

@@ -12,8 +12,8 @@ import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
 import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
-import { tackOffer } from '../sim/animalTack.js';
-import { ANIMAL_LEADS, ANIMAL_TACK } from '../ai/agentKit.js';
+import { TACK, tackOffer } from '../sim/animalTack.js';
+import { ANIMAL_LEADS, ANIMAL_TACK, KIT_OBJECTS } from '../ai/agentKit.js';
 import { sightValue } from '../sim/eyeSight.js';
 import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../sim/bodyScars.js';
 
@@ -372,16 +372,25 @@ export function mountKitSection(el, o) {
     /* an animal's cloth and bags */
     d = group('animalCloth', '🧣 Cloth (over its back)');
     d.append(field('Cloth', sel(Object.entries(ANIMAL_CLOTH).map(([k, C]) => [k, C.label]), G.cloth ?? 'none', (v) => setGear({ cloth: v === 'none' ? undefined : v }), 'cloth')));
-    if (G.cloth) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
+    // (a heraldic cloth's colours in its Tack group below)
+    if (G.cloth && !KIT_OBJECTS.animalCloth?.[G.cloth]?.heraldic) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
     d = group('animalBags', '🎒 Bags');
     d.append(field('Bags', sel(Object.entries(ANIMAL_BAGS).map(([k, B]) => [k, B.label]), G.bags ?? 'none', (v) => setGear({ bags: v === 'none' ? undefined : v }), 'bags')));
     /* its tack (FEAT-461): a dog's collar and leash, a horse's saddle, bridle and reins, by its kind (sim/animalTack.js) */
     const ck = o.creature?.() ?? null;
     const offer = ck ? tackOffer(ck).filter((t) => t.table === 'tack') : [];
     if (offer.length) {
-      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle and reins');
+      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle, reins, barding');
       const on = new Set(G.tack ?? []);
       for (const t of offer) d.append(field(t.label, check(on.has(t.key), (v) => setGear({ tack: v ? [...on, t.key] : [...on].filter((k) => k !== t.key) }), 'tack:' + t.key), ANIMAL_TACK[t.key]?.needs ? 'Drawn with its ' + ANIMAL_TACK[t.key].needs.join(' or ') : ''));
+      // (a knight's horse cloth, FEAT-465: the barding or the caparison, one at a time, under the saddle; its colours and device)
+      const cloths = tackOffer(ck).filter((t) => t.table === 'cloth' && t.object && KIT_OBJECTS.animalCloth?.[t.key]?.heraldic);
+      for (const t of cloths) d.append(field(t.label, check(G.cloth === t.key, (v) => setGear({ cloth: v ? t.key : G.cloth === t.key ? undefined : G.cloth }), 'tack:' + t.key), 'Its cloth: under the saddle, in its rider’s colours unless set here'));
+      if (cloths.some((t) => t.key === G.cloth)) {
+        d.append(field('Its field', colour(G.clothColour ?? TACK.heraldry.default.field, (v) => setGear({ clothColour: v }), 'clothColour')));
+        d.append(field('Its charge', colour(G.clothColour2 ?? TACK.heraldry.default.charge, (v) => setGear({ clothColour2: v }), 'clothColour2')));
+        d.append(field('Its device', sel([['auto', 'By its rider'], ...TACK.heraldry.devices.map((k) => [k, k[0].toUpperCase() + k.slice(1)])], G.clothDevice ?? 'auto', (v) => setGear({ clothDevice: v === 'auto' ? undefined : v }), 'clothDevice')));
+      }
       const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => ck === 'dog' || k !== 'hand');
       d.append(field(ck === 'dog' ? 'Its leash' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
       d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.'));

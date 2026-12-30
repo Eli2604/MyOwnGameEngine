@@ -61,7 +61,7 @@ export function flowInstances(src, preset) {
         .map((I) => ({
           id: `danger${I.id}`,
           label: `${I.why ?? I.kind} (${I.kind} ${I.id})`,
-          stage: I.flow?.stage ?? (city.t - I.t >= A.dangerFor ? 'over' : I.callN ? 'called' : 'danger'),
+          stage: I.flow?.stage ?? (city.t - I.t >= A.dangerFor ? 'over' : I.taken ? 'taken' : I.callN ? 'called' : 'danger'),
           flow: I.flow ?? null,
         }));
     }

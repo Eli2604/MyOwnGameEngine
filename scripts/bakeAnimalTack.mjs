@@ -8,7 +8,9 @@
  *    and the leash, the body's for the harness), cast at its body, neck and head parts (not its legs, tail, ears); each
  *    piece "<name> @neck" or "@body", fitted to another breed and size when worn (render/animalTack.js: its scale, its fur);
  *  - the horse's: in its figure's bind pose (public/library/objects/creatures/animals/horse/figure.glb, its hide), each
- *    piece on its bones ("@body~chest": blended by distance when worn).
+ *    piece on its bones ("@body~chest": blended by distance when worn);
+ *  - a knight's horse cloth (FEAT-465): the barding and the caparison (horseCloth), one sheet drawn both sides hung round
+ *    the horse from its spine, a ring round its neck and its croup, its uv the heraldry's tile (worn in its rider's colours).
  *
  * Every band, strap and pad a sheet of the body's surface (its points where the rays meet the skin, out along its normal by
  * the gap and the thickness), the irons, rings, bit, buckles and tag small solids. Two levels: object.glb (the rules'
@@ -16,7 +18,7 @@
  * material library (leather, fabric, steel, brass in the rules' colours): no hand-made material, no picture.
  *
  *   node scripts/bakeAnimalTack.mjs                      write them all (entry.json, object.glb, lod1.glb) and their index items
- *   node scripts/bakeAnimalTack.mjs dogCollar horseSaddle  only those (the rules' bake keys)
+ *   node scripts/bakeAnimalTack.mjs dogCollar horseSaddle  only those (the rules' bake keys; horseBarding, horseCaparison)
  *
  * Then: node scripts/codeObjects.mjs --check, node --test test/animalTack.test.js, and the pictures
  * (node scripts/objectThumbs.mjs --only kit/tack/<id>).
@@ -207,7 +209,7 @@ function Pieces() {
         const L = BK.looks[P.look];
         const grp = new THREE.Group();
         grp.name = name;
-        for (const g of P.geos) grp.add(new THREE.Mesh(g, mat(L.kind, { color: L.color })));
+        for (const g of P.geos) grp.add(new THREE.Mesh(g, mat(L.kind, { color: L.color, ...(L.side ? { side: L.side } : {}) })));
         root.add(grp);
         parts.push([name, grp]);
       }
@@ -566,6 +568,112 @@ async function horseTack() {
     };
     await writeObject(S, make, `Saddlebags (FEAT-461; kit.json animalBags.saddlebags for a horse): a pair of leather bags over the horse's loins behind the saddle, joined by their cover across its back, their flaps and buckles (small). Authored in the horse's bind pose, fitted to its hide by rays, blended over its hips and body bones. Baked by scripts/bakeAnimalTack.mjs (CC0).`, ['tack:horse', 'bags']);
   }
+
+  // a knight's horse cloth (FEAT-465): the barding and the caparison
+  for (const [key, tags, notes] of [
+    ['horseBarding', ['barding'], 'A knight\'s barding (FEAT-465; kit.json animalCloth.barding for a horse): a cloth trapper hung round the horse from its spine, round the base of its neck and over its croup (a slit for the tail), down its sides to where it is widest and then straight down to its knees.'],
+    ['horseCaparison', ['caparison'], 'A knight\'s caparison (FEAT-465; kit.json animalCloth.caparison for a horse): a long cloth over its neck to behind its ears, round its throat, down its sides and over its croup (a slit for the tail), its scalloped hem near the ground.'],
+  ]) {
+    if (!want(key)) continue;
+    const C = BK[key];
+    const make = (q) => {
+      const P = Pieces();
+      P.add(`${key === 'horseBarding' ? 'Barding' : 'Caparison'} @${C.bones.join('~')}`, 'heraldic', horseCloth(hide, C, q.cloth));
+      return P;
+    };
+    await writeObject(C, make, `${notes} One sheet drawn both sides, in its rider's colours and device when worn (render/animalTack.js: src/files/rules/animalTack.json heraldry; its uv: the metres round it over the tile, the metres up from its hem over the height). Simulated as cloth close up (the one line simulation's cloth, sim/clothDrape.js LiveCloth), its baked drape near, its lod1 far. The saddle, bridle, reins and bags over it. Authored in the horse's bind pose, fitted to its hide by rays, blended over its bones. Baked by scripts/bakeAnimalTack.mjs (CC0).`, ['tack:horse', 'cloth', ...tags]);
+  }
+}
+
+/**
+ * A horse cloth's sheet (FEAT-465; the rules' bake._cloth): columns round the horse, each from its top (the spine, the ring
+ * round the neck, the croup) down its skin by level rays from its axis (the farthest out so far kept: it never goes back
+ * in) to the hem, flaring out below where it is widest; rows by its length down. → BufferGeometry (indexed, uv: the metres
+ * round over the heraldry's tile, the metres up from the hem over its height; one sheet, drawn both sides).
+ */
+function horseCloth(hide, C, [ncol, nrow]) {
+  // (a column's points from its top: its skin's normal for the gap at the top)
+  const H = RULES.heraldry;
+  const up = V(0, 1, 0);
+  const spine = (z) => skinAt(hide, V(0, C.axisY, z), up, 1.5, true);
+  const ringPt = (th) => ringOnSkin(hide, V(C.ring.centre), V(C.ring.normal), [th], C.ring.far)[0] ?? null;
+  const top = ringPt(0);
+  if (!top) throw new Error(`${C.id}: the ring round the neck met nothing`);
+  const z1 = top.p.z, z0 = C.z0;
+  const hOf = (phi) => V(Math.cos(phi * DEG), 0, Math.sin(phi * DEG));
+  // (the columns round it, by the lengths of its parts: the rear's quarters either side of the tail, the sides, the front)
+  const Ls = z1 - z0, Lf = Math.PI * 0.28, Lr = Math.PI * 0.36 * (1 - (2 * C.tail) / 180);
+  const sum = 2 * Ls + Lf + Lr;
+  const nS = Math.max(3, Math.round((ncol * Ls) / sum)), nF = Math.max(3, Math.round((ncol * Lf) / sum)), nR = Math.max(2, Math.round((ncol * Lr) / sum / 2));
+  const cols = [];
+  const back = spine(z0);
+  if (!back) throw new Error(`${C.id}: no croup at z0`);
+  for (let k = 0; k < nR; k++) cols.push({ T: back.p, n: back.n, h: hOf(270 + C.tail + ((90 - C.tail) * k) / nR), bz: z0 });
+  for (let k = 0; k <= nS; k++) {
+    const z = z0 + (Ls * k) / nS, s = k === nS ? top : spine(z);
+    if (s) cols.push({ T: s.p, n: s.n, h: hOf(0), bz: z });
+  }
+  for (let k = 1; k < nF; k++) {
+    const phi = (180 * k) / nF, r = ringPt(2 * phi);
+    if (r) cols.push({ T: r.p, n: r.n, h: hOf(phi), bz: z1 });
+  }
+  for (let k = nS; k >= 0; k--) {
+    const z = z0 + (Ls * k) / nS, s = k === nS ? top : spine(z);
+    if (s) cols.push({ T: s.p, n: s.n, h: hOf(180), bz: z });
+  }
+  for (let k = 1; k <= nR; k++) cols.push({ T: back.p, n: back.n, h: hOf(180 + ((90 - C.tail) * k) / nR), bz: z0 });
+  // each column down: its skin by level rays from the axis (the farthest out so far), then straight down, flaring
+  const dy = 0.01;
+  const paths = cols.map((c) => {
+    const reach = (p) => (p.x - 0) * c.h.x + (p.z - c.bz) * c.h.z;
+    let r = Math.max(0, reach(c.T)) + C.clear * 0.5, ySh = c.T.y;
+    const pts = [c.T.clone().addScaledVector(c.n ?? up, C.clear)];
+    for (let y = c.T.y - dy; y > C.hem - 1e-6; y -= dy) {
+      const hit = skinAt(hide, V(0, y, c.bz), c.h, C.reach, true);
+      const rr = hit ? reach(hit.p) + C.clear : -1;
+      if (hit && rr <= C.reach && rr > r) (r = rr), (ySh = y);
+      const fl = C.flare * Math.max(0, ySh - y);
+      pts.push(V(c.h.x * (r + fl), y, c.bz + c.h.z * (r + fl)));
+    }
+    return pts;
+  });
+  // the loop's metres round (at the widest), each column's hem (scalloped by them), rows by length down each
+  const mid = paths.map((p) => p[Math.min(p.length - 1, Math.round(p.length * 0.6))]);
+  const U = [0];
+  for (let k = 1; k < mid.length; k++) U.push(U[k - 1] + mid[k].distanceTo(mid[k - 1]));
+  const pos = [], uv = [];
+  paths.forEach((all, k) => {
+    const dag = C.dag.period > 0 ? C.dag.depth * 0.5 * (1 - Math.cos((2 * Math.PI * U[k]) / C.dag.period)) : 0;
+    // (cut at its hem, scalloped: the last point straight under the one before)
+    const hem = C.hem + dag;
+    const pts = all.filter((p, i) => i === 0 || p.y > hem + 1e-6);
+    pts.push(V(pts.at(-1).x, hem, pts.at(-1).z));
+    const L = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    const total = L.at(-1);
+    for (let j = 0; j < nrow; j++) {
+      const s = (total * j) / (nrow - 1);
+      let i = 1;
+      while (i < pts.length - 1 && L[i] < s) i++;
+      const t = Math.min(1, Math.max(0, (s - L[i - 1]) / Math.max(1e-9, L[i] - L[i - 1])));
+      const p = pts[i - 1].clone().lerp(pts[i], t);
+      pos.push(p.x, p.y, p.z);
+      uv.push(U[k] / H.tile, Math.min(1, Math.max(0, (p.y - hem) / H.height)));
+    }
+  });
+  const idx = [];
+  for (let k = 0; k + 1 < paths.length; k++)
+    for (let j = 0; j + 1 < nrow; j++) {
+      const a = k * nrow + j, b = (k + 1) * nrow + j;
+      // (wound to face out: down a column, then on round the loop)
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 await dogTack();

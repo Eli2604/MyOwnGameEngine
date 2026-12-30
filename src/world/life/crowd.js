@@ -530,7 +530,7 @@ export function agentRecs(city, sim) {
     e.p = [q[0], y, q[2]];
     e.yaw = a.yaw + (city.view?.yaw ?? 0);
     e.anim = a.act?.anim ?? a.anim;
-    e.moving = e.anim === 'walk' || e.anim === 'run' || e.anim === 'boundWalk';
+    e.moving = e.anim === 'walk' || e.anim === 'run' || e.anim === 'boundWalk' || (e.anim === 'fireCarry' && !!a.goal);
     e.speed = e.moving ? a.speed : 0;
     e.state = e.anim === 'run' ? 'flee' : 'calm';
     e.shield = !!a.shield;

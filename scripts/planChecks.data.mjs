@@ -3532,6 +3532,13 @@ export const CHECKS = {
         'Give the fire team (preset-fireteam) a graph of its own: a stage whose start moves to a point 20 m off, place it, Play: the team moves there in formation and holds; set the switch to **Arena only**, place it again: it behaves as before.',
         'Copy the riot graph into a group, set **Drives the city** to riot, place that group in a city scene, save, reload the page with the scene\'s link (no editor opened) and start a riot: it runs the copy (e.g. a changed marching time).'],
       answer: 'Do the placed groups do what their graphs say (and as before with none)? Is the choice of which graph runs in Play clear? What should a graph in Play drive next (each man on his own, the dogs, the formation act)?', state: 'waiting' },
+    { wp: 'WP-GROUPFLOW6', title: 'The chase\'s roadblock and PIT from the graph; a crash and a fall; the ambulance takes the hurt away; the riot\'s rampage and fires', link: '/?mode=groups&group=preset-fireteam',
+      steps: ['Open **Behaviour**, choose **A crime, the police and a car chase** under City: the stage **The car chase** shows two more rules, the roadblock (a second car across the road ahead) and the PIT, each ordering it. Choose **A riot**: after Marching come **Rampage: windows smashed, shops looted** and **Fire-setting: cars and bins alight**, each linking to the police line. **A danger** has a stage **The hurt taken away** between Help on the way and Over.',
+        'Play a city scene (`/?scenario=city`), start a riot near you (`?riot=60`) and watch it with **👁 Watch** on the riot graph: the crowd only chants at first; some 20 s into the march shop windows are smashed and shops looted; about 45 s later parked cars and bins are set alight (flames and smoke, the fire brigade called); the police line ends either.',
+        'In the city, drive a car hard into another (or watch a crash near you): people near stop and watch, nobody runs; an ambulance and a police car come; the other car\'s driver lies beside his door. Jump or fall from a roof (over ~2.5 m) in the street: the same, an ambulance for you (its crew kneel by you, then leave).',
+        'Wait for an assault in the street (or a crash with a driver down): the ambulance stops by the road, two paramedics in green run to the hurt, kneel a minute or so, one lifts him over his shoulders and carries him to the back of the van, the other beside him; he is put in, the van drives off with its siren to the hospital.',
+        'Copy the police graph into the group, delete the **PIT** rule from The car chase and set **Drives the city** to the police; steal a car in sight of a patrol (or wait for a stolen car chase): the patrol car stays close behind but never spins it out; delete the roadblock rule too: no second car crosses the road ahead.'],
+      answer: 'Are the roadblock and the PIT where you want them in the graph (as rules of the chase, or as stages of their own)? Is the riot\'s escalation (march, rampage, fires) at the right pace? Is the over-the-shoulder carry acceptable until there is a stretcher, and should the player be taken to the hospital too?', state: 'waiting' },
   ],
   // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
   // ---- a phone call and a text (WP-PHONECALL, round 382)
@@ -3655,6 +3662,16 @@ export const CHECKS = {
         'Ride it (E by it): the reins run from the bit to above the withers where the rider\'s hands are. Set **lead** post on another horse: a post in front of it, the reins tied to it.',
         'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
       answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
+  ],
+  // ---- a knight's horse cloth (WP-TACK2, round 390)
+  'FEAT-465': [
+    { wp: 'WP-TACK2', title: 'The knights\' horses in barding over the new saddle, bridle and reins', link: '/?scenario=pasture',
+      steps: ['Find the two knights riding in the pasture: each horse wears a cloth in the knight\'s blue with a gold cross, from under the saddle down to its knees, the saddle, girth and stirrups, the bridle and the reins to his hands over it; the tail through a slit at the back.',
+        'Walk close (under 14 m) and watch them ride and turn: the cloth below the barrel sways and swings with the stride and the wind; step back: it holds its drape (no jump), and far off it is still there, lighter.',
+        'Open `/?scenario=fantasy` (the village\'s knights) and `/?scenario=battleFormations`: the same; the war elephants keep their howdah.',
+        'In Edit world select a **Cavalry** object of knights and set **Horse cloth** to caparison: the cloth now covers the neck to behind the ears and falls near the ground with a scalloped hem.',
+        'In the 🦴 Rig make a horse agent: **Tack** offers Barding and Caparison; tick one and change its field, charge and device (saltire, chevron…): the horse\'s cloth follows. In 📦 Objects the horse\'s **Tack** row offers them too.'],
+      answer: 'Does the cloth look like a knight\'s horse cloth, hanging from under the saddle without gaps or the hide poking through? Does it move like cloth close up? Are the colours the knight\'s?', state: 'waiting' },
   ],
   // ---- garment fastenings and pockets (WP-FASTEN, round 371)
   'FEAT-409': [
