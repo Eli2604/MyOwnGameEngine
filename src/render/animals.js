@@ -6,7 +6,7 @@ import { libraryId } from '../objects/libraryIds.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { tuned } from '../rig/rigTuning.js';
 import { lod as detail } from './lod.js';
-import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES } from './beasts.js';
+import { buildBeast, poseBeast, beastFigure, beastFiguresReady, BEAST_SPECIES, setBeastGroom } from './beasts.js';
 import { buildFittedBeast, fittedEntry } from './fittedBeast.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
@@ -15,7 +15,7 @@ import { setFurMood, groomShellDepth } from './furGroom.js';
 import { furShadow } from './furShadow.js';
 import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
-import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead } from './coatCards.js';
+import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
 import { CREATURE_WX } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
@@ -1600,6 +1600,12 @@ export class AnimalRenderer {
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? groomPresetOf(a.species, a.coat))) applyAnimalGroom(F, a);
+      // (a hoofed beast's or a fox's: its kind's coat's, its own groom over it, WP-GROOM2 render/beasts.js setBeastGroom; its cards made again)
+      else if (F.beast && !F.fitted && F.T && F.groomOwn !== (a.groom ?? null)) {
+        if (!F.T.bare) setBeastGroom(F, a.groom ?? null);
+        else F.groomOwn = a.groom ?? null;
+        dropCoatCards(F);
+      }
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
@@ -1633,13 +1639,13 @@ export function applyAnimalGroom(F, a) {
 
 /**
  * An animal's coat cards made (render/coatCards.js; FEAT-334): by its groom (its own, else its species' coat in its
- * entry); a hoofed one's over its hide (its pattern's patches with them), the others' over their merged fur. false: not
- * yet (the coats not read), or none (a bare coat).
+ * entry; a hoofed one's own over its kind's coat, only the fields it sets, WP-GROOM2); a hoofed one's over its hide (its
+ * pattern's patches with them), the others' over their merged fur. false: not yet (the coats not read), or none (a bare coat).
  */
 function animalCoatCards(F, a) {
   if (!coatsRead()) return false;
   const coat = a.coat ?? SPECIES[a.species]?.coats?.[0];
-  const regions = creatureRegions('animal', { species: a.species, coat, size: a.size }, a.groom ?? null, { SPECIES });
+  const regions = creatureRegions('animal', { species: a.species, coat, size: a.size }, a.groom ?? null, { SPECIES }, { overKind: !!F.beast });
   if (F.beast) {
     const C = COATS[coat] ?? {};
     return buildBeastCards(F, regions, { own: !!a.groom, pattern: (C.pattern ?? 20) - 20, patch: C.stripe });

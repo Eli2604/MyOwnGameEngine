@@ -177,6 +177,8 @@ export function attachCoat(F, o = {}) {
       for (const g of K.lods) g.setAttribute('aCtUv', A);
       K.ctUv = { N, A };
     }
+    // (an animal's hide of its own groom, WP-GROOM2 render/beasts.js setBeastGroom: its levels take the kind's texels too)
+    for (const g of F.lods ?? []) if (g.attributes.aCtUv !== K.ctUv.A) g.setAttribute('aCtUv', K.ctUv.A);
     const mesh = F.merged?.find((m) => m.material === K.hideMat);
     if (mesh) {
       const mat = copyPatches(K.hideMat, K.hideMat.clone());

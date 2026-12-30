@@ -18,6 +18,9 @@
  *   kindFlows(flow)                              the kind's flows over the rules' defaults
  *   tipShade(region)                             the tip's shade over the root's by luminance (within the rules')
  *   kindGroomGaps(entry)                         what a kind's entry lacks of a groom of its own ([]: none)
+ *   beastGroom(kindGroom, kindFlow, own)         a beast's groom: its kind's coat's, the animal's own over it field by
+ *                                                field (WP-GROOM2) → { groom, flow, own }
+ *   ownGroomKey(own)                             the key of what the shells read of an animal's own groom ('': none)
  */
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { hexRGB } from './groom.js';
@@ -160,4 +163,67 @@ export function kindGroomGaps(E) {
   if (!F || typeof F !== 'object') gaps.push('no groomFlow');
   else for (const r of KIND_GROOM_REGIONS) if (!Array.isArray(F[r]) || F[r].length !== 3) gaps.push(`groomFlow.${r}: none`);
   return gaps;
+}
+
+/* ---------- a beast's groom: its kind's coat's, its own over it (WP-GROOM2) ---------- */
+
+/** The fields of a region an animal's own groom may set over its kind's coat (sim/groom.js cleanRegion's). */
+export const GROOM_FIELDS = ['len', 'dens', 'clump', 'curl', 'lie', 'root', 'tip', 'pattern', 'patCol'];
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const isFlow = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+/** An animal's own flow: its groom's `flow` (sim/groom.js normalizeGroom keeps it for an animal) or `groomFlow` (an entry's name). */
+const ownFlowOf = (own) => (isObj(own?.flow) ? own.flow : isObj(own?.groomFlow) ? own.groomFlow : null);
+
+/**
+ * A beast's groom (WP-GROOM2, AAA-10's Left: "a beast's groom its kind's coat's, not the animal's own"): its kind's coat's
+ * (kindGroom: the library entry's coats.<coat>.groom; kindFlow: its groomFlow) by default, the animal's own groom (own:
+ * a.groom, a scene's or an agent's, brushed in the Rig) over it, each region's fields only where the own one sets them
+ * (a breed's or an individual's longer trunk keeps its kind's colours, its legs, its head). The brushes' grid and the
+ * hand-edited guides: the own one's where it has them, else the kind's. The flow by region: the own one's over the
+ * kind's. Unchecked here: sim/groom.js resolveGroom cleans the groom, kindFlows the flow.
+ * → { groom: { v: 1, regions, cells?, h?, guides? } | null (neither has one), flow: { region: [x, y, z] } | null, own: whether the animal's own set anything }.
+ */
+export function beastGroom(kindGroom = null, kindFlow = null, own = null) {
+  const K = isObj(kindGroom) ? kindGroom : null, O = isObj(own) ? own : null;
+  const regions = {};
+  let set = false;
+  for (const [r, v] of Object.entries(K?.regions ?? {})) if (isObj(v)) regions[r] = { ...v };
+  for (const [r, v] of Object.entries(O?.regions ?? {})) {
+    if (!isObj(v)) continue;
+    const o = (regions[r] ??= {});
+    for (const f of GROOM_FIELDS) if (v[f] !== undefined) (o[f] = v[f]), (set = true);
+  }
+  let groom = null;
+  if (K || O) {
+    groom = { v: 1, regions };
+    const cells = typeof O?.cells === 'string' && O.cells.length ? O : typeof K?.cells === 'string' && K.cells.length ? K : null;
+    if (cells) (groom.cells = cells.cells), cells.h !== undefined && (groom.h = cells.h), cells === O && (set = true);
+    const guides = O?.guides ?? K?.guides;
+    if (guides) groom.guides = guides;
+  }
+  const flow = {};
+  for (const [r, v] of Object.entries(isObj(kindFlow) ? kindFlow : {})) if (isFlow(v)) flow[r] = v;
+  for (const [r, v] of Object.entries(ownFlowOf(O) ?? {})) if (isFlow(v)) (flow[r] = v), (set = true);
+  return { groom, flow: Object.keys(flow).length ? flow : null, own: set };
+}
+
+/**
+ * The key of what a beast's shells and cards read of an animal's own groom (its regions' fields and its flow; not its
+ * brushes' grid, which the hide's shells do not read): one set of them per key (render/beasts.js setBeastGroom). '': none.
+ */
+export function ownGroomKey(own) {
+  if (!isObj(own)) return '';
+  const R = {};
+  for (const r of Object.keys(own.regions ?? {}).sort()) {
+    const v = own.regions[r];
+    if (!isObj(v)) continue;
+    const o = {};
+    for (const f of GROOM_FIELDS) if (v[f] !== undefined) o[f] = v[f];
+    if (Object.keys(o).length) R[r] = o;
+  }
+  const F = {};
+  const of = ownFlowOf(own) ?? {};
+  for (const r of Object.keys(of).sort()) if (isFlow(of[r])) F[r] = of[r];
+  if (!Object.keys(R).length && !Object.keys(F).length) return '';
+  return JSON.stringify([R, F]);
 }
