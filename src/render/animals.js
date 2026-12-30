@@ -17,7 +17,7 @@ import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
-import { CREATURE_WX } from './furShade.js';
+import { CREATURE_WX, FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
 import { preenStroke, BIRD_PREEN, BIRD_SWIM } from '../sim/birdLife.js';
 // (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
@@ -36,7 +36,7 @@ import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
-import { FUR_CLOSE_GLSL, furCloseGlsl, furKAttribute, shortFaceFur } from './furClose.js';
+import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
@@ -69,6 +69,23 @@ const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 const SHELLS = 8;
 const TAU = Math.PI * 2;
 
+const ssJ = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const mixC = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+/**
+ * An animal's fur colour (linear rgb) at a part (0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle, 5 mane, 6 pale) and a normal's y,
+ * as its shader has it but for its pattern (WP-FURCLOSE2: its fringe's fins, render/coatCards.js). U: the material's uniforms.
+ */
+export function animalFurColour(U, part, ny) {
+  const c = (k) => U[k].value.toArray();
+  let out = part > 4.5 && part < 5.5 ? c('uMane') : c('uBase');
+  const belly = part < 0.5 ? 1 - ssJ(-0.6, -0.15, ny) : part < 1.5 ? 0.15 : part > 3.5 && part < 4.5 ? 0.85 : 0;
+  out = mixC(out, c('uBelly'), belly);
+  return part > 5.5 ? c('uMane') : out;
+}
+
 /** The fur: shells, strands, the coat's pattern. part: 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle (pale), 5 mane, 6 pale (a scut, an ear's inside). */
 function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off = 0 } = {}, merged = false) {
   // merged (mergeCreature): one material for all of a creature's fur, each part's own values
@@ -89,21 +106,27 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
     uOff: { value: off },
     // (merged: its groom by vertex, sim/groom.js; the weather, the wind, the highlight: render/furGroom.js)
     ...(merged ? groomUniforms(coat.stripe) : {}),
+    // (parted: the highlight along the strand too, as the merged coat's: furShade.js FUR_FRAG_LIGHT, rules fur.json close.kk)
+    ...(merged ? {} : furUniforms(FUR_CLOSE.kk)),
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
+  // (WP-FURCLOSE2: the close strands' soft edges, alpha to coverage where there are samples: render/furClose.js)
+  furCloseMaterial(m);
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
   // (its uniforms, read by its WebGPU port too: render/tslFur.js furShellNode, WP-WGPU3A)
   m.userData.furU = U;
+  // (its fringe's fins' colour, WP-FURCLOSE2: render/coatCards.js)
+  m.userData.finColour = (p, ny) => animalFurColour(U, p, ny);
   // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
   if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.3, 'animal');
   patchShader(m, 'animals:56', (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, FC_U);
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         merged
           ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + GROOM_VERT_DECL
-          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
+          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + FUR_VERT_DECL,
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvFurA = aFurA;\nvFurB = aFurB;' : ''}
@@ -111,13 +134,13 @@ vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little towards their tips)
-${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;'}`)
+${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.6 * aShell, 0.0)')}`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
 uniform float uPattern;
-${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_PART}
+${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_PART + '\n' + FUR_FRAG_DECL}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
@@ -180,14 +203,15 @@ ${FUR_CLOSE_GLSL}`)
   c = mix(c, uStripe, clamp(st, 0.0, 1.0));
   c = mix(c, uBelly, belly);
   if (uPart > 5.5) c = uMane;
-  // (each strand its own shade; darker at the root)
-  c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);
+  // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion,
+  // render/furClose.js fcV, fcAo)
+  c *= (0.82 + 0.3 * fcV(fh(q + 3.7))) * (0.55 + 0.45 * vShell + 0.1) * fcAo;
   ${merged ? GROOM_COLOUR : ''}
   diffuseColor.rgb = c;
-}${merged ? GROOM_LIGHT.colour : ''}`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
+}${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v4' : 'animal-fur-v2');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v5' : 'animal-fur-v3');
   return m;
 }
 
@@ -195,10 +219,13 @@ ${FUR_CLOSE_GLSL}`)
 function furred(geo, mat, shadow = true) {
   // (its own length share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
   const g = furKAttribute(geo.clone());
-  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
-  const m = new THREE.InstancedMesh(g, mat, SHELLS);
+  // (WP-FURCLOSE2: more shells between them close up, the first SHELLS as they were: render/furClose.js shellPlaces)
+  const n = closeShellCount(SHELLS);
+  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(shellPlaces(SHELLS), 1));
+  const m = new THREE.InstancedMesh(g, mat, n);
   const I = new THREE.Matrix4();
-  for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
+  for (let k = 0; k < n; k++) m.setMatrixAt(k, I);
+  m.count = SHELLS;
   m.castShadow = shadow;
   m.receiveShadow = true;
   // (the shells stand off the part by the hair's length, and droop: render/culling.js)
@@ -1594,6 +1621,12 @@ export class AnimalRenderer {
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
       }
+      // (WP-FURCLOSE2: the close rung's shells between the far rungs' within the rules' shells.near: render/furClose.js)
+      if (lod === 0) {
+        const near = eye ? d : null;
+        for (const m of F.shells) setShellCount(m, shellsAt(SHELLS, near));
+        F.setClose?.(shellsAt(2, near) > 2);
+      }
       if (F.world) {
         // (a snake: its body in the world's frame, rebuilt along where it lies)
         poseSnake(F, a, time, dt);
@@ -1887,7 +1920,8 @@ export function mergeCreature(F) {
     if (kind === 'fur') {
       geo.setAttribute('aFurA', new THREE.BufferAttribute(A, 4));
       geo.setAttribute('aFurB', new THREE.BufferAttribute(B, 2));
-      geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
+      // (WP-FURCLOSE2: more shells between them close up, the first SHELLS as they were: render/furClose.js shellPlaces)
+      geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(shellPlaces(SHELLS), 1));
       geo.instanceCount = SHELLS;
       groomAttributes(geo, nv);
       geo.userData.groomRest = GR;

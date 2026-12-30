@@ -73,16 +73,38 @@
     "self": 0.55
   },
   "close": {
-    "about": "The shells' strands close up (WP-HUMANLABFIX, the lead's shot of the lab's dog: its coat blocky and square at that range; render/furClose.js, read by render/dogs.js, render/animals.js, render/beasts.js and on WebGPU render/tslFur.js, render/tslBeastShell.js). A pixel nearer than near (m) whose fine cell is over px[1] pixels draws round strands; past far, or under px[0] pixels, the old square cells (cheap, as they were); between, a dither of the two. fine: the strands' cells × the coat's own density (finer). len: a strand's length as a share of the fur (len[0] + len[1] × its hash). r: its radius at the root (of its cell; with jitter, how far its point is moved in its cell, it stays inside it), taper: how much of it is gone at its tip (a point, not a square end), soft: the share of its rim dithered away (a soft edge, as an alpha, no sorting).",
+    "about": "The shells' strands close up (WP-HUMANLABFIX, the lead's shot of the lab's dog: its coat blocky and square at that range; WP-FURCLOSE2, the lead's next shot: still a mosaic of dithered square cells, a stair-stepped outline; render/furClose.js, read by render/dogs.js, render/animals.js, render/beasts.js and on WebGPU render/tslFur.js, render/tslBeastShell.js). Within near (m) round strands, past far the old square cells (cheap, as they were); between, each old cell (a whole strand's place, not a pixel) one or the other by its hash. fine: the strands' cells × the coat's own density (a whole number: the fine cells nest in the old ones, so no strand is cut by a neighbour's choice); a fine cell over px[1] pixels draws the fine strands, under px[0] the old cell's one round strand, between by the old cell's hash. len: a strand's length as a share of the fur (len[0] + len[1] × its hash). r: its radius at the root (of its cell; with jitter, how far its point is moved in its cell, it stays inside it), taper: how much of it is gone at its tip (a point, not a square end), soft: its rim's least width as a share of its radius (one pixel at least: the coverage, alpha to coverage where the target has samples, else a dither against it that moves each frame under the TAA), tip: the last share of its length fading out, msaaCut: the least coverage drawn by alpha to coverage. ao: the root's occlusion: the undercoat between the strands × ao[0], a strand from ao[0] at its root to 1 at ao[1] of the shells; round: a strand darker to its rim by this (round, not a flat disc); mottle: the undercoat's soft shade (a smooth noise at mottle × the strands' cells, not a flat colour a cell: the mosaic). shells: within shells.near m between more shells between each two (the coat's layers closer: no stair steps at its edge; the far rungs' count and places unchanged). kk: the parted coats' highlight along the strand (render/furShade.js FUR_FRAG_LIGHT's uFurKK: sharpness, the white lobe, the tinted one, the backlight), as the merged coat's.",
     "near": 1.6,
     "far": 2.6,
-    "px": [1.5, 3],
-    "fine": 2.2,
+    "px": [1.2, 2.2],
+    "fine": 2,
     "len": [0.35, 0.65],
     "r": 0.4,
     "jitter": 0.15,
     "taper": 0.85,
-    "soft": 0.35
+    "soft": 0.35,
+    "tip": 0.3,
+    "msaaCut": 0.02,
+    "ao": [0.8, 0.55],
+    "round": 0.3,
+    "mottle": 0.5,
+    "shells": { "near": 2.6, "between": 1 },
+    "kk": [40, 0.1, 0.2, 0.5]
+  },
+  "fringe": {
+    "about": "The coat's fringe against the background close up (WP-FURCLOSE2: the shells' outline stair-stepped, no soft fringe of hairs): fins, a strip of strands standing out of each edge of the furred surface (render/coatCards.js coatFinGeometry; the coat cards' material, so their WebGPU port too), seen only where the surface turns away (1 − |n·v| over sil[0], full at sil[1]) and within near m, gone by far m (the mesh hidden past far: nothing drawn further off). len: × the fur's length there, rise: its root sunk into the coat (× its length), lean: how far it leans along the coat's way (the flow, the droop), spacing: m between its strands, minLen: no fin where the fur is shorter (m), maxEdges: the most edges a body gets (a random subset past it). The cards' and fins' strands: soft: their edge's least width in strands (with alpha to coverage or the dither, as the shells'), kk: their highlight along the strand (sharpness, the white lobe, the tinted lobe), ao: their root's shade (× at the root, 1 at the tip).",
+    "near": 1.4,
+    "far": 2.6,
+    "sil": [0.45, 0.85],
+    "len": 1,
+    "rise": 0.1,
+    "lean": 0.6,
+    "spacing": 0.0012,
+    "minLen": 0.002,
+    "maxEdges": 40000,
+    "soft": 0.08,
+    "kk": [50, 0.16, 0.22],
+    "ao": 0.6
   },
   "face": {
     "about": "The fur short round the eyes, the muzzle and the nose (WP-HUMANLABFIX, the lead's shot: the dog's head shells over its eyes; render/furClose.js shortFaceFur, each furred part's vertices by their rest place, render/dogs.js and render/animals.js as built). eye: the fur at its shortest within eye[0] × an eye's radius of it, as long as its part's past eye[1]. nose: the same from the nose (the front-most fur within noseReach × the eyes' spacing of their midpoint), × the eyes' distance to the nose. min: the shortest share of the fur's length. card: no coat card (render/coatCards.js buildMergedCards) where the fur is shorter than this share.",

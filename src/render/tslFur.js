@@ -4,11 +4,12 @@ import {
   referenceAttribute, instancedBufferAttribute, instancedDynamicBufferAttribute, transformNormal, positionLocal, positionGeometry, normalGeometry, normalLocal,
   normalViewGeometry, positionView, positionViewDirection, cameraWorldMatrix, frontFacing, diffuseColor, materialMetalness, mix, smoothstep, clamp, floor,
   fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, atan, step, select, dFdx, dFdy, fwidth, length, cross, mod, screenCoordinate,
+  modelViewMatrix,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
 import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
-import { furWeather, furLit, furProps, strandTangent } from './tslGroom.js';
+import { furWeather, furLit, furProps, strandTangent, cutOut } from './tslGroom.js';
 import { FUR_CLOSE } from './furClose.js';
 
 /**
@@ -85,26 +86,41 @@ const FC0 = FUR_CLOSE;
 const fcIgn = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
 
 /**
- * The close rungs' strands on the WebGPU path (WP-HUMANLABFIX; render/furClose.js FUR_CLOSE_GLSL's fcNear and fcStrand,
- * here and not there: furClose.js is the WebGL path's too, which loads no TSL; used by furShellNode and
- * render/tslBeastShell.js). Call inside the colour's Fn, before any discard (its derivatives): gP, D, s nodes; q, len
- * the colour's vars (toVar), reassigned to the fine cell's where the pixel is at the close rung. → { close, cut }: close
- * the pixel's rung (bool), cut whether the round strand leaves it (bool; only where close).
+ * The close rungs' strands on the WebGPU path (WP-HUMANLABFIX, WP-FURCLOSE2; render/furClose.js FUR_CLOSE_GLSL's fcStrand
+ * and furCloseGlsl, here and not there: furClose.js is the WebGL path's too, which loads no TSL; used by furShellNode and
+ * render/tslBeastShell.js). Call inside the colour's Fn, before any discard (its derivatives): gP, D, s nodes; q, len the
+ * colour's vars (toVar), reassigned to the round strand's where the pixel is at the close rung. Each old cell (a whole
+ * strand's place) takes the close rung or the old cut by its hash, the fine or coarse round strands likewise (no pixel
+ * speckle); the strand's coverage by its distance over the pixel, cut against a still dither (this path draws no MSAA:
+ * no alpha to coverage); the undercoat a soft mottle. → { close (bool), cut (bool; only where close), ao (× the colour),
+ * vary(x) (the strand's shade: the close rung's, else x) }.
  */
 export function furCloseTsl(gP, D, s, q, len) {
-  const p = gP.mul(D).mul(FC0.fine);
-  const cellPx = float(1).div(max(length(fwidth(p)), 1e-4));
-  const k = float(1).sub(smoothstep(FC0.near, FC0.far, length(positionView))).mul(smoothstep(FC0.px[0], FC0.px[1], cellPx));
-  const close = k.greaterThan(fcIgn(screenCoordinate.xy.add(17)));
+  const p0 = gP.mul(D);
+  const q0 = floor(p0);
+  // (the pixel in fine cells: the derivatives first)
+  const pf = max(length(fwidth(p0)).mul(FC0.fine), 1e-5).toVar('tsl_fcPf');
+  const close = float(1).sub(smoothstep(FC0.near, FC0.far, length(positionView))).greaterThan(fh(q0.add(7.7)));
+  const fineOn = smoothstep(FC0.px[0], FC0.px[1], float(1).div(pf)).greaterThan(fh(q0.add(5.1)));
+  const S = D.mul(select(fineOn, float(FC0.fine), float(1)));
+  const w = select(fineOn, pf, pf.div(FC0.fine));
+  const p = gP.mul(S);
   const qc = floor(p);
   const lc = float(FC0.len[0]).add(fh(qc).mul(FC0.len[1]));
   const f = fract(p).sub(0.5).sub(vec3(fh(qc.add(1.3)), fh(qc.add(2.7)), fh(qc.add(4.1))).sub(0.5).mul(FC0.jitter));
-  const r = float(FC0.r).mul(float(1).sub(clamp(s.div(max(lc, 0.05)), 0.0, 1.0).mul(FC0.taper)));
-  const e = dot(f, f).div(max(r.mul(r), 1e-5));
-  const off = s.greaterThanEqual(lc).or(e.greaterThanEqual(float(1).sub(fcIgn(screenCoordinate.xy).mul(FC0.soft))));
-  q.assign(select(close, qc, q));
-  len.assign(select(close, lc, len));
-  return { close, cut: close.and(s.greaterThan(0.01)).and(off) };
+  const t = s.div(max(lc, 0.05));
+  const r = float(FC0.r).mul(float(1).sub(clamp(t, 0.0, 1.0).mul(FC0.taper)));
+  const d = length(f);
+  const a = clamp(r.sub(d).div(max(w, r.mul(FC0.soft))).add(0.5), 0.0, 1.0).mul(float(1).sub(smoothstep(1 - FC0.tip, 1.0, t)));
+  const on = s.greaterThan(0.01);
+  const off = a.lessThanEqual(fcIgn(screenCoordinate.xy));
+  const ec = clamp(d.div(max(r, 1e-4)), 0.0, 1.0);
+  const aoS = mix(FC0.ao[0], 1.0, smoothstep(0.0, FC0.ao[1], s)).mul(float(1).sub(ec.mul(ec).mul(FC0.round)));
+  const ao = select(close, select(on, aoS, float(FC0.ao[0])), float(1));
+  const mottle = vn(gP.mul(S).mul(FC0.mottle));
+  q.assign(select(close.and(on), qc, q));
+  len.assign(select(close.and(on), lc, len));
+  return { close, cut: close.and(on).and(off), ao, vary: (x) => select(close.and(on.not()), mottle, x) };
 }
 
 
@@ -168,12 +184,14 @@ export function furShellNode(m, n, kind = 'dog') {
   const pos = positionGeometry, nrm = normalGeometry;
   let disp, gFur = null, ct = null, aFurA = null, flow = null;
   const vA = varying(vec4(pos, aShell)); // (vFP, vShell)
-  let vB, vGroom = null, vGCol = null, vCtA = null, vCtB = null, vE = null, vFurA = null, vPb = null, vHT = null;
+  let vB, vGroom = null, vGCol = null, vCtA = null, vCtB = null, vE = null, vFurA = null, vPb = null, vHT = null, vPT = null;
   if (!merged) {
     // (× its own share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
     const uFur = FN('uFur', 'float').mul(attribute('aFurK', 'float'));
     disp = nrm.mul(aShell).mul(uFur).sub(vec3(0, aShell.mul(aShell).mul(uFur).mul(K.droop), 0));
     vB = varying(vec4(nrm, 0));
+    // (WP-FURCLOSE2: the strand's way in the view, for its highlight: dogs.js and animals.js furVertTan's, the instances identity)
+    vPT = varying(modelViewMatrix.mul(vec4(nrm.sub(vec3(0, aShell.mul(K.droop * 2), 0)), 0)).xyz);
   } else {
     // (furGroom.js groomOffset: the groom, the mood's fur up, the winter coat, the map's wet)
     aFurA = attribute('aFurA', 'vec4');
@@ -304,9 +322,14 @@ export function furShellNode(m, n, kind = 'dog') {
       c.assign(mix(c, belly, bel));
       c.assign(select(part.greaterThan(5.5), mane, c));
     }
-    // (each strand its own shade; darker at the root)
-    c.mulAssign(fh(q.add(3.7)).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65)));
-    if (!merged) return vec4(c, 1);
+    // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion)
+    c.mulAssign(FC.vary(fh(q.add(3.7))).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65)).mul(FC.ao));
+    if (!merged) {
+      // (parted: the highlight along the strand too, WP-FURCLOSE2: furLit below, dry)
+      P.gloss.assign(1);
+      P.wet.assign(0);
+      return vec4(c, 1);
+    }
     // furGroom.js GROOM_COLOUR: the paint, the map's stain, mud and sand (COAT_COLOUR), the winter coat, the markings
     c.assign(mix(c, vGCol.rgb, vGCol.a));
     const ctS = vCtB.rgb;
@@ -349,8 +372,11 @@ export function furShellNode(m, n, kind = 'dog') {
     return vec4(fw.c, 1);
   })();
   n.colorNode = shadowOr(colour, shellShadow(vShell));
-  // the light: three's own; merged, FUR_FRAG_LIGHT's lobes and backlight along the strand, then the coat's own shade
-  if (!merged) return litWith(n, { probe: true, caustic: true });
+  // (WP-FURCLOSE2: an opaque cut-out on this path: no MSAA, no alpha to coverage)
+  cutOut(n);
+  // the light: three's own; FUR_FRAG_LIGHT's lobes and backlight along the strand (parted, WP-FURCLOSE2: its tangent the shells'
+  // own way, normal drooping, into the view; its lobes fur.json close.kk), merged then the coat's own shade
+  if (!merged) return furLit(n, () => normalize(vPT), vShell, P, { KK: FR('uFurKK', 'vec4') });
   return furLit(n, strandTangent(vPb, vHT, vE.z), vShell, P, { KK: FR('uFurKK', 'vec4'), shade: (L) => selfShade(vShell, L) });
 }
 

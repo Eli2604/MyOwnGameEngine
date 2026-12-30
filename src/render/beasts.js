@@ -12,7 +12,7 @@ import { groomBare, resolveGroom } from '../sim/groom.js';
 import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
 import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
-import { FUR_CLOSE_GLSL, furCloseGlsl } from './furClose.js';
+import { FUR_CLOSE_GLSL, FC_U, furCloseGlsl, furCloseMaterial, shellPlaces, closeShellCount } from './furClose.js';
 import { gaitNums, gaitValue, kindGait, legSwing, legTurn, hoofDown, hoofFeetOf } from '../sim/hoofGait.js';
 
 /**
@@ -174,12 +174,14 @@ function template(sp, coatName, male, tack) {
   // (a coat with no fur, an elephant's hide: one shell, the hide itself, at every level; FEAT-322)
   const bare = coatIsBare(fig.entry, coatName);
   const shells = bare ? 1 : look.shells ?? 4;
-  const aShell = new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, k) => k / Math.max(1, shells - 1)), 1);
+  // (WP-FURCLOSE2: more shells between them close up, the first `shells` as they were: render/furClose.js shellPlaces)
+  const aShell = new THREE.InstancedBufferAttribute(shellPlaces(shells), 1);
   // (its kind's groom over the hide, WP-FUR: each region's length, density, tip and the way it lies, from its coat in its entry)
   const KG = beastKindGroom(sp, coatName, fig, H);
   hideAttrs.aKindG = KG.groom;
   hideAttrs.aKindF = KG.flow;
-  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1].map((n) => {
+  // (a fourth, the close rung's: every shell, those between too; F.setClose)
+  const lods = [shells, Math.min(shells, Math.max(2, Math.ceil(shells / 2))), 1, closeShellCount(shells)].map((n) => {
     const g = new THREE.InstancedBufferGeometry();
     for (const [k, v] of Object.entries(hideAttrs)) g.setAttribute(k, v);
     g.setAttribute('aShell', aShell);
@@ -317,8 +319,10 @@ function hideMaterial(B, coat) {
   };
   // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
   // (its uniforms, read by its WebGPU port too: render/tslBeastShell.js beastShellNode, WP-BEASTSHELL)
+  // (WP-FURCLOSE2: the close strands' soft edges, alpha to coverage where there are samples: render/furClose.js)
+  furCloseMaterial(m);
   patchShader(m, 'beasts:1257', function (sh) {
-    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
+    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF, FC_U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
       .replace(
@@ -429,8 +433,8 @@ float worley(vec3 p) {
     float d = worley(vFP * 10.0);
     c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, d) * vHair.y);
   }
-  // (each strand its own shade; darker at the root)
-  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fh(q + 3.7), ${gl(HS.strand[2])}, fine);
+  // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion, render/furClose.js)
+  c *= mix(${gl(HS.strand[0])} + ${gl(HS.strand[1])} * fcV(fh(q + 3.7)), ${gl(HS.strand[2])}, fine) * fcAo;
   c *= 1.0 - ${gl(HS.root[0])} * (1.0 - vShell) * step(${gl(HS.root[1])}, vHair.x) * (1.0 - fine);
   // (the groom's tip over its root, by luminance: a tipped coat's darker tips)
   c *= mix(1.0, vKindG.z, vShell * (1.0 - fine));
@@ -443,7 +447,7 @@ float worley(vec3 p) {
       // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v6';
+  m.customProgramCacheKey = () => 'beast-hide-v7';
   m.userData.U = U;
   return m;
 }
@@ -536,6 +540,12 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     F.lod = lod;
     hide.geometry = (F.lods ?? T.lods)[Math.min(2, lod)];
     hide.castShadow = plain.castShadow = lod < 2;
+  };
+  // (WP-FURCLOSE2: within the rules' close.shells.near its shells and those between them, the close level; render/animals.js)
+  F.setClose = (on) => {
+    const L = F.lods ?? T.lods;
+    const g = on && !T.bare && L[3] ? L[3] : L[Math.min(2, F.lod ?? 0)];
+    if (hide.geometry !== g) hide.geometry = g;
   };
   // (its groom: its kind's coat's, its own over it where it sets fields, WP-GROOM2; a bare hide draws none)
   if (!T.bare) setBeastGroom(F, a.groom ?? null);

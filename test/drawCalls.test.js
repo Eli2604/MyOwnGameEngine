@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer, animalLod, SHELL_LOD } from '../src/render/animals.js';
+import { shellsAt } from '../src/render/furClose.js';
 import { SPECIES } from '../src/models/animal.js';
 
 const drawn = (root) => {
@@ -68,7 +69,8 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   const gull = R.figs.get(animals[3]);
   assert.equal(animalLod(2), 0);
   assert.equal(animalLod(50), 2);
-  assert.equal(cat.shells[0].geometry.instanceCount, SHELL_LOD[0]);
+  // (WP-FURCLOSE2: within fur.json close.shells.near, the shells between them too)
+  assert.equal(cat.shells[0].geometry.instanceCount, shellsAt(SHELL_LOD[0], Math.hypot(2, 1)));
   assert.ok(cat.casters.every((m) => m.castShadow), 'a cat close by casts its shadow');
   assert.ok(gull.casters.every((m) => !m.castShadow), 'a gull far off none');
   assert.ok(gull.details.every((m) => !m.visible), "a far bird's small parts not drawn");

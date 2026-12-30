@@ -18,7 +18,8 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { groundParted } from '../rig/beastGround.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { BeastLimp } from './beastLimp.js';
-import { FUR_CLOSE_GLSL, furCloseGlsl, furKAttribute, shortFaceFur } from './furClose.js';
+import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
+import { FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
 const LEG = FUR_RULES.dogLeg;
@@ -47,6 +48,26 @@ export const dogFurParts = (B) => ({ trunk: B.fur * FUR_RULES.parts.len.trunk, l
  * (render/furGroom.js setFurMood); the lips back off the teeth; the eyes wide, narrow or shut.
  */
 const SHELLS = 8;
+/** The shells of a dog's fur (the far rungs'; render/furClose.js closeShellCount close up). */
+export const DOG_SHELLS = SHELLS;
+
+const ssJ = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const mixC = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+/**
+ * A dog's fur colour (linear rgb) at a part (0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle) and a normal's y, as its shader has
+ * it before each strand's shade (WP-FURCLOSE2: its fringe's fins, render/coatCards.js). U: the material's uniforms.
+ */
+export function dogFurColour(U, part, ny) {
+  const c = (k) => U[k].value.toArray();
+  if (part < 0.5) return mixC(mixC(c('uBelly'), c('uBody'), ssJ(-0.7, -0.2, ny)), c('uBack'), ssJ(0.25, 0.6, ny));
+  if (part < 1.5) return mixC(c('uBody'), c('uBelly'), LEG.pale).map((x) => x * LEG.shade);
+  if (part < 2.5) return mixC(c('uBody'), c('uBack'), ssJ(0.2, 0.7, ny) * 0.8);
+  if (part < 3.5) return mixC(c('uBack'), c('uBody'), 0.35);
+  return c('uMask');
+}
 
 function furMaterial(coat, furLen, part, merged = false) {
   // merged (render/animals.js mergeCreature): one material for all of a dog's fur, each part's
@@ -60,25 +81,31 @@ function furMaterial(coat, furLen, part, merged = false) {
     uPart: { value: part }, // 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle
     // (merged: its groom by vertex, sim/groom.js; the weather, the wind, the highlight: render/furGroom.js)
     ...(merged ? groomUniforms(coat.back) : {}),
+    // (parted: the highlight along the strand too, as the merged coat's: furShade.js FUR_FRAG_LIGHT, rules fur.json close.kk)
+    ...(merged ? {} : furUniforms(FUR_CLOSE.kk)),
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+  // (WP-FURCLOSE2: the close strands' soft edges, alpha to coverage where there are samples: render/furClose.js)
+  furCloseMaterial(m);
   m.userData.fur = { furLen, part, s: 1, density: 220, axis: 0, off: 0 };
   m.userData.mergedMaterial = () => furMaterial(coat, 0, 0, true);
   // (its uniforms, read by its WebGPU port too: render/tslFur.js furShellNode, WP-WGPU3A)
   m.userData.furU = U;
+  // (its fringe's fins' colour, WP-FURCLOSE2: render/coatCards.js)
+  m.userData.finColour = (p, ny) => dogFurColour(U, p, ny);
   // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
   if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.35, 'dog');
   patchShader(m, 'dogs:39', (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, FC_U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;\nattribute float aFurK;'))
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;\nattribute float aFurK;\n' + FUR_VERT_DECL))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvPart = aFurA.y;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little with gravity towards their tips)
-${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.35 * aFurK;'}`)
+${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.35 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.7 * aShell, 0.0)')}`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -87,7 +114,7 @@ ${merged ? 'varying float vPart;' : 'uniform float uPart;'}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
-${merged ? GROOM_FRAG_DECL : ''}
+${merged ? GROOM_FRAG_DECL : FUR_FRAG_DECL}
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 ${FUR_CLOSE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -107,14 +134,15 @@ ${FUR_CLOSE_GLSL}`)
   else if (uPart < 2.5) c = mix(uBody, uBack, smoothstep(0.2, 0.7, N.y) * 0.8);
   else if (uPart < 3.5) c = mix(uBack, uBody, 0.35);
   else c = uMask;
-  // (each strand its own shade; darker at the root: in the shade of the others)
-  c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);
+  // (each strand its own shade; darker at the root: in the shade of the others; WP-FURCLOSE2: the close rung's own shade and
+  // root occlusion, render/furClose.js fcV, fcAo)
+  c *= (0.82 + 0.3 * fcV(fh(q + 3.7))) * (0.55 + 0.45 * vShell + 0.1) * fcAo;
   ${merged ? GROOM_COLOUR : ''}
   diffuseColor.rgb = c;
-}${merged ? GROOM_LIGHT.colour : ''}`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
+}${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v4' : 'dog-fur-v3');
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v5' : 'dog-fur-v4');
   return m;
 }
 
@@ -122,10 +150,13 @@ ${FUR_CLOSE_GLSL}`)
 function furred(geo, mat) {
   // (its own length share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
   const g = furKAttribute(geo.clone());
-  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
-  const m = new THREE.InstancedMesh(g, mat, SHELLS);
+  // (WP-FURCLOSE2: more shells between them close up, the first SHELLS as they were: render/furClose.js shellPlaces)
+  const n = closeShellCount(SHELLS);
+  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(shellPlaces(SHELLS), 1));
+  const m = new THREE.InstancedMesh(g, mat, n);
   const I = new THREE.Matrix4();
-  for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
+  for (let k = 0; k < n; k++) m.setMatrixAt(k, I);
+  m.count = SHELLS;
   m.castShadow = true;
   m.receiveShadow = true;
   cullStatic(m, 1.7 * (mat.userData.fur?.furLen ?? 0.1) + 0.01); // (the shells stand off the part by the hair's length)
@@ -436,6 +467,8 @@ export class DogRenderer {
       // WP-ANIM3): a slope, a step; rig/beastGround.js groundParted, its legs within the dog's rig's ranges)
       // (within the tier's close range of the eye, WP-HANDLOD: F.fitDist; no eye: none)
       F.fitDist = eye ? dist : null;
+      // (WP-FURCLOSE2: its fur's shells between the far rungs' close up: render/furClose.js shellsAt)
+      for (const m of F.shells ?? []) setShellCount(m, shellsAt(SHELLS, eye ? dist : null));
       groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, eye ? animalLod(dist) : null);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)

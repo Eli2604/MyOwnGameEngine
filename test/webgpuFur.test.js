@@ -167,7 +167,8 @@ test('the fur\'s numbers kept by the port (a change to the GLSL shows here)', ()
   assert.ok(dogs.includes(`floor(gP * ${FUR_KINDS.dog.density}.0)`));
   const pairs = [
     [dogs, 'if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;', 'len.lessThan(vShell.mul(0.92).add(0.06))'],
-    [dogs, 'c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);', 'fh(q.add(3.7)).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65))'],
+    // (WP-FURCLOSE2: the close rung's own shade and root occlusion, render/furClose.js fcV, fcAo; render/tslFur.js FC.vary, FC.ao)
+    [dogs, 'c *= (0.82 + 0.3 * fcV(fh(q + 3.7))) * (0.55 + 0.45 * vShell + 0.1) * fcAo;', 'FC.vary(fh(q.add(3.7))).mul(0.3).add(0.82).mul(vShell.mul(0.45).add(0.65)).mul(FC.ao)'],
     [animals, 'float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));', 'smoothstep(0.35, 1.1, length(fwidth(vFP.mul(D))))'],
     [animals, 'st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));', 'smoothstep(0.7, 0.86, abs(sin(u.mul(3.14159)))).mul(step(0.3, vn(Pp.mul(vec3(5, 1.5, 5)).add(7))))'],
     [groom, 'float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet) * (1.0 + 1.6 * gRaise) * (1.0 + 0.45 * clamp(uCoatWx.z, 0.0, 1.0));', 'aFurA.x.mul(aGroom.x).mul(float(1).sub(gWet.mul(0.25))).mul(gRaise.mul(1.6).add(1)).mul(clamp(cw.z, 0.0, 1.0).mul(0.45).add(1))'],

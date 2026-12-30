@@ -107,8 +107,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   round the eyes, and a parted animal whose figure names no eyes (the rabbit's) keeps its parts' lengths. The shortening is
   by vertex, so on a coarse head (a dog's, ~3 cm between vertices) it eases over a vertex or two.
 - **The close strands are balls in a 3-D grid sliced by the shell** (WP-HUMANLABFIX): a strand's width at the root varies
-  with where the surface cuts its ball (some thin, a few missing), and the hand-over to the far rung's cells between
-  `fur.json` `close.near` and `close.far` is a dither, not a blend.
+  with where the surface cuts its ball (some thin, a few missing). Between `fur.json` `close.near` and `close.far` each
+  old cell is one rung or the other by its hash (WP-FURCLOSE2: whole strands, not a pixel speckle), so that band shows a
+  few cells of each, not a blend.
+- **The close strands' soft edge is a dither where there is no MSAA** (WP-FURCLOSE2, render/furClose.js): alpha to coverage
+  needs a target with samples (the editor stage's high and ultra, an antialiased canvas); elsewhere the coverage is cut
+  against a dither, which the TAA resolves (it moves each frame) but which shows as a fine grain at its rim with the TAA
+  off (`lowest`, `?taa=0`). The WebGPU path has no MSAA: its dither is still (no frame uniform there).
+- **The fringe's fins take the coat's plain colour** (WP-FURCLOSE2, render/coatCards.js): the dogs' and the animals' fins
+  their fur material's colour by part (render/dogs.js `dogFurColour`, render/animals.js `animalFurColour`) and the
+  groom's paint, not a tabby's, tiger's or leopard's stripes and spots (the shells' shader draws those); a hide's (the
+  hoofed beasts', the fox's) its vertex colours, the Holstein's and the dapple grey's in the card shader as its cards.
+  The fins come with the coat cards (the tier's near ones within the budget); the apes' and monkeys' coat has none.
+- **The hoofed beasts' and the fox's shells have no highlight along the strand** (WP-FURCLOSE2): their hide keeps its
+  sheen; the highlight along the strand is their coat cards' and fins' (fur.json `fringe.kk`) close up. The parted and
+  merged dogs' and animals' shells have it (furShade.js FUR_FRAG_LIGHT).
 
 - **The old sculpted head's mesh is still built, never drawn** (WP-NOSCULPTHEAD). The ICT head is drawn at every rung,
   but his hair's shells and cards, the brows' and beard's zones, the soldier's sunglasses' place and the sculpt mode's pick
