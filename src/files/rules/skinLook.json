@@ -34,37 +34,42 @@
       0.95,
       0.95
     ],
-    "old": 0.5
+    "_5": "WP-AGESKIN5: old 0.5 → 0.65 (the old ramp ~0.77 at 75 now, old.ramp_5): 75 as before, 90 a little more uneven.",
+    "old": 0.65
   },
   "old": {
     "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'no age spots, the face still reads young'): the old skin's own look by the old ramp kO = smoothstep(ramp[0], ramp[1], his skin's age (uSkL.z, ageLook.json's skin curve)): 0 to 45 years (the skin curve's 0.25 there) and under, 1 by ~75, so 20 and 45 stay as they were. The face's wrinkles read it too (face.json wrinkles.old). spots: the age spots (solar lentigines), sparse brown patches where a value noise (f cells a metre) is between e, the colour × tint × kO (every skin part, every tier); mottle.old: the uneven colour's k × (1 + old × kO); face.dark.old: the under-eye's and the temples' darkness + old × kO; thin: the thin skin of old age (the temples, under the eyes: the regions' thin weight; the backs of the hands), paler and bluish, the colour × tint by kO × the weight (hand: the hands').",
+    "ramp_5": "WP-AGESKIN5 (the lead's shots: 90 barely differed from 75): 0.85 → 1 with ageLook.json's skin curve 0.78 at 75: kO ~0.77 at 75 and 1 at 90, no longer full by 75. Every weight by kO × 1.3 (here: mottle.old, spots, thin, face.dark.old; face.json wrinkles.old and fan.old), so 75 is as before and 90 ~30 % older; 45 and under still 0 (the skin curve's 0.25 < 0.3).",
     "ramp": [
       0.3,
-      0.85
+      1
     ],
     "spots": {
       "_4": "WP-AGESKIN4: smaller and fewer (f 30 → 60 cells a metre: spots of ~5-8 mm, not 2 cm blotches; e 0.68 → 0.7) and a lighter brown (tint 0.78, 0.64, 0.5 → 0.84, 0.72, 0.6).",
-      "f": 60,
+      "_5": "WP-AGESKIN5 (the lead's shots at 75 and 90: large, flat, round orange-tan discs 2-3 cm across, hard-edged, like make-up dabs). Cause: these spots: a value noise at 60 cells a metre cut over a narrow band (e 0.7-0.8): where it passes 0.75 it makes blobs ~0.9 of a cell (~1.5 cm) across, the neighbouring high corners merging into 2-3 cm, hard-edged (0.1 of the noise from none to full), every one at the full tint (blue × 0.6: orange); skinShader.js's ~1 cm age blotches (orange too, hard-edged) under them. Now solar lentigines: f 150 (cells of 6.7 mm: spots ~3-7 mm, the largest ~1 cm; ~0.18 a cm², some 50 on the face), soft-edged and of uneven depth (the band e[0] - more × kO to e[1], wide: most spots light, few reaching the full tint), more and larger with age (the band's foot lower by more × kO: 0.73 at 75, 0.70 at 90), a browner, less orange tint (0.8, 0.72, 0.66); the noise band-limited to the pixel (shader.js vA: gone to its mean, so no spots, where its cells are under ~3 pixels: from ~2 m off, every rung; the close rungs show them).",
+      "f": 150,
       "e": [
-        0.7,
-        0.8
-      ],
-      "tint": [
         0.84,
+        0.95
+      ],
+      "more": 0.14,
+      "tint": [
+        0.8,
         0.72,
-        0.6
+        0.66
       ]
     },
     "thin": {
+      "_5": "WP-AGESKIN5: what each takes off × 1.3 (tint 0.88, 0.91, 0.98 → 0.84, 0.88, 0.97; hand 0.9, 0.92, 0.98 → 0.87, 0.9, 0.97): the old ramp ~0.77 at 75 now (ramp_5).",
       "tint": [
+        0.84,
         0.88,
-        0.91,
-        0.98
+        0.97
       ],
       "hand": [
+        0.87,
         0.9,
-        0.92,
-        0.98
+        0.97
       ]
     }
   },
@@ -210,7 +215,8 @@
       "_4": "WP-AGESKIN4 (the reference photos: darker under the eyes, more so at 85+): age 0.15 → 0.3 (his skin's age goes on rising to 90 years), old 0.3 → 0.45.",
       "k": 0.12,
       "age": 0.3,
-      "old": 0.45,
+      "_5": "WP-AGESKIN5: old 0.45 → 0.62 (the old ramp ~0.77 at 75 and his skin's age 0.78 there: 75 as before), so 90 is darker under the eyes (0.92 against 75's 0.71 over k).",
+      "old": 0.62,
       "tint": [
         0.55,
         0.7,
@@ -220,7 +226,8 @@
     "red": {
       "_": "his skin's age's redness in the flush's amount (garment.js skinSurf's flush: .3 × the map × (.5 + .5 × the seed's flush + 1.3 × effort's + age × his skin's age))",
       "_4": "WP-AGESKIN4 (the reference photos: an old man's skin ruddy, red on the nose and cheeks): 0.8 → 1.2.",
-      "age": 1.2
+      "_5": "WP-AGESKIN5: 1.2 → 1.3 (his skin's age 0.78 at 75 now, ageLook.json skin_5): 75 as red as before, 90 a little redder.",
+      "age": 1.3
     }
   },
   "joints": {

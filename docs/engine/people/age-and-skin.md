@@ -256,6 +256,61 @@ fragment program after it: **87 945 → 87 942** characters (test/bodyFix.test.j
 161 810** inlined (test/figureCompile.test.js); the vertex stage as before (32 959). The cache key is `operator-v30`.
 `browAgeOf(a)` (sim/ageLook.js) gives the brows' age in JS. Tests: test/ageSkin.test.js (the WP-AGESKIN4 tests).
 
+## Spots, not discs; creases, not stripes; 90 older than 75 (WP-AGESKIN5)
+
+The lead's shots after WP-AGESKIN4 (human.html?dist=0.9&age=75 and &age=90, WebGL2, the default man) showed three faults.
+
+**Large orange-tan discs** 2-3 cm across, hard-edged, on the nose's bridge, the cheeks, temples, forehead, chin and the backs
+of the hands, like dabs of make-up. **Cause: the age spots** (skinLook.json `old.spots`, render/skinLook.js
+SKIN_LOOK_COMMON). They were a value noise at 60 cells a metre, cut over a narrow band (0.7 to 0.8). Where that noise passes
+0.75 it makes blobs about 0.9 of a cell across (~1.5 cm), and neighbouring high corners merge into 2-3 cm. The band was
+only 0.1 of the noise wide, so the edges were hard, and every blob reached the full tint (blue × 0.6, which reads orange).
+Under them were skinDetail's ~1 cm age blotches (operator/skinShader.js), also hard-edged and orange. The mottle (7 cm,
+faint) was not the cause. Now:
+
+- **Age spots as solar lentigines**: 150 cells a metre (cells of 6.7 mm: spots ~3-7 mm, the largest ~1 cm, about 0.18 a
+  cm², some 50 on a face). The band is wide (`e[0] − more × kO` to `e[1]`: 0.73 to 0.95 at 75), so the edges are soft and
+  most spots are light; only a few reach the full tint. The tint is browner and less orange (0.8, 0.72, 0.66). More and
+  larger with age: the band's foot goes lower by `more` × kO (0.70 at 90).
+- **By distance**: the spots' noise is band-limited to the pixel (shader.js `vA`): where its cells are under ~3 pixels it
+  goes to its mean, below the band, so there are no spots from ~2 m off, the same at every rung. The close rungs show them.
+- **skinDetail's blotches** are now a fine, low-contrast mottling: soft (smoothstep .62-.8 → .4-.9) and a neutral brown
+  (.82, .7, .58 → .9, .86, .82), at most ~4 % darker. WebGPU: render/tslBody.js, the same numbers.
+
+The spots are on every skin part alike (the face's sun-exposed regions are not favoured: see the limits).
+
+**The forehead's lines read as painted red-brown stripes.** WP-AGESKIN3 put a line's relief in the red's normal at
+`crease.redFollow` 0.8. With WP-AGESKIN4's deep old lines (`deeper` 2.4), the fifth the red did not see was enough to show
+again. On each line's side turned from the light the green and blue darkened by the relief but the red did not: a red band.
+The fold's own darkening (`dark` 0.09 × up to ~1.4) added a brown band. Now `redFollow` is 1 and `dark` 0.05: the line is
+its relief's shading (a darker groove with a lit lip, the same in every channel), with only a faint darkening in the groove.
+The light under the skin still softens it (shader.js sSSS's wrap, the post-process SSS). WebGPU reads the same numbers
+(render/tslFace.js `WRINKLE_RED`, `W.dark`).
+
+**90 looked like 75.** The skin's old ramp kO (smoothstep(0.3, 0.85) of the skin curve, 0.85 at 75) was full by 75, and
+everything old in the skin and the lines followed it: the spots, the mottle, the under-eye's darkness, the thin skin, the
+forehead's, crow's feet's and nasolabial lines' rest weights and depth. `sag` is also full by 75. Now:
+
+- **The ramp ends later**: ageLook.json's skin curve is 0.78 at 75 (was 0.85) and skinLook.json `old.ramp` [0.3, 1], so kO
+  is ~0.77 at 75 and 1 at 90. 45 and under is still 0 (the skin curve's 0.25 there is under 0.3).
+- **Everything kO drives × 1.3**, so 75 reads as before and 90 about 30 % older. face.json `wrinkles.old`: fore 1.18, crow
+  1.04, naso 1.18, deeper 3.1, sharp 6.5. `fan.old`: fewer 0.35, curve 8, sharp 12, lenF 30. skinLook.json: mottle.old
+  0.65, thin's tints, face.dark.old 0.62, face.red.age 1.3 (for the lower skin age at 75). At 90 the forehead's relief at
+  rest is ~1.5 × 75's (the weight and the depth; the face's age `ag` rises too). The skin under the eyes is darker (0.92
+  against 0.71 over its base), and there are more spots, darker. The crow's feet's reach under the eye (crowX, crowDown,
+  crowH) was raised less than × 1.3, so they never come in over the nose's side: 75's are a little shorter.
+- **The old face's shape on past 75**: headShape.json `aged` × 1.25 in every pull, and ageLook.json's aged curve ÷ 1.25 up
+  to 75 (0.52 at 75, 0.8 at 85, 1 at 95). 75 is as before (0.65 of the old full shape); 90 is ~1.13 of it (was 0.94). That
+  gives deeper hollows, the folds and marionette lines, heavier hooded lids, fuller bags over deeper tear troughs, more
+  jowl, a longer nose. The thinner lips and hooded lids of the sliders (ageLook.json `old`, by the old curve) already rise
+  from 75 to 90. The baked figure parts are unchanged (`aged` is not sculpted: scripts/bakeFigureParts.mjs wrote the same
+  parts).
+
+20 and 45 are unchanged (kO, the old curve and the aged curve are all 0 there). Sizes: the WebGL fragment **87 942 → 87 953**
+characters of 88 000 (test/bodyFix.test.js); the Rig's **95 865 → 95 876** characters and **161 810 → 161 936** inlined of
+162 000 (test/figureCompile.test.js: the band-limited spots inline `vA`'s fade). The vertex stage and WebGPU's vertex
+outputs are as before. The cache key is `operator-v31`. Tests: test/ageSkin.test.js (the WP-AGESKIN5 tests).
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

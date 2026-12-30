@@ -219,13 +219,14 @@ test('the WebGPU port: the same regions and oil from the same rules; the base no
 
 // ---- FEAT-455 stage 2, WP-AGESKIN2: old age that reads as old (the lead's shots at 75), 20 and 45 as they were ----
 
-test('WP-AGESKIN2: the old curve and the old ramp are 0 at 45 and under, near 1 by 75', async () => {
+test('WP-AGESKIN2: the old curve and the old ramp are 0 at 45 and under, most of it by 75 (WP-AGESKIN5: full at 90)', async () => {
   const { oldOf } = await import('../src/render/skinLook.js');
   for (const y of [20, 45]) {
     assert.equal(ageAmounts(ageOf(y)).old, 0, `old curve at ${y}`);
     assert.equal(oldOf(ageAmounts(ageOf(y)).skin), 0, `old ramp at ${y}`);
   }
-  assert.ok(ageAmounts(ageOf(75)).old > 0.7 && oldOf(ageAmounts(ageOf(75)).skin) > 0.95);
+  assert.ok(ageAmounts(ageOf(75)).old > 0.7 && oldOf(ageAmounts(ageOf(75)).skin) > 0.7);
+  assert.ok(oldOf(ageAmounts(ageOf(90)).skin) > 0.99 && oldOf(ageAmounts(ageOf(90)).skin) > oldOf(ageAmounts(ageOf(75)).skin) + 0.15, 'WP-AGESKIN5: 90 older than 75');
 });
 
 test('WP-AGESKIN2: the old face: more sag, a softer jaw, hooded lids, thinner lips with deeper lines; 45 exactly as before', () => {
@@ -258,7 +259,7 @@ test('WP-AGESKIN2: the old lines deeper and wider; the crow\'s feet reach under 
 test('WP-AGESKIN2: the skin\'s old look in the GLSL from the rules (kO, spots, thin), the WebGPU port reading the same', async () => {
   const { thinAt, SMS } = await import('../src/render/skinLook.js');
   const OL = SKIN_LOOK.old;
-  assert.ok(SKIN_LOOK_COMMON.includes(`kO=${SMS}(`) && SKIN_LOOK_COMMON.includes(`vn(p*${OL.spots.f}.+7.)`));
+  assert.ok(SKIN_LOOK_COMMON.includes(`kO=${SMS}(`) && SKIN_LOOK_COMMON.includes(`vA(p,${OL.spots.f}.)`));
   assert.ok(SKIN_LOOK_FACE.includes('skt+=Z.y*e') && SKIN_LOOK_BODY.includes('step(abs(vG.x-4.),.5)'));
   assert.ok(thinAt([0.058, 0.045, 0.05]) > 0.9 && thinAt([0, 0.062, 0.09]) < 0.05, 'the temples thin, the forehead not');
   assert.ok(Math.abs(SKIN_LOOK_ROWS[4 * 12 + 5] - 0.6) < 1e-6, 'the under-eye\'s thin in its second row');
@@ -450,7 +451,7 @@ test('WP-AGESKIN4: the aged shape 0 to 55 years and rising past 75; the ICT head
   for (const y of [20, 45, 55]) assert.equal(ageAmounts(ageOf(y)).aged, 0, `aged at ${y}`);
   assert.equal(ageFace(null, ageOf(45))?.aged, undefined, '45: no aged slider');
   const a75 = ageFace(null, ageOf(75)).aged, a90 = ageFace(null, ageOf(90)).aged;
-  assert.ok(a75 > 0.55 && a90 > a75 + 0.2, `aged ${a75} at 75, ${a90} at 90`);
+  assert.ok(a75 > 0.45 && a90 > a75 + 0.3, `aged ${a75} at 75, ${a90} at 90`);
   assert.equal(HEAD_SHAPE.fields.aged.sculpted, false);
   assert.doesNotMatch(sculptedShapeGlsl(), /0\.0195/, 'not in the sculpted head\'s program');
   const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);
@@ -481,4 +482,58 @@ test('WP-AGESKIN4: the old lines deeper at rest; the skin evenly uneven, ruddier
   assert.equal(b45.stray, undefined, '45: the brows as before');
   assert.ok(b75.len > b45.len && b75.stray > 0.05 && b75.strayLen > 1, 'old: longer, a few long strays');
   assert.match(read('src/operator/hairCards.js'), /if \(R\.stray > 0 && rnd\(\) < R\.stray\)/, 'the strays\' draws only where there are some');
+});
+
+// WP-AGESKIN5 (FEAT-455; the lead's shots at 75 and 90 after WP-AGESKIN4): large, flat, round orange-tan discs 2-3 cm across
+// (the age spots: a value noise at 60 cells a metre cut over a narrow band, every blob at the full orange tint; skinShader.js's
+// ~1 cm blotches, hard-edged and orange, under them); the forehead's lines red-brown stripes (the red saw 0.8 of the relief);
+// 90 barely older than 75 (the old ramp full by 75). 20 and 45 as before; 75 about as before.
+test('WP-AGESKIN5: the age spots small, soft-edged, of uneven depth, browner, band-limited, more with age; the blotches a soft mottle', async () => {
+  const S = SKIN_LOOK.old.spots;
+  assert.ok(S.f >= 120 && S.f <= 250, `cells of 4-8 mm (spots ~3-7 mm), not 1.7 cm: ${S.f}`);
+  assert.ok(S.e[1] - S.e[0] >= 0.1 && S.e[0] - S.more >= 0.65, 'a wide band (soft edges, most spots light), high enough that they are spots, not patches');
+  assert.ok(S.more > 0, 'more and larger with age');
+  const off = S.tint.map((x) => 1 - x);
+  assert.ok(Math.max(...off) <= 0.36 && off[2] / off[0] < 1.8, `a browner, less orange tint: ${S.tint}`);
+  assert.ok(SKIN_LOOK_COMMON.includes(`vA(p,${S.f}.)`) && SKIN_LOOK_COMMON.includes(`-${String(S.more).replace(/^0/, '')}*kO,`), 'band-limited (none under ~3 pixels), the band\'s foot lower with kO');
+  assert.ok(!SKIN_LOOK_COMMON.includes('+7.))'), 'the 60-cell spots gone');
+  const skin = read('src/render/tslSkin.js');
+  assert.match(skin, /vA\(p, OL\.spots\.f\)/);
+  assert.match(skin, /OL\.spots\.more/);
+  // (the ~1 cm blotches: soft and a neutral brown, the WebGPU port the same numbers)
+  const sd = read('src/operator/skinShader.js'), tb = read('src/render/tslBody.js');
+  assert.ok(sd.includes('smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);'));
+  assert.ok(tb.includes('sst(0.4, 0.9, vQ(p.mul(90), 90))') && tb.includes('sc.mul(vec3(0.9, 0.86, 0.82))'));
+  assert.ok(!sd.includes('vec3(.82,.7,.58)') && !tb.includes('0.82, 0.7, 0.58'), 'no orange blotches');
+});
+
+test('WP-AGESKIN5: the forehead\'s lines creases, not red stripes: the red sees all of the relief, the colour only faintly darker', async () => {
+  const { WRINKLES, wrinkleShade, WRINKLE_GLSL } = await import('../src/operator/faceWrinkles.js');
+  assert.equal(WRINKLES.crease.redFollow, 1, 'no red band on the side turned from the light');
+  assert.ok(WRINKLES.dark <= 0.06, `a faint darkening only: ${WRINKLES.dark}`);
+  const s = wrinkleShade(1.2, 1, 1);
+  assert.ok(s.col > 0.92 && Math.abs(s.hRed - s.h * WRINKLES.crease.redFollow / (await import('../src/render/skinRelief.js')).RELIEF_RED) < 1e-12);
+  assert.match(WRINKLE_GLSL, new RegExp(`sc\\*=1\\.-${String(WRINKLES.dark).replace(/^0/, '').replace('.', '\\.')}\\*wl;`));
+});
+
+test('WP-AGESKIN5: 90 older than 75 (deeper furrows, darker under the eyes, the aged shape on), 75 about as before, 20 and 45 as before', async () => {
+  const { oldOf } = await import('../src/render/skinLook.js');
+  const { wrinkleWeights, wrinkleShade, WRINKLES } = await import('../src/operator/faceWrinkles.js');
+  const kA = (y) => Math.min(ageAmounts(ageOf(y)).skin, 1), kO = (y) => oldOf(kA(y));
+  for (const y of [20, 45]) assert.equal(kO(y), 0, `the old ramp 0 at ${y}`);
+  assert.ok(kO(75) > 0.7 && kO(75) < 0.85 && kO(90) === 1, `${kO(75)} at 75, ${kO(90)} at 90`);
+  // (75 about as before: the old weights × kO now as they were at kO 1 with WP-AGESKIN4's numbers)
+  const O = WRINKLES.old;
+  for (const [k, was] of [['fore', 0.9], ['crow', 0.8], ['naso', 0.9], ['deeper', 2.4]]) assert.ok(Math.abs(O[k] * kO(75) - was) < was * 0.06, `${k} at 75: ${O[k] * kO(75)} (was ${was})`);
+  const D = SKIN_LOOK.face.dark, dk = (y) => D.age * kA(y) + D.old * kO(y);
+  assert.ok(Math.abs(dk(75) - (0.3 * 0.85 + 0.45)) < 0.03, `under the eyes at 75 as before: ${dk(75)}`);
+  assert.ok(dk(90) > dk(75) + 0.15, 'darker under the eyes at 90');
+  assert.ok(Math.abs(SKIN_LOOK.face.red.age * kA(75) - 1.2 * 0.85) < 0.03, 'as red at 75');
+  // (the forehead's furrows at rest: weight and depth, at the face's age the shader reads (ag ~0.87 at 75, ~1.05 at 90))
+  const zero = [0, 0, 0, 0], fore = (y, ag) => wrinkleWeights(zero, zero, ag, {}, undefined, kO(y)).fore * -wrinkleShade(1, ag, kO(y)).h;
+  assert.ok(fore(90, 1.05) > 1.35 * fore(75, 0.87), `the forehead's relief at 90 ${fore(90, 1.05)} vs 75 ${fore(75, 0.87)}`);
+  // (the aged shape: × 1.25 in headShape.json's pulls, its curve ÷ 1.25 to 75)
+  const g75 = ageFace(null, ageOf(75)).aged * 1.25, g90 = ageFace(null, ageOf(90)).aged * 1.25;
+  assert.ok(Math.abs(g75 - 0.65) < 0.02 && g90 > 1.05, `the aged shape ${g75} at 75 (was 0.65), ${g90} at 90`);
+  assert.equal(ageFace(null, ageOf(45))?.aged, undefined);
 });

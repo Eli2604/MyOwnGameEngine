@@ -205,8 +205,8 @@ void skinDetail(vec3 p){
   te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;
   sh+=${TEND_SH}*te*uSkL.y;shM+=${TEND_SH}*te*uSkL.y;sc*=1.+.05*te*uSkL.y;
  }
- // age: blotches, a fine crepe, a drier skin (WP-AGESKIN4: the blotches fainter, .45 → .25, an even unevenness; the crepe coarser, .00005 → .00008)
- if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.25);
+ // age: a fine, low-contrast mottling, a fine crepe, a drier skin (WP-AGESKIN4: fainter, .45 → .25; the crepe coarser, .00005 → .00008; WP-AGESKIN5: the ~1 cm blotches were hard-edged orange discs: soft (.62-.8 → .4-.9) and a neutral brown (.82,.7,.58 → .9,.86,.82))
+ if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);
   sh+=.00008*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}
  // scars: a pale, raised, glossier line (in relief at the ladder's close rung only: uSkM.z, PLAN3 ET); a bruise (its
  // width < 0: its radius, PLAN3 ET): a soft blotch, dark red-purple fresh, yellowing green as it ages (uScB.w), a little swollen

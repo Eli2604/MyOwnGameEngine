@@ -421,7 +421,7 @@ export const MARKS_GLSL = [
   'else if(rg>.5&&rg<1.5)te=smoothstep(1.8,1.95,t)*(1.-smoothstep(1.98,2.05,t))*pow(abs(sin((p.x+p.z)*300.)),8.);',
   'te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;',
   'sc*=1.+.05*te*uSkL.y;',
-  'if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.25);',
+  'if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);',
   'sh+=.00008*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}',
   'float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;',
   'for(int i=0;i<uOpN;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;',
@@ -505,11 +505,11 @@ export function skinMarksNode(s, { p, vG, SkL, SkM, SkR, Hd }) {
         shM.addAssign(te.mul(SkL.y).mul(TEND_H));
         sc.mulAssign(te.mul(SkL.y).mul(0.05).add(1));
       });
-      // age: blotches, a fine crepe, a drier skin (WP-AGESKIN4: the blotches fainter, .45 → .25, an even unevenness; the crepe coarser, .00005 → .00008)
+      // age: a fine, low-contrast mottling, a fine crepe, a drier skin (WP-AGESKIN4: fainter, .45 → .25; the crepe coarser, .00005 → .00008; WP-AGESKIN5: the ~1 cm blotches were hard-edged orange discs: soft (.62-.8 → .4-.9) and a neutral brown (.82,.7,.58 → .9,.86,.82))
       If(SkL.z.greaterThan(0), () => {
         const a = SkL.z;
-        const sp = sst(0.62, 0.8, vQ(p.mul(90), 90));
-        sc.assign(mix(sc, sc.mul(vec3(0.82, 0.7, 0.58)), sp.mul(a).mul(0.25)));
+        const sp = sst(0.4, 0.9, vQ(p.mul(90), 90));
+        sc.assign(mix(sc, sc.mul(vec3(0.9, 0.86, 0.82)), sp.mul(a).mul(0.25)));
         sh.addAssign(a.mul(0.00008).mul(vQ(vec3(p.x.mul(900), p.y.mul(260), p.z.mul(900)), 900)));
         sr.assign(mix(sr, 0.68, a.mul(0.4)));
       });

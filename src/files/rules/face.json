@@ -56,14 +56,16 @@
     "naso": { "rest": 0.3, "smile": 0.9, "lipUp": 0.6 },
     "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055, "len": 0.0085, "bow": 15, "w": 0.0012 },
     "depth": 0.0003,
-    "dark": 0.09,
+    "dark_5": "WP-AGESKIN5 (the lead's shots at 75 and 90: the forehead's lines read as painted red-brown stripes, a coloured band a line): 0.09 → 0.05, only a faint darkening in the groove; the line is its relief's shading (crease.redFollow 1).",
+    "dark": 0.05,
     "crease": {
       "_": "WP-AGESKIN3 (the lead's shot at 75 and 0.5 m: the forehead's lines and the crow's feet drawn as even red and bluish-white stripes). A line is a crease: shading from its relief, not paint. Each line's cross-section (c = 0.5 + 0.5 cos of its phase, 1 on the line): (1 + ridge) × c^sharp − ridge × c^(sharp × wide): the fold, with a low lit ridge each side of it. redFollow: how much of the lines' relief the skin's red light sees (operator/shader.js sN0, the light under the skin; 0 was the pores' 0: each line's side away from the light a red stripe, the side towards it a bluish-white one, the stripes the lead saw); the shader puts redFollow / skinRelief.json redFollow of it into shM. spec: the specular (sOil) less in the fold by this × its depth (the crease's occlusion). dark (above): the colour in the fold only, slight. aa (WP-FACEFOLDS2; the lead's shot at 70, 0.5 m: the crow's feet stair-stepped, blocky bands on one side): each line faded by its own pixel size, d = the pixel's size (gFw) × its phase's rate (cycles a metre, worked out per line: the forehead's freq, the crow's feet's rays over the distance from the corner, the nose's freq): its power at most aa[0] / d² (no line thinner than its pixel: a sub-pixel crease, its relief made a normal by the 2 × 2 pixels' derivatives, was the blocky steps) and its depth × smoothstep(aa[2], aa[1], d) (gone where the lines come closer than a couple of pixels). warpRate: the warp's (vary) share of a line's rate, cycles a metre.",
       "aa": [0.2, 0.3, 0.6],
       "warpRate": 30,
       "ridge": 0.4,
       "wide": 0.3,
-      "redFollow": 0.8,
+      "redFollow_5": "WP-AGESKIN5 (the forehead's lines read as red-brown stripes at 75 and 90): 0.8 → 1. With the old lines' relief deep (old.deeper), the fifth of it the red did not see left each line's side turned from the light red (its green and blue darkened by the relief, its red not): a red band a line. Now the red sees all of it: a darker groove and a lit lip, the same in every channel; the light under the skin still softens it (operator/shader.js sSSS's wrap, the post-process SSS).",
+      "redFollow": 1,
       "spec": 0.5
     },
     "vary": {
@@ -85,10 +87,11 @@
       "r0": [0.009, 0.014],
       "old": {
         "_": "WP-HAIRSOFT (the lead's shot after WP-AGESKIN3, 75 at 0.5 m: the crow's feet still a comb, a row of short, parallel, evenly long dark strokes). By the skin's old ramp kO (0 at 45 years and under: 20 and 45 as before; operator/faceWrinkles.js wrinkleMasks, WRINKLE_GLSL; render/tslFace.js): the angle's scale rays × (1 − kO × (fewer + curve × r)), r the distance from the corner (m): fewer rays, and further apart the further out, so they curve apart (the upper ones up, the lower down onto the cheek); sharp: their profile's power + this × kO (finer lines); lenF: the noise along each ray from fan.lenF to this (1/m) by kO, slower, so each ray's stretch of it differs: one ending near the corner, the next reaching far, another starting out from it (a break). Mostly shading: the colour as every line's (wrinkles.dark).",
-        "fewer": 0.3,
-        "curve": 7,
-        "sharp": 10,
-        "lenF": 55
+        "_5": "WP-AGESKIN5: kO is ~0.77 at 75 now (ageLook.json skin_5) and 1 at 90: fewer 0.3 → 0.35, curve 7 → 8, sharp 10 → 12, lenF 55 → 30, so 75's crow's feet are about as before and 90's fewer, finer and longer still.",
+        "fewer": 0.35,
+        "curve": 8,
+        "sharp": 12,
+        "lenF": 30
       }
     },
     "brows": {
@@ -107,14 +110,15 @@
     "old": {
       "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'forehead lines and faint crow's feet, shallow; the face still reads young'): an old face's own lines, by the skin's old ramp kO (render/skinLook.js, skinLook.json old: 0 to past 45 years, 1 by ~75), so 20 and 45 stay as they were. fore, crow, naso: added to each line's rest weight × kO; deeper: the relief × 1 + deeper × kO more (over age.deeper); sharp: the forehead's lines' sharpness less by this × kO (wider furrows); crowX: the crow's feet's mask reaches this much further in towards the nose (m), crowDown its middle this much lower and crowH its half-height this much taller (m) × kO: the lines under the eyes and over the eye bags (the eyes' clearing, eyeClear, still keeps them off the lids).",
       "_4": "WP-AGESKIN4 (the user's check 827 at 75: 'still looks quite young'; the lead's shot: faint forehead lines only, no folds at rest): the old lines' rest weights up (fore 0.45 → 0.9, crow 0.55 → 0.8, naso 0.5 → 0.9: deep furrows, crow's feet and nasolabial folds at rest, not only in expressions) and deeper (1.4 → 2.4). The folds' shape at rest is in the head's geometry (headShape.json aged).",
-      "fore": 0.9,
-      "crow": 0.8,
-      "naso": 0.9,
-      "deeper": 2.4,
-      "sharp": 5,
-      "crowX": 0.026,
-      "crowDown": 0.007,
-      "crowH": 0.006
+      "_5": "WP-AGESKIN5 (the lead's shots: 90 barely differed from 75, the old ramp full by 75): the ramp now ~0.77 at 75 and 1 at 90 (ageLook.json skin_5, skinLook.json old.ramp), so these × 1.3 (fore 0.9 → 1.18, crow 0.8 → 1.04, naso 0.9 → 1.18, deeper 2.4 → 3.1, sharp 5 → 6.5): 75 as before, 90 deeper and wider furrows (the forehead's relief ~1.5 × 75's). The crow's feet's reach under the eye less (crowX 0.026 → 0.03, crowDown 0.007 → 0.008, crowH 0.006 → 0.007: 75 a little shorter, 90 as 75 was), so they never come in over the nose's side.",
+      "fore": 1.18,
+      "crow": 1.04,
+      "naso": 1.18,
+      "deeper": 3.1,
+      "sharp": 6.5,
+      "crowX": 0.03,
+      "crowDown": 0.008,
+      "crowH": 0.007
     },
     "folds": {
       "_": "FEAT-463 stage 2, FEAT-287 (WP-FACEFOLDS; the reference bust's folds driven by FACS weights per side): the expression's share of the lines from the face's action units, each side its own (operator/faceWrinkles.js foldAUs, foldWeights; rig.js updateFace writes them to the head's uWrk, three vec4: his left (head-local x > 0), his right, the middle). The action units at the close rung from his own ICT head's shapes as mixed (the pose's rows, the emotions', speech: shapes, each the largest of its names × factor, a name without _L/_R its both sides), at the near rung (the shared still copy) from the pose (B, G: both sides alike), past rung none (only the age's own lines). inner: the inner brow raiser (AU1: the forehead's middle and its arch), outer: the outer (AU2: its sides), down: the brow lowerer (AU4: the frown's lines, the procerus), cheek: the cheek raiser and the squint (AU6: the crow's feet), smile: the lip corner puller (AU12: the crow's feet and the nasolabial fold), lipUp: the upper lip raiser (AU10: the fold), nose: the nose wrinkler (AU9: the lines across the nose's bridge, the procerus, the fold). rung: the folds at this rung and closer (render/people.js RUNG: 0 close, 1 near).",
