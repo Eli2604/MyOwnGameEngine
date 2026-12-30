@@ -155,7 +155,9 @@ function hardPull(collide) {
 test('a hard pull at the close rung: the upper lip stays above the lower and both in front of the teeth; without the collisions it passes', () => {
   const on = hardPull(true), off = hardPull(false);
   console.log(`# lips: with ${on.lip.toFixed(4)} (cross ${on.cross.toFixed(4)}), without ${off.cross.toFixed(4)}; teeth q ${on.teeth.toFixed(3)}; pulled ${on.moved.toFixed(4)} m`);
-  assert.ok(on.moved > 0.01, `the lip pulled hard: ${on.moved.toFixed(4)} m`);
+  // (the pull is hard: free, the lip goes 2 cm down; with the collisions the lower lip stops it at ~8 mm, so less there)
+  assert.ok(off.moved > 0.015, `the lip pulled hard: ${off.moved.toFixed(4)} m without the collisions`);
+  assert.ok(on.moved > 0.005 && on.moved < off.moved, `with them it moves until it meets the lower lip: ${on.moved.toFixed(4)} m`);
   assert.ok(off.cross < 0, `without the collisions the upper lip goes below the lower (${off.cross.toFixed(4)})`);
   assert.ok(on.cross > 0, `with them it stays above it (${on.cross.toFixed(4)})`);
   assert.ok(on.lip > -0.001, `never pressed more than the rules' squash (${on.lip.toFixed(4)})`);
