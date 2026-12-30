@@ -543,8 +543,10 @@ export class HairRig {
    */
   live(looks, regions, doc, guides = looks?.groom?.guides ?? null) {
     this.style = looks?.hair ?? this.style;
-    // (FEAT-374: the guides edited by hand kept with it)
-    this.G = resolveGroom('human', looks ?? {}, regions || guides ? { regions: regions ?? undefined, guides: guides ?? undefined } : null, {}, doc);
+    // (FEAT-374: the guides edited by hand kept with it; FEAT-419: and the hair growth zones his looks' groom has, so a brush of
+    // the groom's does not drop the zones painted in the Rig's 🌱 block while it is drawn live)
+    const zones = looks?.groom?.zones ?? null;
+    this.G = resolveGroom('human', looks ?? {}, regions || guides || zones ? { regions: regions ?? undefined, guides: guides ?? undefined, zones: zones ?? undefined } : null, {}, doc);
     this.looks = null;
     this.rebuild();
     return this;

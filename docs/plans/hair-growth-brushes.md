@@ -261,6 +261,23 @@ Each stage is one agent package, in this order. Bench shots are the lead's; the 
   goatee, sideburns, armpits, shave.
 - [Hair zones in the engine docs](../engine/people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417).
 
+### What stage 3 delivered (WP-HAIRZONE3, round 293, 2026-12-30)
+
+- `src/rig/hairZonePanel.js` (`hairZoneBlock`, `zoneOverlay`) and `src/files/rules/hairZonePanel.json`: the 🌱 Where it
+  grows block in the ✂ Groom tab, 🌱 Grow here and 🪒 Shave in its brush row, the 😀 Face tab's 🧔 Where hair grows opening
+  it on the beard. Choices: Shift with either brush is **erase** (back to the default, not bare); one history for every
+  zone's strokes; the radius's range by frame (head 2–40 mm, body 1–20 cm); a preset is "Fill from a preset" (into its own
+  zone, made with its properties), separate from ＋ New zone (empty, named, a base).
+- The point: the head's zones by `headPointAt` (as planned), the body's by the sculpt's pick (bind frame; the body hair
+  drawn from them is stage 4). Objects' zones (stage 6) not here.
+- The mask shown as points on the skin (`render/softPoints.js`, no figure material): the head's by the head bone, the
+  body's by each point's nearest bone (a preview: a cell between two bones follows one).
+- Saved as each stroke ends through his looks (`looks.groom.zones`): his hair is grown again by the groom's key (the
+  zones are in it). The Groom tab's own brushes keep the zones: its saved groom carries them and `HairRig.live` resolves
+  them (they were dropped before while brushing).
+- [Painting where hair grows in the Rig](../engine/people/hair-and-faces.md#painting-where-hair-grows-in-the-rig-feat-419),
+  [the Rig's Groom tab](../engine/editor/rig.md).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;

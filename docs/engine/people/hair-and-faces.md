@@ -736,6 +736,41 @@ mask (FEAT-420), the cold and wet (FEAT-421), objects (FEAT-422).
 **Files:** `src/sim/hairMask.js`, `src/files/rules/hairMask.json`, `src/sim/groom.js`, `src/editor/assistantAuthoring.js`
 (`paintHair`, `setHairZone`). **Tests:** test/hairMask.test.js, test/assistantScripts.test.js.
 
+### Painting where hair grows in the Rig (FEAT-419)
+
+Stage 3 of [the hair growth brushes](../../plans/hair-growth-brushes.md) (WP-HAIRZONE3): the zones painted by hand in the
+Rig's sculpt mode. The panel edits only the data; the hair drawn from it is stage 2 (FEAT-418).
+
+- **Where**: the ✂ Groom tab (`rig/groomPanel.js`): **🌱 Grow here** and **🪒 Shave** in its brush row and the **🌱 Where it
+  grows** block (`rig/hairZonePanel.js hairZoneBlock`); the 😀 Face tab's brush row has **🧔 Where hair grows**, which opens
+  the Groom tab with 🌱 on the beard's zone (`hairZonePanel.json faceZone`).
+- **The point under the mouse**: a head zone (scalp, brows, beard, a face zone of his own) by `rig/headBrush.js
+  headPointAt` (the ICT head's rest, else the sculpted head in the head's frame: head-local metres, as the Face tab's
+  brush); a body zone by the sculpt's pick (the bind pose).
+- **The stroke**: dabs along the pointer's path (a new one past `brush.step` × the radius), each a
+  `sim/hairMask.js strokeDabs` segment into the zone's `HairMask` (each cell the most the stroke gives it), mirrored by
+  his x in the zone's frame when **Mirror (X)** is on (the default); Shift with either brush is **erase** (back to the
+  default). One undo step a stroke, every zone's strokes in one history (↶ ↷, Ctrl+Z, Ctrl+Y while the tool is on).
+- **The mask shown**: the zone's painted cells as points (`render/softPoints.js` on a `PointsMaterial`: an overlay, not a
+  material of his), green grown and red shaved, their alpha by how much, lifted 1.5 mm off the skin; the head's follow his
+  head bone, the body's each its nearest bone. Shown while the tool is on and on the Groom tab only.
+- **The zones**: the built-in ones (scalp, brows, beard: their length, density and colours are the Region's; the body's
+  seven) and his own (★): **Fill from a preset** paints a preset into its zone (made with the preset's properties when not
+  there), **＋ New zone** (a name, made a free one, and its base), rename, ✕, **↺ Zone default** (its mask cleared, one
+  undo step). A zone of his own (and a body one) shows length (mm under 10 cm), density with strands a cm²
+  (`strandsPerCm2`), clump, curl, lie, thickness, root darkness, the turn (body), root and tip colours and the flow
+  (beard: its own or the comb's); **↺ Its base's hair** takes them off.
+- **Saved**: as each stroke or slider ends the zones go into his groom (`looks.groom.zones`, cleaned by
+  `normalizeGroom`), so his hair is grown again by the groom's key and the agent keeps them (💾 Save agent). The Groom
+  tab's own brushes keep the zones (its saved groom has them; `HairRig.live` resolves them too).
+- **Numbers**: `src/files/rules/hairZonePanel.json` (the radius's range by frame, the step, [ and ]'s factor, the
+  overlay's colours, alpha, size and lift, the ring's colours, the length's units, the Face tab's zone) and
+  `hairMask.json` (the brush's defaults, the properties' ranges, the presets).
+
+**Files:** `src/rig/hairZonePanel.js`, `src/files/rules/hairZonePanel.json`, `src/rig/groomPanel.js`,
+`src/rig/sculptPanel.js`, `src/rig/facePanel.js`, `src/operator/hairGroom.js` (`live`). **Tests:**
+test/hairZonePanel.test.js.
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,
