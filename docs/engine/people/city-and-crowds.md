@@ -747,6 +747,13 @@ geometry), with clips of their own (`operator/rig.js` `RESCUE_CLIPS`) and drawn 
   from the tank `water.tank` / `water.flow` s, a shorter time (too short: `tankEmpty`, the fire burns on). They
   roll it up (`makeUp` s) and drive back. The states: `drive`, `out`, `couple`, `lay`, `charge`, `spray`,
   `makeUp`, `back`, `home`.
+  The engine's frame (FEAT-471, WP-FIRECREW): as the van's, `carFace(car)` turns a figure's frame to the engine's real
+  heading (+x its left, +z ahead; its yaw is not a figure's): `sim/rescueGear.js` `engineSpot(car, v)`, `crewSpot(car, k)`.
+  The crew get out and back in at `fireCrew.getOut` (two at its sides by the cab doors, two behind its back), the
+  pump outlet the hose starts from with no hydrant is at its back (`hose.engine`), the hoseman and the pump man stand
+  behind it (`hose.places.pump`, `pumpMan`), the rest on its kerb side (`standBy`). The places are worked out from
+  its pose at the kerb (`traffic.js` `carPose` on arrival: it pulls over after its last pose). Before, its yaw was
+  read as a figure's and the crew stepped out ahead of and behind it, the outlet on its side.
 - **Detail by distance** (the user's rule; `lod`, no Graphics switch): near the focus (`crowd.js` `CROWD.nearR`)
   the crews walk with their clips and the charged hose is a line of the line simulation (`sim/lines.js` `makeLine`,
   pinned at the outlet and in the hoseman's hands; drawn by `render/ropes.js`); further they are where they are going

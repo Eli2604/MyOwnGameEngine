@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { RESCUE, local, bedLow, bedHigh, carryGap, carriersOf, followCarry, vanSpot, vanBack, carFace, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../src/sim/rescueGear.js';
+import { RESCUE, local, bedLow, bedHigh, carryGap, carriersOf, followCarry, vanSpot, vanBack, carFace, engineSpot, crewSpot, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../src/sim/rescueGear.js';
 import { clipPose, ONCE, MOVING, LABELS, RESCUE_CLIP_NAMES } from '../src/operator/rig.js';
 import { CASUALTY_ACTS } from '../src/rig/objects.js';
 import { makeLine } from '../src/sim/lines.js';
@@ -10,7 +10,11 @@ import { cityLayout } from '../src/world/gen/city/layout.js';
 import { hurtResident } from '../src/world/life/ambulance.js';
 import { hoseSpray } from '../src/world/life/fireCrew.js';
 import { stepCars } from '../src/sim/cars.js';
+import { CAR_KINDS } from '../src/world/transport/routes/traffic.js';
 import { seedSim } from '../src/sim/rng.js';
+
+/** The fire engine's length and width (traffic.js CAR_KINDS.fire). */
+const RESCUE_LEN = CAR_KINDS.fire.len, RESCUE_W = CAR_KINDS.fire.w;
 
 /**
  * WP-RESCUEGEAR (FEAT-467, round 394): the paramedics carry the hurt on a stretcher (a library object, props/rescue/
@@ -61,7 +65,7 @@ test('the hose: coupled at the hydrant\'s side outlet, else the engine\'s pump; 
   assert.ok(hyp(o[0] - H.x, o[2] - H.z) < 0.5 && Math.abs(o[1] - 2 - RESCUE.hose.outlet[1]) < 1e-9, `at the hydrant: ${o}`);
   const car = { x: 0, z: 0, yaw: 0 };
   const e = hoseOutlet(null, car, 0);
-  assert.ok(e[0] < 0, 'the engine\'s right side (−x)');
+  assert.ok(e[0] < -RESCUE_LEN / 2 + 0.5, 'the engine\'s pump at its back (it heads +x at yaw 0)');
   const path = [];
   addTrail(path, [0, 0], 0.5);
   addTrail(path, [0.2, 0], 0.5);
@@ -75,6 +79,41 @@ test('the hose: coupled at the hydrant\'s side outlet, else the engine\'s pump; 
   // (a line of the line simulation of its kind: a 45 mm hose)
   const N = makeLine({ kind: hoseKind(), points: [[0, 0.03, 0], [12, 0.03, 0]] });
   assert.ok(N.n > 10 && Math.abs(N.r - RESCUE.hose.kind.d / 2) < 1e-9);
+});
+
+test('the fire engine\'s frame (FEAT-471, WP-FIRECREW): the crew get out at its sides and back, the pump outlet at its back, whichever way it faces', () => {
+  const G = RESCUE.fireCrew.getOut;
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.7, 2.5, -2.2]) {
+    const car = { x: 30, z: -12, yaw };
+    // (a car of the traffic heads (cos yaw, −sin yaw); its left, y up, (−sin yaw, −cos yaw))
+    const fwd = [Math.cos(yaw), -Math.sin(yaw)], left = [-Math.sin(yaw), -Math.cos(yaw)];
+    const along = (p) => (p[0] - car.x) * fwd[0] + (p[1] - car.z) * fwd[1];
+    const side = (p) => (p[0] - car.x) * left[0] + (p[1] - car.z) * left[1];
+    const tag = `yaw ${yaw.toFixed(2)}`;
+    let sides = 0, back = 0;
+    for (let k = 0; k < G.length; k++) {
+      const q = crewSpot(car, k);
+      assert.ok(Math.abs(along(q) - G[k][2]) < 1e-9 && Math.abs(side(q) - G[k][0]) < 1e-9, `${tag}: the ${k}-th at his place in its frame`);
+      const out = Math.abs(side(q)) > RESCUE_W / 2 && Math.abs(along(q)) < RESCUE_LEN / 2;
+      const behind = along(q) < -RESCUE_LEN / 2 && Math.abs(side(q)) < RESCUE_W / 2;
+      assert.ok(out || behind, `${tag}: the ${k}-th beside it or behind it, not in it nor before it (along ${along(q).toFixed(2)}, side ${side(q).toFixed(2)})`);
+      if (out) sides++;
+      if (behind) back++;
+    }
+    assert.ok(sides >= 2 && back >= 1, `${tag}: at its sides (${sides}) and its back (${back})`);
+    // (one on its left, one on its right)
+    assert.ok([0, 1, 2, 3].some((k) => side(crewSpot(car, k)) > RESCUE_W / 2) && [0, 1, 2, 3].some((k) => side(crewSpot(car, k)) < -RESCUE_W / 2), `${tag}: both sides`);
+    const o = hoseOutlet(null, car, 1);
+    const o2 = [o[0], o[2]];
+    assert.ok(along(o2) < -RESCUE_LEN / 2 + 0.3 && along(o2) > -RESCUE_LEN / 2 - 0.5, `${tag}: the pump outlet at its back (along ${along(o2).toFixed(2)})`);
+    assert.ok(Math.abs(side(o2)) < RESCUE_W / 2, `${tag}: within its width`);
+    assert.ok(Math.abs(o[1] - 1 - RESCUE.hose.engine[1]) < 1e-9, 'its height');
+    // (the hoseman at the pump and the pump man behind its back)
+    for (const v of [RESCUE.hose.places.pump, RESCUE.hose.places.pumpMan]) {
+      const q = engineSpot(car, v);
+      assert.ok(along([q[0], q[2]]) < -RESCUE_LEN / 2, `${tag}: at the pump, behind it`);
+    }
+  }
 });
 
 /* ---------------- the library object, the clips ---------------- */
@@ -203,11 +242,13 @@ function fireRun(o = {}) {
   if (o.tank != null) RESCUE.water.tank = o.tank;
   let J = null;
   const seen = [];
-  let sprayed = null, pathN = 0;
+  let sprayed = null, pathN = 0, gotOut = null;
   try {
     for (let k = 0; k < 40000; k++) {
       step(sim);
       J ??= city.fireCrews?.find((q) => q.I === I);
+      // (where they got out, and where the engine stood then)
+      if (J?.state === 'out' && !gotOut) gotOut = { car: { x: J.car.x, z: J.car.z, yaw: J.car.yaw }, at: J.crew.map((a) => [a.p[0], a.p[2]]), outlet: J.outlet.slice() };
       if (J && seen.at(-1) !== J.state) seen.push(J.state);
       if (J?.state === 'spray') {
         sprayed ??= hoseSpray(city, J);
@@ -220,7 +261,7 @@ function fireRun(o = {}) {
   }
   const kinds = ['fireCrewThere', 'hoseCoupled', 'waterOn', 'fireOut', 'tankEmpty'];
   const events = sim.world.events.filter((e) => kinds.includes(e.type));
-  return { sim, city, I, J, seen, events, sprayed, pathN };
+  return { sim, city, I, J, seen, events, sprayed, pathN, gotOut };
 }
 
 test('the fire crew: from the hydrant the engine stopped by, the hose laid to the fire, the water on it, the fire out, back', { timeout: 900000 }, () => {
@@ -239,6 +280,12 @@ test('the fire crew: from the hydrant the engine stopped by, the hose laid to th
   assert.ok(a.pathN >= 3, 'the hose\'s path: the outlet, laid, his hands');
   assert.ok(a.sprayed && a.sprayed.agent === 'hose' && hyp(a.sprayed.nozzle[0] - a.sprayed.target[0], a.sprayed.nozzle[2] - a.sprayed.target[2]) <= RESCUE.water.reach + 1e-6, 'the water from the nozzle toward the fire');
   assert.ok(!a.city.agents?.some((x) => x.role === 'firefighter'), 'the crew off the road with it');
+  // (FEAT-471, WP-FIRECREW: they got out at the engine's sides and back, by its real heading)
+  assert.ok(a.gotOut && a.gotOut.at.length === RESCUE.fireCrew.crew, 'the crew out');
+  a.gotOut.at.forEach((p, k) => {
+    const q = crewSpot(a.gotOut.car, k);
+    assert.ok(hyp(p[0] - q[0], p[1] - q[1]) < 1e-6, `the ${k}-th out at his place (${p.map((v) => v.toFixed(2))} vs ${q.map((v) => v.toFixed(2))})`);
+  });
 });
 
 test('no hydrant in reach: the engine\'s own tank, a shorter time; too small a tank leaves the fire burning', { timeout: 900000 }, () => {
@@ -247,6 +294,11 @@ test('no hydrant in reach: the engine\'s own tank, a shorter time; too small a t
   assert.equal(a.events.find((e) => e.type === 'hoseCoupled')?.hydrant, null, 'on the tank');
   assert.ok(a.J.water.play < waterTimes(true).play, 'a shorter time');
   assert.ok(a.events.some((e) => e.type === 'fireOut'), 'enough to put it out');
+  // (the hose from the pump outlet at the engine's back, FEAT-471 WP-FIRECREW)
+  const g = a.gotOut, o = hoseOutlet(null, g.car, a.city.S.y);
+  assert.ok(hyp(g.outlet[0] - o[0], g.outlet[2] - o[2]) < 1e-6, 'coupled at the pump outlet');
+  const fwd = [Math.cos(g.car.yaw), -Math.sin(g.car.yaw)];
+  assert.ok((o[0] - g.car.x) * fwd[0] + (o[2] - g.car.z) * fwd[1] < -RESCUE_LEN / 2 + 0.3, 'at its back');
   const b = fireRun({ noHydrant: true, tank: RESCUE.water.flow * RESCUE.water.knockDown * 0.5 });
   assert.ok(b.events.some((e) => e.type === 'tankEmpty') && !b.events.some((e) => e.type === 'fireOut'), b.events.map((e) => e.type).join(' '));
   assert.ok(b.I.out == null, 'still burning');

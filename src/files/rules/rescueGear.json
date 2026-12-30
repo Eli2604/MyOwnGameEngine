@@ -47,9 +47,9 @@
     "aside": 1.0
   },
   "hose": {
-    "_": "The fire crew's hose (fireCrew.js): from the hydrant's side outlet (the hydrant's own +z nozzle: outlet [x along its +x toward the road, y, z]) or, with no hydrant within streetKit.json hydrants.reach, from the engine's pump outlet (engine: [m to its right side, m behind its middle, y]); the hoseman walks it to standOff m short of the fire, the backup man back m behind him. couple: s to couple it; charge: s from there to the water on (the hose filling); makeUp: s to drain and roll it up. kind: the line (sim/lines.js makeLine's kind object: a 45 mm lined canvas hose, full of water: d m, kgm kg/m, breakN N, EA N, EI N·m², seg m, drag, family, look, color, heat). groundY: its middle this high laid on the ground (drawn far). The nozzle in the hoseman's frame (nozzle [x, y, z]: its tip; hold: where the hose meets it, in his hands: the line's end is pinned there). places: where they stand, [x, 0, z] in the hydrant's frame (its +x toward the road) or the engine's (its +x its left, +z ahead): the hoseman coupling at the hydrant (couple) or at the pump (pump), the man opening the hydrant (plug) or minding the pump (pumpMan), the rest standing by (standBy); out: m between them getting out along the engine; backupSide: m to the hoseman's left his backup walks; heel: m behind the hoseman the hose touches the ground; trail: m between the points of the way laid (near).",
+    "_": "The fire crew's hose (fireCrew.js): from the hydrant's side outlet (the hydrant's own +z nozzle: outlet [x along its +x toward the road, y, z]) or, with no hydrant within streetKit.json hydrants.reach, from the engine's pump outlet at its back (engine: [x, y, z] in the engine's frame, below; FEAT-471, WP-FIRECREW: it was on its side, worked out in the wrong frame); the hoseman walks it to standOff m short of the fire, the backup man back m behind him. couple: s to couple it; charge: s from there to the water on (the hose filling); makeUp: s to drain and roll it up. kind: the line (sim/lines.js makeLine's kind object: a 45 mm lined canvas hose, full of water: d m, kgm kg/m, breakN N, EA N, EI N·m², seg m, drag, family, look, color, heat). groundY: its middle this high laid on the ground (drawn far). The nozzle in the hoseman's frame (nozzle [x, y, z]: its tip; hold: where the hose meets it, in his hands: the line's end is pinned there). places: where they stand, [x, 0, z] in the hydrant's frame (its +x toward the road) or the engine's (a figure's frame turned to the engine's real heading, sim/rescueGear.js carFace: its +x its left, +z ahead, its middle at the origin; traffic.js CAR_KINDS.fire: 8.5 m long, its back at z −4.25, 2.5 m wide): the hoseman coupling at the hydrant (couple) or at the pump (pump), the man opening the hydrant (plug) or minding the pump (pumpMan), the rest standing by on its kerb side (standBy); backupSide: m to the hoseman's left his backup walks; heel: m behind the hoseman the hose touches the ground; trail: m between the points of the way laid (near).",
     "outlet": [0.0, 0.42, 0.21],
-    "engine": [1.2, 1.6, 0.85],
+    "engine": [-0.5, 0.85, -4.35],
     "standOff": 7,
     "back": 1.2,
     "couple": 6,
@@ -58,7 +58,7 @@
     "groundY": 0.03,
     "nozzle": [-0.02, 1.08, 0.72],
     "hold": [-0.04, 1.0, 0.3],
-    "places": { "couple": [0.15, 0, 0.55], "plug": [0, 0, -0.7], "pump": [-1.6, 0, -1.2], "pumpMan": [-1.6, 0, -2.4], "standBy": [1.6, 0, 0], "out": 0.8, "backupSide": 0.35, "heel": 0.4, "trail": 0.5 },
+    "places": { "couple": [0.15, 0, 0.55], "plug": [0, 0, -0.7], "pump": [-0.5, 0, -4.95], "pumpMan": [0.7, 0, -4.95], "standBy": [-2.1, 0, 0.5], "backupSide": 0.35, "heel": 0.4, "trail": 0.5 },
     "kind": { "label": "Fire hose (45 mm lined canvas, charged)", "family": "fibre", "d": 0.052, "kgm": 1.9, "breakN": 24000, "EA": 300000, "EI": 0.02, "seg": 0.5, "drag": 1.2, "heat": { "burn": 260 }, "look": "braid", "color": "#c9b68e" }
   },
   "water": {
@@ -72,13 +72,13 @@
     "reach": 14
   },
   "fireCrew": {
-    "_": "The fire engine's crew (fireCrew.js): crew (how many: the hoseman, his backup, the one at the hydrant or the pump, the rest stand by the engine), name, cloth (their turnout gear's colour), walk and run (m/s), side (m beside the engine they get out and in), stuck (s at most on foot to a place before they are taken to be there), giveUp (s on the way before the call is given up), out (s getting out and the gear off the engine).",
+    "_": "The fire engine's crew (fireCrew.js): crew (how many: the hoseman, his backup, the one at the hydrant or the pump, the rest stand by the engine), name, cloth (their turnout gear's colour), walk and run (m/s), getOut (where each gets out and back in, [x, 0, z] in the engine's frame as hose.places: two at its sides by the cab doors, two at its back; the k-th of the crew at getOut[k mod its length]; FEAT-471, WP-FIRECREW), stuck (s at most on foot to a place before they are taken to be there), giveUp (s on the way before the call is given up), out (s getting out and the gear off the engine).",
     "crew": 4,
     "name": "Firefighter",
     "cloth": [0.12, 0.11, 0.09],
     "walk": 1.3,
     "run": 2.8,
-    "side": 1.4,
+    "getOut": [[1.55, 0, 2.6], [-1.55, 0, 2.6], [0.8, 0, -4.95], [-0.8, 0, -4.95]],
     "stuck": 150,
     "giveUp": 1800,
     "out": 20

@@ -1,14 +1,15 @@
-import { sendCar, removeCar } from '../transport/routes/traffic.js';
+import { sendCar, removeCar, carPose } from '../transport/routes/traffic.js';
 import { addAgent, removeAgent, moveAgent, face, act, agentPos } from './crowd.js';
 import { makeLine, addNet, removeNet } from '../../sim/lines.js';
-import { RESCUE, local, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../../sim/rescueGear.js';
+import { RESCUE, local, carFace, engineSpot, crewSpot, hoseOutlet, addTrail, trailLength, waterTimes, hoseKind } from '../../sim/rescueGear.js';
 import ALARM_RULES from '../../files/rules/cityAlarm.json' with { type: 'json' };
 
 /**
  * The fire crew puts the fire out (FEAT-467, WP-RESCUEGEAR; no three.js). A fire engine called to a fire (life.js
  * alarm: a fire, a blast; its call to 'fire' sends one from the fire station, traffic.js dispatch, which stops it
  * beside the hydrant nearest the fire within streetKit.json hydrants.reach: c.hydrant) no longer only waits there:
- * its crew (rescueGear.json fireCrew) get out and take the gear off it (out s); the hoseman couples the hose to the
+ * its crew (rescueGear.json fireCrew) get out at its sides and back (fireCrew.getOut, in the engine's frame by its real
+ * heading: sim/rescueGear.js carFace, crewSpot; FEAT-471 WP-FIRECREW) and take the gear off it (out s); the hoseman couples the hose to the
  * hydrant's side outlet (or, with no hydrant in reach, to the engine's own pump: its tank) (couple s, the clip
  * coupleHose), the man at the hydrant opens it, and the hoseman walks the hose to the fire (the clip hoseAdvance), laid
  * on the ground behind him, his backup a little behind him, until standOff m short of it; the hose fills (charge s) and
@@ -66,14 +67,16 @@ function arrive(city, J) {
   const c = J.car, t = city.t;
   c.wait = Infinity;
   c.siren = false;
+  // (its pose where it stands now: traffic.js arrived pulls it to the kerb, aside, after its last pose; FEAT-471
+  // WP-FIRECREW: the crew and the outlet were worked out from where it was in its lane, ~2 m out)
+  if (!c.phys) carPose(city, c);
   J.hydrant = c.hydrant != null ? (city.S.hydrants ?? []).find((H) => H.id === c.hydrant) ?? null : null;
   J.outlet = hoseOutlet(J.hydrant, c, city.S.y);
-  const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
   for (let k = 0; k < F.crew; k++) {
-    const s = k % 2 ? -1 : 1;
+    const q = crewSpot(c, k);
     const a = addAgent(city, {
       role: 'firefighter', name: `${F.name} ${NAMES[(J.id * 3 + k) % NAMES.length]}`, unit: 'fire',
-      p: [c.x + sz * F.side * s - sx * k * PL.out, city.S.y, c.z - sx * F.side * s - sz * k * PL.out], speed: F.walk,
+      p: [q[0], city.S.y, q[1]], speed: F.walk,
       outfit: { id: 'civilian', cloth: F.cloth, mix: 1 }, cloth: F.cloth,
       extra: { fireCrew: J },
     });
@@ -212,13 +215,13 @@ function stepJob(city, J, dt) {
       const o = [J.outlet[0], J.outlet[2]];
       const Hy = J.hydrant;
       const xz = (q) => [q[0], q[2]];
-      const at = xz(Hy ? local([Hy.x, Hy.z], Hy.yaw ?? 0, PL.couple) : local([c.x, c.z], c.yaw, PL.pump));
+      const at = xz(Hy ? local([Hy.x, Hy.z], Hy.yaw ?? 0, PL.couple) : engineSpot(c, PL.pump));
       if (J.coupleT == null) {
-        const by = xz(Hy ? local([Hy.x, Hy.z], Hy.yaw ?? 0, PL.plug) : local([c.x, c.z], c.yaw, PL.pumpMan));
+        const by = xz(Hy ? local([Hy.x, Hy.z], Hy.yaw ?? 0, PL.plug) : engineSpot(c, PL.pumpMan));
         const there = go(hose, at, F.run, 0.3, dt, near);
         if (plug) go(plug, by, F.run, 0.3, dt, near);
         if (backup) go(backup, xz(local(at, hose.yaw, [PL.backupSide, 0, -HOSE.back])), F.walk, 0.5, dt, near);
-        for (const a of rest) go(a, xz(local([c.x, c.z], c.yaw, PL.standBy)), F.walk, 0.5, dt, near);
+        for (const a of rest) go(a, xz(engineSpot(c, PL.standBy)), F.walk, 0.5, dt, near);
         if (there || t - J.t > F.stuck) {
           J.coupleT = t;
           face(hose, o[0], o[1]);
@@ -295,9 +298,9 @@ function stepJob(city, J, dt) {
     }
     case 'back': {
       let all = true;
+      // (each back to where he got out: the engine's sides and back)
       J.crew.forEach((a, k) => {
-        const s = k % 2 ? -1 : 1;
-        if (!go(a, [c.x + Math.cos(c.yaw) * F.side * s, c.z - Math.sin(c.yaw) * F.side * s], F.walk, 0.5, dt, near)) all = false;
+        if (!go(a, crewSpot(c, k), F.walk, 0.5, dt, near)) all = false;
       });
       if (all || t - J.t > F.stuck) board(city, J);
       return;
@@ -306,7 +309,7 @@ function stepJob(city, J, dt) {
       for (const a of J.crew) {
         a.p[0] = c.x;
         a.p[2] = c.z;
-        a.yaw = c.yaw;
+        a.yaw = carFace(c);
       }
       if (t - J.t > F.giveUp) finish(city, J);
   }

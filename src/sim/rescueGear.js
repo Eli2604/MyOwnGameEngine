@@ -19,14 +19,16 @@ import RULES from '../files/rules/rescueGear.json' with { type: 'json' };
  *   patientYaw(st)                 the hurt's root yaw on stretcher st
  *   carFace(car)                   a city car's heading as a figure's yaw (FEAT-471)
  *   vanSpot(car), vanBack(car)     the stretcher's centre in the van; the head man's stop at its back
- *   hoseOutlet(H, car)             where the hose is coupled: a hydrant H's side outlet, else the engine's pump → [x, y, z]
+ *   engineSpot(car, v)             a point v [x, y, z] of the engine's frame (carFace: +x its left, +z ahead) → [x, y, z]
+ *   crewSpot(car, k)               where the k-th of the fire crew gets out and back in (fireCrew.getOut) → [x, z]
+ *   hoseOutlet(H, car)             where the hose is coupled: a hydrant H's side outlet, else the engine's pump at its back → [x, y, z]
  *   addTrail(path, p, step)        the hose laid behind the hoseman: p [x, z] onto path when step m on from its last
  *   trailLength(path)              its length (m)
  *   waterTimes(hydrant)            { play (s the water plays), out (enough to put the fire out) }
  *   hoseKind()                     the line's kind (sim/lines.js makeLine)
  */
 export const RESCUE = RULES;
-const S = RULES.stretcher, C = RULES.carry, H = RULES.hose, W = RULES.water;
+const S = RULES.stretcher, C = RULES.carry, H = RULES.hose, W = RULES.water, FC = RULES.fireCrew;
 const hyp = Math.hypot;
 
 export function local(p, yaw, v) {
@@ -86,10 +88,20 @@ export function hoseOutlet(Hy, car, groundY = 0) {
     const q = local([Hy.x, Hy.z], Hy.yaw ?? 0, H.outlet);
     return [q[0], groundY + q[1], q[2]];
   }
-  const [side, back, y] = H.engine;
-  // (its right side: −x of its frame)
-  const q = local([car.x, car.z], car.yaw, [-side, y, -back]);
+  // (the pump's outlet at the engine's back, in its frame by its real heading: carFace, FEAT-471 WP-FIRECREW)
+  const q = engineSpot(car, H.engine);
   return [q[0], groundY + q[1], q[2]];
+}
+
+/**
+ * A point v [x, y, z] of the fire engine's (or any city car's) frame → [x, y, z] (y as v's): the frame a figure's turned
+ * to the car's real heading (carFace: +x its left, +z ahead; the car's yaw is not a figure's, FEAT-471 WP-FIRECREW).
+ */
+export const engineSpot = (car, v) => local([car.x, car.z], carFace(car), v);
+/** Where the k-th of the fire crew gets out and back in ([x, z]): fireCrew.getOut, its sides by the cab and its back. */
+export function crewSpot(car, k) {
+  const q = engineSpot(car, FC.getOut[k % FC.getOut.length]);
+  return [q[0], q[2]];
 }
 
 /** The hose laid behind the hoseman: p [x, z] added to the path once `step` m on from its last point. */
