@@ -1011,6 +1011,16 @@ Gear's parts by its `keys` (its tack in the head and body, its cloth and bags in
 person's region asked for an animal is its alias (`aliases`: `?mode=rig&pick=dog:shepherd&closeUp=head` its head,
 `&closeUp=feet` its hind paws; `?pick=sp:horse&closeUp=hindPaws`); the URL waits for its stand-in.
 
+**Close-ups nearer than the orbit's metre** (WP-ANIMALFIX, FEAT-466; the lead's shot: `?mode=rig&pick=sp:cat&closeUp=animalHead`
+showed Head lit and the whole cat): the stage's orbit holds the camera at least its `minDistance` (1 m) off its target and
+pushed every close-up nearer than that back to it (a cat's head wants ~0.25 m, a dog's ~0.55 m, a person's face ~0.37 m).
+In a close-up the orbit's least distance is `orbitIn` × the close-up's distance (rig/closeUp.js `closeUpOrbitMin`; at
+most the stage's own, so the wheel still zooms in a little), put back with the near plane for Whole (rig/stage.js
+`putCloseUp`, `dropCloseUp`). A stand-in built again (its kit or groom changed, or built after the URL's region was
+applied) is framed on the region the row says, not left on the whole of it; the close-up of the one before is left first.
+`?closeUp=` waits up to `urlWaitS` (60 s) for the workbench and the stand-in. The maths of an animal's close-up is pure:
+rig/closeUp.js `creatureCloseUpFrame(named, R, { ground, front, size, fov, aspect })`.
+
 **The outlines in a close-up** (WP-RIGCLOSE, FEAT-446 stage 3; rigLayout.json `closeUp.outlines`, rig/closeUp.js
 `closeUpOutlines`): the lead's shots of `?mode=rig&closeUp=face` and `&closeUp=body` showed the Rig's outlines (the green
 collision boxes, the ragdoll's orange bodies and red joints, the cyan bones, the IK handles, the hit areas) over the

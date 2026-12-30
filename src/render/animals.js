@@ -37,7 +37,7 @@ import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
-import { noseLeather } from './noseLeather.js';
+import { noseLeather, noseLeatherLod } from './noseLeather.js';
 import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -1640,6 +1640,8 @@ export class AnimalRenderer {
         for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
+        // (WP-ANIMALFIX: its nose leather at the close rungs only, fur.json nose.lodMax: render/noseLeather.js)
+        noseLeatherLod(F, lod);
       }
       // (WP-FURCLOSE2: the close rung's shells between the far rungs' within the rules' shells.near: render/furClose.js)
       if (lod === 0) {
@@ -1828,6 +1830,8 @@ export function mergeCreature(F) {
   const keep = new Set();
   if (F.tongue) F.tongue.traverse((o) => keep.add(o));
   const detail = new Set(F.details ?? []);
+  // (WP-ANIMALFIX: its nose's plain twin merged with the plain parts, drawn past the close rungs: render/noseLeather.js)
+  if (F.noseFar) F.noseFar.visible = true;
   const groups = new Map();
   root.traverse((o) => {
     if (!o.isMesh || keep.has(o) || o.isSkinnedMesh || Array.isArray(o.material)) return;
@@ -2014,6 +2018,14 @@ export function mergeCreature(F) {
     if (mesh.castShadow) F.casters.push(mesh);
     if (isDetail) F.details.push(mesh);
     F.merged.push(mesh);
+    // (WP-ANIMALFIX: the nose leather's own draw, hidden past the close rungs; shared with another part: kept at every rung)
+    if (F.nose && list.includes(F.nose)) F.noseMesh = list.length === 1 ? mesh : null;
+  }
+  // (its nose as at the close rung; the leather's draw not its own: the twin never drawn, the leather at every rung as before)
+  if (F.noseFar) {
+    F.noseOn = null;
+    if (F.noseMesh) noseLeatherLod(F, 0);
+    else F.noseFar.scale.setScalar(0);
   }
   // (one sphere round it, in its own frame, for every part: as wide again, for a tail curled up or
   // a wing raised, whatever the pose)

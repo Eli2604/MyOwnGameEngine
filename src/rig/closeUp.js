@@ -38,6 +38,12 @@
  *                                   ({ name: [x, y, z] } world), each let down toward groundY by R.drop (pure)
  *   closeUpOpts(R, size)            closeUpFrame's half, halfW, lift, spread, yaw, pitch for a region (× size when perSize)
  *
+ * WP-ANIMALFIX (FEAT-466, the lead's shot: ?pick=sp:cat&closeUp=animalHead framed the whole cat): the stage's orbit held
+ * every close-up at least its 1 m off (a cat's head wants ~0.25 m); now the orbit's least distance follows the close-up.
+ *   creatureCloseUpFrame(named, R, o)  an animal's close-up camera from its bones' places (pure; arrays): o { ground, front,
+ *                                   size (its shoulder height), fov, aspect } → closeUpFrame's { target, position, dist, near } or null
+ *   closeUpOrbitMin(dist, min)      the orbit's least distance in a close-up dist m off (rules orbitIn × dist, at most min)
+ *
  * Pure but for filterNames (it takes DOM elements): no three.js.
  */
 import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
@@ -183,6 +189,21 @@ export function creatureCloseUpPoints(named, R, groundY = 0) {
 export function closeUpOpts(R, size = 1) {
   const k = R?.perSize ? Math.max(1e-3, +size || 1) : 1;
   return { half: (R?.half ?? 0.3) * k, halfW: (R?.halfW ?? 0.3) * k, lift: (R?.lift ?? 0) * k, spread: R?.spread ?? 0, yaw: R?.yaw ?? 0, pitch: R?.pitch ?? 0 };
+}
+
+/**
+ * WP-ANIMALFIX: an animal's close-up camera (pure; arrays): its region's points (creatureCloseUpPoints over named, let down
+ * toward o.ground) framed by closeUpFrame from o.front, the region's sizes × o.size (its shoulder height). → null: none of
+ * its names found.
+ */
+export function creatureCloseUpFrame(named, R, { ground = 0, front = [0, 0, 1], size = 1, fov = 36, aspect = 1 } = {}) {
+  return closeUpFrame(creatureCloseUpPoints(named, R, ground), front, { fov, aspect, ...closeUpOpts(R, size), near: CLOSE_UP.near });
+}
+/** WP-ANIMALFIX: the orbit's least distance in a close-up dist m off: orbitIn × dist, at most the stage's own (min). */
+export function closeUpOrbitMin(dist, min = 1) {
+  const d = +dist;
+  if (!(d > 0)) return min;
+  return Math.max(0.005, Math.min(min, d * (CLOSE_UP.orbitIn ?? 0.5)));
 }
 
 /**

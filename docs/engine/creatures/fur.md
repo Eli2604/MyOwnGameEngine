@@ -325,6 +325,14 @@ the big cats', the small animals', the hoofed beasts' and the fox's, on WebGL an
   mouse) noses their leather as they are built (render/animals.js `buildParted`), each species' `nose.species` scale and
   rough over the dog's (a cat's cells finer, a mouse's finest); its nose the front-most plain part of its head that is not
   an eye, a pupil, its tongue or teeth (`findNose`). A species not named keeps its plain nose.
+  WP-ANIMALFIX (FEAT-466, the user's rule: detail by distance): the leather is drawn at the close rungs only
+  (`nose.lodMax` 1: the creatures' rungs, render/animals.js `animalLod`, close and near; the dogs' the same). It was one
+  draw of its own a merged creature at every rung, crowds of small animals included. `noseLeather` keeps the nose's plain
+  material on a twin of it (`F.noseFar`, a child of the nose, never drawn unmerged); merged (render/animals.js
+  `mergeCreature`) the twin goes with the plain parts (no draw of its own) and the leather is its own draw (`F.noseMesh`).
+  `noseLeatherLod(F, rung)` (the animals' and the dogs' renderers, each rung change): up to `lodMax` the leather drawn and
+  the twin's bone at nothing; past it the leather's draw hidden and the twin at its scale (a draw fewer far off). Unmerged:
+  the nose's material swapped. A Rig stand-in is at rung 0 (the leather).
 
 The far rungs as they were (the far goldens unchanged): the short coat is in the close rung's branch, and the fins are
 drawn only within `fringe.far`. The program keys bumped (`dog-fur-v5`, `dog-fur-merged-v6`, `animal-fur-v4`,
