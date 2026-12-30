@@ -108,7 +108,7 @@ test('a placed goat and fox move as themselves: their rigs’ like, the drawn le
   poseBeast(F, { species: 'fox', anim: 'stand', speed: 0, seed: 0.3 }, 1, 1 / 30);
   const still = F.b.tail0.rotation.x;
   poseBeast(F, { species: 'fox', anim: 'move', speed: SPECIES.fox.gaits.walk, seed: 0.3 }, 1, 1 / 30);
-  assert.ok(F.b.tail0.rotation.x > still + 0.2, `tail out walking (${F.b.tail0.rotation.x.toFixed(2)} vs ${still.toFixed(2)})`);
+  assert.ok(F.b.tail0.rotation.x > still + 0.1, `tail out walking (${F.b.tail0.rotation.x.toFixed(2)} vs ${still.toFixed(2)})`);
 });
 
 test('the elephant’s fit gives its trunk four bones, weighted onto the trunk down to its tip and not its feet; swung and curled', () => {
@@ -211,6 +211,8 @@ test('the sheep’s and the deer’s gaits as they were (no numbers of their own
       assert.equal(gaitValue(sp, `${g}Stride`), stride);
     }
   // the bobs and tails once literals in poseBeast: the same numbers now from the file
-  assert.deepEqual(['walkBob', 'trotBob', 'trotTail', 'gallopTail', 'gallopLift'].map((k) => gaitValue('sheep', k)), [0.01, 0.018, 0.2, 0.55, 0.045]);
+  assert.deepEqual(['walkBob', 'trotBob', 'trotTail', 'canterTail', 'gallopTail', 'gallopLift'].map((k) => gaitValue('sheep', k)), [0.01, 0.018, 0.2, 0.35, 0.55, 0.045]);
+  // (the fox's tail carriage kept low enough that its bushy tail's skin stays whole: its root lifted under 0.3 rad in every gait)
+  for (const g of ['trot', 'canter', 'gallop']) assert.ok(kindGait('fox').moveTail[0] + gaitValue('fox', `${g}Tail`) <= 0.3, `the fox's tail at a ${g}`);
   assert.deepEqual(['sheep', 'deer', 'horse', 'cattle'].map((sp) => [0, SPECIES[sp].gaits.walk, SPECIES[sp].gaits.trot, SPECIES[sp].gaits.canter, SPECIES[sp].gaits.run].map((v) => gaitOf(sp, v))), Array(4).fill(['stand', 'walk', 'trot', 'canter', 'gallop']));
 });

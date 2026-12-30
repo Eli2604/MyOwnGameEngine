@@ -659,7 +659,7 @@ export function poseBeast(F, a, t, dt) {
     } else if (gait === 'canter') {
       b.body.rotation.x = 0.07 * Math.sin(ph);
       b.neck.rotation.x += -0.12 * Math.sin(ph + 0.6);
-      b.tail0.rotation.x += 0.35;
+      b.tail0.rotation.x += gaitValue(sp, 'canterTail');
     } else {
       // (a gallop, or a goat's bound: FEAT-215, thrown up by the rig file's gallopLift, boundLift)
       b.body.rotation.x = 0.06 * Math.sin(ph);

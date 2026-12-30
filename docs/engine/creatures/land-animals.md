@@ -87,12 +87,14 @@ uses the shared ones):
   barely bobbing, `fox.trotBob`; the diagonal pairs together), and a **rotary** gallop like a dog's (left hind, right
   hind, right fore, left fore: `fox.phases.gallop`; the deer's gallop is transverse). Its head is carried low and
   forward (`fox.moveHead`) and its brush held out behind it (`fox.moveTail`: its root, middle and tip; `fox.trotTail`,
-  `fox.gallopTail` on top). A 📦 Red fox placed with its body moves as a fox (render/animals.js now gives a fox its
+  `fox.canterTail`, `fox.gallopTail` on top, the root's lift kept under 0.3 rad: past that the fitted fox's bushy tail
+  tore from its rump, 1.06 % of its edges at a canter). Its canter is its own too, gentler than the hoofed's
+  (`fox.canterSwing` 0.4, `fox.canterFold` 0.9), and its gallop reaches as the hoofed's do (swing 0.6, fold 1.2). A 📦 Red fox placed with its body moves as a fox (render/animals.js now gives a fox its
   fitted body as it does the hoofed).
 
 A species' own phases (`<species>.phases`, by gait) are read through sim/hoofGait.js `gaitPhases`; the walk's and
-trot's body bob, the trot's and gallop's tail lift and the gallop's and bound's throw are file numbers too (`walkBob`,
-`trotBob`, `trotTail`, `gallopTail`, `gallopLift`, `boundLift`: the values the code had inline, so the other species
+trot's body bob, the trot's, canter's and gallop's tail lift and the gallop's and bound's throw are file numbers too (`walkBob`,
+`trotBob`, `trotTail`, `canterTail`, `gallopTail`, `gallopLift`, `boundLift`: the values the code had inline, so the other species
 are unchanged). The 📦 Goat and 📦 Red fox are rigged `like` themselves now.
 
 These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders, the
