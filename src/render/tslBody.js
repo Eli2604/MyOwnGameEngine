@@ -3,7 +3,7 @@ import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
-import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
+import { HAIR_LOOK as L, WET_LOOK, WET_BASE, HAIR_COLD as HC } from './bodySkin.js';
 import { RIV_WRIST } from '../sim/bodyWet.js';
 import { slice4 } from './tslHand.js';
 import HAIR_RULES from '../files/rules/bodyHair.json' with { type: 'json' };
@@ -21,7 +21,8 @@ const BHM = HAIR_RULES.mask;
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
  *   bhChartRegionNode(p, vG)                     (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region its chart is read at
  *   bhChartUV(row, p)                            (WP-HAIRZONE4) bodySkin.js bhUV: the point's place in the chart (row(k): its region's rows)
- *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart, SkM }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *                                                (WP-HAIRCOLD) raised by the chill (SkM.w, the skin's uSkM) less the region's wet;
  *                                                (WP-HAIRZONE4) where it grows, how long and its lie's turn from the figure's body hair
  *                                                chart (chart { tap(uv), row(j, k) }: uBhM at level 0, the trace chart's rows); (WP-HANDBACKS)
  *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
@@ -162,18 +163,21 @@ function density(p, vG, BH, BH2, chart) {
 /**
  * bodySkin.js bodyHair: s { color, rough }, o { p (bind pose), vG, BH, BH2 (vec4 uniforms), hair (the head hair's colour,
  * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null), chart (WP-HAIRZONE4:
- * the body hair's chart, density's) } → { color, rough, h }.
+ * the body hair's chart, density's), SkM (WP-HAIRCOLD: the skin's uSkM, its w the chill's goose bumps; or null) } → { color, rough, h }.
+ * (WP-HAIRCOLD, FEAT-421) raised by the chill less the region's wet, as bodySkin.js HAIR_COLD: the strands shorter along the lie, the
+ * relief up; wet drawn out further (plastered flat). The skin's fuzz (the GLSL's sSheen) is not on this path.
  */
-export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
+export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart, SkM = null }) {
   const D = density(p, vG, BH, BH2, chart);
   let d = D.d;
   if (uv) d = d.mul(select(vG.x.lessThan(2.5).and(uv.y.greaterThan(0.001)), float(1).sub(smoothstep(0.35, 0.65, uv.y)), float(1)));
   d = d.toVar();
   const wt = clamp(max(W.x, W.w.mul(0.8)), 0, 1);
+  const up = SkM ? max(float(0), SkM.w.sub(wt)) : float(0);
   const F = mix(float(1), float(L.clumpFreq), wt).mul(L.freq);
   let q = p.mul(F);
   // (WP-HAIRZONE4: drawn out further the longer the chart says: B 128 as before)
-  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
+  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).mul(up.mul(HC.up).sub(wt.mul(HC.wet)).add(1)).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
   const a = aF(p, F);
   const n = vn(q).mul(0.65).add(vn(q.mul(2.1).add(7.3)).mul(0.35));
   const st = smoothstep(float(0.55).sub(d.mul(0.3)), float(0.8).sub(d.mul(0.2)), n);
@@ -185,7 +189,7 @@ export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
   return {
     color: mix(s.color, hc, k),
     rough: mix(s.rough, mix(float(L.rough), float(L.wetRough), wt), k.mul(0.7)),
-    h: st.mul(a).mul(d).mul(float(1).sub(wt.mul(0.6))).mul(L.height).mul(on),
+    h: st.mul(a).mul(d).mul(float(1).sub(wt.mul(0.6)).add(up.mul(HC.height))).mul(L.height).mul(on),
   };
 }
 const step01 = (x) => select(x.greaterThan(0), float(1), float(0));

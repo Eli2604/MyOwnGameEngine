@@ -26,12 +26,17 @@ import { VEIN_FRAMES, HAND_HAIR_SEGS } from './skinShader.js';
  *    (from the wrist to the knuckles, down the finger), none on the palm; their length cards.len.hands.
  *  - **Skinned** as its root's triangle (its corners' weights by the root's place, the four largest), so it follows every
  *    pose with the body; the colour the head hair's × the painted hair's dark (its tip a little lighter).
+ *  - (WP-HAIRCOLD, FEAT-421) **Its weather group and length** in aLay.y (the group + the length (m) × 10: bhWetGroup's 0 trunk,
+ *    1 arms, 2 legs, 3 hands), so the material (operator/hairCardMaterial.js, render/tslLook.js hairCardNode) wets each card as
+ *    its own part of him (uBhWet) and lifts it about its root in the cold (uBhUp) by its own length.
  *
  *   CARD_RULES_BH                          the rules (bodyHair.json cards)
  *   bhDensityAt(p, rg, t, uvY, BH, BH2)    → { d, pit }: the painted hair's density at a bind-pose point (bodySkin.js bhDensity)
  *   bhHandAt(p)                            → { d (the share of the arms' amount), U (its lie), k (the bone: HAND_HAIR_SEGS), hand }: on a hand (bodySkin.js bhHand)
  *   bhRegion(p, rg, d, pit)                → 'arms' | 'chest' | 'armpits' | 'legs' | 'back' | 'hands' (its length's row)
  *   bhLie(p, rg, t)                        → the way a hair grows there (unit, figure space, bind pose)
+ *   bhWetGroup(rg, t)                      → (WP-HAIRCOLD) a root's weather group: 0 trunk, 1 arms, 2 legs, 3 hands (BH_WET_GROUPS)
+ *   cardLayY(group, len)                   → (WP-HAIRCOLD) a card's aLay.y: the group + the length × 10 (decoded in the shaders)
  *   cardBudget(level)                      → the most cards drawn at a hair-cards step (render/quality.js figureLadder.hairCards)
  *   maxBudget()                            → the largest budget (the geometry is built for it)
  *   bodyHairColour(hair, R)                → the cards' root colour (sRGB 0..1) from the head hair's uniform (linear, a > 0 set)
@@ -126,6 +131,34 @@ export function bhLie(p, rg, t, C = CARD_RULES_BH) {
   if (rg < 0.5 && p[2] > 0 && p[1] > LOOK.chest.y[0]) return norm([(Math.sign(p[0]) || 1) * C.chestOut, -1, 0]);
   return [0, -1, 0];
 }
+/**
+ * (WP-HAIRCOLD, FEAT-421) The weather regions (operator/sculptLayers.js WX_REGIONS: skinShader.js wxRegion's indices) of each of
+ * the cards' four wet groups: the trunk (the neck, chest, belly, back, seat), the arms, the legs (with the feet), the hands.
+ */
+export const BH_WET_GROUPS = [[1, 2, 3, 4, 5], [6, 7, 8, 9], [12, 13, 14, 15, 16, 17], [10, 11]];
+/**
+ * (WP-HAIRCOLD) A root's wet group on part rg (aG.x) along t (aG.y), as skinShader.js wxRegion: the trunk (and the seat, a leg's
+ * t < 0), the arms (the band past the wrist, t ≥ 2, the hand's), the legs, the hands.
+ */
+export function bhWetGroup(rg, t) {
+  if (rg > 3.5 && rg < 4.5) return 3;
+  if (rg > 0.5 && rg < 1.5) return t >= 2 ? 3 : 1;
+  if (rg > 1.5 && rg < 2.5) return t < 0 ? 0 : 2;
+  return 0;
+}
+/** (WP-HAIRCOLD) A card's aLay.y: its wet group + its length (m) × 10 (under 0.1 m: the fraction), the shaders' floor and fract. */
+export const cardLayY = (group, len) => group + clamp(len * 10, 0, 0.999);
+/**
+ * (WP-HAIRCOLD) The four groups' wet from his weather (uWx: wet, mud, snow, sweat a region): each the wettest of its regions, its
+ * sweat × 0.8 (as the paint's), at most 1. → [trunk, arms, legs, hands].
+ */
+export function groupWet(W) {
+  return BH_WET_GROUPS.map((rs) => {
+    let w = 0;
+    for (const r of rs) if (W && r * 4 + 3 < W.length) w = Math.max(w, W[r * 4], W[r * 4 + 3] * 0.8);
+    return Math.min(1, w);
+  });
+}
 /** The most cards drawn at hair-cards step `level` (render/quality.js figureLadder.hairCards; cards.budget). */
 export function cardBudget(level, C = CARD_RULES_BH) {
   const k = String(Math.max(0, Math.min(4, Math.round(level ?? 0))));
@@ -216,6 +249,7 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
   const W = cardWriter(n * perV, n * segs * 6);
   const roots = new Float32Array(n * 3);
   const root = o.root ?? bodyHairColour(null, C), tipC = root.map((x) => clamp(x * C.tip));
+  // (WP-HAIRCOLD: aLay.y each card's own, cardLayY)
   const lay = [1, 0, 2, C.spec];
   const gl = clamp(C.growthLen);
   for (let k = 0; k < n; k++) {
@@ -265,6 +299,7 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
     const tilt = Math.max(0, C.tilt + (rnd() - 0.5) * 2 * C.tiltJitter);
     const curl = curly ? C.curl * clamp(d > 0 ? pit / d : 0) * (rnd() < 0.5 ? -1 : 1) : 0;
     const cid = rnd();
+    lay[1] = cardLayY(bhWetGroup(rg, tv), len);
     const skin = skinAt(SI, SW, vs, ws);
     roots.set([rg, tv, p[1]], k * 3);
     const v0 = W.v;

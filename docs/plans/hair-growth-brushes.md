@@ -378,6 +378,22 @@ Body hair grown where it is painted, in the paint and in the cards, on WebGL and
   `&hairZone=armL:shave` (the plan's `&bodyHairZone=` is the stage-1 `&hairZone=` switch).
 - [Body hair where it is painted in the engine docs](../engine/people/body.md#body-hair-where-it-is-painted-feat-420).
 
+### What stage 5 delivered (WP-HAIRCOLD, round 370, 2026-12-30)
+
+Body hair raised by the chill and plastered flat when wet, in the paint and the cards, on WebGL and WebGPU.
+
+- The raise: the goose bumps' `uSkM.w` less the region's wet (`max(0, chill − wet)`); 0 past the near rung, so by distance.
+- The paint (`bodySkin.js bodyHair`, `tslBody.js bodyHairNode`): the stretch along the lie to `look.cold.stretch`, the relief
+  × `look.cold.height`, the fuzz × `look.cold.sheen` (WebGL only) at full raise; wet the stretch to `look.cold.wetStretch`.
+  The fragment program +52 characters (87 948 of 88 000; inlined 161 815 of 162 000): stage 4's savings were spent by
+  later packages, so the cold was kept to one variable and three factors, no formulas.
+- The cards: each card's wet group and length in its `aLay.y` (`bodyHairCards.js cardLayY`), the material's `uBhWet` (four
+  groups: trunk, arms, legs, hands) and `uBhUp` (the raise, `cards.coldTilt − cards.tilt`); the hair turned about its root
+  before skinning. No new vertex output on either path (WebGL: the trace's wet varying; WebGPU: `vCard.z`).
+- Choices: four wet groups, not left and right (one vec4); the head hair, beard and brows not raised (open question 5's
+  default); a lab switch `&cold[=0..1]` in human.html.
+- [Body hair in the cold and wet in the engine docs](../engine/people/body.md#body-hair-in-the-cold-and-wet-feat-421).
+
 ## Risks
 
 - **The fragment budget** (88 500): stage 4 must remove the formulas in the same package that adds the texture read;
