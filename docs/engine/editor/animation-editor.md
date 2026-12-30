@@ -227,8 +227,10 @@ On the Rig's second row, after the section buttons:
     `POST /__dev/clips` writes **src/files/clips.js and nothing else** (scripts/clipData.mjs), only from this machine
     (a loopback address, the Host localhost or 127.0.0.1, the Origin this server), JSON of at most 8 MB, normalized
     as the game loads it. Off by default (`GET /__dev/clips` says whether it is on);
-  - otherwise **clips.json** is downloaded: `node scripts/clips.mjs merge clips.json` puts it in (also any ⤓ Export
-    of the library; `--only id,id` for some of them). `node scripts/clips.mjs list` shows what is shipped,
+  - otherwise it says so and the animations stay in this browser: nothing is downloaded by itself (WP-SAVEUNIFORM,
+    [one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)).
+    The library's ⤓ Export hands them over; `node scripts/clips.mjs merge clips.json` puts such a file in
+    (`--only id,id` for some of them). `node scripts/clips.mjs list` shows what is shipped,
     `remove <id> …` takes one out.
   - Commit src/files/clips.js like any source file.
 

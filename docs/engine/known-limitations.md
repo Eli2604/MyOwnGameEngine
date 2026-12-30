@@ -81,3 +81,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The emotion keys hand over; they do not cross-fade.** When a later key starts while an earlier one still shows, the earlier one stops at once and the later one eases in from his state's face. The face's pose follows at emotionKeys.json `follow` (14 a second), so the switch is quick but not a blend of the two emotions. The emotion lane draws this as it plays (`emotionTrackAt`). See [the emotion lane](editor/animation-editor.md#the-emotion-lane-wp-emolane). (WP-EMOLANE)
 - **The emotion lane shows on his face close up only** (the face's level 2, as in play): zoom in on him in the Rig to see a scrub. The docked editors (the card's ✏️ editor, the new-animation editor) have the lane, but only the Clips folder holds his face live while paused. (WP-EMOLANE)
 - **A key past the clip's end is cut at the end**: a key's hold and ease out that run past the clip's length are not drawn on the lane and are not played past the end (a looping clip starts its keys again). (WP-EMOLANE)
+
+## The editor's saving
+
+- **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder
+  already has (public/examples/rigs/index.json lists it: scripts/devRules.mjs `writeRigFile`); a new one (📦 Objects'
+  *Save rig file*, a rig file imported under a new name) is kept in this browser and handed over by ⇩ Export, to put in
+  the folder with its line in index.json. Writing the index too would let a browser add files the game then loads at
+  start. See [one way to save everywhere](editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform).
+- **A rig file is written whole, in the browser's layout (WP-SAVEUNIFORM).** The rig file sent is the editor's
+  `rigFileText` (two spaces, short lists on a line), as the examples are written; a file laid out by hand differently is
+  rewritten in that layout on its first save from the editor. At most 2 MB a save (the endpoint's limit; the largest rig
+  file today, frigate.rig.json, is about 0.13 MB); a larger one is refused and said so.
+- **The animations' ⇪ To the project needs `npm run serve -- --dev-save` (WP-SAVEUNIFORM).** `POST /__dev/clips` is
+  scripts/serve.mjs's only; `npm run dev` (Vite) does not write src/files/clips.js, so there it says no dev server and
+  keeps the animations in this browser (the library's ⤓ Export hands them over).
+- **What 💾 wrote is not read back until the page loads again (WP-SAVEUNIFORM).** The page keeps playing the edits (kept
+  in this browser) it saved; the rules and rig files the code read at load are read again on the next load. A rule
+  file's browser copy is dropped once saved (it is the file's now); a rig file's browser copy is kept (the same as the
+  file written), till ↺ Built-in.

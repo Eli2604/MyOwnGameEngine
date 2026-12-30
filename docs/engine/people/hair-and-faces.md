@@ -2347,7 +2347,9 @@ saves are, on human.html and in the Rig alike. A download is only an extra.
   same way. WP-WOUNDSAVE made it every rules file's way: the wounds' numbers (hitMarks.json: the Rig's ▸ Wounds, the
   assistant's `tuneHitMarks` save) and the factions (factions.json: the Story's Factions pane) are saved the same way;
   a file's keys can go in one post (`{ file, parts }`), and a file can keep its own layout (devRules.mjs `LAYOUT`:
-  hitMarks.json's lines kept, factions.json as JSON with one space).
+  hitMarks.json's lines kept, factions.json as JSON with one space). WP-SAVEUNIFORM made it every block's one way
+  ([one way to save everywhere](../editor/projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)):
+  the same 💾 Save to the project and ⇩ Export (ui/projectSave.js), nothing downloaded by itself.
 - **One side only on request** (the user's answer 389): see the editor's switch and the assistant's `side` above.
 
 test/faceEdit.test.js.
