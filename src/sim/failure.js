@@ -44,6 +44,9 @@ import { BALLISTIC, ballisticClass } from './ballistics.js';
  *                                thickness kept with the cell (world.wallSpan; drawn, not read by the rule; WP-STUDS4)
  *   wallBoxOf(code), wallShapeOf(code), wallShapeCode(lo, hi)   two stud walls meeting in one cell (a corner, a T):
  *                                the box round both, kept in the same array (WP-STUDS5)
+ *   wallCrossCode(free, lo, hi), wallCrossOf(code), wallBoxesOf(code)   four stud walls meeting in one cell (a cross):
+ *                                its two arms; any code's boxes, one or two (WP-STUDS6)
+ *   wallTurnOf(w, i)             a cell put back turned off the quarter turns with a lifted lump: its turn (WP-STUDS6)
  *   cellMass(w, i)               kg of voxel i: its material over its fill and a stud's wood in it (world.stud)
  *   studDensity()                kg/m³ of a stud's wood
  *   clothFailure(M, wet)         a cloth's (CLOTHS entry, or a net's M): { tensile, thickness, line (N/m), brittle: false }
@@ -175,7 +178,7 @@ export function wallBoxOf(code) {
   [lo[b2], hi[b2]] = rangeOf(r2);
   return { free, lo, hi };
 }
-/** Any code's shape as { lo: [3], hi: [3] } each way (a span: whole along its two other axes), or null (0). */
+/** Any code's shape as { lo: [3], hi: [3] } each way (a span: whole along its two other axes), or null (0, a cross). */
 export function wallShapeOf(code) {
   const bx = wallBoxOf(code);
   if (bx) return { lo: bx.lo, hi: bx.hi };
@@ -199,12 +202,80 @@ export function wallShapeCode(lo, hi) {
   if (r1 < 0 || r2 < 0) return 0;
   return WALL_BOX + free + 3 * (r1 + WALL_BOX_RANGES * r2);
 }
+/**
+ * Four stud walls meeting in one cell (WP-STUDS6: a cross on a 25 cm grid; models/meshVoxels.js wallSpans): the cell
+ * keeps both walls' arms, a plus: whole along `free` (up for walls standing); across each of the other two axes b the
+ * arm thin across b (the wall running along the third axis), from lo[b] to hi[b], whole along it. Two boxes (render/
+ * thinVoxels.js thinCell draws both: the cell's one extra instance). Each range reaches neither side of the cell (one
+ * that does is no cross: none, drawn as before), in WALL_CROSS_STEPS-ths rounded outward (16ths: the Uint16 has room
+ * for 105 pairs 1 ≤ L < H ≤ 15 an axis, three ways for free, not 32nds' 465): a pair number p (L by L, H by H), from
+ * WALL_CROSS up: WALL_CROSS + free + 3 · (p₁ + 105 · p₂), p₁ the lower axis's. 16384 to 49458.
+ */
+export const WALL_CROSS = WALL_BOX + 3 * WALL_BOX_RANGES * WALL_BOX_RANGES;
+export const WALL_CROSS_STEPS = 16;
+const CX = WALL_CROSS_STEPS;
+const CROSS_PAIRS = [];
+const CROSS_PAIR = new Int16Array((CX + 1) * (CX + 1)).fill(-1);
+for (let L = 1; L < CX; L++) for (let H = L + 1; H < CX; H++) (CROSS_PAIR[L * (CX + 1) + H] = CROSS_PAIRS.length), CROSS_PAIRS.push([L, H]);
+const NP = CROSS_PAIRS.length;
+/** A range [lo, hi] of the cell as a cross pair number, rounded outward, or -1 (it reaches a side). */
+function crossPair(lo, hi) {
+  const L = Math.max(0, Math.floor(lo * CX + 1e-6)), H = Math.min(CX, Math.max(L + 1, Math.ceil(hi * CX - 1e-6)));
+  return L >= 1 && H <= CX - 1 ? CROSS_PAIR[L * (CX + 1) + H] : -1;
+}
+/** The code of a cross whole along free, its arms' ranges lo[b]..hi[b] across the other two axes; 0 when none fits. */
+export function wallCrossCode(free, lo, hi) {
+  if (!(free >= 0 && free <= 2)) return 0;
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  const p1 = crossPair(lo[b1], hi[b1]), p2 = crossPair(lo[b2], hi[b2]);
+  if (p1 < 0 || p2 < 0) return 0;
+  return WALL_CROSS + free + 3 * (p1 + NP * p2);
+}
+/** A cross code's { free, lo: [3], hi: [3] } (free whole; each other axis its arm's range), or null (not a cross). */
+export function wallCrossOf(code) {
+  if (!(code >= WALL_CROSS)) return null;
+  const c = code - WALL_CROSS, free = c % 3, q = (c / 3) | 0, p1 = q % NP, p2 = (q / NP) | 0;
+  if (p2 >= NP) return null;
+  const lo = [0, 0, 0], hi = [1, 1, 1];
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== free);
+  [lo[b1], hi[b1]] = CROSS_PAIRS[p1].map((v) => v / CX);
+  [lo[b2], hi[b2]] = CROSS_PAIRS[p2].map((v) => v / CX);
+  return { free, lo, hi };
+}
+/**
+ * Any code's boxes, [{ lo: [3], hi: [3] }] (shares of the cell): a span or a box one, a cross its two arms (each whole
+ * along its wall and up, across it its range), or null (0).
+ */
+export function wallBoxesOf(code) {
+  const X = wallCrossOf(code);
+  if (!X) {
+    const S = wallShapeOf(code);
+    return S ? [S] : null;
+  }
+  const [b1, b2] = [0, 1, 2].filter((b) => b !== X.free);
+  const arm = (b) => {
+    const lo = [0, 0, 0], hi = [1, 1, 1];
+    (lo[b] = X.lo[b]), (hi[b] = X.hi[b]);
+    return { lo, hi };
+  };
+  return [arm(b1), arm(b2)];
+}
+/**
+ * A cell put back turned off the quarter turns with a lifted lump (WP-STUDS6; sim/movingBody.js restamp): its code in
+ * world.wallSpan is in the lump's build frame, world.wallTurn[i] (1-based) names its turn in world.wallTurns: 12 numbers,
+ * M (row-major) and t, a world point c (m) in the build frame at M · c + t (the build cell it falls in: floor of that
+ * over h). → that entry, or null (an unturned cell: its code in the world's frame).
+ */
+export const wallTurnOf = (w, i) => (w.wallTurn?.[i] ? w.wallTurns?.[w.wallTurn[i] - 1] ?? null : null);
+/** The most turns a world keeps (world.wallTurn is a Uint16 a cell); a lump put back past it is drawn as its fill. */
+export const WALL_TURNS_MAX = 65535;
 // (how near a quarter turn a turned wall must be for its cells to keep their drawn thickness: failure.json)
 const TURN_COS = Math.cos(((RULES.studWall.spanTurnDeg ?? 0) * Math.PI) / 180) - 1e-6;
 /**
  * A wall span or box laid in its file's frame put in the world's (R: the voxelizer's rotation, row-major, local = Rᵀ ·
  * world; a lifted lump's turn, sim/movingBody.js): each axis the world axis the local one turns onto, its faces swapped
- * when it turns onto the negative way; 0 when the turn is not within studWall.spanTurnDeg of a quarter turn.
+ * when it turns onto the negative way; 0 when the turn is not within studWall.spanTurnDeg of a quarter turn (a lifted
+ * lump keeps its build frame's code then, with its turn: wallTurnOf; WP-STUDS6). A cross turned so too (WP-STUDS6).
  */
 export function wallSpanTurned(code, R) {
   if (!code || !R) return code;
@@ -217,9 +288,11 @@ export function wallSpanTurned(code, R) {
     }
     return 0;
   }
-  const S = wallShapeOf(code);
+  const X = wallCrossOf(code);
+  const S = X ?? wallShapeOf(code);
   if (!S) return 0;
   const lo = [0, 0, 0], hi = [1, 1, 1], used = [false, false, false];
+  let free = -1;
   for (let a = 0; a < 3; a++) {
     let ok = false;
     for (let b = 0; b < 3 && !ok; b++) {
@@ -227,11 +300,12 @@ export function wallSpanTurned(code, R) {
       if (used[b] || Math.abs(c) < TURN_COS) continue;
       if (c > 0) (lo[b] = S.lo[a]), (hi[b] = S.hi[a]);
       else (lo[b] = 1 - S.hi[a]), (hi[b] = 1 - S.lo[a]);
+      if (X && a === X.free) free = b;
       used[b] = ok = true;
     }
     if (!ok) return 0;
   }
-  return wallShapeCode(lo, hi);
+  return X ? wallCrossCode(free, lo, hi) : wallShapeCode(lo, hi);
 }
 const STUD_RHO = MATERIALS.find((x) => x?.name === STUD.material)?.density ?? 500;
 /** The density (kg/m³) of a stud's wood (failure.json studWall.stud.material's). */

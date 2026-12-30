@@ -34,14 +34,14 @@
  * thickness, from one skin's outer face to the other's (its `wallSpanAt`, the world's `wallSpan`: sim/failure.js
  * wallSpanCode; WP-STUDS4), so it is drawn at that thickness, the gap hidden; the rule meets both skins as its fill.
  * Where two of them meet in one cell (a corner, a T) the cell keeps the box round both (sim/failure.js wallShapeCode;
- * wallSpans below; WP-STUDS5).
+ * wallSpans below; WP-STUDS5); where four meet (a cross) both walls' arms (sim/failure.js wallCrossCode; WP-STUDS6).
  *
  * The voxels are worked out once, on a grid of the world's voxel size laid through the first voxel asked (so a model
  * placed square to the world is filled exactly; turned, each voxel takes the grid's nearest).
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };
-import { wallShapeCode } from '../sim/failure.js';
+import { wallShapeCode, wallCrossCode } from '../sim/failure.js';
 
 const AXES = [
   [0, 1, 2],
@@ -271,7 +271,9 @@ function claimGrid(T, lo, hi, parts, h, g0, studs = []) {
  * way across (x, z), from the wall thin that way's outer faces (the cell's own, else a neighbour's along the other
  * way: the line through the cell's middle may miss a wall that butts up to the other), out to the cell's side where
  * a stud wall's cell is next to it that way (the other wall running on); the corner's inner nook filled. A cell with a
- * stud wall's cell next to it all four ways (a cross) keeps none, as before.
+ * stud wall's cell next to it all four ways (a cross: WP-STUDS6) keeps both walls' arms, each across from its wall's
+ * outer faces (found as above) and whole along it, the four nooks left open (sim/failure.js wallCrossCode); none when
+ * either wall's faces are not found or reach the cell's side (drawn as its fill, as before).
  */
 function wallSpans(spanIn, who, isStud, n, P) {
   const own = new Map(); // cell → [x faces, z faces] (null each where none)
@@ -292,10 +294,21 @@ function wallSpans(spanIn, who, isStud, n, P) {
     const lim = [n[0], n[2]];
     const next = (b, d) => (at[b] + d >= 0 && at[b] + d < lim[b] && studCell(idx + d * step[b]));
     const lo = [0, 0, 0], hi = [1, 1, 1];
-    for (let b = 0; b < 2; b++) {
-      // (the faces of the wall thin this way: its own, or a neighbour's along the other way)
+    // (the faces of the wall thin way b: its own, or a neighbour's along the other way)
+    const facesOf = (b) => {
       let f = o[b];
       for (const d of [-1, 1]) if (!f && next(1 - b, d)) f = own.get(idx + d * step[1 - b])?.[b] ?? null;
+      return f;
+    };
+    // (a cross: both walls' arms, a plus whole up the walls; WP-STUDS6)
+    if (next(0, -1) && next(0, 1) && next(1, -1) && next(1, 1)) {
+      const fx = facesOf(0), fz = facesOf(1);
+      const code = fx && fz ? wallCrossCode(1, [fx[0], 0, fz[0]], [fx[1], 1, fz[1]]) : 0;
+      if (code) out.set(idx, code);
+      continue;
+    }
+    for (let b = 0; b < 2; b++) {
+      const f = facesOf(b);
       if (!f) continue;
       const a = b === 0 ? 0 : 2;
       lo[a] = next(b, -1) ? 0 : Math.max(0, f[0]);

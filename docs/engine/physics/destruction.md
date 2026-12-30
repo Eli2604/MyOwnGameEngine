@@ -221,7 +221,7 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
     filled. A T thus becomes a span (the through wall drawn out to the side the other joins it on); a corner a box: in
     the same Uint16, from `WALL_BOX` 4096 up, `WALL_BOX + free + 3 · (r₁ + 64 · r₂)`, each range one that reaches a
     side of the cell (`[L, 1]` 0..31, `[0, H]` 33..63 in 32nds). A cross (a stud wall's cell next to it all four ways)
-    keeps none, as before. `thinCell` draws the box (one box, one instance a cell still; no torn edge on it),
+    kept none (its arms since WP-STUDS6, below). `thinCell` draws the box (one box, one instance a cell still; no torn edge on it),
     `thinCode` gives a box code (`THIN_BOX` 4096 up, the same layout; still under 16 bits), `thinFace` crosses an
     edge at the box's face both ways across, and the far chunks' `coarseThinCell` folds a coarse cell holding a box as
     the box round all its fine samples (across each axis some sample is thin across, from the lowest face to the highest;
@@ -229,8 +229,41 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
     *A lifted lump* (sim/movingBody.js: physics/simPhysics.js `knockChunk`'s lumps, any moving body made where
     `world.wallSpan` is) keeps each voxel's span or box in its build frame and puts it back turned with the body
     (`wallSpanTurned` with the body's turn since it was built): unturned or by quarter turns within
-    `studWall.spanTurnDeg` (failure.json, 2°) it keeps the wall's thickness; turned any other way its cells are drawn
-    as their fill. Models turned by the voxelizer use the same tolerance. Test: test/studs5.test.js.
+    `studWall.spanTurnDeg` (failure.json, 2°) it keeps the wall's thickness; turned any other way its cells were drawn
+    as their fill (drawn turned with it since WP-STUDS6, below). Models turned by the voxelizer use the same tolerance.
+    Test: test/studs5.test.js.
+  - *A cross, and a lump turned any way* (WP-STUDS6; sim/failure.js `wallCrossCode`, `wallCrossOf`, `wallBoxesOf`,
+    `WALL_CROSS`, `wallTurnOf`; render/mesher.js `THIN_CROSS`, `thinCross`, `thinCrossCode`; render/thinVoxels.js
+    `thinTwo`). Where four stud walls meet in one cell (a cross on the 25 cm grid: a stud wall's cell next to it all
+    four ways) the cell was drawn as a whole cube, its four nooks filled. Now models/meshVoxels.js `wallSpans` keeps
+    both walls' arms there, a plus: whole up the walls, across x the outer faces of the wall thin across x, across z
+    those of the wall thin across z (each the cell's own, else its neighbour's along the wall, as at a T), each arm
+    whole along its wall; the nooks open. In the same Uint16 from `WALL_CROSS` 16384 (past the boxes) up:
+    `WALL_CROSS + free + 3 · (p₁ + 105 · p₂)`, each arm's range a pair `1 ≤ L < H ≤ 15` in 16ths rounded outward (the
+    Uint16 has no room for 32nds' pairs; a cross's faces lie within a 32nd, 8 mm at 25 cm, of its walls' on from it).
+    A range reaching the cell's side, or a wall whose faces are not found, keeps none (a whole cube, as before).
+    `thinCell` draws the two arms as two boxes (`out.two`, `s2`, `o2`): render/voxels.js gives such a cell a second
+    instance next to its first (the only cells with more than one); `thinCode` gives a cross code (`THIN_CROSS`, the
+    same layout), `thinFace` crosses an edge from its middle at no face where the line runs in an arm whole along it,
+    else at the other arm's face, and the far chunks' `coarseThinCell` folds a coarse cell holding a cross as one
+    cross (each arm from the lowest face to the highest of the samples thin across it; one it cannot code a whole
+    cube, as before). On the smooth surface a cross's code is met only where an edge leaves it for an empty sample (an
+    arm holed): its four arms' samples carry the faces otherwise. A quarter turn turns a cross as it turns a box.
+    *A lump turned any way*: a lifted lump put back turned further than `studWall.spanTurnDeg` from a quarter turn
+    keeps each cell's code in its build frame (`world.wallSpan`) and names its turn (`world.wallTurn`, 1-based into
+    `world.wallTurns`: M and t, a world point c in the build frame at M · c + t; one entry a put-back, at most 65535;
+    sim/movingBody.js `restamp`; `setVoxel`, `clearVoxel` and `moveVoxel` keep it with its voxel). `thinCell`
+    draws each of its boxes turned with the lump (`out.R`, world from local; render/voxels.js puts it in the
+    instance's matrix): across a range reaching no side of the build cell, that range where the build cell the
+    cell's middle falls in has it; a range reaching a side (along the wall, and up it) the build cell's joined to the
+    cell's own shadow on that local axis about its middle (the sum of the axis's components: 1 unturned, √2 at 45°),
+    so the pieces of its cells meet whatever the angle, as its cells touch; a wall's end may stand out of the lump
+    by as much as the grid's own cubes do (under half a shadow). `thinCode` puts each thin local axis on the world
+    axis nearest it and gives the range of that axis's line through the cell's middle that lies in the local range:
+    a span, box or cross code the smooth surface crosses as any other (a 30° slab's faces 1/cos 30° wider apart on
+    x than across it). A cell put back turned and lifted again carries none (its code is in the first lump's frame):
+    drawn as its fill. Models turned by the voxelizer off the quarter turns keep none, as before. The rule reads none
+    of it. Test: test/studs6.test.js.
   - *A stud voxel standing alone* (WP-STUDS4): a stud's own voxel in the gap with as many twins across x as across z
     (a column of them: none either way) is drawn thin across the axis its neighbours are not solid on, the wall's
     (the skins lie across the gap from it, the gap's empty cells along the wall): its 45 mm along the wall, not across
@@ -625,7 +658,9 @@ marks into the world and their budget; the lab's first act in the simulation).
   falls between two cells only the nearer gets it; the guard's step check runs only on grids finer than 0.2 m; the
   city's worldSurface drawing does not draw thin voxels at their thickness (render/voxels.js does); wet weakens only
   the materials with a wetFail (plasterboard, ceiling tiles); a round's resistance scales with strength only within
-  masonry, concrete and stone (wood, metals, the rest by their class).
+  masonry, concrete and stone (wood, metals, the rest by their class). Drawing two-skin cells (WP-STUDS6): a cross's
+  arms are kept in 16ths (its faces up to 8 mm out of line with its walls' at 25 cm); a lump's cell put back turned
+  off the quarter turns and lifted again, and a model placed off the quarter turns, are drawn as their fill.
 
 ## History
 
