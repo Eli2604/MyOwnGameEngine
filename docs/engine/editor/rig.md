@@ -290,7 +290,9 @@ the top of the sculpt mode's Body tab):
 
 ### The sculpt mode (🗿 Sculpt…)
 
-rig/sculptPanel.js `openSculpt`. The selected man framed large, his kit off and his clothes drawn as skin, his clip held
+rig/sculptPanel.js `openSculpt`. The selected man framed large, his kit off (his realistic ICT head and its eyes, teeth,
+brows and lashes are his, not his kit: the 😀 Face… view shows his face; while his kit is hidden his worn garments cut
+nothing away from him, `fig.kitHidden`: WP-RIGFIX5) and his clothes drawn as skin, his clip held
 where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back), the panel in the left dock:
 
 - **Brushes** (sim/bodySculpt.js): Pull, Push, Smooth, Inflate, Pinch, Flatten, Crease, Grab; 🖌 Mask and 🧽 Unmask.
@@ -367,7 +369,10 @@ Rig lives):
   ai/agentKit.js `HAND_WEAPONS`, each a primary of ai/loadout.js), the hand, a second weapon for the other hand
   (`dualOk`: two of a one-handed kind, katana and wakizashi, sword and dagger), where a blade is sheathed (left hip,
   across the back, right thigh) and whether it is drawn, a spear's banner colour; a line on what his tree lets him do
-  with it (throwBlade, dualWield; a two-handed weapon with a dead arm).
+  with it (throwBlade, dualWield; a two-handed weapon with a dead arm). The field shows the weapon in his hands: the
+  stage's kit is his with the primary his loadout draws (rig/heldWeapon.js `heldKit`: a squad member's kit or one the
+  Gear tab's primary changed named another), every primary of the kit is a choice (the flame gun under Other), and the
+  section is drawn again whenever his kit changes on the stage (WP-RIGFIX5).
 - **🛡 Shield**: kind (`SHIELD_KINDS`), stuff (`SHIELD_MATS`), design (`DESIGNS`) in two colours, **🖼 A picture…** (scaled
   to 256 px, PNG or JPEG under `MAX_IMAGE` = 120 000 bytes, kept in the gear as a data URL), its kg and block chance.
 - **🥋 Armour and clothing**: the layers as worn (`ARMOUR_LAYERS`) and their metal; a cloak, mantle, surcoat or tabard
@@ -402,14 +407,17 @@ there), ×0.25..×2 and 🦴 Keys….
 
 **✋ Pull the cloth** (operator/clothFigure.js `setPull`, `grab`, `drag`, `letGo`; sim/clothDrape.js `LiveCloth { all }`,
 `hold`, `release`, `nearest`): his clothes by pattern are simulated close up, every garment (all but its pinned edges
-and the shoes), whatever the quality. Drag a garment and it follows the hand, no further than its tether to his skin,
+and the shoes), whatever the quality. What he wears of his kit (the foot soldier's jacket and trousers, which hide his
+pattern clothes of the same slot) is pulled the same way (WP-RIGFIX5: operator/garmentWear.js `setGarmentPull`,
+`garmentGrab`, `garmentDrag`, `garmentLetGo`: every cloth part live while the pull is on, its loose cloth only after). Drag a garment and it follows the hand, no further than its tether to his skin,
 the cloth round it pulled along; let go and it falls back (a fitted garment eases back, a cape swings). The clothes
 keep moving while the transport holds his pose. With no garments cut by pattern it says where to add them (Agent ›
 Looks › 👕 Garments by pattern…).
 
 **His face's skin pulled** (FEAT-377, WP-HEADCLOTH3; rig/skinPull.js `mountSkinPull`): shift-drag on a figure's face (any
 tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pulls his skin as cloth (his own ICT head's,
-operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
+operator/headClothFig.js; the head's bounding sphere made again for each grab, WP-RIGFIX5: three kept the one of its first
+ray cast, from another rung or pose) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
 phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
 until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
 **🤏 Pull the skin** (WP-HEADCLOTH4, beside ✋ Pull the cloth; the 🙂 Head tab's 🫨 block has the same toggle): on, a
@@ -561,6 +569,20 @@ speed, loop) and its acts (played on the stage). The outliner's own 🎬 Clips�
 - **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
   its saved clips listed and opened on the timeline (`api.open`). A person's: ✏️ Edit the clip (at the frame shown) and
   his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+
+### Objects on the stage: picked, moved, taken off, in his way
+
+WP-RIGFIX5 (FEAT-445), rig/stageObjects.js `stageObjects` (the stage), rig/stageObstacles.js (pure), the numbers in
+src/files/rules/rigObstacles.json. The force test's object (Hit it › Forces) and the 📦 objects on the bench (below):
+
+- **Picked** by a click on it (a drag still turns the view): a ✕ chip over it with its name; the force test's object gets
+  the stage's move gizmo (along the ground), a bench object the workbench's own ✥ (rig/benchPropsWire.js). A click on
+  nothing lets it go.
+- **Taken off** by ✕ or Delete (Backspace too; not while typing): the force test stopped, a bench object off the bench.
+- **In his way**: a box no higher than `stepUp` he stands on (his root on its top, his feet put on it by the feet's IK
+  through `fig.groundProbe`); a taller one pushes his root out of its footprint grown by `bodyR`. A palm within
+  `handReach` of a face, or in it, is laid on that face (`fig.handTouch`, kind `table` on the top, `wall` on a side:
+  operator/handReach.js). While there is one, the stage's figure is fitted at the close range (`fig.motionNear`).
 
 ### Objects with it: a man picking up a crate
 
@@ -936,9 +958,11 @@ on the Rig's stage the selected man only; an object he carries wins over a bench
 | src/rig/testPhysics.js | Test physics: the tools, a gesture on the stage as a zone, a direction and a strength |
 | src/rig/zoneOverlay.js | the hit areas drawn, one mesh per zone |
 | src/rig/benchProps.js, src/rig/benchPropsStage.js | objects with it on the bench, keyed, grabbed and released |
+| src/rig/stageObjects.js, src/rig/stageObstacles.js, src/files/rules/rigObstacles.json | the stage's objects picked, moved, taken off and in his way |
+| src/rig/heldWeapon.js | the Weapon field's weapon in his hands |
 | src/rig/benchPlay.js, src/rig/benchPlayWorld.js, src/editor/benchPlayMenu.js | a clip with its objects played in the world: from a film, the outliner's menu, a man's task, the assistant |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
-| src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
+| src/operator/clothFigure.js, src/operator/garmentWear.js, src/sim/clothDrape.js | ✋ Pull the cloth |
 | src/rig/skinPull.js, src/operator/headClothFig.js, src/sim/headCloth.js | his face's skin pulled (shift-drag) |
 | src/operator/figureGlb.js | ⤓ .glb |
 | src/sim/companions.js, src/sim/dogs.js, src/sim/animals.js | companions in the world |
@@ -952,6 +976,7 @@ on the Rig's stage the selected man only; an object he carries wins over a bench
 - Objects with it (FEAT-316): the editor's 🎬 Play clip with its objects… is in Edit world's outliner only (it plays
   the world from its start); a man walks to the clip's start in a straight line (sim/acts.js), not by the paths; the
   put-down reads the ground under the object's middle only, not its whole footprint.
+- Objects on the stage (WP-RIGFIX5): see [known limitations](../known-limitations.md#the-editors-tools).
 - The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
 - Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
   into public/examples/rigs/.

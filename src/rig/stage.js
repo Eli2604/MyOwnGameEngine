@@ -124,6 +124,9 @@ import { RigBench } from './rigBench.js';
 import { gesture, dragDirection, pickZoneByRay } from './testPhysics.js';
 import { benchPropsStage } from './benchPropsStage.js';
 import { benchPropsWiring } from './benchPropsWire.js';
+import { stageObjects } from './stageObjects.js';
+import { heldKit } from './heldWeapon.js';
+import { setGarmentPull, garmentGrab, garmentDrag, garmentLetGo } from '../operator/garmentWear.js';
 import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
@@ -1422,9 +1425,13 @@ export function mountRig(root, opts = {}) {
       f.setAim(null);
       if (this.pk && !d.dead) this.pkStep(dt);
       else d.p[1] = 0;
+      // (WP-RIGFIX5: the stage's solid objects in his way: out of what he cannot step onto, onto what he can, his feet on it)
+      if (!d.dead) stageObj?.keepOut(this);
       g.position.set(d.p[0], d.p[1], d.p[2]);
       g.rotation.y = d.yaw;
       f.update(dt);
+      // (and his hands laid on what they reach into: operator/handReach.js, next frame's pose)
+      if (!d.dead) stageObj?.hands(this, dt);
       if (this.dropT != null && (this.dropT -= dt) <= 0) {
         this.dropT = null;
         this.detach({ secondary: 'secondary', knife: 'knife', torch: 'torch' }[this.fig.weapon] ?? 'rifle'); // (whatever was in his hands)
@@ -1703,8 +1710,12 @@ export function mountRig(root, opts = {}) {
     recoilChanged();
   }
   let loShown = '';
-  /** His kit: the one put on him, else his role's with the weapon he has. */
-  const currentKit = (e) => e.kit ?? fullKit(e.role ?? 'rifleman', e.loadout === 'torch' ? { primary: 'flamer' } : e.loadout === 'unarmed' ? { primary: 'none' } : KIT_PRIMARY[e.loadout] ? { primary: e.loadout } : {});
+  /**
+   * His kit: the one put on him, else his role's with the weapon he has; its primary the one in his hands (WP-RIGFIX5:
+   * a kit given apart from his loadout, a squad's member's or one the Gear tab's primary changed, named another weapon
+   * than the one he held: rig/heldWeapon.js).
+   */
+  const currentKit = (e) => heldKit(e.kit ?? fullKit(e.role ?? 'rifleman', e.loadout === 'torch' ? { primary: 'flamer' } : e.loadout === 'unarmed' ? { primary: 'none' } : KIT_PRIMARY[e.loadout] ? { primary: e.loadout } : {}), e.loadout, e.fig?.primaryKind);
   function showLoadout(e) {
     if (!loReady) return; // (not before the panel is made)
     attachUi?.refresh(e); // (rig/attachPanel.js)
@@ -1713,6 +1724,9 @@ export function mountRig(root, opts = {}) {
     const key = JSON.stringify([kit, fit, e.role]);
     if (key === loShown) return;
     loShown = key;
+    // (WP-RIGFIX5: the Agent tab's kit sections drawn again with it: they were drawn once, before he was on the stage,
+    // with the agent's kit, and kept showing it while he held another weapon)
+    agentUI?.refreshKit?.();
     if (document.activeElement !== $('loRole')) $('loRole').value = e.role ?? 'rifleman';
     for (const [k, F] of Object.entries(KIT_FIELDS)) {
       const c = loCtl[k];
@@ -3815,9 +3829,10 @@ export function mountRig(root, opts = {}) {
   });
   tg('tgPull', (v) => {
     pullOn = v;
-    for (const e of soldiers) e.fig.cloth?.setPull(v);
+    for (const e of soldiers) (e.fig.cloth?.setPull(v), setGarmentPull(e.fig, v));
     if (!v) return;
-    const dressed = soldiers.some((e) => e.fig.cloth?.items?.length);
+    // (WP-RIGFIX5: what he wears of his kit pulled too: the foot soldier's jacket and trousers, over his pattern clothes)
+    const dressed = soldiers.some((e) => e.fig.cloth?.items?.length || e.fig.kitGear?.garments?.length);
     toast(dressed ? '✋ Drag his clothes with the mouse (the view turns again when you let go)' : 'He wears no garments cut by pattern yet: Agent › Looks › 👕 Garments by pattern… (try the Soldier’s set), then pull at them here', dressed ? 3000 : 6000);
   });
   // (WP-HEADCLOTH4, the user's answer 489: the head's skin pulled as a tool, as the cloth is: rig/skinPull.js; the Head tab's too)
@@ -4062,13 +4077,18 @@ export function mountRig(root, opts = {}) {
     if (!pullOn || !people() || ev.button !== 0) return;
     const R = pullRay(ev), o = R.origin.toArray(), d = R.direction.toArray();
     let best = null;
-    for (const e of soldiers) {
-      const C = e.fig.cloth;
-      if (!C?.items?.length || !e.fig.group.visible) continue;
-      const h = C.grab(o, d);
-      if (!h) continue;
+    const take = (C, h) => {
+      if (!h) return;
       if (best && best.h.t <= h.t) C.letGo();
       else (best?.C.letGo(), (best = { C, h }));
+    };
+    for (const e of soldiers) {
+      if (!e.fig.group.visible) continue;
+      const C = e.fig.cloth;
+      if (C?.items?.length) take(C, C.grab(o, d));
+      // (what he wears of his kit, pulled as his pattern clothes are: operator/garmentWear.js; WP-RIGFIX5)
+      const fig = e.fig;
+      if (fig.kitGear?.garments?.length) take({ drag: (p) => garmentDrag(fig, p), letGo: () => garmentLetGo(fig) }, garmentGrab(fig, o, d));
     }
     if (!best) return;
     pull.cloth = best.C;
@@ -4097,11 +4117,14 @@ export function mountRig(root, opts = {}) {
     tool: () => pullOn,
     skinTool: () => skinPullOn,
     garmentNearer: (R, dist) => soldiers.some((e) => {
+      if (!e.fig.group.visible) return false;
+      const o = R.ray.origin.toArray(), d = R.ray.direction.toArray();
       const C = e.fig.cloth;
-      if (!C?.items?.length || !e.fig.group.visible) return false;
-      const h = C.grab(R.ray.origin.toArray(), R.ray.direction.toArray());
+      const h = C?.items?.length ? C.grab(o, d) : null;
       if (h) C.letGo();
-      return !!h && h.t < dist;
+      const g = garmentGrab(e.fig, o, d);
+      if (g) garmentLetGo(e.fig);
+      return (!!h && h.t < dist) || (!!g && g.t < dist);
     }),
   }));
   renderer.domElement.addEventListener('pointerup', (ev) => {
@@ -4455,7 +4478,13 @@ export function mountRig(root, opts = {}) {
   var propsStage = null;
   // (WP-BENCHOBJ: the stage's side of the objects' gizmo, his clips and their hands: rig/benchPropsWire.js)
   // eslint-disable-next-line no-var
+  // (WP-RIGFIX5: the force test's object and the bench's objects picked, moved, taken off, and in the men's way: rig/stageObjects.js)
+  // eslint-disable-next-line no-var
+  var stageObj = null;
+  // eslint-disable-next-line no-var
   var propsWire = benchPropsWiring({ scene, camera, renderer, controls, stage: () => propsStage, panel: () => globalThis.__rigWorkbenchPanel, figure: () => (selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected : null), ownClips: () => customLibrary().clips ?? {} });
+  stageObj = stageObjects({ scene, camera, renderer, controls, bench: () => bench, props: () => propsStage, propsWire: () => propsWire, panel: () => globalThis.__rigWorkbenchPanel });
+  globalThis.__rigStageObjects = stageObj;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -5705,6 +5734,7 @@ export function mountRig(root, opts = {}) {
     if (A && people()) tick(dt);
     // his clothes: pulled at (✋ Pull the cloth) and moving on while the transport holds his pose (his own update ran with no time)
     if (A && people()) for (const e of soldiers) {
+      setGarmentPull(e.fig, pullOn); // (his kit's worn garments: a kit put on him since)
       const C = e.fig.cloth;
       if (!C) continue;
       C.setPull(pullOn);
@@ -5718,6 +5748,8 @@ export function mountRig(root, opts = {}) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
       ring.visible = !selected.d.dead && people() && !benchShot;
     }
+    // (WP-RIGFIX5: the picked object's gizmo and ✕ kept on it)
+    stageObj?.update();
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
     phoenixRig?.update(dt);

@@ -39,6 +39,9 @@ import { drapeGeometry, clothMaterial } from './clothFigure.js';
  *   garmentFrame(fig)    each frame (kitLadder): the weather on its cloth, what it covers kept hidden, its loose cloth
  *                        stepped close up; → 'refit' when his shape is not the one it was fitted on
  *   garmentOf(id)        the object's garment tag (its entry's; else proposed from its name)
+ *   setGarmentPull(fig, on) · garmentGrab(fig, o, d, r) · garmentDrag(fig, p) · garmentLetGo(fig)  the Rig's ✋ Pull the
+ *                        cloth on what he wears (WP-RIGFIX5): every part live close up and taken by a world ray, as
+ *                        operator/clothFigure.js ClothRig's are (his pattern garments of the slot are hidden under it)
  *   GARMENT_STATS        fits made, their time, vertices
  */
 
@@ -266,7 +269,11 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
       K.silhouette.push(m);
       if (tag === 'near') (K.near.push(m), made.near.push(m));
       // (its loose cloth simulated close up: the near level's, or the only one)
-      if (tag !== 'far' && D?.live?.some((x) => x > 0)) made.live.push({ D, mesh: m, mat, cloth: garment.cloth, near: tag === 'near', sim: null, liveMesh: null, skinned: null });
+      // (WP-RIGFIX5: every cloth part kept, the tight ones too (loose false): live only while the Rig's ✋ Pull the cloth
+      // is on (K.pull), the whole part then; the foot soldier's jacket and trousers hide his pattern garments of the slot,
+      // so the pull had nothing to take)
+      const loose = !!D?.live?.some((x) => x > 0);
+      if (tag !== 'far' && D?.n && (loose || !hardPart(pm))) made.live.push({ D, mesh: m, mat, cloth: garment.cloth, near: tag === 'near', loose, sim: null, liveMesh: null, skinned: null });
       if (tag === 'far') (K.far.push(m), made.far.push(m), (m.castShadow = false));
     });
   }
@@ -329,7 +336,9 @@ export function garmentFrame(fig) {
     K.helmetWasG ??= true;
     fig.parts.helmet.visible = false;
   }
-  setCover(fig, K.cover);
+  // (WP-RIGFIX5: not while his kit is hidden (the Rig's sculpt mode, its Face view: fig.kitHidden): the garments not drawn,
+  // what they cover cut away all the same left his upper arms and legs as holes)
+  setCover(fig, fig.kitHidden ? null : K.cover);
   // his own garments of the same slot (fig.cloth: cut by patterns) hidden under them
   const slots = K.garmentSlots;
   for (const it of fig.cloth?.items ?? []) {
@@ -380,11 +389,12 @@ function stepGarments(fig, K) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const dt = K.liveAt ? Math.min(0.05, (now - K.liveAt) / 1000) : 0;
   K.liveAt = now;
-  const L = (fig.rung ?? 0) === 0 ? clothLod(Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), viewDistance(fig), LIVE.clothNear ?? 4) : { mode: 'baked' };
+  // (pulled at: every part live at the cloth's pull rung, as ClothRig.setPull's: tier 2, no distance)
+  const L = K.pull ? clothLod(2, 0, LIVE.clothNear ?? 4) : (fig.rung ?? 0) === 0 ? clothLod(Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), viewDistance(fig), LIVE.clothNear ?? 4) : { mode: 'baked' };
   const live = L.mode === 'live';
   K.liveCloth = 0;
   for (const it of items) {
-    if (!live || !it.mesh.parent) {
+    if (!live || !it.mesh.parent || (!it.loose && !K.pull)) {
       if (it.liveMesh?.visible) (it.liveMesh.visible = false), (it.mesh.visible = !it.near || (fig.rung ?? 0) <= 1);
       continue;
     }
@@ -394,7 +404,7 @@ function stepGarments(fig, K) {
 /** One garment part's live cloth for this frame (operator/clothFigure.js ClothRig.stepLive's way). */
 function stepLive(fig, it, dt, L) {
   const D = it.D;
-  it.sim ??= new LiveCloth(D);
+  it.sim ??= new LiveCloth(D, { all: !!fig.kitGear?.pull });
   if (!it.liveMesh) {
     const src = it.mesh.geometry, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
@@ -458,6 +468,54 @@ function stepLive(fig, it, dt, L) {
   m.updateMatrixWorld(true);
   m.visible = true;
   it.mesh.visible = false;
+}
+
+/**
+ * The Rig's ✋ Pull the cloth on his worn garments (WP-RIGFIX5): on, every cloth part live (the whole part, not only its
+ * loose cloth); its simulation made again either way (the whole part's or the loose cloth's).
+ */
+export function setGarmentPull(fig, on) {
+  const K = fig?.kitGear;
+  on = !!on;
+  if (!K?.garments?.length || !!K.pull === on) return;
+  garmentLetGo(fig);
+  K.pull = on;
+  for (const g of K.garments)
+    for (const it of g.live ?? []) {
+      if (it.liveMesh?.visible) (it.liveMesh.visible = false), (it.mesh.visible = !it.near || (fig.rung ?? 0) <= 1);
+      it.sim = null;
+    }
+}
+/** The worn cloth nearest a world ray (o, d: [x, y, z], d unit), held: → { t } or null (ClothRig.grab's way). */
+export function garmentGrab(fig, o, d, r = 0.06) {
+  const K = fig?.kitGear;
+  if (!K?.pull) return null;
+  let best = null;
+  for (const g of K.garments ?? [])
+    for (const it of g.live ?? []) {
+      if (!it.sim?.pos || !it.liveMesh?.visible) continue;
+      const h = it.sim.nearest(o, d, r);
+      if (h && (!best || h.t < best.t)) best = { it, v: h.v, t: h.t };
+    }
+  if (best) {
+    const P = best.it.sim.pos;
+    best.it.sim.hold(best.v, [P[best.v * 3], P[best.v * 3 + 1], P[best.v * 3 + 2]]);
+    K.grabbed = best;
+  }
+  return best;
+}
+/** The held worn cloth to p (world). */
+export function garmentDrag(fig, p) {
+  const h = fig?.kitGear?.grabbed;
+  h?.it.sim?.hold(h.v, p);
+}
+/** Let go of the held worn cloth. */
+export function garmentLetGo(fig) {
+  const K = fig?.kitGear;
+  const h = K?.grabbed;
+  if (!h) return;
+  K.grabbed = null;
+  h.it.sim?.release?.(h.v);
 }
 
 /** What wearGarment hid, shown again (removeKitGear). */

@@ -245,11 +245,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
       // (FEAT-316: the objects on its bench, on the stage)
       o.onProps?.(this.curRig(), this.id);
-      // (an item that applies forces from its rig file, with no animations of its own, shows them once when opened: the kraken)
+      // (an item whose rig file asks for it (forcesOnOpen: the kraken, which has nothing else to show) plays its first force
+      // clip once when opened. WP-RIGFIX5: not every rig with forces and no animations of its file: the human (his clips are
+      // his figure's), the dragon, the dogs, the tank had opened on a force clip against the 0.6 m test crate, a box at his
+      // feet nobody had asked for)
       if (this.autoForcesFor !== this.id) {
         const R = this.fileOf()?.rig;
         const clips = Object.keys(this.forceDef().forces ?? {});
-        if (clips.length && !(R?.animations ?? []).length) {
+        if (clips.length && R?.forcesOnOpen === true) {
           this.autoForcesFor = this.id;
           this.playForces(clips[0]);
         }

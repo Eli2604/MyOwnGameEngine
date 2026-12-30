@@ -100,8 +100,12 @@ export function openSculpt(env) {
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
   const kit = [];
+  // (WP-RIGFIX5: his head is his body's too: the ICT head, his only head since WP-NOSCULPTHEAD (the sculpted head's mesh in
+  // fig.lod is never drawn), its eyes, teeth, brows and lashes (operator/mhEyesTeeth.js, mhBrowsLashes.js: 'mh-…'). Taken
+  // for his kit here, the Face view framed a body with no face)
+  const headPart = (o) => o === fig.ictMesh || o.name === 'ictHead' || /^mh-/.test(o.name ?? '');
   const walk = (o) => {
-    if (o.userData?.anatomy || o.userData?.hair || o.userData?.cloth) return; // (his anatomy's x-ray; his groomed hair, shown to groom it; his clothes by patterns, shown on the Cloth tab)
+    if (o.userData?.anatomy || o.userData?.hair || o.userData?.cloth || headPart(o)) return; // (his anatomy's x-ray; his groomed hair, shown to groom it; his clothes by patterns, shown on the Cloth tab; his head)
     if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o)) kit.push(o);
     for (const c of o.children) walk(c);
   };
@@ -113,11 +117,12 @@ export function openSculpt(env) {
   // its clip every frame, which a hidden flag would lose to; no layer: not drawn, nor in the shadows)
   const kitAll = [...new Set(kit.flatMap((o) => {
     const a = [];
-    o.traverse((c) => !own.has(c) && a.push(c));
+    o.traverse((c) => !own.has(c) && !headPart(c) && a.push(c));
     return a;
   }))];
   const kitMask = kitAll.map((o) => o.layers.mask);
-  const setKit = (on) => kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll()));
+  // (fig.kitHidden: what his worn garments cover is not cut away from him while they are hidden, operator/garmentWear.js)
+  const setKit = (on) => ((fig.kitHidden = !on), kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll())));
   setKit(false);
   skinView(fig, true);
   // (held in a close-up while he is designed: the ladder's close rung whatever the stage's camera has him at, so his

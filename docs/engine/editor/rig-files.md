@@ -162,6 +162,13 @@ load, read out with the peak force and pressure. Contacts (bone, shape, size, ar
 (contact or joint, kind, direction, keys `t:value, …`) are edited there (`addContact`, `updateContact`,
 `addForceClip`, `addForceTrack`, `updateForceTrack`, …) and saved with 💾 Save the rig file.
 
+A rig's `forcesOnOpen: true` plays its first force clip when it is opened and has no animations (the kraken's grip);
+any other rig opens with no test object (WP-RIGFIX5: the human's 19 force clips put the 0.6 m crate at the foot
+soldier's feet on every open). On the stage the test object is picked by a click on it, moved by the gizmo along the
+ground (rig/rigBench.js `placeForceObject`: kept where it was put when the clip starts again), taken off by its ✕ chip or
+the Delete key (the force test stopped) and solid to the man: see
+[the Rig › Objects on the stage](rig.md#objects-on-the-stage-picked-moved-taken-off-in-his-way).
+
 ### Digits, muscles and the LOD per joint
 
 The engine side is in [people-and-ai.md](../people/body.md#digits-working-muscles-and-the-lod-per-joint);

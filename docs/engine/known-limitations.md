@@ -187,6 +187,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
 
+- **The Rig stage's objects are boxes to the man** (WP-RIGFIX5, rig/stageObstacles.js): a bench object is its upright
+  bounding box (a turned or hollow one is solid all over its box), the force test's object its own turned box. Only his
+  root is pushed out of them (an arm or a leg may still pass into a box's edge), his hand is laid on a face the frame
+  after it came near (the hands' IK reads it next frame), and nothing else on the stage (a stand-in, a vehicle) is kept
+  out. A box he stands on raises his root to its top at once, not by a step.
+- **The Rig's Face view's upper arms and legs** (WP-RIGFIX5): the missing upper arms and the seam at the legs were taken
+  to be what his worn garments cut away from his skin while they were hidden there (now not cut while his kit is hidden:
+  `fig.kitHidden`); that this was the whole cause is the lead's browser shot's to show (WebGL and WebGPU), the code had no
+  other place that hides them.
+- **✋ Pull the cloth on what he wears of his kit** (WP-RIGFIX5): a worn garment's part pulled is its whole part live
+  (its pinned edges only from the fit, not a garment cut by pattern's pins), so a tight jacket may sag a little while the
+  pull is on; it is live at the cloth's tier 2 whatever the distance while the pull is on, as a pattern garment's pull is.
+
 ## The editor's saving
 
 - **A new rig file joins the project by hand (WP-SAVEUNIFORM).** 💾 Save to the project writes a rig file the folder

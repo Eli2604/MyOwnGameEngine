@@ -3200,4 +3200,12 @@ export const CHECKS = {
         'The cable is selected; its Properties show Links: the two objects\' names, its parameters (with the profile, material, diameter and slack set in New cable) and its Hooks (object hooks). Play: it sags and swings between them. Ctrl+Z removes it in one step.'],
       answer: 'Could you link the two objects by clicking them, with the box and the preview while hovering, the bar staying one button and the settings in Properties? What was awkward or wrong?', state: 'waiting' },
   ],
+  'FEAT-445': [
+    { wp: 'WP-RIGFIX5', title: 'The foot soldier in the Rig: no box, a weapon field that is his, pull cloth and skin, his Face view', link: '/?mode=rig',
+      steps: ['Open the Foot soldier (🦴 Rig ▾ › the agents): no crate at his feet. Workbench › Hit it › Forces › ▶ a clip: the crate comes; click it: a ✕ chip and a move gizmo; drag it against him: he is pushed out of it, his hand lies on it when it reaches it; Delete (or ✕) takes it off.',
+        'Gear & loadout › ⚔ Hand weapons: Weapon shows his rifle. Pick Machine gun: he holds the machine gun; Flame gun (under Other): the flame gun.',
+        'Clips › ✋ Pull the cloth, come close and drag his jacket or trousers: the cloth follows and falls back. 🤏 Pull the skin, drag on his face: the skin pulls and springs back.',
+        'Looks › 😀 Face…: his face is there, his upper arms whole, no seam where his legs meet his body. Again with `&gpu=webgpu`.'],
+      answer: 'Is there no box on open, and can the force test\'s box be clicked, moved and deleted and does it stop him? Does the Weapon field show what he holds? Do both pulls work on him? Is his Face view whole on WebGL and WebGPU?', state: 'waiting' },
+  ],
 };
