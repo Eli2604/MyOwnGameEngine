@@ -2706,6 +2706,9 @@ export const CHECKS = {
     { wp: 'WP-HAIRSTRAND2', title: 'Mirrored edits, and short hair\'s guides', link: '/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=180&strands=1&mirror=1&strandPick=40',
       steps: ['The page as linked: ⇋ Mirror ticked, a strand picked (yellow), its clump orange and the strands across the middle of his head orange too.', 'Drag the picked strand out to the side: the one across his head moves the other way, both locks growing again; Thickness and ↺ Reset change both.', 'Untick ⇋ Mirror: one side alone again.', 'With &hair=short: short lines all over his scalp, one per guide. Pick one, Clump 25 mm, drag its tip back: the short hair there is combed back; ＋ Longer twice: it is longer there.'],
       answer: 'Do mirrored edits come out the same on both sides, and does combing or lengthening short hair\'s guides change his short hair where you did it?', state: 'waiting' },
+    { wp: 'WP-FACEEDIT', title: 'Strand edits saved into a person, read back in the Rig', link: '/human.html?quality=high&head=ict&hair=long&dist=0.9&yaw=150&strands=1',
+      steps: ['The 🧵 Strands panel is open. Under the tools: a list of the Rig\'s people, a box for a new name, 💾 Save to agent, 📂 From agent (⇩ Export and 📂 Import only extras).', 'Type Lena in the box and press 💾 Save to agent: "Saved into “Lena” (a new person)". Pick a strand and make it longer: no further button needed.', 'Open the Rig (/?mode=rig), pick Lena, sculpt mode, ✂ Groom tab, 🧵 Strands: the strand you lengthened is longer there too.', 'In the Rig, shorten another strand; back on /human.html?head=ict&hair=long&strands=1&agent=Lena: that edit is on him.'],
+      answer: 'Do strand edits made on the human page come back in the Rig and the other way round, with no file to download?', state: 'waiting' },
   ],
   'FEAT-375': [
     { wp: 'WP-EMOTE', title: 'A new emotion made by dragging the face\'s points', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1',
@@ -2720,6 +2723,13 @@ export const CHECKS = {
     { wp: 'WP-EMOTE2', title: 'One side dragged alone; an emotion\'s life and shapes edited', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=joy&emoteMirror=0',
       steps: ['✎ Emotions is open on joy with ⇔ Mirror off: under the channels, a slider for each side (corner · his left …).', 'Drag his right mouth corner down: only that corner goes down, the other keeps joy\'s smile; ⇔ Mirror on and drag a brow: both brows move.', 'Under Life, tears to 0.6: tears run while joy is shown; ease to 1: pressing calm, then joy, the face goes to it slowly.', 'Under Shapes, pick mouthDimple_L and ＋ Shape: a dimple on his left only; cheekRaiser to 0: the cheeks drop.', 'Reload: joy (tweaked) keeps all of it; ↺ Revert: joy as before.', 'In the Rig\'s 😀 Face, 🎬 Face test, ✎ Emotions: the same ⇔ Mirror, Life and Shapes.'],
       answer: 'Does one side move alone with the mirror off, and do the life, ease and shapes you set stay as that emotion until ↺ Revert?', state: 'waiting' },
+    { wp: 'WP-FACEEDIT', title: 'Both sides by default, one side only when switched on', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1&emotion=smirk',
+      steps: ['✎ Emotions is open on smirk; the switch One side only is off.', 'Drag his left mouth corner up: both corners go up (the smirk\'s own side kept on top).', 'Turn One side only on and drag his right brow down: only that brow moves. Pick calm and back: the switch is still on.', 'Ask the assistant: "make the smirk wider": it changes both sides; "raise only his left brow in skeptical": only the left one moves.'],
+      answer: 'Does a drag move both sides unless One side only is on, and does the assistant work on one side only when you say so?', state: 'waiting' },
+    { wp: 'WP-FACEEDIT', title: 'A new emotion saved into the project', link: '/human.html?quality=high&head=ict&dist=0.45&emote=1',
+      note: 'Run the page from npm run dev (or npm run serve -- --dev-save): the dev server writes the file.',
+      steps: ['Type wonder, ＋ New, drag the brows up, then 💾 Save to the project: "Saved to the project: src/files/rules/faceEmotions.json".', 'git diff shows wonder in src/files/rules/faceEmotions.json\'s emotions, nothing else of the file changed.', 'Clear the site\'s storage and reload: wonder is still there (from the file). In the Rig\'s 😀 Face, 🎬 Face test, ✎ Emotions the same button saves the same way.'],
+      answer: 'Does 💾 Save to the project write the new emotion into the project\'s file, so it is there after the browser is cleared?', state: 'waiting' },
   ],
   'FEAT-377': [
     { wp: 'WP-HEADCLOTH', title: 'Pulling the cheek and the jowl, springing back', link: '/human.html?quality=high&head=ict&dist=0.45',

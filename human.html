@@ -81,7 +81,13 @@
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
-              moves its own side only (a smirk, one brow raised: &expr=smirk, &expr=skeptical), the sides' sliders shown
+              moves its own side only (a smirk, one brow raised: &expr=smirk, &expr=skeptical), the sides' sliders shown.
+              WP-FACEEDIT: both sides by default; One side only (&oneSide=1, as &emoteMirror=0) the switch for one side;
+              💾 Save to the project writes the emotions into src/files/rules/faceEmotions.json (the dev server), as the Rig's
+              ✎ Emotions does (⇩ Export only an extra)
+  &agent=<name>   (WP-FACEEDIT) a person of the Rig's library (this browser): his groom (its strand edits) and face on him at
+              start, and every strand edit or point moved kept in him at once, as the Rig keeps them (🧵 Strands' 💾 Save to
+              agent binds another or a new one); faceLab.strands.save(name), fromAgent(name)
   &hairZone=<preset>[:shave|:grow],…&beard=<clean|stubble|short|full|moustache>   (FEAT-418, WP-HAIRZONE2A) the face's hair
               grown where its zone is painted (sim/hairMask.js presets: goatee, soulPatch, chinstrap, sideburns, muttonChops,
               horseshoe, pencilMoustache, cheeks, neck, unibrow, browSlitL/R; :shave takes it away: &hairZone=cheeks:shave the
@@ -715,9 +721,16 @@ if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('un
   }
   await lab.teethLook({ preset: qs.get('teethPreset') ?? undefined, braces: qs.has('braces') ? qs.get('braces') : undefined, crooked: qs.has('crooked') ? num('crooked', 0) : undefined, uneven: qs.has('uneven') ? num('uneven', 0) : undefined, each: qs.has('tooth') ? each : undefined, missing: qs.has('missing') ? qs.get('missing').split(',').map(Number).filter((k) => Number.isInteger(k) && k >= 0 && k < 20) : undefined });
 }
-// (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save() };
-// &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
-lab.strands = mountStrandPanel({ fig, scene, camera, canvas: renderer.domElement, bar });
+// (FEAT-374, WP-HAIRSTRAND: his hair's guide strands as an overlay, picked and tweaked: lab.strands { tab, groom(), load(g), save(name),
+// fromAgent(name), touch(), agent }; &hair=long|bob|curly|ponytail|longWoman|bun|braids|updo for a style with strands)
+// (WP-FACEEDIT, the user's answer 384/387: saved as the Rig saves them: his groom and his face (the points Move points moved)
+// into a person of the Rig's library, 💾 Save to agent, then every change kept in him at once; &agent=<name> his groom and
+// face on him at start and bound; ai/agentLooksSave.js)
+lab.strands = mountStrandPanel({
+  fig, scene, camera, canvas: renderer.domElement, bar, agent: qs.get('agent') || null,
+  looks: () => ({ face: fig.looks?.face ?? undefined }),
+  applyLooks: (L) => { if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); }); },
+});
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
 lab.strands.panel.style.display = 'none';
@@ -734,7 +747,7 @@ if (qs.get('strands') === '1') {
 const emo = (lab.emotions = emotionEditor({
   figs: () => lab.figs, camera, canvas: renderer.domElement, fields: FACE_FIELDS,
   express: (e) => lab.set(e), current: () => fig.face.expr,
-  face: () => fig.looks?.face ?? {}, setFace: (F) => lab.figs.forEach((f) => faceOf(f, F)),
+  face: () => fig.looks?.face ?? {}, setFace: (F) => (lab.figs.forEach((f) => faceOf(f, F)), lab.strands.touch()),
   changed: () => { if (rpActive === 'emotions') drawRightPane(); },
 }));
 const emoDialog = document.createElement('div');
@@ -781,6 +794,7 @@ if (qs.get('emote') === '1') {
   if (qs.get('emotion')) emo.select(qs.get('emotion'));
   if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
   if (qs.get('emoteMirror')) emo.mirror(qs.get('emoteMirror') !== '0');
+  if (qs.get('oneSide')) emo.oneSide(qs.get('oneSide') === '1');
   emoDialog.style.display = 'block';
   emoDialog.append(emo.panel());
   emo.show(true);

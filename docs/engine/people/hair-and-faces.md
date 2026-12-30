@@ -634,9 +634,11 @@ over the head, and the edits are kept with the groom.
   - **ribbon**: a wider band (`widthK` 1.4) twisting 1.5 turns from root to tip.
   The lighting normal stays the outward one.
 - ↺ Reset (the picked clump), ↺ All, and ↶ / ↷ undo and redo.
-- **Saved with the groom**: in the Rig, in his looks' `groom.guides` (saved as each drag or button ends, like the
-  brushes). In human.html, 💾 Save groom writes `groom.json` (his groom with the strands) and 📂 Load groom reads one
-  back. `faceLab.strands` exposes `{ tab, groom(), load(g), save() }`.
+- **Saved with the groom, one way on both pages** (WP-FACEEDIT, see [saved one way](#saved-one-way-on-both-pages-wp-faceedit)):
+  in the Rig, in his looks' `groom.guides` (saved into the agent as each drag or button ends, like the brushes). In
+  human.html, **💾 Save to agent** saves his groom and his face into a person of the Rig's library the same way, and
+  **📂 From agent** reads one back. `faceLab.strands` exposes `{ tab, groom(), load(g), save(name), fromAgent(name),
+  touch(), agent, exportFile() }`.
 
 **How it is kept** (`src/sim/hairGuideEdits.js`, numbers in `src/files/rules/hairGuideEdit.json`): `groom.guides` is a
 list of edits, each `{ at (its guide's root, head-local m), k (× length), w (× width), x (section), off ([[dx, dy, dz]]
@@ -2008,9 +2010,9 @@ moves, as `[name, units per metre]`:
   `upperLip`, `chin` and jaw width. These are kept in the face's `looks.face`: with the agent in the Rig, with the figures
   in human.html.
 
-With **⇔ Mirror** on (the default for an emotion with no side of its own, so every built-in one looks as it did),
-dragging a handle on either side moves both: the channel has no side. With it off, a handle moves its own side only
-(see [one side alone](#one-side-alone-sided-channels-wp-emote2) below). Each handle is drawn where its part has moved
+By default, dragging a handle on either side moves both sides: the channel has no side. This holds for every emotion,
+including one that already has sides (WP-FACEEDIT). Only with the switch **One side only** on does a handle move its own
+side (see [one side alone](#one-side-alone-sided-channels-wp-emote2) below). Each handle is drawn where its part has moved
 to. A drag on the screen is turned into the head's frame at the handle
 (`screenToHead`, from what 1 cm along the head's x and y covers on the screen), so the face can be dragged from any
 angle.
@@ -2029,14 +2031,19 @@ has:
 - **✥ Handles**, **Pose** and **Move points**;
 - a slider for each channel, for the fine numbers;
 - **↺ Revert**;
-- **⇩ Export**, which hands over faceEmotions.json with the browser's emotions in it, to put in `src/files/rules/`. The
-  game ships with that file, so every person, crowd and assistant then has the emotions by name.
+- **💾 Save to the project** (WP-FACEEDIT), which writes the emotions made and tweaked into
+  `src/files/rules/faceEmotions.json` through the dev server. The game ships with that file, so every person, crowd and
+  assistant then has the emotions by name;
+- **⇩ Export**, an extra, which hands over faceEmotions.json as a download.
 
 **The assistant** (editor/assistantEmotions.js, the `emotions` group): `listEmotions` lists every emotion with its pose
 and the channels' ranges (one emotion by name in full). `defineEmotion` makes a new emotion from another one with
 channels set, or tweaks a built-in one (`remove`: the new one goes, or the built-in one comes back). Both work
-immediately and keep their changes in this browser. A pose given to it may have a side's own channels too
-(`listEmotions`' `sides`).
+immediately and keep their changes in this browser; `save: true` also writes them into the project's file, as the
+editor's 💾 Save to the project does. `defineEmotion` edits both sides unless the call says `side: 'left'` or
+`'right'` (his left or right): then each channel given that has sides is set on that side only (`<channel>L` or
+`R`), and the jaw, funnel and gaze, which have none, on both (the answer's `bothSides`). A side's own channel
+(`cornerL`, …) is taken only with its side named (WP-FACEEDIT).
 
 #### One side alone: sided channels (WP-EMOTE2)
 
@@ -2055,14 +2062,14 @@ by each shape). The jaw, the funnel and the gaze have no sides.
   test/fixtures/emotionWeightsGolden.json, made before the change.
 - **Shipped**: `smirk` (his left corner up, its cheek raised) and `skeptical` (his left brow up, the right one down,
   that eye narrowed), in faceEmotions.json's `emotions` (human.html `&expr=smirk`, `&expr=skeptical`).
-- **In the editor**, ⇔ Mirror off shows a slider for each side's own channel, and a dragged handle moves its side's
-  own channel. Picking an emotion turns the mirror on, unless the emotion already has sides
-  (human.html `&emoteMirror=0`).
+- **In the editor**, the switch **One side only** (off by default) makes a dragged handle move its side's own channel.
+  The sides' sliders show with it on, or when the emotion has sides. Picking another emotion or ↺ Revert leave the
+  switch as the user set it (WP-FACEEDIT; human.html `&oneSide=1`, or `&emoteMirror=0` as before).
 
 #### An emotion's life and shapes edited (WP-EMOTE2)
 
 The editor edits all of the emotion picked, not only its pose. Each change is saved as that emotion: a built-in one
-becomes a tweak, kept in this browser and exported with ⇩ Export. **↺ Revert** puts back the built-in one whole.
+becomes a tweak, kept in this browser and saved with 💾 Save to the project. **↺ Revert** puts back the built-in one whole.
 
 - **Life**: sliders for `flare`, `flush`, `tears`, `red` and `blush`, in the ranges in faceEmotions.json `life`.
   operator/faceAnim.js `FACE_LIFE` follows each change.
@@ -2071,6 +2078,30 @@ becomes a tweak, kept in this browser and exported with ⇩ Export. **↺ Revert
   `life.ease.default` (5). `faceAnim.js` reads it through `easeOf`.
 - **Shapes**: a slider for each of its own ICT shapes. **＋ Shape** adds one from faceEmotions.json `shapeNames`: a
   pair's name moves both sides, `_L` or `_R` moves one. A shape set to 0 is taken away.
+
+#### Saved one way on both pages (WP-FACEEDIT)
+
+The user's answers 384 and 387 ("make uniform", 2026-12-30): strand edits and emotions are saved as the editor's other
+saves are, on human.html and in the Rig alike. A download is only an extra.
+
+- **A person's own edits go into the agent.** In the Rig, his groom (with its strand edits) and his face (the points
+  Move points moved, `looks.face`) are kept in the agent edited, in the Rig's library in this browser (the Agent tab's
+  autosave). human.html does the same through ai/agentLooksSave.js. In 🧵 Strands, pick a person of the library or name a
+  new one (made from the blank person), then **💾 Save to agent**. From then on every strand edit and every point moved
+  is kept in him at once. **📂 From agent** puts a person's groom and face on the figure and binds him;
+  `human.html?agent=<name>` does this at start. An edit made on either page is read back on the other. ⇩ Export and
+  📂 Import of `groom.json` remain as extras.
+- **What is made for the whole project goes into its file.** Emotions are shared by every person, so the editor's 💾 Save
+  to the project writes them into `src/files/rules/faceEmotions.json`. It uses files/rulesToProject.js and the dev
+  server's `POST /__dev/rules` (scripts/devRules.mjs), as 📦 Objects (`/__dev/objects`) and the Rig's animations
+  (`/__dev/clips`) are saved. The server replaces only the `emotions` key and leaves the rest of the file (ranges,
+  handles) as it is on disk. It writes the file in its own layout (`formatRules`), CRLF, and only from this machine.
+  It runs on `npm run dev`, or `npm run serve -- --dev-save`. Until saved, the emotions are kept in this browser as
+  before; without a dev server the editor says so. The assistant's `defineEmotion` with `save: true` writes the
+  same way.
+- **One side only on request** (the user's answer 389): see the editor's switch and the assistant's `side` above.
+
+test/faceEdit.test.js.
 
 ### The human lab's heads: generic, male, female, dog (WP-HUMANPAGE)
 

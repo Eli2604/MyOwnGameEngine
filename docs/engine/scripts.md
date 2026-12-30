@@ -42,8 +42,8 @@ prim files' tool is the only way to make a file for a new parameter set of those
 
 | script | for | run |
 |---|---|---|
-| `serve.mjs` | the app without a bundler; with `--dev-save` the editor's saves (objects, scenes, clips) go to the repo | `npm run serve` |
-| `devObjects.mjs`, `clipData.mjs`, `mcpFiles.mjs`, `sceneFiles.mjs`, `objectFileEdit.mjs` | node helpers the server, scripts and tests use: the library on disk, the shipped clips, the MCP server's files, the scene files read in node, a library object edited as its file | (imported) |
+| `serve.mjs` | the app without a bundler; with `--dev-save` the editor's saves (objects, scenes, clips, the face's emotions) go to the repo | `npm run serve` |
+| `devObjects.mjs`, `devRules.mjs`, `clipData.mjs`, `mcpFiles.mjs`, `sceneFiles.mjs`, `objectFileEdit.mjs` | node helpers the server, scripts and tests use: the library on disk, a rules file's part the editors write (`POST /__dev/rules`: the face's emotions, WP-FACEEDIT), the shipped clips, the MCP server's files, the scene files read in node, a library object edited as its file | (imported) |
 | `build-rig-artifact.mjs` | the editor as one self-contained HTML file | `npm run build:rig` |
 
 **Checks (run before a push)**
