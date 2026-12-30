@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {
   Fn, Loop, float, vec2, vec3, vec4, uniform, uniformArray, screenUV, screenCoordinate, getViewPosition, cameraProjectionMatrixInverse,
   cameraWorldMatrix, cameraPosition, exp, exp2, pow, max, min, clamp, mix, dot, length, normalize, fract, smoothstep, select,
-  uint, floatBitsToUint,
+  abs,
 } from 'three/tsl';
+import GPU_RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { VFOG_RULES, VFOG_TERMS, VFOG_MAX_LAMPS, weatherMedium } from './froxelFog.js';
 import { SO_RULES } from './specularOcclusion.js';
 
@@ -20,7 +21,7 @@ import { SO_RULES } from './specularOcclusion.js';
  *   fogUniforms()  the uniforms it reads; setFogUniforms(U, o) fills them from render/froxelFog.js setScene's inputs
  *   soNode(NdotV, ao, rough, metal, strength)  the factor the frame is multiplied by: Lagarde's specular occlusion on the
  *              specular share (the AO three's GTAONode's); in [0, 1] whatever its inputs (it only darkens)
- *   finiteOr(x, d)  x where it is a number, d where it is a NaN or an Inf (by its bits)
+ *   finiteOr(x, d)  x where it is a number, d where it is a NaN or an Inf (|x| < gpuPath.json post.finiteMax: false for both)
  */
 
 export function fogUniforms() {
@@ -153,12 +154,12 @@ export function fogMarchNode(color, depth, U, { steps = 16, lights = 4 } = {}) {
 /** Lagarde's specular occlusion (specularOcclusion.js lagardeSO) as a node. */
 export const lagardeNode = (NdotV, ao, rough) => clamp(pow(max(NdotV, 0).add(ao), exp2(rough.mul(-16).sub(1))).sub(1).add(ao), 0, 1);
 
-const EXP_BITS = 0x7f800000;
 /**
- * x where it is a number, else d (a NaN or an Inf, tested by the float's bits: WGSL, like D3D's compiler, may take a float
- * to be never NaN and fold x != x away; and a clamp of a NaN is whatever the GPU's min and max make of it).
+ * x where it is a number, else d: |x| < gpuPath.json post.finiteMax, a comparison that is false for a NaN and for an Inf
+ * (WP-GPUWORLD3, fourth pass: a plain comparison, portable, where the third pass tested the float's bits; and a clamp of a
+ * NaN alone is whatever the GPU's min and max make of it).
  */
-export const finiteOr = (x, d) => select(floatBitsToUint(float(x)).bitAnd(uint(EXP_BITS)).equal(uint(EXP_BITS)), float(d), float(x));
+export const finiteOr = (x, d) => select(abs(float(x)).lessThan(float(GPU_RULES.post.finiteMax)), float(x), float(d));
 
 /**
  * The frame's factor: 1 on the diffuse share, Lagarde's so on the specular share (as specularOcclusion.js soBlend with the

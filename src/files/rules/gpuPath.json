@@ -24,6 +24,8 @@
     "_": "The node post-processing's numbers where they are not the WebGL chain's own (render/post.js): the bloom's (UnrealBloom's strength, radius, threshold in the WebGL chain), the firefly cap is post.js FIREFLY_CAP.",
     "bloom": { "strength": 0.45, "radius": 0.5, "threshold": 1.0 },
     "guardMax": 60000,
+    "finiteMax": 3.0e38,
+    "finiteMax_": "tslFog.js finiteOr's bound (WP-GPUWORLD3, fourth pass): a value is a number where |x| < this, a plain comparison (false for a NaN and an Inf), not a test of the float's bits",
     "guardMax_": "the firefly guard's largest value (post.js FIREFLY guardSafe's 6.0e4, held to its text by test/webgpuGuard.test.js): +Inf and what is over it end here, under the half-float target's 65504"
   },
   "sea": {

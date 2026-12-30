@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import * as W from 'three/webgpu';
 import { uniform, vec4 } from 'three/tsl';
 import { transpile } from './helpers/wgslEval.mjs';
-import { guardSafe, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
+import { guardSafe, safeColor, postDebug, passPlan, POST_DEBUG } from '../src/render/nodePost.js';
+import { surfDebug, SURF_DEBUG } from '../src/render/tslMaterials.js';
 import { soNode, finiteOr } from '../src/render/tslFog.js';
 import { lagardeSO, specShare } from '../src/render/specularOcclusion.js';
 import { fireflySafe, FIREFLY_CAP } from '../src/render/post.js';
@@ -252,7 +253,7 @@ test('the specular occlusion\'s factor in [0, 1] whatever its inputs, WebGL\'s w
   const n = new W.NodeMaterial();
   n.fragmentNode = vec4(soNode(u.x, u.y, u.z, u2.x, u2.y), finiteOr(u.x, 7), 0, 1);
   const built = compile(n, new THREE.BoxGeometry(), false);
-  assert.match(built.b.fragmentShader, /bitcast<u32>/, 'a NaN tested by its bits');
+  assert.doesNotMatch(built.b.fragmentShader, /bitcast<u32>/, 'plain comparisons, no bit tests (the fourth pass: the third\'s black frame)');
   const odd = [NaN, Infinity, -Infinity, -3, 0, 0.5, 1, 4, 1e30];
   for (const nv of odd) for (const ao of odd) for (const r of [NaN, -1, 0, 0.4, 1, 2]) for (const m of [NaN, 0, 1, 3]) for (const k of [NaN, 0, 1, 2]) {
     u.value.set(nv, ao, r);
@@ -278,11 +279,15 @@ test('the specular occlusion\'s factor in [0, 1] whatever its inputs, WebGL\'s w
 test('the node post\'s specular occlusion: the scene camera\'s projection, the frame safe before the factor and before the TAA', () => {
   const src = readFileSync(new URL('../src/render/nodePost.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.match(src, /uniform\(this\.camera\.projectionMatrixInverse\)/, 'the view ray by the scene camera (not the quad\'s cameraProjectionMatrixInverse)');
-  assert.doesNotMatch(src, /cameraProjectionMatrixInverse/, 'the quad\'s camera not read');
-  assert.match(src, /base = vec4\(guardSafe\(base\.rgb, null\)\.mul\(f\), base\.a\)/, 'the frame safe before it is multiplied (Inf × 0)');
-  assert.match(src, /if \(o\.taa\) base = vec4\(guardSafe\(base\.rgb, null\), base\.a\);\s*let c = o\.taa \? traa\(/, 'the TAA\'s input safe (its history keeps a bad pixel)');
-  assert.ok(POST_DEBUG.show.includes('so'), '?gpuPost=show:so draws the factor');
+  assert.match(src, /has\('soview'\) \? cameraProjectionMatrixInverse :/, 'the old ray only by ?gpuPost=-soview');
+  assert.match(src, /base = vec4\(\(pre \? safeColor\(base\.rgb\) : base\.rgb\)\.mul\(f\), base\.a\)/, 'the frame safe before it is multiplied (Inf × 0)');
+  assert.match(src, /if \(o\.taa && pre\) base = vec4\(safeColor\(base\.rgb\), base\.a\);\s*let c = o\.taa \? traa\(/, 'the TAA\'s input safe (its history keeps a bad pixel)');
+  // (the scene pass's own outputs shown before any effect or guard is built)
+  assert.ok(src.indexOf("if (early) return vec4(early, 1);") < src.indexOf('if (o.ssr) {'), 'show:albedo, rm, output, normal straight from the pass');
+  for (const k of ['so', 'albedo', 'rm', 'output']) assert.ok(POST_DEBUG.show.includes(k), k);
+  for (const k of ['preguard', 'soview']) assert.ok(POST_DEBUG.off.includes(k), k);
   assert.equal(postDebug('?gpuPost=show:so').show, 'so');
+  assert.deepEqual([...postDebug('?gpuPost=-preguard,-soview').off].sort(), ['preguard', 'soview']);
 });
 
 test('the voxel surface as WebGL\'s pbrMain: the projections by the face (pbrWN), the settled cover against the vertex colour', () => {
@@ -294,4 +299,26 @@ test('the voxel surface as WebGL\'s pbrMain: the projections by the face (pbrWN)
   assert.match(body, /settleCover\(\{ \.\.\.sv, color: sv\.color\.mul\(vc\) \}/, 'the cover on the albedo × the vertex colour');
   assert.match(body, /color: sv\.color\.div\(vc\)/, 'and divided by it again');
   assert.match(src, /console\.error\(\`tslMaterials: .* fell back to three's node material/, 'a port that fails an error, not a warning');
+});
+
+// WP-GPUWORLD3, fourth pass: the guards before the occlusion and the TAA by plain comparisons, and ?gpuSurf= for the quay.
+test('safeColor: a number kept in [0, guardMax), +Inf the largest, NaN, -Inf and negatives 0, every finite colour itself', () => {
+  const u = uniform(new THREE.Vector3());
+  const n = new W.NodeMaterial();
+  n.fragmentNode = vec4(safeColor(u), 1);
+  const built = compile(n, new THREE.BoxGeometry(), false);
+  assert.doesNotMatch(built.b.fragmentShader, /bitcast<u32>/);
+  const top = GPU_RULES.post.guardMax;
+  for (const [c, want] of [[[0.2, 0.5, 1], [0.2, 0.5, 1]], [[1e-30, 0, 3], [1e-30, 0, 3]], [[NaN, 1, 2], [0, 1, 2]], [[Infinity, -Infinity, -2], [top, 0, 0]], [[7e4, 100, 5e4], [top, 100, 5e4]]]) {
+    u.value.set(...c);
+    const got = evaluate(built, {}).out.color.slice(0, 3);
+    got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= 1e-6 * Math.max(1, want[i]), `${c} → ${got}, want ${want}`));
+  }
+});
+
+test('?gpuSurf= names (the voxel surface\'s inputs as its albedo)', () => {
+  assert.equal(surfDebug('?gpuSurf=tex'), 'tex');
+  assert.equal(surfDebug('?gpuSurf=bogus'), null);
+  assert.equal(surfDebug(''), null);
+  for (const k of ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile']) assert.ok(SURF_DEBUG.includes(k), k);
 });

@@ -379,6 +379,18 @@ export function pbrSurface(m, ctx) {
 
 /* ----------------------------------------------------------- the voxel surface ----------------------------------------------------------- */
 
+/**
+ * `?gpuSurf=` read (pure; WP-GPUWORLD3): the voxel surface draws one of its inputs as its albedo (see it with
+ * `?gpuPost=show:albedo`): on (uPbrOn's step), ready (the corner's layer in this copy), tex (that layer's raw albedo
+ * texel, mip 0, from above), a (the blended albedo before the vertex colour), vc (the vertex colour alone), ids (the
+ * layer's index / the layers' count), tile (its tile / 8 m). → the name or null.
+ */
+export const SURF_DEBUG = ['on', 'ready', 'tex', 'a', 'vc', 'ids', 'tile'];
+export function surfDebug(search = '') {
+  const v = new URLSearchParams(search).get('gpuSurf');
+  return SURF_DEBUG.includes(v) ? v : null;
+}
+
 /** render/worldSurface.js's surface (injectPBR 'voxel'): the triangle's three layers blended by weight and height. */
 export function terrainSurface(ctx) {
   const ids = varying(attribute('aPbrIds', 'vec3')).setInterpolation('flat');
@@ -449,8 +461,28 @@ export function terrainSurface(ctx) {
   n = normalize(mix(n, nw, pool));
   // under a roof the sky's light only through the openings (PBR_ROOF_GLSL; withRoof on the indirect light)
   const roofP = property('float', 'tsl_roof');
+  // (?gpuSurf=: one of the surface's inputs as its albedo, for the lead's shots of the white quay: surfDebug)
+  let color = mix(vec3(1), a, onK);
+  const dbg = surfDebug(globalThis.location?.search ?? '');
+  if (dbg) {
+    const ready0 = step(0.5, T.baseR.element(li0).w);
+    const tile0 = T.rows.element(li0).x;
+    const tap = texture(T.A, p.xz.div(max(tile0, 1e-3))).depth(li0).level(0).rgb;
+    const pick = {
+      on: vec3(onK),
+      ready: vec3(ready0),
+      tex: tap,
+      a,
+      vc: vec3(1),
+      ids: vec3(ids.x.div(PBR_LAYERS.length)),
+      tile: vec3(tile0.div(8)),
+    }[dbg];
+    // (divided by the vertex colour, which three multiplies the albedo by after this: the albedo shown is the value itself;
+    // vc: the vertex colour alone)
+    color = pick.div(vc);
+  }
   return {
-    color: mix(vec3(1), a, onK),
+    color,
     rough: mix(float(0.85), r, onK),
     metal: mt.mul(onK),
     normal: worldToView(normalize(mix(nw, n, onK))),
