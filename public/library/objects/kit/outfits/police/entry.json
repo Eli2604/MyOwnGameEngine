@@ -88,7 +88,7 @@
   "gear": {
    "head": "cap",
    "acc": [
-    "belt"
+    "dutyBelt"
    ]
   }
  }

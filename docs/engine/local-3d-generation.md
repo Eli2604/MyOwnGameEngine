@@ -551,6 +551,33 @@ The agent is `ai/agents.js blankPerson` with those over him: his kit the blank p
 blank's under the picture's, his clothes the garments read (none read: the blank's base layer). His notes list the
 garments and their library objects. Limits: [known limitations](known-limitations.md#people).
 
+### His sex and age, read from the face
+
+FEAT-437 (WP-KITPIC): the person made from a picture is a woman or a man of an age, read from the picture
+(`pictureSubject.js readSexAge`, its numbers in `src/files/rules/pictureSubject.json` `sexAge`) and changeable in the
+import's choice (📦 Objects › Physics › What the picture shows: **Sex**, the read one marked with its confidence, and
+**Age (years)**, then **Make it**).
+
+- **What reads it.** The 📦 import runs MediaPipe's Face Landmarker on the cut-out in the page (`src/objects/photoFace.js`:
+  the same Apache-2.0 runtime and model as the face mocap's, `rig/faceMocapRun.js FACE_MODEL`, fetched from their CDNs
+  once; the picture is never uploaded) beside the Pose Landmarker. No open-licence age or sex classifier was found (the
+  small ones are trained on UTKFace, Adience or IMDB-WIKI, for non-commercial research only), so the read is a
+  heuristic with an honest confidence.
+- **The sex**: a score towards a man of capped cues: a beard on the chin (+2.5), long hair (−0.8), the shoulders' span
+  over the hips' joints (the pose's), and with the face's points the jaw's angles over the cheeks' span, the brows'
+  height over the upper lids and the lips' fullness. Its share a man is the score's logistic; the likelier sex, its
+  confidence |2p − 1| (sure from 0.6, unsure from 0.3, else a guess). No cue: the blank person's sex, confidence 0.
+- **The age**: a child when the head's share of the height is at least 1.08 of the average man's (its years by the
+  rules' knots, ±3); else 35 years, plus grey hair (up to +28), a man's bare head (+10) and the cheeks' lines (the
+  skin's mean |Laplacian| when the face is at least 90 px across), within 18..90, the range ±15 less 3 a cue.
+- **What it sets** (`personOver`'s `sexAge`): a woman's body (preset `woman`: sim/bodyDesign.js `sexOf`) and head (face
+  `fem` 1, no beard), or a man's; his age as `looks.age` (sim/ageYears.js), which drives the whole person
+  (sim/ageLook.js: the skin, face, shape and posture).
+- **The script** (`--sex male|female`, `--age <years>`): reads the pose's points and the pixels only; the read and its
+  cues are in the shape step's numbers (`sexAge`) and `log.json`'s `sexAge`.
+
+Limits: [known limitations](known-limitations.md#people).
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and

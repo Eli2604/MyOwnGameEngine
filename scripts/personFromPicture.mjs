@@ -26,6 +26,9 @@
  *        [--height 1.75]        the person's height (m; an animal's: its species' unless given)
  *        [--subject auto]       what it shows: auto (found), person, animal, animal:<species> (pictureSubject.json), object
  *        [--name <name>]        the agent's name
+ *        [--sex male|female] [--age <years>]   the person's sex and age (default: read from the picture's face, FEAT-437:
+ *                               src/objects/pictureSubject.js readSexAge, a heuristic; the read and its confidence in
+ *                               the shape step's numbers)
  *        [--server http://127.0.0.1:8080]  [--url http://localhost:5173 (a dev server already running)]
  *        [--browser <path to msedge.exe or chrome>]
  *
@@ -60,9 +63,9 @@ export function readRules(root = ROOT) {
   return JSON.parse(fs.readFileSync(path.join(root, 'src/files/rules/personFromPicture.json'), 'utf8'));
 }
 
-/** The command line → { picture, out, mock, shots, height, subject, name, server, url, browser, help }. */
+/** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, server: null, url: null, browser: null, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -85,6 +88,12 @@ export function parseArgs(argv) {
     else if (a === '--height') {
       o.height = Number(val());
       if (!(o.height >= 0.5 && o.height <= 3)) throw new Error('--height: metres, 0.5 to 3');
+    } else if (a === '--sex') {
+      o.sex = val();
+      if (!['male', 'female'].includes(o.sex)) throw new Error('--sex: male or female');
+    } else if (a === '--age') {
+      o.age = Number(val());
+      if (!(Number.isInteger(o.age) && o.age >= 0 && o.age <= 150)) throw new Error('--age: whole years, 0 to 150');
     } else if (a === '--help' || a === '-h') o.help = true;
     else throw new Error(`Unknown argument ${a}`);
   }
@@ -474,8 +483,13 @@ export async function runPipeline(o = {}, deps = {}) {
     const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
     const name = `${o.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
     const blankLooks = A.BLANK_PERSON?.looks ?? {};
-    const shapedAgent = A.blankPerson(S.personOver(shaped, null, { name, blankLooks, from: path.basename(String(picFrom)) }));
-    await done(S.shapeStep(shaped, height, SR), Date.now() - t, () => shots.shot('person', { agent: shapedAgent }));
+    // (his sex and age: read from the picture (the pose's points and its pixels; the page's face points are the 📦 import's),
+    // or as given: FEAT-437)
+    const read = S.readSexAge(pose, px, shaped, null, SR);
+    const sexAge = { sex: o.sex ?? read.sex, ageYears: o.age ?? read.ageYears };
+    record.sexAge = { read, made: sexAge };
+    const shapedAgent = A.blankPerson(S.personOver(shaped, null, { name, blankLooks, from: path.basename(String(picFrom)), sexAge }));
+    await done(S.shapeStep(shaped, height, SR, { read, chosen: sexAge }), Date.now() - t, () => shots.shot('person', { agent: shapedAgent }));
 
     // 7. dressed in the library's garments matched to the picture
     t = Date.now();
@@ -484,7 +498,7 @@ export async function runPipeline(o = {}, deps = {}) {
       return fail('the clothes', 'the picture\'s pixels could not be read (a JPEG needs the page: run without --no-shots)');
     }
     const dressed = S.dressPerson(pose, px, shaped, SR);
-    const agent = A.blankPerson(S.personOver(shaped, dressed, { name, blankLooks, from: path.basename(String(picFrom)) }));
+    const agent = A.blankPerson(S.personOver(shaped, dressed, { name, blankLooks, from: path.basename(String(picFrom)), sexAge }));
     writeJson(path.join(dir, 'person.agent.json'), { format: 'fireSim.item', version: 1, kind: 'agent', name: agent.name, agents: [agent] });
     record.made = { kind: 'person', file: 'person.agent.json', name: agent.name, garments: dressed.garments };
     await done(S.dressStep(dressed, has), Date.now() - t, () => shots.shot('dressed', { agent }));

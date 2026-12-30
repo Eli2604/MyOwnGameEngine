@@ -167,7 +167,7 @@
    "thumbnail": "agents/riot-officer.svg",
    "file": "agents/riot-officer.agent.json",
    "summary": "Riot officer: built from scratch (his own body, head and clothes by patterns), his gear what the riot kit carried (WP-KITS).",
-   "bytes": 4412
+   "bytes": 4416
   },
   {
    "id": "miner",

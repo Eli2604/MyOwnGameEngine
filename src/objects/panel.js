@@ -67,7 +67,7 @@ import { SPEECH, speechSoundName, soundMime, speechEmotions, speechCaption, spee
 import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
-import { subjectOptions } from './pictureSubject.js';
+import { subjectOptions, sexOptions } from './pictureSubject.js';
 import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -2970,6 +2970,16 @@ export function mountObjectsPanel(root, o = {}) {
       subjects.set(id, rec);
     }
     rec.c = PS.classifySubject({ pose: rec.pose, shape: rec.shape, choice }, PS.SUBJECT_RULES);
+    // (a person: the face's sex and age read once, FEAT-437 WP-KITPIC: MediaPipe's Face Landmarker on the cut-out in this page
+    // (objects/photoFace.js; o.subjectFace(bytes) instead when given: the tests), its points' ratios, the pose's and the
+    // picture's; the user's choice over it kept in rec.sexAge)
+    if (rec.c.kind === 'person' && rec.pose && !rec.read) {
+      const bytes = cutouts.get(id) ?? null;
+      const face = bytes ? await (o.subjectFace ? o.subjectFace(bytes) : import('./photoFace.js').then((PF) => PF.faceOfPicture(bytes))).catch((e) => (console.warn('the picture\u2019s face', e), null)) : null;
+      const shaped = PS.shapePerson(rec.pose, rec.px);
+      rec.read = PS.readSexAge(rec.pose, rec.px, shaped, face, PS.SUBJECT_RULES);
+      rec.sexAge = { sex: rec.read.sex, ageYears: rec.read.ageYears };
+    }
     return rec.c;
   }
   /**
@@ -2978,7 +2988,7 @@ export function mountObjectsPanel(root, o = {}) {
    * the species' agent with its coat nearest the picture's colour, into the agents' library; an object: the model as
    * it is. choice: as findSubject's (none: the one found, or chosen before). → { kind, species, agent, garments, summary }.
    */
-  async function makeFromPicture(id = D.entry?.id, { choice = null, name = null, height = null } = {}) {
+  async function makeFromPicture(id = D.entry?.id, { choice = null, name = null, height = null, sex = null, ageYears = null } = {}) {
     const c = choice || !subjects.get(id)?.c ? await findSubject(id, { choice: choice ?? 'auto' }) : subjects.get(id).c;
     const rec = subjects.get(id);
     const PS = await import('./pictureSubject.js');
@@ -2991,11 +3001,14 @@ export function mountObjectsPanel(root, o = {}) {
       const sz = rec.size;
       const shaped = PS.shapePerson(rec.pose, rec.px, { height: height ?? undefined, guide: sz ? { depth: Math.min(sz[0], sz[2]), height: sz[1] } : null });
       const dressed = rec.px ? PS.dressPerson(rec.pose, rec.px, shaped) : null;
-      const agent = A.blankPerson(PS.personOver(shaped, dressed, { name: A.uniqueName(lib, base), blankLooks: A.BLANK_PERSON?.looks ?? {}, from: E?.name ?? null }));
+      // (his sex and age: given, else the import's choice, else the face's read: FEAT-437)
+      const sexAge = { sex: sex ?? rec.sexAge?.sex ?? null, ageYears: Number.isFinite(ageYears) ? ageYears : rec.sexAge?.ageYears ?? null };
+      const agent = A.blankPerson(PS.personOver(shaped, dressed, { name: A.uniqueName(lib, base), blankLooks: A.BLANK_PERSON?.looks ?? {}, from: E?.name ?? null, sexAge }));
       A.putAgent(lib, agent);
       A.saveLibrary(lib);
       const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} ${g.col}`).join(', ');
-      return { kind: 'person', agent, garments: dressed?.garments ?? [], summary: `${agent.name}: the blank person, ${shaped.numbers.stature} m, ${shaped.looks.skin} skin, ${shaped.looks.hair ?? 'short'} hair${worn ? `, dressed in ${worn}` : ''}; in the agents' library (🦴 Rig).` };
+      const who = [sexAge.sex === 'female' ? 'a woman' : sexAge.sex === 'male' ? 'a man' : null, Number.isFinite(sexAge.ageYears) ? `${sexAge.ageYears} years old` : null].filter(Boolean).join(', ');
+      return { kind: 'person', agent, garments: dressed?.garments ?? [], sexAge, read: rec.read ?? null, summary: `${agent.name}: the blank person${who ? ` (${who})` : ''}, ${shaped.numbers.stature} m, ${shaped.looks.skin} skin, ${shaped.looks.hair ?? 'short'} hair${worn ? `, dressed in ${worn}` : ''}; in the agents' library (🦴 Rig).` };
     }
     if (c.kind === 'animal') {
       const a = PS.animalOf(c.species, rec?.px ?? null, { name: A.uniqueName(lib, `${base}`), height }, PS.SUBJECT_RULES);
@@ -3029,6 +3042,20 @@ export function mountObjectsPanel(root, o = {}) {
     );
     to.append(row);
     to.append(mk('p', 'hint', c.found.why));
+    // (a person: the face's sex and age as read, the user able to change both: FEAT-437)
+    const R = rec.read;
+    if (c.kind === 'person' && R) {
+      rec.sexAge ??= { sex: R.sex, ageYears: R.ageYears };
+      const who = mk('div', 'row');
+      who.dataset.id = 'objPictureSexAge';
+      who.append(
+        field('Sex', select(sexOptions(R), rec.sexAge.sex, (v) => (rec.sexAge.sex = v), 'objPictureSex')),
+        field('Age (years)', num(rec.sexAge.ageYears, 0, 150, 1, (v) => (rec.sexAge.ageYears = Math.round(v)), 'objPictureAge')),
+      );
+      to.append(who);
+      const cues = R.cues.map((q) => `${q.cue} ${q.value} → ${q.effect}`).join('; ');
+      to.append(mk('p', 'hint', `Read from the ${R.from === 'pose+face' ? 'face\u2019s and the pose\u2019s points' : 'pose\u2019s points (no face found)'} and the picture, a rough guess: ${R.sex === 'female' ? 'a woman' : 'a man'} (${R.sexSure}, ${Math.round(100 * R.sexConfidence)} %), ${R.ageYears} years (${R.ageRange[0]}\u2013${R.ageRange[1]}${R.child ? ', a child' : ''}). ${cues ? `Cues: ${cues}.` : 'No cue: the blank person\u2019s.'} Change either before Make it.`));
+    }
   }
   /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
   function drawMotion(to, E) {

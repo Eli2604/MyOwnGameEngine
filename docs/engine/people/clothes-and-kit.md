@@ -333,8 +333,9 @@ first aid it carries) is as it was; how he is drawn is the blank person and his 
   trains' riders, a person dressed for the day), the voyages' and the tavern's seamen (world/transport/sea/ashore.js
   `CREW_KIT`), the feast's guests (sim/feast.js), the climbing gym's people (sim/climbGym.js). Their load was a
   soldier's base with the fighting fields off; the same weight and first aid.
-- **The police** (world/life/police.js): the blank person with an officer's kit, his pistol in the leather holster on
-  his belt (`gear.holster: 'belt'`, kit/tools/holster), his IFAK and water; the riot police's helmet and armour stay
+- **The police** (world/life/police.js): the blank person with an officer's kit, his pistol in the black polymer duty
+  holster on his belt (`gear.holster: 'duty'`, kit/tools/duty-holster: [the police's duty kit](#the-polices-duty-kit-feat-436);
+  it was the pirate's leather holster until WP-KITPIC), his IFAK and water; the riot police's helmet and armour stay
   in their kit for the AI (what stops a hit), drawn as the riot outfit's own helmet, gas mask and shield.
 - **The frigate's and the guns' crews**: the seamen of public/examples/groups/frigate-crew.group.json and
   gun-crew.group.json (the gunner, topman, able seaman, helmsman, carpenter, ship's boy; ai/crews/crewGroups.js
@@ -369,8 +370,8 @@ first aid it carries) is as it was; how he is drawn is the blank person and his 
 What looks different: the archetypes' men of a squad or a formation (the testudo, the pike square, the horse archers,
 the arena's kung-fu fighters, the spell hall's magician) without a kit of their own lose the soldier's ear defenders and
 shemagh under their outfit (the blank person's bare head); the city's civilians, the travellers and riders, the
-seamen ashore, the feast's guests and the climbers the same; the patrol officer's pistol rides in the leather holster on
-his belt (it was the soldier's black thigh holster box); a squad's soldiers' smocks and trousers close up are in their
+seamen ashore, the feast's guests and the climbers the same; the patrol officer's pistol rides in a holster on
+his belt (it was the soldier's black thigh holster box; the leather one then, the duty holster since WP-KITPIC); a squad's soldiers' smocks and trousers close up are in their
 side's colour. Bench links for before and after: [the user checks](../../plans/PLAN.md#user-checks) (WP-REBASE2).
 Tests: test/rebase2.test.js.
 
@@ -429,6 +430,28 @@ the shins) and makes each garment a cloth template of this section in the pictur
 hips, knees or ankles), its cut (its ease: tight, fitted, loose) and the library garment it is (kit/garments/shirt,
 tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templates`, as the outfits wear them). His
 kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+A woman or a man of an age read from the picture's face (FEAT-437, WP-KITPIC): [his sex and age](../local-3d-generation.md#his-sex-and-age-read-from-the-face).
+
+### The police's duty kit (FEAT-436)
+
+WP-KITPIC (round 366): the patrol officer's 9 mm sat in the pirate's leather holster. Two library objects made by
+scripts/bakeWornGear.mjs from numbers (CC0; `node scripts/bakeWornGear.mjs duty-holster duty-belt`):
+
+- **kit/tools/duty-holster**: a black moulded polymer duty holster, its Shell over the 9 mm's slide and frame, the
+  Trigger guard cover, the Muzzle end, the Retention hood over the rear of the slide and the thumb's Retention lever, the
+  Drop mount on the side to his body. In the pistol's own frame as the leather holster (x along the barrel, y up),
+  kit.json `holsters.duty`; `setLoadout` hangs it where the pistol rides at his right hip (`loParts.ownHolster`).
+- **kit/tools/duty-belt**: the black nylon duty belt round his hips over his clothes, its Buckle and four Keepers, the
+  Cuff case behind on his right, the Radio pouch on his left hip with the Radio's top and antenna out of it, the Torch
+  pouch at his left front with the Torch's head out of it; each piece fitted `@hips` in the bind pose (worn as the
+  leather belt is: kit.json `accessories.dutyBelt`, `kitObjects.acc.dutyBelt` at `body`; small kit, the buckle and the
+  keepers, close up only).
+
+Who wears them: the city's patrol officers (world/life/police.js: `gear.holster: 'duty'`) and the police outfit's
+gear (kit/outfits/police `acc: ['dutyBelt']`, in place of the leather belt); the riot police outfit
+(kit/outfits/riot-police) and the library's riot officer (public/examples/agents/riot-officer.agent.json) wear the duty
+belt (their kit has no pistol, so no holster). The Rig's Kit panel lists the holster under the hand weapons with the
+others, the belt under the accessories. Limits: [known limitations](../known-limitations.md#people).
 
 ### Cut cloth
 

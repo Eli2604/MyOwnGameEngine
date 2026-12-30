@@ -3466,4 +3466,20 @@ export const CHECKS = {
         'In a scene with enemies and buildings with doors, watch one go through a door: the same, not a shove; far away the door just swings.'],
       answer: 'Is the door walk-through believable from both sides? Anything that looks wrong (hand off the handle, walking through the leaf)?', state: 'waiting' },
   ],
+  // ---- the police's duty holster and belt; a person's sex and age from a picture (WP-KITPIC, round 366)
+  'FEAT-436': [
+    { wp: 'WP-KITPIC', title: 'The patrol officer\'s black polymer duty holster and duty belt', link: '/?bench=rig-police&tier=ultra&mode=rig&nopanel=1&t=0',
+      steps: ['Open the look bench shot **rig-police** (the blank person with the officer\'s duty kit, seen from his right).',
+        'At his right hip: the 9 mm in a black moulded holster (shell, trigger guard covered, the retention hood over the back of the slide), not the brown leather one.',
+        'Round his hips: a black duty belt over his clothes with keepers, a cuff case behind on his right, a radio in its pouch on his left hip (antenna up) and a torch in its pouch at his left front.',
+        'In a city scene, call the police (a crime) and look at an officer out of his car close up; then a riot van\'s riot police: the same belt, no holster.'],
+      answer: 'Does the holster look like a modern duty holster and sit right with the pistol in it? Does the belt sit on his hips without floating or sinking in?', state: 'waiting' },
+  ],
+  'FEAT-437': [
+    { wp: 'WP-KITPIC', title: 'A person from a picture: sex and age read, and changeable', link: '/?mode=objects',
+      steps: ['In 📦 Objects, make a model from a picture of a whole person (not your own reference head picture): a picture of a woman and one of an older man.',
+        'In Physics › What the picture shows: Person (found), and under it **Sex** (the read one marked with its confidence) and **Age (years)**, with a hint listing the cues.',
+        'Change the sex or the age, then **Make it**: the person in the agents\' library (🦴 Rig) is a woman or a man of that age (her body and head; the age on his skin, face and posture).'],
+      answer: 'Was the sex read right, and the age near? Is the confidence shown honest? Do the choices change the person made?', state: 'waiting' },
+  ],
 };
