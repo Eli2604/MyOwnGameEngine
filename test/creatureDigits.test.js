@@ -84,14 +84,18 @@ test('a dog far off: exactly as its meshes were made, nothing done a frame; up c
   poseDogDigits(F, d, 60, 0.016);
   assert.equal(DIGIT_COST.steps, s0, 'far: not stepped');
   // up close, walking: the toes turned (spread, pushed off or curled) and the paws' skin with them, a few cm at most
+  // (against the same frame with its digits at their bind: the legs' own swing left out)
   const seen = new Set();
+  let m = 0;
   for (let i = 0; i < 40; i++) {
     poseDog(F, d, i * 0.05, 0.05);
+    poseDogDigits(F, d, 80, 0);
+    const bind = snap(F);
     poseDogDigits(F, d, 1.5, 0);
     seen.add(Math.round(turned(F) * 100));
+    if (i % 8 === 0) m = Math.max(m, moved(bind, snap(F)));
   }
   assert.ok(seen.size > 5, 'the toes change through the stride');
-  const m = moved(rest, snap(F));
   assert.ok(m > 0.002 && m < 0.08, `the paws' skin moved ${m} m`);
   // asleep: curled
   poseDogDigits(F, { anim: 'lie', asleep: true, speed: 0, p: [0, 0, 0] }, 1.5, 0);
@@ -140,7 +144,7 @@ test('a bird: its toes on its toe meshes, the alula on the panel\'s leading edge
   mergeCreature(F);
   const ray = D[major[0]].bones[0];
   const fly = (ph) => {
-    const a = { species: 'crow', anim: 'fly', air: true, speed: 8, p: [0, 0, 0] };
+    const a = { species: 'crow', anim: 'flap', air: true, speed: 8, p: [0, 0, 0] };
     F.phase = ph;
     poseAnimal(F, a, 0, 0);
     F.phase = ph;
