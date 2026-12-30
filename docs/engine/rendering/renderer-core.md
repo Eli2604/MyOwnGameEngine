@@ -181,7 +181,7 @@ compile in seconds: the size of the text is not what D3D's compiler (FXC) is slo
 - **The stall**: with KHR_parallel_shader_compile the background compile (render/asyncCompile.js, above) already draws the
   figures as their stand-in while his program compiles and the loading screen says how many programs are still compiling
   (main.js `settleScene`, `load.shaders`). Without the extension no WebGL page can keep going: three's first query of a
-  program waits for it. `?shaderStats=1` says which case a browser is in.
+  program waits for it. `?shaderStats=1` says which case a browser is in. (It did not keep the page going on the pasture: a check of every program's texture units waited on the figure's; WP-SHADERCOST2 below.)
 
 **Expected**: the pasture's two full figure programs become one full and one about a third of it; on the lead's machine
 from ~90 s of figure compile to roughly the body's alone (~45 s, behind the stand-ins where the extension is there) plus a
@@ -191,6 +191,58 @@ few seconds for the kit. To be measured by the lead: the pasture's first load an
 comes in: its name (its material's: `operator` his body's, `operator:kit` his kit's; else its patches' key), its vertex
 and fragment sizes as handed to the driver, the time from its link to the driver's "done" (polled every 250 ms), and how
 long the page waited on its first query. `fire.shaderStats()` prints the table, slowest first.
+
+### Off the page's thread, the kit on the game's path, a light stand-in (WP-SHADERCOST2)
+
+The lead's `?shaderStats=1` on the pasture after WP-SHADERCOST (headless Edge, Radeon 780M, ANGLE/D3D11, a cold cache):
+KHR_parallel_shader_compile there, yet `operator` (50 k + 188 k characters) compiled in 105 s and **the page waited 104 s**
+on it; a second full `operator` (unskinned) waited the remaining 0.5 s; no `operator:kit` line; the two
+`standIn:operator` programs (109 k of fragment) shown as slow (their completion could only be logged once the page ran again).
+
+**Why the page waited**: render/view.js checked the texture units each frame the programs' count changed
+(render/textureUnits.js `overBudget`), and that read **every** program's uniforms: three's `getUniforms`, its first use
+of a program, reads the link status and the active uniforms, which waits for the driver. The view's precompile
+(render/enemies.js `useOperator`, operator/rig.js `operatorStub`) had just started the figure's programs, so the next
+frame's check stood waiting for them: 104 s behind a background compile meant to keep the page going (every other slow
+program of a scene went the same way; only the figure's was long enough to show).
+
+**What changed**:
+
+- **Nothing queries a program still compiling.** render/gpuAdapter.js `programSettled(p)`: three's `isReady` (the
+  completion poll, never waiting; true at once without the extension, where every query waits anyway). `overBudget`
+  reads a program only once it is settled, each one once (its units kept), and says how many it left
+  (`out.waiting`); the view looks again each frame while some are left. render/velocity.js's lookup of a program for
+  three's uniforms prototype takes only a settled one. test/shaderCost2.test.js holds that no other file in src/ reads
+  a program's uniforms or attributes (add `programSettled` before a new one).
+- **Every pass behind the stand-in, shadows included.** render/asyncCompile.js knew the scene from its first main draw,
+  after three's shadow pass of the same frame: the very first frame's casters (the figure's depth programs) were drawn
+  as three does, compiled and waited on. The scene is now known when its `render` starts. test/shaderCost2.test.js
+  draws the figure's body and kit through three's renderer on a stand-in context whose programs report "not done" until
+  told: no program is queried before it is done, nothing of his is drawn on any pass meanwhile, the stand-in is drawn
+  once its own program is in, and he is drawn as himself once his are.
+- **His kit's program from the start, not a second copy of his.** `operatorStub` compiled his body's material on a
+  skinned mesh and on a plain one: the second full `operator` (unskinned) that no figure draws (the game's figures,
+  render/enemies.js `buildOperator` and the warm-up's, hang their rifle, magazine, carbine, helmet and pack on
+  `f.kitMat`, held by the test), and his kit's program was never compiled ahead. Its plain mesh now carries
+  `makeOperatorKitMaterial`: the precompile starts his body's skinned program, his kit's, and their one stand-in's two.
+- **A light stand-in.** operator/shader.js `makeOperatorLite`: three's `MeshStandardMaterial` lit as he is, skinned by
+  three's own skinning (the same bones: he stands and moves where he will), each part one flat colour worked out per
+  vertex from its id and region (`liteCol`: the camouflage's mean, the skin's tone, the period clothes by region, the
+  outfit's cloth, the kit's colours), his occlusion, his clothes cut under a worn garment (`coverCut`) and his hit flash.
+  It no longer carries his whole vertex stage (the garments' thickness, the face's rig, the jiggle: 50 k characters)
+  nor the face's, tears', make-up's and teeth's uniforms: it adds ~1.6 k characters to three's own vertex text and
+  ~1 k to its fragment (src/files/rules/shaderCompile.json `standIn`: `maxOwnVertex`, `maxOwnFragment`, and its
+  inlined size against his body's). His sculpt's shader-made moves (a few mm of garment, his build's belly, the face's
+  sliders) are his own program's: the stand-in shows the plain sculpt for the seconds it is drawn. Its key
+  `operator-lite-8` (test/fixtures/webglMaterials.json `figureLite`: the key the only change). His look once compiled
+  is unchanged: his body's and his kit's programs are as they were.
+
+**Expected** (the lead's check, `/?scenario=pasture&shaderStats=1` from a cold cache): no `the page waited` over a
+second on `operator`; one `operator` (skinned), one `operator:kit`, the `standIn:operator` programs small and compiled
+in about a second; the soldiers drawn as stand-ins in the right place and pose meanwhile. **Not covered**: a program
+three makes at a draw (a material already drawn whose lights, fog or environment then change: three picks a new
+program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
+(render/lightRig.js) so this should be rare.
 
 ## The WebGPU path
 

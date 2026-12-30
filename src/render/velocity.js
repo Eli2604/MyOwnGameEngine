@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/taa.json' with { type: 'json' };
 import SSR_R from '../files/rules/ssr.json' with { type: 'json' };
+import { programSettled } from './gpuAdapter.js';
 
 /**
  * The velocity target (FEAT-339, AAA roadmap A2; docs/engine/rendering/temporal-aa.md): every program drawn into the
@@ -644,16 +645,19 @@ export function bindPrevBones(proto) {
   return true;
 }
 
-/** three's WebGLUniforms prototype, from a tiny program compiled for it (or any program already there). */
+/**
+ * three's WebGLUniforms prototype, from a tiny program compiled for it (or any program already there whose compile is done:
+ * reading one still compiling waits for the driver, WP-SHADERCOST2, gpuAdapter.js programSettled).
+ */
 function uniformsProto(renderer) {
   const progs = renderer.info?.programs ?? [];
-  let prog = progs.find((p) => p?.getUniforms && (p.isReady?.() ?? true));
+  let prog = progs.find((p) => p?.getUniforms && programSettled(p));
   if (!prog && typeof renderer.compile === 'function') {
     const scene = new THREE.Scene();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
     scene.add(m);
     renderer.compile(scene, new THREE.Camera());
-    prog = renderer.properties?.get(m.material)?.currentProgram ?? (renderer.info?.programs ?? []).find((p) => p?.getUniforms);
+    prog = renderer.properties?.get(m.material)?.currentProgram ?? (renderer.info?.programs ?? []).find((p) => p?.getUniforms && programSettled(p));
     const U = prog?.getUniforms?.();
     const proto = U ? Object.getPrototypeOf(U) : null;
     m.geometry.dispose();

@@ -1,4 +1,5 @@
 import RULES from '../files/rules/textureUnits.json' with { type: 'json' };
+import { programSettled } from './gpuAdapter.js';
 
 /**
  * Texture units against the GPU's (FEAT-280; the numbers: src/files/rules/textureUnits.json).
@@ -15,6 +16,13 @@ import RULES from '../files/rules/textureUnits.json' with { type: 'json' };
  *                                        // (sunMaps: the sun's maps beyond its own, 1 with the near cascades' atlas, FEAT-346)
  *   programUnits(program)                // the units a compiled program takes (its sampler uniforms)
  *   overBudget(renderer)                 // the programs over the GPU's units: [{ name, units, samplers }]
+ *                                        // (.waiting: the programs still compiling, not read yet: call again later)
+ *
+ * (WP-SHADERCOST2) overBudget reads a program's uniforms only once its compile is known done (gpuAdapter.js
+ * programSettled: three's isReady, the driver's completion status, a poll that never waits): reading them (three's
+ * getUniforms, its first use: the uniforms, the link status) waits for the driver, and this walk ran over every program
+ * each time their count changed, the figure's among them a moment after the view's precompile started it: the pasture's
+ * page held 104 s on ANGLE/D3D11 behind a background compile that was meant to keep it going. Each program read once.
  */
 
 // (the GL sampler types: 2D, 3D, cube, 2D shadow, 2D array, array shadow, cube shadow, and the int/uint ones)
@@ -60,16 +68,27 @@ export function programUnits(program) {
 }
 
 const told = new Set();
+const unitsOf = new WeakMap(); // program -> programUnits (read once, when it was ready)
 /**
  * The programs of `renderer` over its GPU's units, each said once in the console with its samplers (so
- * the one that asks too much is named, not only three's count).
+ * the one that asks too much is named, not only three's count). Those still compiling are left for a later
+ * call (out.waiting their count): never queried before they are done.
  */
 export function overBudget(renderer) {
   const max = renderer?.capabilities?.maxTextures ?? 0;
   const out = [];
+  out.waiting = 0;
   if (!max) return out;
   for (const p of renderer.info?.programs ?? []) {
-    const { units, samplers } = programUnits(p);
+    let u = unitsOf.get(p);
+    if (!u) {
+      if (!programSettled(p)) {
+        out.waiting++;
+        continue;
+      }
+      unitsOf.set(p, (u = programUnits(p)));
+    }
+    const { units, samplers } = u;
     if (units <= max) continue;
     out.push({ name: p.name, units, samplers });
     const key = `${p.name}|${p.cacheKey}`;

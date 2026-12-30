@@ -5025,10 +5025,14 @@ const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs:
 
 /**
  * The figures' shader compiled before their sculpt is done (it is the same program whatever the
- * geometry: a skinned mesh's and a plain one's): a stand-in of a few triangles with the figure's
- * material and attributes, given to the view's precompile (render/view.js; in the background where
- * the browser can). Its material is kept, so the program stays in the renderer's cache for the
- * figures that follow. Once per page. → the stand-in's group (to compile), or null (done already).
+ * geometry): a stand-in of a few triangles with the figure's attributes, given to the view's precompile
+ * (render/view.js; in the background where the browser can): a skinned mesh with his body's material
+ * and a plain one with his kit's (WP-SHADERCOST2: the programs the game's figures draw with, his body
+ * skinned, his rifle, magazine, carbine, helmet and pack plain meshes on his bones: shader.js
+ * makeOperatorKitMaterial; it was his body's material on both, a second full program, unskinned, that
+ * no figure drew, and his kit's never ahead). Its materials are kept, so the programs stay in the
+ * renderer's cache for the figures that follow. Once per page. → the stand-in's group (to compile), or
+ * null (done already).
  */
 let stub = null;
 export function operatorStub() {
@@ -5055,10 +5059,11 @@ export function operatorStub() {
   sk.castShadow = sk.receiveShadow = true;
   g.add(sk);
   sk.bind(new THREE.Skeleton([bone]));
-  const plain = new THREE.Mesh(geo(), mat);
+  const kit = makeOperatorKitMaterial(mat);
+  const plain = new THREE.Mesh(geo(), kit);
   plain.castShadow = plain.receiveShadow = true;
   g.add(plain);
-  stub = { g, mat };
+  stub = { g, mat, kit };
   return g;
 }
 
